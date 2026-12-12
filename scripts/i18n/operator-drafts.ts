@@ -1,0 +1,89 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { OPERATOR_DRAFT_LANGUAGES, operatorDraftPath, parseOperatorDraft } from '../../lib/i18n/operatorDraft';
+import { buildSynergyGroups } from '../../lib/techniques/buildSynergyGroups';
+import { getAllOperators } from '../../lib/operators/operators';
+import { operatorLinker, type DraftTerms } from './operatorLinks';
+import { operatorDraftProblem, operatorSources } from './operatorSources';
+
+const groups = buildSynergyGroups();
+const sources = operatorSources(groups);
+fs.mkdirSync('.cache', { recursive: true });
+if (process.argv.includes('--extract')) {
+  fs.writeFileSync('.cache/operator-source.json', JSON.stringify(sources));
+  console.log(`Extracted game text for ${Object.keys(sources).length} operators.`);
+  process.exit(0);
+}
+
+const audit = process.argv.includes('--audit');
+const write = process.argv.includes('--build');
+const output = 'public/_operator-drafts';
+const staging = '.cache/operator-draft-build';
+if (write) fs.rmSync(staging, { recursive: true, force: true });
+const keywordCounts = ['language,term,eligible_lines,linked_lines,missing_links'];
+const synergySources = groups.flatMap(g => g.entries.flatMap(e => e.badges.flatMap(b => [b.label, b.sourceText].filter((s): s is string => !!s))));
+const keywords = JSON.parse(fs.readFileSync('data/combat-keywords.json', 'utf8'));
+const operators = new Map(getAllOperators().map(op => [op.internalName, op]));
+const coverage = ['language,section,unique,translated,unchanged,fallback'];
+for (const lang of OPERATOR_DRAFT_LANGUAGES) {
+  const file = path.join('lib/i18n/operator-drafts', lang + '.json');
+  const drafts: Record<string, string> = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!parseOperatorDraft({ version: 1, lang, id: 'synergies', text: drafts }, lang, 'synergies')) throw Error(`Invalid ${file}`);
+  const termFile = path.join('lib/i18n/operator-terms', lang + '.json');
+  const terms: DraftTerms = JSON.parse(fs.readFileSync(termFile, 'utf8'));
+  for (const [id, row] of Object.entries(terms)) {
+    if (!row.name?.trim() || !row.description?.trim() || row.aliases?.some(alias => !alias.trim())) throw Error(`Invalid ${termFile} term ${id}`);
+  }
+  const stats = new Map<string, Map<string, boolean>>();
+  const links = operatorLinker(lang, keywords, terms, drafts, (source, term, linked) => {
+    const matched = stats.get(term) ?? new Map<string, boolean>();
+    matched.set(source, linked);
+    stats.set(term, matched);
+  });
+  const sections = new Map<string, Set<string>>();
+  function include(section: string, words: string[]) {
+    const entries = sections.get(section) ?? new Set();
+    for (const line of words) entries.add(line);
+    sections.set(section, entries);
+  }
+  function pack(id: string, words: string[]) {
+    const url = operatorDraftPath(lang, id);
+    if (!url) throw Error(`Invalid draft target ${lang} ${id}`);
+    const text = Object.fromEntries(words.filter(line => Object.hasOwn(drafts, line) && drafts[line] !== line).map(line => [line, drafts[line]]));
+    const linked = links(operators.get(id) ?? {}, sources[id] ?? { synergies: words }, text);
+    if (write) fs.writeFileSync(path.join(staging, lang, id + '.json'), JSON.stringify({ version: 1, lang, id, text, ...linked }));
+  }
+  if (write) fs.mkdirSync(path.join(staging, lang), { recursive: true });
+  for (const [id, record] of Object.entries(sources)) {
+    const words = Object.values(record).flat();
+    pack(id, Object.entries(record).flatMap(([key, values]) => key === 'baseDefinitions' ? [] : values));
+    include('all', words);
+    for (const [section, entries] of Object.entries(record)) include(section, entries);
+  }
+  pack('synergies', synergySources);
+  const missed = ['term\tsource\ttranslation'];
+  for (const [term, counts] of stats) {
+    if (audit) for (const [source, found] of counts) {
+      if (!found) missed.push([term, source, drafts[source]].map(value => value.replaceAll('\n', '\\n').replaceAll('\t', '\\t')).join('\t'));
+    }
+    const linked = [...counts.values()].filter(Boolean).length;
+    keywordCounts.push([lang, term, counts.size, linked, counts.size - linked].join(','));
+  }
+  if (audit) fs.writeFileSync(`.cache/operator-missed-${lang}.tsv`, missed.join('\n') + '\n');
+  for (const [section, entries] of sections) {
+    const provided = [...entries].filter(line => Object.hasOwn(drafts, line));
+    if (section !== 'all') for (const source of provided) {
+      const problem = operatorDraftProblem(source, drafts[source], section, lang);
+      if (problem) throw Error(`${file} (${section}) ${problem}: ${source.slice(0, 120)}`);
+    }
+    const translated = provided.filter(line => drafts[line] !== line);
+    coverage.push([lang, section, entries.size, translated.length, provided.length - translated.length, entries.size - provided.length].join(','));
+    if (section === 'all') console.log(`${lang}: ${translated.length}/${entries.size} unique operator strings translated, ${provided.length - translated.length} unchanged, ${entries.size - provided.length} missing`);
+  }
+}
+if (write) {
+  fs.rmSync(output, { recursive: true, force: true });
+  fs.renameSync(staging, output);
+}
+fs.writeFileSync('.cache/operator-keywords.csv', keywordCounts.join('\n') + '\n');
+fs.writeFileSync('.cache/operator-coverage.csv', coverage.join('\n') + '\n');

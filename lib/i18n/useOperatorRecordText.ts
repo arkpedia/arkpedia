@@ -1,12 +1,15 @@
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { useContentUrl } from '@/lib/content/context';
+import { talentDisplayName } from '@/lib/operators/operatorIconPaths';
 import type { OperatorModule, Talent } from '@/lib/operators/operatorTypes';
-import { loadRecordText, recordTextId, recordTextLanguage, recordTextMarks, recordTextPath, type ModuleEffectKind, type ModuleStageText, type RecordTextFile, type RecordTextMark, type SummonRecordText } from './officialRecordText';
+import { linkedTextMarks, loadRecordText, recordTextId, recordTextLanguage, recordTextMarks, recordTextPath, type ModuleEffectKind, type ModuleStageText, type RecordTextFile, type RecordTextMark, type SummonRecordText } from './officialRecordText';
+import { draftWord, type OperatorDraft } from './operatorDraft';
 import { SiteTextContext } from './useSiteText';
 
 export interface OperatorRecordTextLookups {
   /** The language the text is in, for `lang` on the element that prints it; null while English. */
   lang: string | null;
+  translate: <E extends string | null | undefined>(english: E) => string | E;
   skillName: <E extends string | null | undefined>(skill: number, english: E) => string | E;
   skillLevel: <E extends string | null | undefined>(skill: number, level: number, english: E) => string | E;
   /** The record's talents with the client's names and rows, for display. */
@@ -39,15 +42,23 @@ export type RecordTextMarks = (text: string | null | undefined) => { lang: strin
 const loads = new Map<string, Promise<RecordTextFile | null>>();
 const ownKey = <V,>(object: Record<string, V> | undefined, key: string | null | undefined) => (object && key && Object.hasOwn(object, key) ? object[key] : undefined);
 
-export function recordTextLookups(file: RecordTextFile | null): OperatorRecordTextLookups {
+export function recordTextLookups(file: RecordTextFile | null, draft: OperatorDraft | null = null): OperatorRecordTextLookups {
+  const translate = <E extends string | null | undefined>(english: E) => draftWord(file ? null : draft, english);
   // The client's name for each talent a module label names, from the paired stages.
   const talentNames = new Map<string, string>();
   let marks: Map<string, RecordTextMark[]> | null = null;
+  let translated: Set<string> | null = null;
   return {
-    lang: file?.lang ?? null,
-    skillName: (skill, english) => file?.skills?.[skill]?.name || english,
-    skillLevel: (skill, level, english) => (level >= 0 && file?.skills?.[skill]?.levels[level]) || english,
+    lang: file?.lang ?? draft?.lang ?? null,
+    translate,
+    skillName: (skill, english) => file?.skills?.[skill]?.name || translate(english),
+    skillLevel: (skill, level, english) => (level >= 0 && file?.skills?.[skill]?.levels[level]) || translate(english),
     talents: talents => talents.map((talent, index) => {
+      if (draft && !file) return {
+        ...talent, name: talent.name ? translate(talentDisplayName(talent.name)) : talent.name,
+        rows: talent.rows.map(row => ({ ...row, description: translate(row.description),
+          ...(row.name ? { name: translate(talentDisplayName(row.name)) } : {}) })),
+      };
       const own = file?.talents?.[index];
       if (!own || own.rows.length !== talent.rows.length) return talent;
       return {
@@ -56,6 +67,12 @@ export function recordTextLookups(file: RecordTextFile | null): OperatorRecordTe
       };
     }),
     trait: <T,>(english: T): T => {
+      if (draft && !file) {
+        if (typeof english === 'string') return translate(english) as T;
+        if (english && typeof english === 'object' && !Array.isArray(english)) {
+          return Object.fromEntries(Object.entries(english).map(([key, value]) => [key, typeof value === 'string' ? translate(value) : value])) as T;
+        }
+      }
       const own = file?.trait;
       if (own === undefined) return english;
       // The same shape only: one string for one string, the same promotions for an object.
@@ -64,12 +81,18 @@ export function recordTextLookups(file: RecordTextFile | null): OperatorRecordTe
         && Object.keys(english).sort().join() === Object.keys(own).sort().join()) return own as T;
       return english;
     },
-    potential: (index, english) => file?.potentials?.[index] || english,
+    potential: (index, english) => file?.potentials?.[index] || translate(english),
     baseSkill: (buffId, english) => {
+      if (draft && !file) return { ...english, name: translate(english.name), description: translate(english.description) };
       const own = ownKey(file?.baseSkills, buffId);
       return own ? { ...english, name: own.name || english.name, description: own.description || english.description } : english;
     },
     module: module => {
+      // Translate effect text only after the record's labels and lines have been merged.
+      if (draft && !file) return {
+        ...module, name: translate(module.name),
+        ...(module.mission ? { mission: Object.fromEntries(Object.entries(module.mission).map(([key, value]) => [key, translate(value)])) } : {}),
+      };
       const own = ownKey(file?.modules, module.moduleId);
       if (!own) return module;
       const out = { ...module };
@@ -96,19 +119,38 @@ export function recordTextLookups(file: RecordTextFile | null): OperatorRecordTe
       }
       return out;
     },
-    moduleTalentName: english => talentNames.get(english) ?? english,
-    talentName: (talent, english) => file?.talents?.[talent]?.name || english,
-    talentRow: (talent, row, english) => (row >= 0 && file?.talents?.[talent]?.rows[row]) || english,
+    moduleTalentName: english => talentNames.get(english) ?? translate(english),
+    talentName: (talent, english) => file?.talents?.[talent]?.name || translate(english),
+    talentRow: (talent, row, english) => (row >= 0 && file?.talents?.[talent]?.rows[row]) || translate(english),
     traitPhase: (stage, english) => {
+      if (draft && !file) return translate(english);
       const own = file?.trait;
       if (stage == null) return typeof own === 'string' ? own : english;
       return own && typeof own === 'object' && Object.hasOwn(own, stage) ? own[stage] || english : english;
     },
-    moduleName: (moduleId, english) => ownKey(file?.modules, moduleId)?.name || english,
+    moduleName: (moduleId, english) => ownKey(file?.modules, moduleId)?.name || translate(english),
     moduleStage: (moduleId, stage) => ownKey(file?.modules, moduleId)?.stages?.[stage] ?? null,
     summon: tokenId => ownKey(file?.summons, tokenId) ?? null,
     marks: text => {
-      if (!file || !text) return null;
+      if (!text) return null;
+      if (!file && draft) {
+        marks ??= linkedTextMarks(draft, value => value);
+        let found = marks.get(text);
+        // The preview can show two individually translated Module effects in one paragraph.
+        if (!found && text.includes('\n')) {
+          const combined: RecordTextMark[] = [];
+          let start = 0;
+          for (const line of text.split('\n')) {
+            for (const mark of marks.get(line) ?? []) combined.push({ ...mark, start: start + mark.start });
+            start += line.length + 1;
+          }
+          if (combined.length) found = combined;
+        }
+        // Never guess links by finding an English word in an unrelated translation.
+        translated ??= new Set(Object.values(draft.text));
+        return found || translated.has(text) ? { lang: draft.lang, marks: found ?? [] } : null;
+      }
+      if (!file) return null;
       marks ??= recordTextMarks(file);
       const found = marks.get(text);
       return found ? { lang: file.lang, marks: found } : null;
@@ -116,13 +158,9 @@ export function recordTextLookups(file: RecordTextFile | null): OperatorRecordTe
   };
 }
 
-/**
- * An operator's record text in the reader's language, from the release's file for that
- * operator and language. Only Japanese, Korean and Simplified Chinese fetch anything, once
- * per file for the visit; every lookup takes the record's English and returns it unchanged
- * while the file loads, when it fails, and for every item the file lacks.
- */
-export function useOperatorRecordText(internalName: string | null | undefined): OperatorRecordTextLookups {
+/* Official client files come from the content release. Other supported languages use
+   the app's draft file for this operator. Both paths fall back to the original per field. */
+export function useOperatorRecordText(internalName: string | null | undefined, draft: OperatorDraft | null = null): OperatorRecordTextLookups {
   const { lang } = useContext(SiteTextContext);
   const contentUrl = useContentUrl();
   const official = recordTextLanguage(lang);
@@ -138,7 +176,7 @@ export function useOperatorRecordText(internalName: string | null | undefined): 
     load.then(found => { if (current) setFile(found); });
     return () => { current = false; };
   }, [official, id, url]);
-  return useMemo(() => recordTextLookups(file && file.lang === official && file.id === id ? file : null), [file, official, id]);
+  return useMemo(() => recordTextLookups(file && file.lang === official && file.id === id ? file : null, draft), [file, official, id, draft]);
 }
 
 /** A module effect's label in the reader's words: the record's English label, by its kind. */

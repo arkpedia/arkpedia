@@ -37,6 +37,9 @@ import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { OPERATOR_TEXT } from '@/components/operators/strings';
 import { useAppearanceName } from '@/components/operators/useAppearanceName';
+import { useOperatorDraft } from '@/lib/i18n/useOperatorDraft';
+import { KNOWN_LANGUAGES } from '@/lib/i18n/languages';
+import { CHROME_TEXT } from '@/components/layout/strings';
 import { moduleEffectKind, useOperatorRecordText } from '@/lib/i18n/useOperatorRecordText';
 import { useOperatorStory } from '@/lib/i18n/useOperatorStory';
 import PageHeader from '@/components/ui/PageHeader';
@@ -46,6 +49,7 @@ import Rarity, { rarityLevel } from '@/components/ui/Rarity';
 import type { SearchableOperatorRecord as SearchableOperator } from '@/lib/operators/operatorSearch';
 import type { Operator } from '@/lib/operators/operatorTextTypes';
 import { GuideEntry, SkillTechnique, getSkillList, getSkillCost, CostGroup, getWelfareInfo } from '@/lib/operators/operatorTypes';
+import { useTechniqueText } from '@/components/techniques/useTechniqueText';
 import { MEMBER_TO_UMBRELLA, UMBRELLA_DESCRIPTIONS, skillTechniques, talentTechniques } from '@/lib/techniques/autoTechniques';
 import { buildTechniqueGroups } from '@/lib/techniques/buildTechniqueGroups';
 import { SYNERGY_CLASS_NAMES, findSynergyMatches, isSynergyExcluded, namesContainingSynergyTerms } from '@/lib/techniques/synergyDetection';
@@ -280,13 +284,14 @@ function CostRow({ cost, order, promotion = false }: { cost: CostGroup | null | 
  * their own (most umbrellas don't -- only ones with real
  * stacking/interaction rules that aren't obvious from the member list
  * alone, like Enhance Arts Damage and Elemental Damage). */
-function getUmbrellaDefinitions(techName: string | null): string[] {
+function getUmbrellaDefinitions(techName: string | null, words: ReturnType<typeof useTechniqueText>): string[] {
   if (!techName) return [];
   const umbrellas = MEMBER_TO_UMBRELLA[techName] || [];
-  return umbrellas.map((u) => UMBRELLA_DESCRIPTIONS[u]).filter((d): d is string => !!d);
+  return umbrellas.map((u) => UMBRELLA_DESCRIPTIONS[u] && words.umbrella(u, UMBRELLA_DESCRIPTIONS[u]).text).filter((d): d is string => !!d);
 }
 
 function TechniqueList({
+  translate,
   summary,
   section,
   techniques,
@@ -295,6 +300,7 @@ function TechniqueList({
   techniqueGroupOperators,
   techniqueRelatedOperators,
 }: {
+  translate: (english: string) => string;
   summary?: string;
   /** The section the list is drawn in (Skills, or Talents for a talent's details): an
    *  operator it links to opens there (operatorHref). */
@@ -305,6 +311,7 @@ function TechniqueList({
   techniqueGroupOperators: Record<string, SearchableOperator[]>;
   techniqueRelatedOperators: Record<string, { entries: SearchableOperator[]; totalCount: number }>;
 }) {
+  const words = useTechniqueText();
   const [expandedTechniqueIndex, setExpandedTechniqueIndex] = useState<number | null>(null);
   const text = useSiteText(OPERATOR_TEXT);
   return (
@@ -314,7 +321,10 @@ function TechniqueList({
       {techniques.map((t, ti) => {
         const unitData = t.unit ? techniqueUnitIcons[t.unit] : null;
         const branchOps = t.branch ? techniqueBranchOperators[t.branch] : null;
-        const umbrellaDefs = getUmbrellaDefinitions(t.name);
+        const umbrellaDefs = getUmbrellaDefinitions(t.name, words);
+        const name = talentDisplayName(t.name);
+        const title = translate(words.name(name).text);
+        const description = t.description ? translate(words.definition(name, t.description).text) : null;
         if (unitData) {
           return (
             <div key={ti} className="op-skill-technique-block">
@@ -324,8 +334,8 @@ function TechniqueList({
                 </Link>
               </div>
               <p className="op-skill-technique-row">
-                <b>{talentDisplayName(t.name)}</b>
-                {t.description && <span>: {t.description}</span>}
+                <b>{title}</b>
+                {description && <span>: {description}</span>}
               </p>
               {umbrellaDefs.map((def, di) => (
                 <p key={di} className="op-skill-technique-umbrella-def hint">
@@ -350,8 +360,8 @@ function TechniqueList({
                   ))}
               </div>
               <p className="op-skill-technique-row">
-                <b>{talentDisplayName(t.name)}</b>
-                {t.description && <span>: {t.description}</span>}
+                <b>{title}</b>
+                {description && <span>: {description}</span>}
               </p>
               {umbrellaDefs.map((def, di) => (
                 <p key={di} className="op-skill-technique-umbrella-def hint">
@@ -366,10 +376,10 @@ function TechniqueList({
           return (
             <div key={ti} className="op-skill-technique-block">
               <div className="op-skill-technique-unit-header">
-                {t.name && <b>{talentDisplayName(t.name)}</b>}
+                {t.name && <b>{title}</b>}
                 <span className="hint">{t.group}</span>
               </div>
-              {t.description && <p className="op-skill-technique-description">{t.description}</p>}
+              {description && <p className="op-skill-technique-description">{description}</p>}
               {umbrellaDefs.map((def, di) => (
                 <p key={di} className="op-skill-technique-umbrella-def hint">
                   {def}
@@ -396,8 +406,8 @@ function TechniqueList({
               onClick={related ? () => setExpandedTechniqueIndex(isExpanded ? null : ti) : undefined}
               style={related ? { cursor: 'pointer' } : undefined}
             >
-              <b>{talentDisplayName(t.name)}</b>
-              {t.description && <span>: {t.description}</span>}
+              <b>{title}</b>
+              {description && <span>: {description}</span>}
             </p>
             {umbrellaDefs.map((def, di) => (
               <p key={di} className="op-skill-technique-umbrella-def hint">
@@ -494,13 +504,18 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   // the page's title, address, links and search keep the English name.
   const official = useOfficialRecordNames();
   const appearanceName = useAppearanceName();
-  // The record's text in the reader's language where the game's own client prints it; English otherwise.
-  const recordText = useOperatorRecordText(operator.internalName);
-  // The profile, basic info, physical exam, files and voice lines, the same way.
-  const story = useOperatorStory(operator.internalName);
+  const draft = useOperatorDraft(operator.internalName);
+  const chrome = useSiteText(CHROME_TEXT);
+  const nativeName = KNOWN_LANGUAGES.find(language => language.code === draft?.lang)?.nativeName;
+  // Comparing the game text keeps the site's controls, guides and recordings unchanged.
+  const [original, setOriginal] = useState(false);
+  const shownDraft = original ? null : draft;
+  const recordText = useOperatorRecordText(operator.internalName, shownDraft);
+  const story = useOperatorStory(operator.internalName, shownDraft);
   const profile = operator.review?.official ? story.profile(operator.review.official) : null;
   const text = useSiteText(OPERATOR_TEXT);
   const classWord = useClassWord();
+  const techniqueText = useTechniqueText();
   const facilityWord = useFacilityWord();
   // Promotion and file-unlock lines name the operator, its skills and talents in the reader's language.
   const recordLineNames = useMemo<RecordLineNames>(() => ({
@@ -828,6 +843,9 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   const [showTotal, setShowTotal] = useState(false);
   const [showModuleTotal, setShowModuleTotal] = useState(false);
   const activeStep = skillSteps[activeStepIndex];
+  const skillDescription = activeSkill && activeStep
+    ? recordText.skillLevel(activeSkillIndex, activeSkill.levels.indexOf(activeStep), activeStep.description) : null;
+  const recovery = recordText.translate(activeSkill?.recoveryType);
   const timingIndex = activeStep?.mastery != null ? 6 + activeStep.mastery : (activeStep?.level ?? 1) - 1;
   const skillTiming = getSkillTiming(activeStep, activeSkill, skillTimings[activeSkillIndex]?.[timingIndex]);
 
@@ -1013,7 +1031,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
               )}
             </div>
 
-            <OperatorChibi key={operator.name} voiceData={voiceData} appearance={shownAppearance?.label ?? 'Base'} onOpen={() => setRotating(false)} models={chibis[shownAppearance?.label ?? ''] ?? null} label={`${operator.name} — ${shownAppearance?.label ?? ''}`} />
+            <OperatorChibi key={`chibi-${operator.name}`} voiceData={voiceData} appearance={shownAppearance?.label ?? 'Base'} onOpen={() => setRotating(false)} models={chibis[shownAppearance?.label ?? ''] ?? null} label={`${operator.name} — ${shownAppearance?.label ?? ''}`} />
             <div className={pageStyles.artworkCaptionRow}>
               <OperatorArtworkCaption operator={operator.name} appearances={appearances} activeIndex={shownIndex} prices={skinObtainByLabel} />
               {epTrack && <button type="button" className="ghost btn-sm" title={epTrack.title} disabled={music.excludeCopyrighted && hasMusicClaimRisk({ id: epTrack.id, copyright: epTrack.copyright }, music.streamSafe)} onClick={() => music.playFirst(epTrack.id)}>{text('page.playEp')}</button>}
@@ -1065,6 +1083,14 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                       onChange={view => selectView(view, true)} />
                   </nav>
                 </div>
+
+                {draft && nativeName && Object.keys(draft.text).length > 0 && (
+                  <SegmentedControl label={chrome('settings.language')} value={original ? 'en' : draft.lang} onChange={lang => setOriginal(lang === 'en')}
+                    options={[
+                      { value: draft.lang, label: <span lang={draft.lang}>{nativeName} · AI</span> },
+                      { value: 'en', label: <span lang="en">English</span> },
+                    ]} />
+                )}
 
                 {/* Amiya's class forms. Real navigations rather than a tab, because each
                     form is its own page with its own skills, talents and modules -- so a
@@ -1163,8 +1189,8 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                         <span className={pageStyles.skillTabShort} aria-hidden="true">{text('skills.tabShort', { number: i + 1 })}</span>
                         {showRecommendations && <RecommendationBadge entries={s.recommendation} />}
                       </span>,
-                      ariaLabel: `${text('skills.tab', { number: i + 1 })}: ${s.name || text('skills.tab', { number: i + 1 })}${showRecommendations ? (s.recommendation ?? []).filter(hasMasteryPriority).map(e => `, ${[e.mastery?.toUpperCase(), e.order].filter(Boolean).join(' · ')}`).join('') : ''}`,
-                      title: s.name || text('skills.tab', { number: i + 1 }),
+                      ariaLabel: `${text('skills.tab', { number: i + 1 })}: ${recordText.skillName(i, s.name) || text('skills.tab', { number: i + 1 })}${showRecommendations ? (s.recommendation ?? []).filter(hasMasteryPriority).map(e => `, ${[e.mastery?.toUpperCase(), e.order].filter(Boolean).join(' · ')}`).join('') : ''}`,
+                      title: recordText.skillName(i, s.name) || text('skills.tab', { number: i + 1 }),
                       icon: iconPath ? <Image src={iconPath} alt="" width={40} height={40} /> : undefined,
                     };
                   })}
@@ -1199,13 +1225,13 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                     {activeStep && (
                       <div className="op-skill-step-detail">
                         <dl className={pageStyles.skillMetrics}>
-                          <div className={/^auto\b/i.test(activeSkill.recoveryType || '') ? pageStyles.skillMetricAuto : /^(?:offensive|defensive)\b/i.test(activeSkill.recoveryType || '') ? pageStyles.skillMetricAmber : undefined}><dt>{text('skills.spRecovery')}</dt><dd>{activeSkill.recoveryType?.replace(/ Recovery$/i, '') || '—'}</dd></div>
-                          <div className={/^auto\b/i.test(activeSkill.activationType || '') ? pageStyles.skillMetricAuto : /^manual\b/i.test(activeSkill.activationType || '') ? pageStyles.skillMetricAmber : undefined}><dt>{text('skills.activation')}</dt><dd>{activeSkill.activationType || '—'}</dd></div>
+                          <div className={/^auto\b/i.test(activeSkill.recoveryType || '') ? pageStyles.skillMetricAuto : /^(?:offensive|defensive)\b/i.test(activeSkill.recoveryType || '') ? pageStyles.skillMetricAmber : undefined}><dt>{text('skills.spRecovery')}</dt><dd>{(activeSkill.recoveryType === recovery ? recovery?.replace(/ Recovery$/i, '') : recovery) || '—'}</dd></div>
+                          <div className={/^auto\b/i.test(activeSkill.activationType || '') ? pageStyles.skillMetricAuto : /^manual\b/i.test(activeSkill.activationType || '') ? pageStyles.skillMetricAmber : undefined}><dt>{text('skills.activation')}</dt><dd>{recordText.translate(activeSkill.activationType) || '—'}</dd></div>
                           <div className={pageStyles.skillMetricSp}><dt>{text('skills.initialSp')}</dt><dd>{activeStep.initialSp ?? '—'}</dd></div>
                           <div className={pageStyles.skillMetricSp}><dt>{text('skills.spCost')}</dt><dd>{activeStep.spCost ?? '—'}</dd></div>
                           <div><dt>{text(`skills.timing.${skillTiming.label}`)}</dt><dd>{'seconds' in skillTiming.value ? text('skills.timing.seconds', { seconds: skillTiming.value.seconds }) : 'word' in skillTiming.value ? text(`skills.timing.${skillTiming.value.word}`) : skillTiming.value.shown}</dd></div>
                         </dl>
-                        <p lang={recordText.lang ?? undefined}><CombatText text={recordText.skillLevel(activeSkillIndex, activeSkill.levels.indexOf(activeStep), activeStep.description)} /></p>
+                        <p lang={draft && skillDescription === activeStep.description ? 'en' : recordText.lang ?? undefined}><CombatText text={skillDescription} /></p>
                         {skillRange && activeSkillRange && (
                           <RangeComparison
                             label={text('skills.rangeActive')}
@@ -1233,6 +1259,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                           return (
                             allTechs.length > 0 && (
                               <TechniqueList
+                                translate={recordText.translate}
                                 section="skills"
                                 techniques={allTechs}
                                 techniqueUnitIcons={techniqueUnitIcons}
@@ -1271,17 +1298,18 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                 <OperatorTalents key={operator.name} talents={recordText.talents(operator.talents)}
                   note={<TranslationNote region={operator.sourceRegion} credit={operator.translationCredits?.talents} text={operator.talents} />}
                   elites={operator.stats?.phases.map(phase => phase.elite) ?? []}
-                  renderDetails={(talent, unlocked) => {
+                  renderDetails={(_, unlocked, index) => {
+                    const talent = operator.talents![index];
                     if (operator.internalName === 'char_1039_thorn2' && talent.name === 'El Alcance de la Visión') return <LodestarTalentDemo unlocked={unlocked} />;
                     // The record's own techniques and the rules its text matches, each once.
                     const allTechs = talentTechniques(operator, talent);
-                    return allTechs.length > 0 ? <TechniqueList summary={text('mechanics.talent')} section="talents" techniques={allTechs} techniqueUnitIcons={techniqueUnitIcons} techniqueBranchOperators={techniqueBranchOperators} techniqueGroupOperators={techniqueGroupOperators} techniqueRelatedOperators={techniqueRelatedOperators} /> : null;
+                    return allTechs.length > 0 ? <TechniqueList translate={recordText.translate} summary={text('mechanics.talent')} section="talents" techniques={allTechs} techniqueUnitIcons={techniqueUnitIcons} techniqueBranchOperators={techniqueBranchOperators} techniqueGroupOperators={techniqueGroupOperators} techniqueRelatedOperators={techniqueRelatedOperators} /> : null;
                   }} />
               </section>
             )}
 
             <section id="operator-community" data-operator-section="community" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
-              <CommunityStats maxElite={operator.stats?.phases.length?Math.max(...operator.stats.phases.map(phase=>phase.elite)):(operator.rarity??0)<=2?0:operator.rarity===3?1:2} operator={operator.name} rarity={operator.rarity??0} skills={skillList.length} skillNames={skillList.map(skill=>skill.name)} skillIcons={skillList.map(skill=>skill.icon)} modules={modules.map((m,index)=>({index,label:m.badgeText||m.name?.split(':')[0]||text('modules.fallback', { number: index+1 })}))} />
+              <CommunityStats maxElite={operator.stats?.phases.length?Math.max(...operator.stats.phases.map(phase=>phase.elite)):(operator.rarity??0)<=2?0:operator.rarity===3?1:2} operator={operator.name} rarity={operator.rarity??0} skills={skillList.length} skillNames={skillList.map((skill, index) => recordText.skillName(index, skill.name))} skillIcons={skillList.map(skill => skill.icon || getSkillIconPath(operator.name, skill.name))} modules={modules.map((m,index)=>({index,label:m.badgeText||m.name?.split(':')[0]||text('modules.fallback', { number: index+1 })}))} />
             </section>
 
             {priorityGuideGroups.length > 0 && (
@@ -1346,7 +1374,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                             </p>
                             {getModuleStageEffects(activeModule, activeModuleStage).map(effect => (
                               <p key={effect.label}>
-                                <b>{moduleEffectLabel(effect.label)}:</b> <CombatText text={effect.text} />
+                                <b>{moduleEffectLabel(effect.label)}:</b> <CombatText text={recordText.translate(effect.text)} />
                               </p>
                             ))}
                             {baseModuleRange && activeModuleRange && (
@@ -1458,7 +1486,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                           <div className="op-synergy-header">
                             <span className="op-synergy-value">{entry.values.join(', ')}</span>
                           </div>
-                          {entry.description && <p className="op-synergy-description">{entry.description}</p>}
+                          {entry.description && <p className="op-synergy-description"><CombatText text={recordText.translate(entry.description)} /></p>}
                           <p className="hint">{text('synergy.categoryPending')}</p>
                         </div>
                       );
@@ -1478,7 +1506,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                             );
                           })}
                         </div>
-                        {entry.description && <p className="op-synergy-description">{entry.description}</p>}
+                        {entry.description && <p className="op-synergy-description"><CombatText text={recordText.translate(entry.description)} /></p>}
                         {matches.length > 0 && (
                           <div className="op-synergy-operators">
                             {matches.map((m) => (
@@ -1513,7 +1541,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                         <div className="op-synergy-header">
                           <span className="op-synergy-value">
                             <span>
-                              {group.type === 'faction' ? <FactionNames names={[group.name]} /> : group.name} ({group.type})
+                              {group.type === 'faction' ? <FactionNames names={[group.name]} /> : classWord(group.name)} ({techniqueText.t(group.type === 'class' ? 'synergies.class' : 'synergies.faction')})
                             </span>
                           </span>
                         </div>
@@ -1523,7 +1551,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                               key={e.operatorName}
                               href={operatorHref(e.operatorName, 'synergy')}
                               className="op-synergy-operator"
-                              aria-label={e.isContributor ? `${official.operatorName(e.operatorName)} — ${e.badges.map((b) => b.label).join(', ')}` : official.operatorName(e.operatorName)}
+                              aria-label={e.isContributor ? `${official.operatorName(e.operatorName)} — ${e.badges.map((b) => recordText.translate(b.label)).join(', ')}` : official.operatorName(e.operatorName)}
                             >
                               <div className="op-synergy-icons">
                                 <Image src={e.operatorIconPath} alt={official.operatorName(e.operatorName)} width={40} height={40} />
@@ -1554,7 +1582,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                                     <Link prefetch={false} href={operatorHref(e.operatorName, 'synergy')} className="op-synergy-source-name">
                                       {official.operatorName(e.operatorName)}
                                     </Link>
-                                    <span className="hint"> ({b.label})</span>: {b.sourceText}
+                                    <span className="hint"> ({recordText.translate(b.label)})</span>: <CombatText text={recordText.translate(b.sourceText)} />
                                   </p>
                                 ))
                               )}

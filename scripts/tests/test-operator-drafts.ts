@@ -1,0 +1,124 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { draftWord, operatorDraftPath, parseOperatorDraft, type OperatorDraft } from '../../lib/i18n/operatorDraft';
+import { recordTextLookups } from '../../lib/i18n/useOperatorRecordText';
+import { operatorStoryLookups } from '../../lib/i18n/useOperatorStory';
+import { operatorLinker } from '../i18n/operatorLinks';
+import { operatorDraftProblem } from '../i18n/operatorSources';
+import type { OperatorVoiceLine } from '../../lib/operators/operatorVoices';
+
+const id = 'char_291_aglina';
+const draft: OperatorDraft = { version: 1, lang: 'de', id, text: {
+  'Quick Charge': 'Schnellladung', 'ATK +40% on activation': 'Bei Aktivierung ATK +40%', 'DP Cost -1': 'DP-Kosten -1',
+  'Clear 2-7': 'Schließe 2-7 ab', Slow: 'Verlangsamung', 'Works in Siracusa.': 'Arbeitet in Siracusa.',
+  'Talk 1': 'Gespräch 1', 'Hello, {@nickname}.': 'Hallo, {@nickname}.', File: 'Akte',
+} };
+
+test('draft files are isolated by version, language and operator, outside the official clients', () => {
+  for (const lang of ['en', 'ja', 'ko', 'zh-CN', 'xx']) assert.equal(operatorDraftPath(lang, id), null);
+  assert.equal(operatorDraftPath('de', '../potentials'), null);
+  assert.equal(operatorDraftPath('de', id), '/_operator-drafts/de/char_291_aglina.json');
+  assert.equal(operatorDraftPath('zh-TW', 'synergies'), '/_operator-drafts/zh-TW/synergies.json');
+  for (const changes of [{ version: 2 }, { lang: 'th' }, { id: 'char_002_amiya' }, { text: [] }, { text: { key: 3 } }, { text: { key: ' ' } }]) {
+    assert.equal(parseOperatorDraft({ ...draft, ...changes }, 'de', id), null);
+  }
+  assert.equal(parseOperatorDraft(draft, 'de', id), draft);
+  assert.equal(draftWord(draft, 'toString'), 'toString');
+});
+
+test('game text follows the original sentence while keys, timing and effects remain English', () => {
+  const view = recordTextLookups(null, draft);
+  assert.equal(view.skillName(0, 'Quick Charge'), 'Schnellladung');
+  assert.equal(view.skillLevel(0, 0, 'ATK +40% on activation'), 'Bei Aktivierung ATK +40%');
+  assert.equal(view.skillLevel(0, 0, 'ATK +45% on activation'), 'ATK +45% on activation');
+  assert.equal(view.potential(0, 'DP Cost -1'), 'DP-Kosten -1');
+  assert.deepEqual(view.trait({ 'Elite 1': 'Slow' }), { 'Elite 1': 'Verlangsamung' });
+  assert.equal(view.baseSkill('buff', { name: 'Quick Charge', description: 'Slow' }).description, 'Verlangsamung');
+  const row = { name: 'Quick Charge', rows: [{ description: 'Slow', stage: 'Elite 1', potential: null }] };
+  assert.equal(view.talents([row])[0].rows[0].description, 'Verlangsamung');
+  assert.equal(row.rows[0].description, 'Slow');
+  const stage = { stage: 'Stage 1', effectText: 'Slow', effectLabel: 'New trait', attributesIncreased: 'ATK +1' };
+  const shown = view.module({ name: 'Quick Charge', mission: { requirement1: 'Clear 2-7' }, stages: [stage] });
+  assert.equal(shown.mission?.requirement1, 'Schließe 2-7 ab');
+  assert.equal(shown.stages[0], stage);
+  assert.equal(view.translate(shown.stages[0].effectText), 'Verlangsamung');
+  const official = recordTextLookups({ version: 1, lang: 'ja', id, trait: '足止め' }, draft);
+  assert.equal(official.trait('Slow'), '足止め');
+  assert.equal(official.skillName(0, 'Quick Charge'), 'Quick Charge');
+});
+
+test('subtitles, titles and archive entries fall back independently without touching audio identity', () => {
+  const story = operatorStoryLookups(null, draft);
+  assert.equal(story.profile('Works in Siracusa.').text, 'Arbeitet in Siracusa.');
+  const file = story.file({ section: 'File', description: 'Revised story', unlock: '' });
+  assert.equal(file.title, 'Akte');
+  assert.equal(file.lang, undefined);
+  const line: OperatorVoiceLine = { id: 'CN_001', title: 'Talk 1', text: 'Hello, {@nickname}.', order: 1, category: 'profile', status: 'current', unlock: null };
+  const [shown] = story.voiceLines('outfit', [line]);
+  assert.equal(shown.text, 'Hallo, {@nickname}.');
+  assert.equal(shown.lang, 'de');
+  assert.equal(shown.id, line.id);
+  assert.equal(line.title, 'Talk 1');
+  const [stale] = story.voiceLines(null, [{ ...line, text: 'Changed' }]);
+  assert.equal(stale.title, 'Gespräch 1');
+  assert.equal(stale.lang, undefined);
+  assert.equal(operatorStoryLookups({ version: 1, lang: 'ko', id }, draft).profile('Works in Siracusa.').text, 'Works in Siracusa.');
+});
+
+test('the build checks modifiers and placeholders, and keeps guide approvals outside game text', () => {
+  assert.equal(operatorDraftProblem('ATK +50%', 'ATK -50%', 'skills', 'fr'), 'game values changed');
+  assert.equal(operatorDraftProblem('Hi {@nickname}', 'Hola', 'voices', 'es'), 'placeholder mismatch');
+  assert.equal(operatorDraftProblem('Every 2s, +3 SP', '+3 SP alle 2s', 'skills', 'de'), null);
+  const extraction = fs.readFileSync('scripts/i18n/operatorSources.ts', 'utf8');
+  assert.doesNotMatch(extraction, /\.recommendation|\.explanation/);
+  const scripts = JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts;
+  assert.match(scripts['generate:public'], /npm run i18n:operators -- --build/);
+});
+
+test('translated combat links match the source status only, use UTF-16 offsets, and avoid substrings', () => {
+  const terms = {
+    'ba.weightless': { name: 'Schwerelosigkeit', description: 'Gewicht -1', aliases: ['schwerelos'] },
+    'ba.stun': { name: 'Betäubung', description: 'Kein Angriff' },
+    'ba.shield': { name: 'Schild', description: 'Schild' },
+    'ba.physhield': { name: 'Physischer Schild', description: 'Gegen physischen Schaden' },
+  };
+  const link = operatorLinker('de', [
+    { text: 'Weightless', term: 'ba.weightless' }, { text: 'Stunned', term: 'ba.stun' },
+    { text: 'Shield', term: 'ba.shield' }, { text: 'Physical Shield', term: 'ba.physhield' },
+  ], terms, {});
+  const text = {
+    'Applies Weightless': '🔻 Schwerelosigkeit und Betäubung',
+    'Inflict Weightless': 'Der Gegner wird schwerelos.',
+    'Applies Physical Shield': 'Physischer Schild',
+    'Grants Shield': 'Schildkröte',
+    Unrelated: 'Ein Schild',
+  };
+  const linked = link({}, { skills: Object.keys(text) }, text);
+  const view = recordTextLookups(null, { ...draft, text, ...linked });
+  assert.deepEqual(view.marks(text['Applies Weightless'])?.marks, [{ start: 3, length: 16, term: 'ba.weightless', name: 'Schwerelosigkeit', description: 'Gewicht -1' }]);
+  assert.equal(view.marks(text['Inflict Weightless'])?.marks[0]?.term, 'ba.weightless');
+  assert.equal(view.marks(text['Applies Physical Shield'])?.marks[0]?.term, 'ba.physhield');
+  assert.equal(view.marks(text['Grants Shield'])?.marks.length, 0);
+  assert.equal(view.marks(text.Unrelated)?.marks.length, 0);
+  assert.equal(view.marks('English fallback'), null);
+  assert.equal(view.marks(text['Applies Physical Shield'] + '\n' + text['Inflict Weightless'])?.marks.length, 2);
+});
+
+test('base links use the individual buff, preserve roster names, and keep unrelated glossary entries out', () => {
+  const link = operatorLinker('de', [], {}, {});
+  const description = 'Works with Laterano';
+  const keywords = [{ name: 'Laterano', term: 'cc.g.laterano', text: 'Laterano', definition: 'Includes the following Operators:\nExusiai, Mostima' }];
+  const text = { [description]: 'Arbeitet mit Laterano' };
+  const linked = link({ baseSkills: [{ buffId: 'buff', name: 'Test', icon: null, facility: null, eliteLevel: null, keywords, description }] }, {}, text);
+  assert.equal(linked.terms?.['cc.g.laterano'].description, 'Zugehörige Operatoren:\nExusiai, Mostima');
+  assert.deepEqual(link({}, {}, text), {});
+});
+
+test('Chinese terms need no spaces between words', () => {
+  const link = operatorLinker('zh-TW', [{ term: 'ba.weightless', text: 'Weightless' }], {
+    'ba.weightless': { name: '失重', description: '重量等級降低1級' },
+  }, {});
+  const text = { 'Applies Weightless': '使敵人失重一段時間' };
+  assert.equal(link({}, { talents: Object.keys(text) }, text).links?.[text['Applies Weightless']], '3:2:ba.weightless');
+});

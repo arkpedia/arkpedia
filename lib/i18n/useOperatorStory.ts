@@ -3,12 +3,13 @@ import { useContentUrl } from '@/lib/content/context';
 import type { OperatorFile } from '@/lib/operators/operatorStats';
 import type { OperatorVoiceLine } from '@/lib/operators/operatorVoices';
 import { loadOperatorStory, operatorStoryId, operatorStoryLanguage, operatorStoryPath, type OperatorStoryFile } from './officialOperatorStory';
+import { draftWord, type OperatorDraft } from './operatorDraft';
 import { SiteTextContext } from './useSiteText';
 
 /** One row of an info block as printed: `key` is the record's English label, for React keys and lookups. */
 export interface StoryInfoRow { key: string; label: string; value: string; lang?: string }
 /** A voice line as printed; `lang` is set where the title and text are the client's. */
-export type StoryVoiceLine = OperatorVoiceLine & { lang?: string };
+export type StoryVoiceLine = OperatorVoiceLine & { lang?: string; titleLang?: string };
 
 export interface OperatorStoryLookups {
   /** The language the text is in, for `lang` on the element that prints it; null while English. */
@@ -18,7 +19,7 @@ export interface OperatorStoryLookups {
   /** An info block's rows: the client's labels and values where every row paired, else the record's. */
   info: (block: 'basicInfo' | 'physicalExam', english: Record<string, string>) => StoryInfoRow[];
   /** A file's title and text in the client's words, by the record's title, else the record's. */
-  file: (file: OperatorFile) => { title: string; text: string; lang?: string };
+  file: (file: OperatorFile) => { title: string; text: string; lang?: string; titleLang?: string };
   /** A voice set's lines with the client's titles and text where they paired. `set` is the
    *  outfit set's id, or null for the operator's own lines. */
   voiceLines: (set: string | null, lines: OperatorVoiceLine[]) => StoryVoiceLine[];
@@ -27,7 +28,20 @@ export interface OperatorStoryLookups {
 const loads = new Map<string, Promise<OperatorStoryFile | null>>();
 const ownKey = <V,>(object: Record<string, V> | undefined, key: string | null | undefined) => (object && key && Object.hasOwn(object, key) ? object[key] : undefined);
 
-export function operatorStoryLookups(file: OperatorStoryFile | null): OperatorStoryLookups {
+export function operatorStoryLookups(file: OperatorStoryFile | null, draft: OperatorDraft | null = null): OperatorStoryLookups {
+  if (draft && !file) {
+    const { lang } = draft;
+    const translate = <E extends string | null | undefined>(source: E) => draftWord(draft, source);
+    const language = (source: string | null) => source && translate(source) !== source ? lang : undefined;
+    return {
+      lang,
+      profile: source => ({ text: translate(source), lang: language(source) }),
+      info: (_, english) => Object.entries(english).map(([key, value]) => ({ key, label: translate(key), value: translate(value), lang: language(key) ?? language(value) })),
+      file: source => ({ title: translate(source.section), text: translate(source.description), titleLang: language(source.section) ?? 'en', lang: language(source.description) }),
+      voiceLines: (_, lines) => lines.map(line => ({ ...line, title: translate(line.title), text: translate(line.text),
+        titleLang: language(line.title) ?? 'en', lang: language(line.text) })),
+    };
+  }
   const lang = file?.lang ?? null;
   return {
     lang,
@@ -54,13 +68,9 @@ export function operatorStoryLookups(file: OperatorStoryFile | null): OperatorSt
   };
 }
 
-/**
- * An operator's story text in the reader's language, from the release's file for that
- * operator and language. Only Japanese, Korean and Simplified Chinese fetch anything, once
- * per file for the visit; every lookup takes the record's English and returns it unchanged
- * while the file loads, when it fails, and for every item the file lacks.
- */
-export function useOperatorStory(internalName: string | null | undefined): OperatorStoryLookups {
+/* Official client files come from the content release. Other supported languages use
+   the app's draft file for this operator. Both paths fall back to the original per field. */
+export function useOperatorStory(internalName: string | null | undefined, draft: OperatorDraft | null = null): OperatorStoryLookups {
   const { lang } = useContext(SiteTextContext);
   const contentUrl = useContentUrl();
   const official = operatorStoryLanguage(lang);
@@ -76,5 +86,5 @@ export function useOperatorStory(internalName: string | null | undefined): Opera
     load.then(found => { if (current) setFile(found); });
     return () => { current = false; };
   }, [official, id, url]);
-  return useMemo(() => operatorStoryLookups(file && file.lang === official && file.id === id ? file : null), [file, official, id]);
+  return useMemo(() => operatorStoryLookups(file && file.lang === official && file.id === id ? file : null, draft), [file, official, id, draft]);
 }

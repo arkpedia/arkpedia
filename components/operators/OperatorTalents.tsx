@@ -16,7 +16,7 @@ export default function OperatorTalents({ talents, elites, renderDetails, note }
   talents: Talent[];
   note?: ReactNode;
   elites: number[];
-  renderDetails: (talent: Talent, unlocked: boolean) => ReactNode;
+  renderDetails: (talent: Talent, unlocked: boolean, index: number) => ReactNode;
 }) {
   const text = useSiteText(OPERATOR_TEXT);
   const hasBaseTalent = talents.some(talent => talent.rows.some(row => eliteOf(row) === 0));
@@ -66,7 +66,7 @@ export default function OperatorTalents({ talents, elites, renderDetails, note }
           {!selected && <p>{text('talents.unlocks', { elite: unlock })}</p>}
         </div>
         {selected?.redeploymentRange && <MeleeRedeploymentArea range={selected.redeploymentRange} />}
-        {renderDetails(talent, Boolean(selected))}
+        {renderDetails(talent, Boolean(selected), index)}
       </article>;
     })}
   </>;

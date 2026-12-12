@@ -21,6 +21,7 @@ import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { OPERATOR_TEXT } from './strings';
 import { useAppearanceName } from './useAppearanceName';
+import { useOperatorDraft } from '@/lib/i18n/useOperatorDraft';
 import { moduleEffectKind, useOperatorRecordText } from '@/lib/i18n/useOperatorRecordText';
 import type { ModuleEffectKind } from '@/lib/i18n/officialRecordText';
 import { useFacilityWord } from '@/components/base/facilityStrings';
@@ -56,8 +57,8 @@ export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; 
   const classWord = useClassWord();
   const text = useSiteText(OPERATOR_TEXT);
   const facilityWord = useFacilityWord();
-  // The record's text in the reader's language where the game's own client prints it; English otherwise.
-  const recordText = useOperatorRecordText(details?.id);
+  const draft = useOperatorDraft(details?.id);
+  const recordText = useOperatorRecordText(details?.id, draft);
   const appearanceName = useAppearanceName();
   const effectLabel = (effect: { kind: ModuleEffectKind; name?: string }) => text(`modules.effect.${effect.kind}`, { name: effect.name ?? '' });
   /* One module stage's label and lines: the client's where its stage paired, else the record's,
@@ -65,7 +66,15 @@ export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; 
   const stageText = (moduleId: string | undefined, index: number, english: { label: string | null; effect: string | null }) => {
     const own = recordText.moduleStage(moduleId, index);
     if (own) return { label: own.effects.map(effectLabel).join(' · '), effect: own.effects.map(effect => effect.text).join('\n') };
-    return { label: english.label?.split(' · ').map(label => { const kind = moduleEffectKind(label); return kind ? effectLabel(kind) : label; }).join(' · ') ?? null, effect: english.effect };
+    const labels = english.label?.split(' · ');
+    const lines = english.effect?.split('\n');
+    const effect = labels && labels.length > 1 && lines?.length === labels.length
+      ? lines.map(recordText.translate).join('\n') : recordText.translate(english.effect);
+    const label = labels?.map(value => {
+      const kind = moduleEffectKind(value);
+      return kind ? effectLabel({ ...kind, name: recordText.translate(kind.name) }) : value;
+    }).join(' · ') ?? null;
+    return { label, effect };
   };
   // Display only: the fetch, the art path and the link keep the English name.
   const shownName = officialNames.operatorName(item.name);
@@ -190,8 +199,8 @@ export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; 
               {skill && <div ref={skillPanel.ref} className="gacha-preview-entry" {...tabPanelProps('gacha-preview-skill', selectedSkill)} style={skillPanel.style}>
                 <div className="gacha-preview-entry-title"><strong>{recordText.skillName(selectedSkill, skill.name)}</strong><SkillRank rank={skill.rank} /></div>
                 <div className="gacha-preview-skill-facts">
-                  {skill.recovery && <span className={`gacha-preview-skill-fact${/^auto/i.test(skill.recovery) ? ' auto' : /^(?:offensive|defensive)/i.test(skill.recovery) ? ' amber' : ''}`}>{skill.recovery}</span>}
-                  {skill.activation && <span className={`gacha-preview-skill-fact${/^auto/i.test(skill.activation) ? ' auto' : /^manual/i.test(skill.activation) ? ' amber' : ''}`}>{skill.activation}</span>}
+                  {skill.recovery && <span className={`gacha-preview-skill-fact${/^auto/i.test(skill.recovery) ? ' auto' : /^(?:offensive|defensive)/i.test(skill.recovery) ? ' amber' : ''}`}>{recordText.translate(skill.recovery)}</span>}
+                  {skill.activation && <span className={`gacha-preview-skill-fact${/^auto/i.test(skill.activation) ? ' auto' : /^manual/i.test(skill.activation) ? ' amber' : ''}`}>{recordText.translate(skill.activation)}</span>}
                   {skill.spCost !== null && <span className="gacha-preview-skill-fact sp">{text('preview.sp', { initial: skill.initialSp ?? 0, cost: skill.spCost })}</span>}
                   {skill.duration !== null && <span className="gacha-preview-skill-fact">{typeof skill.duration === 'number' || /^\d+(?:\.\d+)?$/.test(String(skill.duration)) ? text('preview.seconds', { value: skill.duration }) : skill.duration}</span>}
                 </div>

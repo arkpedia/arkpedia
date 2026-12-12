@@ -460,7 +460,7 @@ export default function OperatorVoiceLines({ data, packRequest, story }: { data:
           <PlayIcon paused={!playing} />
         </button>
         <div className={styles.nowPlaying}>
-          <strong lang={selected?.lang}>{selected?.title ?? text('voice.select')}</strong>
+          <strong lang={selected?.titleLang ?? selected?.lang}>{selected?.title ?? text('voice.select')}</strong>
           <span className={styles.playerStatus} data-error={!!playerMessage || undefined} aria-live="polite" title={playerMessage || undefined}>
             {playerMessage || (pack && activeSet ? `${language} · ${activeSet.label}` : pack && language) || text('voice.noneSelected')}
           </span>
@@ -514,7 +514,7 @@ export default function OperatorVoiceLines({ data, packRequest, story }: { data:
                 </button>
                 <div className={styles.lineCopy}>
                   <div className={styles.lineTitle}>
-                    <strong lang={line.lang}>{line.title}</strong>
+                    <strong lang={line.titleLang ?? line.lang}>{line.title}</strong>
                     {line.status === 'unused' && <span className={styles.unused}>{text('voice.unused')}</span>}
                     {line.unlock && <span className={styles.unlock}>{line.unlock}</span>}
                   </div>
