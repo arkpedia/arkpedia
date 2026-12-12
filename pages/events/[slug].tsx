@@ -16,7 +16,8 @@ import { eventReleaseTiming, sourcedTiming, type ReleaseTiming } from '@/lib/tim
 import { useTimingQualifier } from '@/components/ui/useTimingQualifier';
 import { archiveEventStartCard, type EventStartCard } from '@/lib/home/eventStartTimes';
 import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
-import { regionalArt, regionalSkinCollections, regionalRange, regionalScheduleSlice, type RegionalSchedules } from '@/lib/time/regional';
+import { serverBannerPresentation, serverEventArticle, serverEventPresentation } from '@/lib/events/serverPresentation';
+import { regionalSkinCollections, regionalRange, regionalScheduleSlice, type RegionalSchedules } from '@/lib/time/regional';
 import { readShippedTable } from '@/lib/content/shippedTable';
 import { withContentPage } from '@/lib/content/server';
 import { readPublishedContentPageProps } from '@/lib/content/release';
@@ -303,53 +304,60 @@ export default function EventDetailPage({
   const text = useSiteText(EVENT_TEXT);
   const qualifier = useTimingQualifier();
   const rewardLabel = useRewardLabel();
-  // The event's and its banner's official name and key art in the reader's LANGUAGE, where the
-  // game has them (lib/i18n/officialMaterial.ts). The server above moves the dates only. Links,
-  // keys and saved data keep the English name.
   const official = useOfficialMaterial();
-  const ownEvent = official.event(name), ownBanner = bannerName ? official.banner(bannerName) : null;
   /* The server's own window where it has one, else Global's date or prediction marked
      predicted, as every list has it (lib/time/regional.ts). */
   const preferPublishedGlobal = server === 'en' && globalTiming === 'confirmed' && sourcedStartAt
     && regionalWindow && sourcedTiming(regionalWindow) === 'datamined';
   const ownWindow = preferPublishedGlobal ? undefined : regionalWindow;
+  const ownEvent = serverEventPresentation(ownWindow, server);
+  const bannerWindow = bannerName ? schedule?.banners?.[bannerName] : undefined;
+  const ownBanner = bannerName ? serverBannerPresentation(bannerWindow, globalSchedule?.banners?.[bannerName], server, bannerName) : undefined;
+  const localizedEvent = official.event(name);
+  const localizedBanner = bannerName ? official.banner(bannerName) : null;
+  const eventName = ownEvent.name ?? localizedEvent?.name;
+  const bannerTitleName = ownBanner?.name ?? localizedBanner?.name;
+  const eventLang = ownEvent.name ? ownEvent.lang : official.lang;
   const dateRange = ownWindow ? ownWindow.releaseDate ?? regionalRange(ownWindow, server) : globalDateRange;
   const releaseTiming = ownWindow ? sourcedTiming(ownWindow) : globalPredicted ? globalTiming ?? 'estimated'
     : server !== 'en' && globalDateRange ? 'global-fallback' : globalTiming ?? 'confirmed';
   const launchWindow = ownWindow ?? (server !== 'en' && !sourcedStartAt ? globalSchedule?.events?.[name] : undefined);
   const globalLaunchCard = archiveEventStartCard({
-    name, poster: regionalArt(ownWindow, poster, server), dateRange: globalDateRange,
+    name, poster, dateRange: globalDateRange,
     startAt: sourcedStartAt, releaseTiming: globalTiming ?? (globalPredicted ? 'estimated' : 'confirmed'),
   }, ownWindow ? server : 'en', launchWindow);
   // The card takes the official name and keeps Global's poster: its picture is drawn on a canvas
   // for "Save image", and the official hosts let no other site read their pictures, so the saved
   // image would have had no art at all.
-  const launchCard = globalLaunchCard && ownEvent?.name ? { ...globalLaunchCard, title: ownEvent.name } : globalLaunchCard;
+  const launchCard = globalLaunchCard && eventName ? { ...globalLaunchCard, title: eventName } : globalLaunchCard;
   const [openLaunchCard, setOpenLaunchCard] = useState<EventStartCard | null>(null);
   const isObliteration = name === 'Contingency Contract Obliteration';
   const launchAction = launchCard && <button type="button" className="btn-sm event-launch-time" aria-haspopup="dialog"
     onClick={() => setOpenLaunchCard(launchCard)}>{text('page.launchTime')}</button>;
-  /* JP's and KR's own key art, from their in-game boards (regionalArt), else Global's. Read after
-     hydration like the dates: both sit in boxes of a fixed shape, so the swap moves nothing. A CG
-     set stays: the board's art stands in for the poster only. */
+  // The regional key art replaces only a poster. Event entrance scenes and CG sets stay intact.
   const modeImages = mode?.poster ? [mode.poster] : images;
   const entrance = useEventEntranceArt(name, server);
   const [failedMenu, setFailedMenu] = useState<string | null>(null);
   const menuUrl = entrance ? entranceAsset(entrance, 'menu.webp') : null;
   const menuArt = menuUrl !== failedMenu ? menuUrl : null;
-  const globalImages = artAspect === POSTER_ASPECT && server !== 'en' ? [regionalArt(regionalWindow, modeImages[0] ?? null, server)].filter((src): src is string => !!src) : modeImages;
-  const regionalImages = artAspect === POSTER_ASPECT && ownEvent?.art ? [ownEvent.art] : globalImages;
+  const eventArt = ownEvent.art ?? (server === 'en' && modeImages.length ? undefined : localizedEvent?.art);
+  const regionalImages = artAspect === POSTER_ASPECT && eventArt ? [eventArt] : modeImages;
   const shownImages = menuArt ? [menuArt, ...(artAspect === CG_ASPECT ? regionalImages : [])] : regionalImages;
-  const globalBannerImage = bannerName ? regionalArt(schedule?.banners?.[bannerName], bannerImage, server) : bannerImage;
-  const shownBannerImage = ownBanner?.art ?? globalBannerImage;
+  const shownBannerImage = ownBanner?.art ?? (server === 'en' && bannerImage ? undefined : localizedBanner?.art) ?? bannerImage;
   // The reward image is drawn on a canvas, which can only take pictures their host lets other
   // sites read. The official hosts do not, so the image keeps Global's art in every language.
-  const rewardImageArt = (menuArt ?? globalImages[0]) ?? regionalArt(regionalWindow, poster, server) ?? globalBannerImage;
+  const rewardImageArt = (menuArt ?? modeImages[0]) ?? poster ?? bannerImage;
   const cosmeticPreview = extras.cosmeticPreview ?? standaloneBackgroundPreview(name);
   const hasPacks = extras.packs.length > 0 || !!cosmeticPreview;
   // A page compiled by a release from before the News tab has no `news` at all.
   const news = extras.news ?? [];
   const board = extras.board ?? [];
+  const regionalSchedules = useReleaseTable<RegionalSchedules>('regional-schedules');
+  const articles = {
+    en: serverEventArticle(globalSchedule?.events?.[name], 'en'),
+    jp: serverEventArticle(regionalSchedules.servers.jp?.events?.[name], 'jp'),
+    kr: serverEventArticle(regionalSchedules.servers.kr?.events?.[name], 'kr'),
+  };
   const availableSections: Record<SectionKey, boolean> = {
     overview: !!mode,
     banner: !!bannerName || welfareOperators.length + rewardOperators.length > 0,
@@ -357,7 +365,7 @@ export default function EventDetailPage({
     skins: skins.length > 0,
     furniture: extras.furniture.length > 0,
     packs: hasPacks,
-    news: news.length + board.length > 0,
+    news: !!(articles.en || articles.jp || articles.kr || news.length || board.length),
     pvs: videos.length > 0,
   };
   const sections = EVENT_SECTIONS.filter(({ key }) => availableSections[key]);
@@ -443,7 +451,7 @@ export default function EventDetailPage({
   }, [clearJumpLock]);
 
   const activeImage = shownImages[0];
-  const displayTitle = ownEvent?.name ?? eventTitle(name).replace(/\s+Rerun$/i, '');
+  const displayTitle = eventName ?? eventTitle(name).replace(/\s+Rerun$/i, '');
   const eventKind = /^\[([^\]]+)\]/.exec(name)?.[1];
 
   const rewardTypes = Array.from(new Set(rewardStores.map((s) => s.type)));
@@ -807,7 +815,7 @@ export default function EventDetailPage({
       <PageHeader slim={!!activeImage} inlineTrail={!!activeImage} className={activeImage ? 'artwork-heading' : undefined}
         back={{ href: '/schedule', label: text('page.events') }}
         eyebrow={<><Link prefetch={false} href="/schedule">{text('page.events')}</Link>{activeImage && eventKind ? ` // ${eventKind}` : ''}</>}
-        title={activeImage ? displayTitle : ownEvent?.name ?? name}
+        title={eventName ? <span lang={eventLang}>{eventName}</span> : activeImage ? displayTitle : name}
         sub={[text(mode ? 'page.launch' : 'page.release', { date: dateRange }), qualifier(releaseTiming), mode ? text('page.permanentMode') : null].filter(Boolean).join(' · ')}
       />
 
@@ -855,7 +863,7 @@ export default function EventDetailPage({
               <div className="panel event-section-card artwork-glass event-banner-card">
                 {bannerName ? <>
                   <div className="event-section-head">
-                    <h3 className="entity-title entity-title-name" lang={ownBanner?.name ? official.lang : undefined}>{ownBanner?.name ?? bannerTitle.title}</h3>
+                    <h3 className="entity-title entity-title-name" lang={bannerTitleName ? ownBanner?.name ? ownBanner.lang : official.lang : undefined}>{bannerTitleName ?? bannerTitle.title}</h3>
                     <div className="event-banner-actions">
                       <a
                         className="ghost btn-sm"
@@ -876,7 +884,7 @@ export default function EventDetailPage({
                         {shownBannerImage && (
                           <Image
                             src={shownBannerImage}
-                            alt={ownBanner?.name ?? bannerName}
+                            alt={bannerTitleName ?? bannerName}
                             // The box the art will fill before it arrives: the usual 1024x559 banner,
                             // or the wide CN one this page already expects. A fixed 1560x500 grew the
                             // page by 75-150px when a standard banner loaded, under the reader.
@@ -1076,7 +1084,7 @@ export default function EventDetailPage({
             <section id="event-section-panel-news" data-event-section="news" className="op-section">
               <div className="panel event-section-card artwork-glass">
                 <div className="event-section-head"><h3 className="entity-title entity-title-name">{text('section.news')}</h3></div>
-                <EventNews news={news} board={board} />
+                <EventNews news={news} board={board} articles={articles} />
               </div>
             </section>
           )}

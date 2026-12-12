@@ -121,6 +121,7 @@ export function BuildDialog({
   onClose: () => void;
 }) {
   const { t, say } = usePlannerText();
+  const { operatorName } = useOfficialRecordNames();
   const ready = steps.filter((s) => s.ready && s.plan?.ok).length;
 
   return (
@@ -131,7 +132,7 @@ export function BuildDialog({
             <span className={`planner-buildrarity tier-${op.rarity || 1}`} />
           </span>
           <span className="planner-buildwho">
-            <span className="label-pair"><h2 className="entity-title entity-title-sm">{name}</h2></span>
+            <span className="label-pair"><h2 className="entity-title entity-title-sm">{operatorName(name)}</h2></span>
             <span className="planner-buildfromto">
               <i>{t('build.from')}</i>
               <b><PlannerStateLabel label={fromLabel} /></b>
@@ -146,7 +147,7 @@ export function BuildDialog({
         <div className="build-body">
           {steps.length === 0 ? (
             <p className="hint plan-hint">
-              {withSlots(t('build.allDone', { name: slot('name') }), { name: <b>{name}</b> })}
+              {withSlots(t('build.allDone', { name: slot('name') }), { name: <b>{operatorName(name)}</b> })}
             </p>
           ) : (
             <>

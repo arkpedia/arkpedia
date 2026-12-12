@@ -26,11 +26,12 @@ export interface ResolvedTicket extends Omit<TicketDetails, 'operators'> {
   packName?: string;
 }
 type Detail = { name: string; ticket: ResolvedTicket } | { name: string; pack: CosmeticPack; source: string };
-const Details = createContext<{ tickets: Record<string, ResolvedTicket>; open: (detail: Detail, trigger: HTMLElement) => void } | null>(null);
+type TicketDisplay = ReadonlyMap<string, { name: string; pack?: string }>;
+const Details = createContext<{ tickets: Record<string, ResolvedTicket>; ticketDisplay?: TicketDisplay; open: (detail: Detail, trigger: HTMLElement) => void } | null>(null);
 
 /** One native modal handles packs and their tickets. Browser focus containment, Escape,
  * scroll locking and restoring the original card keep both desktop and phone usable. */
-export function RewardDetailsProvider({ tickets, children, recommendations, recommendationNote, recommendationSettings, onPreviewOpenChange }: { tickets: Record<string, ResolvedTicket>; children: ReactNode; recommendations?: Record<string, Recommendation>; recommendationNote?: string; recommendationSettings?: ReactNode; onPreviewOpenChange?: (open: boolean) => void }) {
+export function RewardDetailsProvider({ tickets, ticketDisplay, children, recommendations, recommendationNote, recommendationSettings, onPreviewOpenChange }: { tickets: Record<string, ResolvedTicket>; ticketDisplay?: TicketDisplay; children: ReactNode; recommendations?: Record<string, Recommendation>; recommendationNote?: string; recommendationSettings?: ReactNode; onPreviewOpenChange?: (open: boolean) => void }) {
   const officialNames = useOfficialRecordNames();
   const text = useSiteText(EVENT_TEXT);
   const copy = useRecordEditorialText('record-selectors');
@@ -48,6 +49,11 @@ export function RewardDetailsProvider({ tickets, children, recommendations, reco
   const heading = useRef<HTMLHeadingElement>(null);
   const active = stack[stack.length - 1];
   const ticket = active && 'ticket' in active ? active.ticket : undefined;
+  const display = ticket ? ticketDisplay?.get(active.name) : undefined;
+  const title = active ? (ticket
+    ? display?.name ?? officialNames.item(active.name) ?? ticketDisplayName(active.name)
+    : active.name) : '';
+  const packName = display?.pack ?? (ticket?.packName ? officialNames.itemName(ticket.packName) : null);
   const description = ticket ? copy(active.name, 'description', ticket.description) : null;
   const note = ticket?.note ? copy(active.name, 'note', ticket.note) : null;
   const operators = useMemo(() => rankByRecommendation(ticket?.operators ?? [], recommendations), [ticket, recommendations]);
@@ -124,7 +130,7 @@ export function RewardDetailsProvider({ tickets, children, recommendations, reco
       </div>
     </>;
   }
-  return <Details.Provider value={{ tickets, open }}>
+  return <Details.Provider value={{ tickets, ticketDisplay, open }}>
     {children}
     <dialog ref={dialog} className="event-details-dialog" style={showSettings ? { height: settingsHeight } : undefined} aria-labelledby="event-details-title" onCancel={e => { e.preventDefault(); if (showSettings) { setShowSettings(false); settingsTrigger.current?.focus(); } else close(); }} onKeyDown={e => {
       if (e.key !== 'Tab') return;
@@ -141,10 +147,10 @@ export function RewardDetailsProvider({ tickets, children, recommendations, reco
         <div className="event-details-head">
           <div>
             {stack.length > 1 && <button type="button" className="btn" onClick={() => setStack(current => current.slice(0, -1))}>{text('details.back')}</button>}
-            <h2 id="event-details-title" ref={heading} className="entity-title" tabIndex={-1}>{'ticket' in active ? ticketDisplayName(active.name) : active.name}</h2>
+            <h2 id="event-details-title" ref={heading} className="entity-title" tabIndex={-1}>{title}</h2>
             {'ticket' in active && recommendationSettings && <button ref={settingsTrigger} type="button" className="btn btn-sm selector-personalize-button" aria-expanded={showSettings} aria-controls="event-selector-content" onClick={toggleSettings}>{showSettings ? text('details.showRecommendations') : text('details.personalize')}</button>}
           </div>
-          <XButton onClick={close} label={text('details.close', { name: 'ticket' in active ? ticketDisplayName(active.name) : active.name })} />
+          <XButton onClick={close} label={text('details.close', { name: title })} />
         </div>
         {'ticket' in active ? <div id="event-selector-content">{showSettings ? recommendationSettings : <>
           {active.ticket.acquisition && (
@@ -152,8 +158,8 @@ export function RewardDetailsProvider({ tickets, children, recommendations, reco
               <span className={`event-selector-acquisition event-selector-acquisition-${active.ticket.acquisition}`}>
                 {active.ticket.acquisition === 'paid' ? text('details.paid') : text('details.freeReward')}
               </span>
-              {active.ticket.acquisition === 'paid' && active.ticket.packName && (
-                <span className="hint">{active.ticket.packName}</span>
+              {active.ticket.acquisition === 'paid' && packName && (
+                <span className="hint">{packName}</span>
               )}
             </p>
           )}
@@ -186,7 +192,7 @@ export function RewardClick({ name, className, children }: { name: string; class
   const officialNames = useOfficialRecordNames();
   const text = useSiteText(EVENT_TEXT);
   // An operator or item given as a reward reads its official name; the key stays the English name.
-  const shown = officialNames.rewardName(name);
+  const shown = details?.ticketDisplay?.get(name)?.name ?? officialNames.rewardName(name);
   const ticket = details?.tickets[name];
   if (!ticket) return <span className={className} title={shown}>{children}</span>;
   return <button type="button" className={`${className} btn-bare event-ticket-trigger`} title={shown} aria-label={text('details.selectable', { name: shown })} aria-haspopup="dialog" onClick={e => details!.open({ name, ticket }, e.currentTarget)}>{children}<span className="event-ticket-open" aria-hidden="true">↗</span></button>;

@@ -2,9 +2,35 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import { materialServer, officialBanner, officialEvent } from '../../lib/i18n/officialMaterial';
+import { serverBannerPresentation, serverEventArticle, serverEventPresentation } from '../../lib/events/serverPresentation';
 import type { RegionalSchedules, RegionalWindow } from '../../lib/time/regional';
 
 const window = (rest: Partial<RegionalWindow>): RegionalWindow => ({ startAt: '2026-11-30T07:00:00.000Z', endAt: '2026-12-14T10:59:59.000Z', timingSource: '', ...rest });
+
+test('a selected server can use its established Joint Operation campaign, preserving the number', () => {
+  const name = '[jo] Joint Operation 22';
+  const global = window({ poolId: 'NORM_EN_42_0_8', localName: 'Joint Operation', status: 'announced' });
+  const japanese = window({ poolId: 'NORM_JP_42_0_8', localName: '連合作戦', status: 'announced',
+    art: { url: 'https://ark-jp-static-online.yo-star.com/announce/images/jo.png', sha1: 'abc', path: 'regional-board-art/jp/jo.webp' } });
+  assert.deepEqual(serverBannerPresentation(japanese, global, 'jp', name), { name: '連合作戦 #22', lang: 'ja', art: '/regional-board-art/jp/jo.webp' });
+  assert.equal(serverBannerPresentation(global, global, 'en', name).name, undefined, 'the English view retains the existing numbered title');
+  assert.equal(serverBannerPresentation({ ...japanese, poolId: 'NORM_JP_43_0_1' }, global, 'jp', name).art, undefined);
+  assert.equal(serverBannerPresentation({ ...japanese, status: 'datamined' }, global, 'jp', name).art, undefined);
+  assert.equal(serverBannerPresentation(japanese, global, 'jp', 'Standard Pool #42').name, undefined);
+});
+
+test('an event can provide its selected server title, official original art and web article', () => {
+  const url = 'https://ark-jp-static-online.yo-star.com/announce/images/ccb.png';
+  const source = 'https://www.arknights.jp/news/5298';
+  const jp = window({ localName: '危機契約#5 作戦コード「澄墨」', timingSource: source, art: { url, sha1: 'abc' } });
+  assert.deepEqual(serverEventPresentation(jp, 'jp'), { name: jp.localName, art: url, lang: 'ja' });
+  assert.equal(serverEventArticle(jp, 'jp'), source);
+  assert.equal(serverEventArticle(jp, 'en'), undefined);
+  assert.equal(serverEventArticle({ ...jp, timingSource: 'https://raw.githubusercontent.com/game/tables.json' }, 'jp'), undefined);
+  const kr = window({ timingSource: 'https://cafe.naver.com/f-e/cafes/29703924/articles/1251079' });
+  assert.equal(serverEventArticle(kr, 'kr'), kr.timingSource);
+  assert.equal(serverEventArticle(kr, 'jp'), undefined);
+});
 const table: RegionalSchedules = { version: 1, servers: {
   en: { sources: {},
     events: { '[Rerun] A Flurry to the Flame Rerun': window({ activityId: 'act24sre', localName: 'A Flurry to the Flame' }), 'Global Only': window({ activityId: 'act1global' }),

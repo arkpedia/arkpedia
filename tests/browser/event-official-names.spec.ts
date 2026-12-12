@@ -2,9 +2,8 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 /*
- * An event page prints its event's and its banner's official name and key art in the reader's
- * LANGUAGE (lib/i18n/officialMaterial.ts), as the home page does (home-official-names.spec.ts,
- * which also covers the rules: the server moves no name, a rotating pool is never swapped).
+ * The selected server supplies official artwork and regional titles.
+ * On Global, the UI language still supplies localized names.
  *
  * The event is one whose event and banner both have JP rows in the bundled table; what the page
  * must say is read from that table, so a corrected name there needs no edit here. The official
@@ -12,20 +11,22 @@ import { expect, test, type Page } from '@playwright/test';
  */
 const EVENT = '[Celebration] Critical Phase Transition';
 const BANNER = '[Celebration] Sealed With Time';
-interface Row { localName?: string; art?: { url: string } }
+interface Row { localName?: string; art?: { url: string; path?: string } }
 const table = JSON.parse(readFileSync('data/regional-schedules.json', 'utf8')) as { servers: Record<string, { events: Record<string, Row>; banners: Record<string, Row> }> };
 const jp = { event: table.servers.jp.events[EVENT], banner: table.servers.jp.banners[BANNER] };
 /** The page's own words in Japanese, from the language's pack (lib/i18n/starter/ja.json). */
 const ja = JSON.parse(readFileSync('lib/i18n/starter/ja.json', 'utf8')) as Record<string, string>;
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
 
-async function open(page: Page, lang: string) {
+const officialArt = /yo-star\.com\/announce\/images\/|\/regional-board-art\/jp\//;
+async function open(page: Page, lang: string, server = 'en') {
+  await page.addInitScript(value => localStorage.setItem('arkpedia-site-server', value), server);
   await page.addInitScript(() => {
     localStorage.setItem('arkpedia:privacy:v1', JSON.stringify({ version: 1, analytics: false, externalMedia: false, externalMediaChosen: true, savedAt: Date.now() }));
   });
   // Reduced motion: no entrance plays over the page (event-entrance.spec.ts).
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.route(/yo-star\.com\/announce\/images\//, route => route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL }));
+  await page.route(officialArt, route => route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL }));
   await page.goto(`/events/${encodeURIComponent(EVENT)}?lang=${lang}`);
   await expect(page.locator('html')).toHaveAttribute('lang', lang);
 }
@@ -40,16 +41,26 @@ test('the bundled table still has this event\'s and its banner\'s JP name and ar
 });
 
 test('in Japanese an event page reads its official name, its banner\'s, and JP\'s banner art', async ({ page }) => {
-  await open(page, 'ja');
+  await open(page, 'ja', 'jp');
   await expect(page.locator('h1')).toHaveText(jp.event.localName!);
   await expect(bannerTitle(page)).toHaveText(jp.banner.localName!);
   await expect(bannerTitle(page)).toHaveAttribute('lang', 'ja');
-  await expect(bannerArt(page)).toHaveAttribute('src', jp.banner.art!.url);
+  const art = jp.banner.art!;
+  if (art.path) expect(await bannerArt(page).getAttribute('src')).toContain(art.path);
+  else await expect(bannerArt(page)).toHaveAttribute('src', art.url);
   await expect(bannerArt(page)).toHaveAttribute('alt', jp.banner.localName!);
   await expect.poll(() => bannerArt(page).evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth)).toBeGreaterThan(0);
   // The name shown is not the record's key: the simulator link and the address keep the English name.
   await expect(page.locator('.event-banner-actions a')).toHaveAttribute('href', `/gacha-simulator?banner=${encodeURIComponent(BANNER)}`);
   expect(decodeURIComponent(new URL(page.url()).pathname)).toBe(`/events/${EVENT}`);
+});
+
+test('Japanese on Global keeps localized names alongside Global artwork', async ({ page }) => {
+  await open(page, 'ja');
+  await expect(page.locator('h1')).toHaveText(jp.event.localName!);
+  await expect(bannerTitle(page)).toHaveText(jp.banner.localName!);
+  await expect(bannerArt(page)).toBeVisible();
+  await expect(bannerArt(page)).not.toHaveAttribute('src', officialArt);
 });
 
 test('the start-times card takes the official name, and its saved image is still drawn', async ({ page }) => {
@@ -59,8 +70,8 @@ test('the start-times card takes the official name, and its saved image is still
   // A picture asked for to be read (drawn on a canvas) goes out in "cors" mode; the page's own
   // <img> of the official art does not.
   const modes: Promise<string | undefined>[] = [];
-  page.on('request', request => { if (/yo-star\.com\/announce\/images\//.test(request.url())) modes.push(request.allHeaders().then(headers => headers['sec-fetch-mode'])); });
-  await open(page, 'ja');
+  page.on('request', request => { if (officialArt.test(request.url())) modes.push(request.allHeaders().then(headers => headers['sec-fetch-mode'])); });
+  await open(page, 'ja', 'jp');
   await page.getByRole('button', { name: ja['events:page.launchTime'], exact: true }).click();
   const dialog = page.locator('.event-start-dialog');
   await expect(dialog).toContainText(jp.event.localName!);
