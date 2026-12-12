@@ -58,18 +58,19 @@ export interface OfficialNameSlice {
   banners?: Record<string, string>;
 }
 
-// The JP publisher announced these before they appeared in the client table.
-// https://www.arknights.jp/news/5331 – the client's own entry wins once it arrives.
-const JP_ANNOUNCED_OUTFITS: Record<string, string> = {
-  'char_4138_narant@littlePony#1': '素直で誠実な者',
-  'char_4080_lin@littlePony#1': '探求の魔法',
-  'char_423_blemsh@littlePony#1': '優しく強い心',
+// Regional announcements precede the client table. The client's entry wins once it arrives.
+// JP https://www.arknights.jp/news/5331
+// KR https://ark-kr-static-online-1300509597.yo-star.com/announce/Android/announcement/1435.html (§03)
+const ANNOUNCED_OUTFITS: Record<string, { ja: string; ko: string }> = {
+  'char_4138_narant@littlePony#1': { ja: '素直で誠実な者', ko: '정직과 진실함' },
+  'char_4080_lin@littlePony#1': { ja: '探求の魔法', ko: '지식과 마법' },
+  'char_423_blemsh@littlePony#1': { ja: '優しく強い心', ko: '친절과 강인함' },
 };
 
 export function officialOutfitName(lang: string, skinId: string | null | undefined, outfits?: OfficialNameSlice['outfits']): string | null {
   if (!skinId) return null;
   if (outfits && Object.hasOwn(outfits, skinId)) return outfits[skinId];
-  return lang === 'ja' && Object.hasOwn(JP_ANNOUNCED_OUTFITS, skinId) ? JP_ANNOUNCED_OUTFITS[skinId] : null;
+  return (lang === 'ja' || lang === 'ko') && Object.hasOwn(ANNOUNCED_OUTFITS, skinId) ? ANNOUNCED_OUTFITS[skinId][lang] : null;
 }
 
 /** data/official-names.json as the import stage writes it. */
@@ -118,7 +119,7 @@ export function officialNameSlice(source: OfficialNamesSource | null, lang: Offi
   if (source.factions) slice.factions = namesIn(source.factions, lang);
   for (const kind of ['operators', 'outfits', 'branches', 'items'] as const) Object.assign(slice[kind]!, namesIn(source[kind], lang));
   for (const outfit of siteOutfits) {
-    const official = outfit.skinId && Object.hasOwn(slice.outfits, outfit.skinId) ? slice.outfits[outfit.skinId] : null;
+    const official = officialOutfitName(lang, outfit.skinId, slice.outfits);
     if (official) slice.outfitNames![`${outfit.model} / ${outfit.name}`] = official;
   }
   return slice;
