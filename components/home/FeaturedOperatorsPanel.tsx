@@ -24,9 +24,11 @@ function iconPathFor(name: string, rarity: 6 | 5 | 4): string {
 function OperatorRow({ operators, onSelect }: { operators: BannerOperator[]; onSelect: (operator: BannerOperator) => void }) {
   const officialNames = useOfficialRecordNames();
   const t = useSiteText(HOME_TEXT);
-  return <div className="front-featured-ops-row">
+  const portraits = operators.length <= 2;
+  const size = portraits ? 180 : 48;
+  return <div className={portraits ? 'front-featured-ops-row front-featured-portraits' : 'front-featured-ops-row'}>
     {operators.map(op => <button type="button" key={`${op.rarity}-${op.name}`} onClick={() => onSelect(op)} className="front-featured-op btn-bare" title={officialNames.operatorName(op.name)} aria-label={t('featured.view', { operator: officialNames.operatorName(op.name) })} aria-haspopup="dialog">
-      <Image src={iconPathFor(op.name, op.rarity)} alt="" width={48} height={48} className={`tier-${op.rarity}`} />
+      <Image src={iconPathFor(op.name, op.rarity)} alt="" width={size} height={size} className={`tier-${op.rarity}`} />
       <span className="front-featured-op-meta">
         <span className="front-featured-op-name">{officialNames.operatorName(op.name)}</span>
         <Rarity n={op.rarity} className="front-featured-op-rarity" />

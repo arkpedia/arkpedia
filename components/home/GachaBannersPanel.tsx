@@ -1,3 +1,4 @@
+import { carouselKeys } from './carouselKeys';
 import { bannerDisplayName } from '@/lib/gacha/bannerDisplayName';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
@@ -91,18 +92,18 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, now,
               at once and first, and a banner picked later comes in on screen. Without art
               yet (null until the image repository publishes it), /gacha's placeholder. */}
           {shownArt(active)
-            ? <Image src={shownArt(active)!} alt={shownName(active)} fill sizes="600px" style={{ objectFit: 'contain' }} priority={activeIndex === 0} />
+            ? <Image key={active.name} src={shownArt(active)!} alt={shownName(active)} fill sizes="600px" style={{ objectFit: 'contain' }} priority={activeIndex === 0} />
             : <span className="art-placeholder front-gacha-art-placeholder">{t('banners.noArtYet')}</span>}
           <StateBadge state={bannerState(active, clock, countdown)} />
         </Link>
-        <div className="front-gacha-info">
+        <div key={active.name} className="front-gacha-info">
           <span className="front-gacha-name" lang={official.banner(active.name)?.name ? official.lang : undefined}>{shownName(active)}</span>
           <CountdownTimer start={active.start} target={active.end} />
         </div>
       </div>
 
       {banners.length > 1 && (
-        <div className="front-gacha-thumbs">
+        <div className="front-gacha-thumbs" onKeyDown={event => carouselKeys(event, onSelect)}>
           {banners.map((b, i) => {
             const state = bannerState(b, clock, countdown);
             return (

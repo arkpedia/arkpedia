@@ -165,24 +165,16 @@ export default function HomePage({
         <h1 className="visually-hidden">{t('title')}</h1>
         <MaintenanceNotice maintenance={maintenance} now={now} />
         <WelcomeSetup />
-        {/* The hero panels share one row so their bottoms meet. Below them the
-            columns stack independently; current farming stays outside the carousel. */}
-        <div className="front-hero-row">
-          <EventsPanel ongoing={deserializedEvents} upcoming={deserializedUpcoming} now={now} server={server} regionalEvents={schedule?.events} showHeaderLink={pageIsDisclosed('/schedule', discovery)} />
-          <GachaBannersPanel banners={deserializedBanners} activeIndex={activeBannerIndex} onSelect={setActiveBannerIndex} now={now} showHeaderLink={pageIsDisclosed('/gacha-simulator', discovery)} />
-        </div>
-        <div className="front-page-left">
-          {/* Directly under Events. Nothing when no campaign runs. */}
-          <SponsoredSlot placement="home" className="front-panel front-home-panel front-sponsored-panel" />
-          <FarmableMaterialsPanel materials={farmableMaterials} now={now} canFarmEventCurrency={canFarmEventCurrency} showHeaderLink={pageIsDisclosed('/farming', discovery)} />
-          <SkinsCarousel skins={ongoingSkins} showHeaderLink={pageIsDisclosed('/skins', discovery)} />
-          {/* A "Packs -- Coming soon" panel stood here. Placeholders stay hidden until
-              they have content (decision of 2026-09-25). */}
-        </div>
-        <div className="front-page-right">
+        <EventsPanel ongoing={deserializedEvents} upcoming={deserializedUpcoming} now={now} server={server} regionalEvents={schedule?.events} showHeaderLink={pageIsDisclosed('/schedule', discovery)} />
+        {/* Keep the campaign directly below the event it accompanies. */}
+        <SponsoredSlot placement="home" className="front-panel front-home-panel front-sponsored-panel" />
+        <GachaBannersPanel banners={deserializedBanners} activeIndex={activeBannerIndex} onSelect={setActiveBannerIndex} now={now} showHeaderLink={pageIsDisclosed('/gacha-simulator', discovery)} />
+        <div className="front-reference">
           <FeaturedOperatorsPanel banner={activeBanner} showHeaderLink={pageIsDisclosed('/operators', discovery)} />
-          <CommunityFader videos={featuredVideos ?? (featuredVideo ? [featuredVideo] : [])} context={videoContext} now={now} event={earliestCommunityEvent} showHeaderLink={pageIsDisclosed('/world', discovery)} />
+          <FarmableMaterialsPanel materials={farmableMaterials} now={now} canFarmEventCurrency={canFarmEventCurrency} showHeaderLink={pageIsDisclosed('/farming', discovery)} />
         </div>
+        <CommunityFader videos={featuredVideos ?? (featuredVideo ? [featuredVideo] : [])} context={videoContext} now={now} event={earliestCommunityEvent} showHeaderLink={pageIsDisclosed('/world', discovery)} />
+        <SkinsCarousel skins={ongoingSkins} showHeaderLink={pageIsDisclosed('/skins', discovery)} />
       </main>
     </>
   );

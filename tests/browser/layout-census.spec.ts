@@ -230,6 +230,8 @@ async function pictureHover(page: Page, cards: Awaited<ReturnType<typeof picture
       for (let node = el.querySelector(`[data-picture-art="${id}"]`) ?? el; node && node !== el; node = node.parentElement!) edges.push(node);
       return [el, ...edges].some((node) => { const cs = getComputedStyle(node); return cs.borderTopColor === colour && parseFloat(cs.borderTopWidth) > 0 && !['none', 'hidden'].includes(cs.borderTopStyle); });
     }, [String(card.id), teal] as const);
+    // Enter the shelf first to pause its auto-scroll before targeting a moving card.
+    if (card.name.includes('.skin-shelf-card')) await page.locator('.skin-shelf-viewport').filter({ has: target }).hover();
     await target.hover();
     await expect.soft.poll(edged, { message: `${p}${card.name} turns teal on hover, round the card or its art`, intervals: POLL }).toBe(true);
     await page.mouse.move(0, 0);
@@ -253,6 +255,7 @@ async function homeCards(page: Page, theme: 'dark' | 'light', desktop: boolean, 
     expect.soft(rest, `${p}${selector} has no visible border at rest`).toMatch(/rgba\(\d+, \d+, \d+, 0\)|transparent/);
     checked += 1;
     if (desktop) {
+      if (selector === 'button.skin-shelf-card') await page.locator('.front-skins-panel .skin-shelf-viewport').hover();
       await card.hover();
       await expect.soft.poll(() => card.evaluate((el) => getComputedStyle(el).borderTopColor), { message: `${p}${selector} turns teal on hover`, intervals: POLL }).toBe(teal);
       await page.mouse.move(0, 0);

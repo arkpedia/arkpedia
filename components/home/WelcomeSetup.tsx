@@ -1,3 +1,4 @@
+import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useRef } from 'react';
@@ -36,29 +37,34 @@ export default function WelcomeSetup() {
     router.events.on('routeChangeComplete', arrived);
   };
   return <section ref={panel} className="front-panel front-home-panel front-welcome" aria-labelledby="front-welcome-title">
-    <div className="front-panel-head">
-      <h2 className="section-title" id="front-welcome-title">{t('welcome.title')}</h2>
-    </div>
-    <p className="front-welcome-lead">{t('welcome.lead')}</p>
-    <div className="front-welcome-settings">
-      <div>
-        <ServerSetting />
-        <p className="hint front-welcome-server-hint">{t('welcome.serverHint')}</p>
+    <div className="front-welcome-setup">
+      <div className="front-welcome-intro">
+        <div className="front-welcome-art">
+          <Image src="/five-star-skins/Amiya - Base.webp" alt="" fill sizes="240px" />
+        </div>
+        <h2 className="section-title" id="front-welcome-title">{t('welcome.title')}</h2>
+        <p className="front-welcome-lead">{t('welcome.lead')}</p>
       </div>
-      <div><LanguageSetting /></div>
+      <div className="front-welcome-settings">
+        <div>
+          <ServerSetting />
+          <p className="hint front-welcome-server-hint">{t('welcome.serverHint')}</p>
+        </div>
+        <div><LanguageSetting /></div>
+      </div>
+      <div className="front-welcome-actions">
+        <Link prefetch={false} className="ghost btn-sm" href="/intro" onClick={leave}>{t('welcome.tour')}</Link>
+        <button type="button" className="primary btn-sm" onClick={done}>{t('welcome.done')}</button>
+      </div>
     </div>
     <ul className="front-welcome-ways">
       {WAYS.map(way => <li key={way.key}>
-        <Link prefetch={false} className="directory-card lift front-welcome-way" href={way.href} onClick={leave}>
+        <Link prefetch={false} className="front-welcome-way" href={way.href} onClick={leave}>
           <h3 className="entity-title entity-title-sm">{t(`welcome.${way.key}.title`)}</h3>
           <p>{t(`welcome.${way.key}.body`)}</p>
           <span className="front-welcome-go">{t(`welcome.${way.key}.go`)} <span aria-hidden="true">→</span></span>
         </Link>
       </li>)}
     </ul>
-    <div className="front-welcome-actions">
-      <Link prefetch={false} className="ghost btn-sm" href="/intro" onClick={leave}>{t('welcome.tour')}</Link>
-      <button type="button" className="primary btn-sm" onClick={done}>{t('welcome.done')}</button>
-    </div>
   </section>;
 }

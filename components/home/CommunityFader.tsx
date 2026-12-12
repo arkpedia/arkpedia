@@ -1,3 +1,5 @@
+import { carouselKeys } from './carouselKeys';
+import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { useEffect, useRef, useState } from 'react';
 import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { HOME_TEXT } from './strings';
@@ -79,7 +81,10 @@ export default function CommunityFader({ videos, now, context, event, showHeader
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   // Held while the pointer or keyboard focus is on the panel: a slide the reader is about to
   // open never swaps out from under them.
-  const [paused, setPaused] = useState(false);
+  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const paused = reduced || hovered || focused;
   // The event's days in UTC on the server and the first render, so hydration has nothing to
   // correct, then in the reader's own zone (as components/ui/LocalTime.tsx does).
   const [zone, setZone] = useState<string | undefined>('UTC');
@@ -169,8 +174,8 @@ export default function CommunityFader({ videos, now, context, event, showHeader
 
   return (
     <section className="front-panel front-home-panel front-community-panel"
-      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPaused(false); }}>
+      onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false); }}>
       <div className="front-panel-head">
         <h2 className="section-title">{t('community.title')}</h2>
         {showHeaderLink && <Link prefetch={false} href={headerLink.href} className="front-panel-link">{t(headerLink.label)}</Link>}
@@ -204,7 +209,7 @@ export default function CommunityFader({ videos, now, context, event, showHeader
       </div>
 
       {slides.length > 1 && (
-        <div className="front-community-dots">
+        <div className="front-community-dots" onKeyDown={event => carouselKeys(event, goTo)}>
           {slides.map((item, i) => {
             const label = t(item.kind === 'stream' ? 'community.dot.stream' : item.kind === 'video' ? 'community.dot.video' : 'community.dot.event');
             return (
