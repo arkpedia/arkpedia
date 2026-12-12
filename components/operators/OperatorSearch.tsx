@@ -46,8 +46,8 @@ export default function OperatorSearch({ section }: { section: OperatorSection |
         <span>{operator.name}</span>
       </>}
       onPick={(operator) => select(operator.name)}
-      suggestLabel="Matching operators"
-      emptyText={loading ? 'Loading operators…' : 'No operators found.'}
+      suggestLabel={text('search.matching')}
+      emptyText={loading ? text('roster.loading') : text('search.none')}
       onKeyDown={(event) => {
         if (event.key === 'Enter' && !event.defaultPrevented && results.length) {
           event.preventDefault();

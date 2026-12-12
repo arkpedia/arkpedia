@@ -19,10 +19,10 @@ export default function OperatorComparisonPage({ operators, listed }: Props) {
   const text = useSiteText(OPERATOR_TEXT);
   return <>
     <PageMeta title={text('compare.pageTitle')} path="/tools/operator-comparison" noindex={!listed}
-      description="Compare Arknights operators side by side and see how their base stats differ from a baseline operator."
+      description={text('compare.metaDescription')}
       jsonLd={toolJsonLd({
         name: 'Operator Comparison',
-        description: 'Compare Arknights operators side by side and see how their base stats differ from a baseline operator.',
+        description: text('compare.metaDescription'),
         path: '/tools/operator-comparison',
       })} />
     <PageHeader title={text('compare.pageTitle')} eyebrow={text('compare.eyebrow')} slim />

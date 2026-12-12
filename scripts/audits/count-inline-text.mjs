@@ -26,6 +26,19 @@ const SOURCES = ['components', 'pages'];
 const SKIPPED = [/^components\/dashboard\//, /^components\/dev\//, /^pages\/dashboard\//, /^pages\/api\//, /^pages\/admin-preview\.tsx$/,
   /^pages\/release-queue-preview\.tsx$/, /^pages\/dev\//, /(^|\/)strings\.tsx?$/];
 const TEXT_ATTRIBUTES = new Set(['aria-label', 'aria-description', 'title', 'placeholder', 'alt', 'label']);
+/** Any other prop counts when its string reads as prose (PROSE): a component's own text prop
+ *  (`note`, `emptyText`, `description`) is as much a reader's text as a title. These props never
+ *  hold one: they name a class, a target, an id or a value the code compares. */
+const NEVER_TEXT_PROPS = new Set(['className', 'href', 'src', 'key', 'id', 'type', 'role', 'rel', 'target', 'name', 'value', 'as', 'kind',
+  'variant', 'size', 'tone', 'mode', 'lang', 'htmlFor', 'method', 'action', 'loading', 'decoding', 'sizes', 'srcSet', 'autoComplete',
+  'inputMode', 'pattern', 'd', 'viewBox', 'fill', 'stroke', 'transform', 'xmlns', 'section', 'tab', 'view', 'dir', 'align', 'placement',
+  'side', 'layout', 'scope', 'format', 'sort', 'field', 'unit', 'icon', 'path', 'feature', 'area', 'storageKey', 'cacheKey', 'prefix']);
+/** Prose: a capitalised word and at least one more word, as a sentence or a label is written,
+ *  and nothing a path, a key or a template would hold. */
+const PROSE = /^[A-Z][a-z’']+(?: [A-Za-z’'.,:;!?()…-]+)+$/;
+const isProse = text => PROSE.test(text.trim()) && / [a-z]{3,}/.test(text) && !/[{}_/\\]|https?:/.test(text);
+/** A variable that holds a reader's text by its name: `const label = '…'`, `emptyMessage = '…'`. */
+const TEXT_NAMES = /(?:label|text|title|note|description|message|caption|heading|placeholder|hint|tooltip)$/i;
 const LETTER = /\p{L}/gu;
 /** The site's own name is the same in every language. */
 const NAMES = new Set(['Arkpedia', 'ARKPEDIA']);
@@ -67,6 +80,12 @@ export function inlineText(relative) {
       const value = node.initializer;
       for (const text of ts.isStringLiteral(value) ? [value.text] : value.expression ? literals(value.expression) : []) add(node, text);
       return;
+    } else if (ts.isJsxAttribute(node) && node.initializer && !NEVER_TEXT_PROPS.has(node.name.getText())) {
+      const value = node.initializer;
+      for (const text of ts.isStringLiteral(value) ? [value.text] : value.expression ? literals(value.expression) : []) if (isProse(text)) add(node, text);
+      return;
+    } else if (ts.isVariableDeclaration(node) && node.initializer && TEXT_NAMES.test(node.name.getText())) {
+      for (const text of literals(node.initializer)) if (isProse(text)) add(node, text);
     } else if (ts.isJsxExpression(node) && node.expression && (ts.isJsxElement(node.parent) || ts.isJsxFragment(node.parent))) {
       for (const text of literals(node.expression)) add(node, text);
     }

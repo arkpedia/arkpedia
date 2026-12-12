@@ -35,6 +35,7 @@ import SearchInput from '@/components/ui/SearchInput';
 import StyledSelect from '@/components/ui/StyledSelect';
 import InfoPopover from '@/components/ui/InfoPopover';
 import OwnedFilter, { countOwned } from '@/components/account/OwnedFilter';
+import { ACCOUNT_TEXT } from '@/components/account/strings';
 import { ownedFilter, useAccount } from '@/lib/account/accountStore';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import FilterSheet, { INLINE_RESET, type ActiveFilter } from '@/components/ui/FilterSheet';
@@ -179,6 +180,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
   // filters and links keep the English name.
   const official = useOfficialRecordNames();
   const text = useSiteText(OPERATOR_TEXT);
+  const accountText = useSiteText(ACCOUNT_TEXT);
   const classWord = useClassWord();
   const limitedNoteText = useLimitedNoteText();
   const locale = useSiteLocale();
@@ -396,8 +398,8 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
     ...(genderFilter !== 'all' ? [{ key: 'gender', label: genderFilter, remove: () => setGender('all') }] : []),
     ...obtainValues.map(value => ({ key: `obtain:${value}`, label: OBTAIN_METHODS.find(method => method.key === value)?.label ?? value, remove: () => setObtainRaw(filterValues(toggleFilter(obtainRaw, value)).join(',')) })),
     ...subtypeValues.map(value => ({ key: `subtype:${value}`, label: value.slice(value.indexOf(':') + 1), remove: () => setObtainType(subtypeValues.filter(type => type !== value).join(',') || 'all') })),
-    ...(showUnreleased ? [{ key: 'cn', label: 'Show CN', remove: () => setShowUnreleased(false) }] : []),
-    ...(account && owned !== 'all' ? [{ key: 'owned', label: owned === 'owned' ? 'Owned' : 'Not owned', remove: () => setOwned('all') }] : []),
+    ...(showUnreleased ? [{ key: 'cn', label: text('roster.showCn'), remove: () => setShowUnreleased(false) }] : []),
+    ...(account && owned !== 'all' ? [{ key: 'owned', label: accountText(owned === 'owned' ? 'owned.owned' : 'owned.missing'), remove: () => setOwned('all') }] : []),
   ];
   /** The sheet's Reset: every filter a chip shows (the search keeps its own ×). */
   function resetSheet() {
@@ -493,7 +495,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
 
   return (
     <>
-      <PageMeta title={text('roster.metaTitle')} description="Every Arknights operator with class, rarity, faction and release date, filterable and searchable." path="/operators" />
+      <PageMeta title={text('roster.metaTitle')} description={text('roster.metaDescription')} path="/operators" />
 
       <PageHeader stickyActions eyebrow={text('roster.eyebrow')} title={text('roster.title')}
 

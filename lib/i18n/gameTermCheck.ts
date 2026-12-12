@@ -6,6 +6,45 @@
 export const CLIENT_TERM_LANGUAGES = ['ja', 'ko', 'zh-CN'] as const;
 export type ClientTermLanguage = typeof CLIENT_TERM_LANGUAGES[number];
 
+/** The languages whose readers play the Global client in English: none has a client of its own,
+ *  so Arknights' own words stay as that client prints them, the words a reader meets in the game
+ *  (owner, 2026-12-11). Traditional Chinese is not one: it writes the Chinese client's words. */
+export const ENGLISH_CLIENT_LANGUAGES = ['de', 'es', 'fr', 'hi', 'id', 'it', 'ms', 'pt-BR', 'pt-PT', 'ru', 'th', 'vi'] as const;
+export const isEnglishClientLanguage = (lang: string) => (ENGLISH_CLIENT_LANGUAGES as readonly string[]).includes(lang);
+/** The glossary's terms those readers keep in English: currencies, Arts and the elemental damage, the progression
+ *  words and the stat abbreviations. Words any language says in its own way (Operator, Outfit,
+ *  Skill, Deployment, Attack Range) are translated. */
+const KEPT_IN_ENGLISH: ReadonlySet<string> = new Set([
+  'headhunting-permit', 'lmd', 'module-data-block', 'originite-prime', 'orundum', 'recruitment-permit', 'sanity',
+  'arts-damage', 'ba.dt.apoptosis', 'ba.dt.burning', 'ba.dt.element', 'ba.dt.erosion', 'ba.dt.neural',
+  'elite-promotion', 'headhunting', 'module', 'potential', 'talent', 'trust', 'arts', 'originium',
+  'atk', 'def', 'res', 'dp', 'sp', 'max-hp', 'block',
+]);
+const named = (en: string, match?: string): GameTerm => ({ en, kind: 'game', source: 'curated', caseSensitive: true, ...(match ? { match } : {}) });
+/** A kept term whose game word is part of it: "Arts damage" keeps "Arts" and words the rest in
+ *  the language's own way ("Arts-Schaden", "daño Arts"), as a reader says it. */
+const KEPT_PART: Readonly<Record<string, string>> = { 'arts-damage': 'Arts' };
+/** Words the glossary has no entry for that those readers keep too: the class and base room
+ *  names and Mastery. Capitalised only, as the game writes them: "supporters" of the site are
+ *  not Supporters, nor is a Patreon tier's "Cookie Supporter". */
+export const ENGLISH_CLIENT_WORDS: Readonly<Record<string, GameTerm>> = {
+  'class.vanguard': named('Vanguard'), 'class.guard': named('Guard'), 'class.defender': named('Defender'), 'class.sniper': named('Sniper'),
+  'class.caster': named('Caster'), 'class.medic': named('Medic'), 'class.supporter': named('Supporter', '(?<![\\p{L}\\p{N}])(?<!Cookie )Supporters?(?![\\p{L}\\p{N}])'),
+  'class.specialist': named('Specialist'),
+  'room.control-center': named('Control Center'), 'room.dormitory': named('Dormitory', '(?<![\\p{L}\\p{N}])Dormitor(?:y|ies)(?![\\p{L}\\p{N}])'),
+  'room.reception-room': named('Reception Room'), 'room.workshop': named('Workshop'), 'room.office': named('Office', '(?<![\\p{L}\\p{N}])(?<!Recruitment )Offices?(?![\\p{L}\\p{N}])'), 'room.training-room': named('Training Room'),
+  'room.trading-post': named('Trading Post'), 'room.factory': named('Factory', '(?<![\\p{L}\\p{N}])Factor(?:y|ies)(?![\\p{L}\\p{N}])'), 'room.power-plant': named('Power Plant'),
+  // Mastery has no everyday sense on the site: "masteries" in a sentence is the game's.
+  mastery: { ...named('Mastery', '(?<![\\p{L}\\p{N}])Master(?:y|ies)(?![\\p{L}\\p{N}])'), caseSensitive: false },
+};
+/** The glossary with the words an English-client language keeps besides it. */
+const forLanguage = (glossary: GameTerms, lang: string): GameTerms =>
+  (isEnglishClientLanguage(lang) ? { ...glossary, terms: { ...glossary.terms, ...ENGLISH_CLIENT_WORDS } } : glossary);
+/** Kept words the site's English also uses in their everyday sense ("autoplay is blocked", "a
+ *  potential injury", the Patreon page's supporters): a draft is told about them, not stopped. */
+export const KEPT_WHEN_MEANT: ReadonlySet<string> = new Set(['block', 'potential', 'class.supporter']);
+const keptInEnglish = (id: string) => KEPT_IN_ENGLISH.has(id) || Object.hasOwn(ENGLISH_CLIENT_WORDS, id);
+
 export interface GameTerm {
   en: string;
   kind: 'damage' | 'stat' | 'mechanic' | 'game' | 'setting' | 'currency' | 'status' | 'recruitment-tag';
@@ -17,6 +56,8 @@ export interface GameTerm {
   ja?: string; ko?: string; 'zh-CN'?: string;
   /** Words the client also writes for it in context (JP 味方, "ally", for "allied operators"). */
   also?: Partial<Record<ClientTermLanguage, string[]>>;
+  /** Matches only as written, capitalised: the class "Guard", not "on guard". */
+  caseSensitive?: boolean;
 }
 
 export interface GameTerms { version: 1; terms: Record<string, GameTerm> }
@@ -30,10 +71,10 @@ const inScope = (term: GameTerm, scope: TermScope) => (scope === 'site' ? SITE_K
 const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Where English uses the term: its own pattern, else the word itself and its plural. An
  *  abbreviation (DP, ATK, LMD) matches in capitals only and takes no plural: "DPS" is not DP. */
-export function termPattern(term: Pick<GameTerm, 'en' | 'match'>): RegExp {
-  if (term.match) return new RegExp(term.match, 'giu');
+export function termPattern(term: Pick<GameTerm, 'en' | 'match' | 'caseSensitive'>): RegExp {
+  if (term.match) return new RegExp(term.match, term.caseSensitive ? 'gu' : 'giu');
   const abbreviation = term.en === term.en.toUpperCase();
-  return new RegExp(`(?<![\\p{L}\\p{N}])${escape(term.en)}${abbreviation ? '' : '(?:s|es)?'}(?![\\p{L}\\p{N}])`, abbreviation ? 'gu' : 'giu');
+  return new RegExp(`(?<![\\p{L}\\p{N}])${escape(term.en)}${abbreviation ? '' : '(?:s|es)?'}(?![\\p{L}\\p{N}])`, abbreviation || term.caseSensitive ? 'gu' : 'giu');
 }
 /* Built once per term: the editor checks every row of a language (over 9,000) on open.
    matchAll copies the pattern, so sharing it is safe. */
@@ -63,8 +104,17 @@ export function termForms(term: GameTerm, lang: string, decided: Readonly<Record
     const form = term[client];
     if (form) return [form, ...(term.also?.[client] ?? [])];
   }
-  return Object.hasOwn(decided, id) && decided[id].trim() ? [decided[id].trim()] : [];
+  if (Object.hasOwn(decided, id) && decided[id].trim()) return [decided[id].trim()];
+  return isEnglishClientLanguage(lang) && keptInEnglish(id) ? [KEPT_PART[id] ?? term.en] : [];
 }
+
+/** Whether a translation writes the form: a word kept in English is found as English finds it
+ *  ("E2" is Elite 2, "Factories" a Factory); any other form by its letters. */
+const writes = (translation: string, term: GameTerm, form: string) => {
+  if (form !== term.en) return translation.includes(form);
+  const pattern = patternOf(term);
+  return new RegExp(pattern.source, pattern.flags.replace('g', '')).test(withoutPlaceholders(translation));
+};
 
 export interface TermProblem { id: string; en: string; expected: string[] }
 
@@ -75,17 +125,19 @@ export interface TermProblem { id: string; en: string; expected: string[] }
  */
 export function termProblems(english: string, translation: string, lang: string, glossary: GameTerms, scope: TermScope, decided: Readonly<Record<string, string>>): TermProblem[] {
   const problems: TermProblem[] = [];
-  for (const id of termsUsed(english, glossary, scope)) {
-    const term = glossary.terms[id];
+  const terms = forLanguage(glossary, lang);
+  for (const id of termsUsed(english, terms, scope)) {
+    const term = terms.terms[id];
     const expected = termForms(term, lang, decided, id);
-    if (expected.length && !expected.some(form => translation.includes(form))) problems.push({ id, en: term.en, expected });
+    if (expected.length && !expected.some(form => writes(translation, term, form))) problems.push({ id, en: term.en, expected });
   }
   return problems;
 }
 
 /** The terms an English text uses that have no word yet for `lang`: a person decides each once. */
 export function undecidedTerms(english: string, lang: string, glossary: GameTerms, scope: TermScope, decided: Readonly<Record<string, string>>): string[] {
-  return termsUsed(english, glossary, scope).filter(id => !termForms(glossary.terms[id], lang, decided, id).length);
+  const terms = forLanguage(glossary, lang);
+  return termsUsed(english, terms, scope).filter(id => !termForms(terms.terms[id], lang, decided, id).length);
 }
 
 /**
@@ -95,11 +147,11 @@ export function undecidedTerms(english: string, lang: string, glossary: GameTerm
  */
 export function languageGlossary(glossary: GameTerms, lang: string): GameTerms {
   const terms: Record<string, GameTerm> = {};
-  for (const [id, term] of Object.entries(glossary.terms)) {
+  for (const [id, term] of Object.entries(forLanguage(glossary, lang).terms)) {
     if (!inScope(term, 'site') || !termForms(term, lang, {}, id).length) continue;
-    const { en, kind, source, match } = term;
+    const { en, kind, source, match, caseSensitive } = term;
     const client = (CLIENT_TERM_LANGUAGES as readonly string[]).includes(lang) ? lang as ClientTermLanguage : null;
-    terms[id] = { en, kind, source, ...(match ? { match } : {}), ...(client ? { [client]: term[client], ...(term.also?.[client] ? { also: { [client]: term.also[client] } } : {}) } : {}) };
+    terms[id] = { en, kind, source, ...(match ? { match } : {}), ...(caseSensitive ? { caseSensitive } : {}), ...(client ? { [client]: term[client], ...(term.also?.[client] ? { also: { [client]: term.also[client] } } : {}) } : {}) };
   }
   return { version: 1, terms };
 }
