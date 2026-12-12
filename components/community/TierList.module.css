@@ -312,3 +312,25 @@
   .poolHead .search { order:1; flex-basis:100%; margin-left:0; }
   .poolHead .pin { margin-left:auto; }
 }
+
+/* Place the shorter lists (rarities, operator art) alongside the game picker
+   and content types on a wide desktop. DOM order remains row by row. */
+@media (min-width:1180px) {
+  .setup {
+    grid-template-columns:max-content minmax(0,0.75fr) max-content minmax(0,1.25fr);
+    align-items:baseline;
+    gap:10px 16px;
+    padding:16px 20px;
+  }
+  .setup > :global(.label-tag) { padding-right:0; }
+  .setupDivider { margin:0; padding:0; border:0; }
+  .setupGameLabel { align-self:baseline; }
+}
+@media (max-width:560px) {
+  .setup { grid-template-columns:minmax(0,1fr); padding:12px; }
+  .setup .checks { column-gap:14px; }
+  .checks > label { min-height:44px; }
+  .checks.setupDivider { margin:0; padding:0; border:0; }
+}
+.checks label:has(:checked) { color:var(--teal); }
+.row:focus-within, .tile:focus-visible { border-color:var(--teal); }

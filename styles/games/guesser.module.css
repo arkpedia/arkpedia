@@ -154,3 +154,10 @@
   .hintCard p { font-size: 13px; }
   .clueGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 194px; }
 }
+
+.setup > [data-game-preview="operator"] { display:none; }
+@media (min-width:1100px) {
+  .setup { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:20px 32px; align-items:start; }
+  .setup > * { grid-column:1; }
+  .setup > [data-game-preview="operator"] { display:flex; grid-column:2; grid-row:1 / span 2; height:216px; border:0; background:var(--panel); color:var(--teal); }
+}

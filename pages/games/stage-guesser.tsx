@@ -7,6 +7,7 @@ import path from 'path';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import GamePreview from '@/components/minigames/GamePreview';
 import GameLinks from '@/components/minigames/GameLinks';
 import { shakeGuessField } from '@/components/minigames/guessMotion';
 import PageHeader from '@/components/ui/PageHeader';
@@ -149,6 +150,7 @@ export default function StageGuesser({ catalogueUrl, groups, counts }: Props) {
             {loadError && <p role="alert">{text('stage.loadError')}</p>}
           </div>
           <aside className={styles.instructions} aria-labelledby="stage-rules-title">
+          <GamePreview game="stage" />
             <h3 id="stage-rules-title">{text('stage.howToPlay')}</h3>
             <p>{text('stage.rule1')}</p>
             <p>{text('stage.rule2')}</p>

@@ -18,7 +18,7 @@
 .noticeAction { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
 .sync[data-linked="true"] .syncIcon { color:var(--teal); }
 .banners { display:grid; gap:10px; margin-top:10px; }
-.banner { display:grid; grid-template-columns:232px minmax(0,1fr) auto; min-width:0; }
+.banner { display:grid; grid-template-columns:clamp(232px, 24vw, 336px) minmax(0,1fr) auto; min-width:0; }
 .art { position:relative; aspect-ratio:1024 / 559; width:100%; align-self:stretch; background:var(--well); overflow:hidden; }
 .art > a { display:block; width:100%; height:100%; }
 .art > img, .art > a > img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }

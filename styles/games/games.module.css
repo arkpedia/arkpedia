@@ -21,7 +21,7 @@
   gap: 16px;
   height: 100%;
   box-sizing: border-box;
-  padding: 22px 24px;
+  padding: var(--card-inset) var(--card-inset) 16px;
   border: 1px solid transparent;
   border-radius: var(--radius-frame);
   background: var(--panel-grad);
@@ -69,14 +69,14 @@
   align-items: center;
   justify-content: center;
   gap: 18px;
-  height: 140px;
+  height: 160px;
   overflow: hidden;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-frame);
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: var(--radius);
   background: var(--well);
   color: var(--text-dim);
 }
-.item:nth-child(-n + 2) .preview { height: 176px; }
+.item:nth-child(-n + 2) .preview { height: 200px; }
 .card:hover .preview,
 .card:focus-visible .preview { border-color: color-mix(in srgb, var(--teal) 45%, var(--line-soft)); }
 

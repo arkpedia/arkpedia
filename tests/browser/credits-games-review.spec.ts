@@ -68,3 +68,16 @@ for (const game of games) {
     await expect(page.getByRole('heading', { level: 1, name: 'Games', exact: true })).toBeVisible();
   });
 }
+
+test('game switcher arrows only move focus until a link is activated', async ({ page }) => {
+  await page.goto('/games/color-palette');
+  await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--nav-h'));
+  const links = page.getByRole('navigation', { name: 'Games', exact: true }).getByRole('link');
+  await links.first().press('ArrowLeft');
+  await expect(links.last()).toBeFocused();
+  await links.last().press('Home');
+  await expect(links.first()).toBeFocused();
+  await expect(page).toHaveURL(/color-palette/);
+  await links.first().press('Enter');
+  await expect(page).toHaveURL(/operator-guesser/);
+});

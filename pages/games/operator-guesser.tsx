@@ -1,6 +1,7 @@
 import NumberInput from '@/components/ui/NumberInput';
 import PageMeta from '@/components/layout/PageMeta';
 import { withContentPage } from '@/lib/content/server';
+import GamePreview from '@/components/minigames/GamePreview';
 import GameLinks from '@/components/minigames/GameLinks';
 import PageHeader from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
@@ -293,6 +294,7 @@ export default function GuesserPage({ operators, skins }: Props) {
 
         {status === 'notStarted' ? (
           <div className={styles.setup}>
+          <GamePreview game="operator" />
             <div className={styles.roundSetup} aria-label={text('operator.roundSettings')}>
               <SegmentedControl label={text('operator.hintOrder')} value={hintMode}
                 options={GAME_MODES.map((mode) => ({ value: mode, label: text(`mode.${mode}`), icon: <ModeIcon mode={mode} />, title: text(`mode.${mode}.description`) }))}

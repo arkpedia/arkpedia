@@ -5,6 +5,7 @@ import type { GetStaticProps } from 'next';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import { CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
+import GamePreview from '@/components/minigames/GamePreview';
 import GameLinks from '@/components/minigames/GameLinks';
 import { shakeGuessField } from '@/components/minigames/guessMotion';
 import PageHeader from '@/components/ui/PageHeader';
@@ -76,6 +77,7 @@ export default function PaletteGame({ operators: catalogue, now }: Props) {
     <PageHeader trail={[{ href: '/games', label: text('eyebrow.games') }]} title={text('game.palette.name')} sub={text('palette.sub')} actions={<GameLinks />} />
     <main className={styles.page}>
       {!target ? <section className={`op-section ${styles.panel} ${styles.setup}`} aria-labelledby="palette-setup-title">
+          <GamePreview game="palette" />
         <div className={styles.intro}><h2 id="palette-setup-title">{text('palette.setupTitle')}</h2><p className={styles.muted}>{text('palette.setupIntro')}</p></div>
         <div className={styles.intro}>
           <SegmentedControl label={text('palette.artworkMode')} value={mode} options={MODES.map((value) => ({ value, label: text(`palette.mode.${value}`) }))} onChange={setMode} />

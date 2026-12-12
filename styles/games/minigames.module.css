@@ -59,3 +59,9 @@
 .revealText h2 { margin: 0; }
 @media (max-width: 600px) { .reveal { grid-template-columns: 1fr; } .artwork { height: 280px; } .results { grid-template-columns: 1fr; } }
 @media (max-width: 480px) { .answerRow { flex-wrap: wrap; } .answerRow :global(.primary) { width: 100%; } .answerRow > :first-child { flex-basis: 100%; } .tags { gap: 8px; padding: 12px 0; } .tags span { padding: 14px; min-width: 0; } }
+
+.setup > [data-game-preview="palette"] { display:none; }
+@media (min-width:900px) {
+  .setup:has(> [data-game-preview="palette"]) { grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:20px 36px; }
+  .setup > [data-game-preview="palette"] { display:flex; grid-column:2; grid-row:1 / 6; height:auto; padding-inline:14%; background:transparent; border:0; }
+}

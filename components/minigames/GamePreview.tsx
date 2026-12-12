@@ -46,7 +46,7 @@ export default function GamePreview({ game }: { game: 'operator' | 'music' | 'pa
   }
   if (game === 'music') {
     return <div className={`${styles.preview} ${styles.previewMusic}`} data-game-preview="music" aria-hidden="true">
-      <div className={styles.wave}>{Array.from({ length: 28 }, (_, i) => <span key={i} style={{ '--bar': `${0.25 + Math.abs(Math.sin(i * 1.7) * 0.75)}` } as CSSProperties} />)}</div>
+      <div className={styles.wave}>{Array.from({ length: 28 }, (_, i) => <span key={i} style={{ '--bar': `${(0.25 + Math.abs(Math.sin(i * 1.7) * 0.75)).toFixed(4)}` } as CSSProperties} />)}</div>
       <div className={styles.clip}><span data-playhead /></div>
       <div className={styles.lengths}>{CLIP_SECONDS.slice(0, 4).map((seconds, i) => <span key={seconds} data-on={i === 0 || undefined}>{seconds}s</span>)}</div>
     </div>;

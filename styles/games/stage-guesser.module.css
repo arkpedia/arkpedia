@@ -110,3 +110,5 @@
   .tileTypes { grid-template-columns: 1fr; }
   .footer > button { flex: 1; }
 }
+
+.instructions [data-game-preview] { height:116px; background:transparent; }
