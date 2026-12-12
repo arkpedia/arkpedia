@@ -56,6 +56,19 @@ def alternatives(words):
     return "|".join(re.escape(word) for word in sorted(set(words), key=lambda w: (-len(w), w)))
 
 
+@lru_cache(maxsize=1)
+def base_keywords():
+    # The text marked up in a record may differ from the canonical tooltip title.
+    return {
+        label
+        for path in sorted((ROOT / "data").glob("operators-*star/*.json"))
+        for skill in read(path).get("baseSkills") or []
+        for row in skill.get("keywords") or []
+        for label in (row["name"], row["text"])
+        if label and len(label) > 2
+    }
+
+
 def masks(lang):
     """Only match effects in mechanics. The word 'Cold' in a conversation is just a word."""
     terms = read(ROOT / "lib/i18n/operator-terms" / f"{lang}.json")
@@ -66,6 +79,18 @@ def masks(lang):
     }
     for variant, base in {
         "Slows": "Slow",
+        "Slowing": "Slow",
+        "Shields": "Shield",
+        "Binding": "Bind",
+        "Frightens": "Frighten",
+        "Frightening": "Frighten",
+        "Feared": "Fear",
+        "Sleeping": "Sleep",
+        "Moves": "Move",
+        "Replenishes": "Replenish",
+        "Negative Statuses": "Negative Status",
+        "Steals": "Steal",
+        "Lures": "Lure",
         "Binds": "Bind",
         "Stuns": "Stun",
         "Freezes": "Freeze",
@@ -112,12 +137,16 @@ def masks(lang):
             "Flame",
         }
     ]
-    special = alternatives(effects)
+    # Preserve the full glossary label ("Standardization Skill", etc.) ahead of
+    # individual words. Combat terms like "Cold" would be misleading in a base skill.
+    base = {label: label for label in base_keywords()}
+    for key in ("Skill", "Skills", "Module"):
+        base.setdefault(key, effects[key])
     common = alternatives(GAME_WORDS + operators)
 
     # Capitalized names only, abbreviations and signed stat strings always.
-    def pattern(combat):
-        keyword = f"{special}|(?i:skills?)|" if combat else ""
+    def pattern(terms):
+        keyword = f"{alternatives(terms)}|(?i:skills?)|" if terms else ""
         return re.compile(
             VARIABLES.pattern
             + r"|\b[A-Z]{2,4}-[A-Z]\b|[α-ωΑ-Ω]|(?<![A-Za-z])(?:"
@@ -126,9 +155,10 @@ def masks(lang):
             + common
             + r")(?:s|es)?)(?![A-Za-z])|"
             + NUMBERS.pattern
+            + r"(?:s\b|x\b)?"
         )
 
-    return effects, pattern(True), pattern(False)
+    return (pattern(effects), effects), (pattern(base), base), (pattern({}), {})
 
 
 def chunks(line):
@@ -278,13 +308,17 @@ def main():
     for lang in args.langs:
         path = OUT / f"{lang}.json"
         accepted = read(path) if path.exists() else {}
-        effects, combat, story = masks(lang)
+        combat, base, story = masks(lang)
+
+        def for_section(section):
+            if section in NARRATIVE:
+                return story
+            if section in ("baseSkills", "baseDefinitions"):
+                return base
+            return combat
+
         missing = {
-            line: list(
-                prepare(
-                    line, story if section in NARRATIVE else combat, {} if section in NARRATIVE else effects
-                )
-            )
+            line: list(prepare(line, *for_section(section)))
             for line, section in sources.items()
             if line not in accepted
         }
