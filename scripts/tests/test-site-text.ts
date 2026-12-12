@@ -293,6 +293,6 @@ test('the inline count sees English handed to any prop or kept in a text-named v
     'export const A = () => <Box note="Filled tile marks the previous deployment position." className="op-range" value="Not owned" />;',
   ].join('\n'));
   try {
-    assert.deepEqual(inlineText(fixture).map(row => row.text), ['Melee redeployment area', 'Filled tile marks the previous deployment position.']);
+    assert.deepEqual(inlineText(fixture).map((row: { text: string }) => row.text), ['Melee redeployment area', 'Filled tile marks the previous deployment position.']);
   } finally { fs.rmSync(fixture, { force: true }); }
 });
