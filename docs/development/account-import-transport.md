@@ -67,8 +67,8 @@ Adding relays can spread concurrent traffic and provide another failure domain. 
 would need to stay assigned to one relay for its entire session; do not rotate routes and
 replay an email-code request after the provider refuses it. Only one production relay is
 currently configured. Public metadata caching reduces that relay's traffic but cannot
-promise to resolve a provider's email-code quota. The relay's nginx request limiter counts
-WebSocket openings, not encrypted email-code requests inside a tunnel.
+promise to resolve a provider's email-code quota. The relay Worker limits WebSocket openings per address.
+It cannot count encrypted email-code requests inside a tunnel.
 
 ## Regression coverage
 
@@ -82,7 +82,7 @@ retaining a flow alone never opens it. An unowned hidden tab also releases its i
 pool without depending on a throttled timer. Cleanup never retries an authenticated
 request or replaces its result. The WASM module stays loaded for later imports.
 
-libcurl.js 0.7.4 defers HTTP-session cleanup by one millisecond and otherwise leaves
+libcurl.js 0.7.5 defers HTTP-session cleanup by one millisecond and otherwise leaves
 the shared physical WebSocket open. Teardown waits for that cleanup, protects any
 remaining streams, and waits for the old WebSocket close event before reconnecting:
 the library's old close handler can otherwise erase the new connection's registry
@@ -96,12 +96,19 @@ Browser account responses are fixtures; no test sends a real email or signs in t
 
 ## Connection diagnostics
 
-The browser observes libcurl.js 0.7.4's exported Wisp lifecycle methods, without reading
+The browser observes libcurl.js 0.7.5's exported Wisp lifecycle methods, without reading
 message packets or changing encryption, routing, retries or relay logging. A bounded report
-of the last 12 relay attempts stays only in page memory; the reader can copy it from the
-Connection diagnostics disclosure after a transport failure. These testing controls require
-`?importDiagnostics=1` on `preview.arkpedia.net` or localhost; production never shows them.
-The report is never uploaded or saved.
+of the last 12 relay attempts stays only in page memory. To opt in, open
+`/account?importDiagnostics=1` on `www.arkpedia.net`, `arkpedia.net`, `preview.arkpedia.net`,
+`localhost` or `127.0.0.1`. In **Import / export → Game import**, select the game server.
+Readers can copy a report from **Connection diagnostics** after a transport failure or an
+HTTP error (status 400 or higher). Arkpedia never uploads or saves the report.
+
+**Test connection** sends one public server-settings GET through the relay, bypassing
+the website cache. It omits credentials and does not follow redirects. It times out
+after 30 seconds. Switching servers or closing the dialog cancels the check. Success
+confirms that the relay could read settings for that server. The game-token exchange
+uses a different destination and still requires a regular import.
 
 The allow-listed report schema contains destination categories, rounded elapsed duration,
 HTTP status, numeric curl/Wisp reason codes, a relay-handshake flag and a failure leg. No
@@ -110,7 +117,7 @@ IP addresses, user agent or exact timestamps are captured. Internal host/port ma
 only for the active request and is never exported. Reload clears the report.
 
 A socket error/closure identifies browser-to-relay loss, including failed relay admission; it
-does not distinguish network, browser policy, nginx rejection or a relay outage. Explicit
+does not distinguish network, browser policy, Worker rejection or a relay outage. Explicit
 Wisp upstream DNS/connect/transfer failures identify relay-to-upstream; policy/throttle codes
 identify relay-policy. TLS curl codes are separate. A successful handshake alone does not
 prove an upstream failure: ambiguous requests, concurrent same-destination streams, missing
@@ -118,7 +125,7 @@ events and unclassified codes remain unknown. HTTP/provider refusals are respons
 connection failures. No diagnostic probe resends authentication or sends a real email.
 
 Protocol reasons: https://github.com/MercuryWorkshop/wisp-protocol/blob/main/protocol.md
-Dependency integration: https://github.com/ading2210/libcurl.js (pinned 0.7.4).
+Dependency integration: https://github.com/ading2210/libcurl.js (pinned 0.7.5).
 
 
 ## Preview stage metadata comparison
@@ -263,17 +270,17 @@ successful refresh with cloud saving enabled. Bulk format and special-stage
 coverage remain unverified; metadata-only capture does not establish those paths.
 
 
-### Preview relay hostname
+### Relay hostname
 
-Preview builds select `config/relay.json`'s `previewUrl`,
-`wss://preview-relay.arkpedia.net/wisp/`. Production continues using `url`.
+Production and Preview use `config/relay.json`'s single `url`,
+`wss://preview-relay.arkpedia.net/wisp/`.
 The custom hostname is attached to the existing `arkpedia-relay` Cloudflare Worker
 (Workers custom domain ID `487858e34998f381648fd960daaea7246a749e98`), with the same
 origin, destination, port and rate restrictions. It does not add a relay or move TLS
 termination out of the browser. Preserve that mapping when deploying the relay.
-The hostname avoids the observed intermittent DNS/IPv6-only connection failure to
-the `workers.dev` endpoint. Do not substitute the old `relay.arkpedia.net`: its
-upstream returned Cloudflare 526 during diagnosis.
+This removes the browser's dependency on `workers.dev`, where intermittent
+DNS and IPv6-only connection failures were observed. Neither site retries
+sign-in on another hostname. The old VPS at `relay.arkpedia.net` is retired.
 
 ### Saved sign-in retention
 

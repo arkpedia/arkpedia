@@ -189,9 +189,8 @@ Before that release:
   needs verification after the separately authorized application cutover.
 - Align the existing Cloudflare analytics site's hostname with www and verify
   ingestion after cutover; do not create a second beacon. Preview stays excluded.
-- Use only `wss://arkpedia-relay.cloudflare-1ff.workers.dev/wisp/` on www and
-  Preview. The approved relay origins include both exact public domains. There is
-  no hostname/query fallback to the VPS; server retirement remains separate.
+- Use `wss://preview-relay.arkpedia.net/wisp/` on www and Preview. Test both
+  exact origins against the shared custom hostname before changing the relay.
 - Capture the actual Vercel deployment URL/ID, complete DNS values, serving Worker
   and edge versions, successful Check and release receipt. Take a fresh D1 Time
   Travel bookmark privately immediately before cutover; never put it or a database

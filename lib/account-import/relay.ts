@@ -10,24 +10,21 @@
  * libcurl.js (LGPL-3.0-or-later, unmodified) is about 550 KB compressed. It is loaded
  * as its own chunk the first time an import starts, never with the page.
  */
-import { parseNetwork, SERVER_IDS, SERVERS, type Transport } from './yostar';
+import { parseNetwork, SERVER_IDS, SERVERS, type Transport, type TransportRequest } from './yostar';
 import relayConfig from '@/config/relay.json';
 import { connectionDiagnostics, type WispDiagnosticsAPI } from './connectionDiagnostics';
 import { closeRelaySession, createRelaySessionPool, type RelayWispConnection } from './relaySession';
 
-/** Where the relay is: config/relay.json (the relay itself is arkpedia/arkpedia-relay). */
-export function relayUrlForDeployment(preview: boolean): string {
-  return preview ? relayConfig.previewUrl : relayConfig.url;
-}
-// This build-time flag is set only for the isolated Preview deployment.
-export const RELAY_URL = relayUrlForDeployment(process.env.ARKPEDIA_PREVIEW === '1');
+/** Production and Preview use one fixed custom hostname on the same relay Worker.
+ * Never retry sign-in against a different endpoint. */
+export const RELAY_URL = relayConfig.url;
 
 interface CurlSession {
   set_connections(total: number, cached: number, perHost: number): void;
   close(): void;
   /** raw_headers: every header line as sent. A Headers object folds two Set-Cookie lines into
    *  one, and a page's own fetch never shows them at all; libcurl's response keeps them. */
-  fetch(url: string, init: { method: string; headers: Record<string, string>; body?: string; redirect?: 'manual' }): Promise<Response & { raw_headers?: [string, string][] }>;
+  fetch(url: string, init: TransportRequest): Promise<Response & { raw_headers?: [string, string][] }>;
 }
 interface Libcurl {
   wisp: WispDiagnosticsAPI & { wisp_connections: Record<string, RelayWispConnection> };
@@ -109,6 +106,8 @@ export const relayTransport: Transport = async (url, request) => {
     }
     return await relaySessions.run(async ({ session }) => {
       try {
+        // The caller can cancel a settings probe while WebAssembly is still loading.
+        request.signal?.throwIfAborted();
         const response = await read(await session.fetch(url, request));
         finish({ status: response.status });
         return response;
