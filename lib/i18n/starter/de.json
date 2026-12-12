@@ -7150,7 +7150,7 @@
   "games:stage.answer.notice": "Wähle eine Stage aus den Vorschlägen. Kein Versuch verbraucht.",
   "games:stage.answer.connections": "Stage, Event oder Kapitel",
   "games:stage.answer.stages": "Stage-Code oder -Name",
-  "games:stage.answer.connectionsPlaceholder": "Stage, Under Tides, chapter 8…",
+  "games:stage.answer.connectionsPlaceholder": "Schauplatz, Under Tides, Kapitel 8…",
   "games:stage.answer.stagesPlaceholder": "Code oder Stage-Titel eingeben…",
   "games:stage.answer.suggestions": "Stage-Vorschläge",
   "games:stage.answer.none": "Keine Stages passen zu dieser Suche.",
