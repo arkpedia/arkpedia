@@ -271,5 +271,5 @@ test('the page frame tokens exist, and the nav, header and main all use them', (
   const nav = fs.readFileSync(path.join(process.cwd(), 'styles/core/nav.css'), 'utf8');
   assert.match(nav, /\.site-nav-inner \{[^}]*max-width: var\(--frame-max\);[^}]*padding: 10px var\(--page-gutter\);/);
   assert.match(css, /\nmain \{[^}]*max-width: var\(--frame-max\);[^}]*padding: 24px var\(--page-gutter\);/);
-  assert.match(css, /\.page-header \{[^}]*padding: 28px var\(--page-gutter\) 20px;[^}]*max-width: var\(--frame-max\);/);
+  assert.match(css, /\.page-header \{[^}]*padding: 20px var\(--page-gutter\) 16px;[^}]*max-width: var\(--frame-max\);/);
 });
