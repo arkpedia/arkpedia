@@ -253,3 +253,20 @@ test('/search lists a person found by a typo, and does not jump on one', async (
   await expect(page.locator('.site-search-page-row').first()).toContainText('m9nokuro');
   await expect(page).toHaveURL(/\/search\?s=minokuro$/);
 });
+
+test('search results follow the arrow keys and Escape returns to the query', async ({ page }) => {
+  await page.goto('/search?s=ami');
+  const input = page.locator('main input[name=s]');
+  const links = page.locator('.site-search-page-row');
+  await expect(links.nth(1)).toBeVisible();
+  await input.press('ArrowDown');
+  await expect(links.first()).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(links.nth(1)).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue('ami');
+  await input.press('ArrowDown');
+  await page.keyboard.press('ArrowUp');
+  await expect(input).toBeFocused();
+});

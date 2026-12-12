@@ -118,8 +118,16 @@
   color: var(--text-dim);
 }
 
-/* Each creator gets a full-width section; operator tiles keep enough reading room
-   even when a creator is credited for many outfits. */
+/* Pair short credit lists in reading order, keeping large rosters on a full row. */
+@media (min-width: 1080px) {
+  .credit-people { grid-template-columns: repeat(2, minmax(0,1fr)); gap:18px 32px; }
+  .credit-people > .credit-person { grid-template-columns: minmax(136px, 32%) minmax(0,1fr); padding-top:0; }
+  .credit-people > .credit-person:has(.credit-ops > :nth-child(3)) {
+    grid-column:1 / -1;
+    grid-template-columns: minmax(180px, 224px) minmax(0,1fr);
+  }
+}
+
 .credit-ops {
   list-style: none;
   margin: 0;

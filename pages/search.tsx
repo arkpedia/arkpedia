@@ -132,7 +132,22 @@ export default function SearchPage() {
       {/* A results page is not a page of its own to a search engine. */}
       <PageMeta title={q ? t('search.titleNamed', { query: q }) : t('search.title')} description={t('search.description')} path="/search" noindex />
       <PageHeader title={t('search.heading')} sub={t('search.sub')} />
-      <main className="site-search-page">
+      <main className="site-search-page" onKeyDown={event => {
+        if (event.defaultPrevented || event.nativeEvent.isComposing ||
+            event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return;
+        if (!['ArrowUp', 'ArrowDown', 'Escape'].includes(event.key)) return;
+        const field = event.currentTarget.querySelector<HTMLInputElement>('input[name="s"]');
+        const target = event.target;
+        const rows = Array.from(event.currentTarget.querySelectorAll<HTMLAnchorElement>('.site-search-page-row'));
+        const index = rows.findIndex(row => row === target);
+        if (target !== field && index < 0) return;
+        const next = event.key === 'ArrowDown' ? rows[index + 1]
+          : index < 0 ? null : index === 0 || event.key === 'Escape' ? field : rows[index - 1];
+        if (next) {
+          event.preventDefault();
+          next.focus();
+        }
+      }}>
         <SearchInput
           label={t('search.field')}
           name="s"

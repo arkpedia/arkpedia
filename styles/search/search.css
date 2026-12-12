@@ -221,6 +221,7 @@
   color: var(--text);
   text-decoration: none;
 }
+.site-search-page-row:focus-visible { outline-offset:-3px; }
 .site-search-page-row:hover,
 .site-search-page-row:focus-visible { background: var(--row-grad-hi); }
 .site-search-page-row:hover .site-search-title,
