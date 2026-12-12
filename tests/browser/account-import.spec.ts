@@ -1013,3 +1013,107 @@ test('reopening an automatic download shows queue progress without restarting im
   await expect(bar.getByRole('status')).toContainText('Paused.');
   expect(await replayRequests(page)).toHaveLength(0);
 });
+
+for (const saved of [true, false]) {
+  test(`HTTP 400 at the game token exchange gives ${saved ? 'saved' : 'fresh'} sign-in help without replay`, async ({ page }, info) => {
+    await stubServers(page, 120);
+    await page.addInitScript(() => {
+      const original = window.__arkpediaImportTransport!;
+      // eslint-disable-next-line no-restricted-syntax -- Synthetic response only, no real account.
+      window.__arkpediaImportTransport = async (url, request) => {
+        if (url.endsWith('/user/v1/getToken')) {
+          (window as unknown as { __asked: string[] }).__asked.push(url);
+          return { status: 400, json: { error: 'do-not-copy' } };
+        }
+        return original(url, request);
+      };
+    });
+    if (saved) await seedSavedLogin(page);
+    const dialog = await openImport(page, saved);
+    if (saved) await dialog.getByRole('button', { name: 'Import', exact: true }).click();
+    else await signIn(page);
+    const error = dialog.getByRole('alert');
+    await expect(error).toContainText('HTTP 400');
+    await expect(error).toContainText(saved ? 'select “Request code”' : 'Check the selected server');
+    await expect(error).not.toContainText('do-not-copy');
+    expect(await page.evaluate(() => !!localStorage.getItem('arkpediaYostarLogin'))).toBe(saved);
+    if (saved) {
+      await dialog.getByText('Connection diagnostics', { exact: true }).click();
+      const report = await dialog.getByLabel('Diagnostic report').inputValue();
+      expect(JSON.parse(report).attempts.at(-1)).toMatchObject({ outcome: 'response', leg: 'none', httpStatus: 400 });
+      expect(report).not.toMatch(/do-not-copy|player@|yostar-token|fixture-device/);
+    } else {
+      await expect(dialog.getByText('Test connection', { exact: true })).toHaveCount(0);
+    }
+    const asked = await page.evaluate(() => (window as unknown as { __asked: string[] }).__asked);
+    expect(asked.filter(url => url.endsWith('/user/v1/getToken'))).toHaveLength(1);
+    expect(asked.some(url => url.endsWith('/account/login'))).toBe(false);
+    if (saved) expect(asked.some(url => url.includes('sdk-api'))).toBe(false);
+    expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await error.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath('token-http-400.png'), scale: 'css' });
+  });
+}
+
+test('saved actions pause if the login changed while the dialog was open', async ({ page }) => {
+  await stubServers(page, 120);
+  await seedSavedLogin(page);
+  const dialog = await openImport(page);
+  for (const action of ['Import', 'Request code', 'Forget Yostar login']) {
+    await page.evaluate(action => {
+      const key = 'arkpediaYostarLogin';
+      const current = JSON.parse(localStorage.getItem(key)!);
+      if (action === 'Forget Yostar login') localStorage.removeItem(key);
+      else localStorage.setItem(key, JSON.stringify({ ...current, token: action, email: action === 'Import' ? current.email : 'second@example.invalid' }));
+    }, action);
+    await dialog.getByRole('button', { name: action, exact: true }).click();
+    await expect(dialog.getByRole('alert')).toContainText('saved sign-in changed');
+  }
+  await expect(dialog.getByPlaceholder('Yostar email')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __asked: string[] }).__asked.filter(url => !url.endsWith('network_config')))).toEqual([]);
+});
+
+test('opt-in relay check reads only public settings even with a saved login', async ({ page }, info) => {
+  await stubServers(page, 120, 0, 0, false, true);
+  await seedSavedLogin(page);
+  const dialog = await openImport(page, true);
+  await dialog.getByRole('button', { name: 'Test connection' }).click();
+  await expect(dialog.getByText(/Sign-in wasn’t tested/)).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __asked: string[] }).__asked)).toEqual([SERVERS.en.networkConfig]);
+  await expect(dialog.getByRole('button', { name: 'Import', exact: true })).toBeEnabled();
+  await dialog.getByText('Connection diagnostics', { exact: true }).click();
+  expect(await dialog.getByLabel('Diagnostic report').inputValue()).not.toMatch(/player@|yostar-token|fixture-device/);
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await page.screenshot({ path: info.outputPath('settings-probe.png'), scale: 'css' });
+});
+
+test('the public probe releases controls on timeout and cancels on a server change', async ({ page }) => {
+  await stubServers(page, 120, 0, 0, false, true);
+  await seedSavedLogin(page);
+  await page.clock.install();
+  const dialog = await openImport(page, true);
+  await page.evaluate(() => {
+    document.documentElement.dataset.cancelled = '';
+    // eslint-disable-next-line no-restricted-syntax -- Pending public settings request with no real traffic.
+    window.__arkpediaImportTransport = async (_url, { signal }) => {
+      return new Promise((_, reject) => signal?.addEventListener('abort', () => {
+        document.documentElement.dataset.cancelled += 'x';
+        reject(new Error('Stopped'));
+      }, { once: true }));
+    };
+  });
+  const check = dialog.getByRole('button', { name: 'Test connection' });
+  const cancelCount = () => page.evaluate(() => document.documentElement.dataset.cancelled?.length);
+  await check.click();
+  await expect(dialog.getByRole('button', { name: 'Import', exact: true })).toBeDisabled();
+  await expect(dialog.getByRole('button', { name: 'Testing connection…' })).toBeDisabled();
+  await page.clock.fastForward(31_000);
+  await expect(dialog.getByText(/Couldn’t read the game server settings/)).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Import', exact: true })).toBeEnabled();
+  expect(await cancelCount()).toBe(1);
+  await check.click();
+  await dialog.getByRole('button', { name: 'Japan', exact: true }).click();
+  await expect.poll(cancelCount).toBe(2);
+  await expect(check).toBeEnabled();
+  await expect(dialog.getByText(/Couldn’t read the game server settings/)).toHaveCount(0);
+});
