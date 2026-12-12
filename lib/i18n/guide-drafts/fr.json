@@ -4,8 +4,8 @@
   "s3:1ccfwso5ror": "Une excellente compétence qui inflige de lourds dégâts vrais sur une seule cible, tout en retenant les ennemis qui frappent fort grâce au bonus de DEF accordé à Mon3tr. Une compétence à maîtriser absolument."
  },
  "char_010_chen": {
-  "s2:j7mrb1v2s": "La compétence de Ch'en que l'on peut spammer le plus. Elle n'est pas vraiment restée pertinente dans l'Arknights d'aujourd'hui, c'est donc une maîtrise de luxe. Revenez-y quand vous n'aurez plus rien d'autre à développer.",
-  "s3:h6hr0wd20x": "La compétence « classe » de Ch'en. C'est la première compétence à avoir introduit l'invulnérabilité (impossible d'être touché) pendant qu'elle est active. Comme la compétence 2, elle n'est plus vraiment d'actualité dans l'Arknights d'aujourd'hui : c'est donc elle aussi une maîtrise de luxe. Revenez-y quand vous n'aurez plus rien d'autre à développer."
+  "s2:j7mrb1v2s": "La compétence de Ch'en que l'on peut spammer le plus. Elle n'est pas vraiment restée pertinente dans l'Arknights d'aujourd'hui, c'est donc une Mastery de luxe. Revenez-y quand vous n'aurez plus rien d'autre à développer.",
+  "s3:h6hr0wd20x": "La compétence « classe » de Ch'en. C'est la première compétence à avoir introduit l'invulnérabilité (impossible d'être touché) pendant qu'elle est active. Comme la compétence 2, elle n'est plus vraiment d'actualité dans l'Arknights d'aujourd'hui : c'est donc elle aussi une Mastery de luxe. Revenez-y quand vous n'aurez plus rien d'autre à développer."
  },
  "char_017_huang": {
   "s2:fmlb653qpv": "Compétence principale de Blaze. Idéale pour jouer en AFK ou pour lui confier une voie en comptant sur sa capacité à la tenir."
@@ -16,7 +16,7 @@
   "s3:sbe1estenb": "La compétence de dégâts vrais de Skadi, qui frappe tous les ennemis à portée. Elle accorde aussi aux alliés à portée un buff plus puissant, au moment voulu."
  },
  "char_1013_chen2": {
-  "s3:95zrivkjs": "La meilleure compétence de Ch'en, avec une grande portée et la capacité d'ignorer la DEF des ennemis. Elle mérite largement d'être maîtrisée et utilisée activement. Gardez en tête le coût de déploiement de Ch'en."
+  "s3:95zrivkjs": "La meilleure compétence de Ch'en, avec une grande portée et la capacité d'ignorer la DEF des ennemis. Elle mérite largement qu’on investisse dans sa Mastery et qu’on l’utilise activement. Gardez en tête le coût de déploiement de Ch'en."
  },
  "char_1014_nearl2": {
   "s2:1nt6zsn34u9": "La compétence de helidrop de Nearl : elle permet un bref étourdissement, donne des boucliers dès le départ et assure un solide duel en 1v1. Avec le temps, c'est cette compétence qui s'est imposée pour les combats plus actifs du jeu.",
@@ -24,7 +24,7 @@
  },
  "char_1016_agoat2": {
   "s1:136a1wjmaoi": "Même si elle est considérée comme la compétence AFK d'Eyjafjalla, elle offre l'un des meilleurs soins réguliers contre les dégâts élémentaires. Maîtrisez-la quand vous n'avez pas d'autres priorités de développement.",
-  "s3:7m9ltpeuim": "La meilleure compétence d'Eyjafjalla, qui soigne sur toute la carte, où que se trouvent vos unités. Il y a beaucoup à gagner à la maîtriser."
+  "s3:7m9ltpeuim": "La meilleure compétence d'Eyjafjalla, qui soigne sur toute la carte, où que se trouvent vos unités. Sa Mastery apporte de grands avantages."
  },
  "char_1019_siege2": {
   "s3:j07alwwbcm": "La compétence principale de Vina Victoria, capable d'infliger de lourds dégâts vrais à plusieurs ennemis. Il peut être difficile d'en tirer le meilleur parti, car il faut faire apparaître le plus de lions possible pour augmenter les dégâts. C'est malgré tout celle à maîtriser si vous jouez Vina Victoria."
@@ -39,14 +39,14 @@
  },
  "char_1026_gvial2": {
   "s2:8oam3ckig2": "La deuxième compétence de Gavial est excellente grâce à sa grande portée et aux dégâts qu'elle inflige. Son côté pseudo-Puller peut aussi ouvrir des façons originales de terminer certains niveaux.",
-  "s3:1u200iwtsvk": "La compétence prioritaire de Gavial : pouvoir bloquer 5 ennemis tout en absorbant leurs dégâts est rare dans le jeu. Combinée à d'excellents dégâts, c'est une compétence qui mérite d'être maîtrisée."
+  "s3:1u200iwtsvk": "La compétence prioritaire de Gavial : pouvoir atteindre 5 en Block tout en absorbant leurs dégâts est rare dans le jeu. Combinée à d'excellents dégâts, c'est une compétence qui mérite d'être maîtrisée."
  },
  "char_1028_texas2": {
   "s2:208msvyrbsz": "Une super compétence à maîtriser juste après la compétence 3, grâce à son débuff de RES à la demande et à ses dégâts d'appoint. Excellente pour les équipes axées sur les dégâts d'Arts.",
-  "s3:maa7r75051": "La compétence très utilisée de Texas, qui offre étourdissement et dégâts à la demande. Très facile à utiliser, elle sert de bouton panique quand les choses tournent mal. L'une des meilleures maîtrises à s'offrir."
+  "s3:maa7r75051": "La compétence très utilisée de Texas, qui offre étourdissement et dégâts à la demande. Très facile à utiliser, elle sert de bouton panique quand les choses tournent mal. L'une des meilleures Masteries à s'offrir."
  },
  "char_1029_yato2": {
-  "s1:5srwbzwol6": "Le point fort de cette compétence, c'est le grand nombre de coups portés pendant sa durée plutôt que les dégâts. Une maîtrise de luxe honnête à envisager.",
+  "s1:5srwbzwol6": "Le point fort de cette compétence, c'est le grand nombre de coups portés pendant sa durée plutôt que les dégâts. Une Mastery de luxe honnête à envisager.",
   "s2:1io46egjiq": "L'une des deux valeurs sûres de Yato. Des coups tranchants et puissants qui, contre la plupart des ennemis, les tuent instantanément ou leur retirent une bonne partie de leurs PV.",
   "s3:maxg3kezct": "Une excellente compétence qui gère les grosses vagues de mobs, les boss de grande taille, et peut même toucher les ennemis aériens, ce que la deuxième compétence ne peut pas faire. Les compétences 2 et 3 sont toutes deux excellentes à maîtriser : c'est donc à vous de voir laquelle prioriser selon vos besoins."
  },
@@ -54,19 +54,19 @@
   "s3:1c257mfhqtf": "C'est toujours la meilleure compétence d'Exusiai après de nombreuses années d'Arknights. Si les dégâts ne suffisent pas, pensez à augmenter l'ATK d'Exusiai."
  },
  "char_1031_slent2": {
-  "s2:11bilqevpm": "La compétence 2 de Silence est une version renforcée de celle de la Silence d'origine (Médecin) : elle offre des soins à la demande et un Sanctuaire pour garder vos alliés en vie plus longtemps. Pas indispensable à maîtriser, mais correcte pour les mains Silence.",
+  "s2:11bilqevpm": "La compétence 2 de Silence est une version renforcée de celle de la Silence d'origine (Medic) : elle offre des soins à la demande et un Sanctuaire pour garder vos alliés en vie plus longtemps. Pas indispensable à maîtriser, mais correcte pour les mains Silence.",
   "s3:u5yphzjw8l": "La troisième compétence de Silence permet de prolonger le temps de jeu d'un opérateur précis, que ce soit pour allonger l'utilisation de sa compétence ou pour retenir plus longtemps un élite ou un boss. À n'envisager que pour des stratégies particulières."
  },
  "char_1032_excu2": {
-  "s1:eqkkbclz8r": "Ce sera une maîtrise de luxe. Réservée aux « mains » Executor qui veulent le jouer en AFK.",
+  "s1:eqkkbclz8r": "Ce sera une Mastery de luxe. Réservée aux « mains » Executor qui veulent le jouer en AFK.",
   "s3:1k5pvqdv3gb": "La compétence principale d'Executor, qui inflige de gros dégâts sur une véritable zone d'effet. Si des ennemis le dépassent, désactivez-la ou laissez-la se terminer pour déclencher, là aussi, une explosion respectable."
  },
  "char_1033_swire2": {
-  "s2:13fsa4vbtb5": "La compétence AFK de Swire. Son utilité n'est pas forcément très élevée, car il s'agit d'un ralentissement sur une seule cible. Swire est plus souvent jouée pour son talent que pour ses compétences : il n'est donc pas forcément nécessaire de la maîtriser, sauf si vous voulez les dégâts accrus.",
-  "s3:aku82dbdy8": "Une compétence alternative de Swire. À choisir si vous voulez une version plus contrôlée de sa compétence, en décidant vous-même quand déverser ses dégâts en une seule fois. Là encore, ce sont les talents de Swire qui priment : maîtriser l'une ou l'autre compétence n'est pas nécessaire, c'est plutôt une affaire de goût."
+  "s2:13fsa4vbtb5": "La compétence AFK de Swire. Son utilité n'est pas forcément très élevée, car il s'agit d'un ralentissement sur une seule cible. Swire est plus souvent jouée pour son Talent que pour ses compétences : il n'est donc pas forcément nécessaire de la maîtriser, sauf si vous voulez les dégâts accrus.",
+  "s3:aku82dbdy8": "Une compétence alternative de Swire. À choisir si vous voulez une version plus contrôlée de sa compétence, en décidant vous-même quand déverser ses dégâts en une seule fois. Là encore, ce sont les Talents de Swire qui priment : investir dans la Mastery de l’une ou l’autre compétence n'est pas nécessaire, c'est plutôt une affaire de goût."
  },
  "char_1034_jesca2": {
-  "s3:2dh1bm515zv": "La compétence de référence de Jessica : elle vous donne un bouclier capable d'étourdir et lui permet de changer la direction de ses tirs pendant la durée de la compétence. Elle sert surtout à infliger des dégâts d'appoint, tout en augmentant sa défense et son nombre de blocages."
+  "s3:2dh1bm515zv": "La compétence de référence de Jessica : elle vous donne un bouclier capable d'étourdir et lui permet de changer la direction de ses tirs pendant la durée de la compétence. Elle sert surtout à infliger des dégâts d'appoint, tout en augmentant sa DEF et son Block."
  },
  "char_1035_wisdel": {
   "s2:1qnouppxsvc": "Une compétence multicible, et les ondes de choc touchent encore plus de cibles. Efficace pour nettoyer les vagues, et plus rapide à charger. Elle offre parfois plus de contrôle, puisqu'on peut la désactiver. Pas indispensable à maîtriser, mais une bonne compétence vers laquelle basculer de temps en temps à la place de la compétence 3.",
@@ -80,7 +80,7 @@
   "s3:pasa0jinyw": "Cette compétence ne devrait être maîtrisée que par les « mains » Thorns. C'est l'une des compétences les plus difficiles à mettre en valeur du jeu, car elle exige un bon placement des autres unités. Bien utilisée, elle offre une zone de gros dégâts ainsi qu'un débuff. Ne l'envisagez qu'une fois que vous avez bien compris son fonctionnement."
  },
  "char_1040_blaze2": {
-  "s2:712qldez2i": "La compétence 2 de Blaze inflige de bons dégâts d'Arts, avec une réduction de vitesse de déplacement et des dégâts élémentaires de Brûlure. Il vous faudra l'accompagner d'un médecin pour la maintenir en vie.",
+  "s2:712qldez2i": "La compétence 2 de Blaze inflige de bons dégâts d'Arts, avec une réduction de vitesse de déplacement et des dégâts élémentaires de Burn. Il vous faudra l'accompagner d'un Medic pour la maintenir en vie.",
   "s3:8yzvolr1pe": "La compétence principale technique de Blaze, qui peut infliger beaucoup de dégâts, surtout avec Yu. Sans Yu, elle reste correcte. En raison de ses contraintes, elle passe en priorité secondaire."
  },
  "char_1041_angel2": {
@@ -112,7 +112,7 @@
   "s3:yvu73j80tn": "Cette compétence est efficace pour se verrouiller sur les ennemis, c'est-à-dire ne pas changer de cible avant de les avoir tués. Les dégâts ne sont pas impressionnants dans toutes les situations : utilisez-la donc là où elle semble la plus adaptée."
  },
  "char_1050_chen3": {
-  "s2:1x199u10jy0": "La compétence 2 de Ch'en lui permet de ne pas subir de dégâts pendant sa première phase. Elle nettoie les vagues de mobs faibles à moyens, ou inflige de gros dégâts aux élites et aux boss. Son inconvénient : la position d'atterrissage finale peut tomber au mauvais endroit. Sinon, c'est une excellente compétence à passer aussi en maîtrise 3.",
+  "s2:1x199u10jy0": "La compétence 2 de Ch'en lui permet de ne pas subir de dégâts pendant sa première phase. Elle nettoie les vagues de mobs faibles à moyens, ou inflige de gros dégâts aux élites et aux boss. Son inconvénient : la position d'atterrissage finale peut tomber au mauvais endroit. Sinon, c'est une excellente compétence à passer aussi en Mastery 3.",
   "s3:10ckfv0adv5": "Le dragon peut servir à infliger des dégâts sur toute la carte ou sur des zones concentrées. Mais même sur les cartes où le dragon ne peut pas être exploité au maximum, les dégâts multicibles de Ch'en elle-même sont tout aussi élevés. Excellente contre tous les types d'ennemis."
  },
  "char_1051_headb2": {
@@ -124,33 +124,33 @@
   "s3:11ug86u0squ": "Cette compétence permet de redéployer des unités, mais Kal'tsit n'inflige alors aucun dégât et soigne seulement davantage. Elle peut ouvrir des stratégies astucieuses, mais ne servira pas dans beaucoup de niveaux, seulement dans quelques-uns qui pourraient en tirer parti."
  },
  "char_112_siege": {
-  "s1:1k92fiv09ke": "Aucune maîtrise à envisager ici… 😞"
+  "s1:1k92fiv09ke": "Aucune Mastery à envisager ici… 😞"
  },
  "char_113_cqbw": {
   "s2:1x8kcor1s8o": "Cette compétence permet d'étourdir les ennemis grâce à des mines posées à intervalles réguliers. Cependant, cet intervalle peut paraître trop lent dans l'Arknights actuel, et les ennemis rapides peuvent aussi passer à travers. Maîtrisez-la si vous voulez « mainer » W.",
   "s3:xryb5fo8hv": "Si les ennemis sont regroupés sur une seule case, cette compétence est très efficace pour les anéantir en masse. Pas facile de la mettre en valeur. À maîtriser seulement si vous « mainez » W."
  },
  "char_134_ifrit": {
-  "s2:ifsz3henc3": "Une compétence AFK confortable : même si de nombreux niveaux n'exploitent sans doute pas pleinement la portée d'Ifrit, faites en sorte que sa compétence touche au moins 2 cases et vous profiterez quand même des dégâts de zone, du débuff de DEF et de la réduction de RES apportée par son talent.",
-  "s3:2bl8t86ql32": "Si son talent ne réduit pas autant la RES des ennemis que nécessaire, cette compétence entre en jeu. La deuxième M3 à envisager après sa deuxième compétence."
+  "s2:ifsz3henc3": "Une compétence AFK confortable : même si de nombreux niveaux n'exploitent sans doute pas pleinement la portée d'Ifrit, faites en sorte que sa compétence touche au moins 2 cases et vous profiterez quand même des dégâts de zone, du débuff de DEF et de la réduction de RES apportée par son Talent.",
+  "s3:2bl8t86ql32": "Si son Talent ne réduit pas autant la RES des ennemis que nécessaire, cette compétence entre en jeu. La deuxième M3 à envisager après sa deuxième compétence."
  },
  "char_136_hsguma": {
-  "s1:24ykevtlu9u": "Vous n'avez pas besoin de lui donner de maîtrises : toutes ses compétences sont efficaces sans. Mais faites-le si vous adorez vraiment Hoshiguma."
+  "s1:24ykevtlu9u": "Vous n'avez pas besoin de lui donner de Masteries : toutes ses compétences sont efficaces sans. Mais faites-le si vous adorez vraiment Hoshiguma."
  },
  "char_147_shining": {
-  "s1:1k92fiv09ke": "Aucune maîtrise à envisager ici… 😞"
+  "s1:1k92fiv09ke": "Aucune Mastery à envisager ici… 😞"
  },
  "char_1502_crosly": {
-  "s3:21sd60zrycp": "La compétence de Crownslayer a une contrepartie : il vous faut absolument son module pour qu'elle fonctionne bien. Une fois que vous l'avez, elle permet d'étourdir en permanence plusieurs cibles pendant la compétence, ce qui est très utile. Une maîtrise qui en vaut la peine."
+  "s3:21sd60zrycp": "La compétence de Crownslayer a une contrepartie : il vous faut absolument son Module pour qu'elle fonctionne bien. Une fois que vous l'avez, elle permet d'étourdir en permanence plusieurs cibles pendant la compétence, ce qui est très utile. Une Mastery qui en vaut la peine."
  },
  "char_172_svrash": {
   "s3:29of9j1yxnc": "C'est la compétence principale de SilverAsh, celle qui inflige le plus de dégâts."
  },
  "char_179_cgbird": {
-  "s3:52lh3njsgg": "La compétence ultime pour augmenter la RES de tous les alliés à portée. Combinée au talent de Nightingale, elle permet de tenir face aux dégâts d'Arts puissants des ennemis, tout en offrant des soins plus forts si nécessaire."
+  "s3:52lh3njsgg": "La compétence ultime pour augmenter la RES de tous les alliés à portée. Combinée au Talent de Nightingale, elle permet de tenir face aux dégâts d'Arts puissants des ennemis, tout en offrant des soins plus forts si nécessaire."
  },
  "char_180_amgoat": {
-  "s2:clv8nddlh6": "La maîtrise 1 ajoute une charge supplémentaire, ce qui veut simplement dire plus de confort et de quoi bombarder les ennemis qui pourraient nécessiter une troisième charge.",
+  "s2:clv8nddlh6": "La Mastery 1 ajoute une charge supplémentaire, ce qui veut simplement dire plus de confort et de quoi bombarder les ennemis qui pourraient nécessiter une troisième charge.",
   "s2:pdlyflcfr8": "Une fois la compétence 3, axée sur le burst, terminée, vous pouvez revenir à celle-ci pour réduire son coût en SP et augmenter encore ses dégâts.",
   "s3:1uaqxi9kbhq": "La compétence principale d'Eyjafjalla aujourd'hui, grâce à sa grande portée et à des dégâts qui restent prometteurs."
  },
@@ -169,12 +169,12 @@
   "s2:1xps22zj5na": "Cette compétence a très bien vieilli. Excellente contre les ennemis à forte DEF grâce à ses dégâts qui augmentent sans plafond."
  },
  "char_2014_nian": {
-  "s2:20ect1kl1ed": "La meilleure compétence de Nian, qui augmente sa propre défense et son nombre de blocages tout en réduisant au silence les ennemis qui la frappent. C'est la seule compétence qui puisse servir aux mains Nian passionnés."
+  "s2:20ect1kl1ed": "La meilleure compétence de Nian, qui augmente sa propre DEF et son Block tout en réduisant au silence les ennemis qui la frappent. C'est la seule compétence qui puisse servir aux mains Nian passionnés."
  },
  "char_2015_dusk": {
-  "s1:3uzlqz2o59": "Cette compétence n'est à envisager que si vous voulez une version AFK de Dusk. Elle a un grand rayon de dégâts de zone qui peut être utile, mais cela reste une maîtrise de luxe.",
-  "s2:f837n18rq9": "Ses dégâts d'Arts sur une large zone sont appréciables, mais la concurrence est trop forte face aux autres gros DPS. Maîtrises à réserver aux « mains » Dusk.",
-  "s3:fl72qn8q3p": "La compétence principale technique de Dusk. Elle a un défaut majeur : elle charge lentement et ses dégâts ne sont pas terribles, mais bien utilisée, elle peut retenir les ennemis et même les boss. Elle n'a plus beaucoup d'usages sérieux aujourd'hui : ne lui donnez donc des maîtrises que si vous tenez à utiliser Dusk dans vos équipes."
+  "s1:3uzlqz2o59": "Cette compétence n'est à envisager que si vous voulez une version AFK de Dusk. Elle a un grand rayon de dégâts de zone qui peut être utile, mais cela reste une Mastery de luxe.",
+  "s2:f837n18rq9": "Ses dégâts d'Arts sur une large zone sont appréciables, mais la concurrence est trop forte face aux autres gros DPS. Masteries à réserver aux « mains » Dusk.",
+  "s3:fl72qn8q3p": "La compétence principale technique de Dusk. Elle a un défaut majeur : elle charge lentement et ses dégâts ne sont pas terribles, mais bien utilisée, elle peut retenir les ennemis et même les boss. Elle n'a plus beaucoup d'usages sérieux aujourd'hui : ne lui donnez donc des Masteries que si vous tenez à utiliser Dusk dans vos équipes."
  },
  "char_202_demkni": {
   "s1:12fleneumu6": "La M1 ajoute une charge supplémentaire qui permet de fournir plus de soins en burst quand il le faut. Une grosse amélioration pour pas cher.",
@@ -183,7 +183,7 @@
   "s3:1cwfvm9o0tu": "Cette compétence a une grande portée qui permet d'ajouter des dégâts d'Arts aux ennemis qui s'y trouvent, de les ralentir, ou de fournir des soins de masse à votre escouade. Excellente pour une équipe axée sur les Arts."
  },
  "char_2023_ling": {
-  "s2:7ls647obu3": "Une compétence correcte à maîtriser si vous voulez jouer une version de Ling qui inflige de l'immobilisation, avec des dragons que l'on peut rappeler. Pas nécessaire aujourd'hui, mais une maîtrise acceptable.",
+  "s2:7ls647obu3": "Une compétence correcte à maîtriser si vous voulez jouer une version de Ling qui inflige de l'immobilisation, avec des dragons que l'on peut rappeler. Pas nécessaire aujourd'hui, mais une Mastery acceptable.",
   "s3:lyldbberv9": "Cette compétence permet de jouer Ling en solo dans la plupart des niveaux, ses dragons occupant une bonne partie des places de déploiement. Toujours très puissante, c'est clairement la compétence principale à développer."
  },
  "char_2024_chyue": {
@@ -194,7 +194,7 @@
   "s3:zjeqi4r3xo": "Un énorme buff d'équipe et des soins, tout en empêchant les ennemis de passer et en les téléportant d'où ils viennent. Une compétence bien synchronisée fait toute la différence."
  },
  "char_2026_yu": {
-  "s2:8mdt9rb14f": "La compétence principale de Yu. Sa capacité à téléporter les ennemis jusqu'à lui et son nombre de blocages de 5 la rendent emblématique parmi toutes les unités du jeu. Elle offre beaucoup de contrôle pour manipuler les niveaux, même contre les boss qui ne résistent pas à la téléportation.",
+  "s2:8mdt9rb14f": "La compétence principale de Yu. Sa capacité à téléporter les ennemis jusqu'à lui et son Block de 5 la rendent emblématique parmi toutes les unités du jeu. Elle offre beaucoup de contrôle pour manipuler les niveaux, même contre les boss qui ne résistent pas à la téléportation.",
   "s3:n1enl4wwc6": "Cette compétence n'est pas faite pour être utilisée seule : il faut l'associer à des DPS d'Arts pour en tirer le maximum. Bien utilisée, c'est un gros burst élémentaire sur chaque ennemi devant son mur. Mieux vaut ne la maîtriser que lorsque vous êtes prêt à l'utiliser souvent dans de bonnes équipes."
  },
  "char_2027_wang": {
@@ -203,11 +203,11 @@
  },
  "char_206_gnosis": {
   "s1:1tnlfzxgwm": "Pour un intervalle de gel plus rapide et régulier sur des cibles uniques, cette compétence est un bon choix à maîtriser quand c'est possible.",
-  "s2:6qieh4huzs": "Une version plus contrôlée du gel, multicible plutôt que monocible comme la première compétence ; l'une ou l'autre sera préférée selon la situation. La maîtrise de cette compétence peut être envisagée.",
+  "s2:6qieh4huzs": "Une version plus contrôlée du gel, multicible plutôt que monocible comme la première compétence ; l'une ou l'autre sera préférée selon la situation. La Mastery de cette compétence peut être envisagée.",
   "s3:g62dnb92ab": "La compétence phare de Gnosis, qui gèle longuement de nombreux ennemis. Le gel est excellent pour « étourdir » les ennemis tout en réduisant leur RES, ce qui aide les DPS d'Arts. Clairement la première compétence à maîtriser."
  },
  "char_213_mostma": {
-  "s3:kzw43jk07q": "Cette compétence attaque très lentement, mais a une très grande portée et une bonne capacité de repousse pour retenir les ennemis un peu plus longtemps. Combinée à son nouveau module de ralentissement global, elle retient assez bien les ennemis."
+  "s3:kzw43jk07q": "Cette compétence attaque très lentement, mais a une très grande portée et une bonne capacité de repousse pour retenir les ennemis un peu plus longtemps. Combinée à son nouveau Module de ralentissement global, elle retient assez bien les ennemis."
  },
  "char_222_bpipe": {
   "s2:1ej43hmlrfy": "Les dégâts de cette compétence ne sont pas aussi élevés que ceux de la compétence 3 et elle dure moins longtemps. Elle reste néanmoins fiable pour laisser Bagpipe jouer sans intervention et infliger des dégâts aux premiers mobs. Une compétence AFK à charge rapide que vous pourriez préférer à la compétence 3.",
@@ -217,12 +217,12 @@
   "s3:2a9bbeho4fg": "C'est la compétence principale d'Aak, mais elle n'est plus très utilisée aujourd'hui, car il s'agit d'un buff monocible avec une contrepartie. Ne la maîtrisez que si vous mainez Aak."
  },
  "char_245_cello": {
-  "s1:vd6i2869yp": "Une excellente compétence AFK qui peut aider à « one-shot » les ennemis avec des dégâts de Nécrose. Même si elle reste très bonne dans l'Arknights actuel, la communauté ne la considère peut-être plus vraiment comme un choix de premier plan aujourd'hui.",
-  "s2:21gvahdzl82": "Une maîtrise de luxe à envisager si vous voulez permettre à d'autres opérateurs d'infliger des dégâts de Nécrose aux côtés de Virtuosa.",
-  "s3:yagfxlku0i": "La compétence principale de Virtuosa, qui accorde des buffs spécifiques tout en infligeant de la Nécrose à grande échelle."
+  "s1:vd6i2869yp": "Une excellente compétence AFK qui peut aider à « one-shot » les ennemis avec des dégâts de Necrosis. Même si elle reste très bonne dans l'Arknights actuel, la communauté ne la considère peut-être plus vraiment comme un choix de premier plan aujourd'hui.",
+  "s2:21gvahdzl82": "Une Mastery de luxe à envisager si vous voulez permettre à d'autres opérateurs d'infliger des dégâts de Necrosis aux côtés de Virtuosa.",
+  "s3:yagfxlku0i": "La compétence principale de Virtuosa, qui accorde des buffs spécifiques tout en infligeant de la Necrosis à grande échelle."
  },
  "char_248_mgllan": {
-  "s1:1k92fiv09ke": "Aucune maîtrise à envisager ici… 😞"
+  "s1:1k92fiv09ke": "Aucune Mastery à envisager ici… 😞"
  },
  "char_249_mlyss": {
   "s3:dwan00y5w9": "Cette compétence est surtout utilisée pour sa longue immobilisation, avec en plus une attaque correcte si vous choisissez une bonne unité dont hériter les stats."
@@ -236,17 +236,17 @@
  },
  "char_264_f12yin": {
   "s2:ncpeq32sz5": "Une valeur sûre. On ne se trompe pas avec un opérateur pas cher qui tient sa voie.",
-  "s3:ihwii5wv3q": "Cette compétence vous permet de profiter d'un Mountain aux dégâts plus élevés, même contre les mobs d'élite, idéalement s'ils peuvent être repoussés. Donnez-lui des maîtrises si vous voulez utiliser activement Mountain dans vos équipes."
+  "s3:ihwii5wv3q": "Cette compétence vous permet de profiter d'un Mountain aux dégâts plus élevés, même contre les mobs d'élite, idéalement s'ils peuvent être repoussés. Donnez-lui des Masteries si vous voulez utiliser activement Mountain dans vos équipes."
  },
  "char_291_aglina": {
-  "s2:y5qjab9525": "La compétence 2 d'Angelina est l'une des meilleures pour ralentir longtemps une cible unique, mais elle n'a plus vraiment d'utilité réelle aujourd'hui. Donnez-lui des maîtrises si vous voulez la « mainer ».",
+  "s2:y5qjab9525": "La compétence 2 d'Angelina est l'une des meilleures pour ralentir longtemps une cible unique, mais elle n'a plus vraiment d'utilité réelle aujourd'hui. Donnez-lui des Masteries si vous voulez la « mainer ».",
   "s3:2eyh142qssh": "Cette compétence est efficace pour le ralentissement multicible et les dégâts d'Arts. Les dégâts ne sont pas impressionnants comparés aux unités modernes, et il faudra peut-être d'autres modes de jeu comme Integrated Strategies pour sentir l'impact de cette compétence."
  },
  "char_293_thorns": {
   "s3:2912xfovjav": "La principale compétence AFK de Thorns. Activez-la à l'infini pour profiter de dégâts physiques et de poison monocibles élevés et constants."
  },
  "char_300_phenxi": {
-  "s2:8c7gh5q0ph": "Une maîtrise de luxe pour Fiammetta. Dans les équipes basées sur la récupération offensive, cette compétence peut devenir une bonne machine à dégâts de zone spammable aux dégâts corrects. À n'envisager que par les « mains » Fiammetta.",
+  "s2:8c7gh5q0ph": "Une Mastery de luxe pour Fiammetta. Dans les équipes basées sur la récupération offensive, cette compétence peut devenir une bonne machine à dégâts de zone spammable aux dégâts corrects. À n'envisager que par les « mains » Fiammetta.",
   "s3:ol3yadhlbu": "La compétence bien connue de Fiammetta : activez-la et profitez d'un cercle de dégâts constant, facile à utiliser aux goulets d'étranglement des cartes."
  },
  "char_311_mudrok": {
@@ -254,11 +254,11 @@
   "s3:2ce9sbluln2": "Si vous « mainez » Mudrock, cette compétence vous offrira un gros ralentissement, suivi d'un étourdissement, puis des dégâts sur une longue durée. Pas nécessaire, mais un investissement en M3 acceptable."
  },
  "char_322_lmlee": {
-  "s1:25o5lhswd52": "Vous n'avez pas besoin de maîtrises pour Lee : sa compétence 3 est sa compétence principale, mais vous l'utilisez pour son utilité plutôt que pour ses dégâts. Aucune maîtrise."
+  "s1:25o5lhswd52": "Vous n'avez pas besoin de Masteries pour Lee : sa compétence 3 est sa compétence principale, mais vous l'utilisez pour son utilité plutôt que pour ses dégâts. Aucune Mastery."
  },
  "char_332_archet": {
   "s1:rrggdnsjfl": "Une excellente compétence pour une version automatique d'Archetto, capable de toucher plusieurs cibles, mais dont le plafond de dégâts n'est peut-être pas aussi élevé que celui de la compétence principale. Envisagez-la après la compétence 3, seulement si vous choisissez activement d'utiliser Archetto.",
-  "s2:1g57ff90iir": "Une compétence plus contrôlée, dont vous choisissez le moment d'utilisation. Pas idéale pour ceux qui n'aiment pas cliquer. C'est une maîtrise de luxe, et pas forcément une mauvaise.",
+  "s2:1g57ff90iir": "Une compétence plus contrôlée, dont vous choisissez le moment d'utilisation. Pas idéale pour ceux qui n'aiment pas cliquer. C'est une Mastery de luxe, et pas forcément une mauvaise.",
   "s3:gzqmbijha5": "Cette compétence donne à Archetto ses dégâts les plus élevés, avec en plus une extension de portée supplémentaire. Mieux vaut la prioriser."
  },
  "char_340_shwaz": {
@@ -269,7 +269,7 @@
   "s3:ub91pcbnxw": "La compétence classique de Surtr. Placez-la, activez la compétence et laissez-la infliger des dégâts satisfaisants. Soignez-la pour la maintenir un peu plus longtemps avant qu'elle ne se retire d'elle-même, puis redéployez-la plus tard."
  },
  "char_358_lisa": {
-  "s2:1ukres0bhk2": "Un ralentissement sur trois cibles, agréable à utiliser seul, et encore meilleur avec des augmentations d'ASPD. C'est aussi la compétence AFK de Suzuran, qui peut appliquer la Fragilité aux cibles touchées. Une compétence correcte à maîtriser.",
+  "s2:1ukres0bhk2": "Un ralentissement sur trois cibles, agréable à utiliser seul, et encore meilleur avec des augmentations d'ASPD. C'est aussi la compétence AFK de Suzuran, qui peut appliquer la Fragilité aux cibles touchées. Une bonne candidate à la Mastery.",
   "s3:14tk09cw73g": "La compétence la plus puissante de Suzuran, avec un ralentissement et un débuff à grande portée. Très efficace combinée à des escouades à gros dégâts pour les pousser au-delà de leurs limites."
  },
  "char_362_saga": {
@@ -281,16 +281,16 @@
   "s3:27wesp0ibt0": "La compétence la plus utilisée de Goldenglow. Servez-vous-en pour régler leur compte aux ennemis avant qu'ils n'arrivent à votre porte."
  },
  "char_391_rosmon": {
-  "s1:1dpzb7cx06w": "Cette compétence est la compétence AFK de Rosmontis, qui peut bien évoluer dans les modes de jeu spéciaux. L'augmentation des dégâts est assez importante pour envisager de lui donner des maîtrises.",
+  "s1:1dpzb7cx06w": "Cette compétence est la compétence AFK de Rosmontis, qui peut bien évoluer dans les modes de jeu spéciaux. L'augmentation des dégâts est assez importante pour envisager de lui donner des Masteries.",
   "s2:1wtwv4k9983": "La compétence 2 de Rosmontis permet des étourdissements occasionnels et de bons dégâts de zone, efficaces pour achever les ennemis plus faibles et infliger des dégâts d'appoint à ceux un peu plus forts."
  },
  "char_400_weedy": {
-  "s1:fy80dkvdyc": "La maîtrise 1 donne une compétence à faible coût en SP pour repousser les ennemis plus souvent. À donner si Weedy est votre pousseuse « principale ».",
+  "s1:fy80dkvdyc": "La Mastery 1 donne une compétence à faible coût en SP pour repousser les ennemis plus souvent. À donner si Weedy est votre pousseuse « principale ».",
   "s2:2gafxsz03k3": "Cette compétence permet de repousser en continu les ennemis légers, jusqu'à ceux à vitesse de déplacement moyenne, ce qui est utile pour tenir une voie. Vous pourriez tomber sur des situations surprenantes où elle s'avère agréable à utiliser.",
   "s3:1ic7rg4dbzf": "Une énorme explosion contre les ennemis légers qui vous permet d'infliger beaucoup de dégâts vrais, de préférence dans les voies larges. Priorisez cette compétence plutôt que la compétence 2 si vous pensez l'utiliser davantage."
  },
  "char_4009_irene": {
-  "s3:107620y94u": "La compétence d'Irene n'a aucune limite de cibles touchées. Capable d'ignorer la DEF grâce à son talent, elle est très puissante pour balayer les ennemis, avec l'inconvénient d'être en récupération offensive. Cela reste la compétence principale à maîtriser."
+  "s3:107620y94u": "La compétence d'Irene n'a aucune limite de cibles touchées. Capable d'ignorer la DEF grâce à son Talent, elle est très puissante pour balayer les ennemis, avec l'inconvénient d'être en récupération offensive. Cela reste la compétence prioritaire pour la Mastery."
  },
  "char_4010_etlchi": {
   "s1:73yng88fng": "Si vous ne jouez que des 6 étoiles en refusant les variantes de rareté inférieure, cette compétence est une excellente compétence AFK pour infliger des dégâts de zone dans sa portée, sans limite de cibles.",
@@ -298,14 +298,14 @@
   "s3:17kae2q9b6x": "Ses dégâts minimums garantis la rendent excellente contre les élites et les boss. Priorisez-la s'il vous manque des unités de ce type."
  },
  "char_4011_lessng": {
-  "s2:1o17qq0qvm4": "Une maîtrise de grand luxe, à n'envisager que si vous utilisez Lessing en helidrop.",
-  "s3:qqt44dn4we": "Un usage de niche très spécialisé, où Lessing peut servir à retenir un ennemi qui inflige constamment des statuts négatifs. Cela arrive rarement, d'où son statut de maîtrise de luxe."
+  "s2:1o17qq0qvm4": "Une Mastery de grand luxe, à n'envisager que si vous utilisez Lessing en helidrop.",
+  "s3:qqt44dn4we": "Un usage de niche très spécialisé, où Lessing peut servir à retenir un ennemi qui inflige constamment des statuts négatifs. Cela arrive rarement, d'où son statut de Mastery de luxe."
  },
  "char_4026_vulpis": {
   "s3:1k7ttpazyfc": "La compétence puissante la plus sûre de Vulpisfoglia. Excellente pour ouvrir un niveau, et elle peut même rester déployée ensuite pour compléter les dégâts ou l'utilité."
  },
  "char_4027_heyak": {
-  "s3:wzd2urcywm": "La compétence de référence de Ho'olheyak, difficile à mettre en valeur. Les tornades sont monocibles, ni très rapides ni très puissantes, et n'offrent pas vraiment de lévitation permanente ni de silence. On peut l'utiliser pour un peu de l'utilité qu'elle apporte, à défaut des dégâts, mais elle est aujourd'hui considérée comme une maîtrise de luxe."
+  "s3:wzd2urcywm": "La compétence de référence de Ho'olheyak, difficile à mettre en valeur. Les tornades sont monocibles, ni très rapides ni très puissantes, et n'offrent pas vraiment de lévitation permanente ni de silence. On peut l'utiliser pour un peu de l'utilité qu'elle apporte, à défaut des dégâts, mais elle est aujourd'hui considérée comme une Mastery de luxe."
  },
  "char_4031_liesel": {
   "s2:1kxgt6ygdqh": "La deuxième compétence de Ripresa permet une attaque bien synchronisée qui peut bombarder de gros dégâts sur un groupe d'ennemis. Une compétence amusante à bien maîtriser."
@@ -341,7 +341,7 @@
   "s3:1dyfekxwlpz": "La compétence unique de Pepe, dont la portée peut devenir très grande si elle est bien utilisée. Il est difficile d'en tirer le plein potentiel, mais si Pepe dispose d'une cible constante, c'est un étourdissement et des dégâts à large portée."
  },
  "char_4064_mlynar": {
-  "s3:245pjblmp8s": "La compétence par défaut de Młynar, qui détruit les ennemis dès son utilisation. On ne se trompe pas en lui donnant des maîtrises."
+  "s3:245pjblmp8s": "La compétence par défaut de Młynar, qui détruit les ennemis dès son utilisation. On ne se trompe pas en lui donnant des Masteries."
  },
  "char_4065_judge": {
   "s2:vz6wxll3bs": "Cette compétence est à prioriser si vous voulez une Penance qui inflige des dégâts d'Arts et qui survit bien. Elle inflige des dégâts de zone à tous les ennemis à portée tout en lui donnant un Sanctuaire élevé, fantastique contre une grande foule.",
@@ -359,9 +359,9 @@
   "s3:1r89hnychnd": "La compétence 3 de Qiubai vous permet de profiter de dégâts d'Arts rapides sur plusieurs cibles, ce qui en fait une compétence de burst exceptionnelle."
  },
  "char_4087_ines": {
-  "s1:j9d1y6xpdf": "Une variante AFK d'Ines, à maîtriser et à utiliser par les « mains » Ines. Il y a peu de situations où la maîtrise est appréciable.",
-  "s2:28qs53fxh6t": "La compétence classique d'Ines, avec un temps de charge court, l'auto-invisibilité, une portée élargie et des dégâts respectables. Combinée à l'utilité apportée par son talent, c'est une maîtrise très recherchée.",
-  "s3:1ge65z44hxo": "Cette compétence d'Ines permet de placer d'abord la sentinelle ailleurs sur la carte pour profiter de l'utilité du talent. La compétence peut ensuite être utilisée de façon créative pour infliger des dégâts quand il le faut. Une variante d'Ines moins facile, mais puissante une fois qu'on a compris comment l'utiliser."
+  "s1:j9d1y6xpdf": "Une variante AFK d'Ines, à maîtriser et à utiliser par les « mains » Ines. Il y a peu de situations où la Mastery est appréciable.",
+  "s2:28qs53fxh6t": "La compétence classique d'Ines, avec un temps de charge court, l'auto-invisibilité, une portée élargie et des dégâts respectables. Combinée à l'utilité apportée par son Talent, c'est une Mastery très recherchée.",
+  "s3:1ge65z44hxo": "Cette compétence d'Ines permet de placer d'abord la sentinelle ailleurs sur la carte pour profiter de l'utilité du Talent. La compétence peut ensuite être utilisée de façon créative pour infliger des dégâts quand il le faut. Une variante d'Ines moins facile, mais puissante une fois qu'on a compris comment l'utiliser."
  },
  "char_4088_hodrer": {
   "s1:18ow0q95gey": "Avec un soin élevé, c'est une compétence AFK qui mérite d'être envisagée. Évitez de faire combattre Hoederer contre un ennemi à forte ATK, et cette compétence pourra vous servir. Ne la maîtrisez que lorsque vous n'avez plus rien d'autre en tête à développer.",
@@ -369,10 +369,10 @@
   "s3:10xuc98en3i": "Une durée de compétence exceptionnellement longue, au point de ne l'utiliser parfois qu'une seule fois sur toute la durée du niveau. Elle inflige beaucoup de dégâts, que ce soit en première ou en seconde ligne."
  },
  "char_4098_vvana": {
-  "s3:83q5tifu7j": "Cette compétence permet à Viviana d'augmenter progressivement ses dégâts d'Arts (ou ses dégâts de Brûlure avec le module), surtout lors de la deuxième utilisation de la compétence. C'est la compétence principale à maîtriser pour les « mains » Viviana."
+  "s3:83q5tifu7j": "Cette compétence permet à Viviana d'augmenter progressivement ses dégâts d'Arts (ou ses dégâts de Burn avec le Module), surtout lors de la deuxième utilisation de la compétence. C'est la compétence principale à maîtriser pour les « mains » Viviana."
  },
  "char_4116_blkkgt": {
-  "s3:1gjpisueoev": "La valeur sûre de Degenbrecher. Très facile à utiliser, notamment parce qu'elle se recharge automatiquement, contrairement à la récupération offensive des autres membres de sa branche. L'Effroi est une utilité appréciable et les dégâts sont agréables. On ne se trompe pas avec cette maîtrise."
+  "s3:1gjpisueoev": "La valeur sûre de Degenbrecher. Très facile à utiliser, notamment parce qu'elle se recharge automatiquement, contrairement à la récupération offensive des autres membres de sa branche. L'Effroi est une utilité appréciable et les dégâts sont agréables. On ne se trompe pas avec cette Mastery."
  },
  "char_4117_ray": {
   "s3:1oncnuyzucz": "La compétence monocible de premier ordre. Des dégâts physiques extrêmement élevés pour éliminer les élites ou les boss, tout en les immobilisant."
@@ -387,7 +387,7 @@
  },
  "char_4132_ascln": {
   "s1:5qmxtlyt8o": "Une excellente compétence AFK, qui complète les dégâts et ajoute des dégâts sur la durée. Maîtrisez cette compétence si vous tenez à l'AFK.",
-  "s2:1wfeyai2nj9": "La meilleure compétence d'Ascalon, grâce à la plus forte réduction de vitesse de déplacement, qui vient non seulement de la compétence et du talent, mais aussi du module. Des dégâts et des dégâts sur la durée appréciables : on ne se trompe jamais en utilisant cette compétence.",
+  "s2:1wfeyai2nj9": "La meilleure compétence d'Ascalon, grâce à la plus forte réduction de vitesse de déplacement, qui vient non seulement de la compétence et du Talent, mais aussi du Module. Des dégâts et des dégâts sur la durée appréciables : on ne se trompe jamais en utilisant cette compétence.",
   "s3:5blrlykhu": "Une excellente compétence pour réduire la précision des élites et des boss, avec en plus une grande portée et aucune limite au nombre de cibles touchées. Ne la maîtrisez que si vous comprenez dans quelles situations elle vous servira le mieux."
  },
  "char_4133_logos": {
@@ -395,15 +395,15 @@
   "s3:vtuoef8n24": "La compétence phare de Logos, qui élimine rapidement les ennemis et se recharge vite elle aussi. On ne peut pas se tromper en la maîtrisant."
  },
  "char_4138_narant": {
-  "s1:2c085cw9l25": "Une maîtrise de luxe, à donner si vous voulez une variante AFK de Narantuya qui inflige quand même de bons dégâts.",
+  "s1:2c085cw9l25": "Une Mastery de luxe, à donner si vous voulez une variante AFK de Narantuya qui inflige quand même de bons dégâts.",
   "s2:2ciyjc2wfwk": "Cette compétence donne à Narantuya une véritable nature de zone, en tranchant tous les ennemis sur la trajectoire de son boomerang. Il arrive qu'elle soit préférée à la compétence 3, ce qui en fait la deuxième compétence principale à maîtriser.",
-  "s3:epxud6i2tz": "La compétence la plus utilisée de Narantuya, qui peut infliger de lourds dégâts, maximaux quand les ennemis se trouvent sur les 8 cases qui l'entourent. Grâce à son talent qui vole la DEF des ennemis, elle déchiquette jusqu'aux boss."
+  "s3:epxud6i2tz": "La compétence la plus utilisée de Narantuya, qui peut infliger de lourds dégâts, maximaux quand les ennemis se trouvent sur les 8 cases qui l'entourent. Grâce à son Talent qui vole la DEF des ennemis, elle déchiquette jusqu'aux boss."
  },
  "char_4141_marcil": {
   "s2:1m9diszpqa3": "Compétence principale de Marcille, une compétence AFK agréable avec un excellent étourdissement."
  },
  "char_4145_ulpia": {
-  "s2:1wdd554wd9v": "Développez les maîtrises de cette compétence si vous voulez une version AFK d'Ulpianus ou si vous l'associez à des Abyssal Hunters.",
+  "s2:1wdd554wd9v": "Développez les Masteries de cette compétence si vous voulez une version AFK d'Ulpianus ou si vous l'associez à des Abyssal Hunters.",
   "s3:2f8nwau03u2": "Une valeur sûre. Polyvalente et facile à utiliser."
  },
  "char_4146_nymph": {
@@ -411,14 +411,14 @@
   "s3:o5rhpwwyt8": "Cette compétence n'est à envisager que si vous possédez Virtuosa. Combinée à la compétence 3 de Virtuosa, elle inflige une quantité massive de dégâts élémentaires qui balaie la plupart des ennemis, même les élites et les boss."
  },
  "char_416_zumama": {
-  "s3:214wrq87s2t": "La compétence principale d'Eunectes, mais beaucoup de joueurs ont du mal à lui trouver des usages. Difficile à charger, mais une fois activée, elle est efficace pour tenir face aux élites ou aux boss qui frappent fort. Il lui faut du temps pour les tuer, et elle n'y parviendra peut-être même pas. Vous devez vraiment être expérimenté avec Eunectes pour rentabiliser cette maîtrise."
+  "s3:214wrq87s2t": "La compétence principale d'Eunectes, mais beaucoup de joueurs ont du mal à lui trouver des usages. Difficile à charger, mais une fois activée, elle est efficace pour tenir face aux élites ou aux boss qui frappent fort. Il lui faut du temps pour les tuer, et elle n'y parviendra peut-être même pas. Vous devez vraiment être expérimenté avec Eunectes pour rentabiliser cette Mastery."
  },
  "char_4179_monstr": {
   "s2:2cvcijddfmi": "Cette compétence permet de buffer très facilement l'ATK et l'ASPD de vos alliés. Elle mérite largement d'être la suivante à maîtriser.",
   "s3:1x90fb348xu": "Cette compétence classique de Mon3tr vous permet de ravager les ennemis avec de gros dégâts vrais de zone. Utile dans de nombreux niveaux, c'est la première à maîtriser."
  },
  "char_4182_oblvns": {
-  "s1:jakaun3mcf": "La dernière variante AFK de Sakiko, acceptable si vous voulez qu'elle déverse de temps en temps des dégâts d'Arts d'appoint. C'est une maîtrise de luxe.",
+  "s1:jakaun3mcf": "La dernière variante AFK de Sakiko, acceptable si vous voulez qu'elle déverse de temps en temps des dégâts d'Arts d'appoint. C'est une Mastery de luxe.",
   "s2:16g7fughgcx": "Une compétence AFK populaire qui vous permet de vous adapter aux faiblesses des ennemis, qu'elles soient physiques ou d'Arts. Vous pouvez aussi changer de compétence en plein combat selon les ennemis. Un excellent choix à maîtriser.",
   "s3:1zqvccab5dl": "Une version burst de Sakiko, qui inflige à la fois des dégâts physiques et des dégâts d'Arts. Extrêmement puissante contre tous les ennemis, elle devrait être priorisée juste après la compétence 2."
  },
@@ -431,26 +431,26 @@
   "s3:5n6vdwfpdk": "De gros dégâts sur plusieurs cibles, tout en étant plus résistant pendant la compétence. Dans une équipe Laterano, elle aidera aussi certains de ses membres en rechargeant leurs munitions."
  },
  "char_4195_radian": {
-  "s1:6ki4jjihlx": "Pourquoi un guide de maîtrise ? Vous pouvez déjà maîtriser les trois compétences :O"
+  "s1:6ki4jjihlx": "Pourquoi un guide de Mastery ? Vous pouvez déjà maîtriser les trois compétences :O"
  },
  "char_420_flamtl": {
   "s3:131pq1eoz0h": "Bien que ce soit la meilleure compétence de Flametail, elle n'impressionne que dans peu de situations. Utilisez-la pour ouvrir un niveau, ou en cours de route pour esquiver les ennemis qui frappent fort, voire tenter de les tuer. Cette compétence ne devrait être maîtrisée que par les « mains » Flametail."
  },
  "char_4202_haruka": {
   "s2:1lk2q7sdhtb": "La meilleure compétence de Haruka, et la plus connue : elle offre de gros soins, des dégâts et aussi un Sanctuaire, qui réduit les dégâts subis de la part des ennemis. Très facile à utiliser et appréciée de beaucoup.",
-  "s3:t5of5wft36": "S'il y a beaucoup d'ennemis à distance, voire au corps à corps, la longue durée de cette compétence, qui applique une lévitation constante, peut servir de tactique de temporisation dans les niveaux. Inutile de se précipiter sur les maîtrises, mais c'en est une qui mérite d'être envisagée."
+  "s3:t5of5wft36": "S'il y a beaucoup d'ennemis à distance, voire au corps à corps, la longue durée de cette compétence, qui applique une lévitation constante, peut servir de tactique de temporisation dans les niveaux. Inutile de se précipiter sur les Masteries, mais c'en est une qui mérite d'être envisagée."
  },
  "char_4204_mantra": {
-  "s3:68ktm8nxwp": "La compétence de référence de Mantra. Bien utilisée, avec plusieurs opérateurs à sa portée qui activent leurs compétences, elle peut infliger une longue Paralysie aux ennemis, les empêchant d'attaquer. Les dégâts sont élevés et renforcés par sa capacité à révéler les ennemis invisibles. Une excellente compétence à maîtriser."
+  "s3:68ktm8nxwp": "La compétence de référence de Mantra. Bien utilisée, avec plusieurs opérateurs à sa portée qui activent leurs compétences, elle peut infliger une longue Paralysie aux ennemis, les empêchant d'attaquer. Les dégâts sont élevés et renforcés par sa capacité à révéler les ennemis invisibles. Un excellent choix pour la Mastery."
  },
  "char_4212_nasti": {
   "s3:1dk0anqp77q": "La compétence principale de Nasti, qui vous donne une case à distance supplémentaire à placer n'importe où, tout en buffant l'unité qui s'y trouve. Certains opérateurs profitent plus que d'autres de ce placement libre, mais la plupart des opérateurs à distance sont ravis de recevoir ce bonus de dégâts supplémentaire."
  },
  "char_4225_tanya": {
-  "s1:1k92fiv09ke": "Aucune maîtrise à envisager ici… 😞"
+  "s1:1k92fiv09ke": "Aucune Mastery à envisager ici… 😞"
  },
  "char_4226_veen": {
-  "s2:25dpge0zxzx": "Si vous utilisez Viy pour tuer un élite ou un boss en monocible, que ce soit en one-shot ou avec des dégâts d'appoint, vous pouvez envisager de maîtriser cette compétence. Cependant, elle n'est pas aussi forte que la compétence 3 principale d'Ebenholz. Les deux peuvent être utilisés ensemble si besoin.",
+  "s2:25dpge0zxzx": "Si vous utilisez Viy pour tuer un élite ou un boss en monocible, que ce soit en one-shot ou avec des dégâts d'appoint, vous pouvez envisager d’investir dans la Mastery de cette compétence. Cependant, elle n'est pas aussi forte que la compétence 3 principale d'Ebenholz. Les deux peuvent être utilisés ensemble si besoin.",
   "s3:p6kvsvibji": "Cette compétence permet à Viy d'infliger des dégâts d'Arts à plusieurs ennemis à la fois. Des coups puissants, mais lents. Plus facile à utiliser que la compétence 2, mais elle demande de la compréhension pour être bien utilisée."
  },
  "char_4228_closur": {
@@ -459,11 +459,11 @@
  },
  "char_423_blemsh": {
   "s2:d91mrghe2v": "La compétence la plus utilisée de Blemishine, la plus rapide à charger, avec une excellente durée de Sommeil. Maîtrisez-la si vous êtes partant pour des stratégies créatives ou des équipes basées sur le Sommeil.",
-  "s3:1zpbmm76he4": "Cette compétence offre l'un des soins unitaires les plus élevés du jeu. Elle est très situationnelle, mais pas une mauvaise candidate à la maîtrise grâce à cette fonction. C'est une maîtrise de luxe, à ne faire que si vous en avez envie."
+  "s3:1zpbmm76he4": "Cette compétence offre l'un des soins unitaires les plus élevés du jeu. Elle est très situationnelle, mais pas une mauvaise candidate à la Mastery grâce à cette fonction. C'est une Mastery de luxe, à ne faire que si vous en avez envie."
  },
  "char_426_billro": {
-  "s2:j95aped9jx": "Comme la troisième compétence n'a pas des dégâts impressionnants dans l'Arknights actuel, cette compétence est plus viable dans l'état actuel du jeu, car elle apporte toujours une quantité d'utilité acceptable. Envisagez de la maîtriser si vous voulez jouer Carnelian.",
-  "s3:14xkfpjkgvc": "Elle est souvent considérée comme la compétence principale de Carnelian, mais n'a pas très bien vieilli, même avec le module. Vous pouvez quand même envisager de la maîtriser si vous voulez mainer Carnelian comme l'un de vos DPS."
+  "s2:j95aped9jx": "Comme la troisième compétence n'a pas des dégâts impressionnants dans l'Arknights actuel, cette compétence est plus viable dans l'état actuel du jeu, car elle apporte toujours une quantité d'utilité acceptable. Envisagez d’investir dans sa Mastery si vous voulez jouer Carnelian.",
+  "s3:14xkfpjkgvc": "Elle est souvent considérée comme la compétence principale de Carnelian, mais n'a pas très bien vieilli, même avec le Module. Vous pouvez quand même envisager d’investir dans sa Mastery si vous voulez mainer Carnelian comme l'un de vos DPS."
  },
  "char_427_vigil": {
   "s3:1ty0pyj5c7w": "Cette compétence permet d'avoir un Vigil qui frappe plus fort. Les dégâts ne sont peut-être pas impressionnants comparés aux unités plus « méta », mais Vigil devrait plutôt servir à ouvrir le niveau contre les premiers mobs. Ensuite, ses invocations peuvent servir à retenir les ennemis. À maîtriser spécialement pour les « mains » Vigil."
@@ -472,8 +472,8 @@
   "s3:5fvp6bejge": "La compétence 3 de Fartooth, capable de toucher des cases très éloignées, peut constituer une niche très amusante. Mais peu de niveaux ont permis à cette compétence de briller. Ses dégâts, combinés à une ASPD généralement plus faible, risquent de ne pas impressionner les joueurs. Cela reste malgré tout la meilleure compétence de Fartooth."
  },
  "char_437_mizuki": {
-  "s1:1w54aia6o8j": "Une version AFK de Mizuki qui inflige des dégâts réguliers et bons ; ce serait le premier choix de la communauté s'il fallait lui donner des maîtrises, mais ce n'est pas nécessaire non plus.",
-  "s2:1ifyqs07f2r": "Cette variante utilitaire de Mizuki vous permet d'immobiliser les ennemis longtemps. On peut lui donner des maîtrises, mais ce n'est pas nécessaire.",
+  "s1:1w54aia6o8j": "Une version AFK de Mizuki qui inflige des dégâts réguliers et bons ; ce serait le premier choix de la communauté s'il fallait lui donner des Masteries, mais ce n'est pas nécessaire non plus.",
+  "s2:1ifyqs07f2r": "Cette variante utilitaire de Mizuki vous permet d'immobiliser les ennemis longtemps. On peut lui donner des Masteries, mais ce n'est pas nécessaire.",
   "s3:3e23qznjas": "Cette compétence est techniquement celle qui inflige le plus de dégâts dans des conditions idéales, mais celles-ci sont rares. À ne maîtriser que par les « mains » Mizuki."
  },
  "char_450_necras": {
@@ -494,6 +494,6 @@
   "s3:1byw1likw64": "Si vous utilisez Saileach comme soutien pour appliquer à la demande la Fragilité ou l'étourdissement, vous pouvez envisager de maîtriser cette compétence."
  },
  "char_485_pallas": {
-  "s1:vu01bes4zi": "Cette compétence n'a pas besoin de maîtrises. Mais pour les plus grands mains Pallas, ce serait généralement la meilleure compétence à utiliser pour Pallas."
+  "s1:vu01bes4zi": "Cette compétence n'a pas besoin de Masteries. Mais pour les plus grands mains Pallas, ce serait généralement la meilleure compétence à utiliser pour Pallas."
  }
 }

@@ -6,7 +6,7 @@ import type { Operator } from '@/lib/operators/operatorTypes';
 import { guideFields } from '@/lib/dashboard/operatorGuide';
 import { readGuideEdits } from '@/lib/dashboard/operatorGuideStore';
 import { guideDocument, guideTranslationLines, translationProblem, type GuideTranslationDocument } from '@/lib/i18n/guideText';
-import { draftEditsFor, draftEditsForAll, editedExplanations, guideDrafts, guideSources } from '@/lib/i18n/guideDraftPacks';
+import { currentGuideTranslations, draftEditsFor, draftEditsForAll, editedExplanations, guideDrafts, guideSources } from '@/lib/i18n/guideDraftPacks';
 import { contentTranslationsMissing, readContentTranslations, readGuideLineStates, saveContentTranslations, type ContentEdit } from '@/lib/i18n/guideTextStore';
 import { guideKeysInForce, guideTranslationStates, type GuideOverview, type GuideOverviewRow } from '@/lib/i18n/guideDrafts';
 import { communityOperators } from '@/lib/community/catalogues';
@@ -30,7 +30,7 @@ async function document(db: D1Database, op: Operator, language: string): Promise
   const [edits, drafts] = await Promise.all([readGuideEdits(db, id), guideDrafts(language)]);
   const fields = guideFields(op, edits);
   const rows = await readContentTranslations(db, language, guideDocument(id));
-  const lines = guideTranslationLines(fields, rows);
+  const lines = guideTranslationLines(fields, currentGuideTranslations(language, id, rows, drafts));
   const stored = new Set(rows.map(row => row.key));
   return {
     available: true, language, name: op.name, id, lines,

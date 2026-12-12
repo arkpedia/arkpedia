@@ -1,5 +1,6 @@
 import type { D1Database } from '@cloudflare/workers-types';
-import { guideDocument, type GuideLine } from './guideText';
+import { guideDocument, guideTextKey, type ContentTranslation, type GuideLine } from './guideText';
+import { isEnglishClientLanguage } from './gameTermCheck';
 import type { GuideDraftFile } from './guideDrafts';
 import type { ContentEdit } from './guideTextStore';
 import { STARTER_LANGUAGES } from './languages';
@@ -26,6 +27,21 @@ export async function guideDrafts(lang: string, options?: ReadOptions): Promise<
 
 export async function guideSources(options?: ReadOptions): Promise<GuideDraftFile> {
   return draftFile('sources.json', options);
+}
+
+/**
+ * Fill only inserts missing lines. Keep unreviewed AI lines in sync with the shipped
+ * English-client terminology, in both the reader and the editor. An edit makes a row
+ * manual, and review pins its wording. Never supply an absent or deleted translation.
+ */
+export function currentGuideTranslations(language: string, id: string, rows: ContentTranslation[], drafts: GuideDraftFile | null): ContentTranslation[] {
+  const pack = drafts?.[id];
+  if (!pack || !isEnglishClientLanguage(language)) return rows;
+  return rows.map(row => {
+    if (row.origin !== 'ai' || row.reviewed || guideTextKey(row.key.split(':')[0], row.source) !== row.key) return row;
+    const value = pack[row.key];
+    return value && value !== row.value ? { ...row, value } : row;
+  });
 }
 
 /** One operator's drafts for the lines it shows now: a draft of English it no longer shows is left out. */

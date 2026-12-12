@@ -4,8 +4,8 @@
   "s3:1ccfwso5ror": "Kemahiran hebat untuk memberikan kerosakan sebenar sasaran tunggal yang tinggi sambil melengahkan musuh yang memukul kuat dengan memberikan peningkatan DEF kepada Mon3tr. Kemahiran yang wajib dikuasai."
  },
  "char_010_chen": {
-  "s2:j7mrb1v2s": "Kemahiran Ch'en yang lebih kerap boleh digunakan. Ia tidak lagi begitu relevan dalam Arknights hari ini, jadi ini adalah penguasaan mewah. Kembali kepadanya apabila anda tiada pilihan lain untuk dibina.",
-  "s3:h6hr0wd20x": "Kemahiran 'bergaya' Ch'en. Ia merupakan kemahiran pertama yang memperkenalkan kebal (tidak boleh diserang) semasa aktif. Seperti Kemahiran 2, ia tidak mengekalkan kerelevanannya dalam Arknights hari ini, jadi ia juga merupakan penguasaan mewah. Kembali kepadanya apabila anda tiada pilihan lain untuk dibina."
+  "s2:j7mrb1v2s": "Kemahiran Ch'en yang lebih kerap boleh digunakan. Ia tidak lagi begitu relevan dalam Arknights hari ini, jadi ini adalah Mastery mewah. Kembali kepadanya apabila anda tiada pilihan lain untuk dibina.",
+  "s3:h6hr0wd20x": "Kemahiran 'bergaya' Ch'en. Ia merupakan kemahiran pertama yang memperkenalkan kebal (tidak boleh diserang) semasa aktif. Seperti Kemahiran 2, ia tidak mengekalkan kerelevanannya dalam Arknights hari ini, jadi ia juga merupakan Mastery mewah. Kembali kepadanya apabila anda tiada pilihan lain untuk dibina."
  },
  "char_017_huang": {
   "s2:fmlb653qpv": "Kemahiran utama untuk Blaze. Bagus untuk kegunaan AFK atau bergantung pada kebolehannya menjaga laluan."
@@ -16,7 +16,7 @@
   "s3:sbe1estenb": "Kemahiran kerosakan sebenar Skadi yang mengenai semua musuh dalam jarak. Turut memberikan buff lebih tinggi mengikut keperluan kepada rakan sepasukan dalam jarak."
  },
  "char_1013_chen2": {
-  "s3:95zrivkjs": "Kemahiran terbaik Ch'en, mempunyai jarak yang luas serta mengabaikan DEF musuh. Kemahiran yang sangat berbaloi untuk dikuasai dan digunakan secara aktif. Ingat kos penempatan Ch'en."
+  "s3:95zrivkjs": "Kemahiran terbaik Ch'en, mempunyai jarak yang luas serta mengabaikan DEF musuh. Kemahiran yang sangat berbaloi untuk ditingkatkan melalui Mastery dan digunakan secara aktif. Ingat kos penempatan Ch'en."
  },
  "char_1014_nearl2": {
   "s2:1nt6zsn34u9": "Kemahiran helidrop Nearl yang memberikan stun seketika, perisai permulaan, serta pertarungan 1v1 yang kuat. Kemahiran ini kekal lebih diminati untuk pertempuran yang lebih aktif dalam permainan.",
@@ -24,7 +24,7 @@
  },
  "char_1016_agoat2": {
   "s1:136a1wjmaoi": "Walaupun ini dianggap sebagai kemahiran AFK Eyjafjalla, ia menawarkan salah satu penyembuhan unsur yang paling konsisten. Kuasai ini apabila anda tiada keutamaan pembinaan lain.",
-  "s3:7m9ltpeuim": "Kemahiran terbaik Eyjafjalla yang memberikan penyembuhan di seluruh peta tidak kira di mana unit anda berada. Banyak kelebihan yang diperoleh dengan menguasainya."
+  "s3:7m9ltpeuim": "Kemahiran terbaik Eyjafjalla yang memberikan penyembuhan di seluruh peta tidak kira di mana unit anda berada. Banyak kelebihan yang diperoleh melalui Mastery."
  },
  "char_1019_siege2": {
   "s3:j07alwwbcm": "Kemahiran utama untuk Vina Victoria yang boleh memberikan kerosakan sebenar yang tinggi kepada berbilang musuh. Mungkin agak sukar untuk menggunakannya secara maksimum kerana perlu memunculkan seberapa banyak singa yang mungkin untuk kerosakan lebih tinggi. Namun, ini tetap kemahiran yang perlu dikuasai jika menggunakan Vina Victoria."
@@ -39,14 +39,14 @@
  },
  "char_1026_gvial2": {
   "s2:8oam3ckig2": "Kemahiran kedua Gavial sangat bagus dimiliki kerana jarak yang luas dan kerosakan yang diberikannya. Sifatnya sebagai pseudo-puller juga boleh menyediakan cara unik untuk menyelesaikan pentas.",
-  "s3:1u200iwtsvk": "Kemahiran keutamaan Gavial, keupayaan untuk mempunyai 5 halangan sambil menyerap kerosakan musuh amat jarang ditemui dalam permainan. Digabungkan dengan kerosakan yang hebat, ia merupakan kemahiran yang berbaloi untuk dikuasai."
+  "s3:1u200iwtsvk": "Kemahiran keutamaan Gavial, keupayaan untuk mempunyai 5 Block sambil menyerap kerosakan musuh amat jarang ditemui dalam permainan. Digabungkan dengan kerosakan yang hebat, ia merupakan kemahiran yang berbaloi untuk dikuasai."
  },
  "char_1028_texas2": {
   "s2:208msvyrbsz": "Kemahiran hebat untuk dikuasai sejurus selepas Kemahiran 3 kerana debuff RES mengikut keperluan dan kerosakan tambahan. Sangat sesuai untuk pasukan berasaskan kerosakan Arts.",
-  "s3:maa7r75051": "Kemahiran Texas yang sangat kerap digunakan, memberikan stun dan kerosakan mengikut keperluan. Sangat mudah digunakan dan dianggap sebagai butang kecemasan apabila keadaan menjadi genting. Salah satu penguasaan terbaik untuk dinikmati."
+  "s3:maa7r75051": "Kemahiran Texas yang sangat kerap digunakan, memberikan stun dan kerosakan mengikut keperluan. Sangat mudah digunakan dan dianggap sebagai butang kecemasan apabila keadaan menjadi genting. Salah satu Mastery terbaik untuk dinikmati."
  },
  "char_1029_yato2": {
-  "s1:5srwbzwol6": "Keistimewaan kemahiran ini adalah memberikan jumlah pukulan yang tinggi sepanjang tempoh kemahiran berbanding kerosakan. Penguasaan mewah yang wajar dipertimbangkan.",
+  "s1:5srwbzwol6": "Keistimewaan kemahiran ini adalah memberikan jumlah pukulan yang tinggi sepanjang tempoh kemahiran berbanding kerosakan. Mastery mewah yang wajar dipertimbangkan.",
   "s2:1io46egjiq": "Salah satu daripada dua kemahiran teras Yato. Libasan padu terhadap kebanyakan musuh yang membunuh serta-merta atau mengurangkan sebahagian besar HP mereka.",
   "s3:maxg3kezct": "Kemahiran cemerlang yang mampu menangani gelombang musuh besar, bos bersaiz besar, malah menyerang udara yang tidak dapat dilakukan oleh kemahiran kedua. Kedua-dua Kemahiran 2 dan 3 hebat untuk dikuasai, jadi ia bergantung pada keperluan peribadi anda untuk menentukan mana yang perlu diutamakan dahulu."
  },
@@ -58,15 +58,15 @@
   "s3:u5yphzjw8l": "Kemahiran ketiga Silence boleh memanjangkan masa bertahan seorang operator tertentu, sama ada untuk meneruskan penggunaan kemahiran mereka atau menahan musuh elit atau bos lebih lama. Hanya perlu dipertimbangkan untuk strategi khas."
  },
  "char_1032_excu2": {
-  "s1:eqkkbclz8r": "Ini adalah penguasaan mewah. Hanya untuk digunakan oleh pemain utama Executor yang mahukan dia bermain secara AFK.",
+  "s1:eqkkbclz8r": "Ini adalah Mastery mewah. Hanya untuk digunakan oleh pemain utama Executor yang mahukan dia bermain secara AFK.",
   "s3:1k5pvqdv3gb": "Kemahiran utama Executor yang mampu memberikan kerosakan besar secara True AOE. Jika musuh melepasi dia, nyahaktifkan atau biarkan kemahiran tamat untuk letupan bersaiz agak besar juga."
  },
  "char_1033_swire2": {
-  "s2:13fsa4vbtb5": "Kemahiran AFK Swire. Utilitinya tidaklah terlalu tinggi kerana hanya memperlahankan sasaran tunggal. Swire lebih kerap digunakan untuk bakatnya berbanding kemahirannya, jadi tidak perlu menguasainya kecuali anda mahukan kerosakan tambahan.",
-  "s3:aku82dbdy8": "Kemahiran alternatif Swire. Ini patut dipilih jika anda mahukan versi kemahiran yang lebih terkawal, membolehkan anda memilih masa untuk melepaskan kerosakan dalam satu masa. Sekali lagi, bakat Swire lebih diutamakan jadi penguasaan untuk mana-mana kemahiran tidak wajib dan sekadar pilihan cita rasa."
+  "s2:13fsa4vbtb5": "Kemahiran AFK Swire. Utilitinya tidaklah terlalu tinggi kerana hanya memperlahankan sasaran tunggal. Swire lebih kerap digunakan untuk Talent beliau berbanding kemahirannya, jadi tidak perlu menguasainya kecuali anda mahukan kerosakan tambahan.",
+  "s3:aku82dbdy8": "Kemahiran alternatif Swire. Ini patut dipilih jika anda mahukan versi kemahiran yang lebih terkawal, membolehkan anda memilih masa untuk melepaskan kerosakan dalam satu masa. Sekali lagi, Talent Swire lebih diutamakan jadi Mastery untuk mana-mana kemahiran tidak wajib dan sekadar pilihan cita rasa."
  },
  "char_1034_jesca2": {
-  "s3:2dh1bm515zv": "Kemahiran pilihan utama Jessica, memberikan perisai yang boleh menyebabkan stun serta boleh menukar arah tembakannya sepanjang tempoh kemahiran. Kemahiran ini terutamanya digunakan untuk kerosakan sokongan sambil mempunyai pertahanan dan jumlah halangan yang lebih tinggi."
+  "s3:2dh1bm515zv": "Kemahiran pilihan utama Jessica, memberikan perisai yang boleh menyebabkan stun serta boleh menukar arah tembakannya sepanjang tempoh kemahiran. Kemahiran ini terutamanya digunakan untuk kerosakan sokongan sambil mempunyai DEF dan Block yang lebih tinggi."
  },
  "char_1035_wisdel": {
   "s2:1qnouppxsvc": "Kemahiran berbilang sasaran bersama gelombang kejutan yang bermakna lebih banyak sasaran. Bagus untuk membersihkan gelombang dan mengecas lebih pantas. Memberi lebih kawalan kerana boleh dinyahaktifkan. Tidak wajib dikuasai, tetapi bagus untuk ditukar sesekali selain Kemahiran 3.",
@@ -80,7 +80,7 @@
   "s3:pasa0jinyw": "Kemahiran ini hanya patut dikuasai oleh pemain utama Thorns. Salah satu kemahiran paling sukar untuk ditonjolkan dalam permainan kerana memerlukan penempatan unit lain yang baik. Apabila digunakan dengan baik, ia memberikan kawasan kerosakan tinggi dan debuff. Hanya pertimbangkan ini apabila anda benar-benar memahami kemahirannya."
  },
  "char_1040_blaze2": {
-  "s2:712qldez2i": "Kemahiran ke-2 Blaze memberikan kerosakan Arts yang baik sambil mengurangkan kelajuan pergerakan serta memberikan kerosakan unsur bakar. Anda perlu menyokongnya dengan seorang Medic untuk mengekalkan daya tahannya.",
+  "s2:712qldez2i": "Kemahiran ke-2 Blaze memberikan kerosakan Arts yang baik sambil mengurangkan kelajuan pergerakan serta memberikan kerosakan unsur Burn. Anda perlu menyokongnya dengan seorang Medic untuk mengekalkan daya tahannya.",
   "s3:8yzvolr1pe": "Kemahiran utama teknikal Blaze yang mampu menghasilkan banyak kerosakan terutamanya bersama Yu. Tanpa Yu, ia masih agak baik. Disebabkan sifatnya yang terhad, ia diletakkan sebagai keutamaan kedua."
  },
  "char_1041_angel2": {
@@ -124,30 +124,30 @@
   "s3:11ug86u0squ": "Kemahiran ini membolehkan penempatan semula unit tetapi tiada kerosakan diberikan oleh Kal'tsit, hanya penyembuhan lebih tinggi. Ia boleh membuka beberapa strategi bijak tetapi tidak akan banyak digunakan dalam kebanyakan pentas, hanya untuk beberapa pentas terpilih."
  },
  "char_112_siege": {
-  "s1:1k92fiv09ke": "Tiada penguasaan untuk dipertimbangkan di sini... 😞"
+  "s1:1k92fiv09ke": "Tiada Mastery untuk dipertimbangkan di sini... 😞"
  },
  "char_113_cqbw": {
   "s2:1x8kcor1s8o": "Kemahiran ini membolehkan anda menyebabkan stun kepada musuh dengan periuk api yang diletakkan secara berkala. Namun, selangnya agak perlahan dalam Arknights moden, dan musuh yang bergerak pantas boleh terlepas juga. Kuasai ini jika anda mahu menjadikan W sebagai pemain utama.",
   "s3:xryb5fo8hv": "Jika musuh berkumpul dalam satu petak yang sama, kemahiran ini sangat bagus untuk penghapusan besar-besaran. Tidak mudah untuk menonjolkannya. Kuasai hanya jika anda menjadikan W sebagai pemain utama."
  },
  "char_134_ifrit": {
-  "s2:ifsz3henc3": "Kemahiran AFK yang selesa; walaupun banyak pentas mungkin tidak memanfaatkan jarak Ifrit sepenuhnya, beri sekurang-kurangnya 2 petak untuk kemahirannya mengenai sasaran dan anda masih boleh menikmati AOE, debuff DEF serta pengurangan RES daripada bakatnya.",
-  "s3:2bl8t86ql32": "Jika bakatnya tidak mencukupi untuk menurunkan RES musuh seperti yang anda perlukan, kemahiran ini memainkan peranan. M3 kedua yang wajar dipertimbangkan selepas kemahiran keduanya."
+  "s2:ifsz3henc3": "Kemahiran AFK yang selesa; walaupun banyak pentas mungkin tidak memanfaatkan jarak Ifrit sepenuhnya, beri sekurang-kurangnya 2 petak untuk kemahirannya mengenai sasaran dan anda masih boleh menikmati AOE, debuff DEF serta pengurangan RES daripada Talent beliau.",
+  "s3:2bl8t86ql32": "Jika Talent beliau tidak mencukupi untuk menurunkan RES musuh seperti yang anda perlukan, kemahiran ini memainkan peranan. M3 kedua yang wajar dipertimbangkan selepas kemahiran keduanya."
  },
  "char_136_hsguma": {
-  "s1:24ykevtlu9u": "Anda tidak perlu memberikan penguasaan kepadanya, semua kemahirannya sudah bagus digunakan tanpa penguasaan. Tetapi lakukanlah jika anda benar-benar menyukai Hoshiguma."
+  "s1:24ykevtlu9u": "Anda tidak perlu memberikan Mastery kepadanya, semua kemahirannya sudah bagus digunakan tanpa Mastery. Tetapi lakukanlah jika anda benar-benar menyukai Hoshiguma."
  },
  "char_147_shining": {
-  "s1:1k92fiv09ke": "Tiada penguasaan untuk dipertimbangkan di sini... 😞"
+  "s1:1k92fiv09ke": "Tiada Mastery untuk dipertimbangkan di sini... 😞"
  },
  "char_1502_crosly": {
-  "s3:21sd60zrycp": "Kemahiran Crownslayer mempunyai syarat di mana anda amat memerlukan modulnya untuk berfungsi dengan baik. Sebaik memilikinya, ia boleh memberikan stun berterusan semasa kemahiran terhadap beberapa sasaran, iaitu utiliti yang sangat bagus. Penguasaan yang berbaloi."
+  "s3:21sd60zrycp": "Kemahiran Crownslayer mempunyai syarat di mana anda amat memerlukan Module beliau untuk berfungsi dengan baik. Sebaik memilikinya, ia boleh memberikan stun berterusan semasa kemahiran terhadap beberapa sasaran, iaitu utiliti yang sangat bagus. Mastery yang berbaloi."
  },
  "char_172_svrash": {
   "s3:29of9j1yxnc": "Ini adalah kemahiran utama Silverash yang menghasilkan kerosakan paling tinggi."
  },
  "char_179_cgbird": {
-  "s3:52lh3njsgg": "Kemahiran muktamad untuk meningkatkan RES semua rakan sepasukan dalam jarak. Digabungkan dengan bakat Nightingale, ia menahan kerosakan Arts yang kuat daripada musuh sambil memberikan penyembuhan lebih kuat jika perlu."
+  "s3:52lh3njsgg": "Kemahiran muktamad untuk meningkatkan RES semua rakan sepasukan dalam jarak. Digabungkan dengan Talent Nightingale, ia menahan kerosakan Arts yang kuat daripada musuh sambil memberikan penyembuhan lebih kuat jika perlu."
  },
  "char_180_amgoat": {
   "s2:clv8nddlh6": "Mastery 1 memberikan caj tambahan yang memudahkan anda membedil musuh yang mungkin memerlukan caj ketiga.",
@@ -169,12 +169,12 @@
   "s2:1xps22zj5na": "Kemahiran ini kekal relevan dengan sangat baik. Hebat menentang musuh ber-DEF tinggi kerana penskalaan kerosakannya yang tiada had."
  },
  "char_2014_nian": {
-  "s2:20ect1kl1ed": "Kemahiran terbaik Nian untuk meningkatkan pertahanan dan jumlah halangannya sendiri, sambil boleh menyenyapkan musuh yang menyerangnya. Ia satu-satunya kemahiran yang mungkin berguna untuk peminat tegar Nian."
+  "s2:20ect1kl1ed": "Kemahiran terbaik Nian untuk meningkatkan DEF dan Block sendiri, sambil boleh menyenyapkan musuh yang menyerangnya. Ia satu-satunya kemahiran yang mungkin berguna untuk peminat tegar Nian."
  },
  "char_2015_dusk": {
-  "s1:3uzlqz2o59": "Kemahiran ini hanya patut dipertimbangkan jika anda mahu menggunakan versi AFK Dusk. Ia mempunyai jejari percikan besar yang boleh membantu, tetapi ia masih penguasaan mewah.",
-  "s2:f837n18rq9": "Jarak luas kerosakan Arts memang dihargai tetapi menghadapi terlalu banyak persaingan dengan penghasil kerosakan besar lain. Penguasaan hanya untuk pemain utama Dusk.",
-  "s3:fl72qn8q3p": "Kemahiran utama teknikal Dusk. Ia mempunyai kelemahan besar iaitu lambat dicas dan kerosakan tidak seberapa, tetapi jika digunakan dengan baik ia boleh melengahkan musuh malah bos. Ia tidak mempunyai banyak kegunaan serius hari ini, jadi hanya kuasai jika anda tekad menggunakan Dusk dalam pasukan anda."
+  "s1:3uzlqz2o59": "Kemahiran ini hanya patut dipertimbangkan jika anda mahu menggunakan versi AFK Dusk. Ia mempunyai jejari percikan besar yang boleh membantu, tetapi ia masih Mastery mewah.",
+  "s2:f837n18rq9": "Jarak luas kerosakan Arts memang dihargai tetapi menghadapi terlalu banyak persaingan dengan penghasil kerosakan besar lain. Mastery hanya untuk pemain utama Dusk.",
+  "s3:fl72qn8q3p": "Kemahiran utama teknikal Dusk. Ia mempunyai kelemahan besar iaitu lambat dicas dan kerosakan tidak seberapa, tetapi jika digunakan dengan baik ia boleh melengahkan musuh malah bos. Ia tidak mempunyai banyak kegunaan serius hari ini, jadi hanya tingkatkan Mastery jika anda tekad menggunakan Dusk dalam pasukan anda."
  },
  "char_202_demkni": {
   "s1:12fleneumu6": "M1 memberikan caj tambahan yang boleh membantu memberi lebih banyak penyembuhan letusan apabila diperlukan. Naik taraf besar pada kos yang murah.",
@@ -183,7 +183,7 @@
   "s3:1cwfvm9o0tu": "Kemahiran ini mempunyai jarak yang luas untuk menambah lebih banyak kerosakan Arts kepada musuh di dalamnya, memperlahankan mereka, atau memberi penyembuhan beramai-ramai kepada skuad anda. Hebat untuk pasukan berasaskan Arts."
  },
  "char_2023_ling": {
-  "s2:7ls647obu3": "Kemahiran yang baik untuk dikuasai jika ingin bermain versi Ling yang mengenakan ikatan sambil mempunyai naga yang boleh ditarik balik. Tidak wajib pada zaman sekarang tetapi penguasaan yang boleh diterima.",
+  "s2:7ls647obu3": "Kemahiran yang baik untuk dikuasai jika ingin bermain versi Ling yang mengenakan ikatan sambil mempunyai naga yang boleh ditarik balik. Tidak wajib pada zaman sekarang tetapi Mastery yang boleh diterima.",
   "s3:lyldbberv9": "Kemahiran ini membolehkan Ling bermain secara solo dalam kebanyakan pentas dengan naga-naganya mengambil sebahagian besar slot penempatan. Masih sangat berkuasa dan pasti kemahiran utama untuk dibina."
  },
  "char_2024_chyue": {
@@ -194,7 +194,7 @@
   "s3:zjeqi4r3xo": "Buff pasukan dan penyembuhan yang besar sambil menghalang musuh daripada melepasi dan menteleport mereka kembali ke tempat asal. Kemahiran yang tepat pada masanya memberi impak besar."
  },
  "char_2026_yu": {
-  "s2:8mdt9rb14f": "Kemahiran utama untuk Yu. Keupayaan menteleport musuh kepadanya serta jumlah halangan sebanyak 5 menjadikannya sangat ikonik dalam kalangan semua unit dalam permainan. Memberikan banyak kawalan untuk memanipulasi pentas walaupun terhadap bos yang tidak kebal teleport.",
+  "s2:8mdt9rb14f": "Kemahiran utama untuk Yu. Keupayaan menteleport musuh kepadanya serta Block sebanyak 5 menjadikannya sangat ikonik dalam kalangan semua unit dalam permainan. Memberikan banyak kawalan untuk memanipulasi pentas walaupun terhadap bos yang tidak kebal teleport.",
   "s3:n1enl4wwc6": "Kemahiran ini tidak direka untuk digunakan secara solo dan memerlukan penghasil kerosakan Arts digabungkan dengannya untuk memaksimumkannya. Apabila digunakan dengan baik, ia menghasilkan letusan unsur besar bagi setiap musuh di hadapan dindingnya. Sebaiknya kuasai kemahiran ini hanya apabila bersedia menggunakannya dengan kerap dalam pasukan yang baik."
  },
  "char_2027_wang": {
@@ -203,11 +203,11 @@
  },
  "char_206_gnosis": {
   "s1:1tnlfzxgwm": "Untuk selang membekukan sasaran tunggal yang lebih pantas dan konsisten, kemahiran ini adalah pilihan bagus untuk dikuasai apabila berkesempatan.",
-  "s2:6qieh4huzs": "Versi pembekuan yang lebih terkawal dengan berbilang sasaran berbanding sasaran tunggal pada kemahiran pertama; mana-mana satu boleh lebih digemari bergantung pada situasi. Penguasaan kemahiran ini wajar dipertimbangkan.",
+  "s2:6qieh4huzs": "Versi pembekuan yang lebih terkawal dengan berbilang sasaran berbanding sasaran tunggal pada kemahiran pertama; mana-mana satu boleh lebih digemari bergantung pada situasi. Mastery kemahiran ini wajar dipertimbangkan.",
   "s3:g62dnb92ab": "Kemahiran utama Gnosis yang mempunyai tempoh beku yang panjang terhadap ramai musuh. Beku amat bagus untuk 'men-stun' musuh sambil menurunkan RES musuh bagi membantu penghasil kerosakan Arts. Pasti kemahiran pertama untuk dikuasai."
  },
  "char_213_mostma": {
-  "s3:kzw43jk07q": "Kemahiran ini sangat perlahan menyerang, tetapi mempunyai jarak yang sangat luas dan keupayaan menolak yang bagus untuk melengahkan musuh lebih lama sedikit. Digabungkan dengan modul perlahan global baharunya, ia menahan musuh dengan cukup baik."
+  "s3:kzw43jk07q": "Kemahiran ini sangat perlahan menyerang, tetapi mempunyai jarak yang sangat luas dan keupayaan menolak yang bagus untuk melengahkan musuh lebih lama sedikit. Digabungkan dengan Module perlahan global baharunya, ia menahan musuh dengan cukup baik."
  },
  "char_222_bpipe": {
   "s2:1ej43hmlrfy": "Hasil kerosakan kemahiran ini tidak setinggi Kemahiran 3 dan tidak bertahan selama itu. Namun, ia masih boleh diharap untuk membiarkan Bagpipe bertindak secara automatik dan memberikan kerosakan kepada musuh awal. Kemahiran AFK yang cepat dicas dan mungkin anda lebih gemari daripada Kemahiran 3.",
@@ -218,11 +218,11 @@
  },
  "char_245_cello": {
   "s1:vd6i2869yp": "Kemahiran AFK yang hebat untuk membantu 'satu tembakan' musuh dengan kerosakan Necrosis. Walaupun masih hebat dalam Arknights moden, ia mungkin bukan pilihan yang kerap dipertimbangkan komuniti masa kini.",
-  "s2:21gvahdzl82": "Penguasaan mewah yang boleh dipertimbangkan jika mahu membolehkan operator lain memberikan kerosakan Necrosis bersama Virtuosa.",
+  "s2:21gvahdzl82": "Mastery mewah yang boleh dipertimbangkan jika mahu membolehkan operator lain memberikan kerosakan Necrosis bersama Virtuosa.",
   "s3:yagfxlku0i": "Kemahiran utama Arturia yang memberikan buff tertentu sambil mengenakan Necrosis secara meluas."
  },
  "char_248_mgllan": {
-  "s1:1k92fiv09ke": "Tiada penguasaan untuk dipertimbangkan di sini... 😞"
+  "s1:1k92fiv09ke": "Tiada Mastery untuk dipertimbangkan di sini... 😞"
  },
  "char_249_mlyss": {
   "s3:dwan00y5w9": "Kemahiran ini paling popular digunakan kerana tempoh ikatannya yang panjang sambil mempunyai serangan yang baik apabila memilih unit yang sesuai untuk mewarisi statistik."
@@ -236,17 +236,17 @@
  },
  "char_264_f12yin": {
   "s2:ncpeq32sz5": "Kemahiran teras. Tidak akan silap dengan penjaga laluan yang murah.",
-  "s3:ihwii5wv3q": "Kemahiran ini membolehkan anda merasai Mountain dengan hasil kerosakan lebih besar walaupun menentang musuh elit, terutamanya jika mereka boleh ditolak. Berikan penguasaan jika anda ingin menggunakan Mountain secara aktif dalam pasukan anda."
+  "s3:ihwii5wv3q": "Kemahiran ini membolehkan anda merasai Mountain dengan hasil kerosakan lebih besar walaupun menentang musuh elit, terutamanya jika mereka boleh ditolak. Berikan Mastery jika anda ingin menggunakan Mountain secara aktif dalam pasukan anda."
  },
  "char_291_aglina": {
-  "s2:y5qjab9525": "Kemahiran 2 Angelina ialah salah satu yang terbaik untuk memperlahankan sasaran tunggal dalam tempoh lama, tetapi tidak banyak keperluan sebenar hari ini. Berikan penguasaan jika anda mahu menjadikannya pemain utama.",
+  "s2:y5qjab9525": "Kemahiran 2 Angelina ialah salah satu yang terbaik untuk memperlahankan sasaran tunggal dalam tempoh lama, tetapi tidak banyak keperluan sebenar hari ini. Berikan Mastery jika anda mahu menjadikannya pemain utama.",
   "s3:2eyh142qssh": "Kemahiran ini bagus untuk memperlahankan berbilang sasaran dan kerosakan Arts. Hasil kerosakannya tidak mengagumkan berbanding unit moden dan mungkin memerlukan mod permainan lain seperti Integrated Strategies untuk merasai impaknya."
  },
  "char_293_thorns": {
   "s3:2912xfovjav": "Kemahiran AFK utama Thorns. Aktifkannya tanpa had untuk menikmati kerosakan fizikal dan racun sasaran tunggal yang tinggi secara berterusan."
  },
  "char_300_phenxi": {
-  "s2:8c7gh5q0ph": "Penguasaan mewah untuk Fiammetta. Dalam pasukan berasaskan pemulihan serangan, kemahiran ini boleh menjadi mesin AOE kerap dengan kerosakan yang baik. Hanya untuk dipertimbangkan oleh pemain utama Fiammetta.",
+  "s2:8c7gh5q0ph": "Mastery mewah untuk Fiammetta. Dalam pasukan berasaskan pemulihan serangan, kemahiran ini boleh menjadi mesin AOE kerap dengan kerosakan yang baik. Hanya untuk dipertimbangkan oleh pemain utama Fiammetta.",
   "s3:ol3yadhlbu": "Kemahiran terkenal Fiammetta; aktifkan dan nikmati bulatan kerosakan berterusan, mudah digunakan di laluan sempit peta."
  },
  "char_311_mudrok": {
@@ -254,11 +254,11 @@
   "s3:2ce9sbluln2": "Jika anda menjadikan Mudrock pemain utama, kemahiran ini memberi utiliti perlahan besar, diikuti stun, dan kemudian tempoh kerosakan yang panjang. Tidak wajib, tetapi pelaburan M3 yang wajar."
  },
  "char_322_lmlee": {
-  "s1:25o5lhswd52": "Anda tidak memerlukan penguasaan untuk Lee; Kemahiran 3 adalah kemahiran utamanya tetapi anda menggunakannya untuk utiliti berbanding kerosakan. Tiada penguasaan diperlukan."
+  "s1:25o5lhswd52": "Anda tidak memerlukan Mastery untuk Lee; Kemahiran 3 adalah kemahiran utamanya tetapi anda menggunakannya untuk utiliti berbanding kerosakan. Tiada Mastery diperlukan."
  },
  "char_332_archet": {
   "s1:rrggdnsjfl": "Kemahiran hebat untuk versi automatik Archetto yang mampu mengenai berbilang sasaran, tetapi siling kerosakannya mungkin tidak setinggi kemahiran utama. Pertimbangkan selepas Kemahiran 3 hanya jika anda aktif memilih untuk menggunakan Archetto.",
-  "s2:1g57ff90iir": "Kemahiran lebih terkawal di mana anda memilih masa untuk menggunakannya. Tidak sesuai untuk pemain yang tidak gemar banyak klik. Ia penguasaan mewah dan tidak semestinya buruk.",
+  "s2:1g57ff90iir": "Kemahiran lebih terkawal di mana anda memilih masa untuk menggunakannya. Tidak sesuai untuk pemain yang tidak gemar banyak klik. Ia Mastery mewah dan tidak semestinya buruk.",
   "s3:gzqmbijha5": "Kemahiran ini memberikan Archetto hasil kerosakan tertinggi sambil meluaskan jaraknya lebih jauh. Sebaiknya utamakan ini dahulu."
  },
  "char_340_shwaz": {
@@ -269,7 +269,7 @@
   "s3:ub91pcbnxw": "Kemahiran klasik untuk Surtr. Letakkan dia, aktifkan dan biarkan ia menghasilkan kerosakan yang memuaskan. Sembuhkan dia untuk bertahan lebih lama sedikit sebelum dia berundur sendiri dan ditempatkan semula kemudian."
  },
  "char_358_lisa": {
-  "s2:1ukres0bhk2": "Utiliti perlahan tiga sasaran yang bagus digunakan bersendirian atau lebih baik dengan peningkatan ASPD. Ia juga kemahiran AFK Suzuran yang memberikan Fragile kepada sasaran yang terkena. Kemahiran yang wajar dikuasai.",
+  "s2:1ukres0bhk2": "Utiliti perlahan tiga sasaran yang bagus digunakan bersendirian atau lebih baik dengan peningkatan ASPD. Ia juga kemahiran AFK Suzuran yang memberikan Fragile kepada sasaran yang terkena. Kemahiran yang wajar ditingkatkan melalui Mastery.",
   "s3:14tk09cw73g": "Kemahiran paling berkuasa Suzuran yang mempunyai perlahan dan debuff jarak luas. Sangat bagus apabila digabungkan dengan skuad berkerosakan tinggi untuk membantu mereka melampaui had mereka."
  },
  "char_362_saga": {
@@ -281,7 +281,7 @@
   "s3:27wesp0ibt0": "Kemahiran Goldenglow yang paling kerap digunakan. Gunakannya untuk menangani musuh sebelum mereka sampai ke pintu masuk anda."
  },
  "char_391_rosmon": {
-  "s1:1dpzb7cx06w": "Kemahiran ini ialah kemahiran AFK Rosmontis yang boleh meningkat dengan baik dalam mod permainan khas. Peningkatan kerosakannya cukup ketara untuk dipertimbangkan bagi penguasaan.",
+  "s1:1dpzb7cx06w": "Kemahiran ini ialah kemahiran AFK Rosmontis yang boleh meningkat dengan baik dalam mod permainan khas. Peningkatan kerosakannya cukup ketara untuk dipertimbangkan bagi Mastery.",
   "s2:1wtwv4k9983": "Kemahiran 2 Rosmontis memberikan stun sekali-sekala serta percikan yang baik untuk membunuh musuh lemah dan memberi kerosakan sokongan kepada musuh yang sedikit lebih kuat."
  },
  "char_400_weedy": {
@@ -290,7 +290,7 @@
   "s3:1ic7rg4dbzf": "Letupan besar terhadap musuh berberat rendah membolehkan anda memberikan kerosakan sebenar yang tinggi, sebaiknya digunakan di laluan lebar. Utamakan kemahiran ini berbanding Kemahiran 2 jika anda lebih kerap menggunakannya."
  },
  "char_4009_irene": {
-  "s3:107620y94u": "Kemahiran Irene tiada had jumlah sasaran yang terkena. Mampu mengabaikan DEF melalui bakatnya, kemahiran ini sangat berkuasa untuk menyapu musuh, dengan kelemahan pemulihan serangan. Tetap kemahiran utama untuk dikuasai."
+  "s3:107620y94u": "Kemahiran Irene tiada had jumlah sasaran yang terkena. Mampu mengabaikan DEF melalui Talent beliau, kemahiran ini sangat berkuasa untuk menyapu musuh, dengan kelemahan pemulihan serangan. Tetap kemahiran utama untuk ditingkatkan melalui Mastery."
  },
  "char_4010_etlchi": {
   "s1:73yng88fng": "Jika anda hanya menjadikan 6-bintang sebagai pemain utama dan menolak varian jarang lebih rendah, kemahiran ini ialah kemahiran AFK hebat untuk kerosakan AOE dalam jarak tanpa had sasaran.",
@@ -298,14 +298,14 @@
   "s3:17kae2q9b6x": "Kerosakan minimumnya sangat hebat menentang elit dan bos. Utamakan ini jika anda kekurangan unit bagi peranan tersebut."
  },
  "char_4011_lessng": {
-  "s2:1o17qq0qvm4": "Penguasaan mewah yang melampau, hanya patut dipertimbangkan jika menggunakan Lessing sebagai helidrop.",
-  "s3:qqt44dn4we": "Ceruk yang sangat khusus di mana Lessing boleh digunakan untuk menahan musuh yang sentiasa mengenakan status negatif. Jarang berlaku, maka dianggap penguasaan mewah."
+  "s2:1o17qq0qvm4": "Mastery mewah yang melampau, hanya patut dipertimbangkan jika menggunakan Lessing sebagai helidrop.",
+  "s3:qqt44dn4we": "Ceruk yang sangat khusus di mana Lessing boleh digunakan untuk menahan musuh yang sentiasa mengenakan status negatif. Jarang berlaku, maka dianggap Mastery mewah."
  },
  "char_4026_vulpis": {
   "s3:1k7ttpazyfc": "Kemahiran kuat paling selamat milik Vulpisfoglia. Hebat sebagai pembuka pentas malah kekal di pentas untuk menambah kerosakan atau utiliti."
  },
  "char_4027_heyak": {
-  "s3:wzd2urcywm": "Kemahiran pilihan utama Ho'olheyak yang sukar untuk menyerlah. Puting beliungnya hanya sasaran tunggal dan tidak begitu pantas atau kuat sambil tidak benar-benar memberikan apungan atau senyap berterusan. Kemahiran ini boleh digunakan untuk sedikit utiliti atau kerosakannya, tetapi ia dianggap penguasaan mewah hari ini."
+  "s3:wzd2urcywm": "Kemahiran pilihan utama Ho'olheyak yang sukar untuk menyerlah. Puting beliungnya hanya sasaran tunggal dan tidak begitu pantas atau kuat sambil tidak benar-benar memberikan apungan atau senyap berterusan. Kemahiran ini boleh digunakan untuk sedikit utiliti atau kerosakannya, tetapi ia dianggap Mastery mewah hari ini."
  },
  "char_4031_liesel": {
   "s2:1kxgt6ygdqh": "Kemahiran kedua Ripresa membolehkan serangan tepat pada masanya yang membedil kerosakan besar ke atas kumpulan musuh. Kemahiran yang seronok untuk dikuasai dengan baik."
@@ -341,7 +341,7 @@
   "s3:1dyfekxwlpz": "Kemahiran unik Pepe di mana jaraknya boleh membesar dengan sangat luas jika digunakan dengan betul. Agak sukar untuk menyempurnakan kemahiran ini, tetapi jika terdapat sasaran berterusan untuk Pepe, ia menghasilkan stun dan kerosakan jarak luas."
  },
  "char_4064_mlynar": {
-  "s3:245pjblmp8s": "Kemahiran lalai Mlynar untuk memusnahkan musuh sebaik digunakan. Tidak akan silap menguasainya."
+  "s3:245pjblmp8s": "Kemahiran lalai Mlynar untuk memusnahkan musuh sebaik digunakan. Tidak akan silap memilih Mastery ini."
  },
  "char_4065_judge": {
   "s2:vz6wxll3bs": "Kemahiran ini diutamakan jika anda mahukan Penance yang menghasilkan kerosakan Arts dan berdaya tahan tinggi. Kemahiran ini memberikan kerosakan AOE kepada semua musuh dalam jarak sambil memberinya Sanctuary tinggi, hebat menentang kumpulan besar.",
@@ -359,9 +359,9 @@
   "s3:1r89hnychnd": "Kemahiran 3 Qiubai membolehkan anda menikmati kerosakan Arts yang pantas terhadap berbilang sasaran, menjadikannya kemahiran letusan yang luar biasa."
  },
  "char_4087_ines": {
-  "s1:j9d1y6xpdf": "Varian AFK Ines untuk dikuasai dan digunakan oleh pemain utama Ines. Terdapat beberapa situasi di mana penguasaan ini dihargai.",
-  "s2:28qs53fxh6t": "Kemahiran klasik Ines yang mempunyai masa caj rendah, halimunan diri, jarak diluaskan, dan kerosakan yang baik. Digabungkan dengan utiliti daripada bakatnya, ia penguasaan yang amat diingini.",
-  "s3:1ge65z44hxo": "Kemahiran Ines ini membolehkan pengawal diletakkan di tempat lain di peta terlebih dahulu untuk menggunakan utiliti bakatnya. Kemudian kemahiran boleh digunakan secara kreatif untuk memberi kerosakan apabila perlu. Varian Ines yang kurang mudah tetapi kuat apabila difahami cara menggunakannya."
+  "s1:j9d1y6xpdf": "Varian AFK Ines untuk dikuasai dan digunakan oleh pemain utama Ines. Terdapat beberapa situasi di mana Mastery ini dihargai.",
+  "s2:28qs53fxh6t": "Kemahiran klasik Ines yang mempunyai masa caj rendah, halimunan diri, jarak diluaskan, dan kerosakan yang baik. Digabungkan dengan utiliti daripada Talent beliau, ia Mastery yang amat diingini.",
+  "s3:1ge65z44hxo": "Kemahiran Ines ini membolehkan pengawal diletakkan di tempat lain di peta terlebih dahulu untuk menggunakan utiliti Talent beliau. Kemudian kemahiran boleh digunakan secara kreatif untuk memberi kerosakan apabila perlu. Varian Ines yang kurang mudah tetapi kuat apabila difahami cara menggunakannya."
  },
  "char_4088_hodrer": {
   "s1:18ow0q95gey": "Dengan jumlah penyembuhan yang tinggi, ini ialah kemahiran AFK yang wajar dipertimbangkan. Jangan biarkan Hoederer bertarung menentang musuh ber-ATK tinggi dan kemahiran ini akan membantu anda. Kuasai hanya apabila tiada lagi yang mahu dibina.",
@@ -369,10 +369,10 @@
   "s3:10xuc98en3i": "Tempoh kemahiran yang luar biasa panjang sehinggakan mungkin hanya digunakan sekali sepanjang keseluruhan pentas. Memberikan jumlah kerosakan yang besar sama ada di barisan hadapan atau belakang."
  },
  "char_4098_vvana": {
-  "s3:83q5tifu7j": "Kemahiran ini membolehkan Viviana meningkatkan kerosakan Arts (atau kerosakan bakar dengan modul) terutamanya pada penggunaan kedua kemahiran. Ia kemahiran utama untuk dikuasai bagi pemain utama Viviana."
+  "s3:83q5tifu7j": "Kemahiran ini membolehkan Viviana meningkatkan kerosakan Arts (atau kerosakan Burn dengan Module) terutamanya pada penggunaan kedua kemahiran. Ia kemahiran utama untuk dikuasai bagi pemain utama Viviana."
  },
  "char_4116_blkkgt": {
-  "s3:1gjpisueoev": "Kemahiran teras Degenbrecher. Sangat mudah digunakan terutamanya kerana pemulihan SP automatik berbanding pemulihan serangan yang dimiliki rakan cabang lain. Frighten ialah utiliti hebat dan kerosakannya memuaskan. Tidak akan silap dengan penguasaan ini."
+  "s3:1gjpisueoev": "Kemahiran teras Degenbrecher. Sangat mudah digunakan terutamanya kerana pemulihan SP automatik berbanding pemulihan serangan yang dimiliki rakan cabang lain. Frighten ialah utiliti hebat dan kerosakannya memuaskan. Tidak akan silap dengan Mastery ini."
  },
  "char_4117_ray": {
   "s3:1oncnuyzucz": "Kemahiran sasaran tunggal bertaraf tinggi. Kerosakan fizikal yang amat tinggi untuk menumbangkan elit atau bos sambil mengenakan ikatan."
@@ -387,7 +387,7 @@
  },
  "char_4132_ascln": {
   "s1:5qmxtlyt8o": "Kemahiran AFK hebat untuk dikendalikan, menambah kerosakan serta kerosakan berterusan. Kuasai kemahiran ini jika anda gemarkan AFK.",
-  "s2:1wfeyai2nj9": "Kemahiran terbaik Ascalon kerana pengurangan kelajuan pergerakan terbesar, bukan sahaja daripada kemahiran, bukan sahaja daripada bakat, malah bersama modul juga. Kerosakan dan kerosakan berterusan yang menyeronokkan, tidak pernah silap menggunakan kemahiran ini.",
+  "s2:1wfeyai2nj9": "Kemahiran terbaik Ascalon kerana pengurangan kelajuan pergerakan terbesar, bukan sahaja daripada kemahiran, bukan sahaja daripada Talent, malah bersama Module juga. Kerosakan dan kerosakan berterusan yang menyeronokkan, tidak pernah silap menggunakan kemahiran ini.",
   "s3:5blrlykhu": "Kemahiran hebat untuk mengurangkan kadar pukulan daripada elit dan bos sambil mempunyai jarak luas tanpa had jumlah sasaran untuk kerosakan. Kuasai kemahiran ini hanya jika anda faham bila ia paling berguna."
  },
  "char_4133_logos": {
@@ -395,15 +395,15 @@
   "s3:vtuoef8n24": "Kemahiran berkuasa Logos yang membersihkan musuh dengan pantas serta mengecas cepat juga. Tidak akan silap menguasai kemahiran ini."
  },
  "char_4138_narant": {
-  "s1:2c085cw9l25": "Penguasaan mewah jika mahukan varian AFK Narantuya yang tetap memberikan kerosakan baik.",
+  "s1:2c085cw9l25": "Mastery mewah jika mahukan varian AFK Narantuya yang tetap memberikan kerosakan baik.",
   "s2:2ciyjc2wfwk": "Kemahiran ini memberikan Narantuya sifat True AOE, menghiris semua musuh di laluan bumerangnya. Ada masanya kemahiran ini lebih diutamakan daripada Kemahiran 3, menjadikannya kemahiran utama kedua untuk dikuasai.",
-  "s3:epxud6i2tz": "Kemahiran Narantuya yang paling kerap digunakan dan mampu memberikan kerosakan tinggi, paling tinggi apabila musuh berada dalam 8 petak sekelilingnya. Dengan bakatnya mencuri DEF musuh, dia merobek sehingga ke bos."
+  "s3:epxud6i2tz": "Kemahiran Narantuya yang paling kerap digunakan dan mampu memberikan kerosakan tinggi, paling tinggi apabila musuh berada dalam 8 petak sekelilingnya. Dengan Talent beliau mencuri DEF musuh, dia merobek sehingga ke bos."
  },
  "char_4141_marcil": {
   "s2:1m9diszpqa3": "Kemahiran utama untuk Marcille, AFK yang menyeronokkan dengan utiliti stun yang hebat."
  },
  "char_4145_ulpia": {
-  "s2:1wdd554wd9v": "Bina penguasaan untuk kemahiran ini jika anda mahukan versi AFK Ulpianus atau apabila digandingkan dengan Abyssal Hunters.",
+  "s2:1wdd554wd9v": "Bina Mastery untuk kemahiran ini jika anda mahukan versi AFK Ulpianus atau apabila digandingkan dengan Abyssal Hunters.",
   "s3:2f8nwau03u2": "Kemahiran teras. Serba boleh dan mudah digunakan."
  },
  "char_4146_nymph": {
@@ -411,14 +411,14 @@
   "s3:o5rhpwwyt8": "Kemahiran ini hanya patut dipertimbangkan jika anda memiliki Virtuosa. Apabila digabungkan bersama Kemahiran 3 Virtuosa, ia menghasilkan kerosakan unsur besar-besaran yang menyapu kebanyakan musuh, termasuk elit dan bos."
  },
  "char_416_zumama": {
-  "s3:214wrq87s2t": "Kemahiran utama Eunectes tetapi ramai sukar mencari kegunaannya. Sukar dicas, tetapi sebaik aktif ia bagus untuk menahan elit atau bos yang memukul kuat. Mengambil masa untuk membunuh mereka atau mungkin tidak sempat membunuh langsung. Anda perlu benar-benar berpengalaman dengan Eunectes untuk mendapat nilai daripada penguasaan ini."
+  "s3:214wrq87s2t": "Kemahiran utama Eunectes tetapi ramai sukar mencari kegunaannya. Sukar dicas, tetapi sebaik aktif ia bagus untuk menahan elit atau bos yang memukul kuat. Mengambil masa untuk membunuh mereka atau mungkin tidak sempat membunuh langsung. Anda perlu benar-benar berpengalaman dengan Eunectes untuk mendapat nilai daripada Mastery ini."
  },
  "char_4179_monstr": {
   "s2:2cvcijddfmi": "Kemahiran ini memudahkan anda memberi buff ATK dan ASPD kepada rakan sepasukan. Sangat berbaloi sebagai pilihan seterusnya untuk dikuasai.",
   "s3:1x90fb348xu": "Kemahiran klasik Mon3tr ini membolehkan anda memusnahkan musuh dengan kerosakan sebenar AOE yang besar. Membantu dalam banyak pentas, pilihan pertama untuk dikuasai."
  },
  "char_4182_oblvns": {
-  "s1:jakaun3mcf": "Varian AFK terakhir Sakiko yang boleh diterima jika anda mahu dia menyumbang kerosakan Arts sokongan sekali-sekala. Ini adalah penguasaan mewah.",
+  "s1:jakaun3mcf": "Varian AFK terakhir Sakiko yang boleh diterima jika anda mahu dia menyumbang kerosakan Arts sokongan sekali-sekala. Ini adalah Mastery mewah.",
   "s2:16g7fughgcx": "Kemahiran AFK popular yang membolehkan anda menyesuaikan diri dengan kelemahan musuh sama ada Fizikal atau Arts. Anda juga boleh menukar kemahiran di tengah pertempuran untuk musuh berbeza. Pilihan cemerlang untuk dikuasai.",
   "s3:1zqvccab5dl": "Versi letusan Sakiko yang mengenakan kedua-dua kerosakan fizikal dan Arts. Amat berkuasa menentang semua musuh dan patut diutamakan sejurus selepas Kemahiran 2."
  },
@@ -431,26 +431,26 @@
   "s3:5n6vdwfpdk": "Kerosakan besar terhadap berbilang sasaran sambil menjadi lebih kebal semasa menggunakan kemahiran. Jika dalam pasukan Laterano, ia juga membantu sebahagian mereka mengisi semula peluru."
  },
  "char_4195_radian": {
-  "s1:6ki4jjihlx": "Mengapa perlu panduan penguasaan, anda sudah boleh menguasai ketiga-tiga kemahiran :O"
+  "s1:6ki4jjihlx": "Mengapa perlu panduan Mastery, anda sudah boleh menguasai ketiga-tiga kemahiran :O"
  },
  "char_420_flamtl": {
   "s3:131pq1eoz0h": "Walaupun ini kemahiran terbaik Flametail, tidak banyak situasi di mana ia akan kelihatan mengagumkan. Gunakannya sebagai pembuka pentas atau di pertengahan untuk mengelak musuh yang memukul kuat atau cuba membunuh mereka. Kemahiran ini hanya patut dikuasai oleh pemain utama Flametail."
  },
  "char_4202_haruka": {
   "s2:1lk2q7sdhtb": "Kemahiran terbaik dan terkenal Haruka yang memberikan penyembuhan besar, kerosakan, serta Sanctuary yang mengurangkan kerosakan diterima daripada musuh. Sangat mudah digunakan dan digemari ramai.",
-  "s3:t5of5wft36": "Jika terdapat ramai musuh jarak jauh atau jarak dekat, tempoh panjang kemahiran ini yang memberikan apungan berterusan boleh digunakan sebagai taktik melengahkan masa dalam pentas. Tidak perlu tergesa-gesa menguasainya tetapi wajar dipertimbangkan."
+  "s3:t5of5wft36": "Jika terdapat ramai musuh jarak jauh atau jarak dekat, tempoh panjang kemahiran ini yang memberikan apungan berterusan boleh digunakan sebagai taktik melengahkan masa dalam pentas. Tidak perlu tergesa-gesa meningkatkan Mastery tetapi wajar dipertimbangkan."
  },
  "char_4204_mantra": {
-  "s3:68ktm8nxwp": "Kemahiran pilihan utama Mantra. Apabila digunakan dengan baik, mempunyai berbilang operator dalam jaraknya yang mengaktifkan kemahiran boleh menghasilkan tempoh Lumpuh yang panjang ke atas musuh, menyebabkan mereka tidak dapat menyerang. Hasil kerosakannya tinggi dan dipertingkat dengan keupayaannya mendedahkan musuh halimunan. Kemahiran hebat untuk dikuasai."
+  "s3:68ktm8nxwp": "Kemahiran pilihan utama Mantra. Apabila digunakan dengan baik, mempunyai berbilang operator dalam jaraknya yang mengaktifkan kemahiran boleh menghasilkan tempoh Lumpuh yang panjang ke atas musuh, menyebabkan mereka tidak dapat menyerang. Hasil kerosakannya tinggi dan dipertingkat dengan keupayaannya mendedahkan musuh halimunan. Kemahiran hebat untuk ditingkatkan melalui Mastery."
  },
  "char_4212_nasti": {
   "s3:1dk0anqp77q": "Kemahiran utama Nasti yang memberikan anda petak jarak jauh tambahan untuk digunakan di mana-mana sambil memberi buff kepada unit yang diletakkan di atasnya. Beberapa operator lebih menikmati manfaat penempatan bebas ini berbanding yang lain, tetapi kebanyakan operator jarak jauh gembira menerima lonjakan kerosakan tambahan ini."
  },
  "char_4225_tanya": {
-  "s1:1k92fiv09ke": "Tiada penguasaan untuk dipertimbangkan di sini... 😞"
+  "s1:1k92fiv09ke": "Tiada Mastery untuk dipertimbangkan di sini... 😞"
  },
  "char_4226_veen": {
-  "s2:25dpge0zxzx": "Jika menggunakan Viy sebagai pembunuh Elit atau Bos sasaran tunggal, sama ada sebagai satu serangan atau kerosakan sokongan, anda boleh mempertimbangkan untuk menguasai kemahiran ini. Namun, kemahiran ini tidak sekuat Kemahiran 3 utama Ebenholz. Boleh digunakan bersama jika perlu.",
+  "s2:25dpge0zxzx": "Jika menggunakan Viy sebagai pembunuh Elit atau Bos sasaran tunggal, sama ada sebagai satu serangan atau kerosakan sokongan, anda boleh mempertimbangkan untuk meningkatkan Mastery kemahiran ini. Namun, kemahiran ini tidak sekuat Kemahiran 3 utama Ebenholz. Boleh digunakan bersama jika perlu.",
   "s3:p6kvsvibji": "Kemahiran ini membolehkan Viy memberikan kerosakan Arts kepada berbilang musuh pada satu masa. Pukulan padu tetapi agak perlahan. Kemahiran lebih mudah digunakan berbanding Kemahiran 2 tetapi memerlukan pemahaman untuk digunakan dengan baik."
  },
  "char_4228_closur": {
@@ -459,11 +459,11 @@
  },
  "char_423_blemsh": {
   "s2:d91mrghe2v": "Kemahiran Blemishine yang paling kerap digunakan, paling pantas dicas dan mempunyai tempoh Tidur yang hebat. Kuasai kemahiran ini jika anda berminat dengan strategi kreatif atau pasukan berasaskan tidur.",
-  "s3:1zpbmm76he4": "Kemahiran ini memberikan salah satu jumlah penyembuhan tertinggi bagi setiap rawatan dalam permainan. Ia sangat khusus tetapi bukan pilihan penguasaan yang buruk kerana fungsi ini. Ini penguasaan mewah, lakukan hanya apabila anda mahu."
+  "s3:1zpbmm76he4": "Kemahiran ini memberikan salah satu jumlah penyembuhan tertinggi bagi setiap rawatan dalam permainan. Ia sangat khusus tetapi bukan pilihan Mastery yang buruk kerana fungsi ini. Ini Mastery mewah, lakukan hanya apabila anda mahu."
  },
  "char_426_billro": {
-  "s2:j95aped9jx": "Disebabkan kemahiran ketiga tidak mempunyai hasil kerosakan mengagumkan dalam Arknights moden, kemahiran ini lebih berdaya maju dalam keadaan permainan semasa kerana masih memberikan utiliti yang boleh diterima. Pertimbangkan penguasaan jika anda mahukan Carnelian dalam permainan anda.",
-  "s3:14xkfpjkgvc": "Ini cenderung dilihat sebagai kemahiran utama Carnelian tetapi kurang bertahan dengan peredaran masa walaupun dengan modul. Anda masih boleh mempertimbangkan penguasaannya jika mahu menjadikan Carnelian sebagai salah satu penghasil kerosakan utama anda."
+  "s2:j95aped9jx": "Disebabkan kemahiran ketiga tidak mempunyai hasil kerosakan mengagumkan dalam Arknights moden, kemahiran ini lebih berdaya maju dalam keadaan permainan semasa kerana masih memberikan utiliti yang boleh diterima. Pertimbangkan Mastery jika anda mahukan Carnelian dalam permainan anda.",
+  "s3:14xkfpjkgvc": "Ini cenderung dilihat sebagai kemahiran utama Carnelian tetapi kurang bertahan dengan peredaran masa walaupun dengan Module. Anda masih boleh mempertimbangkan Mastery kemahiran ini jika mahu menjadikan Carnelian sebagai salah satu penghasil kerosakan utama anda."
  },
  "char_427_vigil": {
   "s3:1ty0pyj5c7w": "Kemahiran ini membolehkan Vigil memukul lebih kuat. Kerosakannya mungkin tidak mengagumkan berbanding unit lebih 'meta', tetapi Vigil lebih sesuai digunakan sebagai pembuka pentas untuk musuh awal. Selepas itu, seruannya boleh digunakan untuk melengahkan musuh. Untuk dikuasai khusus bagi pemain utama Vigil."
@@ -472,8 +472,8 @@
   "s3:5fvp6bejge": "Kemahiran 3 Fartooth yang mampu mengenai petak sangat jauh boleh menjadi ceruk yang menyeronokkan. Namun, tidak banyak pentas membenarkan kemahiran ini menyerlah. Hasil kerosakan digabungkan dengan ASPD yang secara umumnya rendah mungkin tidak memukau pemain. Namun, ini masih kemahiran terbaik Fartooth."
  },
  "char_437_mizuki": {
-  "s1:1w54aia6o8j": "Versi AFK Mizuki yang memberikan kerosakan baik secara konsisten, menjadi pilihan pertama komuniti jika mahu dikuasai tetapi tidak wajib.",
-  "s2:1ifyqs07f2r": "Varian utiliti Mizuki ini membolehkan anda mengikat musuh untuk tempoh lama. Boleh diterima untuk dikuasai tetapi tidak diperlukan.",
+  "s1:1w54aia6o8j": "Versi AFK Mizuki yang memberikan kerosakan baik secara konsisten, menjadi pilihan pertama komuniti jika mahu meningkatkan Mastery tetapi tidak wajib.",
+  "s2:1ifyqs07f2r": "Varian utiliti Mizuki ini membolehkan anda mengikat musuh untuk tempoh lama. Boleh diterima untuk ditingkatkan melalui Mastery tetapi tidak diperlukan.",
   "s3:3e23qznjas": "Kemahiran ini secara teknikalnya penghasil kerosakan tertinggi apabila digunakan dalam senario ideal, tetapi situasi sebegitu sukar ditemui. Hanya untuk dikuasai oleh pemain utama Mizuki."
  },
  "char_450_necras": {
@@ -494,6 +494,6 @@
   "s3:1byw1likw64": "Jika anda menggunakan Saileach sebagai sokongan untuk memberikan Fragile atau stun mengikut keperluan, anda boleh mempertimbangkan untuk menguasai kemahiran ini."
  },
  "char_485_pallas": {
-  "s1:vu01bes4zi": "Kemahiran ini tidak memerlukan penguasaan. Tetapi bagi peminat tegar Pallas, ini biasanya kemahiran terbaik untuk digunakan bagi Pallas."
+  "s1:vu01bes4zi": "Kemahiran ini tidak memerlukan Mastery. Tetapi bagi peminat tegar Pallas, ini biasanya kemahiran terbaik untuk digunakan bagi Pallas."
  }
 }
