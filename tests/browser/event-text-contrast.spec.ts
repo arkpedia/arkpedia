@@ -11,14 +11,16 @@ async function readableText(page: Page, selectors: string) {
       const parent = node.parentElement!;
       if (!node.textContent?.trim() || parent.closest('.visually-hidden') || !parent.checkVisibility()) continue;
       const range = document.createRange(); range.selectNodeContents(node);
+      // Range rectangles include clipped text. In the phone's scrolling jump bar,
+      // that part of the label would sample the Launch Time button or the gutter.
+      const strip = parent.closest('.event-jump-nav')?.getBoundingClientRect();
       for (const rect of range.getClientRects()) {
         if (rect.height < 3 || rect.top < 0 || rect.bottom > innerHeight) continue;
+        const left = Math.max(0, strip?.left ?? 0, rect.left);
+        const right = Math.min(innerWidth, strip?.right ?? innerWidth, rect.right);
+        if (right <= left) continue;
         for (const fraction of [.1, .5, .9]) {
-          // Off the screen sideways too: the jump bar scrolls on a phone, and a tab past its
-          // edge (PVs, once an event has videos) has no pixel in the capture under it. The
-          // canvas reads transparent black there, which dark ink fails against.
-          const x = rect.left + rect.width * fraction;
-          if (x < 0 || x >= innerWidth) continue;
+          const x = left + (right - left) * fraction;
           result.push({ text: node.textContent.trim(), color: getComputedStyle(parent).color, x, y: rect.top + rect.height / 2 });
         }
       }
@@ -58,8 +60,19 @@ for (const theme of ['dark', 'light']) test(`event text stays readable over brig
   for (const art of ['#fff', '#000']) {
     await page.locator('.event-page-art').evaluate((el, art) => { (el as HTMLElement).style.background = art; }, art);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-    await readableText(page, '.artwork-heading h1, .artwork-heading .sub, .artwork-heading .eyebrow, .event-jump-link, .event-detail-lineup h4, .event-detail-featured-op');
+    const header = '.artwork-heading h1, .artwork-heading .sub, .artwork-heading .eyebrow, .event-jump-link, .event-detail-lineup h4, .event-detail-featured-op';
+    const strip = page.locator('.event-jump-nav');
+    await strip.evaluate(el => { el.scrollLeft = 0; });
+    await readableText(page, header);
+    if (await strip.evaluate(el => el.scrollWidth > el.clientWidth)) {
+      await strip.evaluate(el => { el.scrollLeft = el.scrollWidth; });
+      await expect(strip.locator('.event-jump-link').last()).toBeInViewport({ ratio: 0.95 });
+      await readableText(page, header);
+    }
     await page.locator('#event-section-panel-rewards').evaluate((el) => el.scrollIntoView({ behavior: 'instant', block: 'start' }));
+    const nav = await page.locator('.event-detail-sticky-nav').boundingBox();
+    const heading = await page.locator('#event-section-panel-rewards .event-section-head h3').first().boundingBox();
+    expect(heading!.y).toBeGreaterThanOrEqual(nav!.y + nav!.height);
     await readableText(page, '#event-section-panel-rewards .event-section-head h3, #event-section-panel-rewards .artwork-glass > .hint, #event-section-panel-rewards .artwork-glass .tab, .reward-summary-group h4, .reward-summary-tile');
   }
 });
