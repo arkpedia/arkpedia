@@ -1,3 +1,7 @@
+import type { RegionalSchedule } from '@/lib/time/regional';
+import type { GameServer } from '@/lib/time/servers.mjs';
+import { isReleaseEstimate, sourcedTiming, type ReleaseTiming } from '@/lib/time/releaseTiming';
+
 // Client-safe: the Farming page renders its countdowns with these, so this module must
 // not import game data (the builder that reads it is in materialCountdown.ts).
 
@@ -26,17 +30,59 @@ export interface CountdownWindow { start: number; end: number; event?: string }
  * as no new release landed.
  */
 export interface FarmingWindows {
-  /** Per material, every event window whose 3-tier-3-material set includes it. */
+  /** Repeatable drops, including lower tiers, separate from the compact guide's picks. */
+  stageEvents?: FarmingEvent[];
+  /** Per material, the guide's Tier 3 recommendations. */
   materials: Record<string, (CountdownWindow & { stageCode: string })[]>;
   /** Every Side Story, Story Collection, Intermezzo or Rerun window. */
   eventStore: CountdownWindow[];
+}
+
+export interface FarmingEvent {
+  event: string;
+  start: number;
+  end: number;
+  releaseTiming: ReleaseTiming;
+  estimated: boolean;
+  stages: { material: string; stageCode: string }[];
+}
+
+/** The event page and guide follow the selected server's own window, or visibly
+ * fall back to the same Global schedule. Never extend battles to the shop deadline. */
+export function regionalFarmingEvent(event: FarmingEvent, schedule: RegionalSchedule | undefined, server: GameServer): FarmingEvent {
+  const own = schedule?.events?.[event.event];
+  if (own && !(server === 'en' && event.releaseTiming === 'confirmed' && sourcedTiming(own) === 'datamined')) {
+    return { ...event, start: Date.parse(own.startAt), end: Date.parse(own.endAt), releaseTiming: sourcedTiming(own), estimated: false };
+  }
+  return server !== 'en' && !isReleaseEstimate(event.releaseTiming)
+    ? { ...event, releaseTiming: 'global-fallback', estimated: true } : event;
+}
+
+export function regionalFarmingWindows(windows: FarmingWindows, schedule: RegionalSchedule | undefined, server: GameServer): FarmingWindows {
+  const stageEvents = windows.stageEvents?.map(event => regionalFarmingEvent(event, schedule, server));
+  if (server === 'en') return { ...windows, stageEvents };
+  const project = <T extends CountdownWindow>(rows: T[], shop: boolean) => rows.map(row => {
+    const own = row.event && schedule?.events?.[row.event];
+    return own ? { ...row, start: Date.parse(own.startAt), end: Date.parse(shop ? own.shopEndAt ?? own.endAt : own.endAt) } : row;
+  });
+  return {
+    stageEvents,
+    materials: Object.fromEntries(Object.entries(windows.materials).map(([material, rows]) => [material, project(rows, false)])),
+    eventStore: project(windows.eventStore, true),
+  };
+}
+
+/** All open and future events, ordered after regional projection. */
+export function upcomingFarmingEvents(windows: FarmingWindows, now: number): FarmingEvent[] {
+  return (windows.stageEvents ?? []).filter(row => row.end > now)
+    .sort((a, b) => a.start - b.start || a.event.localeCompare(b.event, 'en'));
 }
 
 export function eventHasStore(name: string, hasShopWindow: boolean): boolean {
   return hasShopWindow || /\[(Side Story|Story Collection|Intermezzo|Rerun)/i.test(name);
 }
 
-function countdownSpan(target: number, now: number): CountdownSpan {
+export function countdownSpan(target: number, now: number): CountdownSpan {
   const diffHours = (target - now) / (1000 * 60 * 60);
   if (diffHours < 24) return { unit: 'hour', count: Math.max(1, Math.ceil(diffHours)) };
   return { unit: 'day', count: Math.ceil(diffHours / 24) };
