@@ -116,10 +116,8 @@ def main():
             cn = key
         else:
             continue
-        # Voice scripts address the player a different number of times in each client.
-        if sorted(re.findall(r"\{[^{}]*\}", key.replace("{@nickname}", ""))) != sorted(
-            re.findall(r"\{[^{}]*\}", cn.replace("{@nickname}", ""))
-        ):
+        # Different placeholders can indicate a regional script with unrelated dialogue.
+        if sorted(re.findall(r"\{[^{}]*\}", key)) != sorted(re.findall(r"\{[^{}]*\}", cn)):
             continue
         text = convert(cn)
         if text != key:
