@@ -5,13 +5,11 @@ import { useEffect, useMemo, useRef } from 'react';
 import { getClassIconPath } from '@/lib/operators/classBranchIcons';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import type { PlannerOperatorSummary } from '@/lib/operators/operatorTypes';
-import { operatorSearchMatcher } from '@/lib/operators/operatorSearch';
-import { useOperatorSearchCatalogue } from '@/lib/operators/useOperatorSearchCatalogue';
 import type { Roster } from '@/lib/planner/roster';
 import SearchInput from '@/components/ui/SearchInput';
 import OperatorGameIcon from '@/components/operators/OperatorGameIcon';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
-import { usePlannerText } from './usePlannerText';
+import { usePlannerOperatorSearch, usePlannerText } from './usePlannerText';
 
 /**
  * Every operator, as a face.
@@ -123,10 +121,9 @@ export function RosterGrid({
     [operators],
   );
 
-  const { aliases, loading: searchLoading } = useOperatorSearchCatalogue(!!query.trim());
+  const { official, classWord, rank, searchLoading } = usePlannerOperatorSearch(operators, query);
   const shown = useMemo(() => {
     const q = query.trim();
-    const rank = operatorSearchMatcher(q, aliases);
     return operators
       .filter((o) => Number.isFinite(rank(o))
         && (classFilter === null || o.className === classFilter)
@@ -139,7 +136,7 @@ export function RosterGrid({
         || (b.rarity || 0) - (a.rarity || 0)
         || a.name.localeCompare(b.name)
       ));
-  }, [operators, roster, query, classFilter, rarityFilter, ownedFilter, aliases]);
+  }, [operators, roster, query, classFilter, rarityFilter, ownedFilter, rank]);
 
   const ownedCount = useMemo(() => operators.filter((o) => o.name in roster).length, [operators, roster]);
   const order = useMemo(() => shown.map((o) => o.name), [shown]);
@@ -167,12 +164,12 @@ export function RosterGrid({
                   type="button"
                   key={c}
                   className="filter-chip wizard-class-chip"
-                  aria-label={c}
-                  title={c}
+                  aria-label={classWord(c)}
+                  title={classWord(c)}
                   aria-pressed={classFilter === c}
                   onClick={() => set({ className: classFilter === c ? null : c })}
                 >
-                  {icon && <OperatorGameIcon src={icon} label={c} size={24} />}
+                  {icon && <OperatorGameIcon src={icon} label={classWord(c)} size={24} />}
                 </button>
               );
             })}
@@ -244,7 +241,8 @@ export function RosterGrid({
           <div className="roster-tiles">
             {shown.map((op) => {
               const state = tileState(roster, op.name, t);
-              const who = op.cnOnly ? t('roster.tileCn', { name: op.name }) : op.name;
+              const displayName = official.operatorName(op.name);
+              const who = op.cnOnly ? t('roster.tileCn', { name: displayName }) : displayName;
               const planned = inPlan.has(op.name);
               return (
                 <button
@@ -253,14 +251,14 @@ export function RosterGrid({
                   ref={(el) => { if (el) tileRefs.current.set(op.name, el); else tileRefs.current.delete(op.name); }}
                   className={`btn-bare roster-tile${state ? ' owned' : ''}${planned ? ' planned' : ''}`}
                   aria-label={t(planned ? 'roster.tilePlanned' : 'roster.tile', { who, status: state ? t('roster.tileOwned', { state }) : t('roster.tileNotOwned') })}
-                  title={op.cnOnly || planned ? t(op.cnOnly && planned ? 'roster.titleCnPlanned' : op.cnOnly ? 'roster.titleCn' : 'roster.titlePlanned', { name: op.name }) : op.name}
+                  title={op.cnOnly || planned ? t(op.cnOnly && planned ? 'roster.titleCnPlanned' : op.cnOnly ? 'roster.titleCn' : 'roster.titlePlanned', { name: displayName }) : displayName}
                   onClick={() => onOpen(op.name, order)}
                 >
                   <span className="roster-tile-face">
                     <Image src={getOperatorIconPath(op)} alt="" width={88} height={88} />
                     <span className={`tier-${op.rarity || 1}`} />
                   </span>
-                  <b>{op.name}</b>
+                  <b lang={official.operator(op.name) ? official.lang : undefined}>{displayName}</b>
                   {/* Empty rather than absent for an operator you do not own, so
                       every tile is the same height and the grid's rows line up.
                       The dimming carries the state to the eye; the aria-label

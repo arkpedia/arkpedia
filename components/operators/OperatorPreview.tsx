@@ -1,3 +1,4 @@
+import { useClassWord } from './classStrings';
 import TranslationNote from './TranslationNote';
 import CombatText, { CombatKeywords } from './CombatText';
 import Link from 'next/link';
@@ -52,6 +53,7 @@ export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; 
   const [selectedModule, setSelectedModule] = useState(0);
   const [selectedStage, setSelectedStage] = useState(0);
   const officialNames = useOfficialRecordNames();
+  const classWord = useClassWord();
   const text = useSiteText(OPERATOR_TEXT);
   const facilityWord = useFacilityWord();
   // The record's text in the reader's language where the game's own client prints it; English otherwise.
@@ -115,7 +117,7 @@ export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; 
   const content = (
       <div className="modal-box gacha-pull-preview" onClick={(event) => event.stopPropagation()}>
         <div className="gacha-pull-preview-header">
-          <div><span className="gacha-pull-preview-rarity"><Rarity n={rarityLevel(item.rarity)} /> {text('preview.operator')}{details?.className ? ` · ${details.className}` : ''}{shownBranch ? ` / ${shownBranch}` : ''}</span><h2 id="gacha-pull-preview-title" lang={officialNames.operator(item.name) ? officialNames.lang : undefined}>{shownName}</h2></div>
+          <div><span className="gacha-pull-preview-rarity"><Rarity n={rarityLevel(item.rarity)} /> {text('preview.operator')}{details?.className ? ` · ${classWord(details.className)}` : ''}{shownBranch ? ` / ${shownBranch}` : ''}</span><h2 id="gacha-pull-preview-title" lang={officialNames.operator(item.name) ? officialNames.lang : undefined}>{shownName}</h2></div>
           <XButton ref={closeButton} className="gacha-preview-close" onClick={onClose} label={text('preview.close')} />
         </div>
         <div className="gacha-preview-body">

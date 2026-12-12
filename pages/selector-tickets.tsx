@@ -14,13 +14,23 @@ import { RewardClick, RewardDetailsProvider } from '@/components/events/RewardDe
 import { useAccount } from '@/lib/account/accountStore';
 import type { buildSelectorCatalogue } from '@/lib/selectors/catalogue';
 import { formatTicketPackName } from '@/lib/events/ticketAcquisition';
-import { isSelectorCardVisible } from '@/lib/selectors/ticketDisplayName';
+import { isSelectorCardVisible, ticketDisplayName } from '@/lib/selectors/ticketDisplayName';
+import { JAPANESE_SELECTOR_NAMES } from '@/lib/selectors/japaneseNames';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { recommendation, ratingPoints, wordScore, type ScoreLine } from '@/lib/selectors/scoring';
 import { eventTitle } from '@/lib/events/eventName.mjs';
 import { useReaderValue } from '@/lib/time/readerClock';
 import SelectorPersonalization, { andList, useSelectorPreferences } from '@/components/selectors/SelectorPersonalization';
 
 type Props = ReturnType<typeof buildSelectorCatalogue>;
+
+const cardLabelKeys = new Map<string, keyof typeof SELECTORS_TEXT.messages>([
+  ['Beginner 6★ selector', 'card.beginner'],
+  ['Gifted 6★ selector', 'card.gifted'],
+  ['Purchasable 6★ selector', 'card.purchasable'],
+  ['Purchasable Kernel 6★ selector', 'card.kernel'],
+  ['Three-operator ticket pools', 'card.pools'],
+] as const);
 export default function SelectorTickets({ cards, tickets, candidates }: Props) {
   const { operators: superMeta } = useReleaseTable<{ operators: SuperMetaOperator[] }>('selector-super-meta');
   const account = useAccount();
@@ -29,6 +39,15 @@ export default function SelectorTickets({ cards, tickets, candidates }: Props) {
   const visibleCards = useMemo(() => cards.filter(card => isSelectorCardVisible(card, readerMs)), [cards, readerMs]);
   const t = useSiteText(SELECTORS_TEXT);
   const { lang } = useContext(SiteTextContext);
+  const official = useOfficialRecordNames();
+  const displayTickets = useMemo(() => new Map(cards.map(card => {
+    const japanese = lang === 'ja' ? JAPANESE_SELECTOR_NAMES.get(card.name) : undefined;
+    const fallback = card.displayName ?? ticketDisplayName(card.name);
+    const name = official.item(card.name) ?? official.item(fallback) ?? japanese?.name ?? fallback;
+    const pack = card.pack ? official.item(card.pack) ?? japanese?.pack ?? card.pack : undefined;
+    const event = card.event ? official.event(card.event) ?? eventTitle(card.event) : japanese?.sourceEvent;
+    return [card.name, { name, pack, event }] as const;
+  })), [cards, official, lang]);
   const wordLine = useCallback((line: ScoreLine) => t(`line.${line.kind}`, { count: line.count ?? 0 }), [t]);
   const scores = useMemo(() => Object.fromEntries(candidates.map(op => [op.name, wordScore(recommendation(op, candidates, account?.operators ?? null, preferences, superMeta), wordLine)])), [candidates, account, preferences, superMeta, wordLine]);
   const missingRatings = (preferences.kukkikazeRating || preferences.communityRating) && candidates.some(op => Object.values(tickets).some(ticket => ticket.operators.some(candidate => candidate.name === op.name)) && !(preferences.kukkikazeRating && ratingPoints(op.kukkikaze) !== null || preferences.communityRating && ratingPoints(op.community) !== null));
@@ -44,20 +63,29 @@ export default function SelectorTickets({ cards, tickets, candidates }: Props) {
         {account ? <Link href="/account" className="btn btn-sm">{t('account.manage')}</Link> : <DataLink />}
       </div>
       {missingRatings && <p className="hint" role="status">{t('missingRatings')}</p>}
-      <RewardDetailsProvider tickets={tickets} recommendations={scores} recommendationNote={note} recommendationSettings={<SelectorPersonalization candidates={candidates} ownedNames={account?.operators ?? null} preferences={preferences} onChange={setPreferences} />}>
-        <div className="selector-cards">{visibleCards.map(card => <RewardClick key={card.name} name={card.name} className="selector-card">
-          <span className="selector-card-art">{card.imagePath && <Image src={card.imagePath} alt="" width={180} height={140} />}</span>
-          <strong>{card.region === 'CN' ? t('card.cn', { label: card.label }) : card.label}</strong>
-          <span>{card.displayName ?? card.name}</span>
-          <span className="hint">{card.event ? card.pack ? t('card.eventPack', { event: eventTitle(card.event), pack: card.pack }) : t('card.eventFree', { event: eventTitle(card.event) }) : card.pack ?? t('card.loginGift')}</span>
-          <span className="selector-card-action">{t('card.view')}</span>
-        </RewardClick>)}</div>
+      <RewardDetailsProvider tickets={tickets} ticketDisplay={displayTickets} recommendations={scores} recommendationNote={note} recommendationSettings={<SelectorPersonalization candidates={candidates} ownedNames={account?.operators ?? null} preferences={preferences} onChange={setPreferences} />}>
+        <div className="selector-cards">{visibleCards.map(card => {
+          const display = displayTickets.get(card.name)!;
+          const labelKey = cardLabelKeys.get(card.label);
+          const label = labelKey ? t(labelKey) : card.label;
+          const source = card.event && display.event
+            ? display.pack ? t('card.eventPack', { event: display.event, pack: display.pack }) : t('card.eventFree', { event: display.event })
+            : card.name === 'Top Operator Transfer Permit - Starter' ? t('card.beginnerReward')
+            : display.pack ?? (display.event ? t('card.eventLoginGift', { event: display.event }) : t('card.loginGift'));
+          return <RewardClick key={card.name} name={card.name} className="selector-card">
+            <span className="selector-card-art">{card.imagePath && <Image src={card.imagePath} alt="" width={180} height={140} />}</span>
+            <strong>{card.region === 'CN' ? t('card.cn', { label }) : label}</strong>
+            <span>{display.name}</span>
+            <span className="hint">{source}</span>
+            <span className="selector-card-action">{t('card.view')}</span>
+          </RewardClick>;
+        })}</div>
       </RewardDetailsProvider>
       <details className="selector-rules">
         <summary>{t('rules.title')}</summary>
         <p>{t('rules.ratings')}</p>
         <p>{t('rules.components')}</p>
-        <p>{t('rules.coverage', { superMeta: superMeta.length > 0 ? t('rules.superMetaNamed', { names: andList(lang, superMeta.map(op => op.name)) }) : t('rules.superMeta') })}</p>
+        <p>{t('rules.coverage', { superMeta: superMeta.length > 0 ? t('rules.superMetaNamed', { names: andList(lang, superMeta.map(op => official.operatorName(op.name))) }) : t('rules.superMeta') })}</p>
         <p>{t('rules.pools')}</p>
       </details>
     </main>
