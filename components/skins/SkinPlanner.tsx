@@ -198,19 +198,20 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
 
   const card = (skin: PlannedSkin) => {
     const isPlanned = planned.has(skin.id), has = isOwned(skin);
+    const outfit = officialNames.outfitName({ skinId: skin.skinId, name: skin.name, model: skin.operator });
     return (
       <article key={skin.id} className={`pick-card pick-card-picture skin-plan-card${has ? ' skin-plan-owned' : ''}`}>
-        <button type="button" className="btn-bare skin-plan-view" aria-label={t('planner.view', { operator: officialNames.operatorName(skin.operator), outfit: officialNames.outfitName({ name: skin.name, model: skin.operator }) })}
+        <button type="button" className="btn-bare skin-plan-view" aria-label={t('planner.view', { operator: officialNames.operatorName(skin.operator), outfit })}
           disabled={!skin.image} onClick={() => setViewing(skin)}>
           <SkinPlannerArt image={skin.image} />
           <span className="skin-plan-card-text">
             <span className="skin-plan-card-operator">{officialNames.operatorName(skin.operator)}</span>
-            <b>{officialNames.outfitName({ name: skin.name, model: skin.operator })}</b>
+            <b>{outfit}</b>
           </span>
         </button>
         <button type="button" className="btn-bare skin-plan-card-foot" aria-pressed={isPlanned}
           disabled={has}
-          aria-label={t(has ? 'planner.cardLabelOwned' : 'planner.cardLabel', { operator: officialNames.operatorName(skin.operator), outfit: officialNames.outfitName({ name: skin.name, model: skin.operator }), op: skin.op })}
+          aria-label={t(has ? 'planner.cardLabelOwned' : 'planner.cardLabel', { operator: officialNames.operatorName(skin.operator), outfit, op: skin.op })}
           onClick={() => toggle(skin.id)}>
           <span>{t('planner.op', { op: skin.op })}</span><strong>{has ? t('planner.owned') : isPlanned ? t('planner.planned') : t('planner.plan')}</strong>
         </button>

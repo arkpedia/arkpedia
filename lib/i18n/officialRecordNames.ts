@@ -10,7 +10,7 @@
  * reader downloads only the file for the language they picked.
  *
  * The names are display only: a link, a sort, a filter, a stored key and the page's address
- * keep the English name. A name a client does not have is absent, and the site prints English.
+ * keep the English name. A name the client lacks can come from a publisher notice, otherwise the site prints English.
  * Traditional Chinese has no client tables anywhere, so it has no file and keeps English.
  *
  * Enemies and stages are in a second file per language, /official-names-<lang>-records.json
@@ -56,6 +56,20 @@ export interface OfficialNameSlice {
    *  in a file from before them. */
   events?: Record<string, string>;
   banners?: Record<string, string>;
+}
+
+// The JP publisher announced these before they appeared in the client table.
+// https://www.arknights.jp/news/5331 – the client's own entry wins once it arrives.
+const JP_ANNOUNCED_OUTFITS: Record<string, string> = {
+  'char_4138_narant@littlePony#1': '素直で誠実な者',
+  'char_4080_lin@littlePony#1': '探求の魔法',
+  'char_423_blemsh@littlePony#1': '優しく強い心',
+};
+
+export function officialOutfitName(lang: string, skinId: string | null | undefined, outfits?: OfficialNameSlice['outfits']): string | null {
+  if (!skinId) return null;
+  if (outfits && Object.hasOwn(outfits, skinId)) return outfits[skinId];
+  return lang === 'ja' && Object.hasOwn(JP_ANNOUNCED_OUTFITS, skinId) ? JP_ANNOUNCED_OUTFITS[skinId] : null;
 }
 
 /** data/official-names.json as the import stage writes it. */

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useContentUrl } from '@/lib/content/context';
-import { fullOrShortName, loadOfficialNames, loadOfficialRecords, officialNameLanguage, officialNamesPath, officialRecordsPath, type OfficialNameSlice, type OfficialRecordsSlice } from './officialRecordNames';
+import { fullOrShortName, loadOfficialNames, loadOfficialRecords, officialNameLanguage, officialOutfitName, officialNamesPath, officialRecordsPath, type OfficialNameSlice, type OfficialRecordsSlice } from './officialRecordNames';
 import { SOURCE_LANGUAGE } from './siteText';
 import { SiteTextContext } from './useSiteText';
 
@@ -48,7 +48,7 @@ const own = (names: Record<string, string> | undefined, key: string | null | und
 
 function lookups(lang: string, names: OfficialNameSlice | null, ready: boolean): OfficialRecordNames {
   const operator = (name: string | null | undefined) => own(names?.operators, name);
-  const outfit = (skinId: string | null | undefined) => own(names?.outfits, skinId);
+  const outfit = (skinId: string | null | undefined) => officialOutfitName(lang, skinId, names?.outfits);
   const outfitByName = (model: string | null | undefined, name: string | null | undefined) => (model && name ? own(names?.outfitNames, `${model} / ${name}`) : null);
   const branch = (name: string | null | undefined) => own(names?.branches, name);
   const faction = (name: string | null | undefined) => own(names?.factions, name);
