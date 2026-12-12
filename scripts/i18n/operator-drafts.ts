@@ -3,7 +3,8 @@ import path from 'node:path';
 import { OPERATOR_DRAFT_LANGUAGES, operatorDraftPath, parseOperatorDraft } from '../../lib/i18n/operatorDraft';
 import { buildSynergyGroups } from '../../lib/techniques/buildSynergyGroups';
 import { getAllOperators } from '../../lib/operators/operators';
-import { operatorLinker, type DraftTerms, type LinkStatus } from './operatorLinks';
+import { recordTextFiles } from '../../lib/i18n/officialRecordText';
+import { operatorLinker, traditionalBaseTerms, type DraftTerms, type LinkStatus } from './operatorLinks';
 import { operatorDraftProblem, operatorSources } from './operatorSources';
 
 const groups = buildSynergyGroups();
@@ -38,11 +39,14 @@ for (const lang of OPERATOR_DRAFT_LANGUAGES) {
     if (!row.name?.trim() || !row.description?.trim() || row.aliases?.some(alias => !alias.trim())) throw Error(`Invalid ${termFile} term ${id}`);
   }
   const stats = new Map<string, Map<string, LinkStatus>>();
+  const baseTerms = lang === 'zh-TW'
+    ? traditionalBaseTerms(recordTextFiles(JSON.parse(fs.readFileSync('data/official-record-text.json', 'utf8')), 'zh-CN').values())
+    : {};
   const links = operatorLinker(lang, keywords, terms, drafts, (source, term, status) => {
     const matched = stats.get(term) ?? new Map<string, LinkStatus>();
     matched.set(source, status);
     stats.set(term, matched);
-  });
+  }, baseTerms);
   const sections = new Map<string, Set<string>>();
   function include(section: string, words: string[]) {
     const entries = sections.get(section) ?? new Set();

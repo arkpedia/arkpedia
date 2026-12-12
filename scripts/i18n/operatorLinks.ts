@@ -1,5 +1,7 @@
+import type { OperatorDraft } from '../../lib/i18n/operatorDraft';
 import type { Operator } from '../../lib/operators/operatorTypes';
-import type { RecordTextTerm } from '../../lib/i18n/officialRecordText';
+import { Converter } from 'opencc-js';
+import { recordTextMarks, type OperatorRecordText, type RecordTextTerm } from '../../lib/i18n/officialRecordText';
 
 export type DraftTerms = Record<string, RecordTextTerm & { aliases?: string[] }>;
 export type LinkStatus = 'linked' | 'unchanged' | 'missing' | 'unmatched';
@@ -49,9 +51,13 @@ function matches(variants: Variant[], lang: string) {
   for (const { text, term } of variants) if (text) names.set(text.toLowerCase(), term);
   if (!names.size) return () => [];
   const namesPattern = [...names.keys()].sort((a, b) => b.length - a.length).map(v => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-  // Chinese and Thai have no spaces between words. Still require Latin word boundaries.
-  const boundary = lang === 'zh-TW' || lang === 'th' ? '[\\p{Script=Latin}\\p{N}_]' : '[\\p{L}\\p{M}\\p{N}_]';
-  const pattern = new RegExp(`(?<!${boundary})(${namesPattern})(?!${boundary})`, 'giu');
+  // Local terms can abut numbers and other words (e.g. 目標停頓1秒).
+  // Only require a boundary on an edge that itself uses Latin script, numbers or '_'.
+  const joined = lang === 'zh-TW' || lang === 'th';
+  const word = joined ? '[\\p{Script=Latin}\\p{N}_]' : '[\\p{L}\\p{M}\\p{N}_]';
+  const left = joined ? `(?:(?<!${word})|(?!${word}))` : `(?<!${word})`;
+  const right = joined ? left : `(?!${word})`;
+  const pattern = new RegExp(`${left}(${namesPattern})${right}`, 'giu');
   return (text: string) => [...text.matchAll(pattern)].flatMap(match => {
     const found = match[0];
     const term = names.get(found.toLowerCase())!;
@@ -65,16 +71,38 @@ function namesFor(terms: DraftTerms, variants: Variant[]) {
     [name, ...(aliases ?? [])].map(text => ({ text, term })))];
 }
 
+// Base skill names can differ from the words linked in the description. Convert
+// only client-provided terms and spans. English buff ids still decide eligibility.
+export function traditionalBaseTerms(records: Iterable<OperatorRecordText>): DraftTerms {
+  const convert = Converter({ from: 'cn', to: 'tw' });
+  const terms: DraftTerms = {};
+  for (const record of records) {
+    for (const [term, { name, description }] of Object.entries(record.terms ?? {})) {
+      if (term.startsWith('cc.')) terms[term] ??= { name: convert(name), description: convert(description) };
+    }
+    for (const [text, marks] of recordTextMarks(record)) {
+      for (const { term, start, length } of marks) {
+        const row = terms[term];
+        if (!row) continue;
+        const alias = convert(text.slice(start, start + length));
+        if (alias !== row.name && !row.aliases?.includes(alias)) (row.aliases ??= []).push(alias);
+      }
+    }
+  }
+  return terms;
+}
+
 /** An operator's English line decides which status it explains. Find only those names
  * in its translation. Never infer a status from translated prose or use English offsets. */
-export function operatorLinker(lang: string, keywords: Variant[], terms: DraftTerms, translations: Record<string, string>, report?: TermMatch) {
+export function operatorLinker(lang: string, keywords: Variant[], terms: DraftTerms, translations: Record<string, string>, report?: TermMatch, baseTerms: DraftTerms = {}) {
   const variants = [...keywords, ...Object.entries(inflections).flatMap(([term, names]) => names.map(text => ({ text, term })))];
   const sourceMatches = matches(variants, 'en');
   const translatedMatches = matches(namesFor(terms, variants), lang);
-  return (op: Pick<Operator, 'baseSkills'>, effects: Iterable<string>, text: Record<string, string>) => {
+  return (op: Pick<Operator, 'baseSkills'>, effects: Iterable<string>, text: Record<string, string>): Pick<OperatorDraft, 'links' | 'terms' | 'baseLinks'> => {
     const links: Record<string, string> = {};
+    const baseLinks: Record<string, string> = {};
     const used: Record<string, RecordTextTerm> = {};
-    const attach = (source: string, candidates: ReturnType<typeof translatedMatches>, glossary: DraftTerms) => {
+    const attach = (source: string, candidates: ReturnType<typeof translatedMatches>, glossary: DraftTerms, buffId?: string) => {
       const value = text[source];
       if (!value || !candidates.length) return;
       const entries: string[] = [];
@@ -84,9 +112,13 @@ export function operatorLinker(lang: string, keywords: Variant[], terms: DraftTe
         used[term] = { name: row.name, description: row.description, ...(row.enemies ? { enemies: row.enemies } : {}) };
         entries.push(`${start}:${length}:${term}`);
       }
-      if (entries.length) links[value] = entries.join(' ');
+      if (!entries.length) return;
+      const spec = entries.join(' ');
+      // Two buffs can print the same sentence with different bonuses (Gladiia).
+      if (buffId && links[value] && links[value] !== spec) baseLinks[buffId] = spec;
+      else links[value] = spec;
     };
-    const inspect = (source: string, ids: Iterable<string>, glossary: DraftTerms, find: typeof translatedMatches) => {
+    const inspect = (source: string, ids: Iterable<string>, glossary: DraftTerms, find: typeof translatedMatches, buffId?: string) => {
       const eligible = new Set(ids);
       if (!eligible.size) return;
       if (!Object.hasOwn(text, source)) {
@@ -99,7 +131,7 @@ export function operatorLinker(lang: string, keywords: Variant[], terms: DraftTe
         const linked = glossary[id] && found.some(mark => mark.term === id);
         report?.(source, id, linked ? 'linked' : 'unmatched');
       }
-      attach(source, found, glossary);
+      attach(source, found, glossary, buffId);
     };
     for (const source of effects) {
       inspect(source, sourceMatches(source).map(match => match.term), terms, translatedMatches);
@@ -114,10 +146,15 @@ export function operatorLinker(lang: string, keywords: Variant[], terms: DraftTe
         const description = definition.startsWith(rosterHeading)
           ? definition.replace(rosterHeading, rosterLabels[lang] + (lang === 'zh-TW' ? '：' : ':'))
           : translations[definition] || definition;
-        base[term] = { name: translations[name] || name, aliases: [label, name, translations[label] || label], description };
+        const local = baseTerms[term];
+        base[term] = {
+          name: local?.name || translations[name] || name,
+          aliases: [label, name, translations[label] || label, ...(local?.aliases ?? [])],
+          description: local?.description || description,
+        };
       }
-      inspect(source, Object.keys(base), base, matches(namesFor(base, []), lang));
+      inspect(source, Object.keys(base), base, matches(namesFor(base, []), lang), skill.buffId);
     }
-    return Object.keys(links).length ? { links, terms: used } : {};
+    return Object.keys(links).length ? { links, terms: used, ...(Object.keys(baseLinks).length ? { baseLinks } : {}) } : {};
   };
 }

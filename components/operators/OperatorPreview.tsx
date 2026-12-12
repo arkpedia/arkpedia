@@ -238,7 +238,7 @@ export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; 
                     <strong>{recordText.baseSkill(baseSkill.buffId, baseSkill).name}</strong>
                     {(baseSkill.facility || baseSkill.unlock) && <div className="gacha-preview-meta">{[facilityWord(baseSkill.facility), baseSkill.unlock].filter(Boolean).join(' · ')}</div>}
                     {recordText.baseSkill(baseSkill.buffId, baseSkill).description === baseSkill.description ? <p><BaseSkillText text={baseSkill.description} keywords={baseSkill.keywords} /></p>
-                      : <p lang={recordText.lang ?? undefined}><CombatText text={recordText.baseSkill(baseSkill.buffId, baseSkill).description} /></p>}
+                      : <p lang={recordText.lang ?? undefined}><CombatText text={recordText.baseSkill(baseSkill.buffId, baseSkill).description} buffId={baseSkill.buffId} /></p>}
                   </div>
                 </div>)}
               </div>

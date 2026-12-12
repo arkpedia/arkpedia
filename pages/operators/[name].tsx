@@ -1465,7 +1465,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                           </div>
                         </div>
                         {shown.description === bs.description ? <p><BaseSkillText text={bs.description} keywords={bs.keywords} /></p>
-                          : <p lang={recordText.lang ?? undefined}><CombatText text={shown.description} /></p>}
+                          : <p lang={recordText.lang ?? undefined}><CombatText text={shown.description} buffId={bs.buffId} /></p>}
                       </div>
                     );
                   })}

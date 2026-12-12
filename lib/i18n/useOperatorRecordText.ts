@@ -37,7 +37,7 @@ export interface OperatorRecordTextLookups {
   marks: RecordTextMarks;
 }
 
-export type RecordTextMarks = (text: string | null | undefined) => { lang: string; marks: readonly RecordTextMark[] } | null;
+export type RecordTextMarks = (text: string | null | undefined, buffId?: string) => { lang: string; marks: readonly RecordTextMark[] } | null;
 
 const loads = new Map<string, Promise<RecordTextFile | null>>();
 const ownKey = <V,>(object: Record<string, V> | undefined, key: string | null | undefined) => (object && key && Object.hasOwn(object, key) ? object[key] : undefined);
@@ -131,11 +131,14 @@ export function recordTextLookups(file: RecordTextFile | null, draft: OperatorDr
     moduleName: (moduleId, english) => ownKey(file?.modules, moduleId)?.name || translate(english),
     moduleStage: (moduleId, stage) => ownKey(file?.modules, moduleId)?.stages?.[stage] ?? null,
     summon: tokenId => ownKey(file?.summons, tokenId) ?? null,
-    marks: text => {
+    marks: (text, buffId) => {
       if (!text) return null;
       if (!file && draft) {
         marks ??= linkedTextMarks(draft, value => value);
-        let found = marks.get(text);
+        const override = buffId && draft.baseLinks?.[buffId];
+        let found = override
+          ? linkedTextMarks({ links: { [text]: override }, terms: draft.terms }, value => value).get(text)
+          : marks.get(text);
         // The preview can show two individually translated Module effects in one paragraph.
         if (!found && text.includes('\n')) {
           const combined: RecordTextMark[] = [];

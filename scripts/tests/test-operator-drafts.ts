@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { draftWord, operatorDraftPath, parseOperatorDraft, type OperatorDraft } from '../../lib/i18n/operatorDraft';
 import { recordTextLookups } from '../../lib/i18n/useOperatorRecordText';
 import { operatorStoryLookups } from '../../lib/i18n/useOperatorStory';
-import { operatorLinker } from '../i18n/operatorLinks';
+import { operatorLinker, traditionalBaseTerms } from '../i18n/operatorLinks';
 import { operatorDraftProblem, operatorSources } from '../i18n/operatorSources';
 import type { OperatorVoiceLine } from '../../lib/operators/operatorVoices';
 
@@ -117,12 +117,49 @@ test('base links use the individual buff, preserve roster names, and keep unrela
   assert.deepEqual(link({}, [], text), {});
 });
 
+test('identical base descriptions use each buff’s own Traditional Chinese definition', () => {
+  const description = 'Special bonuses apply';
+  const localized = '獲得特殊加成';
+  const text = { [description]: localized };
+  const baseSkills = ['one', 'two'].map(buffId => ({
+    buffId, name: 'Abyssal', description, icon: null, facility: null, eliteLevel: null,
+    keywords: [{ term: 'cc.' + buffId, text: 'Special bonuses', name: 'Special bonuses', definition: buffId }],
+  }));
+  const base = traditionalBaseTerms([{
+    id, baseSkills: { one: { name: '技能', description: '获得特殊加成' } },
+    links: { 'baseSkills/one/description': '2:4:cc.one' },
+    terms: {
+      'cc.one': { name: '奖励', description: '制造站+5%' },
+      'cc.two': { name: '特殊加成', description: '制造站+10%' },
+    },
+  }]);
+  const linked = operatorLinker('zh-TW', [], {}, text, undefined, base)({ baseSkills }, [], text);
+  const view = recordTextLookups(null, { ...draft, lang: 'zh-TW', text, ...linked });
+  assert.equal(view.marks(localized, 'one')?.marks[0]?.name, '獎勵');
+  assert.equal(view.marks(localized, 'one')?.marks[0]?.description, '製造站+5%');
+  assert.equal(view.marks(localized, 'two')?.marks[0]?.description, '製造站+10%');
+});
+
 test('Chinese terms need no spaces between words', () => {
   const link = operatorLinker('zh-TW', [{ term: 'ba.weightless', text: 'Weightless' }], {
     'ba.weightless': { name: '失重', description: '重量等級降低1級' },
   }, {});
   const text = { 'Applies Weightless': '使敵人失重一段時間' };
   assert.equal(link({}, Object.keys(text), text).links?.[text['Applies Weightless']], '3:2:ba.weightless');
+});
+
+test('Thai and Chinese terms can touch numbers while Latin words retain boundaries', () => {
+  for (const [lang, name] of [['zh-TW', '停頓'], ['th', 'สโลว์']]) {
+    const link = operatorLinker(lang, [{ term: 'ba.sluggish', text: 'Slow' }], {
+      'ba.sluggish': { name, description: name },
+    }, {});
+    const text = { 'Applies Slow': `目標${name}1秒 2${name} Slowdown 3Slow Slow4 Slow` };
+    const marks = link({}, Object.keys(text), text).links?.[text['Applies Slow']];
+    assert.deepEqual(marks?.split(' ').map(mark => {
+      const [start, length] = mark.split(':').map(Number);
+      return text['Applies Slow'].slice(start, start + length);
+    }), [name, name, 'Slow']);
+  }
 });
 
 test('equipment, titles and stat modifiers do not grant similarly named statuses', () => {

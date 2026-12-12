@@ -10,6 +10,8 @@ export interface OperatorDraft extends Pick<OperatorRecordText, 'links' | 'terms
   id: string;
   /** Exact English from the release. A content change falls back line by line. */
   text: Record<string, string>;
+  /** Buff-specific links for identical descriptions with different bonuses. */
+  baseLinks?: Record<string, string>;
 }
 
 export function operatorDraftPath(lang: string, id: string | null | undefined): string | null {
