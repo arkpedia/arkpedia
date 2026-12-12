@@ -600,6 +600,10 @@ export const stackBaseline: { accepted: { parent: string; child: string; why: st
  *  panel on a timer after load (/farming did, at 650ms), and a ratchet that also
  *  fails on a STALE entry cannot afford to catch a page halfway through settling. */
 export async function settled(page: Page): Promise<Measurement> {
+  // In development the page may still be hidden until hydration. Two identical
+  // zero-width samples are not a settled layout. Wait for both inputs to cw.
+  await page.waitForFunction(() => document.documentElement.clientWidth > 0
+    && document.body?.getBoundingClientRect().width > 0);
   let last = await measure(page);
   for (let i = 0; i < 12; i += 1) {
     await page.waitForTimeout(300);
