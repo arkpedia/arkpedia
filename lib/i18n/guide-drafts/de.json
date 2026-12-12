@@ -16,7 +16,7 @@
   "s3:sbe1estenb": "Der Skill für Wahren Schaden von Skadi, der alle Gegner in Reichweite trifft. Bietet außerdem bei Bedarf einen stärkeren Buff für Verbündete in Reichweite."
  },
  "char_1013_chen2": {
-  "s3:95zrivkjs": "Der beste Skill von Ch'en mit großer Reichweite und der Fähigkeit, die DEF der Gegner zu ignorieren. Es lohnt sich sehr, in Mastery zu investieren und den Skill aktiv einzusetzen. Behalte dabei die Aufstellungskosten von Ch'en im Blick."
+  "s3:95zrivkjs": "Der beste Skill von Ch'en hat eine große Reichweite und ignoriert die DEF der Gegner. Es lohnt sich sehr, in Mastery zu investieren und den Skill aktiv einzusetzen. Behalte dabei die Aufstellungskosten von Ch'en im Blick."
  },
  "char_1014_nearl2": {
   "s2:1nt6zsn34u9": "Der Helidrop-Skill von Nearl: sorgt für eine kurze Betäubung, gibt sofort Schilde und ermöglicht ein starkes 1v1-Duell. Über die Zeit hat sich dieser Skill als die begehrtere Wahl für aktivere Kämpfe im Spiel durchgesetzt.",
@@ -441,7 +441,7 @@
   "s3:t5of5wft36": "Bei vielen Fernkampf- oder sogar Nahkampfgegnern eignet sich die lange, konstante Levitation dieses Skills gut als Verzögerungstaktik. Mastery kann warten, lohnt sich aber durchaus."
  },
  "char_4204_mantra": {
-  "s3:68ktm8nxwp": "Der Standard-Skill von Mantra. Richtig eingesetzt sorgen mehrere Operatoren in ihrer Reichweite, die ihre Skills aktivieren, für lang anhaltende Paralyse, sodass Gegner nicht angreifen können. Der Schaden ist hoch und wird durch ihre Fähigkeit ergänzt, unsichtbare Gegner aufzudecken. Mastery lohnt sich hier sehr."
+  "s3:68ktm8nxwp": "Der Standard-Skill von Mantra. Richtig eingesetzt sorgen mehrere Operatoren in ihrer Reichweite, die ihre Skills aktivieren, für lang anhaltende Paralyse, sodass Gegner nicht angreifen können. Der Schaden ist hoch und wird durch das Aufdecken unsichtbarer Gegner ergänzt. Mastery lohnt sich hier sehr."
  },
  "char_4212_nasti": {
   "s3:1dk0anqp77q": "Der Hauptskill von Nasti, der dir überall ein zusätzliches Fernkampffeld verschafft und die darauf stehende Einheit bufft. Manche Operatoren profitieren stärker von der freien Platzierung als andere, aber fast jeder Fernkämpfer freut sich über den zusätzlichen Schadensbonus."

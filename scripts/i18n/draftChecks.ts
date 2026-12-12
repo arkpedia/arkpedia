@@ -84,7 +84,8 @@ export function draftProblem(lang: string, english: string, translation: string 
 export function draftTermNotes(lang: string, english: string, translation: string, glossary: GameTerms | null): string[] {
   if (glossary && isEnglishClientLanguage(lang)) {
     return termProblems(english, translation, lang, glossary, 'site', {}).filter(term => KEPT_WHEN_MEANT.has(term.id))
-      .map(term => `"${term.en}" stays in English where it means the game's ${term.en}; translate it where it does not.`);
+      .map(term => term.id === 'skill' ? `Use "${term.expected[0]}" for an operator’s Skill.`
+        : `"${term.en}" stays in English where it means the game's ${term.en}; translate it where it does not.`);
   }
   if (!glossary || !(CLIENT_TERM_LANGUAGES as readonly string[]).includes(lang)) return [];
   return termProblems(english, translation, lang, glossary, 'site', {})
@@ -107,5 +108,7 @@ export function draftKeptTermProblem(lang: string, key: string, english: string,
   if (!glossary) return null;
   const scope = key.startsWith('record-') ? 'game' : 'site';
   const lost = termProblems(english, translation, lang, glossary, scope, {}).filter(term => !KEPT_WHEN_MEANT.has(term.id));
+  const local = lost.find(term => term.id === 'module');
+  if (local) return `Use "${local.expected[0]}" for Module.`;
   return lost.length ? `Keep the game's English: ${lost.map(term => `"${term.en}"`).join(', ')}.` : null;
 }

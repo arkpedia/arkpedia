@@ -123,7 +123,7 @@ test('guide terminology follows the English client without treating game modes a
       for (const [key, value] of Object.entries(lines)) {
         const english = sources[id][key];
         const context = lang + ' ' + id + ' ' + key;
-        if (/\bmodule\b/i.test(english)) assert.match(value, /\bModule\b/, context);
+        if (lang === 'de' && /\bmodule\b/i.test(english)) assert.match(value, /\bModule\b/, context);
         if (!glossary) continue;
         const issues = termProblems(english, value, lang, glossary, 'game', {}).filter(issue =>
           !KEPT_WHEN_MEANT.has(issue.id) || (issue.id === 'block' && /block count|\d+ block/i.test(english)));

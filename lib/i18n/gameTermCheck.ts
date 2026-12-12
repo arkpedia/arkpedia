@@ -6,18 +6,31 @@
 export const CLIENT_TERM_LANGUAGES = ['ja', 'ko', 'zh-CN'] as const;
 export type ClientTermLanguage = typeof CLIENT_TERM_LANGUAGES[number];
 
-/** The languages whose readers play the Global client in English: none has a client of its own,
- *  so Arknights' own words stay as that client prints them, the words a reader meets in the game
- *  (owner, 2026-12-11). Traditional Chinese is not one: it writes the Chinese client's words. */
+/** These communities use the Global client, with a mix of client and local player terms. */
 export const ENGLISH_CLIENT_LANGUAGES = ['de', 'es', 'fr', 'hi', 'id', 'it', 'ms', 'pt-BR', 'pt-PT', 'ru', 'th', 'vi'] as const;
 export const isEnglishClientLanguage = (lang: string) => (ENGLISH_CLIENT_LANGUAGES as readonly string[]).includes(lang);
-/** The glossary's terms those readers keep in English: currencies, Arts and the elemental damage, the progression
- *  words and the stat abbreviations. Words any language says in its own way (Operator, Outfit,
- *  Skill, Deployment, Attack Range) are translated. */
+/** The term a player expects, plus accepted local inflections. Official clients take precedence. */
+export const OPERATOR_TERMS: Readonly<Record<string, { skill: string[]; module: string[] }>> = {
+  de: { skill: ['Skill'], module: ['Module'] },
+  es: { skill: ['habilidad'], module: ['módulo'] },
+  fr: { skill: ['compétence'], module: ['module'] },
+  hi: { skill: ['स्किल'], module: ['मॉड्यूल'] },
+  id: { skill: ['Skill'], module: ['Module'] },
+  it: { skill: ['abilità'], module: ['modulo', 'moduli'] },
+  ms: { skill: ['Skill'], module: ['Modul'] },
+  'pt-BR': { skill: ['habilidade'], module: ['módulo'] },
+  'pt-PT': { skill: ['habilidade'], module: ['módulo'] },
+  ru: { skill: ['навык', 'умение'], module: ['модуль', 'модуля', 'модули', 'модулем', 'модуле'] },
+  th: { skill: ['สกิล'], module: ['โมดูล'] },
+  vi: { skill: ['kỹ năng'], module: ['Module'] },
+  'zh-TW': { skill: ['技能'], module: ['模組'] },
+};
+
+/** Client-specific currency names, damage types, progression and stat abbreviations. */
 const KEPT_IN_ENGLISH: ReadonlySet<string> = new Set([
   'headhunting-permit', 'lmd', 'module-data-block', 'originite-prime', 'orundum', 'recruitment-permit', 'sanity',
   'arts-damage', 'ba.dt.apoptosis', 'ba.dt.burning', 'ba.dt.element', 'ba.dt.erosion', 'ba.dt.neural',
-  'elite-promotion', 'headhunting', 'module', 'potential', 'talent', 'trust', 'arts', 'originium',
+  'elite-promotion', 'headhunting', 'potential', 'talent', 'trust', 'arts', 'originium',
   'atk', 'def', 'res', 'dp', 'sp', 'max-hp', 'block',
 ]);
 const named = (en: string, match?: string): GameTerm => ({ en, kind: 'game', source: 'curated', caseSensitive: true, ...(match ? { match } : {}) });
@@ -42,7 +55,7 @@ const forLanguage = (glossary: GameTerms, lang: string): GameTerms =>
   (isEnglishClientLanguage(lang) ? { ...glossary, terms: { ...glossary.terms, ...ENGLISH_CLIENT_WORDS } } : glossary);
 /** Kept words the site's English also uses in their everyday sense ("autoplay is blocked", "a
  *  potential injury", the Patreon page's supporters): a draft is told about them, not stopped. */
-export const KEPT_WHEN_MEANT: ReadonlySet<string> = new Set(['block', 'potential', 'class.supporter']);
+export const KEPT_WHEN_MEANT: ReadonlySet<string> = new Set(['block', 'potential', 'class.supporter', 'skill']);
 const keptInEnglish = (id: string) => KEPT_IN_ENGLISH.has(id) || Object.hasOwn(ENGLISH_CLIENT_WORDS, id);
 
 export interface GameTerm {
@@ -105,13 +118,14 @@ export function termForms(term: GameTerm, lang: string, decided: Readonly<Record
     if (form) return [form, ...(term.also?.[client] ?? [])];
   }
   if (Object.hasOwn(decided, id) && decided[id].trim()) return [decided[id].trim()];
+  if ((id === 'skill' || id === 'module') && Object.hasOwn(OPERATOR_TERMS, lang)) return OPERATOR_TERMS[lang][id];
   return isEnglishClientLanguage(lang) && keptInEnglish(id) ? [KEPT_PART[id] ?? term.en] : [];
 }
 
 /** Whether a translation writes the form: a word kept in English is found as English finds it
  *  ("E2" is Elite 2, "Factories" a Factory); any other form by its letters. */
 const writes = (translation: string, term: GameTerm, form: string) => {
-  if (form !== term.en) return translation.includes(form);
+  if (form !== term.en) return withoutPlaceholders(translation).toLowerCase().includes(form.toLowerCase());
   const pattern = patternOf(term);
   return new RegExp(pattern.source, pattern.flags.replace('g', '')).test(withoutPlaceholders(translation));
 };

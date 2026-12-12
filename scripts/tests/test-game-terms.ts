@@ -123,3 +123,17 @@ test('Block, Potential and Supporter, which the English also uses in their every
   assert.deepEqual(draftTermNotes('de', 'Refusing does not block the pages', 'Ablehnen sperrt die Seiten nicht', glossary), ['"Block" stays in English where it means the game\'s Block; translate it where it does not.']);
   assert.deepEqual(draftTermNotes('de', 'Block 3', 'Block 3', glossary), []);
 });
+
+test('Skill and Module follow local player vocabulary without changing the official clients', () => {
+  const terms = readGameTerms();
+  if (!terms) return;
+  for (const lang of ['de','es','fr','hi','id','it','ms','pt-BR','pt-PT','ru','th','vi','zh-TW','ja','ko','zh-CN']) {
+    const pack = JSON.parse(fs.readFileSync(`lib/i18n/starter/${lang}.json`, 'utf8'));
+    assert.deepEqual(termProblems('Skill', pack['operators:section.skills'], lang, terms, 'site', {}), [], lang);
+    assert.deepEqual(termProblems('Module', pack['operators:section.modules'], lang, terms, 'site', {}), [], lang);
+  }
+  assert.deepEqual(termProblems('Skill and Module', 'Fähigkeit und Modi', 'de', terms, 'game', {}).map(x => x.id), ['module','skill']);
+  assert.deepEqual(termProblems('Skill and Module', 'Навык с модулем', 'ru', terms, 'game', {}), []);
+  assert.deepEqual(termProblems('Skill and Module', 'Habilidad con módulo', 'es', terms, 'game', {}), []);
+  assert.deepEqual(termProblems('Skill and Module', 'スキルとモジュール', 'ja', terms, 'game', {}), []);
+});

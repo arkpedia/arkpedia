@@ -467,3 +467,16 @@ test('a language added with its whole AI translation stores every message within
     } finally { sqlite.close(); }
   }
 });
+
+test('a terminology update refreshes unreviewed AI labels only against their original English', async () => {
+  const { currentOperatorLabels } = await import('../../lib/i18n/starterPacks');
+  const key = 'operators:section.modules';
+  const row = { key, value: 'Modules', sourceHash: 'en', reviewed: false, origin: 'ai' as const, updatedAt: '', editor: null };
+  const labels = { [key]: { sourceHash: 'en', value: 'Módulos' } };
+  assert.deepEqual(currentOperatorLabels([row], labels), [{ ...row, value: 'Módulos' }]);
+  for (const pinned of [{ ...row, origin: 'manual' as const }, { ...row, reviewed: true },
+    { ...row, sourceHash: 'older' }, { ...row, key: 'different' }]) {
+    assert.deepEqual(currentOperatorLabels([pinned], labels), [pinned]);
+  }
+  assert.deepEqual(currentOperatorLabels([], labels), []);
+});

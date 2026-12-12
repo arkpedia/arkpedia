@@ -101,7 +101,8 @@ export function readerPack(messages: readonly SiteMessage[], rows: readonly Stor
 /** What changes when the pack a reader holds is no longer the one to show: the language's
  *  translations, the English they are held against, or the menu's names. */
 export function packVersion(textRevision: number, messages: readonly SiteMessage[]): string {
-  return `${textRevision}-${sourceHash(messages.map(message => message.hash).join(' '))}`;
+  // Invalidate cached UI packs that predate localized operator terminology.
+  return `2-${textRevision}-${sourceHash(messages.map(message => message.hash).join(' '))}`;
 }
 
 export const TRANSLATION_LIMIT = 2000;

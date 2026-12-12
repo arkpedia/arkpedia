@@ -4,6 +4,7 @@ import { cachedCampaignSettings } from '@/lib/dashboard/campaignStore';
 import { offlineEditorialId, recordEditorialMessage, sponsorEditorialMessages } from './recordEditorialText';
 import { readPublishedOfflineEvents } from '@/lib/offline-events/store';
 import type { SiteMessage } from './catalogues';
+import { refreshOperatorLabels } from './starterPacks';
 import { readSiteText } from './shippedSiteText';
 import { effectiveMessages, packVersion, readerPack, type LanguagePack, type LanguageStatus, type LiveLanguage, type SiteLanguage, type StoredTranslation, type TranslationEdit } from './languageModel';
 
@@ -25,7 +26,7 @@ export async function readLanguage(db: D1Database, code: string): Promise<SiteLa
 export async function readTranslations(db: D1Database, code: string): Promise<StoredTranslation[]> {
   const { results } = await db.prepare(`SELECT ${TRANSLATION} FROM site_translations WHERE language = ? ORDER BY key`)
     .bind(code).all<Omit<StoredTranslation, 'reviewed'> & { reviewed: number }>();
-  return results.map(row => ({ ...row, reviewed: row.reviewed === 1 }));
+  return refreshOperatorLabels(code, results.map(row => ({ ...row, reviewed: row.reviewed === 1 })));
 }
 
 /** Every language's stored translations in one read: what the languages list counts from. */
