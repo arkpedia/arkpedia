@@ -1,5 +1,4 @@
 import { eventPageFixture } from './event-page-fixture';
-import { REGIONAL_MATERIAL } from '../../lib/i18n/regionalMaterial';
 import './css-modules';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -176,7 +175,7 @@ test("the News tab shows the official pictures where the post has them, and the 
   assert.match(column(page({ extras: older })), /SANITY LIMIT INCREASE/);
 });
 
-test("JP's and KR's board items are in the markup beside Global's, in English, for the site's server to pick", () => {
+test("Server news keeps official board titles, site-language controls and a Global fallback", () => {
   const board = [
     { server: 'en' as const, name: null, title: 'Sealed With Time', source: null, shown: '2026-10-14', image: 'https://ark-us-static-online.yo-star.com/announce/images/20261009/8aebe82a214826a0ed47455f8b70a821.jpg' },
     { server: 'jp' as const, name: '[Celebration] Sealed With Time', title: 'スカウト 約諾', source: 'https://ark-jp-static-online.yo-star.com/announce/Android/announcement/1431.html', shown: '2026-10-14',
@@ -184,13 +183,6 @@ test("JP's and KR's board items are in the markup beside Global's, in English, f
     { server: 'jp' as const, name: '[Celebration] Critical Phase Transition', title: '10月14日 新章公開！', source: null, shown: '2026-10-09', image: null },
   ];
   const html = column(page({ extras: extras({ board }) }));
-  if (!REGIONAL_MATERIAL) {
-    // Off until the site has JP/KR languages (lib/i18n/regionalMaterial.ts): Global's news for every server.
-    assert.doesNotMatch(html, /data-server="jp"|data-server="kr"|data-own-/);
-    assert.match(html, /class="event-news-server" data-server="en"/);
-    assert.doesNotMatch(html, /スカウト|新章/);
-    return;
-  }
   // Every server's block is rendered, whatever the reader picked: CSS shows one (events.css).
   assert.match(html, /class="event-news-server" data-server="jp"/);
   assert.match(html, /class="event-news-server" data-server="kr"/);
@@ -198,14 +190,17 @@ test("JP's and KR's board items are in the markup beside Global's, in English, f
   assert.match(html, /data-own-jp=""/, 'JP has its own items');
   assert.doesNotMatch(html, /data-own-kr/, 'KR has none');
   assert.match(html, /The KR in-game notice board has shown nothing for this event yet/);
-  // English only: the site's names and the label, never the board's Japanese titles.
-  assert.doesNotMatch(html, /スカウト|新章/);
-  assert.match(html, /<h3>\[Celebration\] Sealed With Time<\/h3>/);
-  assert.match(html, /href="https:\/\/ark-jp-static-online\.yo-star\.com\/announce\/Android\/announcement\/1431\.html"[^>]*>Official JP notice<\/a>/);
+  assert.match(html, /<h3 lang="ja">スカウト 約諾<\/h3>/);
+  assert.doesNotMatch(html, /\[Celebration\]/, 'board titles take precedence over English event names');
+  assert.match(html, /href="https:\/\/ark-jp-static-online\.yo-star\.com\/announce\/Android\/announcement\/1431\.html"[^>]*>In-game notice /);
   assert.match(html, /On the JP in-game notice board\./);
   assert.match(html, /src="https:\/\/ark-jp-static-online\.yo-star\.com\/announce\/images\/20260923\/962dcf6a97e61897ddbff7a68877b55c\.png"/);
   // A JP item whose picture was too large to load is still its notice, without a picture.
-  assert.match(html, /<h3>\[Celebration\] Critical Phase Transition<\/h3>/);
+  assert.match(html, /<h3 lang="ja">10月14日 新章公開！<\/h3>/);
+  const kr = column(page({ extras: extras({ board: [{ ...board[2], server: 'kr', title: '신규 에피소드 공개' }] }) }));
+  assert.match(kr, /data-own-kr=""/);
+  assert.match(kr, /<h3 lang="ko">신규 에피소드 공개<\/h3>/);
+  assert.doesNotMatch(kr, /data-own-jp/);
 });
 
 test('the reward note is worded from its kind, and an older release\'s English sentence is read back as one', () => {
