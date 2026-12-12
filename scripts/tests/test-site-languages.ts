@@ -10,6 +10,8 @@ import { applyEdits, editProblem, effectiveMessages, languageProgress, languageR
 import { addLanguage, currentMessages, languagesMissing, readAllTranslations, readLanguagePack, readLanguages, readLiveLanguages, readTranslations,
   removeLanguage, saveTranslations, updateLanguage } from '../../lib/i18n/languageStore';
 import { KNOWN_LANGUAGES, LANGUAGE_CODE, STARTER_LANGUAGES } from '../../lib/i18n/languages';
+import { ENGLISH_CLIENT_LANGUAGES } from '../../lib/i18n/gameTermCheck';
+import { operatorLabelPack } from '../build/operator-labels';
 import { starterEdits, starterLanguagePack } from '../../lib/i18n/starterPacks';
 import { formatMessage, messagePlaceholders, sourceHash } from '../../lib/i18n/siteText';
 import { draftProblem, missingNumbers, RARITY_IN_ENGLISH, RARITY_IN_TRANSLATION } from '../i18n/draftChecks';
@@ -465,6 +467,33 @@ test('a language added with its whole AI translation stores every message within
       assert.equal(Object.keys(readerPack(messages, stored)).length, starter.length);
       assert.equal(plannedImport(messages, stored, Object.fromEntries(starter.map(edit => [edit.key, edit.value!])), 'ai').edits.length, 0, `${code}: a fill after the add has nothing left`);
     } finally { sqlite.close(); }
+  }
+});
+
+test('Global client terminology reaches existing operator and CCB translations without replacing other copy', async () => {
+  const { currentOperatorLabels } = await import('../../lib/i18n/starterPacks');
+  for (const code of ENGLISH_CLIENT_LANGUAGES) {
+    const values = JSON.parse(fs.readFileSync(`lib/i18n/starter/${code}.json`, 'utf8'));
+    const pack = operatorLabelPack(code, messages, values);
+    for (const key of ['operators:section.mastery', 'operators:section.masteryPriorities', 'operators:talents.potential',
+      'operators:statsPanel.trust', 'ccb:stats.blockCount', 'ccb:team.potential', 'ccb:team.trustLabel']) {
+      const sourceHash = hashes.get(key)!;
+      assert.deepEqual(pack[key], { sourceHash, value: values[key] }, `${code}: ${key}`);
+      const row = { key, sourceHash, value: 'older', origin: 'ai' as const, reviewed: false, updatedAt: '', editor: null };
+      assert.deepEqual(currentOperatorLabels([row], pack), [{ ...row, value: values[key] }]);
+      for (const pinned of [{ ...row, origin: 'manual' as const }, { ...row, reviewed: true }, { ...row, sourceHash: 'stale' }]) {
+        assert.deepEqual(currentOperatorLabels([pinned], pack), [pinned]);
+      }
+    }
+    for (const key of ['operators:roster.search', 'ccb:team.searchLabel', 'chrome:skip']) assert.ok(!(key in pack));
+    if (code === 'de') {
+      assert.equal(pack['operators:section.mastery'].value, 'Mastery');
+      assert.equal(pack['operators:section.potential'].value, 'Potential');
+      assert.equal(pack['operators:statsPanel.trust'].value, 'Trust');
+    }
+  }
+  for (const code of ['ja', 'ko', 'zh-CN', 'zh-TW']) {
+    assert.deepEqual(operatorLabelPack(code, messages, { 'operators:section.mastery': 'Mastery' }), {});
   }
 });
 

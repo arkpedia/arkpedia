@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { shippedSiteText } from '../../lib/i18n/catalogues';
 import { ENGLISH_CLIENT_LANGUAGES } from '../../lib/i18n/gameTermCheck';
-import type { OperatorLabelPack } from '../../lib/i18n/starterPacks';
+import { operatorLabelPack } from './operator-labels';
 import { sourceHash } from '../../lib/i18n/siteText';
 import { SITE_TEXT_FILE } from '../../lib/i18n/shippedSiteText';
 
@@ -22,11 +22,6 @@ const sources = [...text.messages, ...Object.entries(records).map(([key, english
 for (const code of ENGLISH_CLIENT_LANGUAGES) {
   const drafts = (folder: string) => JSON.parse(fs.readFileSync(`lib/i18n/${folder}/${code}.json`, 'utf8')) as Record<string, string>;
   const values = { ...drafts('record-drafts'), ...drafts('starter') };
-  const labels: OperatorLabelPack = {};
-  for (const { key, english, hash } of sources) {
-    const term = /\bmodules?\b/i.test(english) || (code === 'ms' && /\bskills?\b/i.test(english))
-      || (code === 'de' && (key === 'operators:group.abilities' || key === 'trends:operators.status.loadingSkillData'));
-    if (values[key] && term) labels[key] = { sourceHash: hash, value: values[key] };
-  }
+  const labels = operatorLabelPack(code, sources, values);
   fs.writeFileSync(path.join(path.dirname(destination), `operator-labels-${code}.json`), JSON.stringify(labels));
 }
