@@ -1,5 +1,5 @@
 import { translationProblem } from '../../lib/i18n/siteText';
-import { CLIENT_TERM_LANGUAGES, termProblems, type GameTerms } from '../../lib/i18n/gameTerms';
+import { CLIENT_TERM_LANGUAGES, isEnglishClientLanguage, KEPT_WHEN_MEANT, termProblems, type GameTerms } from '../../lib/i18n/gameTerms';
 
 /*
  * What a translated interface message must keep from its English, beyond what Admin asks of a
@@ -27,7 +27,10 @@ export const SPACE_GROUPED = new Set(['fr', 'ru', 'de', 'es', 'pt-BR', 'pt-PT', 
 
 const withoutPlaceholders = (text: string) => text.replace(/\{[^{}]*\}/g, ' ');
 const ungrouped = (text: string) => text.replace(/(\d)[,\u00a0\u202f ](?=\d{3}\b)/g, '$1');
-const numbers = (text: string): string[] => ungrouped(withoutPlaceholders(text)).match(/\d+(?:\.\d+)?/g) ?? [];
+/** A decimal comma (62,5 in German, French, Spanish…) is the English's 62.5; a comma before three
+ *  digits groups thousands and is taken out first (ungrouped). */
+const pointed = (text: string) => text.replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2');
+const numbers = (text: string): string[] => pointed(ungrouped(withoutPlaceholders(text))).match(/\d+(?:\.\d+)?/g) ?? [];
 /** E2, M3, T1 in the English are codes a language may spell its own way (精英二, 专三, Stufe 1 as
  *  S1), not numbers it must keep. A code in the translation still counts ("Elite 2" as E2). */
 const codesAside = (english: string) => english.replace(/\b[A-Z]\d\b/g, ' ');
@@ -79,7 +82,30 @@ export function draftProblem(lang: string, english: string, translation: string 
  * way. Every caller passes the glossary, or null where the data has none yet.
  */
 export function draftTermNotes(lang: string, english: string, translation: string, glossary: GameTerms | null): string[] {
+  if (glossary && isEnglishClientLanguage(lang)) {
+    return termProblems(english, translation, lang, glossary, 'site', {}).filter(term => KEPT_WHEN_MEANT.has(term.id))
+      .map(term => `"${term.en}" stays in English where it means the game's ${term.en}; translate it where it does not.`);
+  }
   if (!glossary || !(CLIENT_TERM_LANGUAGES as readonly string[]).includes(lang)) return [];
   return termProblems(english, translation, lang, glossary, 'site', {})
     .map(term => `"${term.en}" is ${term.expected.map(form => `"${form}"`).join(' or ')} in the game.`);
+}
+
+/** Labels that are a game word alone: an enemy status names itself in the game's English. */
+const KEPT_LABELS = /^enemies:statusName\./;
+
+/**
+ * For a language whose readers play the Global client in English (ENGLISH_CLIENT_LANGUAGES), the
+ * game's words a draft does not keep in English: the class and base room names, Sanity, Orundum,
+ * Elite, Potential, Mastery, the damage types and the rest (lib/i18n/gameTermCheck.ts), and the
+ * status labels whole. A problem, not a note: the English word is the one the reader meets in the
+ * game, so a draft that translates it sends them looking for a word the game never prints.
+ */
+export function draftKeptTermProblem(lang: string, key: string, english: string, translation: string, glossary: GameTerms | null): string | null {
+  if (!isEnglishClientLanguage(lang)) return null;
+  if (KEPT_LABELS.test(key)) return translation === english ? null : `Keep the game's word: "${english}".`;
+  if (!glossary) return null;
+  const scope = key.startsWith('record-') ? 'game' : 'site';
+  const lost = termProblems(english, translation, lang, glossary, scope, {}).filter(term => !KEPT_WHEN_MEANT.has(term.id));
+  return lost.length ? `Keep the game's English: ${lost.map(term => `"${term.en}"`).join(', ')}.` : null;
 }

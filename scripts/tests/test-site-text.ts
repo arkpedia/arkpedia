@@ -282,3 +282,17 @@ test('the shipped English is the catalogues, and the build writes it', () => {
   assert.ok(fs.readFileSync('.gitignore', 'utf8').split('\n').includes('/public/_site-text/'));
 });
 
+
+test('the inline count sees English handed to any prop or kept in a text-named variable', () => {
+  // The melee redeployment box reached readers in English for months while the count said 0:
+  // its text went through a `note` prop and a `const label`, which the count did not read.
+  const fixture = 'scripts/tests/.inline-text-fixture.tsx';
+  fs.writeFileSync(fixture, [
+    "const label = 'Melee redeployment area';",
+    "const kind = 'Melee and Ranged';",
+    'export const A = () => <Box note="Filled tile marks the previous deployment position." className="op-range" value="Not owned" />;',
+  ].join('\n'));
+  try {
+    assert.deepEqual(inlineText(fixture).map((row: { text: string }) => row.text), ['Melee redeployment area', 'Filled tile marks the previous deployment position.']);
+  } finally { fs.rmSync(fixture, { force: true }); }
+});

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { siteMessages } from '../../lib/i18n/catalogues';
 import { STARTER_LANGUAGES } from '../../lib/i18n/languages';
-import { draftProblem, draftTermNotes } from './draftChecks';
+import { draftKeptTermProblem, draftProblem, draftTermNotes } from './draftChecks';
 import { readGameTerms } from '../../lib/i18n/gameTerms';
 
 /*
@@ -46,10 +46,11 @@ function language(lang: string | undefined): string {
 
 function problems(lang: string, draft: Record<string, string>): string[] {
   const found: string[] = [];
+  const glossary = readGameTerms();
   for (const [key, value] of Object.entries(draft)) {
     const source = english.get(key);
     if (source === undefined) { found.push(`${key}: not a message the site has`); continue; }
-    const problem = draftProblem(lang, source, value);
+    const problem = draftProblem(lang, source, value) ?? (typeof value === 'string' ? draftKeptTermProblem(lang, key, source, value, glossary) : null);
     if (problem) found.push(`${key}: ${problem}`);
   }
   return found;

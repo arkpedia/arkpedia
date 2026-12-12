@@ -437,6 +437,10 @@ test('only published Admin offline events offer source-matched title overrides',
 test('a draft keeps the English\'s numbers, and a scale word may become the language\'s own unit', () => {
   const english = 'Exclude a joke enemy with 100 million HP.';
   for (const kept of ['HP1億のネタ敵を除外', 'HP 1억의 적 제외', '排除HP1亿的敌人', 'Exclure un ennemi à 100 millions de PV']) assert.deepEqual(missingNumbers(english, kept), [], kept);
+  // A decimal comma is the same number; a comma before three digits still groups thousands.
+  assert.deepEqual(missingNumbers('A 62.5 Hz tone', 'Ein 62,5-Hz-Ton'), []);
+  assert.deepEqual(missingNumbers('Costs 2,110', 'Kostet 2\u00a0110'), []);
+  assert.deepEqual(missingNumbers('A 62.5 Hz tone', 'Ein 625-Hz-Ton'), ['62.5']);
   assert.deepEqual(missingNumbers(english, 'HP2億の敵'), ['100'], 'the value must match');
   assert.deepEqual(missingNumbers('Costs 3,000 LMD for 2 items.', '2個で3000龍門幣'), []);
   assert.deepEqual(missingNumbers('Costs 3,000 LMD for 2 items.', '2個で龍門幣'), ['3000']);

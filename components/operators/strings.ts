@@ -140,6 +140,8 @@ export const OPERATOR_TEXT = joinText(joinText(OPERATOR_CHIBI_TEXT, OPERATOR_CLA
   'roster.limitedType': 'Limited banner type',
   'roster.welfareSource': 'Welfare source',
   'roster.showCn': 'Show CN',
+  'roster.metaDescription': 'Every Arknights operator with class, rarity, faction and release date, filterable and searchable.',
+  'compare.metaDescription': 'Compare Arknights operators side by side and see how their base stats differ from a baseline operator.',
   'roster.owned': 'Operators you own',
   'roster.sortGroup': 'Sort operators',
   'roster.sortBy': 'Sort by',
@@ -249,6 +251,8 @@ export const OPERATOR_TEXT = joinText(joinText(OPERATOR_CHIBI_TEXT, OPERATOR_CLA
 
   // The artists and voice actors pages.
   'credits.artists': 'Artists',
+  'credits.artistsDescription': 'Arknights illustrators and the operators and outfits each one drew.',
+  'credits.voiceActorsDescription': 'Arknights voice actors and the operators each one voices, in every language.',
   'credits.voiceActors': 'Voice actors',
   'credits.tabTitle': '{title} — Arkpedia',
   'credits.eyebrow.art': 'Rhodes Island // Art credits',
@@ -421,6 +425,8 @@ export const OPERATOR_TEXT = joinText(joinText(OPERATOR_CHIBI_TEXT, OPERATOR_CLA
   'range.labelTalent': 'Elite {elite} attack range ({talent})',
   'range.show': 'Show Elite {elite} attack range',
   'range.normal': 'Normal attack range',
+  'range.redeployArea': 'Melee redeployment area',
+  'range.redeployNote': 'Filled tile marks the previous deployment position.',
   'mastery.main': 'Main',
   'mastery.sub': 'Sub',
   'skillRank.mastery': 'Mastery {level}',
@@ -471,6 +477,8 @@ export const OPERATOR_TEXT = joinText(joinText(OPERATOR_CHIBI_TEXT, OPERATOR_CLA
   'translation.uncredited': 'Translator uncredited',
 
   'search.placeholder': 'Search operators…',
+  'search.matching': 'Matching operators',
+  'search.none': 'No operators found.',
   'files.title': 'Operator files',
   // The fixed lines an operator record writes (lib/operators/recordLines.ts). {name} is the
   // operator's name, or a skill's or talent's, as the page prints it.
