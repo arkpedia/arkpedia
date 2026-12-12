@@ -66,3 +66,15 @@ test(`YouTube loads only after external media permission and stays off after wit
   expect(await youtube(page)).toBeNull();
 });
 }
+
+test('privacy contents follow keyboard navigation and scrolling', async ({ page }) => {
+  await readOnly(page);
+  await page.goto('/privacy');
+  const contents = page.locator('.information-contents');
+  await expect(contents.locator('[aria-current="location"]')).toHaveAttribute('href', '#contact');
+  await contents.locator('a[href="#accounts"]').press('Enter');
+  await expect(page).toHaveURL(/#accounts$/);
+  await expect(contents.locator('[aria-current="location"]')).toHaveAttribute('href', '#accounts');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(contents.locator('[aria-current="location"]')).toHaveAttribute('href', '#contact');
+});

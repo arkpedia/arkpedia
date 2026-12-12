@@ -43,6 +43,9 @@ export default function IntroPage() {
           <h2 ref={title} tabIndex={-1} className="entity-title" id="intro-step-title">{t(`intro.${step.key}.title`)}</h2>
           <span className="hint" aria-label={t('intro.step', { step: index + 1, total: steps.length })}>{index + 1} / {steps.length}</span>
         </div>
+        <div className={styles.progress} aria-hidden="true">
+          {steps.map(({ key }, i) => <span key={key} data-reached={i <= index || undefined} />)}
+        </div>
         <p>{t(`intro.${step.key}.description`)}</p>
         {step.key === 'step3' && <SiteUpdateContent content={{ title: '', body: '', major: false, images: [
           { src: '/site-updates/tools-menu-desktop.png', alt: t('intro.step3.desktopAlt'), device: 'desktop' },

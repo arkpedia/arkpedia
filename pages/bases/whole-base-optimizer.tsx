@@ -295,19 +295,19 @@ export default function WholeBaseOptimizerPage() {
       <main>
         <section className="op-section" aria-label={t('whole.overview')}>
           <div className="whole-base-overview-grid">
-            <div className="panel whole-base-overview-box">
+            <div className="whole-base-overview-box">
               <h2 className="entity-title entity-title-xs whole-base-overview-title">{t('whole.balanced')}</h2>
               <p className="whole-base-strategy-desc">
                 {t('whole.overview.balanced')}
               </p>
             </div>
-            <div className="panel whole-base-overview-box">
+            <div className="whole-base-overview-box">
               <h2 className="entity-title entity-title-xs whole-base-overview-title">{t('whole.total')}</h2>
               <p className="whole-base-strategy-desc">
                 {t('whole.overview.total')}
               </p>
             </div>
-            <div className="panel whole-base-overview-box">
+            <div className="whole-base-overview-box">
               <h2 className="entity-title entity-title-xs whole-base-overview-title">{t('whole.overview.poolTitle')}</h2>
               <p className="whole-base-strategy-desc">
                 {t('whole.overview.pool')}

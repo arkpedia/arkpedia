@@ -8,3 +8,11 @@
 @media (max-width: 900px) {
   .controls { justify-content: flex-start; flex-wrap: wrap; padding-inline-end: var(--control-h); }
 }
+
+.progress { display:flex; gap:6px; }
+.progress span { height:4px; flex:1; background:var(--line); }
+.progress span[data-reached] { background:var(--teal); }
+.step > p { font-size:15px; line-height:1.65; }
+@media (min-width:720px) {
+  .frame .step { gap:24px; padding:32px; }
+}

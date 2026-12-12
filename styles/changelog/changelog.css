@@ -16,7 +16,7 @@
 
 .changelog-entry {
   display: grid;
-  grid-template-columns: 168px minmax(0, 72ch);
+  grid-template-columns: minmax(168px, 20%) minmax(0, 76ch);
   column-gap: 32px;
   padding-bottom: 30px;
   border-bottom: 1px solid var(--line-soft);
@@ -24,7 +24,7 @@
 .changelog-entry:last-child { border-bottom: 0; }
 .changelog-date-rail {
   position: sticky;
-  top: 88px;
+  top: calc(var(--nav-h, 64px) + 20px);
   align-self: start;
 }
 .changelog-date-rail > h2 { margin: 0; }
@@ -41,8 +41,7 @@
   display: grid;
   gap: 24px;
   min-width: 0;
-  padding-left: 28px;
-  border-left: 1px solid var(--line-soft);
+  padding-left: 0;
 }
 .changelog-group-head {
   display: flex;

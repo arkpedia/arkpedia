@@ -133,7 +133,7 @@ export default function AccountPage({ skins, operators }: Props) {
                grey wash, and the instruction on it read as a failed load. */
             <div className="account-card account-card-empty">
               <div className="account-empty">
-                <h2 className="entity-title entity-title-sm">{text('page.emptyTitle')}</h2>
+                <h2 className="entity-title">{text('page.emptyTitle')}</h2>
                 <p className="hint account-empty-note">{text('page.emptyBody')}</p>
                 <button type="button" className="primary btn-sm account-empty-action" aria-haspopup="dialog" onClick={() => actions.open('import')}>{text('page.emptyAction')}</button>
                 <dl className="account-empty-features" aria-label={text('page.unlocks')}>

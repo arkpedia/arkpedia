@@ -13,7 +13,7 @@
 .emptyHead { display: flex; flex-direction: column; gap: 6px; }
 .emptyHead h2 { margin: 0; }
 .emptyPaths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
-.emptyPath { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--well); }
+.emptyPath { display: flex; flex-direction: column; gap: 8px; padding-block: 8px; }
 .emptyPath p { margin: 0; }
 .statePanel { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 22px; }
 .statePanel h2 { margin: 0; }
@@ -125,3 +125,8 @@
 /* Find players: the dialog body already holds the inset, so the search row starts on the
    same edge as the count and the results under it (it sat 20px in, 14px down). */
 .filters.findFilters { padding: 0 0 12px; }
+
+@media (min-width: 900px) {
+  .statePanel { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px 24px; }
+  .stateActions { grid-column:2; grid-row:1 / span 2; align-self:center; }
+}

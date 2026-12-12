@@ -41,7 +41,7 @@ export default function CreditsPage() {
         sub={t('credits.sub')} />
       <main>
         <section className="op-section">
-          <div className="panel credits-intro-panel">
+          <div className="credits-intro-panel">
             <p className="credits-intro">{t('credits.intro')}</p>
             <nav className="credits-jump-nav" aria-label={t('credits.jumpLabel')}>
               {CREDIT_GROUPS.map((group) => (
@@ -61,7 +61,7 @@ export default function CreditsPage() {
             </div>
             <ul className="credits-list">
               {group.sources.map((source) => (
-                <li key={source.name} className="panel credits-card">
+                <li key={source.name} className="credits-card">
                   <span className="credits-name">{source.name}</span>
                   <Links links={source.links} />
                 </li>
@@ -77,7 +77,7 @@ export default function CreditsPage() {
           </div>
           <ul className="credits-list is-links">
             {OWN_REPOSITORIES.map((href) => (
-              <li key={href} className="panel credits-card">
+              <li key={href} className="credits-card">
                 <Links links={[href]} />
               </li>
             ))}

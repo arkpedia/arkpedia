@@ -3,9 +3,9 @@
 .credits-intro-panel {
   display: grid;
   gap: 12px;
-  padding: 18px 20px;
+  padding: 0;
 }
-.credits-intro { margin: 0; color: var(--text); font-size: 13px; line-height: 1.65; max-width: 76ch; }
+.credits-intro { margin: 0; color: var(--text); font-size: 15px; line-height: 1.65; max-width: 76ch; }
 .credits-jump-nav {
   display: flex;
   flex-wrap: wrap;
@@ -62,23 +62,24 @@
 .credits-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
-  gap: 10px;
+  gap: 0 24px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.credits-list.is-links { gap: 8px 10px; }
+.credits-list.is-links { gap: 0 24px; }
 .credits-card {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 12px 14px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line-soft);
   min-width: 0;
 }
 .credits-name { color: var(--text-bright); font-size: 15px; font-weight: 600; line-height: 1.35; }
 .credits-links { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
 /* Teal at rest: the links are the page's content, and a phone has no hover to find them by. */
-.credits-links a { color: var(--teal); font-family: var(--font-body); font-size: 12px; line-height: 1.5; text-decoration: none; overflow-wrap: anywhere; }
+.credits-links a { color: var(--teal); font-family: var(--font-body); font-size: 13px; line-height: 1.5; text-decoration: none; overflow-wrap: anywhere; }
 .credits-links a:hover,
 .credits-links a:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
 .credits-ext { white-space: nowrap; opacity: 0.78; }
@@ -90,7 +91,7 @@
 .credits-licence-block {
   display: grid;
   gap: 12px;
-  padding: 18px 20px;
+  padding: 0;
 }
 
 /* The licence waits behind a control: the resting control boundary, the one hover rule. */
