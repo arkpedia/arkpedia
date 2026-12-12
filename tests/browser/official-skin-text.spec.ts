@@ -43,8 +43,8 @@ test('in Japanese an outfit\'s dialog prints the client\'s blurb, collection lin
   await expect(dialog.locator('p[lang="ja"]', { hasText: TEXT.ja.description })).toHaveCount(1);
   await dialog.locator('.skin-detail-release summary').click();
   await expect(dialog.locator('.skin-detail-release span[lang="ja"]', { hasText: TEXT.ja.code })).toHaveCount(1);
-  // How it is had stays the site's English, which its prices are read from.
-  await expect(dialog.locator('.skin-detail-release')).toContainText('Certificate Store');
+  // Translate only the displayed acquisition text. Keep both prices.
+  await expect(dialog.locator('.skin-detail-release')).toContainText('資格証交換所 (上級資格証40枚または汎用資格証400枚)');
   expect([...new Set(asked)]).toEqual(['ja']);
 });
 

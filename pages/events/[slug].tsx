@@ -102,6 +102,7 @@ import { useEventEntranceArt } from '@/lib/events/eventEntranceContext';
 import EventStartTimesDialog from '@/components/schedule/EventStartTimesDialog';
 import { managedPages } from '@/lib/page-visibility/settings';
 import { usePageVisibility } from '@/lib/page-visibility/usePageVisibility';
+import { acquisitionText } from '@/lib/skins/acquisitionText';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { formatMessage } from '@/lib/i18n/siteText';
@@ -635,7 +636,7 @@ export default function EventDetailPage({
                   <PriceDisplay prices={prices} />
                 </span>
               ) : skin.howToObtain ? (
-                <span className="hint">{skin.howToObtain}</span>
+                <span className="hint">{acquisitionText(skin.howToObtain, officialNames)}</span>
               ) : null}
             </button>
           );
@@ -1028,7 +1029,7 @@ export default function EventDetailPage({
                     remaining -= take;
                     return (
                       <section key={shop.id} className="event-skin-shop-group">
-                        <h3>{shop.name.slice(name.length + 3)}</h3>
+                        <h3>{acquisitionText(shop.name.slice(name.length + 3), officialNames)}</h3>
                         <p className="hint">
                           {shop.start} – {shop.end}{shop.estimated && ` · ${shop.sourceRegion === 'cn' ? text('skins.cnEstimate') : text('skins.estimated')}`}
                           {shop.source && <> · <a href={shop.source} target="_blank" rel="noreferrer">{text('skins.shopNotice')}</a></>}
@@ -1213,11 +1214,15 @@ function withNewsArt(props: Props): Props {
 }
 
 /** The page's regional table cut to its own event and banner (lib/time/regional.ts). */
-function withRegionalSlice<T extends Props>(props: T): T {
+function withRegionalSlice<T extends Props>(props: T, sales: RegionalSchedules | undefined): T {
   const tables = (props as T & { __contentTables?: Record<string, unknown> }).__contentTables;
   const table = tables?.['regional-schedules'] as RegionalSchedules | undefined;
   if (!tables || !table?.servers) return props;
-  return { ...props, __contentTables: { ...tables, 'regional-schedules': regionalScheduleSlice(table, { events: [props.name], banners: props.bannerName ? [props.bannerName] : [] }) } };
+  const regional = regionalScheduleSlice(table, {
+    events: [props.name], banners: props.bannerName ? [props.bannerName] : [],
+    shops: props.outfitShops ?? [], sales,
+  });
+  return { ...props, __contentTables: { ...tables, 'regional-schedules': regional } };
 }
 
 /** A published page can predate the provenance fields. Borrow exact Global
@@ -1521,7 +1526,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
         featuredOperators: getFeaturedOperatorRates(banner), lineupPending: isLineupPending(banner) ? lineupPendingNote(banner) : null };
     }
     const ordered = await withMaterialOrder(props, (page) => page.rewardStores.flatMap((store) => store.items.map((item) => item.name)));
-    const { skins: eventOutfits, shops } = await publishedEventShopInventory(props.name, skins, props.skins);
+    const { skins: eventOutfits, shops, sales } = await publishedEventShopInventory(props.name, skins, props.skins);
     const withOps = await withEventOperators({ ...ordered, outfitShops: shops, skins: await withSkinArtwork(eventOutfits), mode: modeDetails(props.name) ?? props.mode ?? null });
     const withIcons = {
       ...withOps,
@@ -1568,6 +1573,6 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
       videos: await placedEventVideos(await eventVideoSource(withIcons.name, withIcons.videos), withIcons.name),
       ...(dormChibis ? { dormChibis } : {}),
       ...(returningChibis ? { returningChibis } : {}),
-    })));
+    })), sales);
   },
 });

@@ -109,3 +109,12 @@ test('by Global\'s own records no Standard, Kernel or Joint Operation banner tak
   assert.ok(withRows.length > 100, `${withRows.length} of them have a JP or KR row to refuse`);
   for (const banner of rotating) for (const lang of ['ja', 'ko']) assert.equal(officialBanner(real, lang, banner.name), null, `${lang} ${banner.name}`);
 });
+
+test('Global uses announced event art and title without renaming numbered pools or historical reruns', () => {
+  const event = window({ localName: 'My Little Pony – Friendship Sign-In', status: 'announced',
+    art: { url: 'https://webusstatic.yo-star.com/notice.jpg', sha1: 'abc' } });
+  assert.deepEqual(serverEventPresentation(event, 'en'), { name: event.localName, art: event.art!.url, lang: 'en' });
+  assert.equal(serverEventPresentation({ ...event, art: undefined }, 'en').name, undefined);
+  assert.equal(serverEventPresentation({ ...event, status: 'datamined' }, 'en').name, undefined);
+  assert.equal(serverEventPresentation({ ...event, poolId: 'NORM_EN_42_0_8' }, 'en').name, undefined);
+});

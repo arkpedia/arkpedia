@@ -44,11 +44,21 @@ export interface RegionalSchedules { version: 1; servers: Partial<Record<GameSer
  * dev build out of memory on the NAS runner (2026-10-21) and made each event page that much
  * heavier to load. A page about one event reads only its own window and its banner's.
  */
-export function regionalScheduleSlice(table: RegionalSchedules, keep: { events: readonly string[]; banners: readonly string[] }): RegionalSchedules {
+export function regionalScheduleSlice(table: RegionalSchedules, keep: {
+  events: readonly string[]; banners: readonly string[];
+  shops?: readonly SkinCollection[]; sales?: RegionalSchedules;
+}): RegionalSchedules {
   const pick = <T,>(rows: Record<string, T> | undefined, names: readonly string[]) =>
     rows ? Object.fromEntries(names.filter(name => Object.hasOwn(rows, name)).map(name => [name, rows[name]])) : rows;
+  const shopSales = (server: string, schedule: RegionalSchedule) => {
+    if (!keep.shops) return {};
+    const inventory = keep.sales?.servers[server as GameServer] ?? schedule;
+    const matches = keep.shops.map(shop => collectionSale(shop, inventory)).filter((sale): sale is SkinWindow => !!sale);
+    return { skinWindows: [...new Set(matches)] };
+  };
   return { ...table, servers: Object.fromEntries(Object.entries(table.servers ?? {}).map(([server, schedule]) => [server, schedule && {
     ...schedule,
+    ...shopSales(server, schedule),
     ...(schedule.events ? { events: pick(schedule.events, keep.events) } : {}),
     ...(schedule.banners ? { banners: pick(schedule.banners, keep.banners) } : {}),
   }])) as RegionalSchedules['servers'] };
@@ -234,6 +244,12 @@ export function regionalSkinWindows(windows: readonly SkinWindow[], schedule: Re
     return window.kind === 'reward' ? regionalRewardWindow(window, schedule, server) : { ...window };
   });
 }
+function collectionSale(collection: SkinCollection, schedule: RegionalSchedule | undefined) {
+  // A CN-projected shop carries calendar days only. Match on inventory and opening day.
+  return regionalSale({ kind: 'shop', startAt: collection.startAt ?? `${collection.start}T00:00:00.000Z`,
+    endAt: collection.endAt ?? `${collection.end}T00:00:00.000Z`, skinIds: collection.skinIds }, schedule);
+}
+
 /** Global's shop collections, each on the server's own sale of its outfits where it has one, else
  *  on Global's dates marked estimated (the planner only labels them). Global itself included: its
  *  collections come from the catalogue (CN's shops, projected), and its own official posts list
@@ -242,8 +258,7 @@ export function regionalSkinWindows(windows: readonly SkinWindow[], schedule: Re
  *  the planner while Global's post and /skins had them confirmed through 2026-11-11. */
 export function regionalSkinCollections(collections: readonly SkinCollection[], schedule: RegionalSchedule | undefined, server: GameServer): SkinCollection[] {
   return collections.map(collection => {
-    // A CN-projected shop carries calendar days only; its opening day is near enough to match on.
-    const sale = regionalSale({ kind: 'shop', startAt: collection.startAt ?? `${collection.start}T00:00:00.000Z`, endAt: collection.endAt ?? `${collection.end}T00:00:00.000Z`, skinIds: collection.skinIds }, schedule);
+    const sale = collectionSale(collection, schedule);
     if (!sale) return server === 'en' ? { ...collection } : { ...collection, estimated: true };
     return { ...collection, start: regionalDate(sale.startAt, server), end: regionalDate(new Date(Date.parse(sale.endAt) - 1).toISOString(), server),
       startAt: sale.startAt, endAt: sale.endAt, estimated: !!sale.estimated, source: sale.source, sourceRegion: server === 'en' ? 'global' : server };

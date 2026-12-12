@@ -14,6 +14,7 @@ import { useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
 import { SKINS_TEXT } from './strings';
 import { openSkinCollections } from '@/lib/pulls/currentPlan';
 import { matchesSearch } from '@/lib/search/searchNormalize';
+import { acquisitionText } from '@/lib/skins/acquisitionText';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useOfficialSkinText } from '@/lib/i18n/useOfficialSkinText';
 
@@ -74,7 +75,7 @@ function PlannedSkinDetails({ skin, t }: { skin: PlannedSkin; t: Text }) {
     <p><span lang={operator ? names.lang : undefined}>{operator ?? skin.operator}</span> · <span lang={series ? text.lang : undefined}>{series ?? skin.series}</span> · {t('planner.op', { op: skin.op })}</p>
     {skin.illustrator && <p>{t('planner.illustrator', { name: skin.illustrator })}</p>}
     {skin.description && <p lang={description ? text.lang : undefined}>{description ?? skin.description}</p>}
-    {skin.howToObtain && <p>{skin.howToObtain}</p>}
+    {skin.howToObtain && <p>{acquisitionText(skin.howToObtain, names)}</p>}
   </div>;
 }
 

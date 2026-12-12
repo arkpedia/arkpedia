@@ -147,12 +147,13 @@ export default function SchedulePage({ events: globalEvents, operators: exported
   const ownRow = (row: { name: string; bannerName?: string | null; poster?: string | null }) => {
     const banner = row.bannerName;
     const window = banner ? schedule?.banners?.[banner] : schedule?.events?.[row.name];
-    const released = window && Date.parse(window.startAt) <= now ? window : undefined;
+    const announced = !banner && window?.status === 'announced';
+    const visible = window && (announced || Date.parse(window.startAt) <= now) ? window : undefined;
     const own = banner
-      ? serverBannerPresentation(released, globalSchedule?.banners?.[banner], server, banner)
-      : serverEventPresentation(released, server);
+      ? serverBannerPresentation(visible, globalSchedule?.banners?.[banner], server, banner)
+      : serverEventPresentation(visible, server);
     const localized = banner ? official.banner(banner) : official.event(row.name);
-    return { name: own.name ?? localized?.name, art: own.art ?? (server === 'en' && released && row.poster ? undefined : localized?.art),
+    return { name: own.name ?? localized?.name, art: own.art ?? (server === 'en' && visible && row.poster ? undefined : localized?.art),
       lang: own.name ? own.lang : official.lang };
   };
   /* Global's list first, its passed estimates withdrawn, then the server's dates over it
