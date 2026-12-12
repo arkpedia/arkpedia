@@ -208,20 +208,29 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
           key={`${keyPrefix}${skin.series}-${skin.name}-${i}`}
           type="button"
           className="btn-bare skin-card rise-in"
+          onKeyDown={event => {
+            if (event.altKey || event.metaKey || event.ctrlKey) return;
+            const card = event.currentTarget;
+            const next = event.key === 'ArrowRight' ? card.nextElementSibling
+              : event.key === 'ArrowLeft' ? card.previousElementSibling
+              : event.key === 'Home' ? card.parentElement?.firstElementChild
+              : event.key === 'End' ? card.parentElement?.lastElementChild : null;
+            if (!(next instanceof HTMLButtonElement)) return;
+            event.preventDefault();
+            next.focus();
+          }}
           onClick={() => openSkin(skin)}
         >
           <div className="skin-image-wrap">
             {skin.image ? (
-              <ResponsiveSkinArtwork src={skin.image} alt="" fill sizes="(max-width: 480px) 170px, 260px" />
+              <ResponsiveSkinArtwork src={skin.image} alt="" fill sizes={i < 3 ? '(max-width: 480px) 48vw, (max-width: 980px) 33vw, 420px' : '(max-width: 480px) 46vw, (max-width: 980px) 33vw, 310px'} />
             ) : (
               <div className="skin-image-placeholder">{t('gallery.noImage')}</div>
             )}
-            {(available || price) && (
-              <div className="art-meta-strip skin-card-art-meta">
-                {available && <strong className="skin-card-available">{t('gallery.nowAvailable')}</strong>}
-                {price && <span className="skin-card-price">{price}</span>}
-              </div>
-            )}
+          </div>
+          <div className="art-meta-strip skin-card-art-meta">
+            {available && <strong className="skin-card-available">{t('gallery.nowAvailable')}</strong>}
+            {price && <span className="skin-card-price">{price}</span>}
           </div>
           <div className="skin-card-info">
             <span className="skin-card-operator" lang={official.operator(skin.model) ? official.lang : undefined}>{official.operator(skin.model) ?? skin.model}</span>

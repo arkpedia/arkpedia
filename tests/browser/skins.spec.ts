@@ -31,3 +31,17 @@ test('the gallery leads with what is available now, and the tabs still narrow it
   await expect(results.locator('.skin-card').nth(29)).toBeFocused();
   await expect(page.getByRole('button', { name: 'Show more', exact: true })).toHaveCount(0);
 });
+
+test('gallery keyboard navigation keeps the detail trigger in focus on return', async ({ page }) => {
+  await page.goto('/skins');
+  const cards = page.locator('.skin-grid .skin-card');
+  await cards.first().focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(cards.nth(1)).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(cards.first()).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(cards.first()).toBeFocused();
+});
