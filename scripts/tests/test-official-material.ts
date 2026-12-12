@@ -27,6 +27,9 @@ test('an event can provide its selected server title, official original art and 
   assert.equal(serverEventArticle(jp, 'jp'), source);
   assert.equal(serverEventArticle(jp, 'en'), undefined);
   assert.equal(serverEventArticle({ ...jp, timingSource: 'https://raw.githubusercontent.com/game/tables.json' }, 'jp'), undefined);
+  const kr = window({ timingSource: 'https://cafe.naver.com/f-e/cafes/29703924/articles/1251079' });
+  assert.equal(serverEventArticle(kr, 'kr'), kr.timingSource);
+  assert.equal(serverEventArticle(kr, 'jp'), undefined);
 });
 const table: RegionalSchedules = { version: 1, servers: {
   en: { sources: {},

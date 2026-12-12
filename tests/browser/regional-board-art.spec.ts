@@ -27,6 +27,8 @@ const KR_EVENT = krArt.events[CPT].art as { url: string; sha1: string };
 const KR_BANNER = krArt.banners[SWT].art as { url: string; sha1: string };
 const KR_EVENT_ART = 'https://webusstatic.yo-star.com/web-cms-test/upload/content/2026/10/12/n74WatYI.png';
 const KR_BANNER_ART = 'https://ark-kr-static-online-1300509597.yo-star.com/announce/images/20261013/2503c5194d4999c585e78056d5223d60.jpg';
+const KR_ARTICLE = 'https://cafe.naver.com/f-e/cafes/29703924/articles/1251079';
+const KR_NOTICE = 'https://ark-kr-static-online-1300509597.yo-star.com/announce/Android/announcement/1431.html';
 const board: EventExtras['board'] = [
   { server: 'en', name: null, title: 'Sealed With Time', source: `${GLOBAL_HOST}/announce/Android/announcement/1634.html`, shown: '2026-10-14',
     image: `${GLOBAL_HOST}/announce/images/20261009/8aebe82a214826a0ed47455f8b70a821.jpg` },
@@ -62,8 +64,9 @@ async function serve(page: Page, server: 'jp' | 'kr' | 'en', { withKrArt = false
       const kr = props.__contentTables['regional-schedules'].servers.kr;
       kr.events[CPT] = { ...kr.events[CPT], timingSource: '', art: undefined };
       if (withKrArt) {
-        kr.events[CPT] = { ...kr.events[CPT], art: KR_EVENT };
+        kr.events[CPT] = { ...kr.events[CPT], art: KR_EVENT, timingSource: KR_ARTICLE };
         kr.banners[SWT] = { ...kr.banners[SWT], poolId: 'LIMITED_KR_fixture', art: KR_BANNER };
+        props.extras.board = [...board, { server: 'kr', name: CPT, title: '위기 협약 적묵 작전', source: KR_NOTICE, shown: '2026-12-10', image: KR_EVENT_ART }];
       }
       return open + JSON.stringify(data).replace(/</g, '\\u003c') + close;
     });
@@ -128,6 +131,12 @@ test("in KR mode an event's key art is KR's official site headline, and its bann
   await expect(page.locator('.event-page-art img')).toBeVisible();
   await tab(page, 'Operators').click();
   await expect(page.locator('.event-detail-banner-art-wrap img')).toHaveAttribute('src', KR_BANNER_ART);
+  await tab(page, 'News').click();
+  const kr = page.locator('.event-news-server[data-server="kr"]');
+  await expect(kr.locator(`a[href="${KR_ARTICLE}"]`)).toBeVisible();
+  await expect(kr.locator(`a[href="${KR_NOTICE}"]`)).toBeVisible();
+  await expect(kr.getByRole('heading', { name: '위기 협약 적묵 작전' })).toHaveAttribute('lang', 'ko');
+  await expect(page.locator('.event-news-server[data-server="en"]')).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   await page.screenshot({ path: info.outputPath('cpt-kr-art.png'), fullPage: false });
 
