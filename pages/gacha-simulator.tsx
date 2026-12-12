@@ -80,7 +80,9 @@ interface Props {
 }
 
 const BANNER_ROW_STRIDE = 138;
-function bannerRowLayout(): VirtualRowLayout { return { columns: 1, rowStride: BANNER_ROW_STRIDE }; }
+function bannerRowLayout(element: HTMLDivElement): VirtualRowLayout {
+  return { columns: Number(getComputedStyle(element).getPropertyValue('--banner-columns')) || 1, rowStride: BANNER_ROW_STRIDE };
+}
 function historyRowLayout(element: HTMLDivElement): VirtualRowLayout {
   const grid = element.querySelector<HTMLElement>('.gacha-history-grid');
   if (!grid) return { columns: 10, rowStride: 72 };
@@ -643,7 +645,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
         />
 
         <div className="gacha-layout">
-          <div className="panel gacha-banner-sidebar" ref={bannerWindow.scrollerRef} role="region" aria-label={say('banners.label')} tabIndex={0}>
+          <div className="gacha-banner-sidebar" ref={bannerWindow.scrollerRef} role="region" aria-label={say('banners.label')} tabIndex={0}>
             {categoryBanners.length === 0 ? (
               <p className="hint">{say('banners.none')}</p>
             ) : (
@@ -921,7 +923,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                   </section>
                   ) : null
                 ) : (
-                  <section className="op-section">
+                  <section className="op-section gacha-console">
                     <div className="panel gacha-pity-row">
                       <div className="gacha-pity-stat">
                         <span className="gacha-pity-label">{say('pity.total')}</span>

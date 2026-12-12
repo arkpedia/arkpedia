@@ -782,3 +782,71 @@
   color: var(--amber);
   font-size: 12px;
 }
+
+/* Keep the 138px virtual row stride across column changes. */
+.gacha-main .gacha-banner-sidebar {
+  --banner-columns: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--banner-columns), minmax(0, 1fr));
+  column-gap: 8px;
+  align-content: start;
+  padding: 3px;
+}
+.gacha-banner-sidebar-spacer { grid-column: 1 / -1; }
+.gacha-banner-sidebar-item:focus-visible { outline: 2px solid var(--text-bright); outline-offset: 1px; }
+.gacha-banner-sidebar-item.active .gacha-banner-sidebar-name { color: var(--teal); }
+.gacha-main-col { width: 100%; }
+@media (max-width: 800px) {
+  .gacha-main .gacha-banner-sidebar {
+    --banner-columns: 2;
+    flex-basis: 160px;
+    height: 160px;
+  }
+  .gacha-banner-sidebar-text { padding: 6px; }
+  .gacha-banner-sidebar-date { line-height: 1.25; letter-spacing: 0; }
+  .gacha-banner-sidebar-live-badge { top: 3px; right: 3px; }
+}
+@media (min-width: 560px) and (max-width: 800px) {
+  .gacha-main .gacha-banner-sidebar { --banner-columns: 3; }
+}
+
+/* Art and pull controls share a stage when both are present. Unconfirmed
+   selection, pending and historical banners retain the full reading width. */
+@media (min-width: 1180px) {
+  .gacha-main-col:has(.gacha-featured-section):has(.gacha-console) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 20px;
+    align-items: start;
+  }
+  .gacha-main-col:has(.gacha-console) .gacha-featured-section {
+    grid-column: 1;
+    margin: 0;
+    min-width: 0;
+  }
+  .gacha-main-col:has(.gacha-featured-section):has(.gacha-console) > .gacha-content-group { display: contents; }
+  .gacha-main-col:has(.gacha-featured-section) .gacha-content-group > * { grid-column: 1 / -1; min-width: 0; }
+  .gacha-main-col:has(.gacha-featured-section) .gacha-content-group > .gacha-console {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+    align-self: center;
+  }
+  .gacha-console .gacha-pity-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 12px;
+  }
+  .gacha-console .gacha-pity-stat { padding: 0; border: none; justify-content: space-between; }
+  .gacha-console .gacha-pity-value { font-size: 22px; }
+  .gacha-console .gacha-stats-rates { grid-template-columns: 1fr; gap: 18px; }
+  .gacha-console .gacha-rarity-stats { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .gacha-console .gacha-rarity-stat {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0;
+    border: none;
+  }
+  .gacha-console .gacha-pull-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .gacha-console .gacha-action { min-height: calc(var(--control-h) + 14px); padding: 6px; font-size: 18px; }
+}
