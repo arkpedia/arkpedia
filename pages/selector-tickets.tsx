@@ -1,3 +1,4 @@
+import { moveButtonFocus } from '@/lib/ui/moveButtonFocus';
 import { useReleaseTable } from '@/lib/content/context';
 import type { SuperMetaOperator } from '@/lib/selectors/scoring';
 import DataLink from '@/components/account/DataLink';
@@ -55,7 +56,7 @@ export default function SelectorTickets({ cards, tickets, candidates }: Props) {
       </div>
       {missingRatings && <p className={s.statusNote} role="status">{t('missingRatings')}</p>}
       <RewardDetailsProvider tickets={tickets} recommendations={scores} recommendationNote={note} recommendationSettings={<SelectorPersonalization candidates={candidates} ownedNames={account?.operators ?? null} preferences={preferences} onChange={setPreferences} />}>
-        <div className={s.cardsGrid}>{visibleCards.map(card => {
+        <div className={s.cardsGrid} onKeyDown={moveButtonFocus}>{visibleCards.map(card => {
           const ticket = tickets[card.name];
           const isPaid = (ticket?.acquisition ?? card.kind) === 'paid' || (Boolean(card.pack) && card.kind !== 'free');
           const opCount = ticket?.operators.length ?? 0;

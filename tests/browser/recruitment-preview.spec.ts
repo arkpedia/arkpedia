@@ -67,3 +67,18 @@ test('the operator preview belongs to the recruitment always-on-top document', a
   await expect(opener).toBeFocused();
   await popup.close();
 });
+
+test('recruitment arrows move between enabled tags without changing selection', async ({ page }) => {
+  await page.goto('/recruitment/popout');
+  const tags = page.locator('.recruit-tag-groups button');
+  await expect(tags.first()).toBeVisible();
+  await tags.first().press('ArrowRight');
+  await expect(tags.nth(1)).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowDown');
+  await expect(tags.first()).not.toBeFocused();
+  await expect(page.locator('.recruit-tag-groups button:focus')).toHaveCount(1);
+  await expect(page.locator('.recruit-tag-groups button[aria-pressed=true]')).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.recruit-tag-groups button[aria-pressed=true]')).toHaveCount(1);
+});

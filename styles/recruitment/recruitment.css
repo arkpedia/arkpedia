@@ -127,7 +127,10 @@
 .recruit-pip-body { margin: 0; background: var(--bg); }
 .recruit-page-compact .recruit-main { padding: 0 12px 20px; }
 .recruit-page-compact .recruit-toolbar { padding: 12px 0; }
-.recruit-page-compact .recruit-workspace { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.recruit-page-compact .recruit-workspace { gap: 20px; }
+@media (min-width: 961px) {
+  .recruit-page-compact .recruit-results { top: 12px; max-height: calc(100dvh - 24px); }
+}
 .recruit-page-compact .recruit-picker, .recruit-page-compact .recruit-results { padding: 12px; }
 .recruit-page-compact .recruit-help { margin-bottom: 10px; }
 .recruit-page-compact .recruit-tag-groups { gap: 12px; }
@@ -163,3 +166,8 @@
 .recruit-size-slider::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; border: none; background: var(--teal); cursor: pointer; }
 .recruit-size-value { font: 500 11px var(--font-mono); color: var(--text-bright); font-variant-numeric: tabular-nums; min-width: 3.4ch; text-align: right; }
 .recruit-page .recruit-tag-picker > button, .recruit-page .recruit-combo-tags, .recruit-page .recruit-combo-op, .recruit-page .recruit-selection button, .recruit-page .recruit-sheet-pairing { font-size: var(--recruit-text-size, 14px); }
+
+@media (pointer: coarse) {
+  .recruit-tag-picker .filter-chip { min-height:calc(var(--control-h) + 4px); }
+  .recruit-page-compact .recruit-tag-picker { gap:8px; }
+}

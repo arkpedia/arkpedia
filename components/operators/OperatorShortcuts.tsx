@@ -1,3 +1,4 @@
+import { moveButtonFocus } from '@/lib/ui/moveButtonFocus';
 import { ContentImg } from '@/components/content/ContentImage';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import styles from './OperatorShortcuts.module.css';
@@ -15,7 +16,7 @@ export default function OperatorShortcuts({ choices, label, pick }: {
   const shown = choices.filter(choice => choice.icon).slice(0, 6);
   if (!shown.length) return null;
   return (
-    <div className={styles.starters} role="group" aria-label={label}>
+    <div className={styles.starters} onKeyDown={moveButtonFocus} role="group" aria-label={label}>
       {shown.map(choice => (
         <button key={choice.id} type="button" className="btn-bare pick-card" onClick={event => pick(choice.id, event.detail === 0)}>
           <ContentImg src={choice.icon!} alt="" width={80} height={80} />

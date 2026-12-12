@@ -1,3 +1,4 @@
+import { moveButtonFocus } from '@/lib/ui/moveButtonFocus';
 import { useReleaseTable } from '@/lib/content/context';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import Head from 'next/head';
@@ -276,7 +277,7 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
                     </button>
                   ) : <span key={index} className="recruit-empty-slot" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>)}
                 </div>}
-                <div className="recruit-tag-groups" aria-describedby="recruit-selection-help">
+                <div className="recruit-tag-groups" onKeyDown={moveButtonFocus} aria-describedby="recruit-selection-help">
                   <TagRow label={t('picker.qualification')} options={categories.qualifications} selectedTags={selectedTags} onToggle={toggleTag} tagLabel={tagLabel} />
                   <TagRow label={t('picker.position')} options={categories.positions} selectedTags={selectedTags} onToggle={toggleTag} tagLabel={tagLabel} />
                   <TagRow label={t('picker.class')} options={categories.classes} selectedTags={selectedTags} onToggle={toggleTag} tagLabel={tagLabel} />
