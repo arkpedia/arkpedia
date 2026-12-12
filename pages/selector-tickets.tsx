@@ -15,7 +15,7 @@ import { useAccount } from '@/lib/account/accountStore';
 import type { buildSelectorCatalogue } from '@/lib/selectors/catalogue';
 import { formatTicketPackName } from '@/lib/events/ticketAcquisition';
 import { isSelectorCardVisible, ticketDisplayName } from '@/lib/selectors/ticketDisplayName';
-import { JAPANESE_SELECTOR_NAMES } from '@/lib/selectors/japaneseNames';
+import { LOCALIZED_SELECTOR_NAMES } from '@/lib/selectors/localizedNames';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { recommendation, ratingPoints, wordScore, type ScoreLine } from '@/lib/selectors/scoring';
 import { eventTitle } from '@/lib/events/eventName.mjs';
@@ -41,11 +41,11 @@ export default function SelectorTickets({ cards, tickets, candidates }: Props) {
   const { lang } = useContext(SiteTextContext);
   const official = useOfficialRecordNames();
   const displayTickets = useMemo(() => new Map(cards.map(card => {
-    const japanese = lang === 'ja' ? JAPANESE_SELECTOR_NAMES.get(card.name) : undefined;
+    const localized = LOCALIZED_SELECTOR_NAMES.get(lang)?.get(card.name);
     const fallback = card.displayName ?? ticketDisplayName(card.name);
-    const name = official.item(card.name) ?? official.item(fallback) ?? japanese?.name ?? fallback;
-    const pack = card.pack ? official.item(card.pack) ?? japanese?.pack ?? card.pack : undefined;
-    const event = card.event ? official.event(card.event) ?? eventTitle(card.event) : japanese?.sourceEvent;
+    const name = official.item(card.name) ?? official.item(fallback) ?? localized?.name ?? fallback;
+    const pack = card.pack ? official.item(card.pack) ?? localized?.pack ?? card.pack : undefined;
+    const event = card.event ? official.event(card.event) ?? eventTitle(card.event) : localized?.sourceEvent;
     return [card.name, { name, pack, event }] as const;
   })), [cards, official, lang]);
   const wordLine = useCallback((line: ScoreLine) => t(`line.${line.kind}`, { count: line.count ?? 0 }), [t]);
