@@ -34,6 +34,9 @@ export interface TransportRequest {
   body?: string;
   /** A code request must not follow a redirect and then mistake its connect failure for no delivery. */
   redirect?: 'manual';
+  /** The opt-in public relay check carries no session and ends on cancel or timeout. */
+  credentials?: 'omit';
+  signal?: AbortSignal;
   /** The page's own fetch only (the relay keeps no cache): 'no-cache' asks the server every time. */
   cache?: 'no-cache';
 }
@@ -291,6 +294,17 @@ export function parseNetwork(value: unknown): Network {
     if (url.protocol !== 'https:' || url.username || url.password) throw new Error(`invalid ${key}`);
   }
   return { u8: network.u8, gs: network.gs, hv: network.hv };
+}
+
+/** One public request through the import route, without consulting the website
+ * cache or sending a code, login, cookie or account identifier. Never retry. */
+export async function probeSettings(transport: Transport, server: ServerId, signal: AbortSignal): Promise<void> {
+  signal.throwIfAborted();
+  const response = await transport(SERVERS[server].networkConfig, {
+    method: 'GET', headers: CLIENT_HEADERS, redirect: 'manual', credentials: 'omit', signal,
+  });
+  if (response.status !== 200) throw new Error('Settings unavailable');
+  parseNetwork(response.json);
 }
 
 /** The game's public server list. The page uses Arkpedia's short-lived public cache,
