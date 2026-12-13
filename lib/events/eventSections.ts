@@ -1,4 +1,4 @@
-export type EventSectionKey = 'overview' | 'banner' | 'furniture' | 'rewards' | 'skins' | 'packs' | 'news' | 'pvs';
+export type EventSectionKey = 'overview' | 'banner' | 'furniture' | 'stages' | 'rewards' | 'skins' | 'packs' | 'news' | 'pvs';
 
 // Events only expose sections with content. Furniture sits directly after Operators. Each is
 // named in the reader's language by components/events/strings.ts `section.<key>`.
@@ -6,6 +6,7 @@ export const EVENT_SECTIONS: readonly { key: EventSectionKey }[] = [
   { key: 'overview' },
   { key: 'banner' },
   { key: 'furniture' },
+  { key: 'stages' },
   { key: 'rewards' },
   { key: 'skins' },
   { key: 'packs' },

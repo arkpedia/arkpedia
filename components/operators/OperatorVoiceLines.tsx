@@ -15,6 +15,7 @@ import styles from './OperatorVoiceLines.module.css';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { OPERATOR_TEXT } from './strings';
 import { useVoiceLanguageName } from './useVoiceLanguageName';
+import { operatorAddress } from '@/lib/i18n/operatorAddress';
 import type { OperatorStoryLookups, StoryVoiceLine } from '@/lib/i18n/useOperatorStory';
 
 
@@ -59,6 +60,13 @@ function preferredPackOf(voice: OperatorVoiceSet) {
    packs keep their bare id. Word keys are game ids and never hold the separator. */
 const SET_SEPARATOR = '::';
 
+
+// Format what both search and voice-set switches will read, without editing stored lines.
+function displayLines(story: OperatorStoryLookups, id: string | null, set: OperatorVoiceSet): StoryVoiceLine[] {
+  return story.voiceLines(id, set.lines).map(line => line.text?.includes('{@nickname}')
+    ? { ...line, text: operatorAddress(line.text, line.lang ?? set.textLocale) }
+    : line);
+}
 
 function visibleLines<L extends OperatorVoiceLine>(lines: L[], category: string, query: string): L[] {
   const needle = query.trim().toLocaleLowerCase();
@@ -191,7 +199,9 @@ export default function OperatorVoiceLines({ data, packRequest, story }: { data:
 
   const activeSet = skinVoices.find(set => set.id === setId) ?? null;
   const shownSet: OperatorVoiceSet = activeSet ?? data;
-  const voice: Omit<OperatorVoiceSet, 'lines'> & { lines: StoryVoiceLine[] } = useMemo(() => ({ ...shownSet, lines: story.voiceLines(activeSet?.id ?? null, shownSet.lines) }), [shownSet, activeSet, story]);
+  const voice: Omit<OperatorVoiceSet, 'lines'> & { lines: StoryVoiceLine[] } = useMemo(() => ({
+    ...shownSet, lines: displayLines(story, activeSet?.id ?? null, shownSet),
+  }), [shownSet, activeSet, story]);
   const pack = voice.packs.find(item => item.id === packId) ?? preferredPackOf(voice);
   const selected = voice.lines.find(line => line.id === selectedId) ?? voice.lines[0];
   const selectedHasRecording = hasRecording(selected, pack);
@@ -242,7 +252,10 @@ export default function OperatorVoiceLines({ data, packRequest, story }: { data:
     };
     let placedAt = -1;
     const place = () => {
-      const target = Math.max(0, Math.round(targetNow()));
+      // Round a row toward the visible side of the sticky player's edge. At
+      // narrow widths even half a pixel can leave its first line underneath.
+      const desired = targetNow();
+      const target = Math.max(0, held.row ? Math.floor(desired) : Math.round(desired));
       const short = target + scroller.clientHeight - (scroller.scrollHeight - reserveState.current.px);
       // Under a pixel is rounding, not a shortfall.
       setReserve(short > 1 ? Math.ceil(short) : 0, scroller);
@@ -325,7 +338,7 @@ export default function OperatorVoiceLines({ data, packRequest, story }: { data:
     const nextPackId = at < 0 ? value : value.slice(at + SET_SEPARATOR.length);
     if (nextSetId !== setId) {
       const nextSet = skinVoices.find(set => set.id === nextSetId) ?? data;
-      const next = { ...nextSet, lines: story.voiceLines(nextSetId, nextSet.lines) };
+      const next = { ...nextSet, lines: displayLines(story, nextSetId, nextSet) };
       const nextCategory = category === 'unused' && !next.lines.some(line => line.status === 'unused') ? 'all' : category;
       heldPlace.current = holdPlace(next, nextCategory);
       // The same line in the other voice, where it has one.
@@ -460,7 +473,7 @@ export default function OperatorVoiceLines({ data, packRequest, story }: { data:
           <PlayIcon paused={!playing} />
         </button>
         <div className={styles.nowPlaying}>
-          <strong lang={selected?.lang}>{selected?.title ?? text('voice.select')}</strong>
+          <strong lang={selected?.titleLang ?? selected?.lang}>{selected?.title ?? text('voice.select')}</strong>
           <span className={styles.playerStatus} data-error={!!playerMessage || undefined} aria-live="polite" title={playerMessage || undefined}>
             {playerMessage || (pack && activeSet ? `${language} · ${activeSet.label}` : pack && language) || text('voice.noneSelected')}
           </span>
@@ -514,7 +527,7 @@ export default function OperatorVoiceLines({ data, packRequest, story }: { data:
                 </button>
                 <div className={styles.lineCopy}>
                   <div className={styles.lineTitle}>
-                    <strong lang={line.lang}>{line.title}</strong>
+                    <strong lang={line.titleLang ?? line.lang}>{line.title}</strong>
                     {line.status === 'unused' && <span className={styles.unused}>{text('voice.unused')}</span>}
                     {line.unlock && <span className={styles.unlock}>{line.unlock}</span>}
                   </div>

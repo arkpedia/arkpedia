@@ -46,7 +46,7 @@ const describe = (error: unknown) => (error instanceof Error ? error.message : S
 /** Why the import stopped: the error itself, worded when shown. `savedKept` adds that a remembered
  *  sign-in was kept. */
 type Failure = { step: ImportStep | null; error: unknown; savedKept?: boolean };
-type OwnError = 'error.otherTab' | 'error.forgetFailed';
+type OwnError = 'error.otherTab' | 'error.forgetFailed' | 'error.savedChanged';
 
 export default function GameSignIn({ server, onAccount, idPrefix = 'import' }: {
   server: ServerId;
@@ -67,6 +67,12 @@ export default function GameSignIn({ server, onAccount, idPrefix = 'import' }: {
     if (error instanceof SaidError && error.kind === 'pullsTooLarge') return text('pullsTooLarge');
     return describe(error);
   };
+  function failureText({ error, savedKept }: Failure): string {
+    if (error instanceof ImportError && error.step === 'game-token' && error.said?.kind === 'http' && error.said.params.status === 400) {
+      return savedKept ? text('error.token400Saved', { requestCode: text('saved.requestCode') }) : text('error.token400Fresh');
+    }
+    return savedKept ? text('error.savedKept', { error: word(error) }) : word(error);
+  }
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [codeSent, setCodeSent] = useState(false);
@@ -75,7 +81,8 @@ export default function GameSignIn({ server, onAccount, idPrefix = 'import' }: {
   const [importBusy, setBusy] = useState(false);
   const downloads = useReplayDownloads();
   const diagnostics = useImportDiagnostics();
-  const busy = importBusy || downloads.running;
+  const [testing, setTesting] = useState(false);
+  const busy = importBusy || downloads.running || testing;
   const validEmail = /^\S+@\S+\.\S+$/.test(email.trim());
   const [step, setStep] = useState<ImportStep | null>(null);
   const [failed, setFailed] = useState<Failure | null>(null);
@@ -134,8 +141,22 @@ export default function GameSignIn({ server, onAccount, idPrefix = 'import' }: {
     return network;
   }
 
+  // A different tab can forget or replace a saved login while the dialog is
+  // open. Stop before acting on either one and let the reader check the change.
+  function savedLoginChanged() {
+    if (!savedForServer) return false;
+    const current = readSavedLogin();
+    if (current && current.server === savedForServer.server && current.email === savedForServer.email
+      && current.deviceId === savedForServer.deviceId && current.uid === savedForServer.uid
+      && current.token === savedForServer.token && current.authToken === savedForServer.authToken) return false;
+    deviceId.current = null;
+    setSaved(current);
+    setEmail(''); setCode(''); setCodeSent(false); setDone(false); setStep(null);
+    setFailed({ step: null, error: new NoticeError<OwnError>({ key: 'error.savedChanged' }) });
+    return true;
+  }
   async function requestCode(address: string) {
-    if (busy || !beginCodeRequest()) return;
+    if (busy || savedLoginChanged() || !beginCodeRequest()) return;
     setBusy(true);
     setFailed(null);
     setDone(false);
@@ -245,7 +266,7 @@ export default function GameSignIn({ server, onAccount, idPrefix = 'import' }: {
 
   /** The remembered sign-in, straight to the game: no code, the device id it was issued to. */
   async function onSavedImport() {
-    if (busy || !savedForServer) return;
+    if (busy || !savedForServer || savedLoginChanged()) return;
     setBusy(true);
     setFailed(null);
     setPullsFailed(null);
@@ -292,7 +313,7 @@ export default function GameSignIn({ server, onAccount, idPrefix = 'import' }: {
   );
 
   const forgetButton = <button type="button" className="ghost btn-sm" disabled={busy} onClick={() => {
-    // Explicit removal reports failure; automatic expired-login cleanup is best effort.
+    if (savedLoginChanged()) return;
     try { window.localStorage.removeItem(SAVED_LOGIN_KEY); }
     catch { setFailed({ step: null, error: new NoticeError<OwnError>({ key: 'error.forgetFailed' }) }); return; }
     downloads.install(null);
@@ -370,9 +391,9 @@ export default function GameSignIn({ server, onAccount, idPrefix = 'import' }: {
       {step !== 'send-code' && (importBusy || done || !!failed?.step || step !== null) && (
         (done ? <details><summary>{text('steps')}</summary>{progressSteps}</details> : progressSteps)
       )}
-      {failed && <p className="import-error" role="alert">{failed.savedKept ? text('error.savedKept', { error: word(failed.error) }) : word(failed.error)}</p>}
-      {process.env.ARKPEDIA_CLOUD_ACCOUNTS === '1' && <ReplaySync busy={importBusy} />}
-      {diagnostics && <ConnectionDiagnostics />}
+      {failed && <p className="import-error" role="alert">{failureText(failed)}</p>}
+      {diagnostics && <ConnectionDiagnostics server={server} busy={busy || connection === 'opening'} onTesting={setTesting} />}
+      {process.env.ARKPEDIA_CLOUD_ACCOUNTS === '1' && <ReplaySync busy={importBusy || testing} />}
       <StageDiagnostics server={server} busy={busy} />
       {failed?.step === 'network' && <button type="button" className="ghost btn-sm" disabled={busy || connection === 'opening'} onClick={() => { connect().catch(error => setFailed({ step: 'network', error })); }}>{text('retryConnection')}</button>}
       {done && pullsFailed && <p className="hint import-note">{text('pullsFailed', { error: word(pullsFailed.error) })}</p>}

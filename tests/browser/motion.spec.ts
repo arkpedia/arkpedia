@@ -196,12 +196,13 @@ async function pictureCards(page: Page): Promise<Card[]> {
 const NO_LIFT: Record<string, string> = {
   'button.op-carousel-main-btn': 'the operator artwork: it fills its pane, has no edge to lift, and opens the zoom',
 };
+const UNDER_TIDES_SKINS = `/events/${encodeURIComponent('[Rerun] Under Tides Rerun')}#skins`;
 /* The addresses whose picture cards are checked, with how many kinds each shows at least
    (the cards-and-headings list, and /games, whose cards are .lift, and /obtain-method). */
 const LIFT_ROUTES: Record<string, number> = {
   '/': 3, '/skins': 1, "/gacha-simulator": 1, '/enemies': 1, "/world": 1, "/polls/power-scale": 1, '/music/discover': 2, '/stages': 1,
   '/stages/content/act51side': 1, '/stages/regular': 1, '/stages/all': 1, '/stages/exploration': 1, '/operators': 1,
-  '/operators/Amiya': 1, [`/events/${encodeURIComponent('[Rerun] Under Tides Rerun')}#skins`]: 1,
+  '/operators/Amiya': 1, [UNDER_TIDES_SKINS]: 1,
 };
 /* Content cards whose art is under half the card: they lift too. */
 const LIFT_CONTENT_CARDS: Record<string, string[]> = {
@@ -475,7 +476,9 @@ test.describe('cards lift, and only by paint', () => {
   test.skip(({ isMobile }) => !!isMobile, 'a phone has no hover; keyboard focus is checked at 1440');
   for (const [route, least] of Object.entries(LIFT_ROUTES)) {
     test(`${route}: every picture card rises on hover and keyboard focus, moves no layout box, and does not shrink when pressed`, async ({ page }) => {
-      test.setTimeout(60_000);
+      // Under Tides exercises four card kinds in sequence. Allow time for all
+      // four hover, press and keyboard cycles without extending any style poll.
+      test.setTimeout(route === UNDER_TIDES_SKINS ? 90_000 : 60_000);
       await readOnly(page);
       if (route === '/') {
         const now = Date.now();

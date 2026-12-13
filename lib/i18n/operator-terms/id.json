@@ -1,0 +1,222 @@
+{
+  "ba.sluggish": {
+    "name": "Slow",
+    "description": "Kecepatan gerak -80%."
+  },
+  "ba.root": {
+    "name": "Bind",
+    "description": "Tidak bisa bergerak."
+  },
+  "ba.stun": {
+    "name": "Stun",
+    "description": "Tidak bisa bergerak, memblokir, menyerang, atau memakai Skill."
+  },
+  "ba.buffres": {
+    "name": "Status Resistance",
+    "description": "Durasi Stun, Cold, dan Frozen berkurang separuh. Menghapus 1 tumpuk Paralysis setiap 5 detik. Efek tidak bertumpuk."
+  },
+  "ba.invisible": {
+    "name": "Invisible",
+    "description": "Tidak dapat dijadikan target serangan musuh selama tidak memblokir."
+  },
+  "ba.camou": {
+    "name": "Camouflage",
+    "description": "Tidak bisa menjadi target serangan biasa saat tidak memblokir. Tetap terkena damage area."
+  },
+  "ba.fragile": {
+    "name": "Fragile",
+    "description": "Meningkatkan damage Physical, Arts, dan True yang diterima. Hanya efek terkuat yang berlaku."
+  },
+  "ba.shield": {
+    "name": "Shield",
+    "description": "Setiap lapisan menahan 1 serangan yang menimbulkan damage."
+  },
+  "ba.protect": {
+    "name": "Sanctuary",
+    "description": "Mengurangi damage Physical dan Arts yang diterima. Hanya efek terkuat yang berlaku."
+  },
+  "ba.cold": {
+    "name": "Cold",
+    "description": "Mengurangi ASPD sebesar 30. Jika terkena Cold lagi selama efek berlangsung, target terkena Frozen."
+  },
+  "ba.frozen": {
+    "name": "Frozen",
+    "description": "Dipicu oleh Cold. Tidak bisa bergerak, menyerang, atau memakai Skill. Musuh yang terkena Frozen mendapat RES -15."
+  },
+  "ba.sleep": {
+    "name": "Sleep",
+    "description": "Kebal dan tidak bisa bertindak."
+  },
+  "ba.inspire": {
+    "name": "Inspiration",
+    "description": "Meningkatkan stat dasar. Hanya bonus tertinggi per stat yang berlaku."
+  },
+  "ba.binding": {
+    "name": "Tied",
+    "description": "Saat unit terkait meninggalkan medan, Skill langsung berakhir, SP menjadi 0 dan tidak bisa bertambah lagi."
+  },
+  "ba.dt.neural": {
+    "name": "Nervous Impairment",
+    "description": "Musuh pada 1000 poin (bos 2000) menerima 6000 damage Elemental dan 3 tumpuk Paralysis. Cooldown 10 detik. Sekutu pada 1000 poin menerima 1000 True damage dan Stun selama 10 detik."
+  },
+  "ba.charged": {
+    "name": "Charged",
+    "description": "SP dapat terkumpul hingga dua kali batas maksimum. Pada titik itu Skill mendapat efek tambahan. Setiap aktivasi menghabiskan seluruh SP."
+  },
+  "ba.strong": {
+    "name": "Vigor",
+    "description": "Meningkatkan stat jika persentase HP di atas ambang tertentu. Hanya efek terkuat yang berlaku."
+  },
+  "ba.dt.erosion": {
+    "name": "Corrosion",
+    "description": "Musuh pada 1000 poin (bos 2000) menerima 5000 damage Elemental dan kehilangan 120 DEF secara permanen, bisa bertumpuk. Cooldown 8 detik. Sekutu pada 1000 poin kehilangan 100 DEF secara permanen dan menerima 800 damage Physical."
+  },
+  "ba.dt.burning": {
+    "name": "Burn",
+    "description": "Musuh pada 1000 poin (bos 2000) menerima 7000 damage Elemental dan RES -20 sementara. Cooldown 10 detik. Sekutu pada 1000 poin kehilangan 20 RES selama 10 detik dan menerima 1200 damage Arts."
+  },
+  "ba.float": {
+    "name": "Low-Altitude Hovering",
+    "description": "Tidak bisa diblokir atau diserang dari jarak dekat."
+  },
+  "ba.refraction": {
+    "name": "Refraction",
+    "description": "RES +70 selama efek aktif."
+  },
+  "ba.dt.element": {
+    "name": "Elemental Injury",
+    "description": "Mencakup Nervous Impairment, Corrosion, Burn, dan Necrosis."
+  },
+  "ba.overdrive": {
+    "name": "Overload",
+    "description": "Durasi Skill memiliki dua bilah. Efek tambahan aktif saat durasi mencapai separuh."
+  },
+  "ba.dt.apoptosis": {
+    "name": "Necrosis",
+    "description": "Musuh pada 1000 poin (bos 2000) terkena 50% Enfeeble yang berangsur hilang dan menerima 800 damage Elemental per detik. Cooldown 15 detik. Sekutu pada 1000 poin tidak dapat memakai Skill selama 15 detik, kehilangan 1 SP dan menerima 100 damage Arts setiap detik."
+  },
+  "ba.debuff": {
+    "name": "Negative Status",
+    "description": "Mencakup Stun, Cold, Frozen, dan sebagainya."
+  },
+  "ba.levitate": {
+    "name": "Levitate",
+    "description": "Target menjadi unit udara dan tidak bisa bergerak, menyerang, atau memakai Skill. Durasi berkurang separuh jika bobotnya melebihi 3."
+  },
+  "ba.physhield": {
+    "name": "Physical Shield",
+    "description": "Setiap lapisan menahan 1 serangan Physical."
+  },
+  "ba.magicfragile": {
+    "name": "Arts Fragility",
+    "description": "Meningkatkan damage Arts yang diterima. Hanya efek terkuat yang berlaku."
+  },
+  "ba.elementfragile": {
+    "name": "Elemental Fragility",
+    "description": "Meningkatkan damage Elemental yang diterima. Hanya efek terkuat yang berlaku."
+  },
+  "ba.dying": {
+    "name": "Critically Wounded",
+    "description": "Gerakan melambat, tidak bisa diblokir, dan mati setelah 10 detik. Saat dikalahkan, memulihkan SP penyerang."
+  },
+  "ba.barrier": {
+    "name": "Barrier",
+    "description": "Menyerap sejumlah damage."
+  },
+  "ba.weightless": {
+    "name": "Weightless",
+    "description": "Mengurangi bobot sebanyak 1 tingkat. Efek dengan nama yang sama tidak bertumpuk."
+  },
+  "ba.berserk": {
+    "name": "Tenacity",
+    "description": "Meningkatkan stat sebanding dengan HP yang hilang hingga batas tertentu. Hanya efek terkuat yang berlaku."
+  },
+  "ba.steal": {
+    "name": "Steal",
+    "description": "Mengurangi stat dasar target dan meningkatkan stat sendiri hingga batas yang ditentukan. Hanya efek terkuat yang berlaku."
+  },
+  "ba.weaken": {
+    "name": "Enfeeble",
+    "description": "Mengurangi ATK target. Hanya efek terkuat dengan nama yang sama yang berlaku."
+  },
+  "ba.epbarrier": {
+    "name": "Protective Barrier",
+    "description": "Menyerap sejumlah Elemental Injury."
+  },
+  "ba.tremble": {
+    "name": "Frighten",
+    "description": "Tidak bisa melakukan serangan biasa saat diblokir."
+  },
+  "ba.fear": {
+    "name": "Fear",
+    "description": "Tidak bisa diblokir dan lari tanpa kendali."
+  },
+  "ba.addash": {
+    "name": "Move",
+    "description": "Berpindah ke posisi target dengan HP saat ini tanpa meninggalkan medan."
+  },
+  "ba.magicpoint": {
+    "name": "Mana",
+    "description": "Jenis SP khusus yang tersimpan sepanjang pertempuran."
+  },
+  "ba.chant": {
+    "name": "Chanting",
+    "description": "Berhenti menyerang sejenak, lalu mencoba mengaktifkan Skill. Jika terganggu, proses ini batal."
+  },
+  "ba.laiosteam": {
+    "name": "Laios's Party",
+    "description": "Mencakup Marcille, Senshi, Laios, dan Chilchuck."
+  },
+  "ba.liftoff": {
+    "name": "Take Off",
+    "description": "Tidak memblokir atau diserang musuh darat. Bisa memblokir musuh terbang."
+  },
+  "ba.physicfragile": {
+    "name": "Physical Fragility",
+    "description": "Meningkatkan damage Physical yang diterima. Hanya efek terkuat yang berlaku."
+  },
+  "ba.palsy": {
+    "name": "Paralysis",
+    "description": "Setiap tumpuk bisa mengganggu serangan biasa musuh. Maksimal 3 tumpuk tanpa batas waktu. Unit dengan Status Resistance kehilangan 1 tumpuk setiap 5 detik."
+  },
+  "ba.addbullet": {
+    "name": "Replenish",
+    "description": "Mengisi amunisi Skill milik Operator lain. Setiap aktivasi hanya bisa diisi ulang hingga sejumlah kapasitas maksimum Skill."
+  },
+  "ba.attract": {
+    "name": "Lure",
+    "description": "Tidak bisa diblokir dan bergerak ke posisi target."
+  },
+  "ba.permanentatk": {
+    "name": "Continuously Attack",
+    "description": "Terus menyerang meski tidak ada target dalam jangkauan."
+  },
+  "ba.fever": {
+    "name": "Fever",
+    "description": "Saat Fever mencapai 450, mengaktifkan Skill salah satu anggota Ave Mujica secara manual mempertahankan Skill aktif semua anggota di medan selama 20 detik."
+  },
+  "ba.mujica": {
+    "name": "Ave Mujica",
+    "description": "Mencakup Sakiko Togawa, Umiri Yahata, Uika Misumi, Nyamu Yūtenji, dan Mutsumi Wakaba."
+  },
+  "ba.alter": {
+    "name": "Equipment Alteration",
+    "description": "Memilih Operator yang sudah ditempatkan bisa memicu efek tambahan jika syarat terpenuhi."
+  },
+  "ba.weaknessatk": {
+    "name": "Weakness damage",
+    "description": "Beralih antara damage Physical dan Arts sesuai DEF dan RES target."
+  },
+  "ba.dmgresistance": {
+    "name": "Damage Reduction",
+    "description": "Mengurangi damage yang diterima dengan nilai tetap. Hanya efek terkuat yang berlaku."
+  },
+  "ba.slowdown": {
+    "name": "Sluggish",
+    "description": "Mengurangi kecepatan gerak, ASPD, kecepatan aktivasi dan cooldown Skill tertentu, serta pemulihan dari status negatif tertentu. Hanya efek terkuat yang berlaku."
+  },
+  "ba.costlowerbound": {
+    "name": "DP Lower Limit",
+    "description": "DP dapat turun melewati batas bawah. Saat DP di bawah 0, pemulihan DP alami berkurang 50%."
+  }
+}

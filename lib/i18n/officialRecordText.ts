@@ -59,12 +59,20 @@ export interface RecordTextMark extends RecordTextTerm { start: number; length: 
  * line at a time.
  */
 export function recordTextMarks(file: OperatorRecordText | null): Map<string, RecordTextMark[]> {
+  return linkedTextMarks(file, place => {
+    let value: unknown = file;
+    for (const part of place.split('/')) value = plain(value) || Array.isArray(value) ? (value as Record<string, unknown>)[part] : undefined;
+    return value;
+  });
+}
+
+/** The official files key links by their path. Drafts key them by the exact text. */
+export function linkedTextMarks(file: Pick<OperatorRecordText, 'links' | 'terms'> | null, resolve: (place: string) => unknown): Map<string, RecordTextMark[]> {
   const marks = new Map<string, RecordTextMark[]>();
   if (!file?.links || !plain(file.links) || !plain(file.terms)) return marks;
   const terms = file.terms as Record<string, RecordTextTerm>;
   for (const [place, spec] of Object.entries(file.links)) {
-    let value: unknown = file;
-    for (const part of place.split('/')) value = plain(value) || Array.isArray(value) ? (value as Record<string, unknown>)[part] : undefined;
+    const value = resolve(place);
     if (typeof value !== 'string' || typeof spec !== 'string') continue;
     const found: RecordTextMark[] = [];
     for (const link of spec.split(' ')) {

@@ -26,7 +26,7 @@ const format = (value: number) => Number(value.toFixed(2)).toLocaleString('en-US
 /** Parent keys this by operator so client navigation cannot carry over another summon's choice. */
 export default function OperatorSummons({ summons, recordText }: {
   summons: Summon[];
-  recordText: Pick<OperatorRecordTextLookups, 'lang' | 'summon'>;
+  recordText: Pick<OperatorRecordTextLookups, 'lang' | 'summon' | 'translate'>;
 }) {
   const id = useId();
   const text = useSiteText(OPERATOR_TEXT);
@@ -40,16 +40,16 @@ export default function OperatorSummons({ summons, recordText }: {
   const level = clampInteger(Number(levelInput), 1, phase.maxLevel);
   const stats = summonStats(summon, stage, level);
   const official = recordText.summon(summon.id);
-  const description = official?.description || summon.description;
+  const description = official?.description || recordText.translate(summon.description);
   const lang = recordText.lang ?? undefined;
   const options = summons.map(value => {
     const name = recordText.summon(value.id)?.name;
-    return { value: value.id, label: <span lang={name ? lang : undefined}>{name || value.name}</span> };
+    return { value: value.id, label: <span lang={name ? lang : undefined}>{name || recordText.translate(value.name)}</span> };
   });
   return <div className="operator-summons">
     {summons.length > 1
       ? <SegmentedControl label={text('summons.summon')} options={options} value={summon.id} onChange={setSelected} />
-      : <strong className="entity-title entity-title-xs" lang={official?.name ? lang : undefined}>{official?.name || summon.name}</strong>}
+      : <strong className="entity-title entity-title-xs" lang={official?.name ? lang : undefined}>{official?.name || recordText.translate(summon.name)}</strong>}
     {description && <p className="reading-copy" lang={official?.description ? lang : undefined}><CombatText text={description} /></p>}
     <div className={styles.buildControls}>
       <fieldset className={styles.promotion}>

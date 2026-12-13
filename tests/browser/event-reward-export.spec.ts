@@ -4,6 +4,16 @@ import { readFile } from 'node:fs/promises';
 
 const event = '/events/' + encodeURIComponent('[Side Story – Crossover] Thunder in the Azure Dream') + '#rewards';
 
+// Keep the real canvas export and isolate label and gesture checks from CDN
+// transfer and decoding. The quantity tests exercise artwork and its fallback.
+async function fixtureRewardArtwork(page: Page) {
+  const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aL1cAAAAASUVORK5CYII=', 'base64');
+  await page.route('**/event-transitions/players/**/menu.webp', route => route.fulfill({ contentType: 'image/png', body: pixel }));
+  await page.route(/\/arkpedia-(?:image|skin)-assets\//, route => route.request().resourceType() === 'image'
+    ? route.fulfill({ contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' }, body: pixel })
+    : route.fallback());
+}
+
 async function openImage(page: Page) {
   await page.getByRole('button', { name: 'View rewards image fullscreen', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -141,13 +151,7 @@ for (const [title, operator, skin] of [
         else draw.call(this, text, x, y, maxWidth);
       };
     });
-    // This test asserts the text drawn and downloaded. Keep image transfer and
-    // decoding deterministic on mobile. The other tests cover artwork and fallback.
-    const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aL1cAAAAASUVORK5CYII=', 'base64');
-    await page.route('**/event-transitions/players/**/menu.webp', route => route.fulfill({ contentType: 'image/png', body: pixel }));
-    await page.route(/\/arkpedia-(?:image|skin)-assets\//, route => route.request().resourceType() === 'image'
-      ? route.fulfill({ contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' }, body: pixel })
-      : route.fallback());
+    await fixtureRewardArtwork(page);
     await page.goto('/events/' + encodeURIComponent(title));
     const navBtn = page.locator('#event-section-tab-rewards');
     if (await navBtn.count()) await navBtn.click();
@@ -309,6 +313,10 @@ for (const theme of ['dark', 'light']) {
 }
 
 for (const theme of ['dark', 'light']) test(`reward image zooms, pans and resets without moving its actions (${theme})`, async ({page}) => {
+  // Generating the poster and checking its full layout three times can exceed
+  // 30s on shared runners. Keep each interaction's normal assertion deadline.
+  test.setTimeout(60_000);
+  await fixtureRewardArtwork(page);
   await page.addInitScript(theme=>localStorage.setItem('theme',theme),theme);
   await page.goto(event); await openImage(page); await overviewFits(page);
   const viewer=page.getByRole('group',{name:'Rewards image viewer',exact:true});

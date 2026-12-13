@@ -79,3 +79,13 @@ The layout borrows prominent character presentation from [Valorant](https://play
 The planner action appears once in the identity header as a secondary button. Upgrade views start directly with their information. The optional mechanics and interaction explanations under skills and talents are collapsed initially; skill descriptions, numbers, ranges, and costs remain visible.
 
 Operator portraits and appearance URLs encode the complete filename, matching skill icons. Keep the original filename for filesystem or public-asset-index lookups and encode only when returning its URL. This preserves accented names and URL delimiters without renaming assets.
+
+## Operator text for other languages
+
+The operator page and quick preview read the official Japanese, Korean and Simplified Chinese text from the game content release. For the other translated site languages, the app ships machine drafts in `lib/i18n/operator-drafts`. Traditional Chinese includes converted Simplified Chinese text. Each file maps exact original text to its translation. The user's site language, voice pack, game data, and guide approvals remain independent of the operator's AI/English switch. A missing or changed line keeps its original text.
+
+Run `npm run i18n:operators -- --extract` with hydrated game data to create `.cache/operator-source.json`. The extraction groups strings by game ID and section. Preserve game terms, placeholders and signed modifiers when translating. The operator glossary in `lib/i18n/operator-terms` is keyed by game term ID. The compiler links a translated name or alias only where the corresponding original line uses the term. Base Skill links come from the individual buff's glossary.
+
+Run `npm run i18n:operators -- --audit` for per-language and per-section unique string counts in `.cache/operator-coverage.csv` and glossary link counts in `.cache/operator-keywords.csv`. The glossary counts each distinct English effect description once per matching term, including base skills. Names, titles and mission instructions do not qualify. Missing links are split into absent translations, explicitly unchanged lines and translated lines without a matched alias. Inspect `.cache/operator-missing-<language>.tsv` for absent translations and `.cache/operator-missed-<language>.tsv` for unmatched aliases. Unchanged strings include names and stat-only lines, so the counts describe coverage and do not certify translation quality.
+
+Run `npm run i18n:operators -- --build` to regenerate `public/_operator-drafts/` after editing translations. This also runs in `generate:public` for dev and production builds. Only the current operator's language file is fetched. The standalone synergy dialog uses one additional file of quoted effects per language.

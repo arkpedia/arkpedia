@@ -34,6 +34,9 @@ export interface TransportRequest {
   body?: string;
   /** A code request must not follow a redirect and then mistake its connect failure for no delivery. */
   redirect?: 'manual';
+  /** The opt-in public relay check carries no session and ends on cancel or timeout. */
+  credentials?: 'omit';
+  signal?: AbortSignal;
   /** The page's own fetch only (the relay keeps no cache): 'no-cache' asks the server every time. */
   cache?: 'no-cache';
 }
@@ -133,7 +136,7 @@ function importError(step: ImportStep, kind: ImportFailure, params: Record<strin
 const said = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 // What the Android client sends; the game server and the token exchange expect it.
-const CLIENT_HEADERS = {
+export const CLIENT_HEADERS = {
   'Content-Type': 'application/json',
   'X-Unity-Version': '2017.4.39f1',
   'User-Agent': 'Dalvik/2.1.0 (Linux; U; Android 11; KB2000 Build/RP1A.201005.001)',

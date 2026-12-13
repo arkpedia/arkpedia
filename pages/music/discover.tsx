@@ -18,7 +18,7 @@ import { useHeightFloor } from '@/components/ui/useHeightFloor';
 import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
 import { useQueryState } from '@/lib/hooks/useQueryState';
 import AlbumCover from '@/components/music/AlbumCover';
-import { discoverForDisplay, discoverFromRelease, getDiscoverPageData, getAllSongModalLookup, DiscoverSong, DiscoverFacet, DiscoverCharacter, DiscoverAlbum, DiscoverBrowseAlbum, DiscoverPendingSong } from '@/lib/music/albumsDataServer';
+import { indexDiscoverCredits, type SongModalLookupEntry, discoverForDisplay, discoverFromRelease, getDiscoverPageData, getAllSongModalLookup, DiscoverSong, DiscoverFacet, DiscoverCharacter, DiscoverAlbum, DiscoverBrowseAlbum, DiscoverPendingSong } from '@/lib/music/albumsDataServer';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import MusicNav from '@/components/music/MusicNav';
 import MusicPlaylists from '@/components/music/MusicPlaylists';
@@ -27,7 +27,7 @@ import SongRow from '@/components/music/SongRow';
 import SongActionsMenu from '@/components/music/SongActionsMenu';
 import { createSongIndex, musicFacetMatches } from '@/lib/music/songSearch';
 import { msrTrackId } from '@/lib/music/trackId';
-import { artistKey, creditedArtists, creditsArtist } from '@/lib/music/artistCredits';
+import { artistKey, songArtists, songCreditsArtist } from '@/lib/music/artistCredits';
 import { characterInitials } from '@/lib/music/characterPortraits.mjs';
 import { useLikesChart } from '@/lib/music/useLikesChart';
 import { byYouTubeLikes, mostLikedSongs } from '@/lib/music/youtubeLikes';
@@ -46,6 +46,7 @@ import { BUILT_IN_RULES_ONLY } from '@/lib/music/claimRisk';
 
 interface Props {
   lyricIds?: string[];
+  indexedCredits?: true;
   songs: DiscoverSong[];
   characters: DiscoverCharacter[];
   origins: DiscoverFacet[];
@@ -60,7 +61,7 @@ interface Props {
  *  page props, so a release compiled before it was added still serves this page whole. */
 const searchFields = (originals: ReadonlyMap<string, string>) => (s: DiscoverSong | DiscoverPendingSong) => ({ title: s.title, altTitle: s.altTitle,
   artist: s.artist, album: s.albumName, albumOriginal: 'videoId' in s ? originals.get(s.videoId) : undefined,
-  extra: [...s.characters, ...s.origin, ...gameSearchNames('game' in s ? s.game : undefined)] });
+  extra: [...(s.linkedArtists ?? []), ...s.characters, ...s.origin, ...gameSearchNames('game' in s ? s.game : undefined)] });
 
 /** The player's id for a Discover song (lib/music/trackId.ts): a song with no YouTube upload
  *  plays Monster Siren's own audio. */
@@ -144,10 +145,10 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
   // What the reader's settings let in (lib/music/discoverFilter.ts): Endfield's songs and albums
   // only once Endfield music is on, as in the queue and the Library.
   const { songs, recentAlbums, albums, artists } = useMemo(() => discoverShown(
-    { songs: releaseSongs, recentAlbums: releaseRecentAlbums, albums: releaseAlbums, artists: releaseArtists },
+    { songs: releaseSongs, pendingSongs, recentAlbums: releaseRecentAlbums, albums: releaseAlbums, artists: releaseArtists },
     // Discover lists every song whatever Stream-safe says, so the verdicts do not enter into it.
     { excludeCopyrighted: false, includeEndfield, streamSafe: BUILT_IN_RULES_ONLY },
-  ), [releaseSongs, releaseRecentAlbums, releaseAlbums, releaseArtists, includeEndfield]);
+  ), [releaseSongs, pendingSongs, releaseRecentAlbums, releaseAlbums, releaseArtists, includeEndfield]);
   // The player bar's album art, as on /music: this page's songs carry their covers.
   const coverByVideoId = useMemo(() => new Map([...releaseSongs, ...pendingSongs].map((s) => [trackIdOf(s), s.coverPath])), [releaseSongs, pendingSongs]);
   // Every song in one list, those on YouTube and those only Monster Siren has: all of them play.
@@ -224,7 +225,7 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
   const inFacets = useMemo(() => (s: DiscoverSong | DiscoverPendingSong) =>
     (!facets.character || s.characters.includes(facets.character))
     // Every song that credits the artist, alone or with others (lib/music/artistCredits.ts).
-    && (!facets.artist || creditsArtist(s.artist, facets.artist))
+    && (!facets.artist || songCreditsArtist(s, facets.artist))
     && (!facets.origin || s.origin.includes(facets.origin))
     && (!facets.albumId || s.albumId === facets.albumId), [facets]);
   // The music pages' one song search (lib/music/songSearch.ts): title, album in both names,
@@ -241,12 +242,12 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
   const albumArtists = useMemo(() => {
     const names = new Map<string, string>();
     for (const song of allSongs) if (song.albumId === facets.albumId) {
-      for (const name of creditedArtists(song.artist)) names.set(artistKey(name), name);
+      for (const name of songArtists(song)) names.set(artistKey(name), name);
     }
     return [...names.values()];
   }, [allSongs, facets.albumId]);
   const filteredSongs = useMemo(() => {
-    const matching = matchingSongs.filter(s => (includeEndfield || !('game' in s && s.game === 'endfield')) && (!albumArtist || creditsArtist(s.artist, albumArtist)));
+    const matching = matchingSongs.filter(s => (includeEndfield || !('game' in s && s.game === 'endfield')) && (!albumArtist || songCreditsArtist(s, albumArtist)));
     if (songOrder === 'newest' || songOrder === 'oldest') return matching.sort((a, b) => {
       const first = dates.get(a.albumId) || '', second = dates.get(b.albumId) || '';
       return first && second ? (songOrder === 'oldest' ? first.localeCompare(second) : second.localeCompare(first)) : Number(!first) - Number(!second);
@@ -258,7 +259,7 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
   }, [matchingSongs, includeEndfield, songOrder, chart, youtubeChart, albumArtist, dates, facets.albumId, hasActiveQuery]);
   // Endfield songs the search or facet found while Endfield music is off (a search result for one).
   const hiddenEndfield = includeEndfield ? 0 : matchingSongs.filter(song => 'game' in song && song.game === 'endfield'
-    && (!albumArtist || creditsArtist(song.artist, albumArtist))).length;
+    && (!albumArtist || songCreditsArtist(song, albumArtist))).length;
 
   // Mirrors the queue panel's "Show more" pagination on /music (see
   // QUEUE_PAGE_SIZE in pages/music/index.tsx): a broad facet -- one
@@ -298,7 +299,7 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
 
   const resultArtists = useMemo(() => {
     const seen = new Map<string, string>();
-    for (const s of filteredSongs) for (const name of creditedArtists(s.artist)) if (!seen.has(artistKey(name))) seen.set(artistKey(name), name);
+    for (const s of filteredSongs) for (const name of songArtists(s)) if (!seen.has(artistKey(name))) seen.set(artistKey(name), name);
     return Array.from(seen.values());
   }, [filteredSongs]);
 
@@ -346,7 +347,7 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
   const visibleArtists = useMemo(() => {
     if (!artistsExpanded) return artists.slice(0, ROW_PREVIEW_COUNT);
     return artistFilter.trim() ? artists.filter(a => musicFacetMatches(artistFilter, [a.name],
-      songs.filter(song => creditsArtist(song.artist, a.name)).map(song => song.game))) : artists;
+      songs.filter(song => songCreditsArtist(song, a.name)).map(song => song.game))) : artists;
   }, [artists, artistsExpanded, artistFilter, songs]);
 
   /* Browse by album (2026-10-14), as Monster Siren's own site lists them: every album's cover
@@ -379,7 +380,7 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
   const hiddenAlbumMatches = !includeEndfield && albumFilter.trim() ? releaseAlbums.filter(a => a.game === 'endfield' &&
     musicFacetMatches(albumFilter, [a.albumAltName, a.albumName], [a.game])).length : 0;
   const hiddenArtistMatches = !includeEndfield && artistFilter.trim() ? releaseArtists.filter(a =>
-    releaseSongs.some(song => song.game === 'endfield' && creditsArtist(song.artist, a.name)) &&
+    releaseSongs.some(song => song.game === 'endfield' && songCreditsArtist(song, a.name)) &&
     musicFacetMatches(artistFilter, [a.name], ['endfield']) && !visibleArtists.some(shown => artistKey(shown.name) === artistKey(a.name))).length : 0;
   // Next can commit overlapping same-page pushes out of order, leaving the URL
   // on one album while rendering another. Finish one route before applying the
@@ -750,9 +751,13 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/mu
       return song.albumTrack === undefined ? { ...song, albumTrack: position } : song;
     }
     const ordered = { ...display, songs: display.songs.map(withPosition), pendingSongs: display.pendingSongs.map(withPosition) };
-    if (props.lyricIds) return ordered;
-    const music = await readPublishedContentPageProps<{ songLookup: { hasLyrics: boolean; videoId: string }[] }>('/music');
-    const lookup = music?.songLookup;
-    return { ...ordered, lyricIds: (lookup ?? []).filter(song => song.hasLyrics).map(song => song.videoId) };
+    if (props.lyricIds && props.indexedCredits) return ordered;
+    const music = await readPublishedContentPageProps<{ songLookup: SongModalLookupEntry[] }>('/music');
+    const lookup = music?.songLookup ?? [];
+    return {
+      ...ordered,
+      ...(!props.indexedCredits && indexDiscoverCredits(ordered.songs, ordered.pendingSongs, lookup)),
+      lyricIds: props.lyricIds ?? lookup.filter(song => song.hasLyrics).map(song => song.videoId),
+    };
   },
 });

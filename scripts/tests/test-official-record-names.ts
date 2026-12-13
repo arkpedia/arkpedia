@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { contentUrl } from '../../lib/content/urls';
 import { officialRelevanceName } from '../../lib/music/youtubeRelevance';
 import {
-  fullOrShortName, loadOfficialNames, loadOfficialRecords, officialNameLanguage, officialNameSlice, officialNamesPath, officialRecordsPath, officialRecordsSlice,
+  fullOrShortName, loadOfficialNames, loadOfficialRecords, officialNameLanguage, officialOutfitName, officialNameSlice, officialNamesPath, officialRecordsPath, officialRecordsSlice,
   OFFICIAL_NAME_LANGUAGES, type OfficialNamesSource,
 } from '../../lib/i18n/officialRecordNames';
 import type { RegionalSchedules } from '../../lib/time/regional';
@@ -219,4 +219,21 @@ test('faction display keys ship only the reader’s available official names', (
   assert.deepEqual(officialNameSlice(names, 'ja', [], null).factions, { Aegir: 'エーギル', 'Rhodes Island': 'ロドス・アイランド' });
   assert.deepEqual(officialNameSlice(names, 'ko', [], null).factions, { Aegir: '에기르' });
   assert.equal(officialNameSlice(null, 'ja', [], null).factions, undefined);
+});
+
+test('the JP and KR outfit announcements cover missing client names by skin ID only', () => {
+  const lin = 'char_4080_lin@littlePony#1';
+  assert.equal(officialOutfitName('ja', lin, {}), '探求の魔法');
+  assert.equal(officialOutfitName('ja', 'char_4138_narant@littlePony#1'), '素直で誠実な者');
+  assert.equal(officialOutfitName('ja', 'char_423_blemsh@littlePony#1'), '優しく強い心');
+  assert.equal(officialOutfitName('ja', lin, { [lin]: 'ゲーム内名称' }), 'ゲーム内名称');
+  assert.equal(officialOutfitName('ko', lin, {}), '지식과 마법');
+  assert.equal(officialOutfitName('ko', 'char_4138_narant@littlePony#1'), '정직과 진실함');
+  assert.equal(officialOutfitName('ko', 'char_423_blemsh@littlePony#1'), '친절과 강인함');
+  assert.equal(officialOutfitName('ko', lin, { [lin]: '게임 내 이름' }), '게임 내 이름');
+  assert.equal(officialOutfitName('zh-CN', lin, {}), null);
+  const site = [{ model: 'Lin', name: 'Knowledge and Magic', skinId: lin }];
+  assert.equal(officialNameSlice(SOURCE, 'ko', site, null).outfitNames?.['Lin / Knowledge and Magic'], '지식과 마법');
+  assert.equal(officialOutfitName('ja', 'constructor', {}), null);
+  assert.equal(officialOutfitName('ja', 'char_4080_lin@other#1'), null);
 });

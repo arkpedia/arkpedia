@@ -23,3 +23,16 @@ test('special headhunting dates reach the calendar without claiming a stage even
   assert.equal(currentEventRows([row], row.end)[0].dateRange, 'Global date unannounced');
   assert.deepEqual(currentEventRows([{ ...row, isPredicted: false }], row.end), []);
 });
+
+test('an earlier release keeps JO22 operators and pulls only on the standalone banner', () => {
+  const name = '[jo] Joint Operation 22';
+  const lineup = [{ name: 'Lemuen', rarity: 6 as const }];
+  const row = { name: 'Contingency Contract Obliteration', poster: null, dateRange: '', isPredicted: false, start: 1, end: 10,
+    pullBanner: { name, end: 10 }, featuredOperators: lineup };
+  const [event, banner] = currentEventRows([row, { ...row, name, bannerName: name }], 2);
+  assert.deepEqual(event.featuredOperators, []);
+  assert.equal(event.pullBannerName, null);
+  assert.deepEqual(banner.featuredOperators, lineup);
+  assert.equal(banner.pullBannerName, name);
+  assert.deepEqual(row.featuredOperators, lineup);
+});

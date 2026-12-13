@@ -21,13 +21,13 @@ import { regionalSkinCollections, regionalRange, regionalScheduleSlice, type Reg
 import { readShippedTable } from '@/lib/content/shippedTable';
 import { withContentPage } from '@/lib/content/server';
 import { readPublishedContentPageProps } from '@/lib/content/release';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { GetStaticPaths, GetStaticProps } from 'next';
 import Image from '@/components/content/ContentImage';
 import ResponsiveSkinArtwork from '@/components/skins/ResponsiveSkinArtwork';
 import Link from 'next/link';
 import { getEventCalendar, PREDICTED_GAP_DAYS } from '@/lib/home/frontPageContent';
-import { getBannerForEvent, type HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
+import { getBannerForEvent, isJointOperation, type HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
 import { linkedBannerEvent, TALULAH_EVENT } from '@/lib/gacha/banner-event-links.mjs';
 import { getAllHeadhuntingBanners } from '@/lib/gacha/headhuntingBannerData';
 import { isLineupPending, lineupPendingNote } from '@/lib/gacha/bannerLineup';
@@ -102,8 +102,12 @@ import { useEventEntranceArt } from '@/lib/events/eventEntranceContext';
 import EventStartTimesDialog from '@/components/schedule/EventStartTimesDialog';
 import { managedPages } from '@/lib/page-visibility/settings';
 import { usePageVisibility } from '@/lib/page-visibility/usePageVisibility';
+import { EventStageDrops, FarmingDates } from '@/components/farming/EventStages';
+import { regionalFarmingEvent, type FarmingEvent } from '@/lib/schedule/countdownWindows';
+import { acquisitionText } from '@/lib/skins/acquisitionText';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { SiteTextContext, useSiteText } from '@/lib/i18n/useSiteText';
+import { eventKindLabel } from '@/lib/events/eventKindLabel';
 import { formatMessage } from '@/lib/i18n/siteText';
 import { EVENT_TEXT } from '@/components/events/strings';
 import { useRewardLabel } from '@/components/events/useRewardLabel';
@@ -111,6 +115,7 @@ import { useRewardLabel } from '@/components/events/useRewardLabel';
 
 interface Props {
   name: string;
+  farming?: FarmingEvent | null;
   mode?: ModeDetails | null;
   /** null while the image repository has not published it (see publishedArt). */
   poster: string | null;
@@ -271,6 +276,7 @@ function ObliterationActions({ children }: { children: ReactNode }) {
 export default function EventDetailPage({
   poster,
   name,
+  farming,
   mode = null,
   images,
   artAspect,
@@ -358,9 +364,11 @@ export default function EventDetailPage({
     jp: serverEventArticle(regionalSchedules.servers.jp?.events?.[name], 'jp'),
     kr: serverEventArticle(regionalSchedules.servers.kr?.events?.[name], 'kr'),
   };
+  const stageWindow = farming && regionalFarmingEvent(farming, schedule, server);
   const availableSections: Record<SectionKey, boolean> = {
     overview: !!mode,
     banner: !!bannerName || welfareOperators.length + rewardOperators.length > 0,
+    stages: !!stageWindow?.stages.length,
     rewards: rewardStores.length > 0 || extras.notices.length > 0,
     skins: skins.length > 0,
     furniture: extras.furniture.length > 0,
@@ -377,6 +385,24 @@ export default function EventDetailPage({
   const stickyNavRef = useRef<HTMLDivElement>(null);
   const jumpTargetRef = useRef<SectionKey | null>(null);
   const jumpCleanupRef = useRef<(() => void) | null>(null);
+  // A deep link can select a section beyond the visible part of the phone strip.
+  // Only pan the strip itself, never the page or the reader's keyboard focus.
+  useEffect(() => {
+    const tab = document.getElementById(`event-section-tab-${activeSection}`);
+    const strip = tab?.parentElement;
+    if (!strip || !tab) return;
+    const reveal = () => {
+      const { left, right } = strip.getBoundingClientRect();
+      const bounds = tab.getBoundingClientRect();
+      if (bounds.left < left || bounds.right > right) {
+        strip.scrollLeft += (bounds.left + bounds.right - left - right) / 2;
+      }
+    };
+    const observer = new ResizeObserver(reveal);
+    observer.observe(strip);
+    observer.observe(tab);
+    return () => observer.disconnect();
+  }, [activeSection]);
   const skinsLoadPaused = shouldPauseSkinsLoadOnScroll(activeSection, jumpTarget);
   const skinsLoadPausedRef = useRef(skinsLoadPaused);
   skinsLoadPausedRef.current = skinsLoadPaused;
@@ -419,9 +445,12 @@ export default function EventDetailPage({
       clearJumpLock();
       return;
     }
-    const siteNavHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 52;
-    const stickyHeight = stickyNavRef.current?.getBoundingClientRect().height || 44;
-    const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - siteNavHeight - stickyHeight - 12);
+    const targetTop = () => {
+      const siteNavHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 52;
+      const stickyHeight = stickyNavRef.current?.getBoundingClientRect().height || 44;
+      return Math.max(0, target.getBoundingClientRect().top + window.scrollY - siteNavHeight - stickyHeight - 12);
+    };
+    const top = targetTop();
     const maxTop = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     if (Math.abs(window.scrollY - Math.min(top, maxTop)) <= 1) {
       clearJumpLock();
@@ -432,15 +461,28 @@ export default function EventDetailPage({
     const onKeyDown = (event: KeyboardEvent) => {
       if (isScrollInterruptionKey(event.key)) clearJumpLock();
     };
-    const timer = window.setTimeout(onDone, behavior === 'smooth' ? 1500 : 200);
-
-    window.addEventListener('scrollend', onDone, { once: true });
+    // A link from Farming can arrive while the banner, localized operator
+    // names and furniture above Stages are still settling. Keep the heading
+    // clear of the sticky bar until first input or the short jump lock ends.
+    const settle = next === 'stages' && behavior === 'auto'
+      ? new ResizeObserver(() => window.scrollTo({ top: targetTop(), behavior: 'instant' }))
+      : null;
+    if (settle && contentRef.current) {
+      settle.observe(contentRef.current);
+      const header = document.querySelector('.page-header');
+      if (header) settle.observe(header);
+    }
+    const timer = window.setTimeout(onDone, settle || behavior === 'smooth' ? 1500 : 200);
+    if (!settle) window.addEventListener('scrollend', onDone, { once: true });
+    window.addEventListener('pointerdown', onDone, { passive: true });
     window.addEventListener('wheel', onDone, { passive: true });
     window.addEventListener('touchstart', onDone, { passive: true });
     window.addEventListener('keydown', onKeyDown);
 
     jumpCleanupRef.current = () => {
+      settle?.disconnect();
       window.clearTimeout(timer);
+      window.removeEventListener('pointerdown', onDone);
       window.removeEventListener('scrollend', onDone);
       window.removeEventListener('wheel', onDone);
       window.removeEventListener('touchstart', onDone);
@@ -452,7 +494,8 @@ export default function EventDetailPage({
 
   const activeImage = shownImages[0];
   const displayTitle = eventName ?? eventTitle(name).replace(/\s+Rerun$/i, '');
-  const eventKind = /^\[([^\]]+)\]/.exec(name)?.[1];
+  const { pack } = useContext(SiteTextContext);
+  const eventKind = eventKindLabel(name, pack);
 
   const rewardTypes = Array.from(new Set(rewardStores.map((s) => s.type)));
   // One list for the Tabs and for reading a link: All only when there are blocks to total.
@@ -473,7 +516,7 @@ export default function EventDetailPage({
     setLink(eventLink('rewards', next, rewardTabs));
   }
 
-  /* Deep links (#banner, #furniture, #rewards, #rewards/packs, #skins, #packs, #news, #pvs)
+  /* Deep links (#banner, #furniture, #stages, #rewards, #rewards/packs, #skins, #packs, #news, #pvs)
      select any reward sub-tab and jump smoothly to the target section. */
   useEffect(() => {
     const sectionKeys = sections.map((s) => s.key);
@@ -635,7 +678,7 @@ export default function EventDetailPage({
                   <PriceDisplay prices={prices} />
                 </span>
               ) : skin.howToObtain ? (
-                <span className="hint">{skin.howToObtain}</span>
+                <span className="hint">{acquisitionText(skin.howToObtain, officialNames)}</span>
               ) : null}
             </button>
           );
@@ -959,6 +1002,18 @@ export default function EventDetailPage({
             </section>
           )}
 
+          {availableSections.stages && stageWindow && (
+            <section id="event-section-panel-stages" data-event-section="stages" className="op-section">
+              <div className="panel event-section-card artwork-glass">
+                <div className="event-section-head">
+                  <h3 className="entity-title entity-title-name">{text('section.stages')}</h3>
+                  <FarmingDates row={stageWindow} />
+                </div>
+                <EventStageDrops stages={stageWindow.stages} />
+              </div>
+            </section>
+          )}
+
           {availableSections.rewards && (
             <section id="event-section-panel-rewards" data-event-section="rewards" className="op-section">
               <div className="panel event-section-card artwork-glass" ref={hold.ref} style={hold.style}>
@@ -1028,7 +1083,7 @@ export default function EventDetailPage({
                     remaining -= take;
                     return (
                       <section key={shop.id} className="event-skin-shop-group">
-                        <h3>{shop.name.slice(name.length + 3)}</h3>
+                        <h3>{acquisitionText(shop.name.slice(name.length + 3), officialNames)}</h3>
                         <p className="hint">
                           {shop.start} – {shop.end}{shop.estimated && ` · ${shop.sourceRegion === 'cn' ? text('skins.cnEstimate') : text('skins.estimated')}`}
                           {shop.source && <> · <a href={shop.source} target="_blank" rel="noreferrer">{text('skins.shopNotice')}</a></>}
@@ -1213,11 +1268,15 @@ function withNewsArt(props: Props): Props {
 }
 
 /** The page's regional table cut to its own event and banner (lib/time/regional.ts). */
-function withRegionalSlice<T extends Props>(props: T): T {
+function withRegionalSlice<T extends Props>(props: T, sales: RegionalSchedules | undefined): T {
   const tables = (props as T & { __contentTables?: Record<string, unknown> }).__contentTables;
   const table = tables?.['regional-schedules'] as RegionalSchedules | undefined;
   if (!tables || !table?.servers) return props;
-  return { ...props, __contentTables: { ...tables, 'regional-schedules': regionalScheduleSlice(table, { events: [props.name], banners: props.bannerName ? [props.bannerName] : [] }) } };
+  const regional = regionalScheduleSlice(table, {
+    events: [props.name], banners: props.bannerName ? [props.bannerName] : [],
+    shops: props.outfitShops ?? [], sales,
+  });
+  return { ...props, __contentTables: { ...tables, 'regional-schedules': regional } };
 }
 
 /** A published page can predate the provenance fields. Borrow exact Global
@@ -1461,6 +1520,13 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
   // One exported before the News tab's official art has none: no board items, no pictures.
   // Each page keeps only its own event's and banner's regional windows (regionalScheduleSlice).
   finalize: async (props) => {
+    // A previously compiled release may include the Joint Operation lineup.
+    // Keep its shared news. Rebuild any lounge from the actual event rewards.
+    if (isJointOperation(props.bannerName)) {
+      props = { ...props, bannerName: null, bannerImage: null, featuredOperators: [], lineupPending: null };
+      delete props.dormChibis;
+      delete props.returningChibis;
+    }
     const skins = getAllSkins();
     const catalogue = await loadMaterialCatalogue();
     const canonicalMaterials = await loadCanonicalMaterialNames(catalogue);
@@ -1514,7 +1580,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
         featuredOperators: getFeaturedOperatorRates(banner), lineupPending: isLineupPending(banner) ? lineupPendingNote(banner) : null };
     }
     const ordered = await withMaterialOrder(props, (page) => page.rewardStores.flatMap((store) => store.items.map((item) => item.name)));
-    const { skins: eventOutfits, shops } = await publishedEventShopInventory(props.name, skins, props.skins);
+    const { skins: eventOutfits, shops, sales } = await publishedEventShopInventory(props.name, skins, props.skins);
     const withOps = await withEventOperators({ ...ordered, outfitShops: shops, skins: await withSkinArtwork(eventOutfits), mode: modeDetails(props.name) ?? props.mode ?? null });
     const withIcons = {
       ...withOps,
@@ -1558,9 +1624,12 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
       : undefined);
     return withRegionalSlice(withLegacyLaunchTiming(withNewsArt({
       ...withIcons,
+      farming: await (await import('@/lib/farming/eventStageDrops')).eventFarmingWindow(
+        props.name, (props as { __contentRelease?: { release: string } }).__contentRelease?.release,
+      ),
       videos: await placedEventVideos(await eventVideoSource(withIcons.name, withIcons.videos), withIcons.name),
       ...(dormChibis ? { dormChibis } : {}),
       ...(returningChibis ? { returningChibis } : {}),
-    })));
+    })), sales);
   },
 });

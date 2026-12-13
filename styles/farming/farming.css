@@ -245,3 +245,91 @@ button.farming-stage-chip[aria-expanded="true"] {
   color: var(--amber);
   font-weight: 700;
 }
+/* Event farming. Materials stay in the same order as the guide, each followed
+   by all its stage windows. Narrow screens keep dates alongside the wait. */
+.farming-filter { margin-bottom: var(--heading-gap); }
+.farming-drop-list,
+.event-farm-stages,
+.farming-opportunities dd,
+.event-farm-stages dd { margin: 0; }
+.farming-opportunities,
+.event-farm-stages > div {
+  display: grid;
+  grid-template-columns: minmax(160px, 20%) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.farming-opportunities dt,
+.event-farm-stages a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.farming-opportunities dt {
+  align-self: start;
+  padding-block: 10px;
+  font-weight: 600;
+}
+.farming-opportunities dd {
+  display: grid;
+  grid-column: 2;
+  grid-template-columns: 14% minmax(0, 1fr) 15% 22ch;
+  align-items: center;
+  gap: 6px 14px;
+  padding-block: 10px;
+  overflow-wrap: anywhere;
+}
+.farming-opportunities dd + dd { border-top: 1px solid var(--line-soft); }
+.farming-opportunities .farming-countdown {
+  font-size: 12px;
+  white-space: normal;
+}
+.farming-dates {
+  color: var(--text-dim);
+  font: 12px/1.5 var(--font-mono);
+  text-align: end;
+}
+.farming-dates span { display: block; }
+.farming-codes,
+.event-farm-stages dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.farming-codes .farming-stage-chip,
+.event-farm-stages .farming-stage-chip {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.event-farm-stages > div {
+  grid-template-columns: minmax(90px, 14%) minmax(0, 1fr);
+  padding-block: 6px;
+}
+.event-farm-stages > div:last-child { border-bottom: none; }
+.event-farm-stages dd { gap: 4px 18px; }
+.event-farm-stages a { min-height: var(--control-h); }
+
+@media (max-width: 900px) {
+  .farming-opportunities dd {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .farming-opportunities .reading-copy { grid-column: 1; grid-row: 1; }
+  .farming-opportunities .farming-codes { justify-content: end; }
+}
+@media (max-width: 640px) {
+  .farming-opportunities { display: block; }
+  .farming-opportunities dt { padding-bottom: 0; }
+  .farming-opportunities dd { grid-template-columns: minmax(0, 1fr) minmax(0, 55%); }
+  .farming-opportunities .reading-copy { grid-column: 1 / -1; }
+  .farming-opportunities .farming-codes { grid-row: 2; justify-content: start; }
+  .event-farm-stages > div { grid-template-columns: 58px minmax(0, 1fr); column-gap: 8px; }
+  .event-farm-stages dd { gap: 2px 8px; }
+  .event-farm-stages a { font-size: 13px; gap: 4px; }
+  .event-farm-stages img { width: 28px; height: 28px; }
+  .farming-opportunities .farming-countdown { grid-row: 3; }
+  .farming-dates { grid-row: 2 / 4; }
+}

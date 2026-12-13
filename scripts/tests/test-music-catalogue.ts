@@ -225,3 +225,14 @@ test('the song guesser audio route takes any song Monster Siren serves, not a bu
   // The route builds on no bundled record, so no release can be ahead of it.
   assert.doesNotMatch(fs.readFileSync('pages/api/music-guesser/[id].ts', 'utf8'), /from '@\/data\/|music-guesser\/catalogue|albumsData/);
 });
+
+test('both Fleeting Wish recordings remain separately playable and labelled on old releases', async () => {
+  const rows = projectMusicCatalogue([
+    song('9fvhb933ZUE', { songId: '514546', title: 'Fleeting Wish (Monster Siren Records)', altTitle: 'Fleeting Wish' }),
+    song('ZIOtQKP4SE0', { songId: '048703', title: 'Fleeting Wish', altTitle: 'Fleeting Wish' }),
+  ]);
+  const songs = await loadMusicCatalogue('/old.json', undefined, async () => ({ ok: true, status: 200, json: async () => rows }));
+  assert.deepEqual(songs.slice(0, 2).map(s => [s.id, s.cid, s.altTitle]), [
+    ['9fvhb933ZUE', '514546', 'Fleeting Wish (CN)'], ['ZIOtQKP4SE0', '048703', 'Fleeting Wish (JP)'],
+  ]);
+});

@@ -31,6 +31,8 @@ export interface ScheduleEvent {
   // releases and skins.json picks up real entries, the automatic
   // name-based matching (scheduleSkinMatch.ts) takes over instead.
   linkedSkinNames?: string[];
+  /** Repeatable material drops for this run, independent of its store and first clears. */
+  stageDrops?: { code: string; materials: string[] }[];
   materials?: string[];
   pullsNeeded?: number;
   // Whether this event hosts a Fashion Review rotation in its Outfit

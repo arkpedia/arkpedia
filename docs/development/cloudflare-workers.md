@@ -159,18 +159,14 @@ overrides it. Until 2026-10-22 the Worker built from dev read www's release.
 
 ## The account-import relay
 
-The Worker's account import tunnels through a relay of its own on Cloudflare: the Worker
-`arkpedia-relay`, a doorman in front of a container that runs the same Wisp relay as the VPS. Its
-code, settings and deploy setup are in arkpedia/arkpedia-relay (`cloudflare/`), next to the VPS
-relay's. A plain Worker can't be the relay: its `connect()` sockets may not open connections to
+The `arkpedia-relay` Worker gates access to the Wisp relay in a Cloudflare container.
+The code, settings and deployment scripts live in arkpedia/arkpedia-relay (`cloudflare/`).
+The container handles outbound connections because Worker `connect()` sockets cannot connect to
 Cloudflare addresses, and the game's Global and JP servers are behind Cloudflare.
 
-`config/relay.json` points every deployment at the existing Cloudflare relay.
-Its `previewUrl` selects the `preview-relay.arkpedia.net` custom hostname for Preview
-builds only; production retains `url`. Both addresses reach `arkpedia-relay`.
-Its `cloudflare.siteOrigins` allowlist in arkpedia-relay must include each exact
-production and Preview origin. The client has no VPS fallback or query override.
-The old VPS is not part of the import path; retiring that server is a separate operation.
+`config/relay.json` sets one [relay hostname](relay-domains.md) for production and Preview.
+The relay's `cloudflare.siteOrigins` allowlist must include each exact site origin.
+The browser has no alternate host or query override.
 
 ## Analytics
 

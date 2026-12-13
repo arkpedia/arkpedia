@@ -303,6 +303,7 @@ const DATA_ONLY: Record<string, Record<string, string>> = {
     '.skinSchedule': 'per-server live/upcoming skin carousel windows (buildHomeSkinSchedule), built from __calendar.skinWindows; older releases without __calendar.skinWindows omit it and selectHomeCarouselSkins falls back to ongoingSkins',
   },
   '/schedule': {
+    '.events[].stageDrops': 'Optional repeatable stage drops imported per event. Older releases use the existing Tier 3 material table in Farming and event details.',
     '.events[].crisisSeasonId': 'optional importer key for matching Contingency Contract seasons in regional schedules. The page uses the compiled windows and never reads this key',
     '.eventRows[].releaseTiming': 'optional date provenance; older rows fall back to the regional window, the event source or the legacy prediction flag',
     '.events[].global.releaseTiming': 'optional provenance for calendar records, derivable from their source when absent',
@@ -699,6 +700,22 @@ test('/music/discover gives the previous release\'s props pendingSongs, a playab
   assert.equal(browse.length, new Set((props.songs as { albumId: string }[]).map((s) => s.albumId)).size, 'one entry per album its songs name');
   assert.deepEqual(browse.slice(0, albums.length).map((a) => a.albumId), albums.map((a) => a.albumId), 'Recently added\'s albums lead, in its order');
   assert.match(renderPage(page.default, props), /Browse by album/);
+});
+
+test('Discover uses composer credits when the older release carries a separate music lookup', async () => {
+  const { page, props } = await fromPreviousRelease('/music/discover');
+  const ids = ['9fvhb933ZUE', 'ZIOtQKP4SE0'];
+  const recordings = (rows: unknown) => (rows as DiscoverPageData['songs']).filter(song => ids.includes(song.videoId));
+  // The oldest release has no /music catalogue to read credits from.
+  assert.deepEqual(recordings(props.songs).map(song => song.linkedArtists), [[], []]);
+  const songLookup = ids.map(videoId => ({ videoId, credits: [{ role: 'composer', names: ['Yuki Hayashi'] }] }));
+  await withRelease(['/music/discover'], async release => {
+    const previous = await propsOf(page.getStaticProps);
+    assert.equal((previous.__contentRelease as { release: string }).release, release);
+    const tracks = recordings(previous.songs);
+    assert.deepEqual(tracks.map(song => song.altTitle).sort(), ['Fleeting Wish (CN)', 'Fleeting Wish (JP)']);
+    assert.deepEqual(tracks.map(song => song.linkedArtists), [['Yuki Hayashi'], ['Yuki Hayashi']]);
+  }, {}, { '/music': JSON.stringify({ props: { songLookup } }) });
 });
 
 test('a release this code compiled passes through unchanged', () => {

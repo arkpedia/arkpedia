@@ -9,6 +9,8 @@ import { PackButton } from './RewardDetails';
 import HomeCosmeticPreview from '@/components/home/HomeCosmeticPreview';
 import { RewardTile } from './RewardTile';
 import { packDay } from '@/lib/events/packDay';
+import { announcedPackName, regionalPackOffer, regionalRewardNotice } from '@/lib/events/announcedPacks';
+import { useSiteServer } from '@/lib/time/siteServer';
 import { packCosmeticPreview, type CosmeticEventExtras, type CosmeticPack, type CosmeticPreview } from '@/lib/events/cosmeticPreviews';
 import { withNodes } from '@/lib/i18n/messageNodes';
 import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
@@ -36,13 +38,15 @@ export function EventPacks({ groups, preview, onPreviewOpenChange }: {
   const [opened, setOpened] = useState<{ image: string; name: string } | null>(null);
   const text = useSiteText(EVENT_TEXT);
   const locale = useSiteLocale();
-  const { rewardName } = useOfficialRecordNames();
+  const server = useSiteServer();
+  const { reward, lang } = useOfficialRecordNames();
+  const label = (source: string, key: string) => reward(key) ?? announcedPackName(source, key, lang) ?? key;
   const copy = (pack: CosmeticPack, source: string) => <>
     {pack.imagePath && pack.artworkLayout !== 'promo' && <Image className="event-pack-card-image" src={pack.imagePath} alt="" width={112} height={84} />}
     <span className="event-pack-card-copy">
-      <span className="event-pack-card-name">{pack.name}</span>
+      <span className="event-pack-card-name">{label(source, pack.name)}</span>
       {pack.start && <span className="event-pack-window">{packDay(pack.start, locale, { region: pack.region })}{pack.end ? ` – ${packDay(pack.end, locale, { exclusiveEnd: true, region: pack.region })}` : ''}</span>}
-      <span className="event-pack-preview">{pack.contents.slice(0, 2).map(item => `${rewardName(item.name)} ×${item.count.toLocaleString('en-US')}`).join(' · ')}</span>
+      <span className="event-pack-preview">{pack.contents.slice(0, 2).map(item => `${label(source, item.name)} ×${item.count.toLocaleString('en-US')}`).join(' · ')}</span>
       <span className="event-pack-more">{(pack.cosmeticPreview ?? packCosmeticPreview(pack.name, source, pack.contents)) ? text('packs.viewPreview') : text('packs.view')}</span>
     </span>
   </>;
@@ -54,7 +58,8 @@ export function EventPacks({ groups, preview, onPreviewOpenChange }: {
             src={preview.scene.image} alt={preview.scene.title} width={1820} height={1024} />} />
         {!preview.pack && <p className="hint">{preview.scene.title}</p>}
       </div>}
-      {groups.map(group => {
+      {groups.map(original => {
+        const group = regionalPackOffer(original, server);
         const offers: { image: string | null; packs: typeof group.packs }[] = [];
         for (const pack of group.packs) {
           const image = pack.artworkLayout === 'promo' ? pack.imagePath ?? null : null;
@@ -67,9 +72,9 @@ export function EventPacks({ groups, preview, onPreviewOpenChange }: {
           <div className="event-pack-offers">
             {offers.map((offer, index) => {
               const single = !!offer.image && offer.packs.length === 1;
-              const name = offer.packs.map(pack => pack.name).join(', ');
+              const name = offer.packs.map(pack => label(group.source, pack.name)).join(', ');
               const cosmetics = offer.packs.flatMap(pack => {
-                const cosmetic = pack.cosmeticPreview ?? packCosmeticPreview(pack.name, group.source, pack.contents);
+                const cosmetic = pack.cosmeticPreview ?? packCosmeticPreview(pack.name, original.source, pack.contents);
                 return cosmetic ? [cosmetic] : [];
               });
               const art = offer.image && <ContentImg className="event-pack-promo-image" src={offer.image}
@@ -83,7 +88,7 @@ export function EventPacks({ groups, preview, onPreviewOpenChange }: {
                     <span className="event-pack-art-action" aria-hidden="true">{text('packs.enlargeAction')}</span>
                   </button>)}
                 <div className="event-pack-cards">
-                  {offer.packs.map(pack => <PackButton key={pack.name} pack={pack} source={group.source} framed={!single}>{copy(pack, group.source)}</PackButton>)}
+                  {offer.packs.map(pack => <PackButton key={pack.name} pack={pack} source={original.source} framed={!single}>{copy(pack, original.source)}</PackButton>)}
                 </div>
               </div>;
             })}
@@ -166,10 +171,11 @@ export function EventFurniture({ sets, chibis = [] }: { sets: EventExtras['furni
 }
 
 export function EventNotices({ notices }: { notices: EventExtras['notices'] }) {
+  const server = useSiteServer();
   const text = useSiteText(EVENT_TEXT);
   return (
     <div className="event-extras">
-      {notices.map((notice) => (
+      {notices.map(notice => regionalRewardNotice(notice, server)).map((notice) => (
         <article key={notice.title + notice.source} className="panel event-notice">
           <h3>{notice.title}</h3>
           {notice.lines.map((line, i) => <p key={i}>{line}</p>)}

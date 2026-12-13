@@ -1,3 +1,5 @@
+import type { RegionalSchedules } from '@/lib/time/regional';
+import { regionalTable } from '@/lib/time/regionalServer';
 import { readPublishedContentPageProps } from '@/lib/content/release';
 import { getAllEvents } from '@/lib/schedule/schedule';
 import { pullSkinCatalogue, type PlannedSkin } from '@/lib/pulls/skins';
@@ -9,6 +11,7 @@ import { applyShopReview, type ShopReviewCandidate } from '@/lib/skin-shop-revie
 import { liveShopReview } from '@/lib/skin-shop-review/server';
 
 interface PlannerInventory {
+  __contentTables?: { 'regional-schedules'?: RegionalSchedules };
   catalogue: PlannedSkin[];
   collections: SkinCollection[];
   cnShopReview?: ShopReviewCandidate | null;
@@ -36,6 +39,9 @@ export function eventShopInventory(event: string, skins: Skin[], extras: Skin[],
 // release can still supply the existing public /skin-planner payload.
 export async function publishedEventShopInventory(event: string, skins: Skin[], extras: Skin[]) {
   let inventory = await readPublishedContentPageProps<PlannerInventory>('/skin-planner');
+  // Confirmed sales live on /skin-planner. Reuse its release data so we never
+  // embed the full sale history in every event or mix releases with local data.
+  const sales = inventory ? inventory.__contentTables?.['regional-schedules'] : await regionalTable('/skin-planner');
   if (!inventory) {
     if (!bundledInventory) {
       const events = getAllEvents();
@@ -46,5 +52,5 @@ export async function publishedEventShopInventory(event: string, skins: Skin[], 
     inventory = bundledInventory;
   }
   const active = await liveShopReview(inventory.cnShopReview ?? null, inventory.catalogue);
-  return eventShopInventory(event, skins, extras, applyShopReview(inventory.catalogue, inventory.collections, active));
+  return { ...eventShopInventory(event, skins, extras, applyShopReview(inventory.catalogue, inventory.collections, active)), sales };
 }

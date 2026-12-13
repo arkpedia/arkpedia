@@ -1,5 +1,6 @@
 import type { SiteMessage } from './catalogues';
-import { editProblem, packVersion, type LanguagePack, type TranslationEdit } from './languageModel';
+import { editProblem, packVersion, type LanguagePack, type StoredTranslation, type TranslationEdit } from './languageModel';
+import { isEnglishClientLanguage } from './gameTermCheck';
 import { KNOWN_LANGUAGES, STARTER_LANGUAGES } from './languages';
 import { readShippedFile } from '../content/shippedTable';
 
@@ -51,4 +52,24 @@ export async function starterLanguagePack(code: string, messages: readonly SiteM
   if (!edits.length) return null;
   return { lang: code, name: KNOWN_LANGUAGES.find(language => language.code === code)?.nativeName ?? code, version: `starter-${packVersion(0, messages)}`,
     messages: Object.fromEntries(edits.map(edit => [edit.key, edit.value!])) };
+}
+
+/** A small extract of the starter pack for existing AI translations, built alongside the
+ * English catalogue. A revised term can reach a previously filled language without loading
+ * its entire starter pack or overwriting an editor's changes in storage. */
+export type OperatorLabelPack = Record<string, Pick<StoredTranslation, 'sourceHash' | 'value'>>;
+
+export function currentOperatorLabels(rows: StoredTranslation[], pack: OperatorLabelPack): StoredTranslation[] {
+  return rows.map(row => {
+    if (row.origin !== 'ai' || row.reviewed) return row;
+    const draft = pack[row.key];
+    return draft?.sourceHash === row.sourceHash && row.value !== draft.value ? { ...row, value: draft.value } : row;
+  });
+}
+
+export async function refreshOperatorLabels(code: string, rows: StoredTranslation[]): Promise<StoredTranslation[]> {
+  if (!isEnglishClientLanguage(code) || !rows.some(row => row.origin === 'ai' && !row.reviewed)) return rows;
+  const file = `_site-text/operator-labels-${code}.json`;
+  const pack = await readShippedFile<OperatorLabelPack>(`public/${file}`, file).catch(() => null);
+  return pack ? currentOperatorLabels(rows, pack) : rows;
 }

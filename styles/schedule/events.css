@@ -1183,6 +1183,11 @@ html[data-site-server="kr"] .event-news[data-own-kr] .event-news-server[data-ser
   border-bottom: 1px solid var(--line);
   background: transparent;
 }
+/* Native fragment navigation and scrollIntoView need the same clearance as
+   a section click. The 40px controls and bottom border sit below the site nav. */
+.event-detail-sticky-nav ~ [data-event-section] {
+  --sticky-controls-h: 41px;
+}
 .event-detail-sticky-nav[data-stuck="true"] {
   margin-inline: -16px;
   padding-inline: 16px;

@@ -155,6 +155,10 @@ test('Paper Boat keeps the lyric highlighted across a switch and seeks on the ac
   const line = (time: string) => lyrics.getByRole('button', { name: 'Seek to ' + time + ': The night bends, soft and slow' });
   await line('0:16').click();
   await expect(line('0:16')).toHaveAttribute('aria-current', 'true');
+  // The highlight follows a requested seek before the browser resumes audio.
+  // A version switch preserves pause, so first establish actual vocal playback.
+  await expect.poll(() => audio.evaluate((el: HTMLAudioElement) =>
+    !el.paused && !el.seeking && el.readyState >= 3 && el.currentTime >= 16)).toBe(true);
   await page.getByRole('button', { name: 'Play instrumental version', exact: true }).click();
   await expect(line('0:08')).toHaveAttribute('aria-current', 'true');
   await clickMusicControl(page, 'Pause');

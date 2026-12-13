@@ -88,6 +88,20 @@ export function creditsArtist(credit: string | null | undefined, artist: string)
   return creditedArtists(credit).some((name) => artistKey(name) === key);
 }
 
+interface SongCredits {
+  artist: string | null;
+  /** Artists also linked from this track's composer, performer or other credits. */
+  linkedArtists?: string[];
+}
+
+export function songArtists(song: SongCredits): string[] {
+  return [...creditedArtists(song.artist), ...(song.linkedArtists ?? [])];
+}
+
+export function songCreditsArtist(song: SongCredits, artist: string): boolean {
+  return creditsArtist(song.artist, artist) || Boolean(song.linkedArtists?.some(name => artistKey(name) === artistKey(artist)));
+}
+
 export interface ArtistFacet {
   name: string;
   count: number;
@@ -98,10 +112,10 @@ export interface ArtistFacet {
  * counts once for each of its artists. Spellings folded together go by the alias table's name,
  * else the one most songs use.
  */
-export function artistFacets(songs: readonly { artist: string | null }[]): ArtistFacet[] {
+export function artistFacets(songs: readonly SongCredits[]): ArtistFacet[] {
   const groups = new Map<string, { count: number; spellings: Map<string, number> }>();
   for (const song of songs) {
-    for (const name of creditedArtists(song.artist)) {
+    for (const name of songArtists(song)) {
       const key = artistKey(name);
       const group = groups.get(key) ?? { count: 0, spellings: new Map<string, number>() };
       group.count += 1;

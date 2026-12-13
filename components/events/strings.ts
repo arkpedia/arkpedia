@@ -6,6 +6,9 @@ import { defineText } from '@/lib/i18n/siteText';
 export const EVENT_TEXT = defineText('events', 'Events', {
   // The page head and its section menu.
   'page.events': 'Events',
+  'kind.sideStory': 'Side Story',
+  'kind.storyCollection': 'Story Collection',
+  'kind.intermezzo': 'Intermezzo',
   'page.release': 'Release: {date}',
   'page.launch': 'Launch: {date}',
   'page.permanentMode': 'Permanent mode',
@@ -17,6 +20,7 @@ export const EVENT_TEXT = defineText('events', 'Events', {
   'section.overview': 'Overview',
   'section.banner': 'Operators',
   'section.furniture': 'Furniture',
+  'section.stages': 'Stages',
   'section.rewards': 'Rewards',
   'section.skins': 'Skins',
   'section.packs': 'Packs',

@@ -1,4 +1,5 @@
 import { OperatorFile } from '@/lib/operators/operatorStats';
+import { operatorAddress } from '@/lib/i18n/operatorAddress';
 import type { OperatorStoryLookups } from '@/lib/i18n/useOperatorStory';
 import styles from './OperatorDetails.module.css';
 import OperatorStatModifiers from './OperatorStatModifiers';
@@ -17,10 +18,10 @@ export default function OperatorFilesPanel({ files, story, unlock }: { files: Op
         return (
           <details key={file.section} className={styles.file}>
             <summary>
-              <span className={styles.fileHeading} lang={shown.lang}>{shown.title}</span>
+              <span className={styles.fileHeading} lang={shown.titleLang ?? shown.lang}>{shown.title}</span>
               <span className={styles.unlock}><OperatorStatModifiers text={unlock(file.unlock)} /></span>
             </summary>
-            <div className={styles.fileText} lang={shown.lang}>{shown.text}</div>
+            <div className={styles.fileText} lang={shown.lang}>{operatorAddress(shown.text, shown.lang)}</div>
           </details>
         );
       })}

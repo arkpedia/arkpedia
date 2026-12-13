@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import RecordDialog from '@/components/ui/RecordDialog';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
@@ -11,6 +11,10 @@ import SourceTag from './SourceTag';
 import { markSynergyKeyword } from './MatchText';
 import SynergyEmblem from './SynergyEmblem';
 import { useTechniqueText } from './useTechniqueText';
+import CombatText, { CombatKeywords } from '@/components/operators/CombatText';
+import { recordTextLookups } from '@/lib/i18n/useOperatorRecordText';
+import { draftWord } from '@/lib/i18n/operatorDraft';
+import { useOperatorDraft } from '@/lib/i18n/useOperatorDraft';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 const MEMBERS = 30;
@@ -22,6 +26,8 @@ const MEMBERS = 30;
  */
 export default function SynergyRecord({ group, emblem, onClose }: { group: SynergyGroup; emblem: string | null; onClose: () => void }) {
   const words = useTechniqueText();
+  const draft = useOperatorDraft('synergies');
+  const { marks } = useMemo(() => recordTextLookups(null, draft), [draft]);
   const official = useOfficialRecordNames();
   const faction = group.type === 'faction' ? official.faction(group.name) : null;
   const name = faction ?? group.name;
@@ -60,12 +66,16 @@ export default function SynergyRecord({ group, emblem, onClose }: { group: Syner
               {e.badges.map((b, i) => (
                 <li key={i} className="technique-source">
                   <span className="synergy-source-head">
-                    <SourceTag badge={b} />
+                    <SourceTag badge={{ ...b, label: draftWord(draft, b.label) }} />
                     <span className="synergy-buffs">
                       {synergyBuffs(b.sourceText, b.matchedKeyword).map((buff) => <span key={buff} className="synergy-buff">{words.buff(buff)}</span>)}
                     </span>
                   </span>
-                  {b.sourceText && <p className="technique-source-text">{markSynergyKeyword(b.sourceText, b.matchedKeyword)}</p>}
+                  {b.sourceText && <p className="technique-source-text">
+                    {marks(draftWord(draft, b.sourceText))?.marks.length
+                      ? <CombatKeywords marks={marks}><CombatText text={draftWord(draft, b.sourceText)} /></CombatKeywords>
+                      : markSynergyKeyword(draftWord(draft, b.sourceText), b.matchedKeyword)}
+                  </p>}
                 </li>
               ))}
             </ul>

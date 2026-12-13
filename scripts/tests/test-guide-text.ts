@@ -9,7 +9,8 @@ import { getAllOperators } from '../../lib/operators/operators';
 import { getSkillList } from '../../lib/operators/operatorTypes';
 import { guideDocument, guideLines, guideTextKey, guideTranslationLines, missingOperators, namedOperators, translationProblem, validGuideTextKey } from '../../lib/i18n/guideText';
 import { guideDraftProblems, guideKeysInForce, guideRoster, guideTranslationStates, sourceOfficialName, type GuideDraftFile } from '../../lib/i18n/guideDrafts';
-import { draftEditsFor, draftEditsForAll, editedExplanations } from '../../lib/i18n/guideDraftPacks';
+import { ENGLISH_CLIENT_LANGUAGES, KEPT_WHEN_MEANT, readGameTerms, termProblems } from '../../lib/i18n/gameTerms';
+import { currentGuideTranslations, guideDrafts, guideSources, draftEditsFor, draftEditsForAll, editedExplanations } from '../../lib/i18n/guideDraftPacks';
 import { contentTranslationCounts, contentTranslationsMissing, readContentTranslations, readGuideLineStates, saveContentTranslations } from '../../lib/i18n/guideTextStore';
 import { readerGuideText } from '../../lib/i18n/guideReader';
 import { addLanguage, removeLanguage, updateLanguage, readLanguage } from '../../lib/i18n/languageStore';
@@ -111,6 +112,55 @@ test('every shipped guide draft fits its English', () => {
   const current = Object.fromEntries(getAllOperators().filter(op => op.internalName).map(op => [op.internalName!, guideLines(getSkillList(op))]));
   const behind = Object.entries(current).flatMap(([id, lines]) => lines.filter(line => !sources[id]?.[line.key]));
   if (behind.length) console.log(`${behind.length} guide lines in the records have no draft source: run scripts/i18n/export-guide-sources.ts and draft them`);
+});
+
+test('guide terminology follows the English client without treating game modes as Modules', async () => {
+  const sources = await guideSources();
+  const glossary = readGameTerms();
+  for (const lang of ENGLISH_CLIENT_LANGUAGES) {
+    const drafts = (await guideDrafts(lang))!;
+    for (const [id, lines] of Object.entries(drafts)) {
+      for (const [key, value] of Object.entries(lines)) {
+        const english = sources[id][key];
+        const context = lang + ' ' + id + ' ' + key;
+        if (lang === 'de' && /\bmodule\b/i.test(english)) assert.match(value, /\bModule\b/, context);
+        if (!glossary) continue;
+        const issues = termProblems(english, value, lang, glossary, 'game', {}).filter(issue =>
+          !KEPT_WHEN_MEANT.has(issue.id) || (issue.id === 'block' && /block count|\d+ block/i.test(english)));
+        assert.deepEqual(issues, [], context);
+      }
+    }
+  }
+  const german = (await guideDrafts('de'))!;
+  const angelina = german.char_291_aglina['s3:2eyh142qssh'];
+  assert.match(angelina, /Spielmodi wie Integrated Strategies/);
+  assert.doesNotMatch(angelina, /\bModi\b|Module/);
+});
+
+test('guide updates reach previously filled AI lines, preserving reviewed, edited and removed lines', async () => {
+  const { sqlite, db } = database();
+  try {
+    const lang = 'de', id = 'char_291_aglina', key = 's3:2eyh142qssh';
+    const source = (await guideSources())[id][key];
+    const drafts = await guideDrafts(lang);
+    const row = { document: guideDocument(id), key, source, value: 'Modi wie Integrated Strategies', reviewed: false, origin: 'ai' as const };
+    const actor = 'editor@example.org';
+    await addLanguage(db, { code: lang, name: 'German', nativeName: 'Deutsch' }, actor, [], new Map());
+    await updateLanguage(db, { ...(await readLanguage(db, lang))!, status: 'preview' }, actor);
+    await saveContentTranslations(db, lang, [row], actor);
+    const read = () => readerGuideText(db, lang, id, true);
+    assert.deepEqual(await read(), { [key]: drafts![id][key] });
+    assert.equal((await readContentTranslations(db, lang, row.document))[0].value, row.value, 'reading never edits storage');
+    assert.deepEqual(currentGuideTranslations(lang, id, [row], null), [row], 'unavailable pack');
+    const stale = { ...row, source: 'Changed.' };
+    assert.deepEqual(currentGuideTranslations(lang, id, [stale], drafts), [stale]);
+    for (const pinned of [{ ...row, reviewed: true }, { ...row, origin: 'manual' as const }]) {
+      await saveContentTranslations(db, lang, [pinned], actor);
+      assert.deepEqual(await read(), { [key]: row.value });
+    }
+    await saveContentTranslations(db, lang, [{ ...row, value: null }], actor);
+    assert.deepEqual(await read(), {});
+  } finally { sqlite.close(); }
 });
 
 test('the store files lines per language and document, and Fill keeps what stands', async () => {

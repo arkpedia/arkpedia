@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import pkg from '../../package.json';
 import { createConnectionDiagnostics } from '../../lib/account-import/connectionDiagnostics';
+import { probeSettings } from '../../lib/account-import/relay';
+import { SERVER_IDS, SERVERS } from '../../lib/account-import/yostar';
 
 function fixture() {
   class Connection {
@@ -117,4 +120,44 @@ test('missing dependency hooks leave transport diagnostics unknown without inter
   diagnostic.install({} as Parameters<typeof diagnostic.install>[0], 'wss://relay.invalid/wisp/');
   diagnostic.begin('https://en-sdk-api.yostarplat.com/')({ error: new Error('Request failed with error code 7: failed') });
   assert.equal(JSON.parse(diagnostic.snapshot()).attempts[0].leg, 'unknown');
+});
+
+test('a token HTTP error makes the opt-in report available without claiming relay failure', () => {
+  const diagnostic = createConnectionDiagnostics();
+  diagnostic.begin('https://ak-conf.arknights.global/settings')({ status: 200 });
+  assert.equal(diagnostic.problemSnapshot(), '');
+  diagnostic.begin('https://as.arknights.global/u8/user/v1/getToken?private')({ status: 400 });
+  const report = diagnostic.problemSnapshot();
+  assert.equal(report, diagnostic.snapshot());
+  assert.doesNotMatch(report, /private|https:|getToken/);
+  assert.equal(JSON.parse(report).transport, 'libcurl.js/' + pkg.dependencies['libcurl.js']);
+  const last = JSON.parse(report).attempts.at(-1);
+  assert.deepEqual([last.destination, last.outcome, last.leg, last.httpStatus], ['token-exchange', 'response', 'none', 400]);
+  diagnostic.clear();
+  assert.equal(diagnostic.problemSnapshot(), '');
+});
+
+test('connection check makes one credential-free public request, validates settings, and respects cancellation', async () => {
+  const network = { u8: 'https://token.invalid', gs: 'https://game.invalid', hv: 'https://version.invalid' };
+  const settings = { content: JSON.stringify({ funcVer: 'V1', configs: { V1: { network } } }) };
+  for (const server of SERVER_IDS) {
+    const { signal } = new AbortController();
+    let count = 0;
+    await probeSettings(async (url, request) => {
+      count++;
+      assert.equal(url, SERVERS[server].networkConfig);
+      assert.equal(request.method, 'GET');
+      assert.equal(request.body, undefined);
+      assert.equal(request.credentials, 'omit');
+      assert.equal(request.redirect, 'manual');
+      assert.equal(request.signal, signal);
+      assert.deepEqual(Object.keys(request.headers).sort(), ['Content-Type', 'User-Agent', 'X-Unity-Version']);
+      return { status: 200, json: settings };
+    }, server, signal);
+    assert.equal(count, 1);
+    await assert.rejects(probeSettings(async () => { count++; return { status: 503, json: settings }; }, server, signal));
+    await assert.rejects(probeSettings(async () => { count++; return { status: 200, json: null }; }, server, signal));
+    await assert.rejects(probeSettings(async () => { count++; return { status: 200, json: settings }; }, server, AbortSignal.abort()));
+    assert.equal(count, 3);
+  }
 });

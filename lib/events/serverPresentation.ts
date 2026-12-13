@@ -6,9 +6,10 @@ const SERVER_LANGUAGE = { en: 'en', jp: 'ja', kr: 'ko', cn: 'zh-CN' } as const;
 /** A matched server window carries its own presentation. Keep the release's pinned copy
  *  when one exists. Older releases can still link to the publisher's original artwork. */
 export function serverEventPresentation(window: RegionalWindow | undefined, server: GameServer) {
-  // Global already has canonical display names (including normalized reruns)
-  // and language-specific fallbacks. Only override them on regional servers.
-  const name = server === 'en' ? undefined : window?.localName?.trim() || undefined;
+  // Keep normalized Global names and numbered pools. An announced event with its
+  // own publisher artwork can replace a provisional CN title before opening.
+  const announcedEvent = window?.status === 'announced' && window.art && !window.poolId;
+  const name = server !== 'en' || announcedEvent ? window?.localName?.trim() || undefined : undefined;
   const art = window?.art?.path ? `/${window.art.path}` : window?.art?.url;
   return { name, art, lang: SERVER_LANGUAGE[server] };
 }

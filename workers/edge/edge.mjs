@@ -15,6 +15,9 @@ export const KEEP_SECONDS = 24 * 60 * 60;
  *  an isolate answers the old build's pages for at most this long. */
 export const BUILD_CHECK_SECONDS = 30;
 
+// A cancelled request may never run its cleanup. Let another reader refresh soon.
+const REFRESH_LEASE_MS = 10_000;
+
 /** Response header saying where a page came from: HIT, STALE (answered, refresh started), MISS
  *  (the site Worker answered and the copy was kept) or PASS (the site Worker answered, nothing
  *  kept). */
@@ -172,9 +175,9 @@ function siteRequest(request, address, purpose) {
 }
 
 /**
- * The front cache's request handler. `now` is injectable for the tests. Per isolate it
- * remembers which builds are live and which refreshes are running, so concurrent readers of a
- * stale page start one refresh, not one each.
+ * The front cache's request handler. `now` is injectable for the tests. Only completed
+ * build results and refresh deadlines can be shared across requests. Cloudflare may
+ * drop a pending promise when its request ends, leaving any other reader stuck.
  */
 export function createEdge({ now = Date.now } = {}) {
   const builds = new Map();
@@ -183,30 +186,23 @@ export function createEdge({ now = Date.now } = {}) {
   /** Whether `build` is the deployed one: its build manifest is one of the site Worker's
    *  static files, which its assets answer without starting the Worker. A build gone stays
    *  gone; a failed check counts as not live, and is tried again on the next request. */
-  function isLive(build, origin, site) {
-    if (!build || !BUILD_ID.test(build)) return Promise.resolve(false);
+  async function isLive(build, origin, site) {
+    if (!build || !BUILD_ID.test(build)) return false;
     const known = builds.get(build);
     if (known && known.until > now()) return known.live;
-    const entry = { until: Number.POSITIVE_INFINITY, live: undefined };
-    entry.live = site
-      .fetch(new Request(`${origin}/_next/static/${build}/_buildManifest.js`, { method: 'HEAD', redirect: 'manual' }))
-      .then(
-        (response) => {
-          if (response.status !== 404) entry.until = response.status === 200 ? now() + BUILD_CHECK_SECONDS * 1000 : 0;
-          return response.status === 200;
-        },
-        () => {
-          entry.until = 0;
-          return false;
-        },
-      );
-    builds.set(build, entry);
-    return entry.live;
+    try {
+      const { status } = await site.fetch(new Request(`${origin}/_next/static/${build}/_buildManifest.js`, { method: 'HEAD', redirect: 'manual' }));
+      if (status === 200) builds.set(build, { until: now() + BUILD_CHECK_SECONDS * 1000, live: true });
+      if (status === 404) builds.set(build, { until: Number.POSITIVE_INFINITY, live: false });
+      return status === 200;
+    } catch {
+      return false;
+    }
   }
 
   /** Asks the site Worker for `key`'s page and keeps the answer if it may be kept. Returns the
    *  response for the reader and the pending put, or null when nothing is kept. */
-  async function fetchAndKeep(key, request, purpose, { cache, site }) {
+  async function fetchAndKeep(key, request, purpose, { cache, site }, ownsRefresh) {
     const response = await site.fetch(siteRequest(request, key.url, purpose));
     const plan = response.status === 200 && !response.headers.has('set-cookie') && !/\*/.test(response.headers.get('vary') ?? '') && lifetime(response.headers);
     if (!plan) return { response, put: null };
@@ -214,21 +210,28 @@ export function createEdge({ now = Date.now } = {}) {
     const html = /text\/html/i.test(response.headers.get('content-type') ?? '') ? new TextDecoder().decode(body) : undefined;
     const build = buildOf(key.url, html);
     const answer = new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
-    if (!build) return { response: answer, put: null };
+    if (!build || (ownsRefresh && !ownsRefresh())) return { response: answer, put: null };
     // A page the site Worker just served is from the live build.
-    builds.set(build, { until: now() + BUILD_CHECK_SECONDS * 1000, live: Promise.resolve(true) });
+    builds.set(build, { until: now() + BUILD_CHECK_SECONDS * 1000, live: true });
     return { response: answer, put: cache.put(key, keptCopy(response, body.slice(0), plan, build, now())) };
   }
 
-  function refresh(key, request, bindings) {
-    if (!refreshing.has(key.url)) {
-      const job = fetchAndKeep(key, request, 'refresh', bindings)
-        .then(({ put }) => put)
-        .catch(() => {})
-        .finally(() => refreshing.delete(key.url));
-      refreshing.set(key.url, job);
+  function refresh(key, request, bindings, waitUntil, at) {
+    // Deadlines are in insertion order. Reclaim abandoned URLs even if never revisited.
+    for (const [url, until] of refreshing) {
+      if (until > at) break;
+      refreshing.delete(url);
     }
-    return refreshing.get(key.url);
+    if (refreshing.has(key.url)) return;
+    const until = at + REFRESH_LEASE_MS;
+    refreshing.set(key.url, until);
+    const ownsRefresh = () => refreshing.get(key.url) === until;
+    waitUntil(fetchAndKeep(key, request, 'refresh', bindings, ownsRefresh)
+      .then(({ put }) => put)
+      .catch(() => {})
+      .finally(() => {
+        if (ownsRefresh()) refreshing.delete(key.url);
+      }));
   }
 
   return async function answer(request, { cache, site, waitUntil }) {
@@ -242,7 +245,7 @@ export function createEdge({ now = Date.now } = {}) {
       if (await isLive(kept.headers.get(KEPT_BUILD), new URL(request.url).origin, site)) {
         const at = now();
         const fresh = isFresh(kept, at);
-        if (!fresh) waitUntil(refresh(key, request, bindings));
+        if (!fresh) refresh(key, request, bindings, waitUntil, at);
         return answerFrom(kept, request, fresh ? 'HIT' : 'STALE', at);
       }
       waitUntil(cache.delete(key).catch(() => {}));

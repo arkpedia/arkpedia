@@ -1,0 +1,247 @@
+{
+  "ba.sluggish": {
+    "name": "Rallentamento",
+    "description": "Velocità di movimento -80%.",
+    "aliases": [
+      "rallenta",
+      "rallentano",
+      "rallentato"
+    ]
+  },
+  "ba.root": {
+    "name": "Immobilizzazione",
+    "description": "Non può muoversi.",
+    "aliases": [
+      "immobilizza",
+      "immobilizzato"
+    ]
+  },
+  "ba.stun": {
+    "name": "Stordimento",
+    "description": "Non può muoversi, bloccare, attaccare o usare abilità.",
+    "aliases": [
+      "stordisce",
+      "stordito",
+      "storditi"
+    ]
+  },
+  "ba.buffres": {
+    "name": "Resistenza agli stati alterati",
+    "description": "Dimezza la durata di Stordimento, Freddo e Congelamento. Rimuove 1 carica di Paralisi ogni 5s. Non cumulabile."
+  },
+  "ba.invisible": {
+    "name": "Invisibilità",
+    "description": "Finché non blocca nemici, non può essere preso di mira dagli attacchi nemici.",
+    "aliases": [
+      "invisibile",
+      "invisibili"
+    ]
+  },
+  "ba.camou": {
+    "name": "Mimetizzazione",
+    "description": "Finché non blocca nemici, non può essere bersaglio di attacchi normali. Subisce comunque danni ad area."
+  },
+  "ba.fragile": {
+    "name": "Vulnerabilità",
+    "description": "Aumenta i danni fisici, Arts e puri subiti. Vale solo l’effetto più forte."
+  },
+  "ba.shield": {
+    "name": "Scudo",
+    "description": "Ogni strato blocca 1 istanza di danno."
+  },
+  "ba.protect": {
+    "name": "Santuario",
+    "description": "Riduce i danni fisici e Arts subiti. Vale solo l’effetto più forte."
+  },
+  "ba.cold": {
+    "name": "Freddo",
+    "description": "Riduce l’ASPD di 30. Se riapplicato prima della scadenza, congela il bersaglio."
+  },
+  "ba.frozen": {
+    "name": "Congelamento",
+    "description": "Il Freddo impedisce di muoversi, attaccare o usare abilità. I nemici congelati hanno RES -15.",
+    "aliases": [
+      "congelato",
+      "congelati"
+    ]
+  },
+  "ba.sleep": {
+    "name": "Sonno",
+    "description": "È invulnerabile e non può agire."
+  },
+  "ba.inspire": {
+    "name": "Ispirazione",
+    "description": "Aumenta le statistiche di base. Per ogni statistica vale solo il bonus più alto."
+  },
+  "ba.binding": {
+    "name": "Legame",
+    "description": "Se l’unità collegata lascia il campo, l’abilità termina, gli SP scendono a 0 e non si possono più recuperare."
+  },
+  "ba.dt.neural": {
+    "name": "Nervous Impairment",
+    "description": "Nemici a 1000 punti (boss 2000): 6000 danni elementali e 3 cariche di Paralisi. Ricarica di 10s. Alleati a 1000 punti: 1000 danni puri e Stordimento per 10s."
+  },
+  "ba.charged": {
+    "name": "Carica",
+    "description": "Gli SP possono raggiungere il doppio del massimo. A questa soglia l’abilità ottiene effetti aggiuntivi. Ogni attivazione consuma tutti gli SP."
+  },
+  "ba.strong": {
+    "name": "Vigore",
+    "description": "Aumenta le statistiche sopra una certa percentuale di HP. Vale solo l’effetto più forte."
+  },
+  "ba.dt.erosion": {
+    "name": "Corrosion",
+    "description": "Nemici a 1000 punti (boss 2000): 5000 danni elementali e perdita permanente di 120 DEF, cumulabile. Ricarica di 8s. Alleati a 1000 punti: perdita permanente di 100 DEF e 800 danni fisici."
+  },
+  "ba.dt.burning": {
+    "name": "Burn",
+    "description": "Nemici a 1000 punti (boss 2000): 7000 danni elementali e RES -20 temporanea. Ricarica di 10s. Alleati a 1000 punti: perdita di 20 RES per 10s e 1200 danni Arts."
+  },
+  "ba.float": {
+    "name": "Volo a bassa quota",
+    "description": "Non può essere bloccato né attaccato in mischia."
+  },
+  "ba.refraction": {
+    "name": "Rifrazione",
+    "description": "RES +70 finché l’effetto è attivo."
+  },
+  "ba.dt.element": {
+    "name": "Elemental Injury",
+    "description": "Include Nervous Impairment, Corrosion, Burn e Necrosis."
+  },
+  "ba.overdrive": {
+    "name": "Sovraccarico",
+    "description": "L’abilità ha due barre di durata. A metà durata si attiva un effetto aggiuntivo."
+  },
+  "ba.dt.apoptosis": {
+    "name": "Necrosis",
+    "description": "Nemici a 1000 punti (boss 2000): Indebolimento del 50% che svanisce gradualmente e 800 danni elementali al secondo. Ricarica di 15s. Alleati a 1000 punti: abilità inutilizzabili per 15s, perdita di 1 SP e 100 danni Arts al secondo."
+  },
+  "ba.debuff": {
+    "name": "Stato negativo",
+    "description": "Include Stordimento, Freddo, Congelamento e altri effetti."
+  },
+  "ba.levitate": {
+    "name": "Levitazione",
+    "description": "Il bersaglio diventa aereo e non può muoversi, attaccare o usare abilità. Con peso superiore a 3 la durata si dimezza.",
+    "aliases": [
+      "levitare"
+    ]
+  },
+  "ba.physhield": {
+    "name": "Scudo fisico",
+    "description": "Ogni strato blocca 1 istanza di danno fisico."
+  },
+  "ba.magicfragile": {
+    "name": "Vulnerabilità alle Arts",
+    "description": "Aumenta i danni Arts subiti. Vale solo l’effetto più forte."
+  },
+  "ba.elementfragile": {
+    "name": "Vulnerabilità elementale",
+    "description": "Aumenta i danni elementali subiti. Vale solo l’effetto più forte."
+  },
+  "ba.dying": {
+    "name": "Ferita critica",
+    "description": "Rallenta, non può essere bloccato e muore dopo 10s. Quando viene sconfitto, restituisce SP all’attaccante."
+  },
+  "ba.barrier": {
+    "name": "Barriera",
+    "description": "Assorbe una certa quantità di danni."
+  },
+  "ba.weightless": {
+    "name": "Assenza di peso",
+    "description": "Riduce il peso di 1 livello. Gli effetti con lo stesso nome non si sommano."
+  },
+  "ba.berserk": {
+    "name": "Tenacia",
+    "description": "Aumenta le statistiche in proporzione agli HP persi fino a una soglia massima. Vale solo l’effetto più forte."
+  },
+  "ba.steal": {
+    "name": "Furto di statistiche",
+    "description": "Riduce le statistiche di base del bersaglio e aumenta le proprie entro i limiti indicati. Vale solo l’effetto più forte."
+  },
+  "ba.weaken": {
+    "name": "Indebolimento",
+    "description": "Riduce l’ATK del bersaglio. Tra gli effetti con lo stesso nome vale solo il più forte."
+  },
+  "ba.epbarrier": {
+    "name": "Barriera protettiva",
+    "description": "Assorbe una certa quantità di Elemental Injury."
+  },
+  "ba.tremble": {
+    "name": "Spavento",
+    "description": "Non può eseguire attacchi normali mentre viene bloccato."
+  },
+  "ba.fear": {
+    "name": "Paura",
+    "description": "Fugge senza controllo e non può essere bloccato."
+  },
+  "ba.addash": {
+    "name": "Spostamento",
+    "description": "Si schiera nella posizione indicata conservando gli HP attuali, senza lasciare il campo."
+  },
+  "ba.magicpoint": {
+    "name": "Mana",
+    "description": "Forma speciale di SP che si conserva per tutta la battaglia."
+  },
+  "ba.chant": {
+    "name": "Canalizzazione",
+    "description": "Smette di attaccare per un periodo, poi tenta di attivare l’abilità. Un’interruzione annulla la canalizzazione."
+  },
+  "ba.laiosteam": {
+    "name": "Gruppo di Laios",
+    "description": "Include Marcille, Senshi, Laios e Chilchuck."
+  },
+  "ba.liftoff": {
+    "name": "Decollo",
+    "description": "Non blocca i nemici a terra e non subisce i loro attacchi. Può bloccare i nemici volanti."
+  },
+  "ba.physicfragile": {
+    "name": "Vulnerabilità fisica",
+    "description": "Aumenta i danni fisici subiti. Vale solo l’effetto più forte."
+  },
+  "ba.palsy": {
+    "name": "Paralisi",
+    "description": "Ogni carica può interrompere un attacco normale. Massimo 3 cariche senza limiti di durata. La resistenza agli stati alterati ne rimuove 1 ogni 5s."
+  },
+  "ba.addbullet": {
+    "name": "Rifornimento",
+    "description": "Rifornisce le abilità a munizioni degli altri operatori. Per ogni attivazione può ripristinare al massimo la capacità dell’abilità."
+  },
+  "ba.attract": {
+    "name": "Attrazione",
+    "description": "Si sposta verso la posizione bersaglio e non può essere bloccato."
+  },
+  "ba.permanentatk": {
+    "name": "Attacco continuo",
+    "description": "Attacca di continuo anche senza bersagli a portata."
+  },
+  "ba.fever": {
+    "name": "Fever",
+    "description": "Da 450 di Fever, attivare manualmente l’abilità di un membro di Ave Mujica mantiene attive le abilità in corso di tutti i membri schierati per 20s."
+  },
+  "ba.mujica": {
+    "name": "Ave Mujica",
+    "description": "Include Sakiko Togawa, Umiri Yahata, Uika Misumi, Nyamu Yūtenji e Mutsumi Wakaba."
+  },
+  "ba.alter": {
+    "name": "Cambio equipaggiamento",
+    "description": "Selezionando un operatore schierato si possono attivare effetti aggiuntivi in determinate condizioni."
+  },
+  "ba.weaknessatk": {
+    "name": "Danni da debolezza",
+    "description": "Alterna danni fisici e Arts in base a DEF e RES del bersaglio."
+  },
+  "ba.dmgresistance": {
+    "name": "Riduzione dei danni",
+    "description": "Riduce i danni subiti di un valore fisso. Vale solo l’effetto più forte."
+  },
+  "ba.slowdown": {
+    "name": "Torpore",
+    "description": "Riduce la velocità di movimento, l’ASPD, la velocità di attivazione e ricarica di alcune abilità e il recupero da certi stati negativi. Vale solo l’effetto più forte."
+  },
+  "ba.costlowerbound": {
+    "name": "Limite inferiore di DP",
+    "description": "I DP possono scendere sotto il limite. Sotto 0 DP la rigenerazione naturale diminuisce del 50%."
+  }
+}

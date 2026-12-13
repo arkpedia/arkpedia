@@ -23,17 +23,20 @@ For a GET or HEAD of a page, or of a page's data (`/_next/data/<build>/….json`
    `max-age` when there is none. OpenNext sends the time left before the page's revalidate, and
    `s-maxage=1` for a page it is already re-rendering.
 2. **Stale copy:** answered, and refreshed in the background through the binding. A copy is kept
-   while the site's `stale-while-revalidate` allows, for a day at most. Readers of a stale page
-   in one isolate share one refresh. Readers on other machines in the data centre start their
-   own, so at this traffic most stale views still cost the site Worker one background call.
+   while the site's `stale-while-revalidate` allows, for a day at most. The first reader in an
+   isolate starts a refresh with its own `waitUntil`. Other readers see only a deadline. If
+   that request disappears without finishing, another reader can retry after 10 seconds.
+   Other machines in the data centre start their own refreshes.
 3. **No copy:** the site Worker answers, and its response is kept if it may be.
 4. **A copy from a build no longer deployed:** treated as missing. Its HTML names script and style
    files the new deploy doesn't have. The front Worker asks the site Worker's static files for
-   `/_next/static/<build>/_buildManifest.js`, and trusts the answer for 10 s per isolate.
+   `/_next/static/<build>/_buildManifest.js`, and trusts a completed 200 for 30 seconds per
+   isolate. Concurrent readers check independently until a result is available. Sharing a
+   pending promise can leave readers waiting on a request that has ended (Cloudflare 1101).
    - For the live build, the assets answer without starting the site Worker.
-   - For a gone build, the request falls through to the site Worker's 404 page (about 0.25 s of
-     CPU there), once per isolate. So right after a deploy, each page's first reader in an isolate
-     pays for that check and for the miss.
+   - For a gone build, the request falls through to the site Worker's 404 page. The isolate
+     remembers that 404. A failed check or a temporary error bypasses the cached page and
+     leaves the next reader free to retry.
 
 It never keeps a response that is not a 200, sets a cookie, or is marked `private`, `no-store` or
 `no-cache`. It also never keeps a page whose build it can't tell.

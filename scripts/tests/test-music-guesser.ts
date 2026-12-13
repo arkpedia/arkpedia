@@ -1004,3 +1004,22 @@ test('lyrics drop the credits block Monster Siren puts in the file, and only tha
   }
   assert.deepEqual(emptied, []);
 });
+
+test('Fleeting Wish has one title answer for either vocal recording, even with just one selected', () => {
+  const pair = songs.filter(s => ['048703', '514546'].includes(s.id));
+  assert.equal(pair.length, 2);
+  assert.notEqual(pair[0].videoId, pair[1].videoId);
+  for (const mode of ['titles', 'events', 'characters', 'all'] as const) {
+    const suggestions = searchAnswers(buildAnswerIndex(pair, mode), 'Fleeting Wish').filter(s => s.kind === 'title');
+    assert.deepEqual(suggestions.map(s => s.value), ['Fleeting Wish']);
+    for (const recording of pair) {
+      const index = buildAnswerIndex([recording], mode);
+      for (const title of [...pair.map(s => s.title), 'Fleeting Wish (CN)', 'Fleeting Wish (JP)']) {
+        assert.ok(acceptsTitle(recording, title));
+        assert.equal(makeAttempt({ ...initial(), song: recording }, title, index).status, 'won');
+      }
+      assert.equal(judgeAnswer(index, recording, 'Fleeting Wish (Instrumental)'), 'incorrect');
+    }
+  }
+  assert.equal(acceptsTitle({ ...song, altTitle: 'Fleeting Wish' }, 'Fleeting Wish (Monster Siren Records)'), false);
+});

@@ -1,4 +1,4 @@
-/** Passive observations of libcurl.js 0.7.4's exported Wisp API. No HTTP payloads,
+/** Passive observations of libcurl.js 0.7.5's exported Wisp API. No HTTP payloads,
  * headers, error strings, URLs, identifiers or browser storage enter a report. After an
  * import, the report also carries the save's beginner-reward field shapes
  * (lib/account-import/beginnerDiagnostics.ts): values and lengths, never identity or dates. */
@@ -63,7 +63,7 @@ export function createConnectionDiagnostics() {
   let api: WispDiagnosticsAPI | undefined;
   let relay = '';
   const publish = () => {
-    snapshot = attempts.length || beginner ? JSON.stringify({ version: 1, transport: 'libcurl.js/0.7.4', attempts, ...(beginner ? { beginner } : {}) }, null, 2) : '';
+    snapshot = attempts.length || beginner ? JSON.stringify({ version: 1, transport: 'libcurl.js/0.7.5', attempts, ...(beginner ? { beginner } : {}) }, null, 2) : '';
     for (const listener of listeners) listener();
   };
   function install(wisp: WispDiagnosticsAPI, relayURL: string) {
@@ -155,7 +155,13 @@ export function createConnectionDiagnostics() {
       publish();
     };
   }
-  return { install, begin, snapshot: () => snapshot, subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
+  // HTTP refusals reached the responder. Show them for support without
+  // relabelling them as a failed relay connection. A successful explicit check
+  // uses the full snapshot so readers can confirm which request completed.
+  function problemSnapshot() {
+    return beginner || attempts.some(a => a.outcome === 'failure' || (a.httpStatus ?? 0) >= 400) ? snapshot : '';
+  }
+  return { install, begin, snapshot: () => snapshot, problemSnapshot, subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
     /** The last import's beginner summary, or null to drop it (a new import starting). */
     setBeginner: (summary: BeginnerDiagnostics | null) => { beginner = summary; publish(); },
     clear: () => { attempts = []; beginner = null; publish(); } };

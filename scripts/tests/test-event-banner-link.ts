@@ -110,3 +110,13 @@ test('an original run never supplies a banner to its rerun, and an old erroneous
   const announced = { ...original, linked_event: '[Rerun] Ato Rerun', global_date: null };
   assert.equal(getBannerForEvent('[Rerun] Ato Rerun', null, [announced]), announced);
 });
+
+test('a Joint Operation shares the bulletin, not the event lineup', async () => {
+  const getBannerForEvent = await linker;
+  const event = 'Contingency Contract Obliteration';
+  const range = '2026/12/10–2026/12/24';
+  const joint = banner({ name: '[jo] Joint Operation 22', pull_type: 'joint', linked_event: event, global_date: range });
+  assert.equal(getBannerForEvent(event, range, [joint]), null);
+  assert.equal(getBannerForEvent(event, null, [joint]), null);
+  assert.equal(getBannerForEvent(event, range, [joint, { ...own, linked_event: event, global_date: range }])?.name, own.name);
+});

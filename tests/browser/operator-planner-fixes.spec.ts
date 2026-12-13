@@ -11,6 +11,32 @@ for (const theme of ['dark', 'light']) {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('arkpedia:privacy:v1', JSON.stringify({ version: 1, analytics: false, externalMedia: false, externalMediaChosen: true, savedAt: Date.now() })));
   });
+  test(`Show CN adds to the filtered operator search (${theme})`, async ({ page }, info) => {
+    const mobile = info.project.name === 'mobile';
+    const toggle = async (name: string) => {
+      const scope = await controls(page, mobile);
+      await scope.getByRole('button', { name, exact: true }).click();
+      if (mobile) await scope.getByRole('button', { name: 'Done', exact: true }).click();
+    };
+    // Before Angelina the Mellow Wish's Global release window.
+    await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
+    await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
+    await page.goto('/operators');
+    await page.locator('[name=operator-search]').fill('angelina');
+    const names = page.locator('.roster-card .op-name');
+    await expect(names).toHaveText(['Angelina']);
+    await toggle('Show CN');
+    await expect(names).toHaveText(['Angelina', 'Angelina the Mellow Wish']);
+    await expect.poll(() => new URL(page.url()).searchParams.get('cn')).toBe('1');
+    await page.reload();
+    await expect(names).toHaveText(['Angelina', 'Angelina the Mellow Wish']);
+    await toggle('Specialist');
+    await expect(names).toHaveText(['Angelina the Mellow Wish']);
+    await toggle('Show CN');
+    await expect(names).toHaveCount(0);
+    await toggle('Specialist');
+    await expect(names).toHaveText(['Angelina']);
+  });
   test(`operator filters retain multiple choices, checkbox selections and bookmarks (${theme})`, async ({ page }, info) => {
     test.setTimeout(120000);
     const mobile = info.project.name === 'mobile';

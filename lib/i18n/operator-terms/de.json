@@ -1,0 +1,358 @@
+{
+  "ba.sluggish": {
+    "name": "Verlangsamung",
+    "description": "Bewegungsgeschwindigkeit -80%.",
+    "aliases": [
+      "verlangsamt",
+      "verlangsamen",
+      "verlangsamte",
+      "verlangsamten"
+    ]
+  },
+  "ba.root": {
+    "name": "Fesselung",
+    "description": "Die Einheit kann sich nicht bewegen.",
+    "aliases": [
+      "gefesselt",
+      "fesselt",
+      "fesseln",
+      "gefesselte",
+      "gefesselten"
+    ]
+  },
+  "ba.stun": {
+    "name": "Betäubung",
+    "description": "Die Einheit kann sich nicht bewegen, blockieren, angreifen oder Skills einsetzen.",
+    "aliases": [
+      "betäubt",
+      "betäuben",
+      "betäubte",
+      "betäubten"
+    ]
+  },
+  "ba.buffres": {
+    "name": "Statusresistenz",
+    "description": "Halbiert die Dauer von Betäubung, Kälte und Einfrieren. Baut alle 5s 1 Stapel Lähmung ab. Nicht stapelbar.",
+    "aliases": [
+      "Statuswiderstand"
+    ]
+  },
+  "ba.invisible": {
+    "name": "Unsichtbarkeit",
+    "description": "Die Einheit kann nicht als Angriffsziel gewählt werden, solange sie keinen Gegner blockiert.",
+    "aliases": [
+      "unsichtbar",
+      "unsichtbare",
+      "unsichtbaren"
+    ]
+  },
+  "ba.camou": {
+    "name": "Tarnung",
+    "description": "Solange die Einheit niemanden blockiert, kann sie nicht zum Ziel normaler Angriffe werden. Flächenschaden trifft sie weiterhin.",
+    "aliases": [
+      "getarnt"
+    ]
+  },
+  "ba.fragile": {
+    "name": "Verwundbarkeit",
+    "description": "Erhöht den erlittenen physischen Schaden, Arts-Schaden und wahren Schaden um den angegebenen Wert. Nur der stärkste Effekt gilt.",
+    "aliases": [
+      "verwundbar",
+      "Fragilität"
+    ]
+  },
+  "ba.shield": {
+    "name": "Schild",
+    "description": "Jede Schildschicht fängt 1 Schadensereignis ab.",
+    "aliases": [
+      "Schilde",
+      "Schildschichten"
+    ]
+  },
+  "ba.protect": {
+    "name": "Schutz",
+    "description": "Verringert erlittenen physischen Schaden und Arts-Schaden um den angegebenen Wert. Nur der stärkste Effekt gilt.",
+    "aliases": [
+      "Zuflucht"
+    ]
+  },
+  "ba.cold": {
+    "name": "Kälte",
+    "description": "Senkt die ASPD um 30. Eine erneute Anwendung während der Wirkungsdauer friert das Ziel ein.",
+    "aliases": [
+      "Kälteeffekt"
+    ]
+  },
+  "ba.frozen": {
+    "name": "Einfrieren",
+    "description": "Die Einheit kann sich nicht bewegen, angreifen oder Skills einsetzen. Wird durch Kälte ausgelöst. Gegner erleiden zusätzlich RES -15.",
+    "aliases": [
+      "eingefroren",
+      "eingefrorene",
+      "eingefrorenen",
+      "friert"
+    ]
+  },
+  "ba.sleep": {
+    "name": "Schlaf",
+    "description": "Die Einheit ist unverwundbar und kann nicht handeln.",
+    "aliases": [
+      "schlafend",
+      "schlafende",
+      "schlafenden"
+    ]
+  },
+  "ba.inspire": {
+    "name": "Inspiration",
+    "description": "Erhöht die Basiswerte. Für jeden Wert gilt nur der stärkste Effekt."
+  },
+  "ba.binding": {
+    "name": "Bindung",
+    "description": "Verlässt die verbundene Einheit das Feld, endet der Skill sofort. Die SP fallen auf 0 und können nicht mehr erhöht werden.",
+    "aliases": [
+      "gebunden"
+    ]
+  },
+  "ba.dt.neural": {
+    "name": "Nervous Impairment",
+    "description": "Bei Gegnern lösen 1000 Punkte (Bosse 2000) einen Ausbruch aus, der 6000 Elementarschaden und 3 Stapel Lähmung verursacht. Abklingzeit 10s. Verbündete erleiden bei 1000 Punkten 1000 wahren Schaden und werden 10s lang betäubt.",
+    "aliases": [
+      "Nervenschaden"
+    ]
+  },
+  "ba.charged": {
+    "name": "Aufladung",
+    "description": "SP können bis zum doppelten Maximum angesammelt werden. Dann erhält der Skill bei Aktivierung zusätzliche Effekte. Jede Aktivierung verbraucht alle SP.",
+    "aliases": [
+      "aufgeladen"
+    ]
+  },
+  "ba.strong": {
+    "name": "Vitalität",
+    "description": "Erhöht die Werte, solange die HP über einem bestimmten Prozentsatz liegen. Nur der stärkste Effekt gilt."
+  },
+  "ba.dt.erosion": {
+    "name": "Corrosion",
+    "description": "Bei Gegnern lösen 1000 Punkte (Bosse 2000) einen Ausbruch aus, der 5000 Elementarschaden verursacht und die DEF dauerhaft um 120 senkt (stapelbar). Abklingzeit 8s. Verbündete verlieren bei 1000 Punkten dauerhaft 100 DEF und erleiden 800 physischen Schaden.",
+    "aliases": [
+      "Korrosion"
+    ]
+  },
+  "ba.dt.burning": {
+    "name": "Burn",
+    "description": "Bei Gegnern lösen 1000 Punkte (Bosse 2000) einen Ausbruch aus, der 7000 Elementarschaden verursacht und vorübergehend RES -20 bewirkt. Abklingzeit 10s. Verbündete verlieren bei 1000 Punkten für 10s 20 RES und erleiden 1200 Arts-Schaden.",
+    "aliases": [
+      "Verbrennung"
+    ]
+  },
+  "ba.float": {
+    "name": "Schwebeflug in Bodennähe",
+    "description": "Kann weder blockiert noch durch Nahkampfangriffe getroffen werden.",
+    "aliases": [
+      "bodennaher Schwebeflug"
+    ]
+  },
+  "ba.refraction": {
+    "name": "Brechung",
+    "description": "Während der Wirkungsdauer RES +70."
+  },
+  "ba.dt.element": {
+    "name": "Elemental Injury",
+    "description": "Umfasst Nervous Impairment, Corrosion, Burn und Necrosis.",
+    "aliases": [
+      "Elementarverletzung"
+    ]
+  },
+  "ba.overdrive": {
+    "name": "Überlastung",
+    "description": "Der Skill hat zwei Daueranzeigen. Nach der Hälfte der Laufzeit wird ein zusätzlicher Effekt ausgelöst.",
+    "aliases": [
+      "Überlast"
+    ]
+  },
+  "ba.dt.apoptosis": {
+    "name": "Necrosis",
+    "description": "Bei Gegnern lösen 1000 Punkte (Bosse 2000) eine allmählich abklingende Schwächung von 50% und 800 Elementarschaden pro Sekunde aus. Abklingzeit 15s. Verbündete können bei 1000 Punkten 15s lang keine Skills nutzen, verlieren pro Sekunde 1 SP und erleiden 100 Arts-Schaden.",
+    "aliases": [
+      "Nekrose"
+    ]
+  },
+  "ba.debuff": {
+    "name": "Negativer Status",
+    "description": "Umfasst unter anderem Betäubung, Kälte und Einfrieren.",
+    "aliases": [
+      "negative Statuseffekte"
+    ]
+  },
+  "ba.levitate": {
+    "name": "Levitation",
+    "description": "Das Ziel wird zum Luftziel und kann sich nicht bewegen, angreifen oder Skills einsetzen. Bei einem Gewicht über 3 halbiert sich die Dauer.",
+    "aliases": [
+      "schweben",
+      "schwebend",
+      "schwebende",
+      "schwebenden"
+    ]
+  },
+  "ba.physhield": {
+    "name": "Physischer Schild",
+    "description": "Jede Schicht fängt 1 Treffer mit physischem Schaden ab.",
+    "aliases": [
+      "physischen Schild"
+    ]
+  },
+  "ba.magicfragile": {
+    "name": "Arts-Verwundbarkeit",
+    "description": "Erhöht den erlittenen Arts-Schaden um den angegebenen Wert. Nur der stärkste Effekt gilt.",
+    "aliases": [
+      "Arts-Fragilität"
+    ]
+  },
+  "ba.elementfragile": {
+    "name": "Elementare Verwundbarkeit",
+    "description": "Erhöht den erlittenen Elementarschaden um den angegebenen Wert. Nur der stärkste Effekt gilt.",
+    "aliases": [
+      "Elementare Fragilität"
+    ]
+  },
+  "ba.dying": {
+    "name": "Kritisch verwundet",
+    "description": "Die Einheit wird langsamer, kann nicht blockiert werden und stirbt nach 10s. Wird sie besiegt, erhält der Angreifer SP.",
+    "aliases": [
+      "schwer verwundet"
+    ]
+  },
+  "ba.barrier": {
+    "name": "Barriere",
+    "description": "Absorbiert eine bestimmte Menge Schaden."
+  },
+  "ba.weightless": {
+    "name": "Schwerelosigkeit",
+    "description": "Verringert das Gewicht um 1 Stufe. Gleichnamige Effekte sind nicht stapelbar.",
+    "aliases": [
+      "schwerelos",
+      "schwerelose",
+      "schwerelosen"
+    ]
+  },
+  "ba.berserk": {
+    "name": "Zähigkeit",
+    "description": "Erhöht die Werte proportional zu den verlorenen HP bis zum festgelegten Maximum. Nur der stärkste Effekt gilt."
+  },
+  "ba.steal": {
+    "name": "Diebstahl",
+    "description": "Senkt die Basiswerte des Ziels und erhöht die eigenen. Beide Änderungen sind begrenzt. Nur der stärkste Effekt gilt.",
+    "aliases": [
+      "stiehlt"
+    ]
+  },
+  "ba.weaken": {
+    "name": "Schwächung",
+    "description": "Senkt die ATK des Ziels um den angegebenen Wert. Nur der stärkste gleichnamige Effekt gilt.",
+    "aliases": [
+      "geschwächt"
+    ]
+  },
+  "ba.epbarrier": {
+    "name": "Schutzbarriere",
+    "description": "Absorbiert eine bestimmte Menge Elemental Injury."
+  },
+  "ba.tremble": {
+    "name": "Erschrecken",
+    "description": "Kann beim Blockiertwerden keine normalen Angriffe ausführen.",
+    "aliases": [
+      "erschreckt"
+    ]
+  },
+  "ba.fear": {
+    "name": "Furcht",
+    "description": "Kann nicht blockiert werden und läuft unkontrolliert davon.",
+    "aliases": [
+      "Angst"
+    ]
+  },
+  "ba.addash": {
+    "name": "Ortswechsel",
+    "description": "Kann das Feld nicht verlassen. Wird am Zielort mit den aktuellen HP eingesetzt."
+  },
+  "ba.magicpoint": {
+    "name": "Mana",
+    "description": "Eine besondere Art von SP, die den gesamten Kampf über erhalten bleibt."
+  },
+  "ba.chant": {
+    "name": "Kanalisierung",
+    "description": "Unterbricht die Angriffe für kurze Zeit und versucht dann, den Skill zu aktivieren. Eine Unterbrechung bricht die Kanalisierung ab.",
+    "aliases": [
+      "kanalisiert"
+    ]
+  },
+  "ba.laiosteam": {
+    "name": "Laios’ Gruppe",
+    "description": "Umfasst Marcille, Senshi, Laios und Chilchuck."
+  },
+  "ba.liftoff": {
+    "name": "Abheben",
+    "description": "Kann Bodengegner weder blockieren noch von ihnen angegriffen werden. Kann fliegende Gegner blockieren.",
+    "aliases": [
+      "hebt ab"
+    ]
+  },
+  "ba.physicfragile": {
+    "name": "Physische Verwundbarkeit",
+    "description": "Erhöht den erlittenen physischen Schaden um den angegebenen Wert. Nur der stärkste Effekt gilt.",
+    "aliases": [
+      "physische Fragilität"
+    ]
+  },
+  "ba.palsy": {
+    "name": "Lähmung",
+    "description": "Jeder Stapel kann einen normalen Angriff unterbrechen. Bis zu 3 Stapel, ohne Zeitlimit. Mit Statusresistenz fällt alle 5s 1 Stapel weg.",
+    "aliases": [
+      "Paralyse",
+      "gelähmt"
+    ]
+  },
+  "ba.addbullet": {
+    "name": "Munition auffüllen",
+    "description": "Füllt die Munition der Skills anderer Operatoren auf. Pro Aktivierung kann höchstens die maximale Munitionsmenge des Skills nachgeladen werden."
+  },
+  "ba.attract": {
+    "name": "Anlocken",
+    "description": "Kann nicht blockiert werden und bewegt sich zur Zielposition.",
+    "aliases": [
+      "angelockt"
+    ]
+  },
+  "ba.permanentatk": {
+    "name": "Dauerangriff",
+    "description": "Greift ununterbrochen an, auch wenn kein Ziel in Reichweite ist."
+  },
+  "ba.fever": {
+    "name": "Fever",
+    "description": "Ab 450 Fever hält jede manuelle Skill-Aktivierung eines Mitglieds von Ave Mujica die aktiven Skills aller eingesetzten Mitglieder 20s lang aufrecht."
+  },
+  "ba.mujica": {
+    "name": "Ave Mujica",
+    "description": "Umfasst Sakiko Togawa, Umiri Yahata, Uika Misumi, Nyamu Yūtenji und Mutsumi Wakaba."
+  },
+  "ba.alter": {
+    "name": "Ausrüstungswechsel",
+    "description": "Bei Auswahl eines eingesetzten Operators können unter bestimmten Bedingungen zusätzliche Effekte ausgelöst werden."
+  },
+  "ba.weaknessatk": {
+    "name": "Schwachstellenschaden",
+    "description": "Wechselt abhängig von DEF und RES des Ziels zwischen physischem Schaden und Arts-Schaden."
+  },
+  "ba.dmgresistance": {
+    "name": "Schadensreduktion",
+    "description": "Verringert erlittenen Schaden um einen festen Wert. Nur der stärkste Effekt gilt."
+  },
+  "ba.slowdown": {
+    "name": "Trägheit",
+    "description": "Senkt Bewegungsgeschwindigkeit, ASPD, Aktivierungs- und Abklingtempo bestimmter Skills sowie die Erholungsgeschwindigkeit bei bestimmten negativen Effekten. Nur der stärkste Effekt gilt."
+  },
+  "ba.costlowerbound": {
+    "name": "DP-Untergrenze",
+    "description": "DP können unter die Untergrenze fallen. Unter 0 DP sinkt die natürliche DP-Regeneration um 50%."
+  }
+}

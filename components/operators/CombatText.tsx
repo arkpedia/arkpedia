@@ -20,8 +20,8 @@ export function CombatKeywords({ keywords = [], marks, children }: { keywords?: 
 
 /** An operator's game text with its keywords explained: where the game linked them in the
  *  reader's language, those links; otherwise the English keywords found in the text. */
-export default function CombatText({ text }: { text: string | null | undefined }) {
-  const linked = useContext(Marks)(text);
+export default function CombatText({ text, buffId }: { text: string | null | undefined; buffId?: string }) {
+  const linked = useContext(Marks)(text, buffId);
   const keywords = useContext(Keywords);
   const words = useSiteText(OPERATOR_TEXT);
   if (text && linked) {

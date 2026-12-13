@@ -1,0 +1,231 @@
+{
+  "ba.sluggish": {
+    "name": "停頓",
+    "description": "移動速度降低 80%。"
+  },
+  "ba.root": {
+    "name": "束縛",
+    "description": "無法移動。"
+  },
+  "ba.stun": {
+    "name": "暈眩",
+    "description": "無法移動、阻擋、攻擊或使用技能。",
+    "aliases": [
+      "眩暈"
+    ]
+  },
+  "ba.buffres": {
+    "name": "抵抗",
+    "description": "暈眩、寒冷和凍結的持續時間減半。每 5 秒消除 1 層麻痺。同類效果不疊加。"
+  },
+  "ba.invisible": {
+    "name": "隱匿",
+    "description": "未阻擋敵人時，不會成為敵方攻擊目標。"
+  },
+  "ba.camou": {
+    "name": "迷彩",
+    "description": "未阻擋敵人時，不會成為敵方普通攻擊的目標，但仍會受到濺射傷害。"
+  },
+  "ba.fragile": {
+    "name": "脆弱",
+    "description": "按相應比例提高受到的物理、法術及真實傷害。同類效果只取最高值。"
+  },
+  "ba.shield": {
+    "name": "護盾",
+    "description": "每層可抵擋 1 次傷害。"
+  },
+  "ba.protect": {
+    "name": "庇護",
+    "description": "按相應比例減少受到的物理和法術傷害。同類效果只取最高值。"
+  },
+  "ba.cold": {
+    "name": "寒冷",
+    "description": "攻擊速度降低 30。持續期間再次受到寒冷時會被凍結。"
+  },
+  "ba.frozen": {
+    "name": "凍結",
+    "description": "由寒冷引發，無法移動、攻擊或使用技能。敵人凍結時法術抗性 -15。"
+  },
+  "ba.sleep": {
+    "name": "沉睡",
+    "description": "無敵，但無法進行任何行動。"
+  },
+  "ba.inspire": {
+    "name": "鼓舞",
+    "description": "提升基礎屬性。每項屬性只取同類效果的最高值。"
+  },
+  "ba.binding": {
+    "name": "綁定",
+    "description": "綁定的單位離場時，立即結束技能，技力歸 0 且無法再獲得技力。"
+  },
+  "ba.dt.neural": {
+    "name": "神經損傷",
+    "description": "敵方累積至 1000（領袖為 2000）時爆發，造成 6000 點元素傷害並施加 3 層麻痺，冷卻 10 秒。我方累積至 1000 時受到 1000 點真實傷害並暈眩 10 秒。"
+  },
+  "ba.charged": {
+    "name": "蓄力",
+    "description": "技力達上限後仍可繼續回復。達上限的兩倍時進入蓄力狀態，開啟技能會獲得額外效果。每次開啟均消耗全部技力。"
+  },
+  "ba.strong": {
+    "name": "精力充沛",
+    "description": "生命值高於一定比例時提升屬性。同類效果只取最高值。"
+  },
+  "ba.dt.erosion": {
+    "name": "侵蝕損傷",
+    "description": "敵方累積至 1000（領袖為 2000）時爆發，造成 5000 點元素傷害並永久降低 120 點防禦力，可疊加，冷卻 8 秒。我方累積至 1000 時永久降低 100 點防禦力並受到 800 點物理傷害。"
+  },
+  "ba.dt.burning": {
+    "name": "灼燃損傷",
+    "description": "敵方累積至 1000（領袖為 2000）時爆發，造成 7000 點元素傷害並暫時使法術抗性 -20，冷卻 10 秒。我方累積至 1000 時法術抗性降低 20 點，持續 10 秒，並受到 1200 點法術傷害。"
+  },
+  "ba.float": {
+    "name": "近地懸浮",
+    "description": "無法被阻擋或受到近戰攻擊。"
+  },
+  "ba.refraction": {
+    "name": "折射",
+    "description": "生效期間法術抗性 +70。"
+  },
+  "ba.dt.element": {
+    "name": "元素損傷",
+    "description": "包括神經損傷、侵蝕損傷、灼燃損傷和凋亡損傷。"
+  },
+  "ba.overdrive": {
+    "name": "過載",
+    "description": "技能持續時間分為兩段，過半時觸發額外效果。"
+  },
+  "ba.dt.apoptosis": {
+    "name": "凋亡損傷",
+    "description": "敵方累積至 1000（領袖為 2000）時爆發，施加逐漸衰減的 50% 虛弱，每秒造成 800 點元素傷害，冷卻 15 秒。我方累積至 1000 時，15 秒內無法使用技能，每秒流失 1 點技力並受到 100 點法術傷害。"
+  },
+  "ba.debuff": {
+    "name": "異常狀態",
+    "description": "包括暈眩、寒冷、凍結等。"
+  },
+  "ba.levitate": {
+    "name": "浮空",
+    "description": "目標變為空中單位，無法移動、攻擊或使用技能。重量大於 3 時持續時間減半。"
+  },
+  "ba.physhield": {
+    "name": "物理護盾",
+    "description": "每層可抵擋 1 次物理傷害。"
+  },
+  "ba.magicfragile": {
+    "name": "法術脆弱",
+    "description": "按相應比例提高受到的法術傷害。同類效果只取最高值。"
+  },
+  "ba.elementfragile": {
+    "name": "元素脆弱",
+    "description": "按相應比例提高受到的元素傷害。同類效果只取最高值。"
+  },
+  "ba.dying": {
+    "name": "重傷",
+    "description": "移動速度降低，無法被阻擋，10 秒後死亡。被擊倒時為攻擊者回復技力。"
+  },
+  "ba.barrier": {
+    "name": "屏障",
+    "description": "吸收一定量的傷害。"
+  },
+  "ba.weightless": {
+    "name": "失重",
+    "description": "重量降低 1 級。同名效果不疊加。"
+  },
+  "ba.berserk": {
+    "name": "堅忍",
+    "description": "依已損失的生命值提升屬性，損失達一定比例時獲得最高加成。同類效果只取最高值。"
+  },
+  "ba.steal": {
+    "name": "偷取",
+    "description": "降低目標的基礎屬性並提升自身屬性，兩者均有上限。同類效果只取最高值。"
+  },
+  "ba.weaken": {
+    "name": "虛弱",
+    "description": "按相應比例降低目標的攻擊力。同名效果只取最高值。"
+  },
+  "ba.epbarrier": {
+    "name": "損傷屏障",
+    "description": "吸收一定量的元素損傷。"
+  },
+  "ba.tremble": {
+    "name": "戰慄",
+    "description": "被阻擋時無法進行普通攻擊。",
+    "aliases": [
+      "戰栗"
+    ]
+  },
+  "ba.fear": {
+    "name": "恐懼",
+    "description": "無法被阻擋，並不受控制地逃跑。"
+  },
+  "ba.addash": {
+    "name": "移動",
+    "description": "不離場，以目前的生命值部署至目標位置。"
+  },
+  "ba.magicpoint": {
+    "name": "魔力",
+    "description": "戰鬥期間持續保留的特殊技力。"
+  },
+  "ba.chant": {
+    "name": "吟唱",
+    "description": "停止攻擊一段時間後嘗試開啟技能。期間受到干擾會中斷吟唱。"
+  },
+  "ba.laiosteam": {
+    "name": "萊歐斯小隊",
+    "description": "包括瑪露希爾、先西、萊歐斯和奇爾查克。"
+  },
+  "ba.liftoff": {
+    "name": "起飛",
+    "description": "無法阻擋地面敵人，也不會受到其攻擊。可阻擋飛行敵人。"
+  },
+  "ba.physicfragile": {
+    "name": "物理脆弱",
+    "description": "按相應比例提高受到的物理傷害。同類效果只取最高值。"
+  },
+  "ba.palsy": {
+    "name": "麻痺",
+    "description": "每層可打斷敵人的一次普通攻擊，最多 3 層。未消耗時永久持續，具有抵抗的單位每 5 秒消除 1 層。",
+    "aliases": [
+      "麻痹"
+    ]
+  },
+  "ba.addbullet": {
+    "name": "補彈",
+    "description": "為其他幹員的彈藥類技能補充彈藥。每次技能持續期間的補充量不能超過彈藥上限。"
+  },
+  "ba.attract": {
+    "name": "誘導",
+    "description": "無法被阻擋，會朝目標位置移動。"
+  },
+  "ba.permanentatk": {
+    "name": "持續攻擊",
+    "description": "無論攻擊範圍內是否有目標，均持續攻擊。"
+  },
+  "ba.fever": {
+    "name": "Fever",
+    "description": "Fever 達 450 後，手動開啟任意 Ave Mujica 成員的技能，場上所有成員的當前技能均維持開啟 20 秒。"
+  },
+  "ba.mujica": {
+    "name": "Ave Mujica",
+    "description": "包括豐川祥子、八幡海鈴、三角初華、祐天寺若麥和若葉睦。"
+  },
+  "ba.alter": {
+    "name": "裝備應變",
+    "description": "選取已部署的幹員時，若滿足特定條件，可啟動額外效果。"
+  },
+  "ba.weaknessatk": {
+    "name": "弱點傷害",
+    "description": "根據目標的防禦力和法術抗性，在物理與法術傷害之間切換。"
+  },
+  "ba.dmgresistance": {
+    "name": "傷害減免",
+    "description": "按固定數值減少受到的傷害。同類效果只取最高值。"
+  },
+  "ba.slowdown": {
+    "name": "遲鈍",
+    "description": "降低移動速度、攻擊速度、部分技能的啟動和冷卻速度，以及部分負面狀態的恢復速度。同類效果只取最高值。"
+  },
+  "ba.costlowerbound": {
+    "name": "部署費用下限",
+    "description": "部署費用可低於下限。低於 0 時，自然回復速度降低 50%。"
+  }
+}

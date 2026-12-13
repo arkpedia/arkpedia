@@ -1,0 +1,237 @@
+{
+  "ba.sluggish": {
+    "name": "Làm chậm",
+    "description": "Tốc độ di chuyển -80%.",
+    "aliases": [
+      "giảm tốc độ di chuyển"
+    ]
+  },
+  "ba.root": {
+    "name": "Trói",
+    "description": "Không thể di chuyển.",
+    "aliases": [
+      "trói chân"
+    ]
+  },
+  "ba.stun": {
+    "name": "Choáng",
+    "description": "Không thể di chuyển, chặn, tấn công hay dùng kỹ năng.",
+    "aliases": [
+      "gây choáng"
+    ]
+  },
+  "ba.buffres": {
+    "name": "Kháng trạng thái",
+    "description": "Giảm một nửa thời gian Choáng, Lạnh và Đóng băng. Mỗi 5 giây mất 1 tầng Tê liệt. Không cộng dồn."
+  },
+  "ba.invisible": {
+    "name": "Tàng hình",
+    "description": "Không thể bị chọn làm mục tiêu khi không chặn địch."
+  },
+  "ba.camou": {
+    "name": "Ngụy trang",
+    "description": "Không thể bị chọn làm mục tiêu của đòn đánh thường khi không chặn địch. Vẫn chịu sát thương lan."
+  },
+  "ba.fragile": {
+    "name": "Suy yếu phòng ngự",
+    "description": "Tăng sát thương vật lý, Arts và sát thương chuẩn phải chịu. Chỉ áp dụng hiệu ứng mạnh nhất."
+  },
+  "ba.shield": {
+    "name": "Lá chắn",
+    "description": "Mỗi lớp chặn 1 lần sát thương."
+  },
+  "ba.protect": {
+    "name": "Bảo hộ",
+    "description": "Giảm sát thương vật lý và Arts phải chịu. Chỉ áp dụng hiệu ứng mạnh nhất."
+  },
+  "ba.cold": {
+    "name": "Lạnh",
+    "description": "Giảm 30 ASPD. Nếu bị Lạnh lần nữa khi hiệu ứng còn hoạt động, mục tiêu bị Đóng băng."
+  },
+  "ba.frozen": {
+    "name": "Đóng băng",
+    "description": "Do Lạnh gây ra. Không thể di chuyển, tấn công hay dùng kỹ năng. Kẻ địch bị Đóng băng có RES -15."
+  },
+  "ba.sleep": {
+    "name": "Ngủ",
+    "description": "Bất tử và không thể hành động."
+  },
+  "ba.inspire": {
+    "name": "Cảm hứng",
+    "description": "Tăng chỉ số cơ bản. Mỗi chỉ số chỉ nhận mức tăng cao nhất."
+  },
+  "ba.binding": {
+    "name": "Liên kết",
+    "description": "Khi đơn vị liên kết rời sân, kỹ năng kết thúc ngay, SP về 0 và không thể hồi thêm."
+  },
+  "ba.dt.neural": {
+    "name": "Tổn thương thần kinh",
+    "description": "Địch đạt 1000 điểm (trùm 2000) chịu 6000 sát thương nguyên tố và 3 tầng Tê liệt. Hồi chiêu 10 giây. Đồng minh đạt 1000 điểm chịu 1000 sát thương chuẩn và Choáng 10 giây."
+  },
+  "ba.charged": {
+    "name": "Tích lực",
+    "description": "Có thể tích SP gấp đôi mức tối đa. Khi đạt mức này, kỹ năng có thêm hiệu ứng. Mỗi lần kích hoạt tiêu hết SP."
+  },
+  "ba.strong": {
+    "name": "Sinh lực",
+    "description": "Tăng chỉ số khi tỷ lệ HP cao hơn ngưỡng quy định. Chỉ áp dụng hiệu ứng mạnh nhất."
+  },
+  "ba.dt.erosion": {
+    "name": "Ăn mòn",
+    "description": "Địch đạt 1000 điểm (trùm 2000) chịu 5000 sát thương nguyên tố và mất vĩnh viễn 120 DEF, có thể cộng dồn. Hồi chiêu 8 giây. Đồng minh đạt 1000 điểm mất vĩnh viễn 100 DEF và chịu 800 sát thương vật lý."
+  },
+  "ba.dt.burning": {
+    "name": "Thiêu đốt",
+    "description": "Địch đạt 1000 điểm (trùm 2000) chịu 7000 sát thương nguyên tố và tạm thời nhận -20 RES. Hồi chiêu 10 giây. Đồng minh đạt 1000 điểm mất 20 RES trong 10 giây và chịu 1200 sát thương Arts."
+  },
+  "ba.float": {
+    "name": "Lơ lửng tầm thấp",
+    "description": "Không thể bị chặn hay bị tấn công cận chiến."
+  },
+  "ba.refraction": {
+    "name": "Khúc xạ",
+    "description": "RES +70 khi hiệu ứng còn hoạt động."
+  },
+  "ba.dt.element": {
+    "name": "Tổn thương nguyên tố",
+    "description": "Gồm Tổn thương thần kinh, Ăn mòn, Thiêu đốt và Hoại tử."
+  },
+  "ba.overdrive": {
+    "name": "Quá tải",
+    "description": "Kỹ năng có hai thanh thời lượng. Hiệu ứng phụ kích hoạt khi hết nửa thời lượng."
+  },
+  "ba.dt.apoptosis": {
+    "name": "Hoại tử",
+    "description": "Địch đạt 1000 điểm (trùm 2000) bị giảm 50% sức tấn công rồi dần hồi phục, đồng thời chịu 800 sát thương nguyên tố mỗi giây. Hồi chiêu 15 giây. Đồng minh đạt 1000 điểm không thể dùng kỹ năng trong 15 giây, mỗi giây mất 1 SP và chịu 100 sát thương Arts."
+  },
+  "ba.debuff": {
+    "name": "Trạng thái bất lợi",
+    "description": "Gồm Choáng, Lạnh, Đóng băng và các trạng thái khác."
+  },
+  "ba.levitate": {
+    "name": "Hất tung",
+    "description": "Mục tiêu trở thành đơn vị trên không, không thể di chuyển, tấn công hay dùng kỹ năng. Nếu trọng lượng vượt 3, thời lượng giảm một nửa.",
+    "aliases": [
+      "lơ lửng"
+    ]
+  },
+  "ba.physhield": {
+    "name": "Lá chắn vật lý",
+    "description": "Mỗi lớp chặn 1 lần sát thương vật lý."
+  },
+  "ba.magicfragile": {
+    "name": "Tăng sát thương Arts phải chịu",
+    "description": "Tăng sát thương Arts phải chịu. Chỉ áp dụng hiệu ứng mạnh nhất."
+  },
+  "ba.elementfragile": {
+    "name": "Tăng sát thương nguyên tố phải chịu",
+    "description": "Tăng sát thương nguyên tố phải chịu. Chỉ áp dụng hiệu ứng mạnh nhất."
+  },
+  "ba.dying": {
+    "name": "Trọng thương",
+    "description": "Di chuyển chậm hơn, không thể bị chặn và chết sau 10 giây. Khi bị hạ, hồi SP cho người tấn công."
+  },
+  "ba.barrier": {
+    "name": "Kết giới",
+    "description": "Hấp thụ một lượng sát thương nhất định."
+  },
+  "ba.weightless": {
+    "name": "Không trọng lượng",
+    "description": "Giảm trọng lượng đi 1 cấp. Các hiệu ứng cùng tên không cộng dồn.",
+    "aliases": [
+      "không trọng lực"
+    ]
+  },
+  "ba.berserk": {
+    "name": "Kiên cường",
+    "description": "Chỉ số tăng theo lượng HP đã mất, đạt tối đa khi mất đủ tỷ lệ HP quy định. Chỉ áp dụng hiệu ứng mạnh nhất."
+  },
+  "ba.steal": {
+    "name": "Đánh cắp chỉ số",
+    "description": "Giảm chỉ số cơ bản của mục tiêu và tăng chỉ số của bản thân trong giới hạn quy định. Chỉ áp dụng hiệu ứng mạnh nhất."
+  },
+  "ba.weaken": {
+    "name": "Giảm sức tấn công",
+    "description": "Giảm ATK của mục tiêu. Chỉ áp dụng hiệu ứng cùng tên mạnh nhất."
+  },
+  "ba.epbarrier": {
+    "name": "Kết giới bảo vệ",
+    "description": "Hấp thụ một lượng tổn thương nguyên tố nhất định."
+  },
+  "ba.tremble": {
+    "name": "Kinh hãi",
+    "description": "Không thể đánh thường khi bị chặn."
+  },
+  "ba.fear": {
+    "name": "Sợ hãi",
+    "description": "Không thể bị chặn và bỏ chạy mất kiểm soát."
+  },
+  "ba.addash": {
+    "name": "Di chuyển",
+    "description": "Không rời sân, triển khai tại vị trí đích với lượng HP hiện tại."
+  },
+  "ba.magicpoint": {
+    "name": "Mana",
+    "description": "Loại SP đặc biệt được giữ lại suốt trận đấu."
+  },
+  "ba.chant": {
+    "name": "Niệm phép",
+    "description": "Ngừng tấn công một lúc rồi thử kích hoạt kỹ năng. Nếu bị gián đoạn, quá trình niệm phép kết thúc."
+  },
+  "ba.laiosteam": {
+    "name": "Nhóm Laios",
+    "description": "Gồm Marcille, Senshi, Laios và Chilchuck."
+  },
+  "ba.liftoff": {
+    "name": "Cất cánh",
+    "description": "Không chặn và không bị kẻ địch mặt đất tấn công. Có thể chặn kẻ địch trên không."
+  },
+  "ba.physicfragile": {
+    "name": "Tăng sát thương vật lý phải chịu",
+    "description": "Tăng sát thương vật lý phải chịu. Chỉ áp dụng hiệu ứng mạnh nhất."
+  },
+  "ba.palsy": {
+    "name": "Tê liệt",
+    "description": "Mỗi tầng có thể ngắt một đòn đánh thường của địch. Tối đa 3 tầng, không giới hạn thời gian. Đơn vị có Kháng trạng thái mất 1 tầng mỗi 5 giây."
+  },
+  "ba.addbullet": {
+    "name": "Tiếp đạn",
+    "description": "Tiếp đạn cho kỹ năng dùng đạn của đồng minh. Trong mỗi lần kích hoạt, lượng đạn tiếp thêm không vượt quá sức chứa tối đa của kỹ năng."
+  },
+  "ba.attract": {
+    "name": "Dụ địch",
+    "description": "Không thể bị chặn và di chuyển về phía mục tiêu."
+  },
+  "ba.permanentatk": {
+    "name": "Tấn công liên tục",
+    "description": "Tấn công liên tục kể cả khi không có mục tiêu trong tầm."
+  },
+  "ba.fever": {
+    "name": "Fever",
+    "description": "Khi Fever đạt 450, kích hoạt thủ công kỹ năng của bất kỳ thành viên Ave Mujica nào sẽ duy trì kỹ năng hiện tại của mọi thành viên trên sân trong 20 giây."
+  },
+  "ba.mujica": {
+    "name": "Ave Mujica",
+    "description": "Gồm Sakiko Togawa, Umiri Yahata, Uika Misumi, Nyamu Yūtenji và Mutsumi Wakaba."
+  },
+  "ba.alter": {
+    "name": "Đổi trang bị",
+    "description": "Khi chọn một nhân vật đã triển khai, có thể kích hoạt hiệu ứng bổ sung nếu đủ điều kiện."
+  },
+  "ba.weaknessatk": {
+    "name": "Sát thương điểm yếu",
+    "description": "Đổi giữa sát thương vật lý và Arts tùy theo DEF và RES của mục tiêu."
+  },
+  "ba.dmgresistance": {
+    "name": "Giảm sát thương",
+    "description": "Giảm một lượng sát thương cố định. Chỉ áp dụng hiệu ứng mạnh nhất."
+  },
+  "ba.slowdown": {
+    "name": "Trì trệ",
+    "description": "Giảm tốc độ di chuyển, ASPD, tốc độ kích hoạt và hồi một số kỹ năng, cùng tốc độ phục hồi khỏi một số trạng thái bất lợi. Chỉ áp dụng hiệu ứng mạnh nhất."
+  },
+  "ba.costlowerbound": {
+    "name": "Giới hạn dưới của DP",
+    "description": "DP có thể giảm xuống dưới giới hạn. Khi DP dưới 0, tốc độ hồi DP tự nhiên giảm 50%."
+  }
+}

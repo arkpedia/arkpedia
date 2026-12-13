@@ -13,6 +13,7 @@ export interface DiscoverLists<S, R, A> {
   recentAlbums: readonly R[];
   albums: readonly A[];
   artists: readonly ArtistFacet[];
+  pendingSongs?: readonly { artist: string | null }[];
 }
 
 export function discoverShown<S extends FilterableSong & { artist: string | null }, R extends FilterableSong, A extends FilterableSong>(
@@ -27,6 +28,6 @@ export function discoverShown<S extends FilterableSong & { artist: string | null
     recentAlbums: lists.recentAlbums.filter(shown).slice(0, RECENT_ALBUMS_LIMIT),
     albums: lists.albums.filter(shown),
     // Counted from the songs shown, so an artist with only hidden songs is not offered.
-    artists: songs.length === lists.songs.length ? [...lists.artists] : artistFacets(songs),
+    artists: songs.length === lists.songs.length ? [...lists.artists] : artistFacets([...songs, ...(lists.pendingSongs ?? [])]),
   };
 }

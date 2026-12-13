@@ -75,6 +75,19 @@ const NO_LIMITED: Record<string, LimitedOperatorInfo> = {};
 const NO_DATES: string[] = [];
 const STAT_FORMAT = new Intl.NumberFormat('en', { maximumFractionDigits: 2 });
 
+const COMING_SOON_WINDOW_DAYS = 10;
+
+// For unknown dates and elapsed estimates, fall back to the roster's isFuture flag.
+function daysUntilRelease(op: RosterOperator, clock: number): number | null {
+  const release = operatorRelease(op);
+  if (!release || (release.estimated && clock >= release.at)) return null;
+  return (release.at - clock) / DAY_MS;
+}
+
+function isComingSoon(days: number | null): boolean {
+  return days !== null && days > 0 && days <= COMING_SOON_WINDOW_DAYS;
+}
+
 type OperatorText = SiteText<typeof OPERATOR_TEXT.messages>;
 
 /** Each welfare source's message, by the label obtainMethods.ts files it under. */
@@ -157,9 +170,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
     return () => controller.abort();
   }, [rankings, rankingsRetry, useCommunitySort]);
   const rankingsByName = useMemo(() => new Map(rankings?.roster?.map(row => [row.operator, row])), [rankings]);
-  // Hides not-yet-released (CN-only / upcoming) operators by default,
-  // from both the main list AND search -- toggled via the "Show CN"
-  // button, mirrored into the URL as ?cn=1.
+  // Show CN (?cn=1) adds unreleased operators to the usual roster and search results.
   const [showUnreleasedRaw, setShowUnreleasedRaw] = useQueryState('cn');
   const showUnreleased = showUnreleasedRaw === '1';
   const setShowUnreleased = (v: boolean) => setShowUnreleasedRaw(v ? '1' : '');
@@ -232,23 +243,6 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
     [operators]
   );
 
-  // Days between now and this operator's release date -- null if there's
-  // no parseable release date at all (falls back to the isFuture flag
-  // in that case, both for filtering and the "coming soon" sort boost).
-  function daysUntilRelease(op: RosterOperator): number | null {
-    const release = operatorRelease(op);
-    if (!release || (release.estimated && clock >= release.at)) return null;
-    return (release.at - clock) / (24 * 60 * 60 * 1000);
-  }
-  const COMING_SOON_WINDOW_DAYS = 10;
-  function isComingSoon(op: RosterOperator): boolean {
-    const days = daysUntilRelease(op);
-    if (days === null) return false; // no known date -- can't be "coming soon" specifically
-    return days > 0 && days <= COMING_SOON_WINDOW_DAYS;
-  }
-  // "Now Available": released, with its debut banner or event still open.
-  const isRecentlyReleased = (op: RosterOperator) => isDebutAvailable(op, clock);
-
   // When a faction filter is active, ranks which tier an operator
   // matched on -- main first, then umbrella, then connected -- so the
   // "most directly" affiliated operators surface first rather than the
@@ -266,17 +260,9 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
      show (components/account/OwnedFilter). */
   const matching = useMemo(() => {
     let list = operators;
-    if (showUnreleased) {
-      // Show CN: ONLY unreleased operators, not the already-released
-      // ones too.
+    if (!showUnreleased) {
       list = list.filter((op) => {
-        const days = daysUntilRelease(op);
-        if (days === null) return op.isFuture; // no known date -- fall back to the existing flag
-        return days > 0; // strictly future release date
-      });
-    } else {
-      list = list.filter((op) => {
-        const days = daysUntilRelease(op);
+        const days = daysUntilRelease(op, clock);
         if (days === null) return !op.isFuture; // no known date -- fall back to the existing flag
         return days <= COMING_SOON_WINDOW_DAYS; // already released, or releasing within the window
       });
@@ -319,29 +305,6 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
         }
         return a.name.localeCompare(b.name);
       }
-      // Show CN view: earliest release date first, then rarity as a
-      // tiebreak (higher first) for operators sharing the same date --
-      // regardless of the normal sort field/direction, since this is a
-      // dedicated, simpler ordering for "what's coming, and in what
-      // order" specifically.
-      if (showUnreleased) {
-        const da = operatorRelease(a)?.at;
-        const db = operatorRelease(b)?.at;
-        if (da === undefined && db === undefined) {
-          const ra = a.rarity ?? -1;
-          const rb = b.rarity ?? -1;
-          if (ra !== rb) return rb - ra;
-          return a.name.localeCompare(b.name);
-        }
-        if (da === undefined) return 1; // missing dates always sort last
-        if (db === undefined) return -1;
-        const diff = da - db;
-        if (diff !== 0) return diff; // ascending -- earliest first
-        const ra = a.rarity ?? -1;
-        const rb = b.rarity ?? -1;
-        if (ra !== rb) return rb - ra;
-        return a.name.localeCompare(b.name);
-      }
       // A faction filter is active -- rank by which tier matched
       // (main, then umbrella, then connected) ahead of the normal
       // sort field, same reasoning as the search-relevance check
@@ -356,16 +319,16 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
       // "coming soon" (which is still pending) -- regardless of the
       // active sort field (but still after a genuine name search match,
       // since that's a specific, deliberate lookup).
-      const aAvailable = isRecentlyReleased(a);
-      const bAvailable = isRecentlyReleased(b);
+      const aAvailable = isDebutAvailable(a, clock);
+      const bAvailable = isDebutAvailable(b, clock);
       if (aAvailable !== bAvailable) return aAvailable ? -1 : 1;
       // Operators releasing within the next 10 days are prioritized to
       // the front, regardless of the active sort field -- "almost
       // here" content is worth surfacing prominently, ahead of the
       // normal rarity/date ordering (but still after a genuine name
       // search match, since that's a specific, deliberate lookup).
-      const aComingSoon = isComingSoon(a);
-      const bComingSoon = isComingSoon(b);
+      const aComingSoon = isComingSoon(daysUntilRelease(a, clock));
+      const bComingSoon = isComingSoon(daysUntilRelease(b, clock));
       if (aComingSoon !== bComingSoon) return aComingSoon ? -1 : 1;
       if (sortField === 'releaseDate') {
         const da = operatorRelease(a)?.at;
@@ -382,7 +345,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
       if (ra !== rb) return sortDir === 'desc' ? rb - ra : ra - rb;
       return a.name.localeCompare(b.name);
     });
-  }, [matching, showUnreleased, factionFilter, searchRank, search, sortDir, sortField, sortValue, clock, account, owned, ownedNames]);
+  }, [matching, factionFilter, searchRank, search, sortDir, sortField, sortValue, clock, account, owned, ownedNames]);
   /* A filter chip's press paints before the roster is refiltered: the chips read the filters,
      the grid this deferred copy (360 ms per press in the field, 2026-10-27). */
   const shown = useDeferredValue(filtered);
@@ -416,6 +379,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
     setGender('all');
     setObtainRaw('');
     setObtainType('all');
+    setShowUnreleased(false);
   }
 
   // Loads saved filter/sort preferences once the router is ready --
@@ -648,9 +612,9 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
                     {(() => { const value = sortValue?.(op); return value === undefined ? '—' : `${value.toFixed(1)}%`; })()} {text(`sort.${selectedSort.value}`).replace(/ ?%$/, '')}
                   </p>}
                   {(() => {
-                    const days = daysUntilRelease(op);
-                    const comingSoon = isComingSoon(op);
-                    const recentlyReleased = isRecentlyReleased(op);
+                    const days = daysUntilRelease(op, clock);
+                    const comingSoon = isComingSoon(days);
+                    const recentlyReleased = isDebutAvailable(op, clock);
                     // Genuinely far-future operators (outside the
                     // coming-soon window) have no confirmed rarity/class
                     // yet in practice -- keep the existing text-only
