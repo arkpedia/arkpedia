@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useRouter } from 'next/router';
 import { setSetting } from '@/lib/settings/siteSettings';
 import { useSiteSetting } from '@/lib/settings/useSiteSetting';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
@@ -51,7 +52,11 @@ function previewLanguage(): string | null {
  * A language is used only while the site offers it: one that was hidden or removed reads as
  * English again. A preview link shows a language that is not live yet, in that tab only.
  */
-export default function SiteLanguageProvider({ children, page = '/' }: { children: ReactNode; page?: string }) {
+export default function SiteLanguageProvider({ children }: { children: ReactNode }) {
+  // Static release renders supply the router through context, without an App prop.
+  const { asPath, pathname, query } = useRouter();
+  const page = (asPath || pathname).split(/[?#]/)[0];
+  const previewCode = typeof query?.lang === 'string' ? query.lang : undefined;
   const chosen = useSiteSetting('language');
   const live = useLiveLanguages();
   const [state, setState] = useState<SiteTextState>(ENGLISH);
@@ -64,12 +69,13 @@ export default function SiteLanguageProvider({ children, page = '/' }: { childre
   }, []);
 
   useClientLayoutEffect(() => {
+    // A shallow language switch keeps this provider and the music player mounted.
     setPreview(previewLanguage());
     // Choosing a language in Settings ends a preview.
     const chose = () => setPreview(null);
     window.addEventListener(CHOSEN_EVENT, chose);
     return () => window.removeEventListener(CHOSEN_EVENT, chose);
-  }, []);
+  }, [previewCode]);
   const wanted = preview ?? chosen;
   const isPreview = preview !== null && preview === wanted;
 

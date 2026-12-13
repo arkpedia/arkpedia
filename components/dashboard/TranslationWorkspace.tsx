@@ -94,9 +94,9 @@ function WordList({ doc, language, q, refresh, statusMessage, change }: {
   }).map(row => row.line)), [entries, section, state, needle]);
   const start = Math.max(0, Math.min(page, Math.ceil(groups.length / span) - 1)) * span;
   const end = Math.min(groups.length, start + span);
-  const location = (line: ReviewLine) => ({ language: doc.language, document: doc.document, key: line.key });
+  const editTargetFor = (line: ReviewLine) => ({ language: doc.language, document: doc.document, key: line.key });
   const here = target ? groups.findIndex(group => group.lines.some(row => row.key === target.key)) : -1;
-  const next = here >= 0 && groups[here + 1] ? location(groups[here + 1].lines[0]) : undefined;
+  const next = here >= 0 && groups[here + 1] ? editTargetFor(groups[here + 1].lines[0]) : undefined;
   const href = canOpenReader(language.status) && readerHref(doc, section);
 
   return <>
@@ -122,7 +122,7 @@ function WordList({ doc, language, q, refresh, statusMessage, change }: {
       {!groups.length && <button type="button" className="ghost btn-sm" onClick={() => { setState(''); setSection(''); setSearch(''); setPage(0); }}>Clear filters</button>}
       <ul className={styles.list}>
         {groups.slice(start, end).map(group => <Usage key={group.lines[0].key} doc={doc} line={group.lines[0]} uses={group.lines}
-          open={() => select(location(group.lines[0]))} />)}
+          open={() => select(editTargetFor(group.lines[0]))} />)}
       </ul>
     </> : <p className="sub">There are no translated records for this language and section yet.</p>}
     {!!doc.earlier?.length && <details>

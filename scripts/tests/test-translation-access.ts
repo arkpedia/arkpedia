@@ -15,10 +15,10 @@ test('translation grants are audience and language specific, revocable and isola
     const translator = 'translator@example.org';
     const member = (h: Record<string, string>) => dashboardMember(env, h);
     const role = (h: Record<string, string>) => dashboardActor(env, h);
-    const visit = async (page: typeof campaignsPage | typeof translationsPage, h: Record<string, string>) => {
+    const visit = async (page: typeof campaignsPage | typeof translationsPage, h: Record<string, string>, resolvedUrl = '/dashboard/campaigns') => {
       const headers = new Map<string, string>();
       const result = await page({
-        req: { headers: h }, res: { setHeader: (name: string, value: string) => headers.set(name, value) }, query: {},
+        req: { headers: h }, res: { setHeader: (name: string, value: string) => headers.set(name, value) }, query: {}, resolvedUrl,
       } as never);
       assert.equal(headers.get('Cache-Control'), 'private, no-store');
       assert.equal(headers.get('X-Robots-Tag'), 'noindex, nofollow');
@@ -34,6 +34,9 @@ test('translation grants are audience and language specific, revocable and isola
     assert.equal(await role(await headers(team, 'owner@example.org')), 'owner@example.org');
     assert.equal(await role(signed), null);
     assert.deepEqual(await visit(campaignsPage, signed), { redirect: { destination: '/dashboard/translations', permanent: false } });
+    assert.deepEqual(await visit(campaignsPage, signed, '/dashboard/campaigns?lang=de&document=glossary'), {
+      redirect: { destination: '/dashboard/translations?lang=de&document=glossary', permanent: false },
+    });
     assert.deepEqual(await visit(translationsPage, signed), { props: {} });
     assert.deepEqual(await visit(translationsPage, await headers(admin)), { props: {} });
     assert.deepEqual(await visit(translationsPage, { ...signed, host: 'www.test' }), { notFound: true });

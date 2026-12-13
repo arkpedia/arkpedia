@@ -118,7 +118,7 @@ import { CHROME_TEXT } from '@/components/layout/strings';
 
 /** The site under the reader's language: the frame below reads its own text through it. */
 export default function App(props: AppProps) {
-  return <SiteLanguageProvider page={props.router.asPath.split(/[?#]/)[0]}><SiteApp {...props} /></SiteLanguageProvider>;
+  return <SiteLanguageProvider><SiteApp {...props} /></SiteLanguageProvider>;
 }
 
 function SiteApp({ Component, pageProps }: AppProps) {

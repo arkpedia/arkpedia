@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import ModalDialog from '@/components/ui/ModalDialog';
 import StyledSelect from '@/components/ui/StyledSelect';
 import XButton from '@/components/ui/XButton';
@@ -20,6 +21,7 @@ async function pendingReports(language: string, signal: AbortSignal): Promise<Tr
 }
 
 export default function AdminTranslationTools({ index }: { index?: TranslationIndex }) {
+  const router = useRouter();
   const { data } = useReviewData('menu', loadMenu);
   const languages = data?.languages.filter(row => canOpenReader(row.status)) ?? [];
   const language = languages.find(row => row.code === index?.language);
@@ -105,7 +107,8 @@ export default function AdminTranslationTools({ index }: { index?: TranslationIn
   function selectLanguage(lang: string) {
     const url = new URL(window.location.href);
     url.searchParams.set('lang', lang);
-    window.location.assign(url);
+    announce('');
+    void router.replace(url.pathname + url.search + url.hash, undefined, { shallow: true, scroll: false });
   }
 
   return <div data-translation-tools>
