@@ -26,10 +26,11 @@ function storedPack(code: string): LanguagePack | null {
 
 async function fetchPack(code: string, preview: boolean, signal: AbortSignal): Promise<LanguagePack | null> {
   if (preview && privateReview(window.location.origin)) return previewPack(code, signal);
-  const url = `/api/site-text?lang=${encodeURIComponent(code)}${preview ? '&preview=1' : ''}`;
   // One retry for a network or service failure. Never retry a refusal, or
   // substitute bundled drafts for a language whose status we couldn't check.
-  const request = () => fetch(url, { cache: 'no-store', signal, referrerPolicy: 'origin' });
+  const request = () => fetch(`/api/site-text?lang=${encodeURIComponent(code)}${preview ? '&preview=1' : ''}`, {
+    cache: 'no-store', signal, referrerPolicy: 'origin',
+  });
   let response = await request().catch(() => null);
   if (!response || response.status >= 500) {
     signal.throwIfAborted();
