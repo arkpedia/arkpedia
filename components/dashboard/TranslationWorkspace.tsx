@@ -193,8 +193,9 @@ function Workspace({ menu }: { menu: ReviewMenu }) {
   }
 
   return <>
-    <PageHeader slim compact eyebrow={menu.admin ? <Link href="/dashboard/campaigns?tab=languages" prefetch={false}>Admin / Languages</Link> : 'Admin / Languages'}
+    <PageHeader slim compact className={styles.heading} eyebrow={menu.admin ? <Link href="/dashboard/campaigns?tab=languages" prefetch={false}>Admin / Languages</Link> : 'Admin / Languages'}
       title="Review translations" actions={language && <StyledSelect label="Language" value={language.code}
+        renderValue={option => <span className={styles.locale}>{option.label}</span>}
         options={menu.languages.map(item => ({ value: item.code, label: item.nativeName + ' · ' + item.code }))}
         onChange={lang => choose(lang, document)} />} />
     <main className={styles.workspace}>

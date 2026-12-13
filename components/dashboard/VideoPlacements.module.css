@@ -1,4 +1,4 @@
-.workspace { box-sizing: border-box; max-width: var(--frame-max); margin-inline: auto; padding: var(--page-gutter); display: grid; gap: var(--heading-gap); }
+.workspace { box-sizing: border-box; max-width: var(--frame-max); margin-inline: auto; padding: var(--page-gutter); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--heading-gap); }
 .heading, .actions, .filters { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .heading h2, .heading h3, .workspace p, .dialog p { margin: 0; }
 .headingActions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -6,7 +6,7 @@
 .picker { max-width: 52rem; }
 .picker label, .pickerField, .fields label { display: grid; gap: 4px; min-width: 0; }
 .fields input { width: 100%; min-width: 0; min-height: var(--control-h); box-sizing: border-box; }
-.list { display: grid; gap: 12px; padding: var(--card-inset); }
+.list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: var(--card-inset); }
 .filters { justify-content: flex-start; }
 .filters > :first-child { flex: 1 1 16rem; max-width: 35rem; }
 .rows { display: block; margin: 0; padding: 0; }
@@ -37,7 +37,10 @@
 .remove { margin-inline-start: auto; }
 @media (max-width: 600px) {
   .picker, .columns { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .row { gap: 8px; }
+  /* The title shares a line with the thumbnail. Its actions get their own touch row. */
+  .row { grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
+  .rowReorderable { grid-template-columns: auto auto minmax(0, 1fr); }
+  .rowActions { grid-column: 1 / -1; flex-wrap: wrap; justify-content: flex-end; }
   .grip { width: 32px; min-height: 44px; }
   .remove { margin-inline-start: 0; }
   .thumb { width: 96px; height: 54px; }

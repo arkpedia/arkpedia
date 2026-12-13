@@ -49,6 +49,7 @@ const TEXT = {
   sections: 'By part of the site',
   everySection: 'Every part',
   openPreview: 'Open the site in this language',
+  openSite: 'Open site',
   previewHidden: 'A hidden language does not open on the site. Set it to Preview first.',
   rename: 'Edit names',
   earlier: 'Move earlier in the reader’s list',
@@ -175,6 +176,14 @@ function ProgressBar({ progress, slim = false }: { progress: LanguageProgress; s
     {BAR_ORDER.filter(state => state !== 'missing').map(state => (
       <span key={state} data-state={state} style={{ width: `${progress.total ? (progress[state] / progress.total) * 100 : 0}%` }} />
     ))}
+  </span>;
+}
+
+function partLabel({ label, progress, value }: { label: string; progress: LanguageProgress; value: string }) {
+  return <span className={styles.section}>
+    <span>{label}</span>
+    <span className={styles.sectionCount}>{progress.reviewed + progress.unchecked} / {progress.total}</span>
+    {value && <ProgressBar progress={progress} slim />}
   </span>;
 }
 
@@ -505,19 +514,20 @@ export default function SiteLanguages({ active = true, sample = false }: { activ
 
     {answer?.available && language && <div className={`panel ${styles.card}`} data-language={language.code}>
       <div className={styles.head}>
-        <div className={styles.title}>
+        <div className={styles.title} data-admin-reveal key={language.code}>
           <h2 className="entity-title"><span className={styles.native} lang={language.code}>{language.nativeName}</span></h2>
           <span className="sub">{language.name} <code>{language.code}</code></span>
         </div>
         <div className={styles.actions}>
-          {!sample && <a className="ghost btn-sm" href={'/dashboard/translations?language=' + encodeURIComponent(language.code)}>Review translations</a>}
           {language.status === 'hidden'
-            ? <span className={`ghost btn-sm ${styles.previewOff}`} aria-disabled="true" title={TEXT.previewHidden}>{TEXT.openPreview} <ExternalLinkIcon /></span>
-            : <a className="ghost btn-sm" href={previewHref(language.code)} target="_blank" rel="noreferrer">{TEXT.openPreview} <ExternalLinkIcon /></a>}
-          <IconAction label={TEXT.rename} icon={ADMIN_ICON.edit} disabled={!!busy} onClick={() => setDialog('rename')} />
-          <IconAction label={TEXT.earlier} icon={ADMIN_ICON.earlier} disabled={!!busy || index <= 0} onClick={() => void move(-1)} />
-          <IconAction label={TEXT.later} icon={ADMIN_ICON.later} disabled={!!busy || index < 0 || index >= (answer.languages.length - 1)} onClick={() => void move(1)} />
-          <IconAction edge danger label={TEXT.remove} icon={ADMIN_ICON.remove} disabled={!!busy} onClick={() => void remove()} />
+            ? <span className={`ghost btn-sm ${styles.previewOff}`} aria-disabled="true" title={TEXT.previewHidden}>{TEXT.openSite} <ExternalLinkIcon /></span>
+            : <a className="ghost btn-sm" aria-label={TEXT.openPreview} href={previewHref(language.code)} target="_blank" rel="noreferrer">{TEXT.openSite} <ExternalLinkIcon /></a>}
+          <div className={styles.order}>
+            <IconAction label={TEXT.rename} icon={ADMIN_ICON.edit} disabled={!!busy} onClick={() => setDialog('rename')} />
+            <IconAction label={TEXT.earlier} tip="Move earlier" icon={ADMIN_ICON.earlier} disabled={!!busy || index <= 0} onClick={() => void move(-1)} />
+            <IconAction label={TEXT.later} tip="Move later" icon={ADMIN_ICON.later} disabled={!!busy || index < 0 || index >= (answer.languages.length - 1)} onClick={() => void move(1)} />
+            <IconAction edge danger label={TEXT.remove} icon={ADMIN_ICON.remove} disabled={!!busy} onClick={() => void remove()} />
+          </div>
         </div>
       </div>
 
@@ -537,19 +547,12 @@ export default function SiteLanguages({ active = true, sample = false }: { activ
           <span><strong data-tone="done">{percent(language.progress.total ? language.progress.reviewed / language.progress.total : 0)}</strong> <span className="sub">{TEXT.checkedWord}</span></span>
         </div>
         <ProgressBar progress={language.progress} />
-        <div className={styles.sections} role="group" aria-label={TEXT.sections}>
-          <button type="button" className={`btn-bare ${styles.section}`} data-admin-pick aria-pressed={!feature} onClick={() => pick(() => setFeature(''))}>
-            <span>{TEXT.everySection}</span><span className={styles.sectionCount}>{language.progress.reviewed + language.progress.unchecked} / {language.progress.total}</span>
-          </button>
-          {answer.features.map(row => {
-            const part = language.progress.byFeature[row.feature];
-            return part ? <button key={row.feature} type="button" className={`btn-bare ${styles.section}`} data-admin-pick aria-pressed={feature === row.feature}
-              onClick={() => pick(() => setFeature(feature === row.feature ? '' : row.feature))}>
-              <span>{row.title}</span><span className={styles.sectionCount}>{part.reviewed + part.unchecked} / {part.total}</span>
-              <ProgressBar progress={part} slim />
-            </button> : null;
-          })}
-        </div>
+        <StyledSelect label={TEXT.sections} className={styles.parts} value={feature} onChange={value => pick(() => setFeature(value))}
+          options={[{ value: '', label: TEXT.everySection, progress: language.progress }, ...answer.features.flatMap(row => {
+            const progress = language.progress.byFeature[row.feature];
+            return progress ? [{ value: row.feature, label: row.title, progress }] : [];
+          })]}
+          renderOption={partLabel} renderValue={partLabel} />
       </div>
 
       <form id={formId} className={styles.editor} aria-label={TEXT.translation(language.name)} onSubmit={save}>

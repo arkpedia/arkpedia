@@ -193,7 +193,10 @@ test('the workspace groups wording, protects reviewed contexts and saves only ex
       return route.fulfill({ json: { saved: true } });
     }
     return route.fulfill({ json: req.url().includes('view=menu')
-      ? { admin: false, operators: [], announcements: [], languages: [{ code: 'de', nativeName: 'Deutsch', name: 'German', status: 'preview' }] }
+      ? { admin: false, operators: [], announcements: [], languages: [
+        { code: 'de', nativeName: 'Deutsch', name: 'German', status: 'preview' },
+        { code: 'pt-PT', nativeName: 'Português (Portugal)', name: 'Portuguese', status: 'preview' },
+      ] }
       : doc });
   });
   await reader(page);
@@ -216,5 +219,17 @@ test('the workspace groups wording, protects reviewed contexts and saves only ex
     language: 'de', document: 'site', value: 'Alles', reviewed: true,
     targets: [{ key: 'navigation:all', stamp: 'stamp0' }, { key: 'toolbar:all', stamp: 'stamp1' }],
   }]);
+  // A compact header can overlap even when both grid cells are inside the viewport.
+  await page.setViewportSize({ width: 320, height: 640 });
+  const language = page.getByRole('combobox', { name: 'Language' });
+  await language.click();
+  await page.getByRole('option', { name: /Português/ }).click();
+  await expect(language).toContainText('Português');
+  expect(await language.evaluate(el => {
+    const control = el.getBoundingClientRect();
+    const text = document.createRange();
+    text.selectNodeContents(document.querySelector('h1')!);
+    return Array.from(text.getClientRects()).every(line => line.right <= control.left || line.bottom <= control.top);
+  })).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });

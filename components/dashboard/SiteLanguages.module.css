@@ -4,7 +4,9 @@
 .head { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 8px var(--heading-gap); }
 .head > :first-child { flex: 1 1 22rem; min-width: 0; }
 .title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
-.actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.actions, .order { display: flex; align-items: center; gap: 6px; }
+.actions { flex-wrap: wrap; min-width: 0; }
+.order { gap: 4px; }
 .previewOff { opacity: 0.5; cursor: not-allowed; }
 
 /* One bar for how far a language has come. Checked is done (green), to check is waiting
@@ -23,16 +25,18 @@
 .swatch[data-terms] { border-color: var(--amber); }
 
 /* The languages, each a card with its own bar. */
-.languages { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.languages { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .languages > li { min-width: 0; }
-.language { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; white-space: normal; min-width: 0; height: 100%; gap: 8px; box-sizing: border-box; width: 100%; padding: 12px 14px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--bg); cursor: pointer; text-align: start; color: var(--text); }
+.languages:has(> li:nth-child(4)) { max-height: 20rem; overflow-y: auto; scroll-padding-block: 4px; scrollbar-width: thin; scrollbar-color: var(--text-faint) transparent; }
+.language:focus-visible { outline-offset: -3px; }
+.language { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; white-space: normal; min-width: 0; height: 100%; gap: 6px; box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--bg); cursor: pointer; text-align: start; color: var(--text); }
 .language:hover { border-color: var(--teal); }
 .language[aria-pressed="true"] { border-color: var(--teal); background: var(--teal-dim); }
 .languageTop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .languageTop strong { min-width: 0; font-size: 1.15rem; line-height: 1.25; color: var(--text-bright); }
 .languageName { font-size: 0.82rem; color: var(--text-dim); }
 .languageName code, .title code { font-size: 0.72rem; color: var(--text-faint); }
-.languageNumbers { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-dim); }
+.languageNumbers { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-dim); }
 
 /* Who can read the open language. The three choices never move; the line beside them says what the current one means. */
 .statusRow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--bg); }
@@ -44,10 +48,8 @@
 .big strong { font-family: var(--font-mono); font-size: 1.7rem; line-height: 1; color: var(--text-bright); }
 .big > span { display: inline-flex; align-items: baseline; gap: 6px; margin-inline-end: 10px; }
 .big strong[data-tone="done"] { color: var(--cat-green); }
-.sections { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px; }
-.section { min-width: 0; white-space: normal; overflow-wrap: anywhere; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 6px 10px; padding: 8px 10px; border: 1px solid var(--line-soft); border-radius: var(--radius); cursor: pointer; text-align: start; font-size: 0.85rem; color: var(--text); }
-.section:hover { border-color: var(--teal); }
-.section[aria-pressed="true"] { border-color: var(--teal); color: var(--teal); }
+.parts { width: 100%; }
+.section { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; min-width: 0; width: 100%; white-space: normal; overflow-wrap: anywhere; font-family: var(--font-body); font-size: 0.9rem; }
 .section > .bar { grid-column: 1 / -1; }
 .sectionCount { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-dim); }
 
@@ -81,7 +83,7 @@
 .placeholder { padding: 0 3px; border-radius: var(--radius-control); background: var(--teal-dim); font-size: 0.85em; color: var(--teal); }
 .key { font-size: 0.68rem; overflow-wrap: anywhere; color: var(--text-faint); }
 .target { display: grid; gap: 6px; min-width: 0; }
-.target textarea { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; min-height: 2.3rem; resize: vertical; line-height: 1.45; }
+.target textarea { field-sizing: content; max-height: 18rem; box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; min-height: 2.3rem; resize: vertical; line-height: 1.45; }
 .target textarea[aria-invalid="true"] { border-color: var(--danger); }
 .meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; }
 .note { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; font-size: 0.8rem; }
@@ -110,9 +112,19 @@
 .dialogActions { display: flex; justify-content: flex-end; gap: 8px; }
 
 @media (max-width: 760px) {
+  .card { gap: 10px; }
+  .actions { gap: 4px; }
+  .actions > :global(.btn-sm) { padding-inline: 8px; letter-spacing: 0.04em; }
   .row, .columns { grid-template-columns: minmax(0, 1fr); }
   .columns { display: none; }
   .search { max-width: none; }
+}
+
+@media (max-width: 560px) {
+  .toolbar .stateChip { padding-inline: 8px; gap: 4px; white-space: normal; }
+  .big { justify-content: space-between; }
+  .big > span { gap: 4px; margin-inline-end: 0; }
+  .big strong { font-size: 1.4rem; }
 }
 
 /* A language's own name is written as its speakers write it: never set in capitals. It is a

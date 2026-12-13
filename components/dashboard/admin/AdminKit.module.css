@@ -22,7 +22,7 @@
 
 /* Save bar: sticks to the bottom of the window, above the music player, while the form
    above it is taller than the window. Always drawn, so using an editor never moves it. */
-.saveBar { position: sticky; bottom: 5.5rem; z-index: 3; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-top: var(--heading-gap); padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-frame); background: var(--panel-2); box-shadow: var(--shadow-lift-tight); }
+.saveBar { position: sticky; bottom: max(5.5rem, calc(var(--music-bar-height, 0px) + 8px)); z-index: 3; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-top: var(--heading-gap); padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-frame); background: var(--panel-2); box-shadow: var(--shadow-lift-tight); }
 .saveBar[data-inline] { position: relative; bottom: auto; margin-top: 0; box-shadow: none; }
 .saveBar[data-state="dirty"], .saveBar[data-state="saving"] { border-color: color-mix(in srgb, var(--amber) 55%, transparent); }
 .saveBar[data-state="saved"] { border-color: color-mix(in srgb, var(--teal) 60%, transparent); }

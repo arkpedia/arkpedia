@@ -1,3 +1,7 @@
+/* The language name may be a long, unbroken word. Make room for the title first. */
+.heading.heading { grid-template-columns: minmax(0, 1fr) minmax(0, max-content); }
+.heading > :global(.page-header-actions) { min-width: 0; max-width: min(100%, 24rem); justify-self: end; }
+.locale { white-space: normal; overflow-wrap: anywhere; }
 .workspace {
   box-sizing: border-box; max-width: var(--frame-max); margin: 0 auto;
   padding: 0 var(--page-gutter) 5.5rem; overflow-wrap: anywhere;
@@ -71,6 +75,9 @@
 .suggestion { align-items: start; }
 .dialog.dialog .error { color: var(--danger); margin: 0 0 8px; }
 @media (max-width: 690px) {
+  .heading.heading { grid-template-columns: minmax(0, 1fr); row-gap: 6px; }
+  .heading > :global(.page-header-actions) { justify-self: stretch; }
+  .heading > :global(.page-header-actions) > * { width: 100%; }
   .word, .pair { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .word.word { padding-inline: 0; }
   .dialog > header, .dialog > footer { padding: 10px 12px; }
