@@ -530,6 +530,28 @@ test('editor and file import preserve separators and intentional sentence spacin
   assert.equal(plannedImport(messages, [], { 'account:summary.join': ' ' }, 'ai').refused.length, 1);
 });
 
+test('guarded revisions match both stored AI wording and the labels previously shown over it', async () => {
+  const { currentOperatorLabels } = await import('../../lib/i18n/starterPacks');
+  const revisions = JSON.parse(fs.readFileSync('scripts/build/operator-label-revisions.json', 'utf8'));
+  // The terminology refresh changed what the editor displayed without rewriting the stored value.
+  for (const [code, key, ...prior] of [
+    ['de', 'operators:skills.priorityGuide', 'Meisterschafts-Prioritäten-Guide', 'Leitfaden zur Mastery-Priorität'],
+    ['th', 'operators:talents.potential', 'ระดับ Potential พรสวรรค์', 'ระดับ Potential ของ Talent'],
+    ['de', 'events:dorm.trustTap', '{operator}: Vertrauens-Tippen'],
+  ]) {
+    const values = JSON.parse(fs.readFileSync(`lib/i18n/starter/${code}.json`, 'utf8'));
+    const pack = operatorLabelPack(code, messages, values, revisions[code]);
+    for (const value of prior) {
+      const row = { key, sourceHash: hashes.get(key)!, value, origin: 'ai' as const, reviewed: false, editor: null, updatedAt: '' };
+      assert.deepEqual(currentOperatorLabels([row], pack), [{ ...row, value: values[key] }], `${code} ${key}`);
+      for (const saved of [{ ...row, reviewed: true }, { ...row, origin: 'manual' as const },
+        { ...row, value: value + '!' }, { ...row, sourceHash: 'different' }]) {
+        assert.deepEqual(currentOperatorLabels([saved], pack), [saved]);
+      }
+    }
+  }
+});
+
 test('revised labels reach only previously shipped, unreviewed AI rows, including record drafts', async () => {
   const { currentOperatorLabels } = await import('../../lib/i18n/starterPacks');
   const revisions: Record<string, Record<string, string[]>> = JSON.parse(fs.readFileSync('scripts/build/operator-label-revisions.json', 'utf8'));
