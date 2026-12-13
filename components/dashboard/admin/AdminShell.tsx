@@ -184,6 +184,33 @@ export default function AdminShell({ title, current, pathname, onSelect, onNavig
   const [drawer, setDrawer] = useState(false);
   const [palette, setPalette] = useState(false);
   const frame = useRef<HTMLDivElement | null>(null);
+  const sidebar = useRef<HTMLElement | null>(null);
+
+  // The heading, status notice and sample banner can all be above the frame
+  // before the first scroll. Let the last link fit in the room actually left.
+  useEffect(() => {
+    const bar = sidebar.current;
+    if (!bar) return;
+    let next = 0;
+    const fit = () => {
+      next = 0;
+      const top = Math.ceil(bar.getBoundingClientRect().top) + 'px';
+      if (bar.style.getPropertyValue('--admin-nav-top') !== top) bar.style.setProperty('--admin-nav-top', top);
+    };
+    const request = () => { if (!next) next = requestAnimationFrame(fit); };
+    const sizing = new ResizeObserver(request);
+    if (frame.current) sizing.observe(frame.current);
+    sizing.observe(document.body);
+    fit();
+    window.addEventListener('resize', request);
+    window.addEventListener('scroll', request, { passive: true });
+    return () => {
+      cancelAnimationFrame(next);
+      sizing.disconnect();
+      window.removeEventListener('resize', request);
+      window.removeEventListener('scroll', request);
+    };
+  }, []);
   const view = adminView(current);
   const siteOrigin = publicSiteOrigin(sample);
 
@@ -274,7 +301,7 @@ export default function AdminShell({ title, current, pathname, onSelect, onNavig
         <PageHeader eyebrow="Arkpedia // Editorial workspace" title={title} slim compact />
         {banner && <div className={styles.banner}>{banner}</div>}
         <div className={styles.frame} ref={frame} id="admin-workspace">
-          <aside className={styles.sidebar}>
+          <aside className={styles.sidebar} ref={sidebar}>
             <AdminNav current={current} pathname={pathname} place="side" onPick={pick} />
           </aside>
           <div className={styles.main}>

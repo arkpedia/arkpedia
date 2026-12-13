@@ -15,7 +15,7 @@ import type { SiteUpdate } from '@/lib/site-updates/types';
 import SiteUpdateText from '@/components/site-updates/SiteUpdateText';
 import { SITE_UPDATES_TEXT } from '@/components/site-updates/strings';
 import { SiteTextContext, useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
-import { announcementLanguageQuery } from '@/lib/site-updates/translations';
+import { announcementLanguageQuery, registerAnnouncement } from '@/lib/site-updates/translations';
 
 /* What's new on the site, newest first (lib/changelog/entries.ts): each day's Added /
    Changed / Fixed as short bold titles to skim, each with one quieter line, the title linking to
@@ -37,7 +37,7 @@ export default function ChangelogPage() {
   const t = useSiteText(SITE_UPDATES_TEXT);
   const locale = useSiteLocale();
   const [timeZone, setTimeZone] = useState('UTC');
-  const { lang, preview, pack } = useContext(SiteTextContext);
+  const { lang, preview, pack, index, version } = useContext(SiteTextContext);
   const query = announcementLanguageQuery(lang, preview);
   const [updates, setUpdates] = useState<{ query: string; rows: SiteUpdate[] } | null>(null);
   const discovery = usePageDiscovery();
@@ -55,12 +55,13 @@ export default function ChangelogPage() {
       if (!controller.signal.aborted && Array.isArray(published)) setUpdates({ query, rows: published });
     }).catch(() => { /* The built-in changelog stays available. */ });
     return () => controller.abort();
-  }, [query]);
+  }, [query, version]);
   const days = useMemo(() => {
     function isListed(item: ChangeItem) {
       return !item.href || pageIsDisclosed(item.href, discovery);
     }
-    const entries = localizedChangelog(lang, pack).map(entry => ({
+    if (updates?.query === query) for (const entry of updates.rows) registerAnnouncement(index, entry);
+    const entries = localizedChangelog(lang, pack, index).map(entry => ({
       ...entry,
       added: entry.added?.filter(isListed),
       changed: entry.changed?.filter(isListed),
@@ -71,7 +72,7 @@ export default function ChangelogPage() {
       changed: [{ title: update.title, detail: update.body, titleLang: update.titleLang, detailLang: update.bodyLang }],
     }));
     return groupChangelogDays([...entries, ...announcements], timeZone);
-  }, [discovery, lang, pack, query, timeZone, updates]);
+  }, [discovery, lang, pack, query, timeZone, updates, index]);
   return (
     <>
       <PageMeta title={t('page.title')} description={t('page.description')} path="/changelog" />

@@ -1,4 +1,5 @@
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
+import { readerDraft, useRecordChanges } from './review/useRecordChanges';
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import { SiteTextContext } from './useSiteText';
 import { operatorDraftPath, parseOperatorDraft, type OperatorDraft } from './operatorDraft';
@@ -27,5 +28,8 @@ export function useOperatorDraft(id: string | null | undefined, language?: 'en')
     });
     return () => { current = false; };
   }, [id, lang, url]);
-  return file && file.lang === lang && file.id === id ? file : null;
+  const changes = useRecordChanges(url && lang !== 'en' ? id : null);
+  const index = context.index;
+  return useMemo(() => file && file.lang === lang && file.id === id
+    ? readerDraft(file, changes, index) : null, [file, lang, id, changes, index]);
 }

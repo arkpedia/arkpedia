@@ -1,0 +1,22 @@
+.tools {
+  position: fixed; inset-inline-end: var(--page-gutter); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 120;
+  display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap;
+  max-width: min(34rem, calc(100vw - 2 * var(--page-gutter))); box-sizing: border-box;
+  padding: 6px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line);
+}
+:global(body:has(.music-player.collapsed)) .tools:not([data-editing]) { inset-inline-end: 68px; max-width: min(34rem, calc(100vw - 80px)); }
+:global(body:has(.music-player.collapsed)) .tools[data-editing],
+:global(body:has(.music-floating-toggle)) .tools { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+:global(body:has(.music-player-bottombar)) .tools { bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
+.tools > * { max-width: 100%; min-width: 0; }
+.hint { width: 100%; color: var(--text); padding-inline: 6px; font-size: 0.9rem; }
+.choice.choice { box-sizing: border-box; overflow-wrap: anywhere; }
+.choice button { white-space: normal; overflow-wrap: anywhere; }
+.choice > button { display: block; width: 100%; height: auto; text-align: start; margin-top: 6px; }
+.top { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
+.mark.mark {
+  text-decoration: underline dotted var(--amber); text-underline-offset: 0.22em;
+  text-decoration-thickness: max(1px, 0.08em);
+}
+.mark[tabindex="0"] { cursor: pointer; }
+.over.over { outline: 2px solid var(--teal); outline-offset: 2px; cursor: pointer; }

@@ -36,6 +36,7 @@ export default function PrivacyPage() {
       <p>{withSlots(text('notice.community.supports', { finder: slot('finder') }), { finder: <Link href="/community/support-units">{text('notice.community.finder')}</Link> })}</p>
       <p>{text('notice.community.updates')}</p>
       <p>{text('notice.community.reports')}</p>
+      <p id="translation-reports">{text('notice.community.translations')}</p>
       <p>{text('notice.community.retention')}</p>
       <p>{text('notice.community.patreon')}</p>
     </section><section id="imports" className="information-section reading-copy"><h2 className="entity-title">{text('notice.imports.title')}</h2>

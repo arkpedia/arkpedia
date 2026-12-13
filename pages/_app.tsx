@@ -111,13 +111,14 @@ import { CloudSyncProvider } from '@/lib/cloud-account/SyncProvider';
 import { ReplayDownloadProvider } from '@/lib/replays/DownloadProvider';
 import ReplayDownloadBar from '@/components/account-import/ReplayDownloadBar';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import TranslationTools from '@/components/translations/TranslationTools';
 import SiteLanguageProvider from '@/lib/i18n/SiteLanguageProvider';
 import { OfficialRecordNamesProvider } from '@/lib/i18n/useOfficialRecordNames';
 import { CHROME_TEXT } from '@/components/layout/strings';
 
 /** The site under the reader's language: the frame below reads its own text through it. */
 export default function App(props: AppProps) {
-  return <SiteLanguageProvider><SiteApp {...props} /></SiteLanguageProvider>;
+  return <SiteLanguageProvider page={props.router.asPath.split(/[?#]/)[0]}><SiteApp {...props} /></SiteLanguageProvider>;
 }
 
 function SiteApp({ Component, pageProps }: AppProps) {
@@ -231,6 +232,7 @@ function SiteApp({ Component, pageProps }: AppProps) {
       {!hideSiteChrome && <MusicPlayer />}
       {!hideSiteChrome && !isDashboardRoute && <MajorUpdateNotice pathname={router.pathname} />}
       {!hideSiteChrome && !isDashboardRoute && introPreviewEnabled && <IntroInvitation pathname={router.pathname} />}
+      {!hideSiteChrome && !isDashboardRoute && <TranslationTools path={router.pathname} />}
       {!isDashboardRoute && <ExternalMediaPrompt />}
       {!isDashboardRoute && <StatisticsPrompt />}
       {process.env.ARKPEDIA_WEB_ANALYTICS === '1' && <SiteAnalytics />}

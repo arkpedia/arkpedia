@@ -36,6 +36,7 @@ An optional `nav` array places a page in an existing menu. Each entry declares `
 | Skins | `pages/skins.tsx` | `components/skins/` | `lib/skins/` | `styles/skins/` |
 | Recruitment | `pages/recruitment.tsx`, `pages/recruitment/` | `components/recruitment/` | `lib/gacha/recruitment*.ts` | `styles/recruitment/` |
 | Base | `pages/base.tsx`, `pages/bases/` | Page-local UI | `lib/base/` | `styles/base/` |
+| [Translation review](features/translation-review.md) | `pages/dashboard/translations.tsx` | `components/dashboard/translations/`, `components/translations/` | `lib/i18n/review/`, `lib/i18n/reports/` | CSS modules |
 | Survey | `pages/polls/power-scale.tsx` | `components/survey/` | `lib/results/` | `styles/survey/` |
 
 ## Public repository ownership

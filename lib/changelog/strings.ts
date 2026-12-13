@@ -1,3 +1,4 @@
+import type { TranslationIndex } from '@/lib/i18n/review/index';
 import { defineText, SOURCE_LANGUAGE, sourceHash, textKey, type Messages } from '@/lib/i18n/siteText';
 import { CHANGELOG, type ChangelogEntry } from './entries';
 
@@ -25,12 +26,13 @@ function collectChangelogText(): Messages {
 /** The site's built-in changelog is static copy, translated in Admin Languages like page text. */
 export const CHANGELOG_TEXT = defineText(FEATURE, 'Changelog', collectChangelogText());
 
-export function localizedChangelog(lang: string, pack: Readonly<Record<string, string>> | null): readonly ChangelogEntry[] {
+export function localizedChangelog(lang: string, pack: Readonly<Record<string, string>> | null, index?: TranslationIndex): readonly ChangelogEntry[] {
   if (lang === SOURCE_LANGUAGE || !pack) return CHANGELOG;
 
   return CHANGELOG.map(entry => {
     function translation(field: string, source?: string) {
       const value = source && pack?.[textKey(FEATURE, changelogTextKey(entry.at, field, source))];
+      if (source) index?.record('site', textKey(FEATURE, changelogTextKey(entry.at, field, source)), source, value ?? '', value ?? source);
       return [value || source, value ? lang : SOURCE_LANGUAGE] as const;
     }
     const [title, titleLang] = translation('release', entry.title);

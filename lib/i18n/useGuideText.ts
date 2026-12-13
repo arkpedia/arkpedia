@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useState } from 'react';
-import { guideTextKey } from './guideText';
+import { guideTextKey, guideDocument } from './guideText';
+import { privateReview, previewGuide } from './review/privateReview';
 import { SOURCE_LANGUAGE } from './siteText';
 import { SiteTextContext } from './useSiteText';
 
@@ -10,6 +11,10 @@ const loads = new Map<string, Promise<Record<string, string> | null>>();
 
 async function load(url: string): Promise<Record<string, string> | null> {
   try {
+    if (privateReview(window.location.origin)) {
+      const query = new URL(url, window.location.origin).searchParams;
+      return query.get('preview') === '1' ? previewGuide(query.get('lang') ?? '', query.get('operator') ?? '') : null;
+    }
     const response = await fetch(url, { cache: 'no-store' });
     if (!response.ok) return null;
     const data = await response.json() as { lines?: unknown };
@@ -28,9 +33,10 @@ async function load(url: string): Promise<Record<string, string> | null> {
  * and every line while loading or after a failure, is the English.
  */
 export function useGuideText(internalName: string | null | undefined, hasText: boolean): GuideText {
-  const { lang, preview } = useContext(SiteTextContext);
-  const url = lang !== SOURCE_LANGUAGE && hasText && internalName && /^[a-z0-9_]+$/i.test(internalName)
+  const { lang, preview, index, version } = useContext(SiteTextContext);
+  const address = lang !== SOURCE_LANGUAGE && hasText && internalName && /^[a-z0-9_]+$/i.test(internalName)
     ? `/api/guide-text?lang=${encodeURIComponent(lang)}&operator=${encodeURIComponent(internalName)}${preview ? '&preview=1' : ''}` : null;
+  const url = address && index && version ? address + '&v=' + encodeURIComponent(version) : address;
   const [lines, setLines] = useState<{ url: string; lines: Record<string, string> } | null>(null);
   useEffect(() => {
     if (!url) return;
@@ -42,7 +48,9 @@ export function useGuideText(internalName: string | null | undefined, hasText: b
   }, [url]);
   const shown = lines && lines.url === url ? lines.lines : null;
   return useCallback((field, english) => {
-    const translated = shown?.[guideTextKey(field, english)];
+    const key = guideTextKey(field, english);
+    const translated = shown?.[key];
+    if (internalName && shown) index?.record(guideDocument(internalName), key, english.trim(), translated ?? '', translated ?? english);
     return translated ? { text: translated, lang } : { text: english, lang: null };
-  }, [shown, lang]);
+  }, [shown, lang, index, internalName]);
 }

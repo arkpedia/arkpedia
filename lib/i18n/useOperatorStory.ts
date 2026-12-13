@@ -5,6 +5,7 @@ import type { OperatorVoiceLine } from '@/lib/operators/operatorVoices';
 import { loadOperatorStory, operatorStoryId, operatorStoryLanguage, operatorStoryPath, type OperatorStoryFile } from './officialOperatorStory';
 import { draftWord, type OperatorDraft } from './operatorDraft';
 import { SiteTextContext } from './useSiteText';
+import { readerClient, useRecordChanges } from './review/useRecordChanges';
 
 /** One row of an info block as printed: `key` is the record's English label, for React keys and lookups. */
 export interface StoryInfoRow { key: string; label: string; value: string; lang?: string }
@@ -74,7 +75,7 @@ export function operatorStoryLookups(file: OperatorStoryFile | null, draft: Oper
 /* Official client files come from the content release. Other supported languages use
    the app's draft file for this operator. Both paths fall back to the original per field. */
 export function useOperatorStory(internalName: string | null | undefined, draft: OperatorDraft | null = null): OperatorStoryLookups {
-  const { lang } = useContext(SiteTextContext);
+  const { lang, index } = useContext(SiteTextContext);
   const contentUrl = useContentUrl();
   const official = operatorStoryLanguage(lang);
   const id = operatorStoryId(internalName);
@@ -89,5 +90,7 @@ export function useOperatorStory(internalName: string | null | undefined, draft:
     load.then(found => { if (current) setFile(found); });
     return () => { current = false; };
   }, [official, id, url]);
-  return useMemo(() => operatorStoryLookups(file && file.lang === official && file.id === id ? file : null, official ? null : draft), [file, official, id, draft]);
+  const changes = useRecordChanges(official ? id : null);
+  return useMemo(() => operatorStoryLookups(file && file.lang === official && file.id === id
+    ? readerClient(file, changes, index) : null, official ? null : draft), [file, official, id, draft, changes, index]);
 }

@@ -7,7 +7,7 @@ import type { SiteUpdate } from '@/lib/site-updates/types';
 import SiteUpdateContent from './SiteUpdateContent';
 import styles from './SiteUpdate.module.css';
 import { SiteTextContext, useSiteText } from '@/lib/i18n/useSiteText';
-import { announcementLanguageQuery } from '@/lib/site-updates/translations';
+import { announcementLanguageQuery, registerAnnouncement } from '@/lib/site-updates/translations';
 import { SITE_UPDATES_TEXT } from './strings';
 
 const VISIT_KEY = 'arkpedia:site-update-first-visit';
@@ -16,7 +16,7 @@ const SEEN_KEY = 'arkpedia:site-update-last-seen';
 export default function MajorUpdateNotice({ pathname }: { pathname: string }) {
   const t = useSiteText(SITE_UPDATES_TEXT);
   const [firstVisit, setFirstVisit] = useState<number | null>(null);
-  const { lang, preview } = useContext(SiteTextContext);
+  const { lang, preview, index, version } = useContext(SiteTextContext);
   const query = announcementLanguageQuery(lang, preview);
   const [notice, setNotice] = useState<{ query: string; row: SiteUpdate } | null>(null);
   const update = notice?.query === query ? notice.row : null;
@@ -58,7 +58,7 @@ export default function MajorUpdateNotice({ pathname }: { pathname: string }) {
       window.removeEventListener('focus', load);
       window.removeEventListener('storage', syncSeen);
     };
-  }, [firstVisit, enabled, query]);
+  }, [firstVisit, enabled, query, version]);
 
   if (!update || !enabled) return null;
   function close() {
@@ -67,7 +67,8 @@ export default function MajorUpdateNotice({ pathname }: { pathname: string }) {
     setNotice(null);
   }
 
-  return <ImportDialog title={update.title} titleLang={update.titleLang} onClose={close}>
+  registerAnnouncement(index, update);
+  return <ImportDialog publishedTranslation title={update.title} titleLang={update.titleLang} onClose={close}>
     <p className="hint"><LocalTime iso={new Date(update.publishedAt).toISOString()} precision="day" /></p>
     <SiteUpdateContent content={update} />
     <div className={styles.actions}>

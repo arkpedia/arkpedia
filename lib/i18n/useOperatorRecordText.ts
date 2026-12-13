@@ -6,11 +6,13 @@ import { nativeControl, recordCoverage } from './recordCoverage';
 import { displayRecordText, linkedTextMarks, loadRecordText, recordTextId, recordTextLanguage, recordTextMarks, recordTextPath, type ModuleEffectKind, type ModuleStageText, type RecordTextFile, type RecordTextMark, type SummonRecordText } from './officialRecordText';
 import { draftWord, type OperatorDraft } from './operatorDraft';
 import { SiteTextContext } from './useSiteText';
+import { readerClient, useRecordChanges } from './review/useRecordChanges';
 
 export interface OperatorRecordTextLookups {
   /** The language the text is in, for `lang` on the element that prints it; null while English. */
   lang: string | null;
   native: ReturnType<typeof recordCoverage>;
+  edited?: boolean;
   control: <E extends string | null | undefined>(value: E) => string | E;
   translate: <E extends string | null | undefined>(english: E) => string | E;
   skillName: <E extends string | null | undefined>(skill: number, english: E) => string | E;
@@ -172,7 +174,7 @@ export function recordTextLookups(source: RecordTextFile | null, draft: Operator
 /* Official client files come from the content release. Other supported languages use
    the app's draft file for this operator. Both paths fall back to the original per field. */
 export function useOperatorRecordText(internalName: string | null | undefined, draft: OperatorDraft | null = null): OperatorRecordTextLookups {
-  const { lang } = useContext(SiteTextContext);
+  const { lang, index } = useContext(SiteTextContext);
   const contentUrl = useContentUrl();
   const official = recordTextLanguage(lang);
   const id = recordTextId(internalName);
@@ -187,7 +189,13 @@ export function useOperatorRecordText(internalName: string | null | undefined, d
     load.then(found => { if (current) setFile(found); });
     return () => { current = false; };
   }, [official, id, url]);
-  return useMemo(() => recordTextLookups(file && file.lang === official && file.id === id ? file : null, official ? null : draft, official), [file, official, id, draft]);
+  const changes = useRecordChanges(official ? id : null);
+  return useMemo(() => {
+    const current = file && file.lang === official && file.id === id ? displayRecordText(file) : null;
+    const result = recordTextLookups(current ? readerClient(current, changes, index) : null, official ? null : draft, official);
+    if (changes.lines.length || draft?.edited) result.edited = true;
+    return result;
+  }, [file, official, id, draft, changes, index]);
 }
 
 /** A module effect's label in the reader's words: the record's English label, by its kind. */

@@ -12,6 +12,10 @@ export interface OperatorDraft extends Pick<OperatorRecordText, 'links' | 'terms
   text: Record<string, string>;
   /** Buff-specific links for identical descriptions with different bonuses. */
   baseLinks?: Record<string, string>;
+  /** A sparse manual amendment took effect on this record. */
+  edited?: boolean;
+  /** Page-local callback. Never serialized into the shipped files. */
+  onRead?: (english: string, value: string) => void;
 }
 
 export function operatorDraftPath(lang: string, id: string | null | undefined): string | null {
@@ -29,5 +33,8 @@ export function parseOperatorDraft(value: unknown, lang: string, id: string): Op
 }
 
 export function draftWord<E extends string | null | undefined>(draft: OperatorDraft | null, english: E): string | E {
-  return draft && english && Object.hasOwn(draft.text, english) ? draft.text[english] : english;
+  if (!draft || !english) return english;
+  const value = Object.hasOwn(draft.text, english) ? draft.text[english] : '';
+  draft.onRead?.(english, value);
+  return value || english;
 }

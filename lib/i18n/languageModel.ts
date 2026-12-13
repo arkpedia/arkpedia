@@ -134,7 +134,7 @@ export function validLanguage(value: unknown): value is Pick<SiteLanguage, 'code
 /** A live language as a reader's browser is told of it. */
 export interface LiveLanguage { code: string; name: string; version: string }
 /** A language's text as a reader's browser is sent it. */
-export interface LanguagePack { lang: string; name: string; version: string; messages: Record<string, string> }
+export interface LanguagePack { lang: string; name: string; version: string; messages: Record<string, string>; changedRecords?: string[]; reporting?: boolean }
 
 /* What Admin's Languages view is sent, and how an editor's changes become stored edits. */
 

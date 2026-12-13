@@ -8,6 +8,7 @@ import { getAllOperators } from '../../lib/operators/operators';
 import { recordTextFiles } from '../../lib/i18n/officialRecordText';
 import { operatorLinker, traditionalBaseTerms, type DraftTerms, type LinkStatus } from './operatorLinks';
 import { operatorDraftProblem, operatorSources, reviewedRankVariants } from './operatorSources';
+import { reviewSources } from './reviewSources';
 
 const groups = buildSynergyGroups();
 const { records: sources, combat, ranks } = operatorSources(groups);
@@ -48,6 +49,7 @@ if (write) {
   fs.mkdirSync(path.join(staging, 'en'), { recursive: true });
   fs.writeFileSync(path.join(staging, 'en/synergies.json'), JSON.stringify({ version: 1, lang: 'en', id: 'synergies', text: {}, ...links }));
 }
+const reviewGlossary = write ? reviewSources(sources, synergySources, operators.values(), [...keywords, ...supplement.terms]) : null;
 const coverage = ['language,section,unique,translated,unchanged,fallback'];
 for (const lang of OPERATOR_DRAFT_LANGUAGES) {
   const file = path.join('lib/i18n/operator-drafts', lang + '.json');
@@ -58,6 +60,8 @@ for (const lang of OPERATOR_DRAFT_LANGUAGES) {
   for (const [id, row] of Object.entries(terms)) {
     if (!row.name?.trim() || !row.description?.trim() || row.aliases?.some(alias => !alias.trim())) throw Error(`Invalid ${termFile} term ${id}`);
   }
+  const glossary = reviewGlossary?.(lang);
+  glossary?.include(terms);
   const stats = new Map<string, Map<string, LinkStatus>>();
   const baseTerms = lang === 'zh-TW'
     ? traditionalBaseTerms(recordTextFiles(JSON.parse(fs.readFileSync('data/official-record-text.json', 'utf8')), 'zh-CN').values())
@@ -97,6 +101,7 @@ for (const lang of OPERATOR_DRAFT_LANGUAGES) {
     if (mode && Object.hasOwn(drafts, mode)) text[mode] = drafts[mode];
     const linkText = originals.length ? { ...text, ...Object.fromEntries(originals.map(line => [line, line])) } : text;
     const linked = links(operators.get(id) ?? {}, effects, linkText, packScopedWords(scoped));
+    glossary?.include(linked.terms);
     if (write) fs.writeFileSync(path.join(staging, lang, id + '.json'), JSON.stringify({ version: 1, lang, id, text, ...linked }));
   }
   if (write) fs.mkdirSync(path.join(staging, lang), { recursive: true });
@@ -107,6 +112,7 @@ for (const lang of OPERATOR_DRAFT_LANGUAGES) {
     for (const [section, entries] of Object.entries(record)) include(section, entries);
   }
   pack('synergies', synergySources);
+  glossary?.write();
   const missed = ['term\tsource\ttranslation'];
   const missing = ['term\tsource'];
   for (const [term, counts] of stats) {

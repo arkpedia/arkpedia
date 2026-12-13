@@ -9,7 +9,7 @@ import { ACCOUNT_SHARED_TEXT } from './sharedStrings';
  * backdrop close it, and focus goes back to the button that opened it. The Pull Planner's
  * Past events open in the same frame (`className` widens it).
  */
-export default function ImportDialog({ title, titleLang, children, onClose, className, dismissible = true, titleSuffix, actions }: { title: string; /** The title's language, when it is not the page's (an official name). */ titleLang?: string; titleSuffix?: ReactNode; actions?: ReactNode; children: ReactNode; onClose: () => void; className?: string; dismissible?: boolean }) {
+export default function ImportDialog({ title, titleLang, publishedTranslation, children, onClose, className, dismissible = true, titleSuffix, actions }: { title: string; publishedTranslation?: boolean; /** The title's language, when it is not the page's (an official name). */ titleLang?: string; titleSuffix?: ReactNode; actions?: ReactNode; children: ReactNode; onClose: () => void; className?: string; dismissible?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId(), text = useSiteText(ACCOUNT_SHARED_TEXT);
   /* The Close button calls onClose with nothing: a caller's onClose may take arguments of its
@@ -31,7 +31,7 @@ export default function ImportDialog({ title, titleLang, children, onClose, clas
     return () => { document.body.style.overflow = overflow; previous?.focus(); };
   }, []);
   return (
-    <dialog ref={ref} tabIndex={-1} className={`account-dialog${className ? ` ${className}` : ''}`} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); event.stopPropagation(); if (dismissible) onClose(); }} onClick={(event) => {
+    <dialog ref={ref} tabIndex={-1} data-published-translation={publishedTranslation || undefined} className={`account-dialog${className ? ` ${className}` : ''}`} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); event.stopPropagation(); if (dismissible) onClose(); }} onClick={(event) => {
       if (!dismissible || event.target !== event.currentTarget) return;
       const box = event.currentTarget.getBoundingClientRect();
       if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) onClose();
