@@ -6,6 +6,7 @@ import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { operatorHref } from '@/lib/operators/operatorHref';
 import { howToUseVideoId } from './howToUse';
 import { EXTRA_SELECTOR_COPY } from './editorial';
+import { GLOBAL_NOTICE, NEWCOMER, PREVIEW_NAME, STANDARD_NAME, STARTER } from './confirmedOffers';
 import { announcedRewards } from '@/lib/events/announcements';
 import { formatTicketPackName } from '@/lib/events/ticketAcquisition';
 import { publicFileExists } from '@/lib/assets/publicAssets';
@@ -28,7 +29,7 @@ import type { SelectorCandidate } from './scoring';
  *  event-rewards.json for active/upcoming Global and CN selector tickets. */
 export interface SelectorTicketCard {
   name: string;
-  /** Clean English display title for CN-only permits (keeps `name` matching the ticket key). */
+  /** English title when the confirmed name differs from the stable lookup key. */
   displayName?: string;
   label: string;
   pack: string | null;
@@ -110,7 +111,12 @@ export function buildSelectorCatalogue() {
       isModule: (op.modules ?? []).some(m => /^ISW[- ]/.test(m.name ?? '')),
       raModule: (op.modules ?? []).some(m => /^RA[- ]/.test(m.name ?? '')) };
   });
-  const eventRewards = announcedRewards(EVENT, []);
+  const allRewards = readEventRewardsFile();
+  // Only Global groups can supersede this guide's previews. In particular
+  // the independent Global gift in /4797 shares a key with a CN login offer.
+  const groups = allRewards?.events[EVENT]?.groups.filter(g => g.region === 'Global') ?? [];
+  const eventRewards = announcedRewards(EVENT, groups);
+  const offer = groups.find(group => group.kind === 'packs' && group.source === GLOBAL_NOTICE);
   const announced: Record<string, TicketDetails> = { ...eventRewards.tickets,
     'Top Operator Transfer Permit - Starter': {
       source: 'https://closure.wiki/items/voucher_recruitR6_pick5301',
@@ -123,7 +129,11 @@ export function buildSelectorCatalogue() {
   const overridePacks = new Set(OVERRIDES.map(card => card.pack).filter((p): p is string => !!p));
   const packArtTable = packArt as Record<string, string>;
   const cards: SelectorTicketCard[] = OVERRIDES.map(card => {
-    const ticket = announced[card.name];
+    const item = card.name === PREVIEW_NAME ? STANDARD_NAME : card.name;
+    const confirmed = card.pack && offer?.packs?.some(pack =>
+      pack.name === card.pack && pack.contents.some(content => content.name === item))
+      ? offer.tickets?.[item] : undefined;
+    const ticket = confirmed ?? announced[card.name];
     if (!ticket) throw new Error(`Missing current selector: ${card.name}`);
     seen.add(card.name);
     const isStarter = card.name === 'Top Operator Transfer Permit - Starter';
@@ -139,13 +149,12 @@ export function buildSelectorCatalogue() {
       }),
     };
     const imagePath = isStarter ? '/material-icons/Top Operator Transfer Permit - Starter.webp' : card.pack ? packArtTable[card.pack] : rewardIconPath({ name: card.name, type: 'material', id: null }, () => null, publicFileExists);
-    return { ...card, kind, imagePath: imagePath ?? null };
+    return { ...card, ...(confirmed && item !== card.name ? { displayName: item } : {}), kind, imagePath: imagePath ?? null };
   });
 
   // Automated discovery of both free and paid 6★ selector tickets from event-rewards.json
   // with zero clock reads at export; Global eventEndAt timestamps are filtered at render time.
   // selector-tickets.json remains an optional label/pack override rather than a manual gatekeeper.
-  const allRewards = readEventRewardsFile();
   const calendarByName = new Map(getEventCalendar().map(ev => [ev.name, ev]));
   if (allRewards?.events) {
     for (const [eventName, entry] of Object.entries(allRewards.events)) {
@@ -210,22 +219,35 @@ export function buildSelectorCatalogue() {
       }
     }
   }
-  const newcomerGroup = eventRewards.groups.find(group => group.packs?.some(pack => pack.name === 'Newcomer Special Headhunting Pack'));
+  const newcomerGroup = offer ?? eventRewards.groups.find(group => group.packs?.some(pack => pack.name === NEWCOMER));
   if (!newcomerGroup) throw new Error('Missing newcomer pack source');
-  const pools = [
+  // The two offers in /4814 share the same choice. Read the published
+  // memberships and fail if a new offer requires separate pool cards.
+  const offers = [NEWCOMER, STARTER].map(name => offer?.packs?.find(pack => pack.name === name));
+  const choices = offers.map(pack => pack?.notes?.flatMap(note => {
+    const match = /^Type-([αβγ]) Headhunting Permit \(★6 Operators: (.+)\)$/.exec(note);
+    return match ? [{ name: match[1], names: match[2].split(', ') }] : [];
+  }));
+  if (offer && (offers.some(pack => pack?.limit !== 2) || !choices[0] || choices[0].map(pool => pool.name).join('') !== 'αβγ'
+    || choices[0].some(pool => new Set(pool.names).size !== 3 || pool.names.length !== 3)
+    || JSON.stringify(choices[0]) !== JSON.stringify(choices[1]))) {
+    throw new Error('Check Newcomer and Starter selector pools against the Global announcement.');
+  }
+  const pools = (choices[0] ?? [
     { name: 'α', names: ['Ascalon', 'Typhon', "Ho'olheyak"] },
     { name: 'β', names: ['Lemuen', 'Nymph', 'Jessica the Liberated'] },
     { name: 'γ', names: ['Goldenglow', 'Reed the Flame Shadow', 'Gnosis'] },
-  ].map(pool => ({ name: pool.name, operators: pool.names.map(name => {
+  ]).map(pool => ({ name: pool.name, operators: pool.names.map(name => {
     const op = roster.find(op => op.name === name && op.rarity === 6);
     if (!op) throw new Error(`Unknown pool operator: ${name}`);
     return { name, iconPath: getOperatorIconPath(op), href: operatorHref(name, null), howToUseVideoId: howToUseVideoId(op) };
   }) }));
-  const name = 'Newcomer Special Headhunting Pack';
+  const name = NEWCOMER;
+  const packName = offer ? `${NEWCOMER} / ${STARTER}` : 'Newcomer / Welcome Special Headhunting Pack';
   tickets[name] = { source: newcomerGroup.source, ...EXTRA_SELECTOR_COPY[name],
     acquisition: 'paid',
-    packName: 'Newcomer / Welcome Special Headhunting Pack',
+    packName,
     operators: pools.flatMap(pool => pool.operators), pools };
-  cards.push({ name, label: 'Three-operator ticket pools', pack: 'Newcomer / Welcome Special Headhunting Pack', imagePath: packArtTable[name] ?? null, kind: 'paid' });
+  cards.push({ name, label: 'Three-operator ticket pools', pack: packName, imagePath: packArtTable[name] ?? null, kind: 'paid' });
   return { tickets, cards, candidates };
 }

@@ -13,9 +13,9 @@ test.beforeEach(async ({ page }) => {
 /** The Global selector tickets the page shows, in its order, with their pools: read from the
  *  page, since the tickets change every event (selector-tickets.json). */
 async function globalTickets(page: Page) {
-  const props = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!).props.pageProps as { cards: { name: string; region?: string; eventEndAt?: string | null }[]; tickets: Record<string, { operators: { name: string }[] }> };
+  const props = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!).props.pageProps as { cards: { name: string; displayName?: string; region?: string; eventEndAt?: string | null }[]; tickets: Record<string, { operators: { name: string }[] }> };
   return props.cards.filter(card => isSelectorCardVisible(card, Date.now()) && !card.region && !card.name.startsWith('Newcomer') && props.tickets[card.name]?.operators.length)
-    .map(card => ({ name: card.name, pool: props.tickets[card.name].operators.map(op => op.name) }));
+    .map(card => ({ name: card.displayName ?? card.name, pool: props.tickets[card.name].operators.map(op => op.name) }));
 }
 const scoresIn = (dialog: Locator) => dialog.locator('.selector-score').allTextContents().then(texts => texts.map(Number));
 
@@ -31,16 +31,24 @@ test('all ticket pools show signed, colored ratings and preserve the nested oper
   await expect(page.locator('.selector-card img')).toHaveCount(shown.length);
   // The tickets, their pools and the ratings are the data's (selector-tickets.json "changes
   // every event"): open the Global tickets the page shows and hold each to its own pool.
-  const props = payload.props.pageProps as { cards: { name: string; region?: string; eventEndAt?: string | null }[]; tickets: Record<string, { operators: { name: string }[] }> };
+  const props = payload.props.pageProps as { cards: { name: string; displayName?: string; region?: string; eventEndAt?: string | null }[]; tickets: Record<string, { operators: { name: string }[] }> };
   const opened = (shown as typeof props.cards).filter(card => !card.region && !card.name.startsWith('Newcomer') && props.tickets[card.name]?.operators.length).slice(0, 3);
   expect(opened.length, 'at least two Global selector tickets on the page').toBeGreaterThanOrEqual(2);
-  for (const [index, { name: ticket }] of opened.entries()) {
-    const pool = props.tickets[ticket].operators.map(op => op.name);
+  for (const [index, card] of opened.entries()) {
+    const ticket = card.displayName ?? card.name;
+    const pool = props.tickets[card.name].operators.map(op => op.name);
     const trigger = page.getByRole('button', { name: `${ticket}: selectable operators`, exact: true });
     await trigger.click();
     const dialog = page.getByRole('dialog', { name: ticket, exact: true });
     await expect(dialog).toBeVisible();
     await expect(dialog.locator('.selector-score')).toHaveCount(pool.length);
+    if (card.name === '2026 Celebration Operator Permit') {
+      expect(ticket).toBe('Top Operator Transfer Permit');
+      await expect(dialog).toContainText('The Silent Wavelengths');
+      await expect(dialog).toContainText('December 14, 2026, 03:59 (UTC-7)');
+      await expect(dialog).toContainText('Global sale (UTC-7) · 2026-10-14 08:00 to 2026-11-11 03:59');
+      await expect(dialog.locator('a[href="https://www.arknights.global/news/4814"]')).toHaveAttribute('hreflang', 'en');
+    }
     // Signed, and coloured by sign: a negative rating is the negative tone.
     for (const score of await dialog.locator('.selector-score').all()) {
       const text = (await score.textContent())!;
@@ -67,6 +75,24 @@ test('all ticket pools show signed, colored ratings and preserve the nested oper
     await expect(trigger).toBeFocused();
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('the two special ten-pull packs share one pool picker with distinct Global windows', async ({ page }) => {
+  await page.goto('/selector-tickets?lang=ja');
+  const title = '特別スカウトパック / 初心者特別スカウトパック';
+  const card = page.locator('.selector-card').filter({ hasText: title });
+  await card.click();
+  const dialog = page.getByRole('dialog', { name: title, exact: true });
+  await expect(dialog.locator('h2')).toHaveAttribute('lang', 'ja');
+  await expect(dialog).toContainText('グローバル版（UTC-7）');
+  await expect(dialog).toContainText('2026-11-26 03:59');
+  await expect(dialog).toContainText('2027-07-01 03:59');
+  await expect(dialog).toContainText('購入から30日間');
+  await expect(dialog).toContainText('購入後は変更できません');
+  await expect(dialog.locator('.event-selector-operator')).toHaveCount(9);
+  await expect(dialog.locator('a[href="https://www.arknights.global/news/4814"]')).toHaveAttribute('hreflang', 'en');
+  await page.keyboard.press('Escape');
+  await expect(card).toBeFocused();
 });
 
 test('imported own roster changes coverage scores while friend ownership stays separate', async ({ page }) => {
@@ -153,7 +179,7 @@ test('a How to Use video sits under its portrait and the other portraits keep th
     const html = await (await route.fetch()).text();
     const body = html.replace(/(<script id="__NEXT_DATA__" type="application\/json"[^>]*>)([\s\S]*?)(<\/script>)/, (_, open: string, json: string, close: string) => {
       const data = JSON.parse(json);
-      const props = data.props.pageProps as { cards: { name: string; region?: string; eventEndAt?: string | null }[]; tickets: Record<string, { operators: { name: string; howToUseVideoId?: string | null }[] }> };
+      const props = data.props.pageProps as { cards: { name: string; displayName?: string; region?: string; eventEndAt?: string | null }[]; tickets: Record<string, { operators: { name: string; howToUseVideoId?: string | null }[] }> };
       const [first] = props.cards.filter(card => isSelectorCardVisible(card, Date.now()) && !card.region && !card.name.startsWith('Newcomer') && props.tickets[card.name]?.operators.length).map(card => card.name);
       const pool = props.tickets[first].operators;
       // The Kernel ticket is not an event's: no "Coming soon" is set for it (an event ticket's

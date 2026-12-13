@@ -1,5 +1,6 @@
 import { readShippedFile } from '@/lib/content/shippedTable';
 import { loadRelease, readPublishedPublicJson } from '@/lib/content/release';
+import { EXTRA_SELECTOR_COPY, PREVIOUS_POOL_NOTE } from '../selectors/editorial';
 import { TECHNIQUE_TEXT } from '../techniques/techniqueText';
 import { RECORD_EDITORIAL_FEATURES, RECORD_EDITORIAL_FILE, recordEditorialMessage } from './recordEditorialText';
 import type { SiteMessage } from './catalogues';
@@ -37,17 +38,22 @@ function readBundledSiteText(): Promise<ShippedSiteText> {
 
 // Refresh only a known old name, field, source and hash. If a newer release
 // already includes the corrected key, keep that record exactly once.
-const techniqueUpdates = new Map(Object.entries(TECHNIQUE_TEXT).map(([name, entry]) => {
+const recordUpdates = new Map(Object.entries(TECHNIQUE_TEXT).map(([name, entry]) => {
   const [before] = recordEditorialMessage('record-techniques', name, entry.field, entry.previous);
   const [after] = recordEditorialMessage('record-techniques', name, entry.field, entry.current);
   return [before.key, { before, after }];
 }));
 
+const newcomer = 'Newcomer Special Headhunting Pack';
+const [before] = recordEditorialMessage('record-selectors', newcomer, 'note', PREVIOUS_POOL_NOTE);
+const [after] = recordEditorialMessage('record-selectors', newcomer, 'note', EXTRA_SELECTOR_COPY[newcomer].note);
+recordUpdates.set(before.key, { before, after });
+
 export function currentRecordText(records: SiteMessage[]): SiteMessage[] {
-  if (!records.some(row => techniqueUpdates.has(row.key))) return records;
+  if (!records.some(row => recordUpdates.has(row.key))) return records;
   const present = new Set(records.map(row => row.key));
   return records.flatMap(row => {
-    const update = techniqueUpdates.get(row.key);
+    const update = recordUpdates.get(row.key);
     if (!update || row.feature !== update.before.feature || row.english !== update.before.english || row.hash !== update.before.hash) return [row];
     if (present.has(update.after.key)) return [];
     present.add(update.after.key);
