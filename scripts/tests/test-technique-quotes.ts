@@ -101,6 +101,8 @@ test('a quoted draft uses the source key. A missing client effect keeps the full
   assert.equal(fallback.text, badge.sourceText);
   assert.equal(fallback.lang, 'en');
   assert.equal(fallback.linked.lang, 'en');
+  assert.deepEqual(fallback.parts.map(({ start, end, lang }) => [fallback.text.slice(start, end), lang]),
+    [['First', 'en'], ['Gain Shield', 'en']]);
   assert.equal(fallback.linked.marks[0].start, 'First\nGain '.length);
 });
 
@@ -117,4 +119,49 @@ test('shared editorial messages remove only their exact review duplicates, retai
   assert.equal(synergyNote(id, 'branch', tip), undefined);
   assert.deepEqual(readerSources(silver, before), { synergies: ['unrelated'], talents: [tip] });
   assert.deepEqual(before.synergies, [tip, 'unrelated']);
+});
+
+test('only the SP control is localized when a Skill lacks its own client record', () => {
+  const badge = { ...source, sourceText: 'Offensive Recovery' };
+  const donor = { title: { source: source.label, path: 'skills/2/name' }, control: true,
+    lines: [{ source: badge.sourceText, path: '' }] };
+  for (const [lang, recovery] of [['ja', '攻撃回復'], ['ko', '공격 회복']]) {
+    const book = quoteBook(lang, 'Offensive Recovery', [{ name, id, badge, donor }],
+      { english: new Map(), official: new Map() });
+    const quote = quoteLookup(book, name, original)!(badge)!;
+    assert.equal(quote.label, source.label);
+    assert.equal(quote.labelLang, 'en');
+    assert.equal(quote.text, recovery);
+    assert.equal(quote.lang, lang);
+    assert.equal(quote.bind, undefined);
+  }
+});
+
+test('identical quoted controls resolve to the mounted operator even past the lookup limit', () => {
+  const badge = { ...source, sourceText: 'Offensive Recovery' };
+  const donor = { control: true, lines: [{ path: '', source: badge.sourceText }] };
+  const index = new TranslationIndex('de');
+  const value = 'Offensive Regeneration';
+  const shown = { textContent: value } as HTMLElement;
+  for (let i = 0; i < 61; i++) {
+    const id = 'char_' + i + '_example';
+    const draft: OperatorDraft = { version: 1, lang: 'de', id, text: { [badge.sourceText]: value } };
+    const book = quoteBook('de', 'Offensive Recovery', [{ name, id, badge, donor }],
+      { english: new Map(), drafts: new Map([[id, draft]]) });
+    const quote = quoteLookup(book, name, original, index)!(badge)!;
+    assert.ok(quote.bind);
+    quote.bind(shown);
+    const owner = index.ownerFor(shown)!;
+    assert.equal(owner.document, gameDocument(id));
+    assert.equal(owner.key, draftKey(badge.sourceText));
+    assert.equal(index.excerpt(owner), value);
+    shown.textContent = 'Other wording';
+    assert.equal(index.ownerFor(shown), undefined);
+    shown.textContent = value;
+    quote.bind(null);
+    assert.equal(index.ownerFor(shown), undefined);
+  }
+  assert.equal(index.find(value).length, 50);
+  assert.equal(index.find('Other wording').length, 0);
+  assert.equal(index.passageRef(gameDocument(id), 'missing', badge.sourceText, ''), undefined);
 });

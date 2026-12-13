@@ -28,6 +28,16 @@ function eligible(node: Node) {
 export function pickText(index: TranslationIndex, node: Node): PickedText | null {
   let element = eligible(node);
   if (!element) return null;
+  // Resolve a donor before looking up a highlighted fragment or a common
+  // label. Only a canonical public passage with unchanged text qualifies.
+  let parent: HTMLElement | null = element;
+  for (let depth = 0; parent && depth < 6; depth++, parent = parent.parentElement) {
+    if (parent.matches('body,main,#page-content,#__next,section,nav,article,ul,ol,table,dialog')) break;
+    const owner = index.ownerFor(parent);
+    if (owner && !parent.querySelector('input,textarea,select,[contenteditable],[data-private]')) {
+      return { element: parent, refs: [owner], whole: true };
+    }
+  }
   const text = node.nodeType === Node.TEXT_NODE ? node.nodeValue : null;
   const own = text?.trim() ? index.find(text) : [];
   const start = element;
@@ -125,7 +135,7 @@ export function observeFlags(index: TranslationIndex, refs: TranslationRef[], hi
   }
   const observer = new MutationObserver(changes => {
     for (const element of active.keys()) {
-      const stillUnique = index.find(element.textContent ?? '').length === 1;
+      const stillUnique = index.ownerFor(element) || index.find(element.textContent ?? '').length === 1;
       if (!element.isConnected || !stillUnique || changes.some(change => element.contains(change.target))) {
         clear(element);
         schedule(element);

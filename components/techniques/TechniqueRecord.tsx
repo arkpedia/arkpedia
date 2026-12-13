@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { useState } from 'react';
-import CombatText, { CombatKeywords } from '@/components/operators/CombatText';
+import QuotedText from './QuotedText';
 import { useClassWord } from '@/components/operators/classStrings';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import type { QuoteBook } from '@/lib/i18n/quotedEffects';
@@ -148,9 +148,9 @@ function TechniqueSources({ book, entry, name }: { book: QuoteBook | null; entry
         return (
           <li key={i} className="technique-source">
             <SourceTag badge={{ ...b, label: quote?.label ?? b.label }} labelLang={quote?.labelLang ?? 'en'} />
-            {b.sourceText && <p className="technique-source-text" lang={note ? note.lang : quote?.lang ?? 'en'}>
+            {b.sourceText && <p className="technique-source-text" ref={quote?.bind} lang={note ? note.lang : quote?.lang ?? 'en'}>
               {note ? note.text : quote && shown
-                ? <CombatKeywords marks={() => quote.linked}><CombatText text={shown} piece={piece} /></CombatKeywords>
+                ? <QuotedText quote={quote} piece={piece} />
                 : markTechnique(b)}
             </p>}
           </li>

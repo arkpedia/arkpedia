@@ -8,6 +8,12 @@ import { amendTerms, draftKey, gameDocument, moveLinks, nativeKey, type GameChan
 import type { TranslationIndex } from './review/index';
 import { registerTerms, useRecordChanges } from './review/useRecordChanges';
 
+export interface QuotedPassage {
+  text: string;
+  linked: { lang: string; marks: RecordTextMark[] };
+  parts: { start: number; end: number; lang: string; bind?: (element: HTMLElement | null) => void }[];
+}
+
 const cache = new Map<string, Promise<QuoteBook | null>>();
 
 /** One small book when a technique opens, or the shared native synergy book.
@@ -53,14 +59,14 @@ export function quoteLookup(book: QuoteBook, name: string, changes: GameChanges,
 
   function line(part: QuotedLine) {
     const source = part.path ? part.value : part.source;
-    if (!source) return part;
+    if (!source) return { ...part, bind: undefined };
     const key = part.path ? nativeKey(part.path) : draftKey(source);
     const edit = changes.lines.find(row => row.key === key && row.source === source
       && (!row.linkedValue || row.linkedValue === part.value));
     const links = edit && part.links && moveLinks(part.links, part.value, edit.value, edit.localTerms);
     const current = edit && (!part.links || links) ? { ...part, value: edit.value, links: links || undefined, original: false } : part;
-    local?.passage(document, key, source, current.original ? '' : current.value);
-    return current;
+    const bind = local?.passageRef(document, key, source, current.original ? '' : current.value);
+    return { ...current, bind };
   }
 
   return (badge: QuotedBadge) => {
@@ -68,11 +74,15 @@ export function quoteLookup(book: QuoteBook, name: string, changes: GameChanges,
     if (!record) return;
     const title = record.title && line(record.title);
     const parts = record.lines?.map(line) ?? [];
+    const boundaries: QuotedPassage['parts'] = [];
     const marks: RecordTextMark[] = [];
     let text = '';
     let lang = book.lang;
     for (const part of parts) {
       if (text) text += record.separator ?? '\n';
+      if (parts.length > 1) boundaries.push({
+        start: text.length, end: text.length + part.value.length, lang: part.original ? 'en' : book.lang, bind: part.bind,
+      });
       if (part.links) {
         const fallback = part.original && !part.source;
         if (fallback) lang = 'en';
@@ -88,6 +98,8 @@ export function quoteLookup(book: QuoteBook, name: string, changes: GameChanges,
       editorial: record.editorial,
       text,
       lang: parts.every(p => p.original) ? 'en' : book.lang,
+      bind: parts.length === 1 ? parts[0].bind : undefined,
+      parts: boundaries,
       linked: { lang, marks },
     };
   };

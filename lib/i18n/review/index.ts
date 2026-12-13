@@ -13,6 +13,7 @@ export class TranslationIndex {
   // Only canonical public templates. Never retain a DOM selection, a page URL
   // or a string after substitution of names, quantities and other parameters.
   private readonly wording = new WeakMap<TranslationRef, string>();
+  private readonly owners = new WeakMap<HTMLElement, TranslationRef>();
 
   constructor(readonly language: string, private readonly includeMissing = false) {}
 
@@ -33,6 +34,28 @@ export class TranslationIndex {
           version: translationVersion(source, shown) }, line, line);
       }
     }
+  }
+
+  /** A repeated public line can have hundreds of donors. Its renderer knows
+   * the exact canonical reference even when the bounded text search cannot
+   * disambiguate it. Keep that identity off the DOM and release it on unmount. */
+  passageRef(document: string, key: string, source: string, value: string) {
+    this.passage(document, key, source, value);
+    const shown = value || source;
+    if ((!value && !this.includeMissing) || !shown.trim() || !source.trim()) return;
+    const ref = { language: this.language, document, key, version: translationVersion(source, shown) };
+    this.wording.set(ref, shown);
+    let previous: HTMLElement | null = null;
+    return (element: HTMLElement | null) => {
+      if (previous && this.owners.get(previous) === ref) this.owners.delete(previous);
+      if (element) this.owners.set(element, ref);
+      previous = element;
+    };
+  }
+
+  ownerFor(element: HTMLElement) {
+    const ref = this.owners.get(element);
+    return ref && element.textContent === this.wording.get(ref) ? ref : undefined;
   }
 
   register(ref: TranslationRef, rendered: string, wording?: string) {

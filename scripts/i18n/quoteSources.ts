@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { displayRecordText, recordTextFiles, RECORD_TEXT_LANGUAGES, type RecordTextFile, type RecordTextTerm } from '../../lib/i18n/officialRecordText';
+import { displayRecordText, recordTextFiles, recordTextLanguage, RECORD_TEXT_LANGUAGES, type RecordTextFile, type RecordTextTerm } from '../../lib/i18n/officialRecordText';
 import { nativeControl } from '../../lib/i18n/recordCoverage';
 import type { OperatorDraft } from '../../lib/i18n/operatorDraft';
 import { quoteKey, quotePath, type QuoteBook, type QuotedBadge, type QuotedEffect, type QuotedLine } from '../../lib/i18n/quotedEffects';
@@ -158,7 +158,9 @@ export function quoteBook(lang: string, technique: string | null, rows: Quotatio
     if (donor.title) record.title = translate(donor.title) ?? { value: donor.title.source, original: true };
     if (donor.editorial) record.editorial = true;
     if (donor.lines) {
-      const control = donor.control && sources.official && nativeControl(file?.lang ?? null, badge.sourceText);
+      // Recovery labels belong to the client, even if the operator has
+      // no client record yet. This does not localize the missing Skill title.
+      const control = donor.control && sources.official && nativeControl(recordTextLanguage(lang), badge.sourceText);
       const lines = control ? [{ value: control }] : donor.lines.map(translate);
       record.lines = lines.every((line): line is QuotedLine => line !== null) ? lines : donor.lines.map(original);
       if (donor.separator) record.separator = donor.separator;

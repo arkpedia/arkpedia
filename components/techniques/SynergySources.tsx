@@ -10,6 +10,7 @@ import { synergyBuffs } from '@/lib/techniques/synergyBuffs';
 import { operatorHref } from '@/lib/operators/operatorHref';
 import { useTechniqueText } from './useTechniqueText';
 import { markSynergyKeyword } from './MatchText';
+import QuotedText from './QuotedText';
 import SourceTag, { sourceName } from './SourceTag';
 
 type Props = {
@@ -56,8 +57,8 @@ export function SynergySources({ entry, book, fallback, operatorPage = false }: 
     const text = quote?.text ?? fallback.translate(b.sourceText);
     const labelLang = quote?.labelLang ?? (label !== b.label ? fallback.lang ?? undefined : 'en');
     const lang = quote?.lang ?? (text !== b.sourceText ? fallback.lang ?? undefined : 'en');
-    const links = quote?.linked ?? fallback.marks(text);
-    const source = links?.marks.length
+    const links = quote ? null : fallback.marks(text);
+    const source = quote ? <QuotedText quote={quote} keyword={b.matchedKeyword} /> : links?.marks.length
       ? <CombatKeywords marks={() => links}><CombatText text={text} /></CombatKeywords>
       : markSynergyKeyword(text, b.matchedKeyword);
     if (operatorPage) return (
@@ -66,7 +67,7 @@ export function SynergySources({ entry, book, fallback, operatorPage = false }: 
           {official.operatorName(entry.operatorName)}
         </Link>
         <span className="hint" lang={b.talentLabel === null ? labelLang : undefined}> ({sourceName(badge, words.t)})</span>:{' '}
-        <span lang={lang}>{source}</span>
+        <span ref={quote?.bind} lang={lang}>{source}</span>
       </p>
     );
     return (
@@ -77,7 +78,7 @@ export function SynergySources({ entry, book, fallback, operatorPage = false }: 
             {synergyBuffs(b.sourceText, b.matchedKeyword).map(buff => <span key={buff} className="synergy-buff">{words.buff(buff)}</span>)}
           </span>
         </span>
-        {text && <p className="technique-source-text" lang={lang}>{source}</p>}
+        {text && <p className="technique-source-text" ref={quote?.bind} lang={lang}>{source}</p>}
       </li>
     );
   });

@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { nativeKey } from '../../lib/i18n/review/game';
+import { translationVersion } from '../../lib/i18n/review/model';
 
 test('Angelina can compare a translated skill with the English original without leaving S3', async ({ page }) => {
   await page.route(url => url.pathname === '/api/site-text' && url.searchParams.get('lang') === 'de', route => route.fulfill({
@@ -151,4 +153,41 @@ test('a Japanese synergy quotes its contributor on the directory and another ope
   await page.goto('/operators/Ceobe?lang=ja#synergy');
   const recipient = page.locator('.op-synergy-source-row').filter({ hasText: 'エイヤフィヤトラ' });
   await expect(recipient.locator('span[lang="ja"]').filter({ hasText: line })).toHaveCount(1);
+});
+
+test('a quoted Module reports the selected effect on both directories', async ({ page, request, isMobile }) => {
+  const record = await (await request.get('/record-text/ko/char_391_rosmon.json')).json();
+  const value = record.modules.uniequip_003_rosmon.stages[2].effects[1].text as string;
+  const ref = { language: 'ko', document: 'operator:char_391_rosmon', version: translationVersion(value, value),
+    key: nativeKey('modules/uniequip_003_rosmon/stages/2/effects/1/text') };
+  const posts: { ref: unknown }[] = [];
+  const messages = { 'translation-reports:action': '번역 신고', 'translation-reports:send': '신고 보내기' };
+  await page.route('**/api/site-text?*', route => route.fulfill({
+    json: { lang: 'ko', name: '한국어', version: 'fixture', reporting: true, messages },
+  }));
+  await page.route('**/api/translation-reports*', route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { confirmed: [ref] } });
+    posts.push(route.request().postDataJSON());
+    return route.fulfill({ json: { received: true } });
+  });
+  for (const path of ['/techniques?t=Stun&q=Rosmontis', '/synergies?s=Caster']) {
+    await page.goto(path + '&lang=ko');
+    const line = page.locator('.technique-source-text > span[lang="ko"]').filter({ hasText: value });
+    await expect(line).toHaveText(value);
+    await expect(line).toHaveAttribute('data-translation-flag', 'confirmed');
+    await line.evaluate(el => {
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      getSelection()!.removeAllRanges();
+      getSelection()!.addRange(range);
+    });
+    const report = page.getByRole('button', { name: '번역 신고', exact: true });
+    if (isMobile) await report.tap();
+    else await report.click();
+    await expect(page.locator('blockquote').last()).toContainText(value.slice(0, 30));
+    await page.getByRole('button', { name: '신고 보내기', exact: true }).click();
+    await expect.poll(() => posts.length).toBe(1);
+    expect(posts.pop()!.ref).toEqual(ref);
+  }
 });
