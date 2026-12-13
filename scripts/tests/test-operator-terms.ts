@@ -59,7 +59,11 @@ test('non-stacking effects keep their restriction in tooltips and active gamepla
     ...Object.values(combat).flatMap(effects => [...effects]),
     ...Object.values(records).flatMap(row => [...(row.baseSkills ?? []), ...(row.baseDefinitions ?? [])]),
   ];
-  const restricted = new Set(active.filter(line => /does not stack|will not stack|cannot (?:be )?stack|doesn't stack|not stackable/i.test(line)));
+  const noStack = /\b(?:(?:not|cannot|(?:doesn|don|won|can)['’]t) (?:be )?(?:stack(?:ed|able)?|cumulative)|non[-‐‑‒–—\s]?(?:stacking|stackable|cumulative))\b/i;
+  for (const form of ['effects from Devices do not stack', "effects don't stack", 'non-stacking Triggered Effect',
+    'non‐stacking effect', 'cannot be stacked', 'not cumulative']) assert.match(form, noStack);
+  assert.doesNotMatch('chance to not consume a Paralysis stack', noStack);
+  const restricted = new Set(active.filter(line => noStack.test(line)));
   assert.ok(restricted.size > 0);
   for (const lang of [...ENGLISH_CLIENT_LANGUAGES, 'zh-TW']) {
     const drafts = JSON.parse(fs.readFileSync(`lib/i18n/operator-drafts/${lang}.json`, 'utf8')) as Record<string, string>;
