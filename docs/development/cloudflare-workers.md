@@ -64,11 +64,14 @@ Pages are cached in R2, as Vercel's ISR cache holds them for the Vercel deploys
   page past its revalidate time is re-rendered once, in the background. `queueCache` suppresses
   repeat requests for the same page version for five seconds per data centre, after the
   queue acknowledges the first request. A failed acknowledgement remains retryable.
-  `npm ci` applies the version-checked OpenNext 1.20.12 timeout patch
-  (`scripts/build/patch-opennext-queue.mjs`): refreshes still time out after ten seconds,
-  but their timer is cancelled when they finish or fail so it cannot keep an idle object
-  awake. Review/remove the patch when upgrading OpenNext. This applies to production
-  and Preview; page freshness intervals, concurrency, retry policy and storage stay the same.
+  `npm ci` applies the version-checked OpenNext 1.20.16 patch in
+  `scripts/build/patch-opennext-queue.mjs`. It clears each ten-second timeout when the
+  refresh finishes, checks for duplicate work after a queue slot opens and retires each
+  completed or exhausted retry in both memory and SQLite. A cold start can then restore
+  the remaining retries without rendering the same pages again. Production and Preview
+  keep their existing freshness intervals, concurrency and retry limits. Check
+  `node --test scripts/tests/test-queue-duration.mjs` when upgrading OpenNext and
+  remove each fix once the upstream queue handles it.
 - **Video feed outages:** a clean prerender can use the verified published video archive
   when every live feed is unavailable. Runtime ISR still rejects a total feed outage,
   keeping its previous valid page. Builds without feeds or a published archive fail;

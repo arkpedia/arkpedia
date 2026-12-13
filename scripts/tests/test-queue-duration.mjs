@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { build } from 'esbuild';
 import queueCache from '@opennextjs/cloudflare/overrides/queue/queue-cache';
@@ -42,6 +43,7 @@ test('the installed queue has the idempotent patch and rejects upstream drift', 
   assert.doesNotMatch(source, /AbortSignal\.timeout/);
   assert.equal(patchQueueSource(source), source);
   assert.throws(() => patchQueueSource('different upstream implementation'), /no longer matches/);
+  assert.throws(() => patchQueueSource(source.replace('this.finishRetry(msg.MessageDeduplicationId);', '')), /no longer matches/);
 });
 
 test('successful refresh leaves no timer keeping the object awake', async t => {
@@ -122,4 +124,142 @@ test('regional deduplication skips duplicates, allows new versions and retries f
   fail = false;
   await queue.send(message('version-c'));
   assert.deepEqual(sent, ['version-a', 'version-b', 'version-c', 'version-c']);
+});
+
+const refreshed = () => new Response(null, { headers: { 'x-nextjs-cache': 'REVALIDATED' } });
+
+// Durable Object state survives a cold start even though its queues in memory do not.
+function persistentQueue(t, fetch) {
+  const db = new DatabaseSync(':memory:');
+  const before = process.env.__OPEN_NEXT_BUILD_ID;
+  process.env.__OPEN_NEXT_BUILD_ID = 'test-build';
+  t.after(() => {
+    db.close();
+    if (before === undefined) delete process.env.__OPEN_NEXT_BUILD_ID;
+    else process.env.__OPEN_NEXT_BUILD_ID = before;
+  });
+  t.mock.method(console, 'error', () => {});
+  let scheduled = null, queue;
+  const work = [];
+  const storage = {
+    sql: { exec(sql, ...params) {
+      const rows = db.prepare(sql).all(...params);
+      return Object.assign(rows, { toArray: () => rows });
+    } },
+    getAlarm: async () => scheduled,
+    setAlarm: async at => { scheduled = at; },
+  };
+  return {
+    async start() {
+      let ready;
+      const ctx = { storage, waitUntil: p => work.push(p), blockConcurrencyWhile: fn => { ready = fn(); } };
+      queue = new DOQueueHandler(ctx, { WORKER_SELF_REFERENCE: { fetch }, NEXT_CACHE_DO_QUEUE_MAX_RETRIES: '2' });
+      await ready;
+    },
+    async send(msg) { await queue.revalidate(msg); await Promise.all(work.splice(0)); },
+    async fire() {
+      if (scheduled === null) return;
+      scheduled = null;
+      await queue.alarm();
+    },
+    pending: () => db.prepare('SELECT id FROM failed_state ORDER BY id').all().map(row => row.id),
+    alarm: () => scheduled,
+  };
+}
+
+test('cold starts retry an interrupted page once and never replay a completed retry', async t => {
+  let requests = 0;
+  const worker = persistentQueue(t, async () => ++requests === 1 ? new Response(null, { status: 500 }) : refreshed());
+  await worker.start();
+  await worker.send(message());
+  assert.deepEqual(worker.pending(), ['version-a']);
+  for (let i = 0; i < 10; i++) {
+    await worker.start();
+    await worker.fire();
+  }
+  assert.equal(requests, 2, 'one failure and one successful retry across ten restarts');
+  assert.deepEqual(worker.pending(), []);
+  assert.equal(worker.alarm(), null);
+});
+
+test('terminal failures retire their retry and never prevent the next request', async t => {
+  const outcomes = [500, 404, 500, 500, 500, 200];
+  const worker = persistentQueue(t, async () => {
+    const status = outcomes.shift();
+    return status === 200 ? refreshed() : new Response(null, { status });
+  });
+  await worker.start();
+  await worker.send(message('missing'));
+  await worker.fire();
+  assert.deepEqual(worker.pending(), []);
+  await worker.send(message('exhausted'));
+  await worker.fire();
+  assert.deepEqual(worker.pending(), ['exhausted']);
+  await worker.fire();
+  await worker.start();
+  assert.deepEqual(worker.pending(), []);
+  assert.equal(worker.alarm(), null);
+  await worker.send(message('exhausted'));
+  assert.deepEqual(outcomes, []);
+});
+
+test('finishing a retry keeps a later alarm for the other page', async t => {
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  let requests = 0;
+  const worker = persistentQueue(t, async () => ++requests <= 2 ? new Response(null, { status: 500 }) : refreshed());
+  await worker.start();
+  await worker.send(message('first'));
+  now += 500;
+  const second = message('second');
+  second.MessageBody.url = '/schedule';
+  await worker.send(second);
+  // An early alarm handles the first pending retry. The next still needs its turn.
+  await worker.fire();
+  assert.deepEqual(worker.pending(), ['second']);
+  assert.ok(worker.alarm() > now);
+  now = worker.alarm();
+  await worker.fire();
+  assert.deepEqual(worker.pending(), []);
+  assert.equal(requests, 4);
+});
+
+test('duplicate waiters share a refresh when a saturated queue opens, even if it fails', async t => {
+  const requests = [];
+  let release;
+  const { queue, work } = fixture(t, url => {
+    requests.push(url);
+    if (requests.length === 1) return new Promise(resolve => { release = resolve; });
+    return Promise.resolve(new Response(null, { status: 500 }));
+  });
+  queue.maxRevalidations = 1;
+  const blocker = message('blocker');
+  blocker.MessageBody.url = '/schedule';
+  await queue.revalidate(blocker);
+  const pending = Array.from({ length: 10 }, () => queue.revalidate(message()));
+  release(refreshed());
+  await Promise.all(pending);
+  await Promise.all(work);
+  assert.equal(requests.length, 2, 'the blocker and one render for ten identical waiters');
+  assert.equal(queue.routeInFailedState.get('version-a').retryCount, 1, 'duplicates did not spend the retry budget');
+});
+
+test('different versions and routes waiting for capacity all refresh', async t => {
+  const requests = [];
+  let release;
+  const { queue, work } = fixture(t, url => {
+    requests.push(new URL(url).pathname);
+    if (requests.length === 1) return new Promise(resolve => { release = resolve; });
+    return Promise.resolve(refreshed());
+  });
+  queue.maxRevalidations = 1;
+  await queue.revalidate(message());
+  const newer = message('version-b'), other = message('different-route');
+  newer.MessageBody.lastModified = 12345;
+  other.MessageBody.url = '/events/New';
+  const waiting = [queue.revalidate(newer), queue.revalidate(other)];
+  release(refreshed());
+  await Promise.all(waiting);
+  await Promise.all(work);
+  assert.deepEqual(requests.sort(), ['/events/New', '/operators/Closure', '/operators/Closure']);
 });
