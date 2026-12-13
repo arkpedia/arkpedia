@@ -12,14 +12,15 @@ function fixture() {
   const bytes = Buffer.from('{}\n');
   const hash = createHash('sha256').update(bytes).digest('hex');
   const revision = 'a'.repeat(40);
-  fs.writeFileSync(path.join(root, 'config/operator-text-source.json'), JSON.stringify({ repository: 'arkpedia/arkpedia-data', revision, files: { 'combat-keywords.json': hash, 'operator-translations.json': hash } }));
+  fs.writeFileSync(path.join(root, 'config/operator-text-source.json'), JSON.stringify({ repository: 'arkpedia/arkpedia-data', revision, files: { 'combat-keywords.json': hash, 'combat-keyword-supplement.json': hash, 'operator-translations.json': hash } }));
   return { root, bytes, revision };
 }
 test('missing text records load from the pinned canonical commit; newer hydrated records win', async () => {
   const { root, bytes, revision } = fixture();
   try {
     const requests = [];
-    assert.equal(await pullOperatorText(root, async url => { requests.push(url); return new Response(bytes); }), 2);
+    assert.equal(await pullOperatorText(root, async url => { requests.push(url); return new Response(bytes); }), 3);
+    assert.ok(requests.some(url => url.endsWith('/combat-keyword-supplement.json')));
     assert.ok(requests.every(url => url.includes(`/${revision}/source/data/`)));
     fs.writeFileSync(path.join(root, 'data/combat-keywords.json'), '["newer published record"]');
     assert.equal(await pullOperatorText(root, async () => { throw Error('Must not refetch present data'); }), 0);
@@ -49,7 +50,7 @@ test('only explicitly superseded hydrated snapshots upgrade to the checked suppl
     const pin = JSON.parse(fs.readFileSync(configFile, 'utf8'));
     pin.supersedes = { 'operator-translations.json': [createHash('sha256').update(previous).digest('hex')] };
     fs.writeFileSync(configFile, JSON.stringify(pin));
-    assert.equal(await pullOperatorText(root, async () => new Response(bytes)), 2);
+    assert.equal(await pullOperatorText(root, async () => new Response(bytes)), 3);
     assert.deepEqual(fs.readFileSync(file), bytes);
     fs.writeFileSync(file, '{"unknownNewer":true}');
     assert.equal(await pullOperatorText(root, async () => { throw Error('Must preserve unknown data'); }), 0);

@@ -9,7 +9,7 @@ export async function pullOperatorText(root = process.cwd(), fetchImpl = fetch) 
   if (pin.repository !== 'arkpedia/arkpedia-data' || !/^[a-f0-9]{40}$/.test(pin.revision)) throw Error('Invalid operator text source');
   const pending = [];
   for (const name of Object.keys(pin.files)) {
-    if (!['operator-translations.json', 'combat-keywords.json', 'base-skill-glossary.json'].includes(name)) throw Error('Invalid operator text record');
+    if (!['operator-translations.json', 'combat-keywords.json', 'combat-keyword-supplement.json', 'base-skill-glossary.json'].includes(name)) throw Error('Invalid operator text record');
     const destination = path.join(root, 'data', name);
     if (fs.existsSync(destination)) {
       const currentHash = createHash('sha256').update(fs.readFileSync(destination)).digest('hex');

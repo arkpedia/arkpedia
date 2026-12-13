@@ -233,5 +233,33 @@
   "ba.costlowerbound": {
     "name": "Giới hạn dưới của DP",
     "description": "DP có thể giảm xuống dưới giới hạn. Khi DP dưới 0, tốc độ hồi DP tự nhiên giảm 50%."
+  },
+  "ba.magicarcane": {
+    "name": "Khuếch đại Arts",
+    "description": "Tăng toàn bộ sát thương Arts gây ra. Chỉ áp dụng hiệu ứng mạnh nhất cùng loại."
+  },
+  "ba.groundbind": {
+    "name": "Trói đất",
+    "description": "Mục tiêu trở thành đơn vị mặt đất và không thể di chuyển. Buộc một số kẻ địch lơ lửng ở độ cao thấp phải hạ xuống. Thời gian hiệu lực giảm một nửa với đơn vị có trọng lượng lớn hơn 3."
+  },
+  "ba.airprotect": {
+    "name": "Bảo hộ phòng không",
+    "description": "Giảm sát thương vật lý và Arts phải chịu từ đơn vị trên không theo tỷ lệ đã nêu. Chỉ áp dụng hiệu ứng mạnh nhất cùng loại."
+  },
+  "ba.nightmare": {
+    "name": "Ác mộng",
+    "description": "Mục tiêu không thể hành động và sẽ tỉnh giấc sau khi chịu sát thương bằng 40% HP tối đa. Không thể áp dụng lại Ác mộng khi hiệu ứng vẫn còn."
+  },
+  "ba.triggereffect": {
+    "name": "Hiệu ứng kích phát",
+    "description": "Hiệu ứng bất lợi cho kẻ địch hoặc có lợi cho đồng minh, chỉ kích hoạt một lần khi thỏa mãn điều kiện."
+  },
+  "ba.dt.rampage": {
+    "name": "Cuồng loạn",
+    "description": "Kẻ địch: Khi Cuồng loạn đạt 1000 với địch thường hoặc Tinh anh, hay 2000 với Trùm, mục tiêu nhận ASPD +20 nhưng chịu sát thương nguyên tố tăng dần mỗi giây, tối đa 2110. Thời gian hồi 15 giây.\nĐồng minh: Khi Cuồng loạn đạt 1000, mục tiêu nhận ASPD +50 trong 15 giây nhưng chịu 100 sát thương chuẩn mỗi giây. Mỗi lần tấn công tăng lượng sát thương mỗi giây đó thêm 50, tối đa 600."
+  },
+  "ba.sees": {
+    "name": "S.E.E.S.",
+    "description": "Bao gồm các Operator sau:\nMakoto Yuki, Aegis, Yukari Takeba, Koromaru"
   }
 }

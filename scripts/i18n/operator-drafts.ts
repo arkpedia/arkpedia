@@ -2,13 +2,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { OPERATOR_DRAFT_LANGUAGES, operatorDraftPath, parseOperatorDraft } from '../../lib/i18n/operatorDraft';
 import { buildSynergyGroups } from '../../lib/techniques/buildSynergyGroups';
+import { packScopedWords, scopedCombatWords, type CombatKeywordSupplement } from '../../lib/operators/combatGlossary';
+import type { BaseSkillKeyword } from '../../lib/operators/operatorTypes';
 import { getAllOperators } from '../../lib/operators/operators';
 import { recordTextFiles } from '../../lib/i18n/officialRecordText';
 import { operatorLinker, traditionalBaseTerms, type DraftTerms, type LinkStatus } from './operatorLinks';
-import { operatorDraftProblem, operatorSources } from './operatorSources';
+import { operatorDraftProblem, operatorSources, reviewedRankVariants } from './operatorSources';
 
 const groups = buildSynergyGroups();
-const { records: sources, combat } = operatorSources(groups);
+const { records: sources, combat, ranks } = operatorSources(groups);
 fs.mkdirSync('.cache', { recursive: true });
 if (process.argv.includes('--extract')) {
   fs.writeFileSync('.cache/operator-source.json', JSON.stringify(sources));
@@ -26,8 +28,26 @@ const keywordCounts = ['language,term,eligible_lines,linked_lines,missing_links,
 const badges = groups.flatMap(g => g.entries.flatMap(e => e.badges));
 const synergySources = badges.flatMap(b => [b.label, b.sourceText].filter((s): s is string => !!s));
 combat.synergies = new Set(badges.map(b => b.sourceText).filter((s): s is string => !!s));
-const keywords = JSON.parse(fs.readFileSync('data/combat-keywords.json', 'utf8'));
+const keywords: BaseSkillKeyword[] = JSON.parse(fs.readFileSync('data/combat-keywords.json', 'utf8'));
 const operators = new Map(getAllOperators().map(op => [op.internalName, op]));
+const supplement: CombatKeywordSupplement = JSON.parse(fs.readFileSync('data/combat-keyword-supplement.json', 'utf8'));
+const direct = new Map([...operators].map(([id, op]) => [id, scopedCombatWords(op, keywords, supplement)]));
+const quotes = new Map([...direct.values()].flatMap(rows => [...rows]).filter(([line]) => combat.synergies.has(line)));
+const rankVariants = reviewedRankVariants(sources, ranks);
+// Reviewed activation labels for the pending data corrections. Do not change
+// the displayed mode until the operator record itself requests the new label.
+const activationUpdates: Record<string, string> = { char_4230_mcnist: 'Manual', char_1015_aglna2: 'Passive' };
+
+// A quoted effect inherits the source operator's client keywords only for the exact
+// paragraph. English needs just the marks, never an authored translation.
+if (write) {
+  const terms: DraftTerms = Object.fromEntries([...keywords, ...supplement.terms].map(({ term, name, definition }) =>
+    [term, { name, description: definition }]));
+  const identity = Object.fromEntries([...combat.synergies].map(source => [source, source]));
+  const links = operatorLinker('en', keywords, terms, identity)({}, combat.synergies, identity, packScopedWords(quotes));
+  fs.mkdirSync(path.join(staging, 'en'), { recursive: true });
+  fs.writeFileSync(path.join(staging, 'en/synergies.json'), JSON.stringify({ version: 1, lang: 'en', id: 'synergies', text: {}, ...links }));
+}
 const coverage = ['language,section,unique,translated,unchanged,fallback'];
 for (const lang of OPERATOR_DRAFT_LANGUAGES) {
   const file = path.join('lib/i18n/operator-drafts', lang + '.json');
@@ -53,11 +73,26 @@ for (const lang of OPERATOR_DRAFT_LANGUAGES) {
     for (const line of words) entries.add(line);
     sections.set(section, entries);
   }
+  const extras = rankVariants(drafts);
   function pack(id: string, words: string[]) {
     const url = operatorDraftPath(lang, id);
     if (!url) throw Error(`Invalid draft target ${lang} ${id}`);
+    const effects = new Set(combat[id]);
+    const scoped = new Map(direct.get(id));
+    for (const source of id === 'synergies' ? combat.synergies : sources[id].synergies ?? []) {
+      const origin = quotes.get(source);
+      if (origin) scoped.set(source, origin);
+    }
+    for (const [line, peer] of extras.get(id) ?? []) {
+      words.push(line);
+      effects.add(line);
+      const origin = scoped.get(peer);
+      if (origin) scoped.set(line, origin);
+    }
     const text = Object.fromEntries(words.filter(line => Object.hasOwn(drafts, line) && drafts[line] !== line).map(line => [line, drafts[line]]));
-    const linked = links(operators.get(id) ?? {}, combat[id], text);
+    const mode = activationUpdates[id];
+    if (mode && Object.hasOwn(drafts, mode)) text[mode] = drafts[mode];
+    const linked = links(operators.get(id) ?? {}, effects, text, packScopedWords(scoped));
     if (write) fs.writeFileSync(path.join(staging, lang, id + '.json'), JSON.stringify({ version: 1, lang, id, text, ...linked }));
   }
   if (write) fs.mkdirSync(path.join(staging, lang), { recursive: true });

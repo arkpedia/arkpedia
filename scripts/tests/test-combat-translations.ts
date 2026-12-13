@@ -175,7 +175,7 @@ test('version 4 published fan wording receives the corrected CN overview', { ski
   const older = { ...op, operatorTextVersion: 4 as const, review: { ...op.review!, official: op.review!.official!.replaceAll('burdenbeast', 'herdbeast') } };
   const { completeOperatorText } = await import('../../lib/operators/operatorTextServer');
   const result = await completeOperatorText({ operator: older });
-  assert.equal(result.operator.operatorTextVersion, 6);
+  assert.equal(result.operator.operatorTextVersion, 7);
   assert.match(result.operator.review?.official ?? '', /burdenbeast/);
   assert.doesNotMatch(result.operator.review?.official ?? '', /herdbeast/);
 });
@@ -202,12 +202,12 @@ test('old published operator props receive the same text enrichment as source co
   const page = { operator: raw, retained: 'other published page props' };
   const completed = await completeOperatorText(page);
   assert.equal(completed.retained, page.retained);
-  assert.equal(completed.operator.operatorTextVersion, 6);
+  assert.equal(completed.operator.operatorTextVersion, 7);
   assert.equal(getSkillList(completed.operator)[0].name, 'Erosion');
   assert.ok(completed.operator.combatKeywords?.some(term => term.name === 'Corrosion'));
   assert.equal(await completeOperatorText(completed), completed, 'already enriched published props remain authoritative');
   const legacy = await completeOperatorText({ operator: { ...raw, operatorTextVersion: 1 as const } });
-  assert.equal(legacy.operator.operatorTextVersion, 6);
+  assert.equal(legacy.operator.operatorTextVersion, 7);
   assert.doesNotMatch(legacy.operator.review?.official ?? '', /\p{Script=Han}/u, 'version 1 payloads must receive the missing overview translation');
   assert.equal(getSkillList(raw)[0].name, '冲蚀', 'the cached published object is not mutated');
 });
@@ -243,4 +243,17 @@ test('checked CN mechanics preserve qualifications omitted or incorrect in the w
     const [, atk, aspd] = rank.description!.match(/攻击力\+(\d+)%，攻击速度\+(\d+)/)!;
     assert.ok(getSkillList(territory)[2].levels![index].description!.includes(`ATK +${atk}%, ASPD +${aspd}`));
   });
+});
+
+test('v6 pages update only combat definitions, preserving raw names and credits', async () => {
+  const { completeOperatorText } = await import('../../lib/operators/operatorTextServer');
+  const roster = getAllOperators();
+  assert.ok(roster.some(op => op.baseSkills?.some(row => row.rawName && row.rawName !== row.name)));
+  for (const current of roster) {
+    const legacy: Operator = { ...current, operatorTextVersion: 6, combatKeywords: [] };
+    const result = await completeOperatorText({ operator: legacy });
+    assert.deepEqual(result.operator, current, current.name);
+    assert.equal(await completeOperatorText(result), result);
+    assert.equal(legacy.operatorTextVersion, 6);
+  }
 });

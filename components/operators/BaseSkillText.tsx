@@ -68,7 +68,7 @@ function KeywordTip({ keyword, lang }: { keyword: BaseSkillKeyword; lang?: strin
       // A tap focuses the button and then clicks it: both open, so the click never shuts what the
       // focus just opened. A tap outside, Escape or leaving the button closes it.
       onClick={() => setOpen(true)} onFocus={() => setOpen(true)} onBlur={close}
-      onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); } }}
+      onKeyDown={event => { if (open && event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); } }}
       onPointerEnter={event => { if (event.pointerType === 'mouse') keepOpen(); }}
       onPointerLeave={event => { if (event.pointerType === 'mouse') leave(); }}>
       {keyword.text}

@@ -7,8 +7,9 @@ import { operatorDraftPath, parseOperatorDraft, type OperatorDraft } from './ope
 // available across quick previews, without retaining the entire roster for a long visit.
 const loads = new Map<string, Promise<OperatorDraft | null>>();
 
-export function useOperatorDraft(id: string | null | undefined) {
-  const { lang } = useContext(SiteTextContext);
+export function useOperatorDraft(id: string | null | undefined, language?: 'en') {
+  const context = useContext(SiteTextContext);
+  const lang = language ?? context.lang;
   const url = operatorDraftPath(lang, id);
   const [file, setFile] = useState<OperatorDraft | null>(null);
   useEffect(() => {

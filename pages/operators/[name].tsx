@@ -41,7 +41,7 @@ import { useAppearanceName } from '@/components/operators/useAppearanceName';
 import { useOperatorDraft } from '@/lib/i18n/useOperatorDraft';
 import { KNOWN_LANGUAGES } from '@/lib/i18n/languages';
 import { CHROME_TEXT } from '@/components/layout/strings';
-import { moduleEffectKind, useOperatorRecordText } from '@/lib/i18n/useOperatorRecordText';
+import { moduleEffectKind, recordTextLookups, useOperatorRecordText } from '@/lib/i18n/useOperatorRecordText';
 import { useOperatorStory } from '@/lib/i18n/useOperatorStory';
 import PageHeader from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
@@ -513,6 +513,8 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   const [original, setOriginal] = useState(false);
   const shownDraft = original ? null : draft;
   const recordText = useOperatorRecordText(operator.internalName, shownDraft);
+  const quotes = useOperatorDraft((lang === 'en' || original) && autoSynergyGroups?.length ? 'synergies' : null, 'en');
+  const quoted = useMemo(() => recordTextLookups(null, quotes), [quotes]);
   const story = useOperatorStory(operator.internalName, shownDraft);
   const profile = operator.review?.official ? story.profile(operator.review.official) : null;
   const text = useSiteText(OPERATOR_TEXT);
@@ -1593,7 +1595,9 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                                     <Link prefetch={false} href={operatorHref(e.operatorName, 'synergy')} className="op-synergy-source-name">
                                       {official.operatorName(e.operatorName)}
                                     </Link>
-                                    <span className="hint"> ({recordText.translate(b.label)})</span>: <CombatText text={recordText.translate(b.sourceText)} />
+                                    <span className="hint"> ({recordText.translate(b.label)})</span>:{' '}
+                                    {quotes ? <CombatKeywords marks={quoted.marks}><CombatText text={b.sourceText} /></CombatKeywords>
+                                      : <CombatText text={recordText.translate(b.sourceText)} />}
                                   </p>
                                 ))
                               )}

@@ -1,6 +1,7 @@
 import type { BaseSkillGlossary } from './baseSkillGlossary';
 import fs from 'fs';
 import path from 'path';
+import type { CombatKeywordSupplement } from './combatGlossary';
 import { enrichOperatorText, type Translation } from './operatorTranslations';
 import type { Operator } from './operatorTextTypes';
 import type { BaseSkillKeyword } from './operatorTypes';
@@ -142,9 +143,10 @@ export function getAllOperators(): Operator[] {
     return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) as T : fallback;
   };
   const translations = readSupplement<Record<string, Translation>>('operator-translations.json', {});
+  const supplement = readSupplement<CombatKeywordSupplement>('combat-keyword-supplement.json', { version: 1, terms: [] });
   const keywords = readSupplement<BaseSkillKeyword[]>('combat-keywords.json', []);
   const glossary = readSupplement<BaseSkillGlossary>('base-skill-glossary.json', { terms: [], buffs: {} });
-  const released = releasedRaw.map(op => enrichOperatorText(op, translations, keywords, glossary)).map((op) => ({
+  const released = releasedRaw.map(op => enrichOperatorText(op, translations, keywords, glossary, supplement)).map((op) => ({
     ...op,
     characterVoices: getCurrentOperatorVoiceCredits(op.internalName, op.characterVoices),
     talents: normalizeTalents(op.talents as unknown as RawTalent[] | undefined) as unknown as Operator['talents'],

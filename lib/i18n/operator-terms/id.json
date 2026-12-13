@@ -218,5 +218,42 @@
   "ba.costlowerbound": {
     "name": "DP Lower Limit",
     "description": "DP dapat turun melewati batas bawah. Saat DP di bawah 0, pemulihan DP alami berkurang 50%."
+  },
+  "ba.magicarcane": {
+    "name": "Arts Amplification",
+    "description": "Meningkatkan semua damage Arts yang diberikan. Hanya efek terkuat dari jenis ini yang berlaku.",
+    "aliases": [
+      "Arts Abundance",
+      "Arts Supplement"
+    ]
+  },
+  "ba.groundbind": {
+    "name": "Grounded",
+    "description": "Target menjadi unit darat dan tak bisa bergerak. Memaksa musuh tertentu yang melayang rendah untuk mendarat. Durasi berkurang separuh untuk unit dengan Bobot di atas 3."
+  },
+  "ba.airprotect": {
+    "name": "Anti-Air Sanctuary",
+    "description": "Mengurangi damage Physical dan Arts yang diterima dari unit udara sesuai persentase yang tertera. Hanya efek terkuat dari jenis ini yang berlaku."
+  },
+  "ba.nightmare": {
+    "name": "Nightmare",
+    "description": "Target tidak bisa bertindak dan terbangun setelah menerima damage sebesar 40% HP maksimum. Nightmare tidak bisa diterapkan lagi selama efeknya masih aktif."
+  },
+  "ba.triggereffect": {
+    "name": "Trigger Effect",
+    "description": "Debuff pada musuh atau buff pada sekutu yang terpicu satu kali saat syarat tertentu terpenuhi.",
+    "aliases": [
+      "Triggered Effect",
+      "Trigger Effects",
+      "Triggered Effects"
+    ]
+  },
+  "ba.dt.rampage": {
+    "name": "Frenzy",
+    "description": "Musuh: Saat Frenzy mencapai 1000 untuk musuh biasa dan Elite atau 2000 untuk Pemimpin, target mendapat ASPD +20 tetapi menerima damage Elemental yang meningkat setiap detik hingga 2110. Cooldown 15 detik.\nSekutu: Saat Frenzy mencapai 1000, target mendapat ASPD +50 selama 15 detik tetapi menerima 100 damage True per detik. Setiap serangan meningkatkan damage per detik itu sebesar 50 hingga maksimal 600."
+  },
+  "ba.sees": {
+    "name": "S.E.E.S.",
+    "description": "Mencakup Operator berikut:\nMakoto Yuki, Aegis, Yukari Takeba, Koromaru"
   }
 }

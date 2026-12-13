@@ -1,11 +1,18 @@
-import { createContext, useContext, type ReactNode } from 'react';
-import BaseSkillText, { LinkedText } from './BaseSkillText';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { LinkedText } from './BaseSkillText';
 import { OPERATOR_TEXT } from './strings';
-import type { BaseSkillKeyword } from '@/lib/operators/operatorTypes';
+import { matches, type CombatKeyword } from '@/lib/operators/combatMatches';
 import type { RecordTextMarks } from '@/lib/i18n/useOperatorRecordText';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 
-const Keywords = createContext<readonly BaseSkillKeyword[]>([]);
+function englishLinks(keywords: readonly CombatKeyword[]) {
+  const find = matches(keywords, 'en');
+  const definitions = new Map(keywords.map(entry => [entry.term, entry]));
+  return (text: string) => find(text).map(({ term, start, length }) => ({
+    start, length, keyword: definitions.get(term)!,
+  }));
+}
+const Keywords = createContext(englishLinks([]));
 const Marks = createContext<RecordTextMarks>(() => null);
 
 /**
@@ -14,15 +21,16 @@ const Marks = createContext<RecordTextMarks>(() => null);
  * language (useOperatorRecordText). Every page that shows translated record text passes its
  * lookups' marks; without them the translated text would lose its explanations.
  */
-export function CombatKeywords({ keywords = [], marks, children }: { keywords?: readonly BaseSkillKeyword[]; marks: RecordTextMarks; children: ReactNode }) {
-  return <Keywords.Provider value={keywords}><Marks.Provider value={marks}>{children}</Marks.Provider></Keywords.Provider>;
+export function CombatKeywords({ keywords = [], marks, children }: { keywords?: readonly CombatKeyword[]; marks: RecordTextMarks; children: ReactNode }) {
+  const find = useMemo(() => englishLinks(keywords), [keywords]);
+  return <Keywords.Provider value={find}><Marks.Provider value={marks}>{children}</Marks.Provider></Keywords.Provider>;
 }
 
 /** An operator's game text with its keywords explained: where the game linked them in the
  *  reader's language, those links; otherwise the English keywords found in the text. */
 export default function CombatText({ text, buffId }: { text: string | null | undefined; buffId?: string }) {
   const linked = useContext(Marks)(text, buffId);
-  const keywords = useContext(Keywords);
+  const find = useContext(Keywords);
   const words = useSiteText(OPERATOR_TEXT);
   if (text && linked) {
     const links = linked.marks.map(mark => ({
@@ -35,5 +43,5 @@ export default function CombatText({ text, buffId }: { text: string | null | und
     }));
     return <LinkedText text={text} links={links} lang={linked.lang} />;
   }
-  return <BaseSkillText text={text} keywords={keywords} />;
+  return text ? <LinkedText text={text} links={find(text)} lang="en" /> : null;
 }
