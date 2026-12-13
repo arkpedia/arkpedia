@@ -143,3 +143,37 @@ for (const theme of ['dark', 'light']) test(`queue stays above sticky Operators 
   await expect(popup(page)).toHaveCount(0);
   await expect(bar(page).getByRole('link', { name: 'Queue', exact: true })).toBeFocused();
 });
+
+for (const dismiss of ['click', 'Enter', 'Escape']) {
+  test(`a native notice dismissed by ${dismiss} leaves the queue open and focused`, async ({ page, isMobile }) => {
+    const update = { id: 'new-tools', title: 'New tools', body: 'Tools have moved.', major: true, images: [], publishedAt: Date.parse('2026-11-27T12:00:00Z') };
+    // Exercise both orders. A direct link can finish loading the player after the notice opens.
+    const noticeFirst = dismiss === 'Enter';
+    await page.route('**/api/site-updates*', async route => {
+      if (!noticeFirst) await popup(page).waitFor();
+      await route.fulfill({ json: [update] });
+    });
+    await page.goto(noticeFirst ? '/operators' : '/operators?musicQueue=1');
+    const notice = page.getByRole('dialog', { name: update.title, exact: true });
+    await expect(notice).toBeVisible();
+    if (noticeFirst) await navigate(page, '/operators?musicQueue=1');
+    await expect(page.locator('#music-queue-popup')).toBeAttached();
+    const done = notice.getByRole('button', { name: 'Got it', exact: true });
+    if (dismiss === 'click') await done.click();
+    else if (dismiss === 'Enter') await done.press('Enter');
+    else await page.keyboard.press('Escape');
+    await expect(notice).toHaveCount(0);
+    await expect(popup(page).getByRole('link', { name: 'Close queue', exact: true })).toBeFocused();
+    await expect(page).toHaveURL(/musicQueue=1/);
+    await page.keyboard.press('Escape');
+    await expect(popup(page)).toHaveCount(0);
+    const toggle = bar(page).locator('#music-transport-queue');
+    await expect(toggle).toBeFocused();
+    if (!isMobile && dismiss === 'click') {
+      await toggle.click();
+      await expect(popup(page)).toBeVisible();
+      await page.locator('h1').click();
+      await expect(popup(page)).toHaveCount(0);
+    }
+  });
+}
