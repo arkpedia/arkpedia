@@ -1,11 +1,12 @@
-import type { ReactNode } from 'react';
+import type { LabelPiece } from '@/components/operators/BaseSkillText';
+import { Fragment, type ReactNode } from 'react';
 import { findKeywordSpan } from '@/lib/techniques/synergyDetection';
 
 /* The words a technique or synergy was found by, picked out in the operator's own text.
    Moved here unchanged from pages/techniques.tsx and pages/synergies.tsx, whose table
    views drew them; the records (components/techniques/*Record.tsx) do now. */
 
-const mark = (text: string) => <span className="technique-mark">{text}</span>;
+const mark = (text: ReactNode) => <span className="technique-mark">{text}</span>;
 
 /** Wraps the genuine, word-boundary match of `keyword` within `text`
  * in a highlight span -- e.g. searching for "Guard" correctly skips
@@ -26,12 +27,12 @@ export function markSynergyKeyword(text: string | null, keyword: string | null):
  * searched" requirement. Returns the plain text unchanged if there's no
  * keyword to highlight (manually-authored techniques, or branch-matched
  * entries where a keyword was never the reason for the match). */
-function markKeyword(text: string | null, keyword: string | null, keywordEnd: string | null): ReactNode {
-  if (!text) return null;
-  if (!keyword) return text;
+function markKeyword(text: string | null, keyword: string | null, keywordEnd: string | null): [number, number][] {
+  if (!text) return [];
+  if (!keyword) return [];
   const lowerText = text.toLowerCase();
   const idx = lowerText.indexOf(keyword.toLowerCase());
-  if (idx === -1) return text;
+  if (idx === -1) return [];
   let start = idx;
   let end = idx + keyword.length;
   if (keywordEnd) {
@@ -49,7 +50,7 @@ function markKeyword(text: string | null, keyword: string | null, keywordEnd: st
   // "restores") highlights the whole word, not just the matched part.
   while (start > 0 && /\w/.test(text[start - 1])) start--;
   while (end < text.length && /\w/.test(text[end])) end++;
-  return <>{text.slice(0, start)}{mark(text.slice(start, end))}{text.slice(end)}</>;
+  return [[start, end]];
 }
 
 /** For statPattern matches (DEF/RES/ATK/ASPD/Movement Speed/Hit Rate
@@ -67,9 +68,9 @@ function markKeyword(text: string | null, keyword: string | null, keywordEnd: st
  * one detection actually matched). Also naturally handles the
  * reversed "-30% RES" order, since it doesn't assume keyword always
  * comes before keywordEnd. */
-function markTwoSeparately(text: string | null, keyword: string | null, keywordEnd: string | null): ReactNode {
-  if (!text) return null;
-  if (!keyword) return text;
+function markTwoSeparately(text: string | null, keyword: string | null, keywordEnd: string | null): [number, number][] {
+  if (!text) return [];
+  if (!keyword) return [];
   // Case-sensitive on purpose: keyword/keywordEnd are exact-case
   // extracts from this very same text (guaranteed by per-level
   // detection), so searching case-sensitively finds the genuine match
@@ -84,7 +85,7 @@ function markTwoSeparately(text: string | null, keyword: string | null, keywordE
   }
 
   const kwPositions = allIndices(keyword);
-  if (kwPositions.length === 0) return text;
+  if (kwPositions.length === 0) return [];
 
   function expandWord(start: number, length: number): [number, number] {
     let s = start;
@@ -104,22 +105,39 @@ function markTwoSeparately(text: string | null, keyword: string | null, keywordE
   }
   if (!keywordEnd || !best) {
     const [s, e] = expandWord(kwPositions[0], keyword.length);
-    return <>{text.slice(0, s)}{mark(text.slice(s, e))}{text.slice(e)}</>;
+    return [[s, e]];
   }
 
   const [kwStart, kwEnd] = expandWord(best.kp, keyword.length);
   const numStart = best.ep;
   const numEnd = best.ep + keywordEnd.length; // numbers already have a natural boundary at the leading "-", no word-expansion needed
 
-  if (kwStart < numStart) {
-    return <>{text.slice(0, kwStart)}{mark(text.slice(kwStart, kwEnd))}{text.slice(kwEnd, numStart)}{mark(text.slice(numStart, numEnd))}{text.slice(numEnd)}</>;
-  }
-  return <>{text.slice(0, numStart)}{mark(text.slice(numStart, numEnd))}{text.slice(numEnd, kwStart)}{mark(text.slice(kwStart, kwEnd))}{text.slice(kwEnd)}</>;
+  return kwStart < numStart ? [[kwStart, kwEnd], [numStart, numEnd]] : [[numStart, numEnd], [kwStart, kwEnd]];
 }
 
-/** A technique badge's source text with the words it was found by picked out. */
-export function markTechnique(badge: { sourceText: string | null; matchedKeyword: string | null; matchedKeywordEnd: string | null; highlightSeparately: boolean }): ReactNode {
-  return badge.highlightSeparately
+type Match = { sourceText: string | null; matchedKeyword: string | null; matchedKeywordEnd: string | null; highlightSeparately: boolean };
+
+/** Compute on the full sentence, then intersect each plain text or keyword
+ * fragment with the original match. A tooltip trigger stays a single button. */
+export function techniqueMarker(badge: Match, spans?: [number, number][]): LabelPiece {
+  const ranges = spans ?? (badge.highlightSeparately
     ? markTwoSeparately(badge.sourceText, badge.matchedKeyword, badge.matchedKeywordEnd)
-    : markKeyword(badge.sourceText, badge.matchedKeyword, badge.matchedKeywordEnd);
+    : markKeyword(badge.sourceText, badge.matchedKeyword, badge.matchedKeywordEnd));
+  return function highlight(value, start, tip) {
+    const nodes: ReactNode[] = [];
+    let cursor = 0;
+    for (const [from, to] of ranges) {
+      const a = Math.max(cursor, from - start), b = Math.min(value.length, to - start);
+      if (a >= b) continue;
+      if (tip) return mark(tip);
+      nodes.push(<Fragment key={a}>{value.slice(cursor, a)}{mark(value.slice(a, b))}</Fragment>);
+      cursor = b;
+    }
+    if (tip) return tip;
+    return nodes.length ? <>{nodes}{value.slice(cursor)}</> : value;
+  };
+}
+
+export function markTechnique(badge: Match): ReactNode {
+  return badge.sourceText ? techniqueMarker(badge)(badge.sourceText, 0) : null;
 }

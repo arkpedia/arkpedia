@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { LinkedText } from './BaseSkillText';
+import { LinkedText, type LabelPiece } from './BaseSkillText';
 import { OPERATOR_TEXT } from './strings';
 import { matches, type CombatKeyword } from '@/lib/operators/combatMatches';
 import type { RecordTextMarks } from '@/lib/i18n/useOperatorRecordText';
@@ -28,7 +28,7 @@ export function CombatKeywords({ keywords = [], marks, children }: { keywords?: 
 
 /** An operator's game text with its keywords explained: where the game linked them in the
  *  reader's language, those links; otherwise the English keywords found in the text. */
-export default function CombatText({ text, buffId }: { text: string | null | undefined; buffId?: string }) {
+export default function CombatText({ text, buffId, piece }: { piece?: LabelPiece; text: string | null | undefined; buffId?: string }) {
   const linked = useContext(Marks)(text, buffId);
   const find = useContext(Keywords);
   const words = useSiteText(OPERATOR_TEXT);
@@ -41,8 +41,8 @@ export default function CombatText({ text, buffId }: { text: string | null | und
         definition: mark.enemies ? `${words('keywords.againstEnemies', { text: mark.enemies })}\n${words('keywords.onAllies', { text: mark.description })}` : mark.description,
       },
     }));
-    const line = <LinkedText text={text} links={links} lang={linked.lang} />;
+    const line = <LinkedText piece={piece} text={text} links={links} lang={linked.lang} />;
     return linked.sourceLang ? <span lang={linked.sourceLang}>{line}</span> : line;
   }
-  return text ? <LinkedText text={text} links={find(text)} lang="en" /> : null;
+  return text ? <LinkedText piece={piece} text={text} links={find(text)} lang="en" /> : null;
 }

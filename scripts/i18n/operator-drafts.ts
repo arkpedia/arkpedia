@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { OPERATOR_DRAFT_LANGUAGES, operatorDraftPath, parseOperatorDraft } from '../../lib/i18n/operatorDraft';
+import { OPERATOR_DRAFT_LANGUAGES, operatorDraftPath, parseOperatorDraft, type OperatorDraft } from '../../lib/i18n/operatorDraft';
 import { buildSynergyGroups } from '../../lib/techniques/buildSynergyGroups';
 import { packScopedWords, scopedCombatWords, type CombatKeywordSupplement } from '../../lib/operators/combatGlossary';
 import type { BaseSkillKeyword } from '../../lib/operators/operatorTypes';
@@ -9,6 +9,7 @@ import { recordTextFiles } from '../../lib/i18n/officialRecordText';
 import { operatorLinker, traditionalBaseTerms, type DraftTerms, type LinkStatus } from './operatorLinks';
 import { operatorDraftProblem, operatorSources, reviewedRankVariants } from './operatorSources';
 import { reviewSources } from './reviewSources';
+import { quoteWriter, readerSources } from './quoteSources';
 
 const groups = buildSynergyGroups();
 const { records: sources, combat, ranks } = operatorSources(groups);
@@ -41,15 +42,24 @@ const activationUpdates: Record<string, string> = { char_4230_mcnist: 'Manual', 
 
 // A quoted effect inherits the source operator's client keywords only for the exact
 // paragraph. English needs just the marks, never an authored translation.
+let projected: ReturnType<typeof quoteWriter> | undefined;
 if (write) {
   const terms: DraftTerms = Object.fromEntries([...keywords, ...supplement.terms].map(({ term, name, definition }) =>
     [term, { name, description: definition }]));
   const identity = Object.fromEntries([...combat.synergies].map(source => [source, source]));
   const links = operatorLinker('en', keywords, terms, identity)({}, combat.synergies, identity, packScopedWords(quotes));
+  const linker = operatorLinker('en', keywords, terms, identity);
+  const original = new Map(Object.keys(sources).map(id => {
+    const text = Object.fromEntries([...combat[id]].map(line => [line, line]));
+    return [id, linker({}, combat[id], text, packScopedWords(direct.get(id) ?? new Map()))];
+  }));
+  projected = quoteWriter(operators.values(), groups, original);
   fs.mkdirSync(path.join(staging, 'en'), { recursive: true });
   fs.writeFileSync(path.join(staging, 'en/synergies.json'), JSON.stringify({ version: 1, lang: 'en', id: 'synergies', text: {}, ...links }));
 }
-const reviewGlossary = write ? reviewSources(sources, synergySources, operators.values(), [...keywords, ...supplement.terms]) : null;
+const published = Object.fromEntries(Object.entries(sources).map(([id, sections]) =>
+  [id, readerSources(operators.get(id)!, sections)]));
+const reviewGlossary = write ? reviewSources(published, synergySources, operators.values(), [...keywords, ...supplement.terms]) : null;
 const coverage = ['language,section,unique,translated,unchanged,fallback'];
 for (const lang of OPERATOR_DRAFT_LANGUAGES) {
   const file = path.join('lib/i18n/operator-drafts', lang + '.json');
@@ -71,6 +81,7 @@ for (const lang of OPERATOR_DRAFT_LANGUAGES) {
     matched.set(source, status);
     stats.set(term, matched);
   }, baseTerms);
+  const donorDrafts = new Map<string, OperatorDraft>();
   const sections = new Map<string, Set<string>>();
   function include(section: string, words: string[]) {
     const entries = sections.get(section) ?? new Set();
@@ -102,15 +113,20 @@ for (const lang of OPERATOR_DRAFT_LANGUAGES) {
     const linkText = originals.length ? { ...text, ...Object.fromEntries(originals.map(line => [line, line])) } : text;
     const linked = links(operators.get(id) ?? {}, effects, linkText, packScopedWords(scoped));
     glossary?.include(linked.terms);
-    if (write) fs.writeFileSync(path.join(staging, lang, id + '.json'), JSON.stringify({ version: 1, lang, id, text, ...linked }));
+    if (write) {
+      const file: OperatorDraft = { version: 1, lang, id, text, ...linked };
+      fs.writeFileSync(path.join(staging, lang, id + '.json'), JSON.stringify(file));
+      donorDrafts.set(id, file);
+    }
   }
   if (write) fs.mkdirSync(path.join(staging, lang), { recursive: true });
   for (const [id, record] of Object.entries(sources)) {
     const words = Object.values(record).flat();
-    pack(id, Object.entries(record).flatMap(([key, values]) => key === 'baseDefinitions' ? [] : values));
+    pack(id, Object.entries(published[id]).flatMap(([key, values]) => key === 'baseDefinitions' ? [] : values));
     include('all', words);
     for (const [section, entries] of Object.entries(record)) include(section, entries);
   }
+  projected?.drafts(lang, donorDrafts);
   pack('synergies', synergySources);
   glossary?.write();
   const missed = ['term\tsource\ttranslation'];
@@ -141,6 +157,7 @@ for (const lang of OPERATOR_DRAFT_LANGUAGES) {
   }
 }
 if (write) {
+  projected?.finish();
   fs.rmSync(output, { recursive: true, force: true });
   fs.renameSync(staging, output);
 }

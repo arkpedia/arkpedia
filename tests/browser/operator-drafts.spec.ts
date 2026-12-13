@@ -119,3 +119,36 @@ test('Ebenholz voices the game title with its official spelling', async ({ page 
   await expect(section.locator('li[data-line-id="CN_001"] p')).toHaveAttribute('lang', 'de');
   await expect(section.locator('li[data-line-id="CN_037"] p')).toHaveText('Arknights');
 });
+
+test('the translated source in a technique keeps its combat tooltip and keyboard dismissal', async ({ page }) => {
+  await page.goto('/techniques?t=Weightless&lang=de');
+  const record = page.getByRole('dialog').filter({ has: page.locator('.technique-record-title') });
+  const row = record.locator('.technique-row').filter({ has: page.getByText('Angelina', { exact: true }) });
+  const phrase = row.locator('.technique-source-text[lang="de"]');
+  const keyword = phrase.getByRole('button', { name: 'Schwerelosigkeit' });
+  await expect(keyword).toBeVisible();
+  await expect(row.locator('.technique-source-name')).toContainText('Antigravitationsmodus');
+  await keyword.scrollIntoViewIfNeeded();
+  await keyword.focus();
+  await expect(page.getByRole('tooltip')).toContainText('Verringert das Gewicht um 1 Stufe.');
+  await keyword.press('Escape');
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  await expect(record).toBeVisible();
+  await keyword.press('Escape');
+  await expect(record).toHaveCount(0);
+});
+
+test('a Japanese synergy quotes its contributor on the directory and another operator’s page', async ({ page }) => {
+  await page.goto('/synergies?s=Caster&lang=ja');
+  const record = page.getByRole('dialog').filter({ has: page.locator('.technique-record-title') });
+  const row = record.locator('.technique-row').filter({ has: page.getByText('エイヤフィヤトラ', { exact: true }) });
+  const label = row.locator('.technique-source-name').filter({ hasText: 'モジュールα' });
+  await expect(label).toContainText('段階3');
+  // The operator page quotes Skills and Talents. Module stages are on the directory only.
+  const effect = row.locator('.technique-source').filter({ hasText: '素質1' }).locator('.technique-source-text[lang="ja"]');
+  await expect(effect).toContainText('術師');
+  const line = await effect.innerText();
+  await page.goto('/operators/Ceobe?lang=ja#synergy');
+  const recipient = page.locator('.op-synergy-source-row').filter({ hasText: 'エイヤフィヤトラ' });
+  await expect(recipient.locator('span[lang="ja"]').filter({ hasText: line })).toHaveCount(1);
+});

@@ -141,6 +141,7 @@ __pycache__/
 /public/record-text/
 # App-owned game text for other languages (scripts/i18n/operator-drafts.ts).
 /public/_operator-drafts/
+/public/_operator-quotes/
 # One file per operator and official language (scripts/build/build-official-operator-story.ts).
 /public/operator-story/
 # Stage text per official language, descriptions per content (scripts/build/build-official-stage-text.ts).

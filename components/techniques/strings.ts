@@ -1,9 +1,8 @@
 import { defineText } from '@/lib/i18n/siteText';
 
 /**
- * /techniques and /synergies: the pages, their filters and the two record dialogs. A
- * technique's name, umbrella and definition, a faction's or class's name and an operator's
- * own skill text are record text and stay as the data has them.
+ * /techniques and /synergies share their pages, filters and editorial notes.
+ * Technique definitions, official names and quoted game effects have separate sources.
  */
 export const TECHNIQUES_TEXT = defineText('techniques', 'Techniques and synergies', {
   // What a technique does (lib/techniques/techniqueKinds.ts keeps the English as its key).
@@ -29,6 +28,64 @@ export const TECHNIQUES_TEXT = defineText('techniques', 'Techniques and synergie
   'source.talentNumbered': 'Talent {number}',
   'source.traitName': 'Trait',
   'source.traitChip': 'TR',
+
+  // Published game descriptions are quoted separately. These short notes are
+  // Arkpedia's own explanations, shared by every page that shows the mechanic.
+  'source.moduleStage': "Module {code} (Stage {stage})",
+  'note.globalHealing': "Heals allies anywhere on the map.",
+  'note.globalAttack': "Can attack targetable enemies anywhere on the map.",
+  'note.continuousDamage': "Enemies take damage over time.",
+  'note.wideHits': "Repeated hits over a wide area help defeat enemies that fall after a fixed number of hits.",
+  'note.burning': "Burns enemies for minor damage over time.",
+  'note.hitCount': "Useful against enemies that take a fixed number of hits to defeat.",
+  'note.camouflageSelf': "Prevents direct targeting while active. Area and environmental damage still apply.",
+  'note.camouflageAlly': "Briefly protects an ally from direct targeting, but not from area or environmental damage.",
+  'note.camouflageGroup': "Briefly protects several allies from direct targeting, but not from area or environmental damage.",
+  'note.smoke': "While the skill is active, ground enemies in the smoke have reduced Physical and Arts hit rates.",
+  'note.nearbyAccuracy': "Reduces the Physical and Arts hit rates of enemies in the surrounding 8 tiles by 20%.",
+  'note.rangeAccuracy': "Ground enemies within attack range have reduced Physical and Arts hit rates.",
+  'note.move': "Lets the unit move to another tile.",
+  'note.deliveryMove': "Deploys the ground Operator with the longest redeployment time at the Delivery Coordinates.",
+  'note.deliveryRevive': "Can redeploy the ground Operator with the longest redeployment time at the Delivery Coordinates.",
+  'note.revive': "Recovers instead of retreating on defeat.",
+  'note.costRevive': "Can survive repeated lethal hits if enough DP is available. The cost doubles each time.",
+  'note.reflectDamage': "Can respond to enemy attacks with damage or other effects.",
+  'note.reflectStun': "Can block a Stun or Frozen effect and inflict Stun on the attacker.",
+  'note.enemyDefense': "Bonus damage increases with the enemy’s DEF.",
+  'note.waveHp': "The wave deals damage based on the enemy’s current HP, with a minimum based on ATK.",
+  'note.summonHp': "The summon inherits a share of the linked enemy’s current HP. The enemy loses as much HP as the summon does.",
+  'note.invulnerable': "Briefly protects the unit from enemy attacks.",
+  'note.sleep': "Puts the caster and an ally to Sleep, protecting them from most attacks.",
+  'note.waveHits': "Fire the wave into a confined area so it can hit enemies repeatedly.",
+  'note.focus': "Focus damage in a small area to clear weaker enemies and wear down stronger ones.",
+  'note.dragons': "Place dragons close together so enemies between them take damage from both.",
+  'note.fireballs': "Keep the allies carrying the fireballs close so enemies between them take damage from both sets.",
+  'note.storm': "Deploy the Eye of the Blizzard near SilverAsh to focus damage on enemies between them.",
+  'note.currents': "Aim near high ground to make the electric currents bounce and hit enemies again.",
+  'note.trueDamage': "Place the summon nearby so both areas of True damage overlap.",
+  'note.spread': "Spread the units out to cover more ground with debuffs and area damage.",
+  'note.invisible': "Avoids enemy attacks while invisible. Environmental damage still applies.",
+  'note.invisibleDrones': "Drones briefly avoid enemy attacks. Environmental damage still applies.",
+  'note.endSkill': "Group enemies together, then manually end the skill during Overload to deal heavy damage.",
+  'note.group': "Group enemies together to maximize damage.",
+  'note.firstHit': "Group enemies together for a stronger opening hit.",
+  'note.singleHit': "Group enemies together to hit them all at once.",
+  'note.explosion': "Group enemies together to maximize explosion damage.",
+  'note.fatalDamage': "Can prevent defeat from lethal damage under certain conditions.",
+  'note.survive': "This unit can survive lethal damage for a short time.",
+  'note.fever': "During Fever, Ave Mujica members who take lethal damage stay on the field until Fever ends.",
+  'note.save': "Can save an ally from lethal damage once per skill activation.",
+  'note.fear': "Fear makes enemies flee from its source.",
+  'note.projectiles': "Slows enemy projectiles in attack range and clears projectiles when the skill ends.",
+  'note.fireWall': "Enemy projectiles have a chance to disappear when they cross the wall.",
+  'note.cage': "Use cages to draw enemy fire.",
+  'note.shadows': "Up to 3 summoned shadows can draw enemy fire away from the caster.",
+  'note.decoy': "Draws enemy attacks away from other allies.",
+  'note.shu': "A strong Sui squad led by Shu.",
+  'note.executors': "Reduces their redeployment time.",
+  'note.reignfrost': "A Kjerag squad led by SilverAsh the Reignfrost.",
+  'note.weedy': "They help Weedy push enemies by reducing their weight.",
+  'note.party': "The main characters from the anime can support one another in the same squad.",
 
   // /techniques.
   'page.title': 'Techniques',

@@ -118,7 +118,7 @@ export function linkedWords(spec: string, value: string) {
   }).filter(Boolean))];
 }
 
-function amendTerms<T extends { terms?: Record<string, RecordTextTerm> }>(text: T, changes: Replacement[]) {
+export function amendTerms<T extends { terms?: Record<string, RecordTextTerm> }>(text: T, changes: Replacement[]) {
   if (!changes.length || !text.terms) return;
   const rows = new Map(changes.map(row => [row.key, row]));
   termFields(text.terms, ({ term, field, value }) => {

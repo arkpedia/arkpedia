@@ -1,3 +1,5 @@
+import { useClassWord } from '@/components/operators/classStrings';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { withContentPage } from '@/lib/content/server';
 import PageMeta from '@/components/layout/PageMeta';
 import { GetStaticProps } from 'next';
@@ -42,6 +44,8 @@ type Sort = 'kind' | 'count' | 'name';
 export default function TechniquesPage({ groups, branchClasses }: Props) {
   const router = useRouter();
   const words = useTechniqueText();
+  const official = useOfficialRecordNames();
+  const classWord = useClassWord();
   const { t } = words;
   const [search, setSearch] = useQueryState('q');
   const [kindFilter, setKindFilter] = useQueryState('kind', 'all');
@@ -83,15 +87,15 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
       && (source === 'all' || (e.viaBranch ? source === 'trait' : e.badges.some((b) => sourceKind(b) === source)));
     const out = groups.map((group) => {
       const kind = techniqueKind(group.name, group.umbrellaNames);
-      const nameHit = !query || matchesSearch(group.name, query);
-      const shown = group.entries.filter((e) => keeps(e) && (nameHit || matchesSearch(e.operatorName, query)));
+      const nameHit = !query || matchesSearch(group.name, query) || matchesSearch(words.name(group.name).text, query);
+      const shown = group.entries.filter((e) => keeps(e) && (nameHit || matchesSearch(e.operatorName, query) || matchesSearch(official.operatorName(e.operatorName), query)));
       return { group, kind, shown, nameHit };
     }).filter((v) => v.shown.length > 0 && (kindFilter === 'all' || v.kind === kindFilter));
     const byName = (a: typeof out[number], b: typeof out[number]) => a.group.name.localeCompare(b.group.name);
     const byCount = (a: typeof out[number], b: typeof out[number]) => b.shown.length - a.shown.length || byName(a, b);
     return out.sort(sort === 'name' ? byName : sort === 'count' ? byCount
       : (a, b) => TECHNIQUE_KINDS.indexOf(a.kind) - TECHNIQUE_KINDS.indexOf(b.kind) || byCount(a, b));
-  }, [groups, branchClasses, query, kindFilter, rarityFilter, classFilter, source, sort]);
+  }, [groups, branchClasses, query, kindFilter, rarityFilter, classFilter, source, sort, words, official]);
 
   // The list grows as it is read, from its first batch again whenever the filters change.
   const listKey = [query, kindFilter, rarityFilter, classFilter, source, sort].join('|');
@@ -101,7 +105,7 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
   const totalOperators = useMemo(() => new Set(groups.flatMap((g) => g.entries.map((e) => e.operatorName))).size, [groups]);
   const operatorFilters = [
     rarityFilter !== 'all' ? `${rarityFilter}★` : null,
-    classFilter !== 'all' ? classFilter : null,
+    classFilter !== 'all' ? classWord(classFilter) : null,
     source !== 'all' ? t(SOURCE_SHORT[source]) : null,
   ].filter(Boolean) as string[];
 
@@ -111,7 +115,7 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
   const activeFilters: ActiveFilter[] = [
     ...(kindFilter !== 'all' ? [{ key: 'kind', label: (TECHNIQUE_KINDS as readonly string[]).includes(kindFilter) ? words.kind(kindFilter as TechniqueKind) : kindFilter, remove: () => setKindFilter('all') }] : []),
     ...(rarityFilter !== 'all' ? [{ key: 'rarity', label: `${rarityFilter}★`, remove: () => setRarityFilter('all') }] : []),
-    ...(classFilter !== 'all' ? [{ key: 'class', label: classFilter, remove: () => setClassFilter('all') }] : []),
+    ...(classFilter !== 'all' ? [{ key: 'class', label: classWord(classFilter), remove: () => setClassFilter('all') }] : []),
     ...(source !== 'all' ? [{ key: 'from', label: t(SOURCE_LABEL[source]), remove: () => setSource('all') }] : []),
   ];
   function resetSheet() {
@@ -159,9 +163,9 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
                   {classes.map((c) => {
                     const icon = getClassIconPath(c);
                     return (
-                      <button type="button" key={c} className="filter-chip roster-icon-chip" aria-label={c} aria-pressed={classFilter === c}
+                      <button type="button" key={c} className="filter-chip roster-icon-chip" aria-label={classWord(c)} aria-pressed={classFilter === c}
                         onClick={() => setClassFilter(classFilter === c ? 'all' : c)}>
-                        {icon && <OperatorGameIcon src={icon} label={c} size={24} />}
+                        {icon && <OperatorGameIcon src={icon} label={classWord(c)} size={24} />}
                       </button>
                     );
                   })}

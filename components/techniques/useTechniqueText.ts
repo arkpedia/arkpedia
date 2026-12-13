@@ -1,3 +1,4 @@
+import { techniqueNote } from '@/lib/techniques/techniqueNotes';
 import { useMemo } from 'react';
 import { useRecordEditorialText } from '@/lib/i18n/useRecordEditorialText';
 import { useSiteText } from '@/lib/i18n/useSiteText';
@@ -44,7 +45,10 @@ export function useTechniqueText() {
     /** A technique's name and definition in the reader's language where translated (record-techniques):
      *  `{ text, lang }`, lang set where the text is not in the page's language. The English name stays the key. */
     name: (name: string) => record(name, 'name', name),
-    definition: (name: string, definition: string) => record(name, 'definition', currentTechniqueText(name, 'definition', definition)),
+    definition: (name: string, definition: string) => {
+      const note = techniqueNote(name, definition);
+      return note ? { text: t(note), lang: undefined } : record(name, 'definition', currentTechniqueText(name, 'definition', definition));
+    },
     /** An umbrella's note on how its members stack (UMBRELLA_DESCRIPTIONS). */
     umbrella: (name: string, note: string) => record(name, 'umbrella', currentTechniqueText(name, 'umbrella', note)),
   }), [t, record]);
