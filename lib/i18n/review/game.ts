@@ -22,10 +22,8 @@ export interface GlossaryEntry {
   name: string;
   english?: string;
 }
-export type GameKey = 'operator' | 'glossary';
 export interface Replacement { key: string; source: string; value: string }
 export interface GameChanges { lines: GameReplacement[]; glossary: Replacement[] }
-export const EMPTY_CHANGES: GameChanges = { lines: [], glossary: [] };
 export const gameDocument = (id: string) => 'operator:' + id;
 export const draftKey = (source: string) => 'line:' + sourceHash(source);
 export const nativeKey = (path: string) => 'client:' + sourceHash(path);

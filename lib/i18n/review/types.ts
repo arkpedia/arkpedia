@@ -2,7 +2,6 @@ import type { LanguageStatus } from '../languageModel';
 import type { OperatorIndexEntry } from './game';
 import { translationVersion, type TranslationRef } from './model';
 
-export type SourceKind = 'site' | 'operator' | 'guide' | 'announcement' | 'glossary';
 export type ReviewOrigin = 'client' | 'ai' | 'manual' | 'source';
 export interface LanguageAccess { code: string; name: string; nativeName: string; status: LanguageStatus }
 export interface ReviewMenu {

@@ -118,7 +118,7 @@ export default function AdminTranslationTools({ index }: { index?: TranslationIn
         <Link className="ghost btn-sm" href={translationHref(language?.code ?? data.languages[0].code)} prefetch={false}>Workspace</Link>
       </>}
       {!editing && message && <span role="status" className={styles.hint}>{message}</span>}
-      <button type="button" ref={trigger} className={(editing ? 'primary' : 'ghost') + ' btn-sm'} aria-pressed={editing}
+      <button type="button" ref={trigger} className="filter-chip" aria-pressed={editing}
         onClick={() => { announce(''); setEditing(enabled => !enabled); }}>{editing ? 'Done' : 'Edit translations'}</button>
     </aside>
     {choices && <ModalDialog className={styles.choice} ariaLabel="Choose translation" onClose={() => setChoices(null)}>
