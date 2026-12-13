@@ -1,4 +1,5 @@
 import { defineText, joinText } from '@/lib/i18n/siteText';
+import { OPERATOR_TAG_TEXT } from '@/lib/operators/operatorTags';
 import { OPERATOR_CHIBI_TEXT } from './chibiStrings';
 import { OPERATOR_CLASS_TEXT } from './classStrings';
 
@@ -21,6 +22,7 @@ export const OPERATOR_TEXT = joinText(joinText(OPERATOR_CHIBI_TEXT, OPERATOR_CLA
   // An operator record's position, in the game's recruitment tag words.
   'position.Melee': 'Melee',
   'position.Ranged': 'Ranged',
+  ...OPERATOR_TAG_TEXT,
   'page.branchOthers': 'Other {branch} operators',
   'page.sections': 'Operator sections',
   'page.jumpTo': 'Jump to section',

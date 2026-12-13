@@ -33,6 +33,7 @@ import OperatorSearch from '@/components/operators/OperatorSearch';
 import FactionNames from '@/components/operators/FactionNames';
 import CommunityStats from '@/components/community/CommunityStats';
 import { operatorHref, isOperatorSection, OperatorSection } from '@/lib/operators/operatorHref';
+import { operatorTagLabels } from '@/lib/operators/operatorTags';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { SiteTextContext, useSiteText } from '@/lib/i18n/useSiteText';
 import { OPERATOR_TEXT } from '@/components/operators/strings';
@@ -534,6 +535,12 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   const ownName = official.operator(operator.name);
   const ownBranch = official.branch(operator.branch);
   const positionWord = (position: string) => position === 'Melee' || position === 'Ranged' ? text(`position.${position}`) : position;
+  const tagRow = (
+    <div className="op-sticky-meta op-sticky-tag-row">
+      {operator.position && <span className="op-tag-pill op-tag-pill-position">{positionWord(operator.position)}</span>}
+      {operatorTagLabels(operator.tags, text).map(([tag, label]) => <span className="op-tag-pill" key={tag}>{label}</span>)}
+    </div>
+  );
   // The faction emblem is a CSS mask, which has no error event (lib/assets/assetRetry.ts).
   const emblemRef = useRef<HTMLSpanElement>(null);
   const emblem = useAssetUrl(factionEmblem ? contentUrl(factionEmblem) : '', emblemRef);
@@ -1146,10 +1153,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                   {profile && <p className={pageStyles.review} lang={profile.lang}>{highlightStats(profile.text)}</p>}
                   {overviewRanges.length > 0 && <div className={pageStyles.range}><OperatorAttackRange key={operator.internalName ?? operator.name} ranges={overviewRanges} /></div>}
                   {traitLines.length > 0 && <p className={pageStyles.trait}><OperatorTraitLines lines={traitLines} highlight /></p>}
-                  <div className="op-sticky-meta op-sticky-tag-row">
-                    {operator.position && <span className="op-tag-pill op-tag-pill-position">{positionWord(operator.position)}</span>}
-                    {operator.tags?.map(tag => <span className="op-tag-pill" key={tag}>{tag}</span>)}
-                  </div>
+                  {tagRow}
                   {howToObtainDisplay && <p className={pageStyles.obtain}>{howToObtainDisplay}</p>}
                   <OperatorCredits
                     artwork={artworkCredits[shownAppearance?.label ?? 'Base'] ?? artworkCredits.Base}
@@ -1631,14 +1635,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                           </span>
                         )}
                     </div>
-                    <div className="op-sticky-meta op-sticky-tag-row">
-                      {operator.position && <span className="op-tag-pill op-tag-pill-position">{positionWord(operator.position)}</span>}
-                      {operator.tags?.map((t) => (
-                        <span key={t} className="op-tag-pill">
-                          {t}
-                        </span>
-                      ))}
-                    </div>
+                    {tagRow}
                     <div className="op-sticky-meta">
                       {/* A trait that changes starts each promotion on its own line under "Trait:". */}
                       <span>
