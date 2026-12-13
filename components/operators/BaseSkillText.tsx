@@ -35,22 +35,25 @@ export default function BaseSkillText({ text, keywords }: { text: string | null 
  * place, explained in the text's language. The first link of a term carries the explanation,
  * as above.
  */
-export function LinkedText({ text, links, lang }: { text: string; links: readonly { start: number; length: number; keyword: Omit<BaseSkillKeyword, 'text'> }[]; lang: string }) {
+export type LabelPiece = (value: string, offset: number, tooltip?: ReactNode) => ReactNode;
+export function LinkedText({ text, links, lang, piece }: { piece?: LabelPiece; text: string; links: readonly { start: number; length: number; keyword: Omit<BaseSkillKeyword, 'text'> }[]; lang: string }) {
   const nodes: ReactNode[] = [];
   const used = new Set<string>();
+  const render: LabelPiece = piece ?? ((part, _offset, tip) => tip ?? highlightStats(part));
   let at = 0;
   links.forEach((link, index) => {
     if (link.start < at) return;
-    if (link.start > at) nodes.push(<Fragment key={`t${index}`}>{highlightStats(text.slice(at, link.start))}</Fragment>);
+    if (link.start > at) nodes.push(<Fragment key={`t${index}`}>{render(text.slice(at, link.start), at)}</Fragment>);
     const words = text.slice(link.start, link.start + link.length);
-    if (used.has(link.keyword.term)) nodes.push(<Fragment key={index}>{highlightStats(words)}</Fragment>);
+    if (used.has(link.keyword.term)) nodes.push(<Fragment key={index}>{render(words, link.start)}</Fragment>);
     else {
       used.add(link.keyword.term);
-      nodes.push(<KeywordTip key={index} keyword={{ ...link.keyword, text: words }} lang={lang} />);
+      const tip = <KeywordTip keyword={{ ...link.keyword, text: words }} lang={lang} />;
+      nodes.push(<Fragment key={index}>{render(words, link.start, tip)}</Fragment>);
     }
     at = link.start + link.length;
   });
-  if (at < text.length) nodes.push(<Fragment key="end">{highlightStats(text.slice(at))}</Fragment>);
+  if (at < text.length) nodes.push(<Fragment key="end">{render(text.slice(at), at)}</Fragment>);
   return <>{nodes}</>;
 }
 

@@ -51,6 +51,9 @@ import Rarity, { rarityLevel } from '@/components/ui/Rarity';
 import type { SearchableOperatorRecord as SearchableOperator } from '@/lib/operators/operatorSearch';
 import type { Operator } from '@/lib/operators/operatorTextTypes';
 import { GuideEntry, SkillTechnique, getSkillList, getSkillCost, CostGroup, getWelfareInfo } from '@/lib/operators/operatorTypes';
+import { SynergyPortrait, SynergySources } from '@/components/techniques/SynergySources';
+import { useQuotedEffects } from '@/lib/i18n/useQuotedEffects';
+import { synergyNote, techniqueNote } from '@/lib/techniques/techniqueNotes';
 import { useTechniqueText } from '@/components/techniques/useTechniqueText';
 import { MEMBER_TO_UMBRELLA, UMBRELLA_DESCRIPTIONS, skillTechniques, talentTechniques } from '@/lib/techniques/autoTechniques';
 import { buildTechniqueGroups } from '@/lib/techniques/buildTechniqueGroups';
@@ -314,6 +317,7 @@ function TechniqueList({
   techniqueRelatedOperators: Record<string, { entries: SearchableOperator[]; totalCount: number }>;
 }) {
   const words = useTechniqueText();
+  const official = useOfficialRecordNames();
   const [expandedTechniqueIndex, setExpandedTechniqueIndex] = useState<number | null>(null);
   const text = useSiteText(OPERATOR_TEXT);
   return (
@@ -326,13 +330,14 @@ function TechniqueList({
         const umbrellaDefs = getUmbrellaDefinitions(t.name, words);
         const name = talentDisplayName(t.name);
         const title = translate(words.name(name).text);
-        const description = t.description ? translate(words.definition(name, t.description).text) : null;
+        const note = techniqueNote(name, t.description);
+        const description = note ? words.t(note) : t.description ? translate(words.definition(name, t.description).text) : null;
         if (unitData) {
           return (
             <div key={ti} className="op-skill-technique-block">
               <div className="op-skill-technique-icons-row">
-                <Link prefetch={false} href={operatorHref(unitData.name, section)} title={unitData.name}>
-                  <Image src={getOperatorIconPath(unitData as Operator)} alt={t.unit || ''} width={40} height={40} className="op-skill-technique-unit-icon" />
+                <Link prefetch={false} href={operatorHref(unitData.name, section)} title={official.operatorName(unitData.name)}>
+                  <Image src={getOperatorIconPath(unitData as Operator)} alt={official.operatorName(unitData.name)} width={40} height={40} className="op-skill-technique-unit-icon" />
                 </Link>
               </div>
               <p className="op-skill-technique-row">
@@ -352,12 +357,12 @@ function TechniqueList({
             <div key={ti} className="op-skill-technique-block">
               <div className="op-skill-technique-icons-row">
                 {getBranchIconPath(t.branch) && (
-                  <OperatorGameIcon src={getBranchIconPath(t.branch)!} label={t.branch} size={28} />
+                  <OperatorGameIcon src={getBranchIconPath(t.branch)!} label={official.branchName(t.branch)} size={28} />
                 )}
                 {branchOps &&
                   branchOps.map((op) => (
-                    <Link prefetch={false} key={op.name} href={operatorHref(op.name, section)} title={op.name}>
-                      <Image src={getOperatorIconPath(op as Operator)} alt={op.name} width={32} height={32} className="op-skill-technique-branch-op-icon" />
+                    <Link prefetch={false} key={op.name} href={operatorHref(op.name, section)} title={official.operatorName(op.name)}>
+                      <Image src={getOperatorIconPath(op as Operator)} alt={official.operatorName(op.name)} width={32} height={32} className="op-skill-technique-branch-op-icon" />
                     </Link>
                   ))}
               </div>
@@ -379,7 +384,7 @@ function TechniqueList({
             <div key={ti} className="op-skill-technique-block">
               <div className="op-skill-technique-unit-header">
                 {t.name && <b>{title}</b>}
-                <span className="hint">{t.group}</span>
+                <span className="hint">{official.factionName(t.group)}</span>
               </div>
               {description && <p className="op-skill-technique-description">{description}</p>}
               {umbrellaDefs.map((def, di) => (
@@ -390,8 +395,8 @@ function TechniqueList({
               {groupOps && groupOps.length > 0 && (
                 <div className="op-skill-technique-branch-ops">
                   {groupOps.map((op) => (
-                    <Link prefetch={false} key={op.name} href={operatorHref(op.name, section)} title={op.name}>
-                      <Image src={getOperatorIconPath(op as Operator)} alt={op.name} width={32} height={32} className="op-skill-technique-branch-op-icon" />
+                    <Link prefetch={false} key={op.name} href={operatorHref(op.name, section)} title={official.operatorName(op.name)}>
+                      <Image src={getOperatorIconPath(op as Operator)} alt={official.operatorName(op.name)} width={32} height={32} className="op-skill-technique-branch-op-icon" />
                     </Link>
                   ))}
                 </div>
@@ -419,8 +424,8 @@ function TechniqueList({
             {related && isExpanded && (
               <div className="op-skill-technique-related-row">
                 {related.entries.map((op) => (
-                  <Link prefetch={false} key={op.name} href={operatorHref(op.name, section)} className="op-skill-technique-related-op" aria-label={op.name}>
-                    <Image src={getOperatorIconPath(op as Operator)} alt={op.name} width={40} height={40} />
+                  <Link prefetch={false} key={op.name} href={operatorHref(op.name, section)} className="op-skill-technique-related-op" aria-label={official.operatorName(op.name)}>
+                    <Image src={getOperatorIconPath(op as Operator)} alt={official.operatorName(op.name)} width={40} height={40} />
                   </Link>
                 ))}
                 <Link prefetch={false}
@@ -709,6 +714,10 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   const sectionOrder: SectionKey[] = ['skills', 'stats', 'talents', 'community', 'mastery', 'modules', 'promotion', 'potential', 'baseSkills', 'synergy', 'characterInfo', 'files', 'voiceLines', 'guides'];
   availableSections.sort((a, b) => sectionOrder.indexOf(a.key) - sectionOrder.indexOf(b.key));
   const [activeSection, setActiveSection] = useState<OperatorSection>('overview');
+  const [nearSynergy, setNearSynergy] = useState<string | null>(null);
+  const showQuotes = !!autoSynergyGroups?.length && (activeSection === 'synergy' || nearSynergy === operator.name);
+  const synergyBook = useQuotedEffects(null, !original && showQuotes);
+  const synergyFallback = quotes ? quoted : recordText;
   const [voicePackRequest, setVoicePackRequest] = useState<{ id: string; request: number }>();
   const hasSection = (key: OperatorSection) => availableSections.some(section => section.key === key);
   const sectionVisible = hasSection;
@@ -790,6 +799,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
 
     // Scrolling only updates the highlight. It never changes history or moves focus.
     let frame = 0;
+    let requestedQuotes = false;
     const updateSection = () => {
       if (frame) return;
       frame = requestAnimationFrame(() => {
@@ -809,6 +819,15 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
         const viewportHeight = internalScroll ? panel.clientHeight : window.innerHeight;
         const scrollTop = internalScroll ? panel.scrollTop : window.scrollY;
         const atEnd = scrollRoot.scrollHeight > viewportHeight && scrollRoot.scrollHeight - viewportHeight - scrollTop <= 2;
+        // A section starts entering the viewport before its tab becomes
+        // active. Reuse this tracker to fetch its shared quotes once.
+        if (!requestedQuotes) {
+          const synergy = sections.find(item => item.dataset.operatorSection === 'synergy');
+          if (synergy && synergy.getBoundingClientRect().top <= window.innerHeight + 240) {
+            requestedQuotes = true;
+            setNearSynergy(operator.name);
+          }
+        }
         const current = atEnd ? sections[sections.length - 1]
           : sections.filter(section => section.getBoundingClientRect().top <= edge).pop() ?? sections[0];
         const section = current?.dataset.operatorSection;
@@ -1503,13 +1522,15 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                 {operator.synergies && (
                 <div className="op-synergy-list">
                   {operator.synergies.map((entry, i) => {
+                    const note = synergyNote(operator.internalName, entry.type, entry.description);
+                    const description = note ? techniqueText.t(note) : recordText.translate(entry.description);
                     if (entry.type === 'category') {
                       return (
                         <div key={i} className="op-synergy-entry">
                           <div className="op-synergy-header">
                             <span className="op-synergy-value">{entry.values.join(', ')}</span>
                           </div>
-                          {entry.description && <p className="op-synergy-description"><CombatText text={recordText.translate(entry.description)} /></p>}
+                          {description && <p className="op-synergy-description">{note ? description : <CombatText text={description} />}</p>}
                           <p className="hint">{text('synergy.categoryPending')}</p>
                         </div>
                       );
@@ -1520,16 +1541,17 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                         <div className="op-synergy-header">
                           {entry.values.map((v, vi) => {
                             const iconPath = entry.type === 'branch' ? getBranchIconPath(v) : entry.type === 'faction' ? getFactionIconPath(v) : null;
+                            const label = entry.type === 'unit' ? official.operatorName(v) : entry.type === 'branch' ? official.branchName(v) : v;
                             return (
                               <span key={vi} className="op-synergy-value">
                                 {/* White art: a mask in the line's ink, or white on white in the light theme. */}
-                                {iconPath && <OperatorGameIcon src={iconPath} label={entry.type === 'faction' ? official.factionName(v) : v} size={28} />}
-                                {entry.type === 'faction' ? <FactionNames names={[v]} /> : <span>{v}</span>}
+                                {iconPath && <OperatorGameIcon src={iconPath} label={entry.type === 'faction' ? official.factionName(v) : label} size={28} />}
+                                {entry.type === 'faction' ? <FactionNames names={[v]} /> : <span>{label}</span>}
                               </span>
                             );
                           })}
                         </div>
-                        {entry.description && <p className="op-synergy-description"><CombatText text={recordText.translate(entry.description)} /></p>}
+                        {description && <p className="op-synergy-description">{note ? description : <CombatText text={description} />}</p>}
                         {matches.length > 0 && (
                           <div className="op-synergy-operators">
                             {matches.map((m) => (
@@ -1569,48 +1591,15 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                           </span>
                         </div>
                         <div className="op-synergy-operators">
-                          {group.entries.map((e) => (
-                            <Link prefetch={false}
-                              key={e.operatorName}
-                              href={operatorHref(e.operatorName, 'synergy')}
-                              className="op-synergy-operator"
-                              aria-label={e.isContributor ? `${official.operatorName(e.operatorName)} — ${e.badges.map((b) => recordText.translate(b.label)).join(', ')}` : official.operatorName(e.operatorName)}
-                            >
-                              <div className="op-synergy-icons">
-                                <Image src={e.operatorIconPath} alt={official.operatorName(e.operatorName)} width={40} height={40} />
-                                {e.badges.length > 0 && (
-                                  <div className="technique-entry-badge-row">
-                                    {e.badges.slice(0, 3).map((b, bi) =>
-                                      b.skillIconPath ? (
-                                        <Image key={bi} src={b.skillIconPath} alt={b.label} width={16} height={16} className="technique-entry-badge-icon" />
-                                      ) : (
-                                        <span key={bi} className="technique-entry-badge-talent">
-                                          {b.talentLabel}
-                                        </span>
-                                      )
-                                    )}
-                                  </div>
-                                )}
-                              </div>
-                            </Link>
+                          {group.entries.map(e => (
+                            <SynergyPortrait key={e.operatorName} entry={e} book={synergyBook} fallback={synergyFallback} />
                           ))}
                         </div>
                         {group.entries.some((e) => e.isContributor) && (
                           <div className="op-synergy-source-list">
-                            {group.entries
-                              .filter((e) => e.isContributor)
-                              .flatMap((e) =>
-                                e.badges.map((b, bi) => (
-                                  <p key={`${e.operatorName}-${bi}`} className="op-synergy-source-row">
-                                    <Link prefetch={false} href={operatorHref(e.operatorName, 'synergy')} className="op-synergy-source-name">
-                                      {official.operatorName(e.operatorName)}
-                                    </Link>
-                                    <span className="hint"> ({recordText.translate(b.label)})</span>:{' '}
-                                    {quotes ? <CombatKeywords marks={quoted.marks}><CombatText text={b.sourceText} /></CombatKeywords>
-                                      : <CombatText text={recordText.translate(b.sourceText)} />}
-                                  </p>
-                                ))
-                              )}
+                            {group.entries.filter(e => e.isContributor).map(e => (
+                              <SynergySources key={e.operatorName} entry={e} book={synergyBook} fallback={synergyFallback} operatorPage />
+                            ))}
                           </div>
                         )}
                       </div>

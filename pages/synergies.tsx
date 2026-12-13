@@ -63,7 +63,7 @@ export default function SynergiesPage({ groups, emblems }: Props) {
     const tags = SYNERGY_BUFFS.filter((b) => givers.some((e) => buffsOf.get(e.operatorName)!.has(b)));
     const localized = group.type === 'faction' ? officialNames.faction(group.name) : null;
     const title = localized ?? (group.type === 'class' ? classWord(group.name) : group.name);
-    const hit = !query || matchesSearch(group.name, query) || matchesSearch(title, query) || group.entries.some((e) => matchesSearch(e.operatorName, query));
+    const hit = !query || matchesSearch(group.name, query) || matchesSearch(title, query) || group.entries.some((e) => matchesSearch(e.operatorName, query) || matchesSearch(officialNames.operatorName(e.operatorName), query));
     return { group, title, titleLang: localized ? officialNames.lang : undefined, givers, tags, members: group.entries.length - group.entries.filter((e) => e.isContributor).length, hit };
   }).filter((v) => v.hit && v.givers.length > 0 && (type === 'all' || v.group.type === type)), [groups, buffsByGroup, query, buff, type, officialNames, classWord]);
 

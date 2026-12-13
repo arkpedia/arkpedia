@@ -48,7 +48,7 @@ export function useRecordChanges(id?: string | null) {
   return useMemo(() => ({ lines, glossary }), [lines, glossary]);
 }
 
-function registerTerms(index: TranslationIndex, terms: OperatorDraft['terms'], changes: GameChanges) {
+export function registerTerms(index: TranslationIndex, terms: OperatorDraft['terms'], changes: GameChanges) {
   const replacements = new Map(changes.glossary.map(row => [row.key, row.value]));
   termFields(terms, ({ term, field, value }) => {
     const key = termKey(term, field, value);

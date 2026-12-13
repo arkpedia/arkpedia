@@ -1,3 +1,6 @@
+import { useClassWord } from '@/components/operators/classStrings';
+import { useQuotedEffects } from '@/lib/i18n/useQuotedEffects';
+import { SynergySources } from './SynergySources';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import RecordDialog from '@/components/ui/RecordDialog';
@@ -5,15 +8,10 @@ import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
 import { operatorHref } from '@/lib/operators/operatorHref';
 import type { SynergyGroup } from '@/lib/techniques/buildSynergyGroups';
-import { synergyBuffs } from '@/lib/techniques/synergyBuffs';
 import { OperatorFace } from './OperatorFaces';
-import SourceTag from './SourceTag';
-import { markSynergyKeyword } from './MatchText';
 import SynergyEmblem from './SynergyEmblem';
 import { useTechniqueText } from './useTechniqueText';
-import CombatText, { CombatKeywords } from '@/components/operators/CombatText';
 import { recordTextLookups } from '@/lib/i18n/useOperatorRecordText';
-import { draftWord } from '@/lib/i18n/operatorDraft';
 import { useOperatorDraft } from '@/lib/i18n/useOperatorDraft';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
@@ -27,10 +25,12 @@ const MEMBERS = 30;
 export default function SynergyRecord({ group, emblem, onClose }: { group: SynergyGroup; emblem: string | null; onClose: () => void }) {
   const words = useTechniqueText();
   const draft = useOperatorDraft('synergies');
-  const { marks } = useMemo(() => recordTextLookups(null, draft), [draft]);
+  const book = useQuotedEffects(null);
+  const classWord = useClassWord();
+  const fallback = useMemo(() => recordTextLookups(null, draft), [draft]);
   const official = useOfficialRecordNames();
   const faction = group.type === 'faction' ? official.faction(group.name) : null;
-  const name = faction ?? group.name;
+  const name = faction ?? (group.type === 'class' ? classWord(group.name) : group.name);
   const { t } = words;
   const [members, setMembers] = useState(MEMBERS);
   const givers = group.entries.filter((e) => e.isContributor);
@@ -58,27 +58,11 @@ export default function SynergyRecord({ group, emblem, onClose }: { group: Syner
             <Link prefetch={false} href={operatorHref(e.operatorName, null)} className="technique-row-op">
               <OperatorFace face={e} size={48} />
               <span className="technique-row-who">
-                <span className="technique-row-name">{e.operatorName}</span>
+                <span className="technique-row-name">{official.operatorName(e.operatorName)}</span>
                 <span className="technique-row-meta">{e.rarity ? <Rarity n={rarityLevel(e.rarity)} /> : null}</span>
               </span>
             </Link>
-            <ul className="technique-row-sources">
-              {e.badges.map((b, i) => (
-                <li key={i} className="technique-source">
-                  <span className="synergy-source-head">
-                    <SourceTag badge={{ ...b, label: draftWord(draft, b.label) }} />
-                    <span className="synergy-buffs">
-                      {synergyBuffs(b.sourceText, b.matchedKeyword).map((buff) => <span key={buff} className="synergy-buff">{words.buff(buff)}</span>)}
-                    </span>
-                  </span>
-                  {b.sourceText && <p className="technique-source-text">
-                    {marks(draftWord(draft, b.sourceText))?.marks.length
-                      ? <CombatKeywords marks={marks}><CombatText text={draftWord(draft, b.sourceText)} /></CombatKeywords>
-                      : markSynergyKeyword(draftWord(draft, b.sourceText), b.matchedKeyword)}
-                  </p>}
-                </li>
-              ))}
-            </ul>
+            <SynergySources entry={e} book={book} fallback={fallback} />
           </li>
         ))}
       </ul>
@@ -91,7 +75,7 @@ export default function SynergyRecord({ group, emblem, onClose }: { group: Syner
               <li key={e.operatorName}>
                 <Link prefetch={false} href={operatorHref(e.operatorName, null)} className="technique-record-branch-op">
                   <OperatorFace face={e} size={36} />
-                  <span>{e.operatorName}</span>
+                  <span>{official.operatorName(e.operatorName)}</span>
                 </Link>
               </li>
             ))}

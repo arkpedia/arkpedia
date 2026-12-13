@@ -1,4 +1,7 @@
+import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { nativeKey } from '../../lib/i18n/review/game';
+import { translationVersion } from '../../lib/i18n/review/model';
 
 test('Angelina can compare a translated skill with the English original without leaving S3', async ({ page }) => {
   await page.route(url => url.pathname === '/api/site-text' && url.searchParams.get('lang') === 'de', route => route.fulfill({
@@ -118,4 +121,81 @@ test('Ebenholz voices the game title with its official spelling', async ({ page 
   const section = page.locator('#operator-voiceLines');
   await expect(section.locator('li[data-line-id="CN_001"] p')).toHaveAttribute('lang', 'de');
   await expect(section.locator('li[data-line-id="CN_037"] p')).toHaveText('Arknights');
+});
+
+test('the translated source in a technique keeps its combat tooltip and keyboard dismissal', async ({ page }) => {
+  await page.goto('/techniques?t=Weightless&lang=de');
+  const record = page.getByRole('dialog').filter({ has: page.locator('.technique-record-title') });
+  const row = record.locator('.technique-row').filter({ has: page.getByText('Angelina', { exact: true }) });
+  const phrase = row.locator('.technique-source-text[lang="de"]');
+  const keyword = phrase.getByRole('button', { name: 'Schwerelosigkeit' });
+  await expect(keyword).toBeVisible();
+  await expect(row.locator('.technique-source-name')).toContainText('Antigravitationsmodus');
+  await keyword.scrollIntoViewIfNeeded();
+  await keyword.focus();
+  await expect(page.getByRole('tooltip')).toContainText('Verringert das Gewicht um 1 Stufe.');
+  await keyword.press('Escape');
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  await expect(record).toBeVisible();
+  await keyword.press('Escape');
+  await expect(record).toHaveCount(0);
+});
+
+test('a Japanese synergy quotes its contributor on the directory and another operator’s page', async ({ page }) => {
+  await page.goto('/synergies?s=Caster&lang=ja');
+  const record = page.getByRole('dialog').filter({ has: page.locator('.technique-record-title') });
+  const row = record.locator('.technique-row').filter({ has: page.getByText('エイヤフィヤトラ', { exact: true }) });
+  const label = row.locator('.technique-source-name').filter({ hasText: 'モジュールα' });
+  await expect(label).toContainText('段階3');
+  // The operator page quotes Skills and Talents. Module stages are on the directory only.
+  const effect = row.locator('.technique-source').filter({ hasText: '素質1' }).locator('.technique-source-text[lang="ja"]');
+  await expect(effect).toContainText('術師');
+  const line = await effect.innerText();
+  await page.goto('/operators/Ceobe?lang=ja#synergy');
+  const recipient = page.locator('.op-synergy-source-row').filter({ hasText: 'エイヤフィヤトラ' });
+  await expect(recipient.locator('span[lang="ja"]').filter({ hasText: line })).toHaveCount(1);
+});
+
+test('a quoted Module reports the selected effect on both directories', async ({ page, isMobile }) => {
+  // The browser fixture includes the pinned client table, but only the
+  // separate content release serves per-operator /record-text files.
+  const client = JSON.parse(fs.readFileSync('data/official-record-text.json', 'utf8'));
+  const record = client.text.ko.Rosmontis;
+  expect(record.id).toBe('char_391_rosmon');
+  const effects = record.modules.uniequip_003_rosmon.stages[2].effects;
+  expect(effects).toHaveLength(2);
+  const value = effects[1].text as string;
+  expect(value).toMatch(/[가-힣]/);
+  const ref = { language: 'ko', document: 'operator:char_391_rosmon', version: translationVersion(value, value),
+    key: nativeKey('modules/uniequip_003_rosmon/stages/2/effects/1/text') };
+  const posts: { ref: unknown }[] = [];
+  const messages = { 'translation-reports:action': '번역 신고', 'translation-reports:send': '신고 보내기' };
+  await page.route('**/api/site-text?*', route => route.fulfill({
+    json: { lang: 'ko', name: '한국어', version: 'fixture', reporting: true, messages },
+  }));
+  await page.route('**/api/translation-reports*', route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { confirmed: [ref] } });
+    posts.push(route.request().postDataJSON());
+    return route.fulfill({ json: { received: true } });
+  });
+  for (const path of ['/techniques?t=Stun&q=Rosmontis', '/synergies?s=Caster']) {
+    await page.goto(path + '&lang=ko');
+    const line = page.locator('.technique-source-text > span[lang="ko"]').filter({ hasText: value });
+    await expect(line).toHaveText(value);
+    await expect(line).toHaveAttribute('data-translation-flag', 'confirmed');
+    await line.evaluate(el => {
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      getSelection()!.removeAllRanges();
+      getSelection()!.addRange(range);
+    });
+    const report = page.getByRole('button', { name: '번역 신고', exact: true });
+    if (isMobile) await report.tap();
+    else await report.click();
+    await expect(page.locator('blockquote').last()).toContainText(value.slice(0, 30));
+    await page.getByRole('button', { name: '신고 보내기', exact: true }).click();
+    await expect.poll(() => posts.length).toBe(1);
+    expect(posts.pop()!.ref).toEqual(ref);
+  }
 });
