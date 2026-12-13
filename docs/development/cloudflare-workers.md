@@ -46,11 +46,19 @@ them the pages still render; live feeds that need a key show their empty states.
 
 ## The page cache
 
-Pages are cached in R2, as Vercel's ISR cache holds them for the Vercel deploys
-(`open-next.config.ts`, `wrangler.jsonc`):
+The Worker caches Pages Router HTML and data together in R2
+(`open-next.config.ts`, `wrangler.jsonc`).
 
 - **Incremental cache:** the R2 bucket `arkpedia-opennext-cache`, bound as
-  `NEXT_INC_CACHE_R2_BUCKET`. Each deploy fills it with the build's prerendered pages.
+  `NEXT_INC_CACHE_R2_BUCKET`. OpenNext builds local prerendered entries. Staging uploads
+  a Worker version, and publication activates it without running OpenNext's cache
+  population command. Requests fill the new build's R2 entries on demand.
+  For operator details, `lib/cloudflare/operatorPageCache.ts` uses a conditional
+  create only when both the interceptor and Next miss in the same request.
+  A losing render reads the winner and its upload time. It can repair a broken
+  entry only if the ETag still matches. No extra read is needed on a normal write.
+  Check the regional cache hook and both read signatures on OpenNext upgrades
+  with `node --import tsx --test scripts/tests/test-regional-page-cache.ts`.
   Create the bucket once, before the first deploy:
   `npx wrangler r2 bucket create arkpedia-opennext-cache`, or R2 > Create bucket in the dashboard.
 - **Regional copies:** the bucket is in western North America (`WNAM`), so a page read from
@@ -58,12 +66,16 @@ Pages are cached in R2, as Vercel's ISR cache holds them for the Vercel deploys
   0.06-0.25 s). Each Cloudflare data centre now keeps its own copy of a page for a day
   (`lib/cloudflare/regionalPageCache.ts`, OpenNext's regional cache). Only the first reader there
   waits for R2, and every hit refreshes the copy from R2 in the background. Cloudflare's cache
-  works only on a custom domain (`arkpedia-cf.mocchibird.com`); on workers.dev every hit still
+  works only on a custom domain (`www.arkpedia.net`); on workers.dev every hit still
   reads R2.
 - **Revalidation queue:** the Durable Object `DOQueueHandler`, bound as `NEXT_CACHE_DO_QUEUE`. A
   page past its revalidate time is re-rendered once, in the background. `queueCache` suppresses
   repeat requests for the same page version for five seconds per data centre, after the
   queue acknowledges the first request. A failed acknowledgement remains retryable.
+  For operator details, `lib/cloudflare/pageRefreshQueue.ts` groups stale HTML and Next
+  data requests by build, host, queue shard, exact path and stored modification time.
+  Their response ETags differ, but one HEAD renews both in the same R2 object.
+  Forced revalidation bypasses this queue.
   `npm ci` applies the version-checked OpenNext 1.20.16 patch in
   `scripts/build/patch-opennext-queue.mjs`. It clears each ten-second timeout when the
   refresh finishes, checks the message ID after waiting for capacity and retires each
@@ -78,8 +90,8 @@ Pages are cached in R2, as Vercel's ISR cache holds them for the Vercel deploys
   keeping its previous valid page. Builds without feeds or a published archive fail;
   archived uploads are never treated as live streams.
 - **Cache interception:** a cached page is answered before the Next server loads.
-- **Release refresh:** `res.revalidate` (`pages/api/release-refresh.ts`) re-renders through the
-  `WORKER_SELF_REFERENCE` service binding.
+- **Release refresh:** `res.revalidate` (`pages/api/release-refresh.ts`) re-renders
+  pages in the same function directly. The background queue uses `WORKER_SELF_REFERENCE`.
 - **Front cache:** a second Worker, `arkpedia-edge` (`workers/edge/README.md`), sits on a route in
   front of this one and answers pages from the data centre's cache. A cached page then costs no
   start-up of this Worker's script. This Worker runs only on the front cache's misses and, in the

@@ -2,7 +2,9 @@ import { parseGameWindow } from '@/lib/schedule/gameWindow';
 import eventRewards from '@/data/pull-event-rewards.json';
 import clearMedals from '@/data/rerun-clear-medals.json';
 import clearOperators from '@/data/rerun-clear-operators.json';
+import { loadAllEventYears } from '@/lib/events/loadEventsData';
 import { getAllEvents } from '@/lib/schedule/schedule';
+import type { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
 import { rerunBacklogEvent, type BacklogSources, type PullEventReward } from './pulls';
 import { waitsForGlobal, globalBannerPreview } from '@/lib/gacha/bannerSchedule';
 import { getEventCalendar } from '@/lib/home/frontPageContent';
@@ -125,7 +127,9 @@ export function rerunClearOperator(cnAct: string | null | undefined): string | n
  *  deploy. */
 export function fillRerunActivities(events: readonly PullEventReward[]): PullEventReward[] {
   const byEvent = new Map(eventRewards.map(reward => [pullBannerKey(reward.event), reward.cnAct]));
-  const shopEnds = new Map(getAllEvents().map(event => [pullBannerKey(event.name), event.global.shopEndAt]));
+  // Shop deadlines are already in the yearly records. Resolving outfits for every event is expensive during ISR.
+  const localEvents = loadAllEventYears() as ScheduleEvent[];
+  const shopEnds = new Map(localEvents.map(event => [pullBannerKey(event.name), event.global.shopEndAt]));
   return events.map(original => {
     const shopEndAt = original.shopEndAt ?? shopEnds.get(pullBannerKey(original.event ?? original.name));
     const event = shopEndAt && shopEndAt !== original.shopEndAt ? { ...original, shopEndAt } : original;

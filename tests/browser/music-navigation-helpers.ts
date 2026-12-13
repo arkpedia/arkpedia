@@ -67,7 +67,24 @@ export async function clickMusicControl(page: Page, name: string | RegExp) {
 
 /** Geometry checks and native drag coordinates need the overlay's final position. */
 export async function waitForMusicOverlays(page: Page) {
-  await page.evaluate(() => Promise.all(Array.from(document.querySelectorAll('.music-queue-drawer, .music-player-bottombar[data-minimizable], .music-floating-toggle, .music-player.collapsed'))
-    .flatMap(el => el.getAnimations())
-    .map(animation => animation.finished.catch(() => {}))));
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const overlays = '.music-queue-drawer, .music-player-bottombar[data-minimizable], .music-floating-toggle, .music-player.collapsed';
+    let settledFrames = 0;
+    function check() {
+      // Animation completion can precede the final paint. Check the current
+      // elements on both sides of a paint, including any replacement player.
+      const settled = Array.from(document.querySelectorAll(overlays)).every(el =>
+        el.getAnimations().every(a => !a.pending && (a.playState === 'finished' || a.playState === 'idle')));
+      settledFrames = settled ? settledFrames + 1 : 0;
+      if (settledFrames === 2) {
+        clearTimeout(deadline);
+        resolve();
+      } else frame = requestAnimationFrame(check);
+    }
+    let frame = requestAnimationFrame(check);
+    const deadline = window.setTimeout(() => {
+      cancelAnimationFrame(frame);
+      reject(new Error('Music overlay motion did not settle within 5 seconds'));
+    }, 5000);
+  }));
 }

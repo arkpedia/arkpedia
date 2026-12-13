@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { build } from 'esbuild';
 import queueCache from '@opennextjs/cloudflare/overrides/queue/queue-cache';
+import { pageRefreshQueue } from '../../lib/cloudflare/pageRefreshQueue.ts';
 import { patchQueueSource } from '../build/patch-opennext-queue.mjs';
 
 // Exercise the installed queue that OpenNext compiles, replacing only the runtime
@@ -127,6 +128,80 @@ test('regional deduplication skips duplicates, allows new versions and retries f
 });
 
 const refreshed = () => new Response(null, { headers: { 'x-nextjs-cache': 'REVALIDATED' } });
+
+function region(t, send) {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'caches');
+  const build = process.env.OPEN_NEXT_BUILD_ID;
+  process.env.OPEN_NEXT_BUILD_ID = 'current';
+  Object.defineProperty(globalThis, 'caches', { configurable: true, value: { open: async () => ({
+    match: async () => undefined, put: async () => {},
+  }) } });
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, 'caches', previous);
+    else delete globalThis.caches;
+    if (build === undefined) delete process.env.OPEN_NEXT_BUILD_ID;
+    else process.env.OPEN_NEXT_BUILD_ID = build;
+  });
+  return () => pageRefreshQueue({ name: 'queue', send });
+}
+
+const stale = (format, fields = {}) => ({
+  ...message(format), MessageBody: { ...message().MessageBody, eTag: `"${format}"`, lastModified: 123456, ...fields },
+});
+
+test('HTML and data share one operator refresh within and across regions, including a failed render', async t => {
+  const requests = [], delivered = [];
+  let release;
+  const { queue, work } = fixture(t, url => {
+    requests.push(url);
+    return new Promise(resolve => { release = resolve; });
+  });
+  const connect = region(t, msg => { delivered.push(msg); return queue.revalidate(msg); });
+  const first = connect();
+  await first.send(stale('html'));
+  await first.send(stale('json'));
+  assert.equal(delivered.length, 1, 'the regional cache remembers the acknowledgement');
+  await connect().send(stale('json'));
+  assert.deepEqual(delivered.map(msg => msg.MessageBody.eTag), ['"html"', '"json"']);
+  assert.equal(delivered[0].MessageDeduplicationId, delivered[1].MessageDeduplicationId);
+  assert.equal(requests.length, 1, 'both regions use the same Durable Object lock');
+  release(new Response(null, { status: 500 }));
+  await Promise.all(work);
+  await connect().send(stale('json'));
+  assert.equal(requests.length, 1, 'the pending retry covers both formats');
+  assert.equal(queue.routeInFailedState.size, 1);
+});
+
+test('operator refreshes isolate versions, hosts, builds and paths even with identical body ETags', async t => {
+  const { queue, work } = fixture(t, () => gate);
+  let release;
+  const gate = new Promise(resolve => { release = () => resolve(refreshed()); });
+  const connect = region(t, msg => queue.revalidate(msg));
+  const local = connect();
+  await local.send(stale('same'));
+  await local.send(stale('same', { lastModified: 123457 }));
+  await local.send(stale('same', { host: 'different.invalid' }));
+  await local.send(stale('same', { url: '/operators/Vigil' }));
+  process.env.OPEN_NEXT_BUILD_ID = 'new-build';
+  await local.send(stale('same'));
+  assert.equal(queue.ongoingRevalidations.size, 5);
+  release();
+  await Promise.all(work);
+});
+
+test('preserves original IDs for other routes and missing or invalidated generations', async t => {
+  const sent = [];
+  const local = region(t, async msg => { sent.push(msg); })();
+  const inputs = [
+    stale('index', { url: '/operators' }), stale('other', { url: '/events/Closure' }),
+    stale('unknown', { lastModified: 0 }), stale('invalidated', { lastModified: 1 }),
+  ];
+  for (const msg of inputs) await local.send(msg);
+  delete process.env.OPEN_NEXT_BUILD_ID;
+  const noBuild = stale('no-build');
+  await local.send(noBuild);
+  assert.deepEqual(sent, [...inputs, noBuild]);
+});
 
 // Durable Object state survives a cold start even though its queues in memory do not.
 function persistentQueue(t, fetch, maxRevalidations = 5) {

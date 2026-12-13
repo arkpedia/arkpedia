@@ -30,11 +30,14 @@ export function modeReleaseRow(event: ScheduleEvent): EventRow | null {
 }
 
 /** Add only new permanent-mode identities. Never override a published window. */
-export function mergeMissingModeLaunches<P extends { events: ScheduleEvent[]; eventRows: (EventRow | EventRowView)[] }>(props: P, launches: readonly ScheduleEvent[]): P {
+export function mergeMissingModeLaunches<P extends { events: ScheduleEvent[]; eventRows: (EventRow | EventRowView)[] }>(
+  props: P, launches: readonly ScheduleEvent[], prepare: (events: ScheduleEvent[]) => ScheduleEvent[] = events => events,
+): P {
   const ids = new Set(props.events.map(event => event.modeId));
   const names = new Set(props.events.map(event => event.name));
-  const missing = launches.filter(event => event.modeId && !ids.has(event.modeId) && !names.has(event.name));
-  if (!missing.length) return props;
+  const absent = launches.filter(event => event.modeId && !ids.has(event.modeId) && !names.has(event.name));
+  if (!absent.length) return props;
+  const missing = prepare(absent);
   const rowIds = new Set(props.eventRows.map(row => row.modeId));
   const rowNames = new Set(props.eventRows.map(row => row.name));
   const rows = missing.flatMap(event => { const row = modeReleaseRow(event); return row && !rowIds.has(row.modeId) && !rowNames.has(row.name) ? [row] : []; });
