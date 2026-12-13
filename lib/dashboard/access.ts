@@ -1,4 +1,5 @@
 import type { IncomingHttpHeaders } from 'node:http';
+import { LANGUAGE_CODE } from '@/lib/i18n/languages';
 import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
@@ -68,7 +69,17 @@ export function acceptDashboardWrite(env: DashboardEnv, req: NextApiRequest, res
 
 const signingKeys = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
 
-export async function dashboardActor(env: DashboardEnv, headers: IncomingHttpHeaders): Promise<string | null> {
+export interface DashboardMember {
+  actor: string;
+  /** null is a full administrator. A restricted grant always names at least one language. */
+  languages: string[] | null;
+}
+
+function reviewLanguage(code: unknown): code is string {
+  return typeof code === 'string' && code !== 'en' && LANGUAGE_CODE.test(code);
+}
+
+export async function dashboardMember(env: DashboardEnv, headers: IncomingHttpHeaders): Promise<DashboardMember | null> {
   const origin = dashboardOrigin(env);
   const issuer = env.ARKPEDIA_DASHBOARD_ACCESS_ISSUER;
   const audience = env.ARKPEDIA_DASHBOARD_ACCESS_AUD;
@@ -86,12 +97,48 @@ export async function dashboardActor(env: DashboardEnv, headers: IncomingHttpHea
     const { payload } = await jwtVerify(token, keys, {
       algorithms: ['RS256'],
       issuer,
-      audience,
-      requiredClaims: ['exp', 'iat', 'sub', 'email'],
+      requiredClaims: ['exp', 'iat', 'sub', 'email', 'aud'],
     });
+    // Accept a single verified destination. A JWT for any other application
+    // only gets a role if that exact audience AND user are explicitly enrolled.
+    const target = Array.isArray(payload.aud) && payload.aud.length === 1 ? payload.aud[0] : payload.aud;
     const email = payload.email;
-    return typeof email === 'string' && email.length <= 254 && /^[^@\s]+@[^@\s]+$/.test(email) ? email : null;
+    if (typeof target !== 'string' || typeof email !== 'string' || email.length > 254 || !/^[^@\s]+@[^@\s]+$/.test(email)) return null;
+    if (target === audience) return { actor: email, languages: null };
+    if (!/^[a-f0-9]{64}$/.test(target)) return null;
+    const db = dashboardDatabase(env);
+    if (!db) return null;
+    const grant = await db.prepare('SELECT role, languages FROM translation_access WHERE audience = ? AND email = ?')
+      .bind(target, email.toLowerCase()).first<{ role: string; languages: string }>();
+    if (!grant) return null;
+    const languages: unknown = JSON.parse(grant.languages);
+    if (!Array.isArray(languages)) return null;
+    if (grant.role === 'admin' && languages.length === 0) return { actor: email, languages: null };
+    if (grant.role !== 'translator' || !languages.length || !languages.every(reviewLanguage)) return null;
+    return { actor: email, languages };
   } catch {
     return null;
   }
+}
+
+export async function dashboardActor(env: DashboardEnv, headers: IncomingHttpHeaders): Promise<string | null> {
+  const member = await dashboardMember(env, headers);
+  return member?.languages === null ? member.actor : null;
+}
+
+export function canTranslate(member: DashboardMember, language: unknown): language is string {
+  return reviewLanguage(language) && (member.languages === null || member.languages.includes(language));
+}
+
+/** Every translation endpoint enforces the locale on the server. Never use
+ * this guard for language administration, bulk imports or unrelated editors. */
+export async function translationRequest(req: NextApiRequest, res: NextApiResponse, language: unknown) {
+  res.setHeader('Cache-Control', 'private, no-store');
+  const env = dashboardEnv();
+  const member = await dashboardMember(env, req.headers);
+  if (!member || !canTranslate(member, language)) {
+    res.status(403).end();
+    return null;
+  }
+  return { env, actor: member.actor, language };
 }

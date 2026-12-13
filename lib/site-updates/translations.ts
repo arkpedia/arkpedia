@@ -1,3 +1,4 @@
+import type { TranslationIndex } from '@/lib/i18n/review/index';
 import type { ContentEdit } from '@/lib/i18n/guideTextStore';
 import type { ContentTranslation } from '@/lib/i18n/guideText';
 import { LANGUAGE_CODE } from '@/lib/i18n/languages';
@@ -55,10 +56,27 @@ export function translateAnnouncement(update: SiteUpdate, lang: string, rows: re
   const body = values.get('body');
   return {
     ...update, title: title || update.title, body: body || update.body,
+    translationKeys: { title: 'title:' + sourceHash(update.title), body: 'body:' + sourceHash(update.body) },
     titleLang: title ? lang : SOURCE_LANGUAGE, bodyLang: body ? lang : SOURCE_LANGUAGE,
     images: update.images.map((image, index) => {
       const alt = values.get(`image-${index}`);
       return { ...image, alt: alt || image.alt, altLang: alt ? lang : SOURCE_LANGUAGE };
     }),
   };
+}
+
+/** A formatted announcement may be split over several paragraphs in the notice.
+ * Each visible paragraph still opens its one, full, published body. */
+export function registerAnnouncement(index: TranslationIndex | undefined, update: SiteUpdate) {
+  if (!index || !update.translationKeys) return;
+  for (const field of ['title', 'body'] as const) {
+    const value = update[field];
+    const key = update.translationKeys[field];
+    const language = field === 'title' ? update.titleLang : update.bodyLang;
+    if (language !== index.language || !value || !key) continue;
+    const ref = { language, document: announcementDocument(update.id), key, version: key.split(':')[1] + '.' + sourceHash(value) };
+    const visible = field === 'title' ? value : value.replace(/\[([^\]\n]+)\]\(https?:\/\/[^\s)]+\)/g, '$1').replace(/\*\*([^*]+)\*\*|`([^`]+)`/g, '$1$2');
+    index.register(ref, visible, visible);
+    for (const paragraph of visible.split(/\n\s*\n/)) index.register({ ...ref }, paragraph, paragraph);
+  }
 }

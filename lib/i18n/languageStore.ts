@@ -23,9 +23,11 @@ export async function readLanguage(db: D1Database, code: string): Promise<SiteLa
   return db.prepare(`SELECT ${LANGUAGE} FROM site_languages WHERE code = ?`).bind(code).first<SiteLanguage>();
 }
 
-export async function readTranslations(db: D1Database, code: string): Promise<StoredTranslation[]> {
-  const { results } = await db.prepare(`SELECT ${TRANSLATION} FROM site_translations WHERE language = ? ORDER BY key`)
-    .bind(code).all<Omit<StoredTranslation, 'reviewed'> & { reviewed: number }>();
+export async function readTranslations(db: D1Database, code: string, keys?: readonly string[]): Promise<StoredTranslation[]> {
+  if (keys && !keys.length) return [];
+  const selected = keys ? ' AND key IN (SELECT value FROM json_each(?))' : '';
+  const { results } = await db.prepare(`SELECT ${TRANSLATION} FROM site_translations WHERE language = ?${selected} ORDER BY key`)
+    .bind(code, ...(keys ? [JSON.stringify(keys)] : [])).all<Omit<StoredTranslation, 'reviewed'> & { reviewed: number }>();
   return refreshOperatorLabels(code, results.map(row => ({ ...row, reviewed: row.reviewed === 1 })));
 }
 

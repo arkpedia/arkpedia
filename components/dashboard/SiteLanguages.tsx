@@ -473,7 +473,10 @@ export default function SiteLanguages({ active = true, sample = false }: { activ
           <h2 className="section-title">{TEXT.heading}</h2>
           <p className="sub">{TEXT.intro}</p>
         </div>
-        <button type="button" className="primary btn-sm" disabled={!answer?.available || !!busy} onClick={() => setDialog('add')}>{TEXT.add}</button>
+        <div className={styles.actions}>
+          {!sample && !!answer?.languages.length && <a className="primary btn-sm" href={'/dashboard/translations' + (code ? '?language=' + encodeURIComponent(code) : '')}>Review translations</a>}
+          <button type="button" className="ghost btn-sm" disabled={!answer?.available || !!busy} onClick={() => setDialog('add')}>{TEXT.add}</button>
+        </div>
       </div>
       {!answer ? <>
         <p role="status" className="visually-hidden">{TEXT.loading}</p>
@@ -507,6 +510,7 @@ export default function SiteLanguages({ active = true, sample = false }: { activ
           <span className="sub">{language.name} <code>{language.code}</code></span>
         </div>
         <div className={styles.actions}>
+          {!sample && <a className="ghost btn-sm" href={'/dashboard/translations?language=' + encodeURIComponent(language.code)}>Review translations</a>}
           {language.status === 'hidden'
             ? <span className={`ghost btn-sm ${styles.previewOff}`} aria-disabled="true" title={TEXT.previewHidden}>{TEXT.openPreview} <ExternalLinkIcon /></span>
             : <a className="ghost btn-sm" href={previewHref(language.code)} target="_blank" rel="noreferrer">{TEXT.openPreview} <ExternalLinkIcon /></a>}
@@ -529,8 +533,8 @@ export default function SiteLanguages({ active = true, sample = false }: { activ
 
       <div className={styles.progress}>
         <div className={styles.big}>
-          <strong>{percent(translatedShare(language.progress))}</strong><span className="sub">{TEXT.translatedWord}</span>
-          <strong data-tone="done">{percent(language.progress.total ? language.progress.reviewed / language.progress.total : 0)}</strong><span className="sub">{TEXT.checkedWord}</span>
+          <span><strong>{percent(translatedShare(language.progress))}</strong> <span className="sub">{TEXT.translatedWord}</span></span>
+          <span><strong data-tone="done">{percent(language.progress.total ? language.progress.reviewed / language.progress.total : 0)}</strong> <span className="sub">{TEXT.checkedWord}</span></span>
         </div>
         <ProgressBar progress={language.progress} />
         <div className={styles.sections} role="group" aria-label={TEXT.sections}>

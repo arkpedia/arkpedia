@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext } from 'react';
+import type { TranslationIndex } from './review/index';
 import { formatMessage, SOURCE_LANGUAGE, textKey, type Messages, type TextCatalogue, type TextParams } from './siteText';
 
 /** The reader's language and its translations by message address. English has no pack: it is
@@ -10,6 +11,10 @@ export interface SiteTextState {
   name?: string;
   /** Shown through a preview link, which lasts for this tab: the language may not be offered yet. */
   preview?: boolean;
+  version?: string;
+  changedRecords?: string[];
+  reporting?: boolean;
+  index?: TranslationIndex;
 }
 
 const ENGLISH: SiteTextState = { lang: SOURCE_LANGUAGE, pack: null };
@@ -23,15 +28,22 @@ export type SiteText<M extends Messages> = (key: keyof M & string, params?: Text
  * is the English.
  */
 export function useSiteText<M extends Messages>(catalogue: TextCatalogue<M>): SiteText<M> {
-  const { lang, pack } = useContext(SiteTextContext);
+  const { lang, pack, index } = useContext(SiteTextContext);
   return useCallback((key, params) => {
     const english = catalogue.messages[key];
-    const translated = pack?.[textKey(catalogue.feature, key)];
+    const address = textKey(catalogue.feature, key);
+    const translated = pack?.[address];
     if (translated !== undefined) {
-      try { return formatMessage(translated, params, lang); } catch { /* A stored translation that is not a message: the English stands. */ }
+      try {
+        const result = formatMessage(translated, params, lang);
+        index?.record('site', address, english, translated, result);
+        return result;
+      } catch { /* A stored translation that is not a message: the English stands. */ }
     }
-    return formatMessage(english, params, SOURCE_LANGUAGE);
-  }, [catalogue, lang, pack]);
+    const result = formatMessage(english, params, SOURCE_LANGUAGE);
+    index?.record('site', address, english, '', result);
+    return result;
+  }, [catalogue, lang, pack, index]);
 }
 
 /** The locale dates are written in for the reader's language. English keeps the site's
@@ -49,6 +61,11 @@ export function useSiteLocale(): string {
  * English handed in. The pack only carries a translation made from the English now shown.
  */
 export function useSiteLabel(feature: string): (key: string, english: string) => string {
-  const { pack } = useContext(SiteTextContext);
-  return useCallback((key, english) => pack?.[textKey(feature, key)] ?? english, [feature, pack]);
+  const { pack, index } = useContext(SiteTextContext);
+  return useCallback((key, english) => {
+    const address = textKey(feature, key);
+    const value = pack?.[address];
+    index?.record('site', address, english, value ?? '', value ?? english);
+    return value ?? english;
+  }, [feature, pack, index]);
 }

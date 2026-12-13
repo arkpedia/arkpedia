@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { dashboardEnv } from '@/lib/dashboard/access';
+import { changedRecords } from '@/lib/i18n/review/overrides';
 import { effectiveMessages } from '@/lib/i18n/languageModel';
 import { readSiteText } from '@/lib/i18n/shippedSiteText';
 import { readLanguagePack } from '@/lib/i18n/languageStore';
@@ -26,5 +27,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const db = dashboardEnv().ARKPEDIA_ACCOUNTS_DB;
   const pack = db ? await readLanguagePack(db, code, preview ? ['preview', 'live'] : ['live'])
     : preview ? await readSiteText().then(({ messages }) => starterLanguagePack(code, effectiveMessages(messages, null))).catch(() => null) : null;
+  if (pack && db) {
+    const changed = await changedRecords(db, code);
+    if (changed.length) pack.changedRecords = changed;
+    pack.reporting = true;
+  }
   return pack ? res.json(pack) : res.status(404).json({ error: 'No such language.' });
 }

@@ -22,6 +22,8 @@ export interface SiteUpdate extends UpdateContent {
   id: string;
   publishedAt: number;
   titleLang?: string;
+  /** Source revision only. The full English text stays on the server. */
+  translationKeys?: { title: string; body: string };
 }
 
 export interface UpdateDraft extends UpdateContent {

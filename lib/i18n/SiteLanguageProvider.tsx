@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useRouter } from 'next/router';
 import { setSetting } from '@/lib/settings/siteSettings';
 import { useSiteSetting } from '@/lib/settings/useSiteSetting';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
@@ -7,6 +8,8 @@ import { LANGUAGE_CODE } from './languages';
 import { useLiveLanguages } from './liveLanguages';
 import { SOURCE_LANGUAGE } from './siteText';
 import { SiteTextContext, type SiteTextState } from './useSiteText';
+import { TranslationIndex, REVIEW_UPDATE } from './review/index';
+import { previewPack, privateReview } from './review/privateReview';
 
 const PACK_KEY = 'arkpedia:site-text';
 const PREVIEW_KEY = 'arkpedia:site-text-preview';
@@ -21,6 +24,7 @@ function storedPack(code: string): LanguagePack | null {
 }
 
 async function fetchPack(code: string, preview: boolean, signal: AbortSignal): Promise<LanguagePack | null> {
+  if (preview && privateReview(window.location.origin)) return previewPack(code, signal);
   const response = await fetch(`/api/site-text?lang=${encodeURIComponent(code)}${preview ? '&preview=1' : ''}`, { cache: 'no-store', signal });
   if (!response.ok) return null;
   const pack = await response.json() as LanguagePack;
@@ -49,18 +53,29 @@ function previewLanguage(): string | null {
  * English again. A preview link shows a language that is not live yet, in that tab only.
  */
 export default function SiteLanguageProvider({ children }: { children: ReactNode }) {
+  // Static release renders supply the router through context, without an App prop.
+  const { asPath, pathname, query } = useRouter();
+  const page = (asPath || pathname).split(/[?#]/)[0];
+  const previewCode = typeof query?.lang === 'string' ? query.lang : undefined;
   const chosen = useSiteSetting('language');
   const live = useLiveLanguages();
   const [state, setState] = useState<SiteTextState>(ENGLISH);
   const [preview, setPreview] = useState<string | null>(null);
+  const [refresh, setRefresh] = useState(0);
+  useEffect(() => {
+    const reload = () => setRefresh(count => count + 1);
+    window.addEventListener(REVIEW_UPDATE, reload);
+    return () => window.removeEventListener(REVIEW_UPDATE, reload);
+  }, []);
 
   useClientLayoutEffect(() => {
+    // A shallow language switch keeps this provider and the music player mounted.
     setPreview(previewLanguage());
     // Choosing a language in Settings ends a preview.
     const chose = () => setPreview(null);
     window.addEventListener(CHOSEN_EVENT, chose);
     return () => window.removeEventListener(CHOSEN_EVENT, chose);
-  }, []);
+  }, [previewCode]);
   const wanted = preview ?? chosen;
   const isPreview = preview !== null && preview === wanted;
 
@@ -68,7 +83,7 @@ export default function SiteLanguageProvider({ children }: { children: ReactNode
   useClientLayoutEffect(() => {
     if (wanted === SOURCE_LANGUAGE) { setState(ENGLISH); return; }
     const kept = storedPack(wanted);
-    setState(kept ? { lang: wanted, pack: kept.messages, name: kept.name, preview: isPreview } : ENGLISH);
+    setState(kept ? { lang: wanted, pack: kept.messages, name: kept.name, preview: isPreview, version: kept.version, changedRecords: kept.changedRecords, reporting: kept.reporting } : ENGLISH);
   }, [wanted, isPreview]);
 
   // Then the site's word on it: is the language offered, and is the kept copy current.
@@ -83,7 +98,7 @@ export default function SiteLanguageProvider({ children }: { children: ReactNode
       try { localStorage.removeItem(PACK_KEY); } catch { /* Nothing kept. */ }
       return;
     }
-    if (!isPreview && storedPack(wanted)?.version === version) return;
+    if (!isPreview && !refresh && storedPack(wanted)?.version === version) return;
     const controller = new AbortController();
     fetchPack(wanted, isPreview, controller.signal).then(pack => {
       if (controller.signal.aborted) return;
@@ -92,16 +107,21 @@ export default function SiteLanguageProvider({ children }: { children: ReactNode
         return;
       }
       try { localStorage.setItem(PACK_KEY, JSON.stringify(pack)); } catch { /* A full or blocked store: the language lasts for this page. */ }
-      setState({ lang: wanted, pack: pack.messages, name: pack.name, preview: isPreview });
+      setState({ lang: wanted, pack: pack.messages, name: pack.name, preview: isPreview, version: pack.version, changedRecords: pack.changedRecords, reporting: pack.reporting });
     }).catch(() => { /* Offline or refused: what is on screen stays. */ });
     return () => controller.abort();
-  }, [wanted, isPreview, known, version]);
+  }, [wanted, isPreview, known, version, refresh]);
 
   // The document says which language its text is in, for a screen reader's voice and the
   // browser's own translate offer.
   useEffect(() => { document.documentElement.lang = state.lang; }, [state.lang]);
 
-  const value = useMemo(() => state, [state]);
+  const value = useMemo(() => {
+    if (state.lang === SOURCE_LANGUAGE || typeof window === 'undefined' || page.startsWith('/dashboard/')) return state;
+    const admin = ['admin.arkpedia.net', 'admin.localhost'].includes(window.location.hostname);
+    if (!admin && !state.reporting) return state;
+    return { ...state, index: new TranslationIndex(state.lang, admin) };
+  }, [state, page]);
   return <SiteTextContext.Provider value={value}>{children}</SiteTextContext.Provider>;
 }
 

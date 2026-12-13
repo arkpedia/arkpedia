@@ -1,0 +1,25 @@
+.trigger.trigger {
+  position: fixed; z-index: 260; max-width: calc(100vw - 16px);
+  border-color: var(--teal); background: var(--panel); color: var(--text-bright);
+  text-align: start; white-space: normal; overflow-wrap: anywhere;
+}
+.trigger.trigger:hover { background: var(--well); color: var(--teal); }
+.form, .form label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.form { gap: 14px; overflow-wrap: anywhere; }
+.form p { margin: 0; }
+.form blockquote {
+  margin: 0;
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--teal);
+  color: var(--text-bright);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.form textarea { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; resize: vertical; line-height: 1.5; font-size: 1rem; }
+.form [role="alert"] { color: var(--danger); }
+.form button { justify-self: end; max-width: 100%; white-space: normal; }
+.confirmed.confirmed {
+  text-decoration: underline dotted var(--amber);
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: max(1px, 0.08em);
+}

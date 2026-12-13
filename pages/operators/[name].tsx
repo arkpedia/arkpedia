@@ -35,6 +35,7 @@ import CommunityStats from '@/components/community/CommunityStats';
 import { operatorHref, isOperatorSection, OperatorSection } from '@/lib/operators/operatorHref';
 import { operatorTagLabels } from '@/lib/operators/operatorTags';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { REPORT_TEXT } from '@/components/translations/strings';
 import { SiteTextContext, useSiteText } from '@/lib/i18n/useSiteText';
 import { OPERATOR_TEXT } from '@/components/operators/strings';
 import { useAppearanceName } from '@/components/operators/useAppearanceName';
@@ -507,6 +508,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   const appearanceName = useAppearanceName();
   const draft = useOperatorDraft(operator.internalName);
   const chrome = useSiteText(CHROME_TEXT);
+  const reviewText = useSiteText(REPORT_TEXT);
   const { lang } = useContext(SiteTextContext);
   const nativeName = KNOWN_LANGUAGES.find(language => language.code === draft?.lang)?.nativeName;
   // Comparing the game text keeps the site's controls, guides and recordings unchanged.
@@ -1105,6 +1107,8 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                       { value: 'en', label: <span lang="en">English</span> },
                     ]} />
                 )}
+
+                {recordText.edited && <span className="sub">{reviewText('edited')}</span>}
 
                 {/* Amiya's class forms. Real navigations rather than a tab, because each
                     form is its own page with its own skills, talents and modules -- so a

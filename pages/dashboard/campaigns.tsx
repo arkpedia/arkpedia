@@ -2,13 +2,16 @@ import type { GetServerSideProps } from 'next';
 import type { DashboardProps } from '@/components/dashboard/CampaignDashboard';
 import CampaignDashboard from '@/components/dashboard/CampaignDashboardClient';
 import PageMeta from '@/components/layout/PageMeta';
-import { dashboardActor, dashboardEnv } from '@/lib/dashboard/access';
+import { dashboardMember, dashboardEnv } from '@/lib/dashboard/access';
 import { editorCatalog } from '@/lib/dashboard/campaignCatalog';
+import { keepQuery } from '@/lib/routes/keepQuery';
 
-export const getServerSideProps: GetServerSideProps<DashboardProps> = async ({ req, res, query }) => {
+export const getServerSideProps: GetServerSideProps<DashboardProps> = async ({ req, res, query, resolvedUrl }) => {
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-  if (!await dashboardActor(dashboardEnv(), req.headers)) return { notFound: true };
+  const member = await dashboardMember(dashboardEnv(), req.headers);
+  if (!member) return { notFound: true };
+  if (member.languages !== null) return { redirect: { destination: keepQuery('/dashboard/translations', resolvedUrl), permanent: false } };
   try {
     const catalog = await editorCatalog();
     const id = query.history;

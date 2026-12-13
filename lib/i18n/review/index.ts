@@ -1,0 +1,66 @@
+import { sourceHash } from '../siteText';
+import { translationVersion, type TranslationRef } from './model';
+
+const normalized = (text: string) => sourceHash(text.trim().replace(/\s+/g, ' '));
+
+/** A bounded, page-local reverse lookup for strings that existing components
+ * pass straight to buttons, headings and text nodes. No invisible characters,
+ * HTML injection or wrapper spans. Rendered values are never retained; dynamic
+ * parameters (names, counts…) never enter a report or a translation key. */
+export class TranslationIndex {
+  private readonly shown = new Map<string, Map<string, TranslationRef>>();
+
+  // Only canonical public templates. Never retain a DOM selection, a page URL
+  // or a string after substitution of names, quantities and other parameters.
+  private readonly wording = new WeakMap<TranslationRef, string>();
+
+  constructor(readonly language: string, private readonly includeMissing = false) {}
+
+  record(document: string, key: string, source: string, value: string, rendered = value) {
+    if ((!value && !this.includeMissing) || !rendered?.trim() || !source?.trim()) return;
+    this.register({ language: this.language, document, key, version: translationVersion(source, value || source) }, rendered, value);
+  }
+
+  /** Files, skills and quotes are sometimes rendered as separate paragraphs.
+   * A paragraph always points to its entire canonical line and version. */
+  passage(document: string, key: string, source: string, value: string) {
+    const shown = value || source;
+    this.record(document, key, source, value, shown);
+    if (shown.includes('\n')) {
+      if (!value && !this.includeMissing) return;
+      for (const line of shown.split('\n')) {
+        if (line.trim().length >= 6) this.register({ language: this.language, document, key,
+          version: translationVersion(source, shown) }, line, line);
+      }
+    }
+  }
+
+  register(ref: TranslationRef, rendered: string, wording?: string) {
+    if (!rendered || ref.language !== this.language) return;
+    const hash = normalized(rendered);
+    let matches = this.shown.get(hash);
+    if (!matches) {
+      // Dropping an older match could make a duplicate look unique.
+      if (this.shown.size >= 4500) return;
+      matches = new Map();
+      this.shown.set(hash, matches);
+    }
+    if (matches.size < 50) {
+      matches.set(ref.document + '\n' + ref.key, ref);
+      if (wording) this.wording.set(ref, wording);
+    }
+  }
+
+  excerpt(ref: TranslationRef, offset = 0): string {
+    const value = this.wording.get(ref) ?? '';
+    const words = Array.from(value.trim());
+    const start = Math.max(0, Math.min(words.length - 180, Array.from(value.slice(0, offset)).length - 55));
+    return (start ? '…' : '') + words.slice(start, start + 180).join('') + (words.length > start + 180 ? '…' : '');
+  }
+
+  find(rendered: string): TranslationRef[] {
+    return [...this.shown.get(normalized(rendered))?.values() ?? []];
+  }
+}
+
+export const REVIEW_UPDATE = 'arkpedia:translation-saved';
