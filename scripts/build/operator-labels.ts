@@ -34,7 +34,9 @@ export function operatorLabelPack(code: string, sources: readonly { key: string;
     if (!values[key]) continue;
     const previous = revisions[key];
     if (previous?.length) labels[key] = { sourceHash: hash, value: values[key], previous };
-    else if (global && term) labels[key] = { sourceHash: hash, value: values[key] };
+    // Each revised technique has its own source-bound key. A new definition
+    // containing “Skill” must never shadow an unknown draft for that key.
+    else if (global && term && !key.startsWith('record-techniques:')) labels[key] = { sourceHash: hash, value: values[key] };
   }
   return labels;
 }

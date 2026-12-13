@@ -30,11 +30,11 @@
   },
   "ba.buffres": {
     "name": "Résistance aux altérations",
-    "description": "Divise par deux la durée de l’étourdissement, du froid et du gel. Retire 1 cumul de paralysie toutes les 5s. Non cumulable."
+    "description": "Réduit de moitié la durée d’effets tels que l’Étourdissement, le Froid et le Gel. Retire 1 cumul de Paralysie toutes les 5 s. Cet effet ne se cumule pas avec lui-même."
   },
   "ba.invisible": {
     "name": "Invisibilité",
-    "description": "Ne peut pas être ciblé par les ennemis tant qu’aucun ennemi n’est bloqué.",
+    "description": "Les ennemis ne peuvent pas prendre l’unité pour cible tant qu’elle ne bloque pas d’ennemi.",
     "aliases": [
       "invisible",
       "invisibles"
@@ -42,19 +42,19 @@
   },
   "ba.camou": {
     "name": "Camouflage",
-    "description": "Évite les attaques normales ciblées tant qu’aucun ennemi n’est bloqué. Les dégâts de zone restent possibles."
+    "description": "Tant que l’unité ne bloque pas d’ennemi, les attaques normales des ennemis ne peuvent pas la cibler. Elle reste toutefois vulnérable aux dégâts de zone."
   },
   "ba.fragile": {
     "name": "Vulnérabilité",
-    "description": "Amplifie les dégâts physiques, d’Arts et bruts subis. Seul l’effet le plus puissant s’applique."
+    "description": "Augmente les dégâts physiques, d’Arts et réels subis de la valeur indiquée. Seul l’effet le plus puissant de ce type s’applique."
   },
   "ba.shield": {
     "name": "Bouclier",
-    "description": "Chaque couche absorbe 1 coup."
+    "description": "Chaque couche de bouclier bloque 1 instance de dégâts."
   },
   "ba.protect": {
     "name": "Sanctuaire",
-    "description": "Réduit les dégâts physiques et d’Arts subis. Seul l’effet le plus puissant s’applique."
+    "description": "Réduit les dégâts physiques et d’Arts subis de la valeur indiquée. Seul l’effet le plus puissant de ce type s’applique."
   },
   "ba.cold": {
     "name": "Froid",
@@ -62,7 +62,7 @@
   },
   "ba.frozen": {
     "name": "Gel",
-    "description": "Le froid empêche alors de se déplacer, d’attaquer ou d’utiliser des compétences. Les ennemis gelés ont -15 RES.",
+    "description": "Appliquer de nouveau le Froid avant la fin de l’effet provoque le Gel. La cible gelée ne peut plus se déplacer, attaquer ni utiliser de compétences. Les ennemis gelés ont -15 RES.",
     "aliases": [
       "gelé",
       "gelés"
@@ -78,27 +78,27 @@
   },
   "ba.binding": {
     "name": "Lien",
-    "description": "Si l’unité liée quitte le terrain, la compétence prend fin, les SP tombent à 0 et ne peuvent plus augmenter."
+    "description": "Dès que l’unité liée quitte le terrain, la compétence de cette unité prend fin. Ses SP tombent à 0 et elle ne peut plus en gagner."
   },
   "ba.dt.neural": {
     "name": "Nervous Impairment",
-    "description": "Ennemis à 1000 points (boss 2000) : 6000 dégâts élémentaires et 3 cumuls de paralysie. Recharge de 10s. Alliés à 1000 points : 1000 dégâts bruts et étourdissement de 10s."
+    "description": "À 1000 points sur les ennemis normaux et les élites, ou 2000 sur les boss, l’explosion inflige 6000 dégâts élémentaires et applique 3 cumuls de Paralysie. Temps de recharge de 10 s.\nÀ 1000 points, les alliés subissent 1000 dégâts réels et sont étourdis pendant 10 s."
   },
   "ba.charged": {
     "name": "Charge",
-    "description": "Les SP peuvent atteindre le double du maximum. À ce seuil, la compétence gagne des effets supplémentaires. Chaque activation consomme tous les SP."
+    "description": "Les SP continuent de se régénérer au-delà du maximum. Au double du maximum, la compétence est chargée et son activation déclenche des effets supplémentaires. Toute activation consomme la totalité des SP."
   },
   "ba.strong": {
     "name": "Vigueur",
-    "description": "Augmente les statistiques au-dessus d’un certain pourcentage de HP. Seul l’effet le plus puissant s’applique."
+    "description": "Augmente les statistiques tant que les PV dépassent un certain pourcentage. Seul l’effet le plus puissant de ce type s’applique."
   },
   "ba.dt.erosion": {
     "name": "Corrosion",
-    "description": "Ennemis à 1000 points (boss 2000) : 5000 dégâts élémentaires et perte permanente de 120 DEF, cumulable. Recharge de 8s. Alliés à 1000 points : perte permanente de 100 DEF et 800 dégâts physiques."
+    "description": "À 1000 points sur les ennemis normaux et les élites, ou 2000 sur les boss, l’explosion inflige 5000 dégâts élémentaires et réduit définitivement la DEF de 120. Cette réduction est cumulable. Temps de recharge de 8 s.\nÀ 1000 points, les alliés perdent définitivement 100 de DEF et subissent 800 dégâts physiques."
   },
   "ba.dt.burning": {
     "name": "Burn",
-    "description": "Ennemis à 1000 points (boss 2000) : 7000 dégâts élémentaires et -20 RES temporairement. Recharge de 10s. Alliés à 1000 points : perte de 20 RES pendant 10s et 1200 dégâts d’Arts."
+    "description": "À 1000 points sur les ennemis normaux et les élites, ou 2000 sur les boss, l’explosion inflige 7000 dégâts élémentaires et applique temporairement -20 RES. Temps de recharge de 10 s.\nÀ 1000 points, les alliés perdent 20 de RES pendant 10 s et subissent 1200 dégâts d’Arts."
   },
   "ba.float": {
     "name": "Vol stationnaire à basse altitude",
@@ -110,7 +110,7 @@
   },
   "ba.dt.element": {
     "name": "Elemental Injury",
-    "description": "Comprend Nervous Impairment, Corrosion, Burn et Necrosis."
+    "description": "Comprend notamment Nervous Impairment, Corrosion, Burn et Necrosis."
   },
   "ba.overdrive": {
     "name": "Surcharge",
@@ -118,7 +118,7 @@
   },
   "ba.dt.apoptosis": {
     "name": "Necrosis",
-    "description": "Ennemis à 1000 points (boss 2000) : affaiblissement dégressif de 50% et 800 dégâts élémentaires par seconde. Recharge de 15s. Alliés à 1000 points : compétences inutilisables pendant 15s, perte de 1 SP et 100 dégâts d’Arts par seconde."
+    "description": "À 1000 points sur les ennemis normaux et les élites, ou 2000 sur les boss, l’explosion applique un Affaiblissement de 50% qui s’estompe progressivement et inflige 800 dégâts élémentaires par seconde. Temps de recharge de 15 s.\nÀ 1000 points, les alliés ne peuvent plus utiliser de compétences pendant 15 s. Chaque seconde, ils perdent 1 SP et subissent 100 dégâts d’Arts."
   },
   "ba.debuff": {
     "name": "Altération négative",
@@ -133,19 +133,19 @@
   },
   "ba.physhield": {
     "name": "Bouclier physique",
-    "description": "Chaque couche absorbe 1 coup physique."
+    "description": "Chaque couche de bouclier bloque 1 instance de dégâts physiques."
   },
   "ba.magicfragile": {
     "name": "Vulnérabilité aux Arts",
-    "description": "Amplifie les dégâts d’Arts subis. Seul l’effet le plus puissant s’applique."
+    "description": "Augmente les dégâts d’Arts subis de la valeur indiquée. Seul l’effet le plus puissant de ce type s’applique."
   },
   "ba.elementfragile": {
     "name": "Vulnérabilité élémentaire",
-    "description": "Amplifie les dégâts élémentaires subis. Seul l’effet le plus puissant s’applique."
+    "description": "Augmente les dégâts élémentaires subis de la valeur indiquée. Seul l’effet le plus puissant de ce type s’applique."
   },
   "ba.dying": {
     "name": "Blessure critique",
-    "description": "Ralentit, devient impossible à bloquer et meurt après 10s. Sa défaite rend des SP à l’attaquant."
+    "description": "L’unité se déplace plus lentement, ne peut pas être bloquée et meurt au bout de 10 s. L’attaquant récupère des SP s’il l’élimine."
   },
   "ba.barrier": {
     "name": "Barrière",
@@ -160,15 +160,15 @@
   },
   "ba.berserk": {
     "name": "Ténacité",
-    "description": "Augmente les statistiques selon les HP perdus, jusqu’à un seuil donné. Seul l’effet le plus puissant s’applique."
+    "description": "Augmente les statistiques proportionnellement aux PV perdus. Le bonus atteint son maximum à partir d’un certain pourcentage de PV perdus. Seul l’effet le plus puissant de ce type s’applique."
   },
   "ba.steal": {
     "name": "Vol de statistiques",
-    "description": "Réduit les statistiques de base de la cible et augmente les siennes, dans les limites indiquées. Seul l’effet le plus puissant s’applique."
+    "description": "L’unité réduit les statistiques de base de sa cible et augmente les siennes. Les deux variations sont plafonnées aux valeurs indiquées. Seul l’effet le plus puissant de ce type s’applique."
   },
   "ba.weaken": {
     "name": "Affaiblissement",
-    "description": "Réduit l’ATK de la cible. Seul le plus puissant des effets du même nom s’applique."
+    "description": "Réduit l’ATK de la cible de la valeur indiquée. Seul le plus puissant des effets du même nom s’applique."
   },
   "ba.epbarrier": {
     "name": "Barrière protectrice",
@@ -176,15 +176,15 @@
   },
   "ba.tremble": {
     "name": "Effroi",
-    "description": "Impossible d’effectuer des attaques normales en étant bloqué."
+    "description": "Les ennemis bloqués ne peuvent pas effectuer d’attaques normales."
   },
   "ba.fear": {
     "name": "Peur",
-    "description": "Impossible à bloquer, fuit sans contrôle."
+    "description": "La cible ne peut pas être bloquée et fuit de façon incontrôlée."
   },
   "ba.addash": {
     "name": "Déplacement",
-    "description": "Se redéploie à l’emplacement ciblé avec ses HP actuels sans quitter le terrain.",
+    "description": "L’unité ne peut pas quitter le terrain. Elle est redéployée à l’emplacement ciblé avec ses PV actuels.",
     "aliases": [
       "se déplace"
     ]
@@ -203,18 +203,18 @@
   },
   "ba.liftoff": {
     "name": "Décollage",
-    "description": "Ne bloque pas les ennemis au sol et ne subit pas leurs attaques. Peut bloquer les ennemis volants.",
+    "description": "L’unité ne peut ni bloquer les ennemis au sol ni être attaquée par eux. Elle peut bloquer les ennemis volants.",
     "aliases": [
       "en vol"
     ]
   },
   "ba.physicfragile": {
     "name": "Vulnérabilité physique",
-    "description": "Amplifie les dégâts physiques subis. Seul l’effet le plus puissant s’applique."
+    "description": "Augmente les dégâts physiques subis de la valeur indiquée. Seul l’effet le plus puissant de ce type s’applique."
   },
   "ba.palsy": {
     "name": "Paralysie",
-    "description": "Chaque cumul peut interrompre une attaque normale. Maximum de 3 cumuls sans limite de durée. La résistance aux altérations en retire 1 toutes les 5s."
+    "description": "Chaque cumul peut interrompre une attaque normale de l’ennemi. Jusqu’à 3 cumuls persistent tant qu’ils ne sont pas consommés. La Résistance aux altérations en retire 1 toutes les 5 s."
   },
   "ba.addbullet": {
     "name": "Ravitaillement",
@@ -222,7 +222,7 @@
   },
   "ba.attract": {
     "name": "Leurre",
-    "description": "Impossible à bloquer, se dirige vers la position ciblée."
+    "description": "La cible ne peut pas être bloquée et se dirige vers la position indiquée."
   },
   "ba.permanentatk": {
     "name": "Attaque continue",
@@ -230,7 +230,7 @@
   },
   "ba.fever": {
     "name": "Fever",
-    "description": "À partir de 450 Fever, activer manuellement la compétence d’un membre d’Ave Mujica maintient les compétences en cours de tous les membres déployés pendant 20s."
+    "description": "À partir de 450 points de Fever, activer manuellement la compétence d’un membre d’Ave Mujica maintient la compétence actuelle de chaque membre déployé du groupe active pendant 20 s."
   },
   "ba.mujica": {
     "name": "Ave Mujica",
@@ -250,11 +250,11 @@
   },
   "ba.slowdown": {
     "name": "Torpeur",
-    "description": "Réduit la vitesse de déplacement, l’ASPD, la vitesse d’activation et de recharge de certaines compétences et la récupération de certaines altérations. Seul l’effet le plus puissant s’applique."
+    "description": "Réduit la vitesse de déplacement et l’ASPD. Ralentit aussi l’activation et la recharge de certaines compétences ainsi que la récupération après certaines altérations négatives. Seul l’effet le plus puissant de ce type s’applique."
   },
   "ba.costlowerbound": {
     "name": "Limite inférieure de DP",
-    "description": "Les DP peuvent passer sous la limite. En dessous de 0 DP, la régénération naturelle diminue de 50%."
+    "description": "Les DP peuvent devenir négatifs jusqu’à la limite inférieure de DP. En dessous de 0 DP, le taux de régénération naturelle des DP subit un malus de -50%."
   },
   "ba.magicarcane": {
     "name": "Amplification des Arts",

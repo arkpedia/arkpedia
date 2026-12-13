@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { ENGLISH_CLIENT_LANGUAGES } from '../../lib/i18n/gameTermCheck';
+import { recordEditorialKey } from '../../lib/i18n/recordEditorialText';
 import { operatorLinker } from '../i18n/operatorLinks';
 import { getAllOperators } from '../../lib/operators/operators';
 import { getSkillList } from '../../lib/operators/operatorTypes';
@@ -30,6 +31,22 @@ test('every authored operator dictionary defines the combat keywords and preserv
         assert.ok(key && !labels.has(key), context + ' ' + text);
         labels.add(key);
       }
+    }
+  }
+});
+
+test('enemy statuses and technique names use the same vocabulary as operator tooltips', () => {
+  const shared = { Stun: 'ba.stun', Sleep: 'ba.sleep', Levitate: 'ba.levitate', Fear: 'ba.fear', Lure: 'ba.attract' };
+  for (const lang of [...ENGLISH_CLIENT_LANGUAGES, 'zh-TW']) {
+    const terms = dictionary(lang);
+    const starter = JSON.parse(fs.readFileSync(`lib/i18n/starter/${lang}.json`, 'utf8'));
+    const records = JSON.parse(fs.readFileSync(`lib/i18n/record-drafts/${lang}.json`, 'utf8'));
+    for (const [name, id] of Object.entries({ ...shared, Frozen: 'ba.frozen', Paralysis: 'ba.palsy' })) {
+      assert.equal(starter['enemies:statusName.' + name], terms[id].name, lang + ' ' + id);
+    }
+    const techniques = { ...shared, Weightless: 'ba.weightless', Frighten: 'ba.tremble', 'Status Resistance': 'ba.buffres' };
+    for (const [name, id] of Object.entries(techniques)) {
+      assert.equal(records[recordEditorialKey('record-techniques', name, 'name', name)], terms[id].name, lang + ' ' + id);
     }
   }
 });

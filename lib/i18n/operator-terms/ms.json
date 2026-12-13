@@ -13,7 +13,7 @@
   },
   "ba.buffres": {
     "name": "Status Resistance",
-    "description": "Tempoh Stun, Cold dan Frozen berkurang separuh. Menghapuskan 1 lapisan Paralysis setiap 5 saat. Kesan tidak bertindih."
+    "description": "Mengurangkan separuh tempoh status seperti Stun, Cold dan Frozen. Menghapuskan 1 lapisan Paralysis setiap 5 saat. Kesan yang sama tidak bertindan."
   },
   "ba.invisible": {
     "name": "Invisible",
@@ -21,15 +21,15 @@
   },
   "ba.camou": {
     "name": "Camouflage",
-    "description": "Tidak boleh disasarkan oleh serangan biasa selagi tidak menyekat. Masih terkena kerosakan kawasan."
+    "description": "Tidak boleh disasarkan oleh serangan biasa musuh selagi tidak menyekat, tetapi masih menerima kerosakan percikan."
   },
   "ba.fragile": {
     "name": "Fragile",
-    "description": "Meningkatkan kerosakan fizikal, Arts dan sebenar yang diterima. Hanya kesan terkuat digunakan."
+    "description": "Meningkatkan kerosakan fizikal, Arts dan True yang diterima. Hanya kesan terkuat digunakan."
   },
   "ba.shield": {
     "name": "Shield",
-    "description": "Setiap lapisan menyerap 1 serangan yang menyebabkan kerosakan."
+    "description": "Setiap lapisan Shield menyekat 1 kejadian kerosakan."
   },
   "ba.protect": {
     "name": "Sanctuary",
@@ -41,7 +41,7 @@
   },
   "ba.frozen": {
     "name": "Frozen",
-    "description": "Dicetuskan oleh Cold. Tidak boleh bergerak, menyerang atau menggunakan Skill. Musuh yang terkena Frozen menerima RES -15."
+    "description": "Terkena Frozen jika dikenakan Cold lagi semasa Cold masih aktif. Sasaran tidak boleh bergerak, menyerang atau menggunakan Skill. RES musuh yang terkena Frozen berkurang sebanyak 15."
   },
   "ba.sleep": {
     "name": "Sleep",
@@ -53,11 +53,11 @@
   },
   "ba.binding": {
     "name": "Tied",
-    "description": "Apabila unit yang terikat meninggalkan medan, Skill terus tamat dan SP menjadi 0 tanpa boleh dipulihkan."
+    "description": "Apabila unit Tied yang berkaitan meninggalkan medan, Skill unit ini terus tamat. SP menjadi 0 dan tidak boleh diperoleh lagi."
   },
   "ba.dt.neural": {
     "name": "Nervous Impairment",
-    "description": "Musuh pada 1000 mata (bos 2000) menerima 6000 kerosakan unsur dan 3 lapisan Paralysis. Masa tunggu 10 saat. Sekutu pada 1000 mata menerima 1000 kerosakan sebenar dan Stun selama 10 saat."
+    "description": "Musuh pada 1000 mata (bos 2000) menerima 6000 kerosakan Elemental dan 3 lapisan Paralysis. Masa tunggu 10 saat. Sekutu pada 1000 mata menerima 1000 kerosakan True dan Stun selama 10 saat."
   },
   "ba.charged": {
     "name": "Charged",
@@ -69,11 +69,11 @@
   },
   "ba.dt.erosion": {
     "name": "Corrosion",
-    "description": "Musuh pada 1000 mata (bos 2000) menerima 5000 kerosakan unsur dan kehilangan 120 DEF secara kekal, boleh bertindih. Masa tunggu 8 saat. Sekutu pada 1000 mata kehilangan 100 DEF secara kekal dan menerima 800 kerosakan fizikal."
+    "description": "Musuh pada 1000 mata (bos 2000) menerima 5000 kerosakan Elemental dan kehilangan 120 DEF secara kekal, boleh bertindan. Masa tunggu 8 saat. Sekutu pada 1000 mata kehilangan 100 DEF secara kekal dan menerima 800 kerosakan fizikal."
   },
   "ba.dt.burning": {
     "name": "Burn",
-    "description": "Musuh pada 1000 mata (bos 2000) menerima 7000 kerosakan unsur dan RES -20 buat sementara. Masa tunggu 10 saat. Sekutu pada 1000 mata kehilangan 20 RES selama 10 saat dan menerima 1200 kerosakan Arts."
+    "description": "Musuh pada 1000 mata (bos 2000) menerima 7000 kerosakan Elemental dan RES -20 buat sementara. Masa tunggu 10 saat. Sekutu pada 1000 mata kehilangan 20 RES selama 10 saat dan menerima 1200 kerosakan Arts."
   },
   "ba.float": {
     "name": "Low-Altitude Hovering",
@@ -93,7 +93,7 @@
   },
   "ba.dt.apoptosis": {
     "name": "Necrosis",
-    "description": "Musuh pada 1000 mata (bos 2000) terkena 50% Enfeeble yang beransur pulih dan menerima 800 kerosakan unsur sesaat. Masa tunggu 15 saat. Sekutu pada 1000 mata tidak boleh menggunakan Skill selama 15 saat, kehilangan 1 SP dan menerima 100 kerosakan Arts setiap saat."
+    "description": "Musuh pada 1000 mata (bos 2000) terkena 50% Enfeeble yang beransur pulih dan menerima 800 kerosakan Elemental sesaat. Masa tunggu 15 saat. Sekutu pada 1000 mata tidak boleh menggunakan Skill selama 15 saat, kehilangan 1 SP dan menerima 100 kerosakan Arts setiap saat."
   },
   "ba.debuff": {
     "name": "Negative Status",
@@ -105,7 +105,7 @@
   },
   "ba.physhield": {
     "name": "Physical Shield",
-    "description": "Setiap lapisan menyerap 1 serangan fizikal."
+    "description": "Setiap lapisan Physical Shield menyekat 1 kejadian kerosakan fizikal."
   },
   "ba.magicfragile": {
     "name": "Arts Fragility",
@@ -113,7 +113,7 @@
   },
   "ba.elementfragile": {
     "name": "Elemental Fragility",
-    "description": "Meningkatkan kerosakan unsur yang diterima. Hanya kesan terkuat digunakan."
+    "description": "Meningkatkan kerosakan Elemental yang diterima. Hanya kesan terkuat digunakan."
   },
   "ba.dying": {
     "name": "Critically Wounded",
@@ -125,7 +125,7 @@
   },
   "ba.weightless": {
     "name": "Weightless",
-    "description": "Mengurangkan berat sebanyak 1 tahap. Kesan yang sama nama tidak bertindih."
+    "description": "Mengurangkan berat sebanyak 1 tahap. Kesan dengan nama yang sama tidak bertindan."
   },
   "ba.berserk": {
     "name": "Tenacity",
@@ -169,7 +169,7 @@
   },
   "ba.liftoff": {
     "name": "Take Off",
-    "description": "Tidak menyekat atau diserang musuh darat. Boleh menyekat musuh terbang."
+    "description": "Tidak boleh menyekat musuh darat dan tidak akan diserang oleh mereka. Boleh menyekat musuh terbang."
   },
   "ba.physicfragile": {
     "name": "Physical Fragility",
@@ -217,7 +217,7 @@
   },
   "ba.costlowerbound": {
     "name": "DP Lower Limit",
-    "description": "DP boleh turun melepasi had bawah. Apabila DP di bawah 0, kadar pemulihan semula jadi DP berkurang 50%."
+    "description": "DP boleh turun di bawah sifar sehingga mencapai DP Lower Limit. Apabila DP di bawah 0, kadar pemulihan semula jadi DP berkurang 50%."
   },
   "ba.magicarcane": {
     "name": "Arts Amplification",
@@ -229,11 +229,11 @@
   },
   "ba.groundbind": {
     "name": "Grounded",
-    "description": "Sasaran menjadi unit darat dan tidak boleh bergerak. Memaksa musuh tertentu yang terapung pada altitud rendah untuk mendarat. Tempohnya dikurangkan separuh bagi unit dengan Berat melebihi 3."
+    "description": "Sasaran menjadi unit darat dan tidak boleh bergerak. Memaksa musuh tertentu dengan Low-Altitude Hovering untuk mendarat. Tempoh berkurang separuh jika berat melebihi 3."
   },
   "ba.airprotect": {
     "name": "Anti-Air Sanctuary",
-    "description": "Mengurangkan kerosakan fizikal dan Arts yang diterima daripada unit udara mengikut peratusan yang dinyatakan. Hanya kesan terkuat daripada jenis ini digunakan."
+    "description": "Mengurangkan kerosakan fizikal dan Arts yang diterima daripada unit udara mengikut peratusan yang dinyatakan. Hanya kesan terkuat dengan nama yang sama digunakan."
   },
   "ba.nightmare": {
     "name": "Nightmare",
@@ -250,7 +250,7 @@
   },
   "ba.dt.rampage": {
     "name": "Frenzy",
-    "description": "Musuh: Apabila Frenzy mencapai 1000 bagi musuh biasa dan Elit atau 2000 bagi Ketua, sasaran mendapat ASPD +20 tetapi menerima kerosakan Elemental yang meningkat setiap saat hingga 2110. Tempoh bertenang 15 saat.\nSekutu: Apabila Frenzy mencapai 1000, sasaran mendapat ASPD +50 selama 15 saat tetapi menerima 100 kerosakan True setiap saat. Setiap serangan menambah kerosakan sesaat itu sebanyak 50, sehingga 600."
+    "description": "Pada 1000 mata bagi musuh biasa dan Elite atau 2000 bagi bos, Frenzy memberikan ASPD +20 tetapi menyebabkan kerosakan Elemental yang meningkat setiap saat sehingga 2110. Masa tunggu 15 saat.\nPada 1000 mata, sekutu mendapat ASPD +50 selama 15 saat tetapi menerima 100 kerosakan True sesaat. Setiap serangan menambah kerosakan sesaat itu sebanyak 50 sehingga maksimum 600."
   },
   "ba.sees": {
     "name": "S.E.E.S.",
