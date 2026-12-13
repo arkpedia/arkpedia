@@ -58,11 +58,11 @@ export const BASE_CALC_TEXT = defineText('base-calc', 'Base calculator explanati
   'layout.controlCenterUnbuilt': 'The Control Center runs the base and cannot be left unbuilt.',
 
   // The Workshop's notes (lib/base/workshopSkills.ts). {text} is the skill's own game text, as it came.
-  'workshop.causality': 'Causality: failed crafts costing at most 4 Morale add their cost; a craft crossing 40 guarantees a byproduct and spends 40 points (ordinary byproducts keep the counter).',
-  'workshop.karma': 'Karma: failed crafts costing 8 Morale accumulate their cost; a craft crossing 80 guarantees a byproduct and spends 80 points.',
+  'workshop.causality': 'Causality: If a craft costing up to 4 Morale yields no ordinary byproduct, add its cost to the counter. Reaching 40 guarantees a byproduct and spends 40 points. An ordinary byproduct leaves the counter unchanged.',
+  'workshop.karma': 'Karma: If a craft costing 8 Morale yields no ordinary byproduct, add its cost to the counter. Reaching 80 guarantees a byproduct and spends 80 points. An ordinary byproduct leaves the counter unchanged.',
   'workshop.skillText': '{text}',
-  'workshop.thornsEntered': 'After processing, restore {morale} Morale per pair of failed crafts ({pairs} pairs entered).',
-  'workshop.thornsEnter': 'Every two failed crafts restore one craft’s Morale after processing; enter the failure count.',
+  'workshop.thornsEntered': 'After processing, restore {morale} Morale per pair of crafts without an ordinary byproduct ({pairs} pairs entered).',
+  'workshop.thornsEnter': 'Enter the number of crafts without an ordinary byproduct. After processing, each pair restores the Morale cost of one craft.',
   'workshop.qualifiedDorm': 'Uses {count} occupied dorm slots meeting this skill\'s stated Morale threshold.',
 
   // A room's Calculation panel (lib/base/calculateBase.ts): why each line counts, and the room's baseline formula.

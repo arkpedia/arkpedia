@@ -446,6 +446,11 @@ test('a draft keeps the English\'s numbers, and a scale word may become the lang
   assert.deepEqual(missingNumbers(english, 'HP2億の敵'), ['100'], 'the value must match');
   assert.deepEqual(missingNumbers('Costs 3,000 LMD for 2 items.', '2個で3000龍門幣'), []);
   assert.deepEqual(missingNumbers('Costs 3,000 LMD for 2 items.', '2個で龍門幣'), ['3000']);
+  assert.deepEqual(missingNumbers('Gallus2 and 2 allies', 'GALLUS²と味方2人'), []);
+  assert.deepEqual(missingNumbers('Gallus2 and 2 allies', 'GALLUS²'), ['2']);
+  assert.deepEqual(missingNumbers('Gallus2 and 2 allies', 'GALLUS² / GALLUS²'), ['2']);
+  assert.deepEqual(missingNumbers('2 allies', 'GALLUS²'), ['2']);
+  assert.deepEqual(missingNumbers('Gallus2', 'GALLUS²x'), ['2']);
 });
 
 /* Cloudflare allows a Worker invocation 1,000 D1 calls on the paid plan. Adding a language with
@@ -550,6 +555,32 @@ test('guarded revisions match both stored AI wording and the labels previously s
       }
     }
   }
+});
+
+test('the Terminal, section heading and page title agree on stage terminology', () => {
+  for (const lang of STARTER_LANGUAGES) {
+    const starter = JSON.parse(fs.readFileSync(`lib/i18n/starter/${lang}.json`, 'utf8'));
+    for (const [section, tab] of [['explore', 'exploration'], ['regular', 'regular'], ['seasonal', 'seasonal']]) {
+      const title = starter['stages:terminal.' + tab];
+      assert.ok(title, lang + ' ' + tab);
+      for (const suffix of ['title', 'heading']) assert.equal(starter[`stages:${section}.${suffix}`], title, lang + ' ' + tab);
+      if (section === 'explore') assert.equal(starter['stages:home.exploration'], title, lang);
+    }
+    if (lang === 'ms') {
+      assert.equal(starter['nav:item./stages'], 'Peringkat');
+      assert.equal(starter['farming:eventStages'], 'Peringkat acara');
+      assert.match(starter['operators:modules.stage'], /^Tahap Modul$/);
+    }
+  }
+});
+
+test('new technique definitions mentioning skills have no automatic Malay override', () => {
+  const key = 'record-techniques:definition.example.' + sourceHash('Cannot use skills.');
+  const source = [{ key, english: 'Cannot use skills.', hash: sourceHash('Cannot use skills.') }];
+  const values = { [key]: 'Tidak boleh menggunakan Skill.' };
+  assert.deepEqual(operatorLabelPack('ms', source, values), {});
+  const previous = [sourceHash('Tidak boleh menggunakan kemahiran.')];
+  assert.deepEqual(operatorLabelPack('ms', source, values, { [key]: previous })[key].previous, previous);
 });
 
 test('revised labels reach only previously shipped, unreviewed AI rows, including record drafts', async () => {

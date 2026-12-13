@@ -33,8 +33,9 @@ test('event breadcrumbs translate known tag parts and preserve unannounced categ
   assert.equal(eventKindLabel(crossover, ja), 'コラボ');
   assert.equal(eventKindLabel(crossover, ko), '콜라보');
   assert.equal(eventKindLabel(crossover, null), 'Crossover');
-  assert.equal(eventKindLabel('[side story ‐ Festival] Title', ja), 'サイドストーリー ‐ フェス');
-  assert.equal(eventKindLabel('[Intermezzo – Celebration] Title', ja), 'エピソード – 周年記念');
+  assert.equal(eventKindLabel('[side story ‐ Festival] Title', ja), 'サイドストーリー ‐ 宴');
+  assert.equal(eventKindLabel('[Intermezzo – Celebration] Title', ja), 'エピソード – 祭');
+  assert.equal(eventKindLabel('[Side Story – Carnival] Title', ja), 'サイドストーリー – 遊');
   assert.equal(eventKindLabel('[Story Collection – Crossover] Title', ko), '미니 스토리 – 콜라보');
   assert.equal(eventKindLabel('[Side Story – Carnival] Title', zh), '别传 – 嘉年华');
   assert.equal(eventKindLabel('[Rerun] Title', ja), '復刻');

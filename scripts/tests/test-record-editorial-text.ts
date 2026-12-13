@@ -6,7 +6,10 @@ import path from 'node:path';
 import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { offlineEditorialId, packEditorialId, recordEditorialKey, sponsorEditorialMessages, webEditorialId, type RecordEditorialFeature } from '../../lib/i18n/recordEditorialText';
+import { useTechniqueText } from '../../components/techniques/useTechniqueText';
+import { currentTechniqueText, TECHNIQUE_TEXT } from '../../lib/techniques/techniqueText';
+import { currentRecordText } from '../../lib/i18n/shippedSiteText';
+import { offlineEditorialId, recordEditorialMessage, packEditorialId, recordEditorialKey, sponsorEditorialMessages, webEditorialId, type RecordEditorialFeature } from '../../lib/i18n/recordEditorialText';
 import { SiteTextContext } from '../../lib/i18n/useSiteText';
 import { useRecordEditorialText } from '../../lib/i18n/useRecordEditorialText';
 import { countryLabels } from '../../lib/i18n/useCountryLabel';
@@ -75,6 +78,36 @@ test('the release builder registers all editorial categories with the reader add
     assert.equal(rows.filter(row => row.feature === 'record-dps').length, 1);
     assert.ok(!rows.some(row => row.key === recordEditorialKey('record-pack-notes', packEditorialId('Fixture pack', publishedSource), 'note', 'Pack note')));
   } finally { rmSync(root, { recursive: true }); }
+});
+
+test('a published technique page and the Admin catalogue agree on updated definitions until the next content release', () => {
+  function Definition({ name, source, field }: { name: string; source: string; field: 'definition' | 'umbrella' }) {
+    const line = useTechniqueText()[field](name, source);
+    return createElement('p', { lang: line.lang }, line.text);
+  }
+  const records = JSON.parse(readFileSync('lib/i18n/record-drafts/sources.json', 'utf8'));
+  for (const [name, { field, previous, current }] of Object.entries(TECHNIQUE_TEXT)) {
+    const [old] = recordEditorialMessage('record-techniques', name, field, previous);
+    const [fresh] = recordEditorialMessage('record-techniques', name, field, current);
+    assert.equal(records[fresh.key], current);
+    assert.ok(!Object.hasOwn(records, old.key));
+    const pack = { [fresh.key]: 'localized', [old.key]: 'out of date' };
+    const render = (source: string) => renderToStaticMarkup(createElement(SiteTextContext.Provider, {
+      value: { lang: 'ja', pack },
+    }, createElement(Definition, { name, source, field })));
+    assert.equal(render(previous), '<p lang="ja">localized</p>');
+    assert.equal(render(current), '<p lang="ja">localized</p>');
+    assert.equal(render('Later revision'), '<p lang="en">Later revision</p>');
+    assert.equal(currentTechniqueText('Other', field, previous), previous);
+    assert.equal(currentTechniqueText(name, field === 'umbrella' ? 'definition' : 'umbrella', previous), previous);
+    assert.deepEqual(currentRecordText([old]), [fresh]);
+    assert.deepEqual(currentRecordText([fresh, old]), [fresh]);
+    assert.deepEqual(currentRecordText([old, fresh]), [fresh]);
+    const other = [{ ...old, feature: 'record-projects' }, { ...old, hash: 'stale' }, { ...old, english: 'Other text' }];
+    assert.deepEqual(currentRecordText(other), other);
+  }
+  assert.match(TECHNIQUE_TEXT.Levitate.current, /Weight is greater than 3/);
+  assert.match(TECHNIQUE_TEXT['Elemental Damage'].current, /1000 buildup on normal and Elite enemies, or 2000 on bosses/);
 });
 
 test('a warm translation only applies beside the exact English and an eligible sponsor', () => {

@@ -47,7 +47,10 @@ const values = (text: string): Map<string, string> => {
 
 /** The numbers the English writes that the translation leaves out. */
 export function missingNumbers(english: string, translation: string): string[] {
-  const left = numbers(translation);
+  // The English layout calls the robot Gallus2. Count the client's superscript
+  // only for that exact name, once per matching occurrence in the source.
+  let gallus = english.match(/\bGallus2\b/g)?.length ?? 0;
+  const left = numbers(gallus ? translation.replace(/\bGALLUS²(?![\p{Script=Latin}\p{N}_])/gu, name => gallus-- > 0 ? 'Gallus2' : name) : translation);
   const scaled = [...values(translation).values()];
   const englishValues = values(codesAside(english));
   return numbers(codesAside(english)).filter(number => {

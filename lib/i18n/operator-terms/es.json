@@ -28,7 +28,7 @@
   },
   "ba.buffres": {
     "name": "Resistencia a estados",
-    "description": "Reduce a la mitad la duración de Aturdimiento, Frío y Congelación. Elimina 1 acumulación de Parálisis cada 5s. No se acumula."
+    "description": "Reduce a la mitad la duración de Aturdimiento, Frío y Congelación. Elimina 1 acumulación de Parálisis cada 5 s. Los efectos iguales no se acumulan."
   },
   "ba.invisible": {
     "name": "Invisibilidad",
@@ -40,11 +40,11 @@
   },
   "ba.camou": {
     "name": "Camuflaje",
-    "description": "No puede ser objetivo de ataques normales mientras no bloquee. Sigue recibiendo daño de área."
+    "description": "Impide que los ataques normales enemigos tomen a la unidad como objetivo mientras no bloquee. Aún recibe daño de área."
   },
   "ba.fragile": {
     "name": "Vulnerabilidad",
-    "description": "Aumenta el daño físico, de Arts y verdadero recibido. Solo cuenta el efecto más potente."
+    "description": "Aumenta el daño físico, de Arts y verdadero recibido en la cantidad indicada. Solo se aplica el efecto más potente de este tipo."
   },
   "ba.shield": {
     "name": "Escudo",
@@ -52,7 +52,7 @@
   },
   "ba.protect": {
     "name": "Santuario",
-    "description": "Reduce el daño físico y de Arts recibido. Solo cuenta el efecto más potente."
+    "description": "Reduce el daño físico y de Arts recibido en la cantidad indicada. Solo se aplica el efecto más potente de este tipo."
   },
   "ba.cold": {
     "name": "Frío",
@@ -60,7 +60,7 @@
   },
   "ba.frozen": {
     "name": "Congelación",
-    "description": "El Frío impide moverse, atacar o usar habilidades. Los enemigos congelados reciben -15 de RES.",
+    "description": "La Congelación se produce al volver a aplicar Frío. Impide moverse, atacar y usar habilidades. Los enemigos congelados tienen -15 de RES.",
     "aliases": [
       "congelado",
       "congelados"
@@ -76,27 +76,27 @@
   },
   "ba.binding": {
     "name": "Vínculo",
-    "description": "Si la unidad vinculada abandona el campo, la habilidad termina, los SP se reducen a 0 y no se pueden recuperar."
+    "description": "Cuando la unidad vinculada abandona el campo, la habilidad de esta unidad termina de inmediato. Sus SP se reducen a 0 y ya no puede obtener más."
   },
   "ba.dt.neural": {
     "name": "Nervous Impairment",
-    "description": "Enemigos a los 1000 puntos (jefes 2000): 6000 de daño elemental y 3 acumulaciones de Parálisis. Recarga de 10s. Aliados a los 1000 puntos: 1000 de daño verdadero y 10s de Aturdimiento."
+    "description": "Enemigos. Al acumular 1000 puntos en enemigos normales y de élite o 2000 en jefes, el estallido inflige 6000 de daño elemental y aplica 3 acumulaciones de Parálisis. Recarga de 10 s.\nAliados. Al acumular 1000 puntos, reciben 1000 de daño verdadero y sufren Aturdimiento durante 10 s."
   },
   "ba.charged": {
     "name": "Carga",
-    "description": "Puede acumular hasta el doble del máximo de SP. Al alcanzar esa cifra, la habilidad obtiene efectos adicionales. Cada activación consume todos los SP."
+    "description": "Los SP siguen recargándose después de alcanzar el máximo. Al llegar al doble, la habilidad entra en estado de Carga y obtiene efectos adicionales al activarse. Cada activación consume todos los SP."
   },
   "ba.strong": {
     "name": "Vigor",
-    "description": "Aumenta los atributos por encima de cierto porcentaje de HP. Solo cuenta el efecto más potente."
+    "description": "Si los HP superan el porcentaje indicado, aumentan los atributos. Solo se aplica el efecto más potente de este tipo."
   },
   "ba.dt.erosion": {
     "name": "Corrosion",
-    "description": "Enemigos a los 1000 puntos (jefes 2000): 5000 de daño elemental y pérdida permanente de 120 de DEF, acumulable. Recarga de 8s. Aliados a los 1000 puntos: pérdida permanente de 100 de DEF y 800 de daño físico."
+    "description": "Enemigos. Al acumular 1000 puntos en enemigos normales y de élite o 2000 en jefes, el estallido inflige 5000 de daño elemental y reduce la DEF en 120 de forma permanente. Esta reducción se acumula. Recarga de 8 s.\nAliados. Al acumular 1000 puntos, pierden 100 de DEF de forma permanente y reciben 800 de daño físico."
   },
   "ba.dt.burning": {
     "name": "Burn",
-    "description": "Enemigos a los 1000 puntos (jefes 2000): 7000 de daño elemental y -20 de RES temporalmente. Recarga de 10s. Aliados a los 1000 puntos: pierden 20 de RES durante 10s y sufren 1200 de daño de Arts."
+    "description": "Enemigos. Al acumular 1000 puntos en enemigos normales y de élite o 2000 en jefes, el estallido inflige 7000 de daño elemental y aplica -20 de RES temporalmente. Recarga de 10 s.\nAliados. Al acumular 1000 puntos, pierden 20 de RES durante 10 s y reciben 1200 de daño de Arts."
   },
   "ba.float": {
     "name": "Vuelo a baja altura",
@@ -116,7 +116,7 @@
   },
   "ba.dt.apoptosis": {
     "name": "Necrosis",
-    "description": "Enemigos a los 1000 puntos (jefes 2000): Debilitamiento del 50% que se disipa gradualmente y 800 de daño elemental por segundo. Recarga de 15s. Aliados a los 1000 puntos: no pueden usar habilidades durante 15s y cada segundo pierden 1 SP y reciben 100 de daño de Arts."
+    "description": "Enemigos. Al acumular 1000 puntos en enemigos normales y de élite o 2000 en jefes, el estallido aplica un Debilitamiento del 50% que se disipa gradualmente e inflige 800 de daño elemental por segundo. Recarga de 15 s.\nAliados. Al acumular 1000 puntos, no pueden usar habilidades durante 15 s. Cada segundo pierden 1 SP y reciben 100 de daño de Arts."
   },
   "ba.debuff": {
     "name": "Estado negativo",
@@ -124,7 +124,7 @@
   },
   "ba.levitate": {
     "name": "Levitación",
-    "description": "El objetivo pasa a ser aéreo y no puede moverse, atacar ni usar habilidades. Si su peso supera 3, dura la mitad.",
+    "description": "El objetivo pasa a ser aéreo y no puede moverse, atacar ni usar habilidades. Si su peso supera 3, la duración se reduce a la mitad.",
     "aliases": [
       "levitar"
     ]
@@ -135,15 +135,15 @@
   },
   "ba.magicfragile": {
     "name": "Vulnerabilidad a Arts",
-    "description": "Aumenta el daño de Arts recibido. Solo cuenta el efecto más potente."
+    "description": "Aumenta el daño de Arts recibido en la cantidad indicada. Solo se aplica el efecto más potente de este tipo."
   },
   "ba.elementfragile": {
     "name": "Vulnerabilidad elemental",
-    "description": "Aumenta el daño elemental recibido. Solo cuenta el efecto más potente."
+    "description": "Aumenta el daño elemental recibido en la cantidad indicada. Solo se aplica el efecto más potente de este tipo."
   },
   "ba.dying": {
     "name": "Herida crítica",
-    "description": "Se mueve más despacio, no se puede bloquear y muere tras 10s. Al ser derrotado, restaura SP al atacante."
+    "description": "Se mueve más despacio, no se puede bloquear y muere tras 10 s. Al ser derrotado, restaura SP al atacante."
   },
   "ba.barrier": {
     "name": "Barrera",
@@ -158,15 +158,15 @@
   },
   "ba.berserk": {
     "name": "Tenacidad",
-    "description": "Aumenta los atributos en proporción a los HP perdidos hasta alcanzar el umbral máximo. Solo cuenta el efecto más potente."
+    "description": "Aumenta los atributos en proporción a los HP perdidos. La bonificación llega al máximo al perder el porcentaje indicado de HP. Solo se aplica el efecto más potente de este tipo."
   },
   "ba.steal": {
     "name": "Robo de atributos",
-    "description": "Reduce los atributos básicos del objetivo y aumenta los propios hasta los límites indicados. Solo cuenta el efecto más potente."
+    "description": "Reduce los atributos básicos del objetivo y aumenta los propios. Ni la reducción ni el aumento pueden superar el límite indicado. Solo se aplica el efecto más potente de este tipo."
   },
   "ba.weaken": {
     "name": "Debilitamiento",
-    "description": "Reduce el ATK del objetivo. Solo cuenta el efecto más potente del mismo nombre."
+    "description": "Reduce el ATK del objetivo en la cantidad indicada. Solo se aplica el efecto más potente del mismo nombre."
   },
   "ba.epbarrier": {
     "name": "Barrera protectora",
@@ -193,7 +193,7 @@
   },
   "ba.chant": {
     "name": "Canalización",
-    "description": "Deja de atacar un tiempo y luego intenta activar la habilidad. Una interrupción cancela la canalización."
+    "description": "Deja de atacar durante un tiempo y después intenta activar la habilidad. Si se interrumpe la canalización durante ese tiempo, se cancela."
   },
   "ba.laiosteam": {
     "name": "Grupo de Laios",
@@ -208,15 +208,15 @@
   },
   "ba.physicfragile": {
     "name": "Vulnerabilidad física",
-    "description": "Aumenta el daño físico recibido. Solo cuenta el efecto más potente."
+    "description": "Aumenta el daño físico recibido en la cantidad indicada. Solo se aplica el efecto más potente de este tipo."
   },
   "ba.palsy": {
     "name": "Parálisis",
-    "description": "Cada acumulación puede interrumpir un ataque normal. Máximo de 3 acumulaciones sin límite de tiempo. La resistencia a estados elimina 1 cada 5s."
+    "description": "Cada acumulación puede interrumpir al enemigo cuando intenta realizar un ataque normal. Máximo de 3 acumulaciones. Duran hasta que se consumen, salvo en unidades con Resistencia a estados, que pierden 1 acumulación cada 5 s."
   },
   "ba.addbullet": {
     "name": "Reabastecimiento",
-    "description": "Repone la munición de habilidades de otros operadores. Cada activación admite como máximo una recarga equivalente a su capacidad."
+    "description": "Repone la munición de las habilidades de otros operadores. En cada activación de la habilidad recargada, el total repuesto no puede superar su capacidad máxima de munición."
   },
   "ba.attract": {
     "name": "Atracción",
@@ -228,7 +228,7 @@
   },
   "ba.fever": {
     "name": "Fever",
-    "description": "A partir de 450 de Fever, activar manualmente la habilidad de una integrante de Ave Mujica mantiene activas las habilidades actuales de todas las integrantes desplegadas durante 20s."
+    "description": "A partir de 450 de Fever, cada vez que se activa manualmente una habilidad de una integrante de Ave Mujica, todas las integrantes de Ave Mujica en el campo mantienen activa su habilidad actual durante 20 s."
   },
   "ba.mujica": {
     "name": "Ave Mujica",
@@ -240,19 +240,19 @@
   },
   "ba.weaknessatk": {
     "name": "Daño por debilidad",
-    "description": "Alterna entre daño físico y de Arts según la DEF y la RES del objetivo."
+    "description": "El daño que inflige puede ser físico o de Arts según la DEF y la RES del objetivo."
   },
   "ba.dmgresistance": {
     "name": "Reducción de daño",
-    "description": "Reduce el daño recibido en una cantidad fija. Solo cuenta el efecto más potente."
+    "description": "Reduce el daño recibido en una cantidad fija. Solo se aplica el efecto más potente de este tipo."
   },
   "ba.slowdown": {
     "name": "Letargo",
-    "description": "Reduce la velocidad de movimiento, la ASPD, la velocidad de activación y recarga de ciertas habilidades y la recuperación de algunos estados negativos. Solo cuenta el efecto más potente."
+    "description": "Reduce en la cantidad indicada la velocidad de movimiento y la ASPD. También ralentiza la activación y recarga de ciertas habilidades y la recuperación de algunos estados negativos. Solo se aplica el efecto más potente de este tipo."
   },
   "ba.costlowerbound": {
     "name": "Límite inferior de DP",
-    "description": "Los DP pueden caer por debajo del límite. Por debajo de 0 DP, la regeneración natural se reduce un 50%."
+    "description": "Los DP pueden bajar de cero hasta el límite inferior de DP. Por debajo de 0 DP, la velocidad de regeneración natural de DP recibe un modificador del -50%."
   },
   "ba.magicarcane": {
     "name": "Abundancia de Arts",

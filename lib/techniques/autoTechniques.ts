@@ -1,3 +1,4 @@
+import { TECHNIQUE_TEXT } from './techniqueText';
 import type { Operator, Skill, SkillTechnique, Talent } from '../operators/operatorTypes';
 
 /** Each rule scans skill/talent description text for any of its
@@ -7,45 +8,11 @@ import type { Operator, Skill, SkillTechnique, Talent } from '../operators/opera
  * heading on the Techniques page, exactly like a manually-authored
  * technique would.
  *
- * Confirmed rules (all rarities):
- *   - "Fragile" -> "Standard Fragility": "Increases all types of damage
- *     taken by a certain amount (cannot stack, only highest applies)."
- *   - "Physical Fragility": "Increases physical damage taken by a
- *     certain amount (cannot stack, only highest applies)."
- *   - "Arts Fragility": "Increases arts damage taken by a certain
- *     amount (cannot stack, only highest applies)."
- *   - "Elemental Fragility": "Increases elemental damage taken by a
- *     certain amount (cannot stack, only highest applies)."
- *
- * These four are a special case on the Techniques page -- rather than
- * appearing as four separate groups, they're presented under one
- * "Fragility" umbrella section on the same page (pages/techniques.tsx)
- * since they interact with each other (same-type doesn't stack,
- * different-type stacks multiplicatively).
- *
- * Statuses (all rarities, no restriction given for this category):
- *   - "Bind"/"Binds": "Unable to move, can still be shifted,
- *     and can still attack and use special abilities."
- *   - "Stun": "Unable to move, attack, or use special abilities, can
- *     remove Low-Hovering statuses."
- *   - "Levitate": "Unable to move, attack, or use special abilities,
- *     becomes an aerial enemy. Enemies with weight 3 or above gets half
- *     the levitation time."
- *   - "Lure": "Move enemies to a specific position taking precedence
- *     over their taken route, but cannot be blocked."
- *   - "Fear": "Move away from the unit taking precedence over their
- *     taken route, but cannot be blocked."
- *   - "Cold"/"Freeze"/"Frozen" -> "Cold / Freeze": "After being hit by
- *     two Cold or one Freeze, become frozen. Unable to move, attack, or
- *     use special skills, -15 RES."
- *   - "Sleep": "Unable to move, attack, use special abilities, be
- *     attacked unless a unit bypasses this status."
- *   - "Weightless": "Lowers weight of enemies by 1, cannot be
- *     stacked."
- *   - "Silence"/"disable": "Disable special abilities of enemies if possible."
- *
- * Same special-case treatment as Fragility -- one "Statuses" umbrella
- * section on the same Techniques page instead of separate groups.
+ * Standard, Physical, Arts and Elemental Fragility each have a separate
+ * rule under the Fragility umbrella. The strongest modifier of each type
+ * applies. Different types stack multiplicatively. Statuses are grouped
+ * in the same way, with one entry per effect. See each rule's description
+ * for the mechanics shown on the Techniques page.
  */
 interface AutoTechniqueRule {
   keywords?: string[]; // matches if ANY of these appear -- mutually exclusive with requireAllOf
@@ -282,7 +249,7 @@ export const UMBRELLA_MEMBERS: Record<string, string[]> = {
 export const UMBRELLA_DESCRIPTIONS: Record<string, string> = {
   'Enhance Arts Damage':
     'Same fragility cannot be stacked, only highest amount is taken, different ones can, but RES Down and Arts Damage Taken can stack.',
-  'Elemental Damage': 'Explodes for 1000 Elemental Damage to Normal and 2000 to Elites and Leaders.',
+  'Elemental Damage': TECHNIQUE_TEXT['Elemental Damage'].current,
   Steal: 'Takes the stat away from the enemy and inherit for themselves (if the unit has capped out steal bonus, other enemies can still be debuffed).',
   AFK: 'Use this skill for a drop-and-forget or a hands-free experience',
 };
@@ -312,7 +279,7 @@ const AUTO_TECHNIQUE_RULES: AutoTechniqueRule[] = [
   {
     keywords: ['Fragile'],
     name: 'Standard Fragility',
-    description: 'Increases all types of damage taken by a certain amount (cannot stack, only highest applies).',
+    description: TECHNIQUE_TEXT['Standard Fragility'].current,
     minRarity: 1,
     maxRarity: 6,
   },
@@ -352,7 +319,7 @@ const AUTO_TECHNIQUE_RULES: AutoTechniqueRule[] = [
       /\b(?:immune|immunity|resistant|resistance) to stun\b|\bstun(?:\/freeze)? (?:immunity|resistance)\b/g,
     ],
     name: 'Stun',
-    description: 'Unable to move, attack, or use special abilities, can remove Low-Hovering statuses.',
+    description: TECHNIQUE_TEXT.Stun.current,
     minRarity: 1,
     maxRarity: 6,
   },
@@ -360,7 +327,7 @@ const AUTO_TECHNIQUE_RULES: AutoTechniqueRule[] = [
     matchPatterns: [/\blevitates?\b/i, /\b(?:are|is|become|becomes) levitated\b/i, /\binflicting levitate\b/i],
     excludePatterns: [/\b(?:remove[sd]? |with |under )levitate\b/g, /\blevitate effect ends\b/g],
     name: 'Levitate',
-    description: 'Unable to move, attack, or use special abilities, becomes an aerial enemy. Enemies with weight 3 or above gets half the levitation time.',
+    description: TECHNIQUE_TEXT.Levitate.current,
     minRarity: 1,
     maxRarity: 6,
   },
@@ -383,7 +350,7 @@ const AUTO_TECHNIQUE_RULES: AutoTechniqueRule[] = [
     excludePatterns: [/\b(?:frozen|cold|freeze) immunity\b|\b(?:immune|immunity) to (?:frozen|cold|freeze)\b/g],
     excludeOperators: ['Lee'],
     name: 'Cold / Freeze',
-    description: 'After being hit by two Cold or one Freeze, become frozen. Unable to move, attack, or use special skills, -15 RES.',
+    description: TECHNIQUE_TEXT['Cold / Freeze'].current,
     minRarity: 1,
     maxRarity: 6,
   },
@@ -401,7 +368,7 @@ const AUTO_TECHNIQUE_RULES: AutoTechniqueRule[] = [
   {
     keywords: ['Weightless'],
     name: 'Weightless',
-    description: 'Lowers weight of enemies by 1, cannot be stacked.',
+    description: TECHNIQUE_TEXT.Weightless.current,
     minRarity: 1,
     maxRarity: 6,
   },
@@ -422,7 +389,7 @@ const AUTO_TECHNIQUE_RULES: AutoTechniqueRule[] = [
   {
     matchPatterns: [/\bfrighten(?:s|ing)?\b/i, /\b(?:are|become|be) frightened\b/i],
     name: 'Frighten',
-    description: 'Disarms the enemy being blocked, making them unable to attack.',
+    description: TECHNIQUE_TEXT.Frighten.current,
     minRarity: 1,
     maxRarity: 6,
   },
@@ -647,7 +614,7 @@ const AUTO_TECHNIQUE_RULES: AutoTechniqueRule[] = [
   {
     keywords: ['status resistance'],
     name: 'Status Resistance',
-    description: 'Reduces the duration of negative statuses received by 50%.',
+    description: TECHNIQUE_TEXT['Status Resistance'].current,
     minRarity: 1,
     maxRarity: 6,
   },
