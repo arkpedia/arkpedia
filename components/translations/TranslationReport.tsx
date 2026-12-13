@@ -53,7 +53,7 @@ function ReportDialog({ target, preview, close }: { target: Passage; preview: bo
   }
 
   return <ImportDialog title={t('action')} onClose={close}>
-    {status === 'sent' ? <p role="status">{t('thanks')}</p> :
+    {status === 'sent' ? <p role="status" data-translation-sent>{t('thanks')}</p> :
       <form className={styles.form} data-translation-tools onSubmit={event => { event.preventDefault(); void send(); }}>
         {target.excerpt && <blockquote lang={target.ref.language} dir="auto">{target.excerpt}</blockquote>}
         <label>{t('suggestion')}
@@ -100,7 +100,11 @@ export default function TranslationReport({ index }: { index: TranslationIndex }
         const query = new URLSearchParams({ language, ...(preview && { preview: '1' }) });
         const response = await fetch(`/api/translation-reports?${query}`, { signal, credentials: 'omit', referrerPolicy: 'origin', cache: 'no-store' });
         const result = response.ok && await response.json() as { confirmed?: TranslationRef[] };
-        if (!signal.aborted) setMarks(result && Array.isArray(result.confirmed) ? result.confirmed.filter(validTranslationRef) : []);
+        if (signal.aborted) return;
+        const next = result && Array.isArray(result.confirmed) ? result.confirmed.filter(validTranslationRef) : [];
+        // An unchanged refresh on tab focus should not remove flags and walk the page again.
+        setMarks(previous => previous.length === next.length && previous.every((ref, i) => sameTranslation(ref, next[i]))
+          ? previous : next);
       } catch { if (!signal.aborted) setMarks([]); }
     }
     void load();
