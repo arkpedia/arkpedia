@@ -134,15 +134,16 @@ export async function readLiveLanguages(db: D1Database | null | undefined): Prom
   }
 }
 
-/** One language's text for a reader, or null where it may not be read: hidden, or in preview
- *  without the preview link. Never throws. */
+/** Unavailable languages and unconfigured tables return null. Propagate service
+ * failures so a temporary outage does not look like a withdrawn language. */
 export async function readLanguagePack(db: D1Database, code: string, allow: readonly LanguageStatus[]): Promise<LanguagePack | null> {
   try {
     const language = await readLanguage(db, code);
     if (!language || !allow.includes(language.status)) return null;
     const messages = await currentMessages(db, (await readSiteText()).messages);
     return { lang: language.code, name: language.nativeName, version: packVersion(language.textRevision, messages), messages: readerPack(messages, await readTranslations(db, code)) };
-  } catch {
-    return null;
+  } catch (error) {
+    if (languagesMissing(error)) return null;
+    throw error;
   }
 }

@@ -3,6 +3,7 @@ import { operatorAddress, operatorSourceLanguage } from '@/lib/i18n/operatorAddr
 import type { OperatorStoryLookups } from '@/lib/i18n/useOperatorStory';
 import styles from './OperatorDetails.module.css';
 import OperatorStatModifiers from './OperatorStatModifiers';
+import { renderGameText } from '../ui/HighlightedText';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { OPERATOR_TEXT } from './strings';
 
@@ -21,7 +22,7 @@ export default function OperatorFilesPanel({ files, story, unlock }: { files: Op
               <span className={styles.fileHeading} lang={shown.titleLang ?? shown.lang}>{shown.title}</span>
               <span className={styles.unlock}><OperatorStatModifiers text={unlock(file.unlock)} /></span>
             </summary>
-            <div className={styles.fileText} lang={shown.lang ?? operatorSourceLanguage(shown.text)}>{operatorAddress(shown.text, shown.lang)}</div>
+            <div className={styles.fileText} lang={shown.lang ?? operatorSourceLanguage(shown.text)}>{renderGameText(operatorAddress(shown.text, shown.lang))}</div>
           </details>
         );
       })}

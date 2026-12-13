@@ -49,6 +49,83 @@ test('a site with no live language offers no choice', async ({ page }) => {
   await expect(group(page)).toHaveCount(0);
 });
 
+const previewPack = { lang: 'ja', name: '日本語', version: 'new', messages: { 'nav:group.database': 'データベース' } };
+
+test('hydrating the language menu does not cancel a preview or duplicate its one retry', async ({ page }) => {
+  let started!: () => void, resume!: () => void;
+  const requesting = new Promise<void>(resolve => { started = resolve; });
+  const pending = new Promise<void>(resolve => { resume = resolve; });
+  const visible = page.waitForResponse(response => response.url().endsWith('/api/page-visibility'));
+  let reads = 0;
+  await page.route('**/api/page-visibility', async route => {
+    const response = await route.fetch();
+    await requesting;
+    await route.fulfill({ response, json: { ...await response.json(), languages: [{ code: 'ja', name: '日本語', version: 'new' }] } });
+  });
+  await page.route('**/api/site-text?lang=ja&preview=1', async route => {
+    if (++reads === 1) {
+      started();
+      await pending;
+      return route.fulfill({ status: 503, json: { error: 'Unavailable' } });
+    }
+    return route.fulfill({ json: previewPack });
+  });
+  await page.addInitScript(pack => localStorage.setItem('arkpedia:site-text', JSON.stringify(pack)), previewPack);
+  try {
+    await page.goto('/?lang=ja', { waitUntil: 'domcontentloaded' });
+    await visible;
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    expect(reads).toBe(1);
+  } finally { resume(); }
+  await expectMenu(page, 'データベース');
+  expect(reads).toBe(2);
+  expect(await page.evaluate(() => sessionStorage.getItem('arkpedia:site-text-preview'))).toBe('ja');
+});
+
+test('a failed connection preserves the tab choice, but a hidden language ends the preview', async ({ page }) => {
+  let reads = 0;
+  const intent = () => page.evaluate(() => sessionStorage.getItem('arkpedia:site-text-preview'));
+  await page.route('**/api/site-text?lang=ja&preview=1', route => {
+    if (++reads <= 2) return route.abort('internetdisconnected');
+    return reads === 3 ? route.fulfill({ json: previewPack }) : route.fulfill({ status: 404, json: {} });
+  });
+  await page.goto('/?lang=ja');
+  await expect.poll(() => reads).toBe(2);
+  await expectMenu(page, 'Database');
+  expect(await intent()).toBe('ja');
+  await page.goto('/operators');
+  await expectMenu(page, 'データベース');
+  await page.reload();
+  await expect.poll(intent).toBeNull();
+  await expectMenu(page, 'Database');
+  expect(reads).toBe(4);
+});
+
+test('a language switch clears old wording and ignores late responses', async ({ page }) => {
+  await page.route('**/api/site-text?lang=ja&preview=1', route => route.fulfill({ json: previewPack }));
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  const requested = page.waitForRequest('**/api/site-text?lang=de&preview=1');
+  await page.route('**/api/site-text?lang=de&preview=1', async route => {
+    await pending;
+    await route.fulfill({ json: { ...previewPack, lang: 'de', name: 'Deutsch' } });
+  });
+  const switchTo = (lang: string) => page.evaluate(code =>
+    (window as unknown as { next: { router: { push(url: string): Promise<boolean> } } }).next.router.push('/?lang=' + code), lang);
+  const html = page.locator('html');
+  try {
+    await page.goto('/?lang=ja');
+    await expect(html).toHaveAttribute('lang', 'ja');
+    await switchTo('de');
+    await requested;
+    await expect(html).toHaveAttribute('lang', 'en');
+    await switchTo('en');
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem('arkpedia:site-text-preview'))).toBeNull();
+  } finally { release(); }
+  await expectMenu(page, 'Database');
+  await expect(html).toHaveAttribute('lang', 'en');
+});
+
 test('a live language is chosen in Settings, kept across pages, renewed and withdrawn', async ({ page }) => {
   const starter = await (await page.request.get('/api/site-text?lang=ja&preview=1')).json() as LanguagePack;
   expect(Object.keys(starter.messages).length).toBeGreaterThan(50);

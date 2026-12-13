@@ -7,6 +7,8 @@ import { formatMessage, SOURCE_LANGUAGE, textKey, type Messages, type TextCatalo
 export interface SiteTextState {
   lang: string;
   pack: Readonly<Record<string, string>> | null;
+  /** A fresh pack is still being verified. Leave the reader on English meanwhile. */
+  checkingLanguage?: boolean;
   /** The language's own name, where it is not English: what the picker calls it. */
   name?: string;
   /** Shown through a preview link, which lasts for this tab: the language may not be offered yet. */

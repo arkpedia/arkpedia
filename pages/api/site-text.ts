@@ -12,8 +12,8 @@ import { starterLanguagePack } from '@/lib/i18n/starterPacks';
  * one in preview answers only with `preview=1`, which is what Admin's preview link carries.
  * Anything else is a 404, and the page stays English.
  *
- * On a copy of the site with no account database a language cannot be live, so `preview=1`
- * answers from the AI translation shipped in the app: a language can be looked at there too.
+ * Standalone copies without an account database can preview the shipped AI
+ * text. Production and staging must verify eligibility against their binding.
  */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.setHeader('Cache-Control', 'no-store');
@@ -24,9 +24,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const code = typeof req.query.lang === 'string' ? req.query.lang : '';
   if (!LANGUAGE_CODE.test(code)) return res.status(404).json({ error: 'No such language.' });
   const preview = req.query.preview === '1';
-  const db = dashboardEnv().ARKPEDIA_ACCOUNTS_DB;
-  const pack = db ? await readLanguagePack(db, code, preview ? ['preview', 'live'] : ['live'])
-    : preview ? await readSiteText().then(({ messages }) => starterLanguagePack(code, effectiveMessages(messages, null))).catch(() => null) : null;
+  const { ARKPEDIA_ACCOUNTS_DB: db, ARKPEDIA_DEPLOYMENT_ROLE: role } = dashboardEnv();
+  const hosted = role === 'production' || role === 'staging' || /(^|\.)arkpedia\.net(:\d+)?$/i.test(req.headers.host ?? '');
+  const unavailable = () => res.status(503).json({ error: 'Language unavailable. Try again later.' });
+  if (!db && hosted) return unavailable();
+  let pack;
+  try {
+    if (db) pack = await readLanguagePack(db, code, preview ? ['preview', 'live'] : ['live']);
+    else if (preview) {
+      pack = await starterLanguagePack(code, effectiveMessages((await readSiteText()).messages, null));
+    }
+  } catch {
+    return unavailable();
+  }
   if (pack && db) {
     const changed = await changedRecords(db, code);
     if (changed.length) pack.changedRecords = changed;

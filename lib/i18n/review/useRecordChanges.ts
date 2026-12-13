@@ -52,7 +52,7 @@ export function registerTerms(index: TranslationIndex, terms: OperatorDraft['ter
   const replacements = new Map(changes.glossary.map(row => [row.key, row.value]));
   termFields(terms, ({ term, field, value }) => {
     const key = termKey(term, field, value);
-    index.record('glossary', key, value, replacements.get(key) ?? value);
+    index.passage('glossary', key, value, replacements.get(key) ?? value);
   });
 }
 

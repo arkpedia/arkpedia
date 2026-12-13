@@ -38,7 +38,11 @@ export function pickText(index: TranslationIndex, node: Node): PickedText | null
       return { element: parent, refs: [owner], whole: true };
     }
   }
-  const text = node.nodeType === Node.TEXT_NODE ? node.nodeValue : null;
+  // A formatted fragment may happen to be a label elsewhere on this page.
+  // Resolve the enclosing sentence, while leaving linked glossary terms alone.
+  const fragment = element.matches('.op-stat-highlight, #operator-voiceLines em, #operator-files em');
+  if (fragment && element.parentElement) element = element.parentElement;
+  const text = !fragment && node.nodeType === Node.TEXT_NODE ? node.nodeValue : null;
   const own = text?.trim() ? index.find(text) : [];
   const start = element;
   for (let depth = 0; element && depth < 6 && !element.matches('body,main,#page-content,#__next'); depth++) {
@@ -63,7 +67,16 @@ export function selectionTarget(index: TranslationIndex) {
   if (!pick) return;
   const box = range.getBoundingClientRect();
   if (!box.width || !box.height) return;
-  return { ...pick, box };
+  // A DOM offset is relative to a text node, even inside a long formatted file.
+  // Keep only the length of the prefix to centre the canonical excerpt.
+  let offset = range.startOffset;
+  if (pick.whole && range.startContainer !== pick.element.firstChild) {
+    const prefix = range.cloneRange();
+    prefix.selectNodeContents(pick.element);
+    prefix.setEnd(range.startContainer, range.startOffset);
+    offset = prefix.toString().length;
+  }
+  return { ...pick, box, offset };
 }
 
 /** Hit-test a character for a click on text beside other nodes. Respect every
