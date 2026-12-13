@@ -25,6 +25,7 @@
   cursor: pointer; line-height: 1.45; font-family: inherit; font-size: 1rem; font-weight: normal;
   color: var(--text); text-align: start; text-transform: none; white-space: normal; letter-spacing: normal;
 }
+.word:focus-visible { outline-offset: -2px; }
 .word:focus-visible, .word:hover { background: var(--panel); }
 .word.word:active { background: var(--teal-dim); }
 .word:focus-visible .label, .word:hover .label { color: var(--teal); }
@@ -47,6 +48,7 @@
 .dialog > header > div:first-child { flex: 1 1 13rem; }
 .dialog > header > .actions { margin-inline-start: auto; }
 .body {
+  scroll-padding-block: var(--card-inset);
   padding: var(--card-inset); overflow-y: auto; overscroll-behavior: contain;
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px;
   align-content: start; line-height: 1.45;

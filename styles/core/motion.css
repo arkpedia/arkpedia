@@ -627,6 +627,7 @@
      green once; pickable faces and cards ease their edge; a row action's tip fades in. */
   [data-admin-link] { transition: background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease); }
   [data-admin-link]::before { transition: transform var(--dur-2) var(--ease); }
+  [data-translation-sent] { animation: admin-fade-in var(--dur-1) var(--ease); }
   [data-admin-view]:not([hidden]), [data-admin-reveal], [data-admin-entry] { animation: admin-fade-in var(--dur-2) var(--ease); }
   [data-admin-drawer] { animation: admin-drawer-in var(--dur-2) var(--ease); }
   [data-admin-toast] { animation: admin-toast-in var(--dur-2) var(--ease); }

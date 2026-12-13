@@ -92,7 +92,7 @@ function harness(catalogue=banners){
     await pullPoll({method,cookies:{'__Host-arkpedia-pull-poll':cookie},body,query} as unknown as NextApiRequest,response as unknown as NextApiResponse,db,owner,{catalogue:async()=>({banners:catalogue})});
     return {status,result,headers};
   }
-  return {sqlite,call,scans:()=>scans};
+  return {sqlite,db,call,scans:()=>scans};
 }
 test('anonymous submissions persist, update atomically and reject stale revisions and account changes',async()=>{
   const h=harness();try{
@@ -320,4 +320,25 @@ test('mixed Maybe and Don’t Want choices stay Tempted when no copies are plann
   assert.equal(stampKey({Exusiai:-1},banner,{}),'maybe');
   assert.equal(stampKey({Exusiai:2,Texas:-1},banner,{}),'dolphin');
   assert.equal(stampKey({Exusiai:0,Texas:0},banner,{}),'skip');
+});
+
+test('ownership matches the exact banner key for legacy, partial and missing reports',async()=>{
+  const {pullPollResults}=await import('../../lib/polls/pull-poll-results');
+  const h=harness();
+  try{
+    const ids=['a.b','a"b','a[b]','雪','a\\b'];
+    const insert=h.sqlite.prepare('INSERT INTO pull_poll_ballot(poll,voter,choices,ownedOperators,revision) VALUES(?,?,?,?,1)');
+    const choices=JSON.stringify(Object.fromEntries(ids.map(id=>[id,{Texas:0,W:0}])));
+    const owned=JSON.stringify({[ids[0]]:['Texas'],[ids[1]]:{bannerOwned:false,operators:['W']},
+      [ids[2]]:{bannerOwned:true,operators:['Texas','W']},[ids[3]]:[],[ids[4]]:['W']});
+    insert.run('pull-or-skip-v1','one',choices,owned);
+    insert.run('pull-or-skip-v1','two',choices,'{}');
+    insert.run('another','one',choices,owned);
+    const result=await pullPollResults(h.db);
+    assert.equal(result.ballots,2);
+    assert.deepEqual(ids.map(id=>result.banners.find(r=>r.id===id)?.owned),[1,0,1,1,1]);
+    for(const [name,expected] of [['Texas',[1,0,1,0,0]],['W',[0,1,1,0,1]]] as const){
+      assert.deepEqual(ids.map(id=>result.operators.find(r=>r.banner===id&&r.name===name)?.owned),expected);
+    }
+  }finally{h.sqlite.close();}
 });
