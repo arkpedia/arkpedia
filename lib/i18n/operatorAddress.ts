@@ -14,10 +14,14 @@ const explicitTitle = /(Prof(?:essore?|esor|esseur)?|проф(?:ессор)?|प
 // the title after it. Match only titles directly attached to a substitution.
 const address = /(?:(?:Dr|Doctor|Dokt[oe]r|Doutor|Docteur|Dott(?:ore?)?|Д-р|Др|Доктор|डॉक्टर|डॉ|ด็อกเตอร์|ดอเตอร์|Tiến sĩ|Bác sĩ|ドクター|博士|박사)[.।]*[ \t]*)?\{@nickname\}(?:[ \t]*(?:博士|박사|ドクター))?/giu;
 
+// Untranslated files for operators released only in China may still be Chinese.
+export function operatorSourceLanguage(text: string) {
+  return /\p{Script=Han}/u.test(text) ? 'zh-CN' : 'en';
+}
+
 export function operatorAddress(text: string, lang?: string): string {
   if (!text.includes('{@nickname}')) return text;
-  // Untranslated files for operators released only in China may still be Chinese.
-  const sourceLang = lang ?? (/\p{Script=Han}/u.test(text) ? 'zh-CN' : 'en');
+  const sourceLang = lang ?? operatorSourceLanguage(text);
   const title = doctor[sourceLang] ?? doctor.en;
   return text.replace(explicitTitle, '$1$2').replace(address, title);
 }

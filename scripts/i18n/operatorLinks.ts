@@ -98,7 +98,7 @@ export function operatorLinker(lang: string, keywords: Variant[], terms: DraftTe
       attach(source, found, glossary, buffId);
     };
     for (const source of effects) {
-      inspect(source, findSource(source).map(match => match.term), terms, lang === 'en' ? findSource : translatedMatches);
+      inspect(source, findSource(source).map(match => match.term), terms, lang === 'en' || text[source] === source ? findSource : translatedMatches);
     }
     // Base Skills have their own context-dependent keywords. A repeated word in a
     // different building can mean a different thing, so use only this buff's terms.

@@ -40,7 +40,7 @@ export interface OperatorRecordTextLookups {
   marks: RecordTextMarks;
 }
 
-export type RecordTextMarks = (text: string | null | undefined, buffId?: string) => { lang: string; marks: readonly RecordTextMark[] } | null;
+export type RecordTextMarks = (text: string | null | undefined, buffId?: string) => { lang: string; sourceLang?: 'en'; marks: readonly RecordTextMark[] } | null;
 
 const loads = new Map<string, Promise<RecordTextFile | null>>();
 const ownKey = <V,>(object: Record<string, V> | undefined, key: string | null | undefined) => (object && key && Object.hasOwn(object, key) ? object[key] : undefined);
@@ -157,6 +157,8 @@ export function recordTextLookups(source: RecordTextFile | null, draft: Operator
         }
         // Never guess links by finding an English word in an unrelated translation.
         translated ??= new Set(Object.values(draft.text));
+        // The definition can be localized even when the effect itself falls back.
+        if (found && draft.lang !== 'en' && !translated.has(text) && draft.links?.[text]) return { lang: draft.lang, sourceLang: 'en', marks: found };
         return found || translated.has(text) ? { lang: draft.lang, marks: found ?? [] } : null;
       }
       if (!file) return null;

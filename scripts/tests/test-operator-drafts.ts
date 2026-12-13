@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { operatorAddress } from '../../lib/i18n/operatorAddress';
+import { operatorAddress, operatorSourceLanguage } from '../../lib/i18n/operatorAddress';
+import { sourceHash } from '../../lib/i18n/siteText';
 import { draftWord, OPERATOR_DRAFT_LANGUAGES, operatorDraftPath, parseOperatorDraft, type OperatorDraft } from '../../lib/i18n/operatorDraft';
 import { recordTextLookups } from '../../lib/i18n/useOperatorRecordText';
 import { operatorStoryLookups } from '../../lib/i18n/useOperatorStory';
@@ -15,6 +16,46 @@ const draft: OperatorDraft = { version: 1, lang: 'de', id, text: {
   'Clear 2-7': 'Schließe 2-7 ab', Slow: 'Verlangsamung', 'Works in Siracusa.': 'Arbeitet in Siracusa.',
   'Talk 1': 'Gespräch 1', 'Hello, {@nickname}.': 'Hallo, {@nickname}.', File: 'Akte',
 } };
+
+test('rejected drafts cannot return for the same source and language', () => {
+  // Fingerprint the source/value pair, never a word in isolation. An improved
+  // translation can replace the fallback without changing this fixture.
+  const { operators, starter } = JSON.parse(fs.readFileSync('scripts/tests/fixtures/rejected-drafts.json', 'utf8')) as {
+    operators: Record<string, string[]>; starter: Record<string, string>;
+  };
+  for (const [lang, fingerprints] of Object.entries(operators)) {
+    const rejected = new Set(fingerprints);
+    const text = JSON.parse(fs.readFileSync(`lib/i18n/operator-drafts/${lang}.json`, 'utf8')) as Record<string, string>;
+    for (const [source, value] of Object.entries(text)) {
+      const pair = sourceHash(source + '\0' + value);
+      assert.ok(!rejected.has(pair), `${lang} rejected draft ${pair}`);
+    }
+  }
+  const thai = JSON.parse(fs.readFileSync('lib/i18n/starter/th.json', 'utf8'));
+  const { th } = JSON.parse(fs.readFileSync('scripts/build/operator-label-revisions.json', 'utf8'));
+  for (const [key, previous] of Object.entries(starter)) {
+    assert.notEqual(sourceHash(thai[key]), previous, key);
+    assert.ok(th[key]?.includes(previous), `Missing previous AI value guard for ${key}`);
+  }
+});
+
+test('an original effect keeps its own spans and the local glossary without claiming a translation', () => {
+  const source = 'Gain 1 Shield. When the Shield breaks, restore 7 SP.';
+  const terms = { 'ba.shield': { name: 'โล่', description: 'ป้องกันความเสียหาย' } };
+  const words = { [source]: source };
+  const link = operatorLinker('th', [{ term: 'ba.shield', text: 'Shield' }], terms, words);
+  const draft: OperatorDraft = { version: 1, lang: 'th', id, text: {}, ...link({}, [source], words) };
+  const record = recordTextLookups(null, draft);
+  assert.equal(record.translate(source), source);
+  const shown = record.marks(source);
+  assert.equal(shown?.sourceLang, 'en');
+  assert.equal(shown?.lang, 'th');
+  assert.deepEqual(shown.marks.map(({ start, length }) => source.slice(start, start + length)), ['Shield', 'Shield']);
+  assert.equal(shown.marks[0].description, terms['ba.shield'].description);
+  assert.equal(record.marks('An ordinary Shield'), null);
+  assert.equal(operatorSourceLanguage('Archive File 1'), 'en');
+  assert.equal(operatorSourceLanguage('档案资料一'), 'zh-CN');
+});
 
 test('draft files are isolated by version, language and operator, outside the official clients', () => {
   for (const lang of ['en', 'ja', 'ko', 'zh-CN', 'xx']) assert.equal(operatorDraftPath(lang, id), null);

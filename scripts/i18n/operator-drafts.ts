@@ -89,10 +89,14 @@ for (const lang of OPERATOR_DRAFT_LANGUAGES) {
       const origin = scoped.get(peer);
       if (origin) scoped.set(line, origin);
     }
+    // An explicit source fallback is not a translation. For an effect only,
+    // retain the original spans so its glossary can still explain them locally.
     const text = Object.fromEntries(words.filter(line => Object.hasOwn(drafts, line) && drafts[line] !== line).map(line => [line, drafts[line]]));
+    const originals = [...effects].filter(line => drafts[line] === line);
     const mode = activationUpdates[id];
     if (mode && Object.hasOwn(drafts, mode)) text[mode] = drafts[mode];
-    const linked = links(operators.get(id) ?? {}, effects, text, packScopedWords(scoped));
+    const linkText = originals.length ? { ...text, ...Object.fromEntries(originals.map(line => [line, line])) } : text;
+    const linked = links(operators.get(id) ?? {}, effects, linkText, packScopedWords(scoped));
     if (write) fs.writeFileSync(path.join(staging, lang, id + '.json'), JSON.stringify({ version: 1, lang, id, text, ...linked }));
   }
   if (write) fs.mkdirSync(path.join(staging, lang), { recursive: true });
