@@ -17,42 +17,57 @@ return async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (!['GET', 'PUT', 'POST', 'PATCH', 'DELETE'].includes(req.method ?? '')) { res.setHeader('Allow', 'GET, PUT, POST, PATCH, DELETE'); return res.status(405).end(); }
   if (req.method !== 'GET' && (req.headers.origin !== env.ARKPEDIA_AUTH_URL || !req.headers['content-type']?.startsWith('application/json'))) return res.status(403).json({ error: 'This request must come from Arkpedia.' });
   try {
-    const auth = accountAuth(env), session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
+    // The site probes on every cold load. A credential-free GET cannot have a session.
+    const session = req.method === 'GET' && !req.headers.cookie && !req.headers.authorization
+      ? null : await accountAuth(env).api.getSession({ headers: fromNodeHeaders(req.headers) });
     const providers = [env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? 'google' : null, env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET ? 'discord' : null].filter(Boolean);
     if (!session) return res.status(401).json({ error: 'Sign in to Arkpedia to continue.', providers });
     const db = env.ARKPEDIA_ACCOUNTS_DB, userId = session.user.id;
     const limit = await allowAccountRequest(db, userId, req.method === 'GET' ? 'read' : req.method === 'DELETE' ? 'remove' : 'write');
     if (!limit.allowed) return accountLimited(res, limit.retryAfter);
-    await db.prepare('INSERT INTO cloud_save (userId, personalSync, updatedAt) VALUES (?, 0, ?) ON CONFLICT(userId) DO NOTHING').bind(userId, new Date().toISOString()).run();
-    let row = await db.prepare('SELECT syncReviewed, revision, archiveRevision, gameSync, historySync, personalSync, paused, payload, updatedAt FROM cloud_save WHERE userId = ?').bind(userId).first<CloudSave>();
-    if (!row) throw new Error('Missing save');
+    // Take the private snapshot in one D1 trip. Only first use needs a write.
+    const selectSave = db.prepare('SELECT syncReviewed, revision, archiveRevision, gameSync, historySync, personalSync, paused, payload, updatedAt FROM cloud_save WHERE userId = ?').bind(userId);
+    const [save, profiles, accounts] = await db.batch([
+      selectSave,
+      db.prepare('SELECT username, friendTag, friendServer, avatarId FROM arkpedia_profile WHERE userId = ?').bind(userId),
+      ...(req.method === 'GET' ? [db.prepare('SELECT id, providerId FROM account WHERE userId = ?').bind(userId)] : []),
+    ]);
+    const profile = (profiles.results[0] as AccountProfile | undefined) ?? null;
+    let row = save.results[0] as CloudSave | undefined;
+    if (!row) {
+      // Another device may create the save first. Read its actual revision and choices.
+      const [, created] = await db.batch<CloudSave>([
+        db.prepare('INSERT INTO cloud_save (userId, personalSync, updatedAt) VALUES (?, 0, ?) ON CONFLICT(userId) DO NOTHING').bind(userId, new Date().toISOString()),
+        selectSave,
+      ]);
+      row = created.results[0];
+      if (!row) throw new Error('Missing save');
+    }
     // Capture imports written by an older Worker between migration and deployment.
     // A snapshot is projected only after its history is durably merged in the same transaction.
-    let decodedPayload = decompressStoredJson(row.payload);
+    let data = JSON.parse(decompressStoredJson(row.payload)) as CloudData;
     if (req.method === 'GET' && row.historySync && row.gameSync) {
-      const snapshot = JSON.parse(decodedPayload);
-      const legacy = legacyArchives(snapshot.arkpediaAccount, snapshot.arkpediaOtherAccounts);
+      const legacy = legacyArchives(data.arkpediaAccount, data.arkpediaOtherAccounts);
       if (legacy.length) {
         const mutationId = crypto.randomUUID(), updatedAt = new Date().toISOString();
-        const projected = validateCloudData(snapshot, true, !!row.personalSync);
+        const projected = validateCloudData(data, true, !!row.personalSync);
         const projectedJson = JSON.stringify(projected);
         const results = await db.batch([
           db.prepare('UPDATE cloud_save SET payload = ?, musicFavorites = ?, mutationId = ?, revision = revision + 1, archiveRevision = archiveRevision + 1, updatedAt = ? WHERE userId = ? AND revision = ? RETURNING userId').bind(compressStoredJson(projectedJson), musicFavoritesJson(projected), mutationId, updatedAt, userId, row.revision),
           ...archiveStatements(db, userId, mutationId, legacy),
         ]);
         if (results[0].results.length !== 1) return res.status(409).json({ error: 'Another device updated your archive. Retry sync; existing pulls are safe.' });
-        decodedPayload = projectedJson;
+        data = projected;
         row = { ...row, payload: projectedJson, revision: row.revision + 1, archiveRevision: row.archiveRevision + 1, updatedAt };
       }
     }
-    const profile = await db.prepare('SELECT username, friendTag, friendServer, avatarId FROM arkpedia_profile WHERE userId = ?').bind(userId).first<AccountProfile>();
     const saved = async (revision: number, archiveRevision: number, data: CloudData, personalSync: boolean, historySync: boolean, gameSync: boolean, paused: boolean, unchanged = false) =>
       ({ syncReviewed: !!row.syncReviewed, revision, archiveRevision, data, personalSync, historySync, gameSync, paused, ...(unchanged ? { archivesUnchanged: true } : { archives: historySync ? await readArchives(db, userId) : [] }) });
     if (req.method === 'GET') {
-      const linkedAccounts = (await db.prepare('SELECT id, providerId FROM account WHERE userId = ?').bind(userId).all<{ id: string; providerId: string }>()).results;
+      const linkedAccounts = accounts.results as { id: string; providerId: string }[];
       return res.json({ user: { id: userId, name: profile?.username ?? '' }, profile, linkedAccounts,
         linkedProviders: linkedAccounts.map(p => p.providerId), providers, updatedAt: row.updatedAt,
-        ...await saved(row.revision, row.archiveRevision, JSON.parse(decodedPayload), !!row.personalSync, !!row.historySync, !!row.gameSync, !!row.paused,
+        ...await saved(row.revision, row.archiveRevision, data, !!row.personalSync, !!row.historySync, !!row.gameSync, !!row.paused,
           req.headers['x-arkpedia-archive-owner'] === userId && req.headers['x-arkpedia-archive-revision'] === String(row.archiveRevision)) });
     }
     if (req.body?.owner !== userId) return res.status(409).json({ error: 'Your signed-in account changed. Reload before syncing.' });
@@ -66,7 +81,6 @@ return async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (!Number.isSafeInteger(req.body?.revision) || req.body.revision < 0) return res.status(400).json({ error: 'A save revision is required.' });
     if (req.body.revision !== row.revision) return res.status(409).json({ error: 'Your cloud save changed on another device. Retry with its latest revision.' });
     let personalSync = !!row.personalSync, historySync = !!row.historySync, gameSync = !!row.gameSync;
-    let data = JSON.parse(decodedPayload) as CloudData;
     if (req.method === 'PATCH') {
       const keys = ['personalSync', 'historySync', 'gameSync'];
       if (!keys.some(key => Object.hasOwn(req.body, key)) || keys.some(key => Object.hasOwn(req.body, key) && typeof req.body[key] !== 'boolean')) return res.status(400).json({ error: 'Choose which data to save.' });

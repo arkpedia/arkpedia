@@ -16,6 +16,7 @@ import { starterEdits, starterLanguagePack } from '../../lib/i18n/starterPacks';
 import { formatMessage, messagePlaceholders, sourceHash } from '../../lib/i18n/siteText';
 import { draftProblem, missingNumbers, RARITY_IN_ENGLISH, RARITY_IN_TRANSLATION } from '../i18n/draftChecks';
 import { defaultNavigation } from '../../lib/nav/navigationSettings';
+import { readPublicPageVisibility } from '../../lib/page-visibility/store';
 import { readSiteText, SITE_TEXT_FILE } from '../../lib/i18n/shippedSiteText';
 import { offlineEditorialId, recordEditorialKey } from '../../lib/i18n/recordEditorialText';
 
@@ -167,6 +168,31 @@ test('the store adds, edits and removes a language, and readers are sent only wh
 function messagePlaceholdersOf(english: string): string {
   return (english.match(/\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}/g) ?? []).join(' ');
 }
+
+test('public discovery reads one menu and advertises the exact version for each live pack', async t => {
+  const { db, sqlite } = database(['0032_page_visibility', '0037_navigation_settings', '0043_site_languages']);
+  const scope = globalThis as unknown as Record<symbol, unknown>, context = Symbol.for('__cloudflare-context__');
+  const previous = scope[context];
+  scope[context] = { env: { ARKPEDIA_ACCOUNTS_DB: db } };
+  t.after(() => { scope[context] = previous; sqlite.close(); });
+  sqlite.exec(`INSERT INTO site_languages (code, name, native_name, status, position, text_revision, updated_at) VALUES
+    ('ja','Japanese','日本語','live',2,8,'today'), ('ko','Korean','한국어','live',1,2,'today'),
+    ('de','German','Deutsch','preview',0,1,'today'), ('fr','French','Français','hidden',3,1,'today')`);
+  const prepared = t.mock.method(db, 'prepare');
+  const first = await readPublicPageVisibility();
+  assert.equal(prepared.mock.calls.filter(call => call.arguments[0].includes('FROM navigation_settings')).length, 1);
+  assert.deepEqual(first.languages?.map(language => language.code), ['ko', 'ja']);
+  for (const language of first.languages!) {
+    assert.equal(language.version, (await readLanguagePack(db, language.code, ['live']))?.version);
+  }
+  sqlite.prepare('UPDATE navigation_settings SET revision=1, layout=?')
+    .run(JSON.stringify({ groups: [{ id: 'own', label: 'My tools' }], items: [] }));
+  const changed = await readPublicPageVisibility();
+  assert.notEqual(changed.languages?.[0].version, first.languages?.[0].version);
+  assert.equal(changed.languages?.[0].version, (await readLanguagePack(db, 'ko', ['live']))?.version);
+  sqlite.exec("UPDATE site_languages SET status='preview'");
+  assert.equal((await readPublicPageVisibility()).languages, undefined);
+});
 
 test('before the migration nothing is offered and nothing throws', async () => {
   const { sqlite, db } = database(['0037_navigation_settings']);

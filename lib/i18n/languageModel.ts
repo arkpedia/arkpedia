@@ -101,8 +101,14 @@ export function readerPack(messages: readonly SiteMessage[], rows: readonly Stor
 /** What changes when the pack a reader holds is no longer the one to show: the language's
  *  translations, the English they are held against, or the menu's names. */
 export function packVersion(textRevision: number, messages: readonly SiteMessage[]): string {
+  return packVersions(messages)(textRevision);
+}
+
+/** All offered languages share the same English text within one discovery request. */
+export function packVersions(messages: readonly SiteMessage[]) {
+  const fingerprint = sourceHash(messages.map(message => message.hash).join(' '));
   // Refresh the cached terminology and restore spacing on joined messages.
-  return `3-${textRevision}-${sourceHash(messages.map(message => message.hash).join(' '))}`;
+  return (textRevision: number) => `3-${textRevision}-${fingerprint}`;
 }
 
 export const TRANSLATION_LIMIT = 2000;
