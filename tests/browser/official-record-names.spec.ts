@@ -87,13 +87,21 @@ test('in Japanese an outfit card and its dialog read the official names', async 
   await expect.poll(() => new URL(page.url()).searchParams.get('skin')).toBe(OUTFIT);
 });
 
-test('in Japanese a tier list tile reads the official name, and keeps its English id', async ({ page }) => {
-  // One of the many picture tiles the names census found in English (makerParts.tsx).
+test('in Japanese a tier list tile and preview use the official name and keep the operator ID and link', async ({ page }) => {
   await open(page, '/polls/tier-list', 'ja');
-  const tile = page.locator(`[data-kind="icons"][role="img"][aria-label="${NAMES.ja.operator}"]`);
+  const icon = (name: string) => page.getByRole('button', { name, exact: true }).and(page.locator('[data-kind="icons"]'));
+  const tile = icon(NAMES.ja.operator);
   await expect(tile).toHaveCount(1);
+  await expect(tile).toHaveAttribute('data-item', 'op:char_002_amiya');
+  await expect(tile).toHaveAttribute('aria-haspopup', 'dialog');
   await expect(tile).toHaveAttribute('title', NAMES.ja.operator);
-  await expect(page.locator(`[data-kind="icons"][role="img"][aria-label="${OPERATOR}"]`)).toHaveCount(0);
+  await expect(icon(OPERATOR)).toHaveCount(0);
+  await tile.click();
+  const preview = page.getByRole('dialog', { name: NAMES.ja.operator, exact: true });
+  await expect(preview.locator('h2[lang="ja"]')).toHaveText(NAMES.ja.operator);
+  await expect(preview.locator('.gacha-preview-link')).toHaveAttribute('href', `/operators/${OPERATOR}`);
+  await page.keyboard.press('Escape');
+  await expect(tile).toBeFocused();
 });
 
 test('English and a language with no official client fetch no names and keep English', async ({ page }) => {
