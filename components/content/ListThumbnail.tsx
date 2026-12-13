@@ -1,10 +1,26 @@
 import { useCallback, useState } from 'react';
-import { watchNearby } from '@/lib/assets/assetRetry';
 import { ContentImg } from './ContentImage';
 
-// Warm a few rows ahead inside scrolling panels too. Browsers without
-// scrollMargin still report images when they enter the panel.
-const whenShown = watchNearby({ rootMargin: '100px 0px', scrollMargin: '100px 0px' });
+// One observer across all lists, including nested scrolling panels. Browsers
+// without scrollMargin still report images when they enter the panel.
+const margins = { rootMargin: '100px 0px', scrollMargin: '100px 0px' };
+const waiting = new WeakMap<Element, () => void>();
+let observer: IntersectionObserver | undefined;
+
+function whenShown(element: Element, reveal: () => void) {
+  if (typeof IntersectionObserver !== 'function') return reveal();
+  observer ??= new IntersectionObserver((entries, current) => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      current.unobserve(target);
+      waiting.get(target)?.();
+      waiting.delete(target);
+    }
+  }, margins);
+  waiting.set(element, reveal);
+  observer.observe(element);
+  return () => { waiting.delete(element); observer?.unobserve(element); };
+}
 
 export function useListImage(initial: boolean) {
   const [ready, setReady] = useState(initial);
