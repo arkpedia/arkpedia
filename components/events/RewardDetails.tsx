@@ -27,7 +27,15 @@ export interface ResolvedTicket extends Omit<TicketDetails, 'operators'> {
   packName?: string;
 }
 type Detail = { name: string; ticket: ResolvedTicket } | { name: string; pack: CosmeticPack; source: string };
-type TicketDisplay = ReadonlyMap<string, { name: string; pack?: string }>;
+type TicketDisplay = ReadonlyMap<string, {
+  name: string;
+  titleLang?: string;
+  /** The operator list may keep its preview key after the final permit is named. */
+  recordName?: string;
+  pack?: string;
+  paid?: string;
+  windows?: string[];
+}>;
 const Details = createContext<{ tickets: Record<string, ResolvedTicket>; ticketDisplay?: TicketDisplay; open: (detail: Detail, trigger: HTMLElement) => void } | null>(null);
 
 /** One native modal handles packs and their tickets. Browser focus containment, Escape,
@@ -55,8 +63,8 @@ export function RewardDetailsProvider({ tickets, ticketDisplay, children, recomm
     ? display?.name ?? officialNames.item(active.name) ?? ticketDisplayName(active.name)
     : officialNames.item(active.name) ?? announcedPackName(active.source, active.name, officialNames.lang) ?? active.name) : '';
   const packName = display?.pack ?? (ticket?.packName ? officialNames.itemName(ticket.packName) : null);
-  const description = ticket ? copy(active.name, 'description', ticket.description) : null;
-  const note = ticket?.note ? copy(active.name, 'note', ticket.note) : null;
+  const description = ticket ? copy(display?.recordName ?? active.name, 'description', ticket.description) : null;
+  const note = ticket?.note ? copy(display?.recordName ?? active.name, 'note', ticket.note) : null;
   const operators = useMemo(() => rankByRecommendation(ticket?.operators ?? [], recommendations), [ticket, recommendations]);
   const cosmetic = active && 'pack' in active ? (active.pack.cosmeticPreview ?? packCosmeticPreview(active.pack.name, active.source, active.pack.contents)) : undefined;
   const pack = active && 'pack' in active ? active.pack : undefined;
@@ -151,7 +159,7 @@ export function RewardDetailsProvider({ tickets, ticketDisplay, children, recomm
         <div className="event-details-head">
           <div>
             {stack.length > 1 && <button type="button" className="btn" onClick={() => setStack(current => current.slice(0, -1))}>{text('details.back')}</button>}
-            <h2 id="event-details-title" ref={heading} className="entity-title" tabIndex={-1}>{title}</h2>
+            <h2 id="event-details-title" lang={display?.titleLang} ref={heading} className="entity-title" tabIndex={-1}>{title}</h2>
             {'ticket' in active && recommendationSettings && <button ref={settingsTrigger} type="button" className="btn btn-sm selector-personalize-button" aria-expanded={showSettings} aria-controls="event-selector-content" onClick={toggleSettings}>{showSettings ? text('details.showRecommendations') : text('details.personalize')}</button>}
           </div>
           <XButton onClick={close} label={text('details.close', { name: title })} />
@@ -160,14 +168,15 @@ export function RewardDetailsProvider({ tickets, ticketDisplay, children, recomm
           {active.ticket.acquisition && (
             <p className="event-selector-dialog-source">
               <span className={`event-selector-acquisition event-selector-acquisition-${active.ticket.acquisition}`}>
-                {active.ticket.acquisition === 'paid' ? text('details.paid') : text('details.freeReward')}
+                {active.ticket.acquisition === 'paid' ? display?.paid ?? text('details.paid') : text('details.freeReward')}
               </span>
               {active.ticket.acquisition === 'paid' && packName && (
-                <span className="hint">{packName}</span>
+                <span className="hint" lang={display?.titleLang}>{packName}</span>
               )}
             </p>
           )}
           <p lang={description?.lang}>{description?.text}</p>
+          {display?.windows?.map(line => <p className="hint" key={line}>{line}</p>)}
           {note && <p className="hint" lang={note.lang}>{note.text}</p>}
           {recommendationNote && <p className="hint">{recommendationNote}</p>}
           {active.ticket.pools ? [...active.ticket.pools].sort((a, b) => recommendations ? combinedRecommendation(b.operators, recommendations).total - combinedRecommendation(a.operators, recommendations).total : 0).map(pool => {
@@ -177,7 +186,8 @@ export function RewardDetailsProvider({ tickets, ticketDisplay, children, recomm
               {renderOperators(rankByRecommendation(pool.operators, recommendations), VIDEOS_COMING_SOON.has(active.name))}
             </section>;
           }) : renderOperators(operators, VIDEOS_COMING_SOON.has(active.name))}
-          <p className="hint"><a href={active.ticket.source} target="_blank" rel="noopener noreferrer">{text('details.source')}</a></p>
+          <p className="hint"><a href={active.ticket.source} hrefLang={active.ticket.source.startsWith('https://www.arknights.global/') ? 'en'
+            : active.ticket.source.startsWith('https://ak.hypergryph.com/') ? 'zh-CN' : undefined} target="_blank" rel="noopener noreferrer">{text('details.source')}</a></p>
         </>}</div> : <>
           {cosmetic
             ? <HomeCosmeticPreview key={cosmetic.pack} preview={cosmetic} artwork={packArtwork} onOpenChange={onPreviewOpenChange}>

@@ -15,7 +15,8 @@ import { useAccount } from '@/lib/account/accountStore';
 import type { buildSelectorCatalogue } from '@/lib/selectors/catalogue';
 import { formatTicketPackName } from '@/lib/events/ticketAcquisition';
 import { isSelectorCardVisible, ticketDisplayName } from '@/lib/selectors/ticketDisplayName';
-import { LOCALIZED_SELECTOR_NAMES } from '@/lib/selectors/localizedNames';
+import { selectorNames } from '@/lib/selectors/localizedNames';
+import { GLOBAL_NOTICE, GLOBAL_OFFER, KERNEL_NAME, NEWCOMER, PREVIEW_NAME, STANDARD_NAME, STARTER, hasPreviewOffers, refreshPreviewOffers } from '@/lib/selectors/confirmedOffers';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { recommendation, ratingPoints, wordScore, type ScoreLine } from '@/lib/selectors/scoring';
 import { eventTitle } from '@/lib/events/eventName.mjs';
@@ -41,16 +42,33 @@ export default function SelectorTickets({ cards, tickets, candidates }: Props) {
   const { lang } = useContext(SiteTextContext);
   const official = useOfficialRecordNames();
   const displayTickets = useMemo(() => new Map(cards.map(card => {
-    const localized = LOCALIZED_SELECTOR_NAMES.get(lang)?.get(card.name);
+    const source = tickets[card.name]?.source;
+    const confirmed = source === GLOBAL_NOTICE;
+    const localized = selectorNames(lang, card.name, source);
+    // Never look up a CN-only pack by its English alias. Its pool can be
+    // different from a Global offer with that display name.
+    const cn = card.region === 'CN';
+    const item = localized?.name ?? (cn ? lang === 'zh-CN' ? card.name : null : official.item(card.name));
+    const titleLang = item ? lang : 'en';
     const fallback = card.displayName ?? ticketDisplayName(card.name);
-    const title = official.item(card.name) ?? official.item(fallback) ?? localized?.name ?? fallback;
-    // The visible heading already marks CN. Keep that distinction in the button
-    // and dialog names too when the translated permit titles are identical.
-    const name = card.region === 'CN' ? t('card.cn', { label: title }) : title;
-    const pack = card.pack ? official.item(card.pack) ?? localized?.pack ?? card.pack : undefined;
-    const event = card.event ? official.event(card.event) ?? eventTitle(card.event) : localized?.sourceEvent;
-    return [card.name, { name, title, pack, event }] as const;
-  })), [cards, official, lang, t]);
+    const pair = confirmed && card.name === NEWCOMER;
+    const newcomer = item ?? NEWCOMER;
+    const starter = localized?.starter ?? STARTER;
+    const title = pair ? `${newcomer} / ${starter}` : item ?? fallback;
+    const name = cn ? t('card.cn', { label: title }) : title;
+    const pack = pair ? '' : card.pack ? localized?.pack ?? (cn ? card.pack : official.itemName(card.pack)) : undefined;
+    const event = localized?.sourceEvent ?? (card.event ? official.event(card.event) ?? eventTitle(card.event) : undefined);
+    // These are the published Global offer dates. They are not the local
+    // server reset or the expiration of a permit already in the Depot.
+    const { start, saleEnd, newcomerEnd, newcomerExpiry, starterRegistrationEnd } = GLOBAL_OFFER;
+    const windows = pair ? [
+      t('offer.newcomer', { pack: newcomer, start, end: newcomerEnd, expiry: newcomerExpiry }),
+      t('offer.starter', { pack: starter, start, end: starterRegistrationEnd }),
+    ] : confirmed && [PREVIEW_NAME, STANDARD_NAME, KERNEL_NAME].includes(card.name)
+      ? [t('offer.sale', { start, end: saleEnd })] : undefined;
+    const recordName = confirmed && card.name === PREVIEW_NAME ? STANDARD_NAME : card.name;
+    return [card.name, { name, title, titleLang, recordName, pack, event, pair, windows, paid: t('card.paid') }] as const;
+  })), [cards, tickets, official, lang, t]);
   const wordLine = useCallback((line: ScoreLine) => t(`line.${line.kind}`, { count: line.count ?? 0 }), [t]);
   const scores = useMemo(() => Object.fromEntries(candidates.map(op => [op.name, wordScore(recommendation(op, candidates, account?.operators ?? null, preferences, superMeta), wordLine)])), [candidates, account, preferences, superMeta, wordLine]);
   const missingRatings = (preferences.kukkikazeRating || preferences.communityRating) && candidates.some(op => Object.values(tickets).some(ticket => ticket.operators.some(candidate => candidate.name === op.name)) && !(preferences.kukkikazeRating && ratingPoints(op.kukkikaze) !== null || preferences.communityRating && ratingPoints(op.community) !== null));
@@ -71,14 +89,14 @@ export default function SelectorTickets({ cards, tickets, candidates }: Props) {
           const display = displayTickets.get(card.name)!;
           const labelKey = cardLabelKeys.get(card.label);
           const label = labelKey ? t(labelKey) : card.label;
-          const source = card.event && display.event
+          const source = display.pair ? t('card.poolGift') : card.event && display.event
             ? display.pack ? t('card.eventPack', { event: display.event, pack: display.pack }) : t('card.eventFree', { event: display.event })
             : card.name === 'Top Operator Transfer Permit - Starter' ? t('card.beginnerReward')
             : display.pack ?? (display.event ? t('card.eventLoginGift', { event: display.event }) : t('card.loginGift'));
           return <RewardClick key={card.name} name={card.name} className="selector-card">
             <span className="selector-card-art">{card.imagePath && <Image src={card.imagePath} alt="" width={180} height={140} />}</span>
             <strong>{card.region === 'CN' ? t('card.cn', { label }) : label}</strong>
-            <span>{display.title}</span>
+            <span lang={display.titleLang}>{display.title}</span>
             <span className="hint">{source}</span>
             <span className="selector-card-action">{t('card.view')}</span>
           </RewardClick>;
@@ -103,7 +121,10 @@ export const getStaticProps = withContentPage<Props>('/selector-tickets', async 
   bundledWhenUnpublished: true,
   // The previous content release predates these fields. Fill only missing flags
   // from the bundled projection until the next release supplies them itself.
-  finalize: async props => {
+  finalize: async loaded => {
+    const props = hasPreviewOffers(loaded)
+      ? refreshPreviewOffers(loaded, (await import('@/data/selector-catalogue.json')).default as Props)
+      : loaded;
     const cardsByName = new Map(props.cards.map(card => [card.name, card]));
     const needsTickets = Object.values(props.tickets).some(ticket => !ticket.acquisition);
     const tickets = needsTickets ? Object.fromEntries(Object.entries(props.tickets).map(([name, ticket]) => {
