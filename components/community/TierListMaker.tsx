@@ -13,6 +13,7 @@ import ShareLinkDialog from './ShareLinkDialog';
 import TierListShareImage from './TierListShareImage';
 import { GameSwitchOverlay, KindFilters, PoolWindow, Tile, TileControls, useMakerGame } from './makerParts';
 import { useTierDrag, type TierDrop } from './useTierDrag';
+import MakerViewer from './MakerViewer';
 import styles from './TierList.module.css';
 
 type Change = (state: TierListState) => TierListState;
@@ -108,7 +109,7 @@ export default function TierListMaker({ catalogue, onGameChange }: { catalogue: 
   const mark = useRef<HTMLDivElement>(null);
   const floor = useHeightFloor('tier-list');
 
-  useTierDrag({
+  const { wasDrag } = useTierDrag({
     root, ghost, mark,
     carried: useCallback((id: string) => [id], []),
     onDrop: useCallback((ids: string[], drop: TierDrop) => {
@@ -129,7 +130,8 @@ export default function TierListMaker({ catalogue, onGameChange }: { catalogue: 
   const quiz = shared?.mode === 'quiz' ? shared.solution ?? null : null;
   const pool = useMemo(() => (quiz ? quizPool(items, state, quiz) : poolItems(items, state)), [items, state, quiz]);
   const shown = useMemo(() => (query.trim() ? pool.filter((item) => matchesSearch(item.name, query)) : pool), [pool, query]);
-  const placedCount = state.rows.reduce((n, row) => n + row.items.length, 0);
+  const placed = useMemo(() => state.rows.flatMap(row => row.items), [state.rows]);
+  const placedCount = placed.length;
   const editingIndex = state.rows.findIndex((row) => row.id === editing);
   const empty = query.trim() && pool.length ? T.poolEmptySearch : quiz ? T.poolEmptyQuiz : !state.kinds.length ? T.poolEmptyFilters : T.poolEmptyDone;
   const markOf = (id: string) => (score?.right.has(id) ? 'right' as const : score?.wrong.has(id) ? 'wrong' as const : undefined);
@@ -215,6 +217,7 @@ export default function TierListMaker({ catalogue, onGameChange }: { catalogue: 
       </section>
 
       <PoolWindow items={shown} query={query} onQuery={setQuery} detached={detached} onDetached={setDetached} empty={empty} floorKey="tier-list-pool" />
+      <MakerViewer root={root} wasDrag={wasDrag} pool={shown} placed={placed} byId={byId} />
 
       {sweep && <GameSwitchOverlay game={sweep.game} seq={sweep.seq} onDone={clearSweep} />}
       <div ref={ghost} className={styles.ghost} hidden aria-hidden="true"><span data-art /><span data-count hidden /></div>

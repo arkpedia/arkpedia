@@ -126,6 +126,7 @@ __pycache__/
 /public/profile-avatars.json
 /public/stages-index.json
 /public/operator-search.json
+/public/endfield-operator-previews.json
 /public/dps-deployment-allies.json
 /public/dps-roster.json
 /public/dps-survival.json

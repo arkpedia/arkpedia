@@ -115,6 +115,8 @@ const routeOf = new Map(Object.entries(m.pages).map(([route, file]) => [file.pat
 const publicNameOf = new Map(Object.entries(m.files).map(([name, file]) => [file.path, name]));
 let scheduleEvents = null;
 const compiledEventPages = new Map();
+const endfieldPools = new Map();
+let endfieldPreviews;
 for (const file of [...Object.values(m.pages), ...Object.values(m.files)]) {
   check(safe(file.path) && hex.test(file.sha256) && file.bytes > 0 && file.bytes <= 25_000_000, `Invalid file metadata: ${file.path}`);
   check(!expected.has(file.path), `Duplicate output: ${file.path}`);
@@ -131,6 +133,9 @@ for (const file of [...Object.values(m.pages), ...Object.values(m.files)]) {
     const frozen = findClockFields(json.props, routeOf.get(file.path));
     check(!frozen.length, `Page carries values decided by the export's clock (${frozen.slice(0, 5).join(', ')}${frozen.length > 5 ? ', ...' : ''}); export raw windows and decide at render from \`now\`: ${file.path}`);
     const route = routeOf.get(file.path);
+    if ((route === '/polls/tier-list' || route === '/polls/chart-maker') && json.props.catalogue?.efPreviews) {
+      endfieldPools.set(route, json.props.catalogue.efOperators.map(([id]) => 'ef:op:' + id));
+    }
     if (route === '/schedule' && Array.isArray(json.props.events)) {
       scheduleEvents = json.props.events.map(event => ({ name: event.name, linkedSkinNames: event.linkedSkinNames ?? [] }));
     } else if (route?.startsWith('/events/') && typeof json.props.name === 'string') {
@@ -141,6 +146,7 @@ for (const file of [...Object.values(m.pages), ...Object.values(m.files)]) {
     }
   } else {
     // The same for the public JSON a build script writes as its own object.
+    if (file.path === 'public/endfield-operator-previews.json') endfieldPreviews = json;
     const frozen = findPublicClockFields(json, publicNameOf.get(file.path));
     check(!frozen.length, `Public data carries values decided by the export's clock (${frozen.slice(0, 5).join(', ')}); decide at render from \`now\`: ${file.path}`);
   }
@@ -149,6 +155,7 @@ const actual = walk(path.join(root, 'release')).map(file => path.relative(path.j
 check(actual.length === expected.size && actual.every(file => expected.has(file)), 'Release contains unindexed files');
 const untimestamped = [];
 const sources = {};
+const endfieldRecords = new Map();
 let sourceSkins = null;
 const sourceEvents = [];
 let sourceEventStores = null;
@@ -174,6 +181,9 @@ for (const file of walk(path.join(root, 'source')).sort()) {
   } else {
     const record = JSON.parse(bytes);
     if (/^data\/operators-\dstar\/[^/]+\.json$/.test(name)) checkOperator(name, record);
+    if (name === 'data/endfield-tier-list.json') {
+      for (const op of record.operators ?? []) if (op.details != null) endfieldRecords.set('ef:op:' + op.id, op.details);
+    }
     if (name === 'data/quarantine.json') checkQuarantine(record);
     if (name === 'data/upstream.lock.json') checkUpstreamLock(record);
     if (name === 'data/chibi-art.json') assertSdChibiIndex(record);
@@ -242,6 +252,16 @@ check(Object.keys(m.pages).filter(route => route.startsWith('/operators/')).leng
 // nav's search box: without it the box searches the deployment's copy, which lags every
 // release until a redeploy (lib/search/siteSearch.ts).
 for (const file of ['stages-index.json', 'enemies-index.json', 'operator-deploy.json', 'operator-search.json', 'music-catalogue.json', 'site-search.json']) check(m.files[file], `Missing catalogue: ${file}`);
+// Older releases have neither the marker nor the table. Check that each maker
+// declaring previews can look up exactly its published operators by stable ID.
+for (const [route, ids] of endfieldPools) {
+  check(plain(endfieldPreviews), `Missing Endfield previews for ${route}`);
+  const expected = ids.filter(id => endfieldRecords.has(id));
+  check(Object.keys(endfieldPreviews).length === expected.length, `Wrong Endfield preview count for ${route}`);
+  for (const id of expected) {
+    check(JSON.stringify(endfieldPreviews[id]) === JSON.stringify(endfieldRecords.get(id)), `Endfield preview mismatch for ${id}`);
+  }
+}
 if (m.pages['/dps-calculator']) {
   for (const file of ['dps-roster.json', 'dps-survival.json']) check(m.files[file], `Missing calculator catalogue: ${file}`);
 }

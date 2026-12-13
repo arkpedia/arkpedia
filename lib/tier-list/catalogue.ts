@@ -100,6 +100,8 @@ export interface TierCatalogue {
   gamemodes?: [string, string, string][];
   /** Deduplicated Arknights events with poster art: [id, name, poster path]. */
   events?: [string, string, string][];
+  /** The matching content release publishes a separate operator detail table. */
+  efPreviews?: true;
   /** Endfield operators: [id, name, rarity, icon path?]. */
   efOperators?: [string, string, number, string?][];
   /** Endfield bosses: [id, name, icon path?]. */
@@ -118,7 +120,7 @@ export interface TierCatalogue {
   efMaps?: [string, string, string?][];
 }
 
-export type OptionalTierCatalogueKey = Exclude<keyof TierCatalogue, 'operators'>;
+export type OptionalTierCatalogueKey = Exclude<keyof TierCatalogue, 'operators' | 'efPreviews'>;
 
 const OPTIONAL_TIER_CATALOGUE_KEY_MAP: Record<OptionalTierCatalogueKey, true> = {
   enemies: true, factions: true, stories: true,
@@ -154,6 +156,7 @@ export function mergeTierCatalogue(live: TierCatalogue, bundled: TierCatalogue):
 
 export interface TierItem {
   id: string;
+  efPreviews?: true;
   kind: TierKind;
   rarity: number;
   operator: string;
@@ -235,7 +238,7 @@ export function catalogueItems(catalogue: TierCatalogue): TierItem[] {
     ...(catalogue.npcs ?? []).map((name): TierItem => ({ id: npcItemId(name), kind: 'npcs', rarity: 0, operator: name, name, label: name, image: npcIconPath(name) })),
     ...(catalogue.gamemodes ?? []).map(([id, name, image]): TierItem => ({ id: gamemodeItemId(id), kind: 'gamemodes', rarity: 0, operator: name, name, label: name, image })),
     ...(catalogue.events ?? []).map(([id, name, image]): TierItem => ({ id: eventItemId(id), kind: 'events', rarity: 0, operator: name, name, label: name, image })),
-    ...efOperators.map(([id, name, rarity, image]): TierItem => ({ id: efOperatorItemId(id), kind: 'efOperators', rarity, operator: name, name, label: name, image: image ?? efOperatorIconPath(name) })),
+    ...efOperators.map(([id, name, rarity, image]): TierItem => ({ id: efOperatorItemId(id), kind: 'efOperators', ...(catalogue.efPreviews && { efPreviews: true }), rarity, operator: name, name, label: name, image: image ?? efOperatorIconPath(name) })),
     ...(catalogue.efBosses ?? []).map(([id, name, image]): TierItem => ({ id: efBossItemId(id), kind: 'efBosses', rarity: 0, operator: name, name, label: name, image: image ?? efBossIconPath(name) })),
     ...(catalogue.efMusic ?? []).map(([id, songName, albumName, cover]): TierItem => ({ id: efMusicItemId(id), kind: 'efMusic', rarity: 0, operator: songName, name: `${songName} - ${albumName}`, label: songName, sub: albumName, image: efAlbumCoverPath(cover) })),
     ...(catalogue.efPatches ?? []).map(([id, version, title, image]): TierItem => ({ id: efPatchItemId(id), kind: 'efPatches', rarity: 0, operator: title, name: `${version} — ${title}`, label: version, sub: title, image })),

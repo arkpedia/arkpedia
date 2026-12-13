@@ -4,7 +4,7 @@ import CombatText, { CombatKeywords } from './CombatText';
 import Link from 'next/link';
 import BaseSkillText from '@/components/operators/BaseSkillText';
 import { ContentImg } from '@/components/content/ContentImage';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { buildGachaOperatorPreview, type GachaOperatorPreview, type OperatorPreviewSource } from '@/lib/gacha/operatorPreviewData';
 import type { SupportUnit } from '@/lib/account/accountStore';
 import type { Owned } from '@/lib/planner/roster';
@@ -45,7 +45,7 @@ function usePanelFloor(page: string) {
   return { ref, hold, style: floor && floor.page === page ? { minHeight: floor.px } : undefined };
 }
 
-export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; onClose: () => void; nativeModal?: boolean }) {
+export function OperatorPreview({ item, onClose, navigation }: { item: OperatorPreviewItem; onClose: () => void; nativeModal?: boolean; navigation?: ReactNode }) {
   const modal = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const [details, setDetails] = useState<GachaOperatorPreview | null>(null);
@@ -125,8 +125,9 @@ export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; 
   const shownStage = moduleStage ? stageText(selectedModuleData?.moduleId, selectedStage, moduleStage) : null;
   const content = (
       <div className="modal-box gacha-pull-preview" onClick={(event) => event.stopPropagation()}>
-        <div className="gacha-pull-preview-header">
+        <div className="gacha-pull-preview-header" data-navigation={navigation ? '' : undefined}>
           <div><span className="gacha-pull-preview-rarity"><Rarity n={rarityLevel(item.rarity)} /> {text('preview.operator')}{details?.className ? ` · ${classWord(details.className)}` : ''}{shownBranch ? ` / ${shownBranch}` : ''}</span><h2 id="gacha-pull-preview-title" lang={officialNames.operator(item.name) ? officialNames.lang : undefined}>{shownName}</h2></div>
+          {navigation}
           <XButton ref={closeButton} className="gacha-preview-close" onClick={onClose} label={text('preview.close')} />
         </div>
         <div className="gacha-preview-body">

@@ -42,6 +42,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     at: LATEST_CHANGE,
+    added: [{
+      title: 'Previews in Tier List and Chart Maker',
+      detail: 'Open a tile to see full-screen art or operator stats and skills, then use the arrows to browse the board or pool.',
+      href: '/polls/tier-list',
+    }],
+  },
+  {
+    at: '2026-12-10T12:29:00Z',
     fixed: [{
       title: 'Tabs stay on one line on a phone',
       detail: 'A row of tabs now scrolls sideways, fading at the end that has more, instead of stacking onto two or three rows.',
