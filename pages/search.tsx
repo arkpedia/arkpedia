@@ -3,9 +3,9 @@ import PageMeta from '@/components/layout/PageMeta';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { INFO_TEXT } from '@/components/info/strings';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { SiteTextContext, useSiteText } from '@/lib/i18n/useSiteText';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import PageHeader from '@/components/ui/PageHeader';
 import SearchInput from '@/components/ui/SearchInput';
 import SiteSearchRow from '@/components/search/SiteSearchRow';
@@ -46,6 +46,7 @@ export default function SearchPage() {
   const router = useRouter();
   const t = useSiteText(INFO_TEXT);
   const official = useOfficialRecordNames();
+  const { checkingLanguage } = useContext(SiteTextContext);
   const urlQuery = router.isReady && typeof router.query.s === 'string' ? router.query.s : '';
   const [query, setQuery] = useState('');
   /* The queries this page has put in the URL since the last search from outside. One of
@@ -73,15 +74,18 @@ export default function SearchPage() {
   }, [router.isReady, urlQuery]);
 
   useEffect(() => {
-    if (!pendingJump.current || loading) return;
+    // The search index can arrive before a restored tab's language pack.
+    // Keep showing results but wait for native names before the one auto-jump.
+    if (!pendingJump.current || loading || checkingLanguage) return;
     pendingJump.current = false;
     const jump = siteSearchJump(searchSite(entries, arrived.current));
     if (jump) void router.replace(jump.href);
-  }, [entries, loading, router]);
+  }, [entries, loading, checkingLanguage, router]);
 
   useEffect(() => () => { if (writeTimer.current) clearTimeout(writeTimer.current); }, []);
 
   function change(value: string) {
+    pendingJump.current = false;
     setQuery(value);
     if (writeTimer.current) clearTimeout(writeTimer.current);
     writeTimer.current = setTimeout(() => {

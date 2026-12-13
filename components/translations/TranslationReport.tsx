@@ -114,8 +114,7 @@ export default function TranslationReport({ index }: { index: TranslationIndex }
     if (!pick || pick.refs.length !== 1 || pick.box.bottom <= 0 || pick.box.top >= innerHeight
       || pick.box.right <= 0 || pick.box.left >= innerWidth) return null;
     const ref = pick.refs[0];
-    const offset = window.getSelection()?.getRangeAt(0).startOffset ?? 0;
-    return { ref, offset, element: pick.element, box: pick.box,
+    return { ref, offset: pick.offset, element: pick.element, box: pick.box,
       owner: pick.element.closest('.base-skill-keyword-tip,dialog[open]') ?? document.body };
   }, [index]);
 

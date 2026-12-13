@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { operatorEmphasis } from '../../lib/i18n/operatorAddress';
 
 const NUMBER_PATTERN = /(\+?\b\d+\b%?|\b\d+s\b)/g;
 
@@ -45,7 +46,7 @@ export function highlightStats(text: string | null | undefined): ReactNode[] {
  * Unknown tags remain visible as text instead of being interpreted as HTML. */
 export function renderGameText(text: string | null | undefined): ReactNode[] {
   if (!text) return [];
-  const parts = text.split(/(<\/?i>)/gi);
+  const parts = text.split(operatorEmphasis);
   const rendered: ReactNode[] = [];
   let emphasisDepth = 0;
 

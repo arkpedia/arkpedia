@@ -13,6 +13,7 @@ import { registerAnnouncement } from '../../lib/site-updates/translations';
 import type { SiteUpdate } from '../../lib/site-updates/types';
 import { privateReview } from '../../lib/i18n/review/privateReview';
 import { TranslationIndex } from '../../lib/i18n/review/index';
+import { readerClient, readerDraft } from '../../lib/i18n/review/useRecordChanges';
 import { translationVersion } from '../../lib/i18n/review/model';
 import { draftEntries } from '../../lib/i18n/review/gameSource';
 import { readerReplacements } from '../../lib/i18n/review/overrides';
@@ -270,6 +271,75 @@ test('a page-local address covers only canonical words and disambiguates equal t
   index.passage('operator:char_291_aglina', 'voice:1', 'Good morning!\nWelcome back!', 'Guten Morgen!\nWillkommen zurück!');
   assert.deepEqual(index.find('Guten Morgen!'), index.find('Willkommen zurück!'));
   assert.equal(index.find('Willkommen zurück!').length, 1);
+});
+
+test('operator reports match the visible title and emphasis but reference the unmodified game record', () => {
+  const source = 'Dr. {@nickname}, good <i>morning</i>!';
+  const id = 'char_291_aglina', document = 'operator:' + id;
+  const index = new TranslationIndex('de');
+  const value = 'Dr. {@nickname}, guten <I>Mor<i>gen</i></I>!\n<Substitute> bleibt.';
+  const file: OperatorDraft = { version: 1, lang: 'de', id, text: { [source]: value },
+    terms: { slow: { name: 'Langsam', description: 'Reduziert Bewegung.\nNicht stapelbar.' } } };
+  const draft = readerDraft(file, { lines: [], glossary: [] }, index);
+  assert.equal(operatorStoryLookups(null, draft).file({ section: 'File', description: source, unlock: '' }).text, value);
+  const shown = 'Doktor, guten Morgen!\n<Substitute> bleibt.';
+  const ref = { language: 'de', document, key: draftKey(source), version: translationVersion(source, value) };
+  assert.deepEqual(index.find(shown), [ref]);
+  assert.deepEqual(index.find(value), []);
+  assert.equal(index.excerpt(index.find(shown)[0]), shown);
+  const first = index.find('Doktor, guten Morgen!');
+  assert.deepEqual(first, [ref]);
+  assert.equal(index.excerpt(first[0]), 'Doktor, guten Morgen!');
+  assert.equal(index.find('Nicht stapelbar.')[0].document, 'glossary');
+  index.passage(document, 'another', 'A different field', 'Doktor, guten Morgen!');
+  assert.equal(index.find('Doktor, guten Morgen!').length, 2, 'a matching alias must not displace another field');
+  const editor = new TranslationIndex('de', true);
+  editor.passage(document, 'missing', source, '');
+  index.passage(document, 'missing', source, '');
+  assert.equal(editor.find('Doctor, good morning!').length, 1);
+  assert.equal(index.find('Doctor, good morning!').length, 0);
+});
+
+test('a formatted quote keeps its exact owner and excerpt beyond the reverse lookup limit', () => {
+  const index = new TranslationIndex('de');
+  const raw = '<i>Guten Morgen</i>, Dr. {@nickname}!', shown = 'Guten Morgen, Doktor!';
+  for (let i = 0; i < 70; i++) index.passage('operator:char_' + i, 'voice', raw, raw);
+  const bind = index.passageRef('operator:char_291_aglina', 'voice', raw, raw)!;
+  const node = { textContent: shown } as HTMLElement;
+  bind(node);
+  const owner = index.ownerFor(node)!;
+  assert.equal(owner.document, 'operator:char_291_aglina');
+  assert.equal(owner.version, translationVersion(raw, raw));
+  assert.equal(index.excerpt(owner), shown);
+  node.textContent = raw;
+  assert.equal(index.ownerFor(node), undefined);
+  node.textContent = shown;
+  bind(null);
+  assert.equal(index.ownerFor(node), undefined);
+});
+
+test('native voice titles, raw game edits and uncommon forms of address resolve to the correct field', () => {
+  const id = 'char_291_aglina', document = 'operator:' + id;
+  const index = new TranslationIndex('ja');
+  const source = 'Dr.{@nickname}、おはよう。', value = 'Dr.{@nickname}、おはようございます！';
+  const file: OperatorStoryFile = { version: 1, lang: 'ja', id,
+    voices: { [id]: { CN_001: { title: '挨拶', text: source } } } };
+  const key = nativeKey('voices/' + id + '/CN_001/text');
+  const updated = readerClient(file, { lines: [{ key, value, source }], glossary: [] }, index);
+  assert.equal(updated.voices?.[id].CN_001.text, value);
+  assert.equal(file.voices?.[id].CN_001.text, source);
+  assert.deepEqual(index.find('ドクター、おはようございます！'),
+    [{ language: 'ja', document, key, version: translationVersion(source, value) }]);
+  assert.equal(index.find('挨拶')[0].key, nativeKey('voices/' + id + '/CN_001/title'));
+  for (const [language, raw, shown] of [
+    ['zh-CN', '{@nickname}博士！', '博士！'], ['ko', '{@nickname} 선생님!', '선생님!'],
+    ['de', 'Professor {@nickname}!', 'Professor!'], ['ru', 'Для доктора {@nickname}.', 'Для доктора.'],
+    ['hi', 'डॉ. {@nickname}!', 'डॉक्टर!'], ['vi', 'Bác sĩ {@nickname}!', 'Tiến sĩ!'],
+  ]) {
+    const local = new TranslationIndex(language);
+    local.passage(document, key, raw, raw);
+    assert.equal(local.excerpt(local.find(shown)[0]), shown);
+  }
 });
 
 test('only an immutable, private release review can use a bundled query-language preview', () => {

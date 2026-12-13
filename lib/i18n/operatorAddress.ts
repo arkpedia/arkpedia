@@ -7,6 +7,10 @@ const doctor: Record<string, string> = {
   ms: 'Doktor', th: 'ด็อกเตอร์', vi: 'Tiến sĩ',
 };
 
+// The renderer and the translation lookup must recognize exactly the same
+// delimiters. Game terms such as <Substitute> are literal, visible text.
+export const operatorEmphasis = /(<\/?i>)/gi;
+
 // Arene calls the Doctor “Professor”. Preserve that form and Russian case endings.
 const explicitTitle = /(Prof(?:essore?|esor|esseur)?|проф(?:ессор)?|प्रोफेसर|Giáo sư|доктор(?:а|у|ом|е))\.*[ \t]*\{@nickname\}|\{@nickname\}[ \t]*(老師|老师|先生|선생님)/giu;
 

@@ -65,13 +65,41 @@ test('an operator reads its Japanese name with the English one under it, and Eng
   await expect(page.getByRole('option').first().locator('.site-search-title')).toHaveText('ジェシカ');
 });
 
-test('/search?s= with a stage\'s exact Japanese name waits for the names and opens the stage', async ({ page }) => {
+async function delayedSearch(page: Page) {
   await japanese(page);
   // The language lasts for the tab: set it on one page, then search from the address.
   await page.goto('/schedule?lang=ja');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
+  // Hold verification until the English index has arrived. The old race
+  // consumed the one auto-jump before the Japanese name could be resolved.
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/site-text?lang=ja&preview=1', async route => {
+    await gate;
+    await route.continue();
+  });
   await page.goto('/search?s=' + encodeURIComponent('暴君'));
+  try {
+    await expect(page.getByRole('searchbox')).toHaveValue('暴君');
+    await expect(page.locator('.site-search-page-count')).toContainText('暴君');
+    return release;
+  } catch (error) { release(); throw error; }
+}
+
+test('/search?s= with a stage\'s exact Japanese name waits for the names and opens the stage', async ({ page }) => {
+  const release = await delayedSearch(page);
+  release();
   await expect(page).toHaveURL(/\/stages\/browse\?s=1-7$/);
+});
+
+test('typing during language verification cancels an earlier exact-name jump', async ({ page }) => {
+  const release = await delayedSearch(page);
+  const field = page.getByRole('searchbox');
+  try { await field.fill('Jessica'); } finally { release(); }
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
+  await expect(page.locator('main')).toContainText('ジェシカ');
+  await expect(page).toHaveURL(/\/search\?s=Jessica$/);
+  await expect(field).toHaveValue('Jessica');
 });
 
 test('an English reader\'s search fetches no names and reads English', async ({ page }) => {

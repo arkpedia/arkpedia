@@ -392,6 +392,19 @@ test('the endpoints add a language from the AI text, save, publish, fill and rem
       assert.equal((await post({ action: 'add', ...japanese })).status, 503);
       assert.equal((await call(siteText as Handler, 'GET', { lang: 'ja', preview: '1' })).status, 404);
     } finally { bare.sqlite.close(); }
+
+    // Only genuinely absent or unoffered languages should end a reader's preview.
+    const env = (scope[context] as { env: Record<string, unknown> }).env;
+    env.ARKPEDIA_ACCOUNTS_DB = { prepare() { throw Error('D1 database is locked'); } };
+    const read = (host: string) => call(siteText as Handler, 'GET', { lang: 'ja', preview: '1' }, undefined, { host });
+    const busy = await read('www.arkpedia.net');
+    assert.equal(busy.status, 503);
+    assert.doesNotMatch(JSON.stringify(busy.body), /D1|locked|messages/);
+    delete env.ARKPEDIA_ACCOUNTS_DB;
+    assert.equal((await read('preview.arkpedia.net')).status, 503);
+    assert.equal((await read('127.0.0.1:3000')).status, 200);
+    env.ARKPEDIA_DEPLOYMENT_ROLE = 'production';
+    assert.equal((await read('alternate.test')).status, 503);
   } finally {
     scope[context] = before.context;
     globalThis.fetch = before.fetch;

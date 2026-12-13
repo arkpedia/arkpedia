@@ -1397,7 +1397,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                             .filter((v): v is string => !!v)
                             .map((req, i) => (
                               <p key={i} className="hint">
-                                • {req}
+                                • <span>{req}</span>
                               </p>
                             ))}
                       </div>
@@ -1416,7 +1416,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                             </p>
                             {getModuleStageEffects(activeModule, activeModuleStage).map(effect => (
                               <p key={effect.label}>
-                                <b>{moduleEffectLabel(effect.label)}:</b> <CombatText text={recordText.translate(effect.text)} />
+                                <b>{moduleEffectLabel(effect.label)}:</b> <span><CombatText text={recordText.translate(effect.text)} /></span>
                               </p>
                             ))}
                             {baseModuleRange && activeModuleRange && (

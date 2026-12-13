@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PRIVACY_TEXT } from '../../components/privacy/strings';
 import { translationVersion } from '../../lib/i18n/review/model';
+import { draftKey } from '../../lib/i18n/review/game';
 import type { ReviewDocument, ReviewSave } from '../../lib/i18n/review/types';
 
 const english = PRIVACY_TEXT.messages['notice.community.translations'];
@@ -65,6 +66,50 @@ test('touch and keyboard can report one passage without copying selected words, 
   await expect(page.getByRole('dialog').getByRole('status')).toHaveText('Vielen Dank für deine Hilfe.');
   expect(posts).toEqual([{ ref, preview: true, suggestion: 'Ein besserer Vorschlag.' }]);
   expect(staff).toEqual([]);
+});
+
+test('a formatted voice and a module effect point to their full original fields', async ({ page, isMobile }) => {
+  const id = 'char_291_aglina';
+  const source = "Dr. {@nickname}, I made a really strong brew with our new coffee machine. Wanna try? You can only have one cup a day, though. Don't want you up all night!";
+  const line = 'Mein Kaffee ist stark. '.repeat(12) + '<i>Probier ihn, Dr. {@nickname}!</i>';
+  const effect = 'SP recovery +0.2/s when there are enemies within range';
+  const benefit = 'SP-Regeneration +0.2/s, wenn Gegner in Reichweite sind.';
+  const entry = (key: string, value: string) => ({
+    language: 'de', document: 'operator:' + id, key: draftKey(key), version: translationVersion(key, value),
+  });
+  const voice = entry(source, line);
+  const posts: unknown[] = [];
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await reader(page);
+  await page.route('**/_operator-drafts/de/' + id + '.json*', route => route.fulfill({
+    json: { version: 1, id, lang: 'de', text: { [source]: line, [effect]: benefit } },
+  }));
+  await page.route('**/api/translation-reports*', route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { confirmed: [voice, entry(effect, benefit)] } });
+    posts.push(route.request().postDataJSON());
+    return route.fulfill({ json: { received: true } });
+  });
+  await page.goto('/operators/Angelina?lang=de#voiceLines');
+  const passage = '#operator-voiceLines li p[lang="de"]';
+  await expect(page.locator(passage)).toHaveAttribute('data-translation-flag', 'confirmed');
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator(passage + ' em').scrollIntoViewIfNeeded();
+  await selectPart(page, passage + ' em');
+  const report = page.getByRole('button', { name: 'Übersetzung melden' });
+  if (isMobile) await report.tap();
+  else await report.click();
+  const quote = page.locator('form[data-translation-tools] blockquote');
+  await expect(quote).toContainText('Probier ihn, Doktor!');
+  await expect(quote).not.toContainText(/\{@nickname\}|<\/?i>/);
+  await page.getByRole('button', { name: 'Senden', exact: true }).click();
+  await expect(page.getByRole('dialog').getByRole('status')).toBeVisible();
+  expect(posts).toEqual([{ ref: voice, preview: true }]);
+  await page.keyboard.press('Escape');
+  const body = '.op-module-stage-detail > p > span[data-translation-flag="confirmed"]';
+  await expect(page.locator(body).first()).toHaveText(benefit);
+  await selectPart(page, body);
+  await report.click();
+  await expect(quote).toHaveText(benefit);
 });
 
 test('navigating cancels the form and an offline or hanging request never traps the reader', async ({ page }) => {
