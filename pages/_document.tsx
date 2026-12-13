@@ -55,10 +55,10 @@ export default function Document() {
         />
         {/* Let the dense lists wait for their observers. Static HTML always
             opens the map and upcoming schedule, so skip those images on deep
-            links to other views. Native lazy loading resumes if startup fails. */}
+            links to other views. If startup fails, restore native image loading and the Polls maker links. */}
         <script dangerouslySetInnerHTML={{ __html: `(function(){
           var path=location.pathname, body=document.body;
-          if(!['/story','/schedule','/polls/tier-list','/polls/chart-maker','/tools/trends'].includes(path))return;
+          if(!['/story','/schedule','/polls','/polls/tier-list','/polls/chart-maker','/tools/trends'].includes(path))return;
           var query=new URLSearchParams(location.search), view=query.get('view');
           if(path=='/story'&&view!='list')return;
           if(path=='/story'||(path=='/schedule'&&(view=='calendar'||query.get('past')=='1')))body.dataset.openingView=path.slice(1);

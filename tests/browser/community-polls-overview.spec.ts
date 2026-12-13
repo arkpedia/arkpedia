@@ -46,3 +46,41 @@ for(const theme of ['dark','light'])test(`pull overview keeps artwork and uses t
   await expect(pull.getByRole('group',{name:'Pull or Skip banners'}).locator('figure')).toHaveCount(3);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   if(process.env.ARKPEDIA_QA_CAPTURE)await page.screenshot({path:`${process.env.ARKPEDIA_QA_CAPTURE}/polls-clean-overview-${theme}-${info.project.name}.png`,animations:'disabled',fullPage:true});
 });
+
+for (const availability of ['open','closed','failed']) {
+  test(`maker links appear in their final position when poll availability is ${availability}`, async ({page}) => {
+    await prepare(page,'dark');
+    let reads = 0, release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/api/polls/settings', async route => {
+      reads++;
+      await pending;
+      if (availability === 'failed') return route.fulfill({status:503,json:{}});
+      const open = availability === 'open';
+      return route.fulfill({json:{'pull-or-skip':{open,featured:open,results:true,resultsAfterClose:false,closesAt:null}}});
+    });
+    const maker = page.locator('main a[href^="/polls/tier-list#"]').first();
+    try {
+      await page.goto('/polls',{waitUntil:'domcontentloaded'});
+      await expect.poll(() => reads).toBe(1);
+      await expect(page.getByText('Loading polls…')).toBeVisible();
+      await expect(maker).toBeAttached();
+      await expect(maker).toBeHidden();
+    } finally { release(); }
+    await expect(maker).toBeVisible();
+    await expect(page.getByText(availability === 'failed' ? 'Poll availability could not be loaded.' : availability === 'closed' ? 'No polls are open.' : 'Make your picks',{exact:true})).toBeVisible();
+    await maker.focus();
+    await expect(maker).toBeFocused();
+    await expect(maker).toBeInViewport();
+    expect(reads).toBe(1);
+  });
+}
+
+test.describe('without JavaScript', () => {
+  test.use({javaScriptEnabled:false});
+  test('the poll directory still links directly to both makers', async ({page}) => {
+    await page.goto('/polls');
+    await expect(page.locator('main a[href^="/polls/tier-list#"]').first()).toBeVisible();
+    await expect(page.locator('main a[href^="/polls/chart-maker#"]').first()).toBeVisible();
+  });
+});

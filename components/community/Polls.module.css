@@ -1,6 +1,17 @@
 .page { display:grid; gap:14px; }
 .page > h2 { margin:16px 0 0; }
 .page > h2:first-child { margin-top:0; }
+/* Show the makers together with the poll cards. The document drops the
+   startup marker after five seconds if the scripts never arrive. */
+:global(body[data-defer-media]) .page > [data-loading] ~ .previous { display:none; }
+:global(body[data-defer-media]) .page > [data-loading] { display:grid; gap:14px; }
+:global(body[data-defer-media]) .page > [data-loading]::before,
+:global(body[data-defer-media]) .page > [data-loading]::after {
+  content:""; order:1; min-height:96px; padding:var(--card-inset); background:
+    linear-gradient(var(--line),var(--line)) left top / 32% 1em no-repeat content-box,
+    linear-gradient(var(--line),var(--line)) left 2em / 56% .7em no-repeat content-box,
+    var(--panel);
+}
 .pullEditions { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; }
 @media (min-width:960px) {
   .pullEditions[data-paired="true"] { grid-template-columns:repeat(2,minmax(0,1fr)); }

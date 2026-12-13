@@ -37,7 +37,7 @@ function LeaderFigures({leaders}:{leaders:Leader[]}){
   })}</>;
 }
 export default function Polls({skins=[],previousLeaders=[],pullBanners=[],pullPortraits={},makerSamples=[],now}:Props){
-  const {polls,error:settingsError}=usePublicPolls();
+  const {polls,error:settingsError}=usePublicPolls(5_000);
   const text=useSiteText(POLLS_TEXT);
   const pull=polls?.['pull-or-skip'], drip=polls?.['favourite-skins'], power=polls?.['power-scale'];
   const endfield = polls?.[ENDFIELD_POLL];
@@ -65,7 +65,7 @@ export default function Polls({skins=[],previousLeaders=[],pullBanners=[],pullPo
     <PageHeader slim eyebrow={text('index.eyebrow')} title={text('index.title')} sub={text('index.sub')}/>
     <main className={styles.page}>
       <h2 className="section-title">{heading}</h2>
-      {!hasOpen && !featured.length && <p className="hint" role="status">{settingsError ? text('gate.loadFailed') : polls ? text('index.none') : text('index.loading')}</p>}
+      {!hasOpen && !featured.length && <p className="hint" data-loading={!polls && !settingsError || undefined} role="status">{settingsError ? text('gate.loadFailed') : polls ? text('index.none') : text('index.loading')}</p>}
       {(showPull || showEndfield) && <div className={styles.pullEditions} data-paired={!!showPull && !!showEndfield}>
         {showPull && <PullPollIndexCard policy={pull} banners={pullBanners} portraits={pullPortraits} now={now}/>}
         {showEndfield && <PullPollIndexCard endfield policy={endfield} banners={endfieldBanners} portraits={{}} now={now}/>}
