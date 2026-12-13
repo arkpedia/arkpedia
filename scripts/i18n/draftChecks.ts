@@ -1,5 +1,5 @@
 import { translationProblem } from '../../lib/i18n/siteText';
-import { CLIENT_TERM_LANGUAGES, isEnglishClientLanguage, KEPT_WHEN_MEANT, termProblems, type GameTerms } from '../../lib/i18n/gameTerms';
+import { CLIENT_TERM_LANGUAGES, isEnglishClientLanguage, KEPT_WHEN_MEANT, OPERATOR_TERMS, termProblems, type GameTerms } from '../../lib/i18n/gameTerms';
 
 /*
  * What a translated interface message must keep from its English, beyond what Admin asks of a
@@ -82,9 +82,9 @@ export function draftProblem(lang: string, english: string, translation: string 
  * way. Every caller passes the glossary, or null where the data has none yet.
  */
 export function draftTermNotes(lang: string, english: string, translation: string, glossary: GameTerms | null): string[] {
-  if (glossary && isEnglishClientLanguage(lang)) {
+  if (glossary && Object.hasOwn(OPERATOR_TERMS, lang)) {
     return termProblems(english, translation, lang, glossary, 'site', {}).filter(term => KEPT_WHEN_MEANT.has(term.id))
-      .map(term => term.id === 'skill' ? `Use "${term.expected[0]}" for an operator’s Skill.`
+      .map(term => Object.hasOwn(OPERATOR_TERMS[lang], term.id) ? `Use "${term.expected[0]}" for an operator’s ${term.en}.`
         : `"${term.en}" stays in English where it means the game's ${term.en}; translate it where it does not.`);
   }
   if (!glossary || !(CLIENT_TERM_LANGUAGES as readonly string[]).includes(lang)) return [];
@@ -98,17 +98,17 @@ const KEPT_LABELS = /^enemies:statusName\./;
 /**
  * For a language whose readers play the Global client in English (ENGLISH_CLIENT_LANGUAGES), the
  * game's words a draft does not keep in English: the class and base room names, Sanity, Orundum,
- * Elite, Potential, Mastery, the damage types and the rest (lib/i18n/gameTermCheck.ts), and the
+ * Elite, the damage types and the rest (lib/i18n/gameTermCheck.ts), and the
  * status labels whole. A problem, not a note: the English word is the one the reader meets in the
  * game, so a draft that translates it sends them looking for a word the game never prints.
  */
 export function draftKeptTermProblem(lang: string, key: string, english: string, translation: string, glossary: GameTerms | null): string | null {
-  if (!isEnglishClientLanguage(lang)) return null;
-  if (KEPT_LABELS.test(key)) return translation === english ? null : `Keep the game's word: "${english}".`;
+  if (!Object.hasOwn(OPERATOR_TERMS, lang)) return null;
+  if (isEnglishClientLanguage(lang) && KEPT_LABELS.test(key)) return translation === english ? null : `Keep the game's word: "${english}".`;
   if (!glossary) return null;
   const scope = key.startsWith('record-') ? 'game' : 'site';
   const lost = termProblems(english, translation, lang, glossary, scope, {}).filter(term => !KEPT_WHEN_MEANT.has(term.id));
-  const local = lost.find(term => term.id === 'module');
-  if (local) return `Use "${local.expected[0]}" for Module.`;
+  const local = lost.find(term => Object.hasOwn(OPERATOR_TERMS[lang], term.id));
+  if (local) return `Use "${local.expected[0]}" for ${local.en}.`;
   return lost.length ? `Keep the game's English: ${lost.map(term => `"${term.en}"`).join(', ')}.` : null;
 }

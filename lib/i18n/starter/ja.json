@@ -5965,7 +5965,7 @@
   "account:summary.operators": "{count, plural, other {オペレーター{shown}人}}",
   "account:summary.skins": "{count, plural, other {コーデ{shown}着}}",
   "account:summary.materials": "{count, plural, other {素材{shown}種}}",
-  "account:summary.stages": "{count, plural, other {クリア済みステージ{shown}}}",
+  "account:summary.stages": "{count, plural, other {クリア済みステージ{shown}件}}",
   "account:summary.join": "、",
   "account:summary.training": " {operator}のスキル{skill}は訓練室で訓練中です。プランナーでは特化{mastery}として数えます。",
   "account:summary.pullsFailed": " スカウト履歴を読み込めませんでした（{error}）。それ以外はインポートしました。",

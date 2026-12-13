@@ -12,9 +12,9 @@ function SourceCredit({ credit }: { credit: string }) {
 }
 
 /** Inspect the affected text, not just the operator's release region. */
-export default function TranslationNote({ region, credit, text }: { region?: 'CN' | 'Global'; credit?: string; text: unknown }) {
+export default function TranslationNote({ region, credit, text, native }: { native?: boolean; region?: 'CN' | 'Global'; credit?: string; text: unknown }) {
   const say = useSiteText(OPERATOR_TEXT);
-  if (region !== 'CN' && !credit) return null;
+  if (native || (region !== 'CN' && !credit)) return null;
   const content = JSON.stringify(text, (key, value) => key === 'icon' || key === 'rawName' ? undefined : value) ?? '';
   if (!content || content === 'null') return null;
   const incomplete = /\p{Script=Han}/u.test(content);

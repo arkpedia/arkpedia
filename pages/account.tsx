@@ -1,3 +1,4 @@
+import { summarySentences } from '@/lib/account/summarySpacing';
 import { useMemo, useState } from 'react';
 import PageMeta from '@/components/layout/PageMeta';
 import type { GetStaticProps } from 'next';
@@ -138,9 +139,10 @@ export default function AccountPage({ skins, operators }: Props) {
           )}
           {account && (
             <p className="hint">
-              {(profile?.registeredAt ? text('page.registered', { date: day(profile.registeredAt, locale), age: age(profile.registeredAt, now, text) }) : '')
-                + text('page.imported', { date: day(account.importedAt, locale), server: common(`server.${account.server}`) })
-                + (profile?.secretary ? text('page.assistant', { operator: profile.secretary }) : '')}
+              {summarySentences(locale,
+                profile?.registeredAt ? text('page.registered', { date: day(profile.registeredAt, locale), age: age(profile.registeredAt, now, text) }) : '',
+                text('page.imported', { date: day(account.importedAt, locale), server: common(`server.${account.server}`) }),
+                profile?.secretary ? text('page.assistant', { operator: profile.secretary }) : '')}
             </p>
           )}
         </section>

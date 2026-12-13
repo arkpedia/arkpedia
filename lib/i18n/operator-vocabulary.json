@@ -1,0 +1,132 @@
+{
+  "de": {
+    "operator": ["Operator", "Operatoren", "Operators", "Operatorin", "Operatorinnen"],
+    "skill": ["Skill", "Skills"],
+    "module": ["Module"],
+    "talent": ["Talent", "Talente", "Talenten", "Talents"],
+    "trust": ["Trust"],
+    "potential": ["Potential", "Potentiale", "Potentialen", "Potentials"],
+    "mastery": ["Mastery", "Masteries"],
+    "baseSkill": ["Basis-Skill", "Basis-Skills"]
+  },
+  "es": {
+    "operator": ["operador", "operadores", "operadora", "operadoras"],
+    "skill": ["habilidad", "habilidades"],
+    "module": ["módulo", "módulos"],
+    "talent": ["talento", "talentos"],
+    "trust": ["confianza"],
+    "potential": ["potencial", "potenciales"],
+    "mastery": ["maestría", "maestrías"],
+    "baseSkill": ["habilidad de la base", "habilidades de la base"]
+  },
+  "fr": {
+    "operator": ["opérateur", "opérateurs", "opératrice", "opératrices"],
+    "skill": ["compétence", "compétences"],
+    "module": ["module", "modules"],
+    "talent": ["talent", "talents"],
+    "trust": ["confiance"],
+    "potential": ["potentiel", "potentiels"],
+    "mastery": ["maîtrise", "maîtrises"],
+    "baseSkill": ["compétence de base", "compétences de base"]
+  },
+  "hi": {
+    "operator": ["ऑपरेटर", "ऑपरेटरों", "ऑपरेटर्स"],
+    "skill": ["स्किल", "स्किल्स", "स्किलें", "स्किलों"],
+    "module": ["मॉड्यूल", "मॉड्यूल्स", "मॉड्यूलों"],
+    "talent": ["Talent", "Talents", "टैलेंट"],
+    "trust": ["Trust", "ट्रस्ट"],
+    "potential": ["Potential", "पोटेंशियल"],
+    "mastery": ["Mastery", "Masteries", "मास्टरी"],
+    "baseSkill": ["बेस स्किल", "बेस स्किल्स", "बेस स्किलें", "बेस स्किलों"]
+  },
+  "id": {
+    "operator": ["Operator"],
+    "skill": ["Skill"],
+    "module": ["Module"],
+    "talent": ["Talent"],
+    "trust": ["Trust"],
+    "potential": ["Potential"],
+    "mastery": ["Mastery"],
+    "baseSkill": ["Base Skill"]
+  },
+  "it": {
+    "operator": ["operatore", "operatori", "operatrice", "operatrici"],
+    "skill": ["abilità"],
+    "module": ["modulo", "moduli"],
+    "talent": ["talento", "talenti"],
+    "trust": ["fiducia"],
+    "potential": ["potenziale", "potenziali"],
+    "mastery": ["maestria", "maestrie"],
+    "baseSkill": ["abilità base", "abilità della base"]
+  },
+  "ms": {
+    "operator": ["Operator"],
+    "skill": ["Skill"],
+    "module": ["Modul", "Module"],
+    "talent": ["Talent"],
+    "trust": ["Trust"],
+    "potential": ["Potential"],
+    "mastery": ["Mastery"],
+    "baseSkill": ["Skill pangkalan"]
+  },
+  "pt-BR": {
+    "operator": ["operador", "operadores", "operadora", "operadoras"],
+    "skill": ["habilidade", "habilidades"],
+    "module": ["módulo", "módulos"],
+    "talent": ["talento", "talentos"],
+    "trust": ["confiança"],
+    "potential": ["potencial", "potenciais"],
+    "mastery": ["maestria", "maestrias"],
+    "baseSkill": ["habilidade da base", "habilidades da base"]
+  },
+  "pt-PT": {
+    "operator": ["operador", "operadores", "operadora", "operadoras"],
+    "skill": ["habilidade", "habilidades"],
+    "module": ["módulo", "módulos"],
+    "talent": ["talento", "talentos"],
+    "trust": ["confiança"],
+    "potential": ["potencial", "potenciais"],
+    "mastery": ["mestria", "mestrias"],
+    "baseSkill": ["habilidade da base", "habilidades da base"]
+  },
+  "ru": {
+    "operator": ["оператор", "оператора", "оператору", "оператором", "операторе", "операторы", "операторов", "операторам", "операторами", "операторах"],
+    "skill": ["навык", "навыка", "навыку", "навыком", "навыке", "навыки", "навыков", "навыкам", "навыками", "навыках"],
+    "module": ["модуль", "модуля", "модулю", "модулем", "модуле", "модули", "модулей", "модулям", "модулями", "модулях"],
+    "talent": ["талант", "таланта", "таланту", "талантом", "таланте", "таланты", "талантов", "талантам", "талантами", "талантах"],
+    "trust": ["доверие", "доверия", "доверию", "доверием", "доверии"],
+    "potential": ["потенциал", "потенциала", "потенциалу", "потенциалом", "потенциале", "потенциалы", "потенциалов", "потенциалам", "потенциалами", "потенциалах"],
+    "mastery": ["мастерство", "мастерства", "мастерству", "мастерством", "мастерстве"],
+    "baseSkill": ["навык базы", "навыка базы", "навыку базы", "навыком базы", "навыке базы", "навыки базы", "навыков базы", "навыкам базы", "навыками базы", "навыках базы"]
+  },
+  "th": {
+    "operator": ["โอเปอเรเตอร์"],
+    "skill": ["สกิล"],
+    "module": ["โมดูล"],
+    "talent": ["พรสวรรค์"],
+    "trust": ["Trust", "ค่า Trust", "ค่าเชื่อใจ"],
+    "potential": ["Potential", "ศักยภาพ"],
+    "mastery": ["Mastery"],
+    "baseSkill": ["สกิลฐานทัพ"]
+  },
+  "vi": {
+    "operator": ["Operator"],
+    "skill": ["Kỹ năng", "kỹ năng"],
+    "module": ["Module"],
+    "talent": ["Talent"],
+    "trust": ["Trust"],
+    "potential": ["Potential"],
+    "mastery": ["Mastery"],
+    "baseSkill": ["Kỹ năng căn cứ", "kỹ năng căn cứ"]
+  },
+  "zh-TW": {
+    "operator": ["幹員"],
+    "skill": ["技能"],
+    "module": ["模組"],
+    "talent": ["天賦"],
+    "trust": ["信賴", "信賴值"],
+    "potential": ["潛能"],
+    "mastery": ["專精", "專一", "專二", "專三", "全專精"],
+    "baseSkill": ["後勤技能"]
+  }
+}

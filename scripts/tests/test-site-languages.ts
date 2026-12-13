@@ -509,3 +509,74 @@ test('a terminology update refreshes unreviewed AI labels only against their ori
   }
   assert.deepEqual(currentOperatorLabels([], labels), []);
 });
+
+test('editor and file import preserve separators and intentional sentence spacing only', async () => {
+  const { translationValue } = await import('../../lib/i18n/languageModel');
+  const entries = {
+    'account:summary.join': ', ',
+    'account:unheld.partsJoin': ' und ',
+    'account:summary.training': ' Skill {skill} von {operator} zählt als Mastery {mastery}.',
+    'account:page.registered': 'Seit {date} ({age}). ',
+    'chrome:account.mine': '  Konto  ',
+  };
+  const result = plannedImport(messages, [], entries, 'reviewed');
+  assert.deepEqual(result.refused, []);
+  for (const { key, value } of result.edits) {
+    const raw = entries[key as keyof typeof entries];
+    assert.equal(value, key === 'chrome:account.mine' ? 'Konto' : raw);
+    assert.equal(translationValue(messages.find(item => item.key === key)?.english, raw), value);
+  }
+  assert.equal(translationValue(' and ', '   '), '');
+  assert.equal(plannedImport(messages, [], { 'account:summary.join': ' ' }, 'ai').refused.length, 1);
+});
+
+test('revised labels reach only previously shipped, unreviewed AI rows, including record drafts', async () => {
+  const { currentOperatorLabels } = await import('../../lib/i18n/starterPacks');
+  const revisions: Record<string, Record<string, string[]>> = JSON.parse(fs.readFileSync('scripts/build/operator-label-revisions.json', 'utf8'));
+  const records: Record<string, string> = JSON.parse(fs.readFileSync('lib/i18n/record-drafts/sources.json', 'utf8'));
+  const sources = [...messages, ...Object.entries(records).map(([key, english]) => ({ key, english, hash: sourceHash(english) }))];
+  for (const code of STARTER_LANGUAGES) {
+    const read = (dir: string) => JSON.parse(fs.readFileSync(`lib/i18n/${dir}/${code}.json`, 'utf8'));
+    const values = { ...read('record-drafts'), ...read('starter') };
+    const pack = operatorLabelPack(code, sources, values, revisions[code]);
+    for (const [key, previous] of Object.entries(revisions[code])) {
+      assert.ok(previous.length && pack[key]?.previous?.length, `${code} ${key}`);
+      assert.ok(previous.every(hash => /^[a-z0-9]+$/.test(hash)));
+      assert.equal(pack[key].value, values[key]);
+      const custom = { key, sourceHash: pack[key].sourceHash, value: 'custom', origin: 'ai' as const, reviewed: false, updatedAt: '', editor: null };
+      assert.deepEqual(currentOperatorLabels([custom], pack), [custom]);
+    }
+    const key = 'account:summary.join';
+    if (values[key] === ', ') {
+      const row = { key, sourceHash: hashes.get(key)!, value: ',', origin: 'ai' as const, reviewed: false, updatedAt: '', editor: null };
+      assert.deepEqual(currentOperatorLabels([row], pack), [{ ...row, value: ', ' }]);
+      for (const protectedRow of [{ ...row, reviewed: true }, { ...row, origin: 'manual' as const }, { ...row, sourceHash: 'old' }]) {
+        assert.deepEqual(currentOperatorLabels([protectedRow], pack), [protectedRow]);
+      }
+    }
+    assert.ok(!Object.keys(revisions[code]).some(k => k.startsWith('record-story-map:')));
+  }
+});
+
+test('import counts, training and omitted entries remain readable with old trimmed rows', async () => {
+  const { summarySeparator, summarySentences } = await import('../../lib/account/summarySpacing');
+  for (const code of STARTER_LANGUAGES) {
+    const pack = JSON.parse(fs.readFileSync(`lib/i18n/starter/${code}.json`, 'utf8'));
+    for (const key of ['summary.join', 'unheld.partsJoin', 'unheld.namesJoin']) {
+      const separator = pack['account:' + key];
+      assert.equal(summarySeparator(code, separator.trim()), separator, `${code}: ${key}`);
+    }
+    const gap = /^(?:zh|ja)/.test(code) ? '' : ' ';
+    assert.equal(summarySentences(code, 'A.', '', 'B.', ' C.'), 'A.' + gap + 'B.' + gap + 'C.');
+    const phrase = (key: string, params = {}) => formatMessage(pack['account:' + key], params, code);
+    const trained = phrase('summary.training', { operator: 'Angelina', skill: 2, mastery: 3 });
+    const pulls = phrase('summary.pulls', { count: 0, shown: '0' });
+    const failed = phrase('summary.pullsFailed', { error: 'X' });
+    const skipped = phrase('unheld.skipped', { parts: 'Y' });
+    for (const status of [pulls, failed]) {
+      const old = [trained, status, skipped].map(s => s.trim());
+      assert.equal(summarySentences(code, ...old), old.join(gap));
+      assert.equal(summarySentences(code, trained, status, skipped), old.join(gap));
+    }
+  }
+});

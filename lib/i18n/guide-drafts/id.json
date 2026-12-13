@@ -305,7 +305,7 @@
   "s3:1k7ttpazyfc": "Skill kuat yang paling aman milik Vulpisfoglia. Hebat sebagai pembuka stage dan tetap bisa bertahan di lapangan untuk menambah damage atau utilitas."
  },
  "char_4027_heyak": {
-  "s3:wzd2urcywm": "Skill andalan Ho'olheyak yang sulit terlihat menonjol. Tornadonya single-target, tidak terlalu cepat atau sakit, serta tidak benar-benar memberi levitasi atau silence permanen. Bisa dipakai untuk sedikit utilitasnya, tetapi kini dianggap luxury Mastery."
+  "s3:wzd2urcywm": "Skill andalan Ho'olheyak ini sulit dimaksimalkan. Tiap tornado hanya mengenai satu target, lajunya lambat dan damage-nya tidak terlalu besar. Efek Levitate dan Silence juga tidak bertahan terus-menerus. Masih berguna untuk menambah kontrol atau damage, tapi Mastery-nya bukan prioritas saat ini."
  },
  "char_4031_liesel": {
   "s2:1kxgt6ygdqh": "Skill kedua Ripresa memungkinkan serangan tepat waktu yang menghujani gerombolan musuh dengan damage besar. Skill yang seru untuk di-Mastery."
@@ -438,10 +438,10 @@
  },
  "char_4202_haruka": {
   "s2:1lk2q7sdhtb": "Skill terbaik dan paling terkenal milik Haruka yang memberikan pemulihan besar, damage, serta Sanctuary untuk mengurangi damage yang diterima. Sangat mudah dipakai dan disukai banyak pemain.",
-  "s3:t5of5wft36": "Jika ada banyak musuh jarak jauh atau bahkan jarak dekat, durasi panjang skill ini dengan efek levitasi terus-menerus sangat bagus sebagai taktik menahan musuh. Mastery tidak perlu diburu-buru, tetapi layak dipertimbangkan."
+  "s3:t5of5wft36": "Saat musuh jarak jauh atau jarak dekat datang beramai-ramai, durasi Skill yang panjang memungkinkanmu menahan mereka dengan efek Levitate berulang kali. Mastery-nya layak dipertimbangkan, tapi tidak perlu terburu-buru."
  },
  "char_4204_mantra": {
-  "s3:68ktm8nxwp": "Skill andalan Mantra. Jika dipakai dengan baik, banyaknya operator di dalam jangkauannya yang mengaktifkan skill akan menghasilkan durasi Paralyse panjang sehingga musuh tidak bisa menyerang. Output damage-nya tinggi dan makin kuat berkat kemampuannya membuka musuh tak terlihat. Skill hebat untuk di-Mastery."
+  "s3:68ktm8nxwp": "Skill andalan Mantra. Atur waktu aktivasi Skill beberapa Operator dalam jangkauannya agar efek Paralysis bertahan lama dan musuh tidak bisa menyerang. Damage-nya tinggi dan makin besar berkat kemampuan Mantra mengungkap musuh yang tak terlihat. Pilihan bagus untuk Mastery."
  },
  "char_4212_nasti": {
   "s3:1dk0anqp77q": "Skill utama Nasti yang memberimu satu petak jarak jauh tambahan di mana saja sekaligus memberi buff pada unit di atasnya. Beberapa operator lebih menikmati kebebasan penempatan ini daripada yang lain, namun hampir semua operator jarak jauh senang menerima tambahan damage tersebut."

@@ -5965,7 +5965,7 @@
   "account:summary.operators": "{count, plural, other {{shown} 名干员}}",
   "account:summary.skins": "{count, plural, other {{shown} 套时装}}",
   "account:summary.materials": "{count, plural, other {{shown} 种材料}}",
-  "account:summary.stages": "{count, plural, other {已通关 {shown} 个关卡}}",
+  "account:summary.stages": "{count, plural, other {已通关{shown}个关卡}}",
   "account:summary.join": "、",
   "account:summary.training": " {operator}的技能 {skill} 正在训练室中：规划器将其计为专精 {mastery}。",
   "account:summary.pullsFailed": " 无法读取你的寻访记录（{error}）；其余内容已导入。",

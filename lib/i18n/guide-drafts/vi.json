@@ -30,7 +30,7 @@
   "s3:j07alwwbcm": "Kỹ năng chính của Vina Victoria, có thể gây sát thương chuẩn lớn lên nhiều kẻ địch. Có thể hơi khó tối ưu vì cần triệu hồi càng nhiều sư tử càng tốt để tăng sát thương, nhưng đây vẫn là kỹ năng nên nâng nếu bạn dùng Vina Victoria."
  },
  "char_1020_reed2": {
-  "s2:11djjcde1dr": "Kỹ năng này phù hợp với kẻ địch có HP cao và khó hạ gục. Nếu kẻ địch bị \"kẹp giữa\" hai cán sự nhận vòng lửa, kỹ năng sẽ gây sát thương Arts rất lớn.",
+  "s2:11djjcde1dr": "Kỹ năng này hợp để đối phó với những kẻ địch nhiều HP và khó hạ. Nếu kẹp địch giữa hai Operator được bao quanh bởi vòng lửa, bạn sẽ gây được lượng sát thương Arts rất lớn.",
   "s3:26vcqivyafu": "Kỹ năng này phù hợp với kẻ địch yếu hơn và đám đông lớn. Sát thương nổ lan có thể quét sạch các đợt quái lớn đồng thời gây hiệu ứng Giòn Pháp thuật mạnh hơn."
  },
  "char_1023_ghost2": {
@@ -55,7 +55,7 @@
  },
  "char_1031_slent2": {
   "s2:11bilqevpm": "Kỹ năng 2 của Silence là phiên bản mạnh hơn của Silence gốc (Medic), cung cấp hồi máu theo yêu cầu và Bảo Hộ giúp đồng minh trụ lâu hơn. Không bắt buộc phải nâng nhưng ổn cho người chơi thích Silence.",
-  "s3:u5yphzjw8l": "Kỹ năng thứ ba của Silence giúp kéo dài thời gian trụ sân cho một cán sự cụ thể, dù để kéo dài kỹ năng của họ hay giữ chân tinh anh/boss lâu hơn. Chỉ nên cân nhắc cho các chiến thuật đặc thù."
+  "s3:u5yphzjw8l": "Kỹ năng thứ ba của Silence giúp một Operator trụ sân lâu hơn để tiếp tục dùng kỹ năng hoặc giữ chân địch tinh anh hay boss. Chỉ nên cân nhắc khi có chiến thuật cụ thể."
  },
  "char_1032_excu2": {
   "s1:eqkkbclz8r": "Đây là Mastery xa xỉ, chỉ dành cho những người chuyên chơi Executor muốn dùng anh theo kiểu AFK.",
@@ -80,7 +80,7 @@
   "s3:pasa0jinyw": "Kỹ năng này chỉ nên nâng nếu bạn là người chuyên chơi Thorns. Đây là một trong những kỹ năng khó phát huy nhất game vì đòi hỏi vị trí đặt đồng minh chuẩn xác. Khi dùng tốt, nó tạo vùng sát thương lớn kèm hiệu ứng giảm sức mạnh. Chỉ nên cân nhắc khi bạn đã hiểu rõ cách dùng."
  },
  "char_1040_blaze2": {
-  "s2:712qldez2i": "Kỹ năng 2 của Blaze gây sát thương Arts tốt, kèm giảm tốc độ di chuyển và sát thương nguyên tố Burn. Bạn sẽ cần đi kèm Medic để giữ máu cho cô.",
+  "s2:712qldez2i": "Kỹ năng 2 của Blaze gây sát thương Arts khá cao, giảm tốc độ di chuyển của địch và gây sát thương nguyên tố Thiêu đốt (Burn). Bạn cần một Medic để giữ cho cô sống sót.",
   "s3:8yzvolr1pe": "Về mặt kỹ thuật là kỹ năng chính của Blaze, có thể gây rất nhiều sát thương đặc biệt khi đi cùng Yu. Không có Yu vẫn ở mức ổn. Vì tính chất khá gò bó nên kỹ năng này xếp ưu tiên phụ."
  },
  "char_1041_angel2": {
@@ -102,7 +102,7 @@
  },
  "char_1045_svash2": {
   "s2:2aspmc3ukje": "Kỹ năng 2 giảm chi phí DP cho các đơn vị của bạn đồng thời giúp họ có sát thương dồn tức thì cùng hiệu ứng Lạnh hoặc Đóng băng khi triển khai. Rất hợp với người thích lối chơi chủ động cao.",
-  "s3:shv90iqogh": "Kỹ năng 3 hoán đổi chi phí DP giữa cán sự đắt nhất và rẻ nhất, đồng thời giúp SilverAsh và một đơn vị được chọn gây sát thương lớn trong suốt thời gian kỹ năng. Hợp với người thích lối chơi đơn giản, ít thao tác hơn mà vẫn giữ sát thương cao."
+  "s3:shv90iqogh": "Kỹ năng 3 hoán đổi chi phí triển khai của hai Operator có chi phí DP cao nhất và thấp nhất. Trong thời gian hiệu lực, SilverAsh cùng một đồng đội được chọn có thể gây sát thương lớn. Phù hợp nếu bạn thích lối chơi ít thao tác mà vẫn muốn có hỏa lực mạnh."
  },
  "char_1046_sbell2": {
   "s2:mvqrapwpli": "Kỹ năng biểu tượng của Pramanix, nữ hoàng AFK. Khi kích hoạt sẽ có đủ làm chậm, đóng băng và sát thương lớn trong một. Nếu đặt gần ô xanh, nó còn là lớp phòng vệ ngăn hầu hết kẻ địch mặt đất lọt vào.",
@@ -217,9 +217,9 @@
   "s3:2a9bbeho4fg": "Đây là kỹ năng chính của Aak nhưng không còn được dùng rộng rãi ngày nay vì là buff đơn mục tiêu có tác dụng phụ. Chỉ nâng nếu bạn chuyên chơi Aak."
  },
  "char_245_cello": {
-  "s1:vd6i2869yp": "Kỹ năng AFK rất tốt có thể giúp \"hạ gọn\" kẻ địch bằng sát thương Necrosis. Dù vẫn mạnh trong Arknights hiện đại nhưng hiện ít được cộng đồng ưu tiên cân nhắc.",
-  "s2:21gvahdzl82": "Mastery xa xỉ để cân nhắc nếu muốn cho các cán sự khác gây sát thương Necrosis cùng Virtuosa.",
-  "s3:yagfxlku0i": "Kỹ năng chính của Arturia, cung cấp các buff đặc thù đồng thời gây Necrosis diện rộng."
+  "s1:vd6i2869yp": "Kỹ năng AFK rất tốt, có thể hạ gục kẻ địch chỉ trong một đòn nhờ sát thương Hoại tử (Necrosis). Đến nay kỹ năng này vẫn mạnh trong Arknights, dù cộng đồng ít ưu tiên hơn trước.",
+  "s2:21gvahdzl82": "Chỉ nên đầu tư Mastery nếu bạn muốn các Operator khác cùng Virtuosa gây sát thương Hoại tử (Necrosis).",
+  "s3:yagfxlku0i": "Kỹ năng chủ lực của Virtuosa vừa cung cấp các buff riêng vừa gây Hoại tử (Necrosis) trên diện rộng."
  },
  "char_248_mgllan": {
   "s1:1k92fiv09ke": "Không có kỹ năng nào đáng cân nhắc nâng Mastery ở đây... 😞"
@@ -269,7 +269,7 @@
   "s3:ub91pcbnxw": "Kỹ năng kinh điển của Surtr. Đặt xuống, bật lên và tận hưởng lượng sát thương cực đã. Hồi máu để giữ cô trụ lâu hơn chút trước khi tự rút lui rồi tái triển khai lại sau."
  },
  "char_358_lisa": {
-  "s2:1ukres0bhk2": "Khả năng làm chậm ba mục tiêu dùng riêng đã tốt mà đi cùng buff ASPD còn tốt hơn. Đây cũng là kỹ năng AFK của Suzuran giúp gắn Giòn lên mục tiêu trúng đòn. Khá đáng để nâng Mastery.",
+  "s2:1ukres0bhk2": "Làm chậm ba mục tiêu cùng lúc đã rất hữu ích, nhất là khi có thêm buff ASPD. Đây cũng là kỹ năng AFK của Suzuran và có thể khiến kẻ địch trúng đòn bị Suy yếu phòng ngự. Rất đáng nâng Mastery.",
   "s3:14tk09cw73g": "Kỹ năng mạnh nhất của Suzuran với làm chậm và giảm sức mạnh diện rộng. Cực kỳ tuyệt vời khi kết hợp với đội hình sát thương lớn để phá vỡ giới hạn của họ."
  },
  "char_362_saga": {
@@ -337,7 +337,7 @@
   "s3:innekexr3r": "Kỹ năng này gây Ngủ ít mục tiêu hơn nhưng duy trì lâu hơn, đồng thời có khả năng \"cứu\" đơn vị của bạn. Ưu tiên nâng nếu bạn thích lối chơi này."
  },
  "char_4058_pepe": {
-  "s2:179ia1wk0vc": "Kỹ năng được ưa chuộng nếu bạn thiếu hỏa lực đa mục tiêu từ các cán sự tương tự. Đánh nhanh, xuyên giáp Vật lý cao và hồi chiêu nhanh. Rất đáng có.",
+  "s2:179ia1wk0vc": "Nếu thiếu Operator có khả năng gây sát thương lên nhiều mục tiêu cùng lúc, bạn nên cân nhắc kỹ năng này. Tốc độ đánh cao, xuyên giáp tốt và hồi kỹ năng nhanh khiến nó rất đáng dùng.",
   "s3:1dyfekxwlpz": "Kỹ năng độc đáo của Pepe với tầm đánh có thể mở rộng rất lớn nếu dùng đúng cách. Hơi khó để dùng hoàn hảo, nhưng nếu có mục tiêu liên tục cho Pepe thì vừa choáng diện rộng vừa gây sát thương lớn."
  },
  "char_4064_mlynar": {
@@ -369,10 +369,10 @@
   "s3:10xuc98en3i": "Thời gian duy trì kỹ năng dài đặc biệt, thậm chí cả màn chơi chỉ cần bật một lần. Cung cấp lượng sát thương lớn dù đứng tuyến đầu hay tuyến sau."
  },
  "char_4098_vvana": {
-  "s3:83q5tifu7j": "Kỹ năng giúp Viviana tăng tiến sát thương Arts (hoặc sát thương Burn khi có Module), đặc biệt từ lần kích hoạt thứ hai. Đây là kỹ năng chính nên nâng cho người chuyên chơi Viviana."
+  "s3:83q5tifu7j": "Kỹ năng này giúp Viviana tăng dần sát thương Arts, hoặc sát thương Thiêu đốt (Burn) nếu đã trang bị Module, nhất là khi kích hoạt lần thứ hai. Nếu thường chơi Viviana, bạn nên ưu tiên nâng Mastery cho kỹ năng này."
  },
  "char_4116_blkkgt": {
-  "s3:1gjpisueoev": "Kỹ năng chủ lực của Degenbrecher. Cực kỳ dễ dùng nhất là vì hồi SP tự động thay vì hồi bằng tấn công như các đơn vị cùng nhánh. Hiệu ứng Khiếp Sợ là tiện ích tuyệt vời và sát thương rất đã. Nâng Mastery cho kỹ năng này không bao giờ sai."
+  "s3:1gjpisueoev": "Kỹ năng chủ lực của Degenbrecher. Kỹ năng tự hồi SP nên dùng rất dễ, trong khi các Operator khác cùng nhánh phải tấn công mới hồi được SP. Hiệu ứng Kinh hãi rất hữu ích, sát thương cũng cao. Nâng Mastery cho kỹ năng này luôn là lựa chọn tốt."
  },
  "char_4117_ray": {
   "s3:1oncnuyzucz": "Kỹ năng đơn mục tiêu hàng đầu. Sát thương Vật lý cực khủng để hạ tinh anh hoặc boss đồng thời gây trói chân."
@@ -383,7 +383,7 @@
  },
  "char_4123_ela": {
   "s2:13vlye782ip": "Sát thương nổ lan bỏ qua DEF lại triển khai được dưới đất khiến cô khá giống nhánh Tử Thần (Reaper). Hiệu ứng choáng cũng là điểm cộng tốt. Rất đáng nâng M3 cho người chuyên chơi Ela.",
-  "s3:1pgnccunqbd": "Kỹ năng chủ lực cực mạnh của Ela. Gắn Giòn theo yêu cầu hỗ trợ cả đội, kết hợp làm chậm và sát thương cao của bản thân tạo nên kỹ năng hủy diệt."
+  "s3:1pgnccunqbd": "Kỹ năng chủ lực của Ela. Gây Suy yếu phòng ngự đúng lúc giúp cả đội tăng sát thương. Kết hợp với hiệu ứng Làm chậm và hỏa lực vốn đã mạnh của Ela, kỹ năng này có sức công phá rất lớn."
  },
  "char_4132_ascln": {
   "s1:5qmxtlyt8o": "Kỹ năng AFK tuyệt vời để vận hành, bổ trợ sát thương và sát thương theo thời gian. Hãy nâng nếu bạn yêu thích lối chơi AFK.",
@@ -441,10 +441,10 @@
   "s3:t5of5wft36": "Nếu có nhiều kẻ địch đánh xa hoặc cả cận chiến, thời gian duy trì dài cùng hiệu ứng lơ lửng liên tục của kỹ năng này có thể dùng làm chiến thuật câu giờ. Không cần vội nâng Mastery nhưng rất đáng cân nhắc."
  },
  "char_4204_mantra": {
-  "s3:68ktm8nxwp": "Kỹ năng chủ lực của Mantra. Khi dùng khéo, việc có nhiều cán sự trong tầm kích hoạt kỹ năng sẽ gây Tê Liệt kéo dài lên kẻ địch, khiến chúng không thể tấn công. Sát thương cao và càng mạnh hơn nhờ khả năng soi tàng hình. Rất đáng để nâng Mastery."
+  "s3:68ktm8nxwp": "Kỹ năng chủ lực của Mantra. Nếu canh lúc nhiều Operator trong tầm cùng kích hoạt kỹ năng, bạn có thể khiến địch bị Tê liệt rất lâu, không thể tấn công. Mantra gây sát thương cao và còn có thể phát hiện địch Tàng hình. Rất đáng nâng Mastery."
  },
  "char_4212_nasti": {
-  "s3:1dk0anqp77q": "Kỹ năng chính của Nasti cho bạn thêm một ô đánh xa để đặt ở bất cứ đâu đồng thời buff cho đơn vị đứng trên đó. Một số cán sự hưởng lợi từ vị trí đặt tự do nhiều hơn số khác, nhưng hầu hết cán sự đánh xa đều rất thích lượng sát thương tăng thêm này."
+  "s3:1dk0anqp77q": "Kỹ năng chủ lực của Nasti cho phép bạn đặt thêm một ô tầm xa ở bất cứ đâu và tăng sức mạnh cho đồng đội đứng trên đó. Một số Operator tận dụng vị trí linh hoạt này tốt hơn hẳn, nhưng hầu hết các Operator tầm xa đều hưởng lợi từ lượng sát thương cộng thêm."
  },
  "char_4225_tanya": {
   "s1:1k92fiv09ke": "Không có kỹ năng nào đáng cân nhắc nâng Mastery ở đây... 😞"
@@ -491,7 +491,7 @@
  },
  "char_479_sleach": {
   "s1:1xq10z98ht0": "Nếu bạn cần người cầm cờ thứ hai hoặc thứ ba trong đội với tốc độ hồi DP nhanh, đây là kỹ năng nên nâng.",
-  "s3:1byw1likw64": "Nếu bạn dùng Saileach làm hỗ trợ để gắn Giòn hoặc gây choáng theo yêu cầu, hãy cân nhắc nâng kỹ năng này."
+  "s3:1byw1likw64": "Nếu dùng Saileach để hỗ trợ bằng cách gây Suy yếu phòng ngự hoặc Choáng đúng lúc, bạn nên cân nhắc nâng Mastery cho kỹ năng này."
  },
  "char_485_pallas": {
   "s1:vu01bes4zi": "Kỹ năng này không cần nâng Mastery. Nhưng với những người yêu thích Pallas nhất, đây thường là kỹ năng tốt nhất để dùng cho Pallas."

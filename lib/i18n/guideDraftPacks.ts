@@ -1,6 +1,8 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import { guideDocument, guideTextKey, type ContentTranslation, type GuideLine } from './guideText';
 import { isEnglishClientLanguage } from './gameTermCheck';
+import { sourceHash } from './siteText';
+import revisions from './guide-refresh.json';
 import type { GuideDraftFile } from './guideDrafts';
 import type { ContentEdit } from './guideTextStore';
 import { STARTER_LANGUAGES } from './languages';
@@ -29,16 +31,23 @@ export async function guideSources(options?: ReadOptions): Promise<GuideDraftFil
   return draftFile('sources.json', options);
 }
 
-/**
- * Fill only inserts missing lines. Keep unreviewed AI lines in sync with the shipped
- * English-client terminology, in both the reader and the editor. An edit makes a row
- * manual, and review pins its wording. Never supply an absent or deleted translation.
- */
+// Global guides already follow the shipped pack. For the other languages,
+// only replace recorded fingerprints of earlier AI drafts for that exact
+// operator and English line. Never overwrite an unrelated translation.
+const previous: Readonly<Record<string, GuideDraftFile>> = revisions;
+
+export function guideRefreshApplies(language: string, id: string, row: ContentTranslation): boolean {
+  if (row.origin !== 'ai' || row.reviewed || guideTextKey(row.key.split(':')[0], row.source) !== row.key) return false;
+  return isEnglishClientLanguage(language) || previous[language]?.[id]?.[row.key] === sourceHash(row.value);
+}
+
+/** Fill inserts missing lines. Reader and editor can share newer wording for
+ * existing unreviewed AI lines without writing to the database. */
 export function currentGuideTranslations(language: string, id: string, rows: ContentTranslation[], drafts: GuideDraftFile | null): ContentTranslation[] {
   const pack = drafts?.[id];
-  if (!pack || !isEnglishClientLanguage(language)) return rows;
+  if (!pack) return rows;
   return rows.map(row => {
-    if (row.origin !== 'ai' || row.reviewed || guideTextKey(row.key.split(':')[0], row.source) !== row.key) return row;
+    if (!guideRefreshApplies(language, id, row)) return row;
     const value = pack[row.key];
     return value && value !== row.value ? { ...row, value } : row;
   });

@@ -1,6 +1,6 @@
 import type { SiteMessage } from './catalogues';
 import { editProblem, packVersion, type LanguagePack, type StoredTranslation, type TranslationEdit } from './languageModel';
-import { isEnglishClientLanguage } from './gameTermCheck';
+import { sourceHash } from './siteText';
 import { KNOWN_LANGUAGES, STARTER_LANGUAGES } from './languages';
 import { readShippedFile } from '../content/shippedTable';
 
@@ -57,18 +57,20 @@ export async function starterLanguagePack(code: string, messages: readonly SiteM
 /** A small extract of the starter pack for existing AI translations, built alongside the
  * English catalogue. A revised term can reach a previously filled language without loading
  * its entire starter pack or overwriting an editor's changes in storage. */
-export type OperatorLabelPack = Record<string, Pick<StoredTranslation, 'sourceHash' | 'value'>>;
+export type OperatorLabelPack = Record<string, Pick<StoredTranslation, 'sourceHash' | 'value'> & { previous?: string[] }>;
 
 export function currentOperatorLabels(rows: StoredTranslation[], pack: OperatorLabelPack): StoredTranslation[] {
   return rows.map(row => {
     if (row.origin !== 'ai' || row.reviewed) return row;
     const draft = pack[row.key];
-    return draft?.sourceHash === row.sourceHash && row.value !== draft.value ? { ...row, value: draft.value } : row;
+    if (!draft || draft.sourceHash !== row.sourceHash || draft.value === row.value) return row;
+    if (draft.previous && !draft.previous.includes(sourceHash(row.value))) return row;
+    return { ...row, value: draft.value };
   });
 }
 
 export async function refreshOperatorLabels(code: string, rows: StoredTranslation[]): Promise<StoredTranslation[]> {
-  if (!isEnglishClientLanguage(code) || !rows.some(row => row.origin === 'ai' && !row.reviewed)) return rows;
+  if (!STARTER_LANGUAGES.includes(code) || !rows.some(row => row.origin === 'ai' && !row.reviewed)) return rows;
   const file = `_site-text/operator-labels-${code}.json`;
   const pack = await readShippedFile<OperatorLabelPack>(`public/${file}`, file).catch(() => null);
   return pack ? currentOperatorLabels(rows, pack) : rows;

@@ -135,3 +135,10 @@ test('every lookup prints the client\'s words where the file has them, and the r
   const lines = [line('CN_001', 'Appointed as Assistant', 'Hi')];
   assert.equal(english.voiceLines(null, lines), lines, 'the lines themselves, unchanged');
 });
+
+test('a missing or draft profile keeps the fan translation source even if other files are native', () => {
+  const native = file();
+  assert.equal(operatorStoryLookups(native).nativeProfile, true);
+  assert.equal(operatorStoryLookups({ ...native, profile: undefined }).nativeProfile, false);
+  assert.equal(operatorStoryLookups(null, { version: 1, id: native.id, lang: 'de', text: { Story: 'Geschichte' } }).nativeProfile, false);
+});

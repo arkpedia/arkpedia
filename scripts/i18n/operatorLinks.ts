@@ -9,9 +9,9 @@ export type LinkStatus = 'linked' | 'unchanged' | 'missing' | 'unmatched';
 type TermMatch = (source: string, term: string, status: LinkStatus) => void;
 const rosterHeading = 'Includes the following Operators:';
 const rosterLabels: Record<string, string> = {
-  de: 'Zugehörige Operatoren', es: 'Operadores incluidos', fr: 'Opérateurs concernés', hi: 'शामिल Operator',
+  de: 'Zugehörige Operatoren', es: 'Operadores incluidos', fr: 'Opérateurs concernés', hi: 'शामिल ऑपरेटर',
   id: 'Operator yang termasuk', it: 'Operatori inclusi', ms: 'Operator yang terlibat', 'pt-BR': 'Operadores incluídos',
-  'pt-PT': 'Operadores incluídos', ru: 'Входящие оперативники', th: 'รายชื่อ Operator', vi: 'Các Operator sau đây', 'zh-TW': '包含以下幹員',
+  'pt-PT': 'Operadores incluídos', ru: 'В группу входят следующие операторы', th: 'รายชื่อโอเปอเรเตอร์', vi: 'Các Operator sau đây', 'zh-TW': '包含以下幹員',
 };
 
 function namesFor(terms: DraftTerms, variants: Variant[]) {

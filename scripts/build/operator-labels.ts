@@ -22,13 +22,19 @@ const operatorLabels = new Set([
 ]);
 
 /** The same source hashes used by the editor, for matching unreviewed AI rows. */
-export function operatorLabelPack(code: string, sources: readonly { key: string; english: string; hash: string }[], values: Record<string, string>): OperatorLabelPack {
+export function operatorLabelPack(code: string, sources: readonly { key: string; english: string; hash: string }[], values: Record<string, string>,
+  revisions: Readonly<Record<string, string[]>> = {}): OperatorLabelPack {
   const labels: OperatorLabelPack = {};
-  if (!isEnglishClientLanguage(code)) return labels;
+  const global = isEnglishClientLanguage(code);
   for (const { key, english, hash } of sources) {
     const term = operatorLabels.has(key) || /\bmodules?\b/i.test(english) || (code === 'ms' && /\bskills?\b/i.test(english))
       || (code === 'de' && (key === 'operators:group.abilities' || key === 'trends:operators.status.loadingSkillData'));
-    if (values[key] && term) labels[key] = { sourceHash: hash, value: values[key] };
+    // Previously shipped AI values for this key and language only. The legacy
+    // terminology refresh still applies to its original Global client scope.
+    if (!values[key]) continue;
+    const previous = revisions[key];
+    if (previous?.length) labels[key] = { sourceHash: hash, value: values[key], previous };
+    else if (global && term) labels[key] = { sourceHash: hash, value: values[key] };
   }
   return labels;
 }

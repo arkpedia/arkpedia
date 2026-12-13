@@ -94,8 +94,8 @@ test('the editor is sent one language\'s site terms, and checks a translation ag
   }
   assert.deepEqual(Object.keys(languageGlossary(GLOSSARY, 'pl').terms), [], 'no client and nobody decided: nothing to check');
   const fr = languageGlossary(GLOSSARY, 'fr');
-  assert.ok(['arts-damage', 'dp', 'elite-promotion', 'class.guard', 'room.factory', 'mastery'].every(id => id in fr.terms), 'the words French keeps in English');
-  assert.ok(!('operator' in fr.terms) && fr.terms['class.guard'].caseSensitive);
+  assert.ok(['arts-damage', 'dp', 'elite-promotion', 'class.guard', 'room.factory', 'mastery'].every(id => id in fr.terms), 'the glossary includes both English client labels and French gaming terms');
+  assert.ok('operator' in fr.terms && fr.terms['class.guard'].caseSensitive);
   for (const [english, french] of [['Two Guards', 'Deux gardes'], ['Unlocks at Elite 2', 'Débloqué à E2']]) {
     assert.deepEqual(termProblems(english, french, 'fr', fr, 'site', {}), termProblems(english, french, 'fr', GLOSSARY, 'site', {}));
   }
@@ -136,4 +136,27 @@ test('Skill and Module follow local player vocabulary without changing the offic
   assert.deepEqual(termProblems('Skill and Module', 'Навык с модулем', 'ru', terms, 'game', {}), []);
   assert.deepEqual(termProblems('Skill and Module', 'Habilidad con módulo', 'es', terms, 'game', {}), []);
   assert.deepEqual(termProblems('Skill and Module', 'スキルとモジュール', 'ja', terms, 'game', {}), []);
+});
+
+test('operator vocabulary uses local gaming terms, including inflections and compounds', async () => {
+  const { OPERATOR_TERMS, termForms } = await import('../../lib/i18n/gameTermCheck');
+  const terms = readGameTerms()!;
+  const source = 'Operator, Skill, Module, Talent, Trust, Potential, Mastery, Base Skills';
+  for (const [lang, words] of Object.entries(OPERATOR_TERMS)) {
+    const glossary = languageGlossary(terms, lang);
+    assert.deepEqual(termsUsed(source, glossary, 'site'), Object.keys(words).sort(), lang);
+    assert.deepEqual(termsUsed('Base Skill', glossary, 'site'), ['baseSkill'], lang);
+    for (const [id, forms] of Object.entries(words)) assert.deepEqual(termForms(glossary.terms[id], lang, {}, id), forms);
+    for (const example of [0, -1]) {
+      const translated = Object.values(words).map(forms => forms.at(example)).join(', ');
+      assert.deepEqual(termProblems(source, translated, lang, terms, 'site', {}), [], lang);
+    }
+  }
+  assert.deepEqual(termProblems('Trust, Mastery and Potential', 'Confiance, maîtrise et potentiel', 'fr', terms, 'site', {}), []);
+  assert.deepEqual(termProblems('Potential injury', 'Mögliche Verletzung', 'de', terms, 'site', {}), []);
+  assert.deepEqual(termProblems('Trust this browser', 'Ce navigateur est fiable', 'fr', terms, 'site', {}), []);
+  assert.deepEqual(termProblems('Potential 4', 'Domínio 4', 'pt-BR', terms, 'site', {}).map(t => t.id), ['potential']);
+  assert.deepEqual(termProblems('Operator', 'Cán sự', 'vi', terms, 'site', {}).map(t => t.id), ['operator']);
+  assert.deepEqual(termProblems('Base Skills', '後勤技能', 'zh-TW', terms, 'site', {}), []);
+  assert.deepEqual(termProblems('Talent', '才能', 'ja', terms, 'site', {})[0].expected, ['素質']);
 });

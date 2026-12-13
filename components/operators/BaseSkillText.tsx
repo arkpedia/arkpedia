@@ -54,22 +54,42 @@ export function LinkedText({ text, links, lang }: { text: string; links: readonl
   return <>{nodes}</>;
 }
 
+// Leave time to move into a definition, but dismiss it immediately when
+// another keyword takes focus or the pointer moves onto its trigger.
+let dismissKeyword: (() => void) | undefined;
+
 function KeywordTip({ keyword, lang }: { keyword: BaseSkillKeyword; lang?: string }) {
-  const { open, setOpen, close, buttonRef, menuRef, menuStyle } = useAnchoredPopover(300);
+  const { open, setOpen, close, buttonRef, menuRef, menuStyle } = useAnchoredPopover(300, 'start', undefined, { consumeEscape: true });
   const id = useId();
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const keepOpen = () => { if (leaveTimer.current) clearTimeout(leaveTimer.current); setOpen(true); };
-  const leave = () => { leaveTimer.current = setTimeout(close, 150); };
-  useEffect(() => () => { if (leaveTimer.current) clearTimeout(leaveTimer.current); }, []);
+  const keepOpen = () => {
+    if (leaveTimer.current) clearTimeout(leaveTimer.current);
+    leaveTimer.current = null;
+    if (dismissKeyword !== close) dismissKeyword?.();
+    dismissKeyword = close;
+    setOpen(true);
+  };
+  const leave = () => {
+    if (leaveTimer.current) clearTimeout(leaveTimer.current);
+    leaveTimer.current = setTimeout(close, 150);
+  };
+  useEffect(() => () => {
+    if (leaveTimer.current) clearTimeout(leaveTimer.current);
+    if (dismissKeyword === close) dismissKeyword = undefined;
+  }, [close]);
   const lines = keyword.definition.split('\n').filter(Boolean);
   return <>
     <button ref={buttonRef} type="button" className="btn-bare base-skill-keyword" aria-expanded={open} aria-controls={open ? id : undefined}
       aria-describedby={open ? id : undefined}
       // A tap focuses the button and then clicks it: both open, so the click never shuts what the
       // focus just opened. A tap outside, Escape or leaving the button closes it.
-      onClick={() => setOpen(true)} onFocus={() => setOpen(true)} onBlur={close}
+      // Escape on a hovered definition returns focus here while closing it.
+      // Do not immediately reopen the definition on that focus event.
+      onClick={keepOpen} onFocus={() => { if (!open) keepOpen(); }} onBlur={close}
       onKeyDown={event => { if (open && event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); } }}
-      onPointerEnter={event => { if (event.pointerType === 'mouse') keepOpen(); }}
+      // Removing a definition can fire pointerenter on the word underneath a
+      // stationary mouse. Only real movement should reopen it after Escape.
+      onPointerMove={event => { if (event.pointerType === 'mouse' && (!open || leaveTimer.current)) keepOpen(); }}
       onPointerLeave={event => { if (event.pointerType === 'mouse') leave(); }}>
       {keyword.text}
     </button>

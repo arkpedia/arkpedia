@@ -13,7 +13,7 @@ interface PopoverController {
 
 /** Place the menu beside its trigger, including inside scrolled operator panels.
  * A separate toolbar can supply its disclosure state and trigger through controller. */
-export function useAnchoredPopover(width: number, align: 'start' | 'end' = 'start', controller?: PopoverController) {
+export function useAnchoredPopover(width: number, align: 'start' | 'end' = 'start', controller?: PopoverController, { consumeEscape = false }: { consumeEscape?: boolean } = {}) {
   const [internalOpen, setInternalOpen] = useState(false);
   const internalButtonRef = useRef<HTMLButtonElement>(null);
   const open = controller?.open ?? internalOpen;
@@ -68,6 +68,12 @@ export function useAnchoredPopover(width: number, align: 'start' | 'end' = 'star
     };
     const escape = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      // A hovered tooltip may have focus elsewhere in the enclosing dialog.
+      // Let it dismiss first, before the dialog's window listener runs.
+      if (consumeEscape) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
       close();
       buttonRef.current?.focus({ preventScroll: true });
     };
@@ -82,6 +88,6 @@ export function useAnchoredPopover(width: number, align: 'start' | 'end' = 'star
       window.removeEventListener('resize', place);
       window.removeEventListener('scroll', place, true);
     };
-  }, [open, width, align, close, buttonRef]);
+  }, [open, width, align, close, buttonRef, consumeEscape]);
   return { open, setOpen, close, buttonRef, menuRef, menuStyle: position };
 }

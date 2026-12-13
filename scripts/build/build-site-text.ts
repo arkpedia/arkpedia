@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { shippedSiteText } from '../../lib/i18n/catalogues';
-import { ENGLISH_CLIENT_LANGUAGES } from '../../lib/i18n/gameTermCheck';
+import { STARTER_LANGUAGES } from '../../lib/i18n/languages';
+import revisions from './operator-label-revisions.json';
 import { operatorLabelPack } from './operator-labels';
 import { sourceHash } from '../../lib/i18n/siteText';
 import { SITE_TEXT_FILE } from '../../lib/i18n/shippedSiteText';
@@ -19,9 +20,12 @@ console.log(`Wrote ${text.messages.length} English messages in ${text.features.l
 // so the editor and reader can refresh matching, unreviewed rows without a data migration.
 const records = JSON.parse(fs.readFileSync('lib/i18n/record-drafts/sources.json', 'utf8')) as Record<string, string>;
 const sources = [...text.messages, ...Object.entries(records).map(([key, english]) => ({ key, english, hash: sourceHash(english) }))];
-for (const code of ENGLISH_CLIENT_LANGUAGES) {
+// sourceHash fingerprints of the previous shipped draft and, for joined
+// fragments, its former trimmed form. No editorial or arbitrary AI values.
+const previous: Record<string, Record<string, string[]>> = revisions;
+for (const code of STARTER_LANGUAGES) {
   const drafts = (folder: string) => JSON.parse(fs.readFileSync(`lib/i18n/${folder}/${code}.json`, 'utf8')) as Record<string, string>;
   const values = { ...drafts('record-drafts'), ...drafts('starter') };
-  const labels = operatorLabelPack(code, sources, values);
+  const labels = operatorLabelPack(code, sources, values, previous[code]);
   fs.writeFileSync(path.join(path.dirname(destination), `operator-labels-${code}.json`), JSON.stringify(labels));
 }

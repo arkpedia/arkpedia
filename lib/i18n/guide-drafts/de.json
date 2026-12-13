@@ -54,7 +54,7 @@
   "s3:1c257mfhqtf": "Auch nach vielen Jahren Arknights noch immer der beste Skill von Exusiai. Falls der Schaden nicht ausreicht, denk daran, die ATK von Exusiai zu buffen."
  },
  "char_1031_slent2": {
-  "s2:11bilqevpm": "Skill 2 von Silence ist eine verstärkte Version der ursprünglichen Medic-Silence und bietet Heilung auf Abruf sowie Sanctuary, um Verbündete länger am Leben zu halten. Kein Muss für Meisterschaften, aber gut für Silence-Mains.",
+  "s2:11bilqevpm": "Skill 2 von Silence baut auf den Stärken der ursprünglichen Medic-Variante auf. Du kannst bei Bedarf heilen und deine Verbündeten mit Schutz länger am Leben halten. Die Mastery ist optional, lohnt sich aber für Silence-Mains.",
   "s3:u5yphzjw8l": "Der dritte Skill von Silence verlängert die Einsatzzeit eines bestimmten Operators – sei es, um dessen Skill länger laufen zu lassen oder einen Elite-Gegner bzw. Boss länger aufzuhalten. Nur für spezielle Strategien in Betracht ziehen."
  },
  "char_1032_excu2": {
@@ -62,14 +62,14 @@
   "s3:1k5pvqdv3gb": "Der Hauptskill von Executor, der großen Schaden als echtes AOE verursacht. Wenn Gegner an ihm vorbeiziehen, kannst du den Skill vorzeitig beenden oder auslaufen lassen, um ebenfalls eine beachtliche Explosion auszulösen."
  },
  "char_1033_swire2": {
-  "s2:13fsa4vbtb5": "Der AFK-Skill von Swire. Sein Nutzen ist begrenzt, da es sich um eine Einzelziel-Verlangsamung handelt. Swire wird häufiger für ihr Talent als für ihre Skills gespielt, daher ist eine Meisterschaft nur nötig, wenn du den höheren Schaden möchtest.",
+  "s2:13fsa4vbtb5": "Swires AFK-Skill verlangsamt nur ein Ziel und ist deshalb begrenzt einsetzbar. Meist nimmt man Swire wegen ihres Talents mit. Die Mastery lohnt sich nur, wenn du mehr Schaden brauchst.",
   "s3:aku82dbdy8": "Ein alternativer Skill von Swire. Wähle ihn, wenn du eine kontrolliertere Version möchtest, um selbst zu bestimmen, wann der gesamte Schaden auf einmal ausgelöst wird. Auch hier stehen die Talents von Swire im Vordergrund, sodass Masteries bei beiden Skills optional und Geschmackssache sind."
  },
  "char_1034_jesca2": {
   "s3:2dh1bm515zv": "Der Standard-Skill von Jessica: Du erhältst einen Schild mit Betäubung und kannst ihre Schussrichtung während der Skill-Dauer ändern. Wird hauptsächlich für unterstützenden Schaden genutzt, während gleichzeitig ihre DEF und ihr Block-Wert steigen."
  },
  "char_1035_wisdel": {
-  "s2:1qnouppxsvc": "Ein Mehrziel-Skill, dessen Schockwellen noch mehr Gegner erfassen. Stark beim Räumen von Wellen und schneller aufgeladen. Bietet mitunter mehr Kontrolle, da er manuell deaktiviert werden kann. Kein Muss für eine Meisterschaft, aber eine gute Alternative, auf die man gelegentlich von Skill 3 wechseln kann.",
+  "s2:1qnouppxsvc": "Ein Mehrziel-Skill, dessen Schockwellen weitere Gegner treffen. Er beseitigt ganze Wellen, lädt sich schnell auf und lässt sich bei Bedarf manuell beenden. Die Mastery ist kein Muss, aber der Skill ist eine gute Alternative zu Skill 3.",
   "s3:21mh52ooo0u": "Der beste Skill, um die gesamte Karte leerzufegen. Was will man mehr? (Außerdem sorgen die Kristalle für zusätzlichen Schaden, tarnen Wiš'adel und dienen als guter Köder – noch besser!)"
  },
  "char_1038_whitw2": {
@@ -311,7 +311,7 @@
   "s2:1kxgt6ygdqh": "Der zweite Skill von Ripresa ermöglicht einen gut getimten Angriff, der hohen Schaden auf angesammelte Gegner niederregnen lässt. Ein spaßiger Skill zum Meistern."
  },
  "char_4037_demetr": {
-  "s2:uiinmyilww": "Der zweite Skill von Bellone liefert die höchste DEF-Reduktion einer einzelnen Einheit im Spiel. Zusammen mit angenehmer ASPD und starkem Schadensanstieg ist er sowohl Schadensausteiler als auch Supporter fürs Team. Extrem lohnende Meisterschaft.",
+  "s2:uiinmyilww": "Mit seinem zweiten Skill senkt Bellone die DEF stärker als jeder andere einzelne Operator. Dank guter ASPD und schnell steigendem Schaden kann er gleichzeitig kräftig austeilen und das Team unterstützen. Eine sehr lohnende Mastery.",
   "s3:1sgl7essc4i": "Der dritte Skill von Bellone verleiht ihm zielsuchende Angriffe, die Gegner bis zum Kill verfolgen, bevor sie wechseln. Seine starke ATK-Steigerung macht ihn auch gegen Elite-Gegner und Bosse ordentlich. Der nächste Skill zum Ausbauen."
  },
  "char_4039_horn": {
@@ -344,8 +344,8 @@
   "s3:245pjblmp8s": "Der Standard-Skill von Mlynar, um Gegner bei Aktivierung einfach auszulöschen. Mit dieser Mastery machst du garantiert nichts falsch."
  },
  "char_4065_judge": {
-  "s2:vz6wxll3bs": "Priorisiere diesen Skill, wenn du eine Penance mit Arts-Schaden und hoher Überlebensfähigkeit willst. Bietet AOE-Schaden für alle Gegner in Reichweite und viel Sanctuary – fantastisch gegen große Gruppen.",
-  "s3:dkcq4bcg5z": "Priorisiere diesen Skill gegen starke Gegner, die anfällig für reflektierten Schaden sind. Hoher physischer Schaden und Überlebensfähigkeit über HP statt Sanctuary. Der Nachteil gegenüber Skill 2 ist die defensive SP-Regeneration, aber richtig eingesetzt macht der hohe Schaden richtig Spaß."
+  "s2:vz6wxll3bs": "Nimm diesen Skill zuerst, wenn Penance Arts-Schaden austeilen und lange durchhalten soll. Sie trifft alle Gegner in Reichweite und erhält starken Schutz. Ideal gegen große Gruppen.",
+  "s3:dkcq4bcg5z": "Gegen starke Gegner, die anfällig für reflektierten Schaden sind, hat dieser Skill Vorrang. Er verursacht hohen physischen Schaden und hält Penance durch zusätzliche HP statt durch Schutz am Leben. Anders als bei Skill 2 muss sie für die SP-Regeneration Treffer einstecken. Richtig eingesetzt lohnt sich der hohe Schaden."
  },
  "char_4072_ironmn": {
   "s1:w9k6t3kqyr": "Mit Skill 1 verleiht Stainless Verbündeten, die sein Gerät nutzen, einen ATK-Buff auf Abruf. Da mehrere Geräte auf einer Einheit wirken können, ist er ein sehr interessanter Buffer.",
@@ -372,7 +372,7 @@
   "s3:83q5tifu7j": "Mit diesem Skill steigert Viviana ihren Arts-Schaden (oder Burn-Schaden mit Module) besonders ab der zweiten Aktivierung stark. Wenn du Viviana regelmäßig einsetzt, hat dieser Skill bei der Mastery Priorität."
  },
  "char_4116_blkkgt": {
-  "s3:1gjpisueoev": "Der Kern-Skill von Degenbrecher. Extrem einfach zu nutzen, besonders dank automatischer SP-Regeneration statt der offensiven Regeneration ihrer Klassenkollegen. Furcht ist starke Utility und der Schaden macht Laune. Mit dieser Mastery machst du nichts falsch."
+  "s3:1gjpisueoev": "Der wichtigste Skill von Degenbrecher. Anders als bei den anderen Operatoren ihres Zweigs laden sich die SP von selbst auf, was den Skill besonders leicht einsetzbar macht. Erschrecken ist ein starker Kontrolleffekt und der Schaden kann sich sehen lassen. Mit dieser Mastery machst du nichts falsch."
  },
  "char_4117_ray": {
   "s3:1oncnuyzucz": "Der erstklassige Einzelziel-Skill. Extrem hoher physischer Schaden gegen Elite-Gegner und Bosse, kombiniert mit Fesseln."
@@ -392,7 +392,7 @@
  },
  "char_4133_logos": {
   "s1:1uxoa43t3de": "Fantastisch gegen lästige Gegner mit wenig HP, aber hoher RES und DEF. Hilft außerdem, Gegner schneller als üblich auszuschalten.",
-  "s3:vtuoef8n24": "Der Kraftpaket-Skill von Logos, der Gegner rasch abräumt und sich schnell wieder auflädt. Mit dieser Meisterschaft kannst du nichts falsch machen."
+  "s3:vtuoef8n24": "Mit diesem besonders starken Skill räumt Logos Gegner schnell ab und ist im Nu wieder einsatzbereit. Mit der Mastery machst du nichts falsch."
  },
  "char_4138_narant": {
   "s1:2c085cw9l25": "Eine Luxus-Mastery, wenn du eine AFK-Variante von Narantuya mit gutem Schaden möchtest.",
@@ -414,7 +414,7 @@
   "s3:214wrq87s2t": "Der Hauptskill von Eunectes, für den viele Spieler jedoch schwer Einsatzmöglichkeiten finden. Schwer aufzuladen, aber einmal aktiv stark darin, hart zuschlagende Elite-Gegner oder Bosse aufzuhalten – auch wenn der Kill manchmal dauert oder ausbleibt. Du brauchst wirklich Erfahrung mit Eunectes, um den Wert dieser Mastery auszuschöpfen."
  },
  "char_4179_monstr": {
-  "s2:2cvcijddfmi": "Mit diesem Skill lassen sich Verbündete extrem leicht mit ATK und ASPD buffen. Absolut lohnend als nächste Meisterschaft.",
+  "s2:2cvcijddfmi": "Mit diesem Skill erhöhst du die ATK und ASPD deiner Verbündeten besonders leicht. Eine ausgezeichnete Wahl für deine nächste Mastery.",
   "s3:1x90fb348xu": "Der klassische Skill von Mon3tr, mit dem du Gegner durch hohen AOE-Wahren-Schaden zerlegst. Hilft in unzähligen Stages – erste Wahl zum Meistern."
  },
  "char_4182_oblvns": {
@@ -437,7 +437,7 @@
   "s3:131pq1eoz0h": "Obwohl es der beste Skill von Flametail ist, gibt es nur wenige Momente, in denen er wirklich beeindruckt. Nutze ihn als Stage-Opener oder zwischendurch, um schweren Treffern auszuweichen oder Gegner auszuschalten. Nur für Flametail-„Mains“."
  },
  "char_4202_haruka": {
-  "s2:1lk2q7sdhtb": "Der beste und bekannteste Skill von Haruka mit starker Heilung, Schaden und Sanctuary, das den erlittenen Schaden verringert. Kinderleicht zu nutzen und extrem beliebt.",
+  "s2:1lk2q7sdhtb": "Harukas bester und bekanntester Skill heilt viel, verursacht Schaden und gewährt Schutz, sodass Verbündete weniger Schaden erleiden. Er ist sehr einfach einzusetzen und entsprechend beliebt.",
   "s3:t5of5wft36": "Bei vielen Fernkampf- oder sogar Nahkampfgegnern eignet sich die lange, konstante Levitation dieses Skills gut als Verzögerungstaktik. Mastery kann warten, lohnt sich aber durchaus."
  },
  "char_4204_mantra": {
@@ -486,7 +486,7 @@
   "s3:1kwd6ty0nsy": "Dieser Skill glänzt am meisten in Nebenmodi (Integrated Strategies & Reclamation Algorithm), wenn Sammlerstücke ihn verstärken. Im regulären Spiel wirken die Blitze zu langsam, doch in den anderen Modi macht das Spammen riesigen Spaß."
  },
  "char_474_glady": {
-  "s2:nz2wamhvgd": "Ein zuverlässiger Mehrziel-Pull-Skill, der durchaus seine Einsatzmomente hat. Eine solide Meisterschaft, die aber nicht eilt – mach sie, wenn du Zeit hast.",
+  "s2:nz2wamhvgd": "Ein zuverlässiger Skill, der mehrere Gegner zugleich heranzieht. Wenn du dafür Verwendung hast, lohnt sich die Mastery. Du kannst dir damit aber Zeit lassen.",
   "s3:17owm5bdsdu": "Der Hauptskill von Gladiia mit AOE-Schaden, hoher Zugkraft und schneller Wiederholbarkeit dank niedriger SP-Kosten."
  },
  "char_479_sleach": {

@@ -853,9 +853,10 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   const [showTotal, setShowTotal] = useState(false);
   const [showModuleTotal, setShowModuleTotal] = useState(false);
   const activeStep = skillSteps[activeStepIndex];
-  const skillDescription = activeSkill && activeStep
-    ? recordText.skillLevel(activeSkillIndex, activeSkill.levels.indexOf(activeStep), activeStep.description) : null;
-  const recovery = recordText.translate(activeSkill?.recoveryType);
+  const skillRow = activeSkill && activeStep ? activeSkill.levels.indexOf(activeStep) : -1;
+  const skillDescription = activeStep ? recordText.skillLevel(activeSkillIndex, skillRow, activeStep.description) : null;
+  const nativeSkill = !!activeSkill && recordText.native.skill(activeSkillIndex, skillRow, activeSkill.recoveryType, activeSkill.activationType);
+  const recovery = recordText.control(activeSkill?.recoveryType);
   const timingIndex = activeStep?.mastery != null ? 6 + activeStep.mastery : (activeStep?.level ?? 1) - 1;
   const skillTiming = getSkillTiming(activeStep, activeSkill, skillTimings[activeSkillIndex]?.[timingIndex]);
 
@@ -940,7 +941,8 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
     setShowMission(false);
   }
 
-  const activeModule = activeModuleIndex != null ? recordText.module(modules[activeModuleIndex]) : null;
+  const sourceModule = activeModuleIndex != null ? modules[activeModuleIndex] : null;
+  const activeModule = sourceModule ? recordText.module(sourceModule) : null;
   const activeStage = activeModule?.stages[activeModuleStage];
   /* A module line's label in the reader's words. The record's English label stays the key the
      stages merge by (getModuleStageEffects); its talent name is the client's where paired. */
@@ -982,6 +984,8 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
       : null;
   // Every promotion's trait where it changes (Pudding jumps to 3 enemies, 4 from Elite 2).
   const traitLines = traitPhases(recordText.trait(operator.trait));
+  const needsReviewCredit = !!operator.review?.official && !story.nativeProfile;
+  const needsTraitCredit = !recordText.native.trait(operator.trait);
 
 
   /* What a tab, a search result and a share card say about this operator. The picture is the
@@ -1150,7 +1154,9 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
             {(
               <section id="operator-overview" data-operator-section="overview" tabIndex={-1} className={`op-section ${pageStyles.overview}`} aria-label={text('section.overview')}>
                 <h2>{text('section.overview')}</h2>
-                <TranslationNote region={operator.sourceRegion} credit={operator.translationCredits?.review ?? operator.translationCredits?.trait} text={[operator.review?.official, operator.trait]} />
+                <TranslationNote region={operator.sourceRegion} native={!needsReviewCredit && !needsTraitCredit}
+                  credit={(needsReviewCredit ? operator.translationCredits?.review : undefined) ?? (needsTraitCredit ? operator.translationCredits?.trait : undefined)}
+                  text={[needsReviewCredit && operator.review?.official, needsTraitCredit && operator.trait]} />
                 <div>
                   {profile && <p className={pageStyles.review} lang={profile.lang}>{highlightStats(profile.text)}</p>}
                   {overviewRanges.length > 0 && <div className={pageStyles.range}><OperatorAttackRange key={operator.internalName ?? operator.name} ranges={overviewRanges} /></div>}
@@ -1178,7 +1184,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                     </a>
                   )}
                 </div>
-                <TranslationNote region={operator.sourceRegion} credit={operator.translationCredits?.skills} text={[activeSkill?.name, activeSkill?.recoveryType, activeSkill?.activationType, activeStep?.description]} />
+                <TranslationNote region={operator.sourceRegion} native={nativeSkill} credit={operator.translationCredits?.skills} text={[activeSkill?.name, activeSkill?.recoveryType, activeSkill?.activationType, activeStep?.description]} />
                 {/* The site's tabs, each with the skill's icon: they were 56x62 icon
                     tiles in a column beside the title, a fourth tab look. */}
                 <Tabs
@@ -1239,7 +1245,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                       <div className="op-skill-step-detail">
                         <dl className={pageStyles.skillMetrics}>
                           <div className={/^auto\b/i.test(activeSkill.recoveryType || '') ? pageStyles.skillMetricAuto : /^(?:offensive|defensive)\b/i.test(activeSkill.recoveryType || '') ? pageStyles.skillMetricAmber : undefined}><dt>{text('skills.spRecovery')}</dt><dd>{(activeSkill.recoveryType === recovery ? recovery?.replace(/ Recovery$/i, '') : recovery) || '—'}</dd></div>
-                          <div className={/^auto\b/i.test(activeSkill.activationType || '') ? pageStyles.skillMetricAuto : /^manual\b/i.test(activeSkill.activationType || '') ? pageStyles.skillMetricAmber : undefined}><dt>{text('skills.activation')}</dt><dd>{recordText.translate(activeSkill.activationType) || '—'}</dd></div>
+                          <div className={/^auto\b/i.test(activeSkill.activationType || '') ? pageStyles.skillMetricAuto : /^manual\b/i.test(activeSkill.activationType || '') ? pageStyles.skillMetricAmber : undefined}><dt>{text('skills.activation')}</dt><dd>{recordText.control(activeSkill.activationType) || '—'}</dd></div>
                           <div className={pageStyles.skillMetricSp}><dt>{text('skills.initialSp')}</dt><dd>{activeStep.initialSp ?? '—'}</dd></div>
                           <div className={pageStyles.skillMetricSp}><dt>{text('skills.spCost')}</dt><dd>{activeStep.spCost ?? '—'}</dd></div>
                           <div><dt>{text(`skills.timing.${skillTiming.label}`)}</dt><dd>{'seconds' in skillTiming.value ? text('skills.timing.seconds', { seconds: skillTiming.value.seconds }) : 'word' in skillTiming.value ? text(`skills.timing.${skillTiming.value.word}`) : skillTiming.value.shown}</dd></div>
@@ -1309,7 +1315,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
             {sectionVisible('talents') && operator.talents && (
               <section id="operator-talents" data-operator-section="talents" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
                 <OperatorTalents key={operator.name} talents={recordText.talents(operator.talents)}
-                  note={<TranslationNote region={operator.sourceRegion} credit={operator.translationCredits?.talents} text={operator.talents} />}
+                  note={<TranslationNote region={operator.sourceRegion} native={recordText.native.talents(operator.talents)} credit={operator.translationCredits?.talents} text={operator.talents} />}
                   elites={operator.stats?.phases.map(phase => phase.elite) ?? []}
                   renderDetails={(_, unlocked, index) => {
                     const talent = operator.talents![index];
@@ -1357,7 +1363,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                 {activeModule && (
                   <div className="op-module-detail">
                     <h3>{activeModule.name || activeModule.type}</h3>
-                    <TranslationNote region={operator.sourceRegion} credit={activeModule.translationCredit} text={[activeModule.name, activeModule.mission, activeModule.stages]} />
+                    <TranslationNote region={operator.sourceRegion} native={!!sourceModule && recordText.native.module(sourceModule)} credit={activeModule.translationCredit} text={[activeModule.name, activeModule.mission, activeModule.stages]} />
                     {activeModule.mission && (
                       <div className="op-module-mission">
                         <button type="button" className="ghost" aria-expanded={showMission} onClick={() => setShowMission((s) => !s)}>
@@ -1437,7 +1443,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
             {sectionVisible('potential') && (
               <section id="operator-potential" data-operator-section="potential" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
                 <h2>{text('section.potential')}</h2>
-                <TranslationNote region={operator.sourceRegion} credit={operator.translationCredits?.potential} text={operator.potential} />
+                <TranslationNote region={operator.sourceRegion} native={recordText.native.potentials(operator.potential.levels)} credit={operator.translationCredits?.potential} text={operator.potential} />
                 {operator.potential.levels.map((p, i) => {
                   const iconPath = p.level >= 2 && p.level <= 6 ? getEssentialIconPath(`Potential ${p.level}`) : null;
                   return (
@@ -1458,7 +1464,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
             {sectionVisible('baseSkills') && operator.baseSkills && (
               <section id="operator-baseSkills" data-operator-section="baseSkills" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
                 <h2>{text('section.baseSkills')}</h2>
-                <TranslationNote region={operator.sourceRegion} credit={operator.translationCredits?.baseSkills} text={operator.baseSkills} />
+                <TranslationNote region={operator.sourceRegion} native={recordText.native.baseSkills(operator.baseSkills)} credit={operator.translationCredits?.baseSkills} text={operator.baseSkills} />
                 <div className="op-base-skill-list">
                   {operator.baseSkills.map((bs, i) => {
                     const iconPath = getBaseSkillIconPath(operator.name, bs);
