@@ -137,6 +137,62 @@ test('guide terminology follows the English client without treating game modes a
   assert.doesNotMatch(angelina, /\bModi\b|Module/);
 });
 
+test('guides use player terms even where the English uses a verb or a different grammatical form', async () => {
+  const spanish = (await guideDrafts('es'))!;
+  assert.match(spanish.char_010_chen['s2:j7mrb1v2s'], /maestría/i);
+  const german = (await guideDrafts('de'))!;
+  assert.match(german.char_1031_slent2['s2:11bilqevpm'], /Mastery/);
+  assert.match(german.char_4116_blkkgt['s3:1gjpisueoev'], /Erschrecken/);
+  assert.doesNotMatch(german.char_4116_blkkgt['s3:1gjpisueoev'], /Furcht/);
+  for (const [lang, unexpected] of [
+    ['de', /\bMeisterschaft(?:en)?\b/i],
+    ['pt-PT', /\bmaestrias?\b/i],
+    ['pt-BR', /\bmestrias?\b/i],
+    ['ru', /оперативник/i],
+    ['vi', /cán sự/i],
+  ] as const) {
+    for (const [id, lines] of Object.entries((await guideDrafts(lang))!)) {
+      for (const [key, line] of Object.entries(lines)) assert.doesNotMatch(line, unexpected, lang + ' ' + id + ' ' + key);
+    }
+  }
+});
+
+test('regional guides distinguish the Slow status from reduced movement speed and a deployable shield', async () => {
+  for (const [lang, slow, shield] of [
+    ['ja', '足止め', '機動防盾'], ['ko', '정지', '기동 방패'], ['zh-CN', '停顿', '机动盾牌'], ['zh-TW', '停頓', '機動盾牌'],
+  ] as const) {
+    const drafts = (await guideDrafts(lang))!;
+    assert.ok(drafts.char_291_aglina['s2:y5qjab9525'].includes(slow), lang + ' Angelina applies Slow');
+    assert.ok(!drafts.char_202_demkni['s3:1cwfvm9o0tu'].includes(slow), lang + ' Saria reduces movement speed');
+    assert.ok(drafts.char_1034_jesca2['s3:2dh1bm515zv'].includes(shield), lang + ' Jessica uses her shield to aim');
+  }
+  assert.match((await guideDrafts('zh-TW'))!.char_180_amgoat['s2:clv8nddlh6'], /專精\s*1/);
+});
+
+test('regional guide refresh only follows an exact earlier unreviewed draft in both reader and editor', async () => {
+  const { sqlite, db } = database();
+  try {
+    const lang = 'ja', id = 'char_291_aglina', key = 's2:y5qjab9525';
+    const source = (await guideSources())[id][key];
+    const drafts = (await guideDrafts(lang))!;
+    const old = 'アンジェリーナのスキル2は、単体を長時間減速させる性能ではトップクラスですが、現在ではそれが本当に必要な場面はあまりありません。彼女を愛用したいなら特化しましょう。';
+    const row = { document: guideDocument(id), key, source, value: old, reviewed: false, origin: 'ai' as const };
+    const actor = 'editor@example.org';
+    await addLanguage(db, japanese, actor, [], new Map());
+    await updateLanguage(db, { ...(await readLanguage(db, lang))!, status: 'preview' }, actor);
+    await saveContentTranslations(db, lang, [row], actor);
+    const stored = await readContentTranslations(db, lang, row.document);
+    assert.equal(currentGuideTranslations(lang, id, stored, drafts)[0].value, drafts[id][key]);
+    assert.deepEqual(await readerGuideText(db, lang, id, true), { [key]: drafts[id][key] });
+    assert.equal((await readContentTranslations(db, lang, row.document))[0].value, old);
+    for (const keep of [{ ...row, source: 'Other English.' }, { ...row, value: old + '別案' }, { ...row, reviewed: true }, { ...row, origin: 'manual' as const }]) {
+      assert.deepEqual(currentGuideTranslations(lang, id, [keep], drafts), [keep]);
+    }
+    assert.deepEqual(currentGuideTranslations(lang, id, [], drafts), []);
+    assert.deepEqual(currentGuideTranslations('ko', id, [row], await guideDrafts('ko')), [row]);
+  } finally { sqlite.close(); }
+});
+
 test('guide updates reach previously filled AI lines, preserving reviewed, edited and removed lines', async () => {
   const { sqlite, db } = database();
   try {

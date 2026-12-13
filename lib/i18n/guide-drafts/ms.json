@@ -305,7 +305,7 @@
   "s3:1k7ttpazyfc": "Skill kuat paling selamat milik Vulpisfoglia. Hebat sebagai pembuka pentas malah kekal di pentas untuk menambah kerosakan atau utiliti."
  },
  "char_4027_heyak": {
-  "s3:wzd2urcywm": "Skill pilihan utama Ho'olheyak yang sukar untuk menyerlah. Puting beliungnya hanya sasaran tunggal dan tidak begitu pantas atau kuat sambil tidak benar-benar memberikan apungan atau senyap berterusan. Skill ini boleh digunakan untuk sedikit utiliti atau kerosakannya, tetapi ia dianggap Mastery mewah hari ini."
+  "s3:wzd2urcywm": "Agak sukar untuk memanfaatkan sepenuhnya Skill utama Ho'olheyak. Setiap puting beliung hanya mengenai satu sasaran, bergerak perlahan dan tidak begitu kuat. Kesan Levitate dan Silence juga tidak berterusan. Skill ini masih berguna untuk mengawal musuh atau menambah kerosakan, tetapi Mastery bukan keutamaan buat masa ini."
  },
  "char_4031_liesel": {
   "s2:1kxgt6ygdqh": "Skill kedua Ripresa membolehkan serangan tepat pada masanya yang membedil kerosakan besar ke atas kumpulan musuh. Skill yang seronok untuk dikuasai dengan baik."
@@ -407,7 +407,7 @@
   "s3:2f8nwau03u2": "Skill teras. Serba boleh dan mudah digunakan."
  },
  "char_4146_nymph": {
-  "s2:v7t7ie77h9": "Skill teras. Simpan caj dan gunakan apabila perlu untuk mengenakan ketakutan pada satu musuh, menghantar mereka ke belakang sambil menerima kerosakan. Peningkatan mata Skill pemulihan automatik amat dihargai agar boleh digunakan lebih kerap.",
+  "s2:v7t7ie77h9": "Skill utama yang boleh diharap. Simpan cas sehingga diperlukan, kemudian kenakan Fear pada satu musuh supaya musuh itu berundur sambil menerima kerosakan. Peningkatan kadar pemulihan SP automatik membolehkan anda menggunakan Skill ini dengan lebih kerap.",
   "s3:o5rhpwwyt8": "Skill ini hanya patut dipertimbangkan jika anda memiliki Virtuosa. Apabila digabungkan bersama Skill 3 Virtuosa, ia menghasilkan kerosakan unsur besar-besaran yang menyapu kebanyakan musuh, termasuk elit dan bos."
  },
  "char_416_zumama": {
@@ -438,10 +438,10 @@
  },
  "char_4202_haruka": {
   "s2:1lk2q7sdhtb": "Skill terbaik dan terkenal Haruka yang memberikan penyembuhan besar, kerosakan, serta Sanctuary yang mengurangkan kerosakan diterima daripada musuh. Sangat mudah digunakan dan digemari ramai.",
-  "s3:t5of5wft36": "Jika terdapat ramai musuh jarak jauh atau jarak dekat, tempoh panjang Skill ini yang memberikan apungan berterusan boleh digunakan sebagai taktik melengahkan masa dalam pentas. Tidak perlu tergesa-gesa meningkatkan Mastery tetapi wajar dipertimbangkan."
+  "s3:t5of5wft36": "Apabila ramai musuh jarak jauh atau jarak dekat menyerbu serentak, tempoh Skill yang panjang membolehkan anda melengahkan mereka dengan mengenakan Levitate berulang kali. Mastery wajar dipertimbangkan, tetapi tidak perlu tergesa-gesa."
  },
  "char_4204_mantra": {
-  "s3:68ktm8nxwp": "Skill pilihan utama Mantra. Apabila digunakan dengan baik, mempunyai berbilang operator dalam jaraknya yang mengaktifkan Skill boleh menghasilkan tempoh Lumpuh yang panjang ke atas musuh, menyebabkan mereka tidak dapat menyerang. Hasil kerosakannya tinggi dan dipertingkat dengan keupayaannya mendedahkan musuh halimunan. Skill hebat untuk ditingkatkan melalui Mastery."
+  "s3:68ktm8nxwp": "Skill utama Mantra. Jika beberapa Operator dalam jangkauannya mengaktifkan Skill pada masa yang tepat, kesan Paralysis boleh menghalang musuh daripada menyerang untuk tempoh yang lama. Keupayaan Mantra mendedahkan musuh yang tidak kelihatan turut meningkatkan kerosakannya yang sedia tinggi. Pilihan yang baik untuk Mastery."
  },
  "char_4212_nasti": {
   "s3:1dk0anqp77q": "Skill utama Nasti yang memberikan anda petak jarak jauh tambahan untuk digunakan di mana-mana sambil memberi buff kepada unit yang diletakkan di atasnya. Beberapa operator lebih menikmati manfaat penempatan bebas ini berbanding yang lain, tetapi kebanyakan operator jarak jauh gembira menerima lonjakan kerosakan tambahan ini."

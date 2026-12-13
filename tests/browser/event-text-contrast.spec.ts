@@ -54,6 +54,12 @@ async function readableText(page: Page, selectors: string) {
 for (const theme of ['dark', 'light']) test(`event text stays readable over bright and dark artwork (${theme})`, async ({ page }) => {
   await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Both artwork extremes are painted below. Keep the image elements in layout,
+  // without tying the pixel samples to dozens of unrelated CDN downloads.
+  const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aL1cAAAAASUVORK5CYII=', 'base64');
+  await page.route('https://**/*', route => route.request().resourceType() === 'image'
+    ? route.fulfill({ contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' }, body: pixel })
+    : route.fallback());
   await page.goto('/events/' + encodeURIComponent("[Rerun] The Masses' Travels Rerun"));
   await expect(page.locator('.artwork-heading h1')).toBeVisible();
   await expect(page.locator('.event-jump-nav')).toBeVisible();

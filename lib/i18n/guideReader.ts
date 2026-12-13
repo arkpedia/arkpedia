@@ -1,7 +1,6 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import { guideDocument, GUIDE_DOCUMENT } from './guideText';
-import { currentGuideTranslations, guideDrafts } from './guideDraftPacks';
-import { isEnglishClientLanguage } from './gameTermCheck';
+import { currentGuideTranslations, guideDrafts, guideRefreshApplies } from './guideDraftPacks';
 import { readContentTranslations } from './guideTextStore';
 import { readLanguage } from './languageStore';
 import { LANGUAGE_CODE } from './languages';
@@ -18,7 +17,7 @@ export async function readerGuideText(db: D1Database | null | undefined, lang: s
     const language = await readLanguage(db, lang);
     if (!language || !(preview ? ['preview', 'live'] : ['live']).includes(language.status)) return null;
     const rows = await readContentTranslations(db, lang, guideDocument(id));
-    const drafts = isEnglishClientLanguage(lang) && rows.some(row => row.origin === 'ai' && !row.reviewed)
+    const drafts = rows.some(row => guideRefreshApplies(lang, id, row))
       ? await guideDrafts(lang).catch(() => null) : null;
     return Object.fromEntries(currentGuideTranslations(lang, id, rows, drafts).map(row => [row.key, row.value]));
   } catch {
