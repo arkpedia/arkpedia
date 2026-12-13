@@ -520,6 +520,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
       <ChartFrame state={screen} label={t('operators.fullscreen')}>
           {points.length ? <TrendChart resetKey={[x, y, className, branch, rarity, damage, skillMode, accountMode, onlyPinned ? query.pins : '', query.hide].join(':')}
             points={plotted} x={xAxis} y={yAxis} noun={noun} pinned={pinnedNames} selected={plottedSelection}
+            fittingBuilds={hasModules && calculatorLoading}
             onSelect={selectOperator} onClear={clearOperator} fullscreen={!!fullscreen} fullscreenControl={fullscreenControl} />
             : <div>
               {fullscreen && fullscreenControl}

@@ -5,7 +5,7 @@ import PageMeta from '@/components/layout/PageMeta';
 import Link from 'next/link';
 import PageHeader from '@/components/ui/PageHeader';
 import InfoPopover from '@/components/ui/InfoPopover';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import StoryDataDialog from '@/components/story/StoryDataDialog';
 import { chapterProgress, chapterRead, useStoryProgress } from '@/lib/story/storyProgress';
 import ChapterDialog from '@/components/story/ChapterDialog';
@@ -46,6 +46,9 @@ export default function StoryPage({ map, chapters = {}, library: publishedLibrar
   const [chapter, setChapter] = useQueryState('chapter', '');
   const [viewQuery, setView] = useQueryState('view', 'map');
   const view = viewQuery === 'list' ? 'list' : 'map';
+  useEffect(() => {
+    if (view === 'list') document.body.removeAttribute('data-opening-view');
+  }, [view]);
   const t = useSiteText(STORY_TEXT);
   const progress = useStoryProgress();
   const [transfer, setTransfer] = useState(false);

@@ -140,7 +140,12 @@ function SiteApp({ Component, pageProps }: AppProps) {
   const logoUrl = logoPath ? contentUrl(logoPath, pageProps.__contentRelease ?? null) : null;
   // Images that arrive from here on fade in (lib/ui/imageArrival.ts); an effect, so only
   // once the app has hydrated: what was already loaded, or already drawing, is simply shown.
-  useEffect(() => watchImageArrivals(document), []);
+  useEffect(() => {
+    // Keep viewport deferral active after the short first-paint guard expires,
+    // including visits from another page and readers with reduced motion.
+    document.body.dataset.deferMedia = 'ready';
+    return watchImageArrivals(document);
+  }, []);
   // The pages this tab has shown, for a detail page's Back (lib/nav/pageTrail.ts).
   const router = useRouter();
   const isDashboardRoute = router.pathname.startsWith('/dashboard/');

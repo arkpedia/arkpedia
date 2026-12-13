@@ -211,23 +211,28 @@ export function workingAssetUrl(url: string): Promise<string> {
   return answer;
 }
 
-let shown: IntersectionObserver | null = null;
-const onShown = new WeakMap<Element, () => void>();
-function whenShown(element: Element, run: () => void): () => void {
-  if (typeof IntersectionObserver !== 'function') { run(); return () => {}; }
-  shown ??= new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      const go = onShown.get(entry.target);
-      onShown.delete(entry.target);
-      shown!.unobserve(entry.target);
-      go?.();
-    }
-  }, { rootMargin: '200px' });
-  onShown.set(element, run);
-  shown.observe(element);
-  return () => { onShown.delete(element); shown?.unobserve(element); };
+/** One observer per distance, shared by all matching images. */
+export function watchNearby(options: IntersectionObserverInit & { scrollMargin?: string }) {
+  let observer: IntersectionObserver | undefined;
+  const waiting = new WeakMap<Element, () => void>();
+  return (element: Element, run: () => void): () => void => {
+    if (typeof IntersectionObserver !== 'function') { run(); return () => {}; }
+    observer ??= new IntersectionObserver((entries, current) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const reveal = waiting.get(entry.target);
+        waiting.delete(entry.target);
+        current.unobserve(entry.target);
+        reveal?.();
+      }
+    }, options);
+    waiting.set(element, run);
+    observer.observe(element);
+    return () => { waiting.delete(element); observer?.unobserve(element); };
+  };
 }
+
+const whenShown = watchNearby({ rootMargin: '200px' });
 
 /**
  * The address to put in a style's url() for `url`: its own, until the element in `ref` is

@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
-import { ContentImg } from '@/components/content/ContentImage';
+import ListThumbnail from '@/components/content/ListThumbnail';
 import SearchInput from '@/components/ui/SearchInput';
 import StickyControls from '@/components/ui/StickyControls';
 import StyledSelect from '@/components/ui/StyledSelect';
-import { useQueryState } from '@/lib/hooks/useQueryState';
+import type { useQueryState } from '@/lib/hooks/useQueryState';
 import { STORY_CATEGORIES, type StoryLibraryEntry } from '@/lib/story/storyLibrary';
 import type { StoryMap } from '@/lib/story/storyMap';
 import type { ChapterOpener } from './StoryMapView';
@@ -12,9 +12,10 @@ import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useOfficialStoryTitles } from '@/lib/story/useOfficialStoryTitles';
 import { useStoryWords } from './useStoryWords';
 
-export default function StoryLibrary({ entries, map, chapters }: { entries: StoryLibraryEntry[]; map: StoryMap; chapters: ChapterOpener }) {
-  const [query, setQuery] = useQueryState('q');
-  const [category, setCategory] = useQueryState('category');
+export default function StoryLibrary({ entries, map, chapters, query: [query, setQuery], category: [category, setCategory] }: {
+  entries: StoryLibraryEntry[]; map: StoryMap; chapters: ChapterOpener;
+  query: ReturnType<typeof useQueryState>; category: ReturnType<typeof useQueryState>;
+}) {
   const { t } = useStoryWords();
   const officialStories = useOfficialStoryTitles();
   const officialNames = useOfficialRecordNames();
@@ -57,10 +58,13 @@ function StoryResults({ groups: source, count, images, chapters }: {
       {groups.filter(group => group.entries.length && group.offset < visible).map(group => <section key={group.id} className="story-list-section" aria-labelledby={`story-category-${group.id}`}>
         <h3 id={`story-category-${group.id}`}>{group.title} <span className="hint">{group.entries.length}</span></h3>
         <ul className="story-list">
-          {group.entries.slice(0, visible - group.offset).map(entry => {
+          {group.entries.slice(0, visible - group.offset).map((entry, index) => {
             const title = entry.category === 'manga' ? undefined : officialStories.group(entry.id);
             const popup = entry.category !== 'manga' && chapters.has(entry.id);
-            const image = entry.image ?? (images.get(entry.id) ? `/${images.get(entry.id)}` : undefined);
+            // The chapter dialog and map already use this small cover. Prefer
+            // it over a full promotional banner in the 44px list slot only.
+            const cover = images.get(entry.id);
+            const image = cover && (!entry.image || entry.image.startsWith('/event-poster/')) ? `/${cover}` : entry.image;
             const read = popup && chapters.isRead?.(entry.id);
             const progress = popup ? chapters.progress?.(entry.id) : undefined;
             return <li key={entry.id}><a className={`story-list-card${entry.category === 'manga' ? ' is-manga' : ''}${read ? ' is-read' : ''}${entry.imageKind === 'portrait' ? ' has-portrait' : ''}`}
@@ -71,7 +75,8 @@ function StoryResults({ groups: source, count, images, chapters }: {
                 if (!popup || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                 event.preventDefault(); chapters.open(entry.id);
               }}>
-              {image && <ContentImg src={image} alt="" width={44} height={54} />}
+              {image && <ListThumbnail src={image} width={44} height={54}
+                initial={entry.category === 'main' || group.offset + index < 5} />}
               <span className="story-list-title"><span lang={title ? officialStories.lang : undefined}>{title ?? (entry.category === 'manga' ? entry.title : officialNames.eventName(entry.title))}</span>{!popup && <span aria-label={words.t('library.newTab')}>↗</span>}</span>
               {popup && <span className="story-list-progress">{progress && words.progress(progress)}</span>}
             </a></li>;

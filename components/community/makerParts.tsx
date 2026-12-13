@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
+import { useListImage } from '@/components/content/ListThumbnail';
 import SearchInput from '@/components/ui/SearchInput';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { useHeightFloor } from '@/components/ui/useHeightFloor';
@@ -37,15 +38,18 @@ export function officialTileText(item: TierItem, names: OfficialRecordNames): Pi
   return { name, label: item.label === item.operator ? operator : item.label, sub };
 }
 
-export const Tile = memo(function Tile({ item: record, mark, style, verdicts }: { item: TierItem; mark?: 'right' | 'wrong'; style?: CSSProperties; /** What a quiz's marks are called: "right tier", "wrong cell". */ verdicts?: { right: string; wrong: string } }) {
+export const Tile = memo(function Tile({ item: record, mark, style, verdicts, deferImage }: { item: TierItem; mark?: 'right' | 'wrong'; style?: CSSProperties; deferImage?: boolean; /** What a quiz's marks are called: "right tier", "wrong cell". */ verdicts?: { right: string; wrong: string } }) {
   const names = useOfficialRecordNames(), T = useTierListStrings();
   const item = { ...record, ...officialTileText(record, names) };
   // A tier list's marks unless the maker names its own (a chart's cells).
   const said = verdicts ?? { right: T.quizRight, wrong: T.quizWrong };
   const name = mark ? T.tileMarked(item.name, said[mark]) : item.name;
   const wide = isWideTile(item);
+  const { ready, ref } = useListImage(!deferImage);
   return (
     <div
+      ref={ref}
+      data-waiting={!ready || undefined}
       className={styles.tile}
       data-item={item.id}
       data-kind={item.kind}
@@ -251,7 +255,8 @@ export function PoolWindow({ items, query, onQuery, detached, onDetached, empty,
         </div>
         <p className={`hint ${styles.status}`}>{hint}</p>
         <div className={styles.poolItems} data-pool-list="" data-has-wide={hasWide ? '' : undefined} role="group" aria-label={T.poolHeading}>
-          {items.length ? items.map((item) => <Tile key={item.id} item={item} />) : <p className={`hint ${styles.poolEmpty}`}>{empty}</p>}
+          {/* Six rows of six fill the default floating tool. The docked chart pool starts below the board. */}
+          {items.length ? items.map((item, index) => <Tile key={item.id} item={item} deferImage={!detached || index >= 36} />) : <p className={`hint ${styles.poolEmpty}`}>{empty}</p>}
         </div>
       </section>
       {dock.spacer}

@@ -53,6 +53,21 @@ export default function Document() {
             __html: `(function(){try{if(location.pathname.indexOf(${JSON.stringify(COMPANION_PAGE)})===0&&new URLSearchParams(location.search).get('popout')==='1'){document.body.classList.add('gm-popout');}}catch(e){}})();`,
           }}
         />
+        {/* Let the dense lists wait for their observers. Static HTML always
+            opens the map and upcoming schedule, so skip those images on deep
+            links to other views. Native lazy loading resumes if startup fails. */}
+        <script dangerouslySetInnerHTML={{ __html: `(function(){
+          var path=location.pathname, body=document.body;
+          if(!['/story','/schedule','/polls/tier-list','/polls/chart-maker','/tools/trends'].includes(path))return;
+          var query=new URLSearchParams(location.search), view=query.get('view');
+          if(path=='/story'&&view!='list')return;
+          if(path=='/story'||(path=='/schedule'&&(view=='calendar'||query.get('past')=='1')))body.dataset.openingView=path.slice(1);
+          body.dataset.deferMedia='initial';
+          setTimeout(function(){
+            delete body.dataset.openingView;
+            if(body.dataset.deferMedia=='initial')delete body.dataset.deferMedia;
+          },5000);
+        })();` }} />
         <Main />
         <NextScript />
       </body>

@@ -1,9 +1,10 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { ContentImg } from '@/components/content/ContentImage';
 import { lineDrawing, withManga, type StoryElement, type StoryMap, type StoryText } from '@/lib/story/storyMap';
 import dynamic from 'next/dynamic';
 import type { StoryLibraryEntry } from '@/lib/story/storyLibrary';
+import { useQueryState } from '@/lib/hooks/useQueryState';
 import { useHeightFloor } from '@/components/ui/useHeightFloor';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useOfficialStoryTitles } from '@/lib/story/useOfficialStoryTitles';
@@ -29,6 +30,13 @@ const StoryLibrary = dynamic(() => import('./StoryLibrary'));
 const ink = (color: string | null) => (!color ? 'none' : color.toLowerCase() === '#000000' ? 'var(--text)' : color);
 const MAX_SCALE = 1;
 const STEP = 1.5;
+
+// Before measurement, fit the server-rendered map to the same viewport as
+// measure() below. A guessed zoom moved every label and cover on hydration.
+const lengthAt = (value: number, scale: number) => scale ? value * scale : `calc(${value} * var(--story-unit))`;
+function boxAt({ x, y, width, height }: { x: number; y: number; width: number; height: number }, scale: number) {
+  return { left: lengthAt(x, scale), top: lengthAt(y, scale), width: lengthAt(width, scale), height: lengthAt(height, scale) };
+}
 
 /** Only the added manga captions wrap; original board labels keep their authored breaks.
  * Use the same conservative character width as withManga's caption reservation. */
@@ -61,12 +69,12 @@ function MapText({ element: authored, scale, centered = false }: { element: Stor
   // language where translated (record-story-map).
   const worded = faction ? null : authored.manga ? comics(authored.manga, 'title', authored.text) : record(storyMapLabelId(authored.text), 'text', authored.text);
   const element = { ...authored, text: faction ?? worded!.text };
-  const { x, y, width, height, size, align } = element;
+  const { width, height, size, align } = element;
   const lines = textLines(element, width);
   const at = centered || align === 'center' ? width / 2 : align === 'right' ? width : 0;
   const top = centered ? (height - lines.length * size * 1.25) / 2 : 0;
   return <svg className={centered ? 'story-map-label' : 'story-map-text'} role="img" aria-label={element.text} lang={faction ? officialNames.lang : worded!.lang}
-    style={{ left: x * scale, top: y * scale, width: width * scale, height: height * scale }} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
+    style={boxAt(element, scale)} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
     <text x={at} y={top + size} textAnchor={centered || align === 'center' ? 'middle' : align === 'right' ? 'end' : 'start'}
       fontSize={size} fontWeight={element.bold ? 700 : 500} fontStyle={element.italic ? 'italic' : undefined}
       textDecoration={element.underline ? 'underline' : undefined} fill={ink(element.color)} xmlSpace="preserve">
@@ -82,10 +90,10 @@ function MapText({ element: authored, scale, centered = false }: { element: Stor
 /* A frame or a tag is a rectangle, outlined inside its box as the board draws it; a heart or a
    star is the board's own 64-unit path stretched over its box. */
 function Shape({ element, scale }: { element: Extract<StoryElement, { type: 'shape' }>; scale: number }) {
-  const { x, y, width: w, height: h } = element;
+  const { width: w, height: h } = element;
   const stroke = element.stroke ? element.strokeWidth : 0;
   return (
-    <svg className="story-map-shape" style={{ left: x * scale, top: y * scale, width: w * scale, height: h * scale }} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true">
+    <svg className="story-map-shape" style={boxAt(element, scale)} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true">
       {element.path === RECT
         ? <rect x={stroke / 2} y={stroke / 2} width={Math.max(0, w - stroke)} height={Math.max(0, h - stroke)}
             rx={Math.min(element.radius, h / 2, w / 2)} fill={ink(element.fill)} stroke={ink(element.stroke)} strokeWidth={stroke} />
@@ -102,7 +110,7 @@ export function Line({ element, scale = 1 }: { element: Extract<StoryElement, { 
   const { x: left, y: top, width, height } = box;
   const color = ink(element.color);
   return (
-    <svg className="story-map-shape story-map-line" style={{ left: left * scale, top: top * scale, width: width * scale, height: height * scale }} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
+    <svg className="story-map-shape story-map-line" style={boxAt(box, scale)} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
       {shaft && <line x1={shaft.x1 - left} y1={shaft.y1 - top} x2={shaft.x2 - left} y2={shaft.y2 - top} stroke={color}
         strokeWidth={element.width} strokeDasharray={element.dash ? element.dash.map((n) => n * element.width).join(' ') : undefined} />}
       {heads.map((points, index) => (
@@ -142,8 +150,7 @@ function Picture({ element, chapters, scale }: { element: Extract<StoryElement, 
   const officialStories = useOfficialStoryTitles();
   const storyTitle = element.link?.story ? officialStories.group(element.link.story) : undefined;
   const title = storyTitle ?? (element.link?.title ? officialNames.eventName(element.link.title) : t('map.untitled'));
-  const style = { left: element.x * scale, top: element.y * scale, width: element.width * scale, height: element.height * scale,
-    outlineWidth: 12 * scale, outlineOffset: 6 * scale };
+  const style = { ...boxAt(element, scale), outlineWidth: lengthAt(12, scale), outlineOffset: lengthAt(6, scale) };
   const art = element.image
     ? <ContentImg src={`/${element.image}`} alt="" draggable={false} />
     : <MapText element={{ x: 0, y: 0, width: element.width, height: element.height, text: title, size: 52, color: '#000000', align: 'center', bold: false, italic: false, underline: false, wrap: true }} scale={scale} centered />;
@@ -154,12 +161,16 @@ function Picture({ element, chapters, scale }: { element: Extract<StoryElement, 
 }
 
 export default function StoryMapView({ map, chapters, library, view = 'map' }: { map: StoryMap; chapters: ChapterOpener; library: StoryLibraryEntry[]; view?: 'map' | 'list' }) {
+  // Read deep-link filters alongside the view. Waiting for the dynamic list to
+  // mount would briefly render and fetch thumbnails for the unfiltered list.
+  const query = useQueryState('q');
+  const category = useQueryState('category');
   const board = useMemo(() => withManga(map), [map]);
   const t = useSiteText(STORY_TEXT);
   const { bounds } = board;
   const floor = useHeightFloor('story-view');
   const viewport = useRef<HTMLDivElement>(null);
-  const [fit, setFit] = useState(0.15);
+  const [fit, setFit] = useState(0);
   const [scale, setScale] = useState<number | null>(null);
   const shown = scale === null ? fit : Math.max(fit, Math.min(MAX_SCALE, scale));
   const live = useRef({ fit, shown });
@@ -399,6 +410,10 @@ export default function StoryMapView({ map, chapters, library, view = 'map' }: {
   }, [full, bounds.height]);
 
   const atFit = shown <= fit + 1e-6;
+  const boardSize = { width: lengthAt(bounds.width, shown), height: lengthAt(bounds.height, shown) };
+  const fitStyle = shown ? boardSize : { ...boardSize,
+    '--story-fit': `min(${MAX_SCALE}px, (100cqw - 1px) / ${bounds.width}, (100cqh - 1px) / ${bounds.height})`,
+  } as CSSProperties;
   return (
     <div ref={floor.ref} style={held ? { minHeight: held } : undefined}>
     <div ref={frame} className={`story-map-frame${full ? ' is-full' : ''}${full === 'window' ? ' is-window' : ''}`}>
@@ -420,10 +435,10 @@ export default function StoryMapView({ map, chapters, library, view = 'map' }: {
         <div ref={viewport} className="story-map-viewport" style={full ? undefined : { aspectRatio: `${bounds.width} / ${bounds.height}` }} onPointerDown={onPointerDown} onPointerMove={onPointerMove}
           onPointerUp={endDrag} onPointerCancel={endDrag} onPointerLeave={endDrag}
           onClickCapture={(event) => { if (drag.current?.moved || (touchMoved.current && event.detail !== 0)) { event.preventDefault(); event.stopPropagation(); } }}>
-          <div className="story-map-sizer" style={{ width: bounds.width * shown, height: bounds.height * shown }}>
+          <div className="story-map-sizer" style={fitStyle}>
             {/* Paint each element at its displayed size, with no large transformed
                 surface and no CSS zoom that can scale HTML text differently on iOS. */}
-            <div className="story-map-board" style={{ width: bounds.width * shown, height: bounds.height * shown }}>
+            <div className="story-map-board" style={boardSize}>
               {board.elements.map((element, index) => {
                 if (element.type === 'line') {
                   return <Line key={index} scale={shown} element={{ ...element, x1: element.x1 - bounds.x, y1: element.y1 - bounds.y, x2: element.x2 - bounds.x, y2: element.y2 - bounds.y }} />;
@@ -444,7 +459,7 @@ export default function StoryMapView({ map, chapters, library, view = 'map' }: {
           </div>
         </div>
       ) : (
-        <StoryLibrary entries={library} map={map} chapters={chapters} />
+        <StoryLibrary entries={library} map={map} chapters={chapters} query={query} category={category} />
       )}
     </div>
     {floor.spacer}
