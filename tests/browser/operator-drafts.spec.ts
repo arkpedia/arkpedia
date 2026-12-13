@@ -56,3 +56,20 @@ test('Indonesian voice controls cover the scrolling rows and use a generic form 
   await expect(first).toContainText('Doctor');
   await expect(first).not.toContainText('Dr. Doctor');
 });
+
+test('Escape dismisses a quoted effect first, then its synergy record', async ({ page }) => {
+  await page.goto('/synergies?s=Caster');
+  const record = page.getByRole('dialog').filter({ has: page.locator('.technique-record-title') });
+  const row = record.locator('.technique-row').filter({ hasText: 'Yukari Takeba' });
+  const keyword = row.getByRole('button', { name: 'Arts Abundance', exact: true });
+  await expect(keyword).toBeVisible();
+  await keyword.scrollIntoViewIfNeeded();
+  await keyword.focus();
+  await expect(page.getByRole('tooltip')).toContainText('Arts Amplification');
+  await keyword.press('Escape');
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  await expect(record).toBeVisible();
+  await expect(keyword).toBeFocused();
+  await keyword.press('Escape');
+  await expect(record).toHaveCount(0);
+});

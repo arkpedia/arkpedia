@@ -6,7 +6,7 @@ import { draftWord, OPERATOR_DRAFT_LANGUAGES, operatorDraftPath, parseOperatorDr
 import { recordTextLookups } from '../../lib/i18n/useOperatorRecordText';
 import { operatorStoryLookups } from '../../lib/i18n/useOperatorStory';
 import { operatorLinker, traditionalBaseTerms } from '../i18n/operatorLinks';
-import { operatorDraftProblem, operatorSources } from '../i18n/operatorSources';
+import { operatorDraftProblem, operatorSources, reviewedRankVariants } from '../i18n/operatorSources';
 import type { OperatorVoiceLine } from '../../lib/operators/operatorVoices';
 
 const id = 'char_291_aglina';
@@ -265,4 +265,32 @@ test('status audit includes missing and unchanged effects as well as translated 
   assert.deepEqual(seen, {
     'Grants Shield': 'linked', 'Gain Shield': 'unmatched', '1 Shield': 'unchanged', '2 Shields': 'missing', [description]: 'missing',
   });
+});
+
+test('only explicitly reviewed numeric Skill variants cross a data release in either direction', () => {
+  const en = (value: number) => 'Deal ' + value + '% ATK to 2 targets';
+  const de = (value: number) => 'Fügt 2 Zielen ' + value + '% ATK zu';
+  const repeated = ['20% ATK and 20% DEF', '30% ATK and 30% DEF'];
+  const ambiguous = { [repeated[0]]: '20% DEF und 20% ATK', '25% ATK and 20% DEF': '25% DEF und 20% ATK' };
+  assert.equal(reviewedRankVariants({ one: { skills: repeated } }, { one: [repeated] })(ambiguous).size, 0);
+  const words = Object.fromEntries([300, 335, 355].map(n => [en(n), de(n)]));
+  for (const [active, upcoming] of [[335, 355], [355, 335]]) {
+    const skills = [en(300), en(active)];
+    const other = [en(375)];
+    const rankExtras = reviewedRankVariants({ one: { skills }, two: { talents: other } }, { one: [skills] });
+    const extras = rankExtras({ ...words, [en(375)]: de(375) });
+    assert.deepEqual([...extras.keys()], ['one']);
+    assert.deepEqual([...extras.get('one')!.keys()], [en(upcoming)]);
+    assert.equal(rankExtras({ ...words, [en(upcoming)]: de(active) }).size, 0, 'wrong modifier');
+    assert.equal(rankExtras({ ...words, [en(upcoming)]: de(upcoming).replace('Zielen', 'Verbündeten') }).size, 0, 'different meaning');
+    assert.equal(rankExtras({ ...words, [en(upcoming)]: de(upcoming).replace('2 Zielen', '3 Zielen') }).size, 0, 'different target count');
+    assert.equal(reviewedRankVariants({ one: { skills } }, { one: [skills, other] })(words).size, 0, 'shared template across Skills');
+    assert.equal(reviewedRankVariants({ one: { skills } }, { one: [skills], two: [other] })(words).size, 0, 'shared across operators');
+  }
+});
+
+test('the English synergy file is limited to quotations, outside official operator drafts', () => {
+  assert.equal(operatorDraftPath('en', 'synergies'), '/_operator-drafts/en/synergies.json');
+  assert.equal(operatorDraftPath('en', id), null);
+  for (const lang of ['ja', 'ko', 'zh-CN']) assert.equal(operatorDraftPath(lang, 'synergies'), null);
 });

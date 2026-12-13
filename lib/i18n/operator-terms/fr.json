@@ -24,7 +24,8 @@
       "étourdit",
       "étourdi",
       "étourdis",
-      "étourdir"
+      "étourdir",
+      "étourdissent"
     ]
   },
   "ba.buffres": {
@@ -183,7 +184,10 @@
   },
   "ba.addash": {
     "name": "Déplacement",
-    "description": "Se redéploie à l’emplacement ciblé avec ses HP actuels sans quitter le terrain."
+    "description": "Se redéploie à l’emplacement ciblé avec ses HP actuels sans quitter le terrain.",
+    "aliases": [
+      "se déplace"
+    ]
   },
   "ba.magicpoint": {
     "name": "Mana",
@@ -199,7 +203,10 @@
   },
   "ba.liftoff": {
     "name": "Décollage",
-    "description": "Ne bloque pas les ennemis au sol et ne subit pas leurs attaques. Peut bloquer les ennemis volants."
+    "description": "Ne bloque pas les ennemis au sol et ne subit pas leurs attaques. Peut bloquer les ennemis volants.",
+    "aliases": [
+      "en vol"
+    ]
   },
   "ba.physicfragile": {
     "name": "Vulnérabilité physique",
@@ -248,5 +255,41 @@
   "ba.costlowerbound": {
     "name": "Limite inférieure de DP",
     "description": "Les DP peuvent passer sous la limite. En dessous de 0 DP, la régénération naturelle diminue de 50%."
+  },
+  "ba.magicarcane": {
+    "name": "Amplification des Arts",
+    "description": "Augmente tous les dégâts d’Arts infligés. Seul l’effet le plus puissant de ce type s’applique."
+  },
+  "ba.groundbind": {
+    "name": "Cloué au sol",
+    "description": "La cible devient une unité terrestre et ne peut plus se déplacer. Fait aussi redescendre certains ennemis en vol stationnaire à basse altitude. La durée est réduite de moitié pour les unités dont le poids dépasse 3.",
+    "aliases": [
+      "cloués au sol",
+      "clouée au sol",
+      "clouées au sol"
+    ]
+  },
+  "ba.airprotect": {
+    "name": "Sanctuaire antiaérien",
+    "description": "Réduit du pourcentage indiqué les dégâts physiques et d’Arts subis de la part des unités aériennes. Seul l’effet le plus puissant de ce type s’applique."
+  },
+  "ba.nightmare": {
+    "name": "Cauchemar",
+    "description": "La cible ne peut pas agir. Elle se réveille après avoir subi des dégâts équivalant à 40% de ses PV max. Le Cauchemar ne peut pas être réappliqué tant qu’il est actif."
+  },
+  "ba.triggereffect": {
+    "name": "Effet déclenché",
+    "description": "Malus appliqué à un ennemi ou bonus conféré à un allié. Il ne s’active qu’une fois, lorsqu’une condition précise est remplie.",
+    "aliases": [
+      "effets déclenchés"
+    ]
+  },
+  "ba.dt.rampage": {
+    "name": "Frenzy",
+    "description": "À 1000 points de Frenzy pour les ennemis normaux et les élites ou 2000 pour les boss, la cible gagne +20 d’ASPD mais subit chaque seconde des dégâts élémentaires croissants, jusqu’à 2110. Temps de recharge de 15 s.\nÀ 1000 points de Frenzy, un allié gagne +50 d’ASPD pendant 15 s mais subit 100 dégâts réels par seconde. Chaque attaque augmente ces dégâts par seconde de 50, jusqu’à 600."
+  },
+  "ba.sees": {
+    "name": "S.E.E.S.",
+    "description": "Le groupe S.E.E.S. réunit Makoto Yuki, Aegis, Yukari Takeba et Koromaru."
   }
 }

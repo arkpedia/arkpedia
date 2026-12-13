@@ -218,5 +218,42 @@
   "ba.costlowerbound": {
     "name": "DP Lower Limit",
     "description": "DP boleh turun melepasi had bawah. Apabila DP di bawah 0, kadar pemulihan semula jadi DP berkurang 50%."
+  },
+  "ba.magicarcane": {
+    "name": "Arts Amplification",
+    "description": "Meningkatkan semua kerosakan Arts yang diberikan. Hanya kesan terkuat daripada jenis ini digunakan.",
+    "aliases": [
+      "Arts Abundance",
+      "Arts Supplement"
+    ]
+  },
+  "ba.groundbind": {
+    "name": "Grounded",
+    "description": "Sasaran menjadi unit darat dan tidak boleh bergerak. Memaksa musuh tertentu yang terapung pada altitud rendah untuk mendarat. Tempohnya dikurangkan separuh bagi unit dengan Berat melebihi 3."
+  },
+  "ba.airprotect": {
+    "name": "Anti-Air Sanctuary",
+    "description": "Mengurangkan kerosakan fizikal dan Arts yang diterima daripada unit udara mengikut peratusan yang dinyatakan. Hanya kesan terkuat daripada jenis ini digunakan."
+  },
+  "ba.nightmare": {
+    "name": "Nightmare",
+    "description": "Sasaran tidak boleh bertindak dan akan terjaga selepas menerima kerosakan bersamaan 40% HP maksimum. Nightmare tidak boleh dikenakan semula selagi kesannya masih aktif."
+  },
+  "ba.triggereffect": {
+    "name": "Trigger Effect",
+    "description": "Debuff pada musuh atau buff pada sekutu yang hanya tercetus sekali apabila syarat tertentu dipenuhi.",
+    "aliases": [
+      "Triggered Effect",
+      "Trigger Effects",
+      "Triggered Effects"
+    ]
+  },
+  "ba.dt.rampage": {
+    "name": "Frenzy",
+    "description": "Musuh: Apabila Frenzy mencapai 1000 bagi musuh biasa dan Elit atau 2000 bagi Ketua, sasaran mendapat ASPD +20 tetapi menerima kerosakan Elemental yang meningkat setiap saat hingga 2110. Tempoh bertenang 15 saat.\nSekutu: Apabila Frenzy mencapai 1000, sasaran mendapat ASPD +50 selama 15 saat tetapi menerima 100 kerosakan True setiap saat. Setiap serangan menambah kerosakan sesaat itu sebanyak 50, sehingga 600."
+  },
+  "ba.sees": {
+    "name": "S.E.E.S.",
+    "description": "Merangkumi Operator berikut:\nMakoto Yuki, Aegis, Yukari Takeba, Koromaru"
   }
 }

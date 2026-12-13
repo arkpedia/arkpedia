@@ -273,7 +273,10 @@
   },
   "ba.addash": {
     "name": "Ortswechsel",
-    "description": "Kann das Feld nicht verlassen. Wird am Zielort mit den aktuellen HP eingesetzt."
+    "description": "Kann das Feld nicht verlassen. Wird am Zielort mit den aktuellen HP eingesetzt.",
+    "aliases": [
+      "bewegt sie sich"
+    ]
   },
   "ba.magicpoint": {
     "name": "Mana",
@@ -294,7 +297,8 @@
     "name": "Abheben",
     "description": "Kann Bodengegner weder blockieren noch von ihnen angegriffen werden. Kann fliegende Gegner blockieren.",
     "aliases": [
-      "hebt ab"
+      "hebt ab",
+      "fliegenden"
     ]
   },
   "ba.physicfragile": {
@@ -354,5 +358,38 @@
   "ba.costlowerbound": {
     "name": "DP-Untergrenze",
     "description": "DP können unter die Untergrenze fallen. Unter 0 DP sinkt die natürliche DP-Regeneration um 50%."
+  },
+  "ba.magicarcane": {
+    "name": "Arts-Verstärkung",
+    "description": "Erhöht den gesamten verursachten Arts-Schaden. Nur der stärkste Effekt dieser Art gilt."
+  },
+  "ba.groundbind": {
+    "name": "Zu Boden gezwungen",
+    "description": "Das Ziel wird zur Bodeneinheit und kann sich nicht bewegen. Bringt auch bestimmte niedrig schwebende Gegner zu Boden. Bei Einheiten mit einem Gewicht über 3 halbiert sich die Dauer."
+  },
+  "ba.airprotect": {
+    "name": "Schutz vor Luftangriffen",
+    "description": "Senkt den durch Lufteinheiten erlittenen physischen Schaden und Arts-Schaden um den angegebenen Prozentsatz. Nur der stärkste Effekt dieser Art gilt."
+  },
+  "ba.nightmare": {
+    "name": "Albtraum",
+    "description": "Das Ziel kann nicht handeln und erwacht, sobald es Schaden in Höhe von 40% seiner max. HP erlitten hat. Solange der Albtraum anhält, kann er nicht erneut ausgelöst werden."
+  },
+  "ba.triggereffect": {
+    "name": "Trigger-Effekt",
+    "description": "Ein Debuff auf einem Gegner oder ein Buff auf einem Verbündeten. Der Effekt wird einmalig ausgelöst, sobald eine bestimmte Bedingung erfüllt ist.",
+    "aliases": [
+      "Trigger-Effekte",
+      "Trigger-Effekten",
+      "Trigger-Effekts"
+    ]
+  },
+  "ba.dt.rampage": {
+    "name": "Frenzy",
+    "description": "Bei normalen Gegnern und Elitegegnern wird Frenzy bei 1000 Punkten ausgelöst, bei Bossen bei 2000. Sie erhalten +20 ASPD, erleiden aber jede Sekunde steigenden Elementarschaden bis zu 2110 Punkten. Abklingzeit 15 s.\nVerbündete erhalten bei 1000 Punkten Frenzy für 15 s +50 ASPD, erleiden aber 100 echten Schaden pro Sekunde. Jeder Angriff erhöht den Schaden pro Sekunde um 50 auf bis zu 600."
+  },
+  "ba.sees": {
+    "name": "S.E.E.S.",
+    "description": "Zu S.E.E.S. gehören Makoto Yuki, Aegis, Yukari Takeba und Koromaru."
   }
 }

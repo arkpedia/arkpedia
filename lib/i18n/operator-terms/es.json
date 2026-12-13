@@ -182,7 +182,10 @@
   },
   "ba.addash": {
     "name": "Movimiento",
-    "description": "Se despliega en la posición objetivo con sus HP actuales sin abandonar el campo."
+    "description": "Se despliega en la posición objetivo con sus HP actuales sin abandonar el campo.",
+    "aliases": [
+      "se desplaza"
+    ]
   },
   "ba.magicpoint": {
     "name": "Maná",
@@ -198,7 +201,10 @@
   },
   "ba.liftoff": {
     "name": "Despegue",
-    "description": "No bloquea a enemigos terrestres ni recibe sus ataques. Puede bloquear a enemigos aéreos."
+    "description": "No bloquea a enemigos terrestres ni recibe sus ataques. Puede bloquear a enemigos aéreos.",
+    "aliases": [
+      "en vuelo"
+    ]
   },
   "ba.physicfragile": {
     "name": "Vulnerabilidad física",
@@ -247,5 +253,40 @@
   "ba.costlowerbound": {
     "name": "Límite inferior de DP",
     "description": "Los DP pueden caer por debajo del límite. Por debajo de 0 DP, la regeneración natural se reduce un 50%."
+  },
+  "ba.magicarcane": {
+    "name": "Abundancia de Arts",
+    "description": "Aumenta todo el daño de Arts infligido. Solo se aplica el efecto más potente de este tipo.",
+    "aliases": [
+      "Amplificación de Arts",
+      "Suplemento de Arts"
+    ]
+  },
+  "ba.groundbind": {
+    "name": "Aterrizaje forzoso",
+    "description": "El objetivo se convierte en una unidad terrestre y no puede moverse. Hace descender a ciertos enemigos que vuelan a baja altura. Si el peso del objetivo es superior a 3, la duración se reduce a la mitad."
+  },
+  "ba.airprotect": {
+    "name": "Santuario antiaéreo",
+    "description": "Reduce en el porcentaje indicado el daño físico y de Arts recibido de unidades aéreas. Solo se aplica el efecto más potente de este tipo."
+  },
+  "ba.nightmare": {
+    "name": "Pesadilla",
+    "description": "El objetivo no puede actuar y se despierta tras recibir daño equivalente al 40% de sus HP máximos. No se puede volver a aplicar Pesadilla mientras esté activa."
+  },
+  "ba.triggereffect": {
+    "name": "Efecto activable",
+    "description": "Perjuicio para un enemigo o mejora para un aliado que se activa una sola vez al cumplirse una condición concreta.",
+    "aliases": [
+      "Efectos activables"
+    ]
+  },
+  "ba.dt.rampage": {
+    "name": "Frenesí",
+    "description": "Enemigos. Al acumular 1000 puntos de Frenesí en el caso de los enemigos normales o de élite, o 2000 en el de los jefes, el objetivo obtiene +20 de ASPD, pero recibe daño elemental que aumenta cada segundo hasta llegar a 2110. Tiempo de recarga de 15 s.\nAliados. Al acumular 1000 puntos de Frenesí, el objetivo obtiene +50 de ASPD durante 15 s, pero recibe 100 de daño verdadero por segundo. Cada ataque aumenta el daño por segundo en 50, hasta un máximo de 600."
+  },
+  "ba.sees": {
+    "name": "S.E.E.S.",
+    "description": "Incluye a los siguientes Operadores.\nMakoto Yuki, Aegis, Yukari Takeba, Koromaru"
   }
 }

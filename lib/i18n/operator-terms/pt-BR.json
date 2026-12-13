@@ -177,7 +177,10 @@
   },
   "ba.addash": {
     "name": "Deslocamento",
-    "description": "Muda para a posição indicada com os HP atuais sem sair do campo."
+    "description": "Muda para a posição indicada com os HP atuais sem sair do campo.",
+    "aliases": [
+      "se move"
+    ]
   },
   "ba.magicpoint": {
     "name": "Mana",
@@ -193,7 +196,10 @@
   },
   "ba.liftoff": {
     "name": "Decolagem",
-    "description": "Não bloqueia inimigos terrestres nem sofre ataques deles. Pode bloquear inimigos voadores."
+    "description": "Não bloqueia inimigos terrestres nem sofre ataques deles. Pode bloquear inimigos voadores.",
+    "aliases": [
+      "em voo"
+    ]
   },
   "ba.physicfragile": {
     "name": "Vulnerabilidade física",
@@ -242,5 +248,40 @@
   "ba.costlowerbound": {
     "name": "Limite inferior de DP",
     "description": "Os DP podem cair abaixo do limite. Abaixo de 0 DP, a regeneração natural cai 50%."
+  },
+  "ba.magicarcane": {
+    "name": "Abundância de Arts",
+    "description": "Aumenta todo o dano de Arts causado. Apenas o efeito mais forte deste tipo é aplicado.",
+    "aliases": [
+      "Amplificação de Arts",
+      "Suplemento de Arts"
+    ]
+  },
+  "ba.groundbind": {
+    "name": "Pouso forçado",
+    "description": "O alvo passa a ser uma unidade terrestre e não pode se mover. Obriga certos inimigos em voo a baixa altitude a pousar. Se o peso do alvo for superior a 3, a duração é reduzida a metade."
+  },
+  "ba.airprotect": {
+    "name": "Santuário antiaéreo",
+    "description": "Reduz o dano físico e de Arts recebido de unidades aéreas na porcentagem indicada. Apenas o efeito mais forte deste tipo é aplicado."
+  },
+  "ba.nightmare": {
+    "name": "Pesadelo",
+    "description": "O alvo não pode agir e acorda depois de sofrer dano equivalente a 40% do seu HP máximo. Não é possível reaplicar Pesadelo enquanto o efeito estiver ativo."
+  },
+  "ba.triggereffect": {
+    "name": "Efeito ativável",
+    "description": "Penalidade para um inimigo ou bônus para um aliado que só é ativado uma vez, quando uma condição específica é atendida.",
+    "aliases": [
+      "Efeitos ativáveis"
+    ]
+  },
+  "ba.dt.rampage": {
+    "name": "Frenesi",
+    "description": "Inimigos. Ao acumular 1000 pontos de Frenesi no caso de inimigos normais ou de elite, ou 2000 no caso de chefes, o alvo ganha +20 de ASPD, mas sofre dano elemental que aumenta a cada segundo até atingir 2110. Tempo de recarga de 15 s.\nAliados. Ao acumular 1000 pontos de Frenesi, o alvo ganha +50 de ASPD por 15 s, mas sofre 100 de dano verdadeiro por segundo. Cada ataque aumenta o dano por segundo em 50, até um máximo de 600."
+  },
+  "ba.sees": {
+    "name": "S.E.E.S.",
+    "description": "Inclui os seguintes Operadores.\nMakoto Yuki, Aegis, Yukari Takeba, Koromaru"
   }
 }

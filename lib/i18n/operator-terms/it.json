@@ -178,7 +178,10 @@
   },
   "ba.addash": {
     "name": "Spostamento",
-    "description": "Si schiera nella posizione indicata conservando gli HP attuali, senza lasciare il campo."
+    "description": "Si schiera nella posizione indicata conservando gli HP attuali, senza lasciare il campo.",
+    "aliases": [
+      "si sposta"
+    ]
   },
   "ba.magicpoint": {
     "name": "Mana",
@@ -194,7 +197,10 @@
   },
   "ba.liftoff": {
     "name": "Decollo",
-    "description": "Non blocca i nemici a terra e non subisce i loro attacchi. Può bloccare i nemici volanti."
+    "description": "Non blocca i nemici a terra e non subisce i loro attacchi. Può bloccare i nemici volanti.",
+    "aliases": [
+      "in volo"
+    ]
   },
   "ba.physicfragile": {
     "name": "Vulnerabilità fisica",
@@ -243,5 +249,42 @@
   "ba.costlowerbound": {
     "name": "Limite inferiore di DP",
     "description": "I DP possono scendere sotto il limite. Sotto 0 DP la rigenerazione naturale diminuisce del 50%."
+  },
+  "ba.magicarcane": {
+    "name": "Amplificazione delle Arts",
+    "description": "Aumenta tutti i danni Arts inflitti. Vale solo l’effetto più forte di questo tipo."
+  },
+  "ba.groundbind": {
+    "name": "Costretto a terra",
+    "description": "Il bersaglio diventa un’unità terrestre e non può muoversi. Fa scendere anche alcuni nemici in volo a bassa quota. La durata si dimezza per le unità con peso superiore a 3.",
+    "aliases": [
+      "costretti a terra",
+      "costringe a terra",
+      "costretta a terra",
+      "costrette a terra"
+    ]
+  },
+  "ba.airprotect": {
+    "name": "Santuario antiaereo",
+    "description": "Riduce della percentuale indicata i danni fisici e Arts inflitti al bersaglio dalle unità aeree. Vale solo l’effetto più forte di questo tipo."
+  },
+  "ba.nightmare": {
+    "name": "Incubo",
+    "description": "Il bersaglio non può agire e si sveglia dopo aver subito danni pari al 40% dei suoi HP massimi. Finché è attivo, Incubo non può essere applicato di nuovo."
+  },
+  "ba.triggereffect": {
+    "name": "Effetto condizionale",
+    "aliases": [
+      "effetti condizionali"
+    ],
+    "description": "Un malus per un nemico o un bonus per un alleato che si attiva una sola volta, quando si verifica una condizione precisa."
+  },
+  "ba.dt.rampage": {
+    "name": "Frenzy",
+    "description": "A 1000 punti di Frenzy per i nemici normali ed élite o 2000 per i boss, il bersaglio ottiene +20 ASPD ma subisce danni elementali crescenti ogni secondo, fino a 2110. Ricarica di 15 s.\nA 1000 punti di Frenzy, un alleato ottiene +50 ASPD per 15 s ma subisce 100 danni puri al secondo. Ogni attacco aumenta di 50 i danni al secondo, fino a 600."
+  },
+  "ba.sees": {
+    "name": "S.E.E.S.",
+    "description": "Fanno parte della S.E.E.S. Makoto Yuki, Aegis, Yukari Takeba e Koromaru."
   }
 }

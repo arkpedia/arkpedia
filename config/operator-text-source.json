@@ -1,10 +1,11 @@
 {
   "repository": "arkpedia/arkpedia-data",
-  "revision": "9ad75519660f719743df1128204fae485117fcda",
+  "revision": "9ca88ed9a090935b62f8ccc44f5cc2876e79d8f1",
   "files": {
-    "operator-translations.json": "ed09cfc77bbf9d155c8fd5f8e0a2a945c6138edc7970a3c3f862186c033539b6",
+    "operator-translations.json": "6dde60279234663ca927d75a7115298271119cd4c1e197e5ceecc8ed1202d2bd",
     "combat-keywords.json": "d9b6d90e9c153813020cd853302e40fa1c8aa96637061c2d1bdbe16977099858",
-    "base-skill-glossary.json": "73c0fef629e3f75cbf5e6e81e8afc05702ed568c7afaa56e06c4ba00e6629761"
+    "base-skill-glossary.json": "73c0fef629e3f75cbf5e6e81e8afc05702ed568c7afaa56e06c4ba00e6629761",
+    "combat-keyword-supplement.json": "a70e60e339e2dffb070e4868cb3f3ec4140ff93078c9c5b6e0daf6dbea6e6e66"
   },
   "supersedes": {
     "operator-translations.json": [
@@ -13,7 +14,8 @@
       "755b13150556da4ec7077e3117b5cf734e63b31a6e94fef6f29cf2f5083f176d",
       "4e1c5e9b8ab2f3de4bd77be2423238625172097784e4e0ec2d35ea2241d765f4",
       "67689aca547d587ff256cf4a669facef4593b685f0ed77410aed0a1bb6e8bf0d",
-      "6889fce122b0cd42c1debb27f1a377c91ad80e908f9539b3bc66152d630d3095"
+      "6889fce122b0cd42c1debb27f1a377c91ad80e908f9539b3bc66152d630d3095",
+      "ed09cfc77bbf9d155c8fd5f8e0a2a945c6138edc7970a3c3f862186c033539b6"
     ]
   }
 }

@@ -15,6 +15,7 @@ export interface OperatorDraft extends Pick<OperatorRecordText, 'links' | 'terms
 }
 
 export function operatorDraftPath(lang: string, id: string | null | undefined): string | null {
+  if (lang === 'en' && id === 'synergies') return '/_operator-drafts/en/synergies.json';
   return OPERATOR_DRAFT_LANGUAGES.includes(lang) && id && /^(?:char_[a-z0-9_]+|synergies)$/i.test(id)
     ? `/_operator-drafts/${lang}/${id}.json` : null;
 }

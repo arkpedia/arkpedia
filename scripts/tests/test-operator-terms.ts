@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { ENGLISH_CLIENT_LANGUAGES } from '../../lib/i18n/gameTermCheck';
 import { operatorLinker } from '../i18n/operatorLinks';
+import { getAllOperators } from '../../lib/operators/operators';
+import { getSkillList } from '../../lib/operators/operatorTypes';
+import { combatVariants, matches } from '../../lib/operators/combatMatches';
 import { operatorSources } from '../i18n/operatorSources';
 
 type Definition = { name: string; description: string; aliases?: string[] };
@@ -10,6 +13,7 @@ const dictionary = (lang: string) => JSON.parse(fs.readFileSync(`lib/i18n/operat
 
 test('every authored operator dictionary defines the combat keywords and preserves all numeric thresholds', () => {
   const rows = JSON.parse(fs.readFileSync('data/combat-keywords.json', 'utf8')) as { term: string; definition: string }[];
+  rows.push(...JSON.parse(fs.readFileSync('data/combat-keyword-supplement.json', 'utf8')).terms);
   const definitions = new Map(rows.map(row => [row.term, row.definition]));
   const numbers = (s: string) => (s.match(/\d+/g) ?? []).sort();
   for (const lang of [...ENGLISH_CLIENT_LANGUAGES, 'zh-TW']) {
@@ -75,7 +79,7 @@ test('non-stacking effects keep their restriction in tooltips and active gamepla
     es: /no se acumulan?\b|no (?:es|son) acumulables?\b/i,
     fr: /ne se cumule(?:nt)? pas|non cumulable/i,
     hi: /स्टैक नहीं|जुड़ते नहीं/,
-    id: /tidak (?:dapat )?(?:bertumpuk|ditumpuk)/i,
+    id: /tidak (?:(?:dapat|bisa) )?(?:bertumpuk|ditumpuk)/i,
     it: /non si (?:somma|accumula)|non cumulabile/i,
     ms: /tidak (?:boleh )?(?:bertindih|bertindan|dikumpulkan)/i,
     'pt-BR': /não (?:se acumula|é acumulável|são acumuláveis)/i,
@@ -103,5 +107,60 @@ test('non-stacking effects keep their restriction in tooltips and active gamepla
     const translated = [...restricted].filter(source => Object.hasOwn(drafts, source));
     assert.ok(translated.length > 0, lang);
     for (const source of translated) assert.match(drafts[source], wording[lang], `${lang}: ${source}`);
+  }
+});
+
+test('client-specific terms apply only to eligible owners and their exact descriptions', () => {
+  const operators = new Map(getAllOperators().map(op => [op.internalName, op]));
+  const ids = (id: string, line: string) => matches(operators.get(id)!.combatKeywords!, 'en')(line).map(mark => mark.term);
+  const examples: [string, number, string[]][] = [
+    ['char_1015_aglna2', 2, ['ba.liftoff', 'ba.levitate', 'ba.groundbind']],
+    ['char_1015_aglna2', 3, ['ba.liftoff', 'ba.airprotect', 'ba.addash']],
+    ['char_1052_kalts2', 1, ['ba.liftoff']],
+    ['char_4219_yukari', 2, ['ba.triggereffect', 'ba.magicarcane']],
+    ['char_164_nightm', 2, []],
+  ];
+  for (const [id, skill, expected] of examples) {
+    const levels = getSkillList(operators.get(id)!)[skill - 1].levels;
+    assert.ok(levels.length);
+    for (const level of levels) assert.deepEqual(ids(id, level.description!), expected, id);
+  }
+  assert.deepEqual(ids('char_4217_makoto', 'S.E.E.S. Leader'), []);
+  assert.deepEqual(ids('char_1015_aglna2', 'Solidly grounded when they move to the tile'), []);
+  assert.deepEqual(ids('char_4152_morphs', 'Applies the Nightmare effect to other targets'), []);
+  assert.deepEqual(ids('char_206_gnosis', 'Resist the cold'), []);
+  assert.deepEqual(ids('char_1052_kalts2', 'Flying enemies'), []);
+});
+
+test('the English reader filters ordinary words and keeps genuine inflections and nested statuses', () => {
+  const find = matches(combatVariants(JSON.parse(fs.readFileSync('data/combat-keywords.json', 'utf8'))), 'en');
+  for (const line of [
+    'Mobile Riot Shield', 'Deployable Shield', 'launches her shield', 'A Crystal Barrier shatters',
+    'tiles burn for 2s', 'the distance they move', '15% damage reduction',
+    'Attacks slow enemies hit by -50% for 2 seconds', 'SP recovery is slowed',
+  ]) assert.deepEqual(find(line), [], line);
+  assert.deepEqual(find('Replenish the Barrier').map(x => x.term), ['ba.barrier']);
+  assert.deepEqual(find('Binds one enemy, Stunning another').map(x => x.term), ['ba.root', 'ba.stun']);
+  assert.deepEqual(find('Camouflage, Inspiration and Barrier').map(x => x.term), ['ba.camou', 'ba.inspire', 'ba.barrier']);
+  for (const name of ['Ave Mujica', 'Ave\u00a0Mujica']) assert.deepEqual(find(name), [{ start: 0, length: name.length, term: 'ba.mujica' }]);
+});
+
+test('localized flight and relocation name the action, even after a speed modifier or flying enemy', () => {
+  const keywords = JSON.parse(fs.readFileSync('data/combat-keywords.json', 'utf8'));
+  const cases: [string, string, string[]][] = [
+    ['de', 'Trifft einen fliegenden Gegner. Nach Abheben bewegt sie sich.', ['Abheben', 'bewegt sie sich']],
+    ['es', 'Velocidad de movimiento -50%. Se desplaza y activa Despegue.', ['Se desplaza', 'Despegue']],
+    ['fr', 'Vitesse de déplacement -50%. Décollage. Elle se déplace.', ['Décollage', 'se déplace']],
+    ['it', 'I nemici in volo si avvicinano. Decollo. Si sposta.', ['Decollo', 'Si sposta']],
+    ['zh-TW', '移動速度降低，起飛並移動至目標位置', ['起飛', '移動']],
+  ];
+  const source = 'Takes Off. Moves to the target.';
+  for (const [lang, value, labels] of cases) {
+    const text = { [source]: value };
+    const { links } = operatorLinker(lang, keywords, dictionary(lang), text)({}, [source], text);
+    assert.deepEqual(links?.[value]?.split(' ').map(spec => {
+      const [start, length] = spec.split(':').map(Number);
+      return value.slice(start, start + length);
+    }), labels, lang);
   }
 });
