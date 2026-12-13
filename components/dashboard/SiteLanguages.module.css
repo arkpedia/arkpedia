@@ -121,6 +121,11 @@
 }
 
 @media (max-width: 560px) {
+  /* Reserve one row for both actions, even next to a long language name. */
+  .editor > [data-admin-save-bar] { padding: 8px; gap: 6px; font-size: 0.875rem; line-height: 1.3; }
+  .editor > [data-admin-save-bar] > :last-child { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: 100%; }
+  .editor > [data-admin-save-bar] [data-impact] { grid-column: 1 / -1; justify-self: start; }
+  .editor > [data-admin-save-bar] button { white-space: normal; padding-inline: 4px; letter-spacing: 0.04em; line-height: 1.2; }
   .toolbar .stateChip { padding-inline: 8px; gap: 4px; white-space: normal; }
   .big { justify-content: space-between; }
   .big > span { gap: 4px; margin-inline-end: 0; }

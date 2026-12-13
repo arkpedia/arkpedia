@@ -222,3 +222,37 @@ test('Languages keeps the editor near the active language and filters by site pa
   expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test('typing keeps the active translation above Save without shifting an already visible field', async ({ page, isMobile }) => {
+  await page.setViewportSize(isMobile ? { width: 320, height: 640 } : { width: 962, height: 520 });
+  await open(page);
+  const panel = detail(page, 'ja');
+  const field = panel.locator('textarea').first();
+  const original = await field.inputValue();
+  const save = panel.locator('[data-admin-save-bar]');
+  for (const expanded of [true, false]) {
+    if (expanded) await expandMusicPlayer(page);
+    else await page.getByRole('button', { name: 'Minimize player' }).click();
+    const player = page.locator('.music-player-bottombar');
+    await expect(player).toHaveCount(expanded ? 1 : 0);
+    await field.evaluate(el => {
+      const edge = document.querySelector('.music-player-bottombar')?.getBoundingClientRect().top ?? innerHeight;
+      window.scrollBy({ top: el.getBoundingClientRect().bottom - edge + 32, behavior: 'instant' });
+    });
+    await field.click({ position: { x: 12, y: 15 } });
+    await page.keyboard.type('QA');
+    await expect(save).toHaveAttribute('data-state', 'dirty');
+    await expect.poll(() => field.evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      const bar = el.closest('form')!.querySelector('[data-admin-save-bar]')!.getBoundingClientRect();
+      const edge = document.querySelector('.music-player-bottombar')?.getBoundingClientRect().top ?? innerHeight;
+      return rect.bottom <= bar.top && bar.bottom <= edge && document.elementFromPoint(rect.left + 12, rect.top + 15) === el;
+    })).toBe(true);
+    await expect(field).toBeFocused();
+    const top = await page.evaluate(() => scrollY);
+    await page.keyboard.type('B');
+    expect(await page.evaluate(() => scrollY)).toBe(top);
+    await field.fill(original);
+    await expect(save).toHaveAttribute('data-state', 'clean');
+  }
+});

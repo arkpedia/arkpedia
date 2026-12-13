@@ -322,7 +322,34 @@ export default function SiteLanguages({ active = true, sample = false }: { activ
   const termNoteCount = Object.keys(termNotes).length;
   const dirtyCount = Object.keys(drafts).length;
   const problemCount = Object.keys(problems).length;
-  useUnsavedChangesGuard(dirtyCount > 0);
+  const hasChanges = dirtyCount > 0;
+  useUnsavedChangesGuard(hasChanges);
+
+  // The first edit brings Save up from the end of the form. Watch only the focused
+  // translation and the bar while editing, so ordinary typing never moves the page.
+  useEffect(() => {
+    if (!active || !hasChanges) return;
+    const editor = document.getElementById(formId);
+    const bar = editor?.querySelector('[data-admin-save-bar]');
+    if (!editor || !bar) return;
+    const observer = new ResizeObserver(() => {
+      const field = document.activeElement;
+      if (!(field instanceof HTMLTextAreaElement) || field.form !== editor) return;
+      const covered = field.getBoundingClientRect().bottom - bar.getBoundingClientRect().top;
+      if (covered > 0) window.scrollBy({ top: covered + 8, behavior: 'instant' });
+    });
+    const followFocus = () => {
+      observer.disconnect();
+      const field = document.activeElement;
+      if (field instanceof HTMLTextAreaElement && field.form === editor) {
+        observer.observe(field);
+        observer.observe(bar);
+      }
+    };
+    followFocus();
+    editor.addEventListener('focusin', followFocus);
+    return () => { observer.disconnect(); editor.removeEventListener('focusin', followFocus); };
+  }, [active, hasChanges, formId]);
 
   function edit(row: LanguageRow, next: Partial<Draft>) {
     setSaved(false);
@@ -632,7 +659,7 @@ export default function SiteLanguages({ active = true, sample = false }: { activ
 
         {message && <p role="alert" className={styles.message}>{message}</p>}
         {problemCount > 0 && <p role="alert" className={styles.message}>{TEXT.fixFirst(problemCount)}</p>}
-        <SaveBar dirty={dirtyCount > 0} saving={busy === 'save'} saved={saved} subject={TEXT.subject(dirtyCount, language.name)} impact="instant"
+        <SaveBar dirty={hasChanges} saving={busy === 'save'} saved={saved} subject={TEXT.subject(dirtyCount, language.name)} impact="instant"
           saveLabel={TEXT.save} savingLabel={TEXT.saving} savedLabel={TEXT.saved} dirtyLabel={TEXT.dirty} idleLabel={TEXT.idle} discardLabel={TEXT.discard}
           disabled={problemCount > 0} onDiscard={() => { setDrafts({}); setMessage(''); }} />
       </form>
