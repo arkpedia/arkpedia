@@ -31,7 +31,7 @@ export default function PublicFriendPage({operators,skins}:Props) {
   return <>
     <PageMeta title={record?text('profile.titleNamed',{tag:record.player.friendTag}):text('profile.title')} description={text('page.description')} path="/friends/profile" noindex />
     <PageHeader eyebrow={text('page.eyebrow')} title={record?.player.friendTag??text('profile.title')} sub={importedAt&&<>{withSlots(text('page.imported',{date:slot('date')}),{date:<time dateTime={importedAt}>{new Date(importedAt).toLocaleDateString(undefined,{dateStyle:'medium'})}</time>})}</>}
-      actions={<><Link className="btn btn-sm" href="/account?panel=following">{text('page.following')}</Link>
+      actions={<><Link prefetch={false} className="btn btn-sm" href="/account?panel=following">{text('page.following')}</Link>
         {record?.followingAllowed&&id&&<button type="button" className="btn-sm" disabled={friends.ids.includes(id)} onClick={()=>{try{friends.add(id);setMessage({key:'page.followed'});}catch(reason){setMessage(friendsNotice(reason,'find.followFailed'));}}}>{friends.ids.includes(id)?text('page.following'):text('page.follow')}</button>}
       </>} />
     <main>

@@ -1,16 +1,24 @@
-import { useEffect, useState } from 'react';
+import { createContext, createElement, useContext, useEffect, useState, type ReactNode } from 'react';
 import { publishLiveLanguages } from '@/lib/i18n/liveLanguages';
 import { isManagedPage, type ManagedPage, type PublicPageVisibility } from './settings';
 
 const DEFAULT: PublicPageVisibility = { listed: [], refreshAfterMs: 60_000 };
+const PageDiscoveryContext = createContext(DEFAULT);
 
-export function usePageDiscovery(enabled = true): PublicPageVisibility {
+/** One live listing for the whole document. The header, search and current page
+ * must agree on scheduled links and languages, including during a refresh. */
+export function PageDiscoveryProvider({ enabled, children }: { enabled: boolean; children: ReactNode }) {
   const [settings, setSettings] = useState(DEFAULT);
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
     let timer: number;
     let loading = false;
+    let savedDuringRead = false;
+    function onSave() {
+      if (loading) savedDuringRead = true;
+      else void read();
+    }
     async function read() {
       if (document.hidden || loading) return;
       loading = true;
@@ -29,21 +37,29 @@ export function usePageDiscovery(enabled = true): PublicPageVisibility {
         // Keep the last confirmed listing during a transient refresh failure.
       } finally {
         loading = false;
-        if (!controller.signal.aborted) timer = window.setTimeout(read, delay);
+        if (!controller.signal.aborted) {
+          timer = window.setTimeout(read, savedDuringRead ? 0 : delay);
+          savedDuringRead = false;
+        }
       }
     }
     void read();
     window.addEventListener('focus', read);
-    window.addEventListener('arkpedia:navigation-saved', read);
+    window.addEventListener('arkpedia:navigation-saved', onSave);
     document.addEventListener('visibilitychange', read);
     return () => {
       controller.abort();
       window.clearTimeout(timer);
       window.removeEventListener('focus', read);
-      window.removeEventListener('arkpedia:navigation-saved', read);
+      window.removeEventListener('arkpedia:navigation-saved', onSave);
       document.removeEventListener('visibilitychange', read);
     };
   }, [enabled]);
+  return createElement(PageDiscoveryContext.Provider, { value: enabled ? settings : DEFAULT }, children);
+}
+
+export function usePageDiscovery(enabled = true): PublicPageVisibility {
+  const settings = useContext(PageDiscoveryContext);
   return enabled ? settings : DEFAULT;
 }
 

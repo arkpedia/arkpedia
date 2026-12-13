@@ -1,4 +1,4 @@
-import type { ReleaseQueueClient } from './ReleaseQueue';
+import type { ReleaseQueueClient } from './releaseQueueClient';
 import type { ReleaseQueueData } from '@/lib/release-queue/types';
 
 export const releaseQueueDemoKey = 'arkpedia:release-queue-demo-v2';

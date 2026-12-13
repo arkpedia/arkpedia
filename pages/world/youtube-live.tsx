@@ -30,7 +30,7 @@ export default function YouTubeLivePage({ liveNow, hasYouTubeApiKey }: Props) {
           <div className="waiting-box">
             <h2>{t(hasYouTubeApiKey ? 'youtubeLive.none' : 'live.unavailable')}</h2>
             {!hasYouTubeApiKey && <p className="hint">{t('live.unavailableNote')}</p>}
-            <Link href="/world/videos" className="ghost">{t('youtubeLive.browse')}</Link>
+            <Link prefetch={false} href="/world/videos" className="ghost">{t('youtubeLive.browse')}</Link>
           </div>
         ) : (
           <div className="video-grid">

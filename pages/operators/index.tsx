@@ -4,7 +4,7 @@ import { filterValues, toggleFilter } from '@/lib/operators/rosterFilters';
 import { sortClasses } from '@/lib/operators/classOrder';
 import { GetStaticProps } from 'next';
 import path from 'path';
-import Link from 'next/link';
+import CatalogueLink from '@/components/ui/CatalogueLink';
 import Image from '@/components/content/ContentImage';
 import { useRouter } from 'next/router';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
@@ -596,7 +596,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
           <>
             <div className="grid roster-grid">
               {shown.slice(0, visibleCount).map((op) => (
-                <Link prefetch={false}
+                <CatalogueLink
                   key={op.name}
                   href={operatorHref(op.name, null)}
                   className="card roster-card rise-in"
@@ -667,7 +667,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
                       </>
                     );
                   })()}
-                </Link>
+                </CatalogueLink>
               ))}
             </div>
             <LoadOnScroll shown={visibleCount} total={shown.length} onMore={() => setVisibleCount((c) => c + PAGE_SIZE)} />

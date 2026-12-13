@@ -3,7 +3,7 @@ import { ContentImg } from '@/components/content/ContentImage';
 import NumberInput from '@/components/ui/NumberInput';
 import { sponsorCampaignsFor, type SponsorCampaign, type SponsorCampaignTable } from '@/lib/sponsors/campaigns';
 import { maxTurnSeconds, rotationLabels, rotationSlots, rotationTurns, type RotationPlan, type RotationPlans, type RotationSlot, type RotationTurn } from '@/lib/sponsors/rotation';
-import { campaignLabel } from './CampaignEditor';
+import { campaignLabel } from './campaignLabel';
 import { dashboardErrorMessage, readDashboardJson, useDashboardRequest, useUnsavedChangesGuard } from './DashboardRequest';
 import { ADMIN_ICON, EmptyState, IconAction, SaveBar, Skeleton } from './admin/AdminKit';
 import { useAdminNotify } from './admin/AdminNotifications';

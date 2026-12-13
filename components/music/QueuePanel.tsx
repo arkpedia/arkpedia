@@ -70,6 +70,6 @@ export default function QueuePanel() {
   }, [opened, visibility, router.pathname]);
   if (!opened) return null;
   return createPortal(<aside ref={panel} id="music-queue-popup" role="dialog" className="music-queue-drawer panel" aria-label={text('queuePanel.label')}>
-    <MusicQueue shown close={<Link ref={close} className="ghost btn-sm music-queue-close" href={queuePanelHref(router, false)} shallow replace scroll={false}>{text('queuePanel.close')}</Link>} />
+    <MusicQueue shown close={<Link prefetch={false} ref={close} className="ghost btn-sm music-queue-close" href={queuePanelHref(router, false)} shallow replace scroll={false}>{text('queuePanel.close')}</Link>} />
   </aside>, document.body);
 }

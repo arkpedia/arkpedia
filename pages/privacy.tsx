@@ -14,7 +14,7 @@ const SECTIONS = ['contact', 'browser', 'accounts', 'community', 'imports', 'med
 
 export default function PrivacyPage() {
   const text = useSiteText(PRIVACY_TEXT);
-  const choices = <Link href="/cookies">{text('prompt.choices')}</Link>;
+  const choices = <Link prefetch={false} href="/cookies">{text('prompt.choices')}</Link>;
   return <><PageMeta title={text('notice.metaTitle')} description={text('notice.metaDescription')} path="/privacy" />
     <PageHeader eyebrow={text('notice.eyebrow')} title={text('notice.title')} sub={text('notice.sub')} />
     <InformationLayout sections={SECTIONS.map(id => ({ id, label: text(`notice.nav.${id}`) }))}><section id="contact" className="information-section reading-copy"><p className="hint">{text('notice.updated')}</p><h2 className="entity-title">{text('notice.contact.title')}</h2>
@@ -33,7 +33,7 @@ export default function PrivacyPage() {
       <p>{text('notice.community.replays')}</p>
       <p>{text('notice.community.music')}</p>
       <p>{text('notice.community.polls')}</p>
-      <p>{withSlots(text('notice.community.supports', { finder: slot('finder') }), { finder: <Link href="/community/support-units">{text('notice.community.finder')}</Link> })}</p>
+      <p>{withSlots(text('notice.community.supports', { finder: slot('finder') }), { finder: <Link prefetch={false} href="/community/support-units">{text('notice.community.finder')}</Link> })}</p>
       <p>{text('notice.community.updates')}</p>
       <p>{text('notice.community.reports')}</p>
       <p id="translation-reports">{text('notice.community.translations')}</p>
@@ -51,7 +51,7 @@ export default function PrivacyPage() {
       <p>{text('notice.providers.reasons')}</p>
       <ul><li><a href="https://www.cloudflare.com/privacypolicy/">{text('notice.providers.cloudflare')}</a></li><li><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">{text('notice.providers.github')}</a></li><li><a href="https://policies.google.com/privacy">{text('notice.providers.google')}</a></li><li><a href="https://discord.com/privacy">{text('notice.providers.discord')}</a></li></ul>
     </section><section id="rights" className="information-section reading-copy"><h2 className="entity-title">{text('notice.rights.title')}</h2>
-      <p>{withSlots(text('notice.rights.where', { account: slot('account'), choices: slot('choices') }), { account: <Link href="/account">{text('notice.rights.account')}</Link>, choices })}</p>
+      <p>{withSlots(text('notice.rights.where', { account: slot('account'), choices: slot('choices') }), { account: <Link prefetch={false} href="/account">{text('notice.rights.account')}</Link>, choices })}</p>
       <p>{text('notice.rights.request')}</p>
     </section></InformationLayout></>;
 }

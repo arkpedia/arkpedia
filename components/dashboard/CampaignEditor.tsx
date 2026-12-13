@@ -4,6 +4,7 @@ import type { ContentRelease } from '@/lib/content/types';
 import type { CampaignEdit } from '@/lib/dashboard/campaignStore';
 import { samePlacements, type CampaignEvent } from '@/lib/sponsors/campaignSchedule';
 import { SPONSOR_PLACEMENTS, type SponsorArtwork, type SponsorCampaign } from '@/lib/sponsors/campaigns';
+import { campaignLabel } from './campaignLabel';
 import CampaignHistory from './CampaignHistory';
 import { dashboardErrorMessage, formatLocalTimePreview, readDashboardJson, useDashboardRequest, useUnsavedChangesGuard } from './DashboardRequest';
 import ArtworkPreview from './ArtworkPreview';
@@ -19,9 +20,6 @@ export interface Catalog { release?: ContentRelease | null; base: SponsorCampaig
 type SaveAction = 'save' | 'restore' | 'remove';
 const blankArt: SponsorArtwork = { image: '', width: 0, height: 0, alt: '' };
 const blank: SponsorCampaign = { ...blankArt, id: '', sponsor: '', status: 'draft', url: '', placements: [...SPONSOR_PLACEMENTS], mainArtwork: null, startAt: null, endAt: null };
-export function campaignLabel(c: Pick<SponsorCampaign, 'id' | 'sponsor'>) {
-  return c.id.split('-').map(word => word.toLowerCase() === c.sponsor.toLowerCase() ? c.sponsor : word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
-}
 
 const TEXT = {
   intro: 'Sponsor banners on the homepage, the page banner, the mobile menu and the Support page. A saved change reaches open pages within about two minutes.',

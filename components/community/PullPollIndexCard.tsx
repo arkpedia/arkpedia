@@ -25,9 +25,9 @@ export default function PullPollIndexCard({banners,portraits,now,policy,endfield
       <PollTiming poll={policy}/>
       <div className={styles.actions}>
         {policy.open ? <>
-          <Link className="primary btn-sm" href={path}>{answered ? text('card.continue') : text('card.makePicks')}</Link>
-          {policy.results && <Link className="ghost btn-sm" href={path + '?view=results'}>{text('card.results')}</Link>}
-        </> : policy.results ? <Link className="primary btn-sm" href={path + '?view=results'}>{text('card.viewResults')}</Link> : <span className="hint">{text('card.resultsHidden')}</span>}
+          <Link prefetch={false} className="primary btn-sm" href={path}>{answered ? text('card.continue') : text('card.makePicks')}</Link>
+          {policy.results && <Link prefetch={false} className="ghost btn-sm" href={path + '?view=results'}>{text('card.results')}</Link>}
+        </> : policy.results ? <Link prefetch={false} className="primary btn-sm" href={path + '?view=results'}>{text('card.viewResults')}</Link> : <span className="hint">{text('card.resultsHidden')}</span>}
       </div>
       {policy.open && answered>0&&<p className={`hint ${overview.access}`}>{text('card.answered',{answered,total:upcoming.length})}</p>}
     </div>

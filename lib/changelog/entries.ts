@@ -1,3 +1,6 @@
+import { LATEST_CHANGE } from './latest';
+export { LATEST_CHANGE };
+
 /*
  * What's new on the site (pages/whats-new.tsx), newest first, in the reader's words: what
  * they can now do, what works differently, and what was broken and is not. Each item a short
@@ -35,9 +38,10 @@ export interface ChangelogEntry {
   fixed?: ChangeItem[];
 }
 
+// When adding a release, move the previous timestamp here and update latest.ts.
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    at: '2026-12-10T12:29:00Z',
+    at: LATEST_CHANGE,
     fixed: [{
       title: 'Tabs stay on one line on a phone',
       detail: 'A row of tabs now scrolls sideways, fading at the end that has more, instead of stacking onto two or three rows.',
@@ -1349,7 +1353,3 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
   },
 ];
-
-/** The newest entry's moment: what "seen" is measured against (lib/changelog/seen.ts). ISO UTC
- *  instants compare as strings in time order. */
-export const LATEST_CHANGE = CHANGELOG[0]?.at ?? '';

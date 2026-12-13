@@ -12,7 +12,7 @@ export default function CommunityContributionFooter() {
 
   return <div className="account-shortcuts">
     {contributing && <span>{text('footer.contributing')}</span>}
-    <Link className="ghost btn-sm" href="/account?settings=community">
+    <Link prefetch={false} className="ghost btn-sm" href="/account?settings=community">
       {contributing ? text('footer.turnOff') : text('footer.contribute')}
     </Link>
   </div>;

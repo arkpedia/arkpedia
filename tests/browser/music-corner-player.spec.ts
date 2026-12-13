@@ -1,6 +1,20 @@
 import { expect, test } from '@playwright/test';
-import { stubYouTube } from './youtube-stub';
+import { stubYouTube, youtube } from './youtube-stub';
 import { expandMusicPlayer, waitForMusicOverlays } from './music-navigation-helpers';
+
+test('playback starts from the collapsed roster player and continues into an operator', async ({ page }) => {
+  await stubYouTube(page);
+  await page.goto('/operators');
+  await expandMusicPlayer(page);
+  const player = page.getByRole('region', { name: 'Player', exact: true });
+  await player.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect.poll(async () => (await youtube(page))?.state).toBe(1);
+  const first = (await youtube(page))!.videoId;
+  await page.locator('a.roster-card').first().click();
+  await expect(page).toHaveURL(/\/operators\//);
+  await expect(player.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+  expect((await youtube(page))?.videoId).toBe(first);
+});
 
 for (const theme of ['dark', 'light']) {
   test(`the music button opens the shared player and minimizing restores it (${theme})`, async ({ page }, info) => {

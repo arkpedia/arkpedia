@@ -7,6 +7,51 @@ import type { SiteUpdate, UpdateDraft } from '@/lib/site-updates/types';
 const ccbUrl = 'https://www.arkpedia.net/game-modes/ccb';
 const matrixUrl = 'https://www.arkpedia.net/game-modes/hcm';
 
+test('foreground checks share a pending announcement and restart the campaign timer', async ({ page }) => {
+  await page.clock.install();
+  const campaign = (id: string) => ({
+    id, sponsor: 'Sample', status: 'active', url: '/', placements: ['header'],
+    image: '/site-updates/tools-menu-desktop.png', alt: 'Sample artwork', width: 588, height: 602,
+    startAt: null, endAt: null,
+  });
+  let polls = 0, announcements = 0;
+  let respond!: () => void;
+  const pending = new Promise<void>(resolve => { respond = resolve; });
+  await page.route('**/api/site-updates?latest=1', async route => {
+    announcements++;
+    await pending;
+    await route.fulfill({ json: [] });
+  });
+  await page.route('**/api/sponsor-campaigns', route => {
+    polls++;
+    if (polls === 3) return route.fulfill({ status: 503 });
+    return route.fulfill({ json: { version: 1, campaigns: [campaign('sample-' + polls)] } });
+  });
+  const resume = () => page.evaluate(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('focus'));
+  });
+  const slot = page.locator('[data-sponsor-campaign]').first();
+  try {
+    await page.goto('/about');
+    await expect(slot).toHaveAttribute('data-sponsor-campaign', 'sample-1');
+    await expect.poll(() => announcements).toBe(1);
+    await resume();
+    await page.clock.fastForward(55_000);
+    await resume();
+    await expect(slot).toHaveAttribute('data-sponsor-campaign', 'sample-2');
+    await page.clock.fastForward(7_000);
+    expect(announcements).toBe(1);
+    expect(polls).toBe(2);
+    // An unavailable refresh keeps the last artwork until the next success.
+    await page.clock.fastForward(54_000);
+    await expect.poll(() => polls).toBe(3);
+    await expect(slot).toHaveAttribute('data-sponsor-campaign', 'sample-2');
+    await page.clock.fastForward(61_000);
+    await expect(slot).toHaveAttribute('data-sponsor-campaign', 'sample-4');
+  } finally { respond(); }
+});
+
 async function openMenu(page: Page, name: string) {
   const drawer = page.getByRole('button', { name: 'Open navigation menu', exact: true });
   const openingDrawer = await drawer.isVisible() && await drawer.getAttribute('aria-expanded') !== 'true';

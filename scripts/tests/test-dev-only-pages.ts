@@ -117,7 +117,7 @@ const NAMED_AS_ADDRESSES: Record<string, string> = {
   'pages/api/dashboard/story-map-refresh.ts': 'lib/dashboard/storyMapRefresh.ts',
   'pages/api/dashboard/operator-guides.ts': 'components/dashboard/OperatorGuides.tsx',
   'pages/api/dashboard/polls.ts': 'components/dashboard/PollControls.tsx',
-  'pages/api/dashboard/releases.ts': 'components/dashboard/ReleaseQueue.tsx',
+  'pages/api/dashboard/releases.ts': 'components/dashboard/releaseQueueClient.ts',
   'pages/api/dashboard/skin-shop-review.ts': 'components/dashboard/SkinShopReview.tsx',
   'pages/api/dashboard/summary.ts': 'components/dashboard/admin/AdminSummary.tsx',
   'pages/api/dashboard/videos.ts': 'components/dashboard/VideoPlacements.tsx',

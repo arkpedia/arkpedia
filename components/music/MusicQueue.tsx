@@ -127,10 +127,10 @@ export default function MusicQueue({ shown, close }: { shown: boolean; close?: R
           {close}
         </div>
       </div>
-      {queueSource && <p className="hint music-view-hint">{withSlots(text('source.playingFrom', { source: slot('source') }), { source: <Link href={queueSource.href}>{sourceName(queueSource, text)}</Link> })}</p>}
+      {queueSource && <p className="hint music-view-hint">{withSlots(text('source.playingFrom', { source: slot('source') }), { source: <Link prefetch={false} href={queueSource.href}>{sourceName(queueSource, text)}</Link> })}</p>}
       {history.position > 0 && <button type="button" className="ghost btn-sm music-queue-history-toggle" aria-expanded={showHistory} onClick={() => setShowHistory(!showHistory)}>{text('queue.historyCount', { count: history.position })}</button>}
       {repeatMode === 'one' && currentTrack && <p className="hint">{text('queue.repeatOne', { title: songTitle(currentTrack.title, currentTrack.altTitle) })}</p>}
-      {autoplayVideoId && currentTrack && <Link href={MUSIC_VIEW_HREF.player} shallow scroll={false} className="music-queue-now">
+      {autoplayVideoId && currentTrack && <Link prefetch={false} href={MUSIC_VIEW_HREF.player} shallow scroll={false} className="music-queue-now">
         <span className="music-queue-now-art"><AlbumCover coverPath={currentTrack.cover ?? null} size={48} className="music-queue-now-cover" /></span>
         <span className="music-queue-now-copy"><span className="label-tag">{text(forward.length ? 'queue.nowPlaying' : 'queue.autoplayNow')}</span><b>{songTitle(currentTrack.title, currentTrack.altTitle)}</b><span>{currentTrack.artist || currentTrack.album}</span></span>
         <TransportIcon name="nowPlaying" size={22} />

@@ -1,4 +1,5 @@
 import { useLiveCampaigns } from '@/lib/sponsors/useLiveCampaigns';
+import { PageDiscoveryProvider } from '@/lib/page-visibility/usePageVisibility';
 import { ContentContext, ContentTablesContext } from '@/lib/content/context';
 import { SITE_DESCRIPTION, SITE_NAME } from '@/lib/seo/site';
 import { contentUrl } from '@/lib/content/urls';
@@ -161,6 +162,7 @@ function SiteApp({ Component, pageProps }: AppProps) {
   return (
     <ContentContext.Provider value={pageProps.__contentRelease ?? null}>
     <ContentTablesContext.Provider value={contentTablesValue}>
+    <PageDiscoveryProvider enabled={!hideSiteChrome}>
     <OfficialRecordNamesProvider>
     <CloudSyncProvider onRestore={onCloudRestore}>
     <ReplayDownloadProvider>
@@ -244,6 +246,7 @@ function SiteApp({ Component, pageProps }: AppProps) {
     </ReplayDownloadProvider>
     </CloudSyncProvider>
     </OfficialRecordNamesProvider>
+    </PageDiscoveryProvider>
     </ContentTablesContext.Provider>
     </ContentContext.Provider>
   );

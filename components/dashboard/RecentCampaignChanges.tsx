@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import type { CampaignEdit, RecentCampaignChange } from '@/lib/dashboard/campaignStore';
 import type { SponsorCampaign } from '@/lib/sponsors/campaigns';
-import { campaignLabel } from './CampaignEditor';
+import { campaignLabel } from './campaignLabel';
 import { dashboardErrorMessage, readDashboardJson, useDashboardRequest } from './DashboardRequest';
 import { ADMIN_ICON, EmptyState, IconAction, Skeleton, StatusPill } from './admin/AdminKit';
 import styles from './RecentCampaignChanges.module.css';

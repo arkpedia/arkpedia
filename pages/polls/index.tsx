@@ -31,7 +31,7 @@ function LeaderFigures({leaders}:{leaders:Leader[]}){
     const name=leader.operator?officialNames.outfitName({name:leader.name,model:leader.operator}):officialNames.operatorName(leader.name);
     const art=leader.image?<ResponsiveSkinArtwork src={leader.image} alt={leader.operator?text('index.leaderAlt',{name,operator:officialNames.operatorName(leader.operator)}):name} width={400} height={440} sizes="(max-width: 720px) 30vw, 240px"/>:<span className="art-placeholder">{text('index.artUnavailable')}</span>;
     return <figure key={leader.id} data-rank={leader.rank} data-podium-slot={slot}>
-      {leader.href?<Link className={`btn-bare ${styles.leaderImage}`} href={leader.href} aria-label={text('index.viewResults',{name})} title={name}>{art}</Link>:<span className={styles.leaderImage}>{art}</span>}
+      {leader.href?<Link prefetch={false} className={`btn-bare ${styles.leaderImage}`} href={leader.href} aria-label={text('index.viewResults',{name})} title={name}>{art}</Link>:<span className={styles.leaderImage}>{art}</span>}
       <figcaption className={`hint ${styles.leaderCaption}`}><strong>#{leader.rank}</strong><span>{name}</span></figcaption>
     </figure>;
   })}</>;
@@ -55,7 +55,7 @@ export default function Polls({skins=[],previousLeaders=[],pullBanners=[],pullPo
     return <section className={`panel ${styles.closedCard}`} key={id} aria-label={text(`name.${id}`)}>
       <div><span className="label-tag">{text('card.closed')}</span><h3 className="entity-title">{text(`name.${id}`)}</h3>
         <PollTiming poll={poll}/></div>
-      {poll.results ? <Link className="ghost btn-sm" href={resultPaths[id]}>{text('card.viewResults')}</Link> : <span className="hint">{text('card.resultsHidden')}</span>}
+      {poll.results ? <Link prefetch={false} className="ghost btn-sm" href={resultPaths[id]}>{text('card.viewResults')}</Link> : <span className="hint">{text('card.resultsHidden')}</span>}
     </section>;
   }
   const {result,error}=useSkinRatingResults(!!drip?.results && drip.open);
@@ -79,8 +79,8 @@ export default function Polls({skins=[],previousLeaders=[],pullBanners=[],pullPo
             <p className={styles.invitation}>{text('index.dripInvite')}</p>
             <PollTiming poll={drip}/>
             <div className={styles.actions}>
-              <Link className="primary btn-sm" href="/polls/favourite-skins">{text('drip.rate')}</Link>
-              {drip.results && <Link className="ghost" href="/polls/favourite-skins?view=results">{text('drip.live')}</Link>}
+              <Link prefetch={false} className="primary btn-sm" href="/polls/favourite-skins">{text('drip.rate')}</Link>
+              {drip.results && <Link prefetch={false} className="ghost" href="/polls/favourite-skins?view=results">{text('drip.live')}</Link>}
             </div>
             <p className={`hint ${styles.access}`}>{text('index.accountRequired')}</p>
           </div>
@@ -94,7 +94,7 @@ export default function Polls({skins=[],previousLeaders=[],pullBanners=[],pullPo
       {previous.length > 0 && <section className={styles.previous} aria-labelledby="previous-polls-title">
         <h2 id="previous-polls-title" className="section-title">{text('index.previous')}</h2>
         {previous.filter(id => id !== 'power-scale').map(closedCard)}
-        {previous.includes('power-scale') && power && (power.results ? <Link className={`directory-card lift ${styles.archive}`} href="/polls/power-scale" aria-label={text('index.powerResults')}>
+        {previous.includes('power-scale') && power && (power.results ? <Link prefetch={false} className={`directory-card lift ${styles.archive}`} href="/polls/power-scale" aria-label={text('index.powerResults')}>
           <div className={styles.archiveCopy}>
             <span className="label-tag">{text('card.closed')}</span>
             <h3 className={`entity-title entity-title-name ${styles.archiveTitle}`}>{text('name.power-scale')}</h3>

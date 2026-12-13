@@ -41,7 +41,11 @@ test('the Game Modes page rows for CCB and the Matrix appear only once each page
   await expect(rows.filter({ hasText: managedPages.ccb.title })).toHaveCount(0);
   await expect(rows.filter({ hasText: managedPages.matrix.title })).toHaveCount(0);
 
-  await page.route('**/api/page-visibility', route => route.fulfill({ json: { listed: ['ccb', 'matrix'], refreshAfterMs: 60_000 } }));
+  let reads = 0;
+  await page.route('**/api/page-visibility', route => {
+    reads++;
+    return route.fulfill({ json: { listed: ['ccb', 'matrix'], refreshAfterMs: 60_000 } });
+  });
   await page.goto('/game-modes');
   for (const id of ['ccb', 'matrix'] as const) {
     const row = page.getByRole('link', { name: new RegExp(`^${managedPages[id].title}`) });
@@ -51,6 +55,11 @@ test('the Game Modes page rows for CCB and the Matrix appear only once each page
     await expect(mark).toBeVisible();
     await expect.poll(() => mark.evaluate(element => getComputedStyle(element).maskImage || getComputedStyle(element).webkitMaskImage)).toContain(id === 'ccb' ? 'contingency-contract.svg' : 'holographic-combat-matrix.svg');
   }
+  // The header, open search and game directory all use the same listing.
+  await page.getByRole('button', { name: 'Search Arkpedia' }).click();
+  await page.getByRole('combobox', { name: 'Search Arkpedia' }).fill(managedPages.ccb.title);
+  await expect(page.getByRole('option').filter({ hasText: managedPages.ccb.title }).first()).toBeVisible();
+  expect(reads).toBe(1);
 });
 
 test('unlisted CCB opens by direct link and stays out of the sitemap', async ({ page }) => {

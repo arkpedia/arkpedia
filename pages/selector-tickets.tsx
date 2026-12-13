@@ -81,7 +81,7 @@ export default function SelectorTickets({ cards, tickets, candidates }: Props) {
     <main>
       <div className="selector-account">
         <p>{account ? withSlots(t('account.using', { doctor: slot('doctor'), server: account.server.toUpperCase() }), { doctor: <strong>{account.doctor ?? t('account.unnamed')}</strong> }) : t('account.import')}</p>
-        {account ? <Link href="/account" className="btn btn-sm">{t('account.manage')}</Link> : <DataLink />}
+        {account ? <Link prefetch={false} href="/account" className="btn btn-sm">{t('account.manage')}</Link> : <DataLink />}
       </div>
       {missingRatings && <p className="hint" role="status">{t('missingRatings')}</p>}
       <RewardDetailsProvider tickets={tickets} ticketDisplay={displayTickets} recommendations={scores} recommendationNote={note} recommendationSettings={<SelectorPersonalization candidates={candidates} ownedNames={account?.operators ?? null} preferences={preferences} onChange={setPreferences} />}>

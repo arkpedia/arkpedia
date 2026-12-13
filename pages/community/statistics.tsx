@@ -2,6 +2,7 @@ import { ContentImg } from '@/components/content/ContentImage';
 import { useEffect,useMemo,useState,type CSSProperties,type ReactNode } from 'react';
 import type { GetStaticProps } from 'next';
 import Link from 'next/link';
+import CatalogueLink from '@/components/ui/CatalogueLink';
 import PageMeta from '@/components/layout/PageMeta';
 import { matchesSearch } from '@/lib/search/searchNormalize';
 import PageHeader from '@/components/ui/PageHeader';
@@ -106,7 +107,7 @@ export default function CommunityStatistics({operators}:Props){
           </button>
         </li>;})}</ul>}
       </section>
-      <section className="op-section"><Link className="ghost btn-sm" href="?settings=community">{text('statistics.manage')}</Link></section>
+      <section className="op-section"><Link prefetch={false} className="ghost btn-sm" href="?settings=community">{text('statistics.manage')}</Link></section>
     </main>
     {selected&&<StatisticsLeaderboard key={selected.value} metric={selected} rows={rankings.get(selected.value)??[]} query={filters.q} onQuery={q=>set({q})} onClose={()=>set({metric:'',section:battle?'battles':'roster',mode:relative?'relative':'absolute',q:''})} controls={tools} sample={sample} unavailable={unavailable}/>}
   </>;
@@ -125,7 +126,7 @@ function StatisticsLeaderboard({metric,rows,query,onQuery,onClose,controls,sampl
     <div className={styles.rankingSummary}>{sample}<span className="hint">{text(['activations','m3'].includes(metric.value)?'statistics.countSkills':isStage?'statistics.countStages':'statistics.countOperators',{count:matching.length.toLocaleString('en-US')})}</span></div>
     {unavailable??(matching.length===0?<p className="notice" role="status">{text(isStage?'statistics.noStages':'statistics.noOperators')}</p>:<>
       {podium&&<div data-stats-podium><RankingPodium entries={matching.slice(0,3).map(row=>({id:row.key,rank:row.rank,name:rowText.name(row),operator:row.suffix?rowText.suffix(row):undefined,skillIcon:row.entity.skillIcon,image:row.entity.art??row.entity.icon,value:formatRankingValue(row.value,metric),unit:text(words.unit),detail:rowText.detail(row),href:row.entity.href}))}/></div>}
-      {listed.length>0&&<table className={styles.rankingTable} aria-label={text('statistics.table',{metric:text(words.label)})}><thead><tr><th scope="col">#</th><th scope="col">{isStage?text('statistics.stage'):text('statistics.operator')}</th><th scope="col">{text(words.unit)}</th></tr></thead><tbody>{listed.slice(0,shown).map((row,i)=><tr key={row.key}><td>{row.rank}</td><td><div className={styles.operator} data-skill={!!row.entity.skillIcon}><span className={styles.operatorIcons}>{row.entity.icon&&<ContentImg src={row.entity.icon} alt="" width={44} height={44}/>} {row.entity.skillIcon&&<ContentImg className={styles.skillIcon} src={row.entity.skillIcon} alt="" width={32} height={32}/>}</span><span className={`reading-copy ${styles.operatorName}`}><Link href={row.entity.href}>{rowText.name(row)}</Link>{row.suffix&&<small>{rowText.suffix(row)}</small>}{row.entity.subtitle&&<small>{row.entity.subtitle}</small>}</span><span className={styles.bar} data-stats-bar aria-hidden="true" style={{'--stats-w':longest?row.value/longest:0,'--stats-i':i%10,'--stats-bar':`var(--rarity-${row.operator?.rarity||1})`} as CSSProperties}/></div></td><td><strong className={styles.number}>{formatRankingValue(row.value,metric)}</strong>{row.detail&&<small>{rowText.detail(row)}</small>}</td></tr>)}</tbody></table>}
+      {listed.length>0&&<table className={styles.rankingTable} aria-label={text('statistics.table',{metric:text(words.label)})}><thead><tr><th scope="col">#</th><th scope="col">{isStage?text('statistics.stage'):text('statistics.operator')}</th><th scope="col">{text(words.unit)}</th></tr></thead><tbody>{listed.slice(0,shown).map((row,i)=><tr key={row.key}><td>{row.rank}</td><td><div className={styles.operator} data-skill={!!row.entity.skillIcon}><span className={styles.operatorIcons}>{row.entity.icon&&<ContentImg src={row.entity.icon} alt="" width={44} height={44}/>} {row.entity.skillIcon&&<ContentImg className={styles.skillIcon} src={row.entity.skillIcon} alt="" width={32} height={32}/>}</span><span className={`reading-copy ${styles.operatorName}`}><CatalogueLink href={row.entity.href}>{rowText.name(row)}</CatalogueLink>{row.suffix&&<small>{rowText.suffix(row)}</small>}{row.entity.subtitle&&<small>{row.entity.subtitle}</small>}</span><span className={styles.bar} data-stats-bar aria-hidden="true" style={{'--stats-w':longest?row.value/longest:0,'--stats-i':i%10,'--stats-bar':`var(--rarity-${row.operator?.rarity||1})`} as CSSProperties}/></div></td><td><strong className={styles.number}>{formatRankingValue(row.value,metric)}</strong>{row.detail&&<small>{rowText.detail(row)}</small>}</td></tr>)}</tbody></table>}
       <LoadOnScroll shown={Math.min(shown,listed.length)} total={listed.length} onMore={()=>setShown(n=>n+30)}/>
     </>)}
   </ImportDialog>;
