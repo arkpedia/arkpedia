@@ -21,12 +21,12 @@ export default function AboutPage() {
       <p>{withSlots(t('about.source', { link: slot('link') }), { link: <a href="https://github.com/arkpedia/arkpedia" target="_blank" rel="noopener noreferrer">{t('about.sourceLink')}</a> })}</p>
     </section><section id="credits" className="information-section reading-copy"><h2 className="entity-title">{t('about.credits')}</h2>
       <p>{t('about.fan')}</p>
-      <p>{withSlots(t('about.licences', { link: slot('link') }), { link: <Link href="/credits">{t('about.licencesLink')}</Link> })}</p>
+      <p>{withSlots(t('about.licences', { link: slot('link') }), { link: <Link prefetch={false} href="/credits">{t('about.licencesLink')}</Link> })}</p>
       <p>{t('about.resource')}</p>
     </section><section id="contact" className="information-section reading-copy"><h2 className="entity-title">{t('about.contact')}</h2>
       <p>{withSlots(t('about.support', { maintainer: slot('maintainer'), email: slot('email') }), { maintainer: <span className="information-name">{MAINTAINER}</span>, email: <a href={`mailto:${MAINTAINER_EMAIL}`}>{MAINTAINER_EMAIL}</a> })}</p>
       <p>{withSlots(t('about.sponsors', { owner: slot('owner'), email: slot('email') }), { owner: <span className="information-name">{OWNER}</span>, email: <a href={`mailto:${OWNER_EMAIL}`}>{OWNER_EMAIL}</a> })}</p>
-      <div className="account-shortcuts"><Link className="btn ghost btn-sm" href="/privacy">{t('about.privacy')}</Link><Link className="btn ghost btn-sm" href="/cookies">{t('about.cookies')}</Link></div>
+      <div className="account-shortcuts"><Link prefetch={false} className="btn ghost btn-sm" href="/privacy">{t('about.privacy')}</Link><Link prefetch={false} className="btn ghost btn-sm" href="/cookies">{t('about.cookies')}</Link></div>
     </section></InformationLayout></>;
 }
 

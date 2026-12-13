@@ -324,14 +324,14 @@
 
 .marker {
   position: absolute;
-  inset-block-end: 0;
+  inset-block-start: 100%;
   inset-inline-start: 0;
-  /* --x and --y are the point's place as fractions of the plot, and the -50% and 50% centre the
-     marker on it. The translate property, not transform: a scale (the press, the fade in and out in
-     styles/core/motion.css) applies before translate, around the marker's own centre. In transform
-     it would scale the distance from the plot's corner too, and a pressed marker would jump away
+  /* Anchor the top at the plot baseline so fitting a portrait in place of a dot
+     never shifts the marker's layout box. The -50% offsets centre it on the point.
+     The separate translate property keeps the press and fade scales in styles/core/motion.css
+     around the marker's centre. Scaling its distance from the corner would move it away
      from the pointer, so the click would land on the plot. */
-  translate: calc(var(--x, 0) * 100cqw - 50%) calc(var(--y, 0) * -100cqh + 50%);
+  translate: calc(var(--x, 0) * 100cqw - 50%) calc(var(--y, 0) * -100cqh - 50%);
   display: grid;
   place-items: center;
   inline-size: var(--portrait-size);
@@ -495,6 +495,13 @@
 
 .marker:is([data-show-label='true'], [aria-pressed='true'], [aria-expanded='true'], :hover, :focus-visible) .markerName {
   display: block;
+}
+
+/* A provisional portrait can put its label on the opposite side of the final
+   point. Show them together, retaining static labels and interactive previews. */
+:global(body[data-defer-media]) .marker[data-fitting] img,
+:global(body[data-defer-media]) .marker[data-fitting]:not([data-group], :hover, :focus-visible) .markerName {
+  display: none;
 }
 
 .marker[data-label='right'] .markerName,

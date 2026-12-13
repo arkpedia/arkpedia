@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
+import CatalogueLink from '@/components/ui/CatalogueLink';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import { ContentImg } from '@/components/content/ContentImage';
 import SearchInput from '@/components/ui/SearchInput';
@@ -176,7 +177,7 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
     const label = voices ? entry.credits.map(languageName).join(' · ') : entry.credits.map(credit => officialNames.outfitByName(entry.name, credit) ?? shortCredit(credit)).join(' · ');
     return (
       <li key={entry.name}>
-        <Link prefetch={false} className="credit-op" href={operatorHref(entry.name, voices ? 'voiceLines' : 'artwork')} title={`${officialNames.operatorName(entry.name)}: ${(voices ? entry.credits.map(languageName) : entry.credits).join(', ')}`}>
+        <CatalogueLink className="credit-op" href={operatorHref(entry.name, voices ? 'voiceLines' : 'artwork')} title={`${officialNames.operatorName(entry.name)}: ${(voices ? entry.credits.map(languageName) : entry.credits).join(', ')}`}>
           <span className={`credit-op-art${tier}`}>
             {op?.icon ? <ContentImg src={op.icon} alt="" width={48} height={48} /> : <span className="art-placeholder">{text('credits.noArt')}</span>}
           </span>
@@ -184,7 +185,7 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
             <span className="credit-op-name">{officialNames.operatorName(entry.name)}</span>
             <span className="credit-op-credit">{label}{cnOnly ? <span className="credit-op-cn"> · {text('credits.server.cn')}</span> : null}</span>
           </span>
-        </Link>
+        </CatalogueLink>
       </li>
     );
   };

@@ -105,6 +105,8 @@ interface Props {
   noun: PlotNoun;
   /** The selected point's id. */
   selected?: string;
+  /** Stat axes move their points when the operator builds arrive. */
+  fittingBuilds?: boolean;
   pinned: ReadonlySet<string>;
   onSelect: (id: string) => void;
   onClear: () => void;
@@ -124,7 +126,7 @@ const allowsMotion = () => typeof window !== 'undefined' && !window.matchMedia('
 
 const initialPlot = { width: 606, height: 310 };
 
-export default function TrendChart({ points, x, y, noun, selected, pinned: pinnedIds, onSelect, onClear, fullscreen, fullscreenControl, resetKey }: Props) {
+export default function TrendChart({ points, x, y, noun, selected, fittingBuilds, pinned: pinnedIds, onSelect, onClear, fullscreen, fullscreenControl, resetKey }: Props) {
   const officialNames = useOfficialRecordNames();
   const t = useSiteText(TRENDS_TEXT);
   const sorted = useMemo(() => [...points].sort((a, b) => a.x - b.x || a.y - b.y ||
@@ -143,7 +145,18 @@ export default function TrendChart({ points, x, y, noun, selected, pinned: pinne
   const chooserTitle = useRef<HTMLHeadingElement>(null);
   const chooserTrigger = useRef<HTMLElement | null>(null);
   const [openPosition, setOpenPosition] = useState<string>();
-  const [dimensions, setDimensions] = useState(initialPlot);
+  const [measured, setDimensions] = useState<typeof initialPlot>();
+  const dimensions = measured ?? initialPlot;
+  // Reserve the usual marker boxes. Their portraits and names depend on the
+  // actual plot size and final point positions. If the profile request stalls,
+  // show the current points while the request continues in the background.
+  const [showFallback, setShowFallback] = useState(false);
+  useEffect(() => {
+    if (!fittingBuilds) return;
+    const timer = setTimeout(() => setShowFallback(true), 2000);
+    return () => clearTimeout(timer);
+  }, [fittingBuilds]);
+  const portraitsReady = !!measured && (!fittingBuilds || showFallback);
   const [view, setView] = useState(homeView);
   const [dragging, setDragging] = useState(false);
   // Wheel and drag follow the hand, so points move at once. Buttons, keys and new data glide.
@@ -177,7 +190,7 @@ export default function TrendChart({ points, x, y, noun, selected, pinned: pinne
       const width = element.clientWidth;
       const height = element.clientHeight;
       if (!width || !height) return;
-      setDimensions(previous => previous.width === width && previous.height === height ? previous : { width, height });
+      setDimensions(previous => previous?.width === width && previous.height === height ? previous : { width, height });
     };
     const wheel = (event: WheelEvent) => {
       event.preventDefault();
@@ -273,7 +286,7 @@ export default function TrendChart({ points, x, y, noun, selected, pinned: pinne
     const before = shown.current;
     const now = new Map(model.visible.map(mark => [mark.id, {
       key: mark.id, x: mark.x, y: mark.y, color: mark.point.color,
-      icon: mark.point.icon, size: portraitSize, portrait: model.labels.has(mark.name) && !!mark.point.icon,
+      icon: portraitsReady ? mark.point.icon : undefined, size: portraitSize, portrait: model.labels.has(mark.name) && !!mark.point.icon,
     }]));
     shown.current = now;
     const gone = [...before.values()].filter(mark => !now.has(mark.key));
@@ -284,7 +297,7 @@ export default function TrendChart({ points, x, y, noun, selected, pinned: pinne
     setLeaving(gone);
     const timer = setTimeout(() => setLeaving([]), LEAVE_MS);
     return () => clearTimeout(timer);
-  }, [model, portraitSize]);
+  }, [model, portraitSize, portraitsReady]);
 
   function begin(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0 || pointers.current.size >= 2) return;
@@ -419,6 +432,7 @@ export default function TrendChart({ points, x, y, noun, selected, pinned: pinne
           const isSelected = selected === id;
           const reserved = model.labels.has(key);
           const portrait = (reserved || isSelected) && !!icon;
+          const waiting = portrait && !portraitsReady && !isSelected && !pinned;
           const countInside = grouped && reserved && !label;
           const side = countInside ? 'center' : label ?? (horizontal > 0.6 ? 'left' : 'right');
           const title = grouped ? t(`chart.overlapping.${noun}`, { count: members.length }) : name;
@@ -431,6 +445,7 @@ export default function TrendChart({ points, x, y, noun, selected, pinned: pinne
             data-selected={grouped && isSelected || undefined} data-pinned={pinned || undefined}
             data-details-side={isSelected && horizontal > 0.5 ? 'start' : undefined}
             data-group={grouped || undefined} data-label={side} data-show-label={!!label || countInside}
+            data-fitting={waiting || undefined}
             data-portrait={portrait} title={`${title} · ${x.format(point.x)} · ${y.format(point.y)}`}
             onClick={event => {
               event.stopPropagation();

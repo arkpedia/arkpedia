@@ -33,7 +33,7 @@ export default function IntroInvitation({ pathname }: { pathname: string }) {
     <p>{t('invite.body')}</p>
     <div className={styles.actions}>
       <button className="ghost btn-sm" type="button" onClick={dismiss}>{t('invite.skip')}</button>
-      <Link className="btn primary btn-sm" href="/intro" onClick={dismiss}>{t('invite.start')}</Link>
+      <Link prefetch={false} className="btn primary btn-sm" href="/intro" onClick={dismiss}>{t('invite.start')}</Link>
     </div>
   </ImportDialog>;
 }

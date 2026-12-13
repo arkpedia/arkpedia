@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import { GAME_PATHS } from '@/lib/minigames/catalogue';
 import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
 import { minimizeMusicPlayer, openMusicPlayer, playerIsVisible, usePlayerVisibility } from '@/lib/music/playerVisibility';
-import MusicTransportBar from './MusicTransportBar';
 import TransportIcon from './TransportIcons';
-import QueuePanel from './QueuePanel';
 import { isQueuePanelOpen, queuePanelHref } from '@/lib/music/queuePanelHref';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
+
+// The persistent audio host stays mounted while the controls and queue load on demand.
+const PlayerControls = dynamic(() => import('./PlayerControls'), { ssr: false });
 
 /** Where the persistent player stands on this route: on the Music pages, collapsed to its
     tile, left out (the music game), and whether its floating widget is drawn over the page.
@@ -27,9 +29,10 @@ export function useMusicPlayerPlacement() {
 /** Persistent audio host and entry point for the same transport used throughout Music. */
 export default function MusicPlayer() {
   const text = useSiteText(MUSIC_PLAYER_TEXT);
-  const { ready, videoId, title, currentTrack, initializePlayer, containerRef } = useMusicPlayer();
+  const { ready, videoId, title, currentTrack, notice, initializePlayer, containerRef } = useMusicPlayer();
   const router = useRouter();
   const { onMusicPage, mode, active, collapsed, excluded, floating } = useMusicPlayerPlacement();
+  const queueOpen = isQueuePanelOpen(router);
 
   // Once playback exposes the player, pausing and navigating keep it visible.
   // A manual minimize overrides subsequent songs until the reader opens it again.
@@ -64,8 +67,9 @@ export default function MusicPlayer() {
         openMusicPlayer();
         requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('[data-music-minimize]')?.focus({ preventScroll: true }));
       }}><TransportIcon name="note" size={20} /></button>}
-    {!onMusicPage && !excluded && <MusicTransportBar view="library" />}
+    {/* The bar also expires notices while minimized, including the Undo window. */}
+    {!excluded && (queueOpen || (!onMusicPage && (!collapsed || notice))) &&
+      <PlayerControls onMusicPage={onMusicPage} queueOpen={queueOpen} />}
     {!onMusicPage && !excluded && !collapsed && <button type="button" className="btn-bare music-floating-toggle" data-music-minimize aria-label={text('player.minimize')} title={text('player.minimize')} onClick={minimize}><TransportIcon name="down" size={20} /></button>}
-    {!excluded && <QueuePanel />}
   </div>;
 }

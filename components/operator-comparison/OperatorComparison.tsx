@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import CatalogueLink from '@/components/ui/CatalogueLink';
 import { useMemo, useRef, useState, type MouseEvent } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import BuildSearch from '@/components/dps/BuildSearch';
@@ -51,7 +51,7 @@ function OperatorHeading({ operator, baseline, remove }: {
         <ContentImg src={getOperatorIconPath(operator)} alt="" width={52} height={52}
           onError={event => { event.currentTarget.hidden = true; }} />
       </div>
-      <Link href={operatorHref(operator.name, null)} className="entity-title entity-title-xs">{operator.name}</Link>
+      <CatalogueLink href={operatorHref(operator.name, null)} className="entity-title entity-title-xs">{operator.name}</CatalogueLink>
       <div className={css.operatorMeta}>
         {rarity && <Rarity n={rarity} />}
         {role && <>

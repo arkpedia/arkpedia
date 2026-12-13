@@ -4,31 +4,12 @@ import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import SiteUpdateContent from '@/components/site-updates/SiteUpdateContent';
 import { LIVE_ORIGIN, PREVIEW_ORIGIN, RELEASE_STEPS as PIPELINE, liveRelease, releaseRowStatus, releaseStanding, reviewPaths, suggestedRelease, type ReleaseCommand, type ReleaseEntry, type ReleaseQueueData, type ReleaseStandingStep } from '@/lib/release-queue/types';
 import { UPDATE_BODY_LENGTH, UPDATE_TITLE_LENGTH, type UpdateContent } from '@/lib/site-updates/types';
-import { dashboardErrorMessage, readDashboardJson, useDashboardRequest, useUnsavedChangesGuard } from './DashboardRequest';
+import { createAdminClient, type ReleaseQueueClient } from './releaseQueueClient';
+import { useDashboardRequest, useUnsavedChangesGuard } from './DashboardRequest';
 import { Skeleton } from './admin/AdminKit';
 import { useAdminNotify } from './admin/AdminNotifications';
 import { useConfirm } from './admin/ConfirmDialog';
 import styles from './ReleaseQueue.module.css';
-
-export interface ReleaseQueueClient {
-  load(signal?: AbortSignal): Promise<ReleaseQueueData>;
-  send(command: ReleaseCommand): Promise<ReleaseQueueData>;
-}
-
-async function readReleaseQueue(response: Response): Promise<ReleaseQueueData> {
-  const data = await readDashboardJson<ReleaseQueueData>(response);
-  if (!response.ok || !data) throw Error(dashboardErrorMessage(response, data, 'The release queue is unavailable.'));
-  return data;
-}
-
-export function createAdminClient(request: typeof fetch): ReleaseQueueClient {
-  return {
-    load: async signal => readReleaseQueue(await request('/api/dashboard/releases', { cache: 'no-store', signal })),
-    send: async command => readReleaseQueue(await request('/api/dashboard/releases', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(command),
-    })),
-  };
-}
 
 const labels = {
   queued: 'Queued',

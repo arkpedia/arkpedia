@@ -37,7 +37,10 @@ export default function MajorUpdateNotice({ pathname }: { pathname: string }) {
     if (firstVisit === null || !enabled) return;
     const visitedAt = firstVisit;
     const controller = new AbortController();
+    let pending = false;
     async function load() {
+      if (pending || document.hidden) return;
+      pending = true;
       try {
         const response = await fetch(`/api/site-updates?latest=1${query ? `&${query}` : ''}`, { signal: controller.signal });
         if (!response.ok) return;
@@ -46,16 +49,19 @@ export default function MajorUpdateNotice({ pathname }: { pathname: string }) {
         if (!controller.signal.aborted && latest && latest.publishedAt > Math.max(visitedAt, seen) &&
             !document.querySelector('dialog[open]')) setNotice({ query, row: latest });
       } catch { /* Optional announcement. */ }
+      finally { pending = false; }
     }
     const syncSeen = (event: StorageEvent) => {
       if (event.key === SEEN_KEY) setNotice(current => current && current.row.publishedAt > Number(event.newValue) ? current : null);
     };
     void load();
     window.addEventListener('focus', load);
+    document.addEventListener('visibilitychange', load);
     window.addEventListener('storage', syncSeen);
     return () => {
       controller.abort();
       window.removeEventListener('focus', load);
+      document.removeEventListener('visibilitychange', load);
       window.removeEventListener('storage', syncSeen);
     };
   }, [firstVisit, enabled, query, version]);
@@ -72,7 +78,7 @@ export default function MajorUpdateNotice({ pathname }: { pathname: string }) {
     <p className="hint"><LocalTime iso={new Date(update.publishedAt).toISOString()} precision="day" /></p>
     <SiteUpdateContent content={update} />
     <div className={styles.actions}>
-      <Link className="ghost btn-sm" href="/whats-new" onClick={close}>{t('notice.all')}</Link>
+      <Link prefetch={false} className="ghost btn-sm" href="/whats-new" onClick={close}>{t('notice.all')}</Link>
       <button type="button" className="primary btn-sm" onClick={close}>{t('notice.gotIt')}</button>
     </div>
   </ImportDialog>;

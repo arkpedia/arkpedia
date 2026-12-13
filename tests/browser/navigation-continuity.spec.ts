@@ -1,5 +1,28 @@
 import { expect, test } from '@playwright/test';
 
+test('browsing the roster only loads the operator the reader activates', async ({ page }) => {
+  const details: string[] = [];
+  page.on('request', request => {
+    // Next sends a separate HEAD for revalidation after an SSG navigation.
+    if (request.method() !== 'GET') return;
+    const path = new URL(request.url()).pathname;
+    if (/^\/_next\/data\/[^/]+\/operators\/[^/]+\.json$/.test(path)) details.push(path);
+  });
+  await page.goto('/operators');
+  const cards = page.locator('a.roster-card');
+  const chosen = cards.nth(2);
+  const href = await chosen.getAttribute('href');
+  await cards.first().hover();
+  await cards.nth(1).dispatchEvent('touchstart');
+  await chosen.focus();
+  expect(details).toEqual([]);
+  await chosen.press('Enter');
+  await expect(page).toHaveURL(href!);
+  expect(details).toHaveLength(1);
+  await page.goBack();
+  await expect(chosen).toBeVisible();
+});
+
 test('a directory → operator → browser Back journey keeps the directory position', async ({ page }) => {
   await page.goto('/artists');
   const operator = page.locator('.credit-person').nth(20).locator('a.credit-op').first();

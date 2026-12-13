@@ -76,6 +76,19 @@ for (const theme of ['dark', 'light']) {
   });
 }
 
+test('a direct queue link on a catalogue anchors to its trigger and returns focus', async ({ page }) => {
+  await page.goto('/operators?musicQueue=1');
+  const toggle = bar(page).locator('#music-transport-queue');
+  await expect(toggle).toBeVisible();
+  await expect(popup(page)).toBeVisible();
+  if (page.viewportSize()!.width >= 1000) {
+    await expect.poll(() => popup(page).evaluate(node => node.style.getPropertyValue('--queue-anchor-x'))).toMatch(/px$/);
+  }
+  await page.keyboard.press('Escape');
+  await expect(popup(page)).toHaveCount(0);
+  await expect(toggle).toBeFocused();
+});
+
 test('legacy queue URLs open the popup instead of a queue page', async ({ page }) => {
   await stubYouTube(page);
   await page.goto('/music?view=queue');

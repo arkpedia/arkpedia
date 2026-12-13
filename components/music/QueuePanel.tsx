@@ -21,7 +21,9 @@ export default function QueuePanel() {
   useClientLayoutEffect(() => {
     if (!opened) return;
     openMusicPlayer();
-    const trigger = document.activeElement;
+    // A direct queue link expands the player and runs this effect again. The
+    // popup's own Close link will disappear, so return to the new toggle.
+    const trigger = panel.current?.contains(document.activeElement) ? null : document.activeElement;
     const mobile = window.matchMedia('(max-width: 999px)');
     const content = document.querySelector<HTMLElement>('.music-workspace-content') ?? document.getElementById('page-content');
     const toggle = document.getElementById('music-transport-queue');
@@ -70,6 +72,6 @@ export default function QueuePanel() {
   }, [opened, visibility, router.pathname]);
   if (!opened) return null;
   return createPortal(<aside ref={panel} id="music-queue-popup" role="dialog" className="music-queue-drawer panel" aria-label={text('queuePanel.label')}>
-    <MusicQueue shown close={<Link ref={close} className="ghost btn-sm music-queue-close" href={queuePanelHref(router, false)} shallow replace scroll={false}>{text('queuePanel.close')}</Link>} />
+    <MusicQueue shown close={<Link prefetch={false} ref={close} className="ghost btn-sm music-queue-close" href={queuePanelHref(router, false)} shallow replace scroll={false}>{text('queuePanel.close')}</Link>} />
   </aside>, document.body);
 }

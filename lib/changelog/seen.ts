@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LATEST_CHANGE } from './entries';
+import { LATEST_CHANGE } from './latest';
 
 /*
  * Whether this reader has seen the latest changelog entry, for the dot on the nav's What's

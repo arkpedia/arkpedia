@@ -239,6 +239,48 @@ test('profile migration keeps existing identities, provider links and saves with
   sqlite.close();
 });
 
+test('the account probe stays private and batches only the signed-in reader’s snapshot and archives', async t => {
+  const { sqlite, db } = database(), env = envFor(db);
+  t.after(() => sqlite.close());
+  const context = await accountAuth(env).$context;
+  const user = await context.internalAdapter.createUser({ name: 'Reader', email: 'probe@example.invalid', emailVerified: true }, { method: 'oauth' });
+  const session = await context.internalAdapter.createSession(user.id, false);
+  const cookie = `${context.authCookies.sessionToken.name}=${session.token}.${await makeSignature(session.token, context.secret)}`;
+  const handler = createCloudAccountHandler(() => env);
+  const get = async (headers: Record<string, string>) => {
+    const response = { headers: {} as Record<string, string>, status: 200, body: {} as { providers: string[]; archives?: PullArchive[] } };
+    const res = {
+      setHeader(name: string, value: string) { response.headers[name] = value; },
+      status(code: number) { response.status = code; return res; },
+      json(body: typeof response.body) { response.body = body; },
+    };
+    await handler({ method: 'GET', headers } as NextApiRequest, res as unknown as NextApiResponse);
+    assert.equal(response.headers['Cache-Control'], 'private, no-store');
+    assert.equal(response.headers.Vary, 'Cookie');
+    return response;
+  };
+  const batch = t.mock.method(db, 'batch');
+  const anonymous = await get({});
+  assert.equal(anonymous.status, 401);
+  assert.deepEqual(anonymous.body.providers, ['google', 'discord']);
+  assert.deepEqual(await get({ cookie: 'unrelated=1' }), anonymous);
+  assert.equal(batch.mock.calls.length, 0);
+  sqlite.prepare("INSERT INTO cloud_save(userId, gameSync, historySync, updatedAt) VALUES (?,1,1,'today')").run(user.id);
+  for (const server of ['en', 'jp']) {
+    sqlite.prepare("INSERT INTO pull_archive_account VALUES (?,?,'1',NULL,NULL,'today')").run(user.id, server);
+    sqlite.prepare("INSERT INTO pull_archive_row VALUES (?,?,'1',100,'pool',?,2,5,NULL,NULL)").run(user.id, server, server + '-first');
+    sqlite.prepare("INSERT INTO pull_archive_row VALUES (?,?,'1',200,'pool',?,1,5,NULL,NULL)").run(user.id, server, server + '-last');
+  }
+  const prepared = t.mock.method(db, 'prepare');
+  const signed = await get({ cookie });
+  assert.equal(signed.status, 200);
+  assert.deepEqual(signed.body.archives?.map(a => a.history.rows.map(row => row.char)), [
+    ['en-last', 'en-first', 'en-first'], ['jp-last', 'jp-first', 'jp-first'],
+  ]);
+  assert.deepEqual(batch.mock.calls.map(call => call.arguments[0].length), [3, 2]);
+  assert.ok(!prepared.mock.calls.some(call => /INSERT INTO cloud_save/i.test(call.arguments[0])));
+});
+
 test('authenticated API enforces isolation, origin, consent, revisions and cascading deletion', async () => {
   const { sqlite, db } = database(), env = envFor(db), auth = accountAuth(env);
   const context = await auth.$context;

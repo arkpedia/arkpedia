@@ -59,6 +59,19 @@ async function fixture(page:Page,theme:string,operators?:string[]){
   });
   return state;
 }
+test('a cold profile without a usable link hydrates without requesting a collection',async({page})=>{
+  const errors:string[]=[],requests:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  page.on('request',request=>{if(new URL(request.url()).pathname==='/api/community/friends')requests.push(request.url());});
+  await page.route('**/api/cloud-account',route=>route.fulfill({status:401,json:{providers:[]}}));
+  await page.goto('/friends/profile');
+  await expect(page.getByRole('heading',{name:'Choose a shared profile link'})).toBeVisible();
+  await page.goto('/friends/profile?id=invalid');
+  await expect(page.getByRole('alert').filter({hasText:'Invalid profile link.'})).toBeVisible();
+  expect(requests).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 for(const theme of ['dark','light']){
   test(`discover, save and inspect a friend's recorded collection (${theme})`,async({page})=>{
     const state=await fixture(page,theme);await page.goto('/friends');

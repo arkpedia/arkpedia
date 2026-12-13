@@ -9,21 +9,40 @@ export function useLiveCampaigns(enabled: boolean) {
     if (!enabled) return;
     const controller = new AbortController();
     let pending = false;
+    let timer: number;
+    let lastSuccess = -Infinity;
+    let signature: string | undefined;
     async function refresh() {
-      if (pending || document.hidden) return;
+      const started = performance.now();
+      // The endpoint allows 15 seconds of browser caching. A tab return
+      // starts a new polling cycle so the old one can't fire just after it.
+      if (pending || document.hidden || started - lastSuccess < 15_000) return;
+      window.clearTimeout(timer);
       pending = true;
       try {
         const response = await fetch('/api/sponsor-campaigns', { signal: controller.signal });
-        if (response.ok) setTable(await response.json());
+        if (!response.ok) return;
+        const next: SponsorCampaignTable = await response.json();
+        if (controller.signal.aborted) return;
+        lastSuccess = started;
+        // The server clock seeds hydration. SponsoredSlot watches the actual
+        // boundaries locally, so a clock tick alone needn't render every page.
+        const content = JSON.stringify({ ...next, now: undefined });
+        if (signature !== content) {
+          signature = content;
+          setTable(next);
+        }
       } catch { /* Keep the campaign already on screen. */ }
-      finally { pending = false; }
+      finally {
+        pending = false;
+        if (!controller.signal.aborted) timer = window.setTimeout(refresh, 60_000);
+      }
     }
     void refresh();
-    const timer = window.setInterval(refresh, 60000);
     document.addEventListener('visibilitychange', refresh);
     return () => {
       controller.abort();
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', refresh);
     };
   }, [enabled]);

@@ -13,7 +13,11 @@
 .story-section-heading { display: flex; align-items: center; gap: 8px; margin-bottom: var(--heading-gap); }
 .story-section-heading > h2 { margin: 0; }
 .story-map-viewport.is-dragging { cursor: grabbing; user-select: none; }
-.story-map-sizer { position: relative; overflow: hidden; }
+.story-map-sizer { position: relative; overflow: hidden; --story-unit: 0.15px; }
+@supports (width: 1cqw) {
+  .story-map-viewport { container-type: size; }
+  .story-map-sizer { --story-unit: var(--story-fit); }
+}
 .story-map-board { position: absolute; left: 0; top: 0; font-family: var(--font-body); line-height: 1.25; }
 /* Decoration only: a frame or connector drawn after a picture must not take its clicks. */
 .story-map-shape { position: absolute; overflow: visible; pointer-events: none; }
@@ -25,6 +29,7 @@
 .story-map-text, .story-map-label { position: absolute; overflow: visible; }
 .story-map-picture { position: absolute; display: block; }
 .story-map-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
+body[data-opening-view="story"] .story-map-picture img { display: none; }
 a.story-map-picture:hover, a.story-map-picture:focus-visible { outline: 12px solid var(--teal); outline-offset: 6px; }
 .story-list-sections { display: grid; gap: 18px; }
 .story-list-section h3 { margin: 0 0 8px; }

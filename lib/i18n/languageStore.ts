@@ -1,12 +1,13 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import { readNavigation } from '@/lib/nav/navigationStore';
+import type { NavigationSettings } from '@/lib/nav/navigationSettings';
 import { cachedCampaignSettings } from '@/lib/dashboard/campaignStore';
 import { offlineEditorialId, recordEditorialMessage, sponsorEditorialMessages } from './recordEditorialText';
 import { readPublishedOfflineEvents } from '@/lib/offline-events/store';
 import type { SiteMessage } from './catalogues';
 import { refreshOperatorLabels } from './starterPacks';
 import { readSiteText } from './shippedSiteText';
-import { effectiveMessages, packVersion, readerPack, type LanguagePack, type LanguageStatus, type LiveLanguage, type SiteLanguage, type StoredTranslation, type TranslationEdit } from './languageModel';
+import { effectiveMessages, packVersion, packVersions, readerPack, type LanguagePack, type LanguageStatus, type LiveLanguage, type SiteLanguage, type StoredTranslation, type TranslationEdit } from './languageModel';
 
 const LANGUAGE = 'code, name, native_name AS nativeName, status, position, revision, text_revision AS textRevision, editor, updated_at AS updatedAt';
 const TRANSLATION = 'key, value, source_hash AS sourceHash, origin, reviewed, editor, updated_at AS updatedAt';
@@ -46,9 +47,9 @@ export async function readAllTranslations(db: D1Database): Promise<Map<string, S
 
 /** The messages as they stand, with the owner's menu names where Menu layout renamed them.
  *  `builtIn`: see effectiveMessages (lib/i18n/languageModel.ts). */
-export async function currentMessages(db: D1Database, builtIn: readonly SiteMessage[]): Promise<SiteMessage[]> {
+export async function currentMessages(db: D1Database, builtIn: readonly SiteMessage[], menu?: Promise<NavigationSettings | null>): Promise<SiteMessage[]> {
   const [navigation, campaigns, offline] = await Promise.all([
-    readNavigation(db).catch(() => null),
+    menu ?? readNavigation(db).catch(() => null),
     cachedCampaignSettings(db).catch(() => null),
     readPublishedOfflineEvents(db).catch(() => []),
   ]);
@@ -122,13 +123,14 @@ export async function saveTranslations(db: D1Database, code: string, edits: read
 
 /** The languages every reader is offered. Never throws: a database without the tables, or
  *  one that cannot be read, offers none, and the site stays English. */
-export async function readLiveLanguages(db: D1Database | null | undefined): Promise<LiveLanguage[]> {
+export async function readLiveLanguages(db: D1Database | null | undefined, menu?: Promise<NavigationSettings | null>): Promise<LiveLanguage[]> {
   if (!db) return [];
   try {
-    const live = (await readLanguages(db)).filter(language => language.status === 'live');
+    const { results: live } = await db.prepare(`SELECT code, native_name AS name, text_revision AS textRevision
+      FROM site_languages WHERE status = 'live' ORDER BY position, code`).all<{ code: string; name: string; textRevision: number }>();
     if (!live.length) return [];
-    const messages = await currentMessages(db, (await readSiteText()).messages);
-    return live.map(language => ({ code: language.code, name: language.nativeName, version: packVersion(language.textRevision, messages) }));
+    const version = packVersions(await currentMessages(db, (await readSiteText()).messages, menu));
+    return live.map(language => ({ code: language.code, name: language.name, version: version(language.textRevision) }));
   } catch {
     return [];
   }

@@ -16,6 +16,7 @@ function tsx(dir: string): string[] {
   });
 }
 const sources = [...tsx('pages'), ...tsx('components')].map((file) => ({ file, text: fs.readFileSync(file, 'utf8') }));
+const thumbnail = path.join('components', 'content', 'ListThumbnail.tsx');
 
 test('no list grows behind a button that adds a page to its count', () => {
   // `onClick={() => setShown((n) => n + PAGE)}`: a click that adds a batch. Adding 1 (a
@@ -31,13 +32,24 @@ test('no button offers to show more of a list', () => {
   assert.deepEqual(hits, [], 'grow the list with <LoadOnScroll shown total onMore /> instead');
 });
 
+test('thumbnail visibility reveals an existing image once and never requests another page', () => {
+  const { text } = sources.find(({ file }) => file === thumbnail)!;
+  assert.equal(text.match(/new IntersectionObserver\b/g)?.length, 1);
+  assert.match(text, /if \(!isIntersecting\) continue;/);
+  assert.match(text, /\.unobserve\(target\)[\s\S]*?waiting\.delete\(target\)/);
+  assert.match(text, /whenShown\(element, \(\) => setReady\(true\)\)/);
+  assert.doesNotMatch(text, /\b(?:onMore|loadMore|nextPage|setPage|setShown|fetch|LoadOnScroll)\b/);
+});
+
 test('lists watch the reader through the one loader', () => {
   // A list with its own IntersectionObserver is how /skins' copy came to differ from every
   // other list's button. The entries below observe visibility/sticky state rather than
   // paginating lists (SkinShelf/EventBannerChibiLounge pause offscreen motion,
-  // EventDormPreview lazy-mounts the 3D dorm, and events/[slug] tracks the sticky jump-nav).
+  // EventDormPreview lazy-mounts the 3D dorm, ListThumbnail reveals existing images,
+  // and events/[slug] tracks the sticky jump-nav).
   const visibilityObservers = new Set([
     path.join('components', 'ui', 'LoadOnScroll.tsx'),
+    thumbnail,
     path.join('components', 'skins', 'SkinShelf.tsx'),
     path.join('components', 'events', 'EventBannerChibiLounge.tsx'),
     path.join('components', 'events', 'EventDormPreview.tsx'),

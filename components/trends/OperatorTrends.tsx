@@ -149,7 +149,7 @@ function PointDetail({ operator, point, build, x, y, skillMode, picker, pinned, 
               event.currentTarget.focus({ preventScroll: true });
               setPreviewOpen(true);
             }}>{operator.name}</button>
-            : <Link href={operatorHref(operator.name, null)}>{operator.name}</Link>}
+            : <Link prefetch={false} href={operatorHref(operator.name, null)}>{operator.name}</Link>}
           <span>{operator.rarity ? `${operator.rarity}★` : ''} {operator.branch ? branchName(operator.branch) : operator.class}</span>
         </div>
       </div>
@@ -470,7 +470,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
           options={[{ value: 'max', label: t('operators.source.max') }, { value: 'account', label: t('operators.source.account') }]}
           value={accountBuilds ? 'account' : 'max'} onChange={value => setAccountMode(value === 'account')} /> : <>
           <span className="hint">{t('operators.source.max')}</span>
-          <Link className="ghost btn-sm" href="/account">{t('operators.importAccount')}</Link>
+          <Link prefetch={false} className="ghost btn-sm" href="/account">{t('operators.importAccount')}</Link>
         </>}
       </div>
       <div id="trends-pins" hidden={!pinsOpen} className={css.pinEditor}>
@@ -520,6 +520,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
       <ChartFrame state={screen} label={t('operators.fullscreen')}>
           {points.length ? <TrendChart resetKey={[x, y, className, branch, rarity, damage, skillMode, accountMode, onlyPinned ? query.pins : '', query.hide].join(':')}
             points={plotted} x={xAxis} y={yAxis} noun={noun} pinned={pinnedNames} selected={plottedSelection}
+            fittingBuilds={hasModules && calculatorLoading}
             onSelect={selectOperator} onClear={clearOperator} fullscreen={!!fullscreen} fullscreenControl={fullscreenControl} />
             : <div>
               {fullscreen && fullscreenControl}

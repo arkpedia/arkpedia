@@ -45,6 +45,12 @@ button.events-row-main.btn-bare { border: 0; background: transparent; padding: 0
   overflow: hidden;
   background: var(--panel-2);
 }
+/* Keep the opening rows in the first paint at each column count. The fixed
+   wrapper stays measurable while distant lazy posters wait for the reader. */
+body[data-defer-media] .events-row:nth-child(n + 15) .events-row-poster-wrap[data-waiting] img { display: none; }
+@media (max-width: 1099px) {
+  body[data-defer-media] .events-row:nth-child(n + 6) .events-row-poster-wrap[data-waiting] img { display: none; }
+}
 /* .badge-live (arkpedia-theme.css) draws it -- it was Inter here and mono on /gacha;
    this only places it. */
 .events-row-live-badge {
@@ -84,6 +90,8 @@ button.events-row-main.btn-bare { border: 0; background: transparent; padding: 0
   border-radius: var(--radius);
   background: var(--panel-2);
 }
+body[data-opening-view="schedule"] .events-row-ops { min-height: 30px; }
+body[data-opening-view="schedule"] .events-row img { display: none; }
 .events-row-plan { flex-shrink: 0; white-space: nowrap; }
 @media (max-width: 560px) {
   .events-row { flex-wrap: wrap; }

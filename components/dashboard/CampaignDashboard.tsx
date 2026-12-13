@@ -4,12 +4,14 @@ import { useRouter } from 'next/router';
 import { ContentContext } from '@/lib/content/context';
 import AdminShell, { adminPanelProps } from '@/components/dashboard/admin/AdminShell';
 import { adminViewQuery, resolveAdminView, type AdminViewKey } from '@/components/dashboard/admin/adminViews';
-import CampaignRotations from '@/components/dashboard/CampaignRotations';
-import RecentCampaignChanges from '@/components/dashboard/RecentCampaignChanges';
-import PageVisibility from '@/components/dashboard/PageVisibility';
-import ReleaseQueue, { type ReleaseQueueClient } from '@/components/dashboard/ReleaseQueue';
-import CampaignEditor, { type Catalog } from '@/components/dashboard/CampaignEditor';
+import type { ReleaseQueueClient } from '@/components/dashboard/releaseQueueClient';
+import type { Catalog } from '@/components/dashboard/CampaignEditor';
 
+const CampaignRotations = dynamic(() => import('@/components/dashboard/CampaignRotations'), { ssr: false });
+const RecentCampaignChanges = dynamic(() => import('@/components/dashboard/RecentCampaignChanges'), { ssr: false });
+const PageVisibility = dynamic(() => import('@/components/dashboard/PageVisibility'), { ssr: false });
+const ReleaseQueue = dynamic(() => import('@/components/dashboard/ReleaseQueue'), { ssr: false });
+const CampaignEditor = dynamic(() => import('@/components/dashboard/CampaignEditor'), { ssr: false });
 const OperatorGuides = dynamic(() => import('@/components/dashboard/OperatorGuides'), { ssr: false });
 const VideoPlacements = dynamic(() => import('@/components/dashboard/VideoPlacements'), { ssr: false });
 const PollControls = dynamic(() => import('@/components/dashboard/PollControls'), { ssr: false });
@@ -119,10 +121,10 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
       {kept('languages') && <SiteLanguages active={shown('languages')} sample={sample} />}
     </div>
     <div {...adminPanelProps('campaigns')} hidden={!shown('campaigns')}>
-      {catalog ? <CampaignEditor initial={catalog} historyId={historyId} historyTarget={historyTarget} /> : <p role="alert">Campaign storage is unavailable.</p>}
+      {kept('campaigns') && (catalog ? <CampaignEditor initial={catalog} historyId={historyId} historyTarget={historyTarget} /> : <p role="alert">Campaign storage is unavailable.</p>)}
     </div>
     <div {...adminPanelProps('rotation')} hidden={!shown('rotation')}>
-      <CampaignRotations active={shown('rotation')} />
+      {kept('rotation') && <CampaignRotations active={shown('rotation')} />}
     </div>
     <div {...adminPanelProps('recent')} hidden={!shown('recent')}>
       {shown('recent') && inRelease(<RecentCampaignChanges base={catalog?.base} edits={catalog?.edits} historyPath={router.pathname} onOpenHistory={openCampaignHistory} />)}

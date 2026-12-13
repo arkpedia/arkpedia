@@ -17,6 +17,7 @@ import { GetStaticProps } from 'next';
 import { getPullSchedule } from '@/lib/pulls/schedule';
 import { useRouter } from 'next/router';
 import Image from '@/components/content/ContentImage';
+import { useListImage } from '@/components/content/ListThumbnail';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, CSSProperties, type ReactNode } from 'react';
 import { generateMonths, computeWeekBars, WeekEventSource } from '@/lib/schedule/timelineUtils';
@@ -136,6 +137,11 @@ function ScheduleRowLink({ name, bannerName, onOpen, children }: { name: string;
     : <Link prefetch={false} href={`/events/${encodeURIComponent(name)}`} className="events-row-main">{children}</Link>;
 }
 
+function SchedulePoster({ children }: { children: ReactNode }) {
+  const { ready, ref } = useListImage(false);
+  return <div ref={ref} className="events-row-poster-wrap" data-waiting={!ready || undefined}>{children}</div>;
+}
+
 export default function SchedulePage({ events: globalEvents, operators: exportedOperators, skins, eventScenes, eventRows: calendarRows, pullBanners, pullBannerLinks: legacyPullBannerLinks, now: requestNow }: Props) {
   const officialNames = useOfficialRecordNames();
   /* The release's tables, which the page's props always carry (lib/content/tables.mjs). The
@@ -209,6 +215,9 @@ export default function SchedulePage({ events: globalEvents, operators: exported
    */
   const view: ViewKey = router.query.view === 'calendar' ? 'calendar' : 'events';
   const showPast = view === 'events' && router.query.past === '1';
+  useEffect(() => {
+    if (router.isReady) document.body.removeAttribute('data-opening-view');
+  }, [router.isReady]);
   const pastEvents = useMemo(() => pastScheduleEvents(events, now), [events, now]);
   // Both presentations use the exact same Upcoming and Past entries. The catalogue
   // supplies detail content, never a second independent set of calendar bars.
@@ -440,7 +449,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
               <div className="events-list">
                 {pastEvents.slice(0, pastVisible).map(event => { const own = ownRow(event), poster = own?.art ?? event.poster; return <div className="events-row" key={event.name}>
                   <Link prefetch={false} className="events-row-main" href={`/events/${encodeURIComponent(event.name)}`}>
-                    <div className="events-row-poster-wrap">{poster && <Image src={poster} alt="" fill sizes="200px" style={{ objectFit: 'cover' }} />}</div>
+                    <SchedulePoster>{poster && <Image src={poster} alt="" fill sizes="200px" style={{ objectFit: 'cover' }} />}</SchedulePoster>
                     <div className="events-row-info"><span className="events-row-name" lang={own.name ? own.lang : undefined}>{own.name ?? event.name}</span><time className="events-row-date" dateTime={new Date(event.start).toISOString()}>{codeNote(text, event.dateRange)}</time></div>
                   </Link>
                 </div>; })}
@@ -460,12 +469,12 @@ export default function SchedulePage({ events: globalEvents, operators: exported
               {eventRows.map((e) => { const own = ownRow(e), poster = own?.art ?? e.poster; return (
                 <div key={e.name} className="events-row">
                   <ScheduleRowLink name={e.name} modeId={e.modeId} bannerName={e.bannerName} onOpen={() => { const event = eventByName.get(e.name); if (event) openEvent(event); }}>
-                    <div className="events-row-poster-wrap">
+                    <SchedulePoster>
                       {poster
                         ? <Image src={poster} alt="" fill sizes="200px" style={{ objectFit: e.modeId ? 'contain' : 'cover' }} />
                         : <span className="art-placeholder" aria-hidden="true">{text('list.noArt')}</span>}
                       {e.isOngoing && <span className="badge-live events-row-live-badge">{e.modeId ? text('list.launch') : text('list.live')}</span>}
-                    </div>
+                    </SchedulePoster>
                     <div className="events-row-info">
                       <span className="events-row-name" lang={own.name ? own.lang : undefined}>{own.name ?? (e.bannerName ? bannerDisplayName(e.name) : e.name)}</span>
                       <span className="events-row-date">

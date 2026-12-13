@@ -30,6 +30,8 @@ export async function savePageVisibility(db: D1Database, setting: PageVisibility
 export async function readPublicPageVisibility() {
   const db = dashboardEnv().ARKPEDIA_ACCOUNTS_DB;
   if (!db) return publicPageVisibility([], Date.now());
-  const [settings, navigation, languages] = await Promise.all([readPageVisibility(db).catch(() => []), readNavigation(db).catch(() => null), readLiveLanguages(db)]);
+  // Compute language versions against the same menu snapshot sent to the browser.
+  const menu = readNavigation(db).catch(() => null);
+  const [settings, navigation, languages] = await Promise.all([readPageVisibility(db).catch(() => []), menu, readLiveLanguages(db, menu)]);
   return { ...publicPageVisibility(settings, Date.now()), ...(navigation?.revision ? { navigation: navigation.layout } : {}), ...(languages.length ? { languages } : {}) };
 }

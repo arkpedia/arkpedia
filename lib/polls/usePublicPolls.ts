@@ -1,33 +1,38 @@
 import { useEffect, useState } from 'react';
 import type { PublicPolls } from './settings';
 
-export function usePublicPolls() {
+export function usePublicPolls(initialTimeoutMs?: number) {
   const [polls, setPolls] = useState<PublicPolls | null>(null), [error, setError] = useState(false);
   useEffect(() => {
-    const controller = new AbortController();
-    let timer: number, loading = false;
+    let controller: AbortController | undefined, stopped = false;
+    let timer: number, deadline: number | undefined, loading = false;
     async function load() {
       if (loading || document.hidden) return;
       loading = true;
       window.clearTimeout(timer);
       let delay = 30_000;
+      const first = !controller;
+      const request = new AbortController();
+      controller = request;
+      if (first && initialTimeoutMs) deadline = window.setTimeout(() => request.abort(),initialTimeoutMs);
       try {
-        const response = await fetch('/api/polls/settings',{cache:'no-store',signal:controller.signal});
+        const response = await fetch('/api/polls/settings',{cache:'no-store',signal:request.signal});
         if (!response.ok) throw Error();
         const next: PublicPolls = await response.json();
-        if (controller.signal.aborted) return;
+        if (stopped) return;
         setPolls(next); setError(false);
         for (const poll of Object.values(next)) {
           if (poll.open && poll.closesAt !== null) delay = Math.min(delay, Math.max(500, poll.closesAt - Date.now()));
         }
-      } catch { if (!controller.signal.aborted) { setPolls(null); setError(true); } }
+      } catch { if (!stopped) { setPolls(null); setError(true); } }
       finally {
+        window.clearTimeout(deadline);
         loading = false;
-        if (!controller.signal.aborted) timer = window.setTimeout(load,delay);
+        if (!stopped) timer = window.setTimeout(load,delay);
       }
     }
     void load(); window.addEventListener('focus',load); document.addEventListener('visibilitychange',load);
-    return () => { controller.abort(); window.clearTimeout(timer); window.removeEventListener('focus',load); document.removeEventListener('visibilitychange',load); };
-  },[]);
+    return () => { stopped = true; controller?.abort(); window.clearTimeout(deadline); window.clearTimeout(timer); window.removeEventListener('focus',load); document.removeEventListener('visibilitychange',load); };
+  },[initialTimeoutMs]);
   return {polls,error};
 }

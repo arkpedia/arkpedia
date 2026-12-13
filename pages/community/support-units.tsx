@@ -86,7 +86,7 @@ export default function SupportUnits({operators}:Props){
     <main>
       <div className="account-shortcuts reading-copy"><span>{text('supports.recent')}</span>
         <InfoPopover label={text('supports.aboutLabel')}><p>{text('supports.about1')}</p><p>{text('supports.about2')}</p><p>{text('supports.about3')}</p><p>{text('supports.about4')}</p></InfoPopover>
-        <Link href="/account?settings=community">{text('supports.share')}</Link>
+        <Link prefetch={false} href="/account?settings=community">{text('supports.share')}</Link>
       </div>
       <p role="status">{busy?text('supports.checking'):text(next!==null?'supports.playersMore':'supports.players',{count:rows.length})}</p>
       {error?<p role="alert">{say(error)} <button type="button" className="ghost btn-sm" onClick={()=>setRetry(v=>v+1)}>{text('supports.retry')}</button></p>:!busy&&!rows.length?<div className="waiting-box"><h2>{text('supports.noneTitle')}</h2><p>{text('supports.noneHint')}</p></div>:null}

@@ -37,7 +37,7 @@ export default function CookiesPage() {
       <dt>{text('cookies.storage.choice')}</dt><dd>{withSlots(text('cookies.storage.choiceAbout', { key: slot('key') }), { key: <strong>{PRIVACY_KEY}</strong> })}</dd>
       <dt>{text('cookies.storage.analytics')}</dt><dd>{text('cookies.storage.analyticsAbout')}</dd></dl>
       <p>{text('cookies.storage.clearing')}</p>
-      <p>{withSlots(text('cookies.storage.more', { notice: slot('notice'), guidance: slot('guidance') }), { notice: <Link href="/privacy">{text('cookies.storage.notice')}</Link>, guidance: <a href="https://europa.eu/youreurope/business/growing/digitalising/online-privacy/index_en.htm">{text('cookies.storage.guidance')}</a> })}</p>
+      <p>{withSlots(text('cookies.storage.more', { notice: slot('notice'), guidance: slot('guidance') }), { notice: <Link prefetch={false} href="/privacy">{text('cookies.storage.notice')}</Link>, guidance: <a href="https://europa.eu/youreurope/business/growing/digitalising/online-privacy/index_en.htm">{text('cookies.storage.guidance')}</a> })}</p>
     </section></InformationLayout></>;
 }
 

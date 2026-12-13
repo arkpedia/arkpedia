@@ -7,9 +7,9 @@ import type { AdminSummary, SummaryFeedKind, SummaryFeedRow, SummarySection } fr
 import { RELEASE_STEPS, liveRelease, releaseCounts, releaseStanding, type ReleaseQueueData, type ReleaseStanding, type ReleaseStandingStep } from '@/lib/release-queue/types';
 import type { SponsorCampaign } from '@/lib/sponsors/campaigns';
 import { isRotationSlot, rotationLabels } from '@/lib/sponsors/rotation';
-import { campaignLabel } from './CampaignEditor';
+import { campaignLabel } from './campaignLabel';
 import { publicSiteOrigin, readDashboardJson, useDashboardRequest } from './DashboardRequest';
-import { createAdminClient, type ReleaseQueueClient } from './ReleaseQueue';
+import { createAdminClient, type ReleaseQueueClient } from './releaseQueueClient';
 import { ADMIN_ICON, EmptyState, IconAction, ShortHash, Skeleton, StatusPill, StepTrack, type PillTone, type TrackStep } from './admin/AdminKit';
 import { useLatestNotice } from './admin/AdminNotifications';
 import { AdminViewLink } from './admin/AdminShell';
@@ -243,13 +243,13 @@ export default function AdminOverview({ active, sample = false, releases, campai
     if (!active) return;
     const controller = new AbortController();
     client.load(controller.signal).then(
-      // Reading the queue also archives builds a publication overtook, so the counts the
-      // sidebar holds may be a moment old: they are asked again once the answer is in.
-      data => { if (!controller.signal.aborted) { setQueue({ state: 'ready', data }); refresh(); } },
+      // The snapshot marks superseded builds in memory only. Its counts feed
+      // waitingRows below, so another database summary would repeat the same read.
+      data => { if (!controller.signal.aborted) setQueue({ state: 'ready', data }); },
       () => { if (!controller.signal.aborted) setQueue(current => (current.state === 'ready' ? current : { state: 'unavailable' })); },
     );
     return () => controller.abort();
-  }, [active, client, notice, asked, refresh]);
+  }, [active, client, notice, asked]);
 
   useEffect(() => {
     if (!active) return;

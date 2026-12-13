@@ -101,6 +101,7 @@ test('Admin opens on the overview: the live build, what waits and the latest cha
   await expect(await sidebarLink(page, 'Announcements')).toHaveAccessibleDescription('2 unpublished drafts');
   await expect(await sidebarLink(page, 'Offline events')).toHaveAccessibleDescription('');
   await closeDrawer(page);
+  expect(asked).toEqual(['feed']);
   // Reading is not an outcome: opening Admin announces nothing.
   expect(await adminNotices(page)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
