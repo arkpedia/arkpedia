@@ -41,7 +41,8 @@ export default function CombatText({ text, buffId }: { text: string | null | und
         definition: mark.enemies ? `${words('keywords.againstEnemies', { text: mark.enemies })}\n${words('keywords.onAllies', { text: mark.description })}` : mark.description,
       },
     }));
-    return <LinkedText text={text} links={links} lang={linked.lang} />;
+    const line = <LinkedText text={text} links={links} lang={linked.lang} />;
+    return linked.sourceLang ? <span lang={linked.sourceLang}>{line}</span> : line;
   }
   return text ? <LinkedText text={text} links={find(text)} lang="en" /> : null;
 }
