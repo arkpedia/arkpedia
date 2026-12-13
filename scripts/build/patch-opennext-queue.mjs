@@ -43,13 +43,13 @@ const retries = [
         }
         if (this.routeInFailedState.size)
             await this.addAlarm();`],
-  // Other requests can start or finish while this one waits for a slot.
-  ['                await Promise.race(ongoingRevalidations);\n            }', `                await Promise.race(ongoingRevalidations);
+  // Only an identical message can cover this waiter. The upstream sync table
+  // records a route's completion time, not which queued version was rendered.
+  ['                await Promise.race(ongoingRevalidations);\n            }\n        }', `                await Promise.race(ongoingRevalidations);
                 if (this.ongoingRevalidations.has(msg.MessageDeduplicationId) || this.routeInFailedState.has(msg.MessageDeduplicationId))
                     return;
             }
-            if (this.checkSyncTable(msg))
-                return;`],
+        }`],
 ];
 
 function applyGroup(source, replacements) {

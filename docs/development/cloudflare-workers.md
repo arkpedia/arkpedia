@@ -66,8 +66,9 @@ Pages are cached in R2, as Vercel's ISR cache holds them for the Vercel deploys
   queue acknowledges the first request. A failed acknowledgement remains retryable.
   `npm ci` applies the version-checked OpenNext 1.20.16 patch in
   `scripts/build/patch-opennext-queue.mjs`. It clears each ten-second timeout when the
-  refresh finishes, checks for duplicate work after a queue slot opens and retires each
-  completed or exhausted retry in both memory and SQLite. A cold start can then restore
+  refresh finishes, checks the message ID after waiting for capacity and retires each
+  completed or exhausted retry in both memory and SQLite. A different version already
+  queued for the same route still refreshes. A cold start can then restore
   the remaining retries without rendering the same pages again. Production and Preview
   keep their existing freshness intervals, concurrency and retry limits. Check
   `node --test scripts/tests/test-queue-duration.mjs` when upgrading OpenNext and

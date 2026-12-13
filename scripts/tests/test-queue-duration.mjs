@@ -129,7 +129,7 @@ test('regional deduplication skips duplicates, allows new versions and retries f
 const refreshed = () => new Response(null, { headers: { 'x-nextjs-cache': 'REVALIDATED' } });
 
 // Durable Object state survives a cold start even though its queues in memory do not.
-function persistentQueue(t, fetch) {
+function persistentQueue(t, fetch, maxRevalidations = 5) {
   const db = new DatabaseSync(':memory:');
   const before = process.env.__OPEN_NEXT_BUILD_ID;
   process.env.__OPEN_NEXT_BUILD_ID = 'test-build';
@@ -153,7 +153,10 @@ function persistentQueue(t, fetch) {
     async start() {
       let ready;
       const ctx = { storage, waitUntil: p => work.push(p), blockConcurrencyWhile: fn => { ready = fn(); } };
-      queue = new DOQueueHandler(ctx, { WORKER_SELF_REFERENCE: { fetch }, NEXT_CACHE_DO_QUEUE_MAX_RETRIES: '2' });
+      queue = new DOQueueHandler(ctx, {
+        WORKER_SELF_REFERENCE: { fetch }, NEXT_CACHE_DO_QUEUE_MAX_RETRIES: '2',
+        NEXT_CACHE_DO_QUEUE_MAX_REVALIDATION: String(maxRevalidations),
+      });
       await ready;
     },
     async send(msg) { await queue.revalidate(msg); await Promise.all(work.splice(0)); },
@@ -262,4 +265,52 @@ test('different versions and routes waiting for capacity all refresh', async t =
   await Promise.all(waiting);
   await Promise.all(work);
   assert.deepEqual(requests.sort(), ['/events/New', '/operators/Closure', '/operators/Closure']);
+});
+
+test('a persisted success for one version cannot skip a different version already waiting on that route', async t => {
+  const requests = [];
+  let release;
+  const worker = persistentQueue(t, async url => {
+    requests.push(new URL(url).pathname);
+    if (requests.length === 1) return new Promise(resolve => { release = resolve; });
+    return refreshed();
+  }, 1);
+  await worker.start();
+  const first = worker.send(message());
+  const newer = message('version-b');
+  // Both versions predate the first successful render. SQLite records successes by
+  // host/path only, so rechecking its timestamp after waiting would lose version B.
+  newer.MessageBody.lastModified = Date.now() - 3000;
+  const waiting = Array.from({ length: 10 }, () => worker.send(newer));
+  release(refreshed());
+  await Promise.all([first, ...waiting]);
+  assert.deepEqual(requests, ['/operators/Closure', '/operators/Closure']);
+  await worker.start();
+  assert.deepEqual(worker.pending(), []);
+  assert.equal(worker.alarm(), null);
+  await worker.send(newer);
+  assert.equal(requests.length, 2, 'the normal freshness check still skips stale copies on arrival');
+});
+
+test('identical waiters spend one persisted retry and leave no state to replay', async t => {
+  let requests = 0, release;
+  const worker = persistentQueue(t, async () => {
+    if (++requests === 1) return new Promise(resolve => { release = resolve; });
+    return requests === 2 ? new Response(null, { status: 500 }) : refreshed();
+  }, 1);
+  await worker.start();
+  const blocker = message('blocker');
+  blocker.MessageBody.url = '/schedule';
+  const first = worker.send(blocker);
+  const waiting = Array.from({ length: 10 }, () => worker.send(message()));
+  release(refreshed());
+  await Promise.all([first, ...waiting]);
+  assert.equal(requests, 2);
+  assert.deepEqual(worker.pending(), ['version-a']);
+  await worker.start();
+  await worker.fire();
+  await worker.start();
+  assert.equal(requests, 3);
+  assert.deepEqual(worker.pending(), []);
+  assert.equal(worker.alarm(), null);
 });
