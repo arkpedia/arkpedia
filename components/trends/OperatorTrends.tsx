@@ -149,7 +149,7 @@ function PointDetail({ operator, point, build, x, y, skillMode, picker, pinned, 
               event.currentTarget.focus({ preventScroll: true });
               setPreviewOpen(true);
             }}>{operator.name}</button>
-            : <Link href={operatorHref(operator.name, null)}>{operator.name}</Link>}
+            : <Link prefetch={false} href={operatorHref(operator.name, null)}>{operator.name}</Link>}
           <span>{operator.rarity ? `${operator.rarity}★` : ''} {operator.branch ? branchName(operator.branch) : operator.class}</span>
         </div>
       </div>
@@ -470,7 +470,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
           options={[{ value: 'max', label: t('operators.source.max') }, { value: 'account', label: t('operators.source.account') }]}
           value={accountBuilds ? 'account' : 'max'} onChange={value => setAccountMode(value === 'account')} /> : <>
           <span className="hint">{t('operators.source.max')}</span>
-          <Link className="ghost btn-sm" href="/account">{t('operators.importAccount')}</Link>
+          <Link prefetch={false} className="ghost btn-sm" href="/account">{t('operators.importAccount')}</Link>
         </>}
       </div>
       <div id="trends-pins" hidden={!pinsOpen} className={css.pinEditor}>
