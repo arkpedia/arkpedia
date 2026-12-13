@@ -9,6 +9,9 @@ test('Angelina can compare a translated skill with the English original without 
   const third = skills.getByRole('tab').nth(2);
   const translated = page.getByRole('button', { name: 'Deutsch · AI' });
   await expect(translated).toHaveAttribute('aria-pressed', 'true');
+  await expect(skills.locator('.op-skill-recommend-mastery')).toHaveText(['2.', '1.']);
+  await expect(third).toHaveAccessibleName(/M3 · 1\.$/);
+  await expect(page.locator('#operator-mastery article > div > span:first-child')).toHaveText(['1.', '2.']);
   await third.click();
   await expect(skills).toContainText('Solange der Skill inaktiv ist');
   await expect(skills).toContainText('Manuell');
@@ -23,6 +26,7 @@ test('Angelina can compare a translated skill with the English original without 
   await original.press('Space');
   await expect(original).toBeFocused();
   await expect(third).toHaveAttribute('aria-selected', 'true');
+  await expect(third).toHaveAccessibleName(/M3 · 1\.$/);
   await expect(skills).toContainText('Cannot use normal attacks while skill is inactive');
   await expect(page).toHaveURL(/lang=de#skills$/);
   await translated.press('Enter');

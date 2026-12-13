@@ -1,6 +1,32 @@
 /** What of a SkillRecommendationEntry (./operatorTypes) this reads. */
 type Said = { mastery?: string | null; order?: string | null };
 
+/** Format the six ranks offered by the guide editor only at display time.
+ *  Stored orders, group keys and the English Admin preview stay canonical. */
+export function masteryOrderLabel(order: string, locale?: string): string {
+  const rank = ['1st', '2nd', '3rd', '4th', '5th', '6th'].indexOf(order) + 1;
+  if (!rank) return order;
+  switch (locale) {
+    case 'de': return `${rank}.`;
+    case 'es':
+    case 'pt-PT': return `${rank}.ª`;
+    case 'pt-BR':
+    case 'it': return `${rank}ª`;
+    case 'fr': return rank === 1 ? '1re' : `${rank}e`;
+    case 'ru': return `${rank}-й`;
+    case 'ja': return `${rank}位`;
+    case 'ko': return `${rank}순위`;
+    case 'zh-CN':
+    case 'zh-TW': return `第${rank}`;
+    case 'id':
+    case 'ms': return `ke-${rank}`;
+    case 'th': return `ที่ ${rank}`;
+    case 'vi': return `Thứ ${rank}`;
+    case 'hi': return ['पहली', 'दूसरी', 'तीसरी', 'चौथी', 'पाँचवीं', 'छठी'][rank - 1];
+    default: return order;
+  }
+}
+
 /**
  * Whether an operator's skill recommendations tell its skills apart, and so are worth a
  * badge beside each skill's name. 91 operators rank theirs ("1st", "2nd", with a reason)

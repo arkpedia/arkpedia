@@ -6,7 +6,7 @@ import TranslationNote from '@/components/operators/TranslationNote';
 import CombatText, { CombatKeywords } from '@/components/operators/CombatText';
 import type { EditorialGuideEntry } from '@/lib/dashboard/operatorGuide';
 import { withOperatorGuides } from '@/lib/dashboard/operatorGuideStore';
-import { hasMasteryPriority, masteryPriorityGroups } from '@/lib/operators/skillRecommendation';
+import { hasMasteryPriority, masteryOrderLabel, masteryPriorityGroups } from '@/lib/operators/skillRecommendation';
 import { MasteryPriorityGrid, RecommendationBadge } from '@/components/operators/MasteryPriorities';
 import { useGuideText } from '@/lib/i18n/useGuideText';
 import PageMeta from '@/components/layout/PageMeta';
@@ -23,7 +23,7 @@ import Image from '@/components/content/ContentImage';
 import ResponsiveSkinArtwork from '@/components/skins/ResponsiveSkinArtwork';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useReaderValue } from '@/lib/time/readerClock';
 import { getAllOperators, getOperatorByName } from '@/lib/operators/operators';
 import { operatorPageNames } from '@/lib/operators/operatorPagePaths';
@@ -34,7 +34,7 @@ import FactionNames from '@/components/operators/FactionNames';
 import CommunityStats from '@/components/community/CommunityStats';
 import { operatorHref, isOperatorSection, OperatorSection } from '@/lib/operators/operatorHref';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { SiteTextContext, useSiteText } from '@/lib/i18n/useSiteText';
 import { OPERATOR_TEXT } from '@/components/operators/strings';
 import { useAppearanceName } from '@/components/operators/useAppearanceName';
 import { useOperatorDraft } from '@/lib/i18n/useOperatorDraft';
@@ -506,6 +506,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   const appearanceName = useAppearanceName();
   const draft = useOperatorDraft(operator.internalName);
   const chrome = useSiteText(CHROME_TEXT);
+  const { lang } = useContext(SiteTextContext);
   const nativeName = KNOWN_LANGUAGES.find(language => language.code === draft?.lang)?.nativeName;
   // Comparing the game text keeps the site's controls, guides and recordings unchanged.
   const [original, setOriginal] = useState(false);
@@ -1182,15 +1183,21 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                   onChange={setActiveSkillIndex}
                   options={skillList.map((s, i) => {
                     const iconPath = s.icon || getSkillIconPath(operator.name, s.name);
+                    const tab = text('skills.tab', { number: i + 1 });
+                    const skillName = recordText.skillName(i, s.name) || tab;
+                    const recommendations = showRecommendations
+                      ? (s.recommendation ?? []).filter(hasMasteryPriority).map(({ mastery, order }) =>
+                        [mastery?.toUpperCase(), order && masteryOrderLabel(order, lang)].filter(Boolean).join(' · '))
+                      : [];
                     return {
                       value: i,
                       label: <span className={pageStyles.skillTabLabel}>
-                        <span className={pageStyles.skillTabLong}>{text('skills.tab', { number: i + 1 })}</span>
+                        <span className={pageStyles.skillTabLong}>{tab}</span>
                         <span className={pageStyles.skillTabShort} aria-hidden="true">{text('skills.tabShort', { number: i + 1 })}</span>
-                        {showRecommendations && <RecommendationBadge entries={s.recommendation} />}
+                        {showRecommendations && <RecommendationBadge entries={s.recommendation} locale={lang} />}
                       </span>,
-                      ariaLabel: `${text('skills.tab', { number: i + 1 })}: ${recordText.skillName(i, s.name) || text('skills.tab', { number: i + 1 })}${showRecommendations ? (s.recommendation ?? []).filter(hasMasteryPriority).map(e => `, ${[e.mastery?.toUpperCase(), e.order].filter(Boolean).join(' · ')}`).join('') : ''}`,
-                      title: recordText.skillName(i, s.name) || text('skills.tab', { number: i + 1 }),
+                      ariaLabel: [`${tab}: ${skillName}`, ...recommendations.filter(Boolean)].join(', '),
+                      title: skillName,
                       icon: iconPath ? <Image src={iconPath} alt="" width={40} height={40} /> : undefined,
                     };
                   })}
@@ -1315,7 +1322,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
             {priorityGuideGroups.length > 0 && (
               <section id="operator-mastery" data-operator-section="mastery" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
                 <h2>{text('section.masteryPriorities')}</h2>
-                <MasteryPriorityGrid groups={priorityGuideGroups} skillNames={skillList.map((skill, index) => recordText.skillName(index, skill.name))} guideText={guideText} onPickSkill={setActiveSkillIndex} />
+                <MasteryPriorityGrid groups={priorityGuideGroups} locale={lang} skillNames={skillList.map((skill, index) => recordText.skillName(index, skill.name))} guideText={guideText} onPickSkill={setActiveSkillIndex} />
               </section>
             )}
 

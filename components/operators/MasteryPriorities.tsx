@@ -1,6 +1,6 @@
 import Image from '@/components/content/ContentImage';
 import OperatorGameIcon from '@/components/operators/OperatorGameIcon';
-import { hasMasteryPriority, type MasteryPriorityGroup } from '@/lib/operators/skillRecommendation';
+import { hasMasteryPriority, masteryOrderLabel, type MasteryPriorityGroup } from '@/lib/operators/skillRecommendation';
 import type { SkillRecommendationEntry } from '@/lib/operators/operatorTypes';
 import pageStyles from './OperatorPage.module.css';
 import { useSiteText } from '@/lib/i18n/useSiteText';
@@ -11,7 +11,7 @@ import type { GuideText } from '@/lib/i18n/useGuideText';
 export const ENGLISH_GUIDE: GuideText = (_field, english) => ({ text: english, lang: null });
 
 /** The mastery and order beside a skill's name on the operator page: "M3 · 1st". */
-export function RecommendationBadge({ entries }: { entries: readonly SkillRecommendationEntry[] | null | undefined }) {
+export function RecommendationBadge({ entries, locale }: { entries: readonly SkillRecommendationEntry[] | null | undefined; locale?: string }) {
   if (!entries || entries.length === 0) return null;
   const visible = entries.filter(hasMasteryPriority);
   if (visible.length === 0) return null;
@@ -24,7 +24,7 @@ export function RecommendationBadge({ entries }: { entries: readonly SkillRecomm
             <span className={pageStyles.recommendLevel}>{e.mastery.toUpperCase()}</span>
           </>}
           {e.mastery && e.order && <span className="op-skill-recommend-dot">·</span>}
-          {e.order && <span className="op-skill-recommend-mastery">{e.order}</span>}
+          {e.order && <span className="op-skill-recommend-mastery">{masteryOrderLabel(e.order, locale)}</span>}
         </span>
       ))}
     </span>
@@ -35,8 +35,9 @@ export function RecommendationBadge({ entries }: { entries: readonly SkillRecomm
  * The operator page's Mastery priorities list. Admin's Operator guides draws the same
  * component as its live preview (without `onPickSkill`, so a skill is text, not a link).
  */
-export function MasteryPriorityGrid({ groups, skillNames, guideText, onPickSkill }: {
+export function MasteryPriorityGrid({ groups, skillNames, guideText, locale, onPickSkill }: {
   groups: readonly MasteryPriorityGroup<SkillRecommendationEntry>[];
+  locale?: string;
   skillNames: readonly (string | null)[];
   /** The written explanations in the reader's language (useGuideText). Required, so no list
    *  prints its explanations past the translations. */
@@ -54,7 +55,7 @@ export function MasteryPriorityGrid({ groups, skillNames, guideText, onPickSkill
         return (
           <article key={`${group.order}-${row.skillIndex}-${index}`} className={pageStyles.masteryCard}>
             <div className={pageStyles.masteryHeading}>
-              <span className={pageStyles.priorityOrder}>{group.order}</span>
+              <span className={pageStyles.priorityOrder}>{masteryOrderLabel(group.order, locale)}</span>
               {onPickSkill
                 ? <a href="#skills" onClick={() => onPickSkill(row.skillIndex)} className={pageStyles.masterySkill} title={skillNames[row.skillIndex] || undefined}>{skill}</a>
                 : <span className={pageStyles.masterySkill} title={skillNames[row.skillIndex] || undefined}>{skill}</span>}
