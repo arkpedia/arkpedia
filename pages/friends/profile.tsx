@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { GetStaticProps } from 'next';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
@@ -22,6 +22,10 @@ import { friendsNotice, friendsSaid, type FriendsNotice } from '@/components/fri
 interface Props {operators?:FriendOperator[];skins:FriendSkin[]}
 export default function PublicFriendPage({operators,skins}:Props) {
   const router=useRouter(),map=useReleaseTable<GameAccountMap>('game-account-map');
+  // On the bare URL the router is already ready during hydration. Match the static
+  // checking state first, then show the empty panel once the query is settled.
+  const [queryReady,setQueryReady]=useState(false);
+  useEffect(()=>{setQueryReady(router.isReady);},[router.isReady]);
   const id=router.isReady&&typeof router.query.id==='string'?router.query.id:null;
   const catalogue=useMemo(()=>operators??friendOperators(map,[]),[operators,map]);
   const {record,error,retry}=useSharedFriend(id,true),friends=useSharedFriends(false);
@@ -35,7 +39,7 @@ export default function PublicFriendPage({operators,skins}:Props) {
         {record?.followingAllowed&&id&&<button type="button" className="btn-sm" disabled={friends.ids.includes(id)} onClick={()=>{try{friends.add(id);setMessage({key:'page.followed'});}catch(reason){setMessage(friendsNotice(reason,'find.followFailed'));}}}>{friends.ids.includes(id)?text('page.following'):text('page.follow')}</button>}
       </>} />
     <main>
-      {record?<SharedProfileContent record={record} operators={catalogue} skins={skins} standalone />:error?<div className="waiting-box"><h2>{text('page.unavailable')}</h2><p role="alert">{say(friendsSaid(error))}</p><button type="button" className="btn-sm" onClick={retry}>{text('profile.retry')}</button></div>:router.isReady&&!isFriendLinkId(id)?<div className="waiting-box"><h2>{text('page.chooseTitle')}</h2><p>{text('page.choose')}</p></div>:<p role="status">{text('profile.checking')}</p>}
+      {record?<SharedProfileContent record={record} operators={catalogue} skins={skins} standalone />:error?<div className="waiting-box"><h2>{text('page.unavailable')}</h2><p role="alert">{say(friendsSaid(error))}</p><button type="button" className="btn-sm" onClick={retry}>{text('profile.retry')}</button></div>:queryReady&&!isFriendLinkId(id)?<div className="waiting-box"><h2>{text('page.chooseTitle')}</h2><p>{text('page.choose')}</p></div>:<p role="status">{text('profile.checking')}</p>}
       {message&&<p role="status">{say(message)}</p>}
     </main>
   </>;
