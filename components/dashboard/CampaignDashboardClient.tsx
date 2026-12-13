@@ -11,7 +11,8 @@ import dynamic from 'next/dynamic';
  */
 const CampaignDashboardClient = dynamic(() => import('@/components/dashboard/CampaignDashboard'), {
   ssr: false,
-  loading: () => <p role="status" className="visually-hidden">Loading Admin…</p>,
+  // The shared player measures its height against main, even when it opens before Admin loads.
+  loading: () => <main className="visually-hidden"><p role="status">Loading Admin…</p></main>,
 });
 
 export default CampaignDashboardClient;

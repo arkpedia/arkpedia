@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { createSiteLanguagesDemo } from '../../components/dashboard/siteLanguagesDemo';
 import { translatedShare, type LanguageDetail, type LanguageProgress, type LanguagesAnswer } from '../../lib/i18n/languageModel';
+import { expandMusicPlayer } from './music-navigation-helpers';
 import { adminNotices, expectAdminView, openAdmin } from './admin-shell';
 
 // The Languages view on the real Admin route. Its one endpoint is answered by the sample's
@@ -169,4 +170,89 @@ test('saving a list separator preserves its trailing space in the text editor', 
   await save.click();
   await expect(save).toBeDisabled();
   await expect(join).toHaveValue(' · ');
+});
+
+test('a short Admin sidebar reaches the final section over the player without scrolling the editor', async ({ page, isMobile }) => {
+  // Between 961px and 999px the desktop sidebar shares the viewport with the taller player.
+  await page.setViewportSize(isMobile ? { width: 820, height: 768 } : { width: 980, height: 540 });
+  await open(page);
+  if (isMobile) {
+    await page.getByRole('button', { name: 'Sections', exact: true }).click();
+    const links = page.getByRole('dialog', { name: 'Admin sections' }).getByRole('link');
+    await links.first().hover();
+    await page.mouse.wheel(0, 1800);
+    await expect(links.last()).toBeInViewport({ ratio: 1 });
+    await links.last().click();
+    await expectAdminView(page, 'Recent changes');
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    return;
+  }
+  const player = await expandMusicPlayer(page);
+  const side = page.locator('#admin-workspace aside');
+  const last = side.getByRole('link').last();
+  await side.hover();
+  await page.mouse.wheel(0, 1800);
+  await expect.poll(async () => {
+    const bottom = await last.evaluate(el => el.getBoundingClientRect().bottom);
+    return bottom <= await player.evaluate(el => el.getBoundingClientRect().top);
+  }).toBe(true);
+  const position = await side.evaluate(el => el.scrollTop);
+  expect(position).toBeGreaterThan(0);
+  await last.click();
+  await expectAdminView(page, 'Recent changes');
+  expect(await side.evaluate(el => el.scrollTop)).toBe(position);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test('Languages keeps the editor near the active language and filters by site part from the keyboard', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
+  await open(page);
+  const panel = detail(page, 'ja');
+  await expect(page.getByRole('link', { name: 'Review translations' })).toHaveCount(1);
+  const search = panel.getByRole('searchbox');
+  expect(await search.evaluate(el => el.getBoundingClientRect().top - el.closest('[data-language]')!.getBoundingClientRect().top)).toBeLessThan(640);
+  const part = panel.getByRole('combobox', { name: 'By part of the site' });
+  await part.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(part).toContainText('Header, menus and search');
+  await expect(rows(page).first()).toContainText('chrome:');
+  await expect(part).toBeFocused();
+  expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('typing keeps the active translation above Save without shifting an already visible field', async ({ page, isMobile }) => {
+  await page.setViewportSize(isMobile ? { width: 320, height: 640 } : { width: 962, height: 520 });
+  await open(page);
+  const panel = detail(page, 'ja');
+  const field = panel.locator('textarea').first();
+  const original = await field.inputValue();
+  const save = panel.locator('[data-admin-save-bar]');
+  for (const expanded of [true, false]) {
+    if (expanded) await expandMusicPlayer(page);
+    else await page.getByRole('button', { name: 'Minimize player' }).click();
+    const player = page.locator('.music-player-bottombar');
+    await expect(player).toHaveCount(expanded ? 1 : 0);
+    await field.evaluate(el => {
+      const edge = document.querySelector('.music-player-bottombar')?.getBoundingClientRect().top ?? innerHeight;
+      window.scrollBy({ top: el.getBoundingClientRect().bottom - edge + 32, behavior: 'instant' });
+    });
+    await field.click({ position: { x: 12, y: 15 } });
+    await page.keyboard.type('QA');
+    await expect(save).toHaveAttribute('data-state', 'dirty');
+    await expect.poll(() => field.evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      const bar = el.closest('form')!.querySelector('[data-admin-save-bar]')!.getBoundingClientRect();
+      const edge = document.querySelector('.music-player-bottombar')?.getBoundingClientRect().top ?? innerHeight;
+      return rect.bottom <= bar.top && bar.bottom <= edge && document.elementFromPoint(rect.left + 12, rect.top + 15) === el;
+    })).toBe(true);
+    await expect(field).toBeFocused();
+    const top = await page.evaluate(() => scrollY);
+    await page.keyboard.type('B');
+    expect(await page.evaluate(() => scrollY)).toBe(top);
+    await field.fill(original);
+    await expect(save).toHaveAttribute('data-state', 'clean');
+  }
 });

@@ -183,7 +183,7 @@ function CommandPalette({ onClose, entries }: { onClose: () => void; entries: re
 export default function AdminShell({ title, current, pathname, onSelect, onNavigate, sample = false, banner, children }: AdminShellProps) {
   const [drawer, setDrawer] = useState(false);
   const [palette, setPalette] = useState(false);
-  const frame = useRef<HTMLDivElement | null>(null);
+  const frame = useRef<HTMLElement | null>(null);
   const sidebar = useRef<HTMLElement | null>(null);
 
   // The heading, status notice and sample banner can all be above the frame
@@ -300,7 +300,7 @@ export default function AdminShell({ title, current, pathname, onSelect, onNavig
       <div className={styles.shell}>
         <PageHeader eyebrow="Arkpedia // Editorial workspace" title={title} slim compact />
         {banner && <div className={styles.banner}>{banner}</div>}
-        <div className={styles.frame} ref={frame} id="admin-workspace">
+        <main className={styles.frame} ref={frame} id="admin-workspace">
           <aside className={styles.sidebar} ref={sidebar}>
             <AdminNav current={current} pathname={pathname} place="side" onPick={pick} />
           </aside>
@@ -314,6 +314,7 @@ export default function AdminShell({ title, current, pathname, onSelect, onNavig
                 <span>{view.group}</span>
                 <span aria-hidden="true">/</span>
                 <strong data-admin-current>{view.label}</strong>
+                {view.impact && <ImpactBadge impact={view.impact} />}
               </p>
               <div className={styles.topBarEnd}>
                 <button type="button" className={`ghost btn-sm ${styles.jumpButton}`} aria-haspopup="dialog" onClick={() => setPalette(true)}>
@@ -323,17 +324,16 @@ export default function AdminShell({ title, current, pathname, onSelect, onNavig
                   <span>Jump</span>
                   <kbd className={styles.jumpKbd}>⌘K</kbd>
                 </button>
-                <a className={`ghost btn-sm ${styles.liveLink}`} href={siteOrigin} target="_blank" rel="noopener noreferrer">
+                <a className={`ghost btn-sm ${styles.liveLink}`} href={siteOrigin} aria-label="Open live site" target="_blank" rel="noopener noreferrer">
                   <span className={styles.liveLinkText}>Open live site</span>
                   <ExternalLinkIcon />
                 </a>
-                {view.impact && <ImpactBadge impact={view.impact} />}
                 <AdminNotificationBell />
               </div>
             </div>
             {children}
           </div>
-        </div>
+        </main>
         {palette && <CommandPalette entries={paletteEntries} onClose={() => setPalette(false)} />}
         {drawer && <ModalDialog ariaLabel="Admin sections" overlayClassName={styles.drawerOverlay} className={styles.drawer} onClose={() => setDrawer(false)}>
           <div data-admin-drawer>

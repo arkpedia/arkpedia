@@ -3,7 +3,8 @@ import { createVideoPlacementsDemo } from '../../components/dashboard/videoPlace
 import { adminNotices } from './admin-shell';
 
 for (const theme of ['dark', 'light']) {
-  test('edit and move a video to an exact seasonal placement (' + theme + ')', async ({ page }) => {
+  test('edit and move a video to an exact seasonal placement (' + theme + ')', async ({ page, isMobile }) => {
+    if (isMobile && theme === 'light') await page.setViewportSize({ width: 320, height: 640 });
     const demo = createVideoPlacementsDemo();
     await page.addInitScript(value => localStorage.setItem('theme', value), theme);
     await page.route('**/_next/data/**/dashboard/campaigns.json*', route =>
@@ -23,8 +24,11 @@ for (const theme of ['dark', 'light']) {
     const panel = page.getByRole('region', { name: 'Video placements', exact: true });
     const dialog = page.getByRole('dialog');
     await expect(panel.getByRole('link', { name: /The Era of Casters/ })).toBeVisible();
-    // Each row shows its video's own thumbnail.
-    await expect(panel.getByRole('listitem').filter({ hasText: 'The Era of Casters' }).locator('img')).toHaveAttribute('src', /zr5CyrJvnq8/);
+    // A thumbnail and reorder actions must leave room for the title, even on a narrow phone.
+    const row = panel.getByRole('listitem').filter({ hasText: 'The Era of Casters' });
+    await expect(row.locator('img')).toHaveAttribute('src', /zr5CyrJvnq8/);
+    expect(await row.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect(await row.getByRole('link').evaluate(el => el.getBoundingClientRect().width)).toBeGreaterThan(80);
     await panel.getByRole('button', { name: 'Add video' }).click();
     await expect(dialog.getByLabel('YouTube URL')).toBeFocused();
     await dialog.getByLabel('YouTube URL').fill('https://youtu.be/jNQXAC9IVRw?t=1m30s');
