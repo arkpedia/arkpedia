@@ -21,7 +21,7 @@ import { regionalSkinCollections, regionalRange, regionalScheduleSlice, type Reg
 import { readShippedTable } from '@/lib/content/shippedTable';
 import { withContentPage } from '@/lib/content/server';
 import { readPublishedContentPageProps } from '@/lib/content/release';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { GetStaticPaths, GetStaticProps } from 'next';
 import Image from '@/components/content/ContentImage';
 import ResponsiveSkinArtwork from '@/components/skins/ResponsiveSkinArtwork';
@@ -106,7 +106,8 @@ import { EventStageDrops, FarmingDates } from '@/components/farming/EventStages'
 import { regionalFarmingEvent, type FarmingEvent } from '@/lib/schedule/countdownWindows';
 import { acquisitionText } from '@/lib/skins/acquisitionText';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { SiteTextContext, useSiteText } from '@/lib/i18n/useSiteText';
+import { eventKindLabel } from '@/lib/events/eventKindLabel';
 import { formatMessage } from '@/lib/i18n/siteText';
 import { EVENT_TEXT } from '@/components/events/strings';
 import { useRewardLabel } from '@/components/events/useRewardLabel';
@@ -493,7 +494,8 @@ export default function EventDetailPage({
 
   const activeImage = shownImages[0];
   const displayTitle = eventName ?? eventTitle(name).replace(/\s+Rerun$/i, '');
-  const eventKind = /^\[([^\]]+)\]/.exec(name)?.[1];
+  const { pack } = useContext(SiteTextContext);
+  const eventKind = eventKindLabel(name, pack);
 
   const rewardTypes = Array.from(new Set(rewardStores.map((s) => s.type)));
   // One list for the Tabs and for reading a link: All only when there are blocks to total.

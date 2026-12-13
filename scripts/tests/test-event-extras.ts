@@ -10,6 +10,10 @@ import { imageConfigDefault } from 'next/dist/shared/lib/image-config';
 import { eventExtras, EVENTS_STORE, furniturePieceSource, TABLE_REWARD_LABEL, tableRewardStores, type TableRewardGroup } from '../../lib/events/tableRewards';
 import type { ResolvedRewardStore } from '../../lib/events/rewardTotals';
 import { eventTitle, isRerun } from '../../lib/events/eventName.mjs';
+import { eventKindLabel } from '../../lib/events/eventKindLabel';
+import ja from '../../lib/i18n/starter/ja.json';
+import ko from '../../lib/i18n/starter/ko.json';
+import zh from '../../lib/i18n/starter/zh-CN.json';
 import { EventFurniture, EventPacks, packDay } from '../../components/events/EventExtras';
 import { announcedPackName, packNotice, regionalPackOffer, regionalRewardNotice } from '../../lib/events/announcedPacks';
 
@@ -23,6 +27,24 @@ import { announcedPackName, packNotice, regionalPackOffer, regionalRewardNotice 
 (globalThis as { React?: typeof React }).React = React;
 const render = (element: ReactElement) => renderToStaticMarkup(
   createElement(ImageConfigContext.Provider, { value: { ...imageConfigDefault, unoptimized: true } }, element));
+
+test('event breadcrumbs translate known tag parts and preserve unannounced categories', () => {
+  const crossover = '[Crossover] Magic and Friendship';
+  assert.equal(eventKindLabel(crossover, ja), 'コラボ');
+  assert.equal(eventKindLabel(crossover, ko), '콜라보');
+  assert.equal(eventKindLabel(crossover, null), 'Crossover');
+  assert.equal(eventKindLabel('[side story ‐ Festival] Title', ja), 'サイドストーリー ‐ フェス');
+  assert.equal(eventKindLabel('[Intermezzo – Celebration] Title', ja), 'エピソード – 周年記念');
+  assert.equal(eventKindLabel('[Story Collection – Crossover] Title', ko), '미니 스토리 – 콜라보');
+  assert.equal(eventKindLabel('[Side Story – Carnival] Title', zh), '别传 – 嘉年华');
+  assert.equal(eventKindLabel('[Rerun] Title', ja), '復刻');
+  assert.equal(eventKindLabel('[Event] Title', ko), '이벤트');
+  assert.equal(eventKindLabel('[Reclamation Algorithm] Title', ja), '生息演算');
+  assert.equal(eventKindLabel('[Side Story – Future] Title', ja), 'サイドストーリー – Future');
+  assert.equal(eventKindLabel('[Unknown] Title', ja), 'Unknown');
+  assert.equal(eventKindLabel(crossover, {}), 'Crossover');
+  assert.equal(eventKindLabel('Title', ja), undefined);
+});
 
 const item = (name: string, kind: string, count = 1) => ({ name, kind, count, id: `id_${name}` });
 const group = (kind: TableRewardGroup['kind'], title: string, items: ReturnType<typeof item>[], extra: Partial<TableRewardGroup> = {}): TableRewardGroup => ({ kind, title, source: 'test', items, ...extra });
