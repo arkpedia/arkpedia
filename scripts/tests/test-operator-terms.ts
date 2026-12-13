@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { ENGLISH_CLIENT_LANGUAGES } from '../../lib/i18n/gameTermCheck';
+import { operatorLinker } from '../i18n/operatorLinks';
 import { operatorSources } from '../i18n/operatorSources';
 
 type Definition = { name: string; description: string; aliases?: string[] };
@@ -36,6 +37,36 @@ test('Weightless is distinct from Levitate and identifies non-stacking effects',
   assert.equal(german['ba.levitate'].name, 'Levitation');
   assert.equal(dictionary('ru')['ba.weightless'].name, 'Невесомость');
   assert.equal(dictionary('zh-TW')['ba.weightless'].name, '失重');
+});
+
+test('Shield and Frighten link the local label or alias even when the English verb is inflected', () => {
+  const { records } = operatorSources([]);
+  const examples = [
+    ['char_2014_nian', '3 Shields', 'ba.shield'],
+    ['char_264_f12yin', 'Frightens the target', 'ba.tremble'],
+  ];
+  const keywords = JSON.parse(fs.readFileSync('data/combat-keywords.json', 'utf8'));
+  for (const lang of [...ENGLISH_CLIENT_LANGUAGES, 'zh-TW']) {
+    const terms = dictionary(lang);
+    const text = JSON.parse(fs.readFileSync(`lib/i18n/operator-drafts/${lang}.json`, 'utf8')) as Record<string, string>;
+    const link = operatorLinker(lang, keywords, terms, text);
+    for (const [id, cue, term] of examples) {
+      const { talents = [], modules = [] } = records[id];
+      const lines = [...talents, ...modules].filter(line => line.includes(cue));
+      assert.ok(lines.length, id);
+      const { name, aliases } = terms[term];
+      const labels = [name, ...(aliases ?? [])].map(label => label.toLowerCase());
+      const { links } = link({}, lines, text);
+      for (const source of lines) {
+        const value = text[source];
+        const labelsInText = links?.[value]?.split(' ').flatMap(mark => {
+          const [start, length, key] = mark.split(':');
+          return key === term ? [value.slice(Number(start), Number(start) + Number(length)).toLowerCase()] : [];
+        });
+        assert.ok(labelsInText?.length && labelsInText.every(label => labels.includes(label)), `${lang} ${id} ${source}`);
+      }
+    }
+  }
 });
 
 test('non-stacking effects keep their restriction in tooltips and active gameplay text', () => {
