@@ -33,7 +33,7 @@ export default function QueuePanel() {
     };
     let returnFocus = true;
     let nestedDismissal = false;
-    const nestedPopupOpen = () => [...document.querySelectorAll<HTMLElement>('[role="dialog"], [role="menu"]')]
+    const nestedPopupOpen = () => [...document.querySelectorAll<HTMLElement>('dialog[open], [role="dialog"], [role="menu"]')]
       .some(element => element !== panel.current && element.getClientRects().length > 0 && getComputedStyle(element).visibility === 'visible' && !element.closest('[hidden], [inert], [aria-hidden="true"]'));
     const pointerDown = () => {
       // A gesture that dismisses a song menu belongs to that menu, even if it
@@ -45,7 +45,7 @@ export default function QueuePanel() {
       const dismissingNested = nestedDismissal;
       nestedDismissal = false;
       if (dismissingNested || mobile.matches || event.defaultPrevented || !(target instanceof Element) || (panel.current && event.composedPath().includes(panel.current))) return;
-      if (event.composedPath().some(element => element instanceof Element && element.matches('.music-player-bottombar, .music-floating-toggle, [role="dialog"], [role="menu"], a[href]'))) return;
+      if (event.composedPath().some(element => element instanceof Element && element.matches('.music-player-bottombar, .music-floating-toggle, dialog, [role="dialog"], [role="menu"], a[href]'))) return;
       returnFocus = false;
       close.current?.click();
     };
@@ -53,7 +53,19 @@ export default function QueuePanel() {
     window.addEventListener('resize', sync);
     document.addEventListener('pointerdown', pointerDown, true);
     document.addEventListener('click', outside);
-    close.current?.focus({ preventScroll: true });
+    // A notice can open before a direct link finishes loading the player.
+    // A modal blocks focus outside it. Retry only if dismissal leaves no focus.
+    const modal = document.activeElement?.closest('dialog[open]');
+    let pendingFocus: MutationObserver | undefined;
+    if (modal) {
+      pendingFocus = new MutationObserver((_, observer) => {
+        if (modal.isConnected && modal.hasAttribute('open')) return;
+        observer.disconnect();
+        if (document.activeElement === document.body) close.current?.focus({ preventScroll: true });
+      });
+      pendingFocus.observe(modal, { attributes: true, attributeFilter: ['open'] });
+      if (modal.parentNode) pendingFocus.observe(modal.parentNode, { childList: true });
+    } else close.current?.focus({ preventScroll: true });
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || nestedPopupOpen()) return;
       if (event.composedPath().some(element => element instanceof Element && element !== panel.current && element.matches('[role="dialog"], dialog'))) return;
@@ -62,6 +74,7 @@ export default function QueuePanel() {
     };
     document.addEventListener('keydown', escape);
     return () => {
+      pendingFocus?.disconnect();
       document.removeEventListener('keydown', escape);
       window.removeEventListener('resize', sync);
       document.removeEventListener('pointerdown', pointerDown, true);
