@@ -21,7 +21,9 @@ export default function QueuePanel() {
   useClientLayoutEffect(() => {
     if (!opened) return;
     openMusicPlayer();
-    const trigger = document.activeElement;
+    // A direct queue link expands the player and runs this effect again. The
+    // popup's own Close link will disappear, so return to the new toggle.
+    const trigger = panel.current?.contains(document.activeElement) ? null : document.activeElement;
     const mobile = window.matchMedia('(max-width: 999px)');
     const content = document.querySelector<HTMLElement>('.music-workspace-content') ?? document.getElementById('page-content');
     const toggle = document.getElementById('music-transport-queue');

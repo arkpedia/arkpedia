@@ -10,8 +10,7 @@ import { useSiteText } from '@/lib/i18n/useSiteText';
 import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
 
 // The persistent audio host stays mounted while the controls and queue load on demand.
-const MusicTransportBar = dynamic(() => import('./MusicTransportBar'), { ssr: false });
-const QueuePanel = dynamic(() => import('./QueuePanel'), { ssr: false });
+const PlayerControls = dynamic(() => import('./PlayerControls'), { ssr: false });
 
 /** Where the persistent player stands on this route: on the Music pages, collapsed to its
     tile, left out (the music game), and whether its floating widget is drawn over the page.
@@ -33,6 +32,7 @@ export default function MusicPlayer() {
   const { ready, videoId, title, currentTrack, notice, initializePlayer, containerRef } = useMusicPlayer();
   const router = useRouter();
   const { onMusicPage, mode, active, collapsed, excluded, floating } = useMusicPlayerPlacement();
+  const queueOpen = isQueuePanelOpen(router);
 
   // Once playback exposes the player, pausing and navigating keep it visible.
   // A manual minimize overrides subsequent songs until the reader opens it again.
@@ -68,8 +68,8 @@ export default function MusicPlayer() {
         requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('[data-music-minimize]')?.focus({ preventScroll: true }));
       }}><TransportIcon name="note" size={20} /></button>}
     {/* The bar also expires notices while minimized, including the Undo window. */}
-    {!onMusicPage && !excluded && (!collapsed || notice) && <MusicTransportBar view="library" />}
+    {!excluded && (queueOpen || (!onMusicPage && (!collapsed || notice))) &&
+      <PlayerControls onMusicPage={onMusicPage} queueOpen={queueOpen} />}
     {!onMusicPage && !excluded && !collapsed && <button type="button" className="btn-bare music-floating-toggle" data-music-minimize aria-label={text('player.minimize')} title={text('player.minimize')} onClick={minimize}><TransportIcon name="down" size={20} /></button>}
-    {!excluded && isQueuePanelOpen(router) && <QueuePanel />}
   </div>;
 }
