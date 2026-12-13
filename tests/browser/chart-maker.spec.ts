@@ -160,6 +160,13 @@ test('the grid: sized and labelled by the reader, filled by dragging, kept over 
   await dragTo(page, info, pool(page).first(), await centre(cell(page, 0)));
   await expect.poll(async () => (await cellItems(page))[0]).toEqual([second]);
   await expect(pool(page)).toHaveCount(total - 2);
+  // Preview order follows the displayed cells, not the order they were filled.
+  await cell(page, 0).locator('[data-item]').press('Space');
+  await expect(page.getByRole('dialog', { name: second!, exact: true })).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('dialog', { name: first!, exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(cell(page, 0).locator('[data-item]')).toBeFocused();
 
   // A column more, from the grid's own edge: every cell keeps its place, the new ones are empty.
   const before = await page.evaluate(() => document.documentElement.scrollHeight);
@@ -223,6 +230,12 @@ test('the axes: four labels of the reader\'s own and an item anywhere between th
   await dragTo(page, info, pool(page).first(), at(0.75, 0.12));
   await expect.poll(async () => (await points(page)).map((point) => point.name)).toEqual([first, second]);
   const placed = await points(page);
+  await plane(page).locator('[data-item]').first().click();
+  await expect(page.getByRole('dialog', { name: first!, exact: true })).toBeVisible();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('dialog', { name: second!, exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  expect(await points(page)).toEqual(placed);
   expect(Math.abs(placed[0].x - 0.2)).toBeLessThan(0.03); expect(Math.abs(placed[0].y - 0.3)).toBeLessThan(0.03);
   expect(Math.abs(placed[1].x - 0.75)).toBeLessThan(0.03); expect(Math.abs(placed[1].y - 0.12)).toBeLessThan(0.03);
   await expect(pool(page)).toHaveCount(total - 2);
@@ -492,7 +505,7 @@ test('a grid is shared as a quiz: its maker\'s items only, a locked grid, and a 
   await expect.poll(async () => (await cellItems(page)).flat().length).toBe(2);
   await page.getByRole('button', { name: 'Check answers', exact: true }).click();
   await expect(page.locator('[data-score="33"]')).toHaveText(/Score\s*33%\s*1 of 3 in the right cell/);
-  await expect(page.getByRole('img', { name: `${second} (wrong cell)`, exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: `${second} (wrong cell)`, exact: true })).toBeVisible();
   await dragTo(page, info, cell(page, 1).locator('[data-item]').first(), await centre(cell(page, 4)));
   await expect(page.locator('[data-mark]')).toHaveCount(0);
   await dragTo(page, info, pool(page).first(), await centre(cell(page, 8)));

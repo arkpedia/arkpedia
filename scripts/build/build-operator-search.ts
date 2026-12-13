@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { ENDFIELD_PREVIEWS, isEndfieldDetails, type EndfieldPreviews } from '../../lib/tier-list/endfieldPreview';
 import { getAllOperators } from '../../lib/operators/operators';
 import { getSkillList } from '../../lib/operators/operatorTypes';
 import { baseSkillDisplayName, getBaseSkillIconPath, getSkillIconPath } from '../../lib/operators/operatorIconPaths';
@@ -220,7 +221,7 @@ const tierEvents = (loadAllEventYears() as { name?: string; poster?: string | nu
 
 // Endfield tier list catalogue (data/endfield-tier-list.json + data/endfield-albums.json).
 interface EndfieldTierData {
-  operators?: { id: string; name: string; rarity: number; image: string }[];
+  operators?: { id: string; name: string; rarity: number; image: string; details?: unknown }[];
   bosses?: { id: string; name: string; image: string }[];
   patches?: { id: string; version: string; title: string; image: string }[];
   stories?: { id: string; name: string; image: string }[];
@@ -230,10 +231,17 @@ interface EndfieldTierData {
 }
 const efDataPath = path.join(process.cwd(), 'data/endfield-tier-list.json');
 const efData: EndfieldTierData = fs.existsSync(efDataPath) ? JSON.parse(fs.readFileSync(efDataPath, 'utf8')) : {};
+const efPreviews: EndfieldPreviews = {};
 const tierEfOperators = (efData.operators ?? []).flatMap((op): [string, string, number, string?][] => {
   if (!published(op.image)) { console.warn(`[tier list catalogue] missing Endfield operator art ${op.image}`); return []; }
-  return [[tierId(efOperatorItemId(op.id)).slice(6), op.name, op.rarity, ...lean(op.image, efOperatorIconPath(op.name))]];
+  const id = tierId(efOperatorItemId(op.id));
+  if (op.details != null) {
+    if (!isEndfieldDetails(op.details)) throw new Error(`[tier list catalogue] Invalid Endfield details for ${op.id}`);
+    efPreviews[id] = op.details;
+  }
+  return [[id.slice(6), op.name, op.rarity, ...lean(op.image, efOperatorIconPath(op.name))]];
 });
+fs.writeFileSync(path.join(process.cwd(), 'public', ENDFIELD_PREVIEWS), JSON.stringify(efPreviews));
 const tierEfBosses = (efData.bosses ?? []).flatMap((boss): [string, string, string?][] => {
   if (!published(boss.image)) { console.warn(`[tier list catalogue] missing Endfield boss art ${boss.image}`); return []; }
   return [[tierId(efBossItemId(boss.id)).slice(8), boss.name, ...lean(boss.image, efBossIconPath(boss.name))]];
@@ -280,6 +288,7 @@ fs.writeFileSync(path.join(process.cwd(), 'data/tier-list-catalogue.json'), JSON
   gamemodes: tierGamemodes,
   events: tierEvents,
   efOperators: tierEfOperators,
+  efPreviews: true,
   efBosses: tierEfBosses,
   efMusic: tierEfMusic,
   efPatches: tierEfPatches,

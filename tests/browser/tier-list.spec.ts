@@ -151,8 +151,26 @@ test('dragging is the only way in and out, and the list survives a reload', asyn
   await place(page, info, 1);
   expect((await rowItems(page))[1]).toEqual([first, second]);
   await expect(pool(page)).toHaveCount(total - 2);
-  // A tile is not a button: a press on one changes nothing.
-  await row(page, 1).locator('[data-item]').first().click();
+  // A press opens a preview without changing placement or the saved list.
+  const opener = row(page, 1).locator('[data-item]').first();
+  await opener.click();
+  const preview = page.getByRole('dialog', { name: first!, exact: true });
+  await expect(preview.getByRole('heading', { name: /^Stats/ })).toBeVisible();
+  const totals = preview.locator('dl').first().locator('dd > span:first-child');
+  await expect(totals).toHaveCount(4);
+  expect(await totals.evaluateAll(values => values.every(value => {
+    const range = document.createRange();
+    range.selectNodeContents(value);
+    return range.getClientRects().length === 1 && value.scrollWidth <= value.clientWidth;
+  }))).toBe(true);
+  const skills = preview.getByRole('tab', { name: /^S1\b/ });
+  await skills.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(preview.getByRole('tab', { name: /^S2\b/ })).toHaveAttribute('aria-selected', 'true');
+  await preview.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: second!, exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
   expect((await rowItems(page))[1]).toEqual([first, second]);
 
   await page.getByRole('textbox', { name: 'Row 1 label', exact: true }).fill('Best');
@@ -165,6 +183,59 @@ test('dragging is the only way in and out, and the list survives a reload', asyn
   await dragTo(page, info, row(page, 1).locator('[data-item]').first(), await centre(page.getByRole('heading', { name: 'Your tier list', exact: true })));
   await expect.poll(async () => (await rowItems(page))[1]).toEqual([second]);
   await expect(pool(page)).toHaveCount(total - 1);
+});
+
+test('artwork cycles within the filtered pool or across nonempty rows, without moving tiles', async ({ page }, info) => {
+  await open(page);
+  const check = (name: string) => page.getByRole('checkbox', { name, exact: true }).check();
+  const search = page.getByRole('searchbox', { name: /Search the pool/ });
+  const art = page.locator('.skin-zoom-image');
+  const next = page.getByRole('dialog').getByRole('button', { name: 'Next', exact: true });
+  const press = (tile: Locator) => mobile(info) ? tile.tap() : tile.click();
+  // Place one operator below an outfit, leaving an empty row between them.
+  const [operator] = await names(page, 1);
+  await place(page, info, 2);
+  await check('Outfit art');
+  await search.fill(operator!);
+  await place(page, info, 0);
+  const before = await rowItems(page);
+  const opener = row(page, 0).locator('[data-item]');
+  await press(opener);
+  await expect(art).toHaveAttribute('alt', before[0][0]!);
+  await expect(page.locator('.skin-zoom-caption')).toHaveText(before[0][0]!);
+  const close = page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true });
+  expect(Math.abs((await centre(next)).y - (await centre(close)).y)).toBeLessThan(2);
+  const frame = (await art.boundingBox())!;
+  expect(frame.y + frame.height).toBeLessThanOrEqual((await close.boundingBox())!.y);
+  await expect(art).toHaveAttribute('src', /\/(originals|skin-originals)\//);
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('dialog', { name: operator!, exact: true })).toBeVisible();
+  await next.click();
+  await expect(art).toHaveAttribute('alt', before[0][0]!);
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+
+  // The first and last matching items are neighbours even with other tiles placed.
+  await check('Elite 0 art');
+  await check('Elite 2 art');
+  const filtered = await names(page, 20);
+  expect(filtered.length).toBeGreaterThan(1);
+  await pool(page).first().press('Enter');
+  await expect(art).toHaveAttribute('alt', filtered[0]!);
+  await page.keyboard.press('ArrowLeft');
+  await expect(art).toHaveAttribute('alt', filtered.at(-1)!);
+  await next.click();
+  await expect(art).toHaveAttribute('alt', filtered[0]!);
+  await page.keyboard.press('Escape');
+  await expect(pool(page).first()).toBeFocused();
+  await expect(search).toHaveValue(operator!);
+  await search.fill(filtered[0]!);
+  await expect(pool(page)).toHaveCount(1);
+  await press(pool(page).first());
+  await expect(art).toBeVisible();
+  await expect(next).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  expect(await rowItems(page)).toEqual(before);
 });
 
 test('rows are added, recoloured and deleted, and a deleted row gives its items back', async ({ page }, info) => {
@@ -227,6 +298,7 @@ test('a finger drags after a hold, and a swipe on a tile still scrolls the pool'
   for (let i = 1; i <= 8; i += 1) await touch('touchMove', tile.y - i * 15);
   await touch('touchEnd');
   await expect.poll(() => page.locator('[data-pool-list]').evaluate((list) => list.scrollTop)).toBeGreaterThan(40);
+  await expect(page.locator('.operator-preview-dialog, .skin-zoom-overlay')).toHaveCount(0);
   expect((await rowItems(page)).flat()).toEqual([name]);
 });
 
@@ -257,7 +329,8 @@ test('the pool opens popped out, and Collapse pins it under the tier list', asyn
   const box = poolWindow(page);
   // Popped out when the page opens: over the page, not in it.
   expect(await box.evaluate((element) => getComputedStyle(element).position)).toBe('fixed');
-  await expect(box.getByRole('button')).toHaveCount(1);
+  await expect(box.locator('button:not([data-item])')).toHaveCount(1);
+  await expect(box.locator('button[data-item][aria-haspopup="dialog"]')).toHaveCount(await pool(page).count());
   if (!mobile(info)) {
     const head = (await page.getByRole('heading', { name: 'Pool', exact: true }).boundingBox())!;
     await page.mouse.move(head.x + 4, head.y + 4); await page.mouse.down(); await page.mouse.move(300, 300, { steps: 5 }); await page.mouse.up();
@@ -433,7 +506,11 @@ test('a quiz link offers only what its maker placed and scores the reader agains
   expect(await page.locator('[data-score] strong').evaluate((element) => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(26);
   await expect(page.locator('[data-row] [data-mark="right"]')).toHaveCount(2);
   await expect(page.locator('[data-row] [data-mark="wrong"]')).toHaveCount(1);
-  await expect(page.getByRole('img', { name: `${second} (wrong tier)`, exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: `${second} (wrong tier)`, exact: true })).toBeVisible();
+  await page.locator('[data-mark="wrong"]').click();
+  await expect(page.getByRole('dialog', { name: second!, exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-row] [data-mark="wrong"]')).toHaveCount(1);
   // Moving a tile clears the marks; put right, the score is whole.
   await row(page, 1).evaluate((element) => window.scrollTo(0, element.getBoundingClientRect().top + window.scrollY - 260));
   await dragTo(page, info, row(page, 1).locator('[data-item]').first(), await centre(row(page, 0)));

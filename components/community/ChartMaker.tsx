@@ -25,6 +25,7 @@ import { GameSwitchOverlay, KindFilters, PoolWindow, Tile, TileControls, useMake
 import ShareLinkDialog from './ShareLinkDialog';
 import { isModeMark, isSvgMark, isWideTile, tileImage } from './tierTile';
 import { useTierDrag, type TierDrop } from './useTierDrag';
+import MakerViewer from './MakerViewer';
 import styles from './TierList.module.css';
 
 type Change = (state: ChartState) => ChartState;
@@ -88,7 +89,7 @@ export default function ChartMaker({ catalogue, onGameChange }: { catalogue: Tie
   const mark = useRef<HTMLDivElement>(null);
   const floor = useHeightFloor('chart-maker');
 
-  useTierDrag({
+  const { wasDrag } = useTierDrag({
     root, ghost, mark,
     carried: useCallback((id: string) => [id], []),
     onDrop: useCallback((ids: string[], drop: TierDrop) => {
@@ -117,7 +118,8 @@ export default function ChartMaker({ catalogue, onGameChange }: { catalogue: Tie
   // A quiz from another address is another quiz: its marks go with it.
   useEffect(() => { setScore(null); }, [quiz]);
   const shown = useMemo(() => (query.trim() ? pool.filter((item) => matchesSearch(item.name, query)) : pool), [pool, query]);
-  const placedCount = chartPlaced(state).length;
+  const placed = useMemo(() => chartPlaced(state), [state]);
+  const placedCount = placed.length;
   const resize = !quiz && state.kind === 'grid';
   const { cols, rows, cells } = chartGrid(state);
   const wideBingo = bingo && cols > BINGO_SIZE.default;
@@ -343,6 +345,7 @@ export default function ChartMaker({ catalogue, onGameChange }: { catalogue: Tie
       </section>
 
       {!playing && <PoolWindow items={shown} query={query} onQuery={setQuery} detached={detached} onDetached={setDetached} empty={empty} floorKey="chart-maker-pool" hint={C.hint} />}
+      {!playing && <MakerViewer root={root} wasDrag={wasDrag} pool={shown} placed={placed} byId={byId} />}
 
       {sweep && <GameSwitchOverlay game={sweep.game} seq={sweep.seq} onDone={clearSweep} />}
       <div ref={ghost} className={styles.ghost} hidden aria-hidden="true"><span data-art /><span data-count hidden /></div>

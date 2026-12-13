@@ -215,6 +215,12 @@
 .skin-zoom-image { max-width: 90vw; max-height: 80vh; object-fit: contain; transition: transform 0.05s linear; user-select: none; }
 .skin-zoom-actions { display: flex; align-items: center; justify-content: center; gap: 12px; }
 .skin-zoom-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; padding: 16px; }
+body:has(.skin-zoom-overlay[data-gallery]) { overflow: hidden; }
+.skin-zoom-overlay[data-gallery] { --text-dim: var(--scrim-ink-dim); --text: var(--scrim-ink); }
+.skin-zoom-caption { padding: 14px 16px 8px; text-align: center; color: var(--scrim-ink); font: 600 18px/1.2 var(--font-display); text-wrap: balance; overflow-wrap: anywhere; }
+.skin-zoom-overlay[data-gallery] .skin-zoom-stage { width: 90vw; height: 100%; }
+.skin-zoom-overlay[data-gallery] .skin-zoom-controls { flex-direction: row; gap: 8px; padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); }
+.skin-zoom-overlay[data-gallery] .skin-zoom-actions { gap: 6px; }
 /* The view's ground is near-black in both themes, so its own controls take the scrim inks
    (shared.css), not the page theme's, which the light theme turns dark: there the Still / Animated
    switch, the animation buttons and Reset read 2.6-3.17:1 (tests/browser/artwork-zoom-contrast.spec.ts).

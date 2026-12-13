@@ -48,7 +48,11 @@
 :global(body[data-defer-media]) .tile[data-waiting] img { display:none; }
 /* A full illustration is cut to the square from its top edge: the figure's head and shoulders. */
 .tile[data-kind="e0"] img, .tile[data-kind="e2"] img, .tile[data-kind="skins"] img, .ghost[data-kind="e0"] img, .ghost[data-kind="e2"] img, .ghost[data-kind="skins"] img { object-position:50% 0; }
-.tile:hover { border-color:var(--teal); }
+.tile:hover, .tile:focus-visible { border-color:var(--teal); }
+.tile:focus-visible { outline:2px solid var(--teal); outline-offset:-2px; }
+
+/* Navigation belongs to the controls, never over the picture. */
+.viewerNav { display:flex; align-items:center; justify-content:center; gap:6px; color:var(--text-dim); font:12px var(--font-mono); text-align:center; white-space:nowrap; }
 /* A faction or archetype emblem is white line art: it sits on a fixed dark plate in both
    themes, as the game draws it, with room around it. */
 .tile[data-kind="factions"], .tile[data-kind="archetypes"], .tile[data-mode-mark] { background-color:rgb(20 27 34); }

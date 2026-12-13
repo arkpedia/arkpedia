@@ -58,7 +58,7 @@ export function contentUrl(src: string, release?: ContentRelease | null): string
   if (release && (/^\/official-story-titles-(?:ja|ko|zh-CN)\.json(?:\?|$)/.test(src)
     || /^\/official-medal-text-(?:ja|ko|zh-CN)\.json(?:\?|$)/.test(src)
     || /^\/(?:stage-detail|enemy-detail|planner-data|stage-guesser|lyrics|record-text|stage-text|operator-story|enemy-text)\//.test(src)
-    || /^\/(?:stages-index|enemies-index|operator-deploy|operator-search|music-catalogue|medal-catalogue|profile-avatars|site-search|dps-roster|dps-survival|official-names-(?:ja|ko|zh-CN)(?:-records)?|official-stage-text-(?:ja|ko|zh-CN)|official-skin-text-(?:ja|ko|zh-CN))\.json(?:\?|$)/.test(src))) {
+    || /^\/(?:stages-index|enemies-index|operator-deploy|operator-search|endfield-operator-previews|music-catalogue|medal-catalogue|profile-avatars|site-search|dps-roster|dps-survival|official-names-(?:ja|ko|zh-CN)(?:-records)?|official-stage-text-(?:ja|ko|zh-CN)|official-skin-text-(?:ja|ko|zh-CN))\.json(?:\?|$)/.test(src))) {
     return `${release.baseUrl}/public${src}`;
   }
   return src;

@@ -152,8 +152,8 @@ export function useTierDrag({ root, ghost, mark, carried, onDrop }: Options): { 
         ghost.current.hidden = true;
         for (const attr of ['data-kind', 'data-wide', 'data-mode-mark', 'data-svg-mark'] as const) ghost.current.removeAttribute(attr);
       }
-      // The click that ends a mouse drag lands after pointerup: keep the flag one task longer.
-      window.setTimeout(() => { dragged.current = false; }, 0);
+      // Keep the flag until the next pointerdown. A long press or a cancelled drag
+      // can send a click well after pointerup, even on the original tile.
       if (drop && target) live.current.onDrop(ids, target);
     };
 
@@ -161,7 +161,10 @@ export function useTierDrag({ root, ghost, mark, carried, onDrop }: Options): { 
       if (active) { active.x = event.clientX; active.y = event.clientY; moveGhost(); locate(); return; }
       if (!pending || event.pointerId !== pending.pointer) return;
       const far = Math.hypot(event.clientX - pending.x, event.clientY - pending.y);
-      if (pending.touch) { if (far > TOUCH_SLOP) finish(false); else { pending.x = event.clientX; pending.y = event.clientY; } return; }
+      if (pending.touch) {
+        if (far > TOUCH_SLOP) { dragged.current = true; finish(false); }
+        return;
+      }
       if (far > MOUSE_SLOP) { pending.x = event.clientX; pending.y = event.clientY; begin(); }
     };
     const onUp = () => finish(true);

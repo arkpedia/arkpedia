@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import StyledSelect from '@/components/ui/StyledSelect';
 import useVolumeFeedback from '@/components/ui/useVolumeFeedback';
 import VolumeIcon from '@/components/ui/VolumeIcon';
+import XButton from '@/components/ui/XButton';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { getSkinArtworkOriginal } from '@/lib/assets/skinArtwork';
 import { animationButtons } from '@/lib/skins/dynamicArt';
@@ -28,6 +29,9 @@ interface Props {
   onPrev?: () => void;
   onNext?: () => void;
   positionLabel?: string;
+  /** Mixed artwork, from small icons to wide banners. Fit the original between
+   * the caption and controls, keeping navigation clear of the picture. */
+  gallery?: { navigation: ReactNode; lightBackground: boolean };
   onClose: () => void;
 }
 
@@ -50,7 +54,7 @@ function writeSound(on: boolean) {
   try { window.localStorage.setItem(SOUND_KEY, on ? 'on' : 'off'); } catch { /* not remembered */ }
 }
 
-export default function SkinZoomOverlay({ image, name, dynamic: original, alternate = null, details, voiceOperator, closeLabel, onPrev, onNext, positionLabel, onClose }: Props) {
+export default function SkinZoomOverlay({ image, name, dynamic: original, alternate = null, details, voiceOperator, closeLabel, onPrev, onNext, positionLabel, gallery, onClose }: Props) {
   const t = useSiteText(SKINS_TEXT);
   const [variant, setVariant] = useState('original');
   const model = variant === 'alternate' && alternate ? alternate : original;
@@ -285,7 +289,7 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
   const transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
 
   return (
-    <div className="skin-zoom-overlay" ref={dialogRef} role="dialog" aria-modal="true" aria-label={t('zoom.label', { name })}
+    <div className="skin-zoom-overlay" ref={dialogRef} role="dialog" aria-modal="true" aria-label={t('zoom.label', { name })} data-gallery={gallery ? '' : undefined}
       onKeyDown={event => {
         if (event.key !== 'Tab') return;
         const buttons = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), [tabindex="0"]') ?? []).filter(element => element.getClientRects().length);
@@ -293,6 +297,7 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
         if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
       }}>
+      {gallery && <div className="skin-zoom-caption" aria-live="polite">{name}</div>}
       <div
         className="skin-zoom-viewport"
         onMouseDown={handleMouseDown}
@@ -314,9 +319,10 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
             className="skin-zoom-image"
             style={{
               maxWidth: '90vw',
-              maxHeight: '80vh',
-              width: 'auto',
-              height: 'auto',
+              maxHeight: gallery ? '100%' : '80vh',
+              width: gallery ? '100%' : 'auto',
+              height: gallery ? '100%' : 'auto',
+              background: gallery?.lightBackground ? 'var(--scrim-ink)' : undefined,
               objectFit: 'contain',
               transform,
               cursor: scale > MIN_SCALE ? 'grab' : 'default',
@@ -376,6 +382,7 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
           options={[{ value: 'original', label: t('zoom.version1'), disabled: view !== 'animated' }, { value: 'alternate', label: t('zoom.version2'), disabled: view !== 'animated' }]}
           onChange={next => { setVariant(next); setStatus(null); setPlaying(null); setRequest(null); }} /></div>}
       <div className="skin-zoom-controls">
+        {gallery?.navigation}
         {positionLabel && <span className="skin-zoom-position" aria-live="polite">{positionLabel}</span>}
         {model !== null && <SegmentedControl label={t('zoom.artwork')} options={VIEWS.map(value => ({ value, label: t(`zoom.${value}`) }))} value={view} onChange={pickView} />}
         {onPrev && (
@@ -399,12 +406,14 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
           </button>
         )}
         <div className="skin-zoom-actions">
-          <button type="button" className="ghost" onClick={reset} disabled={scale === MIN_SCALE}>
-            {t('zoom.reset')}
+          <button type="button" className={gallery ? 'ghost btn-icon' : 'ghost'} onClick={reset} disabled={scale === MIN_SCALE}
+            aria-label={gallery ? t('zoom.reset') : undefined} title={gallery ? t('zoom.reset') : undefined}>
+            {gallery ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 4v6h6M3.5 10a8.5 8.5 0 1 1 2 8" /></svg> : t('zoom.reset')}
           </button>
-          <button ref={closeRef} type="button" className="primary" onClick={onClose}>
+          {gallery ? <XButton ref={closeRef} label={closeLabel ?? t('zoom.close')} onClick={onClose} />
+          : <button ref={closeRef} type="button" className="primary" onClick={onClose}>
             {closeLabel ?? t('zoom.close')}
-          </button>
+          </button>}
         </div>
       </div>
     </div>

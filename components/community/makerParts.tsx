@@ -47,24 +47,24 @@ export const Tile = memo(function Tile({ item: record, mark, style, verdicts, de
   const wide = isWideTile(item);
   const { ready, ref } = useListImage(!deferImage);
   return (
-    <div
+    <button type="button"
       ref={ref}
       data-waiting={!ready || undefined}
-      className={styles.tile}
+      className={`btn-bare ${styles.tile}`}
       data-item={item.id}
       data-kind={item.kind}
       data-wide={wide ? '' : undefined}
       data-mode-mark={isModeMark(item) ? '' : undefined}
       data-svg-mark={isSvgMark(item) ? '' : undefined}
       data-mark={mark}
-      role="img"
+      aria-haspopup="dialog"
       aria-label={name}
       title={item.name}
       style={style}
     >
       <ContentImg src={tileImage(item)} alt="" width={wide ? 114 : 64} height={64} draggable={false} />
       <span className={styles.plate} aria-hidden="true"><span>{item.label}</span>{item.sub && <span>{item.sub}</span>}</span>
-    </div>
+    </button>
   );
 });
 

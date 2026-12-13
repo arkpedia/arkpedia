@@ -112,7 +112,7 @@ const publicFiles = walk('public').filter(file => file === 'public/editorial-rec
   || /^public\/official-story-titles-(?:ja|ko|zh-CN)\.json$/.test(file)
   || /^public\/official-medal-text-(?:ja|ko|zh-CN)\.json$/.test(file)
   || /^public\/(?:stage-detail|enemy-detail|planner-data|stage-guesser|lyrics|record-text|stage-text|operator-story|enemy-text)\/.+\.json$/.test(file)
-  || /^public\/(?:stages-index|enemies-index|operator-deploy|operator-search|music-catalogue|medal-catalogue|profile-avatars|site-search|dps-roster|dps-survival|official-names-(?:ja|ko|zh-CN)(?:-records)?|official-stage-text-(?:ja|ko|zh-CN)|official-skin-text-(?:ja|ko|zh-CN))\.json$/.test(file));
+  || /^public\/(?:stages-index|enemies-index|operator-deploy|operator-search|endfield-operator-previews|music-catalogue|medal-catalogue|profile-avatars|site-search|dps-roster|dps-survival|official-names-(?:ja|ko|zh-CN)(?:-records)?|official-stage-text-(?:ja|ko|zh-CN)|official-skin-text-(?:ja|ko|zh-CN))\.json$/.test(file));
 for (const file of publicFiles.sort()) {
   const bytes = fs.readFileSync(file);
   JSON.parse(bytes);
