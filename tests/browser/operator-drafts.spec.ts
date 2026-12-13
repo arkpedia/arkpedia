@@ -74,6 +74,45 @@ test('Escape dismisses a quoted effect first, then its synergy record', async ({
   await expect(record).toHaveCount(0);
 });
 
+test('a parked mouse cannot reopen a keyword after keyboard or touch dismissal', async ({ page, hasTouch }) => {
+  // At this width the first definition covers the next keyword in Yukari's quote.
+  await page.setViewportSize({ width: 390, height: 938 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/synergies?s=Caster&lang=pt-PT');
+  const row = page.getByRole('dialog').locator('.technique-row').filter({ hasText: 'Yukari Takeba' });
+  const first = row.getByRole('button', { name: 'Efeito ativável', exact: true });
+  const second = row.getByRole('button', { name: 'Abundância de Arts', exact: true });
+  await expect(first).toBeVisible();
+  await first.evaluate(button => button.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const { x, y } = await second.evaluate(button => {
+    const rect = button.getBoundingClientRect();
+    return { x: rect.left + 12, y: rect.top + rect.height / 2 };
+  });
+  await page.mouse.move(x, y);
+  await expect(second).toHaveAttribute('aria-expanded', 'true');
+  if (hasTouch) await first.tap();
+  else await first.focus();
+  const tip = page.getByRole('tooltip');
+  await expect(first).toHaveAttribute('aria-expanded', 'true');
+  await expect(tip).toHaveCount(1);
+  await expect.poll(() => tip.evaluate((box, point) => box.contains(document.elementFromPoint(point.x, point.y)), { x, y })).toBe(true);
+  await page.keyboard.press('Escape');
+  // Let the browser retarget the stationary mouse and the 150 ms hover grace elapse.
+  await page.waitForTimeout(220);
+  await expect(tip).toHaveCount(0);
+  await expect(first).toBeFocused();
+  await page.mouse.move(x + 1, y);
+  await expect(second).toHaveAttribute('aria-expanded', 'true');
+  await expect(tip).toHaveCount(1);
+  // The hovered trigger doesn't have keyboard focus yet. Its tooltip still
+  // gets the first Escape, before the enclosing record's window listener.
+  await page.keyboard.press('Escape');
+  await expect(tip).toHaveCount(0);
+  await expect(second).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(row).toHaveCount(0);
+});
+
 test('Ebenholz voices the game title with its official spelling', async ({ page }) => {
   await page.goto('/operators/Ebenholz?lang=de#voiceLines');
   const section = page.locator('#operator-voiceLines');

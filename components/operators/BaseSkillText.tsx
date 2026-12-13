@@ -55,15 +55,16 @@ export function LinkedText({ text, links, lang }: { text: string; links: readonl
 }
 
 // Leave time to move into a definition, but dismiss it immediately when
-// another keyword takes focus or the pointer enters its trigger.
+// another keyword takes focus or the pointer moves onto its trigger.
 let dismissKeyword: (() => void) | undefined;
 
 function KeywordTip({ keyword, lang }: { keyword: BaseSkillKeyword; lang?: string }) {
-  const { open, setOpen, close, buttonRef, menuRef, menuStyle } = useAnchoredPopover(300);
+  const { open, setOpen, close, buttonRef, menuRef, menuStyle } = useAnchoredPopover(300, 'start', undefined, { consumeEscape: true });
   const id = useId();
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const keepOpen = () => {
     if (leaveTimer.current) clearTimeout(leaveTimer.current);
+    leaveTimer.current = null;
     if (dismissKeyword !== close) dismissKeyword?.();
     dismissKeyword = close;
     setOpen(true);
@@ -86,7 +87,9 @@ function KeywordTip({ keyword, lang }: { keyword: BaseSkillKeyword; lang?: strin
       // Do not immediately reopen the definition on that focus event.
       onClick={keepOpen} onFocus={() => { if (!open) keepOpen(); }} onBlur={close}
       onKeyDown={event => { if (open && event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); } }}
-      onPointerEnter={event => { if (event.pointerType === 'mouse') keepOpen(); }}
+      // Removing a definition can fire pointerenter on the word underneath a
+      // stationary mouse. Only real movement should reopen it after Escape.
+      onPointerMove={event => { if (event.pointerType === 'mouse' && (!open || leaveTimer.current)) keepOpen(); }}
       onPointerLeave={event => { if (event.pointerType === 'mouse') leave(); }}>
       {keyword.text}
     </button>

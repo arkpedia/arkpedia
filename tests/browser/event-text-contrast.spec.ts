@@ -28,9 +28,7 @@ async function readableText(page: Page, selectors: string) {
     return result;
   }));
   expect(samples.length).toBeGreaterThan(10);
-  const hidden = await page.addStyleTag({ content: '.artwork-page * { -webkit-text-fill-color: transparent !important; text-shadow: none !important; }' });
   const background = (await page.screenshot()).toString('base64');
-  await hidden.evaluate(el => el.parentNode!.removeChild(el));
   const measured = await page.evaluate(async ({ samples, background }) => {
     const image = new Image(); image.src = `data:image/png;base64,${background}`; await image.decode();
     const canvas = document.createElement('canvas'); canvas.width = image.width; canvas.height = image.height;
@@ -52,6 +50,8 @@ async function readableText(page: Page, selectors: string) {
 }
 
 for (const theme of ['dark', 'light']) test(`event text stays readable over bright and dark artwork (${theme})`, async ({ page }) => {
+  // Four to six full-viewport captures and canvas reads per theme on shared CI runners.
+  test.setTimeout(60_000);
   await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   // Both artwork extremes are painted below. Keep the image elements in layout,
@@ -64,12 +64,20 @@ for (const theme of ['dark', 'light']) test(`event text stays readable over brig
   await expect(page.locator('.artwork-heading h1')).toBeVisible();
   await expect(page.locator('.event-jump-nav')).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
-  await page.addStyleTag({ content: '.event-page-art img { visibility: hidden; }' });
+  // Hide ink once for all samples. Text fill leaves computed color and text
+  // geometry intact without repainting the entire page between captures.
+  await page.addStyleTag({ content: `
+    .event-page-art img { visibility: hidden; }
+    .artwork-page * { -webkit-text-fill-color: transparent !important; text-shadow: none !important; }
+  ` });
   for (const art of ['#fff', '#000']) {
     await page.locator('.event-page-art').evaluate((el, art) => { (el as HTMLElement).style.background = art; }, art);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     const header = '.artwork-heading h1, .artwork-heading .sub, .artwork-heading .eyebrow, .event-jump-link, .event-detail-lineup h4, .event-detail-featured-op';
     const strip = page.locator('.event-jump-nav');
+    // The scroll spy updates on the next animation frame. Sample the active
+    // link's color and its background in the same state after each jump.
+    await expect(strip.locator('.event-jump-link').first()).toHaveAttribute('aria-current', 'true');
     await strip.evaluate(el => { el.scrollLeft = 0; });
     await readableText(page, header);
     if (await strip.evaluate(el => el.scrollWidth > el.clientWidth)) {
@@ -78,6 +86,7 @@ for (const theme of ['dark', 'light']) test(`event text stays readable over brig
       await readableText(page, header);
     }
     await page.locator('#event-section-panel-rewards').evaluate((el) => el.scrollIntoView({ behavior: 'instant', block: 'start' }));
+    await expect(strip.locator('#event-section-tab-rewards')).toHaveAttribute('aria-current', 'true');
     const nav = await page.locator('.event-detail-sticky-nav').boundingBox();
     const heading = await page.locator('#event-section-panel-rewards .event-section-head h3').first().boundingBox();
     expect(heading!.y).toBeGreaterThanOrEqual(nav!.y + nav!.height);
