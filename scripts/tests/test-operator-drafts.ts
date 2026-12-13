@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { operatorAddress } from '../../lib/i18n/operatorAddress';
-import { draftWord, operatorDraftPath, parseOperatorDraft, type OperatorDraft } from '../../lib/i18n/operatorDraft';
+import { draftWord, OPERATOR_DRAFT_LANGUAGES, operatorDraftPath, parseOperatorDraft, type OperatorDraft } from '../../lib/i18n/operatorDraft';
 import { recordTextLookups } from '../../lib/i18n/useOperatorRecordText';
 import { operatorStoryLookups } from '../../lib/i18n/useOperatorStory';
 import { operatorLinker, traditionalBaseTerms } from '../i18n/operatorLinks';
@@ -65,6 +65,30 @@ test('subtitles, titles and archive entries fall back independently without touc
   assert.equal(stale.title, 'Gespräch 1');
   assert.equal(stale.lang, undefined);
   assert.equal(operatorStoryLookups({ version: 1, lang: 'ko', id }, draft).profile('Works in Siracusa.').text, 'Works in Siracusa.');
+});
+
+test('profile introductions preserve the operator’s role, companions and shared forms', () => {
+  const { records } = operatorSources([]);
+  const forms = ['char_002_amiya', 'char_1001_amiya2', 'char_1037_amiya3'];
+  for (const lang of OPERATOR_DRAFT_LANGUAGES) {
+    const text = JSON.parse(fs.readFileSync(`lib/i18n/operator-drafts/${lang}.json`, 'utf8')) as Record<string, string>;
+    const intro = (id: string) => {
+      const source = records[id].profile[0];
+      const result = operatorStoryLookups(null, { version: 1, lang, id, text }).profile(source);
+      assert.equal(result.lang, lang, `${id} should have a ${lang} introduction`);
+      return result.text;
+    };
+    assert.equal(new Set(forms.map(intro)).size, 1, lang);
+    const mage = intro('char_4141_marcil');
+    assert.match(mage, /Laios|萊歐斯/, lang);
+    assert.match(mage, /Falin|Фалин|法琳/, lang);
+    if (lang === 'de') {
+      assert.match(mage, /Magierin/);
+      assert.match(intro('char_236_rope'), /Einbrecherin/);
+      assert.match(intro('char_4087_ines'), /Söldnerin/);
+      assert.match(intro('char_150_snakek'), /sie als Defender/);
+    }
+  }
 });
 
 test('subtitles and files display a single anonymous title and retain explicit forms of address', () => {
