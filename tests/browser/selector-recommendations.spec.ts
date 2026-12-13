@@ -20,12 +20,18 @@ async function globalTickets(page: Page) {
 const scoresIn = (dialog: Locator) => dialog.locator('.selector-score').allTextContents().then(texts => texts.map(Number));
 
 test('all ticket pools show signed, colored ratings and preserve the nested operator popup', async ({ page }) => {
-  await page.goto('/selector-tickets');
+  const response = await page.goto('/selector-tickets');
   await expect(page.getByText('Kukkikaze ratings are pending.', { exact: false })).toHaveCount(0);
   // One card for each ticket the page's catalogue still shows (a Global event's ends with it;
   // the CN, curated and evergreen ones have no end): five on the October data, eight once CN
   // ran its own permits. Counted from the page's own payload, never written here.
   const payload = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!);
+  const { cards, now } = payload.props.pageProps;
+  expect(now).toEqual(expect.any(Number));
+  const rendered = await page.evaluate(html => new DOMParser().parseFromString(html, 'text/html').querySelectorAll('.selector-card').length, await response!.text());
+  expect(rendered, 'expired offers never push live cards down during first paint').toBe(
+    cards.filter((card: { eventEndAt?: string | null }) => isSelectorCardVisible(card, now)).length,
+  );
   const shown = (payload.props.pageProps.cards as { eventEndAt?: string | null }[]).filter(card => isSelectorCardVisible(card, Date.now()));
   expect(shown.length).toBeGreaterThanOrEqual(5);
   await expect(page.locator('.selector-card img')).toHaveCount(shown.length);

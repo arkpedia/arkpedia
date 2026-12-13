@@ -20,10 +20,11 @@ import { GLOBAL_NOTICE, GLOBAL_OFFER, KERNEL_NAME, NEWCOMER, PREVIEW_NAME, STAND
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { recommendation, ratingPoints, wordScore, type ScoreLine } from '@/lib/selectors/scoring';
 import { eventTitle } from '@/lib/events/eventName.mjs';
-import { useReaderValue } from '@/lib/time/readerClock';
+import { useReaderClock } from '@/lib/time/readerClock';
 import SelectorPersonalization, { andList, useSelectorPreferences } from '@/components/selectors/SelectorPersonalization';
 
-type Props = ReturnType<typeof buildSelectorCatalogue>;
+type Catalogue = ReturnType<typeof buildSelectorCatalogue>;
+type Props = Catalogue & { now: number };
 
 const cardLabelKeys = new Map<string, keyof typeof SELECTORS_TEXT.messages>([
   ['Beginner 6★ selector', 'card.beginner'],
@@ -32,11 +33,11 @@ const cardLabelKeys = new Map<string, keyof typeof SELECTORS_TEXT.messages>([
   ['Purchasable Kernel 6★ selector', 'card.kernel'],
   ['Three-operator ticket pools', 'card.pools'],
 ] as const);
-export default function SelectorTickets({ cards, tickets, candidates }: Props) {
+export default function SelectorTickets({ cards, tickets, candidates, now }: Props) {
   const { operators: superMeta } = useReleaseTable<{ operators: SuperMetaOperator[] }>('selector-super-meta');
   const account = useAccount();
   const [preferences, setPreferences] = useSelectorPreferences(account?.server ?? null);
-  const readerMs = useReaderValue<number | null>(null, (ms) => ms);
+  const readerMs = useReaderClock(now);
   const visibleCards = useMemo(() => cards.filter(card => isSelectorCardVisible(card, readerMs)), [cards, readerMs]);
   const t = useSiteText(SELECTORS_TEXT);
   const { lang } = useContext(SiteTextContext);
@@ -115,7 +116,7 @@ export default function SelectorTickets({ cards, tickets, candidates }: Props) {
 export const getStaticProps = withContentPage<Props>('/selector-tickets', async () => ({
   props: process.env.ARKPEDIA_EXPORT_CONTENT === '1'
     ? (await import('@/lib/selectors/catalogue')).buildSelectorCatalogue()
-    : (await import('@/data/selector-catalogue.json')).default as Props,
+    : (await import('@/data/selector-catalogue.json')).default as Catalogue,
 }), {
   tables: { 'selector-super-meta': async () => (await import('@/data/selector-super-meta.json')).default },
   bundledWhenUnpublished: true,
@@ -123,7 +124,7 @@ export const getStaticProps = withContentPage<Props>('/selector-tickets', async 
   // from the bundled projection until the next release supplies them itself.
   finalize: async loaded => {
     const props = hasPreviewOffers(loaded)
-      ? refreshPreviewOffers(loaded, (await import('@/data/selector-catalogue.json')).default as Props)
+      ? refreshPreviewOffers(loaded, (await import('@/data/selector-catalogue.json')).default as Catalogue)
       : loaded;
     const cardsByName = new Map(props.cards.map(card => [card.name, card]));
     const needsTickets = Object.values(props.tickets).some(ticket => !ticket.acquisition);

@@ -48,8 +48,10 @@ export default function OperatorAppearancePicker({ operator, appearances, active
   const trackId = useId();
   const [layout, setLayout] = useState<{ desktop: boolean; columns: number; width: number } | null>(null);
   const text = useSiteText(OPERATOR_TEXT);
-  const columns = layout?.columns ?? 1;
-  const desktop = layout?.desktop ?? false;
+  // Start with one real strip of fixed-width thumbnails. Only add looping
+  // copies once the measured strip needs them, so hydration keeps each tile in place.
+  const columns = layout?.columns ?? appearances.length;
+  const desktop = layout?.desktop ?? true;
   const positionedRef = useRef(false);
   const activeRef = useRef(activeIndex);
   const dragRef = useRef<{ startX: number; lastX: number; moved: boolean } | null>(null);

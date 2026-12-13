@@ -1124,38 +1124,15 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
     return formatMessage(own ?? STRONGHOLD_TEXT.messages[key], params, own ? language : SOURCE_LANGUAGE);
   }, [ownTables, tr, language]);
 
-  const [zoom, setZoom] = useState(1);
-  /**
-   * The size the dial calls home: ZOOM_DEFAULT on the companion's own page, 100% in
-   * the always-on-top window.
-   *
-   * State rather than a derived value because it is only knowable on the client, and
-   * 100% is the honest thing to render until then -- it is what the server's HTML
-   * already says.
-   */
-  const [zoomHome, setZoomHome] = useState(1);
-  /* Read after the first render, never during it: the server has no localStorage and
-     a size baked into the server's HTML would not match the client's. */
+  // The standalone page and the picture-in-picture window know their own
+  // defaults during server rendering. Only the reader's override needs storage.
+  const zoomHome = standalone ? ZOOM_DEFAULT : 1;
+  const [zoom, setZoom] = useState(zoomHome);
   useEffect(() => {
-    /* Which surface this is, and `standalone` is the whole of it: the companion's own
-       page against the button on the Stronghold page, whose copy of the screen is the
-       one the PiP draws.
-       ?popout=1 used to come into this, back when the only thing that produced it was
-       a 390px window.open popup and the flag therefore meant "small". It does not any
-       more -- the New tab button opens a full monitor with the same flag on it -- so
-       the flag says how much CHROME to draw and nothing at all about size. Reading it
-       here would have opened every tab at 100%. */
-    const home = standalone ? ZOOM_DEFAULT : 1;
-    setZoomHome(home);
-    const saved = Number(window.localStorage?.getItem('gm-co-zoom'));
-    if (Number.isFinite(saved) && saved >= ZOOM_MIN && saved <= ZOOM_MAX) {
-      setZoom(saved);
-      return;
-    }
-    /* Not written to storage: a default the reader never chose should not become a
-       saved preference that then follows them onto the surfaces that do not want it. */
-    setZoom(home);
-  }, [standalone]);
+    let saved = 0;
+    try { saved = Number(window.localStorage?.getItem('gm-co-zoom')); } catch { /* private mode */ }
+    setZoom(Number.isFinite(saved) && saved >= ZOOM_MIN && saved <= ZOOM_MAX ? saved : zoomHome);
+  }, [zoomHome]);
   const sizeBy = (by: number) => setZoom((z) => {
     /* Stepped on a tenth and rounded, or floating point walks the number off the end
        of the readout, as 1.2000000000000002%. */

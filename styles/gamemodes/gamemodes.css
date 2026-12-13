@@ -850,8 +850,8 @@ body.gm-popout .gm-co-topbar {
    Both surfaces, not just the pop-out. The full-screen page is the same application --
    on a phone it IS the companion -- so it fills what it is given too, and the heading
    comes with it or it sits in a 1040px box above a panel twice its width. */
-body.gm-companionpage main,
-body.gm-companionpage .gm-co-head { max-width: none; }
+main.gm-co-page,
+header.gm-co-head { max-width: none; }
 
 /* On a phone this page IS the companion, so it gets the screen.
 
@@ -2696,7 +2696,7 @@ body.gm-companionpage:not(.gm-popout) .gm-co-topbar { background: var(--panel); 
 /* As a page rather than a pop-out there is no height to inherit, so the wizard claims
    one. Without it the three steps are each as tall as their own content and the foot
    buttons jump up the screen between them. */
-body.gm-companionpage .gm-co-setup { min-height: 70dvh; }
+.gm-co-page .gm-co-setup { min-height: 70dvh; }
 
 .gm-co-steptop {
   display: flex;

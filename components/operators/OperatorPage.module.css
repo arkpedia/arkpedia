@@ -17,7 +17,7 @@
   --pane-gap: 8px;
   --gallery-share: calc(7 / 12);
   --gallery-width: calc((100% - var(--rail-width) - 2 * var(--pane-gap)) * var(--gallery-share));
-  display: flex; flex-direction: column; width: 100%; height: calc(100dvh - var(--nav-h, 52px) - 2px); min-height: 0;
+  display: flex; flex-direction: column; width: 100%; height: calc(100dvh - var(--nav-h, calc(var(--control-h) + 21px)) - 2px); min-height: 0;
 }
 .frame.infoExpanded { --gallery-share: 0.25; }
 .frame > header { flex-shrink: 0; width: 100%; }
