@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { nativeKey } from '../../lib/i18n/review/game';
 import { translationVersion } from '../../lib/i18n/review/model';
@@ -155,9 +156,16 @@ test('a Japanese synergy quotes its contributor on the directory and another ope
   await expect(recipient.locator('span[lang="ja"]').filter({ hasText: line })).toHaveCount(1);
 });
 
-test('a quoted Module reports the selected effect on both directories', async ({ page, request, isMobile }) => {
-  const record = await (await request.get('/record-text/ko/char_391_rosmon.json')).json();
-  const value = record.modules.uniequip_003_rosmon.stages[2].effects[1].text as string;
+test('a quoted Module reports the selected effect on both directories', async ({ page, isMobile }) => {
+  // The browser fixture includes the pinned client table, but only the
+  // separate content release serves per-operator /record-text files.
+  const client = JSON.parse(fs.readFileSync('data/official-record-text.json', 'utf8'));
+  const record = client.text.ko.Rosmontis;
+  expect(record.id).toBe('char_391_rosmon');
+  const effects = record.modules.uniequip_003_rosmon.stages[2].effects;
+  expect(effects).toHaveLength(2);
+  const value = effects[1].text as string;
+  expect(value).toMatch(/[가-힣]/);
   const ref = { language: 'ko', document: 'operator:char_391_rosmon', version: translationVersion(value, value),
     key: nativeKey('modules/uniequip_003_rosmon/stages/2/effects/1/text') };
   const posts: { ref: unknown }[] = [];
