@@ -101,8 +101,8 @@ export function readerPack(messages: readonly SiteMessage[], rows: readonly Stor
 /** What changes when the pack a reader holds is no longer the one to show: the language's
  *  translations, the English they are held against, or the menu's names. */
 export function packVersion(textRevision: number, messages: readonly SiteMessage[]): string {
-  // Invalidate cached UI packs that predate localized operator terminology.
-  return `2-${textRevision}-${sourceHash(messages.map(message => message.hash).join(' '))}`;
+  // Refresh the cached terminology and restore spacing on joined messages.
+  return `3-${textRevision}-${sourceHash(messages.map(message => message.hash).join(' '))}`;
 }
 
 export const TRANSLATION_LIMIT = 2000;
@@ -209,6 +209,13 @@ export function plannedEdits(messages: readonly SiteMessage[], stored: readonly 
   return { edits, refused };
 }
 
+/** A leading or trailing space on a sentence fragment or list separator is
+ * part of its text. Continue trimming the ordinary standalone labels. */
+export function translationValue(english: string | undefined, raw: string): string {
+  if (!raw.trim()) return '';
+  return english && english !== english.trim() ? raw : raw.trim();
+}
+
 /** How imported text is filed: as AI text still to be checked, or as text a person vouches for. */
 export type ImportAs = 'ai' | 'reviewed';
 
@@ -224,8 +231,8 @@ export function plannedImport(messages: readonly SiteMessage[], stored: readonly
   const refused: Refusal[] = [];
   let kept = 0;
   for (const [key, raw] of Object.entries(entries)) {
-    const value = typeof raw === 'string' ? raw.trim() : '';
     const message = known.get(key);
+    const value = typeof raw === 'string' ? translationValue(message?.english, raw) : '';
     if (as === 'ai' && message && before.has(key) && textState(message, before.get(key)) !== 'outdated') { kept++; continue; }
     const edit: TranslationEdit = { key, value, reviewed: as === 'reviewed', origin: as === 'ai' ? 'ai' : 'manual' };
     const problem = typeof raw !== 'string' ? 'A translation is text.' : editProblem(known, edit);

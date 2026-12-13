@@ -252,6 +252,7 @@
 .skillMetrics > .skillMetricAuto dt, .skillMetrics > .skillMetricAmber dt, .skillMetrics > .skillMetricSp dt { color: inherit; }
 .page :global(.op-skill-step-detail), .page :global(.op-module-detail) { min-width: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
 .page :global(.op-skill-step-detail p), .page :global(.op-module-stage-detail p), .page :global(.op-base-skill-card p) { font-size: 13px; line-height: 1.65; }
+.page :global(.op-skill-step-detail > p) { white-space: pre-line; }
 .page :global(.op-skill-step-detail > p:first-child) { margin-top: 0; }
 .page :global(.op-skill-step-detail > p:last-child) { margin-bottom: 0; }
 .page :global(.op-skill-step-detail > a) { display: inline-block; margin: 14px 0 4px; font-size: 13px; text-underline-offset: 4px; }

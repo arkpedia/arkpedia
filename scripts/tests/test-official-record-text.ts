@@ -172,7 +172,8 @@ test('a module keeps its English labels as keys and shows the client\'s lines, a
 test('the operator page and the quick preview print record text through the lookups', () => {
   const page = fs.readFileSync('pages/operators/[name].tsx', 'utf8');
   for (const through of ['recordText.trait(operator.trait)', 'recordText.skillName(index, skill.name)', 'recordText.skillLevel(activeSkillIndex', 'recordText.talents(operator.talents)',
-    'recordText.potential(i, p.benefit)', 'recordText.baseSkill(bs.buffId', 'recordText.module(modules[activeModuleIndex])', 'moduleEffectLabel(effect.label)']) {
+    'recordText.potential(i, p.benefit)', 'recordText.baseSkill(bs.buffId', 'sourceModule = activeModuleIndex != null ? modules[activeModuleIndex]', 'recordText.module(sourceModule)',
+    'recordText.control(activeSkill?.recoveryType)', 'recordText.control(activeSkill.activationType)', 'moduleEffectLabel(effect.label)']) {
     assert.ok(page.includes(through), `the operator page prints through ${through}`);
   }
   for (const raw of ['traitPhases(operator.trait)', 'talents={operator.talents}', '<CombatText text={activeStep.description} />', '<CombatText text={p.benefit} />', '<b>{effect.label}:</b>']) {
@@ -181,7 +182,8 @@ test('the operator page and the quick preview print record text through the look
   // Skill timing reads the English level, never the shown text.
   assert.match(page, /getSkillTiming\(activeStep, activeSkill,/);
   const preview = fs.readFileSync('components/operators/OperatorPreview.tsx', 'utf8');
-  for (const through of ['recordText.traitPhase(', 'recordText.talentRow(', 'recordText.talentName(', 'recordText.skillLevel(', 'recordText.skillName(', 'recordText.moduleName(', 'recordText.moduleStage(', 'recordText.baseSkill(']) {
+  for (const through of ['recordText.traitPhase(', 'recordText.talentRow(', 'recordText.talentName(', 'recordText.skillLevel(', 'recordText.skillName(', 'recordText.moduleName(', 'recordText.moduleStage(', 'recordText.baseSkill(',
+    'recordText.control(skill.recovery)', 'recordText.control(skill.activation)']) {
     assert.ok(preview.includes(through), `the quick preview prints through ${through}`);
   }
   for (const raw of ['<CombatText text={talent.description} />', '<strong>{skill.name}</strong>', '<strong>{baseSkill.name}</strong>', '{moduleStage.label &&']) {
@@ -236,4 +238,67 @@ test('every page that shows record text passes its links to the keywords', () =>
     // A translated base skill keeps its keywords: printed through CombatText, never as bare text.
     assert.doesNotMatch(source, /: (shown|recordText\.baseSkill\([^)]*\))\.description\}/, `${file}: a translated base skill prints through CombatText`);
   }
+});
+
+test('SP recovery and activation use separate client terms even before a description loads', () => {
+  const fields = ['Auto Recovery', 'Offensive Recovery', 'Defensive Recovery', 'Auto', 'Manual', 'Passive'];
+  const cases = {
+    ja: ['自然回復', '攻撃回復', '被撃回復', '自動発動', '手動発動', 'パッシブ'],
+    ko: ['자연 회복', '공격 회복', '피격 회복', '자동 발동', '수동 발동', '패시브'],
+    'zh-CN': ['自动回复', '攻击回复', '受击回复', '自动触发', '手动触发', '被动'],
+  };
+  for (const lang of RECORD_TEXT_LANGUAGES) {
+    const view = recordTextLookups(null, null, lang);
+    assert.deepEqual(fields.map(view.control), cases[lang]);
+    assert.equal(view.control('55 seconds'), '55 seconds');
+    assert.equal(view.control(null), null);
+    assert.equal(view.native.skill(0, 0, 'Auto Recovery', 'Manual'), false);
+  }
+  assert.deepEqual(fields.map(recordTextLookups(null).control), fields);
+});
+
+test('only fully paired fields suppress translation credits, including on a preview row', () => {
+  const { native } = recordTextLookups(file());
+  assert.equal(native.skill(0, 1, 'Auto Recovery', 'Auto'), true);
+  assert.equal(native.skill(0, 2, 'Auto Recovery', 'Auto'), false);
+  assert.equal(native.skill(1, 0, 'Auto Recovery', 'Auto'), false);
+  assert.equal(native.skill(0, 1, 'Passive', '55 seconds'), false);
+  assert.equal(native.trait('Gradually loses HP'), true);
+  assert.equal(native.trait({ Base: 'Gradually loses HP' }), false);
+  assert.equal(native.traitPhase(null), true);
+  assert.equal(native.traitPhase('Base'), false);
+  assert.equal(native.talentRow([0, 1]), true);
+  assert.equal(native.talentRow([0, 2]), false);
+  assert.equal(native.talentRow(undefined), false);
+  const rows = [{ description: 'First', potential: null, stage: null }, { description: 'Second', potential: null, stage: null }];
+  assert.equal(native.talents([{ name: 'Talent', rows }]), true);
+  assert.equal(native.talents([{ name: 'Talent', rows: [rows[0]] }]), false);
+  assert.equal(native.talents([{ name: 'Talent', rows: [rows[0], { ...rows[1], name: 'Another' }] }]), false);
+  assert.equal(native.potentials([{ level: 2, benefit: 'DP -1' }]), true);
+  assert.equal(native.potentials([{ level: 2, benefit: 'DP -1' }, { level: 3, benefit: 'ATK +10' }]), false);
+  assert.equal(native.baseSkills([{ buffId: 'control_clue_cost[000]', description: 'Cost' }]), true);
+  assert.equal(native.baseSkills([{ buffId: 'control_clue_cost[000]', description: 'Cost' }, { description: 'Other' }]), false);
+  assert.equal(native.moduleStage('uniequip_002_haak', 1), true);
+  assert.equal(native.moduleStage('uniequip_002_haak', 2), false);
+  assert.equal(native.module(module()), true);
+  assert.equal(native.module({ ...module(), mission: { requirement3: 'Extra' } }), false);
+  assert.equal(native.module({ ...module(), stages: [...module().stages, module().stages[1]] }), false);
+});
+
+test('escaped client breaks retain UTF-16 term positions and existing real breaks without mutating release data', () => {
+  const raw = '🧊冻结\\n冻结\nA\\n冻结';
+  const item: RecordTextFile = {
+    ...file('zh-CN'), skills: [{ name: '测试', levels: [raw] }],
+    links: { 'skills/0/levels/0': '2:2:ba.frozen 6:2:ba.frozen 12:2:ba.frozen' },
+    terms: { 'ba.frozen': { name: '冻结', description: '无法行动' } },
+  };
+  const lookups = recordTextLookups(item);
+  const text = lookups.skillLevel(0, 0, 'English');
+  assert.equal(text, '🧊冻结\n冻结\nA\n冻结');
+  const marks = lookups.marks(text)!.marks;
+  assert.deepEqual(marks.map(mark => mark.start), [2, 5, 10]);
+  for (const mark of marks) assert.equal(text.slice(mark.start, mark.start + mark.length), '冻结');
+  assert.equal(item.skills![0]!.levels[0], raw);
+  assert.equal(item.links!['skills/0/levels/0'], '2:2:ba.frozen 6:2:ba.frozen 12:2:ba.frozen');
+  assert.equal(lookups.marks('冻结')?.marks[0].start, 0);
 });

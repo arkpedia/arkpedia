@@ -167,7 +167,7 @@ export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; 
                 `?.` on the list: a response cached from before it existed has none. */}
             {!!details?.traitPhases?.length && <section className="gacha-preview-section">
               <h3>{text('preview.trait')}</h3>
-              <TranslationNote region={details.sourceRegion} credit={details.translationCredits?.trait} text={details.traitPhases} />
+              <TranslationNote region={details.sourceRegion} native={details.traitPhases.every(line => recordText.native.traitPhase(line.stage))} credit={details.translationCredits?.trait} text={details.traitPhases} />
               {details.traitPhases.map((line) => line.stage
                 ? <div className="gacha-preview-entry" key={line.stage}>
                   <div className="gacha-preview-entry-title"><span>{appearanceName(line.stage, details.name)}</span></div>
@@ -177,7 +177,7 @@ export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; 
             </section>}
             {!!details?.talents.length && <section className="gacha-preview-section">
               <h3>{text('section.talents')}</h3>
-              <TranslationNote region={details.sourceRegion} credit={details.translationCredits?.talents} text={details.talents} />
+              <TranslationNote region={details.sourceRegion} native={details.talents.every(talent => recordText.native.talentRow(talent.at))} credit={details.translationCredits?.talents} text={details.talents} />
               {details.talents.map((talent, index) => <div className="gacha-preview-entry" key={`${talent.name}-${index}`}>
                 <div className="gacha-preview-entry-title"><strong>{talent.at ? recordText.talentName(talent.at[0], talent.name) : talent.name}</strong>{talent.stage && <span>{appearanceName(talent.stage, details.name)}</span>}</div>
                 <p><CombatText text={talent.at ? recordText.talentRow(talent.at[0], talent.at[1], talent.description) : talent.description} /></p>
@@ -185,7 +185,7 @@ export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; 
             </section>}
             {!!details?.skills.length && <section className="gacha-preview-section gacha-preview-ability-section">
               <h3>{text('section.skills')}</h3>
-              <TranslationNote region={details.sourceRegion} credit={details.translationCredits?.skills} text={skill} />
+              <TranslationNote region={details.sourceRegion} native={!!skill?.at && recordText.native.skill(skill.at[0], skill.at[1], skill.recovery, skill.activation)} credit={details.translationCredits?.skills} text={skill} />
               <Tabs label={text('skills.tabs')} id="gacha-preview-skill" className="gacha-preview-tabs" value={selectedSkill} onChange={(index) => { skillPanel.hold(); setSelectedSkill(index); }}
                 options={details.skills.map((entry, index) => ({
                   value: index,
@@ -199,8 +199,8 @@ export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; 
               {skill && <div ref={skillPanel.ref} className="gacha-preview-entry" {...tabPanelProps('gacha-preview-skill', selectedSkill)} style={skillPanel.style}>
                 <div className="gacha-preview-entry-title"><strong>{recordText.skillName(selectedSkill, skill.name)}</strong><SkillRank rank={skill.rank} /></div>
                 <div className="gacha-preview-skill-facts">
-                  {skill.recovery && <span className={`gacha-preview-skill-fact${/^auto/i.test(skill.recovery) ? ' auto' : /^(?:offensive|defensive)/i.test(skill.recovery) ? ' amber' : ''}`}>{recordText.translate(skill.recovery)}</span>}
-                  {skill.activation && <span className={`gacha-preview-skill-fact${/^auto/i.test(skill.activation) ? ' auto' : /^manual/i.test(skill.activation) ? ' amber' : ''}`}>{recordText.translate(skill.activation)}</span>}
+                  {skill.recovery && <span className={`gacha-preview-skill-fact${/^auto/i.test(skill.recovery) ? ' auto' : /^(?:offensive|defensive)/i.test(skill.recovery) ? ' amber' : ''}`}>{recordText.control(skill.recovery)}</span>}
+                  {skill.activation && <span className={`gacha-preview-skill-fact${/^auto/i.test(skill.activation) ? ' auto' : /^manual/i.test(skill.activation) ? ' amber' : ''}`}>{recordText.control(skill.activation)}</span>}
                   {skill.spCost !== null && <span className="gacha-preview-skill-fact sp">{text('preview.sp', { initial: skill.initialSp ?? 0, cost: skill.spCost })}</span>}
                   {skill.duration !== null && <span className="gacha-preview-skill-fact">{typeof skill.duration === 'number' || /^\d+(?:\.\d+)?$/.test(String(skill.duration)) ? text('preview.seconds', { value: skill.duration }) : skill.duration}</span>}
                 </div>
@@ -213,7 +213,7 @@ export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; 
                 onChange={(index) => { modulePanel.hold(); setSelectedModule(index); setSelectedStage(Math.max(0, (details.modules[index]?.stages.length ?? 1) - 1)); }}
                 options={details.modules.map((entry, index) => ({ value: index, label: recordText.moduleName(entry.moduleId, entry.name) }))} />
               <div ref={modulePanel.ref} {...tabPanelProps('gacha-preview-module', selectedModule)} style={modulePanel.style}>
-                <TranslationNote region={details.sourceRegion} credit={selectedModuleData?.translationCredit} text={[selectedModuleData?.name, moduleStage]} />
+                <TranslationNote region={details.sourceRegion} native={recordText.native.moduleStage(selectedModuleData?.moduleId, selectedStage)} credit={selectedModuleData?.translationCredit} text={[selectedModuleData?.name, moduleStage]} />
                 {/* The stage as shown: the client's lines where they paired. */}
                 {/* The module's stage is a value picked from 1-3, not a panel of its own:
                     the operator page's module stage is the same SegmentedControl. */}
@@ -230,7 +230,7 @@ export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; 
             </section>}
             {!!details?.baseSkills?.length && <section className="gacha-preview-section gacha-preview-ability-section">
               <h3>{text('section.baseSkills')}</h3>
-              <TranslationNote region={details.sourceRegion} credit={details.translationCredits?.baseSkills} text={details.baseSkills} />
+              <TranslationNote region={details.sourceRegion} native={recordText.native.baseSkills(details.baseSkills)} credit={details.translationCredits?.baseSkills} text={details.baseSkills} />
               <div className="gacha-preview-base-skills">
                 {details.baseSkills.map((baseSkill, index) => <div className="gacha-preview-base-skill" key={`${baseSkill.name}-${index}`}>
                   {baseSkill.icon && <ContentImg src={baseSkill.icon} alt="" width={36} height={36} />}

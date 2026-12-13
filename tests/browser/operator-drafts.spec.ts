@@ -73,3 +73,10 @@ test('Escape dismisses a quoted effect first, then its synergy record', async ({
   await keyword.press('Escape');
   await expect(record).toHaveCount(0);
 });
+
+test('Ebenholz voices the game title with its official spelling', async ({ page }) => {
+  await page.goto('/operators/Ebenholz?lang=de#voiceLines');
+  const section = page.locator('#operator-voiceLines');
+  await expect(section.locator('li[data-line-id="CN_001"] p')).toHaveAttribute('lang', 'de');
+  await expect(section.locator('li[data-line-id="CN_037"] p')).toHaveText('Arknights');
+});

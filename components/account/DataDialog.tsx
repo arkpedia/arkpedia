@@ -28,7 +28,9 @@ import { accountClient } from '@/lib/cloud-account/client';
 import { useCloudSync } from '@/lib/cloud-account/SyncProvider';
 import { NoticeError, useNoticeText } from '@/components/community/notice';
 import { COMMON_TEXT } from '@/components/ui/strings';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
+import { summarySentences, summarySeparator } from '@/lib/account/summarySpacing';
 import { ACCOUNT_TEXT } from './strings';
 import { accountNotice, type AccountKey, type AccountNotice } from './accountNotice';
 
@@ -36,16 +38,16 @@ type Say = ReturnType<typeof useSiteText<typeof ACCOUNT_TEXT.messages>>;
 const count = (n: number) => ({ count: n, shown: n.toLocaleString('en-US') });
 
 /** "Imported: 412 operators, 375 skins, 77 materials, 1,840 stages cleared and your profile." */
-function importedSummary(result: ImportResult, text: Say): string {
+function importedSummary(result: ImportResult, text: Say, locale: string): string {
   const counts = [text('summary.operators', count(result.operators)), text('summary.skins', count(result.record.skins.length)),
-    text('summary.materials', count(result.materials)), text('summary.stages', count(result.record.cleared.length))].join(text('summary.join'));
+    text('summary.materials', count(result.materials)), text('summary.stages', count(result.record.cleared.length))].join(summarySeparator(locale, text('summary.join')));
   return text(result.record.profile ? 'dataDialog.importedProfile' : 'dataDialog.imported', { counts });
 }
 
 /** The skill the Training Room is raising, counted in the planner as already raised. */
-function trainingSummary(result: ImportResult, text: Say): string {
+function trainingSummary(result: ImportResult, text: Say, name: (operator: string) => string): string {
   const t = result.training;
-  return t ? text('summary.training', { operator: t.operator, skill: t.skill + 1, mastery: t.mastery }) : '';
+  return t ? text('summary.training', { operator: name(t.operator), skill: t.skill + 1, mastery: t.mastery }) : '';
 }
 
 /** What came of the pull history: how many this import read, or why none. The reason is the
@@ -71,9 +73,15 @@ export default function DataDialog({ onClose, initialView = 'game' }: { onClose:
   const [note, setNote] = useState<AccountNotice | null>(null);
   const [exporting, setExporting] = useState(false);
   const [pasted, setPasted] = useState('');
+  const locale = useSiteLocale();
+  const official = useOfficialRecordNames();
   const text = useSiteText(ACCOUNT_TEXT), common = useSiteText(COMMON_TEXT), notice = useNoticeText(ACCOUNT_TEXT);
   /** What a planner file brought in, and what a load skipped, in the reader's language. */
-  const transfer: TransferSay = (key, params) => text(`transfer.${key}`, params), unheld: UnheldSay = (key, params) => text(`unheld.${key}`, params);
+  const transfer: TransferSay = (key, params) => text(`transfer.${key}`, params);
+  const unheld: UnheldSay = (key, params) => {
+    const value = text(`unheld.${key}`, params);
+    return key === 'namesJoin' || key === 'partsJoin' ? summarySeparator(locale, value) : value;
+  };
   /** A store a backup holds, by its key; one this build has no message for keeps its own label. */
   const storeLabel = (store: { key: string; label: string }) => Object.hasOwn(ACCOUNT_TEXT.messages, `store.${store.key}`) ? text(`store.${store.key}` as AccountKey) : store.label;
   const [view, setView] = useState(initialView);
@@ -189,7 +197,8 @@ export default function DataDialog({ onClose, initialView = 'game' }: { onClose:
         <GameSignIn key={server} server={server} idPrefix="data" onAccount={onAccount} />
         {result && (
           <p className="hint import-note" role="status">
-            {importedSummary(result.imported, text)}{trainingSummary(result.imported, text)}{pullsSummary(result.pulls, text)}{unheldSummary(result.imported.unknown, unheld)}
+            {summarySentences(locale, importedSummary(result.imported, text, locale), trainingSummary(result.imported, text, official.operatorName),
+              pullsSummary(result.pulls, text), unheldSummary(result.imported.unknown, unheld))}
           </p>
         )}
       </section>

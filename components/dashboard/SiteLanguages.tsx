@@ -4,7 +4,7 @@ import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import SearchInput from '@/components/ui/SearchInput';
 import StyledSelect from '@/components/ui/StyledSelect';
-import { translatedShare, LANGUAGE_STATUSES, type ImportAs, type LanguageDetail, type LanguageProgress, type LanguageRow,
+import { translatedShare, translationValue, LANGUAGE_STATUSES, type ImportAs, type LanguageDetail, type LanguageProgress, type LanguageRow,
   type LanguageStatus, type LanguageSummary, type LanguagesAnswer, type Refusal, type TextState } from '@/lib/i18n/languageModel';
 import { KNOWN_LANGUAGES, LANGUAGE_CODE, STARTER_LANGUAGES } from '@/lib/i18n/languages';
 import { termProblems } from '@/lib/i18n/gameTermCheck';
@@ -282,7 +282,7 @@ export default function SiteLanguages({ active = true, sample = false }: { activ
     const found: Record<string, string> = {};
     for (const [key, draft] of Object.entries(drafts)) {
       const row = byKey.get(key);
-      const problem = row && draft.value.trim() ? translationProblem(row.english, draft.value.trim()) : null;
+      const problem = row && draft.value.trim() ? translationProblem(row.english, translationValue(row.english, draft.value)) : null;
       if (problem) found[key] = problem;
     }
     return found;
@@ -355,7 +355,7 @@ export default function SiteLanguages({ active = true, sample = false }: { activ
     if (!language || !dirtyCount || problemCount || busy) return;
     setBusy('save');
     setMessage('');
-    const edits = Object.entries(drafts).map(([key, draft]) => ({ key, value: draft.value.trim() || null, reviewed: draft.reviewed }));
+    const edits = Object.entries(drafts).map(([key, draft]) => ({ key, value: translationValue(byKey.get(key)?.english, draft.value) || null, reviewed: draft.reviewed }));
     try {
       let last: DetailAnswer | null = null;
       for (let at = 0; at < edits.length; at += SAVE_BATCH) {

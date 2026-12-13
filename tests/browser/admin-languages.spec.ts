@@ -157,3 +157,16 @@ test('a language is added from the AI translation, checked in one go, made live 
   await page.getByRole('dialog').getByRole('button', { name: /^Remove/ }).click();
   await expect(card(page, '简体中文')).toHaveCount(0);
 });
+
+test('saving a list separator preserves its trailing space in the text editor', async ({ page }) => {
+  await open(page);
+  await card(page, 'Français').click();
+  const french = detail(page, 'fr');
+  await french.getByRole('searchbox', { name: 'Search the text' }).fill('account:summary.join');
+  const join = french.getByRole('textbox', { name: 'Translation of account:summary.join' });
+  await join.fill(' · ');
+  const save = french.getByRole('button', { name: 'Save translations' });
+  await save.click();
+  await expect(save).toBeDisabled();
+  await expect(join).toHaveValue(' · ');
+});

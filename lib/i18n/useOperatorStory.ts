@@ -15,6 +15,7 @@ export interface OperatorStoryLookups {
   /** The language the text is in, for `lang` on the element that prints it; null while English. */
   lang: string | null;
   /** The profile (the record's `review.official`), with the language it is in where it is the client's. */
+  nativeProfile: boolean;
   profile: (english: string) => { text: string; lang?: string };
   /** An info block's rows: the client's labels and values where every row paired, else the record's. */
   info: (block: 'basicInfo' | 'physicalExam', english: Record<string, string>) => StoryInfoRow[];
@@ -35,6 +36,7 @@ export function operatorStoryLookups(file: OperatorStoryFile | null, draft: Oper
     const language = (source: string | null) => source && translate(source) !== source ? lang : undefined;
     return {
       lang,
+      nativeProfile: false,
       profile: source => ({ text: translate(source), lang: language(source) }),
       info: (_, english) => Object.entries(english).map(([key, value]) => ({ key, label: translate(key), value: translate(value), lang: language(key) ?? language(value) })),
       file: source => ({ title: translate(source.section), text: translate(source.description), titleLang: language(source.section) ?? 'en', lang: language(source.description) }),
@@ -45,6 +47,7 @@ export function operatorStoryLookups(file: OperatorStoryFile | null, draft: Oper
   const lang = file?.lang ?? null;
   return {
     lang,
+    nativeProfile: !!file?.profile?.trim(),
     profile: english => (file?.profile ? { text: file.profile, lang: lang ?? undefined } : { text: english }),
     info: (block, english) => {
       const entries = Object.entries(english);
@@ -86,5 +89,5 @@ export function useOperatorStory(internalName: string | null | undefined, draft:
     load.then(found => { if (current) setFile(found); });
     return () => { current = false; };
   }, [official, id, url]);
-  return useMemo(() => operatorStoryLookups(file && file.lang === official && file.id === id ? file : null, draft), [file, official, id, draft]);
+  return useMemo(() => operatorStoryLookups(file && file.lang === official && file.id === id ? file : null, official ? null : draft), [file, official, id, draft]);
 }

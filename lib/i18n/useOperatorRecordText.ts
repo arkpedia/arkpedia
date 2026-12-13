@@ -2,13 +2,16 @@ import { useContext, useEffect, useMemo, useState } from 'react';
 import { useContentUrl } from '@/lib/content/context';
 import { talentDisplayName } from '@/lib/operators/operatorIconPaths';
 import type { OperatorModule, Talent } from '@/lib/operators/operatorTypes';
-import { linkedTextMarks, loadRecordText, recordTextId, recordTextLanguage, recordTextMarks, recordTextPath, type ModuleEffectKind, type ModuleStageText, type RecordTextFile, type RecordTextMark, type SummonRecordText } from './officialRecordText';
+import { nativeControl, recordCoverage } from './recordCoverage';
+import { displayRecordText, linkedTextMarks, loadRecordText, recordTextId, recordTextLanguage, recordTextMarks, recordTextPath, type ModuleEffectKind, type ModuleStageText, type RecordTextFile, type RecordTextMark, type SummonRecordText } from './officialRecordText';
 import { draftWord, type OperatorDraft } from './operatorDraft';
 import { SiteTextContext } from './useSiteText';
 
 export interface OperatorRecordTextLookups {
   /** The language the text is in, for `lang` on the element that prints it; null while English. */
   lang: string | null;
+  native: ReturnType<typeof recordCoverage>;
+  control: <E extends string | null | undefined>(value: E) => string | E;
   translate: <E extends string | null | undefined>(english: E) => string | E;
   skillName: <E extends string | null | undefined>(skill: number, english: E) => string | E;
   skillLevel: <E extends string | null | undefined>(skill: number, level: number, english: E) => string | E;
@@ -42,7 +45,8 @@ export type RecordTextMarks = (text: string | null | undefined, buffId?: string)
 const loads = new Map<string, Promise<RecordTextFile | null>>();
 const ownKey = <V,>(object: Record<string, V> | undefined, key: string | null | undefined) => (object && key && Object.hasOwn(object, key) ? object[key] : undefined);
 
-export function recordTextLookups(file: RecordTextFile | null, draft: OperatorDraft | null = null): OperatorRecordTextLookups {
+export function recordTextLookups(source: RecordTextFile | null, draft: OperatorDraft | null = null, client = source?.lang ?? null): OperatorRecordTextLookups {
+  const file = displayRecordText(source);
   const translate = <E extends string | null | undefined>(english: E) => draftWord(file ? null : draft, english);
   // The client's name for each talent a module label names, from the paired stages.
   const talentNames = new Map<string, string>();
@@ -50,6 +54,8 @@ export function recordTextLookups(file: RecordTextFile | null, draft: OperatorDr
   let translated: Set<string> | null = null;
   return {
     lang: file?.lang ?? draft?.lang ?? null,
+    native: recordCoverage(file),
+    control: value => nativeControl(client, value) ?? translate(value),
     translate,
     skillName: (skill, english) => file?.skills?.[skill]?.name || translate(english),
     skillLevel: (skill, level, english) => (level >= 0 && file?.skills?.[skill]?.levels[level]) || translate(english),
@@ -179,7 +185,7 @@ export function useOperatorRecordText(internalName: string | null | undefined, d
     load.then(found => { if (current) setFile(found); });
     return () => { current = false; };
   }, [official, id, url]);
-  return useMemo(() => recordTextLookups(file && file.lang === official && file.id === id ? file : null, draft), [file, official, id, draft]);
+  return useMemo(() => recordTextLookups(file && file.lang === official && file.id === id ? file : null, official ? null : draft, official), [file, official, id, draft]);
 }
 
 /** A module effect's label in the reader's words: the record's English label, by its kind. */

@@ -66,6 +66,36 @@ export function recordTextMarks(file: OperatorRecordText | null): Map<string, Re
   });
 }
 
+/** Some CN client strings encode line breaks twice. Work on the displayed
+ * copy only: the client indexes links in UTF-16 units of the original string. */
+export function displayRecordText(file: RecordTextFile | null): RecordTextFile | null {
+  if (file?.lang !== 'zh-CN') return file;
+  const breaks = (text: string) => text.replace(/\\n/g, '\n');
+  const links = { ...file.links };
+  function display(value: unknown, path: string): unknown {
+    if (Array.isArray(value)) return value.map((item, index) => display(item, path + '/' + index));
+    if (plain(value)) return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, display(v, path + '/' + k)]));
+    if (typeof value !== 'string' || !value.includes('\\n')) return value;
+    const spec = links[path];
+    if (typeof spec === 'string') {
+      links[path] = spec.replace(/(?:^| )(\d+):(\d+):/g, (token, from, size) => {
+        const start = Number(from), end = start + Number(size);
+        if (end > value.length) return token;
+        const before = breaks(value.slice(0, start)).length;
+        const length = breaks(value.slice(start, end)).length;
+        return (token.startsWith(' ') ? ' ' : '') + before + ':' + length + ':';
+      });
+    }
+    return breaks(value);
+  }
+  const out = { ...file };
+  for (const key of ['skills', 'trait', 'talents', 'modules'] as const) {
+    if (file[key]) Object.assign(out, { [key]: display(file[key], key) });
+  }
+  if (file.links) out.links = links;
+  return out;
+}
+
 /** The official files key links by their path. Drafts key them by the exact text. */
 export function linkedTextMarks(file: Pick<OperatorRecordText, 'links' | 'terms'> | null, resolve: (place: string) => unknown): Map<string, RecordTextMark[]> {
   const marks = new Map<string, RecordTextMark[]>();
