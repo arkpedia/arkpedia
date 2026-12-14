@@ -42,6 +42,10 @@ export default function Polls({skins=[],previousLeaders=[],pullBanners=[],pullPo
   const pull=polls?.['pull-or-skip'], drip=polls?.['favourite-skins'], power=polls?.['power-scale'];
   const endfield = polls?.[ENDFIELD_POLL];
   const resultPaths = {'pull-or-skip':'/polls/pull-or-skip?view=results','favourite-skins':'/polls/favourite-skins?view=results','power-scale':'/polls/power-scale',[ENDFIELD_POLL]:'/polls/endfield-pull-or-skip?view=results'};
+  const votePaths: Partial<Record<typeof closed[number], string>> = {
+    'pull-or-skip': '/polls/pull-or-skip?view=vote',
+    [ENDFIELD_POLL]: '/polls/endfield-pull-or-skip?view=vote',
+  };
   const closed=(['pull-or-skip','favourite-skins',ENDFIELD_POLL,'power-scale'] as const).filter(id => polls?.[id] && !polls[id]?.open);
   const featured = closed.filter(id => polls?.[id]?.featured);
   const previous = closed.filter(id => !polls?.[id]?.featured);
@@ -52,10 +56,14 @@ export default function Polls({skins=[],previousLeaders=[],pullBanners=[],pullPo
   function closedCard(id: typeof closed[number]) {
     const poll = polls?.[id];
     if (!poll) return null;
+    const votePath = votePaths[id];
     return <section className={`panel ${styles.closedCard}`} key={id} aria-label={text(`name.${id}`)}>
       <div><span className="label-tag">{text('card.closed')}</span><h3 className="entity-title">{text(`name.${id}`)}</h3>
         <PollTiming poll={poll}/></div>
-      {poll.results ? <Link prefetch={false} className="ghost btn-sm" href={resultPaths[id]}>{text('card.viewResults')}</Link> : <span className="hint">{text('card.resultsHidden')}</span>}
+      <div className={styles.actions}>
+        {poll.results ? <Link prefetch={false} className="ghost btn-sm" href={resultPaths[id]}>{text('card.viewResults')}</Link> : <span className="hint">{text('card.resultsHidden')}</span>}
+        {votePath && <Link prefetch={false} className="ghost btn-sm" href={votePath}>{text('page.yourPicks')}</Link>}
+      </div>
     </section>;
   }
   const {result,error}=useSkinRatingResults(!!drip?.results && drip.open);

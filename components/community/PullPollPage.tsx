@@ -65,8 +65,9 @@ function PollItemIcon({endfield, item}: {endfield: boolean; item: 'permit' | 'cu
 }
 export default function PullPollPage(props: PageProps) {
   const sync = useCloudSync();
-  return <PollGate id={props.edition ?? 'pull-or-skip'}>{policy => <PullPoll policy={policy} key={`${props.edition ?? 'pull-or-skip'}:${sync.remote?.user.id ?? 'anonymous'}`} {...props} owner={sync.remote?.user.id ?? null}/>}</PollGate>;
+  return <PollGate id={props.edition ?? 'pull-or-skip'} allowClosed>{policy => <PullPoll policy={policy} key={`${props.edition ?? 'pull-or-skip'}:${sync.remote?.user.id ?? 'anonymous'}`} {...props} owner={sync.remote?.user.id ?? null}/>}</PollGate>;
 }
+const QUERY_DEFAULTS = { view: '', display: 'simple' } as const;
 const emptyPortraits: Record<string, PollPortrait> = {};
 function clearSubmissionIntent(submissionKey: string) {
   try { sessionStorage.removeItem(submissionKey); } catch { /* private mode / disabled storage */ }
@@ -80,7 +81,7 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
   const text = useSiteText(POLLS_TEXT), say = useNoticeText(POLLS_TEXT), bannerTitle = useBannerTitle(), officialNames = useOfficialRecordNames();
   const locale = useSiteLocale();
   const operatorName = (name:string) => officialNames.operatorName(name);
-  const [filters,setFilters] = useQueryRecord({view:'vote',display:'simple'});
+  const [filters,setFilters] = useQueryRecord(QUERY_DEFAULTS);
   const [ballot,setBallot] = useState<Ballot>({}), [hydrated,setHydrated] = useState(false);
   const [storageError,setStorageError] = useState<PollNotice|null>(null), [notice,setNotice] = useState<PollNotice|null>(null);
   const [revision,setRevision] = useState(0), [ready,setReady] = useState(false), [error,setError] = useState<PollNotice|null>(null), [reload,setReload] = useState(0);
@@ -98,7 +99,7 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
   const ballotTime = !policy.open && policy.closesAt !== null ? policy.closesAt - 1 : clock;
   const active = activePollBanners(banners,ballotTime);
   const visible = endfield ? active : [...active].sort((a,b)=>a.start.localeCompare(b.start,'en')||a.id.localeCompare(b.id,'en'));
-  const results = policy.results && (!policy.open || filters.view === 'results'), detailed = filters.display === 'detailed';
+  const results = policy.results && (filters.view === 'results' || (!policy.open && filters.view !== 'vote')), detailed = filters.display === 'detailed';
   const answered = visible.filter(b => Object.keys(ballot[b.id] ?? {}).length).length;
   const eligibleOwnership = endfield?[]:visible.map(banner=>({banner,names:skippedOperators(banner,ballot[banner.id])})).filter(row=>row.names.length);
   const currentOwnership = selectedOwnedOperators(active,ballot,owned,submittedOwned);
@@ -228,13 +229,16 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
   },[continuation,owner,hydrated,ready,router.isReady,router.query.account,sync.status,sync.remote?.profile,submissionKey]);
   const submitRef=useRef(submit);submitRef.current=submit;
   useEffect(()=>{
-    if(!continuation||!owner||!hydrated||!ready||!router.isReady||!sync.remote?.profile||!sync.remote.syncReviewed||!['ready','paused'].includes(sync.status))return;
+    if(!continuation)return;
+    if(!policy.open){setContinuation(null);clearSubmissionIntent(submissionKey);return;}
+    if(!owner||!hydrated||!ready||!router.isReady||!sync.remote?.profile||!sync.remote.syncReviewed||!['ready','paused'].includes(sync.status))return;
     setContinuation(null);
     if(clock-continuation.createdAt>SUBMISSION_TTL){clearSubmissionIntent(submissionKey);setNotice({key:'notice.expired'});return;}
     void accountActions.close().then(()=>{if(mounted.current)void submitRef.current(continuation.choices,continuation.ownedOperators??submittedOwned);}).catch(()=>setNotice({key:'notice.finishSubmitting'}));
-  },[continuation,owner,hydrated,ready,router.isReady,sync.remote?.profile,sync.remote?.syncReviewed,sync.status,accountActions,clock,submissionKey,submittedOwned]);
+  },[continuation,policy.open,owner,hydrated,ready,router.isReady,sync.remote?.profile,sync.remote?.syncReviewed,sync.status,accountActions,clock,submissionKey,submittedOwned]);
   function closeSubmission(){setPrompt(false);setContinuation(null);clearSubmissionIntent(submissionKey);}
   function openSubmission(){
+    if(!policy.open)return;
     if(owner&&!eligibleOwnership.length){void submit(ballot,currentOwnership);return;}
     setOwnership(currentOwnership);
     setPrompt(true);
@@ -248,10 +252,10 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
     <main className={endfield ? `${styles.page} endfield-poll` : styles.page}>
       {policy.open && <PollTiming poll={policy}/>}
       {policy.open && filters.view === 'results' && !policy.results && <p className="notice">{text('page.resultsHidden')}</p>}
-      {!policy.open && <p className="notice">{text('page.closed')}</p>}
-      {policy.open && policy.results && <Tabs label={text('page.sections')} id="pull-poll" value={results?'results':'vote'} onChange={view=>{hold.capture();setFilters({view});}} options={[{value:'vote',label:text('page.yourPicks')},{value:'results',label:text('page.results')}]}/>}
+      {!policy.open && <p className="notice">{text(policy.results ? 'page.closed' : 'gate.closed')}</p>}
+      {policy.results && <Tabs label={text('page.sections')} id="pull-poll" value={results?'results':'vote'} onChange={view=>{hold.capture();setFilters({view:policy.open&&view==='vote'?'':view});}} options={[{value:'vote',label:text('page.yourPicks')},{value:'results',label:text('page.results')}]}/>}
       {results&&<div className={styles.viewTools}><SegmentedControl label={text('page.display')} value={detailed?'detailed':'simple'} onChange={display=>{hold.capture();setFilters({display});}} options={[{value:'simple',label:text('page.simple')},{value:'detailed',label:text('page.detailed')}]}/></div>}
-      {results?<section {...(policy.results && policy.open ? tabPanelProps('pull-poll','results') : {})}><PullPollResults banners={visible} portraits={portraits} ballot={ballot} detailed={detailed} owned={owned} ownedBanners={ownedBanners} edition={edition}/></section>:<section {...(policy.results && policy.open ? tabPanelProps('pull-poll','vote') : {})}>
+      {results?<section {...(policy.results ? tabPanelProps('pull-poll','results') : {})}><PullPollResults banners={visible} portraits={portraits} ballot={ballot} detailed={detailed} owned={owned} ownedBanners={ownedBanners} edition={edition}/></section>:<section {...(policy.results ? tabPanelProps('pull-poll','vote') : {})}>
         <div className={styles.key} aria-label={text('page.howToVote')}>
           <span data-choice="pull"><PollItemIcon endfield={endfield} item="permit"/><b>{text('choice.pull')}</b>{endfield ? text('key.pullEndfield') : text('key.pull')}</span>
           <span data-choice="maybe"><b>{text('choice.maybe')}</b>{text('key.maybe')}</span>
@@ -289,12 +293,12 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
           <span className={styles.saveStatus} role="status">{!hydrated?text('dock.loading'):storageError?text('dock.attention'):revision&&!dirty?text('dock.submitted'):linked?text('dock.synced'):text('dock.saved')}</span>
           <button className="ghost btn-sm" aria-label={text('dock.copyLink')} onClick={()=>void share()} disabled={!hydrated}>⧉ <span>{text('dock.copyLink')}</span></button>
           <button className="ghost btn-sm" aria-label={text('dock.saveImage')} onClick={()=>setImageOpen(true)} disabled={!hydrated||!answered}>▣ <span>{text('dock.saveImage')}</span></button>
-          <button className="primary btn-sm" disabled={working||sync.status==='loading'||!ready||!answered||(!dirty&&!eligibleOwnership.length)} onClick={openSubmission}>{working?text('dock.sending'):revision?text('dock.update'):text('dock.send')}</button>
+          <button className="primary btn-sm" disabled={!policy.open||working||sync.status==='loading'||!ready||!answered||(!dirty&&!eligibleOwnership.length)} title={!policy.open ? text('page.closed') : undefined} onClick={openSubmission}>{working?text('dock.sending'):revision?text('dock.update'):text('dock.send')}</button>
         </div></div>
       </section>}
       {success&&<ImportDialog title={text('success.title')} className={styles.submissionSuccess} onClose={()=>setSuccess(false)}><p>{text('success.body')}</p><button type="button" className="primary btn-sm" autoFocus onClick={()=>setSuccess(false)}>{text('success.done')}</button></ImportDialog>}
       {imageOpen&&<PullPollShareImage banners={visible} ballot={ballot} portraits={portraits} owned={owned} ownedBanners={ownedBanners} onClose={()=>setImageOpen(false)}/>}
-      {policy.open&&importing&&<ImportDialog title={text('import.title')} onClose={()=>setImporting(false)}><p>{text('import.body')}</p><div className={styles.actions}><button className="primary btn-sm" onClick={()=>{try{const raw=localStorage.getItem(PULL_PLAN_KEY);if(!raw)throw new NoticeError<PollsKey>({key:'import.noPlan'});importPlan(raw);}catch(e){setNotice(noticeOf<PollsKey>(e,'import.readFailed'));}}}>{text('import.browser')}</button><button className="ghost btn-sm" onClick={()=>file.current?.click()}>{text('import.file')}</button></div><input ref={file} type="file" accept=".json,application/json" hidden onChange={event=>{const chosen=event.target.files?.[0];if(!chosen)return;if(chosen.size>MAX_PLAN_FILE_SIZE){setNotice({key:'import.tooLarge'});return;}void chosen.text().then(importPlan).catch(()=>setNotice({key:'import.fileFailed'}));}}/>{notice&&<p role="status" className="notice">{say(notice)}</p>}<p className="hint">{withNodes(params=>text('import.unchanged',params),{link:<Link className="ghost btn-sm" href="/pull-planner">{text('import.openPlanner')}</Link>})}</p></ImportDialog>}
+      {importing&&<ImportDialog title={text('import.title')} onClose={()=>setImporting(false)}><p>{text('import.body')}</p><div className={styles.actions}><button className="primary btn-sm" onClick={()=>{try{const raw=localStorage.getItem(PULL_PLAN_KEY);if(!raw)throw new NoticeError<PollsKey>({key:'import.noPlan'});importPlan(raw);}catch(e){setNotice(noticeOf<PollsKey>(e,'import.readFailed'));}}}>{text('import.browser')}</button><button className="ghost btn-sm" onClick={()=>file.current?.click()}>{text('import.file')}</button></div><input ref={file} type="file" accept=".json,application/json" hidden onChange={event=>{const chosen=event.target.files?.[0];if(!chosen)return;if(chosen.size>MAX_PLAN_FILE_SIZE){setNotice({key:'import.tooLarge'});return;}void chosen.text().then(importPlan).catch(()=>setNotice({key:'import.fileFailed'}));}}/>{notice&&<p role="status" className="notice">{say(notice)}</p>}<p className="hint">{withNodes(params=>text('import.unchanged',params),{link:<Link className="ghost btn-sm" href="/pull-planner">{text('import.openPlanner')}</Link>})}</p></ImportDialog>}
       {policy.open&&prompt&&<ImportDialog title={text('submit.title')} onClose={closeSubmission}>
         {!!eligibleOwnership.length&&<section aria-labelledby="poll-owned-heading">
           <h3 id="poll-owned-heading">{text('submit.owned')}</h3>

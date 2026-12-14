@@ -27,7 +27,11 @@ export default function PullPollIndexCard({banners,portraits,now,policy,endfield
         {policy.open ? <>
           <Link prefetch={false} className="primary btn-sm" href={path}>{answered ? text('card.continue') : text('card.makePicks')}</Link>
           {policy.results && <Link prefetch={false} className="ghost btn-sm" href={path + '?view=results'}>{text('card.results')}</Link>}
-        </> : policy.results ? <Link prefetch={false} className="primary btn-sm" href={path + '?view=results'}>{text('card.viewResults')}</Link> : <span className="hint">{text('card.resultsHidden')}</span>}
+        </> : <>
+          {policy.results && <Link prefetch={false} className="primary btn-sm" href={path + '?view=results'}>{text('card.viewResults')}</Link>}
+          <Link prefetch={false} className="ghost btn-sm" href={path + '?view=vote'}>{text('page.yourPicks')}</Link>
+          {!policy.results && <span className="hint">{text('card.resultsHidden')}</span>}
+        </>}
       </div>
       {policy.open && answered>0&&<p className={`hint ${overview.access}`}>{text('card.answered',{answered,total:upcoming.length})}</p>}
     </div>
