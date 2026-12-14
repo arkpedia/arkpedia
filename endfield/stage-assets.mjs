@@ -1,0 +1,108 @@
+import { writeFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { tsImport } from 'tsx/esm/api';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const source = process.env.ENDFIELD_ASSET_ROOT || resolve(here, '../../arkpedia-image-assets');
+const read = name => JSON.parse(readFileSync(resolve(here, '../data', name), 'utf8'));
+const catalogue = read('endfield-tier-list.json');
+const { endfieldAlbums: albums, musicCatalogue } = await tsImport('./lib/music.ts', import.meta.url);
+const reference = existsSync(resolve(here, '../data/endfield-reference.json')) ? read('endfield-reference.json') : null;
+const output = resolve(here, 'public');
+const { searchIndex } = await tsImport('./lib/search.ts', import.meta.url);
+
+// Only bundle files referenced by this snapshot. Do not import the main app's public/ tree.
+const files = new Set([
+  '/essential-icons/Arkpedia.webp',
+  ...Object.values(catalogue).filter(Array.isArray).flatMap(records => records.map(record => record.image)),
+  ...(reference?.weapons ?? []).map(weapon => weapon.image),
+  ...albums.map(album => `/album-covers/${album.coverFilename}`),
+]);
+const missing = [];
+for (const path of files) {
+  if (!/^\/(?:essential-icons|endfield|album-covers)\/[^\\]+\.webp$/.test(path) || path.split('/').includes('..')) {
+    throw new Error(`Invalid Endfield asset path ${path}`);
+  }
+  if (!existsSync(resolve(source, path.slice(1)))) missing.push(path);
+}
+if (missing.length) {
+  throw new Error(`Missing ${missing.length} required Endfield images in ${source}. Set ENDFIELD_ASSET_ROOT to the image checkout. First missing file: ${missing[0]}`);
+}
+
+// Artwork may lag new records. The media panel already has a portrait fallback.
+for (const { id } of catalogue.operators) {
+  if (!/^chr_[a-z0-9_]+$/.test(id)) throw new Error(`Invalid operator id ${id}`);
+  const path = `/endfield/splash/${id}.webp`;
+  if (existsSync(resolve(source, path.slice(1)))) files.add(path);
+}
+for (const { id } of catalogue.operators.flatMap(operator => operator.details.skills)) {
+  if (!/^[A-Za-z0-9_]+$/.test(id)) throw new Error(`Invalid skill id ${id}`);
+  const path = `/endfield/skill/${id}.webp`;
+  if (existsSync(resolve(source, path.slice(1)))) files.add(path);
+}
+for (const [operator, profile] of Object.entries(reference?.operators ?? {})) {
+  for (const art of profile.potentialArt ?? []) {
+    if (!/^item_pic_\d+_(?:ex\d+_)?chr_[a-z0-9_]+$/.test(art.id) || !art.id.endsWith('_' + operator)) {
+      throw new Error(`Invalid potential artwork id ${art.id}`);
+    }
+    const full = `/endfield/potential/${art.id}.webp`;
+    if (!existsSync(resolve(source, full.slice(1)))) continue;
+    files.add(full);
+    const thumbnail = `/endfield/potential/thumb/${art.id}.webp`;
+    if (existsSync(resolve(source, thumbnail.slice(1)))) files.add(thumbnail);
+  }
+}
+const icons = {
+  brand: ['endfield'],
+  nav: ['operators', 'weapons', 'archive', 'music', 'news', 'maps', 'versions'],
+  stat: ['hp', 'atk', 'strength', 'agility', 'intellect', 'will'],
+  profession: catalogue.operators.map(op => op.details.profession),
+  element: catalogue.operators.map(op => op.details.element),
+  weapon: (reference?.weapons ?? []).map(weapon => weapon.type),
+};
+for (const [kind, values] of Object.entries(icons)) {
+  for (const value of new Set(values)) {
+    const name = value.toLowerCase().replace(/[^a-z]/g, '');
+    const path = `/endfield/icon/${kind}-${name}.webp`;
+    if (existsSync(resolve(source, path.slice(1)))) files.add(path);
+  }
+}
+// Inputs were checked above. Only prune obsolete generated images in this app's ignored output.
+if (existsSync(output)) {
+  for (const file of readdirSync(output, { recursive: true })) {
+    const path = '/' + file.replaceAll('\\', '/');
+    if (/^\/(?:endfield|album-covers|essential-icons)\/.+\.webp$/.test(path) && !files.has(path)) {
+      unlinkSync(resolve(output, file));
+    }
+  }
+}
+for (const path of files) {
+  const target = resolve(output, path.slice(1));
+  mkdirSync(dirname(target), { recursive: true });
+  copyFileSync(resolve(source, path.slice(1)), target);
+}
+copyFileSync(resolve(here, '_headers'), resolve(output, '_headers'));
+writeFileSync(resolve(output, 'music-catalogue.json'), JSON.stringify(musicCatalogue));
+writeFileSync(resolve(output, 'endfield-search.json'), JSON.stringify(searchIndex()));
+
+// Optional transcripts are read only when their language pack is selected.
+const captions = resolve(output, 'endfield/captions');
+mkdirSync(captions, { recursive: true });
+const locales = new Set();
+for (const { id } of catalogue.operators) {
+  const file = `endfield-operators/${id}.json`;
+  if (!existsSync(resolve(here, '../data', file))) continue;
+  const record = read(file);
+  for (const code of ['JP', 'KR', 'CN']) {
+    const lines = Object.fromEntries(record.lines.map(line => [line.id, line.translations?.[code]]));
+    const name = `${id}-${code.toLowerCase()}.json`;
+    locales.add(name);
+    writeFileSync(resolve(captions, name), JSON.stringify({ code, lines }));
+  }
+}
+for (const name of readdirSync(captions)) {
+  if (/^chr_[a-z0-9_]+-(cn|jp|kr)\.json$/.test(name) && !locales.has(name)) unlinkSync(resolve(captions, name));
+}
+console.log(`Staged ${files.size} Endfield site images.`);

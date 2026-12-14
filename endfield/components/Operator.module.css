@@ -1,0 +1,70 @@
+.workspace {
+  --operator-mobile-art-height: clamp(390px, calc(80vw + 145px), 620px);
+}
+/* Allow all five potential thumbnails to remain usable at the narrow desktop split. */
+.workspace[data-expanded] {
+  --gallery-width: max(300px, calc((100% - var(--rail-width) - 2 * var(--pane-gap)) * var(--gallery-share)));
+}
+.workspace :global(.op-section) p { white-space: pre-line; }
+.workspace :global(.op-section) { font-size: 13px; }
+.workspace :global(.op-sticky-meta) > .compact { display: none; }
+@container operatorDetails (max-width: 440px) {
+  .workspace :global(.op-name-row) { grid-template-columns: minmax(0, 1fr) 144px; gap: 7px; }
+  .workspace :global(.op-sticky-meta) > .full { display: none; }
+  .workspace :global(.op-sticky-meta) > .compact { display: inline-flex; }
+  .workspace :global(.op-sticky-meta) { gap: 4px 8px; }
+}
+@container operatorDetails (max-width: 310px) {
+  .workspace :global(.op-sticky-meta) [data-glyph] { display: none; }
+  .workspace :global(.op-name-row) { grid-template-columns: minmax(0, 1fr) 137px; }
+}
+.workspace > header > :global(.page-header-trail) { grid-column: 1 / -1; }
+.result, .skillTitle, .shortcut, .tags, .actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tags, .actions { flex-wrap: wrap; margin-top: 12px; }
+.tags > a:hover { color: var(--teal); }
+.ability { outline: none; }
+.ability + .ability, .traits > div + div {
+  border-top: 1px solid var(--line-soft);
+  margin-top: 18px;
+  padding-top: 16px;
+}
+.skillTitle { gap: 12px; }
+.skillTitle [data-glyph] { width: 44px; height: 44px; color: var(--text-bright); }
+.skillTitle > div { flex: 1; min-width: 0; }
+.skillTitle :global(.hint) { margin: 0; }
+.workspace .metrics {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr));
+  margin: 12px 0 0;
+  padding-bottom: 0;
+  border: 0;
+}
+.voices [data-line-id] p + p { color: var(--text-dim); margin-top: 4px; }
+.source {
+  float: right;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+.voices [data-line-id] span { white-space: normal; }
+/* On short landscape screens the navigation and player would cover the whole line list. */
+@media (max-height: 480px) {
+  .voices div:has(> audio) { position: static; }
+}
+@container operatorDetails (max-width: 355px) {
+  .shortcut { gap: 4px; }
+  .shortcut button { padding-inline: 7px; }
+  .source { float: none; margin-bottom: 6px; }
+}
+@media (min-width: 901px) and (max-width: 1030px) {
+  .workspace :global(.page-header-trail .eyebrow) { letter-spacing: .055em; }
+}
+@media (min-width: 901px) {
+  .workspace > header > :global(.page-header-trail) { grid-column: 1; }
+  .workspace[data-expanded] > header > :global(.page-header-trail) { grid-column: 1 / -1; }
+}

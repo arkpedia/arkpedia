@@ -1,0 +1,13 @@
+{
+  "name": "arkpedia-endfield",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "endfield.arkpedia.net", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "../.cache/endfield-release",
+    "not_found_handling": "404-page"
+  }
+}

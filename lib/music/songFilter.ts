@@ -1,3 +1,4 @@
+import { endfieldOnly } from './edition';
 /**
  * Which songs the player offers: one rule for every list that draws from the catalogue -- the
  * queue, shuffle, autoplay, Play all, the Library, Discover and a resumed song -- so a setting
@@ -55,6 +56,7 @@ type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem'>;
 
 /** The reader's settings as stored; a storage that refuses (a private window) reads as the default. */
 export function readSongFilter(storage: Storage | null | undefined, streamSafe: StreamSafeOverrides): SongFilter {
+  if (endfieldOnly) return { excludeCopyrighted: false, includeEndfield: true, streamSafe };
   try {
     return {
       excludeCopyrighted: storage?.getItem(MUSIC_EXCLUDE_COPYRIGHTED_KEY) === 'true',
@@ -67,6 +69,7 @@ export function readSongFilter(storage: Storage | null | undefined, streamSafe: 
 }
 
 export function writeSongFilter(storage: Storage | null | undefined, filter: SongFilter): void {
+  if (endfieldOnly) return;
   try {
     storage?.setItem(MUSIC_EXCLUDE_COPYRIGHTED_KEY, String(filter.excludeCopyrighted));
     storage?.setItem(MUSIC_INCLUDE_ENDFIELD_KEY, String(filter.includeEndfield));

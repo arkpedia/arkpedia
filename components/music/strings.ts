@@ -19,6 +19,11 @@ export const MUSIC_TEXT = joinText(MUSIC_PLAYER_TEXT, defineText('music', 'Music
   'hiddenEndfield.include': 'Include Endfield music',
 
   // The header and the sidebar (MusicHeader, MusicNav).
+  'nav.endfieldEyebrow': 'Endfield // Sound Archive',
+  'page.endfieldDescription': 'Play Arknights: Endfield music and manage your queue, favourites and playlists.',
+  'page.youTube': 'YouTube',
+  'discover.endfieldDescription': 'Discover Arknights: Endfield albums and artists.',
+  'discover.playlist': 'YouTube playlist',
   'nav.eyebrow': 'Rhodes Island // Sound Archive',
   'nav.backToLibrary': 'Back to Library',
   'nav.menu': 'Music menu',

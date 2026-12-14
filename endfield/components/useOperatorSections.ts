@@ -1,0 +1,106 @@
+import { useRouter } from 'next/router';
+import { useCallback, useRef, useState } from 'react';
+import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
+import { operatorPath } from '../lib/operators';
+import { isOperatorSection } from '@/lib/operators/operatorHref';
+import { SKILL_KINDS } from '@/lib/tier-list/endfieldPreview';
+
+export const skillLabels = { basic: 'Basic Attack', battle: 'Battle Skill', combo: 'Combo Skill', ultimate: 'Ultimate' };
+
+function mobileInset(header: HTMLElement) {
+  const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 52;
+  return top + header.offsetHeight;
+}
+
+function requestedSection(path: string) {
+  const url = new URL(path, location.origin);
+  return url.hash.slice(1) || url.searchParams.get('skill');
+}
+
+// Keep Arkpedia’s #section URLs, plus the roster's existing ?skill= links to individual abilities.
+export function useOperatorSections(name: string) {
+  const router = useRouter();
+  const reading = useRef<HTMLDivElement>(null);
+  const header = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState('overview');
+  const show = useCallback((key: string, focus: boolean) => {
+    const area = reading.current, bar = header.current;
+    const target = document.getElementById(key === 'artwork' ? 'operator-art' : 'operator-' + key);
+    if (!area || !bar || !target || !(key === 'artwork' || area.contains(target))) return;
+    if (focus) target.focus({ preventScroll: true });
+    if (key === 'artwork') {
+      area.scrollTop = 0;
+      window.scrollTo(0, 0);
+    } else if (getComputedStyle(area).overflowY === 'auto') {
+      area.scrollTop += target.getBoundingClientRect().top - area.getBoundingClientRect().top - 12;
+    } else {
+      window.scrollBy(0, target.getBoundingClientRect().top - mobileInset(bar) - 12);
+    }
+    setActive(key);
+  }, []);
+
+  useClientLayoutEffect(() => {
+    if (!router.isReady) return;
+    const key = requestedSection(router.asPath);
+    if (!key) return;
+    // The skill descriptions above the target can reflow when the local font loads.
+    // Align once the type is measured, including on a direct mobile visit.
+    let cancelled = false;
+    const frame = requestAnimationFrame(() => {
+      void document.fonts.ready.then(() => { if (!cancelled) show(key, false); });
+    });
+    return () => { cancelled = true; cancelAnimationFrame(frame); };
+  }, [router.isReady, router.asPath, show]);
+
+  useClientLayoutEffect(() => {
+    const area = reading.current, bar = header.current;
+    if (!area || !bar) return;
+    const sections = Array.from(area.querySelectorAll<HTMLElement>('[data-operator-section], [data-skill]'));
+    let frame = 0;
+    function sync() {
+      frame = 0;
+      if (!area || !bar) return;
+      const desktop = getComputedStyle(area).overflowY === 'auto';
+      const top = desktop ? area.getBoundingClientRect().top : mobileInset(bar);
+      let current = desktop ? 'overview' : 'artwork';
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top > top + 30) break;
+        current = section.dataset.operatorSection ?? section.dataset.skill ?? current;
+      }
+      setActive(current);
+    }
+    function schedule() { if (!frame) frame = requestAnimationFrame(sync); }
+    const observer = new ResizeObserver(() => {
+      area.style.setProperty('--operator-panel-header-h', `${bar.offsetHeight}px`);
+      schedule();
+    });
+    observer.observe(bar);
+    area.addEventListener('scroll', schedule);
+    window.addEventListener('scroll', schedule);
+    window.addEventListener('resize', schedule);
+    schedule();
+    return () => {
+      observer.disconnect();
+      area.removeEventListener('scroll', schedule);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      cancelAnimationFrame(frame);
+    };
+  }, [name]);
+
+  function jump(key: string) {
+    show(key, true);
+    const path = operatorPath(name);
+    const suffix = SKILL_KINDS.some(kind => kind === key) ? `?skill=${key}` : `#${key}`;
+    if (router.asPath !== path + suffix) void router.replace(path + suffix, undefined, { shallow: true, scroll: false });
+  }
+  function otherOperator(label: string) {
+    // On phones the search sits above the entire document. Reaching its input
+    // necessarily scrolls past the artwork, even after an explicit section jump.
+    const documentScroll = reading.current && getComputedStyle(reading.current).overflowY !== 'auto';
+    const target = documentScroll ? requestedSection(router.asPath) || active : active;
+    if (SKILL_KINDS.some(kind => kind === target)) return `${operatorPath(label)}?skill=${target}`;
+    return operatorPath(label, isOperatorSection(target) ? target : null);
+  }
+  return { reading, header, jump, active, otherOperator };
+}

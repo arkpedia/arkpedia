@@ -68,10 +68,13 @@ function displayLines(story: OperatorStoryLookups, id: string | null, set: Opera
     : line);
 }
 
-function visibleLines<L extends OperatorVoiceLine>(lines: L[], category: string, query: string): L[] {
+type LineGroup = (line: OperatorVoiceLine) => string;
+type Transcript = { text: string; lang: string };
+
+function visibleLines<L extends OperatorVoiceLine>(lines: L[], category: string, query: string, group?: LineGroup): L[] {
   const needle = query.trim().toLocaleLowerCase();
   return lines.filter(line => {
-    if (category !== 'all' && line.category !== category) return false;
+    if (category !== 'all' && (group ? group(line) : line.category) !== category) return false;
     return !needle || `${line.title} ${line.text ?? ''}`.toLocaleLowerCase().includes(needle);
   });
 }
@@ -109,7 +112,18 @@ type HeldPlace = {
 
 /** `story` prints each line's title and text in the reader's client's words where they paired
  *  (useOperatorStory); search reads the words shown. */
-export default function OperatorVoiceLines({ data, packRequest, story }: { data: OperatorVoiceData; packRequest?: { id: string; request: number }; story: OperatorStoryLookups }) {
+export default function OperatorVoiceLines({ data, packRequest, story, recordingUrl, lineGroup, secondaryTranscript, onPackChange }: {
+  data: OperatorVoiceData;
+  packRequest?: { id: string; request: number };
+  story: OperatorStoryLookups;
+  /** A catalogue with individually named clips can resolve each verified recording directly. */
+  recordingUrl?: (line: OperatorVoiceLine, pack: OperatorVoicePack) => string | null;
+  /** A catalogue's own groups, where the usual short set of filters does not fit. */
+  lineGroup?: LineGroup;
+  onPackChange?: (pack: string) => void;
+  /** The selected recording's transcript alongside the page's searchable text. */
+  secondaryTranscript?: (line: OperatorVoiceLine, pack: OperatorVoicePack) => Transcript | null;
+}) {
   const contentUrl = useContentUrl();
   const preferredPack = preferredPackOf(data);
   const skinVoices = data.skinVoices ?? [];
@@ -203,12 +217,14 @@ export default function OperatorVoiceLines({ data, packRequest, story }: { data:
     ...shownSet, lines: displayLines(story, activeSet?.id ?? null, shownSet),
   }), [shownSet, activeSet, story]);
   const pack = voice.packs.find(item => item.id === packId) ?? preferredPackOf(voice);
+  useEffect(() => { if (pack) onPackChange?.(pack.id); }, [pack, onPackChange]);
   const selected = voice.lines.find(line => line.id === selectedId) ?? voice.lines[0];
   const selectedHasRecording = hasRecording(selected, pack);
   const hasUnused = voice.lines.some(line => line.status === 'unused');
   const categories = (['all', 'profile', 'combat', 'special', ...(hasUnused ? ['unused'] as const : [])] as const)
     .map(value => ({ value, label: text(`voice.category.${value}`) }));
-  const filtered = useMemo(() => visibleLines(voice.lines, category, query), [category, voice.lines, query]);
+  const groups = useMemo(() => lineGroup ? [...new Set(voice.lines.map(lineGroup))] : null, [lineGroup, voice.lines]);
+  const filtered = useMemo(() => visibleLines(voice.lines, category, query, lineGroup), [category, voice.lines, query, lineGroup]);
 
   function setReserve(px: number, scroller: HTMLElement | null) {
     reserveState.current = { px, scroller };
@@ -312,7 +328,7 @@ export default function OperatorVoiceLines({ data, packRequest, story }: { data:
     const viewBottom = viewTop + scroller.clientHeight;
     // The rows the reader can see: under the player, which sticks over the list.
     const seenFrom = Math.max(viewTop, playerRef.current?.getBoundingClientRect().bottom ?? viewTop);
-    const kept = new Set(visibleLines(next.lines, nextCategory, query).map(line => line.id));
+    const kept = new Set(visibleLines(next.lines, nextCategory, query, lineGroup).map(line => line.id));
     const onScreen = [...list.querySelectorAll<HTMLElement>('li[data-line-id]')].filter(row => {
       const box = row.getBoundingClientRect();
       return box.bottom > seenFrom + 1 && box.top < viewBottom - 1;
@@ -373,7 +389,9 @@ export default function OperatorVoiceLines({ data, packRequest, story }: { data:
       stopCurrent();
       return;
     }
-    const source = hasRecording(line, pack) ? audioUrl(pack?.audioTemplate ?? null, line) : null;
+    const source = pack && hasRecording(line, pack)
+      ? recordingUrl ? recordingUrl(line, pack) : audioUrl(pack.audioTemplate, line)
+      : null;
     const request = ++playRequestRef.current;
     setSelectedId(line.id);
     setAudioError('');
@@ -507,8 +525,10 @@ export default function OperatorVoiceLines({ data, packRequest, story }: { data:
 
       <div className={styles.filters}>
         <SearchInput className={styles.search} label={text('voice.search')} value={query} onChange={search} placeholder={text('voice.search')} />
-        <SegmentedControl className={styles.categoryTabs} label={text('voice.category')} value={category} onChange={narrowCategory}
-          options={categories.map(item => ({ value: item.value, label: item.label }))} />
+        {groups ? <StyledSelect label={text('voice.category')} value={category} onChange={narrowCategory}
+          options={[categories[0], ...groups.map(value => ({ value, label: value }))]} />
+          : <SegmentedControl className={styles.categoryTabs} label={text('voice.category')} value={category} onChange={narrowCategory}
+            options={categories.map(item => ({ value: item.value, label: item.label }))} />}
       </div>
 
       <span className="visually-hidden" aria-live="polite">{text('voice.shown', { count: filtered.length })}</span>
@@ -517,6 +537,7 @@ export default function OperatorVoiceLines({ data, packRequest, story }: { data:
           {filtered.map(line => {
             const isSelected = line.id === selected?.id;
             const canPlay = hasRecording(line, pack);
+            const translation = pack && secondaryTranscript?.(line, pack);
             return (
               <li key={line.id} className={styles.line} data-line-id={line.id} data-selected={isSelected || undefined}>
                 <button type="button" className={styles.linePlay} onClick={() => void playLine(line)}
@@ -529,9 +550,11 @@ export default function OperatorVoiceLines({ data, packRequest, story }: { data:
                   <div className={styles.lineTitle}>
                     <strong lang={line.titleLang ?? line.lang}>{line.title}</strong>
                     {line.status === 'unused' && <span className={styles.unused}>{text('voice.unused')}</span>}
+                    {lineGroup && <span className={styles.unlock}>{lineGroup(line)}</span>}
                     {line.unlock && <span className={styles.unlock}>{line.unlock}</span>}
                   </div>
                   <p lang={line.lang ?? voice.textLocale}>{line.text ? renderGameText(line.text) : text('voice.noTranscript')}</p>
+                  {translation && <p lang={translation.lang}>{renderGameText(translation.text)}</p>}
                 </div>
               </li>
             );

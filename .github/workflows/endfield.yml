@@ -1,0 +1,81 @@
+name: Endfield
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'endfield/**'
+      - '.github/workflows/endfield.yml'
+      - 'components/music/**'
+      - 'components/operators/Operator*'
+      - 'lib/music/**'
+      - 'lib/tier-list/endfieldPreview.ts'
+      - 'scripts/tests/test-endfield-*'
+      - 'package-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: endfield-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-site:
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ENDFIELD_ASSET_ROOT: ${{ github.workspace }}/.cache/endfield-images
+      ENDFIELD_URL: http://127.0.0.1:3398
+      NEXT_TELEMETRY_DISABLED: '1'
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Read source pins
+        id: pins
+        run: node endfield/release.mjs pins >> "$GITHUB_OUTPUT"
+      - name: Check out Endfield media
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: arkpedia/arkpedia-image-assets
+          ref: ${{ steps.pins.outputs.images }}
+          path: .cache/endfield-images
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /endfield/
+            /essential-icons/Arkpedia.webp
+            /album-covers/
+      - run: npm ci
+      - name: Pull pinned game records
+        run: node scripts/content/pull-data.mjs --ref "${{ steps.pins.outputs.data }}"
+      - name: Test data and build the static site
+        run: |
+          node --import tsx --test scripts/tests/test-endfield-*.ts
+          npx eslint endfield/pages endfield/lib endfield/components endfield/*.mjs endfield/*.js
+          npm run endfield:build
+      - uses: ./.github/actions/setup-playwright-chromium
+      - name: Check desktop and phone readers against the export
+        run: |
+          node_modules/.bin/wrangler dev --local --config endfield/wrangler.jsonc --ip 127.0.0.1 --port 3398 &
+          preview=$!
+          trap 'kill "$preview" || true' EXIT
+          curl --silent --show-error --fail --retry 30 --retry-delay 1 --retry-all-errors --output /dev/null "$ENDFIELD_URL/"
+          node --test endfield/browser.test.mjs endfield/music.test.mjs
+      - name: Record checked source and content hashes
+        run: node endfield/release.mjs record
+      - name: Save checked Endfield export
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: endfield-site
+          path: endfield/out/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 1

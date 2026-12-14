@@ -17,7 +17,7 @@ export default function QueuePanel() {
   const opened = mounted && isQueuePanelOpen(router);
   const visibility = usePlayerVisibility();
   const close = useRef<HTMLAnchorElement>(null);
-  const panel = useRef<HTMLElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   useClientLayoutEffect(() => {
     if (!opened) return;
     openMusicPlayer();
@@ -84,7 +84,7 @@ export default function QueuePanel() {
     };
   }, [opened, visibility, router.pathname]);
   if (!opened) return null;
-  return createPortal(<aside ref={panel} id="music-queue-popup" role="dialog" className="music-queue-drawer panel" aria-label={text('queuePanel.label')}>
+  return createPortal(<div ref={panel} id="music-queue-popup" role="dialog" className="music-queue-drawer panel" aria-label={text('queuePanel.label')}>
     <MusicQueue shown close={<Link prefetch={false} ref={close} className="ghost btn-sm music-queue-close" href={queuePanelHref(router, false)} shallow replace scroll={false}>{text('queuePanel.close')}</Link>} />
-  </aside>, document.body);
+  </div>, document.body);
 }

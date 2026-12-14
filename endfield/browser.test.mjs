@@ -1,0 +1,404 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { chromium, expect } from '@playwright/test';
+
+const baseURL = process.env.ENDFIELD_URL || 'http://127.0.0.1:3396';
+let browser;
+before(async () => { browser = await chromium.launch(); });
+after(async () => { await browser?.close(); });
+
+async function fits(page) {
+  const problems = await page.evaluate(() => ({
+    overflow: document.documentElement.scrollWidth > innerWidth,
+    clipped: [...document.querySelectorAll('nav a, [role="tab"]')].filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.textContent),
+  }));
+  assert.deepEqual(problems, { overflow: false, clipped: [] });
+}
+
+for (const width of [1440, 390]) {
+  for (const theme of ['dark', 'light']) {
+    test(`Endfield search, filtered return, skills and equipment at ${width} in ${theme}`, async t => {
+      const page = await browser.newPage({ baseURL, viewport: { width, height: 844 }, reducedMotion: 'reduce' });
+      t.after(() => page.close());
+      page.setDefaultTimeout(6000);
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      page.on('request', request => {
+        if (!request.url().startsWith('https://') || new URL(request.url()).origin === new URL(baseURL).origin) return;
+        if (new URL(page.url()).pathname === '/' && request.resourceType() === 'image' &&
+          request.url().startsWith('https://web-static.hg-cdn.com/') && !request.headers().referer) return;
+        errors.push(request.url());
+      });
+      await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
+      await page.goto('/');
+      const settings = page.getByRole('button', { name: 'Settings', exact: true });
+      await settings.click();
+      await page.getByRole('group', { name: 'Game server' }).getByRole('button', { name: /^Asia/ }).click();
+      const clock = page.getByRole('button', { name: /^Server time/ });
+      await expect(clock).toContainText('UTC+8');
+      const mode = page.getByRole('button', { name: `Switch to ${theme === 'dark' ? 'light' : 'dark'} theme` });
+      await expect(mode).toBeVisible();
+      await mode.click();
+      if (await settings.getAttribute('aria-expanded') !== 'true') await settings.click();
+      await page.getByRole('button', { name: `Switch to ${theme} theme` }).click();
+      await page.keyboard.press('Escape');
+      await fits(page);
+
+      await page.getByRole('button', { name: 'Search Endfield' }).click();
+      const search = page.getByRole('combobox', { name: 'Search Endfield' });
+      await search.fill('perlica');
+      await expect(page.getByRole('option').first()).toContainText('Perlica');
+      await search.press('ArrowDown');
+      await search.press('Enter');
+      await expect(page.getByRole('heading', { name: 'Perlica' })).toBeVisible();
+      await expect(page.locator('img[alt="Perlica splash art"]')).toBeVisible();
+      const studio = page.getByRole('link', { name: /3D model in Warfarin Studio/ });
+      await expect(studio).toHaveAttribute('href', 'https://studio.warfarin.wiki/char?id=chr_0004_pelica');
+      await expect(studio).toHaveAttribute('target', '_blank');
+      await studio.focus();
+      await expect(studio).toBeFocused();
+      await expect(page.locator('iframe')).toHaveCount(0);
+      const menu = page.getByRole('button', { name: width < 900 ? 'Open menu' : 'Database' });
+      await menu.click();
+      await page.keyboard.press('Escape');
+      await expect(menu).toBeFocused();
+      await menu.click();
+      await page.getByRole('link', { name: 'Operators', exact: true }).click();
+      await expect(page.getByRole('dialog', { name: 'Navigation' })).toHaveCount(0);
+      const field = page.getByRole('searchbox', { name: 'Search operators or skills' });
+      await field.fill('no matches here');
+      await page.getByRole('button', { name: 'Clear search and filters' }).click();
+      const sheet = page.getByRole('button', { name: /^Filters/ });
+      if (width < 720) await sheet.click();
+      await page.getByRole('group', { name: 'Element' }).getByRole('button', { name: 'Electric' }).click();
+      if (width < 720) {
+        await page.getByRole('button', { name: 'Done' }).click();
+        await expect(sheet).toBeFocused();
+      }
+      await expect(page).toHaveURL(/element=Electric/);
+      await page.reload();
+      await expect(clock).toContainText('UTC+8');
+      await clock.click();
+      await expect(clock).toContainText('UTC−5');
+      await expect(page.locator('.roster-card').filter({ hasText: 'Kay' })).toHaveCount(0);
+      const perlica = page.locator('.roster-card[href="/operators/perlica"]');
+      await perlica.scrollIntoViewIfNeeded();
+      const beforeY = await page.evaluate(() => scrollY);
+      await perlica.click();
+      await expect(page.locator('[data-skill]')).toHaveCount(4);
+      await page.locator('nav[aria-label="Operator sections"] button').click();
+      await page.getByRole('option', { name: 'Battle Skill', exact: true }).click();
+      await expect(page.locator('#operator-battle h3')).toBeInViewport();
+      await expect(page).toHaveURL(/skill=battle/);
+      await page.reload();
+      await expect(page.getByRole('link', { name: /Back/ })).toHaveAttribute('href', '/operators?element=Electric');
+      await page.getByRole('link', { name: /Back/ }).click();
+      await expect(page).toHaveURL(/operators\?element=Electric/);
+      await expect.poll(async () => Math.abs(await page.evaluate(() => scrollY) - beforeY)).toBeLessThan(5);
+      await fits(page);
+
+      await field.fill('Instant Protocol Chain');
+      await expect(page).toHaveURL(/q=/);
+      await page.locator('.roster-card').filter({ hasText: 'Perlica' }).click();
+      await expect(page.locator('#operator-combo h3')).toBeInViewport();
+      await expect(page.locator('#operator-combo')).toContainText('Instant Protocol');
+      await page.goBack();
+      await expect(field).toHaveValue('Instant Protocol Chain');
+      await page.locator('.roster-card').first().click();
+      await expect(page.getByRole('link', { name: /Back/ })).toHaveAttribute('href', /q=Instant/);
+      await expect(page.getByRole('heading', { name: 'Perlica' })).toBeVisible();
+      await fits(page);
+
+      if (await page.locator('[href^="/weapons?type="]').count()) {
+        await expect(page.getByRole('region', { name: 'Credits' })).toContainText('JP');
+        await page.getByRole('link', { name: 'Arts Unit' }).click();
+        await expect(page).toHaveURL(/weapons\?type=Arts(?:%20|\+)Unit/);
+        await expect(page.locator('.roster-card').first()).toContainText('Arts Unit');
+        await fits(page);
+        const first = page.locator('.roster-card').first();
+        await first.click();
+        const dialog = page.getByRole('dialog');
+        await expect(dialog).toContainText('Skills · Rank 1');
+        await expect(page).toHaveURL(/item=wpn_/);
+        await page.keyboard.press('Escape');
+        await expect(dialog).toHaveCount(0);
+        await expect(first).toBeFocused();
+        await first.click();
+        await page.reload();
+        await expect(dialog).toContainText('Skills · Rank 1');
+        await page.getByRole('link', { name: 'Compatible operators' }).click();
+        await expect(page).toHaveURL(/operators\?type=Arts(?:%20|\+)Unit/);
+        await expect(page.locator('.roster-card').filter({ hasText: 'Perlica' })).toHaveCount(1);
+      }
+      assert.deepEqual(errors, []);
+    });
+  }
+}
+
+for (const width of [1360, 390]) {
+  test(`Artwork recovers from failures before and after hydration at ${width}`, async t => {
+    const page = await browser.newPage({ baseURL, viewport: { width, height: 844 } });
+    t.after(() => page.close());
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    let failSplash = true;
+    let failPortrait = false;
+    const attempts = [];
+    await page.route('**/endfield/splash/*.webp', route => {
+      attempts.push('splash');
+      return failSplash ? route.abort() : route.continue();
+    });
+    await page.route('**/endfield/operators/Perlica.webp', route => {
+      attempts.push('portrait');
+      return failPortrait ? route.abort() : route.continue();
+    });
+
+    // Hold the scripts until the server-rendered image has already failed.
+    const scripts = '**/_next/static/**/*.js*';
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    await page.route(scripts, async route => { await gate; await route.continue(); });
+    try {
+      await page.goto('/operators/perlica', { waitUntil: 'commit' });
+      await page.locator('img[alt="Perlica splash art"]').waitFor({ state: 'attached', timeout: 6000 });
+      // next dev hides the body until its scripts run, preventing lazy images from loading.
+      if (await page.locator('style[data-next-hide-fouc]').count()) {
+        await page.addStyleTag({ content: 'html body { display: block; }' });
+      }
+      await page.waitForFunction(() => {
+        const image = document.querySelector('img[alt="Perlica splash art"]');
+        return image?.complete && !image.naturalWidth;
+      }, undefined, { timeout: 6000 });
+    } finally {
+      release();
+      await page.unroute(scripts);
+    }
+    const portrait = page.getByRole('img', { name: 'Perlica portrait' });
+    await expect(portrait).toBeVisible();
+    await expect.poll(() => portrait.evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
+    await expect(page.locator('iframe')).toHaveCount(0);
+    await fits(page);
+
+    failPortrait = true;
+    await page.reload();
+    const retry = page.getByRole('button', { name: 'Retry' });
+    await expect(retry).toBeVisible();
+    await expect(page.locator('#operator-artwork').getByRole('status')).toContainText('Artwork unavailable');
+    attempts.length = 0;
+    await retry.click();
+    await expect.poll(() => attempts.length).toBe(2);
+    await expect(retry).toBeVisible();
+    assert.deepEqual(attempts, ['splash', 'portrait']);
+    failSplash = false;
+    await retry.click();
+    const splash = page.getByRole('img', { name: 'Perlica splash art' });
+    await expect(splash).toBeVisible();
+    await expect.poll(() => splash.evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
+    await expect(retry).toHaveCount(0);
+    assert.deepEqual(attempts, ['splash', 'portrait', 'splash']);
+    assert.deepEqual(errors, []);
+  });
+}
+
+for (const [width, theme] of [[1360, 'dark'], [360, 'light']]) {
+  test(`Official headlines, keyboard categories and unavailable covers at ${width}`, async t => {
+    const page = await browser.newPage({ baseURL, viewport: { width, height: 844 }, reducedMotion: 'reduce' });
+    t.after(() => page.close());
+    await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
+    const referrers = [];
+    await page.route('https://web-static.hg-cdn.com/**', route => {
+      if (route.request().headers().referer) referrers.push(route.request().headers().referer);
+      return route.abort();
+    });
+    await page.goto('/');
+    await expect(page.getByRole('link', { name: 'Story art', exact: true })).toHaveAttribute('href', '/archive?section=stories');
+    await expect(page.getByRole('link', { name: 'Interactive map' })).toHaveAttribute('href', '/archive?section=maps');
+    const cards = page.locator('main a[href^="https://endfield.gryphline.com/en-us/news/"]');
+    const homepage = await cards.evaluateAll(links => links.map(link => link.href));
+    await page.getByRole('link', { name: 'View all news' }).click();
+    await expect(page).toHaveURL(/\/news$/);
+    await expect(page.getByRole('link', { name: /Official news/i })).toHaveAttribute('href', 'https://endfield.gryphline.com/en-us/news');
+    if (!homepage.length) return;
+    await expect(cards.first()).toBeVisible();
+    await fits(page);
+    assert.deepEqual(await cards.evaluateAll(links => links.slice(0, 3).map(link => link.href)), homepage);
+    await expect(cards.first().locator('[data-glyph="nav"]')).toBeVisible();
+    await expect(cards.first()).toHaveAttribute('target', '_blank');
+    await page.getByRole('tab', { name: 'All' }).press('ArrowRight');
+    await expect(page).toHaveURL(/category=news/);
+    await page.getByRole('tab', { name: 'News' }).press('ArrowRight');
+    await expect(page).toHaveURL(/category=notices/);
+    await page.reload();
+    await expect(page.getByRole('tab', { name: 'Notices' })).toHaveAttribute('aria-selected', 'true');
+    const search = page.getByRole('searchbox', { name: 'Search news' });
+    await search.fill('no such announcement exists here');
+    await expect(page.getByRole('heading', { name: 'No matching news' })).toBeVisible();
+    await page.getByRole('button', { name: 'Clear search and filters' }).click();
+    await expect(page.getByRole('tab', { name: 'All' })).toHaveAttribute('aria-selected', 'true');
+    await expect(search).toHaveValue('');
+    assert.deepEqual(referrers, []);
+  });
+}
+
+for (const width of [320, 390, 1360]) {
+  test(`Potential illustrations, shared zoom selection and stable captions at ${width}`, async t => {
+    const page = await browser.newPage({ baseURL, viewport: { width, height: 844 }, reducedMotion: 'reduce' });
+    t.after(() => page.close());
+    const full = [];
+    let failNext = false;
+    await page.route('**/endfield/potential/*.webp', route => {
+      full.push(route.request().url());
+      return failNext ? route.abort() : route.continue();
+    });
+    await page.goto('/operators/perlica');
+    const art = page.locator('#operator-artwork img');
+    const next = page.getByRole('button', { name: 'Next artwork' });
+    await expect(art).toHaveAttribute('alt', 'Perlica splash art');
+    await expect(art).toBeVisible();
+    if (!await next.count()) return t.skip('No staged potential artwork in this snapshot');
+    await expect(page.getByRole('button', { name: 'Start artwork rotation' })).toBeVisible();
+    assert.deepEqual(full, []);
+    failNext = true;
+    await next.click();
+    const retry = page.getByRole('button', { name: 'Retry' });
+    await expect(retry).toBeVisible();
+    failNext = false;
+    await retry.click();
+    await expect(art).toHaveAttribute('alt', /Potential 1 · The Guide/);
+    await expect.poll(() => art.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+    assert.equal(full.length, 2);
+    await page.getByRole('button', { name: /Enlarge Perlica/ }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toHaveAccessibleName('Perlica · Artwork');
+    await expect(dialog.getByText('Artist · STAR影法师')).toBeVisible();
+    const fitted = dialog.locator('#enlarged-artwork');
+    const before = await fitted.boundingBox();
+    await page.keyboard.press('ArrowRight');
+    await expect(fitted.locator('img')).toHaveAttribute('alt', /Potential 1 · The Revelation/);
+    await expect(dialog.getByText('Artist · 大明')).toBeVisible();
+    await expect(dialog.getByText('3 / 5')).toBeVisible();
+    assert.deepEqual(await fitted.boundingBox(), before);
+    await dialog.getByRole('button', { name: 'Zoom in' }).click();
+    await fitted.press('ArrowRight');
+    await expect(fitted.locator('img')).toHaveAttribute('alt', /The Revelation/);
+    await dialog.getByRole('button', { name: 'Fit', exact: true }).click();
+    await fitted.press('ArrowRight');
+    await expect(fitted.locator('img')).toHaveAttribute('alt', /Potential 3 · The Protocol/);
+    await dialog.getByRole('button', { name: 'Next artwork' }).click();
+    await expect(fitted.locator('img')).toHaveAttribute('alt', /Potential 5 · The Future/);
+    await expect.poll(() => fitted.locator('img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+    await fits(page);
+    if (width === 390) {
+      // Rotate the open phone dialog. A stacked picker once left only 86px for this artwork.
+      await page.setViewportSize({ width: 667, height: 375 });
+      await expect.poll(async () => (await fitted.locator('img').boundingBox())?.width).toBeGreaterThanOrEqual(400);
+      for (const control of await dialog.getByRole('button').all()) await expect(control).toBeInViewport({ ratio: 1 });
+      await expect(dialog.locator('[data-current="true"]')).toContainText('Artist');
+      await dialog.getByRole('button', { name: 'Previous artwork' }).click();
+      await expect(fitted.locator('img')).toHaveAttribute('alt', /Potential 3/);
+      await dialog.getByRole('button', { name: 'Next artwork' }).click();
+      await expect(fitted.locator('img')).toHaveAttribute('alt', /Potential 5/);
+    }
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Enlarge Perlica.*The Future/ })).toBeFocused();
+    await next.click();
+    await expect(art).toHaveAttribute('alt', 'Perlica splash art');
+  });
+}
+
+for (const width of [1440, 390]) {
+  test(`Operator files, language jumps, optional clips and keyboard search at ${width}`, async t => {
+    const page = await browser.newPage({ baseURL, viewport: { width, height: 844 }, reducedMotion: 'reduce' });
+    t.after(() => page.close());
+    const clips = [];
+    const subtitles = [];
+    page.on('request', request => {
+      if (request.url().includes('/endfield/captions/')) subtitles.push(request.url());
+    });
+    await page.route('https://endfield.wiki.gg/images/**', route => {
+      clips.push([route.request().url(), route.request().headers().referer || '']);
+      return route.abort();
+    });
+    await page.goto('/operators/ardelia');
+    await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--nav-h'));
+    if (!(await page.locator('#operator-voiceLines').count())) return t.skip('No operator archive in this release');
+    const skills = page.locator('[data-skill]');
+    assert.deepEqual(await skills.evaluateAll(rows => rows.map(row => row.dataset.skill)), ['basic', 'battle', 'combo', 'ultimate']);
+    const sheet = page.locator('#operator-overview');
+    await expect(sheet).toContainText('Lindsay Sheppard');
+    const jump = page.locator('nav[aria-label="Operator sections"] button');
+    await sheet.getByRole('button', { name: /Skills/ }).click();
+    await expect(skills.first().locator('h3')).toBeInViewport();
+    const rank = page.getByRole('slider', { name: 'Battle Skill rank' });
+    await rank.press('End');
+    await expect(rank).toHaveValue('12');
+    await expect(page.locator('#operator-battle dl')).toContainText('DMG Multiplier');
+    await expect(page.locator('#operator-talents')).toContainText('Friendly Presence');
+    await expect(page.locator('#operator-potential')).toContainText('Potential 5');
+    await jump.click();
+    await page.getByRole('option', { name: 'Files', exact: true }).click();
+    await expect(page).toHaveURL(/#files$/);
+    const file = page.locator('#operator-files details').filter({ hasText: 'FILE 1' });
+    await file.locator('summary').press('Enter');
+    await expect(file).toContainText("Mr. Dolly's Game I");
+    await expect(file).toHaveAttribute('open', '');
+    await sheet.getByRole('button', { name: /Jump to English voice lines/ }).click();
+    const voices = page.locator('#operator-voiceLines');
+    await expect(voices.locator('h2')).toBeInViewport();
+    await expect(voices.locator('[data-line-id]')).toHaveCount(81);
+    assert.equal(clips.length, 0);
+    assert.equal(subtitles.length, 0);
+    await sheet.getByRole('button', { name: /Jump to Japanese voice lines/ }).click();
+    await expect(voices.locator('[lang="ja"]').first()).toBeVisible();
+    await expect(voices).toContainText('Kanemoto Hisako');
+    assert.equal(subtitles.length, 1);
+    assert.ok(subtitles[0].endsWith('chr_0025_ardelia-jp.json'));
+    const query = page.getByRole('searchbox', { name: 'Search voice lines' });
+    await query.fill('no matching text in this recording');
+    await expect(voices.locator('[data-line-id]')).toHaveCount(0);
+    await query.fill('Operation Prep 1');
+    await expect(voices.locator('[data-line-id]')).toHaveCount(1);
+    await voices.locator('[data-line-id] button').click();
+    await expect.poll(() => clips.length).toBe(1);
+    assert.match(clips[0][0], /\/Ardelia-001-JP\.ogg/);
+    assert.equal(clips[0][1], '');
+    await expect(voices).toContainText('Professor');
+    await expect(voices.getByRole('link', { name: /Audio via Endfield Wiki/ })).toHaveAttribute('href', 'https://endfield.wiki.gg/wiki/Ardelia/Dialogue');
+    const direct = page.getByRole('combobox', { name: 'Search operators', exact: true });
+    if (width < 901) {
+      // Ensure the scroll spy has observed the artwork before switching operators.
+      // A fast keyboard pick otherwise sometimes beats the next animation frame.
+      await page.evaluate(() => scrollTo(0, 0));
+      await expect(jump).toContainText('Artwork');
+    }
+    await direct.fill('perlica');
+    await direct.press('ArrowDown');
+    await direct.press('Enter');
+    await expect(page).toHaveURL(/\/operators\/perlica#voiceLines/);
+    await expect(voices.locator('h2')).toBeInViewport();
+    await expect(voices).not.toContainText('Kanemoto Hisako');
+    await page.keyboard.press('Control+k');
+    await page.getByRole('combobox', { name: 'Search Endfield' }).fill('kanemoto');
+    await page.getByRole('option').first().click();
+    await expect(page).toHaveURL(/\/operators\/ardelia\?voice=jp#voiceLines/);
+    await expect(voices.locator('[lang="ja"]').first()).toBeVisible();
+    await expect(voices.locator('[data-line-id]')).toHaveCount(81);
+    await fits(page);
+  });
+}
+
+test('An expanded information panel retains usable Perlica thumbnails on narrow desktops', async t => {
+  const page = await browser.newPage({ baseURL, viewport: { width: 901, height: 640 }, reducedMotion: 'reduce' });
+  t.after(() => page.close());
+  await page.goto('/operators/perlica');
+  await page.getByRole('button', { name: 'Widen information panel' }).click();
+  await expect(page.getByRole('button', { name: 'Restore artwork width' })).toBeVisible();
+  const buttons = await page.locator('#operator-art button').all();
+  for (const button of buttons) {
+    const rect = await button.boundingBox();
+    assert.ok(rect && rect.width >= 24 && rect.height >= 24, 'Artwork navigation keeps a usable target');
+    await expect(button).toBeInViewport({ ratio: 1 });
+  }
+  await fits(page);
+});

@@ -1,0 +1,66 @@
+.tools {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 18px;
+}
+.search { flex: 1 1 200px; max-width: 360px; }
+.gallery {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 264px), 1fr));
+}
+.gallery[data-section="characterStories"],
+.gallery[data-section="patches"] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 346px), 1fr));
+}
+.gallery[data-section="bosses"] {
+  grid-template-columns: repeat(auto-fill, minmax(min(46%, 174px), 1fr));
+}
+.art {
+  width: 100%;
+  height: auto;
+  display: block;
+  aspect-ratio: 1200/872;
+  object-fit: contain;
+  background: var(--row-grad);
+}
+.gallery[data-section="patches"] .art,
+.gallery[data-section="gamemodes"] .art { aspect-ratio: 16/9; }
+.gallery[data-section="bosses"] .art { aspect-ratio: 1; }
+.gallery[data-section="characterStories"] .art { aspect-ratio: 900/352; }
+.caption { display: grid; gap: 4px; padding: var(--card-inset); overflow-wrap: anywhere; }
+
+.viewer { --dialog-w: 1240px; }
+.portrait { --dialog-w: 460px; }
+.viewer .image, .portrait .image {
+  min-height: 0;
+  flex: 1 1 auto;
+  display: flex;
+  justify-content: center;
+}
+.image img {
+  display: block;
+  max-width: 100%;
+  min-height: 0;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+.controls, .sequence {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.controls { flex-wrap: wrap; justify-content: space-between; margin-top: var(--heading-gap); }
+.sequence { flex: 1; justify-content: center; }
+.position { font-variant-numeric: tabular-nums; min-width: 7ch; text-align: center; }
+@media (max-width: 850px) {
+  .search { max-width: 100%; }
+}
+@media (max-width: 520px) {
+  .tools nav { column-gap: 14px; }
+  .controls { justify-content: center; }
+}

@@ -1,0 +1,14 @@
+.clock { text-align: left; min-height: var(--control-h); }
+.clock:global(.site-nav-clock-drawer) { margin-top: 4px; align-items: center; gap: 4px; }
+.clock:global(.site-nav-clock-mobile) :global(.site-nav-clock-reset) { min-width: 7ch; }
+.clock:hover :global(.site-nav-clock-label), .clock:focus-visible :global(.site-nav-clock-label) { color: var(--teal); }
+.zone { display: block; font: 500 10px/1.1 var(--font-mono); letter-spacing: normal; }
+.times {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 8px;
+  margin: 0 10px 8px;
+  color: var(--text-dim);
+  font: 400 12px/1.5 var(--font-body);
+}
+.times dd { margin: 0; text-align: right; color: var(--text); font: 500 12px/1.5 var(--font-mono); }

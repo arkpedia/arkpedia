@@ -1,3 +1,4 @@
+import { musicKey } from './edition';
 /**
  * Where the music was, carried into the next document of this tab.
  *
@@ -20,7 +21,7 @@
  * one press of Play away.
  */
 
-export const MUSIC_RESUME_KEY = 'arkpediaMusicResume';
+export const MUSIC_RESUME_KEY = musicKey('arkpediaMusicResume');
 /** How long a record waits for the next document: a reload takes seconds; a tab the browser
  *  dropped in the background and reloads when it is shown again may take minutes. */
 export const MUSIC_RESUME_MAX_AGE_MS = 3 * 60 * 1000;

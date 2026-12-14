@@ -1,10 +1,11 @@
+import { musicKey } from './edition';
 import { MUSIC_FAVORITES_KEY, readMusicFavorites } from './musicFavorites';
 import { isStoredTrackId } from './trackId';
 import { SaidError } from '@/lib/i18n/said';
 
 /** Portable Arkpedia playlists: stable track ids (YouTube video ids, or msr:<cid> for a song that
  *  plays from Monster Siren, lib/music/trackId.ts) in the reader's chosen order. */
-export const MUSIC_PLAYLISTS_KEY = 'arkpedia.music-playlists.v1';
+export const MUSIC_PLAYLISTS_KEY = musicKey('arkpedia.music-playlists.v1');
 export const MUSIC_PLAYLISTS_EVENT = 'arkpediaMusicPlaylistsChanged';
 export const FAVORITES_PLAYLIST_ID = 'arkpedia-favourites';
 export const FAVORITES_PLAYLIST_NAME = 'Favourites';

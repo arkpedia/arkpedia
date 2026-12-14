@@ -59,10 +59,10 @@ test('every album cover on the music pages goes through AlbumCover, so none can 
     fs.readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
       if (!/<Image\b[^>]*\bsrc=\{[^}]*[cC]over/.test(line)) return;
       // The now-playing cover fills a 280px frame and has its own ♪ fallback beside it.
-      if (file === 'pages/music/index.tsx' && /src=\{nowPlayingCover\}/.test(line)) return;
+      if (file === 'components/music/MusicPage.tsx' && /src=\{nowPlayingCover\}/.test(line)) return;
       offenders.push(`${file}:${i + 1}: ${line.trim()}`);
     });
   }
   assert.deepEqual(offenders, []);
-  assert.match(fs.readFileSync('pages/music/discover.tsx', 'utf8'), /<AlbumCover coverPath=\{a\.coverPath\}/);
+  assert.match(fs.readFileSync('components/music/MusicDiscover.tsx', 'utf8'), /<AlbumCover coverPath=\{a\.coverPath\}/);
 });

@@ -1,0 +1,6 @@
+# Isolated build output and media staged from arkpedia-image-assets
+/out/
+/public/
+/next-env.d.ts
+# Next writes a copy of the parent project’s agent banner during dev.
+/AGENTS.md
