@@ -42,6 +42,10 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     at: LATEST_CHANGE,
+    added: [{
+      title: 'Hop over to Arkpedia Endfield',
+      detail: 'Press Beta beside the Arkpedia name and the Endministrator pops out; press them to switch sites.',
+    }],
     changed: [{
       title: 'Closer Global date estimates',
       detail: 'Events and banners that have only run on CN are now dated by how far behind Global has run lately, not a fixed six months.',
@@ -50,6 +54,9 @@ export const CHANGELOG: ChangelogEntry[] = [
       title: 'Copy the event rewards image',
       detail: 'The rewards picture on an event page now has Copy image, so you can paste it straight into a chat, in place of Copy link.',
       href: '/events',
+    }, {
+      title: 'A tidier Settings menu',
+      detail: 'Settings now matches Arkpedia Endfield, with the server clock, daily reset and your local reset time up top.',
     }],
   },
   {
