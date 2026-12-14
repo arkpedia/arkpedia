@@ -66,7 +66,9 @@ h2.farming-accordion-title { margin: 0; }
 }
 .farming-accordion-header:hover { border-color: var(--teal); color: var(--teal); }
 .farming-accordion-section.open .farming-accordion-header { border-radius: var(--radius) var(--radius) 0 0; }
-.farming-accordion-arrow { font-size: 13px; color: var(--text-dim); }
+/* One ▸ that turns to point down when the tier is open, like .enemy-flavour-drop. */
+.farming-accordion-arrow { display: inline-block; font-size: 13px; color: var(--text-dim); }
+.farming-accordion-section.open .farming-accordion-arrow { transform: rotate(90deg); }
 .farming-accordion-header:hover .farming-accordion-arrow { color: var(--teal); }
 .farming-accordion-body-wrap {
   display: grid;
@@ -135,6 +137,8 @@ h2.farming-accordion-title { margin: 0; }
      the row's actual data -- could not be read across. */
   min-height: 2.4em;
 }
+/* Tier 3's narrower columns wrap the long names ("Liquefied High-Energy Gas") to three. */
+.farming-tile-grid-t3 .farming-material-name-open { min-height: 3.6em; }
 
 .farming-stage-chips {
   display: flex;

@@ -17,11 +17,11 @@ export default function GamesPage() {
       <ul className={styles.games} aria-label={text('hub.choose')}>
         {GAMES.map((game) => <li key={game.href}>
           <Link href={game.href} prefetch={false} className={`${styles.card} lift`} aria-labelledby={`game-${game.icon}`}>
-            <span className={styles.icon} aria-hidden="true">{ICONS[game.icon]}</span>
+            <span className={`${styles.icon} lift-ink`} aria-hidden="true">{ICONS[game.icon]}</span>
             <div>
               <h2 id={`game-${game.icon}`} className="entity-title">{text(`game.${game.id}.name`)}</h2>
               <p>{text(`game.${game.id}.description`)}</p>
-              <span className={styles.play}>{text('hub.play')} <span aria-hidden="true">→</span></span>
+              <span className={`${styles.play} lift-ink`}>{text('hub.play')} <span aria-hidden="true">→</span></span>
             </div>
           </Link>
         </li>)}

@@ -107,4 +107,5 @@ export const INFO_TEXT = defineText('info', 'About, credits, search and errors',
   'error.operators': 'Operators',
   'error.schedule': 'Schedule',
   'error.stages': 'Stages',
+  'error.searchFor': 'Search for “{query}”',
 });

@@ -119,7 +119,7 @@
   .event-dorm-reaction { animation: dormReactionFloat 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
   .btn-bare.skin-nav-stepper-btn { transition: color 0.15s ease, background-color 0.15s ease; }
   .btn-bare.skin-nav-arrow,
-  .btn-bare.skin-zoom-nav { transition: color 0.18s ease, filter 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
+  .btn-bare.skin-zoom-nav { transition: color 0.18s ease, filter 0.18s ease; }
   @keyframes skinSlideInNext {
     from { opacity: 0; transform: translateX(18px); }
     to { opacity: 1; transform: translateX(0); }
@@ -190,7 +190,7 @@
   .tab {
     transition: color var(--dur-1) ease, scale var(--dur-1) var(--ease);
   }
-  :is(button:not(.btn-bare), a.ghost, a.primary, a.danger, .btn, .filter-chip, .tab):active:not(:disabled, [aria-disabled="true"], .op-carousel-main-btn, .gacha-banner-sidebar-item, .front-gacha-thumb, .results-chip) {
+  :is(button:not(.btn-bare), a.ghost, a.primary, a.danger, .btn, .filter-chip, .tab):active:not(:disabled, [aria-disabled="true"], .op-carousel-main-btn, .gacha-banner-sidebar-item, .front-gacha-thumb, .results-chip, .gacha-pull-tile) {
     scale: 0.97;
   }
 
@@ -442,6 +442,78 @@
   @keyframes ticker-band-in { from { transform: translateX(100%); } }
   @keyframes ticker-band-out { to { transform: translateX(-100%); } }
 }
+
+/* --- Quiet-polish sweep (2026-12): state changes that snapped now ease ------------------
+   Paint, opacity and scale only; nothing here moves layout. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Home: the Community dots are the Events pip, with its scale and colour fade. */
+  .front-community-dot::before { transition: transform var(--dur-1) var(--ease), background-color var(--dur-1) ease; }
+  @media (hover: hover) {
+    .front-community-dot:hover::before { transform: scale(1.15); }
+  }
+  /* Home: the Events carousel fades its slide in as Community does, but only after a turn
+     (the first slide is the hero, painted at once). */
+  .front-events-slides[data-turned] > .front-events-slide[data-current] { animation: front-community-fade-in var(--dur-2) var(--ease); }
+
+  /* Nav: the bar's search icon is btn-bare, but sits beside the gear and the avatar, so it
+     fades and gives as they do. */
+  .site-search-trigger { transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease, color var(--dur-1) ease, scale var(--dur-1) var(--ease); }
+  .site-search-trigger:active { scale: 0.97; }
+  /* Phone drawer: a fold turns its chevron, and the opened links fade in (opacity only).
+     Own keyframes, not img-arrive, which imageArrival.ts listens for. */
+  .mobile-nav-group-chev { transition: transform var(--dur-1) var(--ease); }
+  .mobile-nav-group-links:not([hidden]) { animation: nav-fold-in var(--dur-2) var(--ease); }
+  @keyframes nav-fold-in { from { opacity: 0; } }
+
+  /* Links and summaries drawn as controls: the chip's fade and press. */
+  .site-search-example,
+  .credits-disclosure > summary { transition: border-color var(--dur-1) ease, color var(--dur-1) ease, scale var(--dur-1) var(--ease); }
+  :is(.site-search-example, .credits-disclosure > summary):active { scale: 0.97; }
+  .site-search-page-row { transition: background-color var(--dur-1) ease; }
+  .site-search-page-row .site-search-title { transition: color var(--dur-1) ease; }
+
+  /* Skins: the dialog and zoom arrows nudge and press their svg, not the absolutely
+     centred button. */
+  .btn-bare:is(.skin-nav-arrow, .skin-zoom-nav) svg { transition: translate var(--dur-1) var(--ease), scale var(--dur-1) var(--ease); }
+  .btn-bare:is(.skin-nav-arrow, .skin-zoom-nav):active:not(:disabled) svg { scale: 0.94; }
+  @media (hover: hover) {
+    .btn-bare.skin-nav-prev:hover:not(:disabled) svg { translate: -3px 0; }
+    .btn-bare.skin-nav-next:hover:not(:disabled) svg { translate: 3px 0; }
+    .btn-bare.skin-zoom-prev:hover svg { translate: -4px 0; }
+    .btn-bare.skin-zoom-next:hover svg { translate: 4px 0; }
+  }
+  /* Skins: a card's name eases to teal with its edge. Operators: the sort arrow turns over
+     when the order flips. */
+  .skin-card-name { transition: color var(--dur-1) ease; }
+  .roster-sort-direction > span { transition: rotate var(--dur-2) var(--ease); }
+
+  /* /stages and /game-modes link rows: the teal edge and fill fade in, with the emblem. */
+  a.terminal-row { transition: border-color var(--dur-1) ease, background-color var(--dur-1) ease; }
+  a.terminal-row .gm-modemark { transition: color var(--dur-1) ease; }
+  /* Calendar event drawer: the dimming scrim fades with the drawer's slide. */
+  .schedule-panel-scrim { transition: opacity var(--dur-2) var(--ease); }
+  /* /games cards: the icon tile and PLAY ink fade to teal with the card's edge. */
+  .lift-ink { transition: color var(--dur-1) ease; }
+
+  /* /gacha-simulator pull buttons: the press eases back, with their own ring and 1px rise. */
+  .gacha-action { transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease, color var(--dur-1) ease, box-shadow var(--dur-1) ease, transform var(--dur-1) ease, scale var(--dur-1) var(--ease); }
+  /* Disclosure chevrons (/farming tiers, Pull history): one arrow turns instead of swapping glyphs. */
+  .farming-accordion-arrow,
+  .gacha-history-arrow { transition: transform var(--dur-1) var(--ease); }
+
+  /* Music rail links ease their hover and current fills (anchors only: the Playlists
+     button keeps the shared press). */
+  a.music-workspace-link { transition: background-color var(--dur-1) ease, color var(--dur-1) ease; }
+  /* Favourite heart: one pop when a heart is turned on, keyed on the press. */
+  [data-heart-pop] svg { animation: music-heart-pop 360ms var(--ease); }
+  @keyframes music-heart-pop { 0% { scale: 0.6; } 55% { scale: 1.18; } 100% { scale: 1; } }
+
+  /* Tier List and Chart Maker: drop targets and tiles ease their fill, border and drag fade. */
+  [data-maker-theme] [data-row],
+  [data-maker-theme] [data-plane] { transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease); }
+  [data-maker-theme] [data-item] { transition: border-color var(--dur-1) ease, opacity var(--dur-1) var(--ease); }
+}
+
 
 @media (prefers-reduced-motion: no-preference) {
   .music-lyric-line { transition: color 0.5s ease, transform 0.5s ease; }

@@ -46,6 +46,7 @@ export const RECRUITMENT_TEXT = defineText('recruitment', 'Recruitment calculato
   // The tag picker.
   'picker.title': 'Your tags',
   'picker.clear': 'Clear tags',
+  'picker.clearNothing': 'No tags selected yet.',
   'picker.full': 'All five selected. Remove a tag to change it.',
   'picker.help': 'Select up to five tags from your recruitment slot.',
   'picker.selected': '{count} of {max} tags selected',

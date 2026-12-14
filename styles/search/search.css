@@ -170,7 +170,7 @@
 }
 .site-search-page-row:hover,
 .site-search-page-row:focus-visible { background: var(--panel-2); }
-.site-search-page-row:hover .site-search-title { color: var(--teal); }
+.site-search-page-row:is(:hover, :focus-visible) .site-search-title { color: var(--teal); }
 
 /* The empty state: with no query this page was a field and 700px of ground, so a
    reader who did not already know a record's exact name had no way in. */

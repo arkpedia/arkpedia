@@ -483,28 +483,36 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
 .front-community-dots {
   display: flex;
   flex-wrap: wrap;
+  gap: 4px;
   margin-top: 10px;
   justify-content: center;
 }
+/* The Events pip (above), so the page's two carousels share one dot: the button is a
+   28px target that draws nothing; ::before is the dot. */
 .front-community-dot {
-  width: 6px;
-  height: 6px;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.front-community-dot::before {
+  content: '';
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   /* --text-dim, like the events pips: --line measured 1.31:1 on the panel. */
   background: var(--text-dim);
-  /* The dot is a button now (tap to jump to a slide). content-box + padding
-     keeps the visible dot at 6px while growing the tap target to 24px, which
-     is also why the container above no longer needs its own gap. */
-  appearance: none;
-  border: 0;
-  padding: 9px;
-  box-sizing: content-box;
-  background-clip: content-box;
-  cursor: pointer;
 }
-/* Longhand on purpose: the background shorthand would reset background-clip
-   and flood the whole 24px tap pad with teal. */
-.front-community-dot.active { background-color: var(--teal); }
+.front-community-dot.active::before { transform: scale(1.15); }
+.front-community-dot[aria-current="true"]::before { background: var(--teal); }
+.front-community-dot:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
 
 /* Mobile: one full-page scroller in a specific order, instead of two
    independently-scrolling columns. display: contents removes the

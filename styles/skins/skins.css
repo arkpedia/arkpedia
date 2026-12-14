@@ -35,7 +35,7 @@
   transition: border-color 0.15s;
 }
 .skin-card:hover, .skin-card:focus-visible { border-color: var(--teal); }
-.skin-card:hover .skin-card-name { color: var(--teal); }
+.skin-card:is(:hover, :focus-visible) .skin-card-name { color: var(--teal); }
 .skin-image-wrap {
   position: relative;
   z-index: 1;
@@ -63,7 +63,10 @@
   font: 600 13px/1.2 var(--font-body);
 }
 .skin-card-available { color: var(--amber); }
-.skin-card-price { grid-column: 2; justify-self: end; text-align: right; }
+.skin-card-price { grid-column: 2; justify-self: end; text-align: right; text-wrap: balance; }
+/* A price with no "Now Available" beside it takes the whole strip, so a two-currency
+   price does not wrap its unit onto a line of its own. */
+.skin-card-price:only-child { grid-column: 1 / -1; }
 .skin-card-art-meta > * { min-width: 0; overflow-wrap: anywhere; }
 
 /* --- the detail dialog ---------------------------------------------------------------- */
@@ -126,9 +129,6 @@
 }
 .btn-bare.skin-nav-prev { left: max(16px, calc(50% - var(--dialog-w, 1080px) / 2 - 72px)); }
 .btn-bare.skin-nav-next { right: max(16px, calc(50% - var(--dialog-w, 1080px) / 2 - 72px)); }
-.btn-bare.skin-nav-prev:hover { transform: translateY(-50%) translateX(-3px); }
-.btn-bare.skin-nav-next:hover { transform: translateY(-50%) translateX(3px); }
-.btn-bare.skin-nav-arrow:active { transform: translateY(-50%) scale(0.94); }
 @media (min-width: 1220px) {
   .skin-nav-stepper .skin-nav-stepper-btn { display: none; }
   .skin-nav-stepper { border-color: transparent; background: transparent; padding: 0; }
@@ -202,9 +202,6 @@
 }
 .btn-bare.skin-zoom-prev { left: 16px; }
 .btn-bare.skin-zoom-next { right: 16px; }
-.btn-bare.skin-zoom-prev:hover { transform: translateY(-50%) translateX(-4px); }
-.btn-bare.skin-zoom-next:hover { transform: translateY(-50%) translateX(4px); }
-.btn-bare.skin-zoom-nav:active { transform: translateY(-50%) scale(0.94); }
 .skin-zoom-position { font-family: var(--font-mono); font-size: 12px; color: var(--scrim-ink-dim); white-space: nowrap; }
 @media (max-width: 640px) {
   .btn-bare.skin-zoom-nav { width: 44px; height: 76px; }

@@ -52,6 +52,8 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
   ];
 
   const [activeKey, setActiveKey] = useState<string | null>(null);
+  // Set on the first real turn: the first slide is the page's hero and must not fade in.
+  const [turned, setTurned] = useState(false);
   const slideKeys = JSON.stringify(slides.map(slide=>slide.key));
   const activeIndex = Math.max(0,slides.findIndex(slide=>slide.key===activeKey));
   const [paused, setPaused] = useState(false);
@@ -63,8 +65,11 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
   useEffect(() => {
     if (paused || showingStartCard || slides.length <= 1) return;
     const interval = setInterval(() => {
-      if (panelRef.current?.querySelector('.front-event-start-trigger:focus')) return;
+      // Hold the slide while the reader points at or is inside the panel (as Community does): a turn
+      // would make the focused slide inert and drop keyboard focus.
+      if (panelRef.current?.matches(':hover, :focus-within')) return;
       const keys = JSON.parse(slideKeys) as string[];
+      setTurned(true);
       setActiveKey(key => keys[(Math.max(0,keys.indexOf(key??''))+1)%keys.length]);
     }, SLIDE_INTERVAL_MS);
     return () => clearInterval(interval);
@@ -77,6 +82,7 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
   }, []);
 
   function selectSlide(i: number) {
+    if (i !== activeIndex) setTurned(true);
     setActiveKey(slides[i].key);
     setPaused(true);
     if (resumeTimeoutRef.current) clearTimeout(resumeTimeoutRef.current);
@@ -89,7 +95,7 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
       {slides.length === 0 && <p className="hint">{t('events.none')}</p>}
       {/* Overlap the slides in one grid cell so the tallest caption reserves the space
           for every selection, including broadcasts with regional links. */}
-      <div className="front-events-slides">
+      <div className="front-events-slides" data-turned={turned ? '' : undefined}>
         {slides.map((slide, index) => {
           const current = index === activeIndex;
           const shopEnd = slide.event ? eventShopEnd(slide.event) : null;

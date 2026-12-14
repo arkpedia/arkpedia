@@ -230,6 +230,9 @@
 .account-card.account-card-empty {
   display: grid;
   place-items: center;
+  grid-template-columns: 1fr;
+  grid-template-areas: none;
+  padding: 20px;
   background: var(--panel-grad);
   border: 1px solid var(--line);
   color: var(--text);

@@ -1,5 +1,5 @@
 import ReorderHandle from '@/components/ui/ReorderHandle';
-import type { DragEvent, PointerEvent } from 'react';
+import { useState, type DragEvent, type PointerEvent } from 'react';
 import AlbumCover from './AlbumCover';
 import SongActionsMenu from './SongActionsMenu';
 import SongPlaylistPicker from './SongPlaylistPicker';
@@ -76,8 +76,12 @@ export interface SongRowProps {
 }
 
 function ActionButton({ label, tip, icon, onClick, pressed, toggleClass = 'music-song-favorite' }: { label: string; tip: string; icon: Parameters<typeof TransportIcon>[0]['name']; onClick: () => void; pressed?: boolean; toggleClass?: string }) {
+  // A one-time pop when a heart is turned on, keyed on the press (not on aria-pressed) so a
+  // list of favourites does not replay it as it mounts. The motion itself is in motion.css.
+  const [pop, setPop] = useState(false);
   return <button type="button" className={`ghost music-song-action${pressed !== undefined ? ` ${toggleClass}` : ''}`} aria-label={label} data-tip={tip}
-    aria-pressed={pressed} onClick={onClick}>
+    aria-pressed={pressed} data-heart-pop={pop || undefined} onAnimationEnd={() => setPop(false)}
+    onClick={() => { if (pressed === false && toggleClass === 'music-song-favorite') setPop(true); onClick(); }}>
     <TransportIcon name={icon} size={18} />
   </button>;
 }

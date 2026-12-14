@@ -45,7 +45,7 @@
 .closedCard { display:flex; align-items:center; justify-content:space-between; gap:var(--card-inset); flex-wrap:wrap; }
 .closedCard h3, .closedCard p { margin:4px 0; }
 .previous > section + section { margin-top:var(--card-inset); }
-.previous { min-width:0; }
+.previous { min-width:0; margin-top:calc(var(--section-gap) - 14px); }
 .archive { position:relative; display:flex; align-items:center; min-height:160px; overflow:hidden; text-decoration:none; }
 .archiveCopy { position:relative; z-index:1; max-width:62%; padding:4px 10px; }
 .archiveTitle { margin:6px 0; }
@@ -75,6 +75,7 @@
 .samplePlane .samplePortrait { position:absolute; width:clamp(24px,4vw,38px); transform:translate(-50%,-50%); z-index:1; }
 @media (max-width:720px) {
   .page { gap:24px; }
+  .previous { margin-top:calc(var(--section-gap) - 24px); }
   .featureBody { grid-template-columns:minmax(0,1fr); }
   .showcase { grid-row:1; height:200px; }
   .copy { padding:4px 20px 22px; }

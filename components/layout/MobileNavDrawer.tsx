@@ -305,7 +305,7 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
                   <span>{navLabel(navGroupKey(group.id), group.label)}</span>
                   <span className="nav-menu-indicator" aria-hidden="true">
                   {changelogUnseen && group.items.some((link) => link.href === "/whats-new") ? <span className="nav-new-dot" /> : <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true" className="mobile-nav-group-chev">
-                    <path d={isOpen ? 'M5 12.5 10 7.5 15 12.5' : 'M5 7.5 10 12.5 15 7.5'} strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M5 7.5 10 12.5 15 7.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>}
                   </span>
                 </button>

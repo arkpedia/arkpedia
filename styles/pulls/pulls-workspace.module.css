@@ -148,6 +148,8 @@
 .page .forecast { display:block; padding:14px 20px; }
 .calculationHeading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; }
 .calculationHeading .forecastDate { margin:0; }
+/* Follow last banner sits with the Until field it governs (rule 22), not mid-row. */
+.calculationHeading > h2 { margin-right:auto; }
 .forecast dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) 1.2fr; gap:16px; }
 /* With the Skin wishlist's reservation as its own "− Skin planner" term (pages/pull-planner.tsx). A
    phone's two columns already fit four terms. */

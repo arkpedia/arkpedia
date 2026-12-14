@@ -19,7 +19,7 @@ import { useRouter } from 'next/router';
 import Image from '@/components/content/ContentImage';
 import { useListImage } from '@/components/content/ListThumbnail';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState, CSSProperties, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, CSSProperties, type ReactNode } from 'react';
 import { generateMonths, computeWeekBars, WeekEventSource } from '@/lib/schedule/timelineUtils';
 import { getAllEvents, fillMissingModeLaunches } from '@/lib/schedule/schedule';
 import { modeReleaseRow } from '@/lib/schedule/modeReleases';
@@ -447,7 +447,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
           {showPast ? <>
             {pastEvents.length ? <>
               <div className="events-list">
-                {pastEvents.slice(0, pastVisible).map(event => { const own = ownRow(event), poster = own?.art ?? event.poster; return <div className="events-row" key={event.name}>
+                {pastEvents.slice(0, pastVisible).map(event => { const own = ownRow(event), poster = own?.art ?? event.poster; return <div className="events-row rise-in" key={event.name}>
                   <Link prefetch={false} className="events-row-main" href={`/events/${encodeURIComponent(event.name)}`}>
                     <SchedulePoster>{poster && <Image src={poster} alt="" fill sizes="200px" style={{ objectFit: 'cover' }} />}</SchedulePoster>
                     <div className="events-row-info"><span className="events-row-name" lang={own.name ? own.lang : undefined}>{own.name ?? event.name}</span><time className="events-row-date" dateTime={new Date(event.start).toISOString()}>{codeNote(text, event.dateRange)}</time></div>
@@ -477,8 +477,11 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                     </SchedulePoster>
                     <div className="events-row-info">
                       <span className="events-row-name" lang={own.name ? own.lang : undefined}>{own.name ?? (e.bannerName ? bannerDisplayName(e.name) : e.name)}</span>
+                      {/* Each part is an inline-block, so a phone wraps between parts rather than at the hyphen in a range or in "CN-based estimate"; a part wider than the column still wraps inside itself instead of overflowing. */}
                       <span className="events-row-date">
-                        {[e.modeId ? text('list.launchDate', { date: e.dateRange }) : e.dateRange, qualifier(e.releaseTiming ?? (e.isPredicted ? 'estimated' : 'confirmed')), e.modeId ? text('list.permanent') : null].filter(Boolean).join(' · ')}
+                        {[e.modeId ? text('list.launchDate', { date: e.dateRange }) : e.dateRange, qualifier(e.releaseTiming ?? (e.isPredicted ? 'estimated' : 'confirmed')), e.modeId ? text('list.permanent') : null].filter(Boolean).map((part, i, parts) => (
+                          <Fragment key={i}>{i > 0 && ' '}<span className="events-row-date-part">{part}{i < parts.length - 1 ? ' ·' : ''}</span></Fragment>
+                        ))}
                       </span>
                       {e.featuredOperators.length > 0 && (
                         <div className="events-row-ops">
@@ -732,7 +735,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
               whole calendar 180px left to make room beside it. Always rendered, so the
               drawer can animate both ways; closed, it is visibility: hidden, which takes it
               out of the tab order and the accessibility tree. */}
-          {selectedEvent && <div className="schedule-panel-scrim" aria-hidden="true" />}
+          <div className={`schedule-panel-scrim${selectedEvent ? ' open' : ''}`} aria-hidden="true" />
           <div ref={panelRef} inert={!selectedEvent} className={`schedule-fullscreen-panel${selectedEvent ? ' open' : ''}`} role="dialog" aria-label={displayEvent ? ownDisplay?.name ?? displayEvent.name : text('panel.event')}>
             {displayEvent && (
               <div>

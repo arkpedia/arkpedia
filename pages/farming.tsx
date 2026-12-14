@@ -148,7 +148,7 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
                         onClick={() => toggleTier(n)}
                       >
                         <span>{t('tier', { n })}</span>
-                        <span className="farming-accordion-arrow" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
+                        <span className="farming-accordion-arrow" aria-hidden="true">▸</span>
                       </button>
                     </h2>
 

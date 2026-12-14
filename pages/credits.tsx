@@ -1,3 +1,4 @@
+import { useState, type MouseEvent, type SyntheticEvent } from 'react';
 import { siteTablesStaticProps } from '@/lib/content/server';
 import PageHeader from '@/components/ui/PageHeader';
 import PageMeta from '@/components/layout/PageMeta';
@@ -6,6 +7,7 @@ import { SPINE_RUNTIMES_LICENSE } from '@/lib/credits/spineLicense';
 import { SIL_OPEN_FONT_LICENSE, WEBFONTS } from '@/lib/credits/fonts';
 import { INFO_TEXT } from '@/components/info/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useHeightFloor } from '@/components/ui/useHeightFloor';
 
 /* The sources the site is built on (lib/credits/sources.ts), each with its links, and the licences
    it is used under. The Spine Runtimes License and the fonts' SIL Open Font License have to ship
@@ -21,6 +23,19 @@ function Links({ links }: { links: string[] }) {
 
 export default function CreditsPage() {
   const t = useSiteText(INFO_TEXT);
+  // The licences fold at the foot of the page: closing one while reading it must not shorten the
+  // page under the reader (ui-primitives rule 12), so each fold is a React commit the floor sees.
+  const floor = useHeightFloor('credits');
+  const [open, setOpen] = useState({ spine: false, ofl: false });
+  const toggle = (key: 'spine' | 'ofl') => (event: MouseEvent<HTMLElement>) => {
+    event.preventDefault();
+    setOpen((o) => ({ ...o, [key]: !o[key] }));
+  };
+  /* The browser can still open a fold itself (find in page): keep the state in step with it. */
+  const sync = (key: 'spine' | 'ofl') => (event: SyntheticEvent<HTMLDetailsElement>) => {
+    const isOpen = event.currentTarget.open;
+    setOpen((o) => (o[key] === isOpen ? o : { ...o, [key]: isOpen }));
+  };
   const families = WEBFONTS.map((font) => font.family);
   /** "A, B and C". */
   const fonts = families.length > 1
@@ -59,31 +74,34 @@ export default function CreditsPage() {
 
         <section className="op-section" id="licences" aria-labelledby="credits-licences">
           <h2 id="credits-licences">{t('credits.licences')}</h2>
-          <p className="credits-copy">
-            {t('credits.spine')}{' '}
-            <a href="https://esotericsoftware.com/spine-runtimes-license" target="_blank" rel="noopener noreferrer">{t('credits.licence')}</a>
-            {' · '}
-            <a href="https://github.com/EsotericSoftware/spine-runtimes/tree/3.8" target="_blank" rel="noopener noreferrer">{t('credits.source')}</a>
-          </p>
-          <details className="credits-disclosure">
-            <summary>{t('credits.spineLicence')}</summary>
-            <pre className="credits-licence">{SPINE_RUNTIMES_LICENSE}</pre>
-          </details>
-          <div className="credits-fonts">
-            <p className="credits-copy">{t('credits.fonts', { fonts })}</p>
-            <ul className="credits-list">
-              {WEBFONTS.map((font) => (
-                <li key={font.family}>
-                  <span className="credits-name">{font.family}</span>
-                  <span className="credits-notice">{font.copyright}</span>
-                  <Links links={[font.link]} />
-                </li>
-              ))}
-            </ul>
-            <details className="credits-disclosure">
-              <summary>{t('credits.ofl')}</summary>
-              <pre className="credits-licence">{SIL_OPEN_FONT_LICENSE}</pre>
+          <div ref={floor.ref}>
+            <p className="credits-copy">
+              {t('credits.spine')}{' '}
+              <a href="https://esotericsoftware.com/spine-runtimes-license" target="_blank" rel="noopener noreferrer">{t('credits.licence')}</a>
+              {' · '}
+              <a href="https://github.com/EsotericSoftware/spine-runtimes/tree/3.8" target="_blank" rel="noopener noreferrer">{t('credits.source')}</a>
+            </p>
+            <details className="credits-disclosure" open={open.spine} onToggle={sync('spine')}>
+              <summary onClick={toggle('spine')}>{t('credits.spineLicence')}</summary>
+              <pre className="credits-licence">{SPINE_RUNTIMES_LICENSE}</pre>
             </details>
+            <div className="credits-fonts">
+              <p className="credits-copy">{t('credits.fonts', { fonts })}</p>
+              <ul className="credits-list">
+                {WEBFONTS.map((font) => (
+                  <li key={font.family}>
+                    <span className="credits-name">{font.family}</span>
+                    <span className="credits-notice">{font.copyright}</span>
+                    <Links links={[font.link]} />
+                  </li>
+                ))}
+              </ul>
+              <details className="credits-disclosure" open={open.ofl} onToggle={sync('ofl')}>
+                <summary onClick={toggle('ofl')}>{t('credits.ofl')}</summary>
+                <pre className="credits-licence">{SIL_OPEN_FONT_LICENSE}</pre>
+              </details>
+            </div>
+            {floor.spacer}
           </div>
         </section>
       </main>

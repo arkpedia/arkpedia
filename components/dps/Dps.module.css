@@ -336,6 +336,9 @@
   cursor: pointer;
   font-weight: 600;
 }
+.panel summary:hover {
+  color: var(--teal);
+}
 .breakdown {
   font-weight: 400;
 }

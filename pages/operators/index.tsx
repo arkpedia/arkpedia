@@ -399,6 +399,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
     setObtainRaw('');
     setObtainType('all');
     setShowUnreleased(false);
+    setOwned('all');
   }
 
   // Loads saved filter/sort preferences once the router is ready --
@@ -569,14 +570,14 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
             <button
               type="button"
               className="ghost roster-sort-direction"
-              aria-pressed={sortDir === 'asc'}
+              data-dir={sortDir}
               onClick={() => setSortDir(sortDir === 'desc' ? 'asc' : 'desc')}
               aria-label={sortDir === 'desc' ? text('roster.sortDesc') : text('roster.sortAsc')}
               title={sortDir === 'desc' ? text('roster.sortDesc') : text('roster.sortAsc')}
             >
-              {sortDir === 'desc' ? '↓' : '↑'}
+              <span aria-hidden="true">↓</span>
             </button>
-            <button type="button" className={`ghost ${INLINE_RESET}`} onClick={resetFilters}>
+            <button type="button" className={`ghost ${INLINE_RESET}`} disabled={!search && activeFilters.length === 0} onClick={resetFilters}>
               {text('roster.reset')}
             </button>
             <span className="roster-sort-help">
@@ -651,10 +652,13 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
                           {op.class && getClassIconPath(op.class) && (
                             <OperatorGameIcon src={getClassIconPath(op.class)!} label={op.class} size={16} />
                           )}
-                          {op.branch && getBranchIconPath(op.branch) && (
-                            <OperatorGameIcon src={getBranchIconPath(op.branch)!} label={official.branchName(op.branch)} size={16} />
-                          )}
-                          {official.branch(op.branch) ? <span lang={official.lang}>{official.branch(op.branch)}</span> : op.branch}
+                          {/* The branch glyph and its name are one flex item, so they wrap together. */}
+                          <span className="roster-branch-label">
+                            {op.branch && getBranchIconPath(op.branch) && (
+                              <OperatorGameIcon src={getBranchIconPath(op.branch)!} label={official.branchName(op.branch)} size={16} />
+                            )}
+                            {official.branch(op.branch) ? <span lang={official.lang}>{official.branch(op.branch)}</span> : op.branch}
+                          </span>
                         </p>
                         {factionFilter !== 'all' && (
                           <p className="hint roster-faction-match-tag">

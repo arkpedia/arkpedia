@@ -1003,7 +1003,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                     {lastPulls.length > 0
                       ? lastPulls.map((item, i) => {
                         const slideDirection = lastPulls.length === 1 || i % 2 === 0 ? 'gacha-pull-slide-bottom' : 'gacha-pull-slide-top';
-                        return <PullTile key={`${state.pullCount}-${i}`} item={item} onSelect={setPreviewedPull} className={slideDirection} />;
+                        return <PullTile key={`${state.pullCount}-${i}`} item={item} onSelect={setPreviewedPull} className={`${slideDirection} lift`} />;
                       })
                       : Array.from({ length: 10 }, (_, i) => <span key={i} className="gacha-pull-tile rarity-frame gacha-pull-tile-empty" aria-hidden="true" />)}
                   </div>
@@ -1099,7 +1099,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                       disabled={state.history.length === 0}
                       onClick={() => setShowHistory((v) => !v)}
                     >
-                      {showHistory && state.history.length > 0 ? '▾' : '▸'} {state.history.length > 0 ? say('history.titleCount', { count: state.history.length }) : say('history.title')}
+                      <span className="gacha-history-arrow" aria-hidden="true">▸</span> {state.history.length > 0 ? say('history.titleCount', { count: state.history.length }) : say('history.title')}
                     </button>
                     {/* For the reader's own charts: one row per pull, a spreadsheet's columns. */}
                     <button type="button" className="ghost btn-sm" disabled={state.history.length === 0} onClick={exportHistory} title={say('history.exportTitle')}>

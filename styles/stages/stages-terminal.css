@@ -565,7 +565,9 @@
   text-decoration: none;
   color: inherit;
 }
-.terminal-row:hover {
+/* Only a row that is a link takes the hover: /game-modes lists modes with no page
+   yet as plain divs, which must not look pressable (and teal means on or current). */
+a.terminal-row:is(:hover, :focus-visible) {
   border-color: var(--teal);
   background: var(--panel-2);
 }

@@ -444,11 +444,15 @@
   width: 26px;
   height: 26px;
   margin-right: 4px;
-  color: var(--teal);
+  color: var(--text-dim);
 }
+a.terminal-row:is(:hover, :focus-visible) .gm-modemark { color: var(--teal); }
 /* A mode with no page yet. Reads as listed-but-not-ready without changing a metric,
-   so the rows stay the same height as the one that does have a page. */
-.gm-nopage { cursor: default; opacity: 0.55; }
+   so the rows stay the same height as the one that does have a page.
+   The row itself keeps full opacity so its faint blurb and pill stay at AA contrast;
+   only the name (which inherits the row's ink) steps down and the emblem fades. */
+.terminal-row.gm-nopage { cursor: default; color: var(--text-dim); }
+.gm-nopage .gm-modemark { opacity: .55; }
 .gm-nopage .terminal-pill { color: var(--text-faint); }
 
 /* The way in, from the reference page to a run in progress. A band the width of the

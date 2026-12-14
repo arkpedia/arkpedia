@@ -95,6 +95,9 @@
 .roster-sort-row { display: flex; align-items: center; gap: 8px; width: 100%; }
 .roster-sort-picker { flex: 0 1 184px; }
 .roster-sort-direction { flex: 0 0 var(--control-h); padding-inline: 0; }
+/* One arrow glyph, turned over for ascending (the turn eases in motion.css). */
+.roster-sort-direction > span { display: inline-block; line-height: 1; }
+.roster-sort-direction[data-dir="asc"] > span { rotate: 180deg; }
 .roster-sort-help { flex: 0 0 var(--control-h); }
 @media (max-width: 355px) {
   .roster-sort-row { display: grid; grid-template-columns: minmax(0, 184px) var(--control-h); }
@@ -110,6 +113,9 @@
   gap: 4px;
   flex-wrap: wrap;
 }
+/* The branch glyph and its name: one item in the wrapping class line, so the name
+   never wraps away from its glyph; the name itself can still wrap inside. */
+.roster-branch-label { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
 .roster-release-tag {
   margin-top: 2px;
 }

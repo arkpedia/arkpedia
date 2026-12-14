@@ -4,7 +4,7 @@ import { endfieldOnly } from '@/lib/music/edition';
 import { useRouter } from 'next/router';
 import { isQueuePanelOpen, queuePanelHref } from '@/lib/music/queuePanelHref';
 import Link from 'next/link';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
 import { useCrossFadeTitle } from '@/lib/music/useCrossFadeTitle';
 import AlbumCover from './AlbumCover';
@@ -86,6 +86,8 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
   const catalogTitle = currentTrack?.title || title || '';
   const { displayName, fading } = useCrossFadeTitle(catalogTitle, currentTrack?.altTitle);
   const isFav = Boolean(videoId) && favorites.has(videoId);
+  // The heart pops once when turned on (motion.css [data-heart-pop]).
+  const [favPop, setFavPop] = useState(false);
   // The page's cover for the song where it has one, else the player's fallback (lib/music/songArt.ts).
   const cover = videoId ? coverPath || nowPlayingCover || null : coverPath;
   const artist = nowPlayingArtist ?? currentTrack?.artist ?? null;
@@ -132,7 +134,8 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
   );
   const favorite = (
     <button type="button" className="filter-chip btn-icon music-fav-btn music-song-favorite music-transport-fav-phone" disabled={!videoId} aria-pressed={isFav}
-      aria-label={text('action.favourite')} title={text(isFav ? 'action.unfavourite' : 'action.favourite')} onClick={() => videoId && toggleFavorite(videoId)}><TransportIcon name="heart" /></button>
+      data-heart-pop={favPop || undefined} onAnimationEnd={() => setFavPop(false)}
+      aria-label={text('action.favourite')} title={text(isFav ? 'action.unfavourite' : 'action.favourite')} onClick={() => { if (!videoId) return; if (!isFav) setFavPop(true); toggleFavorite(videoId); }}><TransportIcon name="heart" /></button>
   );
   const queueLink = (
     <Link id="music-transport-queue" aria-haspopup="dialog"

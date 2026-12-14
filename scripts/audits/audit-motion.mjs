@@ -97,7 +97,6 @@ export const MOTION_LEGACY = new Map([
   ['styles/gacha/gacha-tutorial.css: @keyframes pityChipFizzle', { count: 1, reason: TUTORIAL }],
   ['styles/gacha/gacha-tutorial.css: .gacha-tutorial-pick-slot { transition }', { count: 1, reason: TUTORIAL }],
   ['styles/gacha/gacha-tutorial.css: .gacha-tutorial-rateup-bar { transition }', { count: 1, reason: TUTORIAL }],
-  ['styles/gacha/gacha.css: .gacha-action { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/gacha/gacha.css: .gacha-pull-tile { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/gacha/gacha.css: .gacha-pull-grid .gacha-pull-tile:is(.pull-six, .pull-five)::before { animation }', { count: 1, reason: FEEDBACK }],
   ['styles/gacha/gacha.css: @keyframes gachaHaloReveal', { count: 1, reason: FEEDBACK }],

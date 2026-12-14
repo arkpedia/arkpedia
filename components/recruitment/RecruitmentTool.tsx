@@ -262,7 +262,7 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
               <section className="panel recruit-picker op-section" aria-labelledby="recruit-picker-title">
                 <div className="recruit-section-heading">
                   <h2 id="recruit-picker-title">{t('picker.title')} {isCompact && <span className="recruit-selection-count">{selectedTags.length}/5</span>}</h2>
-                  <button type="button" className="ghost btn-sm" disabled={!selectedTags.length} onClick={() => updateView({ selectedTags: [] })}>{t('picker.clear')}</button>
+                  <button type="button" className="ghost btn-sm" disabled={!selectedTags.length} title={selectedTags.length ? undefined : t('picker.clearNothing')} onClick={() => updateView({ selectedTags: [] })}>{t('picker.clear')}</button>
                 </div>
                 <p className="recruit-help" id="recruit-selection-help">
                   {t(selectedTags.length === MAX_RECRUITMENT_TAGS ? 'picker.full' : 'picker.help')}
