@@ -308,9 +308,9 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
         const relDiff = searchRank(a) - searchRank(b);
         if (relDiff !== 0) return relDiff;
       }
-      // Show CN puts the operators Global does not have yet in front, earliest release first
-      // (the forecast where no date is on record), so pressing it shows what it added; the
-      // Global roster follows in the chosen order.
+      // Show CN puts the operators Global does not have yet in front, so pressing it shows
+      // what it added: latest release first (the forecast where no date is on record), the
+      // Global roster after them in the chosen order.
       if (showUnreleased) {
         const aCn = isUnreleased(a, daysUntilRelease(a, clock));
         const bCn = isUnreleased(b, daysUntilRelease(b, clock));
@@ -318,10 +318,12 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
         if (aCn) {
           const da = expectedRelease(a);
           const db = expectedRelease(b);
+          // Furthest from Global first, ending with the next to arrive, so the CN block
+          // meets the Global roster at today. No date or forecast at all counts as furthest.
           if (da !== db) {
-            if (da === undefined) return 1; // missing dates sort last
-            if (db === undefined) return -1;
-            return da - db;
+            if (da === undefined) return -1;
+            if (db === undefined) return 1;
+            return db - da;
           }
           const ra = a.rarity ?? -1;
           const rb = b.rarity ?? -1;
@@ -347,14 +349,6 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
         const rankDiff = factionMatchRank(a, factionFilter) - factionMatchRank(b, factionFilter);
         if (rankDiff !== 0) return rankDiff;
       }
-      // Operators releasing within the next 10 days are prioritized to
-      // the front, regardless of the active sort field -- "almost
-      // here" content is worth surfacing prominently, ahead of the
-      // normal rarity/date ordering (but still after a genuine name
-      // search match, since that's a specific, deliberate lookup).
-      const aComingSoon = isComingSoon(daysUntilRelease(a, clock));
-      const bComingSoon = isComingSoon(daysUntilRelease(b, clock));
-      if (aComingSoon !== bComingSoon) return aComingSoon ? -1 : 1;
       if (sortField === 'releaseDate') {
         const da = operatorRelease(a)?.at;
         const db = operatorRelease(b)?.at;
