@@ -43,6 +43,10 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     at: LATEST_CHANGE,
     changed: [{
+      title: 'Closer Global date estimates',
+      detail: 'Events and banners that have only run on CN are now dated by how far behind Global has run lately, not a fixed six months.',
+      href: '/schedule',
+    }, {
       title: 'Copy the event rewards image',
       detail: 'The rewards picture on an event page now has Copy image, so you can paste it straight into a chat, in place of Copy link.',
       href: '/events',

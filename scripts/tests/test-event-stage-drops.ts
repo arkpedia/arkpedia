@@ -3,6 +3,7 @@ import test from 'node:test';
 import { farmingEvent, farmingSchedule } from '../../lib/farming/eventStageDrops';
 import { getEventMaterials } from '../../lib/schedule/eventMaterials';
 import { eventCalendarWindow } from '../../lib/schedule/eventCalendarWindow';
+import { PREDICTED_GAP_DAYS } from '../../lib/schedule/predictedGap';
 import { regionalFarmingEvent, regionalFarmingWindows, resolveMaterialCountdowns, upcomingFarmingEvents, type FarmingWindows } from '../../lib/schedule/countdownWindows';
 import type { ScheduleEvent } from '../../lib/schedule/scheduleTypes';
 import type { RegionalSchedule } from '../../lib/time/regional';
@@ -29,7 +30,7 @@ test('an exact run supplies every repeatable stage and material, independently o
     { stageCode: 'SM-10', material: 'Grindstone' },
   ]);
   assert.equal(result.event, run.name);
-  const projected = eventCalendarWindow(run.global, run.cn)!;
+  const projected = eventCalendarWindow(run.global, run.cn, PREDICTED_GAP_DAYS)!;
   assert.deepEqual([result.start, result.end, result.releaseTiming], [+projected.start, +projected.end, 'cn-estimate']);
   assert.equal(result.estimated, true);
   assert.equal(farmingEvent({ ...run, stageDrops: [] }, legacy), null);

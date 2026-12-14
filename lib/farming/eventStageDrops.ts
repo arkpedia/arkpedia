@@ -4,6 +4,7 @@ import type { FarmingEvent } from '@/lib/schedule/countdownWindows';
 import { getEventMaterials } from '@/lib/schedule/eventMaterials';
 import { eventCalendarWindow } from '@/lib/schedule/eventCalendarWindow';
 import { loadAllEventYears } from '@/lib/events/loadEventsData';
+import { PREDICTED_GAP_DAYS } from '@/lib/schedule/predictedGap';
 import { isReleaseEstimate } from '@/lib/time/releaseTiming';
 
 type EventMaterials = Record<string, Record<string, string>>;
@@ -20,7 +21,7 @@ export function farmingEvent(event: ScheduleEvent, table: EventMaterials): Farmi
   const stages = event.stageDrops?.flatMap(({ code, materials }) => materials.map(material => ({ stageCode: code, material })))
     ?? Object.entries(getEventMaterials(event.name, table) ?? {}).map(([material, stageCode]) => ({ stageCode, material }));
   if (!stages.length) return null;
-  const window = eventCalendarWindow(event.global, event.cn);
+  const window = eventCalendarWindow(event.global, event.cn, PREDICTED_GAP_DAYS);
   if (!window) return null;
   stages.sort((a, b) => a.stageCode.localeCompare(b.stageCode, 'en', { numeric: true }));
   return { event: event.name, start: +window.start, end: +window.end, stages,

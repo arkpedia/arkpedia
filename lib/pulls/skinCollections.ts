@@ -3,6 +3,7 @@ import confirmedAvailability from '../../data/skin-availability-windows.json';
 import shopRotations from '../../data/skin-shop-rotations.json';
 import { getSkinsForEvent } from '../schedule/scheduleSkinMatch';
 import { eventCalendarWindow } from '../schedule/eventCalendarWindow';
+import { PREDICTED_GAP_DAYS } from '../schedule/predictedGap';
 import { parseGameRangeDays } from '../schedule/gameWindow';
 import type { ScheduleEvent } from '../schedule/scheduleTypes';
 import type { Skin } from '../skins/skinTypes';
@@ -85,7 +86,7 @@ export function pullSkinCollections(events: ScheduleEvent[], skins: Skin[], cata
     const verifiedIds = confirmedIds.get(normalizeEvent(source.event));
     const event = events.find(event => normalizeEvent(event.name) === normalizeEvent(source.event));
     if (!event || event.modeId) return [];
-    const calendar = eventCalendarWindow(event.global, event.cn);
+    const calendar = eventCalendarWindow(event.global, event.cn, PREDICTED_GAP_DAYS);
     if (!calendar) return [];
     return calendar.dateRange.split(';').flatMap(window => {
       const range = parseGameRangeDays(window.trim());

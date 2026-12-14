@@ -5,6 +5,7 @@ import { loadRelease, readPageProps } from '@/lib/content/release';
 import { announcedRewards } from '@/lib/events/announcements';
 import type { EventRewardsFile, TableRewardItem } from '@/lib/events/tableRewards';
 import { eventCalendarWindow } from '@/lib/schedule/eventCalendarWindow';
+import { PREDICTED_GAP_DAYS } from '@/lib/schedule/predictedGap';
 import type { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
 import { getAllEvents } from '@/lib/schedule/schedule';
 import { DAY_MS, parseInstant, serverCalendarTime, serverDayBoundary } from '@/lib/time/servers.mjs';
@@ -19,7 +20,7 @@ export function compileLoginOrundum(events: readonly ScheduleEvent[], file: Even
     const groups = announcedRewards(event.name, entry?.groups ?? []).groups.filter(group => group.kind === 'login' && !group.inherited);
     const exact = groups.filter(group => (!group.region || group.region === 'Global') && entry?.region !== 'CN'
       && parseInstant(group.start) && parseInstant(group.end));
-    const window = eventCalendarWindow(event.global, event.cn);
+    const window = eventCalendarWindow(event.global, event.cn, PREDICTED_GAP_DAYS);
     return (exact.length ? exact : groups.filter(group => (group.region ?? entry?.region) === 'CN')).flatMap(group => {
       const activity = group.source.match(/(?:^|\s)activity_table ([\w-]+)$/)?.[1];
       const start = parseInstant(group.start), end = parseInstant(group.end);
