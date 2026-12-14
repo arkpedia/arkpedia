@@ -4,18 +4,25 @@ import { getAllHeadhuntingBanners } from '../../lib/gacha/headhuntingBannerData'
 import { resolveGachaSimulatorBanners } from '../../lib/gacha/gachaBannerWindows';
 import { bannerScheduleEvents } from '../../lib/schedule/bannerEvents';
 import { currentEventRows } from '../../lib/schedule/eventRows';
+import { PREDICTED_GAP_DAYS } from '../../lib/schedule/predictedGap';
+
+const DAY = 86_400_000;
+const ymd = (ms: number) => new Date(ms).toISOString().slice(0, 10).replaceAll('-', '/');
 
 test('special headhunting dates reach the calendar without claiming a stage event or live forecast', () => {
   const previews = resolveGachaSimulatorBanners(getAllHeadhuntingBanners());
   const calendar = bannerScheduleEvents(previews);
   const joint = calendar.find(e => e.bannerName === '[jo] Joint Operation 23')!;
   assert.ok(joint);
-  assert.equal(joint.global.dateRange, '2027/02/09–2027/02/23');
+  // CN dates moved by the localization gap the records measure (lib/schedule/localizationGap).
+  const [cnStart, cnEnd] = getAllHeadhuntingBanners().find(b => b.name === joint.bannerName)!.cn_date!.split('–')
+    .map(day => Date.parse(`${day.replaceAll('/', '-')}T00:00:00Z`) + PREDICTED_GAP_DAYS * DAY);
+  assert.equal(joint.global.dateRange, `${ymd(cnStart)}–${ymd(cnEnd)}`);
   assert.match(joint.global.note!, /Estimated/);
   assert.equal(joint.poster, null);
   assert.ok(calendar.every(e => e.bannerName && (e.global.dateRange || /unannounced/.test(e.global.note ?? ''))));
   assert.ok(!calendar.some(e => e.name.includes('Persona 3 Reload')));
-  const start = Date.parse('2027-02-09T00:00:00Z');
+  const start = cnStart;
   const row = { name: joint.name, bannerName: joint.bannerName, poster: null, dateRange: joint.global.dateRange!, isPredicted: true,
     start, end: start + 14 * 86400000, pullBanner: null, featuredOperators: [] };
   assert.equal(currentEventRows([row], start + 86400000)[0].isOngoing, false);

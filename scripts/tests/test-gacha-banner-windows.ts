@@ -13,7 +13,10 @@ const jointRecord = (bundledBanners as HeadhuntingBanner[]).find(b => b.name ===
 const cnOnly: HeadhuntingBanner = { ...jointRecord, name: 'A CN-only featured banner', pull_type: 'featured' };
 import { resolveGachaSimulatorBanners } from '../../lib/gacha/gachaBannerWindows';
 import { getAllEvents } from '../../lib/schedule/schedule';
-import { getEventCalendar } from '../../lib/home/frontPageContent';
+import { getEventCalendar, PREDICTED_GAP_DAYS } from '../../lib/home/frontPageContent';
+
+/** A CN range moved by the localization gap the records measure, as the forecast writes it. */
+const projected = (cnRange: string | null) => cnRange!.split('–').map(day => new Date(Date.parse(`${day.replaceAll('/', '-')}T00:00:00Z`) + PREDICTED_GAP_DAYS * 86_400_000).toISOString().slice(0, 10).replaceAll('-', '/')).join('–');
 import { getPullSchedule } from '../../lib/pulls/schedule';
 
 test('a newly imported CN limited banner reaches the planner with the simulator forecast', () => {
@@ -44,10 +47,10 @@ test('simulator follows calendar forecasts and keeps confirmed Global dates', ()
   assert.deepEqual(resolved.map(b => b.name).filter(name => name !== jointRecord.name), [persona.name, cnOnly.name, confirmed.name]);
   assert.equal(resolved.find(b => b.name === persona.name)?.global_date?.split('–')[0], event.dateRange.split('–')[0]);
   assert.equal(resolved.find(b => b.name === persona.name)?.global_date_estimated, true);
-  assert.equal(resolved.find(b => b.name === cnOnly.name)?.global_date, '2027/02/09–2027/02/23');
+  assert.equal(resolved.find(b => b.name === cnOnly.name)?.global_date, projected(cnOnly.cn_date));
   assert.equal(resolved.find(b => b.name === cnOnly.name)?.global_date_estimated, true);
   // The Joint Operation returns as a forecast with no CN operators.
-  assert.equal(resolved.find(b => b.name === jointRecord.name)?.global_date, '2027/02/09–2027/02/23');
+  assert.equal(resolved.find(b => b.name === jointRecord.name)?.global_date, projected(jointRecord.cn_date));
   assert.deepEqual(resolved.find(b => b.name === jointRecord.name)?.six_stars, []);
   assert.equal(resolved.find(b => b.name === jointRecord.name)?.global_date_estimated ?? false, true);
   assert.equal(source.some(b => b.name === jointRecord.name), true);

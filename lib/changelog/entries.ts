@@ -42,6 +42,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     at: LATEST_CHANGE,
+    changed: [{
+      title: 'Closer Global date estimates',
+      detail: 'Events and banners that have only run on CN are now dated by how far behind Global has run lately, not a fixed six months.',
+      href: '/schedule',
+    }],
+  },
+  {
+    at: '2026-12-13T21:45:00Z',
     added: [{
       title: 'Previews in Tier List and Chart Maker',
       detail: 'Open a tile to see full-screen art or operator stats and skills, then use the arrows to browse the board or pool.',

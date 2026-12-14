@@ -267,7 +267,8 @@ test('only explicitly listed shop outfits are offered, never inferred Fashion Re
   assert.deepEqual(openSkinCollections(pullSkinCollections(events,skins,catalogue,new Set(),[], []),'2026-09-01'), []);
   assert.deepEqual(openSkinCollections(pullSkinCollections(events,skins,catalogue,new Set(),[{...source,event:'Unknown'}], []),'2026-09-01'), []);
   const { eventCalendarWindow } = await import('../../lib/schedule/eventCalendarWindow');
-  const calendar = eventCalendarWindow(cnOnly.global, cnOnly.cn)!;
+  const { PREDICTED_GAP_DAYS } = await import('../../lib/schedule/predictedGap');
+  const calendar = eventCalendarWindow(cnOnly.global, cnOnly.cn, PREDICTED_GAP_DAYS)!;
   const [estimated] = pullSkinCollections(events, skins, catalogue, new Set(), [{ ...source, event: cnOnly.name }], []);
   const calendarOpening = +calendar.start;
   const iso = (offset: number) => new Date(calendarOpening + offset * 86_400_000).toISOString().slice(0, 10);

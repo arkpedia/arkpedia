@@ -1,5 +1,6 @@
 import { eventShopEnd, parseGameRangeDays, parseGameWindow, type GameWindowTimes } from '@/lib/schedule/gameWindow';
 import { loadAllEventYears } from '../events/loadEventsData';
+import { PREDICTED_GAP_DAYS } from '../schedule/predictedGap';
 import type { HeadhuntingBanner } from '../gacha/headhuntingBanners';
 import { getBannersSortedByDate } from '../gacha/headhuntingBannerData';
 import { parseBannerWindow } from '../gacha/realGachaBanners';
@@ -10,7 +11,7 @@ import { getSkinsForEvent } from '../schedule/scheduleSkinMatch';
 import { publishedArt } from '@/lib/art/publishedArt';
 import { eventReleaseTiming, type ReleaseTiming } from '@/lib/time/releaseTiming';
 import { eventCalendarWindow } from '@/lib/schedule/eventCalendarWindow';
-export { PREDICTED_GAP_DAYS } from '@/lib/schedule/eventCalendarWindow';
+export { PREDICTED_GAP_DAYS } from '../schedule/predictedGap';
 
 export interface GameEvent extends GameWindowTimes {
   name: string;
@@ -262,7 +263,7 @@ export function getEventCalendar(): GameEventListing[] {
   for (const e of raw) {
     // Permanent modes have a launch, not a timed event window. Schedule lists them separately.
     if (e.modeId) continue;
-    const window = eventCalendarWindow(e.global, e.cn);
+    const window = eventCalendarWindow(e.global, e.cn, PREDICTED_GAP_DAYS);
     if (!window) continue;
     result.push({
       ...(e.global?.dateRange && e.global),
