@@ -113,8 +113,9 @@ export const EVENT_TEXT = defineText('events', 'Events', {
   'image.zoomIn': 'Zoom in',
   'image.fit': 'Fit image',
   'image.help': 'Scroll or pinch to zoom; drag or use arrow keys to move. Save image keeps the original resolution.',
-  'image.copy': 'Copy link',
-  'image.copied': 'Link copied',
+  'image.copy': 'Copy image',
+  'image.copied': 'Image copied',
+  'image.copyUnavailable': 'Copy image is unavailable in this browser. Download the PNG instead.',
   'image.save': 'Save image',
 
   // A pack's or a ticket's details dialog.
