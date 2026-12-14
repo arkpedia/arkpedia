@@ -49,7 +49,7 @@ const ENTRANCE = 'a list or card entrance animation, switched off by its own pre
 const LOOP = 'a looping indicator (a pulse, a marquee, a map route, a visualiser), switched off by its own prefers-reduced-motion: reduce override';
 const TUTORIAL = 'a step of the /gacha tutorial\'s animated explainer; the step still happens under reduced motion, still';
 const FEEDBACK = 'a one-off feedback animation (a shake, a flash, a halo on a pull), switched off by its own prefers-reduced-motion: reduce override';
-const CROSSFADE = 'a cross-fade between two contents (a title and its translation, the operator artwork, a carousel page); instant under reduced motion';
+const CROSSFADE = 'a cross-fade between two contents (a title and its translation, a carousel page); instant under reduced motion';
 const VIEW_TRANSITION = 'the Stronghold companion\'s view-transition timing; the helper that starts a view transition skips it under reduced motion';
 const GLIDE = 'the Stronghold companion\'s hint spotlight gliding to the button it points at next; instant under reduced motion';
 const ZOOM = 'the skin viewer\'s zoom following the pointer (50ms), so the image does not jitter; instant under reduced motion';
@@ -121,10 +121,6 @@ export const MOTION_LEGACY = new Map([
   ['styles/music/music.css: @keyframes music-play-loading-pulse', { count: 1, reason: LOOP }],
   ['styles/music/music.css: .music-discover-album-tile-cover { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/music/music.css: .music-discover-character-portrait { transition }', { count: 1, reason: HOVER_FADE }],
-  ['styles/operators/operator-detail.css: .op-carousel-img-enter { animation }', { count: 1, reason: CROSSFADE }],
-  ['styles/operators/operator-detail.css: .op-carousel-img-exit { animation }', { count: 1, reason: CROSSFADE }],
-  ['styles/operators/operator-detail.css: @keyframes op-img-fade-in', { count: 1, reason: CROSSFADE }],
-  ['styles/operators/operator-detail.css: @keyframes op-img-fade-out', { count: 1, reason: CROSSFADE }],
   ['styles/operators/operator-detail.css: .op-synergy-operator { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/operators/operator-detail.css: .op-skill-technique-branch-op-icon { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/operators/operator-detail.css: .op-skill-technique-related-op { transition }', { count: 1, reason: HOVER_FADE }],

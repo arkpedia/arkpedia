@@ -939,3 +939,127 @@
   .site-nav-clock[data-clock-sync] .site-nav-clock-reset,
   .site-server-times[data-clock-sync] dd:nth-of-type(3) { animation-delay: 80ms; }
 }
+
+/* --- Motion sweep 2026-12: U4 operators -------------------------------------------------
+   The operator pages and both rosters, on both sites (Endfield loads this file, and its
+   --teal is the signal yellow). Each one plays after the reader's own press, never at load. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Outfit turn (pages/operators/[name].tsx). The reader's own pick, once its picture is in,
+     is cut in along an edge that leans 12deg (--art-lean: the lean's run over the pane's
+     height, set on the pick) and travels the way the turn went, while the old picture is
+     cut away ahead of it and dims. Cut rather than covered: the art is cut-out, and an old
+     figure left whole underneath would show through the new one's gaps, then pop when its
+     layer goes at 450ms. A glint rides the edge. Autoplay's turns, and a pick shown before
+     its picture came, keep the quiet cross-fade. The incoming layer fills backwards only, so
+     the picture at rest has no clip; the outgoing one holds its end until it unmounts, or it
+     would stand whole under the new picture for the last frames. */
+  .op-carousel-img-exit[data-art-turn] { visibility: visible; }
+  .op-carousel-img-enter[data-art-turn="fade"] { animation: art-fade-in 0.45s ease backwards; }
+  .op-carousel-img-exit[data-art-turn="fade"] { animation: art-fade-out 0.45s ease forwards; }
+  .op-carousel-img-enter[data-art-turn="next"] { animation: art-wipe-in-next 420ms cubic-bezier(0.65, 0, 0.35, 1) backwards; }
+  .op-carousel-img-exit[data-art-turn="next"] { animation: art-wipe-out-next 420ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+  .op-carousel-img-enter[data-art-turn="prev"] { animation: art-wipe-in-prev 420ms cubic-bezier(0.65, 0, 0.35, 1) backwards; }
+  .op-carousel-img-exit[data-art-turn="prev"] { animation: art-wipe-out-prev 420ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+  .op-carousel-glint[data-art-glint="next"] { animation: art-glint-next 420ms cubic-bezier(0.65, 0, 0.35, 1) backwards; }
+  .op-carousel-glint[data-art-glint="prev"] { animation: art-glint-prev 420ms cubic-bezier(0.65, 0, 0.35, 1) backwards; }
+  @keyframes art-fade-in { from { opacity: 0; } }
+  @keyframes art-fade-out { to { opacity: 0; } }
+  /* Next: the edge runs from past the right edge to past the left, its head (the top) ahead. */
+  @keyframes art-wipe-in-next {
+    from { clip-path: polygon(100% 0, calc(100% + var(--art-lean, 0px)) 0, calc(100% + var(--art-lean, 0px)) 100%, calc(100% + var(--art-lean, 0px)) 100%); }
+    to { clip-path: polygon(calc(0px - var(--art-lean, 0px)) 0, calc(100% + var(--art-lean, 0px)) 0, calc(100% + var(--art-lean, 0px)) 100%, 0 100%); }
+  }
+  @keyframes art-wipe-out-next {
+    from { clip-path: polygon(calc(0px - var(--art-lean, 0px)) 0, 100% 0, calc(100% + var(--art-lean, 0px)) 100%, calc(0px - var(--art-lean, 0px)) 100%); filter: brightness(1); }
+    to { clip-path: polygon(calc(0px - var(--art-lean, 0px)) 0, calc(0px - var(--art-lean, 0px)) 0, 0 100%, calc(0px - var(--art-lean, 0px)) 100%); filter: brightness(0.6); }
+  }
+  /* Previous mirrors it, left to right. */
+  @keyframes art-wipe-in-prev {
+    from { clip-path: polygon(calc(0px - var(--art-lean, 0px)) 0, 0 0, calc(0px - var(--art-lean, 0px)) 100%, calc(0px - var(--art-lean, 0px)) 100%); }
+    to { clip-path: polygon(calc(0px - var(--art-lean, 0px)) 0, calc(100% + var(--art-lean, 0px)) 0, 100% 100%, calc(0px - var(--art-lean, 0px)) 100%); }
+  }
+  @keyframes art-wipe-out-prev {
+    from { clip-path: polygon(0 0, calc(100% + var(--art-lean, 0px)) 0, calc(100% + var(--art-lean, 0px)) 100%, calc(0px - var(--art-lean, 0px)) 100%); filter: brightness(1); }
+    to { clip-path: polygon(calc(100% + var(--art-lean, 0px)) 0, calc(100% + var(--art-lean, 0px)) 0, calc(100% + var(--art-lean, 0px)) 100%, 100% 100%); filter: brightness(0.6); }
+  }
+  /* The glint's line is the layer's centre, skewed 12deg like the edge and moved with it:
+     the edge's midpoint is half a lean behind its head. */
+  @keyframes art-glint-next {
+    0% { opacity: 0; transform: translateX(calc(50% + var(--art-lean, 0px) / 2)) skewX(12deg); }
+    50% { opacity: 0.85; }
+    100% { opacity: 0; transform: translateX(calc(-50% - var(--art-lean, 0px) / 2)) skewX(12deg); }
+  }
+  @keyframes art-glint-prev {
+    0% { opacity: 0; transform: translateX(calc(-50% - var(--art-lean, 0px) / 2)) skewX(-12deg); }
+    50% { opacity: 0.85; }
+    100% { opacity: 0; transform: translateX(calc(50% + var(--art-lean, 0px) / 2)) skewX(-12deg); }
+  }
+
+  /* Captions and skill titles hand off the way the turn went (useCaptionHandoff; a skill tab
+     to the left is a turn back). The leaving one is shown over the CSS module's hidden
+     variant, which loads after this file: hence [data-current], which every variant has. */
+  [data-artwork-caption="exit"][data-current],
+  [data-skill-title="exit"][data-current] { visibility: visible; pointer-events: none; }
+  [data-artwork-caption="exit"][data-dir="prev"] > :is([data-caption-name], [data-caption-price]) { animation-name: outfit-caption-out-prev; }
+  [data-artwork-caption="enter"][data-dir="prev"] > :is([data-caption-name], [data-caption-price]) { animation-name: outfit-caption-in-prev; }
+  [data-skill-title="exit"] { animation: outfit-caption-out 200ms ease-in both; }
+  [data-skill-title="enter"] { animation: outfit-caption-in 360ms cubic-bezier(0.16, 1, 0.3, 1) 40ms backwards; }
+  [data-skill-title="exit"][data-dir="prev"] { animation-name: outfit-caption-out-prev; }
+  [data-skill-title="enter"][data-dir="prev"] { animation-name: outfit-caption-in-prev; }
+  @keyframes outfit-caption-out-prev {
+    from { transform: translateX(0); opacity: 1; }
+    to { transform: translateX(24px); opacity: 0; }
+  }
+  @keyframes outfit-caption-in-prev {
+    from { transform: translateX(-32px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+  /* The skill's details under the title only brighten from a dim, in place: a reader flips
+     between tabs to compare them, and a slide or a blank would take the text away each time. */
+  .op-skill-step-detail[data-skill-turn="a"] { animation: skill-detail-a 150ms var(--ease); }
+  .op-skill-step-detail[data-skill-turn="b"] { animation: skill-detail-b 150ms var(--ease); }
+  @keyframes skill-detail-a { from { opacity: 0.4; } }
+  @keyframes skill-detail-b { from { opacity: 0.4; } }
+
+  /* Section landed (lib/ui/landed.ts): the section an explicit jump lands on draws a ring
+     inside its border that fades to rest. Inset only, so the scrolling area never clips it
+     and it never reaches the next section. Teal (Endfield's yellow): it is the current one. */
+  [data-operator-section][data-landed="a"] { animation: section-landed-a 450ms var(--ease); }
+  [data-operator-section][data-landed="b"] { animation: section-landed-b 450ms var(--ease); }
+  @keyframes section-landed-a { from { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal), inset 0 0 0 4px var(--teal-dim); } }
+  @keyframes section-landed-b { from { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal), inset 0 0 0 4px var(--teal-dim); } }
+
+  /* Attack range (components/operators/OperatorAttackRange.tsx): the tiles an Elite chip
+     adds flash filled and settle to their outline, nearest the operator first (--d, the
+     tile's steps from it). Tiles that go just go. */
+  .op-range-cell[data-fresh="a"] { animation: range-cell-in-a 240ms var(--ease) backwards; animation-delay: calc(min(var(--d, 0), 6) * 30ms); }
+  .op-range-cell[data-fresh="b"] { animation: range-cell-in-b 240ms var(--ease) backwards; animation-delay: calc(min(var(--d, 0), 6) * 30ms); }
+  @keyframes range-cell-in-a {
+    0% { scale: 0.4; opacity: 0; background-color: var(--cat-blue); }
+    45% { scale: 1; opacity: 1; background-color: var(--cat-blue); }
+  }
+  @keyframes range-cell-in-b {
+    0% { scale: 0.4; opacity: 0; background-color: var(--cat-blue); }
+    45% { scale: 1; opacity: 1; background-color: var(--cat-blue); }
+  }
+
+  /* Stat readouts (components/operators/OperatorStatsPanel.tsx): after a press, the values it
+     changed re-read in reading order (--i); a module's bonus line stamps in. Not under a
+     slider or a typed number, where the values track the hand. */
+  [data-fresh-value="a"] { animation: stat-reread-a 180ms var(--ease) backwards; animation-delay: calc(min(var(--i, 0), 8) * 25ms); }
+  [data-fresh-value="b"] { animation: stat-reread-b 180ms var(--ease) backwards; animation-delay: calc(min(var(--i, 0), 8) * 25ms); }
+  [data-stat-bonus][data-fresh-value="a"] { animation-name: stat-bonus-a; }
+  [data-stat-bonus][data-fresh-value="b"] { animation-name: stat-bonus-b; }
+  @keyframes stat-reread-a { from { opacity: 0.3; translate: 0 0.25em; } }
+  @keyframes stat-reread-b { from { opacity: 0.3; translate: 0 0.25em; } }
+  @keyframes stat-bonus-a { from { opacity: 0; scale: 1.2; } }
+  @keyframes stat-bonus-b { from { opacity: 0; scale: 1.2; } }
+
+  /* Roster glide (lib/ui/useGridFlip.ts): a card a filter moved starts drawn at its old place
+     and slides to its new one. It replaces the card's entrance (.rise-in) rather than joining
+     it, since React re-inserting a moved card would play that entrance again. */
+  .roster-card[data-flip="a"] { animation: grid-flip-a var(--dur-2) var(--ease) backwards; }
+  .roster-card[data-flip="b"] { animation: grid-flip-b var(--dur-2) var(--ease) backwards; }
+  @keyframes grid-flip-a { from { transform: translate(var(--flip-x, 0px), var(--flip-y, 0px)); } }
+  @keyframes grid-flip-b { from { transform: translate(var(--flip-x, 0px), var(--flip-y, 0px)); } }
+}

@@ -241,20 +241,23 @@
   position: absolute;
   inset: 0;
 }
-.op-carousel-img-enter {
-  animation: op-img-fade-in 0.45s ease forwards;
-}
+/* The outgoing outfit, kept for its turn (pages/operators/[name].tsx): unseen unless a turn
+   animates it out (motion.css, the U4 block), so with reduced motion the picture just
+   changes, and never under the pointer. */
 .op-carousel-img-exit {
-  animation: op-img-fade-out 0.45s ease forwards;
+  visibility: hidden;
   pointer-events: none;
 }
-@keyframes op-img-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@keyframes op-img-fade-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
+/* The glint that rides the edge of the reader's own outfit turn (motion.css): a 3px line
+   with a soft falloff, centred, unseen at rest. */
+.op-carousel-glint {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: linear-gradient(90deg, transparent calc(50% - 40px), rgb(255 255 255 / 0.3) calc(50% - 1.5px),
+    rgb(255 255 255) calc(50% - 1.5px), rgb(255 255 255) calc(50% + 1.5px), rgb(255 255 255 / 0.3) calc(50% + 1.5px), transparent calc(50% + 40px));
 }
 .op-potential-row {
   display: flex;

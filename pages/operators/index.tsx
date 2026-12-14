@@ -41,6 +41,7 @@ import { ownedFilter, useAccount } from '@/lib/account/accountStore';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import FilterSheet, { INLINE_RESET, type ActiveFilter } from '@/components/ui/FilterSheet';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
+import { useGridFlip } from '@/lib/ui/useGridFlip';
 import { operatorHref } from '@/lib/operators/operatorHref';
 import { useSiteLocale, useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
 import { OPERATOR_TEXT } from '@/components/operators/strings';
@@ -368,6 +369,12 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
   /* A filter chip's press paints before the roster is refiltered: the chips read the filters,
      the grid this deferred copy (360 ms per press in the field, 2026-10-27). */
   const shown = useDeferredValue(filtered);
+  /* A chip filter the reader presses slides the cards that stay on screen to their new places
+     (lib/ui/useGridFlip). Not the search, which reorders on every key, nor the sort, which
+     reshuffles the whole roster so almost nothing stays on screen. Deferred with the list,
+     so it changes in the render that draws the new grid. */
+  const rosterGrid = useRef<HTMLDivElement>(null);
+  useGridFlip(rosterGrid, useDeferredValue(JSON.stringify([rarityFilter, classFilter, branchFilter, factionFilter, genderFilter, obtainRaw, obtainTypeRaw, showUnreleased, ownedRaw])));
 
   // The phone's Filters sheet (components/ui/FilterSheet): one chip per filter that is on,
   // and a hold over the list so a filter pressed in the sheet cannot clamp the reader.
@@ -614,7 +621,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
           </div>
         ) : (
           <>
-            <div className="grid roster-grid">
+            <div className="grid roster-grid" ref={rosterGrid}>
               {shown.slice(0, visibleCount).map((op) => (
                 <CatalogueLink
                   key={op.name}

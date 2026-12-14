@@ -1,6 +1,8 @@
 import { videoWatchUrl } from '@/lib/dashboard/videoPlacements';
 import { hasMusicClaimRisk } from '@/lib/music/claimRisk';
 import { formatChapterTime } from '@/lib/ui/formatSeconds';
+import { markLanded } from '@/lib/ui/landed';
+import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { completeOperatorText } from '@/lib/operators/operatorTextServer';
 import TranslationNote from '@/components/operators/TranslationNote';
 import CombatText, { CombatKeywords } from '@/components/operators/CombatText';
@@ -97,6 +99,7 @@ import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
 import OperatorCredits from '@/components/operators/OperatorCredits';
 import OperatorAppearancePicker from '@/components/operators/OperatorAppearancePicker';
 import OperatorArtworkCaption from '@/components/operators/OperatorArtworkCaption';
+import { turnDirection } from '@/components/operators/useCaptionHandoff';
 import { getOperatorArtworkCredits, ArtworkCredit } from '@/lib/operators/operatorArtworkCredits';
 import OperatorStatModifiers from '@/components/operators/OperatorStatModifiers';
 import OperatorFilesPanel from '@/components/operators/OperatorFilesPanel';
@@ -616,6 +619,14 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   const [rotating, setRotating] = useState(true);
   const [zooming, setZooming] = useState(false);
   const [infoExpanded, setInfoExpanded] = useState(false);
+  /* How the artwork turns (motion.css, the U4 block). The reader's own pick, once its picture
+     is in, is cut in along a slanted edge travelling the way it went, the old one cut away
+     ahead of it (data-art-turn next or prev); autoplay's turns, and a pick shown before its
+     picture came (WARM_WAIT_MS), keep the quiet cross-fade ('fade'). Nothing at load, or on
+     another operator, whose picture just replaces this one. */
+  const pickedRef = useRef<number | null>(null);
+  const [artTurn, setArtTurn] = useState<{ dir: 'next' | 'prev'; wipe: boolean; seq: number } | null>(null);
+  const artRef = useRef<HTMLDivElement>(null);
 
   // Client-side navigation to a different operator (e.g. via the header
   // search) re-renders this same page component instead of remounting
@@ -630,11 +641,15 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
     setRotating(true);
     setZooming(false);
     setInfoExpanded(false);
+    setArtTurn(null);
   }, [operator.name]);
 
   useEffect(() => {
     if (!rotating || appearances.length <= 1) return;
-    const timer = setInterval(() => setActiveIndex(index => (index + 1) % appearances.length), 8000);
+    const timer = setInterval(() => {
+      pickedRef.current = null;
+      setActiveIndex(index => (index + 1) % appearances.length);
+    }, 8000);
     return () => clearInterval(timer);
   }, [rotating, appearances.length, operator.name]);
 
@@ -650,28 +665,39 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
     setReady((was) => (was.has(shownIndex) ? was : new Set(was).add(shownIndex)));
   }, [shownIndex]);
   useEffect(() => {
-    if (activeIndex !== shownIndex && ready.has(activeIndex)) setShownIndex(activeIndex);
-  }, [activeIndex, shownIndex, ready]);
+    if (activeIndex === shownIndex || !ready.has(activeIndex)) return;
+    setShownIndex(activeIndex);
+    setArtTurn(turn => ({ dir: turnDirection(shownIndex, activeIndex, appearances.length), wipe: pickedRef.current === activeIndex, seq: (turn?.seq ?? 0) + 1 }));
+  }, [activeIndex, shownIndex, ready, appearances.length]);
   useEffect(() => {
     if (activeIndex === shownIndex) return;
-    const timer = setTimeout(() => setShownIndex(activeIndex), WARM_WAIT_MS);
+    const timer = setTimeout(() => {
+      setShownIndex(activeIndex);
+      setArtTurn(turn => ({ dir: turnDirection(shownIndex, activeIndex, appearances.length), wipe: false, seq: (turn?.seq ?? 0) + 1 }));
+    }, WARM_WAIT_MS);
     return () => clearTimeout(timer);
-  }, [activeIndex, shownIndex]);
+  }, [activeIndex, shownIndex, appearances.length]);
 
   function selectAppearance(index: number) {
+    pickedRef.current = index;
+    // The wipe's edge leans 12deg whatever the pane's shape: its run over the pane's height.
+    const pane = artRef.current;
+    if (pane) pane.style.setProperty('--art-lean', `${(pane.clientHeight * Math.tan(Math.PI / 15)).toFixed(1)}px`);
     setRotating(false);
     setActiveIndex(index);
   }
 
   /** What the artwork, its caption, its zoom and its credits show: the outfit on screen. */
   const shownAppearance = appearances[shownIndex];
+  const artMotion = artTurn ? (artTurn.wipe ? artTurn.dir : 'fade') : undefined;
   const warmTarget = activeIndex !== shownIndex ? activeIndex : warmIndex !== null && warmIndex !== shownIndex ? warmIndex : null;
   const warmAppearance = warmTarget !== null ? appearances[warmTarget] : null;
   const [prevAppearance, setPrevAppearance] = useState<Appearance | null>(null);
   const prevAppearanceRef = useRef<Appearance | null>(null);
   const imageTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
+  // Before paint, so the outgoing picture is under the incoming one from the turn's first frame.
+  useClientLayoutEffect(() => {
     if (prevAppearanceRef.current !== null && prevAppearanceRef.current.label !== shownAppearance?.label) {
       setPrevAppearance(prevAppearanceRef.current);
       if (imageTimeoutRef.current) clearTimeout(imageTimeoutRef.current);
@@ -747,7 +773,11 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
         const siteNavHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 52;
         window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - navHeight - siteNavHeight - 12, behavior: 'instant' as ScrollBehavior });
       }
-      if (focusPanel) target.focus({ preventScroll: true });
+      if (focusPanel) {
+        target.focus({ preventScroll: true });
+        // The reader asked for this section: say which box it is (lib/ui/landed.ts).
+        if (target.hasAttribute('data-operator-section')) markLanded(target);
+      }
     });
   }
 
@@ -855,6 +885,20 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
 
   // Skill effects, timings and upgrade costs share one selection.
   const [activeSkillIndex, setActiveSkillIndex] = useState(0);
+  /* The reader's last skill switch, for the title's handoff and the detail's cue (motion.css,
+     the U4 block): rev stays 0 until the first, so nothing plays at load or on another
+     operator; `from` is the title leaving, cleared once it has gone. */
+  const [skillTurn, setSkillTurn] = useState<{ from: number | null; dir: 'next' | 'prev'; rev: number }>({ from: null, dir: 'next', rev: 0 });
+  function pickSkill(index: number) {
+    if (index === activeSkillIndex) return;
+    setSkillTurn(turn => ({ from: activeSkillIndex, dir: index > activeSkillIndex ? 'next' : 'prev', rev: turn.rev + 1 }));
+    setActiveSkillIndex(index);
+  }
+  useEffect(() => {
+    if (skillTurn.from === null) return;
+    const timer = setTimeout(() => setSkillTurn(turn => (turn.rev === skillTurn.rev ? { ...turn, from: null } : turn)), 500);
+    return () => clearTimeout(timer);
+  }, [skillTurn.from, skillTurn.rev]);
   const activeSkill = skillList[activeSkillIndex];
   /* This operator's skill ranges, keyed by slot as a string, from getStaticProps. Only
      the skills that change the range are in it, so a miss means "no change". */
@@ -950,6 +994,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
 
   useEffect(() => {
     setActiveSkillIndex(0);
+    setSkillTurn({ from: null, dir: 'next', rev: 0 });
     setActiveStepIndex(9);
     setActiveModuleIndex(operator.modules?.some(module => module.type !== 'Original') ? 0 : null);
     setActiveModuleStage(0);
@@ -1033,7 +1078,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
         selectView(link.getAttribute('href')!.slice(1), true);
       }}>
           <section id="operator-artwork" tabIndex={-1} aria-label={text('page.artwork')} className={pageStyles.gallery}>
-            <div className="op-carousel-main">
+            <div className="op-carousel-main" ref={artRef}>
               {factionEmblem && <span ref={emblemRef} aria-hidden="true" className={pageStyles.artworkEmblem} style={{ maskImage: cssUrl(emblem), WebkitMaskImage: cssUrl(emblem) }} />}
               {warmAppearance?.fullPath && (
                 <div key={`warm-img-${warmAppearance.label}`} className="op-carousel-main-img op-carousel-warm" aria-hidden="true">
@@ -1042,7 +1087,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                 </div>
               )}
               {prevAppearance?.fullPath && (
-                <div key={`prev-img-${prevAppearance.label}`} className="op-carousel-main-img op-carousel-img-exit">
+                <div key={`prev-img-${prevAppearance.label}`} className="op-carousel-main-img op-carousel-img-exit" data-art-turn={artMotion}>
                   <ResponsiveSkinArtwork src={prevAppearance.fullPath} alt={prevAppearance.label} fill sizes={ARTWORK_SIZES} />
                 </div>
               )}
@@ -1056,7 +1101,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                     setZooming(true);
                   }}
                 >
-                  <div key={`current-img-${shownAppearance.label}`} className="op-carousel-main-img op-carousel-img-enter">
+                  <div key={`current-img-${shownAppearance.label}`} className="op-carousel-main-img op-carousel-img-enter" data-art-turn={artMotion}>
                     {/* The page's hero (its LCP): fetched at once and first. */}
                     <ResponsiveSkinArtwork src={shownAppearance.fullPath} alt={appearanceName(shownAppearance.label, operator.name)} fill priority sizes={ARTWORK_SIZES} />
                   </div>
@@ -1064,6 +1109,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
               ) : (
                 <div className="op-carousel-main-empty">{text('page.noImage')}</div>
               )}
+              {prevAppearance && artTurn?.wipe && <span key={artTurn.seq} className="op-carousel-glint" data-art-glint={artTurn.dir} aria-hidden="true" />}
             </div>
 
             <OperatorChibi key={`chibi-${operator.name}`} voiceData={voiceData} appearance={shownAppearance?.label ?? 'Base'} onOpen={() => setRotating(false)} models={chibis[shownAppearance?.label ?? ''] ?? null} label={`${operator.name} — ${shownAppearance?.label ?? ''}`} />
@@ -1215,7 +1261,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                   id="operator-skill"
                   className={`op-skill-tabs ${pageStyles.skillTabs}`}
                   value={activeSkillIndex}
-                  onChange={setActiveSkillIndex}
+                  onChange={pickSkill}
                   options={skillList.map((s, i) => {
                     const iconPath = s.icon || getSkillIconPath(operator.name, s.name);
                     const tab = text('skills.tab', { number: i + 1 });
@@ -1245,8 +1291,9 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                           including wrapped names. */}
                       {skillList.map((skill, index) => (
                         <span key={index} className={pageStyles.skillTitleVariant}
-                          aria-hidden={index !== activeSkillIndex}
-                          style={{ visibility: index === activeSkillIndex ? 'visible' : 'hidden' }}>
+                          aria-hidden={index !== activeSkillIndex} data-current={index === activeSkillIndex}
+                          data-skill-title={skillTurn.rev === 0 ? undefined : index === activeSkillIndex ? 'enter' : index === skillTurn.from ? 'exit' : undefined}
+                          data-dir={skillTurn.rev === 0 ? undefined : skillTurn.dir}>
                           <span>{recordText.skillName(index, skill.name) || text('skills.tab', { number: index + 1 })}</span>
                         </span>
                       ))}
@@ -1265,7 +1312,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                     </div>
 
                     {activeStep && (
-                      <div className="op-skill-step-detail">
+                      <div className="op-skill-step-detail" data-skill-turn={skillTurn.rev === 0 ? undefined : skillTurn.rev % 2 ? 'a' : 'b'}>
                         <dl className={pageStyles.skillMetrics}>
                           <div className={/^auto\b/i.test(activeSkill.recoveryType || '') ? pageStyles.skillMetricAuto : /^(?:offensive|defensive)\b/i.test(activeSkill.recoveryType || '') ? pageStyles.skillMetricAmber : undefined}><dt>{text('skills.spRecovery')}</dt><dd>{(activeSkill.recoveryType === recovery ? recovery?.replace(/ Recovery$/i, '') : recovery) || '—'}</dd></div>
                           <div className={/^auto\b/i.test(activeSkill.activationType || '') ? pageStyles.skillMetricAuto : /^manual\b/i.test(activeSkill.activationType || '') ? pageStyles.skillMetricAmber : undefined}><dt>{text('skills.activation')}</dt><dd>{recordText.control(activeSkill.activationType) || '—'}</dd></div>
@@ -1357,7 +1404,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
             {priorityGuideGroups.length > 0 && (
               <section id="operator-mastery" data-operator-section="mastery" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
                 <h2>{text('section.masteryPriorities')}</h2>
-                <MasteryPriorityGrid groups={priorityGuideGroups} locale={lang} skillNames={skillList.map((skill, index) => recordText.skillName(index, skill.name))} guideText={guideText} onPickSkill={setActiveSkillIndex} />
+                <MasteryPriorityGrid groups={priorityGuideGroups} locale={lang} skillNames={skillList.map((skill, index) => recordText.skillName(index, skill.name))} guideText={guideText} onPickSkill={pickSkill} />
               </section>
             )}
 
@@ -1714,6 +1761,8 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
           const nextIdx = viewableIndices[(pos + delta + viewableIndices.length) % viewableIndices.length];
           selectAppearance(nextIdx);
           setShownIndex(nextIdx);
+          // Behind the zoom: the picture just changes.
+          setArtTurn(null);
         };
         return (
           <SkinZoomOverlay

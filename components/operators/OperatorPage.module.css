@@ -231,8 +231,11 @@
   .skillTabs > :global(.tab) { flex-direction: column; align-items: flex-start; }
   .skillTabLabel { gap: 3px; }
 }
-.selectedSkill { display: grid; gap: 0; margin: 0; line-height: 1.2; }
-.skillTitleVariant { display: flex; flex-wrap: wrap; grid-area: 1 / 1; align-content: flex-start; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+/* overflow-x: clip keeps a title sliding in or out on a skill switch (motion.css) inside
+   the header, without a scrollbar on the reading area. */
+.selectedSkill { display: grid; gap: 0; margin: 0; line-height: 1.2; overflow-x: clip; }
+.skillTitleVariant { display: flex; flex-wrap: wrap; grid-area: 1 / 1; align-content: flex-start; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; visibility: hidden; }
+.skillTitleVariant[data-current="true"] { visibility: visible; }
 .skillLevelControl { display: grid; grid-template-columns: auto 72px minmax(0, 1fr); align-items: center; gap: 8px; margin: 8px 0; }
 .skillLevelControl label { color: var(--text-dim); font-size: 13px; }
 .skillLevelControl input[type="range"] { width: 100%; min-width: 0; min-height: 40px; margin: 0; padding: 0; }
@@ -363,9 +366,6 @@
 @media (max-width: 360px) {
   .area { --operator-player-inset: calc(var(--panel-inset) + 9px); }
   .content > [data-operator-section] { padding-inline: 8px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .gallery :global(.op-carousel-img-enter), .gallery :global(.op-carousel-img-exit) { animation: none; }
 }
 
 .creditHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }

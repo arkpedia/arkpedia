@@ -1,4 +1,5 @@
 import Head from 'next/head';
+import { useRef } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import GameIcon from '../../components/GameIcon';
 import RecordFilters from '../../components/RecordFilters';
@@ -7,6 +8,7 @@ import PageHeader from '@/components/ui/PageHeader';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import { useQueryRecord } from '@/lib/hooks/useQueryState';
+import { useGridFlip } from '@/lib/ui/useGridFlip';
 import { readOperators } from '../../lib/catalogue';
 import { readReference } from '../../lib/reference';
 import {
@@ -29,6 +31,11 @@ export default function Operators({ operators }: { operators: OperatorSummary[] 
   const hold = useSwitchHold('endfield-roster');
   const filtered = roster(operators, filters);
   const sortStat = stats.find(key => key === filters.sort);
+  /* A filter or sort the reader picks slides the cards that stay on screen to their new places
+     (lib/ui/useGridFlip): the roster is short enough that most stay. Not the search, which
+     reorders on every key. */
+  const grid = useRef<HTMLDivElement>(null);
+  useGridFlip(grid, JSON.stringify({ ...filters, q: '' }));
   return <>
     <Head><title>Operators | Endfield | Arkpedia</title></Head>
     <PageHeader slim eyebrow="Endfield Industries // Personnel" title="Operators" stickyActions actions={
@@ -46,7 +53,7 @@ export default function Operators({ operators }: { operators: OperatorSummary[] 
         {!filtered.length ? <div className="waiting-box">
           <h2>No matching operators</h2>
           <button className="ghost" type="button" onClick={() => update(defaults)}>Clear search and filters</button>
-        </div> : <div className="grid roster-grid">
+        </div> : <div className="grid roster-grid" ref={grid}>
           {filtered.map(op => {
             const match = matchedSkill(op, filters.q);
             const href = operatorPath(op.name) + (match ? `?skill=${match.kind}` : '');

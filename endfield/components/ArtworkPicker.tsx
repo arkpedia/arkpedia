@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import controls from '@/components/operators/OperatorAppearancePicker.module.css';
 import caption from '@/components/operators/OperatorPage.module.css';
+import { useCaptionHandoff } from '@/components/operators/useCaptionHandoff';
 import { stepArtwork, type Artwork } from '../lib/media';
 import styles from './OperatorMedia.module.css';
 
@@ -25,17 +26,23 @@ export default function ArtworkPicker({ items, index, select, rotating, toggle, 
   rotating?: boolean;
   toggle?: () => void;
 }) {
+  /* The caption hands off as Arkpedia's outfit caption does (styles/core/motion.css). By
+     place, not URL: the first picture's URL changes when its splash falls back to the
+     portrait, which is no turn. */
+  const motion = useCaptionHandoff(String(index), index, items.length);
   if (items.length < 2) return null;
   const playLabel = rotating ? 'Pause artwork rotation' : 'Start artwork rotation';
   return <div className={`${controls.picker} ${styles.picker}`} role="group" aria-label="Operator artwork">
     <div className={`${caption.artworkCaption} ${styles.caption}`} aria-live={rotating ? 'off' : 'polite'} aria-atomic="true">
-      {items.map((item, i) => <div key={i === 0 ? 'base' : item.url} className={caption.artworkCaptionVariant}
-        data-current={index === i} aria-hidden={index !== i}>
-        <span className={caption.artworkName}>
+      {items.map((item, i) => <div key={`${i === 0 ? 'base' : item.url}:${motion.revision}`} className={caption.artworkCaptionVariant}
+        data-current={index === i} aria-hidden={index !== i}
+        data-artwork-caption={index === i && motion.revision > 0 ? 'enter' : String(i) === motion.previous ? 'exit' : undefined}
+        data-dir={motion.dir}>
+        <span className={caption.artworkName} data-caption-name>
           {item.label}
           {!toggle && item.artist && <span className={styles.artist}>Artist · {item.artist}</span>}
         </span>
-        <span className={caption.artworkPrice}>{i + 1} / {items.length}</span>
+        <span className={caption.artworkPrice} data-caption-price>{i + 1} / {items.length}</span>
       </div>)}
     </div>
     <div className={`${controls.controls} ${controls.withArrows} ${styles.controls}`}>
