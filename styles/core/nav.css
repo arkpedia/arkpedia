@@ -75,10 +75,6 @@
   letter-spacing: 0.08em;
   color: var(--text);
 }
-.site-brand-beta {
-  margin-left: 2px;
-  align-self: flex-end;
-}
 .site-nav-links {
   display: flex;
   align-items: center;
@@ -719,3 +715,20 @@
 
 .nav-menu-indicator { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 11px; height: 14px; }
 .mobile-nav-group-head .nav-menu-indicator { width: 14px; }
+
+/* Settings' game server (ServerSetting.tsx, and the Endfield site's Server.tsx): each choice
+   names its server over its UTC offset, and the chosen server's times follow as a short list. */
+.site-server-option { display: grid; justify-items: center; gap: 2px; }
+.site-server-zone { display: block; font: 500 10px/1.1 var(--font-mono); letter-spacing: normal; text-transform: none; }
+.site-server-options .filter-chip:has(.site-server-option) { height: auto; min-height: 40px; padding-block: 5px; }
+.site-server-times {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 8px;
+  margin: 0 10px 8px;
+  color: var(--text-dim);
+  font: 400 12px/1.5 var(--font-body);
+}
+.site-server-times dt { margin: 0; }
+.site-server-times dd { margin: 0; min-height: 1.5em; text-align: right; color: var(--text); font: 500 12px/1.5 var(--font-mono); font-variant-numeric: tabular-nums; }
+.theme-toggle-menu .theme-toggle-disc { flex: none; margin-inline: 2px; }

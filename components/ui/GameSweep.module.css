@@ -1,0 +1,45 @@
+/* Signature Arknights <-> Endfield game-switch overlay, shared by the Tier List and Chart
+   makers (a game switch inside the tool) and the header's edition switch (a switch to the
+   other site). Static paint and layout only: its transform/opacity keyframes live in
+   styles/core/motion.css, inside the reduced-motion gate. */
+.sweep { position:fixed; inset:0; z-index:200; display:grid; place-items:center; pointer-events:none; overflow:hidden; contain:strict; }
+.beam { position:absolute; inset:0; pointer-events:none; will-change:transform, opacity; }
+.sweep[data-game-sweep="endfield"] .beam {
+  width:56vw; min-width:260px; max-width:680px; inset:-10% auto -10% 0;
+  background:
+    linear-gradient(90deg, transparent 0%, var(--teal-dim) 42%, color-mix(in srgb, var(--teal) 32%, transparent) 84%, var(--teal) 96%, transparent 100%),
+    repeating-linear-gradient(-45deg, transparent 0 12px, color-mix(in srgb, var(--teal) 14%, transparent) 12px 24px);
+}
+.sweep[data-game-sweep="arknights"] .beam {
+  width:56vw; min-width:260px; max-width:680px; inset:-10% 0 -10% auto;
+  background:
+    linear-gradient(270deg, transparent 0%, var(--teal-dim) 45%, color-mix(in srgb, var(--teal) 28%, transparent) 86%, var(--teal) 97%, transparent 100%),
+    repeating-linear-gradient(0deg, transparent 0 3px, color-mix(in srgb, var(--teal) 12%, transparent) 3px 4px);
+}
+.stamp {
+  position:relative; padding:7px 14px; border:1px solid var(--teal); border-radius:var(--radius);
+  background:var(--teal-fill); color:var(--teal-ink);
+  font-family:var(--font-mono); font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+  white-space:nowrap; will-change:transform, opacity;
+}
+/* Leaving for the other site: the page under the beam gives way to the destination's
+   ground, so the browser's own blank between the two documents reads as the same frame. */
+.veil { position:absolute; inset:0; background:var(--sweep-veil, var(--bg)); opacity:0; }
+.sweep[data-game-sweep="endfield"] { --sweep-veil: #17181a; }
+.sweep[data-game-sweep="arknights"] { --sweep-veil: #0f151b; }
+:root[data-theme="light"] .sweep[data-game-sweep="endfield"] { --sweep-veil: #eeeee9; }
+:root[data-theme="light"] .sweep[data-game-sweep="arknights"] { --sweep-veil: #f1f3f5; }
+/* The Endfield site's own accent is Endfield yellow; heading back to Arknights, the beam
+   carries Arkpedia's teal (styles/core/shared.css :root and its light theme). */
+.arknightsAccent {
+  --teal: #5fd9c6;
+  --teal-dim: rgb(95 217 198 / 14%);
+  --teal-fill: #69e0cd;
+  --teal-ink: #0a2621;
+}
+:root[data-theme="light"] .arknightsAccent { --teal: #07695a; --teal-dim: rgb(7 105 90 / 11%); }
+@media (prefers-reduced-motion: reduce) {
+  .sweep:not([data-game-sweep-leave]) { display:none; }
+  .sweep[data-game-sweep-leave] .beam, .sweep[data-game-sweep-leave] .stamp { display:none; }
+  .sweep[data-game-sweep-leave] .veil { opacity:1; }
+}

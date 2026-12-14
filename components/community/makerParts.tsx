@@ -3,6 +3,7 @@ import { ContentImg } from '@/components/content/ContentImage';
 import { useListImage } from '@/components/content/ListThumbnail';
 import SearchInput from '@/components/ui/SearchInput';
 import SegmentedControl from '@/components/ui/SegmentedControl';
+import GameSweep from '@/components/ui/GameSweep';
 import { useHeightFloor } from '@/components/ui/useHeightFloor';
 import {
   ARKNIGHTS_OPERATOR_KINDS, ENDFIELD_RARITIES, gameFromKinds, kindGame,
@@ -109,20 +110,7 @@ export function GameSwitchOverlay({ game, seq, onDone }: { game: TierGame; seq: 
     const timer = window.setTimeout(onDone, 1050);
     return () => window.clearTimeout(timer);
   }, [seq, onDone]);
-  return (
-    <div
-      key={seq}
-      className={`${styles.gameSweep}${game === 'endfield' ? ' endfield-poll' : ''}`}
-      data-game-sweep={game}
-      aria-hidden="true"
-      onAnimationEnd={(event) => { if (event.target === event.currentTarget) onDone(); }}
-    >
-      <span className={styles.gameSweepBeam} data-game-sweep-beam="" />
-      <span className={styles.gameSweepStamp} data-game-sweep-stamp="">
-        {T.gameSweep[game]}
-      </span>
-    </div>
-  );
+  return <GameSweep key={seq} game={game} stamp={T.gameSweep[game]} accent={game === 'endfield' ? 'endfield' : 'page'} onAnimationEnd={onDone} />;
 }
 
 /** What goes in the pool: a game switcher (Arknights / Endfield), then the operator categories,

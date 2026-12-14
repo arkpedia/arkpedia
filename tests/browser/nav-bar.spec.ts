@@ -69,17 +69,24 @@ test('long menus stay reachable in a short window and close before header utilit
   await page.locator('.site-nav').getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.locator('.site-nav-menu .site-nav-pop')).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Settings', exact: true })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Settings', exact: true }).getByRole('button', { name: 'Import / export', exact: true })).toBeFocused();
+  // The menu opens on the game server, its first choice (the Endfield site's Settings layout).
+  const settings = page.getByRole('region', { name: 'Settings', exact: true });
+  const servers = settings.getByRole('group', { name: 'Game server' }).getByRole('button');
+  await expect(servers).toHaveText([/^Global/, /^Japan/, /^Korea/]);
+  await expect(servers.nth(0)).toBeFocused();
   await expect(page.getByRole('checkbox', { name: 'Event Music', exact: true })).toBeDisabled();
-  await page.getByRole('button', { name: /Switch to (light|dark) mode/ }).focus();
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('checkbox', { name: 'Use original visualizer waves' })).toBeFocused();
-  // The game server's three choices close the menu's tab order.
-  const servers = page.getByRole('region', { name: 'Settings', exact: true }).getByRole('group', { name: 'Game server' }).getByRole('button');
-  await expect(servers).toHaveText(['Global', 'Japan', 'Korea']);
-  for (const index of [0, 1, 2]) {
+  for (const index of [1, 2]) {
     await page.keyboard.press('Tab');
     await expect(servers.nth(index)).toBeFocused();
+  }
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: /Switch to (light|dark) mode/ })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('checkbox', { name: 'Use original visualizer waves' })).toBeFocused();
+  // Account and data close the menu's tab order.
+  for (const name of ['Import / export', 'Account settings', 'Privacy choices']) {
+    await page.keyboard.press('Tab');
+    await expect(settings.getByRole(name === 'Privacy choices' ? 'link' : 'button', { name, exact: true })).toBeFocused();
   }
   await page.keyboard.press('Tab');
   await expect(page.locator('.site-nav .site-nav-clock button')).toBeFocused();

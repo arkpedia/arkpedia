@@ -50,9 +50,16 @@ export default function ThemeToggle({ menu = false }: { menu?: boolean }) {
       title={theme === 'light' ? t('theme.toDark') : t('theme.toLight')}
     >
       {/* Decorative -- the button's aria-label already names the action, and a
-          second name from alt made screen readers announce it twice. */}
-      <Image src="/six-star-icons/Suzuran - Base.webp" alt="" width={22} height={22} />
-      {menu && <span>{theme === 'light' ? t('theme.light') : t('theme.dark')}</span>}
+          second name from alt made screen readers announce it twice. In Settings the row
+          says what it does, with the half-lit disc the Endfield site's Settings uses
+          (the owner preferred that menu, 2026-12-14); the standalone toggle keeps Suzuran. */}
+      {menu ? <>
+        <svg className="theme-toggle-disc" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+          <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M10 2a8 8 0 0 0 0 16Z" fill="currentColor" />
+        </svg>
+        <span>{theme === 'light' ? t('theme.toDark') : t('theme.toLight')}</span>
+      </> : <Image src="/six-star-icons/Suzuran - Base.webp" alt="" width={22} height={22} />}
     </button>
   );
 }

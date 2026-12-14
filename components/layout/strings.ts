@@ -16,6 +16,12 @@ export const CHROME_TEXT = defineText('chrome', 'Header, menus and search', {
   'home': 'Arkpedia home',
   'menu.open': 'Open navigation menu',
   'menu.dialog': 'Site navigation',
+  // The brand's Beta label brings Endministrator (Arknights: Endfield's lead) out from behind
+  // the wordmark, as a link to the Endfield edition of the site.
+  'edition.labelTitle': 'Arkpedia is in beta. Press to meet Arkpedia Endfield',
+  'edition.bubble': 'Endfield?',
+  'edition.go': 'Switch to Arkpedia Endfield',
+  'edition.mascot': 'Endministrator',
 
   'settings.title': 'Settings',
   'settings.transfer': 'Import / export',
@@ -27,6 +33,12 @@ export const CHROME_TEXT = defineText('chrome', 'Header, menus and search', {
   'settings.server': 'Game server',
   'settings.language': 'Language',
   'settings.languagePreview': '{language} (preview)',
+  // Under the game server's choices: the chosen server's clock, its daily reset and when that
+  // reset falls in the reader's own time zone.
+  'settings.serverTime': 'Server time',
+  'settings.dailyReset': 'Daily reset',
+  'settings.localReset': 'Next reset (local)',
+  'settings.data': 'Account and data',
   'audio.eventMusic': 'Event Music',
   'audio.eventMusicHelp': 'Original entrance effects and event lobby music. Your personal music pauses during events and resumes when you leave.',
   'audio.eventMusicBlocked': 'Allow external media in Privacy choices first.',
@@ -45,8 +57,6 @@ export const CHROME_TEXT = defineText('chrome', 'Header, menus and search', {
   'theme.toggle': 'Toggle theme',
   'theme.toDark': 'Switch to dark mode',
   'theme.toLight': 'Switch to light mode',
-  'theme.light': 'Light mode',
-  'theme.dark': 'Dark mode',
 
   'clock.label': 'Server Time',
   'clock.labelShort': 'SVR',

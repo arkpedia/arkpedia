@@ -29,7 +29,8 @@ test('Settings offers the game server, apart from the language', async ({ page }
   await expect(page.locator('html')).not.toHaveAttribute('data-site-server', /./);
   await page.getByRole('button', { name: '設定', exact: true }).click();
   const servers = page.locator('.site-server-options:visible');
-  await expect(servers.getByRole('button')).toHaveText(['グローバル', '日本', '韓国']);
+  // Each choice names its server over its UTC offset.
+  await expect(servers.getByRole('button')).toHaveText([/^グローバルUTC−7$/, /^日本UTC\+9$/, /^韓国UTC\+9$/]);
   await expect(servers.getByRole('button', { name: 'グローバル' })).toHaveAttribute('aria-pressed', 'true');
   // Each choice says its own server's reset.
   await expect(servers.getByRole('button', { name: '日本' })).toHaveAttribute('title', /04:00.*UTC\+9/);

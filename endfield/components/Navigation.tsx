@@ -7,6 +7,7 @@ import { ContentImg } from '@/components/content/ContentImage';
 import { ServerClock, ServerProvider, Settings } from './Server';
 import GameIcon, { hasEmblem } from './GameIcon';
 import styles from './Navigation.module.css';
+import EndfieldEditionSwitch from './EndfieldEditionSwitch';
 
 import ModalDialog from '@/components/ui/ModalDialog';
 import Search, { SiteSearchTrigger, useSiteSearchControl } from './Search';
@@ -139,7 +140,7 @@ export default function Navigation() {
   return <ServerProvider>
     <nav ref={nav} aria-label="Main" className={`site-nav ${styles.desktop}`}>
       <div className="site-nav-inner">
-        <Brand />
+        <EndfieldEditionSwitch><Brand /></EndfieldEditionSwitch>
         <div className="site-nav-links">
           {groups.map(group)}
           {quickLinks.map(item => entry(item, 'site-nav-link'))}
@@ -169,7 +170,7 @@ export default function Navigation() {
     <div className="mobile-nav-spacer" aria-hidden="true" />
     {drawer && <ModalDialog className={styles.drawer} overlayClassName={styles.overlay} ariaLabel="Navigation" onClose={() => setDrawer(false)}>
       <div className={styles.top}>
-        <Brand />
+        <EndfieldEditionSwitch place="drawer"><Brand /></EndfieldEditionSwitch>
         <XButton label="Close menu" onClick={() => setDrawer(false)} />
       </div>
       <div className={styles.clock}><ServerClock variant="drawer" /></div>

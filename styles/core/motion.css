@@ -707,4 +707,108 @@
     72% { opacity: 1; transform: translateX(-4px) scale(1); }
     100% { opacity: 0; transform: translateX(-24px) scale(0.98); }
   }
+
+  /* The edition switch (components/edition/EditionSwitch.tsx). Pressing the brand's Beta
+     (Alpha on the Endfield site) brings the other game's lead out from behind the bar: a
+     quick rise past its mark, a lean round the wordmark's edge, and a settle. The bubble
+     follows, its line draining over the ten seconds the character stays (held, like the
+     timeout itself, while the reader points at it or has focus on it). It ducks back faster
+     than it came. Followed, it hops once while the game-switch sweep covers the page. */
+  [data-edition-label] { transition: opacity 160ms var(--ease), color var(--dur-1) var(--ease); }
+  [data-edition-switch="out"] [data-edition-mascot] { animation: edition-peek-in 680ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  [data-edition-switch="out"] [data-edition-bubble] { animation: edition-bubble-in 360ms 240ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  [data-edition-switch="out"] [data-edition-timer] { animation: edition-timer 10s 240ms linear both; }
+  [data-edition-peek]:hover [data-edition-timer],
+  [data-edition-peek]:focus-within [data-edition-timer],
+  [data-edition-peek]:focus [data-edition-timer] { animation-play-state: paused; }
+  [data-edition-switch="hiding"] [data-edition-mascot] { animation: edition-peek-out 220ms cubic-bezier(0.5, 0, 0.75, 0) both; }
+  [data-edition-switch="hiding"] [data-edition-bubble] { animation: edition-bubble-out 140ms ease-in both; }
+  [data-edition-switch="leaving"] [data-edition-mascot] { animation: edition-peek-hop 380ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  [data-edition-switch="leaving"] [data-edition-bubble] { animation: edition-bubble-out 200ms 120ms ease-in both; }
+  [data-edition-peek] [data-edition-mascot] img { transition: translate var(--dur-1) var(--ease); }
+  @media (hover: hover) {
+    [data-edition-switch="out"] [data-edition-peek]:hover [data-edition-mascot] img { translate: 0 -2px; }
+  }
+  @keyframes edition-peek-in {
+    0% { transform: translateY(104%) rotate(0deg); }
+    46% { transform: translateY(-5%) rotate(0deg); }
+    64% { transform: translateY(0) rotate(-5deg); }
+    82% { transform: translateY(0) rotate(1.5deg); }
+    100% { transform: translateY(0) rotate(0deg); }
+  }
+  @keyframes edition-peek-out {
+    from { transform: translateY(0); }
+    to { transform: translateY(104%); }
+  }
+  @keyframes edition-peek-hop {
+    0% { transform: translateY(0) scale(1); }
+    40% { transform: translateY(-9%) scale(1.04); }
+    100% { transform: translateY(0) scale(1); }
+  }
+  @keyframes edition-bubble-in {
+    from { opacity: 0; transform: translateY(-6px) scale(0.9); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes edition-bubble-out { to { opacity: 0; transform: translateY(-4px) scale(0.96); } }
+  @keyframes edition-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+  /* Leaving for the other site: the same beam, but the stamp stays and the destination's
+     ground rises behind it, so the page is covered when the browser changes documents. */
+  [data-game-sweep][data-game-sweep-leave] { animation: edition-leave-shell 160ms var(--ease) both; }
+  [data-game-sweep="endfield"][data-game-sweep-leave] [data-game-sweep-stamp] { animation: edition-stamp-hold-endfield 520ms var(--ease) both; }
+  [data-game-sweep="arknights"][data-game-sweep-leave] [data-game-sweep-stamp] { animation: edition-stamp-hold-arknights 520ms var(--ease) both; }
+  [data-game-sweep-leave] [data-game-sweep-veil] { animation: edition-veil-in 520ms 260ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+  @keyframes edition-leave-shell { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes edition-stamp-hold-endfield {
+    from { opacity: 0; transform: translateX(-28px) scale(0.96); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes edition-stamp-hold-arknights {
+    from { opacity: 0; transform: translateX(28px) scale(0.96); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes edition-veil-in { from { opacity: 0; } to { opacity: 1; } }
+
+  /* Arriving through the other site's switch (lib/edition/editions.ts arrivalScript sets the
+     attribute before the first paint): the ground the departing page ended on lifts off this
+     one, and the stamp carries on out the way the beam was going. */
+  :root[data-edition-arrival]::before,
+  :root[data-edition-arrival]::after {
+    position: fixed;
+    pointer-events: none;
+    z-index: 2147483000;
+  }
+  :root[data-edition-arrival]::before {
+    content: '';
+    inset: 0;
+    background: var(--bg);
+    animation: edition-arrive-veil 520ms 80ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  :root[data-edition-arrival]::after {
+    content: attr(data-edition-arrival-stamp);
+    top: 50%;
+    left: 50%;
+    padding: 7px 14px;
+    border: 1px solid var(--teal);
+    border-radius: var(--radius);
+    background: var(--teal-fill);
+    color: var(--teal-ink);
+    font: 700 12px/1.4 var(--font-mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    animation: edition-arrive-stamp-endfield 560ms var(--ease) both;
+  }
+  :root[data-edition-arrival="arknights"]::after { animation-name: edition-arrive-stamp-arknights; }
+  @keyframes edition-arrive-veil { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes edition-arrive-stamp-endfield {
+    0% { opacity: 1; transform: translate(-50%, -50%); }
+    40% { opacity: 1; transform: translate(calc(-50% + 4px), -50%); }
+    100% { opacity: 0; transform: translate(calc(-50% + 24px), -50%) scale(0.98); }
+  }
+  @keyframes edition-arrive-stamp-arknights {
+    0% { opacity: 1; transform: translate(-50%, -50%); }
+    40% { opacity: 1; transform: translate(calc(-50% - 4px), -50%); }
+    100% { opacity: 0; transform: translate(calc(-50% - 24px), -50%) scale(0.98); }
+  }
 }

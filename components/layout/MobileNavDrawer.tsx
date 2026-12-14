@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import ArkpediaEditionSwitch from '@/components/edition/ArkpediaEditionSwitch';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import Image from '@/components/content/ContentImage';
 import { useRouter } from 'next/router';
@@ -269,14 +270,16 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
         aria-label={t('menu.dialog')}
       >
         <div className="mobile-nav-drawer-header">
-          <Link prefetch={false} href="/" className="site-brand" onClick={() => setOpen(false)}>
-            {logoPath ? (
-              <Image src={logoPath} alt="Arkpedia" width={24} height={24} className="site-brand-mark-img" />
-            ) : (
-              <span className="site-brand-mark">A</span>
-            )}
-            <span className="site-brand-text">ARKPEDIA</span>
-          </Link>
+          <ArkpediaEditionSwitch place="drawer">
+            <Link prefetch={false} href="/" className="site-brand" onClick={() => setOpen(false)}>
+              {logoPath ? (
+                <Image src={logoPath} alt="Arkpedia" width={24} height={24} className="site-brand-mark-img" />
+              ) : (
+                <span className="site-brand-mark">A</span>
+              )}
+              <span className="site-brand-text">ARKPEDIA</span>
+            </Link>
+          </ArkpediaEditionSwitch>
           {/* In the drawer's header rather than the 52px bar above it. That bar is
               already brand, menu button and theme toggle across a phone's width, while
               the header is a column with room for the strip on one line. */}

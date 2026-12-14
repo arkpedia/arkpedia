@@ -21,10 +21,10 @@ for (const theme of ['dark', 'light']) {
     const beforeScroll = await page.evaluate(() => window.scrollY);
     await settings.focus(); await page.keyboard.press('Enter');
     const popover = page.getByRole('region', { name: 'Settings', exact: true });
-    await expect(popover.getByRole('button', { name: 'Import / export', exact: true })).toBeFocused();
+    await expect(popover.getByRole('group', { name: 'Game server' }).getByRole('button', { name: 'Global', exact: true })).toBeFocused();
     expect(await popover.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
     const appearance = popover.getByRole('button', { name: `Switch to ${theme === 'dark' ? 'light' : 'dark'} mode` });
-    await expect(appearance).toHaveText(theme === 'dark' ? 'Dark mode' : 'Light mode');
+    await expect(appearance).toHaveText(`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`);
     await popover.getByRole('button', { name: `Switch to ${theme === 'dark' ? 'light' : 'dark'} mode` }).click();
     if (theme === 'dark') await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     else await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'light');

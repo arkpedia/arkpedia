@@ -47,7 +47,7 @@ export function ServerClock({ variant = 'bar' }: { variant?: 'bar' | 'mobile' | 
 
 const options = (Object.keys(servers) as Server[]).map(value => ({
   value,
-  label: <span>{servers[value].name}<span className={styles.zone}>{serverZone(value)}</span></span>,
+  label: <span className="site-server-option">{servers[value].name}<span className="site-server-zone">{serverZone(value)}</span></span>,
 }));
 
 function Preferences() {
@@ -63,14 +63,14 @@ function Preferences() {
   return <>
     <p className="label-tag">Game server</p>
     <SegmentedControl label="Game server" className="site-server-options" options={options} value={server} onChange={preference.write} />
-    <dl className={styles.times}>
+    <dl className="site-server-times">
       <dt>Server time</dt><dd>{time?.clock} {serverZone(server)}</dd>
       <dt>Daily reset</dt><dd>{resetTime} ({time?.remaining})</dd>
       <dt>Next reset (local)</dt><dd>{time && <time dateTime={new Date(time.reset).toISOString()}>{localReset(time.reset)}</time>}</dd>
     </dl>
     <p className="label-tag">Appearance</p>
     <button type="button" className="theme-toggle theme-toggle-menu btn-bare site-nav-popitem" onClick={toggleTheme}>
-      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+      <svg className="theme-toggle-disc" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
         <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeWidth="1.5" />
         <path d="M10 2a8 8 0 0 0 0 16Z" fill="currentColor" />
       </svg>
