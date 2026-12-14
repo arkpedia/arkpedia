@@ -1,5 +1,5 @@
-import Image, { type StaticImageData } from 'next/image';
-import { useCallback, useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import ContentImage from '@/components/content/ContentImage';
+import { useCallback, useEffect, useId, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import GameSweep from '@/components/ui/GameSweep';
 import { clearArrival, EDITION_NAME, otherEdition, switchHref, type Edition } from '@/lib/edition/editions';
@@ -39,7 +39,7 @@ type State = 'idle' | 'out' | 'hiding' | 'leaving';
 export default function EditionSwitch({ edition, text, mascot, mascotAlt, place = 'bar', bubble = place === 'drawer' ? 'side' : 'below', children }: {
   edition: Edition;
   text: EditionSwitchText;
-  mascot: StaticImageData;
+  mascot: ComponentProps<typeof ContentImage>['src'];
   mascotAlt: string;
   /** 'bar' is the desktop header; 'drawer' the phone menu's header, a shorter stage. */
   place?: 'bar' | 'drawer';
@@ -161,7 +161,7 @@ export default function EditionSwitch({ edition, text, mascot, mascotAlt, place 
           >
             <span className={styles.stage}>
               <span className={styles.mascot} data-edition-mascot="">
-                <Image src={mascot} alt={mascotAlt} className={styles.mascotImage} sizes="64px" priority={false} />
+                <ContentImage src={mascot} alt={mascotAlt} className={styles.mascotImage} sizes="64px" />
               </span>
             </span>
             <span className={styles.bubble} data-edition-bubble="">

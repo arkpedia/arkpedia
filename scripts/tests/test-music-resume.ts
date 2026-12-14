@@ -150,8 +150,11 @@ test('only explicit resets, privacy withdrawal and guarded startup recovery may 
   // Startup recovery is the sole automatic exception: failed same-origin startup
   // assets, before reader interaction, with a session reload limit. Its browser
   // suite verifies edits, healthy CSS and dynamic/third-party failures never reload.
-  // Navigation and imports still keep playback mounted.
+  // Navigation and imports still keep playback mounted. Switching to the other edition's
+  // site (Arkpedia <-> Arkpedia Endfield) is a different origin, so it leaves the document by
+  // definition; it waits only for the reader's own press and its departure animation.
   assert.deepEqual(found.sort(), [
+    'components/edition/EditionSwitch.tsx: location.assign(',
     'lib/account/resetData.ts: location.reload(',
     'lib/assets/pageAssetRecovery.ts: location.replace(',
     'lib/privacy/preferences.ts: location.reload(',
