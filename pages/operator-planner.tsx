@@ -767,7 +767,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
   const [buildNote, setBuildNote] = useState<{ name: string; note: Phrase } | null>(null);
   /* What the open build dialog last did, for its motion (styles/core/motion.css): every new
      note fades in, and a build or its undo stamps the new "from" and runs a band across the
-     head, backwards for the undo. Reset as the dialog closes, so opening it plays nothing. */
+     head, backwards for the undo. Reset as the dialog opens and closes, so opening it plays nothing. */
   const [buildTurn, setBuildTurn] = useState<{ seq: number; dir: 'next' | 'back' | null }>({ seq: 0, dir: null });
   const canUndoBuild = !!lastBuild && JSON.stringify(depot) === lastBuild.depotAfter;
 
@@ -1214,7 +1214,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
                arriving from different directions. Where the operator actually
                is lives in the roster window, reached from its own button. */
             onEdit={(name) => setWizard({ flow: 'goal', step: 'one', queue: [name], index: 0, fromPick: false })}
-            onBuild={(name) => { setBuildNote(null); setBuild({ name, fromEditor: false }); }}
+            onBuild={(name) => { setBuildNote(null); setBuildTurn({ seq: 0, dir: null }); setBuild({ name, fromEditor: false }); }}
             onRemove={removeOperator}
             onRoster={() => setWizard({ flow: 'roster', step: 'pick' })}
             onAddGoal={() => setWizard({ flow: 'goal', step: 'pick' })}
@@ -1573,7 +1573,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
                     <button
                       type="button"
                       className="primary"
-                      onClick={() => { setBuild({ name: activeName, fromEditor: true }); setWizard(null); }}
+                      onClick={() => { setBuildTurn({ seq: 0, dir: null }); setBuild({ name: activeName, fromEditor: true }); setWizard(null); }}
                     >
                       {t('wizard.build')}
                     </button>

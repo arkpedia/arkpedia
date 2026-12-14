@@ -16,6 +16,7 @@ import { connectionDiagnostics } from '@/lib/account-import/connectionDiagnostic
 import { beginnerDiagnostics } from '@/lib/account-import/beginnerDiagnostics';
 import { useImportDiagnostics } from '@/lib/account-import/importDiagnostics';
 import { useCodeCooldown } from '@/lib/account-import/codeCooldown';
+import { useFresh } from '@/lib/ui/useFresh';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { COMMON_TEXT } from '@/components/ui/strings';
 import { NoticeError } from '@/components/community/notice';
@@ -300,14 +301,16 @@ export default function GameSignIn({ server, onAccount, idPrefix = 'import' }: {
 
   /* While the import runs it reads as a terminal log (styles/core/motion.css): a step that
      starts prints its label, its mark blinks while it runs, a finished one stamps its tick
-     and a failed one flashes. Not once the steps fold away under "Steps" when it is done, so
-     opening that fold replays nothing. */
+     and a failed one flashes. Only a step that has just changed is marked, and the mark comes
+     off once it has played, so the Import tab shown again (its panel stays mounted, hidden)
+     replays nothing; nor does the fold the steps go under once the import is done. */
+  const stepTurn = useFresh(Object.fromEntries(steps.map((entry, index) => [entry, stateOf(index)])), true, 700);
   const progressSteps = (
     <ol className="import-steps" aria-live="polite" data-import-live={done ? undefined : ''}>
       {steps.map((entry, index) => {
         const state = stateOf(index);
         return (
-          <li key={entry} className={`import-step import-step-${state}`}>
+          <li key={entry} className={`import-step import-step-${state}`} data-import-turn={stepTurn.mark(entry)}>
             <span className="import-step-mark" aria-hidden="true">{state === 'done' ? '✓' : state === 'failed' ? '✕' : state === 'running' ? '…' : '·'}</span>
             <span data-import-label="">{text(`step.${entry}`)}</span>
           </li>

@@ -156,7 +156,8 @@
 @media(min-width:701px) { .forecast dl.fiveTerms { grid-template-columns:repeat(4,minmax(0,1fr)) 1.2fr; } }
 .forecast dl>div { min-width:0; }
 .forecast dd { display:flex; align-items:baseline; gap:8px; }
-.forecast dd>span { font:500 18px var(--font-body); color:var(--text-dim); }
+/* The sign before a term (+, −, =), not its number, which is a Readout span beside it. */
+.forecast dd>span:not([data-readout]) { font:500 18px var(--font-body); color:var(--text-dim); }
 .forecast .forecastTotal { padding-left:16px; border-left:1px solid var(--line); }
 .forecastTotal dd { font-size:26px; }
 .chooser { display:grid; gap:12px; }

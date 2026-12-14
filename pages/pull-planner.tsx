@@ -619,8 +619,12 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
       actions={<DataLink />}
     />
     {/* The reader's first edit, press or choice here arms the readouts, so a figure they
-        change ticks and one settling as the plan loads does not (components/ui/Readout). */}
-    <main className={`pulls-page ${workspace.page}`} onInputCapture={arm} onChangeCapture={arm} onClickCapture={arm}>
+        change ticks and one settling as the plan loads does not (components/ui/Readout).
+        Armed on the pointer or key going down, ahead of the edit's own event: a state update
+        in the same input or click as a controlled field's change made React drop that change,
+        so the first number typed or box ticked was lost. Change catches an edit with neither
+        (a paste from the menu, autofill), where the update is safe. */}
+    <main className={`pulls-page ${workspace.page}`} onPointerDownCapture={arm} onKeyDownCapture={arm} onChangeCapture={arm}>
       {notice && <p role="status">{text('page.bannerNotScheduled')}</p>}
       {(saveBlocked || saveStatus.kind === 'storageUnavailable') && <p role="alert" className="pulls-plan-warning">{saveStatus.kind === 'loadFailed' && saveStatus.reason !== undefined ? text('save.loadFailedReason', { reason: saveStatus.reason }) : text(`save.${saveStatus.kind}`)}</p>}
       <div className={workspace.sections}>

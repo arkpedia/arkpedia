@@ -1222,10 +1222,10 @@
      it, a finished one stamps its tick, a failed one flashes its cross twice. Then, once the
      dialog closes, a band of light runs down the reader's card (ProfileCard), which now holds
      what was imported. */
-  [data-import-live] .import-step-running [data-import-label] { animation: import-type 240ms steps(14, end); }
+  [data-import-live] .import-step-running[data-import-turn] [data-import-label] { animation: import-type 240ms steps(14, end); }
   [data-import-live] .import-step-running .import-step-mark { animation: import-cursor 1s steps(1, end) infinite; }
-  [data-import-live] .import-step-done .import-step-mark { animation: import-tick 180ms var(--ease); }
-  [data-import-live] .import-step-failed .import-step-mark { animation: import-fail 240ms steps(1, end); }
+  [data-import-live] .import-step-done[data-import-turn] .import-step-mark { animation: import-tick 180ms var(--ease); }
+  [data-import-live] .import-step-failed[data-import-turn] .import-step-mark { animation: import-fail 240ms steps(1, end); }
   @keyframes import-type {
     from { clip-path: inset(0 100% 0 0); }
     to { clip-path: inset(0); }

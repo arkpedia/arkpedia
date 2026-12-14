@@ -144,7 +144,8 @@ export default function ComparisonPlot({
      in left to right and the bars grow in (styles/core/motion.css); a build or target recomputed
      redraws in place, its bars gliding to their new lengths. Keyed on the reader's own choices,
      never on what the page derives from builds arriving, so nothing draws on load. */
-  const drawn = useFresh({ shown: `${chosenView}|${chosenAxis}|${chosenMetric}` }, true).mark('shown');
+  // 700ms: past the ninth bar's growth (8 x 40ms, then --dur-2).
+  const drawn = useFresh({ shown: `${chosenView}|${chosenAxis}|${chosenMetric}` }, true, 700).mark('shown');
   const results = useMemo(() => builds.map((b) => calculate(b, target)), [builds, target]);
   const basis = word(sharedDamageBasis(results.filter(result => result.available && (!result.healing || result.damage > 0))));
   const metrics: Record<Metric, string> = {
