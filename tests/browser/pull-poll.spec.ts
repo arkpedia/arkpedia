@@ -411,3 +411,33 @@ for(const theme of ['dark','light'])test(`export community results with banner a
   await expect(exportButton).toBeFocused();
   expect(state.writes).toHaveLength(0);
 });
+
+for(const theme of ['dark','light'])test(`closed pull poll keeps local picks and image export open with disabled submit (${theme})`,async({page})=>{
+  const state=await setup(page,theme);
+  const closesAt=Date.now()-60_000;
+  await page.route('**/api/polls/settings',route=>route.fulfill({json:{'pull-or-skip':{open:false,results:true,closesAt,resultsAfterClose:false,featured:true}}}));
+  await page.route(/\.(png|jpe?g|webp)(\?|$)/,route=>route.fulfill({contentType:'image/svg+xml',headers:{'access-control-allow-origin':'*'},body:'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16"><path fill="red" d="M0 0h32v16H0z"/></svg>'}));
+  await page.goto('/polls/pull-or-skip',{waitUntil:'domcontentloaded'});
+  await expect(page.getByText('Voting is closed.',{exact:true})).toBeVisible();
+  await expect(page.getByRole('tab',{name:'Results',exact:true})).toHaveAttribute('aria-selected','true');
+  await page.getByRole('tab',{name:'Your picks',exact:true}).click();
+  await expect(page).toHaveURL(/\/polls\/pull-or-skip\?view=vote/);
+  const banner=firstBanner(page);
+  await banner.getByRole('button',{name:'Pull',exact:true}).click();
+  await expand(page);
+  await potential(page,4).click();
+  await expect(potential(page,4)).toHaveAttribute('aria-pressed','true');
+  const send=page.getByRole('button',{name:'Send it',exact:true});
+  await expect(send).toBeVisible();
+  await expect(send).toBeDisabled();
+  await page.getByRole('button',{name:'Import plan',exact:true}).click();
+  const importDialog=page.getByRole('dialog',{name:'Import pull planner',exact:true});
+  await expect(importDialog).toBeVisible();
+  await importDialog.getByRole('button',{name:'Close',exact:true}).click();
+  await page.getByRole('button',{name:'Save as image',exact:true}).click();
+  const imageDialog=page.getByRole('dialog',{name:'My pull plan',exact:true});
+  await expect(imageDialog.getByRole('button',{name:'Download PNG',exact:true})).toBeEnabled({timeout:20000});
+  await imageDialog.getByRole('button',{name:'Close',exact:true}).click();
+  expect(state.writes).toHaveLength(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});

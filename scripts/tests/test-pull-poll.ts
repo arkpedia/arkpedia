@@ -261,8 +261,10 @@ test('only debut, limited and event-rerun banners enter the poll; old rate-ups r
   const catalogue=pollBanners(getPullSchedule(),getAllHeadhuntingBanners());
   assert.ok(catalogue.length>0);assert.ok(catalogue.every(b=>!/Kernel|Standard Pool|Joint Operation|Orienteering|Locating/i.test(b.name)));
   const chaos=catalogue.find(b=>b.name==='Deterministic Chaos')!;assert.ok(chaos);assert.deepEqual(chaos.newOperators,['Aphrissa','Pedro']);
-  const ballot=setBannerChoice({},chaos,'pull');assert.deepEqual(ballot[chaos.id],{Aphrissa:1,Pedro:1,Wulfenite:-1});
-  assert.equal(bannerChoice({...ballot[chaos.id],Pedro:0,Wulfenite:0},chaos),'pull');
+  const returning=chaos.operators.filter(name=>!chaos.newOperators?.includes(name));assert.equal(returning.length,1);
+  const [oldRateUp]=returning;
+  const ballot=setBannerChoice({},chaos,'pull');assert.deepEqual(ballot[chaos.id],{Aphrissa:1,Pedro:1,[oldRateUp]:-1});
+  assert.equal(bannerChoice({...ballot[chaos.id],Pedro:0,[oldRateUp]:0},chaos),'pull');
   const rerun=catalogue.find(b=>b.rerun)!;assert.ok(rerun);assert.ok(Object.values(setBannerChoice({},rerun,'pull')[rerun.id]).every(w=>w===0||w===1));
 });
 test('five-star goals only become Dolphin at P6, and ownership raises the target floor',()=>{

@@ -345,7 +345,7 @@ test('every recorded rotation resolves to scheduled outfits the planner can pric
   const skins=getAllSkins(), events=getAllEvents(), catalogue=pullSkinCatalogue(skins);
   for (const source of manifest.entries) {
     assert.ok(events.some(event=>event.name===source.event), `Schedule match: ${source.event}`);
-    assert.match(source.source, /^https:\/\/(arknights\.wiki\.gg\/wiki\/|ak\.hypergryph\.com\/news\/)/);
+    assert.match(source.source, /^https:\/\/(arknights\.wiki\.gg\/wiki\/|ak\.hypergryph\.com\/news\/|www\.arknights\.global\/news\/)/);
     for (const rotation of source.rotations) {
       assert.ok(rotation.start <= rotation.end);
       const ids=[...rotation.new,...rotation.returning];
@@ -418,7 +418,7 @@ test('planner shares verified Global shops with the skins page and never revives
     assert.deepEqual(collection.featuredIds, window.newRelease ? window.skinIds : []);
   }
   // Rewards and random draws are not OP shops: the verified collections are the shop windows, exactly.
-  assert.equal(collections.filter(collection => collection.sourceRegion === 'global').length, shops.filter(window => lastDay(window.endAt) >= today).length);
+  assert.equal(collections.filter(collection => collection.sourceRegion === 'global' && Boolean(collection.startAt)).length, shops.filter(window => lastDay(window.endAt) >= today).length);
   // A verified Global event keeps none of its CN projections, open or expired.
   const normalize = (name: string) => name.replace(/\[[^\]]*\]/g, '').replace(/[^a-z0-9]/gi, '').toLowerCase();
   for (const event of new Set(confirmed.entries.filter(window => window.inventoryComplete).map(window => normalize(window.event)))) {

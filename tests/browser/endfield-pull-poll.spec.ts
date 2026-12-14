@@ -93,10 +93,14 @@ test('Endfield results appear only once voting closes', async ({page}) => {
   const closesAt = start + 60_000;
   let now = start;
   const settings = {...defaultPollSettings().find(poll=>poll.id===ENDFIELD_POLL)!, visible:true, results:'closed' as const, closesAt};
+  await page.addInitScript(savedAt => localStorage.setItem('arkpedia:privacy:v1', JSON.stringify({ version: 1, analytics: false, externalMedia: false, externalMediaChosen: true, savedAt })), start);
   await page.clock.install({time:new Date(start)});
+  await page.route('https://pbs.twimg.com/media/**', route=>route.fulfill({contentType:'image/svg+xml',headers:{'access-control-allow-origin':'*'},body:'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16"><path fill="red" d="M0 0h32v16H0z"/></svg>'}));
   await page.route('**/api/polls/settings', route=>route.fulfill({json:{[ENDFIELD_POLL]:publicPoll(settings,now)}}));
   let resultsReads = 0;
+  let writes = 0;
   await page.route('**/api/cloud-account/polls/endfield-pull-or-skip*', route=>{
+    if (route.request().method() === 'PUT') { writes++; return route.fulfill({status:403,json:{error:'Voting has closed.'}}); }
     if (route.request().url().includes('view=results')) {
       resultsReads++;
       return route.fulfill({json:{ballots:0,banners:[],operators:[]}});
@@ -116,14 +120,65 @@ test('Endfield results appear only once voting closes', async ({page}) => {
   now = closesAt;
   await page.clock.fastForward(60_000);
   await expect(page.getByText('Voting is closed.')).toBeVisible();
+  await expect(page.getByRole('tab',{name:'Results'})).toHaveAttribute('aria-selected','true');
+  await expect(page.getByRole('tab',{name:'Your picks'})).toBeVisible();
   await expect(page.getByRole('button',{name:'Send it'})).toHaveCount(0);
   await expect(page.getByText(/0 players have shared/)).toBeVisible();
+  await page.getByRole('tab',{name:'Your picks'}).click();
+  await expect(page.getByText('Voting is closed.')).toBeVisible();
+  const pull = page.getByRole('main').getByRole('article').first().getByRole('button',{name:'Pull',exact:true});
+  await pull.click();
+  await expect(pull).toHaveAttribute('aria-pressed','true');
+  await expect(page.getByRole('button',{name:'Send it',exact:true})).toBeDisabled();
+  await page.getByRole('button',{name:'Save as image',exact:true}).click();
+  const dialog = page.getByRole('dialog',{name:'My pull plan',exact:true});
+  await expect(dialog.getByRole('button',{name:'Download PNG',exact:true})).toBeEnabled({timeout:20000});
+  await dialog.getByRole('button',{name:'Close',exact:true}).click();
+  expect(writes).toBe(0);
   await page.goto('/polls');
   await expect(page.getByRole('heading',{name:'Recent results',exact:true})).toBeVisible();
   await expect(page.getByRole('link',{name:'View results'})).toBeVisible();
+  await expect(page.getByRole('link',{name:'Your picks'})).toBeVisible();
   await expect(page.getByRole('link',{name:'Make your picks'})).toHaveCount(0);
   now += 7*24*60*60*1000;
   await page.clock.fastForward(30_000);
   const archive = page.getByRole('region',{name:'Previous results'});
   await expect(archive.getByRole('link',{name:'View results'})).toBeVisible();
+  await archive.getByRole('link',{name:'Your picks'}).click();
+  await expect(page).toHaveURL(/\/polls\/endfield-pull-or-skip\?view=vote/);
+  await expect(page.getByText('Voting is closed.')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Send it',exact:true})).toBeDisabled();
+  await expect(pull).toHaveAttribute('aria-pressed','true');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});
+
+for (const theme of ['dark','light']) test(`closed Endfield poll with hidden results still allows local picks and image export (${theme})`, async ({page}) => {
+  await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
+  const closesAt = Date.now() - 60_000;
+  const settings = {...defaultPollSettings().find(poll=>poll.id===ENDFIELD_POLL)!, visible:true, results:'hidden' as const, closesAt};
+  let writes = 0;
+  await page.route('https://pbs.twimg.com/media/**', route=>route.fulfill({contentType:'image/svg+xml',headers:{'access-control-allow-origin':'*'},body:'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16"><path fill="red" d="M0 0h32v16H0z"/></svg>'}));
+  await page.route('**/api/polls/settings', route=>route.fulfill({json:{[ENDFIELD_POLL]:publicPoll(settings, Date.now())}}));
+  await page.route('**/api/cloud-account/polls/endfield-pull-or-skip*', route=>{
+    if (route.request().method() === 'PUT') { writes++; return route.fulfill({status:403,json:{error:'Voting has closed.'}}); }
+    return route.fulfill({json:{owner:null,revision:0,choices:{}}});
+  });
+  await page.goto('/polls');
+  const card = page.getByRole('region',{name:'Pull or Skip – Endfield 1.7 & 2.0 Livestream'});
+  await expect(card.getByText('Results hidden')).toBeVisible();
+  await card.getByRole('link',{name:'Your picks',exact:true}).click();
+  await expect(page.getByText('Voting is closed. Results are hidden.')).toBeVisible();
+  await expect(page.getByRole('tab',{name:'Results'})).toHaveCount(0);
+  const firstPull = page.getByRole('main').getByRole('article').first().getByRole('button',{name:'Pull',exact:true});
+  await firstPull.click();
+  await expect(firstPull).toHaveAttribute('aria-pressed','true');
+  const send = page.getByRole('button',{name:'Send it',exact:true});
+  await expect(send).toBeVisible();
+  await expect(send).toBeDisabled();
+  await page.getByRole('button',{name:'Save as image',exact:true}).click();
+  const dialog = page.getByRole('dialog',{name:'My pull plan',exact:true});
+  await expect(dialog.getByRole('button',{name:'Download PNG',exact:true})).toBeEnabled({timeout:20000});
+  await dialog.getByRole('button',{name:'Close',exact:true}).click();
+  expect(writes).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });

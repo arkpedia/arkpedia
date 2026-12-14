@@ -39,7 +39,7 @@ featured operators as Owned in the submission dialog. An imported roster prefill
 matches. A fully skipped banner counts as Owned when every featured operator is
 marked Owned. Off-banner returning limited answers keep their individual choices.
 Skip and Owned are separate percentages of all answers for each banner or operator.
-Voters can update earlier entries during open voting. The image toggle changes
+Voters can update earlier entries during open voting. Once voting closes, readers can still open the **Your picks** view (from the poll tabs or `/polls` directory cards) to view or edit local choices and export their answers as an image while submission remains disabled. The image toggle changes
 personal export labels only.
 Potential averages include positive copy goals only. Visible results refresh every
 30 seconds and on focus. Empty and unavailable results are labelled.
