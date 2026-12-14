@@ -3,6 +3,8 @@ import { after, before, test } from 'node:test';
 import { chromium, expect } from '@playwright/test';
 
 const baseURL = process.env.ENDFIELD_URL || 'http://127.0.0.1:3396';
+const origin = new URL(baseURL).origin;
+const external = url => url.origin !== origin;
 const live = process.env.ENDFIELD_LIVE_MUSIC === '1';
 let browser;
 before(async () => { browser = await chromium.launch(live ? { channel: 'chrome' } : {}); });
@@ -25,7 +27,7 @@ async function open(t, width = 1440) {
 test('Endfield playlists, favourites, legacy links and queue share the Arkpedia library without loading a provider', async t => {
   const page = await open(t);
   const outside = [];
-  await page.route(/^https:\/\//, route => { outside.push(route.request().url()); return route.abort(); });
+  await page.route(external, route => { outside.push(route.request().url()); return route.abort(); });
   await page.addInitScript(() => {
     localStorage.setItem('musicFavorites', '["ASecondGame"]');
     localStorage.setItem('arkpedia.music-playlists.v1', '[]');
@@ -69,7 +71,7 @@ test('Endfield playlists, favourites, legacy links and queue share the Arkpedia 
 
 test('blocked YouTube never leaves the player disabled and offers this recording directly', async t => {
   const page = await open(t, 360);
-  await page.route(/^https:\/\//, route => route.abort());
+  await page.route(external, route => route.abort());
   await page.goto(album);
   await page.locator('.music-discover-song-row .music-song-row-main').first().click();
   await page.getByRole('button', { name: 'Allow external media' }).click();
