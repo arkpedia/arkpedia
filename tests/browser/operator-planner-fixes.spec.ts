@@ -42,10 +42,10 @@ for (const theme of ['dark', 'light']) {
     await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
     // Koromaru is a 1-star CN operator: under the rarity sort it sits near the end of the roster.
     await page.goto('/operators?cn=1');
-    const first = page.locator('.roster-card .op-name').first();
-    await expect(first).toHaveText('Aphrissa');
     await expect(page.locator('.roster-card .op-name', { hasText: /^Koromaru$/ })).toHaveCount(1);
-    // The unreleased operators run in expected Global order: their own date, else the forecast.
+    // The unreleased operators run latest release first (their own date, else the forecast;
+    // none at all counts as latest), so the block ends with the next to reach Global and the
+    // Global roster follows it.
     const order = await page.evaluate(() => {
       type Op = { name: string; isFuture?: boolean; releaseAt?: string; releaseEstimate?: string; releaseForecast?: string };
       const ops: Op[] = JSON.parse(document.getElementById('__NEXT_DATA__')!.textContent!).props.pageProps.operators;
@@ -54,10 +54,17 @@ for (const theme of ['dark', 'light']) {
       const names = [...document.querySelectorAll('.roster-card')].map(card => decodeURIComponent(card.getAttribute('href')!.split('/').pop()!));
       const key = (op: Op) => Date.parse(op.releaseAt ?? op.releaseEstimate ?? op.releaseForecast ?? '') || Infinity;
       const unreleased = (op: Op) => op.releaseAt ? Date.parse(op.releaseAt) > now : !!op.isFuture;
-      return names.map(name => byName.get(name)!).filter(unreleased).map(op => ({ name: op.name, at: key(op), forecast: !!op.releaseForecast }));
+      const shown = names.map(name => byName.get(name)!);
+      const block = shown.findIndex(op => !unreleased(op));
+      return {
+        cn: shown.slice(0, block).map(op => ({ name: op.name, at: key(op), forecast: !!op.releaseForecast })),
+        laterCn: shown.slice(block).filter(unreleased).map(op => op.name),
+      };
     });
-    expect(order.some(op => op.forecast), 'some operator is placed by a forecast').toBe(true);
-    for (let i = 1; i < order.length; i++) expect(order[i].at, `${order[i - 1].name} before ${order[i].name}`).toBeGreaterThanOrEqual(order[i - 1].at);
+    expect(order.cn.length, 'the CN operators come first').toBeGreaterThan(1);
+    expect(order.laterCn, 'no CN operator after the first Global one').toEqual([]);
+    expect(order.cn.some(op => op.forecast), 'some operator is placed by a forecast').toBe(true);
+    for (let i = 1; i < order.cn.length; i++) expect(order.cn[i].at, `${order.cn[i - 1].name} before ${order.cn[i].name}`).toBeLessThanOrEqual(order.cn[i - 1].at);
   });
   test(`operator filters retain multiple choices, checkbox selections and bookmarks (${theme})`, async ({ page }, info) => {
     test.setTimeout(120000);
