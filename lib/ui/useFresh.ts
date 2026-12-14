@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
-/** Longer than the longest staggered mark (motion.css), after which the marks come off. */
+/** Longer than the longest staggered mark (motion.css), after which the marks come off; a
+ *  caller whose marks run longer passes its own. */
 const MARK_MS = 600;
 
 /**
@@ -20,7 +21,7 @@ const MARK_MS = 600;
  * it too), not a ref: under StrictMode's double render a ref would see the change on the
  * first pass only, and an effect would paint one resting frame first.
  */
-export function useFresh(values: Record<string, string | number>, armed: boolean) {
+export function useFresh(values: Record<string, string | number>, armed: boolean, ms = MARK_MS) {
   const signature = JSON.stringify(values);
   const [state, setState] = useState({ signature, values, fresh: [] as string[], turn: 0 });
   if (state.signature !== signature) {
@@ -31,11 +32,15 @@ export function useFresh(values: Record<string, string | number>, armed: boolean
   const marked = state.fresh.length > 0;
   useEffect(() => {
     if (!marked) return;
-    const timer = setTimeout(() => setState(current => (current.turn === turn ? { ...current, fresh: [] } : current)), MARK_MS);
+    const timer = setTimeout(() => setState(current => (current.turn === turn ? { ...current, fresh: [] } : current)), ms);
     return () => clearTimeout(timer);
-  }, [turn, marked]);
-  const letter = state.turn % 2 ? 'a' : 'b';
+  }, [turn, marked, ms]);
+  const letter: 'a' | 'b' = state.turn % 2 ? 'a' : 'b';
   return {
+    /** The keys the last armed change touched, in the caller's order: the same array until the
+     *  marks change, so a memo'd child can take it whole. */
+    keys: state.fresh,
+    letter,
     mark: (key: string): 'a' | 'b' | undefined => (state.fresh.includes(key) ? letter : undefined),
     /** The value's place among those that changed, in the order the caller listed them. */
     order: (key: string) => state.fresh.indexOf(key),

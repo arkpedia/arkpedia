@@ -1125,3 +1125,138 @@ test.describe('the theme wipe and the clock re-sync', () => {
     });
   }
 });
+
+/* The tools' motion (styles/core/motion.css, "Motion sweep 2026-12: U6 tools"): each plays on
+   the reader's own press and nothing at load, stops under reduced motion, and leaves every box
+   and the document's height as they are without it. One press per tool, sampled every frame
+   from before the press: the names its keyframes play are seen with motion on, and none of
+   them (nor anything else) with it off. The base's room panel and the planner's Build dialog
+   are reached through longer flows and are held to the same rules by audit:styles alone. */
+interface ToolPress { route: string; plays: string; region: string; open?: (page: Page) => Promise<void>; press: (page: Page) => Promise<boolean> }
+const TOOL_PRESSES: ToolPress[] = [
+  {
+    route: '/gacha-simulator', plays: 'gacha-face-in', region: '.gacha-pull-grid',
+    open: openPullableSimulator,
+    press: async (page) => { await page.getByRole('button', { name: 'Pull ten operators' }).click(); return true; },
+  },
+  {
+    route: '/farming', plays: 'farming-reveal', region: '.farming-accordion',
+    press: async (page) => { await page.getByRole('button', { name: 'Tier 2', exact: true }).click(); return true; },
+  },
+  {
+    route: '/recruitment', plays: 'recruit-rare-flare', region: '.recruit-workspace',
+    press: async (page) => {
+      const top = page.locator('.recruit-tag-picker .filter-chip', { hasText: /^\s*Top Operator\s*$/ });
+      if (!(await top.count())) return false;
+      await top.first().click();
+      return true;
+    },
+  },
+  {
+    route: '/pull-planner', plays: 'readout-tick-a', region: 'main',
+    press: async (page) => {
+      const orundum = page.getByRole('textbox', { name: 'Orundum', exact: true });
+      if (!(await orundum.count()) || !(await orundum.isEditable())) return false;
+      await orundum.fill(String(Number((await orundum.inputValue()) || 0) + 6000));
+      return true;
+    },
+  },
+  {
+    route: '/dps-calculator', plays: 'dps-bar-in-a', region: 'main',
+    press: async (page) => {
+      const add = page.getByRole('combobox', { name: 'Add operator', exact: true });
+      if (!(await add.count())) return false;
+      await add.fill('Ulpianus');
+      await page.getByRole('option', { name: 'Ulpianus', exact: true }).click();
+      const bars = page.getByRole('button', { name: 'At target', exact: true });
+      if (!(await bars.count())) return false;
+      await bars.click();
+      return true;
+    },
+  },
+  {
+    route: '/polls/tier-list', plays: 'maker-land-a', region: 'ol',
+    press: async (page) => {
+      const tile = page.locator('[data-pool-list] [data-item]').first();
+      const row = page.locator('[data-row]').first();
+      if (!(await tile.count()) || !(await row.count())) return false;
+      await row.scrollIntoViewIfNeeded();
+      const from = (await tile.boundingBox())!;
+      const to = (await row.boundingBox())!;
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(from.x + from.width / 2 + 8, from.y + from.height / 2 - 8, { steps: 2 });
+      await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+      await page.mouse.up();
+      return true;
+    },
+  },
+];
+/** The layout boxes inside a region (offsets, as layoutOf reads them: a transform does not
+ *  count), and the document's height. */
+const regionLayout = (page: Page, selector: string) => page.evaluate((sel) => {
+  const root = document.querySelector(sel);
+  const boxes: string[] = [];
+  const abs = (el: HTMLElement): [number, number] => {
+    let x = 0; let y = 0; let at: Element | null = el;
+    while (at instanceof HTMLElement) { x += at.offsetLeft + at.clientLeft; y += at.offsetTop + at.clientTop; at = at.offsetParent; }
+    return [x, y];
+  };
+  for (const el of root ? Array.from(root.querySelectorAll('*')) : []) {
+    if (!(el instanceof HTMLElement) || el.offsetParent === null) continue;
+    const [x, y] = abs(el);
+    boxes.push(`${x},${y},${el.offsetWidth},${el.offsetHeight} ${el.tagName.toLowerCase()}.${el.classList[0] ?? ''}`);
+  }
+  return { height: document.documentElement.scrollHeight, boxes };
+}, selector);
+test.describe('the tools move on the reader\'s press only, and only in paint', () => {
+  test.describe.configure({ timeout: 90_000 });
+  for (const tool of TOOL_PRESSES) {
+    test(`${tool.route}: ${tool.plays} plays on the press, nothing at load or under reduced motion, and no box moves`, async ({ browser }, info) => {
+      test.skip(info.project.name !== 'desktop', 'one width is enough: the motion is the same at both');
+      const result: Partial<Record<'no-preference' | 'reduce', { seen: string[]; atLoad: string[]; layout: Awaited<ReturnType<typeof regionLayout>> }>> = {};
+      const instant = Date.now();
+      for (const motion of ['no-preference', 'reduce'] as const) {
+        const context = await contextFor(browser, info, motion);
+        await context.addInitScript(SEEDED_RANDOM);
+        const page = await context.newPage();
+        await page.clock.setFixedTime(instant);
+        await readOnly(page);
+        if (tool.open) await tool.open(page); else await page.goto(tool.route);
+        await settle(page);
+        const atLoad = await running(page);
+        const sampled = new Set<string>();
+        await page.exposeFunction('motionU6Seen', (name: string) => { sampled.add(name); });
+        await page.evaluate(() => {
+          const report = (window as unknown as { motionU6Seen: (name: string) => void }).motionU6Seen;
+          const sent = new Set<string>();
+          const frame = () => {
+            for (const a of document.getAnimations()) {
+              const name = (a as CSSAnimation).animationName ?? (a as CSSTransition).transitionProperty;
+              if (name && !sent.has(name)) { sent.add(name); report(name); }
+            }
+            requestAnimationFrame(frame);
+          };
+          frame();
+        });
+        const pressed = await tool.press(page);
+        test.skip(!pressed, `${tool.route} has nothing to press here`);
+        await settle(page);
+        await page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); }));
+        result[motion] = { seen: [...sampled].sort(), atLoad, layout: await regionLayout(page, tool.region) };
+        if (motion === 'reduce') {
+          expect(await running(page), 'nothing runs after the press under reduced motion').toEqual([]);
+        }
+        await context.close();
+      }
+      const on = result['no-preference']!;
+      const off = result.reduce!;
+      expect(on.atLoad.filter((name) => name.startsWith(tool.plays)), 'nothing of it plays at load').toEqual([]);
+      expect(on.seen, `${tool.plays} plays on the press`).toContain(tool.plays);
+      expect(off.seen, 'nothing plays under reduced motion').toEqual([]);
+      expect(on.layout.height, 'the document is as tall with motion as without').toBe(off.layout.height);
+      const moved = on.layout.boxes.filter((box, i) => box !== off.layout.boxes[i]);
+      expect(moved.slice(0, 12), 'no box in the pressed region differs with motion on').toEqual([]);
+    });
+  }
+});

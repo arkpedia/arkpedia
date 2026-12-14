@@ -259,43 +259,29 @@
     0 0 5px 1px var(--halo-core),
     0 0 15px 4px var(--halo-glow);
   pointer-events: none;
-  animation: gachaHaloReveal 1.5s ease-out 0.3s both;
+  /* At rest, and the whole time under reduced motion; motion.css's reveal ends here. */
+  opacity: 0.7;
 }
-@keyframes gachaHaloReveal {
-  0% { opacity: 0; transform: scale(0.94); }
-  35% { opacity: 1; transform: scale(1.02); }
-  100% { opacity: 0.7; transform: scale(1); }
+/* The portrait's face (PullIcon): its own box, the tile's content box, so the latest pull's
+   reveal (motion.css, "gacha headhunt") can cut it on a slant and run a glint across it
+   without touching the <img> or the tile's halo. */
+.gacha-pull-face {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius);
 }
-@keyframes gachaPullSlideFromBottom {
-  from {
-    transform: translateY(18px);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-@keyframes gachaPullSlideFromTop {
-  from {
-    transform: translateY(-18px);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-.gacha-pull-slide-bottom {
-  animation: gachaPullSlideFromBottom 0.4s ease-out both;
-}
-.gacha-pull-slide-top {
-  animation: gachaPullSlideFromTop 0.4s ease-out both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .gacha-pull-grid .gacha-pull-tile { animation: none; }
-  /* The tutorial's pull cards take the same slides (pages/gacha-simulator.tsx TutorialPullCard).
-     Their stop was in shared.css, which loads first, so they slid in anyway (r11 quiet
-     polish; audit:styles motionScope). */
-  .gacha-pull-slide-bottom,
-  .gacha-pull-slide-top { animation: none; }
-  .gacha-pull-grid .gacha-pull-tile:is(.pull-six, .pull-five)::before { animation: none; opacity: 0.7; }
+/* A 5- or 6-star's glint, a slanted strip of its rarity's colour; unseen at rest. */
+.gacha-pull-grid .gacha-pull-tile:is(.pull-six, .pull-five) .gacha-pull-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent 30%, color-mix(in srgb, var(--halo-edge) 55%, transparent) 50%, transparent 70%);
+  transform: translateX(-120%) skewX(-18deg);
 }
 .gacha-pull-icon {
   width: 100%;

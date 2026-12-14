@@ -1479,6 +1479,24 @@ dialog.modal-overlay::backdrop {
   .record-dialog { width: calc(100vw - 12px); max-height: calc(100dvh - 12px); padding: 12px; }
 }
 
+/* --- a number that ticks when it changes (components/ui/Readout.tsx) ------------------
+   Its box, drawn the same with motion on or off: inline-block so motion.css can move it
+   (a transform does not apply to an inline box), tabular figures so a new value keeps its
+   digits' places, and the hairline under it, unseen at rest. */
+[data-readout] { position: relative; display: inline-block; font-variant-numeric: tabular-nums; }
+[data-readout]::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--text-dim);
+  opacity: 0;
+  transform-origin: left;
+  pointer-events: none;
+}
+
 /* --- lists that grow as they are read (components/ui/LoadOnScroll.tsx) -----------
    The 1px foot the next batch waits on. No "Show more" button anywhere. */
 .load-on-scroll { height: 1px; }

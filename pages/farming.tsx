@@ -64,11 +64,17 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
      painted, and opening Tier 2 closed Tier 3 above it, which moved Tier 2's header
      412px up the screen under the reader's finger (GE-01). */
   const [openTiers, setOpenTiers] = useState<ReadonlySet<1 | 2 | 3>>(() => new Set([3]));
-  const toggleTier = (n: 1 | 2 | 3) => setOpenTiers((current) => {
-    const next = new Set(current);
-    if (next.has(n)) next.delete(n); else next.add(n);
-    return next;
-  });
+  /* The tier the reader last opened, which alone reveals its body (styles/core/motion.css):
+     never Tier 3 as the page arrives open, nor a tier shown again on coming back from Events. */
+  const [opened, setOpened] = useState<1 | 2 | 3 | null>(null);
+  const toggleTier = (n: 1 | 2 | 3) => {
+    setOpened(openTiers.has(n) ? null : n);
+    setOpenTiers((current) => {
+      const next = new Set(current);
+      if (next.has(n)) next.delete(n); else next.add(n);
+      return next;
+    });
+  };
   /* Closing Tier 3 while reading Tier 1 at the bottom still shortens the page, so the
      accordion holds the reader's place through a collapse (the Anti-Page Jump rule). */
   const floor = useHeightFloor('farming');
@@ -112,7 +118,7 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
       <PageHeader eyebrow={t('page.eyebrow')} title={t('page.title')} actions={
         <Tabs id="farming-view" label={t('page.title')} value={view}
           options={[{ value: 'guide', label: t('guide') }, { value: 'events', label: t('eventStages') }]}
-          onChange={next => { hold.capture(); setView(next); }} />
+          onChange={next => { hold.capture(); setOpened(null); setView(next); }} />
       } />
 
       <main>
@@ -134,7 +140,7 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
               <p className="hint">{withSlots(t('dropReports', { source: slot('source') }), { source: <a href="https://penguin-stats.io/" target="_blank" rel="noreferrer">{t('penguin')}</a> })}</p>
             </div>
 
-            <div className="farming-accordion farming-table-enter" ref={floor.ref}>
+            <div className="farming-accordion" ref={floor.ref}>
               {tiers.map(({ n, tier }) => {
                 const isOpen = openTiers.has(n);
                 return (
@@ -152,7 +158,7 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
                       </button>
                     </h2>
 
-                    <div id={`farming-tier-${n}`} inert={!isOpen} className={`farming-accordion-body-wrap${isOpen ? ' open' : ''}`}>
+                    <div id={`farming-tier-${n}`} inert={!isOpen} className={`farming-accordion-body-wrap${isOpen ? ' open' : ''}`} data-opened={isOpen && opened === n ? '' : undefined}>
                       <div className="farming-accordion-body">
                         <div className={`farming-tile-grid farming-tile-grid-open${n === 3 ? ' farming-tile-grid-t3' : ''}`}>
                           {tier.materials.map((m) => (

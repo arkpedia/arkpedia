@@ -45,10 +45,8 @@ const HOVER_FADE = 'a hover, focus or state fade of colour, border or fill, writ
 const PRIMITIVE_FADE = 'a primitive\'s own hover and state fade (arkpedia-theme.css); motion.css restates it with the press, and it is instant under reduced motion';
 const DRAWER = 'a drawer, overlay or menu sliding or fading in and out as it opens and closes; instant under reduced motion';
 const DISCLOSURE = 'a disclosure opening (a row growing, an arrow turning); instant under reduced motion';
-const ENTRANCE = 'a list or card entrance animation, switched off by its own prefers-reduced-motion: reduce override';
 const LOOP = 'a looping indicator (a pulse, a marquee, a map route, a visualiser), switched off by its own prefers-reduced-motion: reduce override';
 const TUTORIAL = 'a step of the /gacha tutorial\'s animated explainer; the step still happens under reduced motion, still';
-const FEEDBACK = 'a one-off feedback animation (a shake, a flash, a halo on a pull), switched off by its own prefers-reduced-motion: reduce override';
 const CROSSFADE = 'a cross-fade between two contents (a title and its translation, a carousel page); instant under reduced motion';
 const VIEW_TRANSITION = 'the Stronghold companion\'s view-transition timing; the helper that starts a view transition skips it under reduced motion';
 const GLIDE = 'the Stronghold companion\'s hint spotlight gliding to the button it points at next; instant under reduced motion';
@@ -81,10 +79,7 @@ export const MOTION_LEGACY = new Map([
   ['styles/enemies/enemies.css: .enemy-status-trigger > svg { transition }', { count: 1, reason: DISCLOSURE }],
   ['styles/enemies/enemies.css: .enemy-flavour-drop > summary { transition }', { count: 1, reason: DISCLOSURE }],
   ['styles/enemies/enemies.css: .enemy-flavour-drop > summary::before { transition }', { count: 1, reason: DISCLOSURE }],
-  ['styles/farming/farming.css: @keyframes farmingTableFlowIn', { count: 1, reason: ENTRANCE }],
-  ['styles/farming/farming.css: .farming-table-enter { animation }', { count: 1, reason: ENTRANCE }],
   ['styles/farming/farming.css: .farming-accordion-header { transition }', { count: 1, reason: HOVER_FADE }],
-  ['styles/farming/farming.css: .farming-accordion-body-wrap.open { transition }', { count: 1, reason: DISCLOSURE }],
   ['styles/gacha/gacha-tutorial.css: .gacha-tutorial-ramp-pull.ramping { animation }', { count: 1, reason: TUTORIAL }],
   ['styles/gacha/gacha-tutorial.css: @keyframes gachaRampPulse', { count: 1, reason: TUTORIAL }],
   ['styles/gacha/gacha-tutorial.css: .gacha-tutorial-reset { transition }', { count: 1, reason: TUTORIAL }],
@@ -98,12 +93,6 @@ export const MOTION_LEGACY = new Map([
   ['styles/gacha/gacha-tutorial.css: .gacha-tutorial-pick-slot { transition }', { count: 1, reason: TUTORIAL }],
   ['styles/gacha/gacha-tutorial.css: .gacha-tutorial-rateup-bar { transition }', { count: 1, reason: TUTORIAL }],
   ['styles/gacha/gacha.css: .gacha-pull-tile { transition }', { count: 1, reason: HOVER_FADE }],
-  ['styles/gacha/gacha.css: .gacha-pull-grid .gacha-pull-tile:is(.pull-six, .pull-five)::before { animation }', { count: 1, reason: FEEDBACK }],
-  ['styles/gacha/gacha.css: @keyframes gachaHaloReveal', { count: 1, reason: FEEDBACK }],
-  ['styles/gacha/gacha.css: @keyframes gachaPullSlideFromBottom', { count: 1, reason: FEEDBACK }],
-  ['styles/gacha/gacha.css: @keyframes gachaPullSlideFromTop', { count: 1, reason: FEEDBACK }],
-  ['styles/gacha/gacha.css: .gacha-pull-slide-bottom { animation }', { count: 1, reason: FEEDBACK }],
-  ['styles/gacha/gacha.css: .gacha-pull-slide-top { animation }', { count: 1, reason: FEEDBACK }],
   ['styles/gacha/gacha.css: .gacha-spark-store-btn { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/gamemodes/gamemodes.css: .gm-row { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/gamemodes/gamemodes.css: ::view-transition-group(*) { animation-duration }', { count: 1, reason: VIEW_TRANSITION }],

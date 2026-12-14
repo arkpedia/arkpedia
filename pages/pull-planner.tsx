@@ -17,6 +17,7 @@ import { withPullPlannerDynamicArt, loadDynamicArtIndex } from '@/lib/skins/dyna
 import { skinDynamicArt } from '@/lib/skins/dynamicArt';
 import BannerPicker from '@/components/pulls/BannerPicker';
 import PullBannerRow from '@/components/pulls/PullBannerRow';
+import Readout, { ReadoutArm } from '@/components/ui/Readout';
 import AvailablePullsDialog from '@/components/pulls/AvailablePullsDialog';
 import PullResourceAmounts from '@/components/pulls/PullResourceAmounts';
 import workspace from '@/styles/pulls/pulls-workspace.module.css';
@@ -200,6 +201,8 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
   const locale = useSiteLocale();
   const router = useRouter();
   const [incomeOpen, setIncomeOpen] = useState(false);
+  const [readoutsArmed, setReadoutsArmed] = useState(false);
+  const arm = () => { if (!readoutsArmed) setReadoutsArmed(true); };
   const [selectedOrundumExtras, setSelectedOrundumExtras] = useState<string[]>([]);
   const [availableBanner, setAvailableBanner] = useState<string | null>(null);
   const [skinsOpen, setSkinsOpen] = useState(false);
@@ -604,7 +607,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
   const monthlyGreen = incomeSettings.greenCertificates ? greenShopAt(monthlyEnd) : null;
   const monthlyYellow = incomeSettings.certificates ? yellowShopAt(monthlyEnd).pulls : 0;
   const monthlyIncome = (monthlyBase.orundum + (monthlyGreen?.orundum ?? 0) + (monthlyCard ? monthlyBonus.orundum + opForPulls(monthlyBonus.originitePrime) * ORUNDUM_PER_ORIGINITE : 0)) / ORUNDUM_PER_PULL + (monthlyGreen?.permits ?? 0) + monthlyYellow;
-  return <>
+  return <ReadoutArm.Provider value={readoutsArmed}>
     <PageMeta title={text('page.title')} description={text('page.description')} path="/pulls" />
     {/* The site's page header, outside <main> like every page's: it was a 34px
         sentence-case h1 inside main, 12px from the edge on a phone. The shared Import / export
@@ -615,7 +618,9 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
       sub={server === 'en' ? undefined : <>{text('page.serverNote', { server: server.toUpperCase(), offset: serverOffsetLabel(server) })}</>}
       actions={<DataLink />}
     />
-    <main className={`pulls-page ${workspace.page}`}>
+    {/* The reader's first edit, press or choice here arms the readouts, so a figure they
+        change ticks and one settling as the plan loads does not (components/ui/Readout). */}
+    <main className={`pulls-page ${workspace.page}`} onInputCapture={arm} onChangeCapture={arm} onClickCapture={arm}>
       {notice && <p role="status">{text('page.bannerNotScheduled')}</p>}
       {(saveBlocked || saveStatus.kind === 'storageUnavailable') && <p role="alert" className="pulls-plan-warning">{saveStatus.kind === 'loadFailed' && saveStatus.reason !== undefined ? text('save.loadFailedReason', { reason: saveStatus.reason }) : text(`save.${saveStatus.kind}`)}</p>}
       <div className={workspace.sections}>
@@ -690,23 +695,23 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
         )}
 
         <dl className={workspace.fiveTerms}>
-          <div><dt>{text('calc.availableNow')}</dt><dd>{availableNow}</dd></div>
-          <div><dt>{text('income.title')}</dt><dd><span aria-hidden="true">+</span>{recurringGained}</dd></div>
-          <div><dt>{includeBacklog ? text('rewards.eventAndPast') : text('rewards.event')}</dt><dd><span aria-hidden="true">+</span>{rewardGained}</dd></div>
+          <div><dt>{text('calc.availableNow')}</dt><dd><Readout value={availableNow} /></dd></div>
+          <div><dt>{text('income.title')}</dt><dd><span aria-hidden="true">+</span><Readout value={recurringGained} index={1} /></dd></div>
+          <div><dt>{includeBacklog ? text('rewards.eventAndPast') : text('rewards.event')}</dt><dd><span aria-hidden="true">+</span><Readout value={rewardGained} index={2} /></dd></div>
           {/* Always shown, "− 0" too, so the row reads the same whatever the wishlist holds; with
               "Use OP for pulls" off it is 0, as the wishlist only ever reserved OP. */}
-          <div><dt>{text('calc.skinPlanner')}</dt><dd><span aria-hidden="true">−</span>{Math.max(0, skinPlannerHeld)}</dd></div>
-          <div className={workspace.forecastTotal}><dt>{text('calc.beforeSpending')}</dt><dd><span aria-hidden="true">=</span>{forecastSavings}<small> {text('amount.pulls.unit')}</small></dd></div>
+          <div><dt>{text('calc.skinPlanner')}</dt><dd><span aria-hidden="true">−</span><Readout value={Math.max(0, skinPlannerHeld)} index={3} /></dd></div>
+          <div className={workspace.forecastTotal}><dt>{text('calc.beforeSpending')}</dt><dd><span aria-hidden="true">=</span><Readout value={forecastSavings} index={4} /><small> {text('amount.pulls.unit')}</small></dd></div>
         </dl>
       </section>
       <section className={`op-section ${workspace.plan}`} aria-label={text('plan.label')}>
         <div className={workspace.planHeading}><h2>{text('plan.title')} <span>{goals.length}</span></h2><button className={`primary btn-sm ${workspace.add}`} type="button" aria-haspopup="dialog" onClick={() => setChoosingBanner(true)}>{text('plan.add')}</button></div>
         <div className={workspace.columns}><span>{text('columns.operators')}</span><span>{text('columns.until')}</span><span>{text('columns.pulls')}</span><span>{text('columns.available')}</span><span>{text('columns.allGoals')}</span><span>{text('columns.left')}</span><span /></div>
-        {budgetRows.map(row => <PullBannerRow key={row.goal.banner} row={row} rules={bannerOdds[row.goal.banner]} expanded={editingBanner===row.goal.banner} onExpand={() => setEditingBanner(editingBanner===row.goal.banner ? null : row.goal.banner)} onAvailable={() => setAvailableBanner(row.goal.banner)} onChange={goal=>setGoals(prev=>prev.map(g=>g.banner===goal.banner?goal:g))} onRemove={()=>setGoals(prev=>prev.filter(g=>g.banner!==row.goal.banner))} />)}
+        {budgetRows.map((row, index) => <PullBannerRow key={row.goal.banner} index={index} row={row} rules={bannerOdds[row.goal.banner]} expanded={editingBanner===row.goal.banner} onExpand={() => setEditingBanner(editingBanner===row.goal.banner ? null : row.goal.banner)} onAvailable={() => setAvailableBanner(row.goal.banner)} onChange={goal=>setGoals(prev=>prev.map(g=>g.banner===goal.banner?goal:g))} onRemove={()=>setGoals(prev=>prev.filter(g=>g.banner!==row.goal.banner))} />)}
         {!goals.length && <div className={workspace.empty}>{text('plan.empty')}</div>}
         <footer className={workspace.planFooter}><span>{!goals.length ? text('plan.noSpending') : totalShortfall ? text('plan.attention') : text('plan.covered')}<small>{planThrough
           ? text(goals.length > 1 ? 'plan.throughLast' : 'plan.through', { date: formatDayMonthYear(planThrough, locale) })
-          : text(goals.length > 1 ? 'plan.throughTodayLast' : 'plan.throughToday')}</small></span><span>{text('plan.savings')} <strong className={savingsAfterPlan < 0 ? workspace.negative : ''}>{savingsAfterPlan}<small> {text('amount.pulls.unit')}</small></strong></span></footer>
+          : text(goals.length > 1 ? 'plan.throughTodayLast' : 'plan.throughToday')}</small></span><span>{text('plan.savings')} <strong className={savingsAfterPlan < 0 ? workspace.negative : ''}><Readout value={savingsAfterPlan} index={budgetRows.length} /><small> {text('amount.pulls.unit')}</small></strong></span></footer>
         {/* Whether the Skin wishlist eats into these budgets, in so many words: its OP comes off
             every forecast while its Include is on (the Skin wishlist frame above). */}
         {skinBudget.reserved > 0 && (
@@ -894,7 +899,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
           imported={past.imported} cleared={past.cleared} layout="popup" />
       </ImportDialog>
     )}
-  </>;
+  </ReadoutArm.Provider>;
 }
 
 export const getStaticProps: GetStaticProps<PullsProps> = withContentPage<PullsProps>('/pulls', async () => {

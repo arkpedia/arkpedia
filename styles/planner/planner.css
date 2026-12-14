@@ -1613,6 +1613,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   overflow: hidden;
 }
 .build-head {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1623,6 +1624,17 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 }
 :root[data-theme="light"] .build-head { background: rgba(0, 0, 0, 0.03); }
 .build-head .planner-buildwho { flex: 1 1 auto; min-width: 0; }
+/* The band a build runs across the head (BuildDialog; motion.css moves it). Only the band's
+   own box clips, so the head's controls keep their focus rings; the strip is unseen at rest. */
+.build-band { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.build-band::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent 35%, color-mix(in srgb, var(--text-bright) 14%, transparent) 50%, transparent 65%);
+  transform: translateX(-120%) skewX(-18deg);
+}
 .build-body {
   flex: 1 1 auto;
   min-height: 0;

@@ -1063,3 +1063,188 @@
   @keyframes grid-flip-a { from { transform: translate(var(--flip-x, 0px), var(--flip-y, 0px)); } }
   @keyframes grid-flip-b { from { transform: translate(var(--flip-x, 0px), var(--flip-y, 0px)); } }
 }
+
+/* --- Motion sweep 2026-12: U6 tools -----------------------------------------------------
+   The tools: the gacha simulator, the planners, recruitment, farming, the base, the DPS
+   calculator, the polls' makers (both games; Endfield's poll pages load this file too) and the
+   account import. Each plays on the reader's own press, never at load or on a restore: the
+   pages set the marks these read only then, and take them off once they have played. Paint
+   only, and every entrance ends drawn in full. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Gacha headhunt (pages/gacha-simulator.tsx): the latest pull turns over in pull order, each
+     face cut in on a slant from a white flash, a beat apart (--i). A 5- or 6-star, as it lands,
+     runs a glint of its rarity across the face and its halo flares to rest. The tiles' frames
+     stay drawn throughout, as card backs. A new pull remounts the ten, so it starts over. The
+     /gacha tutorial's pull cards show the same reveal. */
+  .gacha-pull-grid .gacha-pull-face,
+  .gacha-tutorial-pull-grid > .gacha-tutorial-pull-card { animation: gacha-face-in 200ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 35ms) backwards; }
+  .gacha-pull-grid .gacha-pull-tile:is(.pull-six, .pull-five) .gacha-pull-face::after { animation: gacha-face-glint 260ms var(--ease) calc(var(--i, 0) * 35ms + 200ms) backwards; }
+  .gacha-pull-grid .gacha-pull-tile:is(.pull-six, .pull-five)::before { animation: gacha-halo-in 300ms var(--ease) calc(var(--i, 0) * 35ms + 200ms) backwards; }
+  @keyframes gacha-face-in {
+    from { clip-path: polygon(0 0, 0 0, -12% 100%, -12% 100%); filter: brightness(2.2) saturate(0); }
+    to { clip-path: polygon(0 0, 112% 0, 100% 100%, -12% 100%); filter: none; }
+  }
+  @keyframes gacha-face-glint {
+    0% { opacity: 1; transform: translateX(-120%) skewX(-18deg); }
+    70% { opacity: 1; }
+    100% { opacity: 0; transform: translateX(140%) skewX(-18deg); }
+  }
+  @keyframes gacha-halo-in {
+    0% { opacity: 0; transform: scale(0.94); }
+    40% { opacity: 1; transform: scale(1.02); }
+    100% { opacity: 0.7; transform: scale(1); }
+  }
+
+  /* Farming (pages/farming.tsx): the tier the reader opens takes its height at once, and its
+     body is uncovered top to bottom while its first tiles rise in, a beat apart. Closing is
+     instant. */
+  .farming-accordion-body-wrap.open[data-opened] > .farming-accordion-body { animation: farming-reveal 260ms var(--ease); }
+  .farming-accordion-body-wrap.open[data-opened] .farming-tile-grid > :nth-child(-n + 8) { animation: farming-tile-in 200ms var(--ease) backwards; }
+  .farming-accordion-body-wrap.open[data-opened] .farming-tile-grid > :nth-child(2) { animation-delay: 25ms; }
+  .farming-accordion-body-wrap.open[data-opened] .farming-tile-grid > :nth-child(3) { animation-delay: 50ms; }
+  .farming-accordion-body-wrap.open[data-opened] .farming-tile-grid > :nth-child(4) { animation-delay: 75ms; }
+  .farming-accordion-body-wrap.open[data-opened] .farming-tile-grid > :nth-child(5) { animation-delay: 100ms; }
+  .farming-accordion-body-wrap.open[data-opened] .farming-tile-grid > :nth-child(6) { animation-delay: 125ms; }
+  .farming-accordion-body-wrap.open[data-opened] .farming-tile-grid > :nth-child(7) { animation-delay: 150ms; }
+  .farming-accordion-body-wrap.open[data-opened] .farming-tile-grid > :nth-child(8) { animation-delay: 175ms; }
+  @keyframes farming-reveal {
+    from { clip-path: inset(0 0 100% 0); }
+    to { clip-path: inset(0); }
+  }
+  @keyframes farming-tile-in { from { opacity: 0; translate: 0 6px; } }
+
+  /* Operator planner, Build (components/planner/BuildDialog.tsx): a build that lands stamps the
+     operator's new "from" and runs a band of light across the head; an undo runs it back the
+     other way. Every new note fades in. */
+  .build-head .planner-buildfromto b[data-build-stamp="a"] { animation: build-stamp-a 240ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .build-head .planner-buildfromto b[data-build-stamp="b"] { animation: build-stamp-b 240ms cubic-bezier(0.16, 1, 0.3, 1); }
+  @keyframes build-stamp-a { from { scale: 1.45; opacity: 0; filter: blur(1px); } }
+  @keyframes build-stamp-b { from { scale: 1.45; opacity: 0; filter: blur(1px); } }
+  .build-band::before { animation: build-band 450ms var(--ease); }
+  .build-band[data-dir="back"]::before { animation-name: build-band-back; }
+  @keyframes build-band {
+    from { opacity: 1; transform: translateX(-120%) skewX(-18deg); }
+    to { opacity: 0; transform: translateX(140%) skewX(-18deg); }
+  }
+  @keyframes build-band-back {
+    from { opacity: 1; transform: translateX(140%) skewX(-18deg); }
+    to { opacity: 0; transform: translateX(-120%) skewX(-18deg); }
+  }
+  .build-note > [data-build-note] { animation: build-note-in 150ms var(--ease); }
+  @keyframes build-note-in { from { opacity: 0; } }
+
+  /* Recruitment (components/recruitment/RecruitmentTool.tsx), the game's rare-tag moment: a
+     guaranteed 6★ or 5★ the reader's tag press brings in arrives with a ring of its rarity
+     lit inside its border, a glint across it and its range stamped, up to three a beat apart
+     (--combo-i). The tag's slot locks in. Removing a tag is instant. */
+  .recruit-combo-row[data-combo-in]:is(.recruit-rarity-6, .recruit-rarity-5) { animation: recruit-rare-flare 480ms var(--ease) calc(min(var(--combo-i, 0), 2) * 60ms) backwards; }
+  .recruit-combo-row[data-combo-in]:is(.recruit-rarity-6, .recruit-rarity-5)::after { animation: recruit-rare-glint 480ms var(--ease) calc(min(var(--combo-i, 0), 2) * 60ms) backwards; }
+  .recruit-combo-row[data-combo-in]:is(.recruit-rarity-6, .recruit-rarity-5) .recruit-combo-range { animation: recruit-range-stamp 200ms var(--ease) calc(min(var(--combo-i, 0), 2) * 60ms + 120ms) backwards; }
+  .recruit-selection > button[data-slot-in] { animation: recruit-slot-in 150ms var(--ease); }
+  @keyframes recruit-rare-flare { from { box-shadow: inset 0 0 0 1px var(--recruit-rarity), inset 0 0 22px color-mix(in srgb, var(--recruit-rarity) 40%, transparent); } }
+  @keyframes recruit-rare-glint {
+    0% { opacity: 1; background-position: 100% 0; }
+    70% { opacity: 1; }
+    100% { opacity: 0; background-position: 0 0; }
+  }
+  @keyframes recruit-range-stamp { from { scale: 1.4; opacity: 0; } }
+  @keyframes recruit-slot-in { from { scale: 0.92; filter: brightness(1.4); } }
+
+  /* Readout tick (components/ui/Readout.tsx), the pull planner's figures: a value the reader's
+     edit changed lands from a little above and brighter, a hairline drawn under it, down the
+     plan's rows in order (--tick-i), so the change is seen flowing from row to row. */
+  [data-readout][data-tick="a"] { animation: readout-tick-a 240ms var(--ease) calc(min(var(--tick-i, 0), 8) * 40ms) backwards; }
+  [data-readout][data-tick="b"] { animation: readout-tick-b 240ms var(--ease) calc(min(var(--tick-i, 0), 8) * 40ms) backwards; }
+  [data-readout][data-tick="a"]::after { animation: readout-line-a 240ms var(--ease) calc(min(var(--tick-i, 0), 8) * 40ms) backwards; }
+  [data-readout][data-tick="b"]::after { animation: readout-line-b 240ms var(--ease) calc(min(var(--tick-i, 0), 8) * 40ms) backwards; }
+  @keyframes readout-tick-a { from { translate: 0 -3px; opacity: 0.4; filter: brightness(1.5); } }
+  @keyframes readout-tick-b { from { translate: 0 -3px; opacity: 0.4; filter: brightness(1.5); } }
+  @keyframes readout-line-a {
+    0% { opacity: 1; transform: scaleX(0); }
+    60% { opacity: 1; transform: scaleX(1); }
+    100% { opacity: 0; transform: scaleX(1); }
+  }
+  @keyframes readout-line-b {
+    0% { opacity: 1; transform: scaleX(0); }
+    60% { opacity: 1; transform: scaleX(1); }
+    100% { opacity: 0; transform: scaleX(1); }
+  }
+
+  /* Base deploy (pages/base.tsx, components/base/BaseAccountOptimizer.tsx): an operator put in
+     a room is cut in on a slant from a flash, the gacha's gesture at a working pace, and their
+     name follows. In the optimizer, a result deploys room after room (--room-i), and a shift
+     switch deploys only the operators new to each room. Taking one out is instant. */
+  .base-room-team-slot[data-base-deploy] .base-room-team-face-frame { animation: base-deploy 200ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  .base-room-team-slot[data-base-deploy] .base-room-team-name { animation: base-name-in 150ms var(--ease) 60ms backwards; }
+  li[data-base-deploy] { animation: base-deploy 200ms cubic-bezier(0.16, 1, 0.3, 1) calc(min(var(--room-i, 0), 8) * 40ms) backwards; }
+  @keyframes base-deploy {
+    from { clip-path: polygon(0 0, 0 0, -12% 100%, -12% 100%); filter: brightness(1.6); }
+    to { clip-path: polygon(0 0, 112% 0, 100% 100%, -12% 100%); filter: none; }
+  }
+  @keyframes base-name-in { from { opacity: 0; } }
+
+  /* DPS calculator (components/dps/ComparisonPlot.tsx): when the reader changes what the chart
+     shows, the curves draw in left to right (a clip, not a dash, since every other series is
+     dashed) and the bars grow from their left ends a beat apart (--bar-i); a build or target
+     changed glides each bar to its new length. */
+  [data-dps-series="a"] { animation: dps-draw-a 450ms var(--ease); }
+  [data-dps-series="b"] { animation: dps-draw-b 450ms var(--ease); }
+  @keyframes dps-draw-a {
+    from { clip-path: inset(0 100% 0 0) view-box; }
+    to { clip-path: inset(0) view-box; }
+  }
+  @keyframes dps-draw-b {
+    from { clip-path: inset(0 100% 0 0) view-box; }
+    to { clip-path: inset(0) view-box; }
+  }
+  [data-dps-bar] { transition: transform var(--dur-2) var(--ease); }
+  [data-dps-bar-in="a"] { animation: dps-bar-in-a var(--dur-2) var(--ease) calc(min(var(--bar-i, 0), 8) * 40ms) backwards; }
+  [data-dps-bar-in="b"] { animation: dps-bar-in-b var(--dur-2) var(--ease) calc(min(var(--bar-i, 0), 8) * 40ms) backwards; }
+  @keyframes dps-bar-in-a { from { transform: scaleX(0); } }
+  @keyframes dps-bar-in-b { from { transform: scaleX(0); } }
+
+  /* Tier List and Chart Maker (components/community/makerParts.tsx): a tile the reader drops
+     settles into its place from a touch larger and brighter, so the eye finds where it went.
+     `scale`, not transform, which centres a chart's plane tiles. Check stamps each tile's mark
+     in placement order (--mark-i), then the score as the poll stamp does. Colours stay the
+     marks' own and the maker theme's (Endfield's too). */
+  [data-maker-theme] [data-item][data-landed="a"] { animation: maker-land-a 200ms var(--ease); }
+  [data-maker-theme] [data-item][data-landed="b"] { animation: maker-land-b 200ms var(--ease); }
+  @keyframes maker-land-a { from { scale: 1.12; filter: brightness(1.35); } }
+  @keyframes maker-land-b { from { scale: 1.12; filter: brightness(1.35); } }
+  [data-maker-theme] [data-item][data-mark] { animation: maker-mark 240ms var(--ease) calc(min(var(--mark-i, 0), 12) * 30ms) backwards; }
+  [data-maker-theme] [data-score] > strong { animation: maker-score var(--dur-2) var(--ease) 360ms backwards; }
+  @keyframes maker-mark { from { outline-color: transparent; scale: 1.15; } }
+  @keyframes maker-score { from { scale: 1.5; opacity: 0; } }
+
+  /* Account import (components/account-import/GameSignIn.tsx), read as a terminal log while it
+     runs: a step that starts prints its label, its mark blinks while it runs and stops with
+     it, a finished one stamps its tick, a failed one flashes its cross twice. Then, once the
+     dialog closes, a band of light runs down the reader's card (ProfileCard), which now holds
+     what was imported. */
+  [data-import-live] .import-step-running [data-import-label] { animation: import-type 240ms steps(14, end); }
+  [data-import-live] .import-step-running .import-step-mark { animation: import-cursor 1s steps(1, end) infinite; }
+  [data-import-live] .import-step-done .import-step-mark { animation: import-tick 180ms var(--ease); }
+  [data-import-live] .import-step-failed .import-step-mark { animation: import-fail 240ms steps(1, end); }
+  @keyframes import-type {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0); }
+  }
+  @keyframes import-cursor { 50% { opacity: 0; } }
+  @keyframes import-tick { from { scale: 1.6; opacity: 0; } }
+  @keyframes import-fail {
+    25% { opacity: 0; }
+    50% { opacity: 1; }
+    75% { opacity: 0; }
+  }
+  .account-card-sync[data-sync="a"]::before { animation: account-sync-a 600ms linear; }
+  .account-card-sync[data-sync="b"]::before { animation: account-sync-b 600ms linear; }
+  @keyframes account-sync-a {
+    from { transform: translateY(-500%); }
+    to { transform: translateY(500%); }
+  }
+  @keyframes account-sync-b {
+    from { transform: translateY(-500%); }
+    to { transform: translateY(500%); }
+  }
+}

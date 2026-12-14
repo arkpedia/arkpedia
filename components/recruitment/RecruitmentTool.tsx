@@ -20,10 +20,15 @@ import type { OperatorPreviewItem } from '@/components/operators/OperatorPreview
 import { slot, withSlots } from '@/components/pulls/withSlots';
 import { SiteTextContext, useSiteText } from '@/lib/i18n/useSiteText';
 import { RECRUITMENT_TEXT } from './strings';
+import { useFresh } from '@/lib/ui/useFresh';
 
 /** The site languages whose official game client the tag table has. */
 const CLIENT_TAGS: Record<string, 'jp' | 'kr' | 'cn'> = { ja: 'jp', ko: 'kr', 'zh-CN': 'cn' };
 
+/** How long a press's marks stay on (styles/core/motion.css): past the third rare row's glint. */
+const ARRIVAL_MS = 700;
+/** The rows that light up as they arrive: the guaranteed 6★ and 5★ (an all-4★ is too common to). */
+const RARE_ROWS = new Set(['recruit-rarity-6', 'recruit-rarity-5']);
 const OperatorPreview = dynamic(() => import('@/components/operators/OperatorPreview').then(module => module.OperatorPreview), { ssr: false });
 
 const POPOUT_SIZE = { width: 480, height: 760 };
@@ -32,6 +37,8 @@ const POPOUT_SIZE = { width: 480, height: 760 };
 export default function RecruitmentTool({ operators, guaranteedCombos4, guaranteedCombos5, compact = false }: RecruitmentProps & { compact?: boolean }) {
   const t = useSiteText(RECRUITMENT_TEXT);
   const [view, setView] = useState(DEFAULT_RECRUITMENT_VIEW);
+  /** The tags as the reader's last press left them, which arms the rare-tag moment below. */
+  const [toggled, setToggled] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [popupBlocked, setPopupBlocked] = useState(false);
   const [supportsPinnedWindow, setSupportsPinnedWindow] = useState(false);
@@ -118,6 +125,12 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
       singleTagCombos:sortByRarityPriority(visibleCombos.filter(combo=>combo.tags.length===1)),
     };
   },[combos,showAllPossibilities]);
+  /* The game's rare-tag moment (styles/core/motion.css): a 5★ or 6★ combination that the
+     reader's own tag press brings in arrives lit, and the tag's slot locks in. Only the tags a
+     press made count, so restored tags, the pop-out opening and a tab coming back play
+     nothing, and a combination already shown never plays again. */
+  const freshCombos = useFresh(Object.fromEntries([...multiTagCombos, ...singleTagCombos].filter((combo) => RARE_ROWS.has(getComboRarityInfo(combo.operators).colorClass)).map((combo) => [combo.tags.join('|'), 1])), toggled === shownTags.join('|'), ARRIVAL_MS);
+  const freshTags = useFresh(Object.fromEntries(selectedTags.map((tag) => [tag, 1])), toggled === selectedTags.join('|'), ARRIVAL_MS);
   const openPreview=useCallback((operator:RecruitableOperator,inPip:boolean)=>setPreview({inPip,item:{name:operator.name,rarity:operator.rarity??6,icon:getOperatorIconPath(operator)}}),[]);
 
   const cheatSheetGroups = useMemo(() => {
@@ -146,12 +159,11 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
   }
 
   function toggleTag(tag: string) {
-    setView((current) => ({
-      ...current,
-      selectedTags: current.selectedTags.includes(tag)
-        ? current.selectedTags.filter((value) => value !== tag)
-        : current.selectedTags.length < MAX_RECRUITMENT_TAGS ? [...current.selectedTags, tag] : current.selectedTags,
-    }));
+    const next = selectedTags.includes(tag)
+      ? selectedTags.filter((value) => value !== tag)
+      : selectedTags.length < MAX_RECRUITMENT_TAGS ? [...selectedTags, tag] : selectedTags;
+    setToggled(next.join('|'));
+    setView((current) => ({ ...current, selectedTags: next }));
   }
 
   function openPopout() {
@@ -269,7 +281,7 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
                 </p>
                 {!isCompact && <div className="recruit-selection" role="group" aria-label={t('picker.selected', { count: selectedTags.length, max: MAX_RECRUITMENT_TAGS })}>
                   {Array.from({ length: MAX_RECRUITMENT_TAGS }, (_, index) => selectedTags[index] ? (
-                    <button type="button" key={index} onClick={() => toggleTag(selectedTags[index])} aria-label={t('picker.remove', { tag: selectedTags[index] })}>
+                    <button type="button" key={index} data-slot-in={freshTags.mark(selectedTags[index])} onClick={() => toggleTag(selectedTags[index])} aria-label={t('picker.remove', { tag: selectedTags[index] })}>
                       <span>{tagLabel(selectedTags[index])}</span><span aria-hidden="true">×</span>
                     </button>
                   ) : <span key={index} className="recruit-empty-slot" aria-hidden="true">+</span>)}
@@ -307,8 +319,8 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
                   </div>
                 ) : (
                   <>
-                    {multiTagCombos.length > 0 && <ComboGroup title={t('results.combined')} combos={multiTagCombos} hideTwoStars={!showAllPossibilities} onPreview={openPreview} tagLabel={tagLabel} inPip={inPip} />}
-                    {singleTagCombos.length > 0 && <ComboGroup title={t('results.single')} combos={singleTagCombos} hideTwoStars={!showAllPossibilities} onPreview={openPreview} tagLabel={tagLabel} inPip={inPip} />}
+                    {multiTagCombos.length > 0 && <ComboGroup title={t('results.combined')} combos={multiTagCombos} hideTwoStars={!showAllPossibilities} onPreview={openPreview} tagLabel={tagLabel} inPip={inPip} arriving={freshCombos.keys} letter={freshCombos.letter} />}
+                    {singleTagCombos.length > 0 && <ComboGroup title={t('results.single')} combos={singleTagCombos} hideTwoStars={!showAllPossibilities} onPreview={openPreview} tagLabel={tagLabel} inPip={inPip} arriving={freshCombos.keys} letter={freshCombos.letter} />}
                   </>
                 )}
               </section>
@@ -405,16 +417,20 @@ function TagRow({ label, options, selectedTags, onToggle, tagLabel }: { tagLabel
   );
 }
 
-const ComboGroup=memo(function ComboGroup({ title, combos, hideTwoStars, onPreview, tagLabel, inPip }: { tagLabel: (tag: string) => string; title: string; combos: TagCombo[]; hideTwoStars: boolean; onPreview: (operator: RecruitableOperator,inPip:boolean) => void; inPip:boolean }) {
+const ComboGroup=memo(function ComboGroup({ title, combos, hideTwoStars, onPreview, tagLabel, inPip, arriving, letter }: { tagLabel: (tag: string) => string; title: string; combos: TagCombo[]; hideTwoStars: boolean; onPreview: (operator: RecruitableOperator,inPip:boolean) => void; inPip:boolean; /** The combinations the reader's last tag press brought in (useFresh), in order. */ arriving: readonly string[]; letter: 'a' | 'b' }) {
   return (
     <div className="recruit-combo-block">
       <h3 className="recruit-combo-heading">{title}</h3>
-      {combos.map((combo) => <ComboRow key={combo.tags.join('|')} combo={combo} hideTwoStars={hideTwoStars} onPreview={operator=>onPreview(operator,inPip)} tagLabel={tagLabel} />)}
+      {combos.map((combo) => {
+        const key = combo.tags.join('|');
+        const order = arriving.indexOf(key);
+        return <ComboRow key={key} combo={combo} hideTwoStars={hideTwoStars} onPreview={operator=>onPreview(operator,inPip)} tagLabel={tagLabel} arriving={order < 0 ? undefined : letter} order={order} />;
+      })}
     </div>
   );
 });
 
-function ComboRow({ combo, hideTwoStars, onPreview, tagLabel }: { tagLabel: (tag: string) => string; combo: TagCombo; hideTwoStars: boolean; onPreview: (operator: RecruitableOperator) => void }) {
+function ComboRow({ combo, hideTwoStars, onPreview, tagLabel, arriving, order }: { tagLabel: (tag: string) => string; combo: TagCombo; hideTwoStars: boolean; onPreview: (operator: RecruitableOperator) => void; /** Brought in by the reader's last tag press (useFresh). */ arriving?: 'a' | 'b'; order: number }) {
   const t = useSiteText(RECRUITMENT_TEXT);
   const { colorClass } = getComboRarityInfo(combo.operators);
   const sorted = combo.operators.filter((operator) => !hideTwoStars || operator.rarity !== 2).sort((a, b) => (a.rarity || 0) - (b.rarity || 0));
@@ -422,7 +438,7 @@ function ComboRow({ combo, hideTwoStars, onPreview, tagLabel }: { tagLabel: (tag
   const min = Math.min(...rarities);
   const max = Math.max(...rarities);
   return (
-    <div className={`recruit-combo-row ${colorClass}`}>
+    <div className={`recruit-combo-row ${colorClass}`} data-combo-in={arriving} style={arriving ? { '--combo-i': order } as CSSProperties : undefined}>
       <div className="recruit-combo-summary">
         <div className="recruit-combo-tags">
           {combo.tags.map((tag, index) => <span key={tag}>{index > 0 && <span className="recruit-combo-plus">+</span>}{tagLabel(tag)}</span>)}

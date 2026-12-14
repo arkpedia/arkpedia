@@ -12,7 +12,7 @@ import BannerArtworkFallback, { BannerArtworkThumbnail } from '@/components/gach
 import type { BannerArtworkOperator } from '@/lib/gacha/bannerArtwork';
 import { buildBannerArtwork, readBannerShopRows } from '@/lib/gacha/bannerArtworkServer';
 import { useContentUrl } from '@/lib/content/context';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { GachaIconPools } from '@/lib/gacha/gachaIconPools';
 import type { HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
 import { bundledSimulatorCatalogue } from '@/lib/gacha/catalogueServer';
@@ -115,21 +115,27 @@ function getSparkCost(operatorName: string, bannerDate: Date | null, releaseLook
   return bannerDate >= threshold ? 200 : 300;
 }
 
+/* The portrait sits in a face of its own, so the latest pull's reveal (styles/core/motion.css,
+   "gacha headhunt") cuts and lights the face, never the <img> that the shared arrival fade
+   (lib/ui/imageArrival.ts) runs on. */
 function PullIcon({ item }: { item: PulledItem }) {
-  if (item.icon) {
-    return <Image src={item.icon} alt="" className="gacha-pull-icon" width={80} height={80} />;
-  }
-  return <div className="gacha-pull-icon gacha-pull-icon-placeholder">{item.rarity}★</div>;
+  return (
+    <span className="gacha-pull-face">
+      {item.icon
+        ? <Image src={item.icon} alt="" className="gacha-pull-icon" width={80} height={80} />
+        : <div className="gacha-pull-icon gacha-pull-icon-placeholder">{item.rarity}★</div>}
+    </span>
+  );
 }
 
-function PullTile({ item, onSelect, className = '', label }: { item: PulledItem; onSelect: (item: PulledItem) => void; className?: string; label?: string }) {
+function PullTile({ item, onSelect, className = '', label, order }: { item: PulledItem; onSelect: (item: PulledItem) => void; className?: string; label?: string; /** Its place in the latest pull, which times its reveal. */ order?: number }) {
   const say = useSiteText(GACHA_TEXT);
   const values = { label: label ?? '', operator: item.name, rarity: item.rarity };
   const accessibleName = label
     ? say(item.isBonus ? 'pull.tileLabelledBonus' : 'pull.tileLabelled', values)
     : say(item.isBonus ? 'pull.tileBonus' : 'pull.tile', values);
   return (
-    <button type="button" data-rarity={item.rarity} className={`gacha-pull-tile rarity-frame ${rarityClass(item.rarity)} ${className}`} onClick={() => onSelect(item)} aria-label={accessibleName} title={accessibleName}>
+    <button type="button" data-rarity={item.rarity} className={`gacha-pull-tile rarity-frame ${rarityClass(item.rarity)} ${className}`} style={order === undefined ? undefined : { '--i': order } as CSSProperties} onClick={() => onSelect(item)} aria-label={accessibleName} title={accessibleName}>
       <PullIcon item={item} />
     </button>
   );
@@ -1001,10 +1007,9 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                   <h2>{say('pull.latest')}</h2>
                   <div className="gacha-pull-grid">
                     {lastPulls.length > 0
-                      ? lastPulls.map((item, i) => {
-                        const slideDirection = lastPulls.length === 1 || i % 2 === 0 ? 'gacha-pull-slide-bottom' : 'gacha-pull-slide-top';
-                        return <PullTile key={`${state.pullCount}-${i}`} item={item} onSelect={setPreviewedPull} className={`${slideDirection} lift`} />;
-                      })
+                      // Keyed by the pull, so each press mounts the ten afresh and their reveal
+                      // starts over from the first, however fast the presses come.
+                      ? lastPulls.map((item, i) => <PullTile key={`${state.pullCount}-${i}`} item={item} onSelect={setPreviewedPull} className="lift" order={i} />)
                       : Array.from({ length: 10 }, (_, i) => <span key={i} className="gacha-pull-tile rarity-frame gacha-pull-tile-empty" aria-hidden="true" />)}
                   </div>
                   {lastPulls.length === 0 && <p className="visually-hidden">{say('pull.none')}</p>}

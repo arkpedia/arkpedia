@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import type { CSSProperties, JSX } from 'react';
 import Image from '@/components/content/ContentImage';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BannerConfig, BannerType } from '@/lib/gacha/gachaTypes';
@@ -348,15 +348,14 @@ function BasicsPageCarryover() {
   return <CarryoverPityDemo />;
 }
 
-// A single mini pull-result card, reusing the real simulator's own
-// slide-in-and-glow animation classes so this preview actually looks
-// like a Pull x10 reveal -- just with a rarity label instead of an
-// operator portrait, and no reliance on any specific operator's icon.
+// A single mini pull-result card, revealed in pull order the way the real
+// simulator's latest pull is (styles/core/motion.css, "gacha headhunt"), so
+// this preview actually looks like a Pull x10 -- just with a rarity label
+// instead of an operator portrait, and no reliance on any operator's icon.
 function TutorialPullCard({ rarity, index }: { rarity: 5 | 6 | 4 | 3; index: number }) {
-  const slideDirection = index % 2 === 0 ? 'gacha-pull-slide-bottom' : 'gacha-pull-slide-top';
   const isHighlight = rarity === 5 || rarity === 6;
   return (
-    <div key={index} className={`gacha-tutorial-pull-card${isHighlight ? ' highlight' : ''} ${slideDirection}`}>
+    <div key={index} className={`gacha-tutorial-pull-card${isHighlight ? ' highlight' : ''}`} style={{ '--i': index } as CSSProperties}>
       {isHighlight ? (
         <>
           <Stars count={1} />
@@ -385,7 +384,7 @@ function BasicsPageFirstTen() {
   useEffect(() => {
     // Changing every card's key at once is enough to force React to
     // unmount and remount all 10 in the same render, replaying the
-    // slide-in animation together -- no need to briefly empty the grid
+    // reveal together -- no need to briefly empty the grid
     // first, which was causing it to collapse and re-center each cycle.
     const id = setInterval(() => setScenario((s) => (s + 1) % FIRST_TEN_SCENARIOS.length), 2200);
     return () => clearInterval(id);

@@ -21,7 +21,7 @@ import { useChartStrings, useTierListStrings } from '@/lib/tier-list/useMakerStr
 import { sharePayload } from '@/lib/tier-list/share';
 import { clampZoom, labelInk } from '@/lib/tier-list/state';
 import ChartShareImage from './ChartShareImage';
-import { GameSwitchOverlay, KindFilters, PoolWindow, Tile, TileControls, useMakerGame } from './makerParts';
+import { GameSwitchOverlay, KindFilters, PoolWindow, Tile, TileControls, useLanded, useMakerGame } from './makerParts';
 import ShareLinkDialog from './ShareLinkDialog';
 import { isModeMark, isSvgMark, isWideTile, tileImage } from './tierTile';
 import { useTierDrag, type TierDrop } from './useTierDrag';
@@ -88,6 +88,8 @@ export default function ChartMaker({ catalogue, onGameChange }: { catalogue: Tie
   const ghost = useRef<HTMLDivElement>(null);
   const mark = useRef<HTMLDivElement>(null);
   const floor = useHeightFloor('chart-maker');
+  const landed = useLanded();
+  const { land } = landed;
 
   const { wasDrag } = useTierDrag({
     root, ghost, mark,
@@ -99,8 +101,10 @@ export default function ChartMaker({ catalogue, onGameChange }: { catalogue: Tie
         if ('plane' in drop && current.kind === 'axes') return ids.reduce((next, id) => placePoint(next, id, drop.x, drop.y), current);
         return unplace(current, ids);
       });
+      // Settles where it went; one put back in the pool does not.
+      if (('row' in drop && drop.row.startsWith(CELL)) || 'plane' in drop) land(ids);
       setScore(null); // a quiz's marks are for the placements they were worked out from
-    }, [playing, update]),
+    }, [playing, update, land]),
   });
 
   const handleGameSwitch = useCallback((next: TierGame) => {
@@ -120,6 +124,7 @@ export default function ChartMaker({ catalogue, onGameChange }: { catalogue: Tie
   const shown = useMemo(() => (query.trim() ? pool.filter((item) => matchesSearch(item.name, query)) : pool), [pool, query]);
   const placed = useMemo(() => chartPlaced(state), [state]);
   const placedCount = placed.length;
+  const placedOrder = useMemo(() => new Map(placed.map((id, index) => [id, index])), [placed]);
   const resize = !quiz && state.kind === 'grid';
   const { cols, rows, cells } = chartGrid(state);
   const wideBingo = bingo && cols > BINGO_SIZE.default;
@@ -278,7 +283,7 @@ export default function ChartMaker({ catalogue, onGameChange }: { catalogue: Tie
                         data-ink={labelInk(color)} data-text-only={textOnly ? '' : undefined} data-custom-color={cell.color ? '' : undefined}
                         data-row={textOnly ? rowTarget : undefined}>
                         {!textOnly && <div className={styles.cellItems} data-row={rowTarget} role="group" aria-label={C.cellItems(label, row, col)}>
-                          {placedItems.map(item => <Tile key={item.id} item={item} mark={markOf(item.id)} verdicts={cellVerdicts} />)}
+                          {placedItems.map(item => <Tile key={item.id} item={item} mark={markOf(item.id)} markOrder={placedOrder.get(item.id)} landed={landed.of(item.id)} verdicts={cellVerdicts} />)}
                         </div>}
                         {showLabels && <div className={textOnly ? styles.bingoPrompt : styles.cellBar}>
                           {bingo
@@ -311,7 +316,7 @@ export default function ChartMaker({ catalogue, onGameChange }: { catalogue: Tie
                 <input key={end} type="text" className={styles.axisLabel} data-end={end} value={state.axes[end]} maxLength={MAX_CHART_LABEL} aria-label={C.axisLabel[end]} placeholder={C.axisPlaceholder[end]} onChange={(event) => update((current) => setAxis(current, end, event.target.value))} />
               ))}
               <div className={styles.plane} data-plane="" data-no-horizontal={state.lines.horizontal ? undefined : ''} data-no-vertical={state.lines.vertical ? undefined : ''} role="group" aria-label={C.plane}>
-                {state.points.map((point) => { const item = byId.get(point.id); return item ? <Tile key={point.id} item={item} style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }} /> : null; })}
+                {state.points.map((point) => { const item = byId.get(point.id); return item ? <Tile key={point.id} item={item} landed={landed.of(point.id)} style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }} /> : null; })}
                 {/* Where a dragged item will land: lines to both axes, drawn while one is over the plane. */}
                 <span className={styles.planeGuide} aria-hidden="true" />
               </div>

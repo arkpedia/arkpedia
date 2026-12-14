@@ -13,6 +13,16 @@
    row, so the row is 16:9 or as tall as its columns, whichever is more. */
 .account-card::after { content: ""; grid-area: 1 / 1 / 2 / -1; aspect-ratio: 16 / 9; pointer-events: none; }
 .account-card::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.4) 30%, rgba(0, 0, 0, 0.1) 55%, rgba(0, 0, 0, 0.15) 100%); }
+/* The band an import the reader ran sends down their card (ProfileCard; motion.css moves it):
+   its own box over the art and the scrim, under the text, clipping the band. Unseen at rest. */
+.account-card-sync { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.account-card-sync::before {
+  content: "";
+  position: absolute;
+  inset: 44% 0;
+  background: rgba(255, 255, 255, 0.12);
+  transform: translateY(-500%);
+}
 .account-card-side, .account-card-main { position: relative; z-index: 2; display: grid; align-content: start; gap: 10px; min-width: 0; }
 .account-card-side { grid-area: 1 / 1; gap: 12px; justify-items: start; }
 /* The theme's colours are the game's own (ProfileCard sets them from the id map): --card-accent

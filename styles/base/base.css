@@ -444,7 +444,16 @@
   color: var(--text-faint);
   padding-right: 4px;
 }
+/* The face's frame takes the face's box, so the deploy wipe (motion.css) cuts the frame and
+   leaves the <img> to its arrival fade. */
+.base-room-team-face-frame {
+  display: block;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius);
+}
 .base-room-team-face {
+  display: block;
   width: 32px;
   height: 32px;
   border-radius: var(--radius);

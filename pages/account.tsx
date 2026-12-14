@@ -1,5 +1,5 @@
 import { summarySentences } from '@/lib/account/summarySpacing';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import PageMeta from '@/components/layout/PageMeta';
 import type { GetStaticProps } from 'next';
 import dynamic from 'next/dynamic';
@@ -94,6 +94,27 @@ export default function AccountPage({ skins, operators }: Props) {
   // The assistant's art and icon names, as scripts/audits/check-icon-coverage.ts checks them.
   const { outfitArt, outfitNames } = useMemo(() => assistantCatalogue(map, skins), [map, skins]);
   const profile = account?.profile;
+  /* An import the reader ran from here lands on the card: when Import / export closes having
+     changed the account's import, a band of light runs down the card (ProfileCard, motion.css).
+     Not on load, a server switch or a tab coming back: only that close, and the mark is off
+     again once the band has run. */
+  const [synced, setSynced] = useState<'a' | 'b' | null>(null);
+  const importOpenedAt = useRef<{ at: string | null } | null>(null);
+  useEffect(() => {
+    if (actions.active === 'import') {
+      importOpenedAt.current ??= { at: account?.importedAt ?? null };
+      return;
+    }
+    const opened = importOpenedAt.current;
+    importOpenedAt.current = null;
+    if (!opened || !account || account.importedAt === opened.at || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    setSynced((current) => (current === 'a' ? 'b' : 'a'));
+  }, [actions.active, account]);
+  useEffect(() => {
+    if (!synced) return;
+    const timer = setTimeout(() => setSynced(null), 700);
+    return () => clearTimeout(timer);
+  }, [synced]);
 
   return (
     <>
@@ -125,7 +146,7 @@ export default function AccountPage({ skins, operators }: Props) {
           {account && latest && latest.server !== account.server && (
             <p className="hint">{text('page.latest', { server: common(`server.${latest.server}`) })}</p>
           )}
-          {account ? <ProfileCard account={account} map={map} outfits={ownedSkins ?? account.skins.length} outfitArt={outfitArt} outfitNames={outfitNames} collectionOwner="self" onOperators={() => openPanel('operators')} onSkins={() => openPanel('skins')} /> : (
+          {account ? <ProfileCard account={account} map={map} outfits={ownedSkins ?? account.skins.length} outfitArt={outfitArt} outfitNames={outfitNames} collectionOwner="self" synced={synced} onOperators={() => openPanel('operators')} onSkins={() => openPanel('skins')} /> : (
             /* The empty state is the same height as the profile card it replaces
                (Anti-Page-Jump), but not the same frame: a namecard without art is a
                grey wash, and the instruction on it read as a failed load. */

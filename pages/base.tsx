@@ -199,6 +199,15 @@ export default function BasePage({ operators }: Props) {
   const basePower = useMemo(() => powerBalance(FACILITIES), [FACILITIES]);
 
   const [assignments, setAssignments] = useState<BaseAssignments>(createEmptyAssignments(FACILITIES));
+  /* The operator the reader has just put in a room: their slot deploys (styles/core/motion.css),
+     and nothing else does, so a room opened with its saved team, or a team closing up after a
+     removal, holds still. Off again once it has played. */
+  const [deployed, setDeployed] = useState<{ facility: string; name: string } | null>(null);
+  useEffect(() => {
+    if (!deployed) return;
+    const timer = setTimeout(() => setDeployed(null), 600);
+    return () => clearTimeout(timer);
+  }, [deployed]);
   const [factoryProducts, setFactoryProducts] = useState<FactoryProducts>({});
   const [dormitoryAmbience, setDormitoryAmbience] = useState<DormitoryAmbience>({});
   const [activeFacility, setActiveFacility] = useState<string | null>(null);
@@ -627,6 +636,7 @@ export default function BasePage({ operators }: Props) {
     if (emptyIdx === -1) return; // facility full, nothing to do
     slots[emptyIdx] = { operatorName, eliteLevel, ...(roomPanelEliteLevel === 'Yours' && ownedOperators?.has(operatorName) && (account?.base?.operatorProgress?.[operatorName]?.level ?? rosterLevel[operatorName]) ? { level: account?.base?.operatorProgress?.[operatorName]?.level ?? rosterLevel[operatorName] } : {}) };
     persist(cleared);
+    setDeployed({ facility: facilityId, name: operatorName });
   }
 
   function setManualValue(facilityId: string, slotIndex: number, value: number) {
@@ -1848,9 +1858,10 @@ export default function BasePage({ operators }: Props) {
                               }
                               const placedAt = !slot.eliteLevel || slot.eliteLevel === 'Level 30' ? 'Base' : slot.eliteLevel;
                               return (
-                                <div key={i} className="base-room-team-slot">
+                                <div key={i} className="base-room-team-slot" data-base-deploy={deployed?.facility === facility.id && deployed.name === slot.operatorName ? '' : undefined}>
                                   <span className="base-room-team-n">#{i + 1}</span>
-                                  <Image src={getOperatorIconPath(op)} alt="" width={32} height={32} className="base-room-team-face" />
+                                  {/* A frame for the deploy wipe, which leaves the <img> to the shared arrival fade. */}
+                                  <span className="base-room-team-face-frame"><Image src={getOperatorIconPath(op)} alt="" width={32} height={32} className="base-room-team-face" /></span>
                                   <span className="base-room-team-name" title={op.name}>{op.name}</span>
                                   <span className="base-room-team-elites" role="group" aria-label={t('team.eliteLabel', { name: op.name })}>
                                     {(['Base', 'Elite 1', 'Elite 2'] as const).map((lvl) => (

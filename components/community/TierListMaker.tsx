@@ -11,7 +11,7 @@ import { useTierList, writeTierList } from '@/lib/tier-list/store';
 import { useTierListStrings } from '@/lib/tier-list/useMakerStrings';
 import ShareLinkDialog from './ShareLinkDialog';
 import TierListShareImage from './TierListShareImage';
-import { GameSwitchOverlay, KindFilters, PoolWindow, Tile, TileControls, useMakerGame } from './makerParts';
+import { GameSwitchOverlay, KindFilters, PoolWindow, Tile, TileControls, useLanded, useMakerGame } from './makerParts';
 import { useTierDrag, type TierDrop } from './useTierDrag';
 import MakerViewer from './MakerViewer';
 import styles from './TierList.module.css';
@@ -108,14 +108,17 @@ export default function TierListMaker({ catalogue, onGameChange }: { catalogue: 
   const ghost = useRef<HTMLDivElement>(null);
   const mark = useRef<HTMLDivElement>(null);
   const floor = useHeightFloor('tier-list');
+  const landed = useLanded();
+  const { land } = landed;
 
   const { wasDrag } = useTierDrag({
     root, ghost, mark,
     carried: useCallback((id: string) => [id], []),
     onDrop: useCallback((ids: string[], drop: TierDrop) => {
       update((current) => ('row' in drop ? placeItems(current, ids, drop.row, drop.index) : returnToPool(current, ids)));
+      if ('row' in drop) land(ids);
       setScore(null); // a quiz's marks are for the placements they were worked out from
-    }, [update]),
+    }, [update, land]),
   });
 
   const handleGameSwitch = useCallback((next: TierGame) => {
@@ -132,6 +135,7 @@ export default function TierListMaker({ catalogue, onGameChange }: { catalogue: 
   const shown = useMemo(() => (query.trim() ? pool.filter((item) => matchesSearch(item.name, query)) : pool), [pool, query]);
   const placed = useMemo(() => state.rows.flatMap(row => row.items), [state.rows]);
   const placedCount = placed.length;
+  const placedOrder = useMemo(() => new Map(placed.map((id, index) => [id, index])), [placed]);
   const editingIndex = state.rows.findIndex((row) => row.id === editing);
   const empty = query.trim() && pool.length ? T.poolEmptySearch : quiz ? T.poolEmptyQuiz : !state.kinds.length ? T.poolEmptyFilters : T.poolEmptyDone;
   const markOf = (id: string) => (score?.right.has(id) ? 'right' as const : score?.wrong.has(id) ? 'wrong' as const : undefined);
@@ -177,7 +181,7 @@ export default function TierListMaker({ catalogue, onGameChange }: { catalogue: 
                       <textarea rows={1} value={row.label} maxLength={MAX_LABEL} readOnly={!!quiz} aria-label={T.rowLabel(index + 1)} placeholder={T.rowLabelPlaceholder} onChange={(event) => update((current) => updateRow(current, row.id, { label: event.target.value.replace(/\n/g, ' ') }))} />
                     </div>
                     <div className={styles.items} data-row={row.id} role="group" aria-label={T.rowItems(row.label, place)}>
-                      {row.items.map((id) => { const item = byId.get(id); return item ? <Tile key={id} item={item} mark={markOf(id)} /> : null; })}
+                      {row.items.map((id) => { const item = byId.get(id); return item ? <Tile key={id} item={item} mark={markOf(id)} markOrder={placedOrder.get(id)} landed={landed.of(id)} /> : null; })}
                     </div>
                     {!quiz && <div className={styles.rowActions}>
                       <button type="button" className="ghost btn-icon" aria-label={T.editRow(row.label, place)} title={T.editRow(row.label, place)} onClick={() => setEditing(row.id)}>

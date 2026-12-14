@@ -102,6 +102,7 @@ export function BuildDialog({
   note,
   canUndo,
   held,
+  turn = { seq: 0, dir: null },
   onBuild,
   onUndo,
   onClose,
@@ -113,6 +114,9 @@ export function BuildDialog({
   steps: BuildStep[];
   /** What the last build did, worded by the page. */
   note: string | null;
+  /** How many notes the dialog has had since it opened, and whether the last was a build
+   *  ('next') or its undo ('back'), for the motion that acknowledges them. */
+  turn?: { seq: number; dir: 'next' | 'back' | null };
   canUndo: boolean;
   /** Whether a material has a picture on disk -- the depot catalogue. */
   held: (name: string) => boolean;
@@ -127,6 +131,10 @@ export function BuildDialog({
   return (
     <ModalDialog className="build-box" ariaLabel={t('build.label', { name })} onClose={onClose}>
       <div className="build-head">
+          {/* A band of light across the head as a build lands, back the other way for an undo
+              (styles/core/motion.css). Its own clipped box, so the head's controls keep their
+              focus rings. */}
+          {turn.dir && <span key={turn.seq} className="build-band" data-dir={turn.dir} aria-hidden="true" />}
           <span className="planner-buildface">
             <Image src={getOperatorIconPath(op)} alt="" width={44} height={44} />
             <span className={`planner-buildrarity tier-${op.rarity || 1}`} />
@@ -135,7 +143,7 @@ export function BuildDialog({
             <span className="label-pair"><h2 className="entity-title entity-title-sm">{operatorName(name)}</h2></span>
             <span className="planner-buildfromto">
               <i>{t('build.from')}</i>
-              <b><PlannerStateLabel label={fromLabel} /></b>
+              <b data-build-stamp={turn.dir ? (turn.seq % 2 ? 'a' : 'b') : undefined}><PlannerStateLabel label={fromLabel} /></b>
               <em aria-hidden="true">&rarr;</em>
               <span className="visually-hidden">{t('plan.to')}</span>
               <b className="planner-buildto"><PlannerStateLabel label={toLabel} /></b>
@@ -200,8 +208,10 @@ export function BuildDialog({
         </div>
 
         <div className="wizard-foot">
+          {/* The live region stays put, and only its text is new, so it is read out; the
+              text fades in after the dialog's first note. */}
           <p className="hint plan-hint build-note" role="status">
-            {note ?? t('build.note')}
+            <span key={turn.seq} data-build-note={turn.seq ? '' : undefined}>{note ?? t('build.note')}</span>
           </p>
           <span className="wizard-foot-acts">
             {canUndo && <button type="button" className="ghost" onClick={onUndo}>{t('build.undo')}</button>}

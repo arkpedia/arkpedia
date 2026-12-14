@@ -39,7 +39,7 @@ export function officialTileText(item: TierItem, names: OfficialRecordNames): Pi
   return { name, label: item.label === item.operator ? operator : item.label, sub };
 }
 
-export const Tile = memo(function Tile({ item: record, mark, style, verdicts, deferImage }: { item: TierItem; mark?: 'right' | 'wrong'; style?: CSSProperties; deferImage?: boolean; /** What a quiz's marks are called: "right tier", "wrong cell". */ verdicts?: { right: string; wrong: string } }) {
+export const Tile = memo(function Tile({ item: record, mark, markOrder, landed, style, verdicts, deferImage }: { item: TierItem; mark?: 'right' | 'wrong'; /** Its place on the board, which times its quiz mark's arrival. */ markOrder?: number; /** Just dropped here by the reader (useLanded): 'a' or 'b', a new letter per drop. */ landed?: 'a' | 'b'; style?: CSSProperties; deferImage?: boolean; /** What a quiz's marks are called: "right tier", "wrong cell". */ verdicts?: { right: string; wrong: string } }) {
   const names = useOfficialRecordNames(), T = useTierListStrings();
   const item = { ...record, ...officialTileText(record, names) };
   // A tier list's marks unless the maker names its own (a chart's cells).
@@ -58,16 +58,35 @@ export const Tile = memo(function Tile({ item: record, mark, style, verdicts, de
       data-mode-mark={isModeMark(item) ? '' : undefined}
       data-svg-mark={isSvgMark(item) ? '' : undefined}
       data-mark={mark}
+      data-landed={landed}
       aria-haspopup="dialog"
       aria-label={name}
       title={item.name}
-      style={style}
+      style={mark && markOrder !== undefined ? { ...style, '--mark-i': markOrder } as CSSProperties : style}
     >
       <ContentImg src={tileImage(item)} alt="" width={wide ? 114 : 64} height={64} draggable={false} />
       <span className={styles.plate} aria-hidden="true"><span>{item.label}</span>{item.sub && <span>{item.sub}</span>}</span>
     </button>
   );
 });
+
+/**
+ * The tiles the reader has just dropped on the board, so they settle in where they went
+ * (styles/core/motion.css) and the eye finds them in a crowded row. `land(ids)` from the drop;
+ * `of(id)` is the mark to give a tile, which alternates per drop so a tile dropped twice in a
+ * row settles again without being remounted (it is a button, and would lose focus). The mark
+ * comes off once it has played, so a saved or shared board, and the pool, never animate.
+ */
+export function useLanded() {
+  const [landed, setLanded] = useState<{ ids: readonly string[]; flip: 'a' | 'b' } | null>(null);
+  useEffect(() => {
+    if (!landed) return;
+    const timer = setTimeout(() => setLanded(null), 400);
+    return () => clearTimeout(timer);
+  }, [landed]);
+  const land = useCallback((ids: readonly string[]) => setLanded(current => ({ ids, flip: current?.flip === 'a' ? 'b' : 'a' })), []);
+  return { land, of: (id: string) => (landed?.ids.includes(id) ? landed.flip : undefined) };
+}
 
 /** Active game state shared by TierListMaker and ChartMaker: follows saved/shared kinds silently
  *  on load, and triggers the tactical sweep overlay only on explicit user game switches. */

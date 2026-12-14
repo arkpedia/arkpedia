@@ -765,6 +765,10 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
     builderBefore: BuilderState | undefined;
   } | null>(null);
   const [buildNote, setBuildNote] = useState<{ name: string; note: Phrase } | null>(null);
+  /* What the open build dialog last did, for its motion (styles/core/motion.css): every new
+     note fades in, and a build or its undo stamps the new "from" and runs a band across the
+     head, backwards for the undo. Reset as the dialog closes, so opening it plays nothing. */
+  const [buildTurn, setBuildTurn] = useState<{ seq: number; dir: 'next' | 'back' | null }>({ seq: 0, dir: null });
   const canUndoBuild = !!lastBuild && JSON.stringify(depot) === lastBuild.depotAfter;
 
   /**
@@ -786,6 +790,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
     const plan = planBuild(priceGoal(goal, op, rarity, now, levels), depot, { crafting, buying, autoCraft });
     if (!plan.ok) {
       setBuildNote({ name, note: { key: 'build.noteShort', params: { goal: goalPhrase(goal), materials: plan.short.join(', ') } } });
+      setBuildTurn((turn) => ({ seq: turn.seq + 1, dir: null }));
       return;
     }
     setLastBuild({
@@ -808,6 +813,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
         params: { goal: goalPhrase(goal), spent: spent || { key: 'build.noteNothing' }, made, exp: plan.expWasted.toLocaleString() },
       },
     });
+    setBuildTurn((turn) => ({ seq: turn.seq + 1, dir: 'next' }));
   }
 
   function undoBuild() {
@@ -823,6 +829,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
       return next;
     });
     setBuildNote({ name, note: { key: 'build.noteTookBack', params: { goal: lastBuild.goal, name } } });
+    setBuildTurn((turn) => ({ seq: turn.seq + 1, dir: 'back' }));
     setLastBuild(null);
   }
 
@@ -1118,7 +1125,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
     noun={section === 'depot' ? 'material' : section === 'goals' ? 'plan' : 'operator'}
     armed={armedClear === section} onArm={() => armClear(section)}
     onConfirm={() => {
-      if (section === 'simple' || section === 'goals') { setSelectedNames([]); setBuilderStates({}); setSummaryName(null); setBuild(null); }
+      if (section === 'simple' || section === 'goals') { setSelectedNames([]); setBuilderStates({}); setSummaryName(null); setBuild(null); setBuildTurn({ seq: 0, dir: null }); }
       if (section === 'simple' || section === 'roster') { setRoster({}); writeRoster({}); }
       if (section === 'depot') { setDepot({}); writeDepot({}); }
       armClear(null);
@@ -1314,9 +1321,11 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
             note={buildNote && buildNote.name === build.name ? say(buildNote.note) : null}
             canUndo={canUndoBuild && lastBuild?.name === build.name}
             held={(n) => depotCatalogue.includes(n)}
+            turn={buildTurn}
             onBuild={(goal) => buildGoal(build.name, goal)}
             onUndo={undoBuild}
             onClose={() => {
+              setBuildTurn({ seq: 0, dir: null });
               /* Back where they came from: the editor if that is where the
                  dialog was opened, otherwise the plan. */
               if (build.fromEditor) setWizard({ flow: 'goal', step: 'one', queue: [build.name], index: 0, fromPick: false });

@@ -298,14 +298,18 @@ export default function GameSignIn({ server, onAccount, idPrefix = 'import' }: {
     return busy && index === stepIndex ? 'running' : 'waiting';
   };
 
+  /* While the import runs it reads as a terminal log (styles/core/motion.css): a step that
+     starts prints its label, its mark blinks while it runs, a finished one stamps its tick
+     and a failed one flashes. Not once the steps fold away under "Steps" when it is done, so
+     opening that fold replays nothing. */
   const progressSteps = (
-    <ol className="import-steps" aria-live="polite">
+    <ol className="import-steps" aria-live="polite" data-import-live={done ? undefined : ''}>
       {steps.map((entry, index) => {
         const state = stateOf(index);
         return (
           <li key={entry} className={`import-step import-step-${state}`}>
             <span className="import-step-mark" aria-hidden="true">{state === 'done' ? '✓' : state === 'failed' ? '✕' : state === 'running' ? '…' : '·'}</span>
-            {text(`step.${entry}`)}
+            <span data-import-label="">{text(`step.${entry}`)}</span>
           </li>
         );
       })}

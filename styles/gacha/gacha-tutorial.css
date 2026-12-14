@@ -418,12 +418,8 @@
   color: var(--text);
   opacity: 0.6;
 }
-/* .gacha-pull-slide-bottom/-top intentionally NOT redefined here --
-   they're shared with the real pull-result grid (see gacha.tsx line
-   ~2175), and gacha.css already owns the canonical slide+glow version.
-   Redefining them here previously created a duplicate that silently
-   won the cascade (this file loads after gacha.css) and replaced the
-   real animation with a simpler, faster, glow-less one everywhere. */
+/* The cards' reveal is the real pull grid's, in styles/core/motion.css ("gacha headhunt"),
+   so it is defined once and stops under reduced motion with the rest. */
 
 /* --- Basics: six-star guarantee text examples --- */
 .gacha-tutorial-guarantee-examples {

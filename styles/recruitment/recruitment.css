@@ -64,6 +64,19 @@
 
 /* A combination's rarity is its left edge, from the token for its best rarity. */
 .recruit-combo-row { --recruit-rarity: var(--line); padding: 12px; margin-bottom: 8px; border: 1px solid var(--line); border-left: 3px solid var(--recruit-rarity); border-radius: var(--radius); background: var(--panel); }
+/* A guaranteed 5★ or 6★ the reader's press brings in arrives lit (motion.css): a glint of its
+   rarity runs across it, drawn in the row's own box by moving its background, so nothing is
+   clipped and the operators' focus rings stay whole. Unseen at rest. */
+.recruit-combo-row:is(.recruit-rarity-6, .recruit-rarity-5) { position: relative; }
+.recruit-combo-row:is(.recruit-rarity-6, .recruit-rarity-5)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(105deg, transparent 42%, color-mix(in srgb, var(--recruit-rarity) 30%, transparent) 50%, transparent 58%) 100% 0 / 300% 100% no-repeat;
+}
 .recruit-rarity-6 { --recruit-rarity: var(--rarity-6); }
 .recruit-rarity-5 { --recruit-rarity: var(--rarity-5); }
 .recruit-rarity-4 { --recruit-rarity: var(--rarity-4); }
