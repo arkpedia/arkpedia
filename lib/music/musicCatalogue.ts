@@ -1,3 +1,4 @@
+import { endfieldOnly } from './edition';
 import { vocalVersion } from './vocalVersions';
 import { withCrossoverPageMusic } from './crossoverPageMusic';
 import { BUILT_IN_RULES_ONLY, hasMusicClaimRisk } from './claimRisk';
@@ -140,6 +141,10 @@ export async function loadMusicCatalogue(
   signal?: AbortSignal,
   fetcher: FetchCatalogue = fetch,
 ): Promise<MusicCatalogueSong[]> {
+  if (endfieldOnly) {
+    const songs = await fetchMusicCatalogue(releaseUrl, signal, fetcher);
+    return songs.filter(song => song.game === 'endfield');
+  }
   try {
     return withCrossoverPageMusic(await fetchMusicCatalogue(releaseUrl, signal, fetcher));
   } catch (error) {

@@ -1,3 +1,4 @@
+import { endfieldOnly } from '@/lib/music/edition';
 import Image, { ContentImg } from '@/components/content/ContentImage';
 import { isDirectImage } from '@/lib/music/songArt';
 
@@ -16,7 +17,7 @@ import { isDirectImage } from '@/lib/music/songArt';
  * image optimizer, whose allowed hosts are the site's own asset repositories and YouTube.
  */
 export default function AlbumCover({ coverPath, size, className }: { coverPath: string | null; size: number; className: string }) {
-  if (coverPath && isDirectImage(coverPath)) return <ContentImg src={coverPath} alt="" width={size} height={size} className={className} />;
+  if (coverPath && (endfieldOnly || isDirectImage(coverPath))) return <ContentImg alreadyPinned={endfieldOnly} src={coverPath} alt="" width={size} height={size} className={className} />;
   if (coverPath) return <Image src={coverPath} alt="" width={size} height={size} className={className} />;
   return <span className={`${className} music-album-cover-placeholder`} aria-hidden="true">♪</span>;
 }

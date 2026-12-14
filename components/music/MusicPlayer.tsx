@@ -1,3 +1,4 @@
+import { endfieldOnly } from '@/lib/music/edition';
 import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
@@ -29,7 +30,7 @@ export function useMusicPlayerPlacement() {
 /** Persistent audio host and entry point for the same transport used throughout Music. */
 export default function MusicPlayer() {
   const text = useSiteText(MUSIC_PLAYER_TEXT);
-  const { ready, videoId, title, currentTrack, notice, initializePlayer, containerRef } = useMusicPlayer();
+  const { ready, videoId, title, currentTrack, notice, initializePlayer, containerRef, pausePlayback } = useMusicPlayer();
   const router = useRouter();
   const { onMusicPage, mode, active, collapsed, excluded, floating } = useMusicPlayerPlacement();
   const queueOpen = isQueuePanelOpen(router);
@@ -48,18 +49,21 @@ export default function MusicPlayer() {
   }, [videoId, currentTrack?.title, title, onMusicPage]);
 
   const minimize = () => {
+    if (endfieldOnly) pausePlayback();
     if (isQueuePanelOpen(router)) void router.replace(queuePanelHref(router, false), undefined, { shallow: true, scroll: false }).then(() => minimizeMusicPlayer());
     else minimizeMusicPlayer();
   };
 
-  return <div className={`music-player${collapsed ? ' collapsed' : ''}${onMusicPage && !collapsed ? ' music-player-offstage' : ''}`}
+  return <>
+    {endfieldOnly && <div ref={containerRef} data-music-video="" hidden={collapsed || mode === 'minimized' || !!notice?.playback} />}
+    <div className={`music-player${collapsed ? ' collapsed' : ''}${onMusicPage && !collapsed ? ' music-player-offstage' : ''}`}
     data-music-widget={floating ? '' : undefined}
     style={excluded ? { display: 'none' } : undefined}
     onKeyDown={event => {
       if (onMusicPage || event.key !== 'Escape' || event.defaultPrevented || collapsed || isQueuePanelOpen(router) || (event.target as Element).closest('[role="dialog"]')) return;
-      event.stopPropagation(); minimizeMusicPlayer();
+      event.stopPropagation(); minimize();
     }}>
-    <div ref={containerRef} className="music-hidden-frame" />
+    {!endfieldOnly && <div ref={containerRef} className="music-hidden-frame" />}
     <div className="visually-hidden" aria-live="polite">{announcement && text('player.nowPlaying', { title: announcement })}</div>
     {collapsed && <button type="button" className="btn-bare music-collapse-toggle" aria-label={text('player.expand')}
       onClick={() => {
@@ -71,5 +75,6 @@ export default function MusicPlayer() {
     {!excluded && (queueOpen || (!onMusicPage && (!collapsed || notice))) &&
       <PlayerControls onMusicPage={onMusicPage} queueOpen={queueOpen} />}
     {!onMusicPage && !excluded && !collapsed && <button type="button" className="btn-bare music-floating-toggle" data-music-minimize aria-label={text('player.minimize')} title={text('player.minimize')} onClick={minimize}><TransportIcon name="down" size={20} /></button>}
-  </div>;
+    </div>
+  </>;
 }

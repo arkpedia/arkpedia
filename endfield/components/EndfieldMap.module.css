@@ -1,0 +1,52 @@
+.area { height: max(516px, calc(100dvh - var(--map-top, 240px) - 12px)); }
+.surface {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+.surface:modal {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  padding-top: env(safe-area-inset-top);
+}
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-bottom: 8px;
+}
+.surface:modal .controls { padding: 6px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left)); }
+.frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-height: 0;
+  overflow: clip;
+  background: var(--panel);
+}
+.frame iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% / var(--map-scale, 1));
+  height: calc(100% / var(--map-scale, 1));
+  transform: scale(var(--map-scale, 1));
+  transform-origin: top left;
+  border: 0;
+}
+.message { display: grid; justify-items: center; text-align: center; padding: var(--card-inset); gap: 12px; }

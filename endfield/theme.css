@@ -1,0 +1,61 @@
+/* The Endfield document owns its palette, including menus and dialogs in portals.
+   The shared controls consume the existing action tokens in both editions. */
+:root[data-edition="endfield"] {
+  --ef-yellow: #ffed13;
+  --ef-ink: #1c1c19;
+  --bg: #17181a;
+  --panel: #222326;
+  --panel-2: #2b2c2f;
+  --well: #17181a;
+  --panel-dim: #1e1f21;
+  --line: rgb(255 255 250 / 17%);
+  --line-soft: rgb(255 255 250 / 9%);
+  --card-border: rgb(255 255 250 / 24%);
+  --control-border: rgb(255 255 250 / 38%);
+  --text: #e5e5de;
+  --text-bright: #fcfcf8;
+  --text-dim: #bebfb8;
+  --text-faint: #adafa9;
+  --teal: var(--ef-yellow);
+  --teal-dim: color-mix(in srgb, var(--ef-yellow) 13%, transparent);
+  --teal-fill: var(--ef-yellow);
+  --teal-fill-hi: #fff582;
+  --teal-ink: var(--ef-ink);
+  --heading: var(--teal);
+  --scrim-ground: var(--ef-ink);
+  --scrim-ink: #e5e5de;
+  --scrim-ink-dim: #bebfb8;
+  --scrim-ink-bright: #fcfcf8;
+  --scrim-teal: var(--ef-yellow);
+  --scrim-teal-dim: color-mix(in srgb, var(--ef-yellow) 14%, transparent);
+  --panel-grad: var(--panel);
+  --row-grad: var(--panel-2);
+  --row-grad-hi: #35363a;
+  --radius-frame: var(--radius);
+  --radius-control: var(--radius);
+}
+
+:root[data-edition="endfield"][data-theme="light"] {
+  --bg: #eeeee9;
+  --panel: #fdfdfb;
+  --panel-2: #ebebe6;
+  --well: #e7e7e1;
+  --panel-dim: #e4e4df;
+  --line: rgb(25 25 18 / 19%);
+  --line-soft: rgb(25 25 18 / 11%);
+  --card-border: rgb(25 25 18 / 24%);
+  --control-border: rgb(25 25 18 / 44%);
+  --text: #272823;
+  --text-bright: #151611;
+  --text-dim: #51524b;
+  --text-faint: #5b5c56;
+  --teal: #685200;
+  --teal-dim: color-mix(in srgb, var(--ef-yellow) 34%, transparent);
+  --row-grad-hi: #fffff9;
+  --rarity-6: #a54005;
+  --rarity-5: #7b5700;
+  --rarity-4: #764084;
+  --rarity-3: #325979;
+}
+
+:root[data-edition="endfield"] ::selection { color: var(--ef-ink); background: var(--ef-yellow); }

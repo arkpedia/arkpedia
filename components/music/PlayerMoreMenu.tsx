@@ -1,7 +1,10 @@
+import { endfieldOnly } from '@/lib/music/edition';
+import { readPrivacy, savePrivacy } from '@/lib/privacy/preferences';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAnchoredPopover } from '@/components/ui/useAnchoredPopover';
 import XButton from '@/components/ui/XButton';
+import { minimizeMusicPlayer, usePlayerVisibility } from '@/lib/music/playerVisibility';
 import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
 import { youtubeWatchUrl } from '@/lib/music/trackId';
 import { PlaylistOptions } from './SongPlaylistPicker';
@@ -16,7 +19,8 @@ import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
  * Escape and Close return focus to More. */
 export default function PlayerMoreMenu() {
   const text = useSiteText(MUSIC_PLAYER_TEXT);
-  const { videoId, title, currentTrack } = useMusicPlayer();
+  const visibility = usePlayerVisibility();
+  const { videoId, title, currentTrack, pausePlayback, ready } = useMusicPlayer();
   const { open, setOpen, close, buttonRef, menuRef, menuStyle } = useAnchoredPopover(300);
   const [section, setSection] = useState<'player' | 'playlists'>('player');
   const id = useId();
@@ -45,10 +49,17 @@ export default function PlayerMoreMenu() {
           {videoId && youtubeWatchUrl(videoId) && <a href={youtubeWatchUrl(videoId)!} target="_blank" rel="noreferrer" className="ghost music-player-more-link" onClick={() => close()}>
             <TransportIcon name="youtube" />{text('more.youtube')}
           </a>}
-          <div className="music-settings">
+          {endfieldOnly && ready && visibility !== 'minimized' && <button type="button" className="ghost" onClick={() => {
+            pausePlayback(); dismiss(); minimizeMusicPlayer();
+          }}><TransportIcon name="down" />{text('more.hideVideo')}</button>}
+          {endfieldOnly && readPrivacy().externalMedia && <button type="button" className="ghost" onClick={() => {
+            dismiss();
+            savePrivacy({ ...readPrivacy(), externalMedia: false }, false, true);
+          }}>{text('more.disableYouTube')}</button>}
+          {!endfieldOnly && <div className="music-settings">
             <DataSaverSetting />
             <MusicGameSetting />
-          </div>
+          </div>}
         </div>
       </>}
     </div>, document.body)}

@@ -1,0 +1,60 @@
+import Head from 'next/head';
+import { useState } from 'react';
+import LoadOnScroll from '@/components/ui/LoadOnScroll';
+import PageHeader from '@/components/ui/PageHeader';
+import SearchInput from '@/components/ui/SearchInput';
+import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
+import { useSwitchHold } from '@/components/ui/useSwitchHold';
+import { useQueryRecord } from '@/lib/hooks/useQueryState';
+import NewsCard, { NewsSource } from '../components/NewsCard';
+import { categories, filterNews, type NewsPost } from '../lib/news';
+import { readNews } from '../lib/reference';
+import styles from '../components/News.module.css';
+
+export function getStaticProps() {
+  return { props: { posts: readNews() } };
+}
+
+const defaults = { category: 'all', q: '' };
+const tabs = Object.entries({ all: 'All', ...categories }).map(([value, label]) => ({ value, label }));
+const batch = 12;
+
+export default function News({ posts }: { posts: NewsPost[] }) {
+  const [filters, update] = useQueryRecord(defaults);
+  const hold = useSwitchHold('news');
+  const [shown, setShown] = useState(batch);
+  const category = tabs.some(tab => tab.value === filters.category) ? filters.category : 'all';
+  const matches = filterNews(posts, category, filters.q);
+  function change(patch: Partial<typeof defaults>) {
+    const results = hold.ref.current;
+    if (results && results.getBoundingClientRect().top < 0) results.scrollIntoView({ block: 'start', behavior: 'instant' });
+    hold.capture();
+    setShown(batch);
+    update(patch);
+  }
+  return <>
+    <Head><title>News | Endfield | Arkpedia</title></Head>
+    <PageHeader slim title="News" eyebrow="Endfield // Announcements"
+      stickyActions actions={posts.length ? <div className={styles.toolbar} role="search" aria-label="News">
+        <Tabs label="News category" id="news" options={tabs} value={category} onChange={category => change({ category })} />
+        <SearchInput label="Search news" placeholder="Search" className={styles.search}
+          value={filters.q} onChange={q => change({ q })} />
+        <NewsSource />
+      </div> : undefined} />
+    <main id="main">
+      {!posts.length ? <div className="waiting-box">
+        <p>Read announcements and event notices on the official Endfield site.</p>
+        <NewsSource />
+      </div> : <div ref={hold.ref} style={hold.style} {...tabPanelProps('news', category)}>
+        <span className="visually-hidden" role="status">{matches.length} matching posts</span>
+        {!matches.length ? <div className="waiting-box">
+          <h2>No matching news</h2>
+          <button className="ghost" type="button" onClick={() => change(defaults)}>Clear search and filters</button>
+        </div> : <div className={styles.grid}>
+          {matches.slice(0, shown).map(post => <NewsCard key={post.id} post={post} />)}
+        </div>}
+        <LoadOnScroll shown={shown} total={matches.length} onMore={() => setShown(n => n + batch)} />
+      </div>}
+    </main>
+  </>;
+}

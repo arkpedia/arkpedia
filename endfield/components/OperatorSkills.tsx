@@ -1,0 +1,63 @@
+import { useState } from 'react';
+import { SKILL_KINDS } from '@/lib/tier-list/endfieldPreview';
+import { renderGameText } from '@/components/ui/HighlightedText';
+import page from '@/components/operators/OperatorPage.module.css';
+import type { Operator } from '../lib/operators';
+import type { OperatorRecord, Rank } from '../lib/records';
+import { skillLabels } from './useOperatorSections';
+import GameIcon from './GameIcon';
+import styles from './Operator.module.css';
+
+type Skill = Operator['details']['skills'][number];
+
+function Ability({ skill, ranks }: { skill: Skill; ranks: Rank[] }) {
+  const [level, setLevel] = useState(skill.level);
+  const rank = ranks.find(item => item.level === level);
+  const label = skillLabels[skill.kind];
+  return <article id={`operator-${skill.kind}`} data-skill={skill.kind} tabIndex={-1} aria-label={label} className={styles.ability}>
+    <div className={styles.skillTitle}>
+      <GameIcon kind="skill" value={skill.id} />
+      <div>
+        <span className="hint">{label}</span>
+        <h3 className={`entity-title entity-title-sm entity-title-name ${page.selectedSkill}`}>{skill.name}</h3>
+      </div>
+      {!ranks.length && <span className="label-tag">Rank {skill.level}</span>}
+    </div>
+    {ranks.length > 1 && <div className={page.skillLevelControl}>
+      <label htmlFor={`rank-${skill.kind}`}>Rank</label>
+      <span className={page.skillLevelValue} aria-hidden="true">{level} / {ranks.length}</span>
+      <input id={`rank-${skill.kind}`} type="range" min={1} max={ranks.length} step={1}
+        aria-label={`${label} rank`} value={level} onChange={event => setLevel(Number(event.target.value))} />
+    </div>}
+    <div className="op-skill-step-detail">
+      <p>{renderGameText(rank?.description || ranks[0]?.description || skill.description)}</p>
+      {!!rank?.stats.length && <dl className={`${page.skillMetrics} ${styles.metrics}`}>
+        {rank.stats.map(({ name, value }, i) => <div key={`${name}-${i}`}><dt>{name}</dt><dd>{value}</dd></div>)}
+      </dl>}
+    </div>
+  </article>;
+}
+
+export default function OperatorSkills({ operator, record }: { operator: Operator; record: OperatorRecord | null }) {
+  return <>
+    <h2>Skills</h2>
+    {SKILL_KINDS.map(kind => {
+      const skill = operator.details.skills.find(value => value.kind === kind)!;
+      return <Ability key={skill.id} skill={skill} ranks={record?.skillRanks[skill.id] ?? []} />;
+    })}
+  </>;
+}
+
+export function Traits({ items }: { items: OperatorRecord['talents'] | OperatorRecord['potentials'] }) {
+  return <div className={styles.traits}>
+    {items.map((item, index) => <div className="op-skill-step-detail" key={index}>
+      <div className={page.skillTitleVariant}>
+        <h3 className={`entity-title entity-title-sm entity-title-name ${page.selectedSkill}`}>
+          {item.name === '???' ? 'Not revealed' : item.name}
+        </h3>
+        <span className="label-tag">{'unlock' in item ? item.unlock || `Level ${item.level}` : `Potential ${item.level}`}</span>
+      </div>
+      {item.description !== '???' && <p>{renderGameText(item.description)}</p>}
+    </div>)}
+  </div>;
+}

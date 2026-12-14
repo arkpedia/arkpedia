@@ -1,0 +1,190 @@
+.media {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  flex: 1;
+  min-height: 0;
+  gap: 8px;
+  min-width: 0;
+}
+
+.toolbar,
+.zoom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.toolbar h2:global(.section-title) { margin: 0; }
+.provider {
+  border-inline-start: 1px solid currentColor;
+  padding-inline-start: 9px;
+  font: 500 12px var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+@media (max-width: 390px) {
+  .toolbar a:global(.primary) { padding-inline: 8px; gap: 6px; }
+  .provider { padding-inline-start: 6px; font-size: 11px; }
+}
+
+@media (max-width: 355px) {
+  .toolbar h2:global(.section-title) { display: none; }
+  .toolbar a:global(.primary) { width: 100%; }
+}
+
+.stage,
+.viewport,
+.message {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  min-width: 0;
+}
+
+.stage {
+  height: 100%;
+}
+
+.stage,
+.viewport {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.message {
+  gap: var(--card-inset);
+}
+
+.artwork {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  cursor: zoom-in;
+  touch-action: pan-y pinch-zoom;
+}
+
+.artwork:focus-visible {
+  outline-offset: -2px;
+}
+
+.artwork img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.expand {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  color: var(--text);
+  background: var(--panel);
+  display: grid;
+  place-items: center;
+  width: var(--control-h);
+  height: var(--control-h);
+  border-radius: var(--radius);
+}
+
+.artwork:is(:hover, :focus-visible) .expand {
+  color: var(--teal);
+}
+
+.dialog {
+  --dialog-w: 100vw;
+  --dialog-top: 8px;
+  --dialog-gutter: 8px;
+  height: calc(100dvh - 16px);
+  margin: auto;
+}
+
+.viewport {
+  flex: 1;
+  margin-inline: calc(-1 * var(--card-inset));
+}
+
+.viewport img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.zoom {
+  justify-content: center;
+}
+
+.media .picker, .dialog .picker { margin: 0; padding: 0; gap: 7px; min-width: 0; }
+.picker .caption { padding: 0; }
+.artist { display: block; font-weight: 400; color: var(--text-dim); }
+.controls .previews {
+  display: flex;
+  min-width: 0;
+  gap: 5px;
+  justify-content: center;
+}
+.picker .controls .preview {
+  flex: 1;
+  width: 100%;
+  max-width: 96px;
+  height: auto;
+  min-height: var(--control-h);
+  aspect-ratio: 16 / 9;
+  display: grid;
+  place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  padding: 2px;
+  cursor: pointer;
+}
+.picker .controls .preview img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
+.picker .controls .preview[aria-pressed="true"] { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); }
+.dialogTools { display: flex; justify-content: center; align-items: end; gap: 16px; margin-top: var(--card-inset); }
+.dialogTools .picker { width: min(570px, 100%); }
+.dialogTools .controls { grid-template-columns: var(--control-h) minmax(0, 1fr) var(--control-h); }
+@media (max-width: 680px) {
+  .dialogTools { flex-direction: column; align-items: center; gap: 8px; }
+  .dialogTools .preview { max-width: 78px; }
+}
+@media (max-width: 390px) {
+  .controls .previews { gap: 2px; }
+  .picker .controls .preview { padding: 1px; }
+}
+
+/* Free the browser's default modal margin on phones. Keep the controls beside
+   wide illustrations where a stacked toolbar would take most of the height. */
+@media (max-width: 680px) {
+  .dialog { max-width: calc(100vw - var(--dialog-gutter)); }
+}
+@media (orientation: landscape) and (min-width: 500px) and (max-height: 550px) {
+  .dialog {
+    max-width: calc(100vw - var(--dialog-gutter));
+    height: calc(100dvh - 8px);
+    max-height: calc(100dvh - 8px);
+  }
+  .dialog:global(.account-dialog) header { padding: 2px 8px 2px 12px; }
+  .dialog :global(.account-dialog-body) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(190px, 31vw, 260px);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 8px;
+    padding: 4px;
+  }
+  .dialog .viewport { margin: 0; }
+  .dialogTools {
+    flex-direction: column;
+    align-items: center;
+    justify-content: safe center;
+    gap: 10px;
+    margin: 0;
+    padding: 4px;
+    overflow-y: auto;
+  }
+  .dialogTools .picker { width: 100%; flex: none; }
+  .dialogTools .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .dialogTools .controls .previews { grid-row: 1; grid-column: 1 / -1; gap: 3px; }
+  .dialogTools .controls > button { grid-row: 2; grid-column: auto; width: 100%; }
+  .dialogTools .controls .preview { padding: 1px; }
+}

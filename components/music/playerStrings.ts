@@ -126,6 +126,8 @@ export const MUSIC_PLAYER_TEXT = defineText('music', 'Music player', {
   'more.dialog': 'Player actions',
   'more.player': 'Player',
   'more.close': 'Close player actions',
+  'more.hideVideo': 'Pause and hide video',
+  'more.disableYouTube': 'Disable YouTube playback',
   'more.youtube': 'Open on YouTube',
   // Queue sources: the list a queue was played from, when it is a site word rather than a record.
   'source.library': 'Library',

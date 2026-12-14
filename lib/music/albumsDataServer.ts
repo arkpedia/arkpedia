@@ -81,6 +81,7 @@ function operatorName(name: string): string | null {
 /** A character's art: an operator's Base outfit, else the game's own portrait of a character
  *  who is not one (lib/music/characterPortraits.mjs), else null and the page draws initials. */
 function resolveCharacterArt(names: string[], prefer: 'icon' | 'full' = 'full'): CharacterArt[] {
+  if (!names.length) return [];
   const rarities = getRarityMap();
   return names.map((name) => {
     const operator = operatorName(name);

@@ -1,0 +1,94 @@
+import MusicPlayer from '@/components/music/MusicPlayer';
+import PageContent from '@/components/layout/PageContent';
+import ExternalMediaPrompt from '@/components/privacy/ExternalMediaPrompt';
+import { watchPrivacyWithdrawal } from '@/lib/privacy/preferences';
+import { MusicPlayerProvider } from '@/lib/music/musicPlayerContext';
+import type { AppProps } from 'next/app';
+import Head from 'next/head';
+import { useRouter } from 'next/router';
+import { useEffect, useState } from 'react';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/500.css';
+import '@fontsource/jetbrains-mono/600.css';
+import '@fontsource/jetbrains-mono/700.css';
+import '@fontsource/rajdhani/500.css';
+import '@fontsource/rajdhani/600.css';
+import '@fontsource/rajdhani/700.css';
+import '@/styles/core/shared.css';
+import '@/styles/core/arkpedia-theme.css';
+import '@/styles/core/nav.css';
+import '@/styles/core/account-navigation.css';
+import '@/styles/core/music-workspace.css';
+import '@/styles/search/search.css';
+import '@/styles/operators/roster.css';
+import '@/styles/operators/operator-detail.css';
+import '@/styles/music/music.css';
+import '@/styles/home/front.css';
+import '@/styles/core/motion.css';
+import '../theme.css';
+import styles from '../components/Edition.module.css';
+import music from '../components/Music.module.css';
+import { watchScrollRestoration } from '@/lib/nav/scrollRestoration';
+import { watchImageArrivals } from '@/lib/ui/imageArrival';
+import Navigation, { Footer } from '../components/Navigation';
+
+// A fresh visit to the same operator can come from a different filtered list.
+// Preserve the exact source for the Back link, including across skill changes.
+const sources = new Map([['/', 'Home'], ['/operators', 'Operators'], ['/archive', 'Archive']]);
+const returnKey = 'endfield:operator-return';
+
+export default function EndfieldApp({ Component, pageProps }: AppProps) {
+  const router = useRouter();
+  const [operatorReturn, setOperatorReturn] = useState({ href: '/operators', label: 'Operators' });
+  useEffect(() => watchPrivacyWithdrawal(), []);
+  useEffect(() => watchImageArrivals(document), []);
+  useEffect(() => {
+    function enteringOperator(url: string) {
+      const path = url.split(/[?#]/)[0];
+      if (!path.startsWith('/operators/')) return;
+      let href = location.pathname + location.search;
+      try {
+        if (sources.has(location.pathname)) {
+          sessionStorage.setItem(returnKey, JSON.stringify({ path, href }));
+        } else {
+          const saved = JSON.parse(sessionStorage.getItem(returnKey) ?? 'null');
+          if (saved?.path !== path || typeof saved.href !== 'string') return;
+          href = saved.href;
+        }
+      } catch { /* Without storage, remember the link until reload. */ }
+      const label = sources.get(href.split('?')[0]);
+      if (label) setOperatorReturn({ href, label });
+    }
+    enteringOperator(location.pathname);
+    router.events.on('routeChangeStart', enteringOperator);
+    return () => router.events.off('routeChangeStart', enteringOperator);
+  }, [router.events]);
+  useEffect(() => {
+    return watchScrollRestoration(router);
+    // The listener persists across navigations and tracks its own current URL.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router.events]);
+
+  return <>
+    <Head>
+      <meta name="viewport" content="width=device-width, initial-scale=1" />
+      <meta name="description" key="description" content="Browse Arknights: Endfield news, operators, equipment, maps, story artwork and music on Arkpedia." />
+    </Head>
+    <div className={styles.edition + ' ' + music.shell}>
+      <a className="skip-link" href="#main">Skip to content</a>
+      <MusicPlayerProvider>
+        <Navigation />
+        <PageContent siteChrome>
+          <Component {...pageProps} operatorReturn={operatorReturn} />
+        </PageContent>
+        {router.pathname !== '/music' && router.pathname !== '/music/discover' && <Footer />}
+        <MusicPlayer />
+        <ExternalMediaPrompt youtubeOnly />
+      </MusicPlayerProvider>
+    </div>
+  </>;
+}
