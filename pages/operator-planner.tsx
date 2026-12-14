@@ -41,6 +41,7 @@ import { clampBuilderStates, defaultStartingState, knownPlanNames, type BuilderS
 import { clampOwned, liftToOwned, syncPlansToRoster } from '@/lib/planner/ownedSync';
 import { DATA_DIALOG_TABLES } from '@/lib/content/dataDialogTables';
 import { goalPhrase, goalsFor, type Goal, type GoalFrom } from '@/lib/planner/goals';
+import type { PermanentRewardsTable } from '@/lib/planner/farmingMethod';
 import type { Phrase } from '@/lib/planner/phrase';
 import { usePlannerText } from '@/components/planner/usePlannerText';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
@@ -1883,7 +1884,8 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/pl
     },
     // The permanent modes' unclaimed rewards, for the Farming method (scripts/build/build-permanent-rewards.mjs).
     'permanent-rewards': async () => {
-      const table = (await import('@/data/permanent-rewards.json')).default;
+      const { readShippedTable } = await import('@/lib/content/shippedTable');
+      const table = await readShippedTable<PermanentRewardsTable>('permanent-rewards.json');
       const aliases = await loadCanonicalMaterialNames();
       if (!Object.keys(aliases).length) return table;
       return {
