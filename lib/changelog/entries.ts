@@ -45,6 +45,9 @@ export const CHANGELOG: ChangelogEntry[] = [
     added: [{
       title: 'Hop over to Arkpedia Endfield',
       detail: 'Press Beta beside the Arkpedia name and the Endministrator pops out; press them to switch sites.',
+    }, {
+      title: 'Search from a missing page',
+      detail: 'A page that is not found now offers to search for the name in its address.',
     }],
     changed: [{
       title: 'Closer Global date estimates',
@@ -57,6 +60,18 @@ export const CHANGELOG: ChangelogEntry[] = [
     }, {
       title: 'A tidier Settings menu',
       detail: 'Settings now matches Arkpedia Endfield, with the server clock, daily reset and your local reset time up top.',
+    }],
+    fixed: [{
+      title: 'The home Events panel waits for you',
+      detail: 'Its slides no longer turn while your pointer or keyboard focus is on them.',
+      href: '/',
+    }, {
+      title: 'Reset on Operators clears Owned too',
+      detail: 'Reset now clears the Owned filter as well, and stays off while nothing is filtered.',
+      href: '/operators',
+    }, {
+      title: 'Smoother buttons and menus',
+      detail: 'Arrows turn, fills fade and buttons press across the site instead of snapping between states.',
     }],
   },
   {
