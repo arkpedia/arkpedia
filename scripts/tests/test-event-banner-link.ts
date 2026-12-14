@@ -68,6 +68,15 @@ test('only explicit evidence links an event to a banner: linked_event, or the on
   assert.equal(getBannerForEvent('[Side Story] People, A People', null, []), null);
 });
 
+test('an explicit banner link is exclusive when two events open on the same day', async () => {
+  const getBannerForEvent = await linker;
+  const story = '[Story Collection] Bolívar Diagnosed';
+  const crossover = '[Crossover] Magic and Friendship';
+  const linked = banner({ name: 'Deterministic Chaos', linked_event: story, global_date: '2026/12/17–2026/12/31' });
+  assert.equal(getBannerForEvent(story, '2026/12/17–2026/12/24', [linked]), linked);
+  assert.equal(getBannerForEvent(crossover, '2026/12/17–2026/12/27', [linked]), null);
+});
+
 test('adding client-created CN banners changes no event\'s banner in the loaded data', async () => {
   const getBannerForEvent = await linker;
   // A property of the function, not of today's data: it holds for whatever data is loaded.
