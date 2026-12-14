@@ -3,6 +3,8 @@ import ModeMark from '@/components/stages/ModeMark';
 import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
 import { useNavOffset } from '@/lib/hooks/useNavOffset';
+import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
+import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { STAGES_TEXT } from './strings';
 
@@ -54,6 +56,18 @@ export const TERMINAL_SECTIONS: TerminalSection[] = [
   { key: 'all', href: '/stages/all', glyph: '▤' },
 ];
 
+/**
+ * The tab a press on the bar left, carried across the route change to the next section's
+ * bar (each section mounts its own), which slides its underline over from there and fades
+ * the scene up (styles/core/motion.css, U7). Read once and dropped; a press that did not
+ * become a move (a failed route, a modified click) leaves nothing a later Back could play.
+ * Measured against the strip, which is the same on every section.
+ */
+let leaving: { href: string; left: number; width: number; at: number } | null = null;
+/** How long a press may wait for its section to mount, and how long the marks stay on. */
+const LEAVING_MS = 3000;
+const SHIFT_MS = 350;
+
 /** A section's emblem, or its stand-in glyph. */
 function Mark({ section }: { section: TerminalSection }) {
   if (section.mark) return <ModeMark name={section.mark} className="terminal-tab-mark" />;
@@ -61,7 +75,7 @@ function Mark({ section }: { section: TerminalSection }) {
 }
 
 export default function TerminalNav({ current }: { current: string }) {
-  const { pathname } = useRouter();
+  const { pathname, events } = useRouter();
   const t = useSiteText(STAGES_TEXT);
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement | null>(null);
@@ -88,6 +102,38 @@ export default function TerminalNav({ current }: { current: string }) {
      and changes height when it collapses on scroll (lib/hooks/useNavOffset). */
   const bar = useRef<HTMLElement | null>(null);
   const top = useNavOffset();
+
+  /* Arriving from a press on the last section's bar: the underline starts under the tab that
+     was left and the scene fades up, then both marks come off. Before paint, so the first
+     frame is already the start of the slide. First loads, direct visits and Back find no
+     press, and nothing moves. */
+  const strip = useRef<HTMLDivElement | null>(null);
+  useClientLayoutEffect(() => {
+    const was = leaving;
+    leaving = null;
+    const list = strip.current;
+    if (!was || !list || was.href !== pathname || performance.now() - was.at > LEAVING_MS || reducedMotion()) return;
+    const root = document.documentElement;
+    /* A phone's bar is a closed menu with no underline to slide: there only the scene fades. */
+    const here = list.querySelector<HTMLElement>(':scope > .tab[aria-current="page"]');
+    if (here?.offsetWidth && was.width) {
+      list.style.setProperty('--terminal-from-x', `${was.left - here.offsetLeft}px`);
+      list.style.setProperty('--terminal-from-w', String(was.width / here.offsetWidth));
+    }
+    root.setAttribute('data-terminal-shift', '');
+    const clear = () => {
+      root.removeAttribute('data-terminal-shift');
+      list.style.removeProperty('--terminal-from-x');
+      list.style.removeProperty('--terminal-from-w');
+    };
+    const timer = window.setTimeout(clear, SHIFT_MS);
+    return () => { window.clearTimeout(timer); clear(); };
+  }, [pathname]);
+  useEffect(() => {
+    const drop = () => { leaving = null; };
+    events.on('routeChangeError', drop);
+    return () => events.off('routeChangeError', drop);
+  }, [events]);
 
   // What the collapsed bar names. `current` is what the page says it is; the pathname
   // is the fallback, and Terminal is the fallback's fallback -- a bar that named
@@ -123,7 +169,7 @@ export default function TerminalNav({ current }: { current: string }) {
             move between routes, so they are <a aria-current="page">, not role="tab".
             Packed from the frame's left edge like every tab strip -- the row was
             centred, which put TERMINAL 27px right of the eyebrow and h1 under it. */}
-        <div className={`tabs terminal-tabs${open ? ' open' : ''}`}>
+        <div className={`tabs terminal-tabs${open ? ' open' : ''}`} ref={strip}>
         {TERMINAL_SECTIONS.map((s) => {
           const active = s.key === current || (s.href && s.href === pathname);
           if (!s.href) {
@@ -134,15 +180,21 @@ export default function TerminalNav({ current }: { current: string }) {
               </span>
             );
           }
+          const href = s.href;
           return (
             <Link prefetch={false}
               key={s.key}
-              href={s.href}
+              href={href}
               /* scroll={false} for the same reason the stage rail has it: these are
                  sections of one screen, not separate documents. */
               scroll={false}
               className="tab"
               aria-current={active ? 'page' : undefined}
+              onClick={(e) => {
+                const from = strip.current?.querySelector<HTMLElement>(':scope > .tab[aria-current="page"]');
+                if (active || !from || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                leaving = { href, left: from.offsetLeft, width: from.offsetWidth, at: performance.now() };
+              }}
             >
               <Mark section={s} />
               <span className="terminal-tab-label">{t(`terminal.${s.key}`)}</span>

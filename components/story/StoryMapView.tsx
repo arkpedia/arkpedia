@@ -127,6 +127,8 @@ export interface ChapterOpener {
   has: (story: string | undefined) => boolean;
   open: (story: string) => void;
   isRead?: (story: string | undefined) => boolean;
+  /** A chapter the reader just marked read in its dialog, for its mark coming on (motion.css, U7). */
+  justRead?: (story: string | undefined) => boolean;
   progress?: (story: string | undefined) => ChapterStatus | undefined;
 }
 
@@ -157,7 +159,7 @@ function Picture({ element, chapters, scale }: { element: Extract<StoryElement, 
   if (!element.link?.url) return <span className="story-map-picture is-plain" style={style} title={title} role="img" aria-label={title}>{art}</span>;
   const inPopup = !!element.link.story && chapters.has(element.link.story);
   const read = chapters.isRead?.(element.link.story);
-  return <a className={`story-map-picture${read ? ' is-read' : ''}`} style={style} {...storyLinkProps(element.link, chapters)} title={title} aria-label={`${t(inPopup ? 'map.chapters' : 'map.newTab', { title })}${read ? t('map.read') : ''}`} draggable={false}>{art}{read && <svg className="story-map-read-mark" style={{ top: 16 * scale }} width={72 * scale} height={72 * scale} viewBox="0 0 72 72" fill="none" stroke="currentColor" strokeWidth="8" aria-hidden="true"><path d="M16 38 29 51 56 20" /></svg>}</a>;
+  return <a className={`story-map-picture${read ? ' is-read' : ''}`} style={style} data-just-read={(read && chapters.justRead?.(element.link.story)) || undefined} {...storyLinkProps(element.link, chapters)} title={title} aria-label={`${t(inPopup ? 'map.chapters' : 'map.newTab', { title })}${read ? t('map.read') : ''}`} draggable={false}>{art}{read && <svg className="story-map-read-mark" style={{ top: 16 * scale }} width={72 * scale} height={72 * scale} viewBox="0 0 72 72" fill="none" stroke="currentColor" strokeWidth="8" aria-hidden="true"><path d="M16 38 29 51 56 20" /></svg>}</a>;
 }
 
 export default function StoryMapView({ map, chapters, library, view = 'map' }: { map: StoryMap; chapters: ChapterOpener; library: StoryLibraryEntry[]; view?: 'map' | 'list' }) {

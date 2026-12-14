@@ -102,7 +102,9 @@ a.story-list-card:hover { border-color: var(--teal); }
 .story-chapter-bulk { display: flex; gap: 4px; }
 .story-chapter-bulk > button { flex: 1; }
 .story-map-picture.is-read img { filter: brightness(0.45); }
-.story-map-read-mark { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); color: var(--text-dim); pointer-events: none; }
+.story-map-read-mark { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); transform-origin: 0 50%; color: var(--text-dim); pointer-events: none; }
+/* transform-origin: the box's left edge is the mark's centre once it is shifted back, so the
+   `scale` its arrival plays (styles/core/motion.css, U7) grows it in place. */
 .story-list-card.is-read img { filter: brightness(0.45); }
 .story-list-card.is-read .story-list-title { color: var(--text-dim); }
 .story-list-read-mark { margin-left: auto; flex: none; color: var(--text-dim); font-size: 22px; }

@@ -140,8 +140,8 @@ export default function SongGuesser({ songs, groups, now }: { songs: SongChoice[
 
           <div className={styles.answer}>
             <div role="status">
-              {isOver && <div className={styles.result} data-won={round.status === 'won'}>
-                <p>{text(round.status === 'won' ? 'round.found' : 'round.answerIs')}</p>
+              {isOver && <div className={styles.result} data-won={round.status === 'won'} data-round-verdict={round.status === 'won' ? 'won' : 'revealed'}>
+                <p>{round.status === 'won' ? <span data-verdict-stamp="">{text('round.found')}</span> : text('round.answerIs')}</p>
                 <h2>{version?.label || round.song.altTitle || round.song.title}</h2>
                 {!version && round.song.altTitle && round.song.altTitle !== round.song.title && <p className={styles.originalTitle}>{round.song.title}</p>}
                 {round.status === 'won' && <p>{text('round.identified', { count: round.attempts.length })}</p>}
@@ -171,7 +171,7 @@ export default function SongGuesser({ songs, groups, now }: { songs: SongChoice[
               </form>
               <button type="button" className={styles.skip} disabled={stage === CLIP_SECONDS.length - 1} onClick={() => chooseWindow(stage + 1)}>{stage < CLIP_SECONDS.length - 1 ? text('round.more', { seconds: CLIP_SECONDS[stage + 1] }) : text('round.full')}</button>
             </>}
-            <div className={styles.history} aria-live="polite">{round.attempts.length > 0 && <><h3>{text('round.guesses')}</h3><ol>{round.attempts.map((attempt, index) => <li key={index} data-outcome={attempt.correct ? 'correct' : 'incorrect'}><span>{attempt.title}</span><span>{text(attempt.correct ? 'round.correct' : 'round.incorrect', { seconds: attempt.seconds })}</span></li>)}</ol></>}</div>
+            <div className={styles.history} aria-live="polite">{round.attempts.length > 0 && <><h3>{text('round.guesses')}</h3><ol>{round.attempts.map((attempt, index) => <li key={index} data-outcome={attempt.correct ? 'correct' : 'incorrect'} data-wrong={attempt.correct ? undefined : ''}><span>{attempt.title}</span><span data-wrong-mark={attempt.correct ? undefined : ''}>{text(attempt.correct ? 'round.correct' : 'round.incorrect', { seconds: attempt.seconds })}</span></li>)}</ol></>}</div>
             <div className={styles.roundActions}>
               {!isOver && <button type="button" className="ghost btn-sm" onClick={() => { clip.stop(); setRound({ ...round, status: 'revealed' }); }}>{text('round.giveUp')}</button>}
               <button type="button" className="ghost btn-sm" onClick={() => { clip.stop(); setRound(null); setInput(''); setNotice(null); }}>{text('round.changeSelection')}</button>

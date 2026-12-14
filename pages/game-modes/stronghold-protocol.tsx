@@ -685,7 +685,10 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
 
     if (!shown) return null;
     return (
+      /* Keyed on the row, so opening another unfurls again from its line (motion.css, U7). */
       <div
+        key={`${open.owner}:${open.detail.id}`}
+        data-gm-sheet=""
         className={`gm-sheet${open.owner === 'enemies' ? ' wide' : ''}`}
         style={{ top: open.top, left: open.left, width: open.width }}
         role="dialog"

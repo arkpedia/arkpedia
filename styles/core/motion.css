@@ -1248,3 +1248,154 @@
     to { transform: translateY(500%); }
   }
 }
+
+/* --- Motion sweep 2026-12: U7 stages, games, story ----------------------------------------
+   The stage map and its playback, the Terminal's sections, the Stronghold Protocol sheet, the
+   guessers and the Story's read marks. Each plays on the reader's own press, never at load, on
+   a deep link or on a restore: the pages set the marks these read only then, and most take
+   them off once they have played. Paint only, and every entrance ends drawn in full. Glints
+   and edges are white or --text-bright, never teal (Endfield's yellow). */
+@media (prefers-reduced-motion: no-preference) {
+  /* Stage switch (pages/stages/browse.tsx): a stage picked in place of another is projected
+     in. The shutter (static in stages.css) sweeps off the new map along a leaning edge, quick,
+     since readers flip stages dozens of times, and the enemy routes come online after the
+     terrain. The route lines' own march is left alone. */
+  .stage-detail-slot[data-stage-switched] .stage-map-area::after { animation: stage-map-project 260ms var(--ease); }
+  .stage-detail-slot[data-stage-switched] [data-stage-route] { animation: stage-routes-in 180ms var(--ease) 140ms backwards; }
+  @keyframes stage-map-project {
+    0% { opacity: 1; transform: translateX(0) skewX(-12deg); }
+    80% { opacity: 1; transform: translateX(115%) skewX(-12deg); }
+    100% { opacity: 0; transform: translateX(115%) skewX(-12deg); }
+  }
+  @keyframes stage-routes-in { from { opacity: 0; } }
+
+  /* Deploying (components/stages/StageDetailPanel.tsx): a dropped operator's aim diamond opens
+     from its tile; the aimed operator lands, its ring dropping in as one shock ring runs out,
+     and the tiles it newly covers light outward from it a ring at a time (--ring). Selecting
+     a deployed operator draws its range's outline in. Retreating is instant. */
+  .stage-aim-face { animation: stage-aim-in 140ms var(--ease); }
+  @keyframes stage-aim-in { from { opacity: 0; transform: scale(0.8); } }
+  .stage-deployed[data-landed="a"] .stage-deployed-ring { animation: stage-ring-drop-a 200ms var(--ease); }
+  .stage-deployed[data-landed="b"] .stage-deployed-ring { animation: stage-ring-drop-b 200ms var(--ease); }
+  .stage-deployed[data-landed="a"] .stage-deployed-pulse { animation: stage-pulse-a 360ms ease-out; }
+  .stage-deployed[data-landed="b"] .stage-deployed-pulse { animation: stage-pulse-b 360ms ease-out; }
+  @keyframes stage-ring-drop-a { from { opacity: 0; transform: scale(1.5); } }
+  @keyframes stage-ring-drop-b { from { opacity: 0; transform: scale(1.5); } }
+  @keyframes stage-pulse-a {
+    from { opacity: 0.7; transform: scale(1); }
+    to { opacity: 0; transform: scale(1.9); }
+  }
+  @keyframes stage-pulse-b {
+    from { opacity: 0.7; transform: scale(1); }
+    to { opacity: 0; transform: scale(1.9); }
+  }
+  /* From-only, so each tile ends on its own opacity and overlapping ranges stay darker. */
+  .stage-covered[data-cover-in="a"] { animation: stage-cover-in-a 160ms var(--ease) calc(var(--ring, 0) * 30ms) backwards; }
+  .stage-covered[data-cover-in="b"] { animation: stage-cover-in-b 160ms var(--ease) calc(var(--ring, 0) * 30ms) backwards; }
+  @keyframes stage-cover-in-a { from { opacity: 0; } }
+  @keyframes stage-cover-in-b { from { opacity: 0; } }
+  .stage-range-border { animation: stage-border-in 140ms var(--ease); }
+  @keyframes stage-border-in { from { opacity: 0; } }
+
+  /* Playback: an enemy the running clock brings on materialises where it spawns (a scrub or a
+     paused jump puts enemies down as they are), and a boss arriving flashes its tick on the
+     scrubber. `scale`, since the tick's transform centres it. */
+  .stage-unit-spawned { animation: stage-unit-in 200ms var(--ease); }
+  @keyframes stage-unit-in { from { opacity: 0; transform: scale(1.6); filter: brightness(2); } }
+  .stage-playback [data-hit="a"] { animation: stage-tick-hit-a 300ms var(--ease); }
+  .stage-playback [data-hit="b"] { animation: stage-tick-hit-b 300ms var(--ease); }
+  @keyframes stage-tick-hit-a { 40% { scale: 1.6; } }
+  @keyframes stage-tick-hit-b { 40% { scale: 1.6; } }
+
+  /* Terminal sections (components/stages/TerminalNav.tsx): a press on the bar slides the
+     underline over from the tab left (--terminal-from-x, --terminal-from-w) and the new scene
+     fades up from part way; no slide of the scene, which would widen the page for a moment.
+     On a phone, where the bar is a menu and has no underline, the menu drops in when opened. */
+  html[data-terminal-shift] .terminal-tabs > .tab[aria-current="page"]::after {
+    transform-origin: left;
+    animation: terminal-underline 300ms var(--ease);
+  }
+  html[data-terminal-shift] main.terminal-scene { animation: terminal-scene-in 220ms var(--ease); }
+  @keyframes terminal-underline { from { transform: translateX(var(--terminal-from-x, 0px)) scaleX(var(--terminal-from-w, 1)); } }
+  @keyframes terminal-scene-in { from { opacity: 0.4; } }
+  @media (max-width: 1039px) {
+    .terminal-tabs.open { animation: terminal-menu-in 160ms var(--ease); }
+    @keyframes terminal-menu-in { from { opacity: 0; transform: translateY(-6px); } }
+  }
+
+  /* Stronghold Protocol (pages/game-modes/stronghold-protocol.tsx): the sheet unfurls down from
+     the row it hangs off, then its contents ink in. The clip reaches past the sheet's sides
+     and bottom, so its shadow unfurls with it rather than popping on at the end. Closing is
+     instant. */
+  [data-gm-sheet] { animation: gm-sheet-unfurl 200ms var(--ease); }
+  [data-gm-sheet] > * { animation: gm-sheet-ink 140ms var(--ease) 60ms backwards; }
+  @keyframes gm-sheet-unfurl {
+    from { clip-path: inset(-2px -40px 100% -40px); }
+    to { clip-path: inset(-2px -40px -48px -40px); }
+  }
+  @keyframes gm-sheet-ink { from { opacity: 0; } }
+
+  /* Guessers (pages/games/*), the family's one authored moment: a won round. The answer's art
+     is uncovered by a leaning shutter, the verdict stamps down, then a glint crosses the
+     answer, about 700ms in all. Earned, so only a win stamps: a lost or revealed answer only
+     fades in, and its heading rises into place. A wrong guess flashes red and stamps its mark,
+     with no shake. A found recruit settles into its slot. Play again remounts it all. The
+     stamp scales from its centre and no further than its panel's padding allows, so a
+     heading that fills a phone's line never widens the page. */
+  [data-verdict-art="won"]::after { animation: verdict-shutter 300ms var(--ease); }
+  [data-verdict-stamp]:not([data-off] > *) { animation: verdict-stamp 300ms cubic-bezier(0.2, 0.7, 0.2, 1) 120ms backwards; }
+  [data-verdict-glint="won"]::before { animation: verdict-glint 320ms var(--ease) 380ms backwards; }
+  :is([data-round-verdict="lost"], [data-round-verdict="revealed"]) { animation: verdict-fade 200ms var(--ease); }
+  :is([data-title-state="lost"], [data-title-state="revealed"]):not([data-off]) { animation: verdict-title-in 200ms var(--ease); }
+  @keyframes verdict-shutter {
+    from { opacity: 1; transform: translateX(0) skewX(-12deg); }
+    to { opacity: 1; transform: translateX(115%) skewX(-12deg); }
+  }
+  @keyframes verdict-stamp { from { opacity: 0; transform: scale(1.2) rotate(-3deg); } }
+  @keyframes verdict-glint {
+    from { opacity: 1; transform: translateX(-120%); }
+    to { opacity: 1; transform: translateX(120%); }
+  }
+  @keyframes verdict-fade { from { opacity: 0; } }
+  @keyframes verdict-title-in { from { opacity: 0; transform: translateY(4px); } }
+  [data-wrong] { animation: wrong-flash 400ms var(--ease); }
+  [data-wrong] > [data-wrong-mark] { animation: wrong-stamp 150ms var(--ease); }
+  @keyframes wrong-flash { from { background-color: color-mix(in srgb, var(--cat-red) 22%, transparent); } }
+  @keyframes wrong-stamp { from { opacity: 0; scale: 1.6; } }
+  [data-found-in] { animation: found-settle 200ms var(--ease); }
+  @keyframes found-settle { from { opacity: 0; scale: 0.9; } }
+
+  /* Operator Guesser's clues: a new card decrypts, a stepped wipe over its laid-out text like
+     a terminal typing it, a batch a beat apart down the column (--i), and an image clue
+     flashes. Older cards are not moved. In Vasebreaker a tile's + turns to a stamped tick,
+     and the tile's ground eases over. */
+  [data-hint-card]::after { animation: hint-decrypt 260ms steps(8, end) calc(min(var(--i, 0), 4) * 50ms) backwards; }
+  [data-hint-card] [data-hint-image] { animation: hint-image-flash 260ms var(--ease) calc(min(var(--i, 0), 4) * 50ms) backwards; }
+  @keyframes hint-decrypt {
+    from { opacity: 1; transform: translateX(0); }
+    to { opacity: 1; transform: translateX(101%); }
+  }
+  @keyframes hint-image-flash { from { filter: brightness(1.6); } }
+  [data-clue-tile] { transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease, color var(--dur-1) ease; }
+  [data-clue-tile][data-revealed="true"] > span:last-child { animation: clue-glyph 160ms var(--ease); }
+  @keyframes clue-glyph { from { rotate: -90deg; scale: 1.4; } }
+
+  /* Story read marks (components/story/ChapterDialog.tsx, pages/story.tsx): a part the reader
+     marks read stamps its check as the box fills and the row's name dims; Mark all read runs
+     the stamps down the rows (--row-i). A chapter that became read while its dialog was open
+     shows it once the dialog closes: its picture dims from full and its tick grows on, its
+     list card's title dims and its progress stamps. Only on the reader's press, so the marks
+     restored from storage on load, and the checks a dialog opens on, are simply drawn. */
+  .story-read-check[data-just-marked][aria-pressed="true"] span { animation: story-check-stamp 160ms var(--ease); }
+  .story-read-check[data-just-marked="all"][aria-pressed="true"] span { animation-delay: calc(min(var(--row-i, 0), 8) * 25ms); animation-fill-mode: backwards; }
+  .story-read-check[data-just-marked] span { transition: background-color var(--dur-1) ease, color var(--dur-1) ease; }
+  .story-chapter-row[data-just-marked] .story-chapter-name { transition: color 200ms ease; }
+  @keyframes story-check-stamp { from { opacity: 0; scale: 1.5; } }
+  .story-map-picture[data-just-read] { animation: story-picture-dim 300ms var(--ease); }
+  .story-map-picture[data-just-read] .story-map-read-mark { animation: story-mark-in 240ms var(--ease) 120ms backwards; }
+  @keyframes story-picture-dim { from { filter: brightness(2.2); } }
+  @keyframes story-mark-in { from { opacity: 0; scale: 0.6; } }
+  .story-list-card[data-just-read] .story-list-title { animation: story-title-dim 300ms var(--ease); }
+  .story-list-card[data-just-read] .story-list-progress { animation: story-check-stamp 160ms var(--ease) 80ms backwards; }
+  @keyframes story-title-dim { from { color: var(--text); } }
+}

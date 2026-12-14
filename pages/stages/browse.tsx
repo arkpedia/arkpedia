@@ -1,5 +1,6 @@
 import { useContentUrl } from '@/lib/content/context';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
+import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { withContentPage } from '@/lib/content/server';
 import { GetStaticProps } from 'next';
 import Head from 'next/head';
@@ -119,6 +120,31 @@ function useStageSwitchFloor(stageKey: string | null) {
   return { ref, style: floor ? { minHeight: floor } : undefined };
 }
 
+/** Longer than the map's shutter and the routes' fade after it (motion.css, U7). */
+const SWITCHED_MS = 420;
+
+/**
+ * Whether the stage on screen just replaced another one, for the map's projection
+ * (styles/core/motion.css, the "Motion sweep 2026-12: U7" block). Never for the first stage
+ * shown (a first load, a direct visit, a ?s= link), and only briefly: the map area
+ * remounts when the Briefing is toggled, and a mark left on would project it again.
+ * Set before paint, so the new map's first frame is already covered.
+ */
+function useStageSwitched(slug: string | null): boolean {
+  const lastRef = useRef<string | null>(null);
+  const [switched, setSwitched] = useState(false);
+  useClientLayoutEffect(() => {
+    if (!slug) return;
+    const last = lastRef.current;
+    lastRef.current = slug;
+    if (!last || last === slug || reducedMotion()) return;
+    setSwitched(true);
+    const timer = window.setTimeout(() => setSwitched(false), SWITCHED_MS);
+    return () => { window.clearTimeout(timer); setSwitched(false); };
+  }, [slug]);
+  return switched;
+}
+
 /**
  * The Terminal's stage view: the rail once, and whichever stage the URL names.
  *
@@ -153,6 +179,7 @@ export default function StagesBrowsePage({ typeCounts, now }: Props) {
   const [failed, setFailed] = useState<'missing' | 'error' | null>(null);
   const [attempt, setAttempt] = useState(0);
   const switchFloor = useStageSwitchFloor(detail?.stage.slug ?? null);
+  const switched = useStageSwitched(detail?.stage.slug ?? null);
   /* The game's own names for the open stage and its chapter, in the reader's language. */
   const stageNames = useOfficialEnemyStageNames(true);
   const contentName = useOfficialContentNames();
@@ -234,7 +261,7 @@ export default function StagesBrowsePage({ typeCounts, now }: Props) {
           <StageList typeCounts={typeCounts} now={now} selectedSlug={slug} />
           {/* The detail column's cell, holding the height the last stage had while
               the reader is down the page (useStageSwitchFloor). */}
-          <div className="stage-detail-slot" ref={switchFloor.ref} style={switchFloor.style}>
+          <div className="stage-detail-slot" ref={switchFloor.ref} style={switchFloor.style} data-stage-switched={switched || undefined}>
             {detail ? (
               /* Keyed on the slug so the panel's own state -- playback, open
                  cards, the variant toggle -- starts fresh for each stage. */

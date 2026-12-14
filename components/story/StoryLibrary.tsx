@@ -69,6 +69,7 @@ function StoryResults({ groups: source, count, images, chapters }: {
             const progress = popup ? chapters.progress?.(entry.id) : undefined;
             return <li key={entry.id}><a className={`story-list-card${entry.category === 'manga' ? ' is-manga' : ''}${read ? ' is-read' : ''}${entry.imageKind === 'portrait' ? ' has-portrait' : ''}`}
               data-read-state={progress?.kind}
+              data-just-read={(read && chapters.justRead?.(entry.id)) || undefined}
               href={popup ? `/story?chapter=${encodeURIComponent(entry.id)}` : entry.url}
               target={popup ? undefined : '_blank'} rel={popup ? undefined : 'noopener noreferrer'}
               onClick={event => {
