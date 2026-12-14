@@ -167,6 +167,10 @@ export const MOTION_LEGACY = new Map([
 const MOTION_PROP = /^(?:transition|animation)(?:-[a-z-]+)?$/;
 const OFF = /^(?:none|0m?s?|initial|unset|inherit)?\s*(?:!important)?$/i;
 
+/** The Endfield edition's own source (its build output and modules excluded): its motion
+ *  belongs in motion.css too, which its _app imports, so the same scope applies there. */
+const ENDFIELD = ['endfield/components', 'endfield/pages', 'endfield/lib'];
+
 function walk(root, dir, exts) {
   const out = [];
   let entries;
@@ -312,7 +316,7 @@ function importOrder(root) {
  *  each of its selectors; plus whether the site-wide transition stop is there. */
 export function reducedMotionStops(root) {
   const order = importOrder(root);
-  const css = [...walk(root, 'styles', ['.css']), ...walk(root, 'components', ['.css'])].sort();
+  const css = [...walk(root, 'styles', ['.css']), ...walk(root, 'components', ['.css']), ...ENDFIELD.flatMap((dir) => walk(root, dir, ['.css']))].sort();
   const starts = [];
   const stops = [];
   let transitionStop = false;
@@ -344,7 +348,9 @@ export function reducedMotionStops(root) {
  *  (as `path: selector { prop }`, `path: @keyframes name`, `path: style.prop`), and what
  *  in motion.css breaks its two rules. */
 /* The properties motion.css may animate: paint only, never a box's size or place. */
-const PAINT_ONLY = /^(transform|translate|scale|rotate|opacity|box-shadow|filter|color|background-color|border(-(top|right|bottom|left))?-color|outline-color|fill|stroke|text-decoration-color)$/;
+// clip-path and background-position repaint inside a box that keeps its size, so a reveal cut
+// on a slant (the operator artwork, the gacha tiles) moves nothing either.
+const PAINT_ONLY = /^(transform|translate|scale|rotate|opacity|box-shadow|filter|clip-path|background-position|color|background-color|border(-(top|right|bottom|left))?-color|outline-color|fill|stroke|text-decoration-color)$/;
 
 /* The motion that does move a box, by motion.css rule and property, each with who asked and
  * why. Nothing else may: an entry here is a decision, not a ratchet, and one that no longer
@@ -372,7 +378,7 @@ export function motionFindings(root) {
   const found = [];
   const motionFile = [];
   const layoutSeen = new Set();
-  const css = [...walk(root, 'styles', ['.css']), ...walk(root, 'components', ['.css'])].sort();
+  const css = [...walk(root, 'styles', ['.css']), ...walk(root, 'components', ['.css']), ...ENDFIELD.flatMap((dir) => walk(root, dir, ['.css']))].sort();
   for (const path of css) {
     const isMotion = path === MOTION_FILE;
     for (const b of blocks(readFileSync(join(root, path), 'utf8'))) {
@@ -385,7 +391,7 @@ export function motionFindings(root) {
         // one page per kind of motion instead of loading every page twice each way.
         for (const prop of animatedProps(b)) {
           if (LAYOUT_MOTION.has(`${where}|${prop}`)) { layoutSeen.add(`${where}|${prop}`); continue; }
-          if (!PAINT_ONLY.test(prop)) motionFile.push(`${path}: ${where} animates ${prop}, which moves the layout (only transform, translate, scale, rotate, opacity, box-shadow, filter and colours)`);
+          if (!PAINT_ONLY.test(prop)) motionFile.push(`${path}: ${where} animates ${prop}, which moves the layout (only transform, translate, scale, rotate, opacity, box-shadow, filter, clip-path, background-position and colours)`);
         }
         continue;
       }
@@ -396,7 +402,7 @@ export function motionFindings(root) {
       }
     }
   }
-  const tsx = [...walk(root, 'pages', ['.tsx', '.ts']), ...walk(root, 'components', ['.tsx', '.ts']), ...walk(root, 'lib', ['.tsx', '.ts'])].sort();
+  const tsx = [...walk(root, 'pages', ['.tsx', '.ts']), ...walk(root, 'components', ['.tsx', '.ts']), ...walk(root, 'lib', ['.tsx', '.ts']), ...ENDFIELD.flatMap((dir) => walk(root, dir, ['.tsx', '.ts']))].sort();
   for (const path of tsx) {
     const code = readFileSync(join(root, path), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
     // An inline style: { transition: ..., animationDelay: ... }
