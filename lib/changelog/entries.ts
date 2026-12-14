@@ -42,6 +42,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     at: LATEST_CHANGE,
+    changed: [{
+      title: 'Copy the event rewards image',
+      detail: 'The rewards picture on an event page now has Copy image, so you can paste it straight into a chat, in place of Copy link.',
+      href: '/events',
+    }],
+  },
+  {
+    at: '2026-12-13T21:45:00Z',
     added: [{
       title: 'Previews in Tier List and Chart Maker',
       detail: 'Open a tile to see full-screen art or operator stats and skills, then use the arrows to browse the board or pool.',

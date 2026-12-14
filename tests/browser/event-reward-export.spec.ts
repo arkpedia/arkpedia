@@ -63,7 +63,7 @@ async function overviewFits(page: Page) {
   expect(layout.image.top).toBeGreaterThanOrEqual(0);
   expect(layout.image.bottom).toBeLessThanOrEqual(layout.footer.top);
   expect(layout.footer.bottom).toBeLessThan(layout.viewport);
-  await expect(dialog.getByRole('button', { name: 'Copy link', exact: true })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Copy image', exact: true })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Save image', exact: true })).toBeVisible();
   await expect(dialog.getByRole('button', { name: /Zoom rewards|Fit rewards/ })).toHaveCount(0);
 }
@@ -222,23 +222,34 @@ for (const theme of ['dark', 'light']) {
 }
 
 
-test('reward image links reopen the fullscreen view and Escape restores the page', async ({ page }) => {
+test('Copy image puts the PNG on the clipboard; image links reopen the view and Escape restores the page', async ({ page }) => {
   await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (value: string) => { Object.assign(window, { copiedRewardLink: value }); } } });
+    class FakeClipboardItem { constructor(readonly items: Record<string, Blob>) {} }
+    Object.defineProperty(window, 'ClipboardItem', { value: FakeClipboardItem, configurable: true });
+    Object.defineProperty(navigator, 'clipboard', { value: { write: async (items: FakeClipboardItem[]) => {
+      const blob = items[0].items['image/png'];
+      Object.assign(window, { copiedReward: { types: Object.keys(items[0].items), type: blob.type, size: blob.size } });
+    } } });
   });
   await page.goto(event);
   const trigger = page.getByRole('button', { name: 'View rewards image fullscreen', exact: true });
   await expect(page.locator('.reward-summary-actions').getByRole('button')).toHaveCount(1);
   await openImage(page);
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button', { name: 'Copy link', exact: true }).click();
-  const link = await page.evaluate(() => (window as unknown as { copiedRewardLink: string }).copiedRewardLink);
-  expect(new URL(link).hash).toBe('#rewards/image');
+  await expect(dialog.locator('img')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Copy image', exact: true }).click();
+  await expect(dialog.getByText('Image copied', { exact: true })).toBeVisible();
+  const copied = await page.evaluate(() => (window as unknown as { copiedReward: { types: string[]; type: string; size: number } }).copiedReward);
+  expect(copied.types).toEqual(['image/png']);
+  expect(copied.type).toBe('image/png');
+  expect(copied.size).toBeGreaterThan(10_000);
+  const link = new URL(page.url());
+  link.hash = 'rewards/image';
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
   expect(new URL(page.url()).hash).toBe('#rewards');
-  await page.goto(link);
+  await page.goto(link.href);
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByRole('dialog').locator('img')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save image', exact: true })).toBeEnabled();
