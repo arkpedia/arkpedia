@@ -37,6 +37,15 @@ for (const theme of ['dark', 'light']) {
     await toggle('Specialist');
     await expect(names).toHaveText(['Angelina']);
   });
+  test(`Show CN puts unreleased operators first (${theme})`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
+    await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
+    // Koromaru is a 1-star CN operator: under the rarity sort it sits near the end of the roster.
+    await page.goto('/operators?cn=1');
+    const first = page.locator('.roster-card .op-name').first();
+    await expect(first).toHaveText('Aphrissa');
+    await expect(page.locator('.roster-card .op-name', { hasText: /^Koromaru$/ })).toHaveCount(1);
+  });
   test(`operator filters retain multiple choices, checkbox selections and bookmarks (${theme})`, async ({ page }, info) => {
     test.setTimeout(120000);
     const mobile = info.project.name === 'mobile';
