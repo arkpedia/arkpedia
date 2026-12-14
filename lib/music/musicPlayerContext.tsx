@@ -365,7 +365,11 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const eventMusicEnabled = useSiteSetting('eventMusic'), mediaAllowed = usePrivacyChoice('externalMedia');
   const eventAudioActive = useRef(false);
   const eventAudioResume = useRef<{ id: string; seconds: number; pending: boolean } | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
+  // A recording switch can arrive after the engine starts and clears buffering
+  // but before React runs effects. Keep both playback refs current in that task.
+  const [isPlaying, setPlayingState] = useState(false);
+  const isPlayingRef = useRef(false);
+  const setIsPlaying = (on: boolean) => { isPlayingRef.current = on; setPlayingState(on); };
   const [buffering, setBufferingState] = useState(false);
   const bufferingRef = useRef(false);
   const setBuffering = (on: boolean) => { bufferingRef.current = on; setBufferingState(on); };
@@ -531,14 +535,10 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     includeEndfieldRef.current = includeEndfield;
   }, [includeEndfield]);
   // And what a record of the moment needs (saveResume, below).
-  const isPlayingRef = useRef(false);
   const videoIdRef = useRef('');
   const titleRef = useRef('');
   const volumeRef = useRef(50);
   const lastAudibleVolumeRef = useRef(50);
-  useEffect(() => {
-    isPlayingRef.current = isPlaying;
-  }, [isPlaying]);
   useEffect(() => {
     videoIdRef.current = videoId;
   }, [videoId]);
@@ -1428,7 +1428,6 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     playerRef.current?.pauseVideo?.();
     // A first official-audio press primes this element before the engine exists.
     document.querySelector<HTMLAudioElement>('audio[data-music-audio]')?.pause();
-    isPlayingRef.current = false;
     setStarting(false);
     setIsPlaying(false);
     bufferingRef.current = false;

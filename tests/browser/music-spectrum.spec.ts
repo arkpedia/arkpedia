@@ -88,19 +88,43 @@ async function recordAudioEvents(page: Page) {
   });
 }
 
+async function openRecording(page: Page, first: string) {
+  await recordAudioEvents(page);
+  await monitorSpeaker(page);
+  await stubYouTube(page, 'allow', { dataSaver: false });
+  await stubMonsterSiren(page);
+  // Identical files make an output-level change distinguishable from mastering differences.
+  const tone = wavTone(440);
+  await page.route(/\/api\/music-audio\/(779468|048776)(\?|$)/, route => route.fulfill({ contentType: 'audio/wav', body: tone }));
+  await page.goto('/music/discover?q=paper');
+  await page.locator(`[data-song-id="${first === 'vocal' ? '2Qul6EjQmYc' : 'klxYxU_4c-k'}"] .music-song-row-main`).first().click();
+  const bar = page.getByRole('region', { name: 'Player', exact: true });
+  await bar.getByRole('link', { name: /Open Now playing/ }).click();
+  return bar;
+}
+
+// Switch at the PLAYING notification, before React can commit its next render.
+test('switching recording when the clock starts keeps the speaker playing', async ({ page }) => {
+  const bar = await openRecording(page, 'vocal');
+  await expect(page.getByRole('button', { name: 'Play instrumental version' })).toBeVisible();
+  await bar.getByRole('button', { name: 'Pause', exact: true }).click();
+  await bar.getByRole('button', { name: 'Play', exact: true }).evaluate(button => {
+    // The request fires a synchronous prime notification. Listen for the
+    // subsequent notification that the recording is actually playing.
+    (button as HTMLButtonElement).click();
+    window.addEventListener('arkpedia:main-audio-start', () => {
+      queueMicrotask(() => document.querySelector<HTMLButtonElement>('.music-version-switch')!.click());
+    }, { once: true });
+  });
+  await expect(page.getByRole('button', { name: 'Play vocal version' })).toBeVisible();
+  await expectOnlyActiveSpeaker(page);
+  await expect.poll(() => page.evaluate(() => Number(Reflect.get(window, 'musicSpeakerRms'))))
+    .toBeCloseTo(12 / 128 / Math.sqrt(2) * 0.5, 2);
+});
+
 for (const first of ['vocal', 'instrumental']) {
   test(`returning to the initial ${first} recording preserves its output level`, async ({ page }) => {
-    await recordAudioEvents(page);
-    await monitorSpeaker(page);
-    await stubYouTube(page, 'allow', { dataSaver: false });
-    await stubMonsterSiren(page);
-    // Identical files make an output-level change distinguishable from mastering differences.
-    const tone = wavTone(440);
-    await page.route(/\/api\/music-audio\/(779468|048776)(\?|$)/, route => route.fulfill({ contentType: 'audio/wav', body: tone }));
-    await page.goto('/music/discover?q=paper');
-    await page.locator(`[data-song-id="${first === 'vocal' ? '2Qul6EjQmYc' : 'klxYxU_4c-k'}"] .music-song-row-main`).first().click();
-    const bar = page.getByRole('region', { name: 'Player', exact: true });
-    await bar.getByRole('link', { name: /Open Now playing/ }).click();
+    await openRecording(page, first);
     const rms = () => page.evaluate(() => Number(Reflect.get(window, 'musicSpeakerRms')));
     // Wait for a full analyser window, rather than sampling its initial partial buffer.
     const expected = 12 / 128 / Math.sqrt(2) * 0.5;

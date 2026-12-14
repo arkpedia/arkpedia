@@ -29,8 +29,15 @@ for (const theme of ['dark', 'light']) {
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('arkpedia:privacy:v1')!))).toMatchObject({analytics:true,externalMedia:false});
     await page.reload(); await expect(prompt).not.toBeVisible();
     await page.goto('/cookies');
-    await expect(page.getByRole('checkbox', {name:'Allow usage statistics', exact:true})).toBeChecked();
-    await page.getByRole('button', {name:'Use necessary only', exact:true}).click();
+    const statistics = page.getByRole('checkbox', {name:'Allow usage statistics', exact:true});
+    await expect(statistics).toBeChecked();
+    // Saving reloads /cookies. Wait for the new document before leaving it.
+    await Promise.all([
+      page.waitForEvent('load'),
+      page.getByRole('button', {name:'Use necessary only', exact:true}).click(),
+    ]);
+    await expect(statistics).toBeEnabled();
+    await expect(statistics).not.toBeChecked();
     await page.goto('/about'); await expect(prompt).not.toBeVisible();
   });
 }
