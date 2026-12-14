@@ -2,11 +2,17 @@ import { useEffect, useId, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useAnchoredPopover } from './useAnchoredPopover';
 
+/** Site Settings, on Arkpedia and Endfield: its rows wrap in long languages (French, Russian) and on
+ *  wider CJK fonts, and every choice should show without a scroll where the screen has the room. */
+export const SETTINGS_MENU_CAP = 640;
+
 /** A non-modal disclosure: ordinary links/buttons keep their native Tab behavior. */
-export default function ActionPopover({ label, trigger, children, className = '', width = 260, align = 'start', onOpen, navigation = false, textTrigger = false }: {
+export default function ActionPopover({ label, trigger, children, className = '', width = 260, align = 'start', onOpen, navigation = false, textTrigger = false, cap }: {
   label: string; trigger: ReactNode; children: ReactNode; className?: string; width?: number; align?: 'start' | 'end'; onOpen?: () => void; navigation?: boolean; textTrigger?: boolean;
+  /** How tall the menu grows before it scrolls; useAnchoredPopover's default when unset. */
+  cap?: number;
 }) {
-  const { open, setOpen, close, buttonRef, menuRef, menuStyle } = useAnchoredPopover(width, align);
+  const { open, setOpen, close, buttonRef, menuRef, menuStyle } = useAnchoredPopover(width, align, undefined, { cap });
   const id = useId();
   useEffect(() => {
     if (open) menuRef.current?.querySelector<HTMLElement>('a, button:not(:disabled), input, [tabindex="0"]')?.focus({ preventScroll: true });

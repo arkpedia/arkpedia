@@ -20,7 +20,7 @@
   "chrome:settings.server": "ゲームサーバー",
   "chrome:settings.serverTime": "サーバー時刻",
   "chrome:settings.dailyReset": "デイリーリセット",
-  "chrome:settings.localReset": "次のリセット（現地時刻）",
+  "chrome:settings.localReset": "次のリセット（現地）",
   "chrome:settings.data": "アカウントとデータ",
   "chrome:settings.language": "言語",
   "chrome:settings.languagePreview": "{language}（プレビュー）",

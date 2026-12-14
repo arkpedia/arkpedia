@@ -4,7 +4,7 @@ import { useRouter } from 'next/router';
 import { ICONS } from './NavIcons';
 import { useAccountActions } from '@/components/account/AccountActions';
 import { PROFILE_LINKS } from '@/lib/nav/navLinks';
-import ActionPopover from '@/components/ui/ActionPopover';
+import ActionPopover, { SETTINGS_MENU_CAP } from '@/components/ui/ActionPopover';
 import ThemeToggle from './ThemeToggle';
 import LanguageSetting from './LanguageSetting';
 import ServerSetting from './ServerSetting';
@@ -28,7 +28,7 @@ export default function HeaderUtilities({ search, mobile = false, onOpen }: { se
   return <div className="header-utilities">
     <div className="header-utility-actions">
     <SiteSearchTrigger variant={mobile ? 'mobile' : 'bar'} control={search} />
-    <ActionPopover navigation label={t('settings.title')} onOpen={onOpen} width={288} align="end" trigger={<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6"><path strokeLinejoin="round" d="m9 2-.7 2.4-2 1.2-2.4-.6-3 5.2L3 12l-2.1 1.8 3 5.2 2.4-.6 2 1.2L9 22h6l.7-2.4 2-1.2 2.4.6 3-5.2L21 12l2.1-1.8-3-5.2-2.4.6-2-1.2L15 2Z" /><circle cx="12" cy="12" r="3" /></svg>}>
+    <ActionPopover navigation label={t('settings.title')} onOpen={onOpen} width={288} cap={SETTINGS_MENU_CAP} align="end" trigger={<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6"><path strokeLinejoin="round" d="m9 2-.7 2.4-2 1.2-2.4-.6-3 5.2L3 12l-2.1 1.8 3 5.2 2.4-.6 2 1.2L9 22h6l.7-2.4 2-1.2 2.4.6 3-5.2L21 12l2.1-1.8-3-5.2-2.4.6-2-1.2L15 2Z" /><circle cx="12" cy="12" r="3" /></svg>}>
       <ServerSetting />
       <p className="label-tag">{t('settings.appearance')}</p><ThemeToggle menu />
       <p className="label-tag">{t('settings.audio')}</p><EventMusicSetting /><MusicVisualizerSetting menu />

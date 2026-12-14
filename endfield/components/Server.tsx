@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import ActionPopover from '@/components/ui/ActionPopover';
+import ActionPopover, { SETTINGS_MENU_CAP } from '@/components/ui/ActionPopover';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { createLocalStore } from '@/lib/tier-list/localStore';
 import { useReaderClock } from '@/lib/time/readerClock';
@@ -80,7 +80,7 @@ function Preferences() {
 }
 
 export function Settings() {
-  return <ActionPopover navigation label="Settings" width={288} align="end" trigger={
+  return <ActionPopover navigation label="Settings" width={288} cap={SETTINGS_MENU_CAP} align="end" trigger={
     <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6">
       <path strokeLinejoin="round" d="m9 2-.7 2.4-2 1.2-2.4-.6-3 5.2L3 12l-2.1 1.8 3 5.2 2.4-.6 2 1.2L9 22h6l.7-2.4 2-1.2 2.4.6 3-5.2L21 12l2.1-1.8-3-5.2-2.4.6-2-1.2L15 2Z" />
       <circle cx="12" cy="12" r="3" />
