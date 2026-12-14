@@ -358,7 +358,9 @@ export const LAYOUT_MOTION = new Map([
 /** What a motion.css block animates: the properties a transition names, or that a
  *  @keyframes block sets. */
 function animatedProps(b) {
-  if (b.kind === 'keyframes') return [...new Set([...b.body.matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]))];
+  // A keyframe's animation-timing-function is the easing into the next step, not a value
+  // the animation moves through.
+  if (b.kind === 'keyframes') return [...new Set([...b.body.matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]))].filter((prop) => prop !== 'animation-timing-function');
   const out = [];
   for (const d of declarations(b.body)) {
     if (d.prop === 'transition-property') out.push(...d.value.split(',').map((v) => v.trim()));
