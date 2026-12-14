@@ -447,7 +447,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
           {showPast ? <>
             {pastEvents.length ? <>
               <div className="events-list">
-                {pastEvents.slice(0, pastVisible).map(event => { const own = ownRow(event), poster = own?.art ?? event.poster; return <div className="events-row rise-in" key={event.name}>
+                {pastEvents.slice(0, pastVisible).map(event => { const own = ownRow(event), poster = own?.art ?? event.poster; return <div className="events-row" key={event.name}>
                   <Link prefetch={false} className="events-row-main" href={`/events/${encodeURIComponent(event.name)}`}>
                     <SchedulePoster>{poster && <Image src={poster} alt="" fill sizes="200px" style={{ objectFit: 'cover' }} />}</SchedulePoster>
                     <div className="events-row-info"><span className="events-row-name" lang={own.name ? own.lang : undefined}>{own.name ?? event.name}</span><time className="events-row-date" dateTime={new Date(event.start).toISOString()}>{codeNote(text, event.dateRange)}</time></div>
