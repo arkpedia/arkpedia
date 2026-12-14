@@ -7,12 +7,14 @@ for (const timezoneId of ['UTC', 'Europe/Zurich', 'America/Los_Angeles', 'Americ
       const opening = Date.parse('2026-09-16T15:00:00Z');
       await page.clock.setFixedTime(new Date(opening - 4 * 3600000));
       await page.goto('/operators');
-      const names = ['Zima the Raging Tide', 'Ukusik', 'Botani'];
-      for (const name of names) {
+      // Coming-soon operators keep their place in the sort (no boost to the top), so each is
+      // found by name rather than among the first page of cards.
+      const search = page.getByRole('searchbox', { name: 'Search operators' });
+      for (const name of ['Ukusik', 'Botani', 'Zima the Raging Tide']) {
+        await search.fill(name);
         const card = page.locator('.roster-card').filter({ has: page.getByText(name, { exact: true }) });
         await expect(card.locator('.roster-release-tag')).toHaveText('In 4h');
       }
-      await page.getByRole('searchbox', { name: 'Search operators' }).fill('Zima the Raging Tide');
       const card = page.locator('.roster-card');
       await expect(card).toHaveCount(1);
       await page.clock.setFixedTime(new Date(opening - 1));
