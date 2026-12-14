@@ -18,6 +18,10 @@
   "chrome:settings.appearance": "Apparence",
   "chrome:settings.audio": "Audio",
   "chrome:settings.server": "Serveur de jeu",
+  "chrome:settings.serverTime": "Heure du serveur",
+  "chrome:settings.dailyReset": "Réinitialisation quotidienne",
+  "chrome:settings.localReset": "Prochaine réinitialisation (locale)",
+  "chrome:settings.data": "Compte et données",
   "chrome:settings.language": "Langue",
   "chrome:settings.languagePreview": "{language} (aperçu)",
   "chrome:audio.eventMusic": "Musique d’événement",
@@ -36,8 +40,6 @@
   "chrome:theme.toggle": "Changer de thème",
   "chrome:theme.toDark": "Passer au mode sombre",
   "chrome:theme.toLight": "Passer au mode clair",
-  "chrome:theme.light": "Mode clair",
-  "chrome:theme.dark": "Mode sombre",
   "chrome:clock.label": "Heure du serveur",
   "chrome:clock.labelShort": "SVR",
   "chrome:clock.reset": "Réinit. {server}",
@@ -9557,5 +9559,9 @@
   "info:error.home": "Accueil",
   "info:error.operators": "Opérateurs",
   "info:error.schedule": "Calendrier",
-  "info:error.stages": "Missions"
+  "info:error.stages": "Missions",
+  "chrome:edition.labelTitle": "Arkpedia est en bêta. Appuyez pour découvrir Arkpedia Endfield",
+  "chrome:edition.bubble": "Endfield ?",
+  "chrome:edition.go": "Passer à Arkpedia Endfield",
+  "chrome:edition.mascot": "Endministrator"
 }

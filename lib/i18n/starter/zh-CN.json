@@ -18,6 +18,10 @@
   "chrome:settings.appearance": "外观",
   "chrome:settings.audio": "音频",
   "chrome:settings.server": "游戏服务器",
+  "chrome:settings.serverTime": "服务器时间",
+  "chrome:settings.dailyReset": "每日重置",
+  "chrome:settings.localReset": "下次重置（本地时间）",
+  "chrome:settings.data": "账号与数据",
   "chrome:settings.language": "语言",
   "chrome:settings.languagePreview": "{language}（预览）",
   "chrome:audio.eventMusic": "活动音乐",
@@ -36,8 +40,6 @@
   "chrome:theme.toggle": "切换主题",
   "chrome:theme.toDark": "切换到深色模式",
   "chrome:theme.toLight": "切换到浅色模式",
-  "chrome:theme.light": "浅色模式",
-  "chrome:theme.dark": "深色模式",
   "chrome:clock.label": "服务器时间",
   "chrome:clock.labelShort": "SVR",
   "chrome:clock.reset": "{server} 重置",
@@ -9557,5 +9559,9 @@
   "info:error.home": "首页",
   "info:error.operators": "干员",
   "info:error.schedule": "活动",
-  "info:error.stages": "关卡"
+  "info:error.stages": "关卡",
+  "chrome:edition.labelTitle": "Arkpedia 仍处于测试阶段。点击认识 Arkpedia Endfield",
+  "chrome:edition.bubble": "Endfield？",
+  "chrome:edition.go": "切换到 Arkpedia Endfield",
+  "chrome:edition.mascot": "管理员"
 }

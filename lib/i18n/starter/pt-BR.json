@@ -18,6 +18,10 @@
   "chrome:settings.appearance": "Aparência",
   "chrome:settings.audio": "Áudio",
   "chrome:settings.server": "Servidor do jogo",
+  "chrome:settings.serverTime": "Horário do servidor",
+  "chrome:settings.dailyReset": "Reset diário",
+  "chrome:settings.localReset": "Próximo reset (local)",
+  "chrome:settings.data": "Conta e dados",
   "chrome:settings.language": "Idioma",
   "chrome:settings.languagePreview": "{language} (prévia)",
   "chrome:audio.eventMusic": "Música de evento",
@@ -36,8 +40,6 @@
   "chrome:theme.toggle": "Alternar tema",
   "chrome:theme.toDark": "Mudar para modo escuro",
   "chrome:theme.toLight": "Mudar para modo claro",
-  "chrome:theme.light": "Modo claro",
-  "chrome:theme.dark": "Modo escuro",
   "chrome:clock.label": "Horário do servidor",
   "chrome:clock.labelShort": "SVR",
   "chrome:clock.reset": "Reset {server}",
@@ -9557,5 +9559,9 @@
   "info:error.home": "Início",
   "info:error.operators": "Operadores",
   "info:error.schedule": "Calendário",
-  "info:error.stages": "Fases"
+  "info:error.stages": "Fases",
+  "chrome:edition.labelTitle": "O Arkpedia está em beta. Toque para conhecer o Arkpedia Endfield",
+  "chrome:edition.bubble": "Endfield?",
+  "chrome:edition.go": "Mudar para o Arkpedia Endfield",
+  "chrome:edition.mascot": "Endministrator"
 }

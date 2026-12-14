@@ -18,6 +18,10 @@
   "chrome:settings.appearance": "Оформление",
   "chrome:settings.audio": "Звук",
   "chrome:settings.server": "Игровой сервер",
+  "chrome:settings.serverTime": "Время сервера",
+  "chrome:settings.dailyReset": "Ежедневный сброс",
+  "chrome:settings.localReset": "Следующий сброс (местное время)",
+  "chrome:settings.data": "Аккаунт и данные",
   "chrome:settings.language": "Язык",
   "chrome:settings.languagePreview": "{language} (предпросмотр)",
   "chrome:audio.eventMusic": "Музыка событий",
@@ -36,8 +40,6 @@
   "chrome:theme.toggle": "Сменить тему",
   "chrome:theme.toDark": "Включить тёмную тему",
   "chrome:theme.toLight": "Включить светлую тему",
-  "chrome:theme.light": "Светлая тема",
-  "chrome:theme.dark": "Тёмная тема",
   "chrome:clock.label": "Время сервера",
   "chrome:clock.labelShort": "SVR",
   "chrome:clock.reset": "Сброс {server}",
@@ -9557,5 +9559,9 @@
   "info:error.home": "Главная",
   "info:error.operators": "Операторы",
   "info:error.schedule": "Расписание",
-  "info:error.stages": "Этапы"
+  "info:error.stages": "Этапы",
+  "chrome:edition.labelTitle": "Arkpedia в бета-версии. Нажмите, чтобы познакомиться с Arkpedia Endfield",
+  "chrome:edition.bubble": "Endfield?",
+  "chrome:edition.go": "Перейти на Arkpedia Endfield",
+  "chrome:edition.mascot": "Endministrator"
 }

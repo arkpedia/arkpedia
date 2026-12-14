@@ -18,6 +18,10 @@
   "chrome:settings.appearance": "Tampilan",
   "chrome:settings.audio": "Audio",
   "chrome:settings.server": "Server game",
+  "chrome:settings.serverTime": "Waktu Server",
+  "chrome:settings.dailyReset": "Reset harian",
+  "chrome:settings.localReset": "Reset berikutnya (lokal)",
+  "chrome:settings.data": "Akun dan data",
   "chrome:settings.language": "Bahasa",
   "chrome:settings.languagePreview": "{language} (pratinjau)",
   "chrome:audio.eventMusic": "Musik Event",
@@ -36,8 +40,6 @@
   "chrome:theme.toggle": "Ganti tema",
   "chrome:theme.toDark": "Beralih ke mode gelap",
   "chrome:theme.toLight": "Beralih ke mode terang",
-  "chrome:theme.light": "Mode terang",
-  "chrome:theme.dark": "Mode gelap",
   "chrome:clock.label": "Waktu Server",
   "chrome:clock.labelShort": "SVR",
   "chrome:clock.reset": "Reset {server}",
@@ -9557,5 +9559,9 @@
   "info:error.home": "Beranda",
   "info:error.operators": "Operator",
   "info:error.schedule": "Jadwal",
-  "info:error.stages": "Stage"
+  "info:error.stages": "Stage",
+  "chrome:edition.labelTitle": "Arkpedia masih beta. Tekan untuk bertemu Arkpedia Endfield",
+  "chrome:edition.bubble": "Endfield?",
+  "chrome:edition.go": "Beralih ke Arkpedia Endfield",
+  "chrome:edition.mascot": "Endministrator"
 }

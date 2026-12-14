@@ -18,6 +18,10 @@
   "chrome:settings.appearance": "外觀",
   "chrome:settings.audio": "音訊",
   "chrome:settings.server": "遊戲伺服器",
+  "chrome:settings.serverTime": "伺服器時間",
+  "chrome:settings.dailyReset": "每日重置",
+  "chrome:settings.localReset": "下次重置（當地時間）",
+  "chrome:settings.data": "帳號與資料",
   "chrome:settings.language": "語言",
   "chrome:settings.languagePreview": "{language}（預覽）",
   "chrome:audio.eventMusic": "活動音樂",
@@ -36,8 +40,6 @@
   "chrome:theme.toggle": "切換主題",
   "chrome:theme.toDark": "切換到深色模式",
   "chrome:theme.toLight": "切換到淺色模式",
-  "chrome:theme.light": "淺色模式",
-  "chrome:theme.dark": "深色模式",
   "chrome:clock.label": "伺服器時間",
   "chrome:clock.labelShort": "SVR",
   "chrome:clock.reset": "{server} 重置",
@@ -9557,5 +9559,9 @@
   "info:error.home": "首頁",
   "info:error.operators": "幹員",
   "info:error.schedule": "活動",
-  "info:error.stages": "關卡"
+  "info:error.stages": "關卡",
+  "chrome:edition.labelTitle": "Arkpedia 仍在測試階段。點擊認識 Arkpedia Endfield",
+  "chrome:edition.bubble": "Endfield？",
+  "chrome:edition.go": "切換到 Arkpedia Endfield",
+  "chrome:edition.mascot": "管理員"
 }

@@ -18,6 +18,10 @@
   "chrome:settings.appearance": "外観",
   "chrome:settings.audio": "オーディオ",
   "chrome:settings.server": "ゲームサーバー",
+  "chrome:settings.serverTime": "サーバー時刻",
+  "chrome:settings.dailyReset": "デイリーリセット",
+  "chrome:settings.localReset": "次のリセット（現地時刻）",
+  "chrome:settings.data": "アカウントとデータ",
   "chrome:settings.language": "言語",
   "chrome:settings.languagePreview": "{language}（プレビュー）",
   "chrome:audio.eventMusic": "イベントBGM",
@@ -36,8 +40,6 @@
   "chrome:theme.toggle": "テーマを切り替え",
   "chrome:theme.toDark": "ダークモードに切り替え",
   "chrome:theme.toLight": "ライトモードに切り替え",
-  "chrome:theme.light": "ライトモード",
-  "chrome:theme.dark": "ダークモード",
   "chrome:clock.label": "サーバー時刻",
   "chrome:clock.labelShort": "SVR",
   "chrome:clock.reset": "{server} リセット",
@@ -9557,5 +9559,9 @@
   "info:error.home": "ホーム",
   "info:error.operators": "オペレーター",
   "info:error.schedule": "スケジュール",
-  "info:error.stages": "ステージ"
+  "info:error.stages": "ステージ",
+  "chrome:edition.labelTitle": "Arkpedia はベータ版です。押すと Arkpedia Endfield へ案内します",
+  "chrome:edition.bubble": "Endfield？",
+  "chrome:edition.go": "Arkpedia Endfield に切り替え",
+  "chrome:edition.mascot": "管理人"
 }

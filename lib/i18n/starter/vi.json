@@ -18,6 +18,10 @@
   "chrome:settings.appearance": "Giao diện",
   "chrome:settings.audio": "Âm thanh",
   "chrome:settings.server": "Máy chủ game",
+  "chrome:settings.serverTime": "Giờ máy chủ",
+  "chrome:settings.dailyReset": "Đặt lại hằng ngày",
+  "chrome:settings.localReset": "Lần đặt lại tiếp theo (giờ địa phương)",
+  "chrome:settings.data": "Tài khoản và dữ liệu",
   "chrome:settings.language": "Ngôn ngữ",
   "chrome:settings.languagePreview": "{language} (xem trước)",
   "chrome:audio.eventMusic": "Nhạc sự kiện",
@@ -36,8 +40,6 @@
   "chrome:theme.toggle": "Chuyển đổi giao diện",
   "chrome:theme.toDark": "Chuyển sang chế độ tối",
   "chrome:theme.toLight": "Chuyển sang chế độ sáng",
-  "chrome:theme.light": "Chế độ sáng",
-  "chrome:theme.dark": "Chế độ tối",
   "chrome:clock.label": "Giờ máy chủ",
   "chrome:clock.labelShort": "SVR",
   "chrome:clock.reset": "Đặt lại {server}",
@@ -9557,5 +9559,9 @@
   "info:error.home": "Trang chủ",
   "info:error.operators": "Operator",
   "info:error.schedule": "Lịch trình",
-  "info:error.stages": "Màn chơi"
+  "info:error.stages": "Màn chơi",
+  "chrome:edition.labelTitle": "Arkpedia đang ở bản beta. Nhấn để gặp Arkpedia Endfield",
+  "chrome:edition.bubble": "Endfield?",
+  "chrome:edition.go": "Chuyển sang Arkpedia Endfield",
+  "chrome:edition.mascot": "Endministrator"
 }

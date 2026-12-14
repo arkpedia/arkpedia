@@ -18,6 +18,10 @@
   "chrome:settings.appearance": "รูปลักษณ์",
   "chrome:settings.audio": "เสียง",
   "chrome:settings.server": "เซิร์ฟเวอร์เกม",
+  "chrome:settings.serverTime": "เวลาเซิร์ฟเวอร์",
+  "chrome:settings.dailyReset": "รีเซ็ตรายวัน",
+  "chrome:settings.localReset": "รีเซ็ตครั้งถัดไป (เวลาท้องถิ่น)",
+  "chrome:settings.data": "บัญชีและข้อมูล",
   "chrome:settings.language": "ภาษา",
   "chrome:settings.languagePreview": "{language} (ตัวอย่าง)",
   "chrome:audio.eventMusic": "เพลงอีเวนต์",
@@ -36,8 +40,6 @@
   "chrome:theme.toggle": "สลับธีม",
   "chrome:theme.toDark": "สลับเป็นโหมดมืด",
   "chrome:theme.toLight": "สลับเป็นโหมดสว่าง",
-  "chrome:theme.light": "โหมดสว่าง",
-  "chrome:theme.dark": "โหมดมืด",
   "chrome:clock.label": "เวลาเซิร์ฟเวอร์",
   "chrome:clock.labelShort": "SVR",
   "chrome:clock.reset": "รีเซ็ต {server}",
@@ -9557,5 +9559,9 @@
   "info:error.home": "หน้าหลัก",
   "info:error.operators": "โอเปอเรเตอร์",
   "info:error.schedule": "ตารางเวลา",
-  "info:error.stages": "ด่าน"
+  "info:error.stages": "ด่าน",
+  "chrome:edition.labelTitle": "Arkpedia ยังเป็นเบต้า กดเพื่อพบกับ Arkpedia Endfield",
+  "chrome:edition.bubble": "Endfield?",
+  "chrome:edition.go": "สลับไปที่ Arkpedia Endfield",
+  "chrome:edition.mascot": "Endministrator"
 }

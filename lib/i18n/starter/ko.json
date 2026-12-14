@@ -18,6 +18,10 @@
   "chrome:settings.appearance": "화면",
   "chrome:settings.audio": "오디오",
   "chrome:settings.server": "게임 서버",
+  "chrome:settings.serverTime": "서버 시간",
+  "chrome:settings.dailyReset": "일일 초기화",
+  "chrome:settings.localReset": "다음 초기화 (현지 시간)",
+  "chrome:settings.data": "계정 및 데이터",
   "chrome:settings.language": "언어",
   "chrome:settings.languagePreview": "{language} (미리보기)",
   "chrome:audio.eventMusic": "이벤트 음악",
@@ -36,8 +40,6 @@
   "chrome:theme.toggle": "테마 전환",
   "chrome:theme.toDark": "다크 모드로 전환",
   "chrome:theme.toLight": "라이트 모드로 전환",
-  "chrome:theme.light": "라이트 모드",
-  "chrome:theme.dark": "다크 모드",
   "chrome:clock.label": "서버 시간",
   "chrome:clock.labelShort": "SVR",
   "chrome:clock.reset": "{server} 초기화",
@@ -9557,5 +9559,9 @@
   "info:error.home": "홈",
   "info:error.operators": "오퍼레이터",
   "info:error.schedule": "일정",
-  "info:error.stages": "스테이지"
+  "info:error.stages": "스테이지",
+  "chrome:edition.labelTitle": "Arkpedia는 베타입니다. 눌러서 Arkpedia Endfield를 만나 보세요",
+  "chrome:edition.bubble": "Endfield?",
+  "chrome:edition.go": "Arkpedia Endfield로 전환",
+  "chrome:edition.mascot": "관리자"
 }

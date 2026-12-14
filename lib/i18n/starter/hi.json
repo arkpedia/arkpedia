@@ -18,6 +18,10 @@
   "chrome:settings.appearance": "रूप-रंग",
   "chrome:settings.audio": "ऑडियो",
   "chrome:settings.server": "गेम सर्वर",
+  "chrome:settings.serverTime": "सर्वर समय",
+  "chrome:settings.dailyReset": "दैनिक रीसेट",
+  "chrome:settings.localReset": "अगला रीसेट (स्थानीय)",
+  "chrome:settings.data": "खाता और डेटा",
   "chrome:settings.language": "भाषा",
   "chrome:settings.languagePreview": "{language} (पूर्वावलोकन)",
   "chrome:audio.eventMusic": "इवेंट संगीत",
@@ -36,8 +40,6 @@
   "chrome:theme.toggle": "थीम बदलें",
   "chrome:theme.toDark": "डार्क मोड पर स्विच करें",
   "chrome:theme.toLight": "लाइट मोड पर स्विच करें",
-  "chrome:theme.light": "लाइट मोड",
-  "chrome:theme.dark": "डार्क मोड",
   "chrome:clock.label": "सर्वर समय",
   "chrome:clock.labelShort": "SVR",
   "chrome:clock.reset": "{server} रीसेट",
@@ -9557,5 +9559,9 @@
   "info:error.home": "होम",
   "info:error.operators": "ऑपरेटर्स",
   "info:error.schedule": "शेड्यूल",
-  "info:error.stages": "स्टेज"
+  "info:error.stages": "स्टेज",
+  "chrome:edition.labelTitle": "Arkpedia बीटा में है। Arkpedia Endfield से मिलने के लिए दबाएँ",
+  "chrome:edition.bubble": "Endfield?",
+  "chrome:edition.go": "Arkpedia Endfield पर जाएँ",
+  "chrome:edition.mascot": "Endministrator"
 }
