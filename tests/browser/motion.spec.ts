@@ -1049,3 +1049,79 @@ test('an image already loaded when the page hydrates is not faded, and a page wi
     await context.close();
   });
 });
+
+/* The chrome's own moves (the motion sweep's U1): the theme wipe (lib/ui/themeSwitch.ts)
+   and the clock's re-sync blink (lib/ui/clockSync.ts) play only on the reader's press,
+   leave no attribute behind, keep focus and Settings where they were, and under reduced
+   motion do not run at all. Chrome sends a press during the wipe to <html>, so a second
+   press on the toggle mid-wipe is the one case that once closed Settings instead. */
+test.describe('the theme wipe and the clock re-sync', () => {
+  for (const motion of ['no-preference', 'reduce'] as const) {
+    test(motion === 'reduce' ? 'neither runs under reduced motion' : 'both run on the press only, and a second press mid-wipe lands', async ({ browser }, info) => {
+      test.skip(info.project.name !== 'desktop', 'the chrome is the same at both widths');
+      const context = await contextFor(browser, info, motion);
+      const page = await context.newPage();
+      await readOnly(page);
+      await page.goto('/schedule');
+      await settle(page);
+      // Every frame from here: what ran, and which hooks were ever set.
+      const sampled = new Set<string>();
+      await page.exposeFunction('motionU1Seen', (name: string) => { sampled.add(name); });
+      await page.evaluate(() => {
+        const report = (window as unknown as { motionU1Seen: (name: string) => void }).motionU1Seen;
+        const sent = new Set<string>();
+        const note = (name: string) => { if (!sent.has(name)) { sent.add(name); report(name); } };
+        const frame = () => {
+          for (const a of document.getAnimations()) {
+            const name = (a as CSSAnimation).animationName;
+            if (name === 'theme-wipe-in' || name === 'hcm-blink-on') note(name);
+          }
+          if (document.documentElement.hasAttribute('data-theme-wipe')) note('data-theme-wipe');
+          if (document.querySelector('[data-clock-sync]')) note('data-clock-sync');
+          requestAnimationFrame(frame);
+        };
+        frame();
+      });
+      const seen = async () => { await page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); })); return [...sampled].sort(); };
+      const left = () => page.evaluate(() => ({
+        wipe: document.documentElement.hasAttribute('data-theme-wipe'),
+        sync: document.querySelectorAll('[data-clock-sync]').length,
+        moving: document.getAnimations().filter((a) => ['theme-wipe-in', 'hcm-blink-on'].includes((a as CSSAnimation).animationName) || (a.effect as KeyframeEffect | null)?.pseudoElement?.startsWith('::view-transition')).length,
+      }));
+      expect(await seen(), 'nothing plays on load').toEqual([]);
+
+      const bar = page.locator('.site-nav');
+      await bar.getByRole('button', { name: 'Settings', exact: true }).click();
+      const settings = page.getByRole('region', { name: 'Settings', exact: true });
+      const toggle = settings.getByRole('button', { name: /Switch to (light|dark) mode/ });
+      const box = (await toggle.boundingBox())!;
+      // The mouse itself: a locator's click waits out the wipe, which is not what a reader does.
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+      if (motion === 'no-preference') await page.waitForFunction(() => document.getAnimations().some((a) => (a as CSSAnimation).animationName === 'theme-wipe-in'), null, { polling: 'raf', timeout: 2000 });
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'light');
+      await expect(settings, 'a second press during the wipe keeps Settings open').toBeVisible();
+      await expect(toggle).toHaveText('Switch to light mode');
+      await expect.poll(left).toEqual({ wipe: false, sync: 0, moving: 0 });
+
+      const japan = settings.getByRole('group', { name: 'Game server' }).getByRole('button', { name: /^Japan/ });
+      await japan.click();
+      await expect(japan).toBeFocused();
+      await page.keyboard.press('Escape');
+      const server = bar.locator('.site-nav-clock-server');
+      await server.focus();
+      await page.keyboard.press('Enter');
+      await expect(server, 'the clock is not remounted to replay its blink').toBeFocused();
+      await expect.poll(left).toEqual({ wipe: false, sync: 0, moving: 0 });
+      if (motion === 'reduce') {
+        expect(await seen()).toEqual([]);
+        expect(await page.evaluate(() => document.getAnimations().length), 'nothing runs under reduced motion').toBe(0);
+      } else {
+        // The wipe's own run was waited for above (it can start and be skipped between two samples).
+        expect(await seen()).toEqual(expect.arrayContaining(['data-clock-sync', 'data-theme-wipe', 'hcm-blink-on']));
+      }
+      await context.close();
+    });
+  }
+});

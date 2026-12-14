@@ -7,11 +7,12 @@ import type { NextRouter } from 'next/router';
  * Set only once a navigation has taken PENDING_MS, so a quick hop shows nothing, and never
  * for a shallow change (a filter or tab writing the URL loads nothing). Under reduced motion
  * the line is a still rule and simply goes when the page arrives; with motion it fades out
- * over SETTLE_MS as "settling", still running so it does not jump back to its start. An
- * error clears it at once. Called from both sites' _app; returns its own teardown.
+ * as "settling", still running so it does not jump back to its start. An error clears it
+ * at once. Called from both sites' _app; returns its own teardown.
  */
 const PENDING_MS = 150;
-const SETTLE_MS = 120;
+// A frame past motion.css's 120ms fade, so the segment is out of sight before it stops.
+const SETTLE_MS = 160;
 const ROUTE = 'data-route';
 
 export function watchRouteMotion(router: NextRouter): () => void {

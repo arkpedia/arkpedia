@@ -32,6 +32,33 @@ export const THEME_WIPE = 'data-theme-wipe';
 let running: Wipe | null = null;
 let pressed = 0;
 
+const PRESS = ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'] as const;
+
+/* Chrome hit-tests the whole page as <html> while a view transition is drawn, whatever
+   pointer-events its overlay has, so a press during the wipe would land on the root: an
+   outside press that closes Settings, and a second press on the toggle that never reaches
+   it. While a wipe runs a press on the root is taken here instead. On a theme toggle's box
+   it is that toggle's press (which ends the wipe and applies at once); anywhere else it
+   only ends the wipe, so the reader's next press reaches the page. Returns the release. */
+function catchPresses(wipe: Wipe): () => void {
+  const root = document.documentElement;
+  const caught = (event: Event) => {
+    if (event.target !== root) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (event.type !== 'click') return;
+    const { clientX: x, clientY: y } = event as MouseEvent;
+    const toggle = [...document.querySelectorAll<HTMLButtonElement>('button.theme-toggle:not(:disabled)')].find(button => {
+      const box = button.getBoundingClientRect();
+      return box.width > 0 && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+    });
+    if (toggle) toggle.click();
+    else wipe.skipTransition();
+  };
+  for (const type of PRESS) window.addEventListener(type, caught, true);
+  return () => { for (const type of PRESS) window.removeEventListener(type, caught, true); };
+}
+
 /**
  * Applies `next`: the attribute, the browser chrome's colour (`themeColor`, each site's own
  * --bg), the stored choice, and `render`, the caller's React state for the button's label.
@@ -71,6 +98,7 @@ export function switchTheme(next: Theme, { themeColor, render }: { themeColor: s
   root.setAttribute(THEME_WIPE, next);
   const wipe = start.call(document, apply);
   running = wipe;
+  const release = catchPresses(wipe);
   /* A picture that never finishes is the old page left lying over the live one (the
      Stronghold companion saw that on a phone), so a wipe still up well past its 520ms is
      dropped: the live page under it is already in the new theme. */
@@ -80,6 +108,7 @@ export function switchTheme(next: Theme, { themeColor, render }: { themeColor: s
   // then(done, done), not finally: `finished` rejects when the update throws.
   const done = () => {
     window.clearTimeout(bail);
+    release();
     if (running !== wipe) return;
     running = null;
     root.removeAttribute(THEME_WIPE);

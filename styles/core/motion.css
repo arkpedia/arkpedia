@@ -894,8 +894,9 @@
      it runs nothing else is named, so the nav bars and the Stronghold companion's rows ride
      in the one picture instead of cross-fading on gamemodes.css's 200ms groups, and no
      transition runs, since the new picture is the live page and a 150ms colour fade would
-     play inside it half in the old theme. The overlay lets a second press through to the
-     button, which ends the wipe. Not the root itself: it is the picture being wiped. */
+     play inside it half in the old theme. Not the root itself: it is the picture being
+     wiped. The overlay lets presses through where the browser allows it; Chrome sends them
+     to <html> anyway, and themeSwitch.ts takes those. */
   :root[data-theme-wipe] *,
   :root[data-theme-wipe] *::before,
   :root[data-theme-wipe] *::after { view-transition-name: none !important; transition: none !important; }
@@ -927,11 +928,13 @@
 
   /* Server clock re-sync (lib/ui/clockSync.ts, set by the reader's own switch only): every
      clock strip and Settings' times blink back on as the Holographic Combat Matrix's
-     readouts do (hcm-blink-on, above), label, time and countdown a beat apart. Fill
-     backwards only, so each part ends as it rests. */
+     readouts do (hcm-blink-on, above), left to right a beat apart: label, then the time
+     and the reset's label, then the countdown. Fill backwards only, so each part ends as
+     it rests. */
   .site-nav-clock[data-clock-sync] :is(.site-nav-clock-label, .site-nav-clock-time, .site-nav-clock-reset),
   .site-server-times[data-clock-sync] dd { animation: hcm-blink-on 0.3s steps(1, end) backwards; }
   .site-nav-clock[data-clock-sync] .site-nav-clock-time,
+  .site-nav-clock[data-clock-sync] .site-nav-clock-sep ~ .site-nav-clock-label,
   .site-server-times[data-clock-sync] dd:nth-of-type(2) { animation-delay: 40ms; }
   .site-nav-clock[data-clock-sync] .site-nav-clock-reset,
   .site-server-times[data-clock-sync] dd:nth-of-type(3) { animation-delay: 80ms; }
