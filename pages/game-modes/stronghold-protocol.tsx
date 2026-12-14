@@ -27,6 +27,7 @@ import { useOfficialEnemyStageNames, useOfficialRecordNames } from '@/lib/i18n/u
 import { useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
 import { GAME_MODES_TEXT } from '@/components/game-modes/strings';
 import { slot, withSlots } from '@/components/pulls/withSlots';
+import { reducedMotion } from '@/lib/ui/reducedMotion';
 
 type Picker = ReturnType<typeof alliancesForPicker>;
 
@@ -286,6 +287,18 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
     setHoldTick((t) => t + 1);
   };
   const close = () => { hold(); setOpen(null); };
+  /* The sheet the reader just opened, which unfurls from its row (styles/core/motion.css,
+     U7). Off once that has played: the sheet's tab is hidden, not unmounted, when another
+     tab is picked from the keyboard, and coming back would unfurl it again. Set before
+     paint, so its first frame is already the start. */
+  const openKey = open ? `${open.owner}:${open.detail.id}` : null;
+  const [unfurling, setUnfurling] = useState<string | null>(null);
+  useLayoutEffect(() => {
+    if (!openKey || reducedMotion()) return;
+    setUnfurling(openKey);
+    const timer = window.setTimeout(() => setUnfurling(null), 300);
+    return () => { window.clearTimeout(timer); setUnfurling(null); };
+  }, [openKey]);
 
   /**
    * Narrowing anchors to the top of the scene rather than to where the reader stands.
@@ -685,10 +698,10 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
 
     if (!shown) return null;
     return (
-      /* Keyed on the row, so opening another unfurls again from its line (motion.css, U7). */
+      /* Keyed on the row, so opening another starts afresh from its line. */
       <div
-        key={`${open.owner}:${open.detail.id}`}
-        data-gm-sheet=""
+        key={openKey ?? undefined}
+        data-gm-sheet={unfurling === openKey || undefined}
         className={`gm-sheet${open.owner === 'enemies' ? ' wide' : ''}`}
         style={{ top: open.top, left: open.left, width: open.width }}
         role="dialog"

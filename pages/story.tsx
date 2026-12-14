@@ -19,6 +19,7 @@ import { OfficialStoryTitlesProvider } from '@/lib/story/useOfficialStoryTitles'
 import { STORY_TEXT } from '@/components/story/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { reducedMotion } from '@/lib/ui/reducedMotion';
+import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { slot, withSlots } from '@/components/pulls/withSlots';
 
 /*
@@ -71,7 +72,8 @@ export default function StoryPage({ map, chapters = {}, library: publishedLibrar
     if (markedFrom.current?.story === chapter) return;
     markedFrom.current = { story: chapter, wasRead: chapterRead(progress, chapter, chapters[chapter] ?? []) };
   }, [chapter, progress, chapters]);
-  useEffect(() => {
+  // Before paint, so the picture's first frame after the dialog closes is already the start.
+  useClientLayoutEffect(() => {
     const from = markedFrom.current;
     if (!from || from.story === chapter) return;
     markedFrom.current = null;

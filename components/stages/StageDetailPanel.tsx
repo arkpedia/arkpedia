@@ -537,13 +537,13 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
   const liveSeen = useRef<Set<string>>(new Set());
   const spawnedAt = useRef<Map<string, number>>(new Map());
   const liveKeys = new Set(live.map((unit) => unit.key));
-  for (const key of [...spawnedAt.current.keys()]) if (!liveKeys.has(key)) spawnedAt.current.delete(key);
+  const spawnWindow = (SPAWN_MS / 1000) * rate;
+  // A mark goes for good once played, or once the clock is moved off it (a scrub, a rewind),
+  // so a jump back to just after an arrival does not play it again.
+  for (const [key, at] of [...spawnedAt.current]) if (!liveKeys.has(key) || time < at || time - at >= spawnWindow) spawnedAt.current.delete(key);
   if (playing) for (const key of liveKeys) if (!liveSeen.current.has(key)) spawnedAt.current.set(key, time);
   liveSeen.current = liveKeys;
-  const spawning = (key: string) => {
-    const at = spawnedAt.current.get(key);
-    return at !== undefined && time >= at && time - at < (SPAWN_MS / 1000) * rate;
-  };
+  const spawning = (key: string) => spawnedAt.current.has(key);
 
   // The enemy whose handbook record is open over the page, with what this stage says
   // about it: the record opens from the faces under Enemies.

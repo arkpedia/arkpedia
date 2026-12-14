@@ -110,9 +110,8 @@ export default function TerminalNav({ current }: { current: string }) {
   const strip = useRef<HTMLDivElement | null>(null);
   useClientLayoutEffect(() => {
     const was = leaving;
-    leaving = null;
     const list = strip.current;
-    if (!was || !list || was.href !== pathname || performance.now() - was.at > LEAVING_MS || reducedMotion()) return;
+    if (!was || !list || was.href !== pathname || performance.now() - was.at > LEAVING_MS || reducedMotion()) { leaving = null; return; }
     const root = document.documentElement;
     /* A phone's bar is a closed menu with no underline to slide: there only the scene fades. */
     const here = list.querySelector<HTMLElement>(':scope > .tab[aria-current="page"]');
@@ -126,13 +125,16 @@ export default function TerminalNav({ current }: { current: string }) {
       list.style.removeProperty('--terminal-from-x');
       list.style.removeProperty('--terminal-from-w');
     };
-    const timer = window.setTimeout(clear, SHIFT_MS);
-    return () => { window.clearTimeout(timer); clear(); };
+    /* The record is dropped once the slide is over, not on reading it, so a second run of
+       this effect (React's StrictMode runs it twice) finds it too. */
+    const drop = () => { if (leaving === was) leaving = null; };
+    const timer = window.setTimeout(() => { clear(); drop(); }, SHIFT_MS);
+    return () => { window.clearTimeout(timer); clear(); window.setTimeout(drop, 0); };
   }, [pathname]);
   useEffect(() => {
-    const drop = () => { leaving = null; };
-    events.on('routeChangeError', drop);
-    return () => events.off('routeChangeError', drop);
+    const forget = () => { leaving = null; };
+    events.on('routeChangeError', forget);
+    return () => events.off('routeChangeError', forget);
   }, [events]);
 
   // What the collapsed bar names. `current` is what the page says it is; the pathname

@@ -1324,11 +1324,11 @@
   }
 
   /* Stronghold Protocol (pages/game-modes/stronghold-protocol.tsx): the sheet unfurls down from
-     the row it hangs off, then its contents ink in. The clip reaches past the sheet's sides
-     and bottom, so its shadow unfurls with it rather than popping on at the end. Closing is
-     instant. */
+     the row it hangs off, then its contents ink in (not its ×, which is there to be pressed
+     from the first frame). The clip reaches past the sheet's sides and bottom, so its shadow
+     unfurls with it rather than popping on at the end. Closing is instant. */
   [data-gm-sheet] { animation: gm-sheet-unfurl 200ms var(--ease); }
-  [data-gm-sheet] > * { animation: gm-sheet-ink 140ms var(--ease) 60ms backwards; }
+  [data-gm-sheet] > :not(.gm-sheetclose) { animation: gm-sheet-ink 140ms var(--ease) 60ms backwards; }
   @keyframes gm-sheet-unfurl {
     from { clip-path: inset(-2px -40px 100% -40px); }
     to { clip-path: inset(-2px -40px -48px -40px); }

@@ -20,6 +20,7 @@ import common from '@/styles/games/minigames.module.css';
 import styles from '@/styles/games/stage-guesser.module.css';
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { useRecordEditorialText } from '@/lib/i18n/useRecordEditorialText';
 import { GAMES_TEXT } from '@/components/minigames/strings';
 
@@ -60,6 +61,15 @@ export default function StageGuesser({ catalogueUrl, groups, counts }: Props) {
   const visibleGroups = groups.filter((g) => normalizeAnswer(g.label).includes(normalizeAnswer(groupSearch)));
   const bySlug = useMemo(() => new Map(answers.map((answer) => [answer.slug, answer])), [answers]);
   const playing = round.status === 'playing';
+  /* The guess the reader just got wrong, whose entry flashes (motion.css, U7). Off once that
+     has played: on a phone the list is hidden while the keyboard is up, and showing it again
+     would flash every entry. */
+  const [freshWrong, setFreshWrong] = useState<string | null>(null);
+  useEffect(() => {
+    if (!freshWrong) return;
+    const timer = window.setTimeout(() => setFreshWrong(null), 450);
+    return () => window.clearTimeout(timer);
+  }, [freshWrong]);
   /* The round's verdict once it is over, for its motion (styles/core/motion.css, U7). */
   const verdict = playing ? undefined : round.status === 'won' ? 'won' : round.status === 'lost' ? 'lost' : 'revealed';
   const reason = !playing && target?.reason ? copy(target.slug, 'reason', target.reason) : null;
@@ -115,6 +125,8 @@ export default function StageGuesser({ catalogueUrl, groups, counts }: Props) {
     if (!target) return;
     const equivalent = bySlug.get(slug)?.mapKey === target.mapKey;
     const next = guessStage(round, equivalent ? target.slug : slug, target.slug);
+    const wrong = next.wrong.find((code) => !round.wrong.includes(code));
+    if (wrong && !reducedMotion()) setFreshWrong(wrong);
     if (next.status !== 'playing') setTyping(false);
     setRound(next);
     if ((next.hints > round.hints && round.hints === 0) || next.status !== 'playing') setMapView('image');
@@ -182,7 +194,7 @@ export default function StageGuesser({ catalogueUrl, groups, counts }: Props) {
               </div>
               <StageAnswer key={roundNumber} stages={answers} onGuess={guess} onTypingChange={setTyping} mode={searchMode} onModeChange={setSearchMode} />
               <p className={styles.notice} role="status">{noticeText || text('stage.anyStage')}</p>
-              {round.wrong.length > 0 && <ul className={common.wrong} aria-label={text('feedback.incorrect')}>{round.wrong.map((slug) => <li key={slug} data-wrong="">{bySlug.get(slug)?.code}</li>)}</ul>}
+              {round.wrong.length > 0 && <ul className={common.wrong} aria-label={text('feedback.incorrect')}>{round.wrong.map((slug) => <li key={slug} data-wrong={slug === freshWrong || undefined}>{bySlug.get(slug)?.code}</li>)}</ul>}
               <div className={styles.hintControl}>
                 <button type="button" disabled={round.hints >= STAGE_HINTS} onClick={() => { setRound(revealStageHint(round)); if (round.hints === 0) setMapView('image'); setNotice({ key: 'stage.hintRevealed', hint: round.hints }); }}>{round.hints < STAGE_HINTS ? text('stage.revealHint', { hint: text(HINT_NAMES[round.hints]) }) : text('stage.allHints')}</button>
                 <small>{round.hints < STAGE_HINTS ? text('stage.unlocksAfter', { hint: text(HINT_NAMES[round.hints]), count: STAGE_HINT_AT[round.hints] }) : text('stage.bothHints')}</small>
