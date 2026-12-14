@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+
+/** Longer than the longest staggered mark (motion.css), after which the marks come off. */
+const MARK_MS = 600;
 
 /**
  * Which of a few values the reader's last press changed, so only those play a short
@@ -9,6 +12,9 @@ import { useState } from 'react';
  * `mark(key)` is 'a' or 'b' for a value the last armed change touched and undefined for the
  * rest. The two letters alternate per change, with twin keyframes behind them, so a value
  * changed by two presses in a row plays again without being remounted.
+ *
+ * The marks come off once their animation is over, so a box shown again later (an animation
+ * restarts when its element comes back from display: none) plays nothing.
  *
  * Worked out while rendering, with the state-in-render pattern (OperatorArtworkCaption has
  * it too), not a ref: under StrictMode's double render a ref would see the change on the
@@ -21,6 +27,13 @@ export function useFresh(values: Record<string, string | number>, armed: boolean
     const fresh = armed ? Object.keys(values).filter(key => values[key] !== state.values[key]) : [];
     setState({ signature, values, fresh, turn: fresh.length ? state.turn + 1 : state.turn });
   }
+  const { turn } = state;
+  const marked = state.fresh.length > 0;
+  useEffect(() => {
+    if (!marked) return;
+    const timer = setTimeout(() => setState(current => (current.turn === turn ? { ...current, fresh: [] } : current)), MARK_MS);
+    return () => clearTimeout(timer);
+  }, [turn, marked]);
   const letter = state.turn % 2 ? 'a' : 'b';
   return {
     mark: (key: string): 'a' | 'b' | undefined => (state.fresh.includes(key) ? letter : undefined),
