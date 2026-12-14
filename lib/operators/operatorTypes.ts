@@ -315,6 +315,9 @@ export interface RosterOperator {
   releaseTiming?: ReleaseTiming;
   /** Until when the debut lasts (Operator.availableUntil); absent in releases from before it. */
   availableUntil?: string;
+  /** Show CN's sort key for an operator with no Global date on record: the calendar's forecast
+   *  Global start (lib/operators/rosterReleaseForecast.ts). Never shown as a date. */
+  releaseForecast?: string;
   characterInfo?: Record<string, string> | null;
 }
 

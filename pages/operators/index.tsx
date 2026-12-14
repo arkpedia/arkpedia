@@ -22,6 +22,7 @@ import {
 } from '@/lib/operators/obtainMethods';
 import { getLimitedBannerInfoLookup, getCelebrationBannerDates, type LimitedOperatorInfo } from '@/lib/gacha/limitedBannerType';
 import { getAllHeadhuntingBanners } from '@/lib/gacha/headhuntingBannerData';
+import { rosterReleaseForecasts } from '@/lib/operators/rosterReleaseForecast';
 import { limitedOperatorNote } from '@/lib/gacha/limitedRerunNotes';
 import { operatorSearchMatcher } from '@/lib/operators/operatorSearch';
 import { useOperatorSearchCatalogue } from '@/lib/operators/useOperatorSearchCatalogue';
@@ -86,6 +87,12 @@ function daysUntilRelease(op: RosterOperator, clock: number): number | null {
 
 function isComingSoon(days: number | null): boolean {
   return days !== null && days > 0 && days <= COMING_SOON_WINDOW_DAYS;
+}
+
+/** When Global gets the operator: its own date, else the calendar's forecast (releaseForecast). */
+function expectedRelease(op: RosterOperator): number | undefined {
+  const at = operatorRelease(op)?.at ?? (op.releaseForecast ? Date.parse(op.releaseForecast) : NaN);
+  return Number.isFinite(at) ? at : undefined;
 }
 
 /** Not on Global yet: a release date still ahead, or no usable date and the isFuture flag. */
@@ -301,15 +308,16 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
         const relDiff = searchRank(a) - searchRank(b);
         if (relDiff !== 0) return relDiff;
       }
-      // Show CN puts the operators Global does not have yet in front, earliest release first,
-      // so pressing it shows what it added; the Global roster follows in the chosen order.
+      // Show CN puts the operators Global does not have yet in front, earliest release first
+      // (the forecast where no date is on record), so pressing it shows what it added; the
+      // Global roster follows in the chosen order.
       if (showUnreleased) {
         const aCn = isUnreleased(a, daysUntilRelease(a, clock));
         const bCn = isUnreleased(b, daysUntilRelease(b, clock));
         if (aCn !== bCn) return aCn ? -1 : 1;
         if (aCn) {
-          const da = operatorRelease(a)?.at;
-          const db = operatorRelease(b)?.at;
+          const da = expectedRelease(a);
+          const db = expectedRelease(b);
           if (da !== db) {
             if (da === undefined) return 1; // missing dates sort last
             if (db === undefined) return -1;
@@ -339,14 +347,6 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
         const rankDiff = factionMatchRank(a, factionFilter) - factionMatchRank(b, factionFilter);
         if (rankDiff !== 0) return rankDiff;
       }
-      // Recently-released ("Now Available") operators get top priority
-      // -- something the player can actually go get right now, ahead of
-      // "coming soon" (which is still pending) -- regardless of the
-      // active sort field (but still after a genuine name search match,
-      // since that's a specific, deliberate lookup).
-      const aAvailable = isDebutAvailable(a, clock);
-      const bAvailable = isDebutAvailable(b, clock);
-      if (aAvailable !== bAvailable) return aAvailable ? -1 : 1;
       // Operators releasing within the next 10 days are prioritized to
       // the front, regardless of the active sort field -- "almost
       // here" content is worth surfacing prominently, ahead of the
@@ -778,7 +778,11 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/op
   const banners = getAllHeadhuntingBanners();
   const limitedBannerInfo = getLimitedBannerInfoLookup(banners);
   const celebrationBannerDates = getCelebrationBannerDates(banners);
-  return { props: { operators, limitedBannerInfo, celebrationBannerDates, releaseScheduleResolved: true } };
+  const forecasts = rosterReleaseForecasts(operators, banners);
+  return { props: {
+    operators: operators.map(op => (forecasts[op.name] ? { ...op, releaseForecast: forecasts[op.name] } : op)),
+    limitedBannerInfo, celebrationBannerDates, releaseScheduleResolved: true,
+  } };
 }, { finalize: async props => {
   // Workers ship the same public roster fields as a static asset so an older live
   // content release can use the new sorts before its next scheduled export.
