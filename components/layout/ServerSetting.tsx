@@ -4,6 +4,7 @@ import { SERVER_IDS } from '@/lib/account-import/yostar';
 import { formatCountdown } from '@/lib/schedule/opsSchedules';
 import { SiteTextContext, useSiteText } from '@/lib/i18n/useSiteText';
 import { useReaderClock } from '@/lib/time/readerClock';
+import { replayClockSync } from '@/lib/ui/clockSync';
 import { SERVER_TIME, serverClockAt, serverOffsetLabel } from '@/lib/time/servers.mjs';
 import { chooseSiteServer, useSiteServer } from '@/lib/time/siteServer';
 import { COMMON_TEXT } from '@/components/ui/strings';
@@ -36,9 +37,14 @@ export default function ServerSetting() {
     title: t('clock.resetTitle', { server: common(`server.${id}`), hour: String(SERVER_TIME[id].resetHour).padStart(2, '0'), offset: serverOffsetLabel(id) }),
     label: <span className="site-server-option">{common(`server.${id}`)}<span className="site-server-zone">{serverOffsetLabel(id)}</span></span>,
   }));
+  // The reader's own choice blinks the times back on, here and in the header (lib/ui/clockSync.ts).
+  const choose = (next: typeof server) => {
+    chooseSiteServer(next);
+    replayClockSync();
+  };
   return <>
     <p className="label-tag">{t('settings.server')}</p>
-    <SegmentedControl label={t('settings.server')} className="site-server-options" options={options} value={server} onChange={chooseSiteServer} />
+    <SegmentedControl label={t('settings.server')} className="site-server-options" options={options} value={server} onChange={choose} />
     <dl className="site-server-times">
       <dt>{t('settings.serverTime')}</dt><dd>{time && `${time.clock} ${serverOffsetLabel(server)}`}</dd>
       <dt>{t('settings.dailyReset')}</dt><dd>{time && `${hour} (${formatCountdown(time.reset - now)})`}</dd>

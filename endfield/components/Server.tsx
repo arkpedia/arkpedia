@@ -3,6 +3,8 @@ import ActionPopover, { SETTINGS_MENU_CAP } from '@/components/ui/ActionPopover'
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { createLocalStore } from '@/lib/tier-list/localStore';
 import { useReaderClock } from '@/lib/time/readerClock';
+import { replayClockSync } from '@/lib/ui/clockSync';
+import { switchTheme } from '@/lib/ui/themeSwitch';
 import { localReset, resetTime, servers, serverTime, serverZone, type Server } from '../lib/server';
 import { THEME_COLOR } from '../lib/theme';
 import styles from './Server.module.css';
@@ -13,6 +15,13 @@ const preference = createLocalStore<Server>('arkpedia-endfield-server', 'endfiel
     return value === 'americas' || value === 'asia' ? value : null;
   } catch { return null; }
 }, 'americas');
+
+// The reader's own switch, not the store: a stored server arriving at hydration, or from
+// another tab, changes the times without the re-sync blink (lib/ui/clockSync.ts).
+function choose(server: Server) {
+  preference.write(server);
+  replayClockSync();
+}
 
 const Clock = createContext<{ server: Server; time: ReturnType<typeof serverTime> | null }>({ server: 'americas', time: null });
 
@@ -36,7 +45,7 @@ export function ServerClock({ variant = 'bar' }: { variant?: 'bar' | 'mobile' | 
   return <button type="button" className={`btn-bare site-nav-clock site-nav-clock-${variant} ${styles.clock}`}
     title={`${region}. Daily reset at ${resetTime} server time. ${switchLabel}`}
     aria-label={`Server time ${clock}, ${region}. Daily reset at ${resetTime} in ${remaining}. ${switchLabel}`}
-    onClick={() => preference.write(next)}>
+    onClick={() => choose(next)}>
     <span className="site-nav-clock-label">{mobile ? zone : 'Server time'}</span>
     <span className="site-nav-clock-time">{clock}</span>
     <span className="site-nav-clock-sep" aria-hidden="true" />
@@ -54,15 +63,11 @@ function Preferences() {
   const { server, time } = useContext(Clock);
   const [light, setLight] = useState(() => document.documentElement.dataset.theme === 'light');
   const next = light ? 'dark' : 'light';
-  function toggleTheme() {
-    setLight(!light);
-    document.documentElement.dataset.theme = next;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[next]);
-    try { localStorage.setItem('theme', next); } catch { /* Available for this visit only. */ }
-  }
+  // Arkpedia's wipe and storage (lib/ui/themeSwitch.ts), with this site's chrome colour.
+  const toggleTheme = () => switchTheme(next, { themeColor: THEME_COLOR[next], render: () => setLight(next === 'light') });
   return <>
     <p className="label-tag">Game server</p>
-    <SegmentedControl label="Game server" className="site-server-options" options={options} value={server} onChange={preference.write} />
+    <SegmentedControl label="Game server" className="site-server-options" options={options} value={server} onChange={choose} />
     <dl className="site-server-times">
       <dt>Server time</dt><dd>{time?.clock} {serverZone(server)}</dd>
       <dt>Daily reset</dt><dd>{resetTime} ({time?.remaining})</dd>

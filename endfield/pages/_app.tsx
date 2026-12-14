@@ -32,6 +32,7 @@ import '@/styles/core/motion.css';
 import '../theme.css';
 import styles from '../components/Edition.module.css';
 import music from '../components/Music.module.css';
+import { watchRouteMotion } from '@/lib/nav/routeMotion';
 import { watchScrollRestoration } from '@/lib/nav/scrollRestoration';
 import { watchImageArrivals } from '@/lib/ui/imageArrival';
 import Navigation, { Footer } from '../components/Navigation';
@@ -72,6 +73,9 @@ export default function EndfieldApp({ Component, pageProps }: AppProps) {
     // The listener persists across navigations and tracks its own current URL.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router.events]);
+  // Arkpedia's loading line in the nav for a page slow to come (lib/nav/routeMotion.ts).
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => watchRouteMotion(router), [router.events]);
 
   return <>
     <Head>

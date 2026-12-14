@@ -883,3 +883,56 @@
     100% { opacity: 0; transform: translate(calc(-50% - 24px), -50%) scale(0.98); }
   }
 }
+
+/* --- Motion sweep 2026-12: U1 theme switch, route pending, server clock -----------------
+   Chrome on both sites; Endfield loads this file too (endfield/pages/_app.tsx). */
+@media (prefers-reduced-motion: no-preference) {
+  /* Theme switch (lib/ui/themeSwitch.ts). The new theme is uncovered from the right edge,
+     where Settings sits, to past the left, behind an edge slanted 12deg: its foot trails its
+     head by 21.3vh (tan 12deg of the full height), and both ends travel the same distance,
+     so the slant holds the whole way. The old theme's picture stays still underneath. While
+     it runs nothing else is named, so the nav bars and the Stronghold companion's rows ride
+     in the one picture instead of cross-fading on gamemodes.css's 200ms groups, and no
+     transition runs, since the new picture is the live page and a 150ms colour fade would
+     play inside it half in the old theme. The overlay lets a second press through to the
+     button, which ends the wipe. Not the root itself: it is the picture being wiped. */
+  :root[data-theme-wipe] *,
+  :root[data-theme-wipe] *::before,
+  :root[data-theme-wipe] *::after { view-transition-name: none !important; transition: none !important; }
+  :root[data-theme-wipe]::view-transition { pointer-events: none; }
+  :root[data-theme-wipe]::view-transition-old(root) { animation: none; }
+  :root[data-theme-wipe]::view-transition-new(root) {
+    animation: theme-wipe-in 520ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    mix-blend-mode: normal;
+  }
+  @keyframes theme-wipe-in {
+    from { clip-path: polygon(100% 0, calc(100% + 22vh) 0, calc(100% + 22vh) 100%, calc(100% + 21.3vh) 100%); }
+    to { clip-path: polygon(-21.3vh 0, calc(100% + 22vh) 0, calc(100% + 22vh) 100%, 0 100%); }
+  }
+
+  /* Route pending (lib/nav/routeMotion.ts): the still rule nav.css draws becomes a third of
+     itself running along the bar, gone past the right edge before it comes round again. It
+     runs only while html[data-route] is set, and keeps running through the 120ms
+     "settling" fade, so it never jumps back to its start as it goes. */
+  html[data-route] :is(.site-nav, .mobile-nav-bar)::after {
+    scale: 0.3 1;
+    animation: route-pending 1.1s linear infinite;
+  }
+  html[data-route="pending"] :is(.site-nav, .mobile-nav-bar)::after { opacity: 0.5; }
+  :is(.site-nav, .mobile-nav-bar)::after { transition: opacity 120ms ease; }
+  @keyframes route-pending {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(334%); }
+  }
+
+  /* Server clock re-sync (lib/ui/clockSync.ts, set by the reader's own switch only): every
+     clock strip and Settings' times blink back on as the Holographic Combat Matrix's
+     readouts do (hcm-blink-on, above), label, time and countdown a beat apart. Fill
+     backwards only, so each part ends as it rests. */
+  .site-nav-clock[data-clock-sync] :is(.site-nav-clock-label, .site-nav-clock-time, .site-nav-clock-reset),
+  .site-server-times[data-clock-sync] dd { animation: hcm-blink-on 0.3s steps(1, end) backwards; }
+  .site-nav-clock[data-clock-sync] .site-nav-clock-time,
+  .site-server-times[data-clock-sync] dd:nth-of-type(2) { animation-delay: 40ms; }
+  .site-nav-clock[data-clock-sync] .site-nav-clock-reset,
+  .site-server-times[data-clock-sync] dd:nth-of-type(3) { animation-delay: 80ms; }
+}

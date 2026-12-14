@@ -100,6 +100,7 @@ import { flushSync } from 'react-dom';
 import { watchBrowserDataReset } from '@/lib/account/resetData';
 import { useRouter } from 'next/router';
 import { recordPage } from '@/lib/nav/pageTrail';
+import { watchRouteMotion } from '@/lib/nav/routeMotion';
 import { watchScrollRestoration } from '@/lib/nav/scrollRestoration';
 import { watchPrivacyWithdrawal } from '@/lib/privacy/preferences';
 import MajorUpdateNotice from '@/components/site-updates/MajorUpdateNotice';
@@ -152,6 +153,9 @@ function SiteApp({ Component, pageProps }: AppProps) {
   // Keep the watcher across page transitions; it tracks its current URL internally.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => watchScrollRestoration(router), [router.events]);
+  // The nav's loading line for a page slow to come (lib/nav/routeMotion.ts).
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => watchRouteMotion(router), [router.events]);
   useEffect(() => {
     recordPage(router.asPath);
     router.events.on('routeChangeComplete', recordPage);

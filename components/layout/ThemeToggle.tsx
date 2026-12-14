@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Image from '@/components/content/ContentImage';
 import { THEME_COLOR } from '@/lib/nav/themeColor';
+import { switchTheme } from '@/lib/ui/themeSwitch';
 import { CLOUD_RESTORED_EVENT } from '@/lib/cloud-account/events';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { CHROME_TEXT } from './strings';
@@ -16,24 +17,11 @@ export default function ThemeToggle({ menu = false }: { menu?: boolean }) {
     return () => window.removeEventListener(CLOUD_RESTORED_EVENT, read);
   }, []);
 
+  // The wipe, the stored choice and the browser chrome's colour (the boot script in
+  // _document does the same for the first paint) are lib/ui/themeSwitch.ts's.
   function toggle() {
     const next = theme === 'light' ? 'dark' : 'light';
-    setTheme(next);
-    if (next === 'light') {
-      document.documentElement.setAttribute('data-theme', 'light');
-    } else {
-      document.documentElement.removeAttribute('data-theme');
-    }
-    try {
-      localStorage.setItem('theme', next);
-    } catch {
-      // localStorage unavailable (private browsing, etc.) -- theme
-      // just won't persist across visits, not worth failing over.
-    }
-    // Keep browser chrome (mobile URL bar etc.) on the theme's --bg; the boot
-    // script in _document does the same for the initial paint.
-    document.querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', THEME_COLOR[next === 'light' ? 'light' : 'dark']);
+    switchTheme(next, { themeColor: THEME_COLOR[next], render: () => setTheme(next) });
   }
 
   // Avoid a server/client mismatch -- render nothing until mounted,
