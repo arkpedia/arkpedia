@@ -5,7 +5,7 @@ import { flushSync } from 'react-dom';
  * Settings (endfield/components/Server.tsx).
  *
  * The new theme wipes across the page from the right, where Settings sits, behind a
- * slanted edge (styles/core/motion.css, "Motion sweep 2026-12: theme switch"). It is a
+ * slanted edge (styles/core/motion.css, the "Motion sweep 2026-12: U1" block). It is a
  * view transition: the browser pictures the page in the old theme, the theme changes
  * underneath, and the picture of the new one is uncovered over the old. Only paint moves;
  * the page under it changed in one step, as it always has.

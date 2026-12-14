@@ -3,7 +3,7 @@
  * own button, or Settings), every clock strip (.site-nav-clock: bar, phone bar, drawer) and
  * Settings' times (.site-server-times) blink back on, label, time and countdown a beat apart,
  * so a switch made in Settings visibly lands in the bar too. The look is the Holographic
- * Combat Matrix's hcm-blink-on (styles/core/motion.css, "Motion sweep 2026-12: server clock").
+ * Combat Matrix's hcm-blink-on (styles/core/motion.css, the "Motion sweep 2026-12: U1" block).
  *
  * Called from the switch handlers only. Not from the store's subscription, so a server
  * restored from storage at hydration, or chosen in another tab, changes the times without

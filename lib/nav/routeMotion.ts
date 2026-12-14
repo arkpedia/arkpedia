@@ -18,13 +18,15 @@ export function watchRouteMotion(router: NextRouter): () => void {
   const root = document.documentElement;
   let wait: ReturnType<typeof setTimeout> | undefined;
   let settle: ReturnType<typeof setTimeout> | undefined;
+  let latest: string | null = null;
   const clear = () => {
     clearTimeout(wait);
     clearTimeout(settle);
     root.removeAttribute(ROUTE);
   };
-  const start = (_url: string, { shallow }: { shallow: boolean }) => {
+  const start = (url: string, { shallow }: { shallow: boolean }) => {
     if (shallow) return;
+    latest = url;
     clear();
     wait = setTimeout(() => root.setAttribute(ROUTE, 'pending'), PENDING_MS);
   };
@@ -37,11 +39,18 @@ export function watchRouteMotion(router: NextRouter): () => void {
     root.setAttribute(ROUTE, 'settling');
     settle = setTimeout(() => root.removeAttribute(ROUTE), SETTLE_MS);
   };
-  // A navigation cut short by the next one reports a cancelled error after the next one
-  // has started: that one's line stays.
-  const error = (err: { cancelled?: boolean } | null) => {
-    if (!err?.cancelled) clear();
+  /* Next reports a navigation cut short by the next one before that one starts (or, for a
+     hash-only jump, instead of a start), so an error clears the line. A late one, from a
+     navigation already replaced by a newer start, is not this line's to clear. */
+  const error = (err: { cancelled?: boolean } | null, url: string) => {
+    if (err?.cancelled && latest !== null && url !== latest) return;
+    clear();
   };
+  // Restored from the back-forward cache: whatever was pending when the page was left is not.
+  const restored = (event: PageTransitionEvent) => {
+    if (event.persisted) clear();
+  };
+  window.addEventListener('pageshow', restored);
   router.events.on('routeChangeStart', start);
   router.events.on('routeChangeComplete', complete);
   router.events.on('routeChangeError', error);
@@ -49,6 +58,7 @@ export function watchRouteMotion(router: NextRouter): () => void {
     router.events.off('routeChangeStart', start);
     router.events.off('routeChangeComplete', complete);
     router.events.off('routeChangeError', error);
+    window.removeEventListener('pageshow', restored);
     clear();
   };
 }

@@ -406,7 +406,7 @@
    edge until it arrives (lib/nav/routeMotion.ts sets html[data-route] 150ms into a
    navigation, so a quick hop shows nothing). Neutral ink, not teal: loading is not the
    current thing. Still under reduced motion, a full-width rule; with motion a segment of
-   it runs along the bar (styles/core/motion.css, "Motion sweep 2026-12: route pending").
+   it runs along the bar (styles/core/motion.css, the "Motion sweep 2026-12: U1" block).
    Both bars are fixed, so they hold it; it takes no room. */
 .site-nav::after,
 .mobile-nav-bar::after {
