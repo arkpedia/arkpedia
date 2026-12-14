@@ -49,11 +49,13 @@ export default function RewardImageDialog({ title, summary, artwork, rewardNote,
     return () => { cancelled = true; if (src) URL.revokeObjectURL(src); };
   }, [title, summary, artwork, rewardNote, skins, welfare, resolve, attempt, officialNames]);
 
-  async function copyLink() {
-    const link = new URL(window.location.href);
-    link.hash = 'rewards/image';
-    try { await navigator.clipboard.writeText(link.href); setNote(text('image.copied')); }
-    catch { setNote(link.href); }
+  async function copyImage() {
+    if (!image) return;
+    try {
+      if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') throw new Error('unavailable');
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': image.blob })]);
+      setNote(text('image.copied'));
+    } catch { setNote(text('image.copyUnavailable')); }
   }
 
   return <ImportDialog title={text('image.title', { event: title })} className="reward-image-dialog account-dialog-fit" onClose={onClose}>
@@ -73,7 +75,7 @@ export default function RewardImageDialog({ title, summary, artwork, rewardNote,
       <p className="hint" id="reward-image-help">{text('image.help')}</p>
       {note && <p className="hint" role="status">{note}</p>}
       <div className="reward-image-actions">
-        <button type="button" className="btn" onClick={copyLink}>{text('image.copy')}</button>
+        <button type="button" className="btn" disabled={!image} onClick={() => void copyImage()}>{text('image.copy')}</button>
         <button type="button" className="btn primary" disabled={!image} onClick={() => {
           if (image) downloadBlob(image.blob, `${title.replace(/[\\/:*?"<>|]/g, '')} rewards.png`);
         }}>{text('image.save')}</button>
