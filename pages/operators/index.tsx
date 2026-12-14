@@ -88,6 +88,11 @@ function isComingSoon(days: number | null): boolean {
   return days !== null && days > 0 && days <= COMING_SOON_WINDOW_DAYS;
 }
 
+/** Not on Global yet: a release date still ahead, or no usable date and the isFuture flag. */
+function isUnreleased(op: RosterOperator, days: number | null): boolean {
+  return days === null ? !!op.isFuture : days > 0;
+}
+
 type OperatorText = SiteText<typeof OPERATOR_TEXT.messages>;
 
 /** Each welfare source's message, by the label obtainMethods.ts files it under. */
@@ -296,6 +301,26 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
         const relDiff = searchRank(a) - searchRank(b);
         if (relDiff !== 0) return relDiff;
       }
+      // Show CN puts the operators Global does not have yet in front, earliest release first,
+      // so pressing it shows what it added; the Global roster follows in the chosen order.
+      if (showUnreleased) {
+        const aCn = isUnreleased(a, daysUntilRelease(a, clock));
+        const bCn = isUnreleased(b, daysUntilRelease(b, clock));
+        if (aCn !== bCn) return aCn ? -1 : 1;
+        if (aCn) {
+          const da = operatorRelease(a)?.at;
+          const db = operatorRelease(b)?.at;
+          if (da !== db) {
+            if (da === undefined) return 1; // missing dates sort last
+            if (db === undefined) return -1;
+            return da - db;
+          }
+          const ra = a.rarity ?? -1;
+          const rb = b.rarity ?? -1;
+          if (ra !== rb) return rb - ra;
+          return a.name.localeCompare(b.name);
+        }
+      }
       if (sortValue) {
         const difference = compareRosterValue(sortValue(a), sortValue(b), sortDir === 'asc');
         if (difference) return difference;
@@ -345,7 +370,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
       if (ra !== rb) return sortDir === 'desc' ? rb - ra : ra - rb;
       return a.name.localeCompare(b.name);
     });
-  }, [matching, factionFilter, searchRank, search, sortDir, sortField, sortValue, clock, account, owned, ownedNames]);
+  }, [matching, showUnreleased, factionFilter, searchRank, search, sortDir, sortField, sortValue, clock, account, owned, ownedNames]);
   /* A filter chip's press paints before the roster is refiltered: the chips read the filters,
      the grid this deferred copy (360 ms per press in the field, 2026-10-27). */
   const shown = useDeferredValue(filtered);
