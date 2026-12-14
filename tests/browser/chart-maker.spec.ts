@@ -8,7 +8,9 @@ const pool = (page: Page) => page.locator('[data-pool-list] [data-item]');
 const cell = (page: Page, n: number) => page.locator('[data-row]').nth(n);
 const plane = (page: Page) => page.locator('[data-plane]');
 const cellItems = (page: Page) => page.evaluate(() => [...document.querySelectorAll('[data-row]')].map((box) => [...box.querySelectorAll('[data-item]')].map((tile) => tile.getAttribute('aria-label'))));
-const points = (page: Page) => page.evaluate(() => { const box = document.querySelector('[data-plane]')!.getBoundingClientRect(); return [...document.querySelectorAll('[data-plane] [data-item]')].map((tile) => { const r = tile.getBoundingClientRect(); return { name: tile.getAttribute('aria-label'), x: (r.left + r.width / 2 - box.left) / box.width, y: (r.top + r.height / 2 - box.top) / box.height }; }); });
+/* Rounded: a tile just dropped settles in from a touch larger (motion.css), scaled about its
+   point, which leaves its centre where it was but for float noise in the last digits. */
+const points = (page: Page) => page.evaluate(() => { const box = document.querySelector('[data-plane]')!.getBoundingClientRect(); const round = (n: number) => Math.round(n * 1e5) / 1e5; return [...document.querySelectorAll('[data-plane] [data-item]')].map((tile) => { const r = tile.getBoundingClientRect(); return { name: tile.getAttribute('aria-label'), x: round((r.left + r.width / 2 - box.left) / box.width), y: round((r.top + r.height / 2 - box.top) / box.height) }; }); });
 const names = (page: Page, count: number) => pool(page).evaluateAll((tiles, n) => tiles.slice(0, n).map((tile) => tile.getAttribute('aria-label')), count);
 const centre = async (target: Locator) => { const box = (await target.boundingBox())!; return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; };
 const mobile = (info: TestInfo) => info.project.name === 'mobile';
