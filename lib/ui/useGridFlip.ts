@@ -48,10 +48,12 @@ export function useGridFlip(grid: RefObject<HTMLElement | null>, signature: stri
 
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const press = (event: Event) => {
+    const press = (event: PointerEvent | KeyboardEvent) => {
       const el = grid.current;
       const target = event.target as Element | null;
       if (!el || reduced.matches || (target && el.contains(target))) return;
+      // A mouse's back button or a history shortcut restores the last filters: no glide.
+      if ('button' in event ? event.button !== 0 : event.altKey || event.ctrlKey || event.metaKey) return;
       // Typing in a search box reorders nothing a glide should show.
       if (target?.closest('input:not([type="checkbox"], [type="radio"]), textarea')) return;
       before.current = { at: performance.now(), places: places(el) };

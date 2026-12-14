@@ -625,7 +625,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
      picture came (WARM_WAIT_MS), keep the quiet cross-fade ('fade'). Nothing at load, or on
      another operator, whose picture just replaces this one. */
   const pickedRef = useRef<number | null>(null);
-  const [artTurn, setArtTurn] = useState<{ dir: 'next' | 'prev'; wipe: boolean; seq: number } | null>(null);
+  const [artTurn, setArtTurn] = useState<{ dir: 'next' | 'prev'; wipe: boolean; seq: number; operator: string } | null>(null);
   const artRef = useRef<HTMLDivElement>(null);
 
   // Client-side navigation to a different operator (e.g. via the header
@@ -667,16 +667,16 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   useEffect(() => {
     if (activeIndex === shownIndex || !ready.has(activeIndex)) return;
     setShownIndex(activeIndex);
-    setArtTurn(turn => ({ dir: turnDirection(shownIndex, activeIndex, appearances.length), wipe: pickedRef.current === activeIndex, seq: (turn?.seq ?? 0) + 1 }));
-  }, [activeIndex, shownIndex, ready, appearances.length]);
+    setArtTurn(turn => ({ dir: turnDirection(shownIndex, activeIndex, appearances.length), wipe: pickedRef.current === activeIndex, seq: (turn?.seq ?? 0) + 1, operator: operator.name }));
+  }, [activeIndex, shownIndex, ready, appearances.length, operator.name]);
   useEffect(() => {
     if (activeIndex === shownIndex) return;
     const timer = setTimeout(() => {
       setShownIndex(activeIndex);
-      setArtTurn(turn => ({ dir: turnDirection(shownIndex, activeIndex, appearances.length), wipe: false, seq: (turn?.seq ?? 0) + 1 }));
+      setArtTurn(turn => ({ dir: turnDirection(shownIndex, activeIndex, appearances.length), wipe: false, seq: (turn?.seq ?? 0) + 1, operator: operator.name }));
     }, WARM_WAIT_MS);
     return () => clearTimeout(timer);
-  }, [activeIndex, shownIndex, appearances.length]);
+  }, [activeIndex, shownIndex, appearances.length, operator.name]);
 
   function selectAppearance(index: number) {
     pickedRef.current = index;
@@ -689,7 +689,10 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
 
   /** What the artwork, its caption, its zoom and its credits show: the outfit on screen. */
   const shownAppearance = appearances[shownIndex];
-  const artMotion = artTurn ? (artTurn.wipe ? artTurn.dir : 'fade') : undefined;
+  /* Only this operator's turn: the reset above runs after the first paint of another
+     operator, which would otherwise start its picture on the last turn's wipe. */
+  const shownTurn = artTurn?.operator === operator.name ? artTurn : null;
+  const artMotion = shownTurn ? (shownTurn.wipe ? shownTurn.dir : 'fade') : undefined;
   const warmTarget = activeIndex !== shownIndex ? activeIndex : warmIndex !== null && warmIndex !== shownIndex ? warmIndex : null;
   const warmAppearance = warmTarget !== null ? appearances[warmTarget] : null;
   const [prevAppearance, setPrevAppearance] = useState<Appearance | null>(null);
@@ -701,7 +704,11 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
     if (prevAppearanceRef.current !== null && prevAppearanceRef.current.label !== shownAppearance?.label) {
       setPrevAppearance(prevAppearanceRef.current);
       if (imageTimeoutRef.current) clearTimeout(imageTimeoutRef.current);
-      imageTimeoutRef.current = setTimeout(() => setPrevAppearance(null), 450);
+      // The turn's marks go with the outgoing picture, so nothing replays the wipe later.
+      imageTimeoutRef.current = setTimeout(() => {
+        setPrevAppearance(null);
+        setArtTurn(null);
+      }, 450);
     }
     prevAppearanceRef.current = shownAppearance || null;
     return () => {
@@ -886,8 +893,9 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   // Skill effects, timings and upgrade costs share one selection.
   const [activeSkillIndex, setActiveSkillIndex] = useState(0);
   /* The reader's last skill switch, for the title's handoff and the detail's cue (motion.css,
-     the U4 block): rev stays 0 until the first, so nothing plays at load or on another
-     operator; `from` is the title leaving, cleared once it has gone. */
+     the U4 block): `from` is the title leaving, set only by a switch and cleared once it has
+     gone, and the marks go with it, so nothing plays at load, on another operator, or again
+     when a box is shown anew. */
   const [skillTurn, setSkillTurn] = useState<{ from: number | null; dir: 'next' | 'prev'; rev: number }>({ from: null, dir: 'next', rev: 0 });
   function pickSkill(index: number) {
     if (index === activeSkillIndex) return;
@@ -1109,7 +1117,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
               ) : (
                 <div className="op-carousel-main-empty">{text('page.noImage')}</div>
               )}
-              {prevAppearance && artTurn?.wipe && <span key={artTurn.seq} className="op-carousel-glint" data-art-glint={artTurn.dir} aria-hidden="true" />}
+              {prevAppearance && shownTurn?.wipe && <span key={shownTurn.seq} className="op-carousel-glint" data-art-glint={shownTurn.dir} aria-hidden="true" />}
             </div>
 
             <OperatorChibi key={`chibi-${operator.name}`} voiceData={voiceData} appearance={shownAppearance?.label ?? 'Base'} onOpen={() => setRotating(false)} models={chibis[shownAppearance?.label ?? ''] ?? null} label={`${operator.name} — ${shownAppearance?.label ?? ''}`} />
@@ -1292,8 +1300,8 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                       {skillList.map((skill, index) => (
                         <span key={index} className={pageStyles.skillTitleVariant}
                           aria-hidden={index !== activeSkillIndex} data-current={index === activeSkillIndex}
-                          data-skill-title={skillTurn.rev === 0 ? undefined : index === activeSkillIndex ? 'enter' : index === skillTurn.from ? 'exit' : undefined}
-                          data-dir={skillTurn.rev === 0 ? undefined : skillTurn.dir}>
+                          data-skill-title={skillTurn.from === null ? undefined : index === activeSkillIndex ? 'enter' : index === skillTurn.from ? 'exit' : undefined}
+                          data-dir={skillTurn.from === null ? undefined : skillTurn.dir}>
                           <span>{recordText.skillName(index, skill.name) || text('skills.tab', { number: index + 1 })}</span>
                         </span>
                       ))}
@@ -1312,7 +1320,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                     </div>
 
                     {activeStep && (
-                      <div className="op-skill-step-detail" data-skill-turn={skillTurn.rev === 0 ? undefined : skillTurn.rev % 2 ? 'a' : 'b'}>
+                      <div className="op-skill-step-detail" data-skill-turn={skillTurn.from === null ? undefined : skillTurn.rev % 2 ? 'a' : 'b'}>
                         <dl className={pageStyles.skillMetrics}>
                           <div className={/^auto\b/i.test(activeSkill.recoveryType || '') ? pageStyles.skillMetricAuto : /^(?:offensive|defensive)\b/i.test(activeSkill.recoveryType || '') ? pageStyles.skillMetricAmber : undefined}><dt>{text('skills.spRecovery')}</dt><dd>{(activeSkill.recoveryType === recovery ? recovery?.replace(/ Recovery$/i, '') : recovery) || '—'}</dd></div>
                           <div className={/^auto\b/i.test(activeSkill.activationType || '') ? pageStyles.skillMetricAuto : /^manual\b/i.test(activeSkill.activationType || '') ? pageStyles.skillMetricAmber : undefined}><dt>{text('skills.activation')}</dt><dd>{recordText.control(activeSkill.activationType) || '—'}</dd></div>

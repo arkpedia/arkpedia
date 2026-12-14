@@ -47,15 +47,17 @@ export function useOperatorSections(name: string) {
     setActive(key);
     return target;
   }, []);
-  /* The landing ring once for a #section or ?skill= arrival, then only from jump(): its own
-     router.replace re-runs the arrival effect, which must not ring the box twice. */
-  const arrival = useRef(true);
+  /* The landing ring once per operator for a #section or ?skill= arrival (the page is not
+     remounted when the search swaps operators), then only from jump(): its own
+     router.replace re-runs the arrival effect, which must not ring the box twice. This
+     names the operator whose arrival is done. */
+  const arrived = useRef<string | null>(null);
 
   useClientLayoutEffect(() => {
     if (!router.isReady) return;
     const key = requestedSection(router.asPath);
     if (!key) {
-      arrival.current = false;
+      arrived.current = name;
       return;
     }
     // The skill descriptions above the target can reflow when the local font loads.
@@ -65,12 +67,12 @@ export function useOperatorSections(name: string) {
       void document.fonts.ready.then(() => {
         if (cancelled) return;
         const target = show(key, false);
-        if (arrival.current) land(target);
-        arrival.current = false;
+        if (arrived.current !== name) land(target);
+        arrived.current = name;
       });
     });
     return () => { cancelled = true; cancelAnimationFrame(frame); };
-  }, [router.isReady, router.asPath, show]);
+  }, [router.isReady, router.asPath, show, name]);
 
   useClientLayoutEffect(() => {
     const area = reading.current, bar = header.current;
@@ -109,7 +111,7 @@ export function useOperatorSections(name: string) {
   }, [name]);
 
   function jump(key: string) {
-    arrival.current = false;
+    arrived.current = name;
     land(show(key, true));
     const path = operatorPath(name);
     const suffix = SKILL_KINDS.some(kind => kind === key) ? `?skill=${key}` : `#${key}`;
