@@ -720,7 +720,7 @@
    names its server over its UTC offset, and the chosen server's times follow as a short list. */
 .site-server-option { display: grid; justify-items: center; gap: 2px; }
 .site-server-zone { display: block; font: 500 10px/1.1 var(--font-mono); letter-spacing: normal; text-transform: none; }
-.site-server-options .filter-chip:has(.site-server-option) { height: auto; min-height: 40px; padding-block: 5px; }
+.site-server-options .filter-chip:has(.site-server-option) { height: auto; padding-block: 5px; }
 .site-server-times {
   display: grid;
   grid-template-columns: auto 1fr;

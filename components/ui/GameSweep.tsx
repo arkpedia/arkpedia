@@ -9,11 +9,12 @@ export type SweepGame = 'arknights' | 'endfield';
  *
  * `leave` is the header's switch to the other site: the overlay holds at the end instead of
  * fading, with the destination's ground drawn in behind the beam, so the page is covered when
- * the browser swaps documents. The arriving site plays the second half (lib/edition/arrival.ts).
+ * the browser swaps documents. The arriving site plays the second half (lib/edition/editions.ts).
  * Under reduced motion only that cover shows, without movement.
  *
  * `accent` names the palette the beam is drawn in when the page's own accent belongs to the
- * other game: Endfield yellow on Arkpedia (`.endfield-poll`), Arkpedia teal on the Endfield site.
+ * other game: Endfield yellow on Arkpedia (`.endfield-poll`), Arkpedia teal on the Endfield site
+ * (`.arknights-accent`), both in styles/core/shared.css.
  */
 export default function GameSweep({ game, stamp, leave = false, accent = 'page', onAnimationEnd }: {
   game: SweepGame;
@@ -22,7 +23,7 @@ export default function GameSweep({ game, stamp, leave = false, accent = 'page',
   accent?: 'page' | 'endfield' | 'arknights';
   onAnimationEnd?: () => void;
 }) {
-  const palette = accent === 'endfield' ? ' endfield-poll' : accent === 'arknights' ? ` ${styles.arknightsAccent}` : '';
+  const palette = accent === 'endfield' ? ' endfield-poll' : accent === 'arknights' ? ' arknights-accent' : '';
   return (
     <div
       className={`${styles.sweep}${palette}`}

@@ -136,7 +136,6 @@
 .peek:focus-visible .bubble { outline: 2px solid var(--teal); outline-offset: 2px; }
 
 :root[data-theme="light"] .bubble { box-shadow: 0 6px 16px rgb(20 30 40 / 14%); }
-:root[data-theme="light"] .mascotImage { --sticker-line: #fff; }
 
 /* The phone menu's header: the character stands on the brand row (the server clock is right
    under it), and the bubble speaks beside it where the row is empty (`side`), or under it

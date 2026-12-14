@@ -3,7 +3,6 @@ import { useCallback, useEffect, useId, useRef, useState, type MouseEvent, type 
 import { createPortal } from 'react-dom';
 import GameSweep from '@/components/ui/GameSweep';
 import { clearArrival, EDITION_NAME, otherEdition, switchHref, type Edition } from '@/lib/edition/editions';
-import sweepStyles from '@/components/ui/GameSweep.module.css';
 import styles from './EditionSwitch.module.css';
 
 /** How long the character waits before ducking back, unless the reader is pointing at it
@@ -149,12 +148,14 @@ export default function EditionSwitch({ edition, text, mascot, mascotAlt, place 
             ref={linkRef}
             id={id}
             href={href}
-            className={`${styles.peek} ${destination === 'endfield' ? 'endfield-poll' : sweepStyles.arknightsAccent}`}
+            className={`${styles.peek} ${destination === 'endfield' ? 'endfield-poll' : 'arknights-accent'}`}
             data-edition-peek=""
             aria-label={text.go}
             onClick={leave}
-            onMouseEnter={() => hold('hover', true)}
-            onMouseLeave={() => hold('hover', false)}
+            /* A mouse only: a tap sends an enter with no leave after it, which would hold the
+               timer for good (and the bar's CSS pause is hover-capable screens only). */
+            onPointerEnter={event => { if (event.pointerType === 'mouse') hold('hover', true); }}
+            onPointerLeave={event => { if (event.pointerType === 'mouse') hold('hover', false); }}
             onFocus={() => hold('focus', true)}
             onBlur={() => hold('focus', false)}
           >

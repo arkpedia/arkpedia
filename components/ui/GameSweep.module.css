@@ -23,21 +23,11 @@
   white-space:nowrap; will-change:transform, opacity;
 }
 /* Leaving for the other site: the page under the beam gives way to the destination's
-   ground, so the browser's own blank between the two documents reads as the same frame. */
+   ground (--edition-ground-*, styles/core/shared.css), so the browser's own blank between
+   the two documents reads as the same frame. */
 .veil { position:absolute; inset:0; background:var(--sweep-veil, var(--bg)); opacity:0; }
-.sweep[data-game-sweep="endfield"] { --sweep-veil: #17181a; }
-.sweep[data-game-sweep="arknights"] { --sweep-veil: #0f151b; }
-:root[data-theme="light"] .sweep[data-game-sweep="endfield"] { --sweep-veil: #eeeee9; }
-:root[data-theme="light"] .sweep[data-game-sweep="arknights"] { --sweep-veil: #f1f3f5; }
-/* The Endfield site's own accent is Endfield yellow; heading back to Arknights, the beam
-   carries Arkpedia's teal (styles/core/shared.css :root and its light theme). */
-.arknightsAccent {
-  --teal: #5fd9c6;
-  --teal-dim: rgb(95 217 198 / 14%);
-  --teal-fill: #69e0cd;
-  --teal-ink: #0a2621;
-}
-:root[data-theme="light"] .arknightsAccent { --teal: #07695a; --teal-dim: rgb(7 105 90 / 11%); }
+.sweep[data-game-sweep="endfield"] { --sweep-veil: var(--edition-ground-endfield); }
+.sweep[data-game-sweep="arknights"] { --sweep-veil: var(--edition-ground-arknights); }
 @media (prefers-reduced-motion: reduce) {
   .sweep:not([data-game-sweep-leave]) { display:none; }
   .sweep[data-game-sweep-leave] .beam, .sweep[data-game-sweep-leave] .stamp { display:none; }

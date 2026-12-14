@@ -45,6 +45,10 @@
      #E7EEF3 text was the harshness people reported; this spans about a third
      of that distance. */
   --bg: #0f151b;
+  /* Each edition's ground, kept apart from --bg because the Endfield document redefines --bg:
+     the edition switch's sweep covers the page in the destination's ground (GameSweep). */
+  --edition-ground-arknights: #0f151b;
+  --edition-ground-endfield: #17181a;
   --panel: #18212a;
   --panel-2: #1b242d;
   /* Inset fields, meter tracks, value boxes -- the one surface DARKER than the
@@ -300,6 +304,8 @@
 :root[data-theme="light"] {
   color-scheme: light;
   --bg: #F1F3F5;
+  --edition-ground-arknights: #F1F3F5;
+  --edition-ground-endfield: #eeeee9;
   --panel: #FBFCFD;
   --panel-2: #E7ECEF;
   --well: #DEE4E8;
@@ -458,6 +464,19 @@ input, textarea, [contenteditable="true"] {
 :root[data-theme="light"] .endfield-poll {
   --teal: #6d5700;
   --teal-dim: rgb(115 91 0 / 11%);
+}
+/* The reverse, for the Endfield site, whose document turns every accent token yellow: what
+   points back to Arknights (the header's edition switch, its sweep) keeps Arkpedia's teal. */
+.arknights-accent {
+  --teal: #5fd9c6;
+  --heading: var(--teal);
+  --teal-dim: rgb(95 217 198 / 14%);
+  --teal-fill: #69e0cd;
+  --teal-ink: #0a2621;
+}
+:root[data-theme="light"] .arknights-accent {
+  --teal: #07695a;
+  --teal-dim: rgb(7 105 90 / 11%);
 }
 /* The one keyboard focus indicator. :focus-visible only, so mouse clicks stay
    quiet; individual inputs may add their own border/halo treatment on top,
