@@ -56,6 +56,10 @@ export interface RosterMetadata {
   stats: (number | null)[] | null;
   combatBonuses: RosterCombatBonuses | null;
   hasUpgradeModule: boolean;
+  /** Show CN's sort key for an unreleased operator with no Global date on record: the calendar's
+   *  forecast Global start (lib/operators/rosterReleaseForecast.ts). Never shown as a date. Kept
+   *  here, not on operatorTypes' RosterOperator, which arkpedia-data's importer shares. */
+  releaseForecast?: string;
 }
 
 export type RosterOperator = OperatorSummary & Partial<RosterMetadata>;
