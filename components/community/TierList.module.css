@@ -181,7 +181,9 @@
 .plane::after { top:calc(50% - 1px); left:0; right:0; height:2px; }
 /* A hidden axis takes its line with it (its labels are not rendered). */
 .plane[data-no-vertical]::before, .plane[data-no-horizontal]::after { display:none; }
-.plane .tile { position:absolute; transform:translate(-50%,-50%); z-index:1; }
+/* Scaled from its corner, which the translate puts on its point, so a tile settling in after a
+   drop (motion.css) grows about where it sits rather than from above and left of it. */
+.plane .tile { position:absolute; transform:translate(-50%,-50%); transform-origin:0 0; z-index:1; }
 .plane .tile:hover { z-index:3; }
 .planeGuide { display:none; position:absolute; inset:0; z-index:2; pointer-events:none; }
 .plane[data-drop] .planeGuide { display:block; }

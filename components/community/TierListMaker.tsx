@@ -181,7 +181,7 @@ export default function TierListMaker({ catalogue, onGameChange }: { catalogue: 
                       <textarea rows={1} value={row.label} maxLength={MAX_LABEL} readOnly={!!quiz} aria-label={T.rowLabel(index + 1)} placeholder={T.rowLabelPlaceholder} onChange={(event) => update((current) => updateRow(current, row.id, { label: event.target.value.replace(/\n/g, ' ') }))} />
                     </div>
                     <div className={styles.items} data-row={row.id} role="group" aria-label={T.rowItems(row.label, place)}>
-                      {row.items.map((id) => { const item = byId.get(id); return item ? <Tile key={id} item={item} mark={markOf(id)} markOrder={placedOrder.get(id)} landed={landed.of(id)} /> : null; })}
+                      {row.items.map((id) => { const item = byId.get(id); return item ? <Tile key={id} item={item} mark={markOf(id)} markOrder={markOf(id) && placedOrder.get(id)} landed={landed.of(id)} /> : null; })}
                     </div>
                     {!quiz && <div className={styles.rowActions}>
                       <button type="button" className="ghost btn-icon" aria-label={T.editRow(row.label, place)} title={T.editRow(row.label, place)} onClick={() => setEditing(row.id)}>

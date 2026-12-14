@@ -283,7 +283,7 @@ export default function ChartMaker({ catalogue, onGameChange }: { catalogue: Tie
                         data-ink={labelInk(color)} data-text-only={textOnly ? '' : undefined} data-custom-color={cell.color ? '' : undefined}
                         data-row={textOnly ? rowTarget : undefined}>
                         {!textOnly && <div className={styles.cellItems} data-row={rowTarget} role="group" aria-label={C.cellItems(label, row, col)}>
-                          {placedItems.map(item => <Tile key={item.id} item={item} mark={markOf(item.id)} markOrder={placedOrder.get(item.id)} landed={landed.of(item.id)} verdicts={cellVerdicts} />)}
+                          {placedItems.map(item => <Tile key={item.id} item={item} mark={markOf(item.id)} markOrder={markOf(item.id) && placedOrder.get(item.id)} landed={landed.of(item.id)} verdicts={cellVerdicts} />)}
                         </div>}
                         {showLabels && <div className={textOnly ? styles.bingoPrompt : styles.cellBar}>
                           {bingo

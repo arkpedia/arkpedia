@@ -1155,7 +1155,7 @@ const TOOL_PRESSES: ToolPress[] = [
   {
     route: '/pull-planner', plays: 'readout-tick-a', region: 'main',
     press: async (page) => {
-      const orundum = page.getByRole('textbox', { name: 'Orundum', exact: true });
+      const orundum = page.getByRole('textbox', { name: 'Orundum', exact: true }).first();
       if (!(await orundum.count()) || !(await orundum.isEditable())) return false;
       await orundum.fill(String(Number((await orundum.inputValue()) || 0) + 6000));
       return true;
@@ -1175,12 +1175,13 @@ const TOOL_PRESSES: ToolPress[] = [
     },
   },
   {
-    route: '/polls/tier-list', plays: 'maker-land-a', region: 'ol',
+    route: '/polls/tier-list', plays: 'maker-land-a', region: 'main',
     press: async (page) => {
       const tile = page.locator('[data-pool-list] [data-item]').first();
       const row = page.locator('[data-row]').first();
       if (!(await tile.count()) || !(await row.count())) return false;
-      await row.scrollIntoViewIfNeeded();
+      // The row near the top of the screen, clear of the pool floating in the corner.
+      await row.evaluate((element) => window.scrollTo(0, element.getBoundingClientRect().top + window.scrollY - 170));
       const from = (await tile.boundingBox())!;
       const to = (await row.boundingBox())!;
       await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
@@ -1241,6 +1242,10 @@ test.describe('the tools move on the reader\'s press only, and only in paint', (
         });
         const pressed = await tool.press(page);
         test.skip(!pressed, `${tool.route} has nothing to press here`);
+        // What the press brings can come a render or a worker later (recruitment's results
+        // are deferred): with motion, wait for it to start before waiting for it to end.
+        if (motion === 'no-preference') await expect.poll(() => sampled.has(tool.plays), { message: `${tool.plays} starts after the press`, timeout: 5000 }).toBe(true);
+        else await page.waitForTimeout(500);
         await settle(page);
         await page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); }));
         result[motion] = { seen: [...sampled].sort(), atLoad, layout: await regionLayout(page, tool.region) };

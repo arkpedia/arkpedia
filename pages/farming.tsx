@@ -6,7 +6,7 @@ import { GetStaticProps } from 'next';
 import FarmingSourceChip from '@/components/farming/FarmingSourceChip';
 import type { FarmingSources } from '@/lib/farming/farmingSources';
 import Image from '@/components/content/ContentImage';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { EventFarmingList } from '@/components/farming/EventStages';
 import SearchInput from '@/components/ui/SearchInput';
 import StickyControls from '@/components/ui/StickyControls';
@@ -64,9 +64,15 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
      painted, and opening Tier 2 closed Tier 3 above it, which moved Tier 2's header
      412px up the screen under the reader's finger (GE-01). */
   const [openTiers, setOpenTiers] = useState<ReadonlySet<1 | 2 | 3>>(() => new Set([3]));
-  /* The tier the reader last opened, which alone reveals its body (styles/core/motion.css):
-     never Tier 3 as the page arrives open, nor a tier shown again on coming back from Events. */
+  /* The tier the reader has just opened, which alone reveals its body (styles/core/motion.css):
+     never Tier 3 as the page arrives open, nor a tier shown again on coming back from Events.
+     Off once it has played. */
   const [opened, setOpened] = useState<1 | 2 | 3 | null>(null);
+  useEffect(() => {
+    if (!opened) return;
+    const timer = setTimeout(() => setOpened(null), 500);
+    return () => clearTimeout(timer);
+  }, [opened]);
   const toggleTier = (n: 1 | 2 | 3) => {
     setOpened(openTiers.has(n) ? null : n);
     setOpenTiers((current) => {
