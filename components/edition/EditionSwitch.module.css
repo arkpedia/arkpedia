@@ -72,7 +72,9 @@
   position: absolute;
   inset: auto 0 0 0;
   display: block;
-  height: 100%;
+  /* Headroom under the bar's top edge, so the head clears it at rest and the overshoot and
+     the hop have room to travel instead of being cut flat. */
+  height: 86%;
   transform-origin: 12% 100%;
 }
 .mascotImage {

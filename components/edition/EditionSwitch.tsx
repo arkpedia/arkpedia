@@ -57,6 +57,8 @@ export default function EditionSwitch({ edition, text, mascot, mascotAlt, place 
   const left = useRef(PEEK_MS);
   const started = useRef(0);
   const held = useRef({ hover: false, focus: false });
+  /* Drawn on the peek so the bar's draining line pauses exactly when the countdown does. */
+  const [paused, setPaused] = useState(false);
   const href = switchHref(edition);
   const destination = otherEdition(edition);
 
@@ -76,6 +78,7 @@ export default function EditionSwitch({ edition, text, mascot, mascotAlt, place 
   const hold = (what: 'hover' | 'focus', on: boolean) => {
     held.current[what] = on;
     if (state !== 'out') return;
+    setPaused(held.current.hover || held.current.focus);
     if (held.current.hover || held.current.focus) {
       if (timer.current !== undefined) left.current = Math.max(0, left.current - (Date.now() - started.current));
       stop();
@@ -108,6 +111,7 @@ export default function EditionSwitch({ edition, text, mascot, mascotAlt, place 
     if (state === 'leaving') return;
     left.current = PEEK_MS;
     held.current = { hover: false, focus: false };
+    setPaused(false);
     setState('out');
     run();
     /* From the keyboard, focus goes to what just appeared, the next thing to do. A pointer
@@ -152,9 +156,13 @@ export default function EditionSwitch({ edition, text, mascot, mascotAlt, place 
             data-edition-peek=""
             aria-label={text.go}
             onClick={leave}
-            /* A mouse only: a tap sends an enter with no leave after it, which would hold the
-               timer for good (and the bar's CSS pause is hover-capable screens only). */
-            onPointerEnter={event => { if (event.pointerType === 'mouse') hold('hover', true); }}
+            data-held={paused || undefined}
+            /* A mouse that moves over it, only: the character rises under the pointer that just
+               pressed the label, and a resting pointer would hold the countdown from the start.
+               A tap sends no leave after it, which would hold it for good. */
+            onPointerMove={event => {
+              if (event.pointerType === 'mouse' && !held.current.hover && (event.movementX || event.movementY)) hold('hover', true);
+            }}
             onPointerLeave={event => { if (event.pointerType === 'mouse') hold('hover', false); }}
             onFocus={() => hold('focus', true)}
             onBlur={() => hold('focus', false)}

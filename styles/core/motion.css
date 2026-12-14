@@ -715,11 +715,11 @@
      timeout itself, while the reader points at it or has focus on it). It ducks back faster
      than it came. Followed, it hops once while the game-switch sweep covers the page. */
   [data-edition-label] { transition: opacity 160ms var(--ease), color var(--dur-1) var(--ease); }
-  [data-edition-switch="out"] [data-edition-mascot] { animation: edition-peek-in 680ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  /* Linear overall, eased per step in the keyframes: one deceleration for the rise, soft lean and settle. */
+  [data-edition-switch="out"] [data-edition-mascot] { animation: edition-peek-in 680ms linear both; }
   [data-edition-switch="out"] [data-edition-bubble] { animation: edition-bubble-in 360ms 240ms cubic-bezier(0.16, 1, 0.3, 1) both; }
   [data-edition-switch="out"] [data-edition-timer] { animation: edition-timer 10s 240ms linear both; }
-  [data-edition-peek]:focus-within [data-edition-timer],
-  [data-edition-peek]:focus [data-edition-timer] { animation-play-state: paused; }
+  [data-edition-peek][data-held] [data-edition-timer] { animation-play-state: paused; }
   [data-edition-switch="hiding"] [data-edition-mascot] { animation: edition-peek-out 220ms cubic-bezier(0.5, 0, 0.75, 0) both; }
   [data-edition-switch="hiding"] [data-edition-bubble] { animation: edition-bubble-out 140ms ease-in both; }
   [data-edition-switch="leaving"] [data-edition-mascot] { animation: edition-peek-hop 380ms cubic-bezier(0.16, 1, 0.3, 1) both; }
@@ -727,13 +727,12 @@
   [data-edition-peek] [data-edition-mascot] img { transition: translate var(--dur-1) var(--ease); }
   @media (hover: hover) {
     [data-edition-switch="out"] [data-edition-peek]:hover [data-edition-mascot] img { translate: 0 -2px; }
-    [data-edition-peek]:hover [data-edition-timer] { animation-play-state: paused; }
   }
   @keyframes edition-peek-in {
-    0% { transform: translateY(104%) rotate(0deg); }
-    46% { transform: translateY(-5%) rotate(0deg); }
-    64% { transform: translateY(0) rotate(-5deg); }
-    82% { transform: translateY(0) rotate(1.5deg); }
+    0% { transform: translateY(104%) rotate(0deg); animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+    46% { transform: translateY(-5%) rotate(0deg); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+    64% { transform: translateY(0) rotate(-5deg); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+    82% { transform: translateY(0) rotate(1.5deg); animation-timing-function: ease-out; }
     100% { transform: translateY(0) rotate(0deg); }
   }
   @keyframes edition-peek-out {
