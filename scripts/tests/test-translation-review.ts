@@ -38,6 +38,11 @@ test('link movement refuses ambiguous or missing effects and preserves UTF-16 ch
 
 test('real migrations and signed API calls preserve grouped uses, editorial status and game text through the reader', async () => {
   process.env.ARKPEDIA_CONTENT_DISABLED = '1';
+  // The review reads the client's text from disk only outside production (gameSource.ts
+  // nativeEntries); Prepare content release runs npm test with NODE_ENV=production.
+  const environment = process.env as Record<string, string | undefined>;
+  const nodeEnv = environment.NODE_ENV;
+  environment.NODE_ENV = 'test';
   const context = await translationContext();
   const { sqlite, db, team, headers } = context;
   const cwd = process.cwd();
@@ -199,6 +204,7 @@ test('real migrations and signed API calls preserve grouped uses, editorial stat
     process.chdir(cwd);
     context.close();
     fs.rmSync(temp, { recursive: true, force: true });
+    if (nodeEnv === undefined) delete environment.NODE_ENV; else environment.NODE_ENV = nodeEnv;
   }
 });
 
