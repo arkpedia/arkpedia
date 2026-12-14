@@ -20,7 +20,7 @@ interface ReleaseBanner {
   four_stars?: string[];
 }
 
-function normalize(value: string): string {
+export function normalizeEventName(value: string): string {
   return value.toLowerCase().replace(/\[[^\]]*\]/g, '').replace(/\brerun\b/g, '')
     .replace(/[^a-z0-9]+/g, ' ').trim();
 }
@@ -40,7 +40,7 @@ const eventWindows = new Map<string, Debut>();
 for (const event of loadAllEventYears() as TimedEvent[]) {
   const startAt = exact(event.global?.startAt);
   if (startAt && event.global && !isReleaseEstimate(eventReleaseTiming(event.global, !!event.cn?.dateRange))) {
-    eventWindows.set(normalize(event.name), { startAt, availableUntil: exact(event.global.endAt), releaseTiming: sourcedTiming(event.global) });
+    eventWindows.set(normalizeEventName(event.name), { startAt, availableUntil: exact(event.global.endAt), releaseTiming: sourcedTiming(event.global) });
   }
 }
 
@@ -64,7 +64,7 @@ export function getScheduledOperatorDebut(
     if (!banner.linked_event) continue;
     const featured = [...(banner.six_stars ?? []), ...(banner.five_stars ?? []), ...(banner.four_stars ?? [])];
     if (!featured.includes(operator.name)) continue;
-    const event = eventWindows.get(normalize(banner.linked_event));
+    const event = eventWindows.get(normalizeEventName(banner.linked_event));
     const bannerStart = exact(banner.global_window?.startAt);
     if (bannerStart && !banner.global_date_estimated && (banner.global_window?.timingSource || banner.globalScheduleStatus)
       && (!event || Date.parse(bannerStart) === Date.parse(event.startAt))) {
@@ -77,7 +77,7 @@ export function getScheduledOperatorDebut(
     ? operator.howToObtain.Welfare
     : null;
   if (typeof welfare === 'object' && welfare?.['Unlock Location']) {
-    const event = eventWindows.get(normalize(welfare['Unlock Location']));
+    const event = eventWindows.get(normalizeEventName(welfare['Unlock Location']));
     if (event) candidates.push(event);
   }
 
@@ -105,13 +105,13 @@ export function resolveOperatorDebut<T extends Pick<Operator, 'name' | 'characte
     characterInfo: { ...op.characterInfo, 'Release Date': debut.startAt.slice(0, 10).replace(/-/g, '/') } };
   const linked = schedule.banners.filter(banner =>
     [...(banner.six_stars ?? []), ...(banner.five_stars ?? []), ...(banner.four_stars ?? [])].includes(op.name))
-    .flatMap(banner => banner.linked_event ? [normalize(banner.linked_event)] : []);
+    .flatMap(banner => banner.linked_event ? [normalizeEventName(banner.linked_event)] : []);
   const welfare = typeof op.howToObtain === 'object' && op.howToObtain ? op.howToObtain.Welfare : null;
-  if (typeof welfare === 'object' && welfare?.['Unlock Location']) linked.push(normalize(welfare['Unlock Location']));
-  if (op.obtain?.welfare?.note) linked.push(normalize(op.obtain.welfare.note));
+  if (typeof welfare === 'object' && welfare?.['Unlock Location']) linked.push(normalizeEventName(welfare['Unlock Location']));
+  if (op.obtain?.welfare?.note) linked.push(normalizeEventName(op.obtain.welfare.note));
   const recorded = recordedReleaseDay(op);
   if (recorded !== null) for (const event of schedule.events) {
-    if (!linked.includes(normalize(event.name)) || !event.global || !isReleaseEstimate(eventReleaseTiming(event.global, !!event.cn?.dateRange)) || exact(event.global.startAt)) continue;
+    if (!linked.includes(normalizeEventName(event.name)) || !event.global || !isReleaseEstimate(eventReleaseTiming(event.global, !!event.cn?.dateRange)) || exact(event.global.startAt)) continue;
     const days = parseGameRangeDays(event.global?.dateRange ?? null);
     if (!days) continue;
     const { year, month, day } = days.start;

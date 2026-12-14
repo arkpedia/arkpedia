@@ -45,6 +45,19 @@ for (const theme of ['dark', 'light']) {
     const first = page.locator('.roster-card .op-name').first();
     await expect(first).toHaveText('Aphrissa');
     await expect(page.locator('.roster-card .op-name', { hasText: /^Koromaru$/ })).toHaveCount(1);
+    // The unreleased operators run in expected Global order: their own date, else the forecast.
+    const order = await page.evaluate(() => {
+      type Op = { name: string; isFuture?: boolean; releaseAt?: string; releaseEstimate?: string; releaseForecast?: string };
+      const ops: Op[] = JSON.parse(document.getElementById('__NEXT_DATA__')!.textContent!).props.pageProps.operators;
+      const byName = new Map(ops.map(op => [op.name, op]));
+      const now = Date.now();
+      const names = [...document.querySelectorAll('.roster-card')].map(card => decodeURIComponent(card.getAttribute('href')!.split('/').pop()!));
+      const key = (op: Op) => Date.parse(op.releaseAt ?? op.releaseEstimate ?? op.releaseForecast ?? '') || Infinity;
+      const unreleased = (op: Op) => op.releaseAt ? Date.parse(op.releaseAt) > now : !!op.isFuture;
+      return names.map(name => byName.get(name)!).filter(unreleased).map(op => ({ name: op.name, at: key(op), forecast: !!op.releaseForecast }));
+    });
+    expect(order.some(op => op.forecast), 'some operator is placed by a forecast').toBe(true);
+    for (let i = 1; i < order.length; i++) expect(order[i].at, `${order[i - 1].name} before ${order[i].name}`).toBeGreaterThanOrEqual(order[i - 1].at);
   });
   test(`operator filters retain multiple choices, checkbox selections and bookmarks (${theme})`, async ({ page }, info) => {
     test.setTimeout(120000);
