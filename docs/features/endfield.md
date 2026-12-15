@@ -15,7 +15,10 @@ Decided 2026-12-15: the Endfield pages are to become routes of the main app unde
 `www.arkpedia.net/endfield`. That gives one shell, so the music player, the account and the
 edition switch's transition carry across editions, which a separate site (on its own
 subdomain or under a path) cannot do. It is done in phases, one PR each. Until the
-last one, `endfield.arkpedia.net` stays the live Endfield site.
+last one, `endfield.arkpedia.net` stays the live Endfield site. Its music pages hand the
+reader's lists over to www from that origin's storage ("Music" below), so redirect the
+subdomain only after the hand-over has shipped and has been live long enough for readers to
+visit.
 
 Phase 0 freed the path. `/endfield/...` on the main site was a redirect of the whole
 `endfield` art folder to the image repository. It now takes only files, meaning paths
@@ -165,18 +168,31 @@ under `endfield:` keys in its own origin's storage.
   catalogue are kept. If this browser took the same payload before (its hash in
   `musicHandoverTaken`), or it adds nothing, nothing is said. Otherwise the reader is asked
   "Add N playlists and M favourites from Arkpedia Endfield?". Add merges it as Import does and
-  remembers the payload; Not now remembers nothing, so the next visit asks again.
+  remembers the payload; Not now remembers nothing, so the next visit asks again. A remembered
+  payload stands for its lists only while they are there: a cloud restore, or a backup or
+  playlist file restored from the Account page, replaces the lists and forgets every remembered
+  payload, so the next visit from the Endfield site offers whatever that left out.
 - **A signed-in reader.** The merged lists are ordinary local changes: the next cloud sync
   (within 15 seconds, or on focus) uploads them when this browser holds the cloud's latest
   revision. If another device changed the save since, the reader gets the usual choice, and
-  keeping the cloud's copy drops the merge. The remembered hash is not part of the save, so
-  www does not ask again in that browser; the lists are still on the Endfield site, and the
-  playlist dialog can export and import them.
+  keeping the cloud's copy drops the merge. That restore also forgets the remembered payload
+  (it is not part of the save), so the next visit from the Endfield site asks again; the lists
+  stay on the Endfield site until then.
+- **Cloud save and rollback.** `musicGames` is a new key in the cloud save. A build from before
+  this release rejects a save that holds it ("Unsupported cloud-save field"), and every reader who
+  arrives from the Endfield site has it (`?game=endfield` sets it). So rolling www back past this
+  release breaks cloud sync for those readers, failing before any write, until they are on a
+  build that knows the key again. A tab left open on the old build across the publish uploads a
+  save without the key, and another device's next restore resets its choice to All.
 - **Not handed over:** the queue, the resume point, the volume, the no-autoplay list and the
   settings (autoplay, Data saver, Stream-safe).
 - **Deploy order.** Publish the www release with the hand-over first, then deploy the Endfield
   site. Never point the Endfield site's music pages at www before the www release that reads
   the hand-over is live: the lists would arrive at a page that drops them.
+- **Keep the subdomain's music pages.** Redirect `endfield.arkpedia.net` (or remove its
+  `/music` pages) only after the hand-over release has been live long enough for readers to
+  visit: that origin's storage is the only copy of those lists, and a redirect at the server
+  ends every way to read it.
 
 ## Checks
 

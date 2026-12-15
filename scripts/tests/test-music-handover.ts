@@ -6,6 +6,7 @@ import {
 } from '../../lib/music/musicHandover';
 import { FAVORITES_PLAYLIST_ID, planPlaylistImport, readPlaylists, writePlaylists, type MusicPlaylist } from '../../lib/music/musicPlaylists';
 import { collectCloudData, restoreCloudData, validateCloudData } from '../../lib/cloud-account/data';
+import { applyBackup, parseBackup, formatBackup } from '../../lib/account/backup';
 
 /*
  * The Endfield site's lists carried to the one Sound Archive on www (lib/music/musicHandover.ts):
@@ -177,4 +178,49 @@ test('the game choice rides the cloud save as the bare string the player stores'
   assert.throws(() => validateCloudData({ musicGames: true }, false));
   // A snapshot from before the choice still validates.
   assert.doesNotThrow(() => validateCloudData({ musicIncludeEndfield: true }, false));
+});
+
+// A taken payload stands for the lists it added only while they are there. A reader who pressed
+// Add and then restored an older cloud copy (or a backup) lost those lists; the hand-over once
+// still took the payload as taken, and never offered them again.
+test('a cloud restore or a backup that replaces the music lists forgets the taken hand-overs, so the offer comes back', () => {
+  const lists: MusicPlaylist[] = [
+    { id: FAVORITES_PLAYLIST_ID, name: 'Favourites', tracks: ['efsong00001'] },
+    { id: 'night', name: 'Night', tracks: ['efsong00003'] },
+  ];
+  const encoded = encodeHandover(lists);
+  const hash = handoverHash(encoded);
+  const add = (store: ReturnType<typeof memory>) => {
+    writePlaylists(store, planPlaylistImport(readPlaylists(store), decodeHandover(encoded)!, undefined, () => 'new').playlists);
+    recordHandoverTaken(store, hash);
+  };
+  const offer = (store: ReturnType<typeof memory>) => handoverTaken(store, hash) ? null : planPlaylistImport(readPlaylists(store), decodeHandover(encoded)!, undefined, () => 'x');
+
+  // The cloud copy from before Add: no lists. Restoring it removes them, and the offer is back.
+  const www = memory({ musicVolume: '40' });
+  const before = collectCloudData(www, false);
+  add(www);
+  assert.equal(offer(www), null, 'taken: nothing asked');
+  restoreCloudData(before, false, www as unknown as Storage);
+  assert.equal(www.getItem(MUSIC_HANDOVER_TAKEN_KEY), null);
+  const again = offer(www)!;
+  assert.deepEqual([again.newPlaylists, again.newFavourites], [1, 1]);
+
+  // A backup that carries music lists replaces them too.
+  const other = memory();
+  add(other);
+  const backup = parseBackup(formatBackup(memory({ musicFavorites: '["arksong0001"]' })));
+  assert.ok(backup && backup !== 'invalid');
+  applyBackup(backup, other, null);
+  assert.equal(other.getItem(MUSIC_HANDOVER_TAKEN_KEY), null);
+  assert.equal(offer(other)!.newFavourites, 1);
+
+  // One that carries no music store leaves the lists, and the taken payload, as they are.
+  const kept = memory();
+  add(kept);
+  const noMusic = parseBackup(formatBackup(memory({ 'arkpedia-skin-plan': '[]' })));
+  assert.ok(noMusic && noMusic !== 'invalid');
+  applyBackup({ ...noMusic, stores: noMusic.stores.filter(store => !['musicFavorites', 'arkpedia.music-playlists.v1'].includes(store.key)) }, kept, null);
+  assert.notEqual(kept.getItem(MUSIC_HANDOVER_TAKEN_KEY), null);
+  assert.equal(offer(kept), null);
 });

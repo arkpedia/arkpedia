@@ -16,13 +16,18 @@
  * in the catalogue are kept (keepCatalogueSongs). A payload www already took (its hash in
  * MUSIC_HANDOVER_TAKEN_KEY), or one that adds nothing, says nothing; otherwise the reader is asked
  * (components/music/MusicArrival.tsx), and Add merges through the playlist import's own path
- * (lib/music/musicPlaylists.ts planPlaylistImport, savePlaylists).
+ * (lib/music/musicPlaylists.ts planPlaylistImport, savePlaylists). A taken payload stands for the
+ * lists it added only while they are there: whatever replaces this browser's playlists or
+ * favourites wholesale (a cloud restore, a backup or a playlist file imported from the Account
+ * page) forgets every taken payload (forgetHandoversTaken), so the next visit from the Endfield
+ * site offers whatever that left out.
  *
  * Not carried: the queue, the resume point, the volume, the no-autoplay list and the settings.
  * This is the only module that names the 'endfield:' keys.
  */
+import { MUSIC_FAVORITES_KEY } from './musicFavorites';
 import {
-  FAVORITES_PLAYLIST_ID, mergePlaylists, parsePlaylistFile, readPlaylists, validatePlaylists, type MusicPlaylist,
+  FAVORITES_PLAYLIST_ID, MUSIC_PLAYLISTS_KEY, mergePlaylists, parsePlaylistFile, readPlaylists, validatePlaylists, type MusicPlaylist,
 } from './musicPlaylists';
 
 /** The fragment's name: `#music-handover=<base64url JSON>`. */
@@ -147,6 +152,22 @@ export function handoverHash(encoded: string): string {
     b = Math.imul(b ^ code ^ (a >>> 7), 0x85ebca6b) >>> 0;
   }
   return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
+}
+
+/** The stores that, replaced, take the handed-over lists with them. */
+const HANDOVER_LIST_KEYS: readonly string[] = [MUSIC_PLAYLISTS_KEY, MUSIC_FAVORITES_KEY];
+
+/** Whether writing (or removing) these stores replaces the lists a hand-over added. */
+export function replacesHandoverLists(keys: Iterable<string>): boolean {
+  for (const key of keys) if (HANDOVER_LIST_KEYS.includes(key)) return true;
+  return false;
+}
+
+/** Forget every payload taken, after this browser's lists were replaced: the lists they added may
+ *  be gone, and the next hand-over then asks for whatever is missing (or, if nothing is, says
+ *  nothing, as for any payload that adds nothing). A storage that cannot remove keeps them. */
+export function forgetHandoversTaken(storage: Partial<Pick<Storage, 'removeItem'>>): void {
+  try { storage.removeItem?.(MUSIC_HANDOVER_TAKEN_KEY); } catch { /* Refused: as before. */ }
 }
 
 function takenHashes(storage: Reader): string[] {

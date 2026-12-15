@@ -10,6 +10,7 @@ import { THEME_COLOR } from '@/lib/nav/themeColor';
 import { PULL_ARCHIVE_KEY } from '@/lib/account/pullArchive';
 import { SaidError } from '@/lib/i18n/said';
 import { MUSIC_GAMES_KEY, parseMusicGames } from '@/lib/music/songFilter';
+import { forgetHandoversTaken, replacesHandoverLists } from '@/lib/music/musicHandover';
 
 /** Why a save could not be read or sent, by kind (the account page words each: components/account). */
 export type CloudDataKind = 'save.nested' | 'save.credentials' | 'save.invalidReward' | 'save.invalid' | 'save.tooLarge' | 'save.unsupportedField' | 'save.gamePermission' | 'save.personalPermission' | 'save.invalidSection' | 'save.unreadable';
@@ -161,6 +162,9 @@ export function restoreCloudData(data: CloudData, gameSync: boolean, storage: St
     for (const [key, raw] of previous) { if (raw === null) storage.removeItem(key); else storage.setItem(key, raw); }
     throw error;
   }
+  // The music lists were replaced, or removed when the copy has none: the Endfield hand-over's
+  // taken payloads no longer stand for what is here (applyBackup does this only for stores written).
+  if (replacesHandoverLists(keys)) forgetHandoversTaken(storage);
   if (typeof window !== 'undefined' && storage === window.localStorage) {
     // Include deleted sections: consumers must read the new empty/default value too.
     for (const key of keys) window.dispatchEvent(new StorageEvent('storage', { key, storageArea: window.localStorage }));
