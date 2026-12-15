@@ -1294,7 +1294,7 @@
   .stage-covered[data-cover-in="b"] { animation: stage-cover-in-b 160ms var(--ease) calc(var(--ring, 0) * 30ms) backwards; }
   @keyframes stage-cover-in-a { from { opacity: 0; } }
   @keyframes stage-cover-in-b { from { opacity: 0; } }
-  .stage-range-border { animation: stage-border-in 140ms var(--ease); }
+  .stage-range-border[data-outline-in] { animation: stage-border-in 140ms var(--ease); }
   @keyframes stage-border-in { from { opacity: 0; } }
 
   /* Playback: an enemy the running clock brings on materialises where it spawns (a scrub or a

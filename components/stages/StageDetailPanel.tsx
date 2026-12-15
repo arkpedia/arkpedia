@@ -25,6 +25,7 @@ import EnemyRecord from '@/components/enemies/EnemyRecord';
 import { RewardName } from '@/components/content/ItemName';
 import { fetchAsset, useAssetUrl } from '@/lib/assets/assetRetry';
 import { reducedMotion } from '@/lib/ui/reducedMotion';
+import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 
 /**
  * The operator catalogue, fetched once per session and shared.
@@ -261,6 +262,7 @@ const CELL = 34;
 const SPAWN_MS = 250;
 const LANDED_MS = 450;
 const BOSS_HIT_MS = 400;
+const OUTLINE_MS = 200;
 const GAP = 2;
 const PAD = 16;
 const PAD_TOP = 38;
@@ -477,6 +479,17 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
     return out;
   }, [placed, selected, deployData]);
 
+  /* The selected operator whose range outline just came on, fading in (motion.css, U7). Off
+     once that has played, so the map remounting (the Briefing toggle) leaves it drawn. Set
+     before paint: the outline is keyed on the operator, so its first frame is the start. */
+  const [outlineIn, setOutlineIn] = useState<string | null>(null);
+  useClientLayoutEffect(() => {
+    if (!selected || reducedMotion()) return;
+    setOutlineIn(selected);
+    const timer = window.setTimeout(() => setOutlineIn(null), OUTLINE_MS);
+    return () => { window.clearTimeout(timer); setOutlineIn(null); };
+  }, [selected]);
+
   /** The operator just put down, whose newly covered tiles light outward from it. */
   const landedUnit = landed ? placed.find((unit) => unit.key === landed.key) ?? null : null;
 
@@ -544,6 +557,14 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
   if (playing) for (const key of liveKeys) if (!liveSeen.current.has(key)) spawnedAt.current.set(key, time);
   liveSeen.current = liveKeys;
   const spawning = (key: string) => spawnedAt.current.has(key);
+  /* A pause stops the fight's clock, and with it the pruning above, so a mark set just before
+     it would stay and play again when the Briefing toggle remounts the map. Once nothing has
+     rendered for as long as a mark lasts (paused, or the fight over), every mark is spent. */
+  useEffect(() => {
+    if (!spawnedAt.current.size) return;
+    const timer = window.setTimeout(() => spawnedAt.current.clear(), SPAWN_MS);
+    return () => window.clearTimeout(timer);
+  });
 
   // The enemy whose handbook record is open over the page, with what this stage says
   // about it: the record opens from the faces under Enemies.
@@ -1846,7 +1867,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                           stay on top. */}
                       {/* Keyed on the operator, so selecting another draws its outline in. */}
                       {selectedCells.size > 0 && (
-                        <path key={selected} className="stage-range-border"
+                        <path key={selected} className="stage-range-border" data-outline-in={outlineIn === selected || undefined}
                           d={rangeOutline(selectedCells, map, CELL, GAP)} />
                       )}
 
