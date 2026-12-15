@@ -123,7 +123,10 @@ test("the Worker's build reads the free rewards catalogue and the DPS enemy pres
   const inputs = Object.keys(result.metafile!.inputs);
   assert.deepEqual(inputs.filter(file => /data\/(?:free-rewards|dps-enemy-presets)\.json$/.test(file)), [], 'read through readShippedTable on the Worker');
   for (const file of ['lib/pulls/sources.ts', 'pages/reward-tracker.tsx', 'pages/events/[slug].tsx', 'pages/dps-calculator.tsx']) {
-    assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /^import [^\n]*@\/data\/(?:free-rewards|dps-enemy-presets)\.json/m, `${file}: no static import, webpack would compile it in everywhere`);
+    const source = fs.readFileSync(file, 'utf8');
+    assert.doesNotMatch(source, /^import [^\n]*@\/data\/(?:free-rewards|dps-enemy-presets)\.json/m, `${file}: no static import, webpack would compile it in everywhere`);
+    // A dynamic import is allowed only in the other branch of the Worker constant, as in readFreeRewardCatalogue.
+    assert.doesNotMatch(source, /import\(['"]@\/data\/free-rewards\.json/, `${file}: read it through readFreeRewardCatalogue`);
   }
 });
 
