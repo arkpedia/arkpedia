@@ -178,6 +178,10 @@
      theme's --amber and read 1.96:1 in the light theme's dark #8F5808 on its 82% plate.
      The dark theme's --amber, 5.5:1 there over white art. One value, like the two above. */
   --scrim-amber: #e0aa4e;
+  /* The red a warning word takes on a scrim: a stage card's "Boss", which took the theme's
+     --danger over a photograph. Lighter than the dark theme's --danger, for 4.5:1 on an 86%
+     plate over white art. One value, like the ones above. */
+  --scrim-danger: #ff8a7d;
   /* A control on a scrim: the focused artwork view's chips and Reset (Still / Animated, the
      animation buttons) on its 95% near-black ground, which is that dark in both themes. They took
      the theme's inks there, and in the light theme --text-dim read 3.17:1 and --teal 2.6:1
