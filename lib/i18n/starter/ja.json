@@ -7000,6 +7000,7 @@
   "games:hub.sub": "ゲームを選んで始めましょう。",
   "games:hub.choose": "ゲームを選ぶ",
   "games:hub.play": "プレイ",
+  "games:hub.seconds": "{seconds}秒",
   "games:eyebrow": "ロドス・アイランド // {games}",
   "games:eyebrow.games": "ゲーム",
   "games:links.label": "ゲーム",

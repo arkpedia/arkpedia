@@ -569,6 +569,33 @@ test.describe('cards lift, and only by paint', () => {
       expect(found, `${route} shows its content cards`).toBeGreaterThan(0);
     });
   }
+  test('/games: each drawing plays a beat of its game once on hover, moves no box, and keeps still under reduced motion', async ({ browser }, info) => {
+    test.skip(!!info.project.use.isMobile, 'Hover belongs to the desktop project.');
+    for (const motion of ['no-preference', 'reduce'] as const) {
+      const context = await contextFor(browser, info, motion);
+      const page = await context.newPage();
+      await readOnly(page);
+      await page.goto('/games');
+      await settle(page);
+      const cards = page.locator('a.lift:has([data-game-preview])');
+      await expect(cards).toHaveCount(5);
+      const boxes = () => page.evaluate(() => [document.documentElement.scrollHeight, ...Array.from(document.querySelectorAll<HTMLElement>('main :not(svg, svg *)'), (e) => `${e.offsetWidth}x${e.offsetHeight}`)]);
+      const rest = await boxes();
+      const beats = () => page.evaluate(() => document.getAnimations().filter((a) => ((a.effect as KeyframeEffect).target as Element).matches('[data-game-preview] *')).length);
+      for (const card of await cards.all()) {
+        const game = await card.locator('[data-game-preview]').getAttribute('data-game-preview');
+        await card.scrollIntoViewIfNeeded();
+        await card.hover();
+        if (motion === 'reduce') expect(await running(page), `${game} keeps still under reduced motion`).toEqual([]);
+        else {
+          expect(await beats(), `${game} plays`).toBeGreaterThan(0);
+          expect(await boxes(), `${game} moves no box`).toEqual(rest);
+          await expect.poll(beats, { message: `${game} stops with the pointer still on it`, timeout: 5000 }).toBe(0);
+        }
+      }
+      await context.close();
+    }
+  });
   /* The art comes forward inside its crop (rule 23): its layout box and the page stay put. */
   const ZOOM_ART: [route: string, card: string, art: string][] = [
     ['/stages', 'a.terminal-lead', '.terminal-lead-art img'],

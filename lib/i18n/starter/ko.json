@@ -7000,6 +7000,7 @@
   "games:hub.sub": "시작할 게임을 고르세요.",
   "games:hub.choose": "게임 선택",
   "games:hub.play": "플레이",
+  "games:hub.seconds": "{seconds}초",
   "games:eyebrow": "로도스 아일랜드 // {games}",
   "games:eyebrow.games": "게임",
   "games:links.label": "게임",

@@ -7000,6 +7000,7 @@
   "games:hub.sub": "Pilih permainan untuk memulakan.",
   "games:hub.choose": "Pilih permainan",
   "games:hub.play": "Main",
+  "games:hub.seconds": "{seconds}s",
   "games:eyebrow": "Rhodes Island // {games}",
   "games:eyebrow.games": "Permainan",
   "games:links.label": "Permainan",

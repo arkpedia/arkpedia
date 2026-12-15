@@ -7000,6 +7000,7 @@
   "games:hub.sub": "選擇一個遊戲開始吧。",
   "games:hub.choose": "選擇遊戲",
   "games:hub.play": "開始",
+  "games:hub.seconds": "{seconds} 秒",
   "games:eyebrow": "羅德島 // {games}",
   "games:eyebrow.games": "遊戲",
   "games:links.label": "遊戲",

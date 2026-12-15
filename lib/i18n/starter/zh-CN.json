@@ -7000,6 +7000,7 @@
   "games:hub.sub": "选择一个游戏开始吧。",
   "games:hub.choose": "选择游戏",
   "games:hub.play": "开始",
+  "games:hub.seconds": "{seconds} 秒",
   "games:eyebrow": "罗德岛 // {games}",
   "games:eyebrow.games": "游戏",
   "games:links.label": "游戏",

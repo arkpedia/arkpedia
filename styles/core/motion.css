@@ -487,7 +487,7 @@
   /* /stages and /game-modes link rows: the teal edge and fill fade in, with the emblem. */
   a.terminal-row { transition: border-color var(--dur-1) ease, background-color var(--dur-1) ease; }
   a.terminal-row .gm-modemark { transition: color var(--dur-1) ease; }
-  /* /games cards: the icon tile and PLAY ink fade to teal with the card's edge. */
+  /* /games cards: the operator frame and PLAY ink fade to teal with the card's edge. */
   .lift-ink { transition: color var(--dur-1) ease; }
 
   /* /gacha-simulator pull buttons: the press eases back, with their own ring and 1px rise. */
@@ -1776,5 +1776,42 @@
     .enemy-tile:hover .enemy-tile-art { scale: 1.055; }
     :is(.terminal-lead, .explore-hero, .stage-card, .skin-plan-card):not(.mapless):hover :is(.terminal-lead-art, .explore-hero-art, .stage-card-art, .skin-plan-art) img,
     :root[data-edition="endfield"] a:hover [data-ef-zoom] { scale: 1.045; }
+  }
+}
+
+/* --- Games hub: each card's drawing plays a beat of its game -------------------------------
+   components/minigames/GamePreview.tsx. Under the pointer or on keyboard focus: the clues
+   are read one by one, the clip plays on, the five colours fan out, the enemies' path
+   lights up from the red box to the blue, the tags are dealt. The card itself still lifts
+   (.lift); only the drawing inside it moves, by paint, so no box does. The Stage Guesser's
+   setup shows its drawing outside a card, where it keeps still. */
+@media (prefers-reduced-motion: no-preference) {
+  /* At rest, and on the way back: quick and all at once, so leaving a card puts its
+     drawing back without replaying the beat in reverse. */
+  [data-game-preview] :is([data-frame], [data-redaction], [data-playhead]),
+  [data-game-preview="palette"] > span,
+  [data-game-preview="recruitment"] > span { transition: transform var(--dur-1) var(--ease), translate var(--dur-1) var(--ease), scale var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease); }
+  [data-game-preview] { transition: border-color var(--dur-1) ease; }
+  [data-game-preview] [data-frame] { transform-box: fill-box; transform-origin: center; }
+  [data-game-preview] [data-redaction] { transform-origin: left center; }
+  /* Under the pointer or on keyboard focus: the beat, once. The loops (the waveform, the
+     path) run a set number of times and stop at rest, so a pointer left on a card while
+     its sentence is read does not keep it pulsing. */
+  @media (hover: hover) {
+    :is(a:hover, a:focus-visible) > [data-game-preview] [data-frame] { transform: scale(0.9); transition: transform 0.4s var(--ease-land); }
+    :is(a:hover, a:focus-visible) > [data-game-preview] [data-redaction] { transform: scaleX(0.4); background-color: var(--teal); transition: transform 0.36s var(--ease-land), background-color 0.36s ease; }
+    :is(a:hover, a:focus-visible) > [data-game-preview="operator"] li:nth-child(2) [data-redaction] { transition-delay: 0.12s; }
+    :is(a:hover, a:focus-visible) > [data-game-preview="operator"] li:nth-child(3) [data-redaction] { transition-delay: 0.24s; }
+    :is(a:hover, a:focus-visible) > [data-game-preview="music"] [data-playhead] { transform: scaleX(1); transition: transform 1.4s linear; }
+    :is(a:hover, a:focus-visible) > [data-game-preview="music"] > div:first-child > span { animation: hub-wave 0.35s ease-in-out 4 alternate; animation-delay: calc(var(--bar) * 0.03s); }
+    :is(a:hover, a:focus-visible) > [data-game-preview="palette"] > span { translate: calc((var(--i) - 2) * 7px) calc((var(--i) - 2) * (var(--i) - 2) * -2px); scale: 1 1.08; transition: translate 0.42s var(--ease-land), scale 0.42s var(--ease-land); transition-delay: calc(var(--i) * 35ms); }
+    :is(a:hover, a:focus-visible) > [data-game-preview="stage"] [data-step]:not([data-tile="r"], [data-tile="b"]) { animation: hub-path 1.6s ease-out; animation-delay: calc(var(--step) * 90ms); }
+    :is(a:hover, a:focus-visible) > [data-game-preview="recruitment"] > span { translate: 0 -4px; transition: translate 0.34s var(--ease-land), border-color 0.2s ease, color 0.2s ease; transition-delay: calc(var(--i, 3) * 60ms); }
+    :is(a:hover, a:focus-visible) > [data-game-preview="recruitment"] > span:last-child { border-color: var(--teal); color: var(--teal); }
+  }
+  @keyframes hub-wave { to { scale: 1 0.55; } }
+  @keyframes hub-path {
+    0%, 100% { background-color: color-mix(in srgb, var(--danger) 14%, var(--line-soft)); }
+    20% { background-color: var(--danger); }
   }
 }

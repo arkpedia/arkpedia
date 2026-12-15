@@ -7000,6 +7000,7 @@
   "games:hub.sub": "Chọn một trò chơi để bắt đầu.",
   "games:hub.choose": "Chọn một trò chơi",
   "games:hub.play": "Phát",
+  "games:hub.seconds": "{seconds} giây",
   "games:eyebrow": "Rhodes Island // {games}",
   "games:eyebrow.games": "Trò chơi",
   "games:links.label": "Trò chơi",
