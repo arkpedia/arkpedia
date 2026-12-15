@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import {
-  musicResumeKey, MUSIC_RESUME_MAX_AGE_MS, parseMusicResume, restoreQueue, takeMusicResume, writeMusicResume, type MusicResumeState,
+  MUSIC_RESUME_KEY, MUSIC_RESUME_MAX_AGE_MS, parseMusicResume, restoreQueue, takeMusicResume, writeMusicResume, type MusicResumeState,
 } from '../../lib/music/musicResume';
 
 /*
@@ -43,7 +43,7 @@ test('a record round-trips: the same song, moment, queue, shuffled order, repeat
   // Taken once: marked as no longer leaving, so a tab duplicated from this one later (a copy of
   // its sessionStorage) does not start the song a second time.
   assert.equal(takeMusicResume(storage, NOW + 1000), null);
-  assert.equal(JSON.parse(storage.entries[musicResumeKey('arknights')]).left, false);
+  assert.equal(JSON.parse(storage.entries[MUSIC_RESUME_KEY]).left, false);
   assert.deepEqual(parseMusicResume(JSON.stringify({ ...RECORD, playingPlaylistId: 'night-music' })), { ...RECORD, playingPlaylistId: 'night-music' });
 });
 
@@ -59,7 +59,7 @@ test('a stale record is ignored and removed', () => {
     const storage = memory();
     writeMusicResume(storage, { ...RECORD, savedAt });
     assert.equal(takeMusicResume(storage, NOW), null, `saved at ${new Date(savedAt).toISOString()}`);
-    assert.equal(storage.getItem(musicResumeKey('arknights')), null);
+    assert.equal(storage.getItem(MUSIC_RESUME_KEY), null);
   }
   const storage = memory();
   writeMusicResume(storage, { ...RECORD, savedAt: NOW - MUSIC_RESUME_MAX_AGE_MS + 1000 });
@@ -91,9 +91,9 @@ test('a corrupt record is ignored and removed', () => {
   for (const value of broken) {
     const raw = typeof value === 'string' ? value : JSON.stringify(value);
     assert.equal(parseMusicResume(raw), null, raw.slice(0, 80));
-    const storage = memory({ [musicResumeKey('arknights')]: raw });
+    const storage = memory({ [MUSIC_RESUME_KEY]: raw });
     assert.equal(takeMusicResume(storage, NOW), null, raw.slice(0, 80));
-    assert.equal(storage.getItem(musicResumeKey('arknights')), null);
+    assert.equal(storage.getItem(MUSIC_RESUME_KEY), null);
   }
   // Storage the browser refuses: nothing to resume, nothing thrown.
   const refusing = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('denied'); }, removeItem: () => {} };

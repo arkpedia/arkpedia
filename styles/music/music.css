@@ -621,8 +621,10 @@ body [data-music-clearance]:has(main) + [data-site-footer] {
 }
 .music-song-list:focus-visible,
 .music-song-list :focus-visible { outline-offset: -2px; }
-/* On a phone the Library's All songs / Favourites pair goes under its heading, side by side. */
+/* On a phone the Library's All songs / Favourites pair and the game choice go under its heading,
+   side by side while they fit, each packed from the start (ui-primitives rule 13). */
 .music-library > .music-song-list-heading { flex-wrap: wrap; row-gap: 8px; }
+.music-library-choices { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-width: 0; }
 
 /* Queue sections: Now playing, Next in queue, Next from ..., Played earlier. */
 .music-queue-section-title { margin: 8px 0 0; }
@@ -680,13 +682,12 @@ body [data-music-clearance]:has(main) + [data-site-footer] {
 .music-player-more-btn { display: inline-flex; align-items: center; justify-content: center; }
 .music-song-menu-options > .music-player-more-link { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-height: var(--control-h); padding: 0 12px; text-align: left; text-decoration: none; }
 
-/* The player's settings (components/music/MusicSetting.tsx): Data saver and Endfield music, each
-   the site's checkbox and an ⓘ whose note opens in place, beneath it. In the ⋯ menu they sit
-   together under its actions. In the music pages' header Endfield music sits beside Playlists,
-   and its note opens under the row over the page: in the row it would widen the header's
-   actions column and move the title and Playlists. */
+/* The player's settings in the ⋯ menu, under its actions: Data saver (components/music/MusicSetting.tsx),
+   the site's checkbox and an ⓘ whose note opens in place, beneath it, and the game choice
+   (components/music/MusicGameChoice.tsx), a pick-one row at its content width. */
 .music-settings { display: grid; gap: 2px; margin-top: 4px; padding: 6px 0 0 12px; border-top: 1px solid var(--line-soft); }
-/* The Endfield music setting under Playlists, in the sidebar and the phone's menu. */
+.music-settings > .music-game-choice { padding: 4px 0; }
+/* The game choice under Playlists, in the sidebar and the phone's menu. */
 .music-nav-settings { min-width: 0; }
 .music-setting { display: grid; gap: 6px; }
 .music-setting-row { display: flex; align-items: center; gap: 4px; }
@@ -697,11 +698,13 @@ body [data-music-clearance]:has(main) + [data-site-footer] {
 .music-setting-note.action-popover { z-index: 130; display: flex; align-items: flex-start; gap: 6px; }
 .music-setting-note > p { flex: 1; min-width: 0; margin: 0; color: var(--text); font-size: 12px; line-height: 1.5; }
 .music-setting-note > .btn-x { flex: none; }
-.music-hidden-endfield-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
-/* The pop-up a touch screen shows when Endfield music is turned on (components/music/MusicGameSetting.tsx). */
+/* The pop-up a touch screen shows when the first Endfield song starts playing (components/music/EndfieldNoticeDialog.tsx). */
 .music-endfield-dialog { width: min(380px, calc(100vw - 24px)); }
 .music-endfield-dialog > p { margin: 12px 0; color: var(--text); font-size: 13px; line-height: 1.5; }
 .music-endfield-dialog-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+/* The question about lists from Arkpedia Endfield (components/music/MusicArrival.tsx): its note under it, its two answers at the end. */
+.music-handover-dialog > p.hint { color: var(--text-dim); }
+.music-handover-dialog .music-endfield-dialog-actions { justify-content: flex-end; }
 
 /* Music polish: independent centered transport, and measured clearance for every view. */
 .music-player-page,
@@ -830,6 +833,9 @@ body [data-music-clearance]:has(main) + [data-site-footer] {
 
 .music-workspace-content { min-width: 0; }
 .music-workspace-content > .music-view-hint { margin: 12px 0 24px; }
+/* Discover's game choice (components/music/MusicGameChoice.tsx), under its search, packed from the start. */
+.music-workspace-content > .music-discover-games { margin-top: 12px; }
+.music-workspace-content > .music-discover-games + .music-discover-body { margin-top: 24px; }
 .music-workspace-content .music-song-list { gap: 0; }
 .music-workspace-content .music-now-playing { grid-template-columns: clamp(260px, 34%, 340px) minmax(0, 1fr); gap: 16px 28px; }
 .music-workspace-content .music-now-playing-cover { width: min(100%, 340px); height: auto; aspect-ratio: 1; }

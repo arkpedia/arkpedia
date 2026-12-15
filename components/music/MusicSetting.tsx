@@ -7,8 +7,7 @@ import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
 
 /**
  * One of the player's settings: a checkbox, and an ⓘ that opens a short note on what it changes.
- * Data saver (DataSaverSetting) and Endfield music (MusicGameSetting) are both drawn by it, so
- * the two explain themselves the same way.
+ * Data saver (DataSaverSetting) is drawn by it; a later on/off setting explains itself the same way.
  *
  * The note floats above the page without resizing its header or containing menu.
  * It stays nested in the menu's DOM so focus and outside clicks belong to the
@@ -16,7 +15,7 @@ import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
  */
 export default function MusicSetting({ setting, checked, onChange }: {
   /** Which setting: its label, its ⓘ's name and its note (components/music/strings.ts `setting.<id>`). */
-  setting: 'dataSaver' | 'endfield';
+  setting: 'dataSaver';
   checked: boolean;
   onChange: (on: boolean) => void;
 }) {

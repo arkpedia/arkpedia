@@ -1,6 +1,4 @@
-import { endfieldOnly, musicKey, PLAYER_LIBRARY } from './edition';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, ReactNode } from 'react';
-import { openMusicPlayer } from './playerVisibility';
 import { MAIN_AUDIO_START } from './pageMusic';
 import { readPrivacy, requestExternalMedia, usePrivacyChoice } from '@/lib/privacy/preferences';
 import { getSetting } from '@/lib/settings/siteSettings';
@@ -10,7 +8,7 @@ import { useContentUrl } from '@/lib/content/context';
 import { GAME_PATHS } from '@/lib/minigames/catalogue';
 import { MUSIC_CATALOGUE_PATH, loadMusicCatalogue, type MusicCatalogueSong } from './musicCatalogue';
 import { createCatalogueStore, type CatalogueStore } from './catalogueStore';
-import { MUSIC_FAVORITES_EVENT, musicFavoritesKey, readMusicFavorites } from './musicFavorites';
+import { MUSIC_FAVORITES_EVENT, MUSIC_FAVORITES_KEY, readMusicFavorites } from './musicFavorites';
 import { FAVORITES_PLAYLIST_ID, FAVORITES_PLAYLIST_NAME } from './musicPlaylists';
 import { CLOUD_RESTORED_EVENT } from '@/lib/cloud-account/events';
 import { migrateChosenQueue, restoreQueue, sessionStore, takeMusicResume, writeMusicResume, type MusicResumeState, type MusicSource, type ListeningHistory } from './musicResume';
@@ -30,7 +28,7 @@ import AudioDebugPanel from '@/components/music/AudioDebugPanel';
 import EndfieldNoticeDialog from '@/components/music/EndfieldNoticeDialog';
 import { shouldShowEndfieldNotice } from './endfieldNotice';
 import { noAutoplaySongs, toggleNoAutoplay, useNoAutoplay } from './noAutoplay';
-import { readSongFilter, refilterQueue, songAllowed, writeSongFilter, type FilterableSong, type MusicGame, type SongFilter } from './songFilter';
+import { gameAllowed, readSongFilter, refilterQueue, songAllowed, writeSongFilter, type FilterableSong, type MusicGame, type MusicGames, type SongFilter } from './songFilter';
 import { BUILT_IN_RULES_ONLY, hasMusicClaimRisk, type StreamSafeOverrides } from './claimRisk';
 import { loadStreamSafeOverrides } from './streamSafeOverrides';
 import { createPlaybackPositionStore, type PlaybackPosition, type PlaybackPositionStore } from './playbackPosition';
@@ -41,7 +39,6 @@ export interface YTPlayer extends PlaybackEngine {
   mute(): void;
   unMute(): void;
   getPlaylist(): string[] | undefined;
-  destroy?(): void;
 }
 
 // Fisher-Yates shuffle of every OTHER index, with currentIndex forced
@@ -79,20 +76,19 @@ const RESUME_BUFFER_MS = 20000;
 /** Data saver (localStorage, 'true' or 'false'; off when absent): songs play from YouTube, a few
  *  MB each, instead of Monster Siren's own files (35-65 MB), which keep playing while the page is
  *  hidden. A song with no YouTube upload plays from Monster Siren either way. */
-export const MUSIC_DATA_SAVER_KEY = musicKey('arkpediaMusicDataSaver', PLAYER_LIBRARY);
+export const MUSIC_DATA_SAVER_KEY = 'arkpediaMusicDataSaver';
 
 let apiLoadPromise: Promise<void> | null = null;
 
 export function loadYouTubeApi(): Promise<void> {
   if (apiLoadPromise) return apiLoadPromise;
-  apiLoadPromise = new Promise((resolve, reject) => {
+  apiLoadPromise = new Promise((resolve) => {
     if (window.YT && window.YT.Player) {
       resolve();
       return;
     }
     const tag = document.createElement('script');
     tag.src = 'https://www.youtube.com/iframe_api';
-    if (endfieldOnly) tag.onerror = () => reject(new Error('YouTube player unavailable'));
     document.body.appendChild(tag);
     window.onYouTubeIframeAPIReady = () => resolve();
   });
@@ -126,7 +122,7 @@ export type QueueSource = MusicSource | null;
 /** What a queue action did, shown under the transport for a moment (pages/music). */
 /** What a notice says, worded by the page (components/music/strings.ts, notice.*). */
 export type MusicNoticeKey = 'filtered' | 'stuck' | 'pickSong' | 'catalogueFailed' | 'selectionUnavailable' | 'playingNow'
-  | 'unqueuable' | 'unqueuableEndfield' | 'unqueuableStreamSafe' | 'playingNext' | 'addedToQueue' | 'versionEnded'
+  | 'unqueuable' | 'unqueuableGame' | 'unqueuableStreamSafe' | 'playingNext' | 'addedToQueue' | 'versionEnded'
   | 'cleared' | 'restored' | 'needFavourite';
 
 export interface MusicNotice {
@@ -228,10 +224,10 @@ interface MusicPlayerContextValue {
   /** The editors' Stream-safe verdicts (lib/music/streamSafeOverrides.ts), loaded once Stream-safe
    *  is on: every list that calls songAllowed passes them, so it hides what the queue hides. */
   streamSafe: StreamSafeOverrides;
-  /** Arknights: Endfield's songs are in the queue, shuffle, autoplay, Library and Discover
-   *  (lib/music/songFilter.ts). Off until the reader turns it on. */
-  includeEndfield: boolean;
-  setIncludeEndfield: (on: boolean) => void;
+  /** The game choice: both games' songs, or one game's, in the queue, shuffle, autoplay, PageAudio,
+   *  the Library and Discover alike (lib/music/songFilter.ts). Both until the reader picks one. */
+  games: MusicGames;
+  setGames: (games: MusicGames) => void;
   /** Data saver (MUSIC_DATA_SAVER_KEY): play songs from YouTube rather than Monster Siren's files. */
   dataSaver: boolean;
   setDataSaver: (on: boolean) => void;
@@ -393,14 +389,15 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   /** The one load of the verdicts this document makes, started the first time Stream-safe is on
    *  (at mount for a reader who left it on): readers who never turn it on never ask for them. */
   const streamSafeLoadRef = useRef<Promise<StreamSafeOverrides> | null>(null);
-  const [includeEndfield, setIncludeEndfieldState] = useState(endfieldOnly);
-  const includeEndfieldRef = useRef(endfieldOnly);
+  const [games, setGamesState] = useState<MusicGames>('all');
+  const gamesRef = useRef<MusicGames>('all');
   // The touch screen's pop-up about background play (components/music/EndfieldNoticeDialog.tsx),
-  // and what had the focus when it opened, which it gets back.
+  // and what had the focus when it opened, which it gets back. At most once a document.
   const [endfieldNotice, setEndfieldNotice] = useState(false);
   const endfieldNoticeFromRef = useRef<HTMLElement | null>(null);
+  const endfieldNoticeShownRef = useRef(false);
   /** The settings as they are this moment, for code that runs after an await or in a callback. */
-  const songFilter = (): SongFilter => ({ excludeCopyrighted: excludeCopyrightedRef.current, includeEndfield: includeEndfieldRef.current, streamSafe: streamSafeRef.current });
+  const songFilter = (): SongFilter => ({ excludeCopyrighted: excludeCopyrightedRef.current, games: gamesRef.current, streamSafe: streamSafeRef.current });
   const allowed = (song: FilterableSong) => songAllowed(songFilter(), song);
   const [dataSaver, setDataSaverState] = useState(false);
   const dataSaverRef = useRef(false);
@@ -428,10 +425,10 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const [autoplayOrder, setAutoplayOrderState] = useState<string[]>([]);
   function setAutoplay(enabled: boolean) {
     autoplayRef.current = enabled; setAutoplayState(enabled);
-    try { window.localStorage.setItem(musicKey('arkpediaMusicAutoplay', PLAYER_LIBRARY), String(enabled)); } catch { /* refused */ }
+    try { window.localStorage.setItem('arkpediaMusicAutoplay', String(enabled)); } catch { /* refused */ }
   }
   useEffect(() => {
-    try { const saved = window.localStorage.getItem(musicKey('arkpediaMusicAutoplay', PLAYER_LIBRARY));
+    try { const saved = window.localStorage.getItem('arkpediaMusicAutoplay');
       if (saved !== null) { autoplayRef.current = saved === 'true'; setAutoplayState(autoplayRef.current); }
     } catch { /* refused */ }
   }, []);
@@ -459,7 +456,6 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
    *  (lib/music/audioElement.ts primeMusicAudio), and the engine takes it over. */
   const primeAudio = (id?: string | null, seconds = 0) => {
     if (!readPrivacy().externalMedia) return;
-    if (endfieldOnly) openMusicPlayer();
     window.dispatchEvent(new Event(MAIN_AUDIO_START));
     clearPlaybackNotice();
     const source = id ? routeTrack(id) : null;
@@ -532,8 +528,8 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     excludeCopyrightedRef.current = excludeCopyrighted;
   }, [excludeCopyrighted]);
   useEffect(() => {
-    includeEndfieldRef.current = includeEndfield;
-  }, [includeEndfield]);
+    gamesRef.current = games;
+  }, [games]);
   // And what a record of the moment needs (saveResume, below).
   const videoIdRef = useRef('');
   const titleRef = useRef('');
@@ -559,27 +555,27 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     setExcludeCopyrightedState(saved.excludeCopyrighted);
     // Nothing is queued yet: the queue's first build waits for this same load.
     if (saved.excludeCopyrighted) void startStreamSafeLoad(streamSafeLoadRef, streamSafeRef, setStreamSafeState);
-    includeEndfieldRef.current = saved.includeEndfield;
-    setIncludeEndfieldState(saved.includeEndfield);
+    gamesRef.current = saved.games;
+    setGamesState(saved.games);
   }, []);
 
   // Apply restored preferences without replacing the engine or interrupting playback.
   useEffect(() => {
     const read = () => {
       const storage = window.localStorage;
-      const nextVolume = Number(storage.getItem(musicKey('musicVolume', PLAYER_LIBRARY)) ?? 50);
+      const nextVolume = Number(storage.getItem('musicVolume') ?? 50);
       if (Number.isFinite(nextVolume) && nextVolume >= 0 && nextVolume <= 100) {
         const effective = nextVolume;
         volumeRef.current = effective; setVolume(effective); playerRef.current?.setVolume(effective);
       }
       dataSaverRef.current = storage.getItem(MUSIC_DATA_SAVER_KEY) === 'true';
       setDataSaverState(dataSaverRef.current);
-      autoplayRef.current = storage.getItem(musicKey('arkpediaMusicAutoplay', PLAYER_LIBRARY)) !== 'false';
+      autoplayRef.current = storage.getItem('arkpediaMusicAutoplay') !== 'false';
       setAutoplayState(autoplayRef.current);
       const filter = readSongFilter(storage, streamSafeRef.current);
       excludeCopyrightedRef.current = filter.excludeCopyrighted; setExcludeCopyrightedState(filter.excludeCopyrighted);
       if (filter.excludeCopyrighted) void startStreamSafeLoad(streamSafeLoadRef, streamSafeRef, setStreamSafeState);
-      includeEndfieldRef.current = filter.includeEndfield; setIncludeEndfieldState(filter.includeEndfield);
+      gamesRef.current = filter.games; setGamesState(filter.games);
     };
     window.addEventListener(CLOUD_RESTORED_EVENT, read);
     return () => window.removeEventListener(CLOUD_RESTORED_EVENT, read);
@@ -594,7 +590,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const read = () => {
       try {
-        const set = readMusicFavorites(window.localStorage, PLAYER_LIBRARY);
+        const set = readMusicFavorites(window.localStorage);
         setFavorites(set);
         favoritesRef.current = set;
       } catch {
@@ -602,7 +598,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       }
     };
     const onStorage = (event: StorageEvent) => {
-      if (event.key === musicFavoritesKey(PLAYER_LIBRARY) || event.key === null) read();
+      if (event.key === MUSIC_FAVORITES_KEY || event.key === null) read();
     };
     read();
     window.addEventListener(MUSIC_FAVORITES_EVENT, read);
@@ -620,7 +616,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     favoritesRef.current = next;
     setFavorites(next);
     try {
-      window.localStorage.setItem(musicFavoritesKey(PLAYER_LIBRARY), JSON.stringify(Array.from(next)));
+      window.localStorage.setItem(MUSIC_FAVORITES_KEY, JSON.stringify(Array.from(next)));
       window.dispatchEvent(new Event(MUSIC_FAVORITES_EVENT));
     } catch {
       /* ignore */
@@ -640,7 +636,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     // The refs written out, not allowed(): loadFullQueue's useCallback reads this function, and a
     // closure over render-scope helpers would make it a dependency.
     const streamSafeNow = excludeCopyrightedRef.current ? await startStreamSafeLoad(streamSafeLoadRef, streamSafeRef, setStreamSafeState) : streamSafeRef.current;
-    return catalog.filter((song) => songAllowed({ excludeCopyrighted: excludeCopyrightedRef.current, includeEndfield: includeEndfieldRef.current, streamSafe: streamSafeNow }, song)).map(toQueueTrack);
+    return catalog.filter((song) => songAllowed({ excludeCopyrighted: excludeCopyrightedRef.current, games: gamesRef.current, streamSafe: streamSafeNow }, song)).map(toQueueTrack);
   }
 
   function setExcludeCopyrighted(v: boolean) {
@@ -656,19 +652,26 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       });
     }
   }
-  // Whatever turns Endfield music on -- either checkbox, or a list's "Include Endfield music" --
-  // tells a touch screen in a pop-up that background play may not work properly with them. Opened here,
-  // not by the control: the hint that turned it on is gone the moment it is on.
-  function setIncludeEndfield(on: boolean) {
-    const turnedOn = on && !includeEndfieldRef.current;
-    applySongFilter({ ...songFilter(), includeEndfield: on });
+  // The game choice (components/music/MusicGameChoice.tsx, and ?game= on the music pages): applied
+  // to the queue as Stream-safe is, through refilterQueue below.
+  function setGames(next: MusicGames) {
+    if (next === gamesRef.current) return;
+    applySongFilter({ ...songFilter(), games: next });
+  }
+  // The first Endfield song that starts playing on a touch screen in this document tells the
+  // reader in a pop-up that its background play may not work properly (lib/music/endfieldNotice.ts),
+  // unless they ticked "Don't show again". Endfield's songs are in every list by default now, so
+  // the song, not a setting, is what brings it up.
+  useEffect(() => {
+    if (!isPlaying || endfieldNoticeShownRef.current) return;
+    const song = catalogRef.current?.find(entry => entry.id === videoId);
     let storage: Storage | null = null;
     try { storage = window.localStorage; } catch { /* refused: shown */ }
-    if (turnedOn && shouldShowEndfieldNotice(storage, window.matchMedia('(pointer: coarse)').matches)) {
-      endfieldNoticeFromRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      setEndfieldNotice(true);
-    }
-  }
+    if (!shouldShowEndfieldNotice(storage, window.matchMedia('(pointer: coarse)').matches, song?.game)) return;
+    endfieldNoticeShownRef.current = true;
+    endfieldNoticeFromRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setEndfieldNotice(true);
+  }, [isPlaying, videoId]);
   function closeEndfieldNotice() {
     setEndfieldNotice(false);
     const from = endfieldNoticeFromRef.current;
@@ -690,7 +693,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   function refilterTo(before: SongFilter, next: SongFilter) {
     excludeCopyrightedRef.current = next.excludeCopyrighted; setExcludeCopyrightedState(next.excludeCopyrighted);
     streamSafeRef.current = next.streamSafe; setStreamSafeState(next.streamSafe);
-    includeEndfieldRef.current = next.includeEndfield; setIncludeEndfieldState(next.includeEndfield);
+    gamesRef.current = next.games; setGamesState(next.games);
     let storage: Storage | null = null;
     try { storage = window.localStorage; } catch { /* refused: this visit only */ }
     writeSongFilter(storage, next);
@@ -825,11 +828,11 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   // The same list for the queue views, from the state these values render from, kept between
   // renders: the same array until one of its inputs changes, so a Queue's search index over it
   // is built once (components/music/MusicQueue.tsx).
-  const autoplayTracks = useMemo(() => computeAutoplayTracks({ catalog: catalogRef.current, filter: { excludeCopyrighted, includeEndfield, streamSafe }, queue, autoplayOrder,
+  const autoplayTracks = useMemo(() => computeAutoplayTracks({ catalog: catalogRef.current, filter: { excludeCopyrighted, games, streamSafe }, queue, autoplayOrder,
     autoplayVideoId, videoId, keptOut: noAutoplay, playlistId: playingPlaylistId }),
   // The catalogue is written with libraryTracks (buildQueueFromCatalog).
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [libraryTracks, excludeCopyrighted, includeEndfield, streamSafe, queue, autoplayOrder, autoplayVideoId, videoId, noAutoplay, playingPlaylistId]);
+  [libraryTracks, excludeCopyrighted, games, streamSafe, queue, autoplayOrder, autoplayVideoId, videoId, noAutoplay, playingPlaylistId]);
 
   function toggleSongNoAutoplay(id: string) {
     const out = toggleNoAutoplay(id);
@@ -904,8 +907,8 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   }
   const currentTrack = useMemo(() => libraryTracks.find(track => track.id === videoId) ?? queue.find(track => track.id === videoId), [libraryTracks, queue, videoId]);
   const alternateVersion = useMemo(() => currentTrack
-    ? findSongVersion(currentTrack, libraryTracks.filter(song => songAllowed({ excludeCopyrighted, includeEndfield, streamSafe }, song)))
-    : null, [currentTrack, libraryTracks, excludeCopyrighted, includeEndfield, streamSafe]);
+    ? findSongVersion(currentTrack, libraryTracks.filter(song => songAllowed({ excludeCopyrighted, games, streamSafe }, song)))
+    : null, [currentTrack, libraryTracks, excludeCopyrighted, games, streamSafe]);
   const versionPair = useRef<{ from: string; to: string; fromStart: boolean } | null>(null);
   versionPair.current = currentTrack && alternateVersion ? { from: currentTrack.id, to: alternateVersion.song.id, fromStart: alternateVersion.fromStart } : null;
   // Prepare the matching recording for a live handoff and the next song for normal playback. Queue edits, shuffle, repeat and automatic tracks
@@ -956,7 +959,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   // Helpers read current refs; preloading never chooses its own shuffle order.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPlaying, videoId, queue, queueIndex, queued, shuffle, shuffleOrder,
-    shufflePosition, repeatMode, autoplay, autoplayVideoId, dataSaver, excludeCopyrighted, includeEndfield, streamSafe, libraryTracks, favorites, noAutoplay]);
+    shufflePosition, repeatMode, autoplay, autoplayVideoId, dataSaver, excludeCopyrighted, games, streamSafe, libraryTracks, favorites, noAutoplay]);
   useEffect(() => () => {
     musicAudioPreloader.select(null, false);
     audioRef.current?.prepareVersion(null);
@@ -1012,32 +1015,6 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     if (!initialized) return;
     let cancelled = false;
 
-    // This edition has no second playback source. A blocked script or iframe
-    // must leave both a working retry and the selected recording's watch link.
-    let pendingFrame: YTPlayer | undefined;
-    const unavailable = (id = pendingVideoIdRef.current || queueRef.current[queueIndexRef.current]?.id) => {
-      if (cancelled) return;
-      setStarting(false); setIsPlaying(false); setBuffering(false);
-      pendingPlayRef.current = false;
-      if (id) {
-        videoIdRef.current = id; setVideoId(id);
-        setTitle(catalogRef.current?.find(song => song.id === id)?.title ?? '');
-      }
-      endResumeWatch();
-      announce('stuck', undefined, false, true);
-    };
-    const failedStart = () => {
-      if (!endfieldOnly || cancelled || playerReadyRef.current) return;
-      unavailable();
-      cancelled = true;
-      pendingFrame?.destroy?.();
-      containerRef.current?.replaceChildren();
-      apiLoadPromise = null;
-      playerCreatedRef.current = false;
-      setInitialized(false);
-    };
-    const timeout = endfieldOnly ? window.setTimeout(failedStart, 12000) : undefined;
-
     // The catalogue can arrive after the iframe API on a slow network.
     // Wait for both so the first Play click uses the intended queue.
     Promise.all([loadYouTubeApi(), loadFullQueue()]).then(() => {
@@ -1067,10 +1044,6 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       audioRef.current = audio;
 
       const onPlayerError = () => {
-        if (endfieldOnly) {
-          unavailable(playerRef.current?.loaded() || undefined);
-          return;
-        }
         // Unplayable video (deleted, region-blocked, embedding
         // disabled, age-restricted, etc.), or Monster Siren audio that
         // would not load -- skip it instead of leaving playback dead
@@ -1204,20 +1177,14 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
         }
       };
 
-      // Keep the Endfield wrapper in the document across route changes and
-      // retries. The API replaces its child, not the React-owned wrapper.
-      const target = endfieldOnly ? containerRef.current.appendChild(document.createElement('div')) : containerRef.current;
-      pendingFrame = new window.YT.Player(target, {
-        height: endfieldOnly ? '200' : '1',
-        width: endfieldOnly ? '356' : '1',
+      new window.YT.Player(containerRef.current, {
+        height: '1',
+        width: '1',
         playerVars: {
           autoplay: 0,
-          ...(endfieldOnly ? { playsinline: 1 } : {}),
         },
         events: {
           onReady: async (e: { target: YTPlayer }) => {
-            if (endfieldOnly && cancelled) return;
-            window.clearTimeout(timeout);
             // routeTrack reads the refs it needs at each call: Data saver, the catalogue.
             const engine = createTrackEngine(e.target, audio, (id) => routeTrack(id));
             playerRef.current = engine;
@@ -1229,7 +1196,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
             // in where this browser kept none.
             let savedVolume = record?.volume ?? 50;
             try {
-              const v = window.localStorage.getItem(musicKey('musicVolume', PLAYER_LIBRARY));
+              const v = window.localStorage.getItem('musicVolume');
               if (v) savedVolume = parseFloat(v);
             } catch {
               /* ignore */
@@ -1337,11 +1304,10 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
           onStateChange: (e: { data: number }) => fromEngine('youtube', (engine) => onPlayerState(e.data, engine)),
         },
       });
-    }, failedStart);
+    });
 
     return () => {
       cancelled = true;
-      window.clearTimeout(timeout);
     };
   // watchResume and refuseResume read only refs and stable setters.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1401,14 +1367,13 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   }, [isPlaying]);
 
   const initializePlayer = useCallback((prompt = true) => {
-    if (!prompt && (endfieldOnly || !readPrivacy().externalMedia)) return;
+    if (!prompt && !readPrivacy().externalMedia) return;
     requestExternalMedia(() => {
       // Opening the player or adding to its queue is not a request for sound.
       // Only a pending play may interrupt the page's background theme.
       if (pendingPlayRef.current || pendingVideoIdRef.current) primeAudio(pendingVideoIdRef.current ?? videoIdRef.current);
       setInitialized(true);
     }, () => {
-      if (endfieldOnly) pendingVideoIdRef.current = null;
       pendingPlayRef.current = false; setStarting(false); setBuffering(false);
     });
   // The permission callback uses current playback refs.
@@ -1569,7 +1534,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     autoplayVideoIdRef.current = record.autoplayVideoId ?? ''; setAutoplayVideoId(autoplayVideoIdRef.current);
     if (record.autoplay !== undefined) {
       let preference = record.autoplay;
-      try { const stored = window.localStorage.getItem(musicKey('arkpediaMusicAutoplay', PLAYER_LIBRARY)); if (stored !== null) preference = stored === 'true'; } catch { /* refused */ }
+      try { const stored = window.localStorage.getItem('arkpediaMusicAutoplay'); if (stored !== null) preference = stored === 'true'; } catch { /* refused */ }
       autoplayRef.current = preference; setAutoplayState(preference);
     }
     playingPlaylistIdRef.current = record.playingPlaylistId ?? null;
@@ -1621,7 +1586,6 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     endResumeWatch();
     // Loading counts as playing here: the button shows it, and a press stops it.
     if (isPlayingRef.current || bufferingRef.current) pausePlayback();
-    else if (endfieldOnly && notice?.playback && videoIdRef.current) player.loadVideoById(videoIdRef.current);
     else if (videoIdRef.current && !catalogRef.current?.some(song => song.id === videoIdRef.current && !allowed(song))) player.playVideo();
     else if (queueRef.current.length) loadTrackAt(shuffleOrderRef.current?.[0] ?? 0);
     else if (!playAutoplayTrack()) { announce('pickSong'); void router.push('/music?view=library'); }
@@ -1826,8 +1790,8 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     setVolume(v);
     playerRef.current?.setVolume(v);
     try {
-      window.localStorage.setItem(musicKey('musicVolume', PLAYER_LIBRARY), String(v));
-      if (muting) window.localStorage.setItem(musicKey('musicVolumeBeforeMute', PLAYER_LIBRARY), String(lastAudibleVolumeRef.current));
+      window.localStorage.setItem('musicVolume', String(v));
+      if (muting) window.localStorage.setItem('musicVolumeBeforeMute', String(lastAudibleVolumeRef.current));
     } catch {
       /* ignore */
     }
@@ -1837,7 +1801,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     if (volumeRef.current > 0) { setVolumeLevel(0); return; }
     let previous = lastAudibleVolumeRef.current;
     try {
-      const saved = Number(window.localStorage.getItem(musicKey('musicVolumeBeforeMute', PLAYER_LIBRARY)));
+      const saved = Number(window.localStorage.getItem('musicVolumeBeforeMute'));
       if (Number.isFinite(saved) && saved > 0 && saved <= 100) previous = saved;
     } catch { /* The in-memory volume still restores when storage is unavailable. */ }
     setVolumeLevel(previous);
@@ -2009,7 +1973,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
 
   async function queueSong(id: string, where: Placement): Promise<QueueSongResult> {
     if (!queueRef.current.length) {
-      if (!endfieldOnly) initializePlayer();
+      initializePlayer();
       await loadFullQueue();
     }
     // The page's release may be newer than the catalogue loaded when the visit began: its songs
@@ -2021,7 +1985,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     const title = trackTitle(id);
     if (!result.ok) {
       const song = catalogRef.current?.find(entry => entry.id === id);
-      const why = song?.game === 'endfield' && !includeEndfieldRef.current ? 'unqueuableEndfield' as const
+      const why = song && !gameAllowed(gamesRef.current, song) ? 'unqueuableGame' as const
         : excludeCopyrightedRef.current && song && hasMusicClaimRisk(song, streamSafeRef.current) ? 'unqueuableStreamSafe' as const : 'unqueuable' as const;
       announce(result.reason === 'current' ? 'playingNow' : why, { title });
       return result.reason;
@@ -2126,7 +2090,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const { art: songArt, settled: songArtSettled } = useSongArt(msrSession || !currentTrack?.cover ? currentCid : undefined);
   // Monster Siren's cover as this site serves it: its CDN refuses a request from this page.
   const msrCover = songArt?.cover && currentCid ? msrCoverPath(currentCid) : null;
-  const nowPlayingCover = videoId ? currentTrack?.cover ?? msrCover ?? (endfieldOnly ? null : youtubeThumbnail(videoId)) : null;
+  const nowPlayingCover = videoId ? currentTrack?.cover ?? msrCover ?? youtubeThumbnail(videoId) : null;
   const nowPlayingArtist = videoId ? currentTrack?.artist ?? artistLine(songArt?.artists) : null;
   const artwork = sessionArtwork({
     msrCover,
@@ -2191,7 +2155,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   // The actions keep their identity across renders (lib/ui/useLatestActions.ts), so the value
   // below changes only with the state it carries.
   const actions = useLatestActions({
-    setAutoplay, dismissNotice, setIncludeEndfield, setDataSaver, initializePlayer, pauseForEvent,
+    setAutoplay, dismissNotice, setGames, setDataSaver, initializePlayer, pauseForEvent,
     toggleShuffle, cycleRepeat, toggleFavorite, toggleNoAutoplay: toggleSongNoAutoplay,
     reorderQueue, reorderShuffleOrder, moveQueueItemToTop, removeFromQueue, queueSong, clearQueue,
     undoClearQueue, setExcludeCopyrighted,
@@ -2242,12 +2206,12 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const value = useMemo<MusicPlayerContextValue>(() => ({
     ready, starting, isPlaying, buffering, title, videoId, volume, shuffle, repeatMode, favorites,
     queue, queueIndex, shuffleOrder, shufflePosition, queueLoading, playingPlaylistId, queued, queueSource, history, upcomingTrack, libraryTracks, currentTrack, alternateVersion,
-    nowPlayingCover, nowPlayingArtist, autoplay, autoplayVideoId, autoplayTracks, notice, excludeCopyrighted, streamSafe, includeEndfield, dataSaver,
+    nowPlayingCover, nowPlayingArtist, autoplay, autoplayVideoId, autoplayTracks, notice, excludeCopyrighted, streamSafe, games, dataSaver,
     engineKind, noAutoplay, canUndoClear, containerRef, queueView, ...actions,
   }), [
     ready, starting, isPlaying, buffering, title, videoId, volume, shuffle, repeatMode, favorites,
     queue, queueIndex, shuffleOrder, shufflePosition, queueLoading, playingPlaylistId, queued, queueSource, history, upcomingTrack, libraryTracks, currentTrack, alternateVersion,
-    nowPlayingCover, nowPlayingArtist, autoplay, autoplayVideoId, autoplayTracks, notice, excludeCopyrighted, streamSafe, includeEndfield, dataSaver,
+    nowPlayingCover, nowPlayingArtist, autoplay, autoplayVideoId, autoplayTracks, notice, excludeCopyrighted, streamSafe, games, dataSaver,
     engineKind, noAutoplay, canUndoClear, actions,
   ]);
   const playbackActions = useLatestActions({
@@ -2263,8 +2227,8 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
         {endfieldNotice && <EndfieldNoticeDialog onClose={closeEndfieldNotice} />}
         {/* Only with ?audio-debug=1 (or once set, localStorage arkpediaAudioDebug=1): what the
             <audio> element and the player believe, for a phone that cannot be inspected. */}
-        {!endfieldOnly && <AudioDebugPanel engineKind={engineKind} isPlaying={isPlaying} buffering={buffering}
-          engineState={() => audioRef.current?.debug() ?? null} />}
+        <AudioDebugPanel engineKind={engineKind} isPlaying={isPlaying} buffering={buffering}
+          engineState={() => audioRef.current?.debug() ?? null} />
       </MusicPlaybackContext.Provider>
     </MusicPlayerContext.Provider>
   );

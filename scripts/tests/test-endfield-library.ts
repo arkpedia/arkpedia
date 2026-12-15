@@ -3,7 +3,9 @@ import { test } from 'node:test';
 import source from '../../data/endfield-albums.json';
 import records from '../../data/endfield-tier-list.json';
 import { filterArt, interactiveMap, sectionKeys } from '../../endfield/lib/archive';
-import { endfieldAlbums, musicCatalogue, songLookup } from '../../endfield/lib/music';
+import { endfieldAlbums } from '../../endfield/lib/music';
+import { songsFromAlbums } from '../../lib/music/albumsData';
+import { projectMusicCatalogue } from '../../lib/music/musicCatalogue';
 import { discoverPageData } from '../../lib/music/albumsDataServer';
 import { createSongIndex } from '../../lib/music/songSearch';
 
@@ -33,7 +35,11 @@ test('Only the interactive Maps view loads SKPORT, including when opening old lo
   assert.ok(!interactiveMap({}));
 });
 
+// The Endfield site keeps its album list (the home page's Music panel, the search) and hands its
+// readers' lists over to www's Sound Archive (lib/music/musicHandover.ts): the songs there are
+// the same videos, so a favourite saved on this site is a song www knows.
 test('Music preserves the official video and playlist identifiers and album track order', () => {
+  const musicCatalogue = projectMusicCatalogue(songsFromAlbums(endfieldAlbums));
   const albums = source;
   const tracks = albums.flatMap(album => album.songs);
   assert.equal(new Set(albums.map(a => a.albumId)).size, albums.length);
@@ -47,11 +53,9 @@ test('Music preserves the official video and playlist identifiers and album trac
   }
   const discover = discoverPageData(endfieldAlbums);
   const ids = tracks.map(song => song.videoId);
-  assert.deepEqual(songLookup.map(song => song.videoId), ids);
   assert.deepEqual(musicCatalogue.songs.map(song => song.videoId), ids);
   assert.deepEqual(discover.songs.map(song => song.videoId), ids);
   assert.equal(discover.albums.length, albums.length);
-  assert.deepEqual(songLookup.map(song => song.credits), tracks.map(song => song.credits));
   assert.ok(musicCatalogue.songs.every(song => song.game === 'endfield' && !song.cid && song.cover?.startsWith('/album-covers/')));
   assert.ok(discover.albums.every(album => album.game === 'endfield'));
   assert.equal(discover.pendingSongs.length, 0);

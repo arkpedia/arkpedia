@@ -4,13 +4,12 @@ import { useAnchoredPopover } from '@/components/ui/useAnchoredPopover';
 import XButton from '@/components/ui/XButton';
 import TransportIcon from './TransportIcons';
 import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
-import { MUSIC_FAVORITES_EVENT, musicFavoritesKey } from '@/lib/music/musicFavorites';
-import { addSongToPlaylists, MUSIC_PLAYLISTS_EVENT, musicPlaylistsKey, readPlaylists, writePlaylists, isFavoritesPlaylistName, FAVORITES_PLAYLIST_ID, type MusicPlaylist } from '@/lib/music/musicPlaylists';
+import { MUSIC_FAVORITES_EVENT, MUSIC_FAVORITES_KEY } from '@/lib/music/musicFavorites';
+import { addSongToPlaylists, MUSIC_PLAYLISTS_EVENT, MUSIC_PLAYLISTS_KEY, readPlaylists, writePlaylists, isFavoritesPlaylistName, FAVORITES_PLAYLIST_ID, type MusicPlaylist } from '@/lib/music/musicPlaylists';
 import { useNoticeText } from '@/components/community/notice';
 import { noteOf, type PlayerNote } from './notice';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
-import { PLAYER_LIBRARY } from '@/lib/music/edition';
 
 type Song = { id: string; title: string };
 
@@ -54,8 +53,8 @@ export function PlaylistOptions({ song, onClose, onBack }: { song: Song; onClose
   const [note, setNote] = useState<PlayerNote | null>(null);
   const noteText = useNoticeText(MUSIC_PLAYER_TEXT);
   useEffect(() => {
-    const read = () => { try { setPlaylists(readPlaylists(window.localStorage, PLAYER_LIBRARY)); } catch { setNote({ key: 'picker.couldNotLoad' }); } };
-    const storage = (event: StorageEvent) => { if (event.key === musicPlaylistsKey(PLAYER_LIBRARY) || event.key === musicFavoritesKey(PLAYER_LIBRARY) || event.key === null) read(); };
+    const read = () => { try { setPlaylists(readPlaylists(window.localStorage)); } catch { setNote({ key: 'picker.couldNotLoad' }); } };
+    const storage = (event: StorageEvent) => { if (event.key === MUSIC_PLAYLISTS_KEY || event.key === MUSIC_FAVORITES_KEY || event.key === null) read(); };
     read();
     window.addEventListener(MUSIC_PLAYLISTS_EVENT, read);
     window.addEventListener(MUSIC_FAVORITES_EVENT, read);
@@ -64,14 +63,14 @@ export function PlaylistOptions({ song, onClose, onBack }: { song: Song; onClose
   }, []);
   const pending = selected.filter(id => playlists.some(p => p.id === id && !p.tracks.includes(song.id)));
   function store(next: MusicPlaylist[]) {
-    writePlaylists(window.localStorage, PLAYER_LIBRARY, next);
+    writePlaylists(window.localStorage, next);
     window.dispatchEvent(new Event(MUSIC_FAVORITES_EVENT));
     window.dispatchEvent(new Event(MUSIC_PLAYLISTS_EVENT));
   }
   function add() {
     try {
       // Preserve edits made in other tabs while this picker was open.
-      store(addSongToPlaylists(readPlaylists(window.localStorage, PLAYER_LIBRARY), pending, song.id));
+      store(addSongToPlaylists(readPlaylists(window.localStorage), pending, song.id));
       setSelected([]);
       setNote({ key: 'picker.addedTo', params: { count: pending.length } });
     } catch (error) { setNote(noteOf(error, 'picker.couldNotSave')); }
@@ -80,7 +79,7 @@ export function PlaylistOptions({ song, onClose, onBack }: { song: Song; onClose
     try {
       const title = name.trim();
       if (!title) { setNote({ key: 'playlists.enterName' }); return; }
-      const latest = readPlaylists(window.localStorage, PLAYER_LIBRARY);
+      const latest = readPlaylists(window.localStorage);
       if (isFavoritesPlaylistName(title) || latest.some(p => p.name === title)) { setNote({ key: 'playlists.differentName' }); return; }
       store([...latest, { id: crypto.randomUUID(), name: title, tracks: [song.id] }]);
       setName('');

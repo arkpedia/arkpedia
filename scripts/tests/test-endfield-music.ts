@@ -10,7 +10,7 @@ import { discoverPageData } from '../../lib/music/albumsDataServer';
 import { discoverShown, RECENT_ALBUMS_LIMIT } from '../../lib/music/discoverFilter';
 import { loadMusicCatalogue, projectMusicCatalogue } from '../../lib/music/musicCatalogue';
 import {
-  DEFAULT_SONG_FILTER, MUSIC_EXCLUDE_COPYRIGHTED_KEY, MUSIC_INCLUDE_ENDFIELD_KEY, readSongFilter, refilterQueue, songAllowed, writeSongFilter,
+  DEFAULT_SONG_FILTER, gameAllowed, MUSIC_EXCLUDE_COPYRIGHTED_KEY, MUSIC_GAMES_KEY, parseMusicGames, readSongFilter, refilterQueue, songAllowed, writeSongFilter,
 } from '../../lib/music/songFilter';
 import { getSongChoices } from '../../lib/music-guesser/catalogue';
 import { ENDFIELD_NOTICE_KEY, setEndfieldNoticeDismissed, shouldShowEndfieldNotice } from '../../lib/music/endfieldNotice';
@@ -20,8 +20,8 @@ import { createSongIndex } from '../../lib/music/songSearch';
 import { gameSearchNames } from '../../lib/music/songFilter';
 
 /*
- * Arknights: Endfield's music (data/endfield-albums.json) and the player's Endfield setting
- * (lib/music/songFilter.ts). The catalogue is read off the label's YouTube channel by
+ * Arknights: Endfield's music (data/endfield-albums.json) and the player's game choice
+ * (lib/music/songFilter.ts): one Sound Archive holds both games' music since 2026-12-15. The catalogue is read off the label's YouTube channel by
  * arkpedia-data's importer (its scripts/sync/sync-endfield-albums.mjs, whose own test lives
  * beside it); the tests here that read the bundled file check only what must hold of any
  * catalogue.
@@ -93,24 +93,41 @@ test('the bundled Endfield catalogue holds together (any day\'s copy)', () => {
 });
 
 // ---------------------------------------------------------------------------------------
-// The setting.
+// The game choice (lib/music/songFilter.ts): both games by default, or one game's songs.
 
-test('Endfield songs are left out until the reader turns them on; stream-safe still applies', () => {
+test('both games\' songs by default; the choice leaves out the other game, and stream-safe still applies', () => {
   const arknights = { copyright: false };
   const copyrighted = { copyright: true };
   const endfield = { game: 'endfield' };
-  assert.deepEqual([arknights, copyrighted, endfield].map((song) => songAllowed(DEFAULT_SONG_FILTER, song)), [true, true, false]);
-  assert.deepEqual([arknights, copyrighted, endfield].map((song) => songAllowed({ excludeCopyrighted: true, includeEndfield: true, streamSafe: BUILT_IN_RULES_ONLY }, song)), [true, false, true]);
+  const songs = [arknights, copyrighted, endfield];
+  assert.equal(DEFAULT_SONG_FILTER.games, 'all');
+  assert.deepEqual(songs.map((song) => songAllowed(DEFAULT_SONG_FILTER, song)), [true, true, true]);
+  assert.deepEqual(songs.map((song) => songAllowed({ ...DEFAULT_SONG_FILTER, games: 'arknights' }, song)), [true, true, false]);
+  assert.deepEqual(songs.map((song) => songAllowed({ ...DEFAULT_SONG_FILTER, games: 'endfield' }, song)), [false, false, true]);
+  assert.deepEqual(songs.map((song) => songAllowed({ excludeCopyrighted: true, games: 'all', streamSafe: BUILT_IN_RULES_ONLY }, song)), [true, false, true]);
+  // A row with no game is Arknights'; an album is judged as a song is.
+  assert.equal(gameAllowed('arknights', {}), true);
+  assert.equal(gameAllowed('endfield', { game: 'endfield' }), true);
+  assert.equal(gameAllowed('endfield', {}), false);
 });
 
-test('the setting is stored per browser, off by default, and a refusing storage reads as the default', () => {
+test('the choice is stored per browser under its own key, both games by default; anything else reads as both', () => {
   const store = new Map<string, string>();
   const storage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => void store.set(key, value) };
-  assert.deepEqual(readSongFilter(storage, BUILT_IN_RULES_ONLY), { excludeCopyrighted: false, includeEndfield: false, streamSafe: BUILT_IN_RULES_ONLY });
-  writeSongFilter(storage, { excludeCopyrighted: false, includeEndfield: true, streamSafe: BUILT_IN_RULES_ONLY });
-  assert.equal(store.get(MUSIC_INCLUDE_ENDFIELD_KEY), 'true');
+  assert.deepEqual(readSongFilter(storage, BUILT_IN_RULES_ONLY), { excludeCopyrighted: false, games: 'all', streamSafe: BUILT_IN_RULES_ONLY });
+  writeSongFilter(storage, { excludeCopyrighted: false, games: 'endfield', streamSafe: BUILT_IN_RULES_ONLY });
+  assert.equal(MUSIC_GAMES_KEY, 'musicGames');
+  assert.equal(store.get(MUSIC_GAMES_KEY), 'endfield', 'a bare string, as ?game= spells it');
   assert.equal(store.get(MUSIC_EXCLUDE_COPYRIGHTED_KEY), 'false', 'stream-safe keeps its old key');
-  assert.deepEqual(readSongFilter(storage, BUILT_IN_RULES_ONLY), { excludeCopyrighted: false, includeEndfield: true, streamSafe: BUILT_IN_RULES_ONLY });
+  assert.equal(store.has('musicIncludeEndfield'), false, 'the retired setting is never written');
+  assert.deepEqual(readSongFilter(storage, BUILT_IN_RULES_ONLY), { excludeCopyrighted: false, games: 'endfield', streamSafe: BUILT_IN_RULES_ONLY });
+  // The retired checkbox's value means nothing now: a reader who had it off still gets both games.
+  for (const stored of ['"endfield"', 'Endfield', 'both', '', 'true']) {
+    store.set(MUSIC_GAMES_KEY, stored);
+    store.set('musicIncludeEndfield', 'false');
+    assert.equal(readSongFilter(storage, BUILT_IN_RULES_ONLY).games, 'all', stored);
+  }
+  assert.deepEqual(['all', 'arknights', 'endfield', 'ALL', null, 1].map(parseMusicGames), ['all', 'arknights', 'endfield', null, null, null]);
   const refusing = { getItem: () => { throw new Error('SecurityError'); }, setItem: () => { throw new Error('SecurityError'); } };
   assert.deepEqual(readSongFilter(refusing, BUILT_IN_RULES_ONLY), DEFAULT_SONG_FILTER);
   assert.doesNotThrow(() => writeSongFilter(refusing, DEFAULT_SONG_FILTER));
@@ -121,36 +138,51 @@ const CATALOGUE = [
   { id: 'ef2', title: 'E2', game: 'endfield' }, { id: 'ark3', title: 'A3', copyright: true },
 ];
 const toTrack = (song: { id: string }) => ({ id: song.id });
-const ON = { excludeCopyrighted: false, includeEndfield: true, streamSafe: BUILT_IN_RULES_ONLY };
-const OFF = DEFAULT_SONG_FILTER;
+const ALL = DEFAULT_SONG_FILTER;
+const ARKNIGHTS_ONLY = { ...DEFAULT_SONG_FILTER, games: 'arknights' as const };
+const ENDFIELD_ONLY = { ...DEFAULT_SONG_FILTER, games: 'endfield' as const };
 
-test('turning Endfield on puts its songs at the end of the queue; nothing already there moves', () => {
+test('a reader on the default choice keeps their queue as it is: nothing is newly let in or taken out', () => {
+  const queue = [{ id: 'ark2' }, { id: 'ef1' }, { id: 'ark1' }];
+  const result = refilterQueue({ queue, queueIndex: 2, shuffleOrder: [1, 2, 0], catalogue: CATALOGUE, before: ALL, after: ALL, toTrack, playlistIds: null });
+  assert.deepEqual(result.queue, queue);
+  assert.equal(result.queueIndex, 2);
+  assert.deepEqual(result.shuffleOrder, [1, 2, 0]);
+});
+
+test('choosing both games again puts the other game\'s songs at the end of the queue; nothing already there moves', () => {
   const queue = [{ id: 'ark2' }, { id: 'ark1' }, { id: 'ark3' }];
-  const result = refilterQueue({ queue, queueIndex: 1, shuffleOrder: [2, 0, 1], catalogue: CATALOGUE, before: OFF, after: ON, toTrack, playlistIds: null });
+  const result = refilterQueue({ queue, queueIndex: 1, shuffleOrder: [2, 0, 1], catalogue: CATALOGUE, before: ARKNIGHTS_ONLY, after: ALL, toTrack, playlistIds: null });
   assert.deepEqual(result.queue.map((track) => track.id), ['ark2', 'ark1', 'ark3', 'ef1', 'ef2']);
   assert.equal(result.queueIndex, 1, 'the playing song stays current');
   assert.deepEqual(result.shuffleOrder, [2, 0, 1, 3, 4]);
   // A saved playlist playing: only its own songs come in.
-  const playlist = refilterQueue({ queue, queueIndex: 0, shuffleOrder: null, catalogue: CATALOGUE, before: OFF, after: ON, toTrack, playlistIds: ['ark2', 'ark1', 'ark3', 'ef2'] });
+  const playlist = refilterQueue({ queue, queueIndex: 0, shuffleOrder: null, catalogue: CATALOGUE, before: ARKNIGHTS_ONLY, after: ALL, toTrack, playlistIds: ['ark2', 'ark1', 'ark3', 'ef2'] });
   assert.deepEqual(playlist.queue.map((track) => track.id), ['ark2', 'ark1', 'ark3', 'ef2']);
   assert.equal(playlist.shuffleOrder, null);
 });
 
-test('turning Endfield off takes its songs out where they stand and keeps the shuffle order', () => {
+test('choosing one game takes the other\'s songs out where they stand and keeps the shuffle order', () => {
   const queue = [{ id: 'ef2' }, { id: 'ark1' }, { id: 'ef1' }, { id: 'ark2' }];
-  const result = refilterQueue({ queue, queueIndex: 3, shuffleOrder: [3, 2, 1, 0], catalogue: CATALOGUE, before: ON, after: OFF, toTrack, playlistIds: null });
+  const result = refilterQueue({ queue, queueIndex: 3, shuffleOrder: [3, 2, 1, 0], catalogue: CATALOGUE, before: ALL, after: ARKNIGHTS_ONLY, toTrack, playlistIds: null });
   assert.deepEqual(result.queue.map((track) => track.id), ['ark1', 'ark2']);
   assert.equal(result.queueIndex, 1);
   assert.deepEqual(result.shuffleOrder, [1, 0]);
   // The playing song itself was Endfield's: the queue starts again from its first song.
-  assert.equal(refilterQueue({ queue, queueIndex: 0, shuffleOrder: null, catalogue: CATALOGUE, before: ON, after: OFF, toTrack, playlistIds: null }).queueIndex, 0);
+  assert.equal(refilterQueue({ queue, queueIndex: 0, shuffleOrder: null, catalogue: CATALOGUE, before: ALL, after: ARKNIGHTS_ONLY, toTrack, playlistIds: null }).queueIndex, 0);
+  // Endfield alone: Arknights' songs leave, and nothing of Endfield's is added twice.
+  const endfield = refilterQueue({ queue, queueIndex: 0, shuffleOrder: null, catalogue: CATALOGUE, before: ALL, after: ENDFIELD_ONLY, toTrack, playlistIds: null });
+  assert.deepEqual(endfield.queue.map((track) => track.id), ['ef2', 'ef1']);
+  // From one game straight to the other: the first's songs out, the second's in at the end.
+  const across = refilterQueue({ queue: [{ id: 'ark2' }, { id: 'ark1' }], queueIndex: 0, shuffleOrder: null, catalogue: CATALOGUE, before: ARKNIGHTS_ONLY, after: ENDFIELD_ONLY, toTrack, playlistIds: null });
+  assert.deepEqual(across.queue.map((track) => track.id), ['ef1', 'ef2']);
   // Stream-safe turned off lets in only the songs it hid, not songs the reader took out.
   const safe = refilterQueue({ queue: [{ id: 'ark1' }], queueIndex: 0, shuffleOrder: null, catalogue: CATALOGUE,
-    before: { excludeCopyrighted: true, includeEndfield: false, streamSafe: BUILT_IN_RULES_ONLY }, after: OFF, toTrack, playlistIds: null });
+    before: { excludeCopyrighted: true, games: 'arknights', streamSafe: BUILT_IN_RULES_ONLY }, after: ARKNIGHTS_ONLY, toTrack, playlistIds: null });
   assert.deepEqual(safe.queue.map((track) => track.id), ['ark1', 'ark3']);
 });
 
-test('Discover lists Endfield songs, albums and artists only while the setting is on', () => {
+test('Discover lists the chosen games\' songs, albums and artists', () => {
   const albums: RawAlbum[] = [
     ...Array.from({ length: 14 }, (_, i) => ({ albumId: `msr${i}`, albumName: `MSR ${i}`, releaseDate: `2025/01/${String(i + 1).padStart(2, '0')}`,
       songs: [{ songId: String(200000 + i), songName: `S${i}`, albumId: `msr${i}`, videoId: `msrvid${String(i).padStart(5, '0')}`, credits: [{ role: 'artist', names: ['MSR Artist'] }] }] })),
@@ -163,17 +195,23 @@ test('Discover lists Endfield songs, albums and artists only while the setting i
   assert.equal(data.recentAlbums.length, 2 * RECENT_ALBUMS_LIMIT, 'the newest of each game');
   assert.ok(data.songs.every((song) => (song.videoId.startsWith('ef') ? song.game === 'endfield' : !('game' in song))));
   const lists = { songs: data.songs, recentAlbums: data.recentAlbums, albums: data.albums, artists: data.artists };
-  const off = discoverShown(lists, OFF);
-  assert.equal(off.songs.length, 14);
-  assert.ok(off.songs.every((song) => song.game !== 'endfield'));
-  assert.equal(off.albums.length, 14);
-  assert.deepEqual(off.recentAlbums.map((album) => album.albumId), Array.from({ length: RECENT_ALBUMS_LIMIT }, (_, i) => `msr${13 - i}`));
-  assert.deepEqual(off.artists.map((artist) => artist.name), ['MSR Artist']);
-  const on = discoverShown(lists, ON);
-  assert.equal(on.songs.length, 28);
-  assert.equal(on.recentAlbums.length, RECENT_ALBUMS_LIMIT);
-  assert.ok(on.recentAlbums.every((album) => album.game === 'endfield'), 'newest first, whichever game');
-  assert.deepEqual(on.artists.map((artist) => artist.name).sort(), ['Endfield Artist', 'MSR Artist']);
+  const arknights = discoverShown(lists, ARKNIGHTS_ONLY);
+  assert.equal(arknights.songs.length, 14);
+  assert.ok(arknights.songs.every((song) => song.game !== 'endfield'));
+  assert.equal(arknights.albums.length, 14);
+  assert.deepEqual(arknights.recentAlbums.map((album) => album.albumId), Array.from({ length: RECENT_ALBUMS_LIMIT }, (_, i) => `msr${13 - i}`));
+  assert.deepEqual(arknights.artists.map((artist) => artist.name), ['MSR Artist']);
+  const endfield = discoverShown(lists, ENDFIELD_ONLY);
+  assert.equal(endfield.songs.length, 14);
+  assert.ok(endfield.songs.every((song) => song.game === 'endfield'));
+  assert.ok(endfield.albums.every((album) => album.game === 'endfield'));
+  assert.deepEqual(endfield.recentAlbums.map((album) => album.albumId), Array.from({ length: RECENT_ALBUMS_LIMIT }, (_, i) => `endfield-${13 - i}`));
+  assert.deepEqual(endfield.artists.map((artist) => artist.name), ['Endfield Artist']);
+  const both = discoverShown(lists, ALL);
+  assert.equal(both.songs.length, 28);
+  assert.equal(both.recentAlbums.length, RECENT_ALBUMS_LIMIT);
+  assert.ok(both.recentAlbums.every((album) => album.game === 'endfield'), 'newest first, whichever game');
+  assert.deepEqual(both.artists.map((artist) => artist.name).sort(), ['Endfield Artist', 'MSR Artist']);
 });
 
 test('site search names Endfield\'s songs and albums, and never lists the label as an artist', () => {
@@ -197,19 +235,21 @@ test('the refresh probe watches the label\'s own Endfield feed', async () => {
   assert.equal(ENDFIELD_FEED, 'https://www.youtube.com/feeds/videos.xml?channel_id=UC_wSsatRjjuF1xPlN9mtAPw');
 });
 
-test('the touch-screen pop-up shows until the reader ticks Don\'t show again, and never on a desktop', () => {
+test('the touch-screen pop-up comes with an Endfield song, until the reader ticks Don\'t show again, and never on a desktop', () => {
   const store = new Map<string, string>();
   const storage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => void store.set(key, value), removeItem: (key: string) => void store.delete(key) };
-  assert.equal(shouldShowEndfieldNotice(storage, false), false, 'a desktop plays on in the background');
-  assert.equal(shouldShowEndfieldNotice(storage, true), true);
+  assert.equal(shouldShowEndfieldNotice(storage, false, 'endfield'), false, 'a desktop plays on in the background');
+  assert.equal(shouldShowEndfieldNotice(storage, true, undefined), false, 'an Arknights song plays on from Monster Siren');
+  assert.equal(shouldShowEndfieldNotice(storage, true, 'endfield'), true);
   setEndfieldNoticeDismissed(storage, true);
   assert.equal(store.get(ENDFIELD_NOTICE_KEY), 'true');
-  assert.equal(shouldShowEndfieldNotice(storage, true), false);
+  assert.equal(ENDFIELD_NOTICE_KEY, 'musicEndfieldNoticeDismissed', 'the key readers already ticked');
+  assert.equal(shouldShowEndfieldNotice(storage, true, 'endfield'), false);
   setEndfieldNoticeDismissed(storage, false);
-  assert.equal(shouldShowEndfieldNotice(storage, true), true, 'unticked, it shows again');
+  assert.equal(shouldShowEndfieldNotice(storage, true, 'endfield'), true, 'unticked, it shows again');
   // Storage that refuses: the warning shows, and remembering fails quietly.
   const refusing = { getItem: () => { throw new Error('SecurityError'); }, setItem: () => { throw new Error('SecurityError'); }, removeItem: () => { throw new Error('SecurityError'); } };
-  assert.equal(shouldShowEndfieldNotice(refusing, true), true);
+  assert.equal(shouldShowEndfieldNotice(refusing, true, 'endfield'), true);
   assert.doesNotThrow(() => setEndfieldNoticeDismissed(refusing, true));
 });
 

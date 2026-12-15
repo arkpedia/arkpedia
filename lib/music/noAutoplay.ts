@@ -1,4 +1,3 @@
-import { musicKey, PLAYER_LIBRARY } from './edition';
 import { useSyncExternalStore } from 'react';
 
 /**
@@ -6,7 +5,7 @@ import { useSyncExternalStore } from 'react';
  * More menu): autoplay from the library never picks them (musicPlayerContext nextAutoplayTracks).
  * They still play when chosen -- queued, played now, in a playlist. Kept in this browser only.
  */
-const KEY = musicKey('arkpediaMusicNoAutoplay', PLAYER_LIBRARY);
+const KEY = 'arkpediaMusicNoAutoplay';
 const EVENT = 'arkpediaMusicNoAutoplayChanged';
 const NONE: ReadonlySet<string> = new Set();
 

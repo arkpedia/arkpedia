@@ -35,14 +35,14 @@ test('verdicts reach every shape a list filters: catalogue rows, queue tracks an
   assert.equal(streamSafeVerdict({ trackId: 'bbbbbbbbbbb', songId: '999999' }, overrides), 'blocked');
   // A verdict on the Monster Siren recording covers its YouTube listing too.
   assert.equal(streamSafeVerdict({ id: 'ccccccccccc', cid: '123456' }, overrides), 'blocked');
-  const safe = { excludeCopyrighted: true, includeEndfield: true, streamSafe: overrides };
+  const safe = { excludeCopyrighted: true, games: 'all' as const, streamSafe: overrides };
   assert.equal(songAllowed(safe, { id: 'bbbbbbbbbbb' }), false);
   assert.equal(songAllowed({ ...safe, excludeCopyrighted: false }, { id: 'bbbbbbbbbbb' }), true);
 });
 
 test('verdicts that arrive after the queue was built move songs in and out of it', () => {
   const catalogue = [{ id: 'aaaaaaaaaaa', artist: 'Yuki Hayashi' }, { id: 'bbbbbbbbbbb', artist: 'Adam Gubman' }, { id: 'ccccccccccc' }];
-  const rulesOnly = { excludeCopyrighted: true, includeEndfield: true, streamSafe: BUILT_IN_RULES_ONLY };
+  const rulesOnly = { excludeCopyrighted: true, games: 'all' as const, streamSafe: BUILT_IN_RULES_ONLY };
   const queue = catalogue.filter(song => songAllowed(rulesOnly, song));
   assert.deepEqual(queue.map(song => song.id), ['bbbbbbbbbbb', 'ccccccccccc']);
   const after = { ...rulesOnly, streamSafe: { aaaaaaaaaaa: 'cleared', bbbbbbbbbbb: 'blocked' } as const };

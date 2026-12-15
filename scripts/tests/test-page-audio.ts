@@ -41,7 +41,7 @@ test('crossover recordings have no invented MSR IDs, respect stream-safe and do 
   const { songAllowed } = await import('../../lib/music/songFilter');
   const songs = withCrossoverPageMusic([]);
   assert.deepEqual(songs.map(song => song.id), ['p1fEV6QbCww', 'ADn4S1ajMAI']);
-  assert.ok(songs.every(song => !song.cid && !songAllowed({ excludeCopyrighted: true, includeEndfield: false, streamSafe: BUILT_IN_RULES_ONLY }, song)));
+  assert.ok(songs.every(song => !song.cid && !songAllowed({ excludeCopyrighted: true, games: 'arknights' as const, streamSafe: BUILT_IN_RULES_ONLY }, song)));
   const newer = { ...songs[0], title: 'Updated title' };
   assert.deepEqual(withCrossoverPageMusic([newer]), [newer, songs[1]]);
 });

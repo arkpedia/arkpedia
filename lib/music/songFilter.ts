@@ -1,14 +1,14 @@
-import { endfieldOnly } from './edition';
 /**
  * Which songs the player offers: one rule for every list that draws from the catalogue -- the
- * queue, shuffle, autoplay, Play all, the Library, Discover and a resumed song -- so a setting
- * hides a song everywhere at once or nowhere (lib/music/musicPlayerContext.tsx).
+ * queue, shuffle, autoplay, Play all, PageAudio, the Library, Discover and a resumed song -- so a
+ * setting hides a song everywhere at once or nowhere (lib/music/musicPlayerContext.tsx).
  *
- * Two settings, each the reader's own (localStorage, per browser):
+ * Two settings, each the reader's own (localStorage, per browser, carried by the cloud save):
  * - Stream-safe (musicExcludeCopyrighted) leaves out the few copyrighted songs.
- * - Endfield music (MUSIC_INCLUDE_ENDFIELD_KEY) lets in Arknights: Endfield's songs
- *   (data/endfield-albums.json). Off until the reader turns it on: the player was Arknights'
- *   music alone before Endfield's was added, and stays that for everyone who has not chosen.
+ * - The game choice (MUSIC_GAMES_KEY): both games' songs, Arknights' alone or Arknights:
+ *   Endfield's alone. Both until the reader picks one: one Sound Archive holds both games since
+ *   2026-12-15 (docs/features/endfield.md). It replaced "Include Endfield" (musicIncludeEndfield),
+ *   which nothing reads now; the cloud save still accepts it, for the snapshots that hold it.
  */
 
 import { BUILT_IN_RULES_ONLY, hasMusicClaimRisk, type ClaimRiskSong, type StreamSafeOverrides } from './claimRisk';
@@ -17,7 +17,14 @@ import { BUILT_IN_RULES_ONLY, hasMusicClaimRisk, type ClaimRiskSong, type Stream
  *  Endfield's were added, so a release published before the field reads the same. */
 export type MusicGame = 'arknights' | 'endfield';
 
-export const MUSIC_INCLUDE_ENDFIELD_KEY = 'musicIncludeEndfield';
+/** The reader's game choice: every game's songs, or one game's. */
+export type MusicGames = 'all' | MusicGame;
+export const MUSIC_GAMES: readonly MusicGames[] = ['all', 'arknights', 'endfield'];
+export const MUSIC_GAMES_KEY = 'musicGames';
+/** A stored or linked choice (?game=), or null for anything else. */
+export function parseMusicGames(value: unknown): MusicGames | null {
+  return typeof value === 'string' && (MUSIC_GAMES as readonly string[]).includes(value) ? value as MusicGames : null;
+}
 
 /** The names an Endfield song or album answers to in a search, besides its own: "endfield" and
  *  "arknights endfield" find the game's music in the site search (lib/search/siteSearchIndex.ts)
@@ -33,13 +40,13 @@ export const MUSIC_EXCLUDE_COPYRIGHTED_KEY = 'musicExcludeCopyrighted';
 
 export interface SongFilter {
   excludeCopyrighted: boolean;
-  includeEndfield: boolean;
+  games: MusicGames;
   /** The editors' Stream-safe verdicts (lib/music/streamSafeOverrides.ts), not a reader setting:
    *  required, so no list can filter by the rules alone and disagree with the queue. */
   streamSafe: StreamSafeOverrides;
 }
 
-export const DEFAULT_SONG_FILTER: SongFilter = { excludeCopyrighted: false, includeEndfield: false, streamSafe: BUILT_IN_RULES_ONLY };
+export const DEFAULT_SONG_FILTER: SongFilter = { excludeCopyrighted: false, games: 'all', streamSafe: BUILT_IN_RULES_ONLY };
 
 /** What the rule reads of a song: a catalogue row, a Discover song or album. */
 export interface FilterableSong extends ClaimRiskSong {
@@ -48,19 +55,22 @@ export interface FilterableSong extends ClaimRiskSong {
 
 export function songAllowed(filter: SongFilter, song: FilterableSong): boolean {
   if (filter.excludeCopyrighted && hasMusicClaimRisk(song, filter.streamSafe)) return false;
-  if (!filter.includeEndfield && song.game === 'endfield') return false;
-  return true;
+  return gameAllowed(filter.games, song);
+}
+
+/** Whether the game choice lets a song (or an album) in: a row with no game is Arknights'. */
+export function gameAllowed(games: MusicGames, song: FilterableSong): boolean {
+  return games === 'all' || games === (song.game === 'endfield' ? 'endfield' : 'arknights');
 }
 
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem'>;
 
 /** The reader's settings as stored; a storage that refuses (a private window) reads as the default. */
 export function readSongFilter(storage: Storage | null | undefined, streamSafe: StreamSafeOverrides): SongFilter {
-  if (endfieldOnly) return { excludeCopyrighted: false, includeEndfield: true, streamSafe };
   try {
     return {
       excludeCopyrighted: storage?.getItem(MUSIC_EXCLUDE_COPYRIGHTED_KEY) === 'true',
-      includeEndfield: storage?.getItem(MUSIC_INCLUDE_ENDFIELD_KEY) === 'true',
+      games: parseMusicGames(storage?.getItem(MUSIC_GAMES_KEY)) ?? 'all',
       streamSafe,
     };
   } catch {
@@ -69,10 +79,9 @@ export function readSongFilter(storage: Storage | null | undefined, streamSafe: 
 }
 
 export function writeSongFilter(storage: Storage | null | undefined, filter: SongFilter): void {
-  if (endfieldOnly) return;
   try {
     storage?.setItem(MUSIC_EXCLUDE_COPYRIGHTED_KEY, String(filter.excludeCopyrighted));
-    storage?.setItem(MUSIC_INCLUDE_ENDFIELD_KEY, String(filter.includeEndfield));
+    storage?.setItem(MUSIC_GAMES_KEY, filter.games);
   } catch { /* refused: the setting lasts this visit */ }
 }
 

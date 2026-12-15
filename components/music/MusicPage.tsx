@@ -1,4 +1,3 @@
-import { endfieldOnly } from '@/lib/music/edition';
 import PageMeta from '@/components/layout/PageMeta';
 import Image, { ContentImg } from '@/components/content/ContentImage';
 import Link from 'next/link';
@@ -15,7 +14,8 @@ import { instrumentalLyricLines } from '@/lib/music/versionTiming';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import { lyricsPath, youtubeWatchUrl } from '@/lib/music/trackId';
 import MusicPlaylists from '@/components/music/MusicPlaylists';
-import MusicGameSetting from '@/components/music/MusicGameSetting';
+import MusicGameChoice from '@/components/music/MusicGameChoice';
+import MusicArrival from '@/components/music/MusicArrival';
 import MusicLibrary from '@/components/music/MusicLibrary';
 import MusicLyrics from '@/components/music/MusicLyrics';
 import MusicNav from '@/components/music/MusicNav';
@@ -93,7 +93,7 @@ export default function MusicPage({ songLookup }: Props) {
   const text = useSiteText(MUSIC_TEXT);
   const contentUrl = useContentUrl();
   const {
-    ready, starting,
+    ready,
     title,
     videoId,
     isPlaying, engineKind, buffering, volume,
@@ -242,13 +242,14 @@ export default function MusicPage({ songLookup }: Props) {
 
   return (
     <>
-      <PageMeta title={text('page.title', { view: text(view === 'library' ? 'source.library' : 'queue.nowPlaying') })} fullTitle={endfieldOnly ? 'Music | Endfield | Arkpedia' : undefined}
-        description={text(endfieldOnly ? 'page.endfieldDescription' : 'page.description')}
-        path={endfieldOnly ? undefined : '/music'} />
+      <PageMeta title={text('page.title', { view: text(view === 'library' ? 'source.library' : 'queue.nowPlaying') })}
+        description={text('page.description')}
+        path="/music" />
 
+      <MusicArrival />
       <MusicHeader current={view} favourites={router.query.scope === 'favorites'} open={musicMenuOpen} onOpen={() => setMusicMenuOpen(value => !value)} />
-      <main id={endfieldOnly ? "main" : undefined} className="music-player-page" data-lyrics-expanded={lyricsExpanded || undefined}>
-        <MusicNav current={view} open={musicMenuOpen} onOpenChange={setMusicMenuOpen}>{returnFocus => <><MusicPlaylists songs={songLookup} onClose={returnFocus} />{!endfieldOnly && <div className="music-nav-settings" onChange={() => setMusicMenuOpen(false)}><MusicGameSetting /></div>}</>}</MusicNav>
+      <main className="music-player-page" data-lyrics-expanded={lyricsExpanded || undefined}>
+        <MusicNav current={view} open={musicMenuOpen} onOpenChange={setMusicMenuOpen}>{returnFocus => <><MusicPlaylists songs={songLookup} onClose={returnFocus} /><div className="music-nav-settings"><MusicGameChoice onChosen={() => setMusicMenuOpen(false)} /></div></>}</MusicNav>
         <div className="music-workspace-content">
         {view === 'player' && <h2 className="section-title music-workspace-title">{text('queue.nowPlaying')}</h2>}
         <div className="visually-hidden" aria-live="polite">
@@ -266,15 +267,15 @@ export default function MusicPage({ songLookup }: Props) {
             <div className="music-now-playing-details">
             <div className="music-now-playing-cover-col">
               <div className="music-now-playing-cover">
-                {nowPlayingCover && (endfieldOnly || isDirectImage(nowPlayingCover)) ? (
-                  <ContentImg alreadyPinned={endfieldOnly} src={nowPlayingCover} alt={currentDetail?.albumName || currentTrack?.album || title} className="music-now-playing-cover-img" />
+                {nowPlayingCover && isDirectImage(nowPlayingCover) ? (
+                  <ContentImg src={nowPlayingCover} alt={currentDetail?.albumName || currentTrack?.album || title} className="music-now-playing-cover-img" />
                 ) : nowPlayingCover ? (
                   <Image src={nowPlayingCover} alt={currentDetail?.albumName || currentTrack?.album || title} fill sizes="280px" style={{ objectFit: 'cover' }} />
                 ) : (
                   <span className="music-now-playing-cover-fallback">♪</span>
                 )}
               </div>
-              {watchUrl && <a className="music-watch-link" href={watchUrl} target="_blank" rel="noreferrer">{text(endfieldOnly ? 'page.youTube' : 'page.watchOnYouTube')} <ExternalLinkIcon /></a>}
+              {watchUrl && <a className="music-watch-link" href={watchUrl} target="_blank" rel="noreferrer">{text('page.watchOnYouTube')} <ExternalLinkIcon /></a>}
 
             </div>
 
@@ -282,7 +283,7 @@ export default function MusicPage({ songLookup }: Props) {
               <div className="music-now-playing-title-row">
                 <h2>
                   <span className={titleFading ? 'music-crossfade-text fading' : 'music-crossfade-text'}>
-                    {ready || (endfieldOnly && !starting) ? nowPlayingName : text('transport.loading')}
+                    {ready ? nowPlayingName : text('transport.loading')}
                   </span>
                 </h2>
               </div>
@@ -315,7 +316,7 @@ export default function MusicPage({ songLookup }: Props) {
 
             </div>
 
-            {videoId && (!endfieldOnly || hasLyrics) && <div ref={lyricsAndWaveRef} className="music-lyrics-and-wave">
+            {videoId && <div ref={lyricsAndWaveRef} className="music-lyrics-and-wave">
               <div className="music-lyrics-space" aria-hidden={!hasLyrics || undefined}>
                 {hasLyrics && <MusicLyrics lyrics={lyrics} loading={!rawLyrics} shown={view === 'player'} expanded={lyricsExpanded} playing={isPlaying && !buffering} />}
               </div>

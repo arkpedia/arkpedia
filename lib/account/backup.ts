@@ -33,9 +33,9 @@ import { PULL_PLAN_KEY, parsePullPlan } from '@/lib/pulls/plan';
 import { PAST_PROGRESS_EVENT, PAST_PROGRESS_KEY, parsePastProgress } from '@/lib/pulls/pastProgress';
 import { REWARD_FILTERS_EVENT, REWARD_FILTERS_KEY, parseRewardFilters } from '@/lib/pulls/rewardTrackerFilters';
 import { SKIN_PLAN_EVENT, SKIN_PLAN_KEY, parseSkinPlan } from '@/lib/skins/skinPlan';
-import { MUSIC_FAVORITES_EVENT, musicFavoritesKey } from '@/lib/music/musicFavorites';
+import { MUSIC_FAVORITES_EVENT, MUSIC_FAVORITES_KEY } from '@/lib/music/musicFavorites';
 
-import { musicPlaylistsKey, MUSIC_PLAYLISTS_EVENT, validatePlaylists } from '@/lib/music/musicPlaylists';
+import { MUSIC_PLAYLISTS_KEY, MUSIC_PLAYLISTS_EVENT, validatePlaylists } from '@/lib/music/musicPlaylists';
 import { STORY_PROGRESS_EVENT, STORY_PROGRESS_KEY, parseStoryProgress } from '@/lib/story/storyProgress';
 import { PULL_ARCHIVE_KEY, PULL_ARCHIVE_EVENT, parsePullArchives } from './pullArchive';
 
@@ -96,8 +96,8 @@ export const BACKUP_STORES: readonly Store[] = [
   { key: 'baseFactoryProducts_v1', label: 'factory products', valid: (_, value) => isObject(value), event: null },
   { key: 'baseDormitoryAmbience_v1', label: 'dormitory ambience', valid: (_, value) => isObject(value) || typeof value === 'number', event: null },
   // The music player holds them on every page, the Account page included.
-  { key: musicPlaylistsKey('arknights'), label: 'music playlists', valid: (_, value) => { try { validatePlaylists(value); return true; } catch { return false; } }, event: MUSIC_PLAYLISTS_EVENT },
-  { key: musicFavoritesKey('arknights'), label: 'music favourites', valid: (_, value) => isStringList(value), event: MUSIC_FAVORITES_EVENT },
+  { key: MUSIC_PLAYLISTS_KEY, label: 'music playlists', valid: (_, value) => { try { validatePlaylists(value); return true; } catch { return false; } }, event: MUSIC_PLAYLISTS_EVENT },
+  { key: MUSIC_FAVORITES_KEY, label: 'music favourites', valid: (_, value) => isStringList(value), event: MUSIC_FAVORITES_EVENT },
   { key: STORY_PROGRESS_KEY, label: 'story progress', valid: (raw) => parseStoryProgress(raw) !== null, event: STORY_PROGRESS_EVENT },
 ];
 

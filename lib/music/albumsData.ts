@@ -136,7 +136,7 @@ export function albumCoverPath(album: Pick<RawAlbum, 'coverFilename' | 'coverUrl
 /**
  * Every album the music pages and the player's catalogue are built from: Monster Siren's, then
  * Endfield's. Refuses a mix-up at build, where it can be fixed, rather than at a reader: an album
- * in Endfield's file not marked "endfield" (the Endfield setting would not hide it), an album in
+ * in Endfield's file not marked "endfield" (the game choice would not tell it apart), an album in
  * Monster Siren's that names a game, or an album or song id the two files share.
  */
 export function catalogueAlbums(arknights: readonly RawAlbum[], endfield: readonly RawAlbum[]): RawAlbum[] {

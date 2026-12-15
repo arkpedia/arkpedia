@@ -59,7 +59,7 @@ test('a reload carries a Monster Siren song, and a queue holding one, like any o
 test('favourites and playlists keep Monster Siren songs, and a file holding them round-trips', () => {
   const store: Record<string, string> = { musicFavorites: JSON.stringify(['aaaaaaaaaaa', 'msr:697616', 'junk']) };
   const storage = { getItem: (key: string) => store[key] ?? null };
-  assert.deepEqual(readPlaylists(storage, 'arknights')[0].tracks, ['aaaaaaaaaaa', 'msr:697616']);
+  assert.deepEqual(readPlaylists(storage)[0].tracks, ['aaaaaaaaaaa', 'msr:697616']);
   const lists = addSongToPlaylists([{ id: 'mine', name: 'Mine', tracks: ['aaaaaaaaaaa'] }], ['mine'], 'msr:697616');
   assert.deepEqual(lists[0].tracks, ['aaaaaaaaaaa', 'msr:697616']);
   assert.deepEqual(parsePlaylistFile(formatPlaylistFile(lists)), lists);
