@@ -254,7 +254,7 @@ export default function MusicPage({ songLookup }: Props) {
       <MusicArrival />
       <MusicHeader current={view} favourites={router.query.scope === 'favorites'} open={musicMenuOpen} onOpen={() => setMusicMenuOpen(value => !value)} />
       <main className="music-player-page" data-lyrics-expanded={lyricsExpanded || undefined}>
-        <MusicNav current={view} open={musicMenuOpen} onOpenChange={setMusicMenuOpen}>{returnFocus => <><MusicPlaylists songs={songLookup} onClose={returnFocus} /><div className="music-nav-settings"><MusicGameChoice onChosen={() => setMusicMenuOpen(false)} /></div></>}</MusicNav>
+        <MusicNav current={view} open={musicMenuOpen} onOpenChange={setMusicMenuOpen}>{returnFocus => <><MusicPlaylists songs={songLookup} onClose={returnFocus} /><div className="music-nav-settings"><MusicGameChoice caption onChosen={() => setMusicMenuOpen(false)} /></div></>}</MusicNav>
         <div className="music-workspace-content">
         {view === 'player' && <h2 className="section-title music-workspace-title">{text('queue.nowPlaying')}</h2>}
         <div className="visually-hidden" aria-live="polite">

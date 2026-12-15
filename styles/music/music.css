@@ -686,9 +686,12 @@ body [data-music-clearance]:has(main) + [data-site-footer] {
    the site's checkbox and an ⓘ whose note opens in place, beneath it, and the game choice
    (components/music/MusicGameChoice.tsx), a pick-one row at its content width. */
 .music-settings { display: grid; gap: 2px; margin-top: 4px; padding: 6px 0 0 12px; border-top: 1px solid var(--line-soft); }
-.music-settings > .music-game-choice { padding: 4px 0; }
+.music-settings > .music-game-choice-field { padding: 4px 0; }
 /* The game choice under Playlists, in the sidebar and the phone's menu. */
 .music-nav-settings { min-width: 0; }
+/* Its name above it where nothing else says what "All" means: the sidebar and the ⋯ menu. */
+.music-game-choice-field { display: grid; gap: 4px; justify-items: start; min-width: 0; }
+.music-game-choice-caption { color: var(--text-dim); font-family: var(--font-mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
 .music-setting { display: grid; gap: 6px; }
 .music-setting-row { display: flex; align-items: center; gap: 4px; }
 .music-setting-info-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px solid transparent; border-radius: var(--radius); color: var(--text-dim); cursor: pointer; }

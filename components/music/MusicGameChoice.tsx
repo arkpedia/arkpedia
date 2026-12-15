@@ -13,10 +13,18 @@ import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
  * content width (docs/development/ui-primitives.md rule 13). ?game= on the music pages sets it too
  * (components/music/MusicArrival.tsx).
  */
-export default function MusicGameChoice({ className, onChosen }: { className?: string; onChosen?: () => void }) {
+export default function MusicGameChoice({ className, onChosen, caption = false }: { className?: string; onChosen?: () => void; caption?: boolean }) {
   const text = useSiteText(MUSIC_PLAYER_TEXT);
   const { games, setGames } = useMusicPlayer();
   // onChosen: the phone's music menu closes on a choice, as it does on a link.
-  return <SegmentedControl<MusicGames> label={text('games.label')} value={games} onChange={value => { setGames(value); onChosen?.(); }} className={className}
+  const control = <SegmentedControl<MusicGames> label={text('games.label')} value={games} onChange={value => { setGames(value); onChosen?.(); }} className={className}
     options={MUSIC_GAMES.map(value => ({ value, label: text(`games.${value}`) }))} />;
+  // caption: where nothing beside the row says what "All" is (the sidebar under Playlists, the ⋯
+  // menu under Data saver), its name is drawn above it. The group already has it as its name, so
+  // the caption is not read twice.
+  if (!caption) return control;
+  return <div className="music-game-choice-field">
+    <span className="music-game-choice-caption" aria-hidden="true">{text('games.label')}</span>
+    {control}
+  </div>;
 }

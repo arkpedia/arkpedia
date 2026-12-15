@@ -47,7 +47,7 @@ export default function PlayerMoreMenu() {
           </a>}
           <div className="music-settings">
             <DataSaverSetting />
-            <MusicGameChoice className="music-game-choice" />
+            <MusicGameChoice caption />
           </div>
         </div>
       </>}

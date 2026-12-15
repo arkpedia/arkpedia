@@ -441,7 +441,7 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
       <MusicArrival />
       <MusicHeader current="discover" open={musicMenuOpen} onOpen={() => setMusicMenuOpen(value => !value)} />
       <main className="music-discover-page">
-        <MusicNav current="discover" open={musicMenuOpen} onOpenChange={setMusicMenuOpen}>{returnFocus => <><MusicPlaylists songs={playlistSongs} onClose={returnFocus} /><div className="music-nav-settings"><MusicGameChoice onChosen={() => setMusicMenuOpen(false)} /></div></>}</MusicNav>
+        <MusicNav current="discover" open={musicMenuOpen} onOpenChange={setMusicMenuOpen}>{returnFocus => <><MusicPlaylists songs={playlistSongs} onClose={returnFocus} /><div className="music-nav-settings"><MusicGameChoice caption onChosen={() => setMusicMenuOpen(false)} /></div></>}</MusicNav>
         <div className="music-workspace-content">
         {!facets.artist && <h2 className="section-title music-workspace-title">{text('discover.title')}</h2>}
         <div className="music-discover-search-row">
