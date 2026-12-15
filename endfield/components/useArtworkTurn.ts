@@ -18,11 +18,11 @@ export type ArtworkTurn = {
 const END_MS = 600;
 
 /*
- * The operator artwork's shutter. A step the reader takes (an arrow, a thumbnail, a swipe, a
- * key) lays the picture last fully shown over the stage and cuts it away the way the turn
+ * The operator artwork's shutter. Every turn (an arrow, a thumbnail, a swipe, a key, and the
+ * eight-second rotation going forward) lays the picture last fully shown over the stage and cuts it away the way the turn
  * went, while the incoming one is cut in behind it. The cut waits for the incoming picture,
  * or HOLD_MS at most (imageArrival's own hold), so an uncached step never blanks the stage.
- * Auto-rotation never calls begin(), so its turns stay the plain swap. Under reduced motion
+ * Under reduced motion
  * nothing is laid over and nothing plays.
  */
 export function useArtworkTurn(motion: boolean) {
@@ -51,7 +51,7 @@ export function useArtworkTurn(motion: boolean) {
   useEffect(() => () => { pending.current = null; window.clearTimeout(timer.current); }, []);
 
   /** Called by the step itself, before the index changes, with the way it goes. */
-  function begin(direction: number, stage: HTMLElement | null) {
+  const begin = useCallback((direction: number, stage: HTMLElement | null) => {
     const from = shown.current;
     if (!motion || !direction || !from || !stage) return;
     const id = ++seq.current;
@@ -59,7 +59,7 @@ export function useArtworkTurn(motion: boolean) {
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => go(id), HOLD_MS);
     setTurn({ id, dir: direction > 0 ? 'next' : 'prev', from, lean: stage.clientHeight * Math.tan(Math.PI / 15), go: false });
-  }
+  }, [motion, go]);
 
   /** The stage picture's ref: notes each picture once it is in, and starts the cut then. */
   const picture = useCallback((img: HTMLImageElement | null) => {

@@ -365,6 +365,27 @@ test('Endfield artwork motion is paint only and absent under reduced motion', as
   assert.deepEqual(motion.layout, reduce.layout);
 });
 
+/* The eight-second rotation cuts the artwork like the reader's own step, going forward: the
+   countdown bar's end (finished here rather than waited for) turns to the next picture with
+   the shutter, not a bare swap. */
+test('Endfield artwork rotation turns with the shutter', async t => {
+  const page = await browser.newPage({ baseURL, viewport: { width: 1360, height: 844 }, reducedMotion: 'no-preference' });
+  t.after(() => page.close());
+  page.setDefaultTimeout(6000);
+  const played = [];
+  await page.exposeFunction('rotationPlayed', name => played.push(name));
+  await page.addInitScript(() => document.addEventListener('animationstart', event => window.rotationPlayed(event.animationName)));
+  await page.goto('/operators/perlica');
+  if (!await page.getByRole('button', { name: 'Next artwork' }).count()) return t.skip('No staged potential artwork in this snapshot');
+  await expect.poll(() => page.locator('#operator-artwork img').evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+  const first = await page.locator('#operator-artwork img').getAttribute('alt');
+  await page.mouse.move(0, 0);
+  await page.locator('[data-ef-countdown]').evaluate(bar => bar.getAnimations().forEach(animation => animation.finish()));
+  await expect(page.locator('#operator-artwork img')).not.toHaveAttribute('alt', first);
+  await expect.poll(() => played.includes('ef-shutter-out-next') && played.includes('ef-shutter-in-next'), { message: played.join() }).toBe(true);
+  await expect(page.locator('[data-ef-turn]')).toHaveCount(0);
+});
+
 /* The overlays (styles/core/motion.css, U2): the record dialog unfolds and the phone drawer
    unrolls on the reader's press, and under reduced motion neither plays, nothing is left in
    document.getAnimations() after either, and nothing plays at load. */

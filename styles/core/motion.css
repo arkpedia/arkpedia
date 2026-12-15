@@ -1417,7 +1417,7 @@
      so a whole picture under the other would show through its gaps. Top and bottom of the
      edge travel the same distance, so the lean never swings. The layer holds its end until
      it is removed on animationend; the wrapper fills backwards only, so at rest it has no
-     clip. Auto-rotation's turns keep the plain swap. */
+     clip. The eight-second rotation cuts the same way, going forward. */
   :root[data-edition="endfield"] [data-ef-turn="next"] { animation: ef-shutter-out-next 320ms cubic-bezier(0.5, 0, 0.2, 1) forwards; }
   :root[data-edition="endfield"] [data-ef-turn="prev"] { animation: ef-shutter-out-prev 320ms cubic-bezier(0.5, 0, 0.2, 1) forwards; }
   :root[data-edition="endfield"] [data-ef-turn-in="next"] { animation: ef-shutter-in-next 320ms cubic-bezier(0.5, 0, 0.2, 1) backwards; }

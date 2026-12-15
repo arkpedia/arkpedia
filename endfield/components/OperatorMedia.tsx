@@ -26,6 +26,7 @@ export default function OperatorMedia({ id, name, portrait, potential = [] }: Me
   const gallery = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const turn = useArtworkTurn(motion);
+  const beginTurn = turn.begin;
   const items = artworkList(name, base, portrait, potential);
   const count = items.length;
   const active = items[index];
@@ -54,9 +55,11 @@ export default function OperatorMedia({ id, name, portrait, potential = [] }: Me
     const rect = panel.getBoundingClientRect();
     const image = panel.querySelector<HTMLImageElement>('#operator-artwork img');
     if (rect.bottom <= 0 || rect.top >= window.innerHeight || !image?.naturalWidth) return false;
+    // The rotation's turn is cut like the reader's own, going forward.
+    beginTurn(1, stage.current);
     setIndex(i => stepArtwork(i, 1, count));
     return true;
-  }, [rotation, count]);
+  }, [rotation, count, beginTurn]);
   const rotating = multiple && rotation !== 'pause' && !expanded && !unavailable;
   useEffect(() => {
     if (!rotating || motion) return;
