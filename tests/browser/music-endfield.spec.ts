@@ -265,7 +265,9 @@ test('on a desktop, an Endfield song starts without a pop-up', async ({ page }, 
 // with it. It once kept the longer queue's order, and the next song's lookup threw while
 // rendering, which blanked the whole site (lib/music/queueOps.ts nextQueueStep).
 test('a game pick that empties a shuffled queue while autoplay plays keeps the page', async ({ page }, info) => {
-  test.skip(info.project.name === 'mobile', 'The rule is the provider\'s, the same on every device; the phone keeps Shuffle in the expanded player.');
+  const phone = info.project.name === 'mobile';
+  // The phone's pop-up for the first Endfield song is not what this is about.
+  await page.addInitScript(() => localStorage.setItem('musicEndfieldNoticeDismissed', 'true'));
   await stubYouTube(page);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -275,12 +277,16 @@ test('a game pick that empties a shuffled queue while autoplay plays keeps the p
   await page.getByRole('searchbox', { name: 'Search all songs' }).fill(song.altTitle || song.title);
   await page.locator(`.music-all-songs-list [data-song-id="${idOf(song)}"] .music-song-row-main`).first().click();
   await expect.poll(async () => (await youtube(page))?.videoId).toBe(song.videoId);
-  const bar = page.getByRole('region', { name: 'Player', exact: true });
-  await bar.getByRole('button', { name: 'Shuffle', exact: true }).click();
-  await expect(bar.getByRole('button', { name: 'Shuffle', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  // A phone keeps Shuffle in Now playing's full controls; a desktop's bar has it.
+  if (phone) await chooseMusicView(page, 'Now playing');
+  const shuffle = (phone ? page.locator('.music-player-bottombar') : page.getByRole('region', { name: 'Player', exact: true }))
+    .getByRole('button', { name: 'Shuffle', exact: true });
+  await shuffle.click();
+  await expect(shuffle).toHaveAttribute('aria-pressed', 'true');
   // The queue ends; autoplay carries on with a song outside it.
   await page.evaluate(() => (window as unknown as { __yt: { finish(): void } }).__yt.finish());
   await expect.poll(async () => (await youtube(page))?.videoId, { timeout: 20000 }).not.toBe(song.videoId);
+  if (phone) await chooseMusicView(page, 'Library');
   await choice(libraryChoice(page)).getByRole('button', { name: 'Arknights', exact: true }).click();
   await expect(pressed(libraryChoice(page))).toHaveText('Arknights');
   await page.waitForTimeout(1000);
