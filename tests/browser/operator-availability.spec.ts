@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { motionSettled } from './census-routes';
 
 for (const timezoneId of ['UTC', 'Europe/Zurich', 'America/Los_Angeles', 'America/New_York', 'Asia/Tokyo', 'Asia/Shanghai', 'Pacific/Auckland', 'Pacific/Honolulu']) {
   test.describe(timezoneId, () => {
@@ -19,6 +20,8 @@ for (const timezoneId of ['UTC', 'Europe/Zurich', 'America/Los_Angeles', 'Americ
       await expect(card).toHaveCount(1);
       await page.clock.setFixedTime(new Date(opening - 1));
       await expect(card.locator('.roster-release-tag')).toHaveText('In 1m');
+      // The search's narrowing glides the card to its place (useGridFlip); measure once it is there.
+      await motionSettled(page);
       const before = await card.boundingBox();
       await page.clock.setFixedTime(new Date(opening));
       await expect(card.locator('.roster-release-tag')).toHaveText('Now Available');
