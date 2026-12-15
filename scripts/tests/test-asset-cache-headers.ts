@@ -35,9 +35,14 @@ function cacheControl(rules: Rule[], pathname: string): string | undefined {
   return value;
 }
 
-/** A concrete, already-encoded request path for a redirect source. */
+/** A concrete, already-encoded request path for a redirect source: a whole folder's :path*, a
+ *  page-section folder's files-only :path(...), or one directory's :file / :file(...)
+ *  (scripts/build/asset-redirect-source.cjs). */
 function sample(source: string, extension: string): string {
-  return source.replace(':format', 'webp').replace(':width', '320').replace(':path*', `Some%20Folder/Wi%C5%A1%27adel%20-%20Base.${extension}`);
+  const file = `Wi%C5%A1%27adel%20-%20Base.${extension}`;
+  return source.replace(':format', 'webp').replace(':width', '320')
+    .replace(/:path(?:\*|\([^)]*\))/, `Some%20Folder/${file}`)
+    .replace(/:file(?:\([^)]*\))?/, file);
 }
 
 const maxAge = (value = '') => Number(/max-age=(\d+)/.exec(value)?.[1] ?? NaN);

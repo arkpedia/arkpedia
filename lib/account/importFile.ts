@@ -17,8 +17,8 @@ import { MAX_PLAN_FILE_SIZE, parsePullPlan, type SavedPullPlan } from '@/lib/pul
 import { parseBackup, type ParsedBackup } from './backup';
 import { parseStoryFile, STORY_FILE_KIND, STORY_PROGRESS_EVENT, STORY_PROGRESS_KEY } from '@/lib/story/storyProgress';
 import { parseMusicData } from '@/lib/music/musicData';
-import { MUSIC_PLAYLISTS_EVENT, MUSIC_PLAYLISTS_KEY } from '@/lib/music/musicPlaylists';
-import { MUSIC_FAVORITES_EVENT, MUSIC_FAVORITES_KEY } from '@/lib/music/musicFavorites';
+import { MUSIC_PLAYLISTS_EVENT, musicPlaylistsKey } from '@/lib/music/musicPlaylists';
+import { MUSIC_FAVORITES_EVENT, musicFavoritesKey } from '@/lib/music/musicFavorites';
 
 export type ImportedFile =
   | { kind: 'backup'; backup: ParsedBackup }
@@ -45,8 +45,8 @@ export function readImportFile(text: string, aliases: ImportAliases): ImportedFi
     if (kind === 'arkpedia-music-playlists') {
       const music = parseMusicData(text);
       return { kind: 'backup', backup: { savedAt: null, stores: [
-        { key: MUSIC_PLAYLISTS_KEY, label: 'music playlists', raw: JSON.stringify(music.playlists), event: MUSIC_PLAYLISTS_EVENT },
-        ...(music.favorites ? [{ key: MUSIC_FAVORITES_KEY, label: 'music favourites', raw: JSON.stringify(music.favorites), event: MUSIC_FAVORITES_EVENT }] : []),
+        { key: musicPlaylistsKey('arknights'), label: 'music playlists', raw: JSON.stringify(music.playlists), event: MUSIC_PLAYLISTS_EVENT },
+        ...(music.favorites ? [{ key: musicFavoritesKey('arknights'), label: 'music favourites', raw: JSON.stringify(music.favorites), event: MUSIC_FAVORITES_EVENT }] : []),
       ] } };
     }
   } catch (error) { return { kind: 'refused', reason: error instanceof Error ? { text: error.message } : { kind: 'unreadable' } }; }

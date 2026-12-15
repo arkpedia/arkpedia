@@ -1,4 +1,5 @@
-import { musicKey } from './edition';
+import type { Edition } from '@/lib/edition/editions';
+import { musicKey, PLAYER_LIBRARY } from './edition';
 /**
  * Where the music was, carried into the next document of this tab.
  *
@@ -21,7 +22,8 @@ import { musicKey } from './edition';
  * one press of Play away.
  */
 
-export const MUSIC_RESUME_KEY = musicKey('arkpediaMusicResume');
+/** Where one library's resume record is kept. */
+export const musicResumeKey = (library: Edition) => musicKey('arkpediaMusicResume', library);
 /** How long a record waits for the next document: a reload takes seconds; a tab the browser
  *  dropped in the background and reloads when it is shown again may take minutes. */
 export const MUSIC_RESUME_MAX_AGE_MS = 3 * 60 * 1000;
@@ -105,7 +107,7 @@ export function sessionStore(): SessionStore | null {
 
 export function writeMusicResume(storage: SessionStore | null, state: MusicResumeState): void {
   try {
-    storage?.setItem(MUSIC_RESUME_KEY, JSON.stringify(state));
+    storage?.setItem(musicResumeKey(PLAYER_LIBRARY), JSON.stringify(state));
   } catch {
     /* Full or refused: the next document starts with the music stopped, as it did before. */
   }
@@ -168,7 +170,7 @@ export function parseMusicResume(raw: string | null): MusicResumeState | null {
 export function takeMusicResume(storage: SessionStore | null, now: number, { discarded = false } = {}): MusicResumeState | null {
   let raw: string | null;
   try {
-    raw = storage?.getItem(MUSIC_RESUME_KEY) ?? null;
+    raw = storage?.getItem(musicResumeKey(PLAYER_LIBRARY)) ?? null;
   } catch {
     return null;
   }
@@ -178,7 +180,7 @@ export function takeMusicResume(storage: SessionStore | null, now: number, { dis
   const fresh = !!state && now - state.savedAt <= MUSIC_RESUME_MAX_AGE_MS && state.savedAt <= now + 60_000;
   if (!state || !fresh) {
     try {
-      storage?.removeItem(MUSIC_RESUME_KEY);
+      storage?.removeItem(musicResumeKey(PLAYER_LIBRARY));
     } catch {
       /* ignore */
     }

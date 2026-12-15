@@ -53,18 +53,14 @@ export const CHANGELOG: ChangelogEntry[] = [
       detail: 'The theme sweeps across the page, a picked outfit wipes in, ten-pulls turn over in order and a won guess stamps its verdict.',
     }],
     changed: [{
-      title: 'Closer Global date estimates',
-      detail: 'Events and banners that have only run on CN are now dated by how far behind Global has run lately, not a fixed six months.',
-      href: '/schedule',
-    }, {
-      title: 'Copy the event rewards image',
-      detail: 'The rewards picture on an event page now has Copy image, so you can paste it straight into a chat, in place of Copy link.',
-      href: '/events',
-    }, {
       title: 'A tidier Settings menu',
       detail: 'Settings now matches Arkpedia Endfield, with the server clock, daily reset and your local reset time up top.',
     }],
     fixed: [{
+      title: 'Steadier cert shop estimates',
+      detail: 'A plan near a 258-certificate purchase no longer flips in and out of it as you change a banner\'s pulls by one.',
+      href: '/pull-planner',
+    }, {
       title: 'The home Events panel waits for you',
       detail: 'Its slides no longer turn while your pointer or keyboard focus is on them.',
       href: '/',
@@ -75,6 +71,18 @@ export const CHANGELOG: ChangelogEntry[] = [
     }, {
       title: 'Smoother buttons and menus',
       detail: 'Arrows turn, fills fade and buttons press across the site instead of snapping between states.',
+    }],
+  },
+  {
+    at: '2026-12-14T17:09:00Z',
+    changed: [{
+      title: 'Closer Global date estimates',
+      detail: 'Events and banners that have only run on CN are now dated by how far behind Global has run lately, not a fixed six months.',
+      href: '/schedule',
+    }, {
+      title: 'Copy the event rewards image',
+      detail: 'The rewards picture on an event page now has Copy image, so you can paste it straight into a chat, in place of Copy link.',
+      href: '/events',
     }],
   },
   {

@@ -8,6 +8,26 @@ and dark browser chrome colors match the page backgrounds in `endfield/lib/theme
 Its static export contains only the Endfield routes and their local media. It has no
 accounts, APIs, live schedule, polls, analytics or deployment binding to the main site.
 
+## Moving to arkpedia.net/endfield
+
+Decided 2026-12-15: the Endfield pages are to become routes of the main app under
+`www.arkpedia.net/endfield`. That gives one shell, so the music player, the account and the
+edition switch's transition carry across editions, which a separate site (on its own
+subdomain or under a path) cannot do. It is done in phases, one PR each. Until the
+last one, `endfield.arkpedia.net` stays the live Endfield site.
+
+Phase 0 freed the path. `/endfield/...` on the main site was a redirect of the whole
+`endfield` art folder to the image repository. It now takes only files, meaning paths
+ending in an extension. This applies to the folder redirect and to the per-directory overrides
+alike (`scripts/build/asset-redirect-source.cjs`). `/endfield` and
+`/endfield/<section>/<slug>` are left for pages. `scripts/tests/test-asset-folders.ts`
+holds the line:
+- every published file in the folder still redirects to the same place;
+- no page-shaped path does;
+- nothing in `public/` sits where a redirect would hide it. This is why Endfield's
+  generated captions, search index and music catalogue cannot move under
+  `/endfield/` as they are.
+
 ## Run locally
 
 Use the app repository root with the regular npm dependencies and hydrated data.

@@ -9,6 +9,15 @@
  */
 export type Edition = 'arknights' | 'endfield';
 
+/**
+ * The edition this build's pages are. Arkpedia Endfield is moving into this app at /endfield;
+ * until its pages are here, the Endfield static export (endfield/next.config.js sets
+ * NEXT_PUBLIC_ENDFIELD_EDITION) is all Endfield and every other build all Arknights. Whatever
+ * is kept per edition takes the edition as an argument instead of reading this, so once one
+ * document can show either, each caller already says which it means.
+ */
+export const SITE_EDITION: Edition = process.env.NEXT_PUBLIC_ENDFIELD_EDITION === '1' ? 'endfield' : 'arknights';
+
 export const EDITION_URL: Record<Edition, string> = {
   arknights: process.env.NEXT_PUBLIC_EDITION_URL_ARKNIGHTS || 'https://www.arkpedia.net/',
   endfield: process.env.NEXT_PUBLIC_EDITION_URL_ENDFIELD || 'https://endfield.arkpedia.net/',
