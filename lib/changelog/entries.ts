@@ -42,6 +42,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     at: LATEST_CHANGE,
+    fixed: [{
+      title: 'Steadier cert shop estimates',
+      detail: 'A plan near a 258-certificate purchase no longer flips in and out of it as you change a banner\'s pulls by one.',
+      href: '/pull-planner',
+    }],
+  },
+  {
+    at: '2026-12-14T17:09:00Z',
     changed: [{
       title: 'Closer Global date estimates',
       detail: 'Events and banners that have only run on CN are now dated by how far behind Global has run lately, not a fixed six months.',

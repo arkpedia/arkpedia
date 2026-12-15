@@ -111,6 +111,30 @@ export function greenCertShopPurchase(balance: number, options: Pick<GreenCertOp
   return { spent, orundum, permits, pulls: orundum / ORUNDUM_PER_PULL + permits };
 }
 
+/**
+ * Banner credits as whole certificates per month, rounding the RUNNING TOTAL rather than each
+ * credit: credits are expected values (projectCertShops), and flooring each one separately
+ * dropped up to a certificate per banner -- enough to cost a whole 258-cert purchase at the edge,
+ * and the lost fraction moved between banners as pulls moved between them.
+ */
+function wholeMonthlyCredits(credits: readonly CertificateCredit[], from: Date, to: Date, server: GameServer) {
+  const exactByMonth = new Map<string, number>();
+  for (const credit of credits) {
+    if (credit.when < from || credit.when > to) continue;
+    const month = toServerTime(credit.when, server).toISOString().slice(0, 7);
+    exactByMonth.set(month, (exactByMonth.get(month) ?? 0) + credit.amount);
+  }
+  const byMonth = new Map<string, number>();
+  let exact = 0, whole = 0;
+  for (const month of [...exactByMonth.keys()].sort()) {
+    exact += exactByMonth.get(month)!;
+    const total = Math.floor(exact + 1e-9);
+    byMonth.set(month, total - whole);
+    whole = total;
+  }
+  return byMonth;
+}
+
 export function greenCertificateSpending(
   from: Date,
   to: Date,
@@ -125,12 +149,7 @@ export function greenCertificateSpending(
   let left = Math.max(0, Number.isFinite(holdings) ? holdings : 0);
   let spent = 0, orundum = 0, permits = 0, earnedTotal = 0, recruitedTotal = 0, weeklyTotal = 0;
 
-  const earnedByMonth = new Map<string, number>();
-  for (const credit of credits) {
-    if (credit.when < from || credit.when > to) continue;
-    const month = toServerTime(credit.when, server).toISOString().slice(0, 7);
-    earnedByMonth.set(month, (earnedByMonth.get(month) ?? 0) + credit.amount);
-  }
+  const earnedByMonth = wholeMonthlyCredits(credits, from, to, server);
 
   const weeklyByMonth = new Map<string, number>();
   if (options.includeWeekly && to > from) {
@@ -218,12 +237,7 @@ export function certificateSpending(
   let previousRecruitment = 0;
   const start = toServerTime(from, server).getTime(), end = toServerTime(to, server).getTime();
   let left = Math.max(0, Number.isFinite(holdings) ? holdings : 0), pulls = 0, spent = 0, earnedTotal = 0, recruitedTotal = 0;
-  const earnedByMonth = new Map<string, number>();
-  for (const credit of credits) {
-    if (credit.when < from || credit.when > to) continue;
-    const month = toServerTime(credit.when, server).toISOString().slice(0, 7);
-    earnedByMonth.set(month, (earnedByMonth.get(month) ?? 0) + credit.amount);
-  }
+  const earnedByMonth = wholeMonthlyCredits(credits, from, to, server);
   const auto = options.mode === 'auto';
   const rows = certificateMonths(from, to, server).map((month, index) => {
     const [year, monthNumber] = month.split('-').map(Number);

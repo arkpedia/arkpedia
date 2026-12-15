@@ -17,14 +17,18 @@ import type { GameServer } from '@/lib/time/servers.mjs';
  * every five/six-star yields at least a first-hire certificate. Extra featured
  * five-star copies earn 5 (copies 2–6) or 13 (7+, including token exchange).
  * Applying these increasing rewards to mean copies gives a conservative estimate. */
-export function estimatedBannerCerts(pulls: number, rules?: BannerOdds) {
+export function expectedBannerCerts(pulls: number, rules?: BannerOdds) {
   let certs = pulls * .6;
   for (const op of rules?.operators ?? []) {
     if (op.rarity !== 5 || op.kind !== 'featured' || rules?.type === 'orienteering') continue;
     const copies = pulls * .08 * op.share;
     certs += 4 * Math.max(0, copies - 1) + 8 * Math.max(0, copies - 6);
   }
-  return Math.floor(certs);
+  return certs;
+}
+/** expectedBannerCerts in whole certificates, for one banner shown on its own. */
+export function estimatedBannerCerts(pulls: number, rules?: BannerOdds) {
+  return Math.floor(expectedBannerCerts(pulls, rules));
 }
 
 /** At base rarity rates (40% 3★ × 10 + 50% 4★ × 30) assuming max-potential 3★/4★. */
@@ -89,7 +93,9 @@ export interface ProjectCertShopsInput {
 }
 
 /** Jointly project Yellow and Green cert shop credits via a bounded fixed-point loop so
- *  shop pulls increase funded banner pulls, which in turn earn more Yellow and Green certs. */
+ *  shop pulls increase funded banner pulls, which in turn earn more Yellow and Green certs.
+ *  Credit amounts are expected values, not whole certificates: pass them to certificateSpending
+ *  or greenCertificateSpending, which round the running total. */
 export function projectCertShops({
   goals, banners, odds, now, server, yellow, green, recruitment, walletAtWithShop, owned, pools = {},
 }: ProjectCertShopsInput) {
@@ -128,8 +134,11 @@ export function projectCertShops({
       const potentials = recruiting.at(+when - +now).potentials;
       const pool = !kernel && !banner.globalLineupPending && pools[banner.name];
       const estimate = owned && pool ? rosterBannerCerts(funded, pool, owned, potentials) : null;
-      const nextYellow = kernel ? 0 : (estimate?.amount ?? estimatedBannerCerts(funded, odds[banner.name]));
-      const nextGreen = estimate ? estimate.greenAmount : estimatedBannerGreenCerts(funded);
+      /* Unrounded: the shop ledger rounds the running total once (certificateSpending). Rounding
+         each banner down instead loses up to a certificate per banner, and which banner loses it
+         moves with every pull, so a plan at the edge of a 258 purchase flipped in and out of it. */
+      const nextYellow = kernel ? 0 : (estimate?.expected ?? expectedBannerCerts(funded, odds[banner.name]));
+      const nextGreen = estimate ? estimate.greenExpected : estimatedBannerGreenCerts(funded);
       if (estimate) recruiting.record(when, estimate.next);
 
       if (nextYellow !== yellowCredits[i].amount || nextGreen !== greenCredits[i].amount) {
