@@ -34,6 +34,7 @@ import { songTitle } from '@/lib/music/musicPolish';
 import { discoverShown } from '@/lib/music/discoverFilter';
 import MusicGameChoice from '@/components/music/MusicGameChoice';
 import MusicArrival from '@/components/music/MusicArrival';
+import MusicGameHiddenNote from '@/components/music/MusicGameHiddenNote';
 import { gameAllowed, gameSearchNames } from '@/lib/music/songFilter';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { slot, withSlots } from '@/components/pulls/withSlots';
@@ -254,6 +255,9 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
     if (facets.albumId && !hasActiveQuery) return matching.sort((a, b) => (a.albumTrack ?? 0) - (b.albumTrack ?? 0));
     return matching;
   }, [matchingSongs, games, songOrder, chart, youtubeChart, albumArtist, dates, facets.albumId, hasActiveQuery]);
+  // The matches the game choice leaves out, once each: an empty result says so when they are why.
+  const hiddenByGame = useMemo(() => new Set(matchingSongs.filter(s => !gameAllowed(games, s)
+    && (!albumArtist || songCreditsArtist(s, albumArtist))).map(trackIdOf)).size, [matchingSongs, games, albumArtist]);
 
   // Mirrors the queue panel's "Show more" pagination on /music (see
   // QUEUE_PAGE_SIZE in pages/music/index.tsx): a broad facet -- one
@@ -495,7 +499,7 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
                 {selectedChart.loading ? text('discover.likesLoading', { source: selectedChart.source }) : selectedChart.data ? selectedChart.empty : text('discover.likesUnavailableDefault', { source: selectedChart.source })}
               </p>}
               {filteredSongs.length === 0 ? (
-                <p className="hint">{text('discover.noMatch')}</p>
+                hiddenByGame > 0 ? <MusicGameHiddenNote hidden={hiddenByGame} /> : <p className="hint">{text('discover.noMatch')}</p>
               ) : (
                 <div className="music-discover-song-list">
                   {visibleFilteredSongs.map((s) => {

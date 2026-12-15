@@ -9,6 +9,7 @@ import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
 import { createSongIndex } from '@/lib/music/songSearch';
 import { gameSearchNames, songAllowed } from '@/lib/music/songFilter';
 import MusicGameChoice from './MusicGameChoice';
+import MusicGameHiddenNote from './MusicGameHiddenNote';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import SearchInput from '@/components/ui/SearchInput';
 import SegmentedControl from '@/components/ui/SegmentedControl';
@@ -92,6 +93,15 @@ export default function MusicLibrary({ shown }: { shown: boolean }) {
     const byId = new Map(found.map(song => [song.id, song]));
     return playlist?.tracks.flatMap(id => byId.get(id) ?? []) ?? [];
   }, [found, playlistId, playlist]);
+  // The songs the game choice alone leaves out of an empty list (a search, Favourites or a saved
+  // playlist): the list then says so, and offers both games.
+  const hiddenByGame = useMemo(() => {
+    if (games === 'all' || matches.length) return 0;
+    const inPlaylist = playlistId ? new Set(playlist?.tracks ?? []) : null;
+    return index.search(search).filter(song => !songAllowed({ excludeCopyrighted, games, streamSafe }, song)
+      && songAllowed({ excludeCopyrighted, games: 'all', streamSafe }, song)
+      && (scope === 'all' || favorites.has(song.id)) && (!inPlaylist || inPlaylist.has(song.id))).length;
+  }, [games, matches.length, playlistId, playlist, index, search, excludeCopyrighted, streamSafe, scope, favorites]);
   const name = playlistId ? playlist?.name ?? 'Saved playlist' : scope === 'favorites' ? 'Favourites' : 'Library';
   // A site word is worded for the reader (and kept as a kind in the queue's source); a saved playlist's own name is not.
   const kind = playlistId ? (!playlist ? 'savedPlaylist' as const : playlist.id === FAVORITES_PLAYLIST_ID ? 'favourites' as const : undefined)
@@ -121,7 +131,7 @@ export default function MusicLibrary({ shown }: { shown: boolean }) {
     <div className="music-song-list music-all-songs-list" aria-label={text(scope === 'all' ? 'library.allSongs' : 'library.favouriteSongs')} data-library-list>
       {error ? <p className="hint" role="status">{text('library.loadFailed')} <button type="button" className="ghost btn-sm" onClick={() => setAttempt(n => n + 1)}>{text('library.retry')}</button></p>
         : !songs ? <p className="hint" role="status">{text('library.loading')}</p>
-          : !matches.length ? <p className="hint">{text(playlistId && !playlist ? 'library.notSaved' : playlist && !playlist.tracks.length ? 'library.emptyPlaylist' : scope === 'favorites' && !search.trim() ? 'library.noFavourites' : 'library.noMatch')}</p> : null}
+          : !matches.length ? hiddenByGame > 0 ? <MusicGameHiddenNote hidden={hiddenByGame} /> : <p className="hint">{text(playlistId && !playlist ? 'library.notSaved' : playlist && !playlist.tracks.length ? 'library.emptyPlaylist' : scope === 'favorites' && !search.trim() ? 'library.noFavourites' : 'library.noMatch')}</p> : null}
       {matches.slice(0, visible).map(song => <LibraryRow key={song.id} song={song} play={() => play(song.id)} />)}
       {shown && <LoadOnScroll shown={visible} total={matches.length} onMore={() => setVisible(n => n + 50)} />}
     </div>

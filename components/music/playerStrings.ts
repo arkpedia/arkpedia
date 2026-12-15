@@ -24,6 +24,11 @@ export const MUSIC_PLAYER_TEXT = defineText('music', 'Music player', {
   'games.all': 'All',
   'games.arknights': 'Arknights',
   'games.endfield': 'Endfield',
+  // A search, album or playlist whose songs the choice hides (MusicGameHiddenNote), in place of
+  // "No songs match", with a button that switches to both games.
+  'games.hiddenEndfield': '{count, plural, one {# Endfield song matches} other {# Endfield songs match}}, but your game choice shows Arknights only.',
+  'games.hiddenArknights': '{count, plural, one {# Arknights song matches} other {# Arknights songs match}}, but your game choice shows Endfield only.',
+  'games.showAll': 'Show both games',
   // The pop-up a touch screen shows when the first Endfield song starts playing (EndfieldNoticeDialog).
   'endfieldNotice.title': 'Endfield music on phones',
   'endfieldNotice.text': 'Endfield songs play from YouTube, so background play on phones may not work properly with them. Arknights songs keep playing in the background.',

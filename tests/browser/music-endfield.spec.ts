@@ -107,6 +107,41 @@ test('Discover\'s search lists only the chosen game\'s songs', async ({ page }) 
   await expect(row.first()).toBeVisible();
 });
 
+// The site search's Endfield rows lead to Discover with no game in the address. Under Arknights
+// only, the list says the choice is why it is empty, and offers both games, rather than a bare
+// "No songs match". The Library does the same for a search or a saved playlist.
+test('a list the game choice empties says so and offers both games', async ({ page }) => {
+  await stubYouTube(page);
+  await page.addInitScript(() => { if (localStorage.getItem('musicGames') === null) localStorage.setItem('musicGames', 'arknights'); });
+  const rows = await catalogue(page);
+  const song = rows.find((row) => row.game === 'endfield' && row.videoId && row.album)!;
+  const note = page.locator('[data-music-game-hidden]');
+  await page.goto('/music/discover?q=endfield');
+  await expect(note).toContainText(/Endfield songs? match(es)?, but your game choice shows Arknights only\./);
+  await expect(page.getByText('No songs match.', { exact: false })).toHaveCount(0);
+  await note.getByRole('button', { name: 'Show both games', exact: true }).click();
+  await expect(discoverChoice(page).locator('[aria-pressed="true"]')).toHaveText('All');
+  await expect(page.locator('.music-discover-song-list [data-song-id]').first()).toBeVisible();
+  await expect(note).toHaveCount(0);
+
+  // An Endfield album's facet, back on Arknights only.
+  await discoverChoice(page).getByRole('button', { name: 'Arknights', exact: true }).click();
+  // The album's id, as the site search links it, from its cover's file name.
+  const albumId = (song as Row & { cover?: string }).cover?.match(/\/(endfield-[^/]+)_cover\./)?.[1];
+  expect(albumId).toBeTruthy();
+  await page.goto(`/music/discover?facet=${encodeURIComponent(`album:${albumId}`)}`);
+  await expect(note).toContainText('but your game choice shows Arknights only.');
+
+  // The Library: a search, and a saved playlist of the other game's songs.
+  await page.goto(`/music?view=library&q=${encodeURIComponent(song.altTitle || song.title)}`);
+  await expect(note).toContainText('but your game choice shows Arknights only.');
+  await page.evaluate((id) => localStorage.setItem('arkpedia.music-playlists.v1', JSON.stringify([{ id: 'ef', name: 'Endfield only', tracks: [id] }])), idOf(song));
+  await page.goto('/music?view=library&playlist=ef');
+  await expect(note).toContainText('1 Endfield song matches, but your game choice shows Arknights only.');
+  await note.getByRole('button', { name: 'Show both games', exact: true }).click();
+  await expect(page.locator(`.music-all-songs-list [data-song-id="${idOf(song)}"]`)).toBeVisible();
+});
+
 test('a saved playlist plays only the chosen game\'s songs, and the ⋯ menu\'s choice brings the rest in', async ({ page }) => {
   await stubYouTube(page);
   await page.addInitScript(() => { if (localStorage.getItem('musicGames') === null) localStorage.setItem('musicGames', 'arknights'); });
