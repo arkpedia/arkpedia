@@ -1072,8 +1072,12 @@
   /* Gacha headhunt (pages/gacha-simulator.tsx): the latest pull turns over in pull order, each
      face cut in on a slant from a white flash, a beat apart (--i). A 5- or 6-star, as it lands,
      runs a glint of its rarity across the face and its halo flares to rest. The tiles' frames
-     stay drawn throughout, as card backs. A new pull remounts the ten, so it starts over. The
+     stay drawn throughout, as card backs, but in the plain line colour until their own face
+     turns: a frame in its rarity's colour from the first frame gave the pull away before the
+     reveal (motion review, 2026-12-15). A new pull remounts the ten, so it starts over. The
      /gacha tutorial's pull cards show the same reveal. */
+  .gacha-pull-grid .gacha-pull-tile[data-rarity] { animation: gacha-frame-in 200ms linear calc(var(--i, 0) * 35ms) backwards; }
+  @keyframes gacha-frame-in { from { border-color: var(--line); box-shadow: none; } }
   .gacha-pull-grid .gacha-pull-face,
   .gacha-tutorial-pull-grid > .gacha-tutorial-pull-card { animation: gacha-face-in 200ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 35ms) backwards; }
   .gacha-pull-grid .gacha-pull-tile:is(.pull-six, .pull-five) .gacha-pull-face::after { animation: gacha-face-glint 260ms var(--ease) calc(var(--i, 0) * 35ms + 200ms) backwards; }
@@ -1470,9 +1474,16 @@
      ModalDialog's box moves, never the <dialog>, which carries the glass's blur. Boxes with
      an entrance of their own stay out: the filter sheet (the same one, above), an event's
      scene and entrance, a drawer passing motion="none" (the admin's slides in, from its
-     own hook) and Endfield's drawer (below). */
-  .account-dialog[open]:not(.filter-sheet, .event-scene-dialog, .event-entrance),
+     own hook) and Endfield's drawer (below).
+     An .account-dialog IS the <dialog>, and the menus opened in it (data-popover: StyledSelect,
+     ActionPopover, SuggestMenu) are portalled into it, position: fixed. A transform on the
+     <dialog> makes it their containing block while it runs, so a menu opened in its first
+     moments landed a dialog's offset away (440px at 1440: community-sharing.spec). So the
+     <dialog> only fades, which captures nothing, and what it holds rises, menus left out. */
   dialog.modal-overlay[open]:not([data-dialog-motion="none"], .ef-nav-drawer) > .modal-box { animation: site-search-in 0.18s var(--ease); }
+  .account-dialog[open]:not(.filter-sheet, .event-scene-dialog, .event-entrance) { animation: site-search-ground-in 0.18s var(--ease); }
+  :root:not([data-edition="endfield"]) .account-dialog[open]:not(.filter-sheet, .event-scene-dialog, .event-entrance) > :not([data-popover]) { animation: dialog-content-in 0.18s var(--ease); }
+  @keyframes dialog-content-in { from { translate: 0 -8px; } }
   .account-dialog[open]:not(.filter-sheet, .event-scene-dialog, .event-entrance)::backdrop,
   dialog.modal-overlay[open]:not([data-dialog-motion="none"], .ef-nav-drawer)::backdrop { animation: site-search-ground-in 0.16s ease; }
   /* Endfield (endfield/): a record's panel unfolds downward like a hardware shutter instead.

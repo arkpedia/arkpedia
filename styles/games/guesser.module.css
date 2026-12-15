@@ -54,7 +54,7 @@
   inset: 0;
   pointer-events: none;
   background: var(--panel-grad);
-  box-shadow: -1px 0 0 rgb(255 255 255 / 0.5);
+  box-shadow: -1px 0 0 color-mix(in srgb, var(--text-bright) 50%, transparent);
   transform: translateX(101%);
   opacity: 0;
 }

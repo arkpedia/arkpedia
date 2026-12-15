@@ -1293,7 +1293,7 @@ test.describe('the tools move on the reader\'s press only, and only in paint', (
 interface OverlayPress { route: string; plays: string; press: (page: Page) => Promise<boolean> }
 const OVERLAY_PRESSES: OverlayPress[] = [
   {
-    route: '/pull-planner', plays: 'site-search-in',
+    route: '/pull-planner', plays: 'dialog-content-in',
     press: async (page) => {
       const past = page.locator('#tab-past');
       if (!(await past.count())) return false;
