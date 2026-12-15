@@ -13,7 +13,8 @@
 /* The Skins gallery's card (.skin-card): the art on its own panel, then the operator, the
    outfit's name and, at the foot, its price and whether it is planned. */
 .skin-plan-card { display: flex; flex-direction: column; overflow: hidden; padding: 0; text-align: left; min-width: 0; }
-.skin-plan-art { display: block; position: relative; aspect-ratio: 4 / 5; background: var(--panel-2); }
+/* Clips its own art, which comes forward under the pointer (motion.css). */
+.skin-plan-art { display: block; position: relative; overflow: hidden; aspect-ratio: 4 / 5; background: var(--panel-2); }
 .skin-plan-art img { position: absolute; inset: 0; }
 .skin-plan-art > [aria-hidden="true"] { position: absolute; top: 0; left: 0; right: 0; display: block; }
 .skin-plan-art img, .skin-plan-noart { display: block; width: 100%; height: 100%; object-fit: contain; }

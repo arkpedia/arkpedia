@@ -1734,8 +1734,7 @@
 
   /* Portrait zoom: the square portrait comes forward inside its fixed crop (.avatar and the
      enemy tile clip it) as its card lifts or takes focus. Text and focus rings stay put, and
-     the card's own translate and grid-flip transform are on the card, not the picture. Wide
-     art (lead, hero and stage cards) joins this rule at 1.045 when its cards are ported. */
+     the card's own translate and grid-flip transform are on the card, not the picture. */
   :root:not([data-edition="endfield"]) :is(.roster-card .avatar > img, .enemy-tile-art) {
     transform-origin: 50% 40%;
     transition: scale var(--dur-2) var(--ease);
@@ -1746,6 +1745,23 @@
   }
   .roster-card:focus-visible .avatar > img,
   .enemy-tile:focus-visible .enemy-tile-art { scale: 1.055; }
+
+  /* Wide art comes forward the same way, a little less: the Terminal's lead, the Exploration
+     heroes, stage cards and skin plan cards, each inside art that clips it. A card with no
+     map behind it (.mapless, a span) is not pressable, so its art stays still. Endfield has
+     none of these; its news covers and Archive art carry data-ef-zoom on the picture. Never
+     the home's Versions poster, whose picture keeps still. */
+  :is(.terminal-lead-art, .explore-hero-art, .stage-card-art, .skin-plan-art) img {
+    transform-origin: 50% 40%;
+    transition: scale var(--dur-2) var(--ease);
+  }
+  :root[data-edition="endfield"] [data-ef-zoom] {
+    transform-origin: 50% 40%;
+    transition: scale var(--dur-1) linear;
+  }
+  :is(.terminal-lead, .explore-hero, .stage-card):not(.mapless):focus-visible :is(.terminal-lead-art, .explore-hero-art, .stage-card-art) img,
+  .skin-plan-card:has(:focus-visible) .skin-plan-art img,
+  :root[data-edition="endfield"] a:focus-visible [data-ef-zoom] { scale: 1.045; }
 
   /* Roster tiles (styles/operators/roster.css): the class plate opens from its glyph cell to
      the class word, and the name takes the tile's teal. Arkpedia eases both; Endfield cuts,
@@ -1758,5 +1774,7 @@
   @media (hover: hover) {
     .roster-card:hover .avatar > img,
     .enemy-tile:hover .enemy-tile-art { scale: 1.055; }
+    :is(.terminal-lead, .explore-hero, .stage-card, .skin-plan-card):not(.mapless):hover :is(.terminal-lead-art, .explore-hero-art, .stage-card-art, .skin-plan-art) img,
+    :root[data-edition="endfield"] a:hover [data-ef-zoom] { scale: 1.045; }
   }
 }

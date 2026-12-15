@@ -17,6 +17,7 @@ export default function NewsCard({ post, compact = false, className }: { post: N
     className={`${styles.card} ${compact ? styles.compact : 'card lift'}${className ? ` ${className}` : ''}`}>
     <span className={styles.cover} aria-hidden="true">
       {!failed && post.cover ? <ContentImg alreadyPinned src={post.cover} width={640} height={360} alt=""
+        data-ef-zoom={compact ? undefined : ''}
         ref={image => { if (image?.complete && !image.naturalWidth) setFailed(true); }}
         onError={() => setFailed(true)} /> : <GameIcon kind="nav" value="news" />}
     </span>

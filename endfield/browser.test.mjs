@@ -418,6 +418,28 @@ test('Endfield overlays unfold on the press only, and not at all under reduced m
   }
 });
 
+test('Endfield Archive art comes forward inside its crop under the pointer, and not under reduced motion', async t => {
+  for (const reducedMotion of ['reduce', 'no-preference']) {
+    const page = await browser.newPage({ baseURL, viewport: { width: 1360, height: 844 }, reducedMotion });
+    t.after(() => page.close());
+    await page.goto('/archive');
+    const card = page.locator('#archive-records a').first();
+    const art = card.locator('img[data-ef-zoom]');
+    await expect(art).toBeVisible();
+    const box = () => art.evaluate(image => [image.offsetWidth, image.offsetHeight, document.documentElement.scrollHeight]);
+    await page.evaluate(() => document.fonts.ready); // A late webfont rewraps the header.
+    const rest = await box();
+    await card.hover();
+    await expect(art).toHaveCSS('scale', reducedMotion === 'reduce' ? 'none' : '1.045');
+    if (reducedMotion === 'reduce') assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+    assert.deepEqual(await box(), rest);
+    assert.equal(await art.evaluate(image => getComputedStyle(image.parentElement).overflow), 'hidden');
+    // The home's Versions poster is never animated.
+    await page.goto('/');
+    await expect(page.locator('[data-ef-zoom]')).toHaveCount(0);
+  }
+});
+
 /* The version step (styles/core/motion.css, U3): the number types on and the title comes in
    from the pressed side on the press only (the picture's cut waits for its load, so it is not
    asserted here), nothing of it plays at load, and under reduced motion nothing plays and

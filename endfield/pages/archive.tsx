@@ -133,7 +133,7 @@ export default function Archive({ sections }: Props) {
           {filtered.map(item => <Link key={item.id} className="card roster-card" shallow prefetch={false} scroll={false}
             href={{ pathname: '/archive', query: { ...query, item: item.id } }} aria-haspopup="dialog"
             onNavigate={() => { openedHere.current = true; }}>
-            <ContentImg alreadyPinned src={item.image} className={styles.art} alt="" />
+            <span className={styles.art}><ContentImg alreadyPinned src={item.image} alt="" data-ef-zoom="" /></span>
             <span className={styles.caption}>
               <span className="entity-title entity-title-sm entity-title-name">{item.name}</span>
               {item.inGameName && <span className="hint">{item.inGameName}</span>}

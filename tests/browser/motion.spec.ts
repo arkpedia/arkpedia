@@ -569,6 +569,47 @@ test.describe('cards lift, and only by paint', () => {
       expect(found, `${route} shows its content cards`).toBeGreaterThan(0);
     });
   }
+  /* The art comes forward inside its crop (rule 23): its layout box and the page stay put. */
+  const ZOOM_ART: [route: string, card: string, art: string][] = [
+    ['/stages', 'a.terminal-lead', '.terminal-lead-art img'],
+    ['/stages/exploration', 'a.explore-hero', '.explore-hero-art img'],
+    ['/stages/content/act51side', 'a.stage-card', '.stage-card-art img'],
+    ['/skin-planner', '.skin-plan-card', '.skin-plan-art img'],
+  ];
+  for (const [route, card, art] of ZOOM_ART) {
+    test(`${route}: ${card}'s art comes forward inside its crop on hover, and stays still under reduced motion`, async ({ browser }, info) => {
+      test.skip(!!info.project.use.isMobile, 'Hover belongs to the desktop project.');
+      for (const motion of ['no-preference', 'reduce'] as const) {
+        const context = await contextFor(browser, info, motion);
+        const page = await context.newPage();
+        await readOnly(page);
+        await page.goto(route);
+        await settle(page);
+        const el = page.locator(card).first();
+        if (route === '/stages' && !(await el.count())) { await context.close(); continue; } // Between events nothing leads.
+        await el.scrollIntoViewIfNeeded();
+        const img = el.locator(art);
+        await expect(img, 'the card has its art').toHaveCount(1);
+        const read = () => img.evaluate((e: HTMLElement) => {
+          let crop = e.parentElement;
+          while (crop && getComputedStyle(crop).overflow === 'visible') crop = crop.parentElement;
+          const a = e.getBoundingClientRect(), c = crop!.getBoundingClientRect();
+          return { size: [e.offsetWidth, e.offsetHeight, document.documentElement.scrollHeight], under: a.width - c.width, crop: crop!.className };
+        });
+        const rest = await read();
+        await el.hover();
+        await expect.poll(() => img.evaluate((e) => getComputedStyle(e).scale)).toBe(motion === 'reduce' ? 'none' : '1.045');
+        const over = await read();
+        expect(over.size, 'no layout box moves').toEqual(rest.size);
+        if (motion === 'no-preference') {
+          // Its own crop, not some scroller far above: the art reaches past it and is cut there.
+          await expect.poll(async () => (await read()).under, `${over.crop} crops the art`).toBeGreaterThan(0);
+          expect((await read()).under).toBeLessThan(80);
+        }
+        await context.close();
+      }
+    });
+  }
   test('buttons, chips and tabs give when pressed; a text link does not', async ({ page }) => {
     await readOnly(page);
     await page.goto('/operators');

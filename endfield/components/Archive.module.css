@@ -19,14 +19,15 @@
 .gallery[data-section="bosses"] {
   grid-template-columns: repeat(auto-fill, minmax(min(46%, 174px), 1fr));
 }
+/* The picture's frame: it clips the picture, which comes forward under the pointer
+   (data-ef-zoom, motion.css). */
 .art {
-  width: 100%;
-  height: auto;
   display: block;
+  overflow: hidden;
   aspect-ratio: 1200/872;
-  object-fit: contain;
   background: var(--row-grad);
 }
+.art img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .gallery[data-section="patches"] .art,
 .gallery[data-section="gamemodes"] .art { aspect-ratio: 16/9; }
 .gallery[data-section="bosses"] .art { aspect-ratio: 1; }
