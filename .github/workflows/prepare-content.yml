@@ -374,7 +374,15 @@ jobs:
           # held too, each as a quarantine entry, instead of the release. Before npm test,
           # whose folder test accepts an unmapped folder only with that entry.
           npm run check:published-assets:release
-          npm test
+          # npm test in two lanes: a file scripts/content/release-test-lanes.json lists fails
+          # without holding the release (readers on the serving code see nothing broken) and
+          # opens the 'Release tests reporting' issue; every other file holds it as before.
+          # The serving commit decides: one published before the lanes existed runs npm test.
+          if [ -f scripts/content/release-tests.mjs ]; then
+            node scripts/content/release-tests.mjs --report "$RUNNER_TEMP/release-tests"
+          else
+            npm test
+          fi
           # check:assets, except that an icon a released operator's record names but the image
           # repository has not published yet (a Global launch renames art the day it lands)
           # holds back that icon, as a quarantine entry, instead of the release.
@@ -589,6 +597,26 @@ jobs:
             node scripts/content/alert-issue.mjs open "${alert[@]}" --rewrite --body-file "$report/body.md" --comment-file "$report/comment.md"
           elif [ "$state" = clear ] && [ "$JOB_STATUS" = success ]; then
             node scripts/content/alert-issue.mjs close "${alert[@]}" --comment "Nothing is quarantined and every refresh stage ran: $RUN_URL"
+          fi
+      # One open issue while a report-only release test fails (release-tests.mjs), rewritten by
+      # every run that ran the tests; it closes after a run where they all passed. Never holds
+      # back or fails the release. A serving commit without the lanes writes no state: no change.
+      - name: Report release tests
+        if: ${{ !cancelled() && steps.prepared.outputs.cache-hit != 'true' && github.ref_name == 'main' }}
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/release-tests"
+          [ -f "$report/state" ] || exit 0
+          alert=(--alert release-tests-reporting --title 'Release tests reporting')
+          if [ "$(cat "$report/state")" = alert ]; then
+            node scripts/content/alert-issue.mjs open "${alert[@]}" --rewrite --body-file "$report/body.md"
+          else
+            node scripts/content/alert-issue.mjs close "${alert[@]}" --comment "Every report-only release test passed: $RUN_URL"
           fi
       - name: Keep discovery evidence on failure
         if: failure()
