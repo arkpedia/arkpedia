@@ -25,10 +25,14 @@ const assetFolders = require('./config/asset-folders.json');
 const SKIN_ASSET_FOLDERS = assetFolders['arkpedia-skin-assets'];
 const IMAGE_ASSET_FOLDERS = assetFolders['arkpedia-image-assets'];
 
+/* /endfield is also where Arkpedia Endfield's pages go, so its folder redirect takes only
+   files (scripts/build/asset-redirect-source.cjs). */
+const { folderSource, folderParam } = require('./scripts/build/asset-redirect-source.cjs');
+
 function externalAssetRedirects(folders, repository) {
   return folders.map((folder) => ({
-    source: `/${folder}/:path*`,
-    destination: assetUrl(repository, `${folder}/:path*`),
+    source: folderSource(folder),
+    destination: assetUrl(repository, `${folder}/${folderParam(folder)}`),
     permanent: false,
   }));
 }
