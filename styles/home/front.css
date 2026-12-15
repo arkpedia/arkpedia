@@ -196,18 +196,16 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   text-align: left;
   transition: border-color 0.15s ease;
 }
-.front-events-main:hover { border-color: var(--teal); }
-/* The slot matches the art's own proportion, not a generic banner ratio. Event
-   posters are 1024x328 (3.12:1); in the 16/7 slot they used to arrive through
-   `object-fit: contain`, which painted 748x240 inside a 748x327 box -- 44px of
-   --panel-2 above the poster and 44px below it, on the home page's largest
-   surface, reading as a matte around the art rather than as the art's edge.
-   16/5 (3.2:1) leaves a 9px sliver at each side instead, and the panel keeps one
-   height across slides, which is what the carousel needs. */
+@media (hover: hover) {
+  .front-events-main:hover { border-color: var(--teal); }
+}
+/* The slot is the art's own proportion: event posters are 1024x328 (3.12:1), so the
+   contained picture meets the frame on every side (16/5 left a 9px sliver of --panel-2 at
+   each end), and the panel keeps one height across slides, which the carousel needs. */
 .front-events-poster-wrap {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 5;
+  aspect-ratio: 1024 / 328;
   border-radius: var(--radius);
   overflow: hidden;
   background: var(--panel-2);
@@ -370,15 +368,12 @@ button.front-events-dot {
 }
 /* Poster is a <Link>, not a <div> -- needs explicit block display
    since anchors are inline by default. */
-/* Same correction as the events slot: a headhunting banner is 1024x559 (1.83:1),
-   and the 16/7 box painted 366x200 of it inside 458x200 -- 46px of --panel-2 on
-   each side of the home page's second-largest image. 16/9 is the banners' own
-   proportion to within 3%, so the art meets the frame instead of floating in it. */
+/* The banners' own proportion, as the events slot's: a headhunting banner is 1024x559. */
 .front-gacha-poster-wrap {
   display: block;
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 1024 / 559;
   border: 1px solid transparent;
   border-radius: var(--radius);
   overflow: hidden;
@@ -386,7 +381,9 @@ button.front-events-dot {
   background-clip: padding-box; /* the resting border shows nothing (ui-primitives rule 2) */
   transition: border-color 0.15s ease;
 }
-.front-gacha-poster-wrap:hover { border-color: var(--teal); }
+@media (hover: hover) {
+  .front-gacha-poster-wrap:hover { border-color: var(--teal); }
+}
 /* No art yet: .art-placeholder (arkpedia-theme.css) over the whole poster box. */
 .front-gacha-art-placeholder { position: absolute; inset: 0; }
 /* The banner's state: .badge-live and .badge-upcoming (arkpedia-theme.css) draw it; this
@@ -408,20 +405,34 @@ button.front-events-dot {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: 4px;
 }
-.front-gacha-name { font-weight: 600; font-size: 13px; }
+/* The banner's name in the Events caption's voice (.front-events-name). The other banners'
+   names share its cell unseen (generated from data-name, so they are in no one's text), and
+   the caption is always as tall as the longest of them. */
+.front-gacha-caption { display: grid; min-width: 0; }
+.front-gacha-name,
+.front-gacha-name-room {
+  grid-area: 1 / 1;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.front-gacha-name-room { visibility: hidden; }
+.front-gacha-name-room::before { content: attr(data-name); }
 .front-gacha-thumbs {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 .front-gacha-thumb {
   position: relative;
-  /* Four previews fit even in the narrow desktop column; wider art needs less
-     cropping than the old squares without adding another thumbnail row. */
-  width: min(104px, calc((100% - 18px) / 4));
+  /* Five previews to a row, so a five-banner rotation stays on one: never under 60px, where a
+     narrow phone wraps to a second row instead, nor over the 104px the art is cut for. */
+  width: clamp(min(60px, 100%), calc((100% - 24px) / 5), 104px);
   height: 64px;
   border-radius: var(--radius-control);
   overflow: hidden;
@@ -431,7 +442,9 @@ button.front-events-dot {
   cursor: pointer;
   padding: 0;
 }
-.front-gacha-thumb:hover { border-color: var(--teal); }
+@media (hover: hover) {
+  .front-gacha-thumb:hover { border-color: var(--teal); }
+}
 .front-gacha-thumb.active { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); }
 /* The thumbnail's state, placed as the poster's is but in its bottom left corner:
    the artwork keeps its size as the state changes. */

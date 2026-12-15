@@ -451,9 +451,6 @@
   @media (hover: hover) {
     .front-community-dot:hover::before { transform: scale(1.15); }
   }
-  /* Home: the Events carousel fades its slide in as Community does, but only after a turn
-     (the first slide is the hero, painted at once). */
-  .front-events-slides[data-turned] > .front-events-slide[data-current] { animation: front-community-fade-in var(--dur-2) var(--ease); }
 
   /* Nav: the bar's search icon is btn-bare, but sits beside the gear and the avatar, so it
      fades and gives as they do. */
@@ -1715,6 +1712,22 @@
      pip's fade stays with its rule in front.css (MOTION_LEGACY). */
   .front-events-dot { transition: border-color var(--dur-1) ease, background-color var(--dur-1) ease; }
   .front-events-dot-title { transition: color var(--dur-1) ease; }
+  /* Home carousels: the new artwork unveils inside its fixed frame, then its caption settles.
+     Events only once it has turned ([data-turned]: the first slide is the page's hero, painted
+     at once); Gacha Banners only on the reader's own pick, once the new picture is in
+     (components/home/GachaBannersPanel.tsx). Not on an image still arriving, whose own fade
+     (img-arrive) must reach its end. The links, their edges and focus rings stay still. */
+  .front-events-slides[data-turned] > .front-events-slide[data-current] .front-events-poster-wrap,
+  .front-gacha-poster-wrap[data-front-reveal] img:not([data-arrived]) { animation: front-art-reveal var(--dur-2) var(--ease-land); }
+  .front-events-slides[data-turned] > .front-events-slide[data-current] .front-events-info,
+  .front-gacha-name[data-picked] { animation: front-caption-in var(--dur-2) var(--ease) 45ms backwards; }
+  @keyframes front-art-reveal {
+    from { clip-path: inset(0 12% 0 0); opacity: .65; }
+    to { clip-path: inset(0); opacity: 1; }
+  }
+  @keyframes front-caption-in {
+    from { transform: translateY(5px); opacity: .55; }
+  }
   /* The operator page's outfit pips (OperatorAppearancePicker): the pip grows and takes the
      teal as its outfit shows, as it did while it borrowed the home pip's rule. */
   [data-outfit-dot]::before { transition: transform var(--dur-1) ease, background-color var(--dur-1) ease; }
