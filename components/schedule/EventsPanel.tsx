@@ -170,7 +170,7 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
           {slides.map((s, i) => {
             const own = s.event ? official.event(s.event.name) : null;
             const status = t(s.broadcast
-              ? (s.broadcast.primary.status === 'live' ? 'events.dot.live' : 'events.dot.broadcast')
+              ? (s.broadcast.primary.status === 'live' ? 'events.dot.onAir' : 'events.dot.broadcast')
               : s.isUpcoming
                 ? 'events.dot.upcoming'
                 : clock >= s.event.end.getTime()

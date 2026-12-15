@@ -193,6 +193,7 @@
   "home:events.dot.broadcast": "直播",
   "home:events.dot.upcoming": "即将开始",
   "home:events.dot.shopOnly": "仅商店",
+  "home:events.dot.onAir": "直播中",
   "home:broadcast.live": "直播中",
   "home:broadcast.soon": "即将开始",
   "home:broadcast.upcoming": "直播预告",

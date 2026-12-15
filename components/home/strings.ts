@@ -22,6 +22,7 @@ export const HOME_TEXT = defineText('home', 'Home page', {
   'events.dot.broadcast': 'Broadcast',
   'events.dot.upcoming': 'Upcoming',
   'events.dot.shopOnly': 'Shop only',
+  'events.dot.onAir': 'On air',
   'broadcast.live': 'Live now',
   'broadcast.soon': 'Starting soon',
   'broadcast.upcoming': 'Upcoming broadcast',

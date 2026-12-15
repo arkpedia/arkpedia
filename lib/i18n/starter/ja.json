@@ -193,6 +193,7 @@
   "home:events.dot.broadcast": "配信",
   "home:events.dot.upcoming": "開催予定",
   "home:events.dot.shopOnly": "ショップのみ",
+  "home:events.dot.onAir": "配信中",
   "home:broadcast.live": "配信中",
   "home:broadcast.soon": "まもなく開始",
   "home:broadcast.upcoming": "配信予定",

@@ -193,6 +193,7 @@
   "home:events.dot.broadcast": "ถ่ายทอดสด",
   "home:events.dot.upcoming": "กำลังจะมาถึง",
   "home:events.dot.shopOnly": "เฉพาะร้านค้า",
+  "home:events.dot.onAir": "กำลังถ่ายทอดสด",
   "home:broadcast.live": "กำลังถ่ายทอดสด",
   "home:broadcast.soon": "กำลังจะเริ่มเร็วๆ นี้",
   "home:broadcast.upcoming": "การถ่ายทอดสดที่กำลังจะมาถึง",

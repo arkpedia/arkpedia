@@ -193,6 +193,7 @@
   "home:events.dot.broadcast": "방송",
   "home:events.dot.upcoming": "예정",
   "home:events.dot.shopOnly": "상점만",
+  "home:events.dot.onAir": "방송 중",
   "home:broadcast.live": "방송 중",
   "home:broadcast.soon": "곧 시작",
   "home:broadcast.upcoming": "방송 예정",
