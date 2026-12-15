@@ -56,7 +56,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       detail: 'Links to About, Credits, Privacy, Cookies and Arkpedia Endfield now sit at the bottom of each page.',
     }, {
       title: 'One Sound Archive for both games',
-      detail: 'Arknights and Endfield music now play here together. Pick All, Arknights or Endfield, and bring your Endfield playlists along.',
+      detail: 'Arknights and Endfield music play here together: pick All, Arknights or Endfield, and bring your Endfield playlists along.',
       href: '/music',
     }],
     changed: [{
