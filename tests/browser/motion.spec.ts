@@ -1207,7 +1207,9 @@ const TOOL_PRESSES: ToolPress[] = [
     press: async (page) => {
       const pin = page.locator('.map-pin').first();
       if (!(await pin.count())) return false;
-      await pin.hover();
+      // Forced: a neighbour's touch disc can lie over the first pin, and any pin's tooltip
+      // plays the same rise.
+      await pin.hover({ force: true });
       return true;
     },
   },

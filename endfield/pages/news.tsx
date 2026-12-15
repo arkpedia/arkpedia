@@ -26,21 +26,21 @@ export default function News({ posts }: { posts: NewsPost[] }) {
   const category = tabs.some(tab => tab.value === filters.category) ? filters.category : 'all';
   const matches = filterNews(posts, category, filters.q);
   /* The cards a category switch or the next batch brings rise in (.rise-in, the site's batch
-     entrance, in styles/core/motion.css): from the first card the action showed, and never a
-     card that was already on screen, which keeps its place in the page. Typing a search and
-     the first paint bring nothing in. */
-  const [rise, setRise] = useState<{ from: number; kept: Set<string> } | null>(null);
+     entrance, in styles/core/motion.css), never a card that was already on screen, which keeps
+     its place in the page. A batch that follows a switch keeps the switch's cards marked, so
+     ones still rising are not cut short. Typing a search and the first paint bring nothing in. */
+  const [rise, setRise] = useState<{ kept: Set<string> } | null>(null);
   const onScreen = () => new Set(matches.slice(0, shown).map(post => post.id));
   function change(patch: Partial<typeof defaults>, rises = false) {
     const results = hold.ref.current;
     if (results && results.getBoundingClientRect().top < 0) results.scrollIntoView({ block: 'start', behavior: 'instant' });
     hold.capture();
-    setRise(rises ? { from: 0, kept: onScreen() } : null);
+    setRise(rises ? { kept: onScreen() } : null);
     setShown(batch);
     update(patch);
   }
   function more() {
-    setRise({ from: shown, kept: onScreen() });
+    if (!rise) setRise({ kept: onScreen() });
     setShown(n => n + batch);
   }
   return <>
@@ -62,8 +62,8 @@ export default function News({ posts }: { posts: NewsPost[] }) {
           <h2>No matching news</h2>
           <button className="ghost" type="button" onClick={() => change(defaults)}>Clear search and filters</button>
         </div> : <div className={styles.grid}>
-          {matches.slice(0, shown).map((post, index) => <NewsCard key={post.id} post={post}
-            className={rise && index >= rise.from && !rise.kept.has(post.id) ? 'rise-in' : undefined} />)}
+          {matches.slice(0, shown).map(post => <NewsCard key={post.id} post={post}
+            className={rise && !rise.kept.has(post.id) ? 'rise-in' : undefined} />)}
         </div>}
         <LoadOnScroll shown={shown} total={matches.length} onMore={more} />
       </div>}
