@@ -740,7 +740,8 @@ export default function EventDetailPage({
     setWideBanner(Boolean(shownBannerImage && (releaseTiming === 'estimated' || /[-_]cn\./i.test(shownBannerImage))));
   }, [shownBannerImage, releaseTiming]);
   const usePanoramicLayout = wideBanner && Boolean(shownBannerImage);
-  // The lineup's portrait: up to 128px beside the banner's art, 88 elsewhere (events.css sizes it).
+  // A rate-up or returning portrait: up to 128px beside the banner's art, 88 elsewhere
+  // (events.css sizes it). The welfare and free operators keep 88.
   const lineupTile = bannerName && !usePanoramicLayout ? 128 : 88;
   const [isSemiSquashed, setIsSemiSquashed] = useState(false);
   const [inlineChibiHint, setInlineChibiHint] = useState<string | null>(null);
@@ -809,7 +810,7 @@ export default function EventDetailPage({
       <div className="event-detail-featured-ops">
         {operators.map(op => {
           const tile = (
-            <OperatorTile key={op.name} name={op.name} rarity={op.rarity} size={lineupTile} onPreview={setPreview}>
+            <OperatorTile key={op.name} name={op.name} rarity={op.rarity} size={88} onPreview={setPreview}>
               {op.rarity >= 1 && op.rarity <= 6 && (
                 <span className="event-detail-featured-meta"><Rarity n={op.rarity as 1 | 2 | 3 | 4 | 5 | 6} /></span>
               )}
@@ -832,7 +833,7 @@ export default function EventDetailPage({
   const welfareAndFreeLineups = (
     <>
       {welfareOperators.length > 0 && (
-        <div className="event-detail-lineup">
+        <div className="event-detail-lineup is-given">
           <h4>
             {text('lineup.welfare', { count: welfareOperators.length })}
             {!pairRewardChibis && !hasRateUpHeader && semiSquashedHintEl}
@@ -841,7 +842,7 @@ export default function EventDetailPage({
         </div>
       )}
       {rewardOperators.length > 0 && (
-        <div className="event-detail-lineup">
+        <div className="event-detail-lineup is-given">
           <h4>{text('lineup.free', { count: rewardOperators.length })}</h4>
           {renderRewardOperators(rewardOperators)}
         </div>

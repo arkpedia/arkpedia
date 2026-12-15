@@ -271,18 +271,20 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
 .event-banner-card .event-detail-featured-op { width: 100px; font-size: 13px; }
 .event-banner-card .event-detail-featured-op img { width: 88px; height: 88px; }
 .event-banner-card .event-detail-featured-pct { font-size: 12px; }
-/* Beside the banner's art, the lineup is three tiles to a row, the portrait up to 128px and the
-   name a card's. A welfare or free lineup under it keeps the same columns. */
+/* Beside the banner's art, the rate-up and returning lineups are three tiles to a row, the
+   portrait up to 128px and the name a card's. The welfare and free lineups (.is-given), a tile
+   or two each, keep the 88px portrait so the column does not tower over the art; theirs sits on
+   the heading's edge too. */
 @media (min-width: 960px) {
-  .event-banner-body.is-balanced-two .event-detail-featured-ops {
-    display: grid;
+  .event-banner-body.is-balanced-two .event-detail-featured-ops { display: grid; gap: 14px 20px; grid-template-columns: repeat(auto-fill, 88px); }
+  .event-banner-body.is-balanced-two .event-detail-featured-op { width: 100%; min-width: 0; }
+  .event-banner-body.is-balanced-two .event-detail-lineup:not(.is-given) .event-detail-featured-ops {
     /* A column is the portrait's width, so the first portrait sits on the heading's edge. */
     grid-template-columns: repeat(3, minmax(0, 128px));
     gap: 14px clamp(12px, 2vw, 28px);
   }
-  .event-banner-body.is-balanced-two .event-detail-featured-op { width: 100%; min-width: 0; }
-  .event-banner-body.is-balanced-two .event-detail-featured-op img { width: 100%; height: auto; aspect-ratio: 1; }
-  .event-banner-body.is-balanced-two .event-detail-featured-op > img + span { font: 700 18px/1.15 var(--font-display); overflow-wrap: anywhere; }
+  .event-banner-body.is-balanced-two .event-detail-lineup:not(.is-given) .event-detail-featured-op img { width: 100%; height: auto; aspect-ratio: 1; }
+  .event-banner-body.is-balanced-two .event-detail-lineup:not(.is-given) .event-detail-featured-op > img + span { font: 700 18px/1.15 var(--font-display); overflow-wrap: anywhere; }
 }
 /* A line per welfare or free operator, as a table: its kind, then a button with its icon, name,
    rarity and how it is earned, divided by hairlines. Every line shares the list's columns
