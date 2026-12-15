@@ -46,7 +46,8 @@ test('lists watch the reader through the one loader', () => {
   // other list's button. The entries below observe visibility/sticky state rather than
   // paginating lists (SkinShelf/EventBannerChibiLounge pause offscreen motion,
   // EventDormPreview lazy-mounts the 3D dorm, ListThumbnail reveals existing images,
-  // and events/[slug] tracks the sticky jump-nav).
+  // events/[slug] tracks the sticky jump-nav, the home carousels hold their turn and timer
+  // line offscreen, and the offline map stops its live pins' pulse there).
   const visibilityObservers = new Set([
     path.join('components', 'ui', 'LoadOnScroll.tsx'),
     thumbnail,
@@ -54,6 +55,9 @@ test('lists watch the reader through the one loader', () => {
     path.join('components', 'events', 'EventBannerChibiLounge.tsx'),
     path.join('components', 'events', 'EventDormPreview.tsx'),
     path.join('pages', 'events', '[slug].tsx'),
+    path.join('components', 'home', 'CommunityFader.tsx'),
+    path.join('components', 'schedule', 'EventsPanel.tsx'),
+    path.join('components', 'schedule', 'WorldMapEvents.tsx'),
   ]);
   const own = sources.filter(({ file, text }) => /new IntersectionObserver\b/.test(text) && !visibilityObservers.has(file));
   assert.deepEqual(own.map(({ file }) => file), []);

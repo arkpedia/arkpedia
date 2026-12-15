@@ -121,8 +121,6 @@ export const MOTION_LEGACY = new Map([
   ['styles/schedule/timeline.css: .timeline-bar { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/schedule/timeline.css: .map-pin-pulse { animation }', { count: 1, reason: LOOP }],
   ['styles/schedule/timeline.css: @keyframes pin-pulse', { count: 1, reason: LOOP }],
-  ['styles/schedule/timeline.css: .schedule-fullscreen-panel { transition }', { count: 1, reason: DRAWER }],
-  ['styles/schedule/timeline.css: .schedule-fullscreen-panel.open { transition }', { count: 1, reason: DRAWER }],
   ['styles/schedule/timeline.css: .schedule-panel-skin img { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/skins/skins.css: .skin-card { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/skins/skins.css: .skin-zoom-image { transition }', { count: 1, reason: ZOOM }],
@@ -330,8 +328,9 @@ export function reducedMotionStops(root) {
  *  in motion.css breaks its two rules. */
 /* The properties motion.css may animate: paint only, never a box's size or place. */
 // clip-path and background-position repaint inside a box that keeps its size, so a reveal cut
-// on a slant (the operator artwork, the gacha tiles) moves nothing either.
-const PAINT_ONLY = /^(transform|translate|scale|rotate|opacity|box-shadow|filter|clip-path|background-position|color|background-color|border(-(top|right|bottom|left))?-color|outline-color|fill|stroke|text-decoration-color)$/;
+// on a slant (the operator artwork, the gacha tiles) moves nothing either. visibility is only
+// ever a discrete step (a drawer hidden once its slide out ends), which no box follows.
+const PAINT_ONLY = /^(transform|translate|scale|rotate|opacity|box-shadow|filter|clip-path|background-position|visibility|color|background-color|border(-(top|right|bottom|left))?-color|outline-color|fill|stroke|text-decoration-color)$/;
 
 /* The motion that does move a box, by motion.css rule and property, each with who asked and
  * why. Nothing else may: an entry here is a decision, not a ratchet, and one that no longer
@@ -370,9 +369,18 @@ export function motionFindings(root) {
         // Motion never moves the layout: it may animate paint (transform, opacity, shadow,
         // colour) and nothing that sizes or places a box, so the browser checks can sample
         // one page per kind of motion instead of loading every page twice each way.
+        // visibility is accepted as a step only: a transition that spreads it over time
+        // leaves a box shown but unreachable, or hidden but painted, for that long.
+        if (b.kind === 'rule') for (const d of declarations(b.body)) {
+          if (d.prop !== 'transition') continue;
+          for (const item of d.value.split(/,(?![^(]*\))/)) {
+            const [prop, duration = '0s'] = item.trim().split(/\s+/);
+            if (prop === 'visibility' && !/^0m?s$/.test(duration)) motionFile.push(`${path}: ${where} spreads visibility over ${duration}, which is only ever a 0s step`);
+          }
+        }
         for (const prop of animatedProps(b)) {
           if (LAYOUT_MOTION.has(`${where}|${prop}`)) { layoutSeen.add(`${where}|${prop}`); continue; }
-          if (!PAINT_ONLY.test(prop)) motionFile.push(`${path}: ${where} animates ${prop}, which moves the layout (only transform, translate, scale, rotate, opacity, box-shadow, filter, clip-path, background-position and colours)`);
+          if (!PAINT_ONLY.test(prop)) motionFile.push(`${path}: ${where} animates ${prop}, which moves the layout (only transform, translate, scale, rotate, opacity, box-shadow, filter, clip-path, background-position, a visibility step and colours)`);
         }
         continue;
       }

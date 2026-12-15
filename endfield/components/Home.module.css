@@ -2,7 +2,12 @@
 .heading, .arrows, .tools { display: flex; align-items: center; gap: 8px; }
 .heading { min-height: var(--control-h); margin-bottom: var(--heading-gap); justify-content: space-between; }
 .heading h2 { margin: 0; }
-.poster { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; margin-bottom: 10px; border-radius: var(--radius); }
+.poster { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--radius); }
+/* The version poster's frame, which a step cuts open (motion.css) so the picture itself is
+   never animated; the number and title are boxes a step can move. Static, so the boxes are
+   the same with motion on and off. */
+.posterFrame { display: block; margin-bottom: 10px; border-radius: var(--radius); }
+.versionNumber, .versionTitle { display: inline-block; }
 .operators { grid-column: 1 / -1; }
 .operators .tiles a { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .operators .tiles :global(.avatar) { width: min(100%, 86px); }

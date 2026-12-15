@@ -1192,6 +1192,25 @@ const TOOL_PRESSES: ToolPress[] = [
       return true;
     },
   },
+  // "Motion sweep 2026-12: U3 home and schedule": the calendar draws the month the reader turns
+  // to (the month before, which always has events), and the offline map's tooltip rises from
+  // the pin pointed at.
+  {
+    route: '/schedule?view=calendar', plays: 'bar-draw-a', region: '.timeline-week-stack',
+    press: async (page) => {
+      await page.getByRole('button', { name: 'Previous month', exact: true }).click();
+      return (await page.locator('.timeline-bar').count()) > 0;
+    },
+  },
+  {
+    route: '/world', plays: 'map-tip-in-a', region: '.world-map-wrap',
+    press: async (page) => {
+      const pin = page.locator('.map-pin').first();
+      if (!(await pin.count())) return false;
+      await pin.hover();
+      return true;
+    },
+  },
 ];
 /** The layout boxes inside a region (offsets, as layoutOf reads them: a transform does not
  *  count), and the document's height. */

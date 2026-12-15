@@ -58,6 +58,8 @@ import StyledSelect from '@/components/ui/StyledSelect';
 import { monthNames, monthValueRenderer, steadyValue } from '@/components/schedule/CalendarMonthValue';
 import CalendarSubscription from '@/components/schedule/CalendarSubscription';
 import { getEventColor } from '@/lib/schedule/eventColors';
+import { reducedMotion } from '@/lib/ui/reducedMotion';
+import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { parsePrices, formatPrices } from '@/lib/skins/skinPrice';
 import { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
 import { Skin } from '@/lib/skins/skinTypes';
@@ -241,6 +243,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
   // `selectedEvent !== null` check (used for the .open class) actually
   // controls the animation; this just avoids blank content while it plays.
   const [displayEvent, setDisplayEvent] = useState<ScheduleEvent | null>(null);
+  const [switched, setSwitched] = useState<'a' | 'b' | null>(null);
   const collabRegion = displayEvent?.externalGame?.region;
   const collabRegionKey = collabRegion ? EXTERNAL_REGION_LABELS.get(collabRegion) : undefined;
   const [collabArt, setCollabArt] = useState<{ image: string; name: string } | null>(null);
@@ -346,6 +349,10 @@ export default function SchedulePage({ events: globalEvents, operators: exported
       openerRef.current = document.activeElement;
     }
     setShowNewestOnly(true);
+    // A bar pressed while the drawer is open swaps the event in it: its details rise in again
+    // (motion.css, U3), a and b in turn so each swap restarts. A first open slides in alone.
+    if (selectedEvent && selectedEvent.name !== e.name) setSwitched(turn => turn === 'a' ? 'b' : 'a');
+    else if (!selectedEvent) setSwitched(null);
     setDisplayEvent(e);
     setSelectedEvent(e);
   }
@@ -382,7 +389,29 @@ export default function SchedulePage({ events: globalEvents, operators: exported
     };
   }, [selectedName, activeSkin, collabArt, showAllSkins]);
 
+  /* The month the reader turns to draws its event runs along their weeks (styles/core/motion.css,
+     U3): marked by the month controls only, once the new month is in the page and before it
+     paints, so a load, a view switch or a chip never draws. a and b take turns, so paging on
+     restarts it without remounting a bar, and the mark comes off on a timer once the last
+     bar is drawn, so showing the calendar again does not draw it twice. */
+  const weekStackRef = useRef<HTMLDivElement>(null);
+  const drawPending = useRef(false);
+  const drawClear = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  function drawMonth() {
+    if (!reducedMotion()) drawPending.current = true;
+  }
+  useClientLayoutEffect(() => {
+    const stack = weekStackRef.current;
+    if (!drawPending.current || !stack) return;
+    drawPending.current = false;
+    stack.dataset.drawn = stack.dataset.drawn === 'a' ? 'b' : 'a';
+    clearTimeout(drawClear.current);
+    drawClear.current = setTimeout(() => { delete stack.dataset.drawn; }, 400);
+  }, [year, month]);
+  useEffect(() => () => clearTimeout(drawClear.current), []);
+
   function goPrevMonth() {
+    drawMonth();
     if (month === 0) {
       setYear((y) => y - 1);
       setMonth(11);
@@ -391,6 +420,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
     }
   }
   function goNextMonth() {
+    drawMonth();
     if (month === 11) {
       setYear((y) => y + 1);
       setMonth(0);
@@ -399,6 +429,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
     }
   }
   function goToday() {
+    if (month !== today.month || year !== today.year) drawMonth();
     setYear(today.year);
     setMonth(today.month);
   }
@@ -550,7 +581,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                 className="cal-pick-month"
                 menuMinWidth={180}
                 value={String(month)}
-                onChange={(value) => setMonth(Number(value))}
+                onChange={(value) => { if (Number(value) !== month) drawMonth(); setMonth(Number(value)); }}
                 options={months.long.map((name, i) => ({ value: String(i), label: name }))}
                 renderValue={renderMonthValue}
               />
@@ -560,7 +591,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                 className="cal-pick-year"
                 menuMinWidth={120}
                 value={String(year)}
-                onChange={(value) => setYear(Number(value))}
+                onChange={(value) => { if (Number(value) !== year) drawMonth(); setYear(Number(value)); }}
                 options={years.map((y) => ({ value: String(y), label: String(y) }))}
                 renderValue={steadyYear}
               />
@@ -634,7 +665,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                 ))}
               </div>
 
-              <div className="timeline-week-stack" tabIndex={0} role="region" aria-label={text('calendar.weeks', { month: monthLabel })}>
+              <div ref={weekStackRef} className="timeline-week-stack" tabIndex={0} role="region" aria-label={text('calendar.weeks', { month: monthLabel })}>
                 {monthGrid.weeks.map((week, wi) => {
                   const bars = computeWeekBars(week, barSources);
                   const laneCount = Math.max(1, bars.reduce((max, b) => Math.max(max, b.lane + 1), 0));
@@ -709,10 +740,12 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                             style={{
                               gridColumn: `${bar.colStart + 1} / ${bar.colEnd + 2}`,
                               gridRow: bar.lane + 2,
+                              // Its start in the month's draw: down the weeks and across the lanes.
+                              '--bar-delay': `${Math.min(wi * 20 + bar.lane * 24, 120)}ms`,
                               ...(extractedColor
                                 ? ({ '--bar-accent': extractedColor.background } as CSSProperties)
                                 : {}),
-                            }}
+                            } as CSSProperties}
                             onClick={event => openEvent(eventByName.get(bar.key)!, event.currentTarget)}
                           >
                             {[(name => eventByName.get(bar.key)?.externalGame ? text('calendar.collabTag', { name }) : name)((eventByName.get(bar.key) && ownRow(eventByName.get(bar.key)!)?.name) ?? bar.name), scheduleTimingLabel(eventByName.get(bar.key), qualifier)].filter(Boolean).join(' · ')}
@@ -751,7 +784,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                     <CalendarEventArt poster={displayPoster ?? null} scenes={eventScenes?.[displayEvent.name] ?? []} active={!!selectedEvent} />
                   )}
                 </div>
-                <div className="schedule-panel-content">
+                <div className="schedule-panel-content" data-switched={switched ?? undefined}>
                   <div className="schedule-panel-intro">
                     {eventKind && <p className="hint">{eventKind}</p>}
                     <h2 className="entity-title schedule-panel-title" lang={ownDisplay?.name ? ownDisplay.lang : undefined}>{ownDisplay?.name ?? eventTitle(displayEvent.name)}</h2>

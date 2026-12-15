@@ -490,8 +490,6 @@
   /* /stages and /game-modes link rows: the teal edge and fill fade in, with the emblem. */
   a.terminal-row { transition: border-color var(--dur-1) ease, background-color var(--dur-1) ease; }
   a.terminal-row .gm-modemark { transition: color var(--dur-1) ease; }
-  /* Calendar event drawer: the dimming scrim fades with the drawer's slide. */
-  .schedule-panel-scrim { transition: opacity var(--dur-2) var(--ease); }
   /* /games cards: the icon tile and PLAY ink fade to teal with the card's edge. */
   .lift-ink { transition: color var(--dur-1) ease; }
 
@@ -1564,4 +1562,118 @@
     to { clip-path: inset(0); opacity: 1; }
   }
   @keyframes zoom-controls-in { from { opacity: 0; } }
+}
+
+/* --- Motion sweep 2026-12: U3 home and schedule -----------------------------------------
+   The home carousels' timer, the calendar's month draw and drawer, an event page's landing
+   brackets, the offline map's tooltip, and on Endfield the version step and the news batches
+   (which use .rise-in above). Paint only; every resting state is in the feature sheets. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Home carousels (components/home/CarouselTimer.tsx): the hairline fills over the time to
+     the next turn. The panel keys it by each start of its timer, so it starts from empty on
+     every turn, press and release; a hold fades it out (the count starts over on release)
+     and stops its fill, as being off screen does. */
+  .front-carousel-timer { transition: opacity var(--dur-1) ease; }
+  .front-carousel-timer::after { animation: carousel-timer var(--turn-ms, 8s) linear both; }
+  .front-carousel-timer[data-held]::after { animation-play-state: paused; }
+  @keyframes carousel-timer {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+
+  /* Calendar month (pages/schedule.tsx, drawMonth): after the reader turns the month, each
+     event run is drawn along its week in time's direction, down the weeks and across the
+     lanes (--bar-delay, 120ms at most). No fill at the end, so every bar ends uncut. */
+  .timeline-week-stack[data-drawn="a"] .timeline-bar { animation: bar-draw-a 240ms var(--ease) var(--bar-delay, 0ms) backwards; }
+  .timeline-week-stack[data-drawn="b"] .timeline-bar { animation: bar-draw-b 240ms var(--ease) var(--bar-delay, 0ms) backwards; }
+  @keyframes bar-draw-a {
+    from { clip-path: inset(0 100% 0 0 round var(--radius)); }
+    to { clip-path: inset(0 round var(--radius)); }
+  }
+  @keyframes bar-draw-b {
+    from { clip-path: inset(0 100% 0 0 round var(--radius)); }
+    to { clip-path: inset(0 round var(--radius)); }
+  }
+
+  /* Calendar event drawer (timeline.css): it slides in, and leaves faster, hidden only once
+     its slide out ends; the scrim keeps its timing. A close during the open turns back from
+     where it is. When a bar swaps the event in an open drawer, its details rise in after the
+     artwork's reveal (data-switched, a and b in turn); a first open slides in alone. */
+  .schedule-fullscreen-panel { transition: transform 200ms cubic-bezier(0.4, 0, 1, 1), visibility 0s linear 200ms; }
+  .schedule-fullscreen-panel.open { transition: transform 320ms var(--ease), visibility 0s; }
+  .schedule-panel-scrim { transition: opacity 200ms ease-in; }
+  .schedule-panel-scrim.open { transition: opacity 320ms var(--ease); }
+  .schedule-fullscreen-panel.open .schedule-panel-content[data-switched="a"] > * { animation: panel-rise-a 220ms var(--ease) backwards; }
+  .schedule-fullscreen-panel.open .schedule-panel-content[data-switched="b"] > * { animation: panel-rise-b 220ms var(--ease) backwards; }
+  .schedule-fullscreen-panel.open .schedule-panel-content[data-switched] > :nth-child(2) { animation-delay: 40ms; }
+  .schedule-fullscreen-panel.open .schedule-panel-content[data-switched] > :nth-child(3) { animation-delay: 80ms; }
+  .schedule-fullscreen-panel.open .schedule-panel-content[data-switched] > :nth-child(n + 4) { animation-delay: 120ms; }
+  @keyframes panel-rise-a { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes panel-rise-b { from { opacity: 0; transform: translateY(8px); } }
+
+  /* An event page's landing (pages/events/[slug].tsx, markSectionLanded; the brackets are
+     drawn in events.css): the corner marks close in 6px on the section the reader's jump
+     reached, hold, and fade. Only the pseudo-element moves, so the glass card is untouched. */
+  :is(.event-section-card, [data-event-section])[data-section-lock="a"]::after { animation: section-lock-a 640ms var(--ease); }
+  :is(.event-section-card, [data-event-section])[data-section-lock="b"]::after { animation: section-lock-b 640ms var(--ease); }
+  @keyframes section-lock-a {
+    0% {
+      opacity: 0;
+      background-position: left 0px top 0px, left 0px top 0px, right 0px top 0px, right 0px top 0px,
+        left 0px bottom 0px, left 0px bottom 0px, right 0px bottom 0px, right 0px bottom 0px;
+    }
+    20% {
+      opacity: 1;
+      background-position: left 6px top 6px, left 6px top 6px, right 6px top 6px, right 6px top 6px,
+        left 6px bottom 6px, left 6px bottom 6px, right 6px bottom 6px, right 6px bottom 6px;
+    }
+    60% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @keyframes section-lock-b {
+    0% {
+      opacity: 0;
+      background-position: left 0px top 0px, left 0px top 0px, right 0px top 0px, right 0px top 0px,
+        left 0px bottom 0px, left 0px bottom 0px, right 0px bottom 0px, right 0px bottom 0px;
+    }
+    20% {
+      opacity: 1;
+      background-position: left 6px top 6px, left 6px top 6px, right 6px top 6px, right 6px top 6px,
+        left 6px bottom 6px, left 6px bottom 6px, right 6px bottom 6px, right 6px bottom 6px;
+    }
+    60% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* Offline map (components/schedule/WorldMapEvents.tsx): the tooltip rises out of its pin,
+     which is always under its bottom centre; moving to another pin turns data-tip-turn, so the new
+     one rises too. Closing stays instant. The live pins' pulse stops off screen. */
+  .map-tooltip[data-tip-turn="a"] { transform-origin: 50% 100%; animation: map-tip-in-a 140ms var(--ease); }
+  .map-tooltip[data-tip-turn="b"] { transform-origin: 50% 100%; animation: map-tip-in-b 140ms var(--ease); }
+  @keyframes map-tip-in-a { from { opacity: 0; transform: translateY(4px) scale(0.96); } }
+  @keyframes map-tip-in-b { from { opacity: 0; transform: translateY(4px) scale(0.96); } }
+  .world-map-svg[data-offscreen] .map-pin-pulse { animation-play-state: paused; }
+
+  /* Endfield version step (endfield/pages/index.tsx, Versions): the number types on, the
+     title comes in from the side of the button pressed, and once the new picture is in its
+     frame is cut open from that side (the <img> itself never animates). */
+  :root[data-edition="endfield"] [data-ef-type] { animation: ef-type 220ms steps(5, end) backwards; }
+  :root[data-edition="endfield"] [data-ef-step="next"] { animation: ef-step-next 220ms var(--ease) backwards; }
+  :root[data-edition="endfield"] [data-ef-step="prev"] { animation: ef-step-prev 220ms var(--ease) backwards; }
+  :root[data-edition="endfield"] [data-ef-reveal="next"] { animation: ef-reveal-next 260ms var(--ease); }
+  :root[data-edition="endfield"] [data-ef-reveal="prev"] { animation: ef-reveal-prev 260ms var(--ease); }
+  @keyframes ef-type {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0); }
+  }
+  @keyframes ef-step-next { from { opacity: 0; translate: 8px 0; } }
+  @keyframes ef-step-prev { from { opacity: 0; translate: -8px 0; } }
+  @keyframes ef-reveal-next {
+    from { clip-path: inset(0 0 0 100% round var(--radius)); }
+    to { clip-path: inset(0 round var(--radius)); }
+  }
+  @keyframes ef-reveal-prev {
+    from { clip-path: inset(0 100% 0 0 round var(--radius)); }
+    to { clip-path: inset(0 round var(--radius)); }
+  }
 }

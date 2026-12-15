@@ -130,7 +130,7 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
    panel's padding (docs/development/ui-primitives.md rules 15 and 17; the art sat 7px in
    and up to 21px under the heading). */
 /* Reserve the tallest slide, as the Community carousel does, without loading hidden art. */
-.front-events-slides { display: grid; min-width: 0; }
+.front-events-slides { display: grid; min-width: 0; position: relative; }
 .front-events-slide { display: grid; grid-area: 1 / 1; grid-template-rows: min-content min-content 1fr; min-width: 0; }
 .front-events-slide:not([data-current]) { visibility: hidden; pointer-events: none; }
 .front-events-main {
@@ -412,8 +412,30 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
 
 /* Community fader panel (right column, under Featured Operators) */
 .front-community-fade-wrap {
+  position: relative;
   margin: -7px -7px 0;
   display: grid;
+}
+/* The timer line of both carousels (components/home/CarouselTimer.tsx): a hairline in the gap
+   between the slides and their dots, as wide as the art, that fills over the time to the next
+   turn. Neutral ink, since teal is for the current thing. Only the fill's motion is in
+   motion.css; at rest it is empty, so under reduced motion nothing is drawn, and a hold hides
+   it in both. Out of the flow, so it takes no room. */
+.front-carousel-timer {
+  position: absolute;
+  inset: calc(100% + 4px) 0 auto;
+  height: 2px;
+  pointer-events: none;
+}
+.front-community-fade-wrap > .front-carousel-timer { inset-inline: 7px; }
+.front-carousel-timer[data-held] { opacity: 0; }
+.front-carousel-timer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--text-bright) 45%, transparent);
+  transform: scaleX(0);
+  transform-origin: left;
 }
 /* All slides share one cell; the hidden ones still hold the panel to the tallest's height. */
 .front-community-slide { grid-area: 1 / 1; min-width: 0; visibility: hidden; }

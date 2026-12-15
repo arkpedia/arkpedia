@@ -162,6 +162,27 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
    tag apart on the right over a rule; its art beside its rate-up and returning limited lineups
    (stacked on a narrow screen); then a line per operator the event gives. */
 .event-section-card { padding: 20px 24px; }
+/* Where a finished jump lands (pages/events/[slug].tsx, markSectionLanded): teal targeting
+   brackets in the box's four corners, 6px in. They rest unseen; motion.css closes them in and
+   fades them out again, and under reduced motion the mark is never set. The overview has no
+   card, so its section takes them. Positioned for the brackets alone: an artwork page's glass
+   card is already their box (its backdrop-filter makes it one). */
+.event-section-card,
+[data-event-section="overview"] { position: relative; }
+:is(.event-section-card, [data-event-section])[data-section-lock]::after {
+  --lock-ink: linear-gradient(var(--teal), var(--teal));
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: var(--lock-ink), var(--lock-ink), var(--lock-ink), var(--lock-ink),
+    var(--lock-ink), var(--lock-ink), var(--lock-ink), var(--lock-ink);
+  background-repeat: no-repeat;
+  background-size: 14px 2px, 2px 14px, 14px 2px, 2px 14px, 14px 2px, 2px 14px, 14px 2px, 2px 14px;
+  background-position: left 6px top 6px, left 6px top 6px, right 6px top 6px, right 6px top 6px,
+    left 6px bottom 6px, left 6px bottom 6px, right 6px bottom 6px, right 6px bottom 6px;
+}
 .event-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 .event-section-head > h3 { margin: 0; }
 .event-banner-card > .event-section-head { align-items: center; }

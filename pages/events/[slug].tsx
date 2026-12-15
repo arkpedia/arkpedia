@@ -22,6 +22,7 @@ import { readShippedTable } from '@/lib/content/shippedTable';
 import { withContentPage } from '@/lib/content/server';
 import { readPublishedContentPageProps } from '@/lib/content/release';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { GetStaticPaths, GetStaticProps } from 'next';
 import Image from '@/components/content/ContentImage';
 import ResponsiveSkinArtwork from '@/components/skins/ResponsiveSkinArtwork';
@@ -417,6 +418,37 @@ export default function EventDetailPage({
 
   useEffect(() => clearJumpLock, [clearJumpLock, name]);
 
+  /* Where a finished jump landed: targeting brackets close in on the section's corners and
+     fade (styles/core/motion.css, U3). Only for a jump the reader made and saw through: one
+     they broke off, the page's own jump to the link it opened with, or one under the entrance
+     player marks nothing. a and b take turns so a second jump to the same section starts
+     over, and the mark comes off on a timer, which a section hidden at this width still keeps. */
+  const sectionLockRef = useRef<{ el: HTMLElement; timer: number } | null>(null);
+  const markSectionLanded = useCallback((next: SectionKey) => {
+    if (reducedMotion() || document.querySelector('.event-entrance[open]')) return;
+    const section = document.getElementById(`event-section-panel-${next}`);
+    const target = section?.querySelector<HTMLElement>(':scope > .event-section-card') ?? section;
+    if (!target) return;
+    const last = sectionLockRef.current;
+    if (last) {
+      window.clearTimeout(last.timer);
+      if (last.el !== target) delete last.el.dataset.sectionLock;
+    }
+    target.dataset.sectionLock = target.dataset.sectionLock === 'a' ? 'b' : 'a';
+    sectionLockRef.current = { el: target, timer: window.setTimeout(() => {
+      delete target.dataset.sectionLock;
+      sectionLockRef.current = null;
+    }, 700) };
+  }, []);
+  useEffect(() => () => {
+    const last = sectionLockRef.current;
+    if (last) {
+      window.clearTimeout(last.timer);
+      delete last.el.dataset.sectionLock;
+    }
+    sectionLockRef.current = null;
+  }, [name]);
+
   useEffect(() => {
     const sentinel = navSentinelRef.current;
     if (!sentinel || typeof IntersectionObserver === 'undefined') return;
@@ -454,10 +486,17 @@ export default function EventDetailPage({
     const maxTop = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     if (Math.abs(window.scrollY - Math.min(top, maxTop)) <= 1) {
       clearJumpLock();
+      if (behavior === 'smooth') markSectionLanded(next);
       return;
     }
 
+    // An interruption ends the jump where the reader took over; only the scroll's own end (or
+    // the timer standing in for it) is a landing.
     const onDone = () => clearJumpLock();
+    const completed = () => {
+      clearJumpLock();
+      if (behavior === 'smooth') markSectionLanded(next);
+    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (isScrollInterruptionKey(event.key)) clearJumpLock();
     };
@@ -472,8 +511,8 @@ export default function EventDetailPage({
       const header = document.querySelector('.page-header');
       if (header) settle.observe(header);
     }
-    const timer = window.setTimeout(onDone, settle || behavior === 'smooth' ? 1500 : 200);
-    if (!settle) window.addEventListener('scrollend', onDone, { once: true });
+    const timer = window.setTimeout(completed, settle || behavior === 'smooth' ? 1500 : 200);
+    if (!settle) window.addEventListener('scrollend', completed, { once: true });
     window.addEventListener('pointerdown', onDone, { passive: true });
     window.addEventListener('wheel', onDone, { passive: true });
     window.addEventListener('touchstart', onDone, { passive: true });
@@ -483,14 +522,14 @@ export default function EventDetailPage({
       settle?.disconnect();
       window.clearTimeout(timer);
       window.removeEventListener('pointerdown', onDone);
-      window.removeEventListener('scrollend', onDone);
+      window.removeEventListener('scrollend', completed);
       window.removeEventListener('wheel', onDone);
       window.removeEventListener('touchstart', onDone);
       window.removeEventListener('keydown', onKeyDown);
     };
 
     window.scrollTo({ top, behavior });
-  }, [clearJumpLock]);
+  }, [clearJumpLock, markSectionLanded]);
 
   const activeImage = shownImages[0];
   const displayTitle = eventName ?? eventTitle(name).replace(/\s+Rerun$/i, '');

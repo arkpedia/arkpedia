@@ -316,15 +316,12 @@
   box-shadow: var(--shadow-panel);
   visibility: hidden;
   transform: translateX(100%);
-  transition: transform 0.25s ease, visibility 0s linear 0.25s;
 }
+/* It slides in, and out a little faster (styles/core/motion.css, U3); under reduced motion it
+   is simply there or not. */
 .schedule-fullscreen-panel.open {
   visibility: visible;
   transform: none;
-  transition: transform 0.25s ease, visibility 0s;
-}
-@media (prefers-reduced-motion: reduce) {
-  .schedule-fullscreen-panel, .schedule-fullscreen-panel.open { transition: none; }
 }
 .schedule-panel-scrim {
   position: fixed;

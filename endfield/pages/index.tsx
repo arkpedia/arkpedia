@@ -1,7 +1,8 @@
 import type { InferGetStaticPropsType } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { ContentImg } from '@/components/content/ContentImage';
 import CatalogueLink from '@/components/ui/CatalogueLink';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
@@ -39,21 +40,58 @@ type HomeProps = InferGetStaticPropsType<typeof getStaticProps>;
 function Versions({ patches, version }: Pick<HomeProps, 'patches' | 'version'>) {
   const [index, setIndex] = useState(() => Math.max(0, patches.findIndex(patch => patch.version === version)));
   const patch = patches[index];
+  /* A step reads as one (styles/core/motion.css, U3): the number types on, the title comes in
+     from the side of the button pressed, and the picture is revealed from that side once the
+     new one is in. The picture stays the same <img>, so the old one stays up while the new
+     one loads, and only its frame is cut. Nothing moves on the first paint or under reduced
+     motion. Step follows the button, not the index: the list runs newest first. */
+  const [step, setStep] = useState<'next' | 'prev' | null>(null);
+  const frame = useRef<HTMLSpanElement>(null);
+  const pending = useRef<{ step: 'next' | 'prev'; timer: number } | null>(null);
+  const reveal = useRef<number | undefined>(undefined);
+  function go(to: number, direction: 'next' | 'prev') {
+    setIndex(to);
+    if (reducedMotion()) return;
+    setStep(direction);
+    if (pending.current) window.clearTimeout(pending.current.timer);
+    // A picture that never loads reveals nothing.
+    pending.current = { step: direction, timer: window.setTimeout(() => { pending.current = null; }, 1500) };
+  }
+  function arrived() {
+    const el = frame.current;
+    const next = pending.current;
+    if (!el || !next) return;
+    window.clearTimeout(next.timer);
+    pending.current = null;
+    // Taken off and put back, so a second step restarts the cut.
+    delete el.dataset.efReveal;
+    void el.offsetWidth;
+    el.dataset.efReveal = next.step;
+    window.clearTimeout(reveal.current);
+    reveal.current = window.setTimeout(() => { delete el.dataset.efReveal; }, 400);
+  }
+  useEffect(() => () => {
+    if (pending.current) window.clearTimeout(pending.current.timer);
+    window.clearTimeout(reveal.current);
+  }, []);
   return <section className="front-panel front-home-panel">
     <div className={styles.heading}>
       <h2 className={`section-title ${styles.glyphHeading}`} aria-live="polite">
-        <GameIcon kind="nav" value="versions" /> Version {patch.version}
+        <GameIcon kind="nav" value="versions" />
+        <span>Version <span className={styles.versionNumber} key={patch.id} data-ef-type={step ? '' : undefined}>{patch.version}</span></span>
       </h2>
       <div className={styles.arrows}>
         <button type="button" className="ghost btn-icon" aria-label="Previous version" disabled={index === patches.length - 1}
-          onClick={() => setIndex(index + 1)}>‹</button>
+          onClick={() => go(index + 1, 'prev')}>‹</button>
         <button type="button" className="ghost btn-icon" aria-label="Next version" disabled={index === 0}
-          onClick={() => setIndex(index - 1)}>›</button>
+          onClick={() => go(index - 1, 'next')}>›</button>
       </div>
     </div>
     <Link className="front-events-main" prefetch={false} href={`/archive?section=patches&item=${encodeURIComponent(patch.id)}`}>
-      <ContentImg className={styles.poster} alreadyPinned width={1200} height={675} src={patch.image} alt="" />
-      <span className="entity-title entity-title-sm entity-title-name">{patch.title}</span>
+      <span className={styles.posterFrame} ref={frame}>
+        <ContentImg className={styles.poster} alreadyPinned width={1200} height={675} src={patch.image} alt="" onLoad={arrived} onError={() => { pending.current = null; }} />
+      </span>
+      <span className={`entity-title entity-title-sm entity-title-name ${styles.versionTitle}`} key={patch.id} data-ef-step={step ?? undefined}>{patch.title}</span>
     </Link>
   </section>;
 }

@@ -397,6 +397,35 @@ test('Endfield overlays unfold on the press only, and not at all under reduced m
   }
 });
 
+/* The version step (styles/core/motion.css, U3): the number types on and the title comes in
+   from the pressed side on the press only (the picture's cut waits for its load, so it is not
+   asserted here), nothing of it plays at load, and under reduced motion nothing plays and
+   nothing is left in document.getAnimations(). */
+test('Endfield version step moves on the press only, and not at all under reduced motion', async t => {
+  for (const reducedMotion of ['reduce', 'no-preference']) {
+    const page = await browser.newPage({ baseURL, viewport: { width: 1360, height: 844 }, reducedMotion });
+    t.after(() => page.close());
+    page.setDefaultTimeout(6000);
+    const played = [];
+    await page.exposeFunction('versionPlayed', name => played.push(name));
+    await page.addInitScript(() => document.addEventListener('animationstart', event => window.versionPlayed(event.animationName)));
+    await page.goto('/');
+    const previous = page.getByRole('button', { name: 'Previous version', exact: true });
+    const next = page.getByRole('button', { name: 'Next version', exact: true });
+    await expect(previous).toBeVisible();
+    const step = name => /^ef-(type|step-|reveal-)/.test(name);
+    assert.deepEqual(played.filter(step), []);
+    await (await previous.isEnabled() ? previous : next).click();
+    await page.waitForTimeout(800);
+    if (reducedMotion === 'reduce') {
+      assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+      assert.deepEqual(played.filter(step), []);
+    } else {
+      assert.ok(played.includes('ef-type') && played.some(name => name.startsWith('ef-step-')), played.join());
+    }
+  }
+});
+
 for (const width of [1440, 390]) {
   test(`Operator files, language jumps, optional clips and keyboard search at ${width}`, async t => {
     const page = await browser.newPage({ baseURL, viewport: { width, height: 844 }, reducedMotion: 'reduce' });

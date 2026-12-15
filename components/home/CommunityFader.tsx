@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { HOME_TEXT } from './strings';
+import CarouselTimer from './CarouselTimer';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import { TwitchStream } from '@/lib/community/twitch';
@@ -89,13 +90,33 @@ export default function CommunityFader({ videos, now, context, event }: Props) {
   const [zone, setZone] = useState<string | undefined>('UTC');
   useEffect(() => { setZone(undefined); }, []);
 
+  // Held off screen too, where nobody is watching it turn.
+  const panelRef = useRef<HTMLElement>(null);
+  const [offscreen, setOffscreen] = useState(false);
+  const hasSlides = slides.length > 0;
   useEffect(() => {
-    if ((slides.length <= 1 && featuredVideos.length <= 1) || paused) return;
-    const interval = setInterval(() => {
+    const panel = panelRef.current;
+    if (!panel || typeof IntersectionObserver === 'undefined') return;
+    const watch = new IntersectionObserver(([entry]) => setOffscreen(!entry.isIntersecting));
+    watch.observe(panel);
+    return () => { watch.disconnect(); setOffscreen(false); };
+  }, [hasSlides]);
+  // With one slide it still turns while there are other videos for the slot.
+  const canTurn = slides.length > 1 || featuredVideos.length > 1;
+  const held = paused || offscreen;
+  // Counts each start of the turn's timer, so the timer bar starts over with it.
+  const [cycle, setCycle] = useState(0);
+
+  // One timeout per slide, started again on every turn, press and release, so the timer bar
+  // (which restarts from empty with it) always says how long is left.
+  useEffect(() => {
+    if (!canTurn || held) return;
+    setCycle((c) => c + 1);
+    const timer = setTimeout(() => {
       setPosition((i) => i + 1);
     }, FADE_INTERVAL_MS);
-    return () => clearInterval(interval);
-  }, [slides.length, featuredVideos.length, interactionKey, paused]);
+    return () => clearTimeout(timer);
+  }, [canTurn, held, position, interactionKey]);
 
   const goTo = (next: number) => {
     setPosition((current) => Math.floor(current / slides.length) * slides.length + next);
@@ -167,7 +188,7 @@ export default function CommunityFader({ videos, now, context, event }: Props) {
   };
 
   return (
-    <section className="front-panel front-home-panel front-community-panel"
+    <section ref={panelRef} className="front-panel front-home-panel front-community-panel"
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPaused(false); }}>
       <h2 className="section-title">{t('community.title')}</h2>
@@ -197,6 +218,7 @@ export default function CommunityFader({ videos, now, context, event }: Props) {
             ) : slide(item)}
           </div>
         ))}
+        {canTurn && <CarouselTimer key={cycle} ms={FADE_INTERVAL_MS} held={held} />}
       </div>
 
       {slides.length > 1 && (

@@ -89,6 +89,20 @@ export default function WorldMapEvents({ events, now: renderedAt }: { events: Co
    * while its POSITION still tracks the coastline underneath it.
    */
   const [pinScale, setPinScale] = useState(1);
+  // The live pins' pulse is a loop: it stops while the map is off screen (motion.css reads
+  // data-offscreen on the map).
+  const hasEvents = events.length > 0;
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg || typeof IntersectionObserver === 'undefined') return undefined;
+    const watch = new IntersectionObserver(([entry]) => svg.toggleAttribute('data-offscreen', !entry.isIntersecting));
+    watch.observe(svg);
+    return () => { watch.disconnect(); svg.removeAttribute('data-offscreen'); };
+  }, [hasEvents]);
+  // The tooltip rises from its pin as it opens (motion.css); a and b take turns as the reader
+  // moves to another pin, so the new one rises too without remounting its link.
+  const [tip, setTip] = useState<{ index: number | null; turn: 'a' | 'b' }>({ index: null, turn: 'b' });
+  if (tip.index !== activeIndex) setTip({ index: activeIndex, turn: tip.turn === 'a' ? 'b' : 'a' });
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg || typeof ResizeObserver === 'undefined') return undefined;
@@ -327,7 +341,7 @@ export default function WorldMapEvents({ events, now: renderedAt }: { events: Co
             onMouseEnter={cancelClose}
             onMouseLeave={closeSoon}
           >
-            <div className="map-tooltip">
+            <div className="map-tooltip" data-tip-turn={tip.turn}>
               <div className="map-tooltip-header">
                 {activeEvent.status === 'live' && <span className="badge-live">{text('map.liveNow')}</span>}
                 {activeEvent.status === 'upcoming' && (

@@ -25,18 +25,29 @@ export default function News({ posts }: { posts: NewsPost[] }) {
   const [shown, setShown] = useState(batch);
   const category = tabs.some(tab => tab.value === filters.category) ? filters.category : 'all';
   const matches = filterNews(posts, category, filters.q);
-  function change(patch: Partial<typeof defaults>) {
+  /* The cards a category switch or the next batch brings rise in (.rise-in, the site's batch
+     entrance, in styles/core/motion.css): from the first card the action showed, and never a
+     card that was already on screen, which keeps its place in the page. Typing a search and
+     the first paint bring nothing in. */
+  const [rise, setRise] = useState<{ from: number; kept: Set<string> } | null>(null);
+  const onScreen = () => new Set(matches.slice(0, shown).map(post => post.id));
+  function change(patch: Partial<typeof defaults>, rises = false) {
     const results = hold.ref.current;
     if (results && results.getBoundingClientRect().top < 0) results.scrollIntoView({ block: 'start', behavior: 'instant' });
     hold.capture();
+    setRise(rises ? { from: 0, kept: onScreen() } : null);
     setShown(batch);
     update(patch);
+  }
+  function more() {
+    setRise({ from: shown, kept: onScreen() });
+    setShown(n => n + batch);
   }
   return <>
     <Head><title>News | Endfield | Arkpedia</title></Head>
     <PageHeader slim title="News" eyebrow="Endfield // Announcements"
       stickyActions actions={posts.length ? <div className={styles.toolbar} role="search" aria-label="News">
-        <Tabs label="News category" id="news" options={tabs} value={category} onChange={category => change({ category })} />
+        <Tabs label="News category" id="news" options={tabs} value={category} onChange={category => change({ category }, true)} />
         <SearchInput label="Search news" placeholder="Search" className={styles.search}
           value={filters.q} onChange={q => change({ q })} />
         <NewsSource />
@@ -51,9 +62,10 @@ export default function News({ posts }: { posts: NewsPost[] }) {
           <h2>No matching news</h2>
           <button className="ghost" type="button" onClick={() => change(defaults)}>Clear search and filters</button>
         </div> : <div className={styles.grid}>
-          {matches.slice(0, shown).map(post => <NewsCard key={post.id} post={post} />)}
+          {matches.slice(0, shown).map((post, index) => <NewsCard key={post.id} post={post}
+            className={rise && index >= rise.from && !rise.kept.has(post.id) ? 'rise-in' : undefined} />)}
         </div>}
-        <LoadOnScroll shown={shown} total={matches.length} onMore={() => setShown(n => n + batch)} />
+        <LoadOnScroll shown={shown} total={matches.length} onMore={more} />
       </div>}
     </main>
   </>;

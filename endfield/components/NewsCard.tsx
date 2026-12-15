@@ -11,10 +11,10 @@ export function NewsSource() {
   </a>;
 }
 
-export default function NewsCard({ post, compact = false }: { post: NewsPost; compact?: boolean }) {
+export default function NewsCard({ post, compact = false, className }: { post: NewsPost; compact?: boolean; className?: string }) {
   const [failed, setFailed] = useState(false);
   return <a href={post.url} target="_blank" rel="noopener noreferrer"
-    className={`${styles.card} ${compact ? styles.compact : 'card lift'}`}>
+    className={`${styles.card} ${compact ? styles.compact : 'card lift'}${className ? ` ${className}` : ''}`}>
     <span className={styles.cover} aria-hidden="true">
       {!failed && post.cover ? <ContentImg alreadyPinned src={post.cover} width={640} height={360} alt=""
         ref={image => { if (image?.complete && !image.naturalWidth) setFailed(true); }}

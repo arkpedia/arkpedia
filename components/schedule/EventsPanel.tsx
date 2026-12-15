@@ -15,6 +15,7 @@ import type { GameServer } from '@/lib/time/servers.mjs';
 import EventStartTimesDialog from './EventStartTimesDialog';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { HOME_TEXT } from '@/components/home/strings';
+import CarouselTimer from '@/components/home/CarouselTimer';
 import { SCHEDULE_TEXT } from './strings';
 import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
 
@@ -57,23 +58,40 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
   const slideKeys = JSON.stringify(slides.map(slide=>slide.key));
   const activeIndex = Math.max(0,slides.findIndex(slide=>slide.key===activeKey));
   const [paused, setPaused] = useState(false);
+  // Held while the pointer or keyboard focus is in the panel (as Community does: a turn would
+  // make the focused slide inert and drop keyboard focus), and while it is off screen, where
+  // nobody is watching it turn.
+  const [pointed, setPointed] = useState(false);
+  const [offscreen, setOffscreen] = useState(false);
   const [startCard, setStartCard] = useState<EventStartCard | null>(null);
   const panelRef = useRef<HTMLElement>(null);
   const resumeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showingStartCard = startCard !== null;
+  const canTurn = slides.length > 1;
+  const held = paused || pointed || offscreen || showingStartCard;
+  // Counts each start of the turn's timer, so the timer bar starts over with it.
+  const [cycle, setCycle] = useState(0);
 
   useEffect(() => {
-    if (paused || showingStartCard || slides.length <= 1) return;
-    const interval = setInterval(() => {
-      // Hold the slide while the reader points at or is inside the panel (as Community does): a turn
-      // would make the focused slide inert and drop keyboard focus.
-      if (panelRef.current?.matches(':hover, :focus-within')) return;
+    const panel = panelRef.current;
+    if (!panel || typeof IntersectionObserver === 'undefined') return;
+    const watch = new IntersectionObserver(([entry]) => setOffscreen(!entry.isIntersecting));
+    watch.observe(panel);
+    return () => watch.disconnect();
+  }, []);
+
+  // One timeout per slide, started again on every turn and every release, so the timer bar
+  // (which restarts from empty with it) always says how long is left.
+  useEffect(() => {
+    if (held || !canTurn) return;
+    setCycle(c => c + 1);
+    const timer = setTimeout(() => {
       const keys = JSON.parse(slideKeys) as string[];
       setTurned(true);
       setActiveKey(key => keys[(Math.max(0,keys.indexOf(key??''))+1)%keys.length]);
     }, SLIDE_INTERVAL_MS);
-    return () => clearInterval(interval);
-  }, [paused, showingStartCard, slides.length, slideKeys]);
+    return () => clearTimeout(timer);
+  }, [held, canTurn, activeKey, slideKeys]);
 
   useEffect(() => {
     return () => {
@@ -90,7 +108,9 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
   }
 
   return (
-    <section ref={panelRef} className="front-panel front-home-panel front-events-panel">
+    <section ref={panelRef} className="front-panel front-home-panel front-events-panel"
+      onMouseEnter={() => setPointed(true)} onMouseLeave={() => setPointed(false)}
+      onFocus={() => setPointed(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPointed(false); }}>
       <h2 className="section-title">{t('events.title')}</h2>
       {slides.length === 0 && <p className="hint">{t('events.none')}</p>}
       {/* Overlap the slides in one grid cell so the tallest caption reserves the space
@@ -130,6 +150,7 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
             </div>}
           </div>;
         })}
+        {canTurn && <CarouselTimer key={cycle} ms={SLIDE_INTERVAL_MS} held={held} />}
       </div>
 
       {slides.length > 1 && (
