@@ -1700,3 +1700,31 @@
     to { clip-path: inset(0 round var(--radius)); }
   }
 }
+
+/* --- Element port 2026-12 (from #304's element redesigns) ------------------------------
+   Paint only: colour and the art's scale inside its own crop. Both sites load this file;
+   Arkpedia settles on --ease, Endfield cuts on a short linear --dur-1 (its hardware, no
+   rises), each scoped by :root[data-edition]. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Home panel heads (styles/home/front.css): the small link to the panel's page eases its ink. */
+  .front-panel-link { transition: color var(--dur-1) ease; }
+
+  /* Portrait zoom: the square portrait comes forward inside its fixed crop (.avatar and the
+     enemy tile clip it) as its card lifts or takes focus. Text and focus rings stay put, and
+     the card's own translate and grid-flip transform are on the card, not the picture. Wide
+     art (lead, hero and stage cards) joins this rule at 1.045 when its cards are ported. */
+  :root:not([data-edition="endfield"]) :is(.roster-card .avatar > img, .enemy-tile-art) {
+    transform-origin: 50% 40%;
+    transition: scale var(--dur-2) var(--ease);
+  }
+  :root[data-edition="endfield"] :is(.roster-card .avatar > img, .enemy-tile-art) {
+    transform-origin: 50% 40%;
+    transition: scale var(--dur-1) linear;
+  }
+  .roster-card:focus-visible .avatar > img,
+  .enemy-tile:focus-visible .enemy-tile-art { scale: 1.055; }
+  @media (hover: hover) {
+    .roster-card:hover .avatar > img,
+    .enemy-tile:hover .enemy-tile-art { scale: 1.055; }
+  }
+}

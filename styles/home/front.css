@@ -121,6 +121,46 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
 /* The panels' headings are .section-title (shared.css): the site's section heading and
    its --heading-gap. They were --teal, then a copy of the look here at a 12px gap. */
 
+/* A panel's head: its heading, and at the far end one small link to the page the panel
+   summarises (Events → Schedule). The row takes the heading's --heading-gap, so the content
+   starts where it did under a bare heading. Shared with Endfield's home (its _app loads this
+   sheet), where --teal is the signal yellow. The colour's fade is in motion.css. */
+.front-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: var(--heading-gap);
+}
+.front-panel-head > h2 { margin-bottom: 0; }
+.front-panel-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  margin: -2px 0;
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--text-dim);
+  text-decoration: none;
+  text-align: end;
+}
+/* A drawn chevron, so it takes the link's ink in every state and theme. */
+.front-panel-link::after {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-right: 2px;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+@media (hover: hover) {
+  .front-panel-link:hover { color: var(--teal); text-decoration: underline; }
+}
+.front-panel-link:focus-visible { color: var(--teal); text-decoration: underline; }
+
 /* Events panel (home page's own summary panel -- see also the
    standalone /events pages, a different, fuller listing) */
 /* The event card is a link to the event's page, so it has a control's frame.

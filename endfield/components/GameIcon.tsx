@@ -7,10 +7,18 @@ export const hasEmblem = icons.has('brand-endfield.webp');
 
 type Icon = 'profession' | 'element' | 'weapon' | 'stat' | 'skill' | 'nav' | 'brand';
 
+function iconFile(kind: Icon, value: string) {
+  return kind === 'skill' ? `${value}.webp` : `${kind}-${value.toLowerCase().replace(/[^a-z]/g, '')}.webp`;
+}
+
+/** Whether GameIcon draws anything for this value, so a caller can leave out a frame
+ *  (a dark plate, a chip) that would otherwise hold no glyph. */
+export function hasGameIcon(kind: Icon, value: string) {
+  return (kind === 'skill' ? skills : icons).has(iconFile(kind, value));
+}
+
 export default function GameIcon({ kind, value }: { kind: Icon; value: string }) {
-  const skill = kind === 'skill';
-  const file = skill ? `${value}.webp` : `${kind}-${value.toLowerCase().replace(/[^a-z]/g, '')}.webp`;
-  if (!(skill ? skills : icons).has(file)) return null;
-  const icon = `url("/endfield/${skill ? 'skill' : 'icon'}/${file}")`;
+  if (!hasGameIcon(kind, value)) return null;
+  const icon = `url("/endfield/${kind === 'skill' ? 'skill' : 'icon'}/${iconFile(kind, value)}")`;
   return <span aria-hidden="true" data-glyph={kind} className={styles.icon} style={{ maskImage: icon, WebkitMaskImage: icon }} />;
 }
