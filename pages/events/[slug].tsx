@@ -56,6 +56,7 @@ import { withMaterialOrder } from '@/lib/content/materialOrderFallback';
 import SkinDetailDialog from '@/components/skins/SkinDetailDialog';
 import { withSkinArtwork } from '@/lib/skins/dynamicArtFallback';
 import PageHeader from '@/components/ui/PageHeader';
+import MetaParts from '@/components/ui/MetaParts';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import SearchInput from '@/components/ui/SearchInput';
 import { matchesSearch } from '@/lib/search/searchNormalize';
@@ -906,7 +907,7 @@ export default function EventDetailPage({
         back={{ href: '/schedule', label: text('page.events') }}
         eyebrow={<><Link prefetch={false} href="/schedule">{text('page.events')}</Link>{activeImage && eventKind ? ` // ${eventKind}` : ''}</>}
         title={eventName ? <span lang={eventLang}>{eventName}</span> : activeImage ? displayTitle : name}
-        sub={[text(mode ? 'page.launch' : 'page.release', { date: dateRange }), qualifier(releaseTiming), mode ? text('page.permanentMode') : null].filter(Boolean).join(' · ')}
+        sub={<MetaParts parts={[text(mode ? 'page.launch' : 'page.release', { date: dateRange }), qualifier(releaseTiming), mode ? text('page.permanentMode') : null]} />}
       />
 
       <main className="event-detail-layout">
