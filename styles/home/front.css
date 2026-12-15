@@ -465,13 +465,22 @@ button.front-events-dot {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  width: 60px;
-  font-size: 11px;
+  min-width: 68px;
+  max-width: 88px;
+  /* A quiet chip on the panel: it is not a control, so its edge is --line-soft. */
+  padding: 8px 6px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--panel-2);
   text-align: center;
 }
 .front-material-item span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--text-dim);
 }
 
 /* Live content panel (generic pattern, reused by Community fader
