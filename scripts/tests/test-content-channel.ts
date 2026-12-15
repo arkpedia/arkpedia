@@ -7,8 +7,6 @@ import yaml from 'js-yaml';
 // @ts-expect-error Node scripts are plain JavaScript.
 import { CHANNELS, channelFor, contentPointer, pointerForBranch } from '../content/channel.mjs';
 // @ts-expect-error Node scripts are plain JavaScript.
-import { deployTargets, readDeployments } from '../deploy/deploy-targets.mjs';
-// @ts-expect-error Node scripts are plain JavaScript.
 import { deploymentUrls } from '../content/deploy-gate.mjs';
 import { contentChannel } from '../../lib/content/server';
 
@@ -49,15 +47,11 @@ test('a reader takes its pointer from ARKPEDIA_CONTENT_CHANNEL, live by default,
       if (before === undefined) delete process.env.ARKPEDIA_CONTENT_CHANNEL; else process.env.ARKPEDIA_CONTENT_CHANNEL = before;
     }
   }
-  // One rule for the pointer a branch's deployments read: Deploy's matrix and a build's lookup.
+  // One rule for the pointer a branch's readers use.
   assert.deepEqual(['main', 'dev', 'feat/x', undefined, 'constructor'].map(pointerForBranch), ['live', 'live', 'live', 'live', 'live']);
-  assert.match(fs.readFileSync('scripts/deploy/deploy-targets.mjs', 'utf8'), /contentChannel: pointerForBranch\(branch\),/);
 });
 
-test('each deployment builds against its branch\'s channel, and the gate asks the deployments of the branch that compiled', () => {
-  const deployments = readDeployments();
-  assert.deepEqual(deployTargets({ branch: 'main', deployments }), []);
-  assert.deepEqual(deployTargets({ branch: 'dev', deployments }), []);
+test('the gate asks the content readers of the branch that compiled', () => {
   assert.deepEqual(deploymentUrls({}), ['https://www.arkpedia.net']);
   assert.deepEqual(deploymentUrls({ ARKPEDIA_RELEASE_BRANCH: 'main' }), ['https://www.arkpedia.net']);
   assert.deepEqual(deploymentUrls({ ARKPEDIA_RELEASE_BRANCH: 'dev' }), []);
@@ -175,11 +169,9 @@ test('a site on a channel reads that channel\'s release, and live\'s while the c
   }
 });
 
-test('retired Vercel project IDs default to live and explicit channels still win', () => {
-  assert.deepEqual(readDeployments(), []);
-  assert.equal(contentPointer({ VERCEL_PROJECT_ID: 'prj_onqP9wnDB7c8qzYPIJAGNMcTyjLC' }), 'live');
-  assert.equal(contentPointer({ VERCEL_PROJECT_ID: 'prj_unknown' }), 'live');
-  assert.equal(contentPointer({ VERCEL_PROJECT_ID: 'prj_unknown', ARKPEDIA_CONTENT_CHANNEL: 'test-channel' }), 'test-channel');
+test('the content pointer defaults to live and an explicit channel wins', () => {
+  assert.equal(contentPointer({}), 'live');
+  assert.equal(contentPointer({ ARKPEDIA_CONTENT_CHANNEL: 'test-channel' }), 'test-channel');
 });
 
 test('npm test runs without the channel the nightly put in the environment', () => {

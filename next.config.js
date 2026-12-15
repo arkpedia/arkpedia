@@ -13,9 +13,7 @@ const { routes: pilotRouteAliases } = require('./config/pilot-route-aliases.json
 const workerBuild = process.env.ARKPEDIA_WORKER === '1';
 const stagingBuild = require('./scripts/deploy/deployment-role.cjs').deploymentRole() === 'staging';
 const cloudflareAnalytics = require('./config/web-analytics.json');
-const productionAnalytics = workerBuild
-  ? /^[a-f0-9]{32}$/.test(cloudflareAnalytics.cloudflareToken)
-  : process.env.VERCEL === '1' && process.env.VERCEL_ENV === 'production';
+const productionAnalytics = workerBuild && /^[a-f0-9]{32}$/.test(cloudflareAnalytics.cloudflareToken);
 for (const [repository, revision] of Object.entries(assetRevisions)) {
   if (!/^[a-f0-9]{40}$/.test(revision)) throw new Error(`Invalid asset revision: ${repository}`);
 }
@@ -50,11 +48,9 @@ const nextConfig = {
   // own so the first build's output stays for the browser suites (check.yml, "Pages render
   // the live content release"). Unset everywhere else.
   ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
-  // Count only live production traffic; dev is itself a Vercel production deployment,
-  // so check its content channel too. Other builds never load a missing insights script.
-  // ARKPEDIA_CONTENT_CHANNEL: the content pointer this build reads (lib/content/server.ts): the
-  // channel of the project Deploy builds for (scripts/content/content-channel.cjs). Inlined
-  // because the prebuilt functions carry no Vercel project env.
+  // Count only live production traffic: a Worker build reading the live content channel.
+  // ARKPEDIA_CONTENT_CHANNEL: the content pointer this build reads (lib/content/server.ts,
+  // scripts/content/content-channel.cjs), inlined so the bundle needs no build env at runtime.
   // The base optimizer stays a Preview feature (owner, 2026-10-28): www builds leave it out.
   env: { ARKPEDIA_BUNDLED_MEDIA_DELIVERY: JSON.stringify(mediaMaps), ARKPEDIA_CLOUD_ACCOUNTS: '1', ARKPEDIA_PREVIEW: stagingBuild ? '1' : '', ARKPEDIA_BASE_OPTIMIZER: stagingBuild ? '1' : '', ARKPEDIA_WEB_ANALYTICS: !stagingBuild && productionAnalytics && contentPointer() === 'live' ? '1' : '', ARKPEDIA_CONTENT_CHANNEL: contentPointer(), ARKPEDIA_WORKER: workerBuild ? '1' : '' },
   // The browser bundle may not carry a game record the content release publishes (such as

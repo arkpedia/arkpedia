@@ -5,9 +5,9 @@ import { execFileSync } from 'node:child_process';
 
 test('root configuration is explicit and temporary artifacts stay out of Git', () => {
   const allowed = new Set([
-    '.env.example', '.dev.vars.example', '.gitignore', '.vercelignore', '.nvmrc',
+    '.env.example', '.dev.vars.example', '.gitignore', '.nvmrc',
     'README.md', 'AGENTS.md', 'CONTRIBUTING.md', 'SECURITY.md', 'RIGHTS.md', 'eslint.config.mjs', 'next-env.d.ts', 'next.config.js',
-    'package-lock.json', 'package.json', 'playwright.config.ts', 'playwright.optimizer.config.ts', 'playwright.webkit-music.config.ts', 'tsconfig.json', 'vercel.json',
+    'package-lock.json', 'package.json', 'playwright.config.ts', 'playwright.optimizer.config.ts', 'playwright.webkit-music.config.ts', 'tsconfig.json',
     'knip.jsonc', 'open-next.config.ts', 'open-next.preview.config.ts', 'wrangler.preview.jsonc',
     'wrangler.jsonc',
   ]);
@@ -28,5 +28,5 @@ test('private survey responses and the retired database cannot reenter the sourc
   assert.equal(pkg.dependencies.pg, undefined);
   assert.equal(pkg.devDependencies['@types/pg'], undefined);
   // A stale local copy or deployment trace still must not publish the private source.
-  assert.match(fs.readFileSync('.vercelignore', 'utf8'), /^data\/survey\/poll_raw_export_clean\.csv$/m);
+  assert.match(fs.readFileSync('.gitignore', 'utf8'), /^\/data\/survey\/poll_raw_export_clean\.csv$/m);
 });
