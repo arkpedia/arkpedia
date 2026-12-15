@@ -47,7 +47,8 @@ export function useArtworkTurn(motion: boolean) {
 
   // A reader who turns motion off mid-turn gets the new picture at once.
   useEffect(() => { if (!motion) end(); }, [motion, end]);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  // Gone mid-hold: a decode settling later must not start the cut, or its end timer.
+  useEffect(() => () => { pending.current = null; window.clearTimeout(timer.current); }, []);
 
   /** Called by the step itself, before the index changes, with the way it goes. */
   function begin(direction: number, stage: HTMLElement | null) {
