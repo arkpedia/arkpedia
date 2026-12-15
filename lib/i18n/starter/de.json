@@ -463,7 +463,7 @@
   "operators:roster.searchPlaceholder": "Nach Namen suchen…",
   "operators:roster.countGlobal": "{count} Global-Operatoren",
   "operators:roster.countCN": "{count} Operatoren, kommende CN-Operatoren eingeschlossen",
-  "operators:roster.related.compare": "Operator-Vergleich",
+  "operators:roster.related.compare": "Vergleich",
   "operators:roster.related.obtain": "Erhaltungsweg",
   "operators:roster.related.trends": "Trends",
   "operators:roster.rarity": "Seltenheit",

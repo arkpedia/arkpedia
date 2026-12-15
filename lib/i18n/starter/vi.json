@@ -463,7 +463,7 @@
   "operators:roster.searchPlaceholder": "Tìm theo tên…",
   "operators:roster.countGlobal": "{count} Operator bản Global",
   "operators:roster.countCN": "{count} Operator, gồm cả Operator CN sắp ra",
-  "operators:roster.related.compare": "So sánh Operator",
+  "operators:roster.related.compare": "So sánh",
   "operators:roster.related.obtain": "Cách sở hữu",
   "operators:roster.related.trends": "Xu hướng",
   "operators:roster.rarity": "Độ hiếm",

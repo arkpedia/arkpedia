@@ -463,7 +463,7 @@
   "operators:roster.searchPlaceholder": "按名称搜索…",
   "operators:roster.countGlobal": "{count} 名国际服干员",
   "operators:roster.countCN": "{count} 名干员，含国服即将实装",
-  "operators:roster.related.compare": "干员对比",
+  "operators:roster.related.compare": "对比",
   "operators:roster.related.obtain": "获取方式",
   "operators:roster.related.trends": "趋势",
   "operators:roster.rarity": "稀有度",

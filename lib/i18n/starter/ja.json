@@ -463,7 +463,7 @@
   "operators:roster.searchPlaceholder": "名前で検索…",
   "operators:roster.countGlobal": "グローバル版のオペレーター{count}人",
   "operators:roster.countCN": "オペレーター{count}人（大陸版の実装予定を含む）",
-  "operators:roster.related.compare": "オペレーター比較",
+  "operators:roster.related.compare": "比較",
   "operators:roster.related.obtain": "入手方法",
   "operators:roster.related.trends": "トレンド",
   "operators:roster.rarity": "レアリティ",

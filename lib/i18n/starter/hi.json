@@ -463,7 +463,7 @@
   "operators:roster.searchPlaceholder": "नाम से खोजें…",
   "operators:roster.countGlobal": "{count} Global ऑपरेटर",
   "operators:roster.countCN": "{count} ऑपरेटर, आने वाले CN ऑपरेटर सहित",
-  "operators:roster.related.compare": "ऑपरेटर तुलना",
+  "operators:roster.related.compare": "तुलना",
   "operators:roster.related.obtain": "प्राप्ति विधि",
   "operators:roster.related.trends": "ट्रेंड्स",
   "operators:roster.rarity": "रेयरिटी",

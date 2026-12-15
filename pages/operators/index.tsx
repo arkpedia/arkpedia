@@ -511,9 +511,10 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
             <span role="status">{text(showUnreleased ? 'roster.countCN' : 'roster.countGlobal', { count: shown.length.toLocaleString(locale) })}</span>
             {(['roster.countGlobal', 'roster.countCN'] as const).map(key => <span key={key} aria-hidden="true">{text(key, { count: operators.length.toLocaleString(locale) })}</span>)}
           </span>
-          {relatedLinks.length > 0 && <span className="roster-lede-links">
+          {/* Always drawn, empty or not: the pages arrive after the first paint (roster.css). */}
+          <span className="roster-lede-links">
             {relatedLinks.map(link => <span key={link.href}><Link prefetch={false} href={link.href}>{text(link.label)}</Link></span>)}
-          </span>}
+          </span>
         </>}
 
         actions={<div className="roster-controls operator-roster-controls">

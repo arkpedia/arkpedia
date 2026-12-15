@@ -463,7 +463,7 @@
   "operators:roster.searchPlaceholder": "ค้นหาตามชื่อ…",
   "operators:roster.countGlobal": "โอเปอเรเตอร์ Global {count} คน",
   "operators:roster.countCN": "โอเปอเรเตอร์ {count} คน รวม CN ที่กำลังจะมา",
-  "operators:roster.related.compare": "เปรียบเทียบโอเปอเรเตอร์",
+  "operators:roster.related.compare": "เปรียบเทียบ",
   "operators:roster.related.obtain": "วิธีได้รับ",
   "operators:roster.related.trends": "เทรนด์",
   "operators:roster.rarity": "ระดับความหายาก",
