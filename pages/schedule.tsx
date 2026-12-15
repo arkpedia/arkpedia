@@ -201,6 +201,10 @@ export default function SchedulePage({ events: globalEvents, operators: exported
      the server render and hydration agree and a release never freezes it. */
   const operators = useMemo(() => timelineOperatorsAt(exportedOperators, now), [exportedOperators, now]);
   const eventRows = useMemo(() => currentEventRows(regionalRows, now), [regionalRows, now]);
+  // The rows drawn as poster tiles: the events on at the page's own time, not the reader's clock.
+  // The HTML can be older than an event's start, and a row that grew into a tile once scripts ran
+  // would push the list down under the reader; it gets its LIVE badge and is a tile next load.
+  const liveTiles = useMemo(() => new Set(currentEventRows(regionalRows, requestNow).filter(row => row.isOngoing).map(row => row.name)), [regionalRows, requestNow]);
   const pullBannerLinks = useMemo(() => currentPullBannerLinks(pullBanners, legacyPullBannerLinks, now), [pullBanners, legacyPullBannerLinks, now]);
   /* The game's day, not the host's: the server's rollover (lib/time/servers.mjs), read
      with UTC getters so a reader in any timezone hydrates the same month and marker. */
@@ -500,11 +504,11 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                art the tile's width. Two columns where the frame is wide enough. */
             <div className="events-list">
               {eventRows.map((e) => { const own = ownRow(e), poster = own?.art ?? e.poster; return (
-                <div key={e.name} className={`events-row${e.isOngoing ? ' is-live' : ''}`}>
+                <div key={e.name} className={`events-row${liveTiles.has(e.name) ? ' is-live' : ''}`}>
                   <ScheduleRowLink name={e.name} modeId={e.modeId} bannerName={e.bannerName} onOpen={() => { const event = eventByName.get(e.name); if (event) openEvent(event); }}>
                     <SchedulePoster>
                       {poster
-                        ? <Image src={poster} alt="" fill sizes={e.isOngoing ? '(max-width: 1099px) 100vw, 620px' : '220px'} style={{ objectFit: e.modeId ? 'contain' : 'cover' }} />
+                        ? <Image src={poster} alt="" fill sizes={liveTiles.has(e.name) ? '(max-width: 1099px) 100vw, 620px' : '220px'} style={{ objectFit: e.modeId ? 'contain' : 'cover' }} />
                         : <span className="art-placeholder" aria-hidden="true">{text('list.noArt')}</span>}
                       {e.isOngoing && <span className="badge-live events-row-live-badge">{e.modeId ? text('list.launch') : text('list.live')}</span>}
                     </SchedulePoster>
