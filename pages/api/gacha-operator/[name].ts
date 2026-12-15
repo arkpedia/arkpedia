@@ -21,14 +21,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const published = await readPublishedContentPageProps<{ operator?: Operator }>(route);
     operator = published?.operator;
   } catch (error) {
-    if (process.env.VERCEL === '1' || process.env.ARKPEDIA_WORKER === '1') {
+    if (process.env.ARKPEDIA_WORKER === '1') {
       console.error('[gacha operator preview] Published content unavailable:', error);
       return res.status(503).json({ error: 'Operator details temporarily unavailable' });
     }
   }
 
   // Local development and tests still have the source catalogue on disk.
-  if (process.env.ARKPEDIA_WORKER !== '1' && !operator && process.env.VERCEL !== '1') {
+  if (process.env.ARKPEDIA_WORKER !== '1' && !operator) {
     const { getOperatorByName } = await import('@/lib/operators/operators');
     operator = getOperatorByName(name);
   }

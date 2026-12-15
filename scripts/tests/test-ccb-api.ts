@@ -5,10 +5,10 @@ import handler from '../../pages/api/ccb/operator/[name]';
 import type { OperatorBuildData } from '../../lib/ccb/types';
 
 test('CCB reads the local catalogue in a production-mode browser build but never on a Worker', async () => {
-  const keys = ['NODE_ENV', 'ARKPEDIA_CONTENT_DISABLED', 'ARKPEDIA_WORKER', 'VERCEL'] as const;
+  const keys = ['NODE_ENV', 'ARKPEDIA_CONTENT_DISABLED', 'ARKPEDIA_WORKER'] as const;
   const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
   try {
-    Object.assign(process.env, { NODE_ENV: 'production', ARKPEDIA_CONTENT_DISABLED: '1', ARKPEDIA_WORKER: '0', VERCEL: '0' });
+    Object.assign(process.env, { NODE_ENV: 'production', ARKPEDIA_CONTENT_DISABLED: '1', ARKPEDIA_WORKER: '0' });
     async function request() {
       let status = 0;
       let body: OperatorBuildData | undefined;

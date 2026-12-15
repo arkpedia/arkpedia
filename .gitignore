@@ -37,8 +37,11 @@ node_modules
 # otherwise every day would be a new release. The run's summary and issue carry it.
 data/stage-report.json
 
-# Vercel CLI (if you ever run `vercel` locally)
+# Old Vercel CLI folders (and their pulled env files) can linger in local checkouts.
 .vercel/
+
+# Private raw poll export: only aggregates are published.
+/data/survey/poll_raw_export_clean.csv
 
 public/lyrics
 public/planner-data

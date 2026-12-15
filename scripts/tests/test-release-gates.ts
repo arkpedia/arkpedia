@@ -351,11 +351,11 @@ test('the gate CLI reads production with one uncached GET and holds with a reaso
   }
 });
 
-test("the gate reads main's live deployments config/production.json lists, and only those", async () => {
-  // arkpedia-dev.vercel.app follows dev, which runs other code than the release job compiles
-  // with by design: asking it would hold every release while dev is ahead of main.
+test("the gate reads main's live content readers config/production.json lists, and only those", async () => {
+  // A reader following another branch runs other code than the release job compiles
+  // with by design: asking it would hold every release while that branch is ahead of main.
   const config = JSON.parse(fs.readFileSync('config/production.json', 'utf8'));
-  assert.deepEqual(config.deployments, []);
+  assert.equal(config.deployments, undefined);
   assert.deepEqual(deploymentUrls({}), ['https://www.arkpedia.net']);
   assert.deepEqual(deploymentUrls({ ARKPEDIA_DEPLOYMENTS: 'https://a.example https://b.example/' }), ['https://a.example', 'https://b.example']);
   const urls: string[] = [];
