@@ -6,7 +6,9 @@
 .grid .card { padding: 0; overflow: hidden; }
 .cover { display: grid; place-items: center; background: var(--well); width: 100%; aspect-ratio: 16 / 9; }
 .cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.cover [data-glyph] { color: var(--text-faint); width: 32px; height: 32px; }
+/* No picture, or one that failed: the news mark in signal yellow, so the box reads as a plate and
+   not as art that never came (Arkpedia's offline event frame does the same). */
+.cover [data-glyph] { color: var(--teal); width: 32px; height: 32px; }
 .copy { display: grid; gap: 8px; padding: var(--card-inset); }
 .meta { color: var(--text-dim); font: 500 12px/1.3 var(--font-mono); gap: 5px 12px; flex-wrap: wrap; }
 .meta span { color: var(--teal); text-transform: uppercase; }
@@ -22,6 +24,8 @@
   padding-block: 10px;
 }
 .compact .copy { padding: 0; gap: 6px; }
+/* A compact row has no card edge of its own, so the plate draws one (inside, so no box moves). */
+.compact .cover:has([data-glyph]) { outline: 1px solid var(--line); outline-offset: -1px; }
 .compact .headline { font-size: 13px; }
 .compact .meta { font-size: 11px; }
 @media (max-width: 770px) {
