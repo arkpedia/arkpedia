@@ -434,13 +434,15 @@ export default function EventDormPreview({
               aria-pressed={showChibis}
               onClick={() => setShowChibis((v) => !v)}
             >
-              {showChibis ? text('dorm.hide') : text('dorm.show')}
+              {/* Both words, one hidden: the button keeps the wider one's width when pressed. */}
+              <span className="event-dorm-toggle">
+                <span className={showChibis ? 'is-off' : undefined}>{text('dorm.show')}</span>
+                <span className={showChibis ? undefined : 'is-off'}>{text('dorm.hide')}</span>
+              </span>
             </button>
-            {showChibis && (
-              <button type="button" className="ghost btn-sm" onClick={handleReset}>
-                {text('dorm.reset')}
-              </button>
-            )}
+            <button type="button" className="ghost btn-sm" disabled={!showChibis} onClick={handleReset}>
+              {text('dorm.reset')}
+            </button>
           </div>
         )}
       </div>

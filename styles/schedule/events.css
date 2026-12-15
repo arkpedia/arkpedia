@@ -1571,6 +1571,28 @@ html[data-site-server="kr"] .event-news[data-own-kr] .event-news-server[data-ser
   white-space: nowrap;
 }
 .event-dorm-controls { display: flex; flex: none; gap: 6px; }
+/* Show / Hide chibis holds its wider label's width, so the button stays under the pointer when
+   it is pressed; Reset beside it stays too, disabled while there is nothing to reset. */
+.event-dorm-toggle { display: inline-grid; }
+.event-dorm-toggle > span { grid-area: 1 / 1; }
+.event-dorm-toggle > .is-off { visibility: hidden; }
+/* A phone gave the note ~100px beside the buttons and cut it to a word or two. It has a row of
+   its own there, two lines held whatever it says, so a tap never moves the stage; the stand-in
+   row (DormPreviewBox) is as tall. */
+@media (max-width: 560px) {
+  .event-dorm-toolbar { --dorm-note-h: 34px; flex-wrap: wrap; gap: 8px; min-height: calc(var(--dorm-note-h) + 8px + var(--control-h)); }
+  .event-dorm-status {
+    flex: 1 1 100%;
+    height: var(--dorm-note-h);
+    line-height: 17px;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .event-dorm-controls { margin-inline-start: auto; }
+}
 .event-dorm-stage {
   position: relative;
   width: 100%;
