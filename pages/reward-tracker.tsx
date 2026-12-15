@@ -209,7 +209,7 @@ export default function FreeOpPage({ backlogSources, freeRewards: globalFreeRewa
    table shipped as a static asset. finalize fills what an older release lacks, as /pulls does. */
 export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/free-op', async () => {
   const { readBundledBacklogSources } = await import('@/lib/pulls/sources');
-  const { default: free } = await import('@/data/free-rewards.json');
+  const free = await (await import('@/lib/pulls/freeRewardCatalogue')).readFreeRewardCatalogue();
   const { freeRewardIcons } = await import('@/lib/pulls/rewardIcons');
   const rewards = allFreeRewards(free);
   return { props: { backlogSources: await readBundledBacklogSources(), freeRewards: rewards, rewardIcons: freeRewardIcons(rewards) } };
@@ -217,11 +217,11 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/fr
   bundledWhenUnpublished: true,
   finalize: async (props) => {
     const { readBundledBacklogSources } = await import('@/lib/pulls/sources');
-    const { default: free } = await import('@/data/free-rewards.json');
+    const { readFreeRewardCatalogue } = await import('@/lib/pulls/freeRewardCatalogue');
     const { rewardTrackerArt } = await import('@/lib/pulls/rewardIcons');
     const { withWelfareEventLinks } = await import('@/lib/pulls/freeRewards');
     const { loadAllEventYears } = await import('@/lib/events/loadEventsData');
-    const freeRewards = withWelfareEventLinks(currentRegionalFreeRewards(props.freeRewards ?? allFreeRewards(free), props.__contentTables?.['regional-schedules'], props.now), loadAllEventYears() as { name: string }[]);
+    const freeRewards = withWelfareEventLinks(currentRegionalFreeRewards(props.freeRewards ?? allFreeRewards(await readFreeRewardCatalogue()), props.__contentTables?.['regional-schedules'], props.now), loadAllEventYears() as { name: string }[]);
     return { ...props, freeRewards, ...rewardTrackerArt(freeRewards, props.rewardIcons, props.__contentRelease), backlogSources: fillFromDeployment(props.backlogSources, await readBundledBacklogSources()) };
   },
 });

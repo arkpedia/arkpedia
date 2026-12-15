@@ -12,6 +12,8 @@
  * Run:  npm run audit:pulls
  */
 import firstClears from '../../data/pull-first-clears.json';
+import freeRewardCatalogue from '../../data/free-rewards.json';
+import type { FreeRewardCatalogue } from '../../lib/pulls/freeRewardCatalogue';
 import {
   ANNIHILATION_WEEKLY_ORUNDUM, DAILY_ORUNDUM, ORUNDUM_PER_ORIGINITE, ORUNDUM_PER_PULL,
   WEEKLY_ORUNDUM,
@@ -164,7 +166,7 @@ check('a negative count cannot subtract Originite', futureEventOrundum({ sidesto
 
 /* --- the back catalogue, once a returning player ticks things off ----------- */
 const none = new Set<string>();
-const backlogSources = bundledBacklogSources(firstClears);
+const backlogSources = bundledBacklogSources(firstClears, freeRewardCatalogue as unknown as FreeRewardCatalogue);
 const full = remainingBacklog(backlogSources, none, none, false);
 check('nothing ticked = the whole catalogue',
   full.originitePrime === ONE_TIME.originitePrime

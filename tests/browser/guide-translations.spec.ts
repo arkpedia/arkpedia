@@ -18,7 +18,12 @@ test('the operator page shows a guide line in the language only beside the Engli
   // A translation filed under other English (the guide was edited since) is never shown for it.
   await page.route('**/api/guide-text*', route => route.fulfill({ json: { lines: { [guideTextKey(key.split(':')[0], `${english} Edited.`)]: japanese } } }));
   await page.goto("/operators/Kal'tsit?lang=ko");
+  // The server's HTML is the English, so the checks below pass before the page has asked for
+  // its lines. Wait for the answer: then they test the translation, and the Japanese page's own
+  // request cannot land after the English reader's listener below starts.
+  const answered = page.waitForResponse(response => response.url().includes('/api/guide-text?lang=ja'));
   await page.goto("/operators/Kal'tsit?lang=ja");
+  await answered;
   await expect(page.locator('[class*="masteryGrid"] article p').filter({ hasText: english.slice(0, 30) })).not.toHaveAttribute('lang', /./);
   await expect(line).toHaveCount(0);
   // English readers ask for nothing.

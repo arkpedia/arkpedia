@@ -1343,8 +1343,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
 
   const banner = getBannerForEvent(event.name, event.isPredicted ? null : event.dateRange, getAllHeadhuntingBanners().map(banner => ({ ...banner, linked_event: linkedBannerEvent(banner) })));
   const featuredOperators = banner ? getFeaturedOperatorRates(banner) : [];
-  const free = (await import('@/data/free-rewards.json')).default as unknown as { rewards: FreeReward[]; beginnerRewards?: FreeReward[] };
-  const freeRewards = allFreeRewards(free);
+  const freeRewards = allFreeRewards(await (await import('@/lib/pulls/freeRewardCatalogue')).readFreeRewardCatalogue());
   const welfareOperators = canonicalEventWelfare(eventWelfareOperators(withWelfareEventLinks(freeRewards, listings), `/events/${encodeURIComponent(event.name)}`), freeRewards, await communityOperators());
 
   const allSkins = getAllSkins();
