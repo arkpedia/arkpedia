@@ -44,7 +44,7 @@ test('the build copies exactly the tables the reader names into public/_tables, 
   assert.equal(fs.readFileSync(path.join(root, 'public/_guide-drafts/ja.json'), 'utf8'), '{"char_002_amiya":{}}');
   assert.equal(fs.readFileSync(path.join(root, 'public/_tables/regional-schedules.json'), 'utf8'), '{"version":1,"servers":{}}');
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-  for(const builder of ['build-operator-search.ts','build-community-stage-catalogue.ts'])assert.ok(pkg.scripts['generate:public'].indexOf(builder)<pkg.scripts['generate:public'].indexOf('ship-tables.mjs'),'generate catalogues before shipping them');
+  for(const builder of ['build-operator-search.ts','build-community-stage-catalogue.ts','build-dps-enemies.ts'])assert.ok(pkg.scripts['generate:public'].indexOf(builder)<pkg.scripts['generate:public'].indexOf('ship-tables.mjs'),'generate catalogues before shipping them');
   assert.ok(fs.readFileSync('.gitignore', 'utf8').split('\n').includes('/public/_tables/'));
   assert.ok(fs.readFileSync('.gitignore', 'utf8').split('\n').includes('/public/_guide-drafts/'));
   assert.ok(fs.readFileSync('.gitignore', 'utf8').split('\n').includes('/public/_starter-packs/'));
@@ -112,6 +112,18 @@ test('production compilation leaves community catalogues and the Preview snapsho
     assert.ok(!inputs.some(file=>/data\/(?:community-.*|account)-catalogue\.json$/.test(file)),'catalogues come from ASSETS');
     assert.ok(!inputs.some(file=>file.endsWith('lib/music/youtubeContextLocal.ts') || /data\/(?:skins|skin-availability-windows|skin-shop-rotations)\.json$/.test(file)), 'video relevance reads published records; local source fallbacks stay out of the Worker');
     assert.equal(inputs.some(file=>file.endsWith('config/preview-community-statistics.json')),preview==='1','only Preview compiles its snapshot');
+  }
+});
+
+test("the Worker's build reads the free rewards catalogue and the DPS enemy presets from its static files", async () => {
+  // 0.79 MB and 0.45 MB of handler.mjs on 2026-12-15, when it was 10 KB under its budget.
+  const result = await build({ entryPoints: ['lib/pulls/sources.ts', 'lib/pulls/freeRewardCatalogue.ts', 'pages/reward-tracker.tsx', 'pages/dps-calculator.tsx'],
+    bundle: true, write: false, outdir: '.cache/shipped-table-test', platform: 'node', format: 'esm', packages: 'external', metafile: true,
+    loader: { '.css': 'empty', '.module.css': 'empty' }, define: { 'process.env.ARKPEDIA_WORKER': '"1"' } });
+  const inputs = Object.keys(result.metafile!.inputs);
+  assert.deepEqual(inputs.filter(file => /data\/(?:free-rewards|dps-enemy-presets)\.json$/.test(file)), [], 'read through readShippedTable on the Worker');
+  for (const file of ['lib/pulls/sources.ts', 'pages/reward-tracker.tsx', 'pages/events/[slug].tsx', 'pages/dps-calculator.tsx']) {
+    assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /^import [^\n]*@\/data\/(?:free-rewards|dps-enemy-presets)\.json/m, `${file}: no static import, webpack would compile it in everywhere`);
   }
 });
 

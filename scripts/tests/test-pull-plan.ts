@@ -1,5 +1,7 @@
 import { dailyRecruitAverage, recruitmentTimeline, smartRecruitPool } from '../../lib/pulls/recruitmentCertificates';
 import firstClears from '../../data/pull-first-clears.json';
+import freeRewardCatalogue from '../../data/free-rewards.json';
+import type { FreeRewardCatalogue } from '../../lib/pulls/freeRewardCatalogue';
 import { importedPotentials, rosterBannerCerts } from '../../lib/pulls/rosterCertificates';
 import { projectCertificateIncome, estimatedBannerCerts } from '../../lib/pulls/bannerCertificates';
 import { certificateSpending } from '../../lib/pulls/incomeSettings';
@@ -528,7 +530,7 @@ test('event rewards include bannerless reruns and custom exchanges by the event 
     {name: rerunReward.event, global: {dateRange: '2030/01/01–2030/01/10'}},
     {name: exchange.event, global: {dateRange: '2030/01/05–2030/01/19'}},
   ] as unknown as Parameters<typeof resolvePullEventSchedule>[0];
-  const events = resolvePullEventSchedule(calendar, bundledBacklogSources(firstClears));
+  const events = resolvePullEventSchedule(calendar, bundledBacklogSources(firstClears, freeRewardCatalogue as unknown as FreeRewardCatalogue));
   const rerun = events.find(e => e.name === rerunReward.event)!;
   const custom = events.find(e => e.name === exchange.event)!;
   assert.ok(rerun);
@@ -558,7 +560,7 @@ test('event date corrections are independent of banners and invalid windows are 
   const {default: rewardSources} = await import('../../data/pull-event-rewards.json');
   const reward = rewardSources.find(r => r.op > 0)!;
   assert.ok(reward, 'an event pays Originite');
-  const move = (dateRange: string) => resolvePullEventSchedule([{name: reward.event, global: {dateRange}}] as unknown as Parameters<typeof resolvePullEventSchedule>[0], bundledBacklogSources(firstClears));
+  const move = (dateRange: string) => resolvePullEventSchedule([{name: reward.event, global: {dateRange}}] as unknown as Parameters<typeof resolvePullEventSchedule>[0], bundledBacklogSources(firstClears, freeRewardCatalogue as unknown as FreeRewardCatalogue));
   assert.equal(move('2026/12/16–2026/12/23')[0].end, '2026-12-23');
   assert.equal(move('2026/12/01–2026/12/08')[0].end, '2026-12-08');
   assert.equal(move('2026/12/08–2026/12/01').length, 0);
@@ -570,7 +572,7 @@ test('archived OP never suppresses scheduled shops or invents expired shop stock
   const event = {...a, event:'Event', name:'Event rerun', rerun:true, inBacklog:true, op:28, shopPermits:3, legacyNames:['Old banner']};
   const haul = bannerHaul([event], new Date('2026-12-31'), {cleared:new Set()});
   assert.equal(haul.op, 0); assert.equal(haul.permits, 3); assert.equal(haul.skipped.length, 1);
-  assert.equal(remainingBacklog({ ...bundledBacklogSources(firstClears), freeRewards: [] }, new Set(), new Set(), false).permits, 0);
+  assert.equal(remainingBacklog({ ...bundledBacklogSources(firstClears, freeRewardCatalogue as unknown as FreeRewardCatalogue), freeRewards: [] }, new Set(), new Set(), false).permits, 0);
   assert.equal(eventWasCleared(event, new Set(['Old banner'])), true);
   assert.equal(bannerHaul([{...event,inBacklog:false}], new Date('2026-12-31'), {cleared:new Set(['Old banner'])}).op, 0);
 });
@@ -607,7 +609,7 @@ test('certificate exchanges respect owned funds, full sets and Global monthly sh
 test('individual first clears reconcile with old aggregate rewards and never double deduct', async () => {
   const {remainingBacklog} = await import('../../lib/pulls/pulls');
   const {ONE_TIME} = await import('../../lib/pulls/sources');
-  const sources = bundledBacklogSources(firstClears);
+  const sources = bundledBacklogSources(firstClears, freeRewardCatalogue as unknown as FreeRewardCatalogue);
   const base = remainingBacklog(sources,new Set(),new Set(),false);
   const resource = firstClears.resources[0], map = firstClears.annihilation[0];
   const partial = remainingBacklog(sources,new Set(),new Set([resource.id,map.id]),false);

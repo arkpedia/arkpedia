@@ -922,7 +922,11 @@ async function reviewedCalculatorData() {
 export const getStaticProps = withContentPage<CalculatorProps>('/dps-calculator', async () => {
   const enemies = process.env.ARKPEDIA_EXPORT_CONTENT === '1'
     ? (await import('@/lib/dps/enemyTargets')).enemyTargets()
-    : (await import('@/data/dps-enemy-presets.json')).default as EnemyPreset[];
+    // The Worker's build reads it from its static files (lib/content/shippedTable.ts): compiled
+    // in, it was 0.45 MB of handler.mjs on 2026-12-15. The import stays in the other branch.
+    : process.env.ARKPEDIA_WORKER === '1'
+      ? await (await import('@/lib/content/shippedTable')).readShippedTable<EnemyPreset[]>('dps-enemy-presets.json')
+      : (await import('@/data/dps-enemy-presets.json')).default as EnemyPreset[];
   return {
     props: {
       enemies,
