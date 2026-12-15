@@ -22,7 +22,7 @@ export default function MajorUpdateNotice({ pathname }: { pathname: string }) {
   const update = notice?.query === query ? notice.row : null;
   const mediaDecided = useMediaDecision();
   const analyticsDecided = useAnalyticsDecision();
-  const enabled = mediaDecided && analyticsDecided && !['/intro', '/whats-new', '/cookies'].includes(pathname) && !pathname.startsWith('/dashboard');
+  const enabled = mediaDecided && analyticsDecided && !['/whats-new', '/cookies'].includes(pathname) && !pathname.startsWith('/dashboard');
 
   useEffect(() => {
     try {

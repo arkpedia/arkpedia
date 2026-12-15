@@ -104,8 +104,6 @@ import { watchRouteMotion } from '@/lib/nav/routeMotion';
 import { watchScrollRestoration } from '@/lib/nav/scrollRestoration';
 import { watchPrivacyWithdrawal } from '@/lib/privacy/preferences';
 import MajorUpdateNotice from '@/components/site-updates/MajorUpdateNotice';
-import IntroInvitation from '@/components/site-updates/IntroInvitation';
-import { introPreviewEnabled } from '@/lib/site-updates/introVisibility';
 import ExternalMediaPrompt from '@/components/privacy/ExternalMediaPrompt';
 import StatisticsPrompt from '@/components/privacy/StatisticsPrompt';
 import SiteAnalytics from '@/components/layout/SiteAnalytics';
@@ -242,7 +240,6 @@ function SiteApp({ Component, pageProps }: AppProps) {
       </PageContent>
       {!hideSiteChrome && <MusicPlayer />}
       {!hideSiteChrome && !isDashboardRoute && <MajorUpdateNotice pathname={router.pathname} />}
-      {!hideSiteChrome && !isDashboardRoute && introPreviewEnabled && <IntroInvitation pathname={router.pathname} />}
       {!hideSiteChrome && !isDashboardRoute && <TranslationTools path={router.pathname} />}
       {!isDashboardRoute && <ExternalMediaPrompt />}
       {!isDashboardRoute && <StatisticsPrompt />}

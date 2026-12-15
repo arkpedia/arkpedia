@@ -14,7 +14,7 @@ export const defaultNavigation: NavigationLayout = {
   groups: GROUPS.map(({ id, label }) => ({ id, label })),
   items: [...GROUPS.flatMap(group => group.items.map(item => ({ ...item, group: group.id }))),
     ...LOOSE.map(item => ({ ...item, group: 'loose' }))]
-    .filter(item => item.href !== '/intro').map(({ href, label, group }) => ({ href, label, group })),
+    .map(({ href, label, group }) => ({ href, label, group })),
 };
 
 const groupIds = new Set(defaultNavigation.groups.map(group => group.id));
