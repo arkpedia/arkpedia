@@ -72,14 +72,15 @@ export default function OperatorMedia({ id, name, portrait, potential = [] }: Me
     return () => { watch.disconnect(); panel.removeAttribute('data-ef-offscreen'); };
   }, [rotating, motion]);
 
+  // No shutter behind the open dialog, or over the unavailable message, which has no picture.
   function select(next: number, direction: number) {
-    if (!expanded) turn.begin(direction, stage.current);
+    if (!expanded && !unavailable) turn.begin(direction, stage.current);
     setRotation('pause');
     setFailed(null);
     setIndex(next);
   }
   function step(direction: number) {
-    if (!expanded) turn.begin(direction, stage.current);
+    if (!expanded && !unavailable) turn.begin(direction, stage.current);
     setRotation('pause');
     setFailed(null);
     setIndex(i => stepArtwork(i, direction, count));

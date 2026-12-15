@@ -319,7 +319,7 @@ async function driveArtworkMotion(page, reducedMotion) {
   await expect(page.locator('#operator-artwork img')).toBeVisible();
   if (!await next.count()) return null;
   // The shutter cuts away the picture last fully in, so let the first one arrive.
-  await expect.poll(() => page.locator('#operator-artwork img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  await expect.poll(() => page.locator('#operator-artwork img').evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
   if (reducedMotion === 'no-preference') {
     // Rotating with motion on: the countdown bar is the clock, and it is running.
     const bar = page.locator('[data-ef-countdown]');

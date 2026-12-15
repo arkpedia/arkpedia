@@ -79,10 +79,11 @@
 }
 
 /* While the incoming picture loads, the outgoing layer holds the old one up and the new
-   one waits behind it, cut to nothing, so the two never show through each other's gaps.
+   one waits behind it unseen, so the two never show through each other's gaps. Transparent,
+   not clipped away: a lazy image clipped to nothing may count as offscreen and never load.
    Only ever set with motion on; it comes off when the cut starts. */
 .picture[data-ef-turn-in="hold"] {
-  clip-path: inset(0 0 0 100%);
+  opacity: 0;
 }
 
 /* The outgoing layer draws the old picture where the <img> drew it (contain, centred).
