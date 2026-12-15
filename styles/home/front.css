@@ -430,9 +430,8 @@ button.front-events-dot {
 }
 .front-gacha-thumb {
   position: relative;
-  /* Five previews to a row, so a five-banner rotation stays on one: never under 60px, where a
-     narrow phone wraps to a second row instead, nor over the 104px the art is cut for. */
-  width: clamp(min(60px, 100%), calc((100% - 24px) / 5), 104px);
+  /* Four previews fill a row, up to the 104px the art is cut for. */
+  width: min(104px, calc((100% - 18px) / 4));
   height: 64px;
   border-radius: var(--radius-control);
   overflow: hidden;
@@ -442,6 +441,8 @@ button.front-events-dot {
   cursor: pointer;
   padding: 0;
 }
+/* Five to a row from five banners, so that rotation stays on one, down to a 360px phone. */
+.front-gacha-thumbs:has(> :nth-child(5)) > .front-gacha-thumb { width: clamp(min(52px, 100%), calc((100% - 24px) / 5), 104px); }
 @media (hover: hover) {
   .front-gacha-thumb:hover { border-color: var(--teal); }
 }
