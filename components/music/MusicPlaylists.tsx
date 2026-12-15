@@ -6,8 +6,8 @@ import RecordDialog from '@/components/ui/RecordDialog';
 import StyledSelect from '@/components/ui/StyledSelect';
 import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
 import { downloadBlob } from '@/lib/ui/downloadBlob';
-import { MUSIC_FAVORITES_EVENT, MUSIC_FAVORITES_KEY } from '@/lib/music/musicFavorites';
-import { formatPlaylistFile, MAX_PLAYLIST_BYTES, mergePlaylists, MUSIC_PLAYLISTS_EVENT, MUSIC_PLAYLISTS_KEY, readPlaylists, validatePlaylists, writePlaylists, initializeFavoritesPlaylist, FAVORITES_PLAYLIST_ID, isFavoritesPlaylistName, playlistHref, type MusicPlaylist } from '@/lib/music/musicPlaylists';
+import { MUSIC_FAVORITES_EVENT, musicFavoritesKey } from '@/lib/music/musicFavorites';
+import { formatPlaylistFile, MAX_PLAYLIST_BYTES, mergePlaylists, MUSIC_PLAYLISTS_EVENT, musicPlaylistsKey, readPlaylists, validatePlaylists, writePlaylists, initializeFavoritesPlaylist, FAVORITES_PLAYLIST_ID, isFavoritesPlaylistName, playlistHref, type MusicPlaylist } from '@/lib/music/musicPlaylists';
 import { parseMusicData } from '@/lib/music/musicData';
 import SongRow from './SongRow';
 import TransportIcon from './TransportIcons';
@@ -17,6 +17,7 @@ import { SaidError } from '@/lib/i18n/said';
 import { noteOf, type MusicNote } from './notice';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { MUSIC_TEXT } from '@/components/music/strings';
+import { PLAYER_LIBRARY } from '@/lib/music/edition';
 
 export default function MusicPlaylists({ songs, onClose }: { songs: { videoId: string; title: string }[]; onClose?: () => void }) {
   const text = useSiteText(MUSIC_TEXT);
@@ -38,7 +39,7 @@ export default function MusicPlaylists({ songs, onClose }: { songs: { videoId: s
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const read = () => { try { setPlaylists(readPlaylists(window.localStorage)); } catch { setPlaylists([]); } };
-    const storage = (e: StorageEvent) => { if (e.key === MUSIC_PLAYLISTS_KEY || e.key === MUSIC_FAVORITES_KEY || e.key === null) read(); };
+    const storage = (e: StorageEvent) => { if (e.key === musicPlaylistsKey(PLAYER_LIBRARY) || e.key === musicFavoritesKey(PLAYER_LIBRARY) || e.key === null) read(); };
     try { initializeFavoritesPlaylist(window.localStorage); window.dispatchEvent(new Event(MUSIC_FAVORITES_EVENT)); } catch { /* Read-only storage still shows the default list. */ }
     read();
     window.addEventListener(MUSIC_PLAYLISTS_EVENT, read);

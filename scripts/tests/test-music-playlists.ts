@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addSongToPlaylists, formatPlaylistFile, mergePlaylists, MUSIC_PLAYLISTS_KEY, parsePlaylistFile, FAVORITES_PLAYLIST_ID, readPlaylists, initializeFavoritesPlaylist, writePlaylists } from '../../lib/music/musicPlaylists';
+import { addSongToPlaylists, formatPlaylistFile, mergePlaylists, musicPlaylistsKey, parsePlaylistFile, FAVORITES_PLAYLIST_ID, readPlaylists, initializeFavoritesPlaylist, writePlaylists } from '../../lib/music/musicPlaylists';
 import { formatBackup, parseBackup } from '../../lib/account/backup';
 const saved = [{ id: 'a', name: 'Late night', tracks: ['abcdefghijk', 'lmnopqrstuv'] }];
 test('adding a song preserves playlist order and unselected playlists, and is idempotent', () => {
@@ -34,11 +34,11 @@ test('import preserves existing content, skips identical copies and renames chan
   assert.deepEqual(saved[0].tracks, ['abcdefghijk', 'lmnopqrstuv']);
 });
 test('whole-account backups also preserve playlists and validate them before restoring', () => {
-  const backup = formatBackup({ getItem: key => key === MUSIC_PLAYLISTS_KEY ? JSON.stringify(saved) : null });
+  const backup = formatBackup({ getItem: key => key === musicPlaylistsKey('arknights') ? JSON.stringify(saved) : null });
   const parsed = parseBackup(backup);
   assert.ok(parsed && parsed !== 'invalid');
   assert.deepEqual(JSON.parse(parsed.stores[0].raw), saved);
-  const bad = JSON.parse(backup); bad.stores[MUSIC_PLAYLISTS_KEY][0].tracks = [12];
+  const bad = JSON.parse(backup); bad.stores[musicPlaylistsKey('arknights')][0].tracks = [12];
   assert.equal(parseBackup(JSON.stringify(bad)), 'invalid');
 });
 
@@ -56,7 +56,7 @@ test('the default favourites list is available empty and reads current heart sta
 });
 test('legacy favourites migrate once without losing songs or resurrecting removed hearts', () => {
   const storage = storageFixture({ musicFavorites: JSON.stringify(['abcdefghijk']),
-    [MUSIC_PLAYLISTS_KEY]: JSON.stringify([{ id: 'manual', name: 'Favourites', tracks: ['lmnopqrstuv'] }, ...saved]) });
+    [musicPlaylistsKey('arknights')]: JSON.stringify([{ id: 'manual', name: 'Favourites', tracks: ['lmnopqrstuv'] }, ...saved]) });
   const lists = initializeFavoritesPlaylist(storage);
   assert.deepEqual(lists, [{ id: FAVORITES_PLAYLIST_ID, name: 'Favourites', tracks: ['abcdefghijk', 'lmnopqrstuv'] }, ...saved]);
   assert.deepEqual(JSON.parse(storage.getItem('musicFavorites')!), lists[0].tracks);
@@ -85,7 +85,7 @@ test('imported default favourites merge additively into a single list and round-
 });
 
 test('default setup leaves unreadable existing playlist data untouched', () => {
-  const storage = storageFixture({ [MUSIC_PLAYLISTS_KEY]: '{broken', musicFavorites: JSON.stringify(['abcdefghijk']) });
+  const storage = storageFixture({ [musicPlaylistsKey('arknights')]: '{broken', musicFavorites: JSON.stringify(['abcdefghijk']) });
   assert.deepEqual(initializeFavoritesPlaylist(storage)[0].tracks, ['abcdefghijk']);
-  assert.equal(storage.getItem(MUSIC_PLAYLISTS_KEY), '{broken');
+  assert.equal(storage.getItem(musicPlaylistsKey('arknights')), '{broken');
 });

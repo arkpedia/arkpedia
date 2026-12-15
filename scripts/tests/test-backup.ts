@@ -4,7 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { BACKUP_KIND, BACKUP_STORES, applyBackup, formatBackup, parseBackup } from '../../lib/account/backup';
 import { readImportFile } from '../../lib/account/importFile';
-import { MUSIC_FAVORITES_EVENT, MUSIC_FAVORITES_KEY } from '../../lib/music/musicFavorites';
+import { MUSIC_FAVORITES_EVENT, musicFavoritesKey } from '../../lib/music/musicFavorites';
 
 const memory = (entries: Record<string, string>) => ({ getItem: (key: string) => (key in entries ? entries[key] : null) });
 const account = JSON.stringify({ version: 1, server: 'en', importedAt: '2026-10-02T12:00:00.000Z', doctor: 'D#1', operators: ['Amiya'], skins: [], cleared: ['main_00-01'] });
@@ -77,7 +77,7 @@ test('a restore tells each store\'s readers, each event once, the music player\'
   const events = new Set(file.stores.flatMap((store) => (store.event ? [store.event] : [])));
   assert.deepEqual(new Set(told), events);
   assert.ok(told.includes(MUSIC_FAVORITES_EVENT), 'the player holds the favourites on every page: it is told');
-  assert.equal(BACKUP_STORES.find((store) => store.key === MUSIC_FAVORITES_KEY)?.event, MUSIC_FAVORITES_EVENT);
+  assert.equal(BACKUP_STORES.find((store) => store.key === musicFavoritesKey('arknights'))?.event, MUSIC_FAVORITES_EVENT);
 });
 
 /** The app shell: what is mounted on every page, the Account page included, for the whole visit. */
@@ -104,5 +104,5 @@ test('a store no event tells is held by nothing of the app shell', () => {
   }
   assert.deepEqual(held, [], 'give the store an event its readers listen for (BACKUP_STORES)');
   // Not vacuous: the favourites are held by the shell, under their constant.
-  assert.ok(files.some((file) => /\bMUSIC_FAVORITES_KEY\b/.test(fs.readFileSync(file, 'utf8'))));
+  assert.ok(files.some((file) => /\bmusicFavoritesKey\(PLAYER_LIBRARY\)/.test(fs.readFileSync(file, 'utf8'))));
 });

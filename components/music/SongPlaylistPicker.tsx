@@ -4,12 +4,13 @@ import { useAnchoredPopover } from '@/components/ui/useAnchoredPopover';
 import XButton from '@/components/ui/XButton';
 import TransportIcon from './TransportIcons';
 import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
-import { MUSIC_FAVORITES_EVENT, MUSIC_FAVORITES_KEY } from '@/lib/music/musicFavorites';
-import { addSongToPlaylists, MUSIC_PLAYLISTS_EVENT, MUSIC_PLAYLISTS_KEY, readPlaylists, writePlaylists, isFavoritesPlaylistName, FAVORITES_PLAYLIST_ID, type MusicPlaylist } from '@/lib/music/musicPlaylists';
+import { MUSIC_FAVORITES_EVENT, musicFavoritesKey } from '@/lib/music/musicFavorites';
+import { addSongToPlaylists, MUSIC_PLAYLISTS_EVENT, musicPlaylistsKey, readPlaylists, writePlaylists, isFavoritesPlaylistName, FAVORITES_PLAYLIST_ID, type MusicPlaylist } from '@/lib/music/musicPlaylists';
 import { useNoticeText } from '@/components/community/notice';
 import { noteOf, type PlayerNote } from './notice';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
+import { PLAYER_LIBRARY } from '@/lib/music/edition';
 
 type Song = { id: string; title: string };
 
@@ -54,7 +55,7 @@ export function PlaylistOptions({ song, onClose, onBack }: { song: Song; onClose
   const noteText = useNoticeText(MUSIC_PLAYER_TEXT);
   useEffect(() => {
     const read = () => { try { setPlaylists(readPlaylists(window.localStorage)); } catch { setNote({ key: 'picker.couldNotLoad' }); } };
-    const storage = (event: StorageEvent) => { if (event.key === MUSIC_PLAYLISTS_KEY || event.key === MUSIC_FAVORITES_KEY || event.key === null) read(); };
+    const storage = (event: StorageEvent) => { if (event.key === musicPlaylistsKey(PLAYER_LIBRARY) || event.key === musicFavoritesKey(PLAYER_LIBRARY) || event.key === null) read(); };
     read();
     window.addEventListener(MUSIC_PLAYLISTS_EVENT, read);
     window.addEventListener(MUSIC_FAVORITES_EVENT, read);

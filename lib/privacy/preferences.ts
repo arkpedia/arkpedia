@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
-export const PRIVACY_KEY = process.env.NEXT_PUBLIC_ENDFIELD_EDITION === '1' ? 'endfield:privacy:v1' : 'arkpedia:privacy:v1';
+import { SITE_EDITION } from '@/lib/edition/edition';
+/** Each edition's site has asked its own privacy question so far; one choice for both is the owner's call (docs/features/endfield.md). */
+export const PRIVACY_KEY = SITE_EDITION === 'endfield' ? 'endfield:privacy:v1' : 'arkpedia:privacy:v1';
 const EVENT = 'arkpedia:privacy-changed';
 const VALID_FOR = 180 * 24 * 60 * 60 * 1000;
 export type PrivacyChoices = { analytics: boolean; externalMedia: boolean };
