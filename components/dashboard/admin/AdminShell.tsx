@@ -335,7 +335,7 @@ export default function AdminShell({ title, current, pathname, onSelect, onNavig
           </div>
         </main>
         {palette && <CommandPalette entries={paletteEntries} onClose={() => setPalette(false)} />}
-        {drawer && <ModalDialog ariaLabel="Admin sections" overlayClassName={styles.drawerOverlay} className={styles.drawer} onClose={() => setDrawer(false)}>
+        {drawer && <ModalDialog ariaLabel="Admin sections" motion="none" overlayClassName={styles.drawerOverlay} className={styles.drawer} onClose={() => setDrawer(false)}>
           <div data-admin-drawer>
           <div className={styles.drawerHead}>
             <span className="label-tag">Sections</span>

@@ -1461,3 +1461,107 @@
     from { color: var(--teal); border-color: color-mix(in srgb, var(--teal) 60%, transparent); }
   }
 }
+
+/* --- Motion sweep 2026-12: U2 overlays, menus, tabs -------------------------------------
+   Every overlay arrives one way, and a menu, a tab's panel, a record and the artwork viewer
+   come from where the reader pressed. Each plays on the reader's own open or switch. Exits
+   stay instant (the parts unmount on close), so every exit is the faster. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Dialogs (components/account/ImportDialog.tsx, components/ui/ModalDialog.tsx): every box
+     rises into place over a fading ground, as the site search and the filter sheet do. A
+     ModalDialog's box moves, never the <dialog>, which carries the glass's blur. Boxes with
+     an entrance of their own stay out: the filter sheet (the same one, above), an event's
+     scene and entrance, a drawer passing motion="none" (the admin's slides in, from its
+     own hook) and Endfield's drawer (below). */
+  .account-dialog[open]:not(.filter-sheet, .event-scene-dialog, .event-entrance),
+  dialog.modal-overlay[open]:not([data-dialog-motion="none"], .ef-nav-drawer) > .modal-box { animation: site-search-in 0.18s var(--ease); }
+  .account-dialog[open]:not(.filter-sheet, .event-scene-dialog, .event-entrance)::backdrop,
+  dialog.modal-overlay[open]:not([data-dialog-motion="none"], .ef-nav-drawer)::backdrop { animation: site-search-ground-in 0.16s ease; }
+  /* Endfield (endfield/): a record's panel unfolds downward like a hardware shutter instead.
+     It ends on an inset wider than its 70px shadow at a 20px drop, so the shadow is never cut
+     at the end and nothing pops when the clip comes off. The ground fades as above. */
+  :root[data-edition="endfield"] dialog.account-dialog[open]:not(.filter-sheet, .event-scene-dialog, .event-entrance) { animation: ef-panel-unfold 300ms cubic-bezier(0.16, 1, 0.3, 1); }
+  @keyframes ef-panel-unfold {
+    from { clip-path: inset(0 0 100% 0); }
+    to { clip-path: inset(-60px -80px -100px -80px); }
+  }
+  /* Endfield's phone drawer (endfield/components/Navigation.tsx) unrolls from the edge the
+     hamburger is on. Its box has no shadow, so the clip cuts nothing it should show. */
+  :root[data-edition="endfield"] dialog.ef-nav-drawer[open] > .modal-box { animation: ef-drawer-unroll 260ms cubic-bezier(0.16, 1, 0.3, 1); }
+  :root[data-edition="endfield"] dialog.ef-nav-drawer[open]::backdrop { animation: site-search-ground-in 180ms ease; }
+  @keyframes ef-drawer-unroll {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0); }
+  }
+
+  /* Menus (StyledSelect, ActionPopover and SuggestMenu carry data-popover; the header's menus
+     are .site-nav-pop): one entrance, from the trigger's side. --pop-from is 4px on a menu
+     placed above its trigger: a custom property and not a second animation, so a menu that
+     changes sides while open (its placement runs again on scroll and resize) never starts
+     over. Individual translate, so nothing a menu places with transform is touched. */
+  [data-popover],
+  .site-nav-pop { animation: popover-in 140ms var(--ease); }
+  @keyframes popover-in { from { opacity: 0; translate: 0 var(--pop-from, -4px); } }
+
+  /* The phone drawer's scrim (components/layout/MobileNavDrawer.tsx) stays mounted, so it
+     fades out with the drawer's 0.25s slide as well as in, a little faster out. */
+  .mobile-nav-overlay { transition: opacity 200ms ease-in; }
+  .mobile-nav-overlay.open { transition: opacity 250ms ease; }
+
+  /* Music notices (components/music/MusicTransportBar.tsx): a notice's words rise in, and one
+     that times out draws a hairline along the row's foot that drains over exactly the time it
+     stays up (--notice-ms, the bar's own timer, which never pauses), so the reader sees how
+     long Undo is there. Neutral ink: a clock, not the current thing. a and b take turns with
+     each new notice, so the next one starts both over; edition-timer is the edition switch's
+     drain, notice-drain its twin. Drawn here only: under reduced motion there is no line. */
+  .music-transport-notice[data-notice="a"] > * { animation: notice-in-a 180ms var(--ease); }
+  .music-transport-notice[data-notice="b"] > * { animation: notice-in-b 180ms var(--ease); }
+  .music-transport-notice[data-expires]::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 1px;
+    background: var(--text-dim);
+    transform-origin: left;
+    pointer-events: none;
+  }
+  .music-transport-notice[data-expires][data-notice="a"]::after { animation: edition-timer var(--notice-ms, 5s) linear both; }
+  .music-transport-notice[data-expires][data-notice="b"]::after { animation: notice-drain var(--notice-ms, 5s) linear both; }
+  @keyframes notice-in-a { from { opacity: 0; translate: 0 6px; } }
+  @keyframes notice-in-b { from { opacity: 0; translate: 0 6px; } }
+  @keyframes notice-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+  /* Tab panels (components/ui/Tabs.tsx): the panel a switch shows comes in from the side of
+     the tab chosen, after the underline. Not the operator's skill panel, whose title hands
+     off and whose details only brighten (a reader flips its tabs to compare), nor an event
+     page's panels, which reveal with its artwork, nor on Endfield, whose moves are cuts. */
+  :root:not([data-edition="endfield"]) [role="tabpanel"][data-tab-enter="next"]:not(.artwork-page *, :has(.op-skill-step-detail)) { animation: tab-panel-next 240ms var(--ease); }
+  :root:not([data-edition="endfield"]) [role="tabpanel"][data-tab-enter="prev"]:not(.artwork-page *, :has(.op-skill-step-detail)) { animation: tab-panel-prev 240ms var(--ease); }
+  @keyframes tab-panel-next { from { opacity: 0; translate: 16px 0; } }
+  @keyframes tab-panel-prev { from { opacity: 0; translate: -16px 0; } }
+
+  /* Records opened from a card (components/ui/RecordDialog.tsx, originFromFocus): the record
+     grows out of the card that was pressed. The origin is put at the card's centre before the
+     first paint; scale is its own property, so the box keeps its centring translate. Without
+     a card to come from (a deep link, a Safari click) nothing is set and nothing plays. */
+  .record-dialog[data-from-card] { animation: record-open 240ms var(--ease) backwards; }
+  .record-dialog-wrap:has(> [data-from-card]) > .record-dialog-back { animation: site-search-ground-in 0.16s ease; }
+  @keyframes record-open { from { opacity: 0; scale: 0.94; } }
+
+  /* The artwork viewer (components/skins/SkinZoomOverlay.tsx) opens out of the picture that
+     was pressed: its aperture widens from that picture's box (--zoom-from, set before the
+     first paint) to the whole screen, scrim and art together, and the controls follow. With
+     no picture to come from it opens from just inside the screen. Closing stays instant. */
+  .skin-zoom-overlay[data-zoom-from] { animation: zoom-aperture-in 320ms var(--ease) backwards; }
+  .skin-zoom-overlay[data-zoom-fallback] { animation: zoom-aperture-fallback 220ms var(--ease) backwards; }
+  .skin-zoom-overlay:is([data-zoom-from], [data-zoom-fallback]) .skin-zoom-controls { animation: zoom-controls-in 180ms var(--ease) 80ms backwards; }
+  @keyframes zoom-aperture-in {
+    from { clip-path: var(--zoom-from); }
+    to { clip-path: inset(0 round 0); }
+  }
+  @keyframes zoom-aperture-fallback {
+    from { clip-path: inset(6%); opacity: 0; }
+    to { clip-path: inset(0); opacity: 1; }
+  }
+  @keyframes zoom-controls-in { from { opacity: 0; } }
+}

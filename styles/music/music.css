@@ -652,7 +652,7 @@ body [data-music-clearance] main { padding-bottom: calc(var(--page-gutter) + 76p
 .music-list-btn { display: inline-flex; align-items: center; justify-content: center; }
 .music-list-btn[aria-current="page"] { border-color: var(--teal); background: var(--teal-dim); color: var(--teal); }
 /* A queue action's result: one line, reserved so its arrival moves nothing. */
-.music-transport-notice { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 28px; color: var(--text); font-size: 12px; }
+.music-transport-notice { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 28px; color: var(--text); font-size: 12px; }
 .music-transport-notice:empty { min-height: 0; }
 .music-discover-page > .music-player-bottombar { margin-top: var(--section-gap); }
 /* 44px targets on touch screens (WCAG 2.5.5), the transport, row actions and tabs alike. */

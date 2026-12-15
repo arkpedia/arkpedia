@@ -131,7 +131,7 @@ test('on the phone, the search button opens search and not the menu drawer', asy
   await page.goto('/schedule');
   await page.getByRole('button', { name: 'Search Arkpedia' }).tap();
   await expect(page.getByRole('combobox', { name: 'Search Arkpedia' })).toBeFocused();
-  await expect(page.locator('.mobile-nav-overlay')).toHaveCount(0);
+  await expect(page.locator('.mobile-nav-overlay.open')).toHaveCount(0);
 });
 
 test('on the phone the pop-up has a × that closes it: it fills the screen and there is no Esc key', async ({ page }, info) => {

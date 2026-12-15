@@ -4,7 +4,7 @@ import { endfieldOnly } from '@/lib/music/edition';
 import { useRouter } from 'next/router';
 import { isQueuePanelOpen, queuePanelHref } from '@/lib/music/queuePanelHref';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
 import { useCrossFadeTitle } from '@/lib/music/useCrossFadeTitle';
 import AlbumCover from './AlbumCover';
@@ -162,7 +162,11 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
         if (onMusicPage || event.key !== 'Escape' || event.defaultPrevented || panelOpen || (event.target as Element).closest('[role="dialog"]')) return;
         event.stopPropagation(); if (endfieldOnly) pausePlayback(); minimizeMusicPlayer();
       }}>
-      <div className="music-transport-notice" role="status">
+      {/* data-notice turns a/b with each new notice, so its entrance and the drain line of one that
+          times out (--notice-ms, this timer's length) start over without remounting its buttons. */}
+      <div className="music-transport-notice" role="status" data-notice={notice ? (notice.id % 2 ? 'a' : 'b') : undefined}
+        data-expires={notice && !notice.playback ? '' : undefined}
+        style={notice && !notice.playback ? { '--notice-ms': `${notice.undo ? UNDO_NOTICE_MS : NOTICE_MS}ms` } as CSSProperties : undefined}>
         {notice && <>
           <span>{text(`notice.${notice.key}`, { ...notice.params, title: notice.params?.title ?? text('player.thisSong') })}</span>
           {fallback && <a className="ghost btn-sm" href={fallback} target="_blank" rel="noreferrer">{text('more.youtube')} <ExternalLinkIcon /></a>}

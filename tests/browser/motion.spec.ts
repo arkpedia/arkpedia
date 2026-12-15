@@ -1265,3 +1265,78 @@ test.describe('the tools move on the reader\'s press only, and only in paint', (
     });
   }
 });
+
+/* The overlays, menus and tabs (styles/core/motion.css, "Motion sweep 2026-12: U2 overlays,
+   menus, tabs"): each plays on the reader's own open or switch and nothing at load, and under
+   reduced motion nothing plays at all: document.getAnimations() stays empty after the press. */
+interface OverlayPress { route: string; plays: string; press: (page: Page) => Promise<boolean> }
+const OVERLAY_PRESSES: OverlayPress[] = [
+  {
+    route: '/pull-planner', plays: 'site-search-in',
+    press: async (page) => {
+      const past = page.locator('#tab-past');
+      if (!(await past.count())) return false;
+      await past.click();
+      await expect(page.getByRole('dialog', { name: 'Past events' })).toBeVisible();
+      return true;
+    },
+  },
+  {
+    route: '/world', plays: 'popover-in',
+    press: async (page) => {
+      const trigger = page.locator('.site-nav-trigger:visible').first();
+      if (!(await trigger.count())) return false;
+      await trigger.click();
+      return true;
+    },
+  },
+  {
+    route: '/world', plays: 'tab-panel-next',
+    press: async (page) => {
+      const next = page.locator('[role="tablist"]:visible').first().locator('[role="tab"][aria-selected="true"] ~ [role="tab"]:not([disabled])').first();
+      if (!(await next.count())) return false;
+      await next.click();
+      return true;
+    },
+  },
+];
+test.describe('the overlays, menus and tabs move on the reader\'s open only', () => {
+  for (const item of OVERLAY_PRESSES) {
+    test(`${item.route}: ${item.plays} plays on the press, nothing at load or under reduced motion`, async ({ browser }, info) => {
+      test.skip(info.project.name !== 'desktop', 'one width is enough: the motion is the same at both');
+      for (const motion of ['no-preference', 'reduce'] as const) {
+        const context = await contextFor(browser, info, motion);
+        const page = await context.newPage();
+        await readOnly(page);
+        await page.goto(item.route);
+        await settle(page);
+        const atLoad = await running(page);
+        expect(atLoad.filter((name) => name.startsWith(item.plays)), 'nothing of it plays at load').toEqual([]);
+        const sampled = new Set<string>();
+        await page.exposeFunction('motionU2Seen', (name: string) => { sampled.add(name); });
+        await page.evaluate(() => {
+          const report = (window as unknown as { motionU2Seen: (name: string) => void }).motionU2Seen;
+          const sent = new Set<string>();
+          const frame = () => {
+            for (const a of document.getAnimations()) {
+              const name = (a as CSSAnimation).animationName ?? (a as CSSTransition).transitionProperty;
+              if (name && !sent.has(name)) { sent.add(name); report(name); }
+            }
+            requestAnimationFrame(frame);
+          };
+          frame();
+        });
+        const pressed = await item.press(page);
+        test.skip(!pressed, `${item.route} has nothing to press here`);
+        if (motion === 'no-preference') {
+          await expect.poll(() => sampled.has(item.plays), { message: `${item.plays} starts after the press`, timeout: 5000 }).toBe(true);
+        } else {
+          await page.waitForTimeout(500);
+          expect([...sampled], 'nothing plays under reduced motion').toEqual([]);
+          expect(await running(page), 'nothing runs after the press under reduced motion').toEqual([]);
+        }
+        await context.close();
+      }
+    });
+  }
+});

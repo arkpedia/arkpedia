@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
+import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { XGlyph } from './XButton';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { COMMON_TEXT } from '@/components/ui/strings';
@@ -245,6 +246,37 @@ export default function Tabs<V extends string | number>({
     for (const tab of Array.from(strip.children)) if (tab !== indicator) observer?.observe(tab);
     return () => { live = false; observer?.disconnect(); window.removeEventListener('resize', resized); indicator.removeEventListener('transitionend', settle); strip.removeEventListener('scroll', scrolled); };
   }, [value, optionKeys]);
+
+  /* The panel a switch shows comes in from the side of the tab chosen (motion.css, after the
+     underline it follows). Only on a change of value after the first, and only from a tab
+     still in the strip: the first panel is the page's own. Set again from nothing (remove,
+     reflow, set) so a quick switch back restarts it, and cleared when it ends, or at once
+     where motion.css gives the panel none; never set under reduced motion. The options are
+     read only for where the last value sat: a change of value is what drives it. */
+  const shown = useRef<{ value: V } | null>(null);
+  useClientLayoutEffect(() => {
+    const before = shown.current;
+    shown.current = { value };
+    if (!before || before.value === value) return;
+    const from = options.findIndex((o) => o.value === before.value);
+    if (from < 0 || current < 0) return;
+    if (reducedMotion()) return;
+    const panel = document.getElementById(panelId(id, value));
+    if (!panel) return;
+    const entering = (a: Animation) => (a as CSSAnimation).animationName?.startsWith('tab-panel-');
+    panel.removeAttribute('data-tab-enter');
+    void panel.offsetWidth;
+    panel.setAttribute('data-tab-enter', current > from ? 'next' : 'prev');
+    if (!panel.getAnimations().some(entering)) { panel.removeAttribute('data-tab-enter'); return; }
+    const done = (event: AnimationEvent) => {
+      if (event.target !== panel || !event.animationName.startsWith('tab-panel-')) return;
+      panel.removeAttribute('data-tab-enter');
+      panel.removeEventListener('animationend', done);
+    };
+    panel.addEventListener('animationend', done);
+    // A switch before it ends, or the strip going, leaves no mark on this panel.
+    return () => { panel.removeEventListener('animationend', done); panel.removeAttribute('data-tab-enter'); };
+  }, [value, id]);
 
   return (
     <>

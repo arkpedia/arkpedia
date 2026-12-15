@@ -260,7 +260,8 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
           the bar's height never changes. It changed twice in one day. */}
       <div className="mobile-nav-spacer" aria-hidden="true" />
 
-      {open && <div className="mobile-nav-overlay" onClick={() => setOpen(false)} />}
+      {/* Always there, drawn by .open, so the scrim fades out with the drawer as well as in. */}
+      <div className={`mobile-nav-overlay${open ? ' open' : ''}`} aria-hidden="true" onClick={() => setOpen(false)} />
 
       <div
         ref={drawerRef}

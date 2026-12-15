@@ -38,7 +38,7 @@ export default function SynergyRecord({ group, emblem, onClose }: { group: Syner
   const kind = t(group.type === 'class' ? 'synergies.class' : 'synergies.faction');
 
   return (
-    <RecordDialog label={t('synergy.label', { name })} onClose={onClose} className="technique-record">
+    <RecordDialog label={t('synergy.label', { name })} onClose={onClose} className="technique-record" originFromFocus>
       <div className="synergy-record-head">
         <SynergyEmblem group={group} emblem={emblem} size={48} />
         <div>

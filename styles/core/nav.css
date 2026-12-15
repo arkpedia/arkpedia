@@ -302,13 +302,8 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   box-shadow: 0 12px 28px rgb(0 0 0 / 0.38);
-  animation: site-nav-pop-in 0.14s ease;
 }
 :root[data-theme="light"] .site-nav-pop { box-shadow: 0 12px 28px rgb(15 25 35 / 0.13); }
-@keyframes site-nav-pop-in {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: none; }
-}
 .site-nav-popitem {
   text-transform: none;
   letter-spacing: normal;
@@ -437,21 +432,22 @@ html[data-route="pending"] :is(.site-nav, .mobile-nav-bar)::after { opacity: 0.3
    companion's pieces sit at 4. */
 ::view-transition-group(mobile-nav) { z-index: 60; }
 
-/* Fades in on the drawer's own curve. It used to appear at full strength the
-   instant the drawer began sliding, so the page went dark before the menu
-   arrived. Mounted only while open, so it animates from the .open class rather
-   than needing the drawer's visibility-delay trick. */
+/* Mounted always and drawn only while the drawer is open (.open), so it can fade
+   out with the drawer's slide as well as in (motion.css); closed, it is clear and
+   takes no press. It used to be mounted only while open and vanished the instant
+   the drawer began to slide away. */
 .mobile-nav-overlay {
   display: none;
   position: fixed;
   inset: 0;
   background: rgb(0 0 0 / 0.55);
   z-index: 65;
-  animation: mobile-nav-overlay-in 0.25s ease;
+  opacity: 0;
+  pointer-events: none;
 }
-@keyframes mobile-nav-overlay-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+.mobile-nav-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .mobile-nav-drawer {
@@ -704,13 +700,10 @@ html[data-route="pending"] :is(.site-nav, .mobile-nav-bar)::after { opacity: 0.3
    audit:styles motionScope). */
 @media (prefers-reduced-motion: reduce) {
   .site-nav-link,
-  .site-nav-trigger,
-  .site-nav-pop {
+  .site-nav-trigger {
     transition: none;
-    animation: none;
   }
   .mobile-nav-drawer { transition: none; }
-  .mobile-nav-overlay { animation: none; }
 }
 
 /* Header utilities share the wider page frame. */

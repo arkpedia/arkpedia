@@ -11,6 +11,9 @@ import { animationButtons } from '@/lib/skins/dynamicArt';
 import type { DynamicArtworkStatus } from './DynamicArtwork';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { SKINS_TEXT } from './strings';
+import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
+import { focusSource } from '@/lib/ui/focusSource';
+import { reducedMotion } from '@/lib/ui/reducedMotion';
 
 /* The animated artwork and the Spine runtime it draws with load only when the reader presses
    Animated: this file's chunk, then the runtime's, then the model (scripts/tests/test-dynamic-art.ts). */
@@ -61,6 +64,20 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
   const dialogRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  /* The view opens out of the picture that was pressed (styles/core/motion.css): before the
+     first paint, and before the effect below moves focus in, the aperture's starting box is
+     the focused picture's (--zoom-from), or, with none to come from (Safari leaves a clicked
+     button unfocused), a fallback. Nothing under reduced motion. Closing stays instant. */
+  useClientLayoutEffect(() => {
+    const overlay = dialogRef.current;
+    if (!overlay || reducedMotion()) return;
+    const from = focusSource(overlay.ownerDocument);
+    if (!from) { overlay.setAttribute('data-zoom-fallback', ''); return; }
+    const o = overlay.getBoundingClientRect();
+    const edge = (n: number) => `${Math.max(0, Math.round(n))}px`;
+    overlay.style.setProperty('--zoom-from', `inset(${edge(from.top - o.top)} ${edge(o.right - from.right)} ${edge(o.bottom - from.bottom)} ${edge(from.left - o.left)} round 4px)`);
+    overlay.setAttribute('data-zoom-from', '');
+  }, []);
   useEffect(() => {
     const previousFocus = document.activeElement as HTMLElement | null;
     closeRef.current?.focus({ preventScroll: true });

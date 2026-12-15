@@ -168,7 +168,7 @@ export default function Navigation() {
       </div>
     </div>
     <div className="mobile-nav-spacer" aria-hidden="true" />
-    {drawer && <ModalDialog className={styles.drawer} overlayClassName={styles.overlay} ariaLabel="Navigation" onClose={() => setDrawer(false)}>
+    {drawer && <ModalDialog className={styles.drawer} overlayClassName={`${styles.overlay} ef-nav-drawer`} ariaLabel="Navigation" onClose={() => setDrawer(false)}>
       <div className={styles.top}>
         <EndfieldEditionSwitch place="drawer"><Brand /></EndfieldEditionSwitch>
         <XButton label="Close menu" onClick={() => setDrawer(false)} />

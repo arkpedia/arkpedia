@@ -28,6 +28,9 @@ export function useAnchoredPopover(width: number, align: 'start' | 'end' = 'star
   const setOpen = onOpenChange ? controlledSetOpen : setInternalOpen;
   const menuRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState({ left: 0, top: 0, maxHeight: cap, width });
+  /* Which side of the trigger the menu went, for its entrance (styles/core/motion.css): kept
+     apart from menuStyle, which callers spread into style as it is. */
+  const [below, setBelow] = useState(true);
   const router = useRouter();
   const close = useCallback(() => { if (onOpenChange) onOpenChange(false); else setInternalOpen(false); }, [onOpenChange]);
   const closeOnRouteChange = controller?.closeOnRouteChange !== false;
@@ -64,6 +67,7 @@ export function useAnchoredPopover(width: number, align: 'start' | 'end' = 'star
         top: useBelow ? r.bottom + 6 : Math.max(gap, r.top - height - 6),
         maxHeight,
       });
+      setBelow(useBelow);
     };
     place();
     const observer = new ResizeObserver(place);
@@ -94,5 +98,5 @@ export function useAnchoredPopover(width: number, align: 'start' | 'end' = 'star
       window.removeEventListener('scroll', place, true);
     };
   }, [open, width, align, close, buttonRef, consumeEscape, cap]);
-  return { open, setOpen, close, buttonRef, menuRef, menuStyle: position };
+  return { open, setOpen, close, buttonRef, menuRef, menuStyle: position, below };
 }

@@ -1,4 +1,4 @@
-import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useRef, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import styles from './StyledSelect.module.css';
 
 export interface SuggestMenuProps<T> {
@@ -65,7 +65,7 @@ export default function SuggestMenu<T>({
      so intercept it before it reaches the control under the dismissed row. */
   const press = useRef<{ row: number; pointer: number; x: number; y: number } | null>(null);
   return (
-    <div id={id} role="listbox" aria-label={label}
+    <div id={id} role="listbox" aria-label={label} data-popover="" style={upward ? { '--pop-from': '4px' } as CSSProperties : undefined}
       className={`${styles.menu} ${styles.suggest}${upward ? ` ${styles.suggestUp}` : ''}`}>
       {items.length === 0 && empty ? <div className={styles.empty} role="presentation">{empty}</div> : null}
       {items.map((item, index) => {
