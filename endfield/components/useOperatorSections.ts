@@ -85,8 +85,16 @@ export function useOperatorSections(name: string) {
       const desktop = getComputedStyle(area).overflowY === 'auto';
       const top = desktop ? area.getBoundingClientRect().top : mobileInset(bar);
       let current = desktop ? 'overview' : 'artwork';
+      // Scrolled to the very end, the last sections can never reach the top line: a short one
+      // there (voice lines searched down to one) would leave the one above it current, and the
+      // search's operator pick would then open that one. At the end, the last section begun in
+      // view is current.
+      const scrolled = desktop ? area.scrollTop : window.scrollY;
+      const end = scrolled > 0 && (desktop ? area.scrollTop + area.clientHeight >= area.scrollHeight - 2
+        : window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2);
+      const line = end ? (desktop ? area.getBoundingClientRect().bottom : window.innerHeight) - 30 : top + 30;
       for (const section of sections) {
-        if (section.getBoundingClientRect().top > top + 30) break;
+        if (section.getBoundingClientRect().top > line) break;
         current = section.dataset.operatorSection ?? section.dataset.skill ?? current;
       }
       setActive(current);
