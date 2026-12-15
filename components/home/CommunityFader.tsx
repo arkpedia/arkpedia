@@ -83,8 +83,11 @@ export default function CommunityFader({ videos, now, context, event }: Props) {
   const [interactionKey, setInteractionKey] = useState(0);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   // Held while the pointer or keyboard focus is on the panel: a slide the reader is about to
-  // open never swaps out from under them.
-  const [paused, setPaused] = useState(false);
+  // open never swaps out from under them. Two holds, so the pointer leaving never releases a
+  // panel that still holds focus.
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const paused = hovered || focused;
   // The event's days in UTC on the server and the first render, so hydration has nothing to
   // correct, then in the reader's own zone (as components/ui/LocalTime.tsx does).
   const [zone, setZone] = useState<string | undefined>('UTC');
@@ -189,8 +192,8 @@ export default function CommunityFader({ videos, now, context, event }: Props) {
 
   return (
     <section ref={panelRef} className="front-panel front-home-panel front-community-panel"
-      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPaused(false); }}>
+      onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false); }}>
       <h2 className="section-title">{t('community.title')}</h2>
       {/* Every slide is in the markup, stacked in one grid cell, and only the current one shows:
           the panel is as tall as its tallest slide, so turning one never moves the page
@@ -218,7 +221,8 @@ export default function CommunityFader({ videos, now, context, event }: Props) {
             ) : slide(item)}
           </div>
         ))}
-        {canTurn && <CarouselTimer key={cycle} ms={FADE_INTERVAL_MS} held={held} />}
+        {/* From the first start of the timer, so the line never runs ahead of it before hydration. */}
+        {canTurn && cycle > 0 && <CarouselTimer key={cycle} ms={FADE_INTERVAL_MS} held={held} />}
       </div>
 
       {slides.length > 1 && (

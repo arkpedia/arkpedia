@@ -61,14 +61,16 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
   // Held while the pointer or keyboard focus is in the panel (as Community does: a turn would
   // make the focused slide inert and drop keyboard focus), and while it is off screen, where
   // nobody is watching it turn.
-  const [pointed, setPointed] = useState(false);
+  // Two holds, not one: the pointer leaving must not release a panel that still holds focus.
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [offscreen, setOffscreen] = useState(false);
   const [startCard, setStartCard] = useState<EventStartCard | null>(null);
   const panelRef = useRef<HTMLElement>(null);
   const resumeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showingStartCard = startCard !== null;
   const canTurn = slides.length > 1;
-  const held = paused || pointed || offscreen || showingStartCard;
+  const held = paused || hovered || focused || offscreen || showingStartCard;
   // Counts each start of the turn's timer, so the timer bar starts over with it.
   const [cycle, setCycle] = useState(0);
 
@@ -109,8 +111,8 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
 
   return (
     <section ref={panelRef} className="front-panel front-home-panel front-events-panel"
-      onMouseEnter={() => setPointed(true)} onMouseLeave={() => setPointed(false)}
-      onFocus={() => setPointed(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPointed(false); }}>
+      onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false); }}>
       <h2 className="section-title">{t('events.title')}</h2>
       {slides.length === 0 && <p className="hint">{t('events.none')}</p>}
       {/* Overlap the slides in one grid cell so the tallest caption reserves the space
@@ -150,7 +152,8 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
             </div>}
           </div>;
         })}
-        {canTurn && <CarouselTimer key={cycle} ms={SLIDE_INTERVAL_MS} held={held} />}
+        {/* From the first start of the timer, so the line never runs ahead of it before hydration. */}
+        {canTurn && cycle > 0 && <CarouselTimer key={cycle} ms={SLIDE_INTERVAL_MS} held={held} />}
       </div>
 
       {slides.length > 1 && (
