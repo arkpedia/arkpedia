@@ -12,7 +12,12 @@ type Skill = Operator['details']['skills'][number];
 
 function Ability({ skill, ranks }: { skill: Skill; ranks: Rank[] }) {
   const [level, setLevel] = useState(skill.level);
+  /* The rank shown before the reader's last move (null until they move it). The values it
+     changed tick (data-ef-tick, styles/core/motion.css); a tile is keyed by its value, so
+     only a changed one remounts and plays, and nothing plays on first paint. */
+  const [previous, setPrevious] = useState<number | null>(null);
   const rank = ranks.find(item => item.level === level);
+  const before = previous === null ? null : ranks.find(item => item.level === previous);
   const label = skillLabels[skill.kind];
   return <article id={`operator-${skill.kind}`} data-skill={skill.kind} tabIndex={-1} aria-label={label} className={styles.ability}>
     <div className={styles.skillTitle}>
@@ -25,14 +30,19 @@ function Ability({ skill, ranks }: { skill: Skill; ranks: Rank[] }) {
     </div>
     {ranks.length > 1 && <div className={page.skillLevelControl}>
       <label htmlFor={`rank-${skill.kind}`}>Rank</label>
-      <span className={page.skillLevelValue} aria-hidden="true">{level} / {ranks.length}</span>
+      <span key={level} className={page.skillLevelValue} aria-hidden="true" data-ef-rank-readout
+        data-ef-tick={previous !== null || undefined}>{level} / {ranks.length}</span>
       <input id={`rank-${skill.kind}`} type="range" min={1} max={ranks.length} step={1}
-        aria-label={`${label} rank`} value={level} onChange={event => setLevel(Number(event.target.value))} />
+        aria-label={`${label} rank`} value={level} onChange={event => {
+          setPrevious(level);
+          setLevel(Number(event.target.value));
+        }} />
     </div>}
     <div className="op-skill-step-detail">
       <p>{renderGameText(rank?.description || ranks[0]?.description || skill.description)}</p>
       {!!rank?.stats.length && <dl className={`${page.skillMetrics} ${styles.metrics}`}>
-        {rank.stats.map(({ name, value }, i) => <div key={`${name}-${i}`}><dt>{name}</dt><dd>{value}</dd></div>)}
+        {rank.stats.map(({ name, value }, i) => <div key={`${name}-${i}-${value}`} data-ef-metric
+          data-ef-tick={(before && before.stats[i]?.value !== value) || undefined}><dt>{name}</dt><dd>{value}</dd></div>)}
       </dl>}
     </div>
   </article>;

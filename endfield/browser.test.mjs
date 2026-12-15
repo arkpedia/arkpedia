@@ -307,6 +307,64 @@ for (const width of [320, 390, 1360]) {
   });
 }
 
+/* The artwork's shutter, the rotation countdown and the rank tick (styles/core/motion.css, U5)
+   paint only: every box on the page, and its height, are the same with motion on and off, and
+   under reduced motion nothing animates at all. */
+async function driveArtworkMotion(page, reducedMotion) {
+  const played = [];
+  await page.exposeFunction('motionPlayed', name => played.push(name));
+  await page.addInitScript(() => document.addEventListener('animationstart', event => window.motionPlayed(event.animationName)));
+  await page.goto('/operators/perlica');
+  const next = page.getByRole('button', { name: 'Next artwork' });
+  await expect(page.locator('#operator-artwork img')).toBeVisible();
+  if (!await next.count()) return null;
+  // The shutter cuts away the picture last fully in, so let the first one arrive.
+  await expect.poll(() => page.locator('#operator-artwork img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  if (reducedMotion === 'no-preference') {
+    // Rotating with motion on: the countdown bar is the clock, and it is running.
+    const bar = page.locator('[data-ef-countdown]');
+    await expect(bar).toHaveCount(1);
+    assert.deepEqual(await bar.evaluate(node => node.getAnimations().map(animation => [animation.animationName, animation.playState])), [['ef-countdown', 'running']]);
+  } else {
+    await expect(page.locator('[data-ef-countdown]')).toHaveCount(0);
+  }
+  await next.click();
+  await expect(page.locator('#operator-artwork img')).toHaveAttribute('alt', /Potential 1/);
+  await expect.poll(() => page.locator('#operator-artwork img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.locator('[data-ef-turn]')).toHaveCount(0);
+  const rank = page.getByRole('slider', { name: 'Battle Skill rank' });
+  if (await rank.count()) await rank.press('End');
+  await page.waitForTimeout(700);
+  if (reducedMotion === 'reduce') assert.deepEqual(await page.evaluate(() => document.getAnimations().length), 0);
+  return {
+    played,
+    ranked: await rank.count() > 0,
+    layout: await page.evaluate(() => ({
+      height: document.documentElement.scrollHeight,
+      boxes: [...document.querySelectorAll('main *')].filter(node => !node.closest('[data-ef-countdown]')).map(node => {
+        const { x, y, width, height } = node.getBoundingClientRect();
+        return [node.tagName, Math.round(x), Math.round(y), Math.round(width), Math.round(height), node instanceof HTMLImageElement || node.closest('[aria-hidden="true"]') ? '' : getComputedStyle(node).opacity];
+      }),
+    })),
+  };
+}
+
+test('Endfield artwork motion is paint only and absent under reduced motion', async t => {
+  const runs = {};
+  for (const reducedMotion of ['reduce', 'no-preference']) {
+    const page = await browser.newPage({ baseURL, viewport: { width: 1360, height: 844 }, reducedMotion });
+    t.after(() => page.close());
+    page.setDefaultTimeout(6000);
+    runs[reducedMotion] = await driveArtworkMotion(page, reducedMotion);
+    if (!runs[reducedMotion]) return t.skip('No staged potential artwork in this snapshot');
+  }
+  const { reduce, 'no-preference': motion } = runs;
+  assert.deepEqual(reduce.played, []);
+  assert.ok(motion.played.includes('ef-shutter-out-next') && motion.played.includes('ef-shutter-in-next'), motion.played.join());
+  if (motion.ranked) assert.ok(motion.played.includes('ef-tick'), motion.played.join());
+  assert.deepEqual(motion.layout, reduce.layout);
+});
+
 for (const width of [1440, 390]) {
   test(`Operator files, language jumps, optional clips and keyboard search at ${width}`, async t => {
     const page = await browser.newPage({ baseURL, viewport: { width, height: 844 }, reducedMotion: 'reduce' });

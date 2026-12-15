@@ -1399,3 +1399,65 @@
   .story-list-card[data-just-read] .story-list-progress { animation: story-check-stamp 160ms var(--ease) 80ms backwards; }
   @keyframes story-title-dim { from { color: var(--text); } }
 }
+
+/* --- Motion sweep 2026-12: U5 Endfield artwork -------------------------------------------
+   The Endfield operator page (endfield/components): the artwork's shutter, the rotation's
+   countdown and the skill rank's changed values. Endfield's module classes are hashed, so
+   each part carries a data-ef-* hook, scoped to the edition. Hard cuts, no rises: the AIC's
+   hardware, not Arkpedia's soft lifts. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Artwork shutter (useArtworkTurn.ts). On the reader's own step, once the incoming picture
+     is in, the old picture's layer is cut away along an edge leaning 12deg (--ef-lean, the
+     lean's run over the stage's height), travelling the way the turn went, and the incoming
+     picture's wrapper is cut in behind the same edge. Cut, not covered: the art is cut-out,
+     so a whole picture under the other would show through its gaps. Top and bottom of the
+     edge travel the same distance, so the lean never swings. The layer holds its end until
+     it is removed on animationend; the wrapper fills backwards only, so at rest it has no
+     clip. Auto-rotation's turns keep the plain swap. */
+  :root[data-edition="endfield"] [data-ef-turn="next"] { animation: ef-shutter-out-next 320ms cubic-bezier(0.5, 0, 0.2, 1) forwards; }
+  :root[data-edition="endfield"] [data-ef-turn="prev"] { animation: ef-shutter-out-prev 320ms cubic-bezier(0.5, 0, 0.2, 1) forwards; }
+  :root[data-edition="endfield"] [data-ef-turn-in="next"] { animation: ef-shutter-in-next 320ms cubic-bezier(0.5, 0, 0.2, 1) backwards; }
+  :root[data-edition="endfield"] [data-ef-turn-in="prev"] { animation: ef-shutter-in-prev 320ms cubic-bezier(0.5, 0, 0.2, 1) backwards; }
+  /* Next: the edge runs from the right edge to past the left, its top ahead. */
+  @keyframes ef-shutter-out-next {
+    from { clip-path: polygon(calc(0px - var(--ef-lean, 0px)) 0, 100% 0, calc(100% + var(--ef-lean, 0px)) 100%, calc(0px - var(--ef-lean, 0px)) 100%); }
+    to { clip-path: polygon(calc(0px - var(--ef-lean, 0px)) 0, calc(0px - var(--ef-lean, 0px)) 0, 0 100%, calc(0px - var(--ef-lean, 0px)) 100%); }
+  }
+  @keyframes ef-shutter-in-next {
+    from { clip-path: polygon(100% 0, calc(100% + var(--ef-lean, 0px)) 0, calc(100% + var(--ef-lean, 0px)) 100%, calc(100% + var(--ef-lean, 0px)) 100%); }
+    to { clip-path: polygon(calc(0px - var(--ef-lean, 0px)) 0, calc(100% + var(--ef-lean, 0px)) 0, calc(100% + var(--ef-lean, 0px)) 100%, 0 100%); }
+  }
+  /* Previous mirrors it, left to right. */
+  @keyframes ef-shutter-out-prev {
+    from { clip-path: polygon(0 0, calc(100% + var(--ef-lean, 0px)) 0, calc(100% + var(--ef-lean, 0px)) 100%, calc(0px - var(--ef-lean, 0px)) 100%); }
+    to { clip-path: polygon(calc(100% + var(--ef-lean, 0px)) 0, calc(100% + var(--ef-lean, 0px)) 0, calc(100% + var(--ef-lean, 0px)) 100%, 100% 100%); }
+  }
+  @keyframes ef-shutter-in-prev {
+    from { clip-path: polygon(calc(0px - var(--ef-lean, 0px)) 0, 0 0, calc(0px - var(--ef-lean, 0px)) 100%, calc(0px - var(--ef-lean, 0px)) 100%); }
+    to { clip-path: polygon(calc(0px - var(--ef-lean, 0px)) 0, calc(100% + var(--ef-lean, 0px)) 0, 100% 100%, calc(0px - var(--ef-lean, 0px)) 100%); }
+  }
+
+  /* Rotation countdown (ArtworkPicker.tsx): while the artwork rotates, a yellow line under
+     the play button drains over the eight seconds to the next turn, and its end asks for
+     that turn, so bar and turn keep one clock. It holds where the turn would hold: offscreen,
+     and under the pointer or focus while rotation is automatic (a reader who pressed play
+     keeps focus on the button, and that must not freeze it). 8s matches OperatorMedia's
+     interval, which runs instead under reduced motion. */
+  :root[data-edition="endfield"] [data-ef-countdown] { animation: ef-countdown 8s linear both; }
+  :root[data-edition="endfield"] :is([data-rotation="auto"]:focus-within, [data-ef-offscreen]) [data-ef-countdown] { animation-play-state: paused; }
+  @media (hover: hover) {
+    :root[data-edition="endfield"] [data-rotation="auto"]:hover [data-ef-countdown] { animation-play-state: paused; }
+  }
+  @keyframes ef-countdown {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+  }
+
+  /* Skill rank (OperatorSkills.tsx): after the reader moves the Rank slider, each metric whose
+     value changed, and the rank readout, flash yellow (the value now current) and settle.
+     Ink and the tile's border only; the dt keeps its own dim colour, so only the value flashes. */
+  :root[data-edition="endfield"] :is([data-ef-metric], [data-ef-rank-readout])[data-ef-tick] { animation: ef-tick 420ms ease-out; }
+  @keyframes ef-tick {
+    from { color: var(--teal); border-color: color-mix(in srgb, var(--teal) 60%, transparent); }
+  }
+}
