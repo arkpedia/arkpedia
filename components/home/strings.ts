@@ -67,7 +67,10 @@ export const HOME_TEXT = defineText('home', 'Home page', {
   'community.archive': 'Archive',
   'community.startsAt': 'Starts at {time}',
   'community.moreVideos': 'More videos',
-  'community.slide': 'Show slide {slide} of {total}',
+  // The pips under the panel, each named by what its slide shows.
+  'community.dot.stream': 'Show Twitch stream',
+  'community.dot.video': 'Show YouTube video',
+  'community.dot.event': 'Show community event',
 
   'community.relevant.event': 'Current event · {name}',
   'community.relevant.outfit': 'Outfit available · {name}',

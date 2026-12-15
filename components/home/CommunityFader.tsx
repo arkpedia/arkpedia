@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { HOME_TEXT } from './strings';
 import CarouselTimer from './CarouselTimer';
+import { carouselKeys } from '@/lib/ui/carouselKeys';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import { TwitchStream } from '@/lib/community/twitch';
@@ -226,17 +227,22 @@ export default function CommunityFader({ videos, now, context, event, showHeader
       </div>
 
       {slides.length > 1 && (
-        <div className="front-community-dots">
-          {slides.map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              className={`front-community-dot${i === current ? ' active' : ''}`}
-              aria-label={t('community.slide', { slide: i + 1, total: slides.length })}
-              aria-current={i === current}
-              onClick={() => goTo(i)}
-            />
-          ))}
+        <div className="front-community-dots" onKeyDown={event => carouselKeys(event, goTo)}>
+          {slides.map((item, i) => {
+            // A slide's kind is its name: there is never more than one of each.
+            const label = t(`community.dot.${item.kind}`);
+            return (
+              <button
+                key={item.kind}
+                type="button"
+                className={`front-community-dot${i === current ? ' active' : ''}`}
+                title={label}
+                aria-label={label}
+                aria-current={i === current}
+                onClick={() => goTo(i)}
+              />
+            );
+          })}
         </div>
       )}
     </section>

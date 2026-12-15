@@ -9,6 +9,7 @@ import { useShortCountdown } from '@/components/ui/useShortCountdown';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
 import { HOME_TEXT } from './strings';
+import { carouselKeys } from '@/lib/ui/carouselKeys';
 import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
 
 interface Props {
@@ -101,7 +102,7 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, now,
       </div>
 
       {banners.length > 1 && (
-        <div className="front-gacha-thumbs">
+        <div className="front-gacha-thumbs" onKeyDown={event => carouselKeys(event, onSelect)}>
           {banners.map((b, i) => {
             const state = bannerState(b, clock, countdown);
             return (
@@ -112,6 +113,7 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, now,
                 onClick={() => onSelect(i)}
                 title={thumbLabel(shownName(b), state, t)}
                 aria-label={thumbLabel(shownName(b), state, t)}
+                aria-current={i === activeIndex ? 'true' : undefined}
               >
                 {shownArt(b) ? (
                   /* Request enough source width for the landscape preview's cover
