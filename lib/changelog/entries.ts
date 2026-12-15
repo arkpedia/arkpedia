@@ -48,6 +48,9 @@ export const CHANGELOG: ChangelogEntry[] = [
     }, {
       title: 'Search from a missing page',
       detail: 'A page that is not found now offers to search for the name in its address.',
+    }, {
+      title: 'Livelier switches and reveals',
+      detail: 'The theme sweeps across the page, a picked outfit wipes in, ten-pulls turn over in order and a won guess stamps its verdict.',
     }],
     changed: [{
       title: 'Closer Global date estimates',
