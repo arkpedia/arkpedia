@@ -13,7 +13,7 @@ import { FAVORITES_PLAYLIST_ID, FAVORITES_PLAYLIST_NAME } from './musicPlaylists
 import { CLOUD_RESTORED_EVENT } from '@/lib/cloud-account/events';
 import { migrateChosenQueue, restoreQueue, sessionStore, takeMusicResume, writeMusicResume, type MusicResumeState, type MusicSource, type ListeningHistory } from './musicResume';
 import { songTitle } from './musicPolish';
-import { clearUpcoming, placeSong, restoreAround, type Placement, type QueueState } from './queueOps';
+import { clearUpcoming, nextQueueStep as nextQueueStepIn, placeSong, restoreAround, type Placement, type QueueState } from './queueOps';
 import { PLAYER_STATE, createMsrAudioEngine, createTrackEngine, type EngineKind, type MsrAudioEngine, type PlaybackEngine, type TrackEngine } from './playbackEngine';
 import { trackSource, type TrackSource } from './trackId';
 import { useMsrMediaSession } from './useMsrMediaSession';
@@ -715,9 +715,11 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     queueRef.current = result.queue; setQueue(result.queue);
     queueIndexRef.current = result.queueIndex; setQueueIndex(result.queueIndex);
 
-    if (shuffleRef.current && result.queue.length > 0) {
-      // No order to carry yet: the only case that still draws a fresh one.
-      const finalOrder = result.shuffleOrder ?? generateShuffleOrder(result.queue.length, result.queueIndex);
+    if (shuffleRef.current) {
+      // No order to carry yet: the only case that still draws a fresh one. A queue the choice
+      // emptied gets an empty order too: an order kept from the longer queue would point past
+      // its end, and the next song's lookup would throw while rendering.
+      const finalOrder = !result.queue.length ? [] : result.shuffleOrder ?? generateShuffleOrder(result.queue.length, result.queueIndex);
       shuffleOrderRef.current = finalOrder;
       setShuffleOrder(finalOrder);
       const pos = finalOrder.indexOf(result.queueIndex);
@@ -878,20 +880,12 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     return idx > removedIndex ? idx - 1 : idx;
   }
 
-  /** Where Next goes in the queue -- the next song in play order, or the first again under
-   *  Repeat all -- with its place in that order; undefined past the end. */
+  /** Where Next goes in the queue (lib/music/queueOps.ts nextQueueStep). */
   function nextQueueStep(): { index: number; position: number } | undefined {
-    const q = queueRef.current;
-    const order = shuffleRef.current ? shuffleOrderRef.current ?? q.map((_, i) => i) : q.map((_, i) => i);
-    const current = q.findIndex(track => track.id === videoIdRef.current);
-    const position = order.indexOf(current);
-    // An automatic track never enters Your queue. Chosen additions take priority next.
-    const nextIndex = autoplayVideoIdRef.current
-      ? order.find(index => queuedRef.current.has(q[index].id))
-      : order[position + 1];
-    if (nextIndex !== undefined) return { index: nextIndex, position: order.indexOf(nextIndex) };
-    if (repeatModeRef.current === 'all' && order.length) return { index: order[0], position: 0 };
-    return undefined;
+    return nextQueueStepIn(queueRef.current, shuffleRef.current ? shuffleOrderRef.current : null, videoIdRef.current, {
+      // An automatic track never enters Your queue. Chosen additions take priority next.
+      autoplaying: Boolean(autoplayVideoIdRef.current), queued: queuedRef.current, repeatAll: repeatModeRef.current === 'all',
+    });
   }
 
 

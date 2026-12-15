@@ -219,6 +219,35 @@ test('on a desktop, an Endfield song starts without a pop-up', async ({ page }, 
   await expect(popUp(page)).toHaveCount(0);
 });
 
+// A shuffled queue that the choice empties while autoplay plays: the queue's shuffle order empties
+// with it. It once kept the longer queue's order, and the next song's lookup threw while
+// rendering, which blanked the whole site (lib/music/queueOps.ts nextQueueStep).
+test('a game pick that empties a shuffled queue while autoplay plays keeps the page', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'The rule is the provider\'s, the same on every device; the phone keeps Shuffle in the expanded player.');
+  await stubYouTube(page);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const song = (await catalogue(page)).find((row) => row.game === 'endfield' && row.videoId)!;
+  await page.goto('/music?view=library');
+  // A search: its one song is the queue.
+  await page.getByRole('searchbox', { name: 'Search all songs' }).fill(song.altTitle || song.title);
+  await page.locator(`.music-all-songs-list [data-song-id="${idOf(song)}"] .music-song-row-main`).first().click();
+  await expect.poll(async () => (await youtube(page))?.videoId).toBe(song.videoId);
+  const bar = page.getByRole('region', { name: 'Player', exact: true });
+  await bar.getByRole('button', { name: 'Shuffle', exact: true }).click();
+  await expect(bar.getByRole('button', { name: 'Shuffle', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  // The queue ends; autoplay carries on with a song outside it.
+  await page.evaluate(() => (window as unknown as { __yt: { finish(): void } }).__yt.finish());
+  await expect.poll(async () => (await youtube(page))?.videoId, { timeout: 20000 }).not.toBe(song.videoId);
+  await choice(libraryChoice(page)).getByRole('button', { name: 'Arknights', exact: true }).click();
+  await expect(pressed(libraryChoice(page))).toHaveText('Arknights');
+  await page.waitForTimeout(1000);
+  // Still drawn: a throw while rendering unmounts everything.
+  await expect(pressed(libraryChoice(page))).toHaveText('Arknights');
+  expect(await page.evaluate(() => document.body.innerText.trim().length)).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});
+
 // External media: one consent covers YouTube and Monster Siren. Without it the player never starts
 // its engine, so no Endfield song (YouTube only) plays by itself; a press asks first.
 test('without external media consent, an Endfield song neither autoplays nor plays before the reader allows it', async ({ page }) => {

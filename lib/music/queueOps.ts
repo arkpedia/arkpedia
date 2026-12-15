@@ -125,3 +125,23 @@ export function restoreAround<T extends QueueSong>(snapshot: QueueState<T>, play
     ? { ...state, queueIndex: at, shufflePosition: displayOrder(state).indexOf(at), queued }
     : { ...state, queueIndex: at, queued };
 }
+
+/**
+ * Where Next goes in the queue -- the next song in play order (`order`, the shuffle order, or null
+ * for the queue's own), or the first again under Repeat all -- with its place in that order;
+ * undefined past the end. While an automatic (autoplay) song plays, which never enters the queue,
+ * only a song the reader queued comes next. An index the queue no longer has (an order kept from
+ * a longer queue) is never chosen: reading its song would throw, and a throw while rendering
+ * takes the whole page down.
+ */
+export function nextQueueStep(queue: readonly QueueSong[], order: readonly number[] | null, currentId: string | null,
+  { autoplaying, queued, repeatAll }: { autoplaying: boolean; queued: ReadonlySet<string>; repeatAll: boolean }): { index: number; position: number } | undefined {
+  const plays = order ?? queue.map((_, index) => index);
+  const position = plays.indexOf(queue.findIndex(track => track.id === currentId));
+  const nextIndex = autoplaying
+    ? plays.find(index => queue[index] !== undefined && queued.has(queue[index].id))
+    : plays[position + 1];
+  if (nextIndex !== undefined && queue[nextIndex] !== undefined) return { index: nextIndex, position: plays.indexOf(nextIndex) };
+  if (repeatAll && plays.length && queue[plays[0]] !== undefined) return { index: plays[0], position: 0 };
+  return undefined;
+}
