@@ -140,6 +140,9 @@ export default function Tabs<V extends string | number>({
 }: TabsProps<V>) {
   const t = useSiteText(COMMON_TEXT);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  /** The value the reader's own press or key asked for, until it arrives: only that switch
+   *  moves the panel in (below), not a value the page sets from the address or storage. */
+  const asked = useRef<{ value: V } | null>(null);
   const list = useRef<HTMLDivElement | null>(null);
   const bar = useRef<HTMLSpanElement | null>(null);
   const enabled = options.map((o, i) => (o.disabled ? -1 : i)).filter((i) => i >= 0);
@@ -157,7 +160,7 @@ export default function Tabs<V extends string | number>({
     const option = options[index];
     if (!option || option.disabled) return;
     if (fromKeyboard) refs.current[index]?.focus();
-    if (option.value !== value) onChange(option.value);
+    if (option.value !== value) { asked.current = { value: option.value }; onChange(option.value); }
   };
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (!enabled.length) return;
@@ -248,16 +251,20 @@ export default function Tabs<V extends string | number>({
   }, [value, optionKeys]);
 
   /* The panel a switch shows comes in from the side of the tab chosen (motion.css, after the
-     underline it follows). Only on a change of value after the first, and only from a tab
-     still in the strip: the first panel is the page's own. Set again from nothing (remove,
-     reflow, set) so a quick switch back restarts it, and cleared when it ends, or at once
-     where motion.css gives the panel none; never set under reduced motion. The options are
-     read only for where the last value sat: a change of value is what drives it. */
+     underline it follows). Only on the switch the reader pressed for, and only from a tab
+     still in the strip: never the first panel, nor one the page picks itself (a deep link, a
+     restore, a removed tab handing over). Set again from nothing (remove, reflow, set) so a
+     quick switch back restarts it, and cleared when it ends or stops, or at once where
+     motion.css gives the panel none; never set under reduced motion. The options are read
+     only for where the last value sat: a change of value is what drives it. */
   const shown = useRef<{ value: V } | null>(null);
   useClientLayoutEffect(() => {
     const before = shown.current;
     shown.current = { value };
     if (!before || before.value === value) return;
+    const pressed = asked.current?.value === value;
+    asked.current = null;
+    if (!pressed) return;
     const from = options.findIndex((o) => o.value === before.value);
     if (from < 0 || current < 0) return;
     if (reducedMotion()) return;
@@ -270,12 +277,18 @@ export default function Tabs<V extends string | number>({
     if (!panel.getAnimations().some(entering)) { panel.removeAttribute('data-tab-enter'); return; }
     const done = (event: AnimationEvent) => {
       if (event.target !== panel || !event.animationName.startsWith('tab-panel-')) return;
+      off();
+    };
+    // Ended, cancelled (the panel hidden mid-run) or cut short by the next switch or the strip
+    // going: no mark is left to replay when the panel shows again.
+    const off = () => {
       panel.removeAttribute('data-tab-enter');
       panel.removeEventListener('animationend', done);
+      panel.removeEventListener('animationcancel', done);
     };
     panel.addEventListener('animationend', done);
-    // A switch before it ends, or the strip going, leaves no mark on this panel.
-    return () => { panel.removeEventListener('animationend', done); panel.removeAttribute('data-tab-enter'); };
+    panel.addEventListener('animationcancel', done);
+    return off;
   }, [value, id]);
 
   return (

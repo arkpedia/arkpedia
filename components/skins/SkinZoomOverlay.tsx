@@ -67,12 +67,16 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
   /* The view opens out of the picture that was pressed (styles/core/motion.css): before the
      first paint, and before the effect below moves focus in, the aperture's starting box is
      the focused picture's (--zoom-from), or, with none to come from (Safari leaves a clicked
-     button unfocused), a fallback. Nothing under reduced motion. Closing stays instant. */
+     button unfocused), a fallback, but only just after a press: a view no press opened is
+     simply there. Nothing under reduced motion. Closing stays instant. */
   useClientLayoutEffect(() => {
     const overlay = dialogRef.current;
     if (!overlay || reducedMotion()) return;
     const from = focusSource(overlay.ownerDocument);
-    if (!from) { overlay.setAttribute('data-zoom-fallback', ''); return; }
+    if (!from) {
+      if (navigator.userActivation?.isActive) overlay.setAttribute('data-zoom-fallback', '');
+      return;
+    }
     const o = overlay.getBoundingClientRect();
     const edge = (n: number) => `${Math.max(0, Math.round(n))}px`;
     overlay.style.setProperty('--zoom-from', `inset(${edge(from.top - o.top)} ${edge(o.right - from.right)} ${edge(o.bottom - from.bottom)} ${edge(from.left - o.left)} round 4px)`);

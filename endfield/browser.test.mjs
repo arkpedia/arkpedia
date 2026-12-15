@@ -365,6 +365,38 @@ test('Endfield artwork motion is paint only and absent under reduced motion', as
   assert.deepEqual(motion.layout, reduce.layout);
 });
 
+/* The overlays (styles/core/motion.css, U2): the record dialog unfolds and the phone drawer
+   unrolls on the reader's press, and under reduced motion neither plays, nothing is left in
+   document.getAnimations() after either, and nothing plays at load. */
+test('Endfield overlays unfold on the press only, and not at all under reduced motion', async t => {
+  for (const reducedMotion of ['reduce', 'no-preference']) {
+    const page = await browser.newPage({ baseURL, viewport: { width: 390, height: 844 }, reducedMotion });
+    t.after(() => page.close());
+    page.setDefaultTimeout(6000);
+    const played = [];
+    await page.exposeFunction('overlayPlayed', name => played.push(name));
+    await page.addInitScript(() => document.addEventListener('animationstart', event => window.overlayPlayed(event.animationName)));
+    await page.goto('/operators/perlica');
+    await expect(page.locator('#operator-artwork img')).toBeVisible();
+    assert.ok(!played.some(name => name === 'ef-panel-unfold' || name === 'ef-drawer-unroll'), played.join());
+    await page.getByRole('button', { name: /^Enlarge / }).first().click();
+    await expect(page.locator('dialog.account-dialog[open]')).toHaveCount(1);
+    await page.waitForTimeout(500);
+    if (reducedMotion === 'reduce') assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog.account-dialog')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    await expect(page.locator('dialog.ef-nav-drawer[open]')).toHaveCount(1);
+    await page.waitForTimeout(500);
+    if (reducedMotion === 'reduce') {
+      assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+      assert.deepEqual(played, []);
+    } else {
+      assert.ok(played.includes('ef-panel-unfold') && played.includes('ef-drawer-unroll'), played.join());
+    }
+  }
+});
+
 for (const width of [1440, 390]) {
   test(`Operator files, language jumps, optional clips and keyboard search at ${width}`, async t => {
     const page = await browser.newPage({ baseURL, viewport: { width, height: 844 }, reducedMotion: 'reduce' });
