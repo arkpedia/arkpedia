@@ -4,7 +4,7 @@ import { chapterProgress, chapterRead, formatStoryFile, parseStoryFile, parseSto
 import { applyBackup, formatBackup, parseBackup } from '../../lib/account/backup';
 import { exportDataArchive, exportDataFiles, EXPORT_NAMES, parseDataArchive } from '../../lib/account/exportFiles';
 import { readImportFile } from '../../lib/account/importFile';
-import { FAVORITES_PLAYLIST_ID, MUSIC_PLAYLISTS_KEY } from '../../lib/music/musicPlaylists';
+import { FAVORITES_PLAYLIST_ID, musicPlaylistsKey } from '../../lib/music/musicPlaylists';
 import { strToU8, zipSync } from 'fflate';
 import type { Section } from '../../lib/story/storyChapters';
 
@@ -29,7 +29,7 @@ test('story files round-trip read and unread parts without accepting account dat
 });
 const entries = {
   arkpediaAccount: JSON.stringify({ version: 1, server: 'en', importedAt: '2026-10-02T12:00:00.000Z', doctor: 'D#1', operators: ['Amiya'], skins: [], cleared: [] }),
-  [MUSIC_PLAYLISTS_KEY]: JSON.stringify([{ id: 'a', name: 'Favorite songs', tracks: ['abcdefghijk'] }]),
+  [musicPlaylistsKey('arknights')]: JSON.stringify([{ id: 'a', name: 'Favorite songs', tracks: ['abcdefghijk'] }]),
   musicFavorites: JSON.stringify(['abcdefghijk']),
   [STORY_PROGRESS_KEY]: JSON.stringify({ main_0: [0, 1] }),
   arkpediaGameLogin: '{"token":"secret"}',
@@ -57,7 +57,7 @@ test('export everything carries three independent JSON files, excludes logins an
   const events: string[] = [];
   applyBackup(parseDataArchive(exportDataArchive(storage)), { setItem: (key, raw) => { restored[key] = raw; } }, { dispatchEvent: event => { events.push(event.type); return true; } });
   for (const key of ['arkpediaAccount', 'musicFavorites', STORY_PROGRESS_KEY]) assert.deepEqual(JSON.parse(restored[key]), JSON.parse(entries[key as keyof typeof entries]));
-  assert.deepEqual(JSON.parse(restored[MUSIC_PLAYLISTS_KEY]), expectedPlaylists);
+  assert.deepEqual(JSON.parse(restored[musicPlaylistsKey('arknights')]), expectedPlaylists);
   assert.equal(restored.friend, 'untouched');
   assert.ok(events.includes('arkpediaStoryProgressChanged') && events.includes('arkpediaMusicPlaylistsChanged'));
 });

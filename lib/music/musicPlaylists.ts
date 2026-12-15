@@ -1,11 +1,13 @@
+import type { Edition } from '@/lib/edition/edition';
 import { musicKey } from './edition';
-import { MUSIC_FAVORITES_KEY, readMusicFavorites } from './musicFavorites';
+import { musicFavoritesKey, readMusicFavorites } from './musicFavorites';
 import { isStoredTrackId } from './trackId';
 import { SaidError } from '@/lib/i18n/said';
 
 /** Portable Arkpedia playlists: stable track ids (YouTube video ids, or msr:<cid> for a song that
  *  plays from Monster Siren, lib/music/trackId.ts) in the reader's chosen order. */
-export const MUSIC_PLAYLISTS_KEY = musicKey('arkpedia.music-playlists.v1');
+/** Where one library's playlists are kept. */
+export const musicPlaylistsKey = (library: Edition) => musicKey('arkpedia.music-playlists.v1', library);
 export const MUSIC_PLAYLISTS_EVENT = 'arkpediaMusicPlaylistsChanged';
 export const FAVORITES_PLAYLIST_ID = 'arkpedia-favourites';
 export const FAVORITES_PLAYLIST_NAME = 'Favourites';
@@ -45,33 +47,33 @@ export function parsePlaylistFile(text: string): MusicPlaylist[] {
 export function formatPlaylistFile(playlists: MusicPlaylist[]): string {
   return JSON.stringify({ kind: 'arkpedia-music-playlists', version: 1, playlists: validatePlaylists(playlists) }, null, 2);
 }
-function readStoredPlaylists(storage: Pick<Storage, 'getItem'>): MusicPlaylist[] {
-  try { return validatePlaylists(JSON.parse(storage.getItem(MUSIC_PLAYLISTS_KEY) ?? '[]')); } catch { return []; }
+function readStoredPlaylists(storage: Pick<Storage, 'getItem'>, library: Edition): MusicPlaylist[] {
+  try { return validatePlaylists(JSON.parse(storage.getItem(musicPlaylistsKey(library)) ?? '[]')); } catch { return []; }
 }
 /** Favourites is always present and derives its songs from the same storage as the hearts. */
-export function readPlaylists(storage: Pick<Storage, 'getItem'>): MusicPlaylist[] {
+export function readPlaylists(storage: Pick<Storage, 'getItem'>, library: Edition): MusicPlaylist[] {
   return [{ id: FAVORITES_PLAYLIST_ID, name: FAVORITES_PLAYLIST_NAME,
-    tracks: [...readMusicFavorites(storage)].filter(isStoredTrackId) },
-    ...readStoredPlaylists(storage).filter(p => p.id !== FAVORITES_PLAYLIST_ID)];
+    tracks: [...readMusicFavorites(storage, library)].filter(isStoredTrackId) },
+    ...readStoredPlaylists(storage, library).filter(p => p.id !== FAVORITES_PLAYLIST_ID)];
 }
 /** Promote old manually saved favourites once, without losing their songs. */
-export function initializeFavoritesPlaylist(storage: Pick<Storage, 'getItem' | 'setItem'>): MusicPlaylist[] {
+export function initializeFavoritesPlaylist(storage: Pick<Storage, 'getItem' | 'setItem'>, library: Edition): MusicPlaylist[] {
   let stored: MusicPlaylist[];
-  try { stored = validatePlaylists(JSON.parse(storage.getItem(MUSIC_PLAYLISTS_KEY) ?? '[]')); }
-  catch { return readPlaylists(storage); } // Never overwrite an unreadable existing store during setup.
-  if (stored.some(p => p.id === FAVORITES_PLAYLIST_ID)) return readPlaylists(storage);
+  try { stored = validatePlaylists(JSON.parse(storage.getItem(musicPlaylistsKey(library)) ?? '[]')); }
+  catch { return readPlaylists(storage, library); } // Never overwrite an unreadable existing store during setup.
+  if (stored.some(p => p.id === FAVORITES_PLAYLIST_ID)) return readPlaylists(storage, library);
   const legacy = stored.filter(p => isFavoritesPlaylistName(p.name));
-  const [favorites] = readPlaylists(storage);
-  return writePlaylists(storage, [{ ...favorites, tracks: [...new Set([...favorites.tracks, ...legacy.flatMap(p => p.tracks)])] },
+  const [favorites] = readPlaylists(storage, library);
+  return writePlaylists(storage, library, [{ ...favorites, tracks: [...new Set([...favorites.tracks, ...legacy.flatMap(p => p.tracks)])] },
     ...stored.filter(p => !isFavoritesPlaylistName(p.name))]);
 }
 /** Keep the permanent favourites list and hearts together when editing or importing playlists. */
-export function writePlaylists(storage: Pick<Storage, 'getItem' | 'setItem'>, next: MusicPlaylist[]): MusicPlaylist[] {
+export function writePlaylists(storage: Pick<Storage, 'getItem' | 'setItem'>, library: Edition, next: MusicPlaylist[]): MusicPlaylist[] {
   const lists = validatePlaylists(next);
-  const favorites = lists.find(p => p.id === FAVORITES_PLAYLIST_ID) ?? readPlaylists(storage)[0];
+  const favorites = lists.find(p => p.id === FAVORITES_PLAYLIST_ID) ?? readPlaylists(storage, library)[0];
   const normalized = validatePlaylists([{ ...favorites, name: FAVORITES_PLAYLIST_NAME }, ...lists.filter(p => p.id !== FAVORITES_PLAYLIST_ID)]);
-  storage.setItem(MUSIC_PLAYLISTS_KEY, JSON.stringify(normalized));
-  storage.setItem(MUSIC_FAVORITES_KEY, JSON.stringify(favorites.tracks));
+  storage.setItem(musicPlaylistsKey(library), JSON.stringify(normalized));
+  storage.setItem(musicFavoritesKey(library), JSON.stringify(favorites.tracks));
   return normalized;
 }
 /** Append to selected playlists without reordering tracks or adding duplicates. */

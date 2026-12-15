@@ -9,6 +9,7 @@ on:
       - 'components/music/**'
       - 'components/operators/Operator*'
       - 'lib/music/**'
+      - 'lib/edition/**'
       - 'lib/tier-list/endfieldPreview.ts'
       - 'scripts/tests/test-endfield-*'
       - 'package-lock.json'

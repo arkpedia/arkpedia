@@ -1,4 +1,4 @@
-import { endfieldOnly, musicKey } from './edition';
+import { endfieldOnly, musicKey, PLAYER_LIBRARY } from './edition';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, ReactNode } from 'react';
 import { openMusicPlayer } from './playerVisibility';
 import { MAIN_AUDIO_START } from './pageMusic';
@@ -10,7 +10,7 @@ import { useContentUrl } from '@/lib/content/context';
 import { GAME_PATHS } from '@/lib/minigames/catalogue';
 import { MUSIC_CATALOGUE_PATH, loadMusicCatalogue, type MusicCatalogueSong } from './musicCatalogue';
 import { createCatalogueStore, type CatalogueStore } from './catalogueStore';
-import { MUSIC_FAVORITES_EVENT, MUSIC_FAVORITES_KEY, readMusicFavorites } from './musicFavorites';
+import { MUSIC_FAVORITES_EVENT, musicFavoritesKey, readMusicFavorites } from './musicFavorites';
 import { FAVORITES_PLAYLIST_ID, FAVORITES_PLAYLIST_NAME } from './musicPlaylists';
 import { CLOUD_RESTORED_EVENT } from '@/lib/cloud-account/events';
 import { migrateChosenQueue, restoreQueue, sessionStore, takeMusicResume, writeMusicResume, type MusicResumeState, type MusicSource, type ListeningHistory } from './musicResume';
@@ -79,7 +79,7 @@ const RESUME_BUFFER_MS = 20000;
 /** Data saver (localStorage, 'true' or 'false'; off when absent): songs play from YouTube, a few
  *  MB each, instead of Monster Siren's own files (35-65 MB), which keep playing while the page is
  *  hidden. A song with no YouTube upload plays from Monster Siren either way. */
-export const MUSIC_DATA_SAVER_KEY = musicKey('arkpediaMusicDataSaver');
+export const MUSIC_DATA_SAVER_KEY = musicKey('arkpediaMusicDataSaver', PLAYER_LIBRARY);
 
 let apiLoadPromise: Promise<void> | null = null;
 
@@ -428,10 +428,10 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const [autoplayOrder, setAutoplayOrderState] = useState<string[]>([]);
   function setAutoplay(enabled: boolean) {
     autoplayRef.current = enabled; setAutoplayState(enabled);
-    try { window.localStorage.setItem(musicKey('arkpediaMusicAutoplay'), String(enabled)); } catch { /* refused */ }
+    try { window.localStorage.setItem(musicKey('arkpediaMusicAutoplay', PLAYER_LIBRARY), String(enabled)); } catch { /* refused */ }
   }
   useEffect(() => {
-    try { const saved = window.localStorage.getItem(musicKey('arkpediaMusicAutoplay'));
+    try { const saved = window.localStorage.getItem(musicKey('arkpediaMusicAutoplay', PLAYER_LIBRARY));
       if (saved !== null) { autoplayRef.current = saved === 'true'; setAutoplayState(autoplayRef.current); }
     } catch { /* refused */ }
   }, []);
@@ -567,14 +567,14 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const read = () => {
       const storage = window.localStorage;
-      const nextVolume = Number(storage.getItem(musicKey('musicVolume')) ?? 50);
+      const nextVolume = Number(storage.getItem(musicKey('musicVolume', PLAYER_LIBRARY)) ?? 50);
       if (Number.isFinite(nextVolume) && nextVolume >= 0 && nextVolume <= 100) {
         const effective = nextVolume;
         volumeRef.current = effective; setVolume(effective); playerRef.current?.setVolume(effective);
       }
       dataSaverRef.current = storage.getItem(MUSIC_DATA_SAVER_KEY) === 'true';
       setDataSaverState(dataSaverRef.current);
-      autoplayRef.current = storage.getItem(musicKey('arkpediaMusicAutoplay')) !== 'false';
+      autoplayRef.current = storage.getItem(musicKey('arkpediaMusicAutoplay', PLAYER_LIBRARY)) !== 'false';
       setAutoplayState(autoplayRef.current);
       const filter = readSongFilter(storage, streamSafeRef.current);
       excludeCopyrightedRef.current = filter.excludeCopyrighted; setExcludeCopyrightedState(filter.excludeCopyrighted);
@@ -594,7 +594,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const read = () => {
       try {
-        const set = readMusicFavorites(window.localStorage);
+        const set = readMusicFavorites(window.localStorage, PLAYER_LIBRARY);
         setFavorites(set);
         favoritesRef.current = set;
       } catch {
@@ -602,7 +602,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       }
     };
     const onStorage = (event: StorageEvent) => {
-      if (event.key === MUSIC_FAVORITES_KEY || event.key === null) read();
+      if (event.key === musicFavoritesKey(PLAYER_LIBRARY) || event.key === null) read();
     };
     read();
     window.addEventListener(MUSIC_FAVORITES_EVENT, read);
@@ -620,7 +620,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     favoritesRef.current = next;
     setFavorites(next);
     try {
-      window.localStorage.setItem(MUSIC_FAVORITES_KEY, JSON.stringify(Array.from(next)));
+      window.localStorage.setItem(musicFavoritesKey(PLAYER_LIBRARY), JSON.stringify(Array.from(next)));
       window.dispatchEvent(new Event(MUSIC_FAVORITES_EVENT));
     } catch {
       /* ignore */
@@ -1229,7 +1229,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
             // in where this browser kept none.
             let savedVolume = record?.volume ?? 50;
             try {
-              const v = window.localStorage.getItem(musicKey('musicVolume'));
+              const v = window.localStorage.getItem(musicKey('musicVolume', PLAYER_LIBRARY));
               if (v) savedVolume = parseFloat(v);
             } catch {
               /* ignore */
@@ -1569,7 +1569,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     autoplayVideoIdRef.current = record.autoplayVideoId ?? ''; setAutoplayVideoId(autoplayVideoIdRef.current);
     if (record.autoplay !== undefined) {
       let preference = record.autoplay;
-      try { const stored = window.localStorage.getItem(musicKey('arkpediaMusicAutoplay')); if (stored !== null) preference = stored === 'true'; } catch { /* refused */ }
+      try { const stored = window.localStorage.getItem(musicKey('arkpediaMusicAutoplay', PLAYER_LIBRARY)); if (stored !== null) preference = stored === 'true'; } catch { /* refused */ }
       autoplayRef.current = preference; setAutoplayState(preference);
     }
     playingPlaylistIdRef.current = record.playingPlaylistId ?? null;
@@ -1826,8 +1826,8 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     setVolume(v);
     playerRef.current?.setVolume(v);
     try {
-      window.localStorage.setItem(musicKey('musicVolume'), String(v));
-      if (muting) window.localStorage.setItem(musicKey('musicVolumeBeforeMute'), String(lastAudibleVolumeRef.current));
+      window.localStorage.setItem(musicKey('musicVolume', PLAYER_LIBRARY), String(v));
+      if (muting) window.localStorage.setItem(musicKey('musicVolumeBeforeMute', PLAYER_LIBRARY), String(lastAudibleVolumeRef.current));
     } catch {
       /* ignore */
     }
@@ -1837,7 +1837,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     if (volumeRef.current > 0) { setVolumeLevel(0); return; }
     let previous = lastAudibleVolumeRef.current;
     try {
-      const saved = Number(window.localStorage.getItem(musicKey('musicVolumeBeforeMute')));
+      const saved = Number(window.localStorage.getItem(musicKey('musicVolumeBeforeMute', PLAYER_LIBRARY)));
       if (Number.isFinite(saved) && saved > 0 && saved <= 100) previous = saved;
     } catch { /* The in-memory volume still restores when storage is unavailable. */ }
     setVolumeLevel(previous);
