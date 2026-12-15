@@ -321,29 +321,31 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
   gap: 14px;
 }
-/* Larger skin cards matching the Skins Database card feel, with responsive artwork. */
+/* Picture cards on the panel's own ground: the art edge to edge, the words under it on the art's
+   edge, no box at rest and the teal edge on hover and keyboard focus. */
 .event-detail-skin-item {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 8px;
   min-width: 0;
-  padding: 8px 8px 10px;
+  overflow: hidden;
   border: 1px solid transparent;
   border-radius: var(--radius-frame);
-  background: var(--panel);
+  background: transparent;
   font-size: 13px;
   text-align: left;
   transition: border-color 0.15s ease, color 0.15s ease;
 }
-.event-detail-skin-item:hover { border-color: var(--teal); color: var(--teal); }
+@media (hover: hover) {
+  .event-detail-skin-item:hover { border-color: var(--teal); color: var(--teal); }
+}
+.event-detail-skin-item:focus-visible { border-color: var(--teal); color: var(--teal); }
 .event-detail-skin-art {
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  border-radius: var(--radius);
-  background: var(--panel-2);
+  background: var(--row-grad);
 }
 .event-detail-skin-art img {
   display: block;
@@ -352,6 +354,7 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
   object-fit: cover;
   object-position: center 20%;
 }
+.event-detail-skin-copy { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; }
 .event-detail-skin-name {
   font-family: var(--font-display);
   font-weight: 600;
@@ -359,7 +362,9 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
   line-height: 1.25;
 }
 .event-skin-shop-group + .event-skin-shop-group {
-  margin-top: 20px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line-soft);
 }
 .event-skin-search {
   max-width: 360px;
@@ -560,9 +565,6 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
 }
 
 .event-reward-panel-stock { display: block; }
-
-/* No resting frame on skin tiles (maintainer, 2026-09-26); focus matches hover. */
-.event-detail-skin-item:focus-visible { border-color: var(--teal); }
 
 /* Packs, furniture sets and announced gifts (components/events/EventExtras.tsx). */
 .event-extras { display: flex; flex-direction: column; gap: 14px; }

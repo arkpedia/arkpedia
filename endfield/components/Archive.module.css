@@ -25,14 +25,17 @@
   display: block;
   overflow: hidden;
   aspect-ratio: 1200/872;
-  background: var(--row-grad);
+  background: var(--panel-2);
 }
 .art img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .gallery[data-section="patches"] .art,
 .gallery[data-section="gamemodes"] .art { aspect-ratio: 16/9; }
 .gallery[data-section="bosses"] .art { aspect-ratio: 1; }
 .gallery[data-section="characterStories"] .art { aspect-ratio: 900/352; }
-.caption { display: grid; gap: 4px; padding: var(--card-inset); overflow-wrap: anywhere; }
+/* The record's card sits on the page's own ground, its words on the picture's edge; the yellow
+   edge on hover and focus is .roster-card's. */
+.gallery > a { background: transparent; }
+.caption { display: grid; gap: 4px; padding: 10px 0; overflow-wrap: anywhere; }
 
 .viewer { --dialog-w: 1240px; }
 .portrait { --dialog-w: 460px; }

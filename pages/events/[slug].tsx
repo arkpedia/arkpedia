@@ -711,14 +711,16 @@ export default function EventDetailPage({
                   />
                 )}
               </div>
-              <span className="event-detail-skin-name" lang={officialNames.outfit(skin.skinId) ?? officialNames.outfitByName(skin.model, skin.name) ? officialNames.lang : undefined}>{skin.model ? `${officialNames.operatorName(skin.model)} — ${officialNames.outfitName(skin)}` : officialNames.outfitName(skin)}</span>
-              {prices.length > 0 ? (
-                <span className="hint">
-                  <PriceDisplay prices={prices} />
-                </span>
-              ) : skin.howToObtain ? (
-                <span className="hint">{acquisitionText(skin.howToObtain, officialNames)}</span>
-              ) : null}
+              <span className="event-detail-skin-copy">
+                <span className="event-detail-skin-name" lang={officialNames.outfit(skin.skinId) ?? officialNames.outfitByName(skin.model, skin.name) ? officialNames.lang : undefined}>{skin.model ? `${officialNames.operatorName(skin.model)} — ${officialNames.outfitName(skin)}` : officialNames.outfitName(skin)}</span>
+                {prices.length > 0 ? (
+                  <span className="hint">
+                    <PriceDisplay prices={prices} />
+                  </span>
+                ) : skin.howToObtain ? (
+                  <span className="hint">{acquisitionText(skin.howToObtain, officialNames)}</span>
+                ) : null}
+              </span>
             </button>
           );
         })}
