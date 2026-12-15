@@ -461,6 +461,18 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
    below, each with its name under the icon (components/events/RewardTile.tsx), is All
    for a release compiled before the card, and a pack's contents in the Packs tab. */
 .event-rewards-tabs { margin-bottom: 14px; }
+/* An event that opens on its rewards leads them with its own poster, the card's width. Its box is
+   the poster's shape before the picture arrives, whatever the picture's own turns out to be. */
+.event-rewards-poster {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1024 / 328;
+  object-fit: cover;
+  margin-bottom: 14px;
+  border-radius: var(--radius);
+  background: var(--panel-2);
+}
 .event-reward-totals {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
@@ -629,39 +641,43 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
 .event-furniture-piece-name { font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
 .event-furniture-piece-meta { font-size: 11px; color: var(--text-dim); overflow-wrap: anywhere; }
 
-/* All: the free rewards as one shareable card (components/events/RewardSummary.tsx). A card per
-   kind, its label over its tiles and as wide as they need; the cards wrap side by side and
-   share out what is left of a line (2026-10-05: a full-width row per kind left most of each
-   row empty). A kind with more tiles than a line holds takes the line and wraps them. */
+/* All: the free rewards as one shareable card (components/events/RewardSummary.tsx). A ruled
+   group per kind, no box: its label and total under a hairline, its tiles below, as wide as they
+   need; the groups wrap side by side and share out what is left of a line (2026-10-05: a
+   full-width row per kind left most of each row empty). A kind with more tiles than a line holds takes the line and wraps them. */
 .reward-summary { display: flex; flex-direction: column; gap: 12px; }
-.reward-summary-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-.reward-summary-buttons { display: flex; gap: 8px; }
-.reward-summary-table { display: flex; flex-wrap: wrap; gap: 6px; }
+.reward-summary-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.reward-summary-actions > :first-child { flex: 1 1 0; min-width: 0; }
+.reward-summary-buttons { display: flex; flex: none; gap: 8px; }
+.reward-summary-table { display: flex; flex-wrap: wrap; gap: 14px 20px; }
 .reward-summary-row {
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   max-width: 100%;
   min-width: 0;
-  padding: 8px 10px;
-  /* A .panel: the one panel's ground, edge and depth (it had its own --line-soft edge). */
+  padding: 10px 0 0;
+  border-top: 1px solid var(--line);
 }
 .reward-summary-label { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Compact: an icon and its count, the name on hover and for screen readers (2026-10-04). An item
    with no icon shows its name in the icon's place, so no tile is a blank square. */
-.reward-summary-items { display: flex; flex-wrap: wrap; gap: 4px; }
+.reward-summary-items { display: flex; flex-wrap: wrap; gap: 6px; }
 .reward-summary-tile {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  min-width: 56px;
-  padding: 5px 4px 4px;
+  gap: 3px;
+  min-width: 48px;
+  padding: 4px 3px;
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
-  background: var(--panel);
+  background: var(--row-grad);
 }
+/* Only a tile that opens something answers the pointer: a selector ticket's. */
+button.reward-summary-tile:focus-visible { border-color: var(--teal); }
+@media (hover: hover) { button.reward-summary-tile:hover { border-color: var(--teal); } }
 .reward-summary-tile-icon {
   position: relative;
   display: inline-flex;
@@ -677,21 +693,22 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
   bottom: -2px;
   padding: 0 3px;
   border-radius: var(--radius);
-  background: rgba(10, 14, 20, 0.78);
-  font-family: var(--font-mono);
-  font-size: 9px;
+  background: color-mix(in srgb, var(--scrim-ground) 88%, transparent);
+  font-family: var(--font-body);
+  font-size: 11px;
   font-weight: 700;
   line-height: 1.3;
   letter-spacing: 0.02em;
   pointer-events: none;
 }
+/* Over the icon, so on the scrim plate and in its inks, the same in both themes. */
 .reward-summary-tile-daily {
-  border: 1px solid color-mix(in srgb, var(--teal) 45%, transparent);
-  color: var(--teal);
+  border: 1px solid color-mix(in srgb, var(--scrim-teal) 50%, transparent);
+  color: var(--scrim-teal);
 }
 .reward-summary-tile-avg {
-  border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
-  color: var(--amber);
+  border: 1px solid color-mix(in srgb, var(--scrim-amber) 50%, transparent);
+  color: var(--scrim-amber);
 }
 .reward-summary-tile img { width: 40px; height: 40px; object-fit: contain; }
 .reward-summary-tile-name {

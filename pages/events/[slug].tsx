@@ -882,6 +882,9 @@ export default function EventDetailPage({
 
   const metaPath = `/events/${encodeURIComponent(name)}`;
   const metaDescription = `${name}, an Arknights event${dateRange ? ` (${dateRange})` : ''}: its banner, rewards, outfits and news.`;
+  // An event with no banner card opens on its rewards: its own poster leads them, whole, where the
+  // page's backdrop only shows it cropped and dimmed.
+  const rewardPoster = sections[0]?.key === 'rewards' ? eventArt ?? poster : null;
   const metaImage = menuArt ?? images[0] ?? poster ?? bannerImage ?? null;
   const metaPicture = metaImage ? (/^https?:\/\//.test(metaImage) ? metaImage : contentUrl(metaImage)) : null;
 
@@ -1059,6 +1062,7 @@ export default function EventDetailPage({
             <section id="event-section-panel-rewards" data-event-section="rewards" className="op-section">
               <div className="panel event-section-card artwork-glass" ref={hold.ref} style={hold.style}>
                 <div className="event-section-head"><h3 className="entity-title entity-title-name">{text('section.rewards')}</h3></div>
+                {rewardPoster && <Image className="event-rewards-poster" src={rewardPoster} alt="" width={1024} height={328} sizes="(max-width: 1280px) 100vw, 1224px" />}
                 {rewardNoteText && <p className="hint event-reward-note">{rewardNoteText}</p>}
                 <Tabs
                   label={text('rewards.tabs')}
