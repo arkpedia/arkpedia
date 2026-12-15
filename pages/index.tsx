@@ -180,7 +180,7 @@ export default function HomePage({
               they have content (decision of 2026-09-25). */}
         </div>
         <div className="front-page-right">
-          <FeaturedOperatorsPanel banner={activeBanner} showHeaderLink={disclosed('/operators')} />
+          <FeaturedOperatorsPanel banner={activeBanner} banners={deserializedBanners} showHeaderLink={disclosed('/operators')} />
           <CommunityFader videos={featuredVideos ?? (featuredVideo ? [featuredVideo] : [])} context={videoContext} now={now} event={earliestCommunityEvent} showHeaderLink={disclosed('/world')} />
         </div>
       </main>

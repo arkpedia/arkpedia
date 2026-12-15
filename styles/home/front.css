@@ -483,52 +483,68 @@ button.front-events-dot {
   left: 6px;
 }
 
-/* Featured Operators panel -- the selected banner's rate-up operators, at a fixed
-   68px tile, wrapping. The count is the banner's, not a design constant: Standard
-   Pool #178 features five, Orienteering #7 twelve, and an upcoming banner shows
-   whatever was datamined. So the strip must wrap; a single row that shrank every
-   tile to fit turned those twelve into 47px portraits with one-letter names.
-   The last row can therefore be a short one -- that is the cost of a count this
-   variable, not a broken layout. */
+/* Featured Operators panel -- the selected banner's rate-up operators as row cards, two to a
+   row: portrait, name and rarity on a quiet framed ground (the portrait is a small part of the
+   button, so it keeps a resting edge, unlike the picture cards). The count is the banner's, not
+   a design constant: an upcoming pool lists three, Joint Operation ten, Orienteering twelve. */
+.front-featured-lineups { display: grid; }
+/* Every banner's lineup holds its room in the one cell (LineupRoom), so the panel is as tall as
+   the longest and a pick in the banner panel moves nothing. */
+.front-featured-lineup,
+.front-featured-lineup-room { grid-area: 1 / 1; min-width: 0; }
+.front-featured-lineup-room { visibility: hidden; pointer-events: none; }
 .front-featured-ops-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: -5px -3px 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
+@media (max-width: 380px) {
+  .front-featured-ops-row { grid-template-columns: minmax(0, 1fr); }
+}
+/* One height for every card, a two-line name's: 66px holds its 36px, the stars' 13px and the
+   card's own inset, so a lineup's height is its count and nothing else. */
+.front-featured-op,
+.front-featured-op-room { min-height: 66px; }
 /* An operator preview button, framed like any control; the portrait's bottom edge is its
    rarity (.tier-N). */
 .front-featured-op {
-  background: none;
+  background: var(--panel-2);
   font-family: inherit;
   cursor: pointer;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 3px;
-  width: 68px;
-  padding: 4px 2px 5px;
-  border: 1px solid transparent;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 6px 10px 6px 6px;
+  border: 1px solid var(--card-border);
   border-radius: var(--radius);
-  font-size: 11px;
-  text-align: center;
+  text-align: left;
   text-decoration: none;
   color: var(--text);
   transition: border-color 0.15s ease, color 0.15s ease;
 }
 .front-featured-op img {
+  flex: none;
   border-radius: var(--radius);
-  background: var(--panel-2);
+  background: var(--well);
 }
-.front-featured-op:hover { color: var(--teal); border-color: var(--teal); }
+@media (hover: hover) {
+  .front-featured-op:hover { color: var(--teal); border-color: var(--teal); }
+}
+.front-featured-op-meta { display: grid; gap: 2px; min-width: 0; }
 .front-featured-op-name {
-  display: block;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.2;
 }
-.front-featured-op-rarity { font-size: 10px; }
+.front-featured-op-rarity { font-size: 11px; line-height: 13px; }
 
 /* Community fader panel (right column, under Featured Operators) */
 .front-community-fade-wrap {

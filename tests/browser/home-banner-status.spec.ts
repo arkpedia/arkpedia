@@ -171,6 +171,38 @@ test.describe('home page banners', () => {
     expect(thumbs).toEqual([0, 1, 2].map(() => ({ width: thumbs[0].width, height: 64, inside: true })));
   });
 
+  test('a pick moves no panel, however long the banner\'s name or lineup, and nothing plays before it', async ({ page }) => {
+    const six = (count: number) => Array.from({ length: count }, (_, i) => `Test Operator ${i + 1}`);
+    await page.addInitScript(() => {
+      const seen: string[] = [];
+      (window as unknown as { reveals: string[] }).reveals = seen;
+      addEventListener('animationstart', (event) => {
+        if (event.animationName.startsWith('front-') && (event.target as Element).closest('.front-gacha-panel')) seen.push(event.animationName);
+      }, true);
+    });
+    expect(await openHome(page, (real) => {
+      const art = [...new Set(real.map((b) => b.banner_image).filter((image) => image !== null))];
+      return [
+        { ...banner('Short', NOW - 2 * DAY, NOW + 5 * DAY, art[0] ?? null), six_stars: six(2) },
+        { ...banner('A Banner Name Long Enough To Take A Second Line In Any Of The Panel\'s Widths', NOW - 2 * DAY, NOW + 5 * DAY, art[1] ?? null), six_stars: six(12) },
+        { ...banner('Limited', NOW - 2 * DAY, NOW + 5 * DAY, null), pull_type: 'limited', six_stars: six(3), rate_up_six_stars: ['Returning One', 'Returning Two'] },
+        banner('Nobody Listed', NOW - 2 * DAY, NOW + 5 * DAY, null),
+      ];
+    })).toBe(true);
+    await settled(page);
+    const layout = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.front-home-panel, .front-gacha-thumb, .front-gacha-info')]
+      .map((el) => `${el.className.replace(' active', '')} ${el.offsetTop} ${el.offsetHeight}`));
+    const before = await layout();
+    const reveals = () => page.evaluate(() => (window as unknown as { reveals: string[] }).reveals);
+    expect(await reveals(), 'the first banner is a phone\'s largest picture: nothing plays at load').toEqual([]);
+    for (const i of [1, 2, 3, 0]) {
+      await panel(page).locator('.front-gacha-thumb').nth(i).click();
+      await expect(panel(page).locator('.front-gacha-thumb').nth(i)).toHaveAttribute('aria-current', 'true');
+      expect(await layout(), `banner ${i + 1} moved a panel`).toEqual(before);
+    }
+    await expect.poll(reveals, 'the caption settles on the reader\'s pick').toContain('front-caption-in');
+  });
+
   test('once every banner is over, and with no banners at all, no badge shows', async ({ page }) => {
     // The reader's clock a month on, on the same page: everything given has ended.
     expect(await openHome(page, (real) => fixture(realArt(real)), NOW + 30 * DAY)).toBe(true);

@@ -112,14 +112,14 @@ test('a banner whose lineup is pending says so instead of listing no one', () =>
   assert.ok(!isLineupPending(banner({})) && !isLineupPending(banner({ lineupSource: 'client' })));
   // Pending wins over whatever the arrays hold: a lineup left from before is not the banner's.
   for (const held of [pending, banner({ lineupSource: 'pending', six_stars: ['Someone'] })]) {
-    const front = render(createElement(FeaturedOperatorsPanel, { banner: held }));
+    const front = render(createElement(FeaturedOperatorsPanel, { banner: held, banners: [held] }));
     assert.ok(front.includes(PENDING_NOTE) && !front.includes('class="front-featured-op"'), front);
   }
-  assert.match(render(createElement(FeaturedOperatorsPanel, { banner: banner({}) })), /No featured operators listed/);
+  assert.match(render(createElement(FeaturedOperatorsPanel, { banner: banner({}), banners: [] })), /No featured operators listed/);
   // An official CN announcement's rate-ups, in its Chinese, while their operators have no record yet.
   const announced = banner({ lineupSource: 'pending', announcedLineup: { six: ['克莱门莎'], five: ['德·托莱多', '火哨'], rateUpSix: [] } });
   assert.equal(lineupPendingNote(announced), 'Announced rate-up: 克莱门莎 (6★) · 德·托莱多, 火哨 (5★). Lineup to be confirmed.');
-  assert.ok(render(createElement(FeaturedOperatorsPanel, { banner: announced })).includes('克莱门莎 (6★)'));
+  assert.ok(render(createElement(FeaturedOperatorsPanel, { banner: announced, banners: [announced] })).includes('克莱门莎 (6★)'));
 
   const page = (over: Partial<Parameters<typeof EventDetailPage>[0]>) => render(createElement(EventDetailPage, {
     name: 'Test Event', poster: null, images: [], artAspect: '1024 / 328', dateRange: '2026/09/25–2026/10/09', isPredicted: false,
