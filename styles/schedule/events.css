@@ -1,14 +1,16 @@
 /* --- /schedule, Events view ---
-   One compact row per event: the art, the name and dates with the rate-up portraits,
+   A ruled list, one row per event: the art, the name and dates with the rate-up portraits,
    and the pull-planner link inside the row. The row is not itself a link (the art and
-   title are), so the plan link can sit in it; it carries the passive frame, and the
-   link's hover lights it. Two columns once the frame is wide enough to read them. */
+   title are), so the plan link can sit in it. It has no box, only the hairline under it,
+   which turns teal with the name while the link is hovered or focused. An event that is
+   on now (.is-live) is a poster tile: its art across the tile, the words and the plan link
+   under it. Two columns once the frame is wide enough to read them. */
 .schedule-events-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px 12px; margin-bottom: var(--heading-gap); }
 .schedule-events-controls p { grid-column: 1 / -1; margin: 0; }
 .events-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  column-gap: 28px;
 }
 @media (min-width: 1100px) {
   .events-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -16,15 +18,23 @@
 .events-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
-  padding: 8px;
-  background: var(--row-grad);
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius-frame);
+  padding-block: 14px;
+  border-bottom: 1px solid var(--line);
   transition: border-color 0.15s ease;
 }
-.events-row:has(.events-row-main:is(:hover, :focus-visible)) { border-color: var(--teal); }
+/* The first line of rows starts --heading-gap under the controls, not a row's padding lower. */
+.events-list > :first-child { padding-top: 0; }
+@media (min-width: 1100px) {
+  .events-list > :nth-child(2) { padding-top: 0; }
+}
+@media (hover: hover) {
+  .events-row:has(.events-row-main:hover) { border-color: var(--teal); }
+  .events-row-main:hover .events-row-name { color: var(--teal); }
+}
+.events-row:has(.events-row-main:focus-visible) { border-color: var(--teal); }
+.events-row-main:focus-visible .events-row-name { color: var(--teal); }
 button.events-row-main.btn-bare { border: 0; background: transparent; padding: 0; font: inherit; text-align: left; text-transform: none; letter-spacing: normal; box-shadow: none; cursor: pointer; }
 .events-row-main {
   display: flex;
@@ -35,15 +45,19 @@ button.events-row-main.btn-bare { border: 0; background: transparent; padding: 0
   text-decoration: none;
   color: inherit;
 }
-.events-row-main:is(:hover, :focus-visible) .events-row-name { color: var(--teal); }
 .events-row-poster-wrap {
   position: relative;
-  width: 150px;
+  /* By the viewport, not the row: a row with a plan link is narrower, and a share of it put
+     each row's words on an edge of their own. */
+  width: clamp(150px, 22vw, 220px);
   aspect-ratio: 1024 / 328;
   flex-shrink: 0;
   border-radius: var(--radius);
   overflow: hidden;
   background: var(--panel-2);
+}
+@media (min-width: 1100px) {
+  .events-row-poster-wrap { width: clamp(150px, 12vw, 176px); }
 }
 /* Keep the opening rows in the first paint at each column count. The fixed
    wrapper stays measurable while distant lazy posters wait for the reader. */
@@ -65,39 +79,68 @@ body[data-defer-media] .events-row:nth-child(n + 15) .events-row-poster-wrap[dat
   min-width: 0;
 }
 .events-row-name {
-  font-weight: 600;
-  font-size: 13px;
-  line-height: 1.3;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.25;
+  color: var(--text-bright);
+  overflow-wrap: anywhere;
   transition: color 0.15s ease;
 }
 .events-row-date {
   font-family: var(--font-mono);
   font-size: 11px;
+  line-height: 1.35;
   color: var(--text-dim);
 }
-.events-row-date-part { display: inline-block; }
+/* What the dates are (an estimate, a permanent mode), after the dates themselves. */
+.events-row-date > span ~ span { font-family: var(--font-body); color: var(--text-faint); }
 .events-row-ops {
   display: flex;
-  gap: 4px;
-  margin-top: 2px;
+  gap: 5px;
+  margin-top: 4px;
   flex-wrap: wrap;
 }
 .events-row-ops img {
   border-radius: var(--radius);
   background: var(--panel-2);
 }
-body[data-opening-view="schedule"] .events-row-ops { min-height: 30px; }
+body[data-opening-view="schedule"] .events-row-ops { min-height: 32px; }
 body[data-opening-view="schedule"] .events-row img { display: none; }
 .events-row-plan { flex-shrink: 0; white-space: nowrap; }
 @media (max-width: 560px) {
-  .events-row { flex-wrap: wrap; }
-  .events-row-poster-wrap { width: 112px; }
+  .events-row { flex-wrap: wrap; gap: 8px 10px; }
+  .events-row-poster-wrap { width: 32%; }
+  .events-row-name { font-size: 15px; }
   .events-row-plan { margin-left: auto; }
+}
+/* An event that is on now: the poster across the tile, then the words, with the plan link
+   at their right, over the main link's empty second column. */
+.events-row.is-live {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(40%);
+  align-items: start;
+  gap: 0;
+}
+.events-row.is-live .events-row-main {
+  grid-area: 1 / 1 / auto / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  row-gap: 12px;
+  width: 100%;
+}
+.events-row.is-live .events-row-poster-wrap { grid-column: 1 / -1; width: 100%; }
+.events-row.is-live .events-row-name { font-size: 18px; }
+.events-row.is-live .events-row-plan {
+  grid-area: 1 / 2;
+  align-self: end;
+  z-index: 1;
+  min-width: 0;
+  height: auto;
+  min-height: var(--control-h);
+  margin-inline-start: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* Event detail: shared page frame above a fixed artwork backdrop; one tab at a time. */

@@ -1763,6 +1763,18 @@
   .skin-plan-card:has(:focus-visible) .skin-plan-art img,
   :root[data-edition="endfield"] a:focus-visible [data-ef-zoom] { scale: 1.045; }
 
+  /* /schedule (styles/schedule/events.css): an event that is on now is a poster tile, so its
+     poster rises as a card's picture does, as a PV's frame does above; the row's rule and name
+     take the teal. The other rows are a ruled list and stay where they are. Endfield's ruled
+     row (its compact news, components/NewsCard.tsx) cuts to yellow. */
+  .events-row.is-live .events-row-poster-wrap { transition: translate var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease); }
+  .events-row.is-live .events-row-main:focus-visible .events-row-poster-wrap {
+    translate: 0 -3px;
+    box-shadow: var(--shadow-lift);
+  }
+  :root[data-edition="endfield"] [data-ef-rule] { transition: border-color var(--dur-1) linear; }
+  :root[data-edition="endfield"] [data-ef-rule] [data-ef-rule-ink] { transition: color var(--dur-1) linear; }
+
   /* Roster tiles (styles/operators/roster.css): the class plate opens from its glyph cell to
      the class word, and the name takes the tile's teal. Arkpedia eases both; Endfield cuts,
      the plate's yellow top edge with it. The opened state is roster.css's, so under reduced
@@ -1772,6 +1784,10 @@
   :root:not([data-edition="endfield"]) .roster-card .op-name { transition: color var(--dur-1) ease; }
   :root[data-edition="endfield"] .roster-card .op-name { transition: color var(--dur-1) linear; }
   @media (hover: hover) {
+    .events-row.is-live .events-row-main:hover .events-row-poster-wrap {
+      translate: 0 -3px;
+      box-shadow: var(--shadow-lift);
+    }
     .roster-card:hover .avatar > img,
     .enemy-tile:hover .enemy-tile-art { scale: 1.055; }
     :is(.terminal-lead, .explore-hero, .stage-card, .skin-plan-card):not(.mapless):hover :is(.terminal-lead-art, .explore-hero-art, .stage-card-art, .skin-plan-art) img,

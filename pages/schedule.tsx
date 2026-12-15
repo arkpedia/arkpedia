@@ -19,7 +19,7 @@ import { useRouter } from 'next/router';
 import Image from '@/components/content/ContentImage';
 import { useListImage } from '@/components/content/ListThumbnail';
 import Link from 'next/link';
-import { Fragment, useEffect, useMemo, useRef, useState, CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, CSSProperties, type ReactNode } from 'react';
 import { generateMonths, computeWeekBars, WeekEventSource } from '@/lib/schedule/timelineUtils';
 import { getAllEvents, fillMissingModeLaunches } from '@/lib/schedule/schedule';
 import { modeReleaseRow } from '@/lib/schedule/modeReleases';
@@ -50,6 +50,7 @@ import SkinShelf from '@/components/skins/SkinShelf';
 import SkinDetailDialog from '@/components/skins/SkinDetailDialog';
 import { withSkinArtwork } from '@/lib/skins/dynamicArtFallback';
 import PageHeader from '@/components/ui/PageHeader';
+import MetaParts from '@/components/ui/MetaParts';
 import ModalDialog from '@/components/ui/ModalDialog';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import StickyControls from '@/components/ui/StickyControls';
@@ -480,7 +481,9 @@ export default function SchedulePage({ events: globalEvents, operators: exported
               <div className="events-list">
                 {pastEvents.slice(0, pastVisible).map(event => { const own = ownRow(event), poster = own?.art ?? event.poster; return <div className="events-row" key={event.name}>
                   <Link prefetch={false} className="events-row-main" href={`/events/${encodeURIComponent(event.name)}`}>
-                    <SchedulePoster>{poster && <Image src={poster} alt="" fill sizes="200px" style={{ objectFit: 'cover' }} />}</SchedulePoster>
+                    <SchedulePoster>{poster
+                      ? <Image src={poster} alt="" fill sizes="220px" style={{ objectFit: 'cover' }} />
+                      : <span className="art-placeholder" aria-hidden="true">{text('list.noArt')}</span>}</SchedulePoster>
                     <div className="events-row-info"><span className="events-row-name" lang={own.name ? own.lang : undefined}>{own.name ?? event.name}</span><time className="events-row-date" dateTime={new Date(event.start).toISOString()}>{codeNote(text, event.dateRange)}</time></div>
                   </Link>
                 </div>; })}
@@ -492,27 +495,23 @@ export default function SchedulePage({ events: globalEvents, operators: exported
               <h2>{text('list.noUpcoming')}</h2>
             </div>
           ) : (
-            /* One compact grid row per event: art | name and dates (and the rate-up) |
-               the plan link, inside the row. Each was a 992x101 row whose content ended
-               two thirds of the way across, with the plan link on a line of its own
-               under it. Two columns where the frame is wide enough. */
+            /* One ruled row per event: art | name and dates (and the rate-up) | the plan
+               link, inside the row. An event that is on now is a poster tile instead, its
+               art the tile's width. Two columns where the frame is wide enough. */
             <div className="events-list">
               {eventRows.map((e) => { const own = ownRow(e), poster = own?.art ?? e.poster; return (
-                <div key={e.name} className="events-row">
+                <div key={e.name} className={`events-row${e.isOngoing ? ' is-live' : ''}`}>
                   <ScheduleRowLink name={e.name} modeId={e.modeId} bannerName={e.bannerName} onOpen={() => { const event = eventByName.get(e.name); if (event) openEvent(event); }}>
                     <SchedulePoster>
                       {poster
-                        ? <Image src={poster} alt="" fill sizes="200px" style={{ objectFit: e.modeId ? 'contain' : 'cover' }} />
+                        ? <Image src={poster} alt="" fill sizes={e.isOngoing ? '(max-width: 1099px) 100vw, 620px' : '220px'} style={{ objectFit: e.modeId ? 'contain' : 'cover' }} />
                         : <span className="art-placeholder" aria-hidden="true">{text('list.noArt')}</span>}
                       {e.isOngoing && <span className="badge-live events-row-live-badge">{e.modeId ? text('list.launch') : text('list.live')}</span>}
                     </SchedulePoster>
                     <div className="events-row-info">
                       <span className="events-row-name" lang={own.name ? own.lang : undefined}>{own.name ?? (e.bannerName ? bannerDisplayName(e.name) : e.name)}</span>
-                      {/* Each part is an inline-block, so a phone wraps between parts rather than at the hyphen in a range or in "CN-based estimate"; a part wider than the column still wraps inside itself instead of overflowing. */}
                       <span className="events-row-date">
-                        {[e.modeId ? text('list.launchDate', { date: e.dateRange }) : e.dateRange, qualifier(e.releaseTiming ?? (e.isPredicted ? 'estimated' : 'confirmed')), e.modeId ? text('list.permanent') : null].filter(Boolean).map((part, i, parts) => (
-                          <Fragment key={i}>{i > 0 && ' '}<span className="events-row-date-part">{part}{i < parts.length - 1 ? ' ·' : ''}</span></Fragment>
-                        ))}
+                        <MetaParts parts={[e.modeId ? text('list.launchDate', { date: e.dateRange }) : e.dateRange, qualifier(e.releaseTiming ?? (e.isPredicted ? 'estimated' : 'confirmed')), e.modeId ? text('list.permanent') : null]} />
                       </span>
                       {e.featuredOperators.length > 0 && (
                         <div className="events-row-ops">
@@ -521,8 +520,8 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                               key={op.name}
                               src={iconPathFor(op.name, op.rarity)}
                               alt={officialNames.operatorName(op.name)}
-                              width={30}
-                              height={30}
+                              width={32}
+                              height={32}
                               title={officialNames.operatorName(op.name)}
                               className={`tier-${op.rarity}`}
                             />
