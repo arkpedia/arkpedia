@@ -305,11 +305,16 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   align-content: start;
   min-width: 0;
   margin-top: 12px;
+  /* Drawn out by the tiles' inset (a 1px edge and 6px of padding), as the poster above is
+     (.front-events-main), so each tile's pip and name start on the panel's content edge under
+     the heading, and the tile's teal edge draws in the panel's padding beside the poster's
+     (docs/development/ui-primitives.md rule 17; the census flagged them 13px in). */
+  margin-inline: -7px;
 }
 button.front-events-dot {
   width: 100%;
   min-width: 0;
-  padding: clamp(10px, 1.2vw, 16px) 12px;
+  padding: clamp(10px, 1.2vw, 16px) 6px;
   border: 1px solid transparent;
   border-top-color: var(--line);
   background: none;
@@ -321,7 +326,7 @@ button.front-events-dot {
   cursor: pointer;
 }
 @media (max-width: 840px) {
-  button.front-events-dot { padding: 8px 10px; }
+  button.front-events-dot { padding: 8px 6px; }
 }
 /* Like the Community carousel: a neutral pip until selected. Availability belongs to the
    status word and the accessible name, so it cannot make an unselected tile look selected.
