@@ -1,5 +1,4 @@
 import Head from 'next/head';
-import Link from 'next/link';
 import { useRef } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import GameIcon, { hasGameIcon } from '../../components/GameIcon';
@@ -40,18 +39,7 @@ export default function Operators({ operators }: { operators: OperatorSummary[] 
   useGridFlip(grid, JSON.stringify({ ...filters, q: '' }));
   return <>
     <Head><title>Operators | Endfield | Arkpedia</title></Head>
-    {/* The lede: the live count, and under it the catalogue's other pages. The count's box is
-        held at its widest (styles/operators/roster.css), so filtering never rewraps the lede. */}
-    <PageHeader slim eyebrow="Endfield Industries // Personnel" title="Operators" sub={<>
-      <span className="roster-lede-count">
-        <span role="status">{filtered.length} {filtered.length === 1 ? 'operator' : 'operators'}</span>
-        <span aria-hidden="true">{operators.length} operators</span>
-      </span>
-      <span className="roster-lede-links">
-        {process.env.NEXT_PUBLIC_ENDFIELD_REFERENCE && <span><Link prefetch={false} href="/weapons">Weapons</Link></span>}
-        <span><Link prefetch={false} href="/archive">Archive</Link></span>
-      </span>
-    </>} stickyActions actions={
+    <PageHeader slim eyebrow="Endfield Industries // Personnel" title="Operators" stickyActions actions={
       <RecordFilters subject="Operator" hold={hold} filters={filters} update={update} sorts={sorts} groups={[
         { key: 'rarity', label: 'Rarity', values: [...new Set(operators.map(op => String(op.rarity)))].sort().reverse() },
         { key: 'class', label: 'Class', values: [...new Set(operators.map(op => op.profession))].sort() },
@@ -62,6 +50,7 @@ export default function Operators({ operators }: { operators: OperatorSummary[] 
     } />
     <main id="main">
       <div ref={hold.ref} style={hold.style}>
+        <span className="visually-hidden" role="status">{filtered.length} matching operators</span>
         {!filtered.length ? <div className="waiting-box">
           <h2>No matching operators</h2>
           <button className="ghost" type="button" onClick={() => update(defaults)}>Clear search and filters</button>

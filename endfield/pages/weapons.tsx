@@ -80,14 +80,7 @@ export default function Weapons({ weapons }: Props) {
   }
   return <>
     <Head><title>{`${selected ? selected.name + ' | ' : ''}Weapons | Endfield | Arkpedia`}</title></Head>
-    {/* The lede: the live count and the operators who carry these (roster.css lays it out). */}
-    <PageHeader slim eyebrow="Endfield Industries // Equipment" title="Weapons" sub={<>
-      <span className="roster-lede-count">
-        <span role="status">{filtered.length} {filtered.length === 1 ? 'weapon' : 'weapons'}</span>
-        <span aria-hidden="true">{weapons.length} weapons</span>
-      </span>
-      <span className="roster-lede-links"><span><Link prefetch={false} href="/operators">Operators</Link></span></span>
-    </>} stickyActions actions={
+    <PageHeader slim eyebrow="Endfield Industries // Equipment" title="Weapons" stickyActions actions={
       <RecordFilters subject="Weapon" hold={hold} filters={filters} update={update} sorts={sorts} groups={[
         { key: 'rarity', label: 'Rarity', values: [...new Set(weapons.map(w => String(w.rarity)))].sort().reverse() },
         { key: 'type', label: 'Weapon type', values: [...new Set(weapons.map(w => w.type))].sort() },
@@ -95,6 +88,7 @@ export default function Weapons({ weapons }: Props) {
     } />
     <main id="main">
       <div ref={hold.ref} style={hold.style}>
+        <span className="visually-hidden" role="status">{filtered.length} matching weapons</span>
         {item && !selected && <p className="notice">This weapon is unavailable. <button type="button" className="ghost" onClick={close}>Dismiss</button></p>}
         {!filtered.length ? <div className="waiting-box">
           <h2>No matching weapons</h2>

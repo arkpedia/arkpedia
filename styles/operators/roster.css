@@ -164,20 +164,6 @@
 }
 /* The reference pages beside the roster, in the header's lede. */
 .roster-reference a { color: var(--teal); }
-/* The roster's lede (pages/operators/index.tsx, Endfield's operators and weapons): the live
-   count, and under it the pages that work from the roster, dot-separated (the dots are
-   drawn, so a link's underline never takes one). The count's length changes with every
-   filter, so the links never share its line, and its box holds hidden copies at the whole
-   list's count in the same cell: it is always as tall as it can get, so a press never
-   rewraps the lede or moves the page. */
-.roster-lede-count { display: inline-grid; max-width: 100%; vertical-align: top; font-variant-numeric: tabular-nums; }
-.roster-lede-count > * { grid-area: 1 / 1; }
-.roster-lede-count > [aria-hidden] { visibility: hidden; }
-/* The links' line is there even before the page settings say which pages are out (the
-   reference pages arrive after the first paint) and holds one line: the words are short
-   in every language so all three fit at 320px. */
-.roster-lede-links { display: block; min-height: 1.6em; }
-.roster-lede-links > span + span::before { content: "\00b7"; padding-inline: 0.45em; color: var(--text-dim); }
 
 /* --- Class / branch icons --- */
 .roster-class-branch {

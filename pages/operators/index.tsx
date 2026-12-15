@@ -6,13 +6,10 @@ import { GetStaticProps } from 'next';
 import path from 'path';
 import CatalogueLink from '@/components/ui/CatalogueLink';
 import Image from '@/components/content/ContentImage';
-import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { gridArrows } from '@/lib/ui/gridArrows';
-import { pageIsDisclosed } from '@/lib/page-visibility/settings';
-import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { DAY_MS, serverCalendarTime } from '@/lib/time/servers.mjs';
 import { useSiteServer } from '@/lib/time/siteServer';
@@ -136,14 +133,6 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
   // this browser happened to have saved last time.
   const [search, setSearch] = useQueryState('q');
   const searchInput = useRef<HTMLInputElement>(null);
-  /* The pages that work from this roster, in the header's lede; one the site does not
-     disclose yet is left out (lib/page-visibility). */
-  const discovery = usePageDiscovery();
-  const relatedLinks = ([
-    { href: '/tools/operator-comparison', label: 'roster.related.compare' },
-    { href: '/obtain-method', label: 'roster.related.obtain' },
-    { href: '/tools/trends', label: 'roster.related.trends' },
-  ] as const).filter(link => pageIsDisclosed(link.href, discovery));
   const { aliases, loading: searchLoading } = useOperatorSearchCatalogue(!!search.trim());
   const searchRank = useMemo(() => operatorSearchMatcher(search, aliases), [search, aliases]);
   const [rarityFilter, setRarityFilter] = useQueryState('rarity', 'all');
@@ -503,19 +492,6 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
       <PageMeta title={text('roster.metaTitle')} description={text('roster.metaDescription')} path="/operators" />
 
       <PageHeader stickyActions eyebrow={text('roster.eyebrow')} title={text('roster.title')}
-        sub={<>
-          {/* The count changes with every filter and with Show CN. It has a line of its own, as
-              tall as its longest wording at the whole roster's count (hidden copies in the
-              same cell: roster.css), so a filter press never rewraps the lede. */}
-          <span className="roster-lede-count">
-            <span role="status">{text(showUnreleased ? 'roster.countCN' : 'roster.countGlobal', { count: shown.length.toLocaleString(locale) })}</span>
-            {(['roster.countGlobal', 'roster.countCN'] as const).map(key => <span key={key} aria-hidden="true">{text(key, { count: operators.length.toLocaleString(locale) })}</span>)}
-          </span>
-          {/* Always drawn, empty or not: the pages arrive after the first paint (roster.css). */}
-          <span className="roster-lede-links">
-            {relatedLinks.map(link => <span key={link.href}><Link prefetch={false} href={link.href}>{text(link.label)}</Link></span>)}
-          </span>
-        </>}
 
         actions={<div className="roster-controls operator-roster-controls">
           <SearchInput inputRef={searchInput} className="roster-search" label={text('roster.search')} name="operator-search" placeholder={text('roster.searchPlaceholder')} value={search} onChange={setSearch} />
