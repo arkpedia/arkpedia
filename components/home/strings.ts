@@ -71,6 +71,11 @@ export const HOME_TEXT = defineText('home', 'Home page', {
   'community.dot.stream': 'Show Twitch stream',
   'community.dot.video': 'Show YouTube video',
   'community.dot.event': 'Show community event',
+  // What an offline event is, in the frame it has instead of a picture.
+  'community.eventKind.official': 'Offline event',
+  'community.eventKind.collab': 'Offline event · Collab',
+  'community.eventKind.guest': 'Offline event · Guest',
+  'community.eventKind.fan': 'Offline event · Fan',
 
   'community.relevant.event': 'Current event · {name}',
   'community.relevant.outfit': 'Outfit available · {name}',

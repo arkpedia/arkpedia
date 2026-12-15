@@ -597,7 +597,9 @@ button.front-events-dot {
   color: inherit;
   transition: border-color 0.15s ease;
 }
-.front-community-item:hover { border-color: var(--teal); }
+@media (hover: hover) {
+  .front-community-item:hover { border-color: var(--teal); }
+}
 .front-community-thumb-wrap {
   position: relative;
   width: 100%;
@@ -606,12 +608,18 @@ button.front-events-dot {
   overflow: hidden;
   background: var(--panel-2);
 }
+/* An offline event has no picture: its frame carries a hairline, so it reads as a card rather
+   than art that failed, with a map pin, the country and what sort of event it is. */
 .front-community-event-thumb {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: var(--panel-2);
+  gap: 6px;
+  border: 1px solid var(--line);
 }
+.front-community-event-pin { color: var(--teal); }
+.front-community-event-kind { font-family: var(--font-body); font-size: 12px; color: var(--text-dim); }
 .front-community-event-country {
   font-family: var(--font-display);
   font-weight: 700;
@@ -620,10 +628,14 @@ button.front-events-dot {
   color: var(--text-bright);
   text-transform: uppercase;
 }
+/* The slide's caption, as the Events and Gacha Banners captions are (.front-events-name). */
 .front-community-title {
-  font-weight: 600;
-  font-size: 13px;
-  margin: 8px 0 2px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  margin: 8px 0 4px;
 }
 .front-community-dots {
   display: flex;
@@ -654,6 +666,10 @@ button.front-events-dot {
   border-radius: 50%;
   /* --text-dim, like the events pips: --line measured 1.31:1 on the panel. */
   background: var(--text-dim);
+}
+/* Before the current pip's rule: hovering the current one leaves it teal. */
+@media (hover: hover) {
+  .front-community-dot:hover::before { background: var(--text); }
 }
 .front-community-dot.active::before { transform: scale(1.15); }
 .front-community-dot[aria-current="true"]::before { background: var(--teal); }

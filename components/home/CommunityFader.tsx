@@ -4,6 +4,7 @@ import { HOME_TEXT } from './strings';
 import CarouselTimer from './CarouselTimer';
 import { carouselKeys } from '@/lib/ui/carouselKeys';
 import Image from '@/components/content/ContentImage';
+import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import Link from 'next/link';
 import { TwitchStream } from '@/lib/community/twitch';
 import { YouTubeVideo } from '@/lib/music/youtube';
@@ -161,29 +162,36 @@ export default function CommunityFader({ videos, now, context, event, showHeader
     const relevant = active.kind === 'video' && context ? currentVideoRelevance(active.data, context, now).say : undefined;
     const relevantName = relevant ? officialRelevantName(relevant) : '';
     if (active.kind === 'stream') return (
-      <a className="front-community-item" href={active.data.url} target="_blank" rel="noreferrer">
+      <a className="front-community-item" href={active.data.url} target="_blank" rel="noopener noreferrer">
         <div className="front-community-thumb-wrap">
           <Image src={active.data.thumbnailUrl} alt={active.data.title} fill sizes="384px" style={{ objectFit: 'cover' }} />
           <span className="badge-live front-live-badge">{t('community.live')}</span>
         </div>
         <p className="front-community-title">{active.data.title}</p>
-        <p className="hint">{t('community.onTwitch', { channel: active.data.displayName })}</p>
+        <p className="hint">{t('community.onTwitch', { channel: active.data.displayName })} <ExternalLinkIcon /></p>
       </a>
     );
     if (active.kind === 'video') return (
-      <a className="front-community-item" href={active.data.url} target="_blank" rel="noreferrer">
+      <a className="front-community-item" href={active.data.url} target="_blank" rel="noopener noreferrer">
         <div className="front-community-thumb-wrap">
           <Image src={active.data.thumbnail} alt={active.data.title} fill sizes="384px" style={{ objectFit: 'cover' }} />
         </div>
         <p className="front-community-title">{active.data.title}</p>
-        <p className="hint">{t('community.onYouTube', { channel: active.data.channelLabel })}{videoDate(active.data.publishedAt, locale) ? <> · <time dateTime={active.data.publishedAt}>{videoDate(active.data.publishedAt, locale)}</time></> : active.data.archived ? ` · ${t('community.archive')}` : ''}{active.data.startSeconds ? ` · ${t('community.startsAt', { time: formatChapterTime(active.data.startSeconds) })}` : ''}</p>
+        <p className="hint">{t('community.onYouTube', { channel: active.data.channelLabel })}{videoDate(active.data.publishedAt, locale) ? <> · <time dateTime={active.data.publishedAt}>{videoDate(active.data.publishedAt, locale)}</time></> : active.data.archived ? ` · ${t('community.archive')}` : ''}{active.data.startSeconds ? ` · ${t('community.startsAt', { time: formatChapterTime(active.data.startSeconds) })}` : ''} <ExternalLinkIcon /></p>
         {relevant && <p className="hint">{t(`community.relevant.${relevant.kind}`, { name: relevantName })}</p>}
       </a>
     );
     return (
       <Link prefetch={false} className="front-community-item" href="/world?section=offline">
+        {/* Offline events carry no art: the picture's own frame says where and what the event is,
+            and keeps the pips where they are under every slide. */}
         <div className="front-community-thumb-wrap front-community-event-thumb">
+          <svg className="front-community-event-pin" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true" focusable="false">
+            <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
+            <circle cx="12" cy="10" r="2.4" />
+          </svg>
           <span className="front-community-event-country">{active.data.country}</span>
+          <span className="front-community-event-kind">{t(`community.eventKind.${active.data.kind ?? 'official'}`)}</span>
         </div>
         <p className="front-community-title">{active.data.name}</p>
         <p className="hint">{formatEventWindow(locale, active.data.startTime, active.data.endTime, zone)}</p>
