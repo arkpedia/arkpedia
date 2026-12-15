@@ -1717,7 +1717,7 @@
   .front-events-dot-title { transition: color var(--dur-1) ease; }
   /* The operator page's outfit pips (OperatorAppearancePicker): the pip grows and takes the
      teal as its outfit shows, as it did while it borrowed the home pip's rule. */
-  [data-outfit-pip]::before { transition: transform var(--dur-1) ease, background-color var(--dur-1) ease; }
+  [data-outfit-dot]::before { transition: transform var(--dur-1) ease, background-color var(--dur-1) ease; }
 
   /* Portrait zoom: the square portrait comes forward inside its fixed crop (.avatar and the
      enemy tile clip it) as its card lifts or takes focus. Text and focus rings stay put, and

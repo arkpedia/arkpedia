@@ -24,14 +24,14 @@
 /* Outfit pips: the picker's own control, drawn as the round pip it borrowed from the home
    Events panel until that panel's index became text tiles. The button is the target and
    draws nothing; the ::before is the pip, teal for the outfit showing. Its fade is in
-   motion.css ([data-outfit-pip]). */
-.dots .pip { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; padding: 0; }
-.pip::before { content: ''; box-sizing: border-box; width: 14px; height: 14px; border-radius: 50%; border: 2px solid transparent; background: var(--text-dim); }
-.pip[aria-current="true"]::before { background: var(--teal); transform: scale(1.15); }
+   motion.css ([data-outfit-dot]). */
+.dots .dot { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; padding: 0; }
+.dot::before { content: ''; box-sizing: border-box; width: 14px; height: 14px; border-radius: 50%; border: 2px solid transparent; background: var(--text-dim); }
+.dot[aria-current="true"]::before { background: var(--teal); transform: scale(1.15); }
 @media (hover: hover) {
-  .pip:hover::before { transform: scale(1.15); }
+  .dot:hover::before { transform: scale(1.15); }
 }
-.dots .pip:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; border-radius: 50%; }
+.dots .dot:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; border-radius: 50%; }
 /* Arrows and play are the site's button (boundary, teal hover), sized as icon tiles. */
 .picker .play, .picker .arrow { display: grid; place-items: center; padding: 0; border-radius: var(--radius-control); }
 .picker .play { position: relative; overflow: hidden; width: var(--control-h); height: var(--control-h); }
@@ -46,7 +46,7 @@
 }
 .controls.withArrows { grid-template-columns: 40px minmax(0, 1fr) 40px 40px; }
 .withArrows .dots { gap: 2px; }
-.withArrows .dots .pip { width: 24px; height: 32px; }
+.withArrows .dots .dot { width: 24px; height: 32px; }
 .picker .arrow { width: var(--control-h); height: var(--control-h); }
 .previous { grid-column: 1; }
 .next { grid-column: 3; }
