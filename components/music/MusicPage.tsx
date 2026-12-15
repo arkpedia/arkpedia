@@ -126,8 +126,13 @@ export default function MusicPage({ songLookup }: Props) {
   const view: 'player' | 'library' = viewParam === 'queue'
     ? router.query.scope || router.query.playlist ? 'library' : 'player'
     : viewParam === 'player' || viewParam === 'library' ? viewParam : initialView;
+  // An arrival with ?game= is MusicArrival's to rewrite, view=queue included: two replaces in one
+  // commit would race, and the later one, from the address before, would put ?game= back. The
+  // live hash, not asPath's: MusicArrival takes a hand-over fragment out with replaceState.
   useEffect(() => {
-    if (router.isReady && router.query.view === 'queue') void router.replace(queuePanelHref(router), undefined, { shallow: true, scroll: false });
+    if (router.isReady && router.query.view === 'queue' && router.query.game === undefined) {
+      void router.replace(queuePanelHref(router, true, window.location.hash.slice(1)), undefined, { shallow: true, scroll: false });
+    }
   }, [router]);
   const [loadedLyrics, setLoadedLyrics] = useState<{ url: string; lines: LyricLine[] } | null>(null);
 

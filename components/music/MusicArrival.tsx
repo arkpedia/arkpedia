@@ -8,6 +8,7 @@ import {
 } from '@/lib/music/musicHandover';
 import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
 import { planPlaylistImport, readPlaylists, savePlaylists, type MusicPlaylist } from '@/lib/music/musicPlaylists';
+import { queuePanelHref } from '@/lib/music/queuePanelHref';
 import { parseMusicGames } from '@/lib/music/songFilter';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { MUSIC_HANDOVER_TEXT } from '@/components/music/handoverStrings';
@@ -51,9 +52,17 @@ export default function MusicArrival() {
     if (encoded !== null) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
     const game = parseMusicGames(router.query.game);
     if (game) setGames(game);
-    if (router.query.game !== undefined) {
+    // One rewrite of the address, from the live one: ?game= and the hand-over fragment out, any
+    // other fragment (#music-lyrics) kept, and the old /music?view=queue mapped as MusicPage maps
+    // it (which leaves an arrival with ?game= to this). Through the router too, so its asPath
+    // forgets the fragment and nothing built from it puts the fragment back.
+    if (router.query.game !== undefined || encoded !== null) {
       const { game: _game, ...query } = router.query;
-      void router.replace({ pathname: router.pathname, query }, undefined, { shallow: true, scroll: false });
+      const hash = window.location.hash.slice(1);
+      const href = router.pathname === '/music' && query.view === 'queue'
+        ? queuePanelHref({ pathname: router.pathname, query, asPath: router.asPath }, true, hash)
+        : { pathname: router.pathname, query, ...(hash ? { hash } : {}) };
+      void router.replace(href, undefined, { shallow: true, scroll: false });
     }
     if (encoded === null) return;
     const lists = decodeHandover(encoded);

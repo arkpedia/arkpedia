@@ -340,3 +340,44 @@ test('a hand-over that would add nothing, or is not one, says nothing and leaves
   await page.waitForTimeout(1000);
   await expect(handoverDialog(page)).toHaveCount(0);
 });
+
+// The arrival rewrites the address once (MusicArrival): ?game= and the hand-over fragment out, any
+// other fragment kept, the old view=queue mapped to the queue panel. MusicPage's own view=queue
+// rewrite once raced it and, from the address before, put ?game= and the fragment back, so every
+// reload reset the choice and read the lists again.
+test('an arrival\'s address: ?game= and the hand-over leave it, view=queue opens the queue panel, other fragments stay', async ({ page }) => {
+  await stubYouTube(page);
+  const endfield = (await catalogue(page)).filter((row) => row.game === 'endfield' && row.videoId).map(idOf);
+  const settled = async (check: (url: URL) => boolean) => {
+    await expect(page).toHaveURL(check);
+    // Still so once any later rewrite has run.
+    await page.waitForTimeout(1500);
+    await expect(page).toHaveURL(check);
+  };
+  const queuePanel = (url: URL) => url.pathname === '/music' && url.searchParams.get('view') === 'player' && url.searchParams.get('panel') === 'queue'
+    && !url.searchParams.has('game') && url.hash === '';
+
+  await page.goto('/music?view=queue&game=endfield');
+  await settled(queuePanel);
+  expect(await page.evaluate(() => localStorage.getItem('musicGames'))).toBe('endfield');
+  // The reader picks again; a reload keeps that pick.
+  await page.evaluate(() => localStorage.setItem('musicGames', 'all'));
+  await page.reload();
+  await page.waitForTimeout(1000);
+  expect(await page.evaluate(() => localStorage.getItem('musicGames'))).toBe('all');
+
+  for (const address of [`/music?view=queue&game=endfield${handover([{ id: 'night', name: 'Night shift', tracks: [endfield[0]] }])}`,
+    `/music?view=queue${handover([{ id: 'day', name: 'Day shift', tracks: [endfield[1]] }])}`]) {
+    await arrive(page, address);
+    await expect(handoverDialog(page)).toBeVisible();
+    await settled(queuePanel);
+    await handoverDialog(page).getByRole('button', { name: 'Not now', exact: true }).click();
+    await page.reload();
+    await page.waitForTimeout(1500);
+    await expect(handoverDialog(page)).toHaveCount(0);
+  }
+
+  await arrive(page, '/music?game=arknights#music-lyrics');
+  await settled(url => url.pathname === '/music' && !url.searchParams.has('game') && url.hash === '#music-lyrics');
+  expect(await page.evaluate(() => localStorage.getItem('musicGames'))).toBe('arknights');
+});
