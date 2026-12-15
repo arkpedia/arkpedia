@@ -657,7 +657,8 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
 /* All: the free rewards as one shareable card (components/events/RewardSummary.tsx). A ruled
    group per kind, no box: its label and total under a hairline, its tiles below, as wide as they
    need; the groups wrap side by side and share out what is left of a line (2026-10-05: a
-   full-width row per kind left most of each row empty). A kind with more tiles than a line holds takes the line and wraps them. */
+   full-width row per kind left most of each row empty). A kind with more tiles than a line
+   holds takes the line and wraps them. */
 .reward-summary { display: flex; flex-direction: column; gap: 12px; }
 .reward-summary-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .reward-summary-actions > :first-child { flex: 1 1 0; min-width: 0; }
