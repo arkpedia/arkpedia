@@ -1,57 +1,68 @@
 # Arkpedia project guidance
 
-Event-reward infographic previews must show the entire image within the viewport,
-with no cropping or scrolling and with Copy link and Save image visible. Keep the
-full-resolution saved image unchanged; these overviews support at-a-glance reading
-and video presentation.
+## Releases
 
-For any UI change, read `docs/development/design-system.md` and the relevant sections
-of `docs/development/ui-primitives.md`. Reuse shared primitives; put reusable paint in
-`styles/core/`. Content updates count as UI work: use official post imagery with
-full-size viewing and style source links with shared primitives. Consult the design
-documents for every new or updated page and feature. Keep feature styles focused on layout.
-Verify desktop/mobile and
-dark/light themes, including the populated/interactive states affected by the change.
-Content updates count as UI changes too. When official posts provide useful images,
-use them in an image-led layout with concise accessible summaries and full-size viewing;
-do not replace them with a wall of prose. Style standalone source/action links with
-the shared link/button primitives and an external-link indicator. Consult the design
-documents for every new or updated page/feature, then inspect the actual result.
-Follow `docs/development/ux-review.md` for the complete affected journey and report
-checks actually run in the PR. Before declaring a release live, use
-`npm run release:status` and verify the affected deployed browser journey; a merged
-PR or passing HTTP check alone does not prove the new behavior shipped.
+Production runs **staged Admin Releases** (`ARKPEDIA_APP_RELEASE_MODE=staged`). The
+authoritative steps are the **Staged app builds** section of
+`docs/development/admin-release-queue.md`; where another doc disagrees, that section wins.
 
-New work branches from `main` and uses short-lived feature pull requests into `main`.
-Develop locally, then request an explicit checked-source isolated Cloudflare preview
-when ready. The retired `dev` work is preserved in `archive/legacy-dev-2026-10-26`;
-extract its base simulator and other unreleased features individually. Preserve
-unreleased `cloudflare` work; do not merge or retire that branch wholesale. Never use a permanent branch as a
-disposable PR head. Cloudflare serves public production through the checked-main application owner.
-The maintainer authorized retiring Vercel hosting and its rollback role on 2026-10-27.
-Use Cloudflare version recovery, preserving stored data; see docs/development/vercel-retirement.md.
-Historical migration instructions requiring Vercel retention are superseded by that decision.
+- New work branches from `main` as a short-lived feature PR into `main`. Develop locally.
+- Before merging, the full **Check** must pass on the PR's exact merge tree against current
+  `main`. Merge only on an explicit pass. Never use a permanent branch as a disposable PR head.
+- A merge is never live. Workers Builds stages an inactive production version plus a
+  private review copy; the owner queues it with **Queue checked build** in Admin Releases
+  and presses **Publish release**. Say "staged", not "live", after a merge.
+- Do not run `npm run release:preview` or wait for `https://preview.arkpedia.net` as a
+  release step. Shared Preview is only for a demo or isolated sign-in test the maintainer
+  asks for (`docs/development/native-preview.md`).
+- Before declaring a release live, check `https://www.arkpedia.net/build-info.json` and
+  `npm run release:status` (only the first hash in "Served commit / branch tip" is what www
+  serves), and replay the affected deployed browser journey. A merged PR or a passing HTTP
+  check alone does not prove the new behavior shipped.
+- Follow identified runs with `gh run watch RUN_ID --exit-status` instead of manual
+  sleep/status loops. Inspect a concrete failure before retrying; keep passing evidence for
+  unchanged source.
+- Content releases compile with the app commit already serving production: if a data
+  change needs new app code, publish that app release first.
 
-Google/Discord accounts, profiles and cloud saves are approved for production
-promotion as of 2026-11-02. Canonical production uses only `arkpedia-prod-accounts`;
-native Preview uses only `arkpedia-preview-accounts`. Keep both identities, data,
-credentials and sessions isolated. The base optimizer remains Preview-only.
-Preserve retained account data and secrets; code rollback must not restore an old
-database over newer writes. Use the checked-main release owner and verify the
-actual deployed journey. Vercel hosting and rollback were retired on 2026-10-27.
-The retired `arkpedia-cf.mocchibird.com` hostname is not a release or reader target.
+## UI work
 
-## Release execution
+For any UI change, read `docs/development/design-system.md` and the relevant sections of
+`docs/development/ui-primitives.md`; consult them for every new or updated page and
+feature. Reuse shared primitives; put reusable paint in `styles/core/` and keep feature
+styles focused on layout. Style standalone source/action links with the shared link/button
+primitives and an external-link indicator.
 
-Follow `docs/development/release-execution.md` for release handoffs. Freeze and validate
-one source commit before requesting CI/Preview. Use `npm run release:preview -- HEAD`
-to resolve and submit its full SHA; review only `https://preview.arkpedia.net` after
-its served identity matches. Use `gh run watch RUN_ID --exit-status` for an active
-run instead of manual sleep/status loops. Inspect a concrete failure before retrying;
-preserve passing evidence for unchanged source. After checks and Preview acceptance
-pass, merge promptly, then follow the existing automatic production owner. Once
-production passes, run `npm run release:status`, replay the affected deployed journey
-and finish. Keep unrelated investigations out of the release's critical path.
+Content updates count as UI work. When official posts provide useful images, use them in
+an image-led layout with concise accessible summaries and full-size viewing; do not
+replace them with a wall of prose.
+
+Event-reward infographic previews must show the entire image within the viewport, with no
+cropping or scrolling and with Copy link and Save image visible. Keep the full-resolution
+saved image unchanged; these overviews support at-a-glance reading and video presentation.
+
+Verify desktop/mobile and dark/light themes, including the populated and interactive
+states the change affects, then inspect the actual result. Follow
+`docs/development/ux-review.md` for the complete affected journey and report the checks
+actually run in the PR.
+
+## Preserved history and hosting
+
+- The retired `dev` work is preserved in `archive/legacy-dev-2026-10-26`; extract its base
+  simulator and other unreleased features individually.
+- Preserve unreleased `cloudflare` branch work; do not merge or retire that branch wholesale.
+- Cloudflare serves public production. Vercel hosting and its rollback role were retired on
+  2026-10-27 (`docs/development/vercel-retirement.md`); use Cloudflare version recovery,
+  preserving stored data. Older instructions requiring Vercel retention are superseded.
+- The retired `arkpedia-cf.mocchibird.com` hostname is not a release or reader target.
+
+## Accounts
+
+Google/Discord accounts, profiles and cloud saves are approved for production as of
+2026-11-02. Canonical production uses only `arkpedia-prod-accounts`; native Preview uses
+only `arkpedia-preview-accounts`. Keep both identities, data, credentials and sessions
+isolated. The base optimizer remains Preview-only. Preserve retained account data and
+secrets; a code rollback must not restore an old database over newer writes.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
