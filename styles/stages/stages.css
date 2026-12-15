@@ -997,7 +997,10 @@
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 9px;
   }
-  .stage-card-code { font-size: 18px; }
+  .stage-card-code { font-size: 18px; right: 6px; }
+  /* "Adverse Environment" whole on a card half a phone wide, down to 360
+     (tests/browser/terminal-pages.spec.ts). */
+  .stage-card-code :is(.stage-boss-badge, .stage-variant-badge) { padding-inline: 4px; font-size: 10px; letter-spacing: 0; }
   .stage-card-name { font-size: 11px; }
 }
 

@@ -116,10 +116,13 @@ test('nothing on a stage card runs past its edge on a phone, and the code stays 
         range.selectNodeContents(text);
         lines = new Set(Array.from(range.getClientRects()).map((r) => Math.round(r.top))).size;
       }
-      return { code: text?.textContent?.trim() ?? '', over, lines, badge: !!card.querySelector('.stage-variant-badge') };
+      const cut = Array.from(card.querySelectorAll('.stage-boss-badge, .stage-variant-badge')).filter((el) => el.scrollWidth > el.clientWidth)
+        .map((el) => `${el.textContent} ${el.scrollWidth}/${el.clientWidth}`);
+      return { code: text?.textContent?.trim() ?? '', over, lines, cut, badge: !!card.querySelector('.stage-variant-badge') };
     }));
     badged += measured.filter((m) => m.badge).length;
     expect(measured.filter((m) => m.over.length > 0), `${id}: something past a card's right edge`).toEqual([]);
+    expect(measured.flatMap((m) => m.cut), `${id}: a badge cut short`).toEqual([]);
     expect(measured.filter((m) => m.lines > 1).map((m) => m.code), `${id}: a stage code broken over two lines`).toEqual([]);
   }
   expect(badged, 'the pages have cards with a variant badge, or this proves nothing').toBeGreaterThan(0);
