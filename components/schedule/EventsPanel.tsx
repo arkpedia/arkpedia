@@ -16,6 +16,7 @@ import EventStartTimesDialog from './EventStartTimesDialog';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { HOME_TEXT } from '@/components/home/strings';
 import CarouselTimer from '@/components/home/CarouselTimer';
+import { carouselKeys } from '@/lib/ui/carouselKeys';
 import { SCHEDULE_TEXT } from './strings';
 import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
 
@@ -156,20 +157,37 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
         {canTurn && cycle > 0 && <CarouselTimer key={cycle} ms={SLIDE_INTERVAL_MS} held={held} />}
       </div>
 
+      {/* The slides' index: a text tile per slide, its name over its status and dates, under
+          the poster at every width. The tiles choose a slide; the poster is the link. */}
       {slides.length > 1 && (
-        <div className="front-events-dots">
-          {slides.map((s, i) => (
-            <button
-              type="button"
-              key={s.key}
-              className={`front-events-dot${i === activeIndex ? ' active' : ''}`}
-              onClick={() => selectSlide(i)}
-              /* Stage availability remains in the name; colour marks only the selected slide. */
-              title={s.broadcast ? s.broadcast.primary.title : t(s.isUpcoming ? 'events.tip.upcoming' : clock >= s.event.end.getTime() ? 'events.tip.closed' : 'events.tip.open', { event: shownName(s.event) })}
-              aria-label={s.broadcast ? s.broadcast.primary.title : t(s.isUpcoming ? 'events.name.upcoming' : clock >= s.event.end.getTime() ? 'events.name.closed' : 'events.name.open', { event: shownName(s.event) })}
-              aria-current={i === activeIndex}
-            />
-          ))}
+        <div className="front-events-dots" onKeyDown={event => carouselKeys(event, selectSlide)}>
+          {slides.map((s, i) => {
+            const own = s.event ? official.event(s.event.name) : null;
+            const status = t(s.broadcast
+              ? (s.broadcast.primary.status === 'live' ? 'events.dot.live' : 'events.dot.broadcast')
+              : s.isUpcoming
+                ? 'events.dot.upcoming'
+                : clock >= s.event.end.getTime()
+                  ? 'events.dot.shopOnly'
+                  : 'events.dot.live');
+            return (
+              <button
+                type="button"
+                key={s.key}
+                className={`btn-bare front-events-dot${i === activeIndex ? ' active' : ''}`}
+                onClick={() => selectSlide(i)}
+                /* Availability is in the name and the status word, never the colour: teal marks only the selected slide. */
+                title={s.broadcast ? s.broadcast.primary.title : t(s.isUpcoming ? 'events.tip.upcoming' : clock >= s.event.end.getTime() ? 'events.tip.closed' : 'events.tip.open', { event: shownName(s.event) })}
+                aria-label={s.broadcast ? s.broadcast.primary.title : t(s.isUpcoming ? 'events.name.upcoming' : clock >= s.event.end.getTime() ? 'events.name.closed' : 'events.name.open', { event: shownName(s.event) })}
+                aria-current={i === activeIndex}
+              >
+                <span className="front-events-dot-body">
+                  <span className="front-events-dot-title" lang={own?.name ? official.lang : undefined}>{s.broadcast ? s.broadcast.primary.title : shownName(s.event)}</span>
+                  <span className="front-events-dot-meta">{s.broadcast ? status : `${status} · ${s.event.dateRange}`}</span>
+                </span>
+              </button>
+            );
+          })}
         </div>
       )}
       {startCard && <EventStartTimesDialog card={startCard} onClose={() => setStartCard(null)} />}

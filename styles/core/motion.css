@@ -1708,6 +1708,11 @@
 @media (prefers-reduced-motion: no-preference) {
   /* Home panel heads (styles/home/front.css): the small link to the panel's page eases its ink. */
   .front-panel-link { transition: color var(--dur-1) ease; }
+  /* Home Events tiles (components/schedule/EventsPanel.tsx): the chosen or hovered tile's edge
+     and ground fade in, and its title's ink with them (the title sets its own colour). The
+     pip's fade stays with its rule in front.css (MOTION_LEGACY). */
+  .front-events-dot { transition: border-color var(--dur-1) ease, background-color var(--dur-1) ease; }
+  .front-events-dot-title { transition: color var(--dur-1) ease; }
 
   /* Portrait zoom: the square portrait comes forward inside its fixed crop (.avatar and the
      enemy tile clip it) as its card lifts or takes focus. Text and focus rings stay put, and

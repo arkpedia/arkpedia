@@ -21,9 +21,17 @@
 .picker .thumbnail:focus-visible { outline: 2px solid var(--teal); outline-offset: -3px; }
 .controls { display: grid; grid-template-columns: 32px minmax(0, 1fr) 32px; align-items: center; gap: 4px; }
 .dots { grid-column: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
-/* Outfit pips show selection, independently of the home event pips' stage status. */
-.dots :global(.front-events-dot)::before { background: var(--text-dim); }
-.dots :global(.front-events-dot[aria-current="true"])::before { background: var(--teal); }
+/* Outfit pips: the picker's own control (they borrowed the home Events pip until its dots
+   became text tiles). A .btn-bare cell as tall as the arrows, drawing a short bar that grows
+   to 8px and turns teal for the outfit showing. Only paint changes, inside a fixed cell, so a
+   pick moves nothing. */
+.dots .pip { display: grid; place-items: center; flex: none; width: 24px; height: var(--control-h); padding: 0; }
+.pip::before { content: ''; width: 14px; height: 4px; background: var(--text-dim); }
+.pip[aria-current="true"]::before { height: 8px; background: var(--teal); }
+/* Keyboard focus is the site's 2px ring on the cell; a pointer rings the bar itself. */
+@media (hover: hover) {
+  .pip:hover::before { outline: 1px solid var(--teal); outline-offset: 2px; }
+}
 /* Arrows and play are the site's button (boundary, teal hover), sized as icon tiles. */
 .picker .play, .picker .arrow { display: grid; place-items: center; padding: 0; border-radius: var(--radius-control); }
 .picker .play { position: relative; overflow: hidden; width: var(--control-h); height: var(--control-h); }
@@ -38,7 +46,6 @@
 }
 .controls.withArrows { grid-template-columns: 40px minmax(0, 1fr) 40px 40px; }
 .withArrows .dots { gap: 2px; }
-.withArrows .dots :global(.front-events-dot) { width: 24px; height: 32px; flex-shrink: 0; }
 .picker .arrow { width: var(--control-h); height: var(--control-h); }
 .previous { grid-column: 1; }
 .next { grid-column: 3; }
