@@ -286,6 +286,8 @@
        --ease   a soft ease-out: quick to start, slow to land
        --dur-1  small feedback: a hover's lift, a press
        --dur-2  a move the eye follows: the tab underline sliding, an image fading in
+       --ease-land  a long landing for art and its frame: most of the way at once, then
+                a slow settle (the home carousels' artwork reveal)
      And two shadows, restated for the light theme below, lighter there:
        --shadow-panel  a boxed panel's soft depth off the ground. Quiet: a panel is a
                        big container, so it is shadowed less than a lifted card.
@@ -300,6 +302,7 @@
                        where the full one was cut into a grey band with a hard edge
                        (tests/browser/motion.spec.ts measures every lifted card). */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-land: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-1: 0.15s;
   --dur-2: 0.3s;
   --shadow-panel: inset 0 1px 0 rgb(255 255 255 / 0.03), 0 1px 2px rgb(0 0 0 / 0.22), 0 10px 24px -14px rgb(0 0 0 / 0.6);
