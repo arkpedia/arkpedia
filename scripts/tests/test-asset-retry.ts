@@ -354,8 +354,8 @@ test('the retry script is in <head>, ahead of every image', () => {
   const document = fs.readFileSync(path.join(ROOT, 'pages/_document.tsx'), 'utf8');
   const head = document.slice(document.indexOf('<Head>'), document.indexOf('</Head>'));
   assert.match(head, /<script dangerouslySetInnerHTML=\{\{ __html: assetRetryScript\(\) \}\} \/>/);
-  // No Content-Security-Policy that would block an inline script (next.config.js, vercel.json).
-  for (const file of ['next.config.js', 'vercel.json']) {
+  // No Content-Security-Policy that would block an inline script (next.config.js).
+  for (const file of ['next.config.js']) {
     assert.doesNotMatch(fs.readFileSync(path.join(ROOT, file), 'utf8'), /key:\s*['"]Content-Security-Policy['"]|"Content-Security-Policy"/i, `${file}: a CSP must allow the inline retry script (hash it)`);
   }
 });

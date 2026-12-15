@@ -9,8 +9,9 @@ Domain registration/renewal and unrelated Vercel projects are separate decisions
 
 Cloudflare's existing checked-main application workflow remains the only production
 release owner. Native Preview retains its separate isolated publication workflow.
-`config/production.json` has no Vercel deployment targets. The legacy upload
-workflow has been removed. Vercel Git deployment remains disabled in `vercel.json`.
+`config/production.json` lists only content readers. The legacy upload workflow,
+the Vercel deployment-target code, `vercel.json`, `.vercelignore` and the
+`@vercel/analytics` package were removed on 2026-12-15.
 
 Content publication still requires the clean canonical www build fingerprint,
 channel and schema to match its generator. The sole live reader is

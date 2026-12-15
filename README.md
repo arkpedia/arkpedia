@@ -7,7 +7,7 @@ Arknights reference pages, operator, skin and pull planners, a Global account im
 | [www.arkpedia.net](https://www.arkpedia.net) | `main` | checked-main Cloudflare application release |
 | [Arkpedia Preview](https://preview.arkpedia.net) | explicit reviewed feature source | isolated native Worker Preview |
 
-Cloudflare serves www; the apex redirects to www. Vercel hosting and its rollback role are retired; recovery uses retained Cloudflare Worker versions. See [retirement and recovery](docs/development/vercel-retirement.md). Production readers are listed in `config/production.json`; native Preview has its own isolated publication workflow. Vercel's own Git deployments are switched off (`vercel.json`): every deployment is built in CI from a commit that passed Check.
+Cloudflare serves www; the apex redirects to www. Vercel hosting and its rollback role are retired; recovery uses retained Cloudflare Worker versions. See [retirement and recovery](docs/development/vercel-retirement.md). Production readers are listed in `config/production.json`; native Preview has its own isolated publication workflow. Every production build comes from a commit that passed Check.
 
 Google/Discord accounts and cloud saves are available on the live site. Local
 imports and planner data also work without signing in. Preview uses separate
