@@ -1,4 +1,4 @@
-import { writeFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync } from 'node:fs';
+import { writeFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, unlinkSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -8,7 +8,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const source = process.env.ENDFIELD_ASSET_ROOT || resolve(here, '../../arkpedia-image-assets');
 const read = name => JSON.parse(readFileSync(resolve(here, '../data', name), 'utf8'));
 const catalogue = read('endfield-tier-list.json');
-const { endfieldAlbums: albums, musicCatalogue } = await tsImport('./lib/music.ts', import.meta.url);
+const { endfieldAlbums: albums } = await tsImport('./lib/music.ts', import.meta.url);
 const reference = existsSync(resolve(here, '../data/endfield-reference.json')) ? read('endfield-reference.json') : null;
 const output = resolve(here, 'public');
 const { searchIndex } = await tsImport('./lib/search.ts', import.meta.url);
@@ -84,7 +84,9 @@ for (const path of files) {
   copyFileSync(resolve(source, path.slice(1)), target);
 }
 copyFileSync(resolve(here, '_headers'), resolve(output, '_headers'));
-writeFileSync(resolve(output, 'music-catalogue.json'), JSON.stringify(musicCatalogue));
+// No music catalogue: the songs play in the one Sound Archive on www since 2026-12-15 (pages/music.tsx
+// hands over). A copy an earlier build staged is removed, so the site stops serving it.
+rmSync(resolve(output, 'music-catalogue.json'), { force: true });
 writeFileSync(resolve(output, 'endfield-search.json'), JSON.stringify(searchIndex()));
 
 // Optional transcripts are read only when their language pack is selected.

@@ -3,8 +3,6 @@ import OperatorVoiceLines from '@/components/operators/OperatorVoiceLines';
 import OperatorFilesPanel from '@/components/operators/OperatorFilesPanel';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import { operatorStoryLookups } from '@/lib/i18n/useOperatorStory';
-import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
-import { MAIN_AUDIO_START } from '@/lib/music/pageMusic';
 import type { Captions, OperatorRecord, voiceCatalogue } from '../lib/records';
 import styles from './Operator.module.css';
 
@@ -36,17 +34,13 @@ export function VoiceLines({ id, catalogue, source, request }: VoiceProps) {
     return () => abort.abort();
   }, [id, locale]);
   const ref = useRef<HTMLDivElement>(null);
-  const { pausePlayback } = useMusicPlayer();
+  // A voice line stops when the reader leaves the record. Nothing else plays here: the site has no
+  // music player since 2026-12-15.
   useEffect(() => {
     const element = ref.current?.querySelector('audio');
-    const pause = () => element?.pause();
-    window.addEventListener(MAIN_AUDIO_START, pause);
-    return () => {
-      window.removeEventListener(MAIN_AUDIO_START, pause);
-      pause();
-    };
+    return () => element?.pause();
   }, []);
-  return <div className={styles.voices} ref={ref} onPlayCapture={pausePlayback}>
+  return <div className={styles.voices} ref={ref}>
     {source?.startsWith('https://endfield.wiki.gg/wiki/') && <a className={styles.source} href={source} target="_blank" rel="noreferrer">
       Audio via Endfield Wiki <ExternalLinkIcon />
     </a>}

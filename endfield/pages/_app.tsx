@@ -1,8 +1,4 @@
-import MusicPlayer from '@/components/music/MusicPlayer';
-import PageContent from '@/components/layout/PageContent';
-import ExternalMediaPrompt from '@/components/privacy/ExternalMediaPrompt';
 import { watchPrivacyWithdrawal } from '@/lib/privacy/preferences';
-import { MusicPlayerProvider } from '@/lib/music/musicPlayerContext';
 import type { AppProps } from 'next/app';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
@@ -22,16 +18,13 @@ import '@/styles/core/shared.css';
 import '@/styles/core/arkpedia-theme.css';
 import '@/styles/core/nav.css';
 import '@/styles/core/account-navigation.css';
-import '@/styles/core/music-workspace.css';
 import '@/styles/search/search.css';
 import '@/styles/operators/roster.css';
 import '@/styles/operators/operator-detail.css';
-import '@/styles/music/music.css';
 import '@/styles/home/front.css';
 import '@/styles/core/motion.css';
 import '../theme.css';
 import styles from '../components/Edition.module.css';
-import music from '../components/Music.module.css';
 import { watchRouteMotion } from '@/lib/nav/routeMotion';
 import { watchScrollRestoration } from '@/lib/nav/scrollRestoration';
 import { watchImageArrivals } from '@/lib/ui/imageArrival';
@@ -82,17 +75,15 @@ export default function EndfieldApp({ Component, pageProps }: AppProps) {
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <meta name="description" key="description" content="Browse Arknights: Endfield news, operators, equipment, maps, story artwork and music on Arkpedia." />
     </Head>
-    <div className={styles.edition + ' ' + music.shell}>
+    <div className={styles.edition}>
       <a className="skip-link" href="#main">Skip to content</a>
-      <MusicPlayerProvider>
-        <Navigation />
-        <PageContent siteChrome>
-          <Component {...pageProps} operatorReturn={operatorReturn} />
-        </PageContent>
-        {router.pathname !== '/music' && router.pathname !== '/music/discover' && <Footer />}
-        <MusicPlayer />
-        <ExternalMediaPrompt youtubeOnly />
-      </MusicPlayerProvider>
+      <Navigation />
+      {/* The skip link's target, as Arkpedia's PageContent is. No music player here since
+          2026-12-15: Endfield's music plays in the one Sound Archive on www (pages/music.tsx). */}
+      <div id="page-content" tabIndex={-1} style={{ outline: 'none' }}>
+        <Component {...pageProps} operatorReturn={operatorReturn} />
+      </div>
+      <Footer />
     </div>
   </>;
 }
