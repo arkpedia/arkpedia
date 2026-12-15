@@ -71,11 +71,12 @@ export async function bannerWithDetails(page: Page) {
  *  what a press starts (a tab panel's slide, a dialog's rise, the ten-pull's reveal) moves
  *  or colours a box for a moment, and a spec measuring where it rests must wait for that
  *  (styles/core/motion.css; ui-primitives.md rule 23). Capped at 3s; infinite loops such as
- *  the LIVE blink are left out. */
+ *  the LIVE blink, and autoplay's countdown bars (a clock, whose end turns the artwork), are
+ *  left out. */
 export async function motionSettled(page: Page, within?: Locator) {
   const settle = (root: Element | null) => Promise.race([
     Promise.all((root ? root.getAnimations({ subtree: true }) : document.getAnimations())
-      .filter((a) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime)))
+      .filter((a) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime)) && !/-countdown$/.test((a as CSSAnimation).animationName ?? ''))
       .map((a) => a.finished.catch(() => null))),
     new Promise((resolve) => { setTimeout(resolve, 3000); }),
   ]).then(() => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); }));

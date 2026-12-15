@@ -48,7 +48,8 @@ async function settle(page: Page) {
   await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
   await fontsSettled(page);
   await page.evaluate(() => Promise.race([
-    Promise.all(document.getAnimations().filter((a) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime))).map((a) => a.finished.catch(() => null))),
+    // Autoplay's countdown bar is a clock, not a settle: its end turns the artwork.
+    Promise.all(document.getAnimations().filter((a) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime)) && !/-countdown$/.test((a as CSSAnimation).animationName ?? '')).map((a) => a.finished.catch(() => null))),
     new Promise((resolve) => { setTimeout(resolve, 3000); }),
   ]));
   await page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); }));
@@ -1005,6 +1006,47 @@ test('the operator artwork cross-fades: the outgoing picture is not faded in aga
     expect(arrive.filter((a) => a === 'outgoing'), 'the picture going out is not faded in from nothing').toEqual([]);
     expect(arrive.filter((a) => a === 'incoming').length, 'the one coming in fades at most once, as it arrives').toBeLessThanOrEqual(1);
   });
+/* Outfit autoplay (pages/operators/[name].tsx, motion.css U4): with motion on, a bar drains
+   under the play button and its end turns to the next outfit with the forward wipe, as a
+   pick does. Under reduced motion there is no bar, and no wipe. The bar is finished here
+   rather than waited out. */
+test.describe('outfit autoplay', () => {
+  for (const motion of ['no-preference', 'reduce'] as const) {
+    test(motion === 'reduce' ? 'no countdown bar under reduced motion' : 'the countdown bar\'s end wipes in the next outfit', async ({ browser }, info) => {
+      const context = await contextFor(browser, info, motion);
+      const page = await context.newPage();
+      try {
+        await readOnly(page);
+        await page.addInitScript(() => {
+          const w = window as unknown as { __played: string[] };
+          w.__played = [];
+          document.addEventListener('animationstart', (e) => w.__played.push(e.animationName), true);
+        });
+        await page.goto('/operators/Amiya');
+        await settle(page);
+        const bar = page.locator('[data-op-countdown]');
+        if (motion === 'reduce') {
+          await expect(page.getByRole('button', { name: 'Pause outfit autoplay' })).toBeVisible();
+          await expect(bar).toHaveCount(0);
+          expect(await page.evaluate(() => (window as unknown as { __played: string[] }).__played.filter((n) => n.startsWith('op-') || n.startsWith('art-'))), 'nothing of it plays').toEqual([]);
+          return;
+        }
+        await expect(bar).toHaveCount(1);
+        expect(await bar.evaluate((node) => node.getAnimations().map((a) => [(a as CSSAnimation).animationName, a.playState]))).toEqual([['op-countdown', 'running']]);
+        const picture = page.locator('.op-carousel-img-enter img');
+        const first = await picture.getAttribute('alt');
+        await bar.evaluate((node) => node.getAnimations().forEach((a) => a.finish()));
+        await expect(picture).not.toHaveAttribute('alt', first ?? '');
+        await expect.poll(() => page.evaluate(() => (window as unknown as { __played: string[] }).__played), { message: 'the forward wipe plays' })
+          .toEqual(expect.arrayContaining(['art-wipe-in-next', 'art-wipe-out-next']));
+        await expect(bar, 'the bar starts again for the next turn').toHaveCount(1);
+      } finally {
+        await context.close();
+      }
+    });
+  }
+});
+
 test('an image already loaded when the page hydrates is not faded, and a page without scripts shows every image', async ({ browser, page }, info) => {
     // The images load before the app can hydrate: the art is answered at once, and the app's
     // chunk is held back 1.5s and marks its own arrival. An image loaded before that mark

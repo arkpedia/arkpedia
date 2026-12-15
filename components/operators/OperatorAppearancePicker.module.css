@@ -26,7 +26,16 @@
 .dots :global(.front-events-dot[aria-current="true"])::before { background: var(--teal); }
 /* Arrows and play are the site's button (boundary, teal hover), sized as icon tiles. */
 .picker .play, .picker .arrow { display: grid; place-items: center; padding: 0; border-radius: var(--radius-control); }
-.picker .play { width: var(--control-h); height: var(--control-h); }
+.picker .play { position: relative; overflow: hidden; width: var(--control-h); height: var(--control-h); }
+/* Autoplay's countdown (motion.css, U4 drains it) runs along the play button's foot. */
+.countdown {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--teal);
+  transform-origin: left;
+  pointer-events: none;
+}
 .controls.withArrows { grid-template-columns: 40px minmax(0, 1fr) 40px 40px; }
 .withArrows .dots { gap: 2px; }
 .withArrows .dots :global(.front-events-dot) { width: 24px; height: 32px; flex-shrink: 0; }

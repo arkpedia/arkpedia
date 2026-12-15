@@ -947,9 +947,9 @@
      height, set on the pick) and travels the way the turn went, while the old picture is
      cut away ahead of it and dims. Cut rather than covered: the art is cut-out, and an old
      figure left whole underneath would show through the new one's gaps, then pop when its
-     layer goes at 450ms. A glint rides the edge. Autoplay's turns, and a pick shown before
-     its picture came, keep the quiet cross-fade. The incoming layer fills backwards only, so
-     the picture at rest has no clip; the outgoing one holds its end until it unmounts, or it
+     layer goes at 450ms. A glint rides the edge. Autoplay's turn cuts the same way, going
+     forward; a pick shown before its picture came keeps the quiet cross-fade. The incoming
+     layer fills backwards only, so the picture at rest has no clip; the outgoing one holds its end until it unmounts, or it
      would stand whole under the new picture for the last frames. */
   .op-carousel-img-exit[data-art-turn] { visibility: visible; }
   .op-carousel-img-enter[data-art-turn="fade"] { animation: art-fade-in 0.45s ease backwards; }
@@ -960,6 +960,15 @@
   .op-carousel-img-exit[data-art-turn="prev"] { animation: art-wipe-out-prev 420ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
   .op-carousel-glint[data-art-glint="next"] { animation: art-glint-next 420ms cubic-bezier(0.65, 0, 0.35, 1) backwards; }
   .op-carousel-glint[data-art-glint="prev"] { animation: art-glint-prev 420ms cubic-bezier(0.65, 0, 0.35, 1) backwards; }
+  /* Autoplay's countdown (OperatorAppearancePicker.tsx): a line under the play button drains
+     over the eight seconds to the next turn, and its end takes that turn. It runs only while
+     autoplay does with motion on; under reduced motion it is not drawn and a plain interval
+     turns the outfits. */
+  [data-op-countdown] { animation: op-countdown 8s linear both; }
+  @keyframes op-countdown {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+  }
   @keyframes art-fade-in { from { opacity: 0; } }
   @keyframes art-fade-out { to { opacity: 0; } }
   /* Next: the edge runs from past the right edge to past the left, its head (the top) ahead. */

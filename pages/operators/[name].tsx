@@ -25,7 +25,7 @@ import Image from '@/components/content/ContentImage';
 import ResponsiveSkinArtwork from '@/components/skins/ResponsiveSkinArtwork';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useReaderValue } from '@/lib/time/readerClock';
 import { getAllOperators, getOperatorByName } from '@/lib/operators/operators';
 import { operatorPageNames } from '@/lib/operators/operatorPagePaths';
@@ -621,10 +621,15 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   const [infoExpanded, setInfoExpanded] = useState(false);
   /* How the artwork turns (motion.css, the U4 block). The reader's own pick, once its picture
      is in, is cut in along a slanted edge travelling the way it went, the old one cut away
-     ahead of it (data-art-turn next or prev); autoplay's turns, and a pick shown before its
-     picture came (WARM_WAIT_MS), keep the quiet cross-fade ('fade'). Nothing at load, or on
+     ahead of it (data-art-turn next or prev), and autoplay's turn the same way, going next; a
+     pick shown before its picture came (WARM_WAIT_MS) keeps the quiet cross-fade ('fade'). Nothing at load, or on
      another operator, whose picture just replaces this one. */
   const pickedRef = useRef<number | null>(null);
+  /** Autoplay's own turn: cut in going forward like a pick, once its picture is in. */
+  const autoTurnRef = useRef(false);
+  /** Motion is on: autoplay's clock is then the play button's draining bar (motion.css, U4),
+   *  and under reduced motion a plain interval with no bar. False until hydrated. */
+  const [motionOn, setMotionOn] = useState(false);
   const [artTurn, setArtTurn] = useState<{ dir: 'next' | 'prev'; wipe: boolean; seq: number; operator: string } | null>(null);
   const artRef = useRef<HTMLDivElement>(null);
 
@@ -645,13 +650,28 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   }, [operator.name]);
 
   useEffect(() => {
-    if (!rotating || appearances.length <= 1) return;
-    const timer = setInterval(() => {
-      pickedRef.current = null;
-      setActiveIndex(index => (index + 1) % appearances.length);
-    }, 8000);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setMotionOn(!reduced.matches);
+    update();
+    reduced.addEventListener('change', update);
+    return () => reduced.removeEventListener('change', update);
+  }, []);
+  // The wipe's edge leans 12deg whatever the pane's shape: its run over the pane's height.
+  function leanArt() {
+    const pane = artRef.current;
+    if (pane) pane.style.setProperty('--art-lean', `${(pane.clientHeight * Math.tan(Math.PI / 15)).toFixed(1)}px`);
+  }
+  const advanceArt = useCallback(() => {
+    pickedRef.current = null;
+    autoTurnRef.current = true;
+    leanArt();
+    setActiveIndex(index => (index + 1) % appearances.length);
+  }, [appearances.length]);
+  useEffect(() => {
+    if (!rotating || motionOn || appearances.length <= 1) return;
+    const timer = setInterval(advanceArt, 8000);
     return () => clearInterval(timer);
-  }, [rotating, appearances.length, operator.name]);
+  }, [rotating, motionOn, appearances.length, advanceArt, operator.name]);
 
   /* Only the outfit on screen is fetched at load (the picker's thumbnails are its 320px
      renditions, not the artwork). Another outfit's artwork is fetched just before it is
@@ -666,12 +686,15 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   }, [shownIndex]);
   useEffect(() => {
     if (activeIndex === shownIndex || !ready.has(activeIndex)) return;
+    const auto = autoTurnRef.current;
+    autoTurnRef.current = false;
     setShownIndex(activeIndex);
-    setArtTurn(turn => ({ dir: turnDirection(shownIndex, activeIndex, appearances.length), wipe: pickedRef.current === activeIndex, seq: (turn?.seq ?? 0) + 1, operator: operator.name }));
+    setArtTurn(turn => ({ dir: auto ? 'next' : turnDirection(shownIndex, activeIndex, appearances.length), wipe: auto || pickedRef.current === activeIndex, seq: (turn?.seq ?? 0) + 1, operator: operator.name }));
   }, [activeIndex, shownIndex, ready, appearances.length, operator.name]);
   useEffect(() => {
     if (activeIndex === shownIndex) return;
     const timer = setTimeout(() => {
+      autoTurnRef.current = false;
       setShownIndex(activeIndex);
       setArtTurn(turn => ({ dir: turnDirection(shownIndex, activeIndex, appearances.length), wipe: false, seq: (turn?.seq ?? 0) + 1, operator: operator.name }));
     }, WARM_WAIT_MS);
@@ -680,9 +703,8 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
 
   function selectAppearance(index: number) {
     pickedRef.current = index;
-    // The wipe's edge leans 12deg whatever the pane's shape: its run over the pane's height.
-    const pane = artRef.current;
-    if (pane) pane.style.setProperty('--art-lean', `${(pane.clientHeight * Math.tan(Math.PI / 15)).toFixed(1)}px`);
+    autoTurnRef.current = false;
+    leanArt();
     setRotating(false);
     setActiveIndex(index);
   }
@@ -1126,7 +1148,8 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
               {epTrack && <button type="button" className="ghost btn-sm" title={epTrack.title} disabled={music.excludeCopyrighted && hasMusicClaimRisk({ id: epTrack.id, copyright: epTrack.copyright }, music.streamSafe)} onClick={() => music.playFirst(epTrack.id)}>{text('page.playEp')}</button>}
             </div>
             <OperatorAppearancePicker key={operator.name} operator={operator.name} appearances={appearances} activeIndex={activeIndex}
-              onSelect={selectAppearance} onWarm={setWarmIndex} rotating={rotating} onRotationChange={setRotating} />
+              onSelect={selectAppearance} onWarm={setWarmIndex} rotating={rotating} onRotationChange={setRotating}
+              countdown={rotating && motionOn && appearances.length > 1 ? { key: `${operator.name}:${activeIndex}`, end: advanceArt } : null} />
 
 
           </section>
