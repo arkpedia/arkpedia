@@ -23,6 +23,7 @@ import { withContentPage } from '@/lib/content/server';
 import { readPublishedContentPageProps } from '@/lib/content/release';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { reducedMotion } from '@/lib/ui/reducedMotion';
+import { carouselKeys } from '@/lib/ui/carouselKeys';
 import { GetStaticPaths, GetStaticProps } from 'next';
 import Image from '@/components/content/ContentImage';
 import ResponsiveSkinArtwork from '@/components/skins/ResponsiveSkinArtwork';
@@ -917,7 +918,7 @@ export default function EventDetailPage({
               <div ref={stickyNavRef} className="event-detail-sticky-nav" data-stuck={navStuck ? 'true' : undefined}>
                 <div className="event-detail-nav">
                   {sections.length > 1 && activeSection && (
-                    <nav className="event-jump-nav" aria-label={text('page.sections')}>
+                    <nav className="event-jump-nav" aria-label={text('page.sections')} onKeyDown={event => carouselKeys(event)}>
                       {sections.map((section) => (
                         <button
                           key={section.key}

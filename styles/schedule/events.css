@@ -1349,6 +1349,8 @@ html[data-site-server="kr"] .event-news[data-own-kr] .event-news-server[data-ser
   white-space: nowrap;
 }
 .btn-bare.event-jump-link:first-child { padding-left: 2px; }
+/* The strip scrolls, so it cuts a ring drawn round a link: this one is inside it. */
+.event-jump-link:focus-visible { outline-offset: -3px; }
 .btn-bare.event-jump-link::after {
   content: "";
   position: absolute;
@@ -1375,6 +1377,15 @@ html[data-site-server="kr"] .event-news[data-own-kr] .event-news-server[data-ser
 @media (max-width: 640px) {
   .event-detail-sticky-nav[data-stuck="true"] { margin-inline: -12px; padding-inline: 12px; }
   .btn-bare.event-jump-link { padding: 0 10px; font-size: 12px; }
+  /* More sections than the row holds: its end fades, so the cut reads as more to scroll. The
+     last link's own room (16px) clears the fade once scrolled to. A keyboard reader's focus
+     takes the fade off. */
+  .event-jump-nav {
+    padding-inline-end: 16px;
+    -webkit-mask-image: linear-gradient(to right, black calc(100% - 20px), transparent);
+    mask-image: linear-gradient(to right, black calc(100% - 20px), transparent);
+  }
+  .event-jump-nav:has(:focus-visible) { -webkit-mask-image: none; mask-image: none; }
 }
 .event-detail-right > section + section {
   margin-top: var(--section-gap, 28px);

@@ -3,10 +3,11 @@ import type { KeyboardEvent } from 'react';
 /**
  * Arrow keys for a carousel's row of slide buttons (the home Events tiles): Left/Up and
  * Right/Down step to the neighbour and wrap, Home and End jump to the ends, and focus moves
- * with the selection. Enter and Space stay the buttons' own; a key with a modifier is left
+ * with the selection. With no `select` only focus moves (the event page's jump bar, where a
+ * press scrolls the page). Enter and Space stay the buttons' own; a key with a modifier is left
  * to the browser. Put it on the buttons' container: onKeyDown={e => carouselKeys(e, select)}.
  */
-export function carouselKeys(event: KeyboardEvent<HTMLElement>, select: (index: number) => void) {
+export function carouselKeys(event: KeyboardEvent<HTMLElement>, select?: (index: number) => void) {
   if (event.altKey || event.ctrlKey || event.metaKey || !(event.target instanceof HTMLButtonElement)) return;
   const buttons = Array.from(event.currentTarget.querySelectorAll('button'));
   const current = buttons.indexOf(event.target);
@@ -23,5 +24,5 @@ export function carouselKeys(event: KeyboardEvent<HTMLElement>, select: (index: 
   }
   event.preventDefault();
   buttons[next].focus();
-  select(next);
+  select?.(next);
 }
