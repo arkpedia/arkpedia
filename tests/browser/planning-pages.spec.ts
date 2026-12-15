@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { fontsSettled, openPullableSimulator, PLANNER_PLAN, plannerExperimental, readOnly, type PlannerStorage } from './census-routes';
+import { fontsSettled, motionSettled, openPullableSimulator, PLANNER_PLAN, plannerExperimental, readOnly, type PlannerStorage } from './census-routes';
 
 /*
  * The planning, events and home pages (the 2026-09-25 review's family B). One test per
@@ -468,6 +468,8 @@ test.describe("/gacha-simulator", () => {
   test('pull tiles and featured rates take their colour from the rarity tokens (4.3 G)', async ({ page }) => {
     await openPullableSimulator(page);
     await page.getByRole('button', { name: 'Pull ten operators' }).click();
+    // A frame keeps the line colour until its face turns (motion.css, the headhunt reveal).
+    await motionSettled(page, page.locator('.gacha-pull-grid'));
     const result = await page.evaluate(() => {
       const probe = document.createElement('span');
       document.body.appendChild(probe);

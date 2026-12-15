@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext, Locator, Page } from '@playwright/test';
 
 /** Give a Pages Router journey deterministic props when the live schedule has no suitable rows. */
 export async function fixturePageProps<Props extends object>(page: Page, pathname: string, fixture: (props: Props) => void) {
@@ -68,6 +68,21 @@ export async function bannerWithDetails(page: Page) {
 /** The simulator on a banner that pulls at once. It opens on the current banner, which can be a
  *  choose-first one with no pull button until its operators are chosen: the pulling tests go on
  *  to the first banner whose ten-pull is enabled. */
+/** Until every finite animation on the page (or under `within`) has ended, then a frame:
+ *  what a press starts (a tab panel's slide, a dialog's rise, the ten-pull's reveal) moves
+ *  or colours a box for a moment, and a spec measuring where it rests must wait for that
+ *  (styles/core/motion.css; ui-primitives.md rule 23). Capped at 3s; infinite loops such as
+ *  the LIVE blink are left out. */
+export async function motionSettled(page: Page, within?: Locator) {
+  const settle = (root: Element | null) => Promise.race([
+    Promise.all((root ? root.getAnimations({ subtree: true }) : document.getAnimations())
+      .filter((a) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime)))
+      .map((a) => a.finished.catch(() => null))),
+    new Promise((resolve) => { setTimeout(resolve, 3000); }),
+  ]).then(() => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); }));
+  if (within) await within.evaluate(settle); else await page.evaluate(settle, null);
+}
+
 export async function openPullableSimulator(page: Page) {
   await page.goto('/gacha-simulator');
   const ten = page.getByRole('button', { name: 'Pull ten operators' });
@@ -189,6 +204,8 @@ export async function plannerExperimental(page: Page, storage: PlannerStorage) {
   await seedPlanner(page, storage);
   await pick(page, '.page-header-actions', 'Experimental');
   await plannerPriced(page);
+  // The switch is a press, so the experimental view slides in (tab-panel-next): let it rest.
+  await motionSettled(page);
 }
 const experimental = (page: Page) => plannerExperimental(page, PLANNER_PLAN);
 const PLANNER_STATES: CensusState[] = [

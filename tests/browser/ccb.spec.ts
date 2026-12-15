@@ -55,7 +55,12 @@ async function openRisks(page: Page) {
 
 async function closeRisks(page: Page) {
   if (await riskDialog(page).isVisible()) await page.keyboard.press('Escape');
-  else if (await riskCanvas(page).isVisible()) await riskCanvas(page).getByRole('button', { name: '« Back to map', exact: true }).click();
+  else if (await riskCanvas(page).isVisible()) {
+    await riskCanvas(page).getByRole('button', { name: '« Back to map', exact: true }).click();
+    // Back hands focus to the category's View button a frame later (BattleplanWorkspace,
+    // onBack); typing into the search before that frame lost the search's suggestions.
+    await page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); }));
+  }
 }
 
 async function activeRisksSurface(page: Page) {
