@@ -1,0 +1,8 @@
+{
+  "about": "Which npm test files may fail in the content release without holding it back (scripts/content/release-tests.mjs). Every other file npm test runs holds the release when it fails. The release runs the tests of the commit already serving production, which passed Check on pinned data, so only a test that reads the freshly refreshed data can newly fail there. List a file here only when a failure of its data-reading tests leaves readers on the serving code seeing nothing broken if the release publishes anyway; such a failure opens the 'Release tests reporting' issue instead. A test that guards what readers see stays out of this list, or its stage quarantines the record instead.",
+  "report": {
+    "scripts/tests/test-importer-copies.ts": "Compares the site's copies of importer modules with arkpedia-data main. Between a data-side importer change and the app release that copies it, this fails every night, and the compiled release is checked by export and validate-release, not by this file.",
+    "scripts/tests/test-previous-release-props.ts": "Asks whether the live release's props carry every field the serving code reads. A gap there is already what readers get today; publishing a release this code compiled closes it, so holding the release only keeps the gap longer.",
+    "scripts/tests/test-guide-text.ts": "Its data-reading tests lint guide drafts against the client's game terms (glossary wording). A wording mismatch is an editorial note; the guide text readers see is the same whether the release publishes or not."
+  }
+}
