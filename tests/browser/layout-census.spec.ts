@@ -274,7 +274,7 @@ async function homeCards(page: Page, theme: 'dark' | 'light', desktop: boolean, 
       await page.mouse.move(0, 0);
     }
   }
-  expect.soft(checked, `${p}at least the event, banner and featured cards are on the page`).toBeGreaterThanOrEqual(3);
+  expect.soft(checked, `${p}at least the event, banner and outfit or Community cards are on the page`).toBeGreaterThanOrEqual(3);
 }
 
 /** page-bounds.spec.ts, "page bounds at <width>px > <route>": straight after the load

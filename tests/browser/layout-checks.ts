@@ -50,8 +50,10 @@ export const HEADING_GAP = 14;
 export const SECTION_GAP = 36;
 /* --- end r9 headings and spacing ---------------------------------------------------- */
 
-/* The home page's cards: no visible border at rest, the teal edge on hover (desktop). */
-export const HOME_CARDS = ['.front-events-main', '.front-gacha-poster-wrap', '.front-featured-op', 'button.skin-shelf-card', '.front-community-item'];
+/* The home page's picture cards: no visible border at rest, the teal edge on hover (desktop).
+   Not the featured operators: since the 2026-12 element port they are row cards, controls with
+   a small portrait in them, and those keep --card-border at rest (ui-primitives.md). */
+export const HOME_CARDS = ['.front-events-main', '.front-gacha-poster-wrap', 'button.skin-shelf-card', '.front-community-item'];
 
 /*
  * The picture-card census. #65 took the frame off the cards it named and left seventeen
