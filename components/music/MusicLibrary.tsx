@@ -1,4 +1,5 @@
 import { FAVORITES_PLAYLIST_ID, MUSIC_PLAYLISTS_EVENT, readPlaylists } from '@/lib/music/musicPlaylists';
+import { PLAYER_LIBRARY } from '@/lib/music/edition';
 import { useQueryState } from '@/lib/hooks/useQueryState';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
@@ -56,7 +57,7 @@ export default function MusicLibrary({ shown }: { shown: boolean }) {
   const [playlists, setPlaylists] = useState<ReturnType<typeof readPlaylists>>([]);
   const playlistId = router.query.playlist;
   useEffect(() => {
-    const refresh = () => { try { setPlaylists(readPlaylists(localStorage)); } catch { setPlaylists([]); } };
+    const refresh = () => { try { setPlaylists(readPlaylists(localStorage, PLAYER_LIBRARY)); } catch { setPlaylists([]); } };
     refresh();
     window.addEventListener(MUSIC_PLAYLISTS_EVENT, refresh);
     return () => window.removeEventListener(MUSIC_PLAYLISTS_EVENT, refresh);

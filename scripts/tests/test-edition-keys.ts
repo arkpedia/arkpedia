@@ -30,3 +30,27 @@ test('the cloud save and backup keep the same keys in an Endfield build', () => 
   assert.ok(BACKUP_STORES.some(store => store.key === 'musicFavorites'));
   assert.ok(CLOUD_KEYS.every(key => !key.startsWith('endfield:')), CLOUD_KEYS.join(', '));
 });
+
+// The export reads the same library the restore writes, whichever edition the build is. Before,
+// an Endfield build exported the Endfield favourites under the Arknights keys, so a restore
+// replaced the Arknights playlists and favourites with them.
+test('an export and restore in an Endfield build keep each music library where it was', () => {
+  const script = `
+    const { exportDataArchive, parseDataArchive } = await import('./lib/account/exportFiles.ts');
+    const { applyBackup } = await import('./lib/account/backup.ts');
+    const entries = new Map(Object.entries({
+      musicFavorites: '["abcdefghijk"]',
+      'arkpedia.music-playlists.v1': JSON.stringify([{ id: 'mine', name: 'Mine', tracks: ['lmnopqrstuv'] }]),
+      'endfield:musicFavorites': '["zzzzzzzzzzz"]',
+    }));
+    const storage = { getItem: k => entries.get(k) ?? null, setItem: (k, v) => entries.set(k, String(v)), removeItem: k => entries.delete(k) };
+    applyBackup(parseDataArchive(exportDataArchive(storage)), storage, null);
+    process.stdout.write(JSON.stringify(Object.fromEntries(entries)));`;
+  const run = spawnSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script],
+    { encoding: 'utf8', env: { ...process.env, NEXT_PUBLIC_ENDFIELD_EDITION: '1' } });
+  assert.equal(run.status, 0, run.stderr);
+  const after = JSON.parse(run.stdout);
+  assert.deepEqual(JSON.parse(after.musicFavorites), ['abcdefghijk']);
+  assert.deepEqual(JSON.parse(after['arkpedia.music-playlists.v1']).map((p: { name: string }) => p.name), ['Favourites', 'Mine']);
+  assert.equal(after['endfield:musicFavorites'], '["zzzzzzzzzzz"]');
+});

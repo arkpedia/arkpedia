@@ -38,9 +38,9 @@ export default function MusicPlaylists({ songs, onClose }: { songs: { videoId: s
   const trigger = useRef<HTMLButtonElement>(null);
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    const read = () => { try { setPlaylists(readPlaylists(window.localStorage)); } catch { setPlaylists([]); } };
+    const read = () => { try { setPlaylists(readPlaylists(window.localStorage, PLAYER_LIBRARY)); } catch { setPlaylists([]); } };
     const storage = (e: StorageEvent) => { if (e.key === musicPlaylistsKey(PLAYER_LIBRARY) || e.key === musicFavoritesKey(PLAYER_LIBRARY) || e.key === null) read(); };
-    try { initializeFavoritesPlaylist(window.localStorage); window.dispatchEvent(new Event(MUSIC_FAVORITES_EVENT)); } catch { /* Read-only storage still shows the default list. */ }
+    try { initializeFavoritesPlaylist(window.localStorage, PLAYER_LIBRARY); window.dispatchEvent(new Event(MUSIC_FAVORITES_EVENT)); } catch { /* Read-only storage still shows the default list. */ }
     read();
     window.addEventListener(MUSIC_PLAYLISTS_EVENT, read);
     window.addEventListener(MUSIC_FAVORITES_EVENT, read);
@@ -57,7 +57,7 @@ export default function MusicPlaylists({ songs, onClose }: { songs: { videoId: s
       return false;
     }
     try {
-      writePlaylists(window.localStorage, next);
+      writePlaylists(window.localStorage, PLAYER_LIBRARY, next);
       window.dispatchEvent(new Event(MUSIC_FAVORITES_EVENT));
       setUndo(playlists);
       window.dispatchEvent(new Event(MUSIC_PLAYLISTS_EVENT));
@@ -85,7 +85,7 @@ export default function MusicPlaylists({ songs, onClose }: { songs: { videoId: s
       if (input.size > MAX_PLAYLIST_BYTES) throw new SaidError('tooLarge', 'Choose a playlist file smaller than 2 MB.');
       const imported = parseMusicData(await input.text());
       // Read again after the asynchronous file read so an import cannot overwrite a newer tab's save.
-      const latest = readPlaylists(window.localStorage);
+      const latest = readPlaylists(window.localStorage, PLAYER_LIBRARY);
       if (imported.favorites) {
         latest[0] = { ...latest[0], tracks: [...new Set([...latest[0].tracks, ...imported.favorites])] };
       }

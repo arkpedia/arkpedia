@@ -9,8 +9,8 @@ export const endfieldOnly = SITE_EDITION === 'endfield';
  * one browser: Arknights' keys are verbatim and Endfield's prefixed (musicKey), and
  * endfield/music.test.mjs holds that they do not mix. It is the library the reader is
  * listening in, not the page they are on: the player stays mounted across the edition switch.
- * Today the build decides it. The account's backup, import, export and cloud save name
- * 'arknights' themselves, the library they have always carried (lib/account/backup.ts).
+ * Today the build decides it. The account's backup, import, export and cloud save read and
+ * write 'arknights' by name, the library they have always carried (lib/account/backup.ts).
  */
 export const PLAYER_LIBRARY: Edition = SITE_EDITION;
 

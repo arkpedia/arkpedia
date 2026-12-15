@@ -18,7 +18,7 @@ export function exportDataFiles(storage: Pick<Storage, 'getItem'>, now = new Dat
   const separate = new Set([musicPlaylistsKey('arknights'), musicFavoritesKey('arknights'), STORY_PROGRESS_KEY]);
   return {
     [EXPORT_NAMES[0]]: formatBackup(storage, now, BACKUP_STORES.filter(store => !separate.has(store.key)).map(store => store.key)),
-    [EXPORT_NAMES[1]]: formatMusicData(readPlaylists(storage), [...readMusicFavorites(storage)]),
+    [EXPORT_NAMES[1]]: formatMusicData(readPlaylists(storage, 'arknights'), [...readMusicFavorites(storage, 'arknights')]),
     [EXPORT_NAMES[2]]: formatStoryFile(readStoryProgress(storage), now),
   };
 }

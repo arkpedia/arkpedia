@@ -123,7 +123,7 @@ export function createNativeAudioEngine(events: MsrEngineEvents, plugin: NativeA
     // undo a subsequent tap in the website. Unacknowledged edits survive a process restart.
     if (state.revision > acknowledged) {
       try {
-        const favorites = readMusicFavorites(window.localStorage);
+        const favorites = readMusicFavorites(window.localStorage, PLAYER_LIBRARY);
         for (const change of Object.values(state.changes ?? {})) {
           if (typeof change.id !== 'string' || typeof change.value !== 'boolean') continue;
           if (change.kind === 'favourites') { if (change.value) favorites.add(change.id); else favorites.delete(change.id); }
@@ -173,13 +173,13 @@ export function createNativeAudioEngine(events: MsrEngineEvents, plugin: NativeA
     refresh,
     synchronize(snapshot) {
       if (!active || !snapshot.tracks.length) return;
-      const next = JSON.stringify([snapshot, [...readMusicFavorites(window.localStorage)], [...noAutoplaySongs()]]);
+      const next = JSON.stringify([snapshot, [...readMusicFavorites(window.localStorage, PLAYER_LIBRARY)], [...noAutoplaySongs()]]);
       if (next === queueSignature) return;
       queueSignature = next;
       send(async () => {
         // Reconcile background edits before publishing any web preference snapshot.
         accept(await plugin.getState());
-        return plugin.configure({ ...snapshot, favourites: [...readMusicFavorites(window.localStorage)], blocked: [...noAutoplaySongs()], revision: acknowledged });
+        return plugin.configure({ ...snapshot, favourites: [...readMusicFavorites(window.localStorage, PLAYER_LIBRARY)], blocked: [...noAutoplaySongs()], revision: acknowledged });
       });
     },
     loadVideoById: video => load(video, true), cueVideoById: video => load(video, false),

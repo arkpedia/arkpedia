@@ -594,7 +594,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const read = () => {
       try {
-        const set = readMusicFavorites(window.localStorage);
+        const set = readMusicFavorites(window.localStorage, PLAYER_LIBRARY);
         setFavorites(set);
         favoritesRef.current = set;
       } catch {

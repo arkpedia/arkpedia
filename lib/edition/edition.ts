@@ -1,7 +1,7 @@
 /**
  * Which game a page is about: Arknights (the main site) or Arknights: Endfield.
  *
- * Arkpedia Endfield is moving into this app at /endfield (docs/features/endfield.md). Until its
+ * Arkpedia Endfield is moving into this app at /endfield. Until its
  * pages are here, the build decides which edition its pages are: the Endfield static export
  * (endfield/next.config.js sets NEXT_PUBLIC_ENDFIELD_EDITION) is all Endfield, every other build
  * all Arknights. Whatever is kept per edition takes the edition as an argument instead of

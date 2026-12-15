@@ -54,7 +54,7 @@ export function PlaylistOptions({ song, onClose, onBack }: { song: Song; onClose
   const [note, setNote] = useState<PlayerNote | null>(null);
   const noteText = useNoticeText(MUSIC_PLAYER_TEXT);
   useEffect(() => {
-    const read = () => { try { setPlaylists(readPlaylists(window.localStorage)); } catch { setNote({ key: 'picker.couldNotLoad' }); } };
+    const read = () => { try { setPlaylists(readPlaylists(window.localStorage, PLAYER_LIBRARY)); } catch { setNote({ key: 'picker.couldNotLoad' }); } };
     const storage = (event: StorageEvent) => { if (event.key === musicPlaylistsKey(PLAYER_LIBRARY) || event.key === musicFavoritesKey(PLAYER_LIBRARY) || event.key === null) read(); };
     read();
     window.addEventListener(MUSIC_PLAYLISTS_EVENT, read);
@@ -64,14 +64,14 @@ export function PlaylistOptions({ song, onClose, onBack }: { song: Song; onClose
   }, []);
   const pending = selected.filter(id => playlists.some(p => p.id === id && !p.tracks.includes(song.id)));
   function store(next: MusicPlaylist[]) {
-    writePlaylists(window.localStorage, next);
+    writePlaylists(window.localStorage, PLAYER_LIBRARY, next);
     window.dispatchEvent(new Event(MUSIC_FAVORITES_EVENT));
     window.dispatchEvent(new Event(MUSIC_PLAYLISTS_EVENT));
   }
   function add() {
     try {
       // Preserve edits made in other tabs while this picker was open.
-      store(addSongToPlaylists(readPlaylists(window.localStorage), pending, song.id));
+      store(addSongToPlaylists(readPlaylists(window.localStorage, PLAYER_LIBRARY), pending, song.id));
       setSelected([]);
       setNote({ key: 'picker.addedTo', params: { count: pending.length } });
     } catch (error) { setNote(noteOf(error, 'picker.couldNotSave')); }
@@ -80,7 +80,7 @@ export function PlaylistOptions({ song, onClose, onBack }: { song: Song; onClose
     try {
       const title = name.trim();
       if (!title) { setNote({ key: 'playlists.enterName' }); return; }
-      const latest = readPlaylists(window.localStorage);
+      const latest = readPlaylists(window.localStorage, PLAYER_LIBRARY);
       if (isFavoritesPlaylistName(title) || latest.some(p => p.name === title)) { setNote({ key: 'playlists.differentName' }); return; }
       store([...latest, { id: crypto.randomUUID(), name: title, tracks: [song.id] }]);
       setName('');

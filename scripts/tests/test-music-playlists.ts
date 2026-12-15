@@ -48,44 +48,44 @@ function storageFixture(initial: Record<string, string> = {}) {
 }
 test('the default favourites list is available empty and reads current heart state', () => {
   const storage = storageFixture();
-  assert.deepEqual(initializeFavoritesPlaylist(storage), [{ id: FAVORITES_PLAYLIST_ID, name: 'Favourites', tracks: [] }]);
+  assert.deepEqual(initializeFavoritesPlaylist(storage, 'arknights'), [{ id: FAVORITES_PLAYLIST_ID, name: 'Favourites', tracks: [] }]);
   storage.setItem('musicFavorites', JSON.stringify(['abcdefghijk']));
-  assert.deepEqual(readPlaylists(storage)[0].tracks, ['abcdefghijk']);
+  assert.deepEqual(readPlaylists(storage, 'arknights')[0].tracks, ['abcdefghijk']);
   storage.setItem('musicFavorites', '[]');
-  assert.deepEqual(readPlaylists(storage)[0].tracks, []);
+  assert.deepEqual(readPlaylists(storage, 'arknights')[0].tracks, []);
 });
 test('legacy favourites migrate once without losing songs or resurrecting removed hearts', () => {
   const storage = storageFixture({ musicFavorites: JSON.stringify(['abcdefghijk']),
     [musicPlaylistsKey('arknights')]: JSON.stringify([{ id: 'manual', name: 'Favourites', tracks: ['lmnopqrstuv'] }, ...saved]) });
-  const lists = initializeFavoritesPlaylist(storage);
+  const lists = initializeFavoritesPlaylist(storage, 'arknights');
   assert.deepEqual(lists, [{ id: FAVORITES_PLAYLIST_ID, name: 'Favourites', tracks: ['abcdefghijk', 'lmnopqrstuv'] }, ...saved]);
   assert.deepEqual(JSON.parse(storage.getItem('musicFavorites')!), lists[0].tracks);
   storage.setItem('musicFavorites', '[]');
-  assert.deepEqual(initializeFavoritesPlaylist(storage)[0].tracks, []);
-  assert.deepEqual(readPlaylists(storage).slice(1), saved);
+  assert.deepEqual(initializeFavoritesPlaylist(storage, 'arknights')[0].tracks, []);
+  assert.deepEqual(readPlaylists(storage, 'arknights').slice(1), saved);
 });
 test('adding to favourites updates hearts; missing default list cannot delete them', () => {
   const storage = storageFixture();
-  const lists = initializeFavoritesPlaylist(storage);
-  writePlaylists(storage, addSongToPlaylists(lists, [FAVORITES_PLAYLIST_ID], 'abcdefghijk'));
+  const lists = initializeFavoritesPlaylist(storage, 'arknights');
+  writePlaylists(storage, 'arknights', addSongToPlaylists(lists, [FAVORITES_PLAYLIST_ID], 'abcdefghijk'));
   assert.deepEqual(JSON.parse(storage.getItem('musicFavorites')!), ['abcdefghijk']);
-  writePlaylists(storage, saved);
-  assert.deepEqual(readPlaylists(storage), [{ id: FAVORITES_PLAYLIST_ID, name: 'Favourites', tracks: ['abcdefghijk'] }, ...saved]);
+  writePlaylists(storage, 'arknights', saved);
+  assert.deepEqual(readPlaylists(storage, 'arknights'), [{ id: FAVORITES_PLAYLIST_ID, name: 'Favourites', tracks: ['abcdefghijk'] }, ...saved]);
 });
 test('imported default favourites merge additively into a single list and round-trip', () => {
   const storage = storageFixture({ musicFavorites: JSON.stringify(['abcdefghijk']) });
-  const existing = initializeFavoritesPlaylist(storage);
+  const existing = initializeFavoritesPlaylist(storage, 'arknights');
   const incoming = [{ id: FAVORITES_PLAYLIST_ID, name: 'Favourites', tracks: ['lmnopqrstuv', 'abcdefghijk'] }];
   const merged = mergePlaylists(existing, parsePlaylistFile(formatPlaylistFile(incoming)), () => 'new');
   assert.equal(merged.added, 1);
   assert.equal(merged.playlists.length, 1);
-  writePlaylists(storage, merged.playlists);
-  assert.deepEqual(readPlaylists(storage)[0].tracks, ['abcdefghijk', 'lmnopqrstuv']);
-  assert.equal(mergePlaylists(readPlaylists(storage), incoming, () => 'new').added, 0);
+  writePlaylists(storage, 'arknights', merged.playlists);
+  assert.deepEqual(readPlaylists(storage, 'arknights')[0].tracks, ['abcdefghijk', 'lmnopqrstuv']);
+  assert.equal(mergePlaylists(readPlaylists(storage, 'arknights'), incoming, () => 'new').added, 0);
 });
 
 test('default setup leaves unreadable existing playlist data untouched', () => {
   const storage = storageFixture({ [musicPlaylistsKey('arknights')]: '{broken', musicFavorites: JSON.stringify(['abcdefghijk']) });
-  assert.deepEqual(initializeFavoritesPlaylist(storage)[0].tracks, ['abcdefghijk']);
+  assert.deepEqual(initializeFavoritesPlaylist(storage, 'arknights')[0].tracks, ['abcdefghijk']);
   assert.equal(storage.getItem(musicPlaylistsKey('arknights')), '{broken');
 });
