@@ -4,6 +4,13 @@ import { stubYouTube, youtube } from './youtube-stub';
 import { CROSSOVER_PAGE_MUSIC } from '../../lib/music/crossoverPageMusic';
 import { encodeHandover, HANDOVER_FRAGMENT } from '../../lib/music/musicHandover';
 import { FAVORITES_PLAYLIST_ID } from '../../lib/music/musicPlaylists';
+import { MUSIC_RESUME_KEY, takeMusicResume, type MusicResumeState } from '../../lib/music/musicResume';
+
+/** A sessionStorage stand-in, to check a record the way the player reads it. */
+function memoryStore(entries: Record<string, string>) {
+  const map = new Map(Object.entries(entries));
+  return { getItem: (key: string) => map.get(key) ?? null, setItem: (key: string, value: string) => void map.set(key, value), removeItem: (key: string) => void map.delete(key) };
+}
 
 /*
  * One Sound Archive for both games (decided 2026-12-15, docs/features/endfield.md). Arknights:
@@ -288,10 +295,16 @@ test('a game pick that empties a shuffled queue while autoplay plays keeps the p
 test('without external media consent, an Endfield song neither autoplays nor plays before the reader allows it', async ({ page }) => {
   await stubYouTube(page, 'allow', { mediaConsent: false });
   const song = (await catalogue(page)).find((row) => row.game === 'endfield' && row.videoId)!;
-  // A resume point on an Endfield song, as a page left playing one would have saved.
-  await page.addInitScript((videoId) => {
-    if (sessionStorage.getItem('arkpediaMusicResume') === null) sessionStorage.setItem('arkpediaMusicResume', JSON.stringify({ videoId, currentTime: 12, playing: true, savedAt: Date.now() }));
-  }, song.videoId!);
+  // A resume point on an Endfield song, as a page left playing one would have saved: a whole
+  // record (lib/music/musicResume.ts), or the player would read none and prove nothing.
+  const resume = {
+    version: 1, savedAt: Date.now(), left: true, videoId: song.videoId!, title: song.title, seconds: 12, duration: 180, playing: true,
+    queue: [song.videoId!], queueIndex: 0, shuffle: false, shuffleOrder: null, shufflePosition: 0, repeat: 'off', volume: 50,
+  } satisfies MusicResumeState;
+  expect(takeMusicResume(memoryStore({ [MUSIC_RESUME_KEY]: JSON.stringify(resume) }), Date.now())?.videoId).toBe(song.videoId);
+  await page.addInitScript((record) => {
+    if (sessionStorage.getItem('arkpediaMusicResume') === null) sessionStorage.setItem('arkpediaMusicResume', JSON.stringify({ ...record, savedAt: Date.now() }));
+  }, resume);
   await page.goto('/music?view=library&game=endfield');
   await page.waitForTimeout(1000);
   expect(await youtube(page), 'no YouTube player without consent').toBeNull();

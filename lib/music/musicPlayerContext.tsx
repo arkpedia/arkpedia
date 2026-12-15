@@ -1240,7 +1240,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
             // refused start still leaves it there, one press of Play away; when it was
             // playing, Play follows once YouTube says it is cued (onStateChange). Not a song
             // the reader's settings leave out (a copyrighted song while stream-safe is on, an
-            // Endfield song while Endfield music is off), which another tab may have changed since.
+            // Endfield song under the Arknights choice), which another tab may have changed since.
             const excluded = record && catalogRef.current?.some((song) => song.id === record.videoId && !allowed(song));
             if (record && excluded) {
               // The queue as it would start, stopped; not the record's song on show.
