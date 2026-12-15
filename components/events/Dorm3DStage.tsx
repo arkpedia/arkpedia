@@ -1406,8 +1406,10 @@ export default function Dorm3DStage({ themeId, scene, title, chibis, onUnavailab
   return (
     <div className="event-dorm-preview">
       <div className="event-dorm-toolbar">
-        <span className="hint event-dorm-status" aria-live="polite">
-          {hoverLabel ?? statusNote ?? text('dorm.preview')}
+        {/* The resting words are outside the live region, so leaving a spot is not read out. */}
+        <span className="hint event-dorm-status">
+          <span aria-live="polite">{hoverLabel ?? statusNote}</span>
+          {!hoverLabel && !statusNote && text('dorm.preview')}
         </span>
         {visibleChibis.length > 0 && (
           <div className="event-dorm-controls">
