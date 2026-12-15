@@ -7,13 +7,19 @@
   aspect-ratio: 1;
   border-radius: var(--radius-control);
   background: var(--row-grad);
-  border: 1px solid var(--line-soft);
+  /* Three sides here and the bottom below, so a .tier-N (arkpedia-theme.css) keeps its 3px
+     rarity edge: a `border` shorthand here loads later at the same weight and painted every
+     tile's rarity over in --line-soft. Border-box and aspect-ratio keep the outer box. */
+  border-top: 1px solid var(--line-soft);
+  border-right: 1px solid var(--line-soft);
+  border-left: 1px solid var(--line-soft);
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
   margin-bottom: 10px;
 }
+.avatar:not([class*="tier-"]) { border-bottom: 1px solid var(--line-soft); }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 .avatar .fallback {
   font-family: var(--font-display);
@@ -38,7 +44,60 @@
      says it can be clicked. .card draws a --line-soft one, and .avatar another inside. */
   border-color: transparent;
 }
-.roster-card:hover, .roster-card:focus-visible { border-color: var(--teal); }
+/* The teal edge and the name's teal mark the tile the pointer or the keyboard is on; the
+   pointer's only where a pointer hovers, so a tap leaves nothing lit. */
+@media (hover: hover) {
+  .roster-card:hover { border-color: var(--teal); }
+  .roster-card:hover .op-name { color: var(--teal); }
+}
+.roster-card:focus-visible { border-color: var(--teal); }
+.roster-card:focus-visible .op-name { color: var(--teal); }
+/* A roster list's tile is the portrait on its own flat ground and the words on the page:
+   no card ground behind the text. Arrow keys scroll a tile clear of the sticky controls. */
+.roster-grid .roster-card {
+  background: transparent;
+  scroll-margin-block: calc(var(--nav-h, 60px) + var(--sticky-controls-h, 0px) + 12px) 12px;
+}
+
+/* The class mark (pages/operators/index.tsx, Endfield's operators and weapons): the class
+   glyph on a dark plate in the portrait's corner, clipped to its 32px cell, that opens to
+   show the class word while the pointer or keyboard is on the tile. Absolutely placed and
+   only clipped, so nothing moves; the plate is the overlay scrim, the same in both themes.
+   The word is aria-hidden: the glyph already names the class. The opening eases in
+   motion.css and is instant under reduced motion. */
+.roster-class-mark {
+  position: absolute;
+  inset: auto auto 0 0;
+  display: grid;
+  place-items: center;
+  grid-template-columns: 32px auto;
+  max-width: 100%;
+  min-height: 32px;
+  clip-path: inset(0 calc(100% - 32px) 0 0);
+  background: var(--scrim-ground);
+  color: var(--scrim-ink-bright);
+}
+.roster-class-mark-label {
+  min-width: 0;
+  max-width: 100%;
+  padding-right: 10px;
+  overflow: hidden;
+  font: 600 13px/1.2 var(--font-body);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.roster-card:focus-visible .roster-class-mark { clip-path: inset(0); }
+@media (hover: hover) {
+  .roster-card:hover .roster-class-mark { clip-path: inset(0); }
+}
+/* Endfield's plate: its display face in capitals, the glyph at the plate's size, and a
+   yellow top edge (the scrim's accent, yellow in both themes) as it opens. */
+:root[data-edition="endfield"] .roster-class-mark-label { font: 600 12px/1.2 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
+:root[data-edition="endfield"] .roster-class-mark [data-glyph] { width: 22px; height: 22px; }
+:root[data-edition="endfield"] .roster-card:focus-visible .roster-class-mark { box-shadow: inset 0 2px 0 var(--scrim-teal); }
+@media (hover: hover) {
+  :root[data-edition="endfield"] .roster-card:hover .roster-class-mark { box-shadow: inset 0 2px 0 var(--scrim-teal); }
+}
 
 .roster-controls {
   display: flex;
@@ -105,6 +164,17 @@
 }
 /* The reference pages beside the roster, in the header's lede. */
 .roster-reference a { color: var(--teal); }
+/* The roster's lede (pages/operators/index.tsx, Endfield's operators and weapons): the live
+   count, and under it the pages that work from the roster, dot-separated (the dots are
+   drawn, so a link's underline never takes one). The count's length changes with every
+   filter, so the links never share its line, and its box holds hidden copies at the whole
+   list's count in the same cell: it is always as tall as it can get, so a press never
+   rewraps the lede or moves the page. */
+.roster-lede-count { display: inline-grid; max-width: 100%; vertical-align: top; font-variant-numeric: tabular-nums; }
+.roster-lede-count > * { grid-area: 1 / 1; }
+.roster-lede-count > [aria-hidden] { visibility: hidden; }
+.roster-lede-links { display: block; }
+.roster-lede-links > span + span::before { content: "\00b7"; padding-inline: 0.45em; color: var(--text-dim); }
 
 /* --- Class / branch icons --- */
 .roster-class-branch {
@@ -133,12 +203,24 @@
 }
 /* Keep the portrait edge-to-edge, with breathing room for identity and metadata. */
 /* A roster card's name (also /obtain-method's cards). */
-.op-name { min-height: 20px; margin: 0 0 10px; font-family: var(--font-display); font-weight: 600; font-size: 15px; letter-spacing: 0.01em; }
+.op-name { min-height: 20px; margin: 0 0 10px; font-family: var(--font-display); font-weight: 700; font-size: 15px; letter-spacing: 0.01em; color: var(--text-bright); }
 /* The name and the class line keep --card-inset (shared.css) from the card's edge, the
    one inset of every picture card's text. */
-.roster-card > .op-name { margin: var(--card-inset) var(--card-inset) 8px; line-height: 1.35; }
-.roster-card > .hint { margin: 0 var(--card-inset) var(--card-inset); line-height: 1.5; }
-.roster-card > .avatar { margin-bottom: 0; border-color: transparent; background-clip: padding-box; }
+.roster-card > .op-name { margin: var(--card-inset) var(--card-inset) 4px; line-height: 1.25; }
+.roster-card > .hint { margin: 0 var(--card-inset) 4px; line-height: 1.4; }
+.roster-card > .hint:last-child { margin-bottom: var(--card-inset); }
+/* The portrait runs edge to edge on its own flat ground, square-cornered (the card's frame
+   rounds it), with only the .tier-N rarity edge under it; an untiered one has none. */
+.roster-card > .avatar {
+  margin-bottom: 0;
+  border-top-color: transparent;
+  border-right-color: transparent;
+  border-left-color: transparent;
+  border-radius: 0;
+  background: var(--panel-2);
+  background-clip: padding-box;
+}
+.roster-card > .avatar:not([class*="tier-"]) { border-bottom-color: transparent; }
 
 /* --- /obtain-method ---
    Its two filter rows are SegmentedControls (components/ui). It used to borrow the

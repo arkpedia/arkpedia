@@ -6,8 +6,13 @@ import { GetStaticProps } from 'next';
 import path from 'path';
 import CatalogueLink from '@/components/ui/CatalogueLink';
 import Image from '@/components/content/ContentImage';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { gridArrows } from '@/lib/ui/gridArrows';
+import { pageIsDisclosed } from '@/lib/page-visibility/settings';
+import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { DAY_MS, serverCalendarTime } from '@/lib/time/servers.mjs';
 import { useSiteServer } from '@/lib/time/siteServer';
@@ -130,6 +135,15 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
   // doesn't carry -- an explicit query string always wins over whatever
   // this browser happened to have saved last time.
   const [search, setSearch] = useQueryState('q');
+  const searchInput = useRef<HTMLInputElement>(null);
+  /* The pages that work from this roster, in the header's lede; one the site does not
+     disclose yet is left out (lib/page-visibility). */
+  const discovery = usePageDiscovery();
+  const relatedLinks = ([
+    { href: '/tools/operator-comparison', label: 'roster.related.compare' },
+    { href: '/obtain-method', label: 'roster.related.obtain' },
+    { href: '/tools/trends', label: 'roster.related.trends' },
+  ] as const).filter(link => pageIsDisclosed(link.href, discovery));
   const { aliases, loading: searchLoading } = useOperatorSearchCatalogue(!!search.trim());
   const searchRank = useMemo(() => operatorSearchMatcher(search, aliases), [search, aliases]);
   const [rarityFilter, setRarityFilter] = useQueryState('rarity', 'all');
@@ -489,9 +503,21 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
       <PageMeta title={text('roster.metaTitle')} description={text('roster.metaDescription')} path="/operators" />
 
       <PageHeader stickyActions eyebrow={text('roster.eyebrow')} title={text('roster.title')}
+        sub={<>
+          {/* The count changes with every filter and with Show CN. It has a line of its own, as
+              tall as its longest wording at the whole roster's count (hidden copies in the
+              same cell: roster.css), so a filter press never rewraps the lede. */}
+          <span className="roster-lede-count">
+            <span role="status">{text(showUnreleased ? 'roster.countCN' : 'roster.countGlobal', { count: shown.length.toLocaleString(locale) })}</span>
+            {(['roster.countGlobal', 'roster.countCN'] as const).map(key => <span key={key} aria-hidden="true">{text(key, { count: operators.length.toLocaleString(locale) })}</span>)}
+          </span>
+          {relatedLinks.length > 0 && <span className="roster-lede-links">
+            {relatedLinks.map(link => <span key={link.href}><Link prefetch={false} href={link.href}>{text(link.label)}</Link></span>)}
+          </span>}
+        </>}
 
         actions={<div className="roster-controls operator-roster-controls">
-          <SearchInput className="roster-search" label={text('roster.search')} name="operator-search" placeholder={text('roster.searchPlaceholder')} value={search} onChange={setSearch} />
+          <SearchInput inputRef={searchInput} className="roster-search" label={text('roster.search')} name="operator-search" placeholder={text('roster.searchPlaceholder')} value={search} onChange={setSearch} />
 
           {/* On a phone everything but the search folds into the Filters sheet. */}
           <FilterSheet controlsClassName="roster-controls" active={activeFilters} onReset={resetSheet} hold={hold} controls={<>
@@ -617,19 +643,41 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
         {shown.length === 0 ? (
           <div className="waiting-box">
             <h2>{searchLoading ? text('roster.loading') : text('roster.noMatch')}</h2>
-            {!searchLoading && <p className="hint">{text('roster.noMatchHint')}</p>}
+            {!searchLoading && <>
+              <p className="hint">{text('roster.noMatchHint')}</p>
+              {/* One press back to a list: the search when there is one (it hides the most),
+                  else the filters; then the search field, to type again. */}
+              <button type="button" className="primary btn-sm" onClick={() => {
+                if (search) setSearch('');
+                else resetSheet();
+                searchInput.current?.focus();
+              }}>{search ? text('roster.clearSearch') : text('roster.reset')}</button>
+            </>}
           </div>
         ) : (
           <>
             <div className="grid roster-grid" ref={rosterGrid}>
-              {shown.slice(0, visibleCount).map((op) => (
+              {shown.slice(0, visibleCount).map((op, index) => (
                 <CatalogueLink
                   key={op.name}
                   href={operatorHref(op.name, null)}
                   className="card roster-card rise-in"
+                  /* Arrow keys walk the grid (lib/ui/gridArrows); past the rendered batch they
+                     render the next one first, so a held key never stops at a batch edge. */
+                  onKeyDown={event => gridArrows(event, index, {
+                    total: shown.length,
+                    ensureRendered: next => flushSync(() => setVisibleCount(count => Math.max(count, Math.ceil((next + 1) / PAGE_SIZE) * PAGE_SIZE))),
+                  })}
                 >
                   <div className={`avatar${op.rarity ? ` tier-${rarityLevel(op.rarity)}` : ''}`}>
-                    <Image src={getOperatorIconPath(op)} alt={official.operator(op.name) ?? op.name} fill sizes="(max-width: 600px) 33vw, 160px" />
+                    {/* The link is named by its visible name, not the picture's alt as well. */}
+                    <Image src={getOperatorIconPath(op)} alt="" fill sizes="(max-width: 600px) 33vw, 160px" />
+                    {op.class && getClassIconPath(op.class) && (
+                      <span className="roster-class-mark">
+                        <OperatorGameIcon src={getClassIconPath(op.class)!} label={classWord(op.class)} size={22} />
+                        <span className="roster-class-mark-label" aria-hidden="true">{classWord(op.class)}</span>
+                      </span>
+                    )}
                   </div>
                   <p className="op-name" lang={official.operator(op.name) ? official.lang : undefined}>{official.operator(op.name) ?? op.name}</p>
                   {birthdayToday !== undefined && <p className="hint roster-class-branch">{rosterBirthdayLabel(sortValue?.(op), birthdayToday, birthdayWords, locale)}</p>}
@@ -653,12 +701,9 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
                       <>
                         <p className="hint roster-class-branch">
                           {op.rarity ? <Rarity n={rarityLevel(op.rarity)} /> : null}
-                          {/* The class and branch glyphs are white art: drawn as masks in
-                              the line's own ink (OperatorGameIcon), not as images, or the
-                              light theme shows them white on white. */}
-                          {op.class && getClassIconPath(op.class) && (
-                            <OperatorGameIcon src={getClassIconPath(op.class)!} label={op.class} size={16} />
-                          )}
+                          {/* The branch glyph is white art: drawn as a mask in the line's own
+                              ink (OperatorGameIcon), not as an image, or the light theme shows
+                              it white on white. The class glyph is the portrait's class mark. */}
                           {/* The branch glyph and its name are one flex item, so they wrap together. */}
                           <span className="roster-branch-label">
                             {op.branch && getBranchIconPath(op.branch) && (

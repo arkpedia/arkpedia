@@ -1730,6 +1730,15 @@
   }
   .roster-card:focus-visible .avatar > img,
   .enemy-tile:focus-visible .enemy-tile-art { scale: 1.055; }
+
+  /* Roster tiles (styles/operators/roster.css): the class plate opens from its glyph cell to
+     the class word, and the name takes the tile's teal. Arkpedia eases both; Endfield cuts,
+     the plate's yellow top edge with it. The opened state is roster.css's, so under reduced
+     motion it is there at once. */
+  :root:not([data-edition="endfield"]) .roster-class-mark { transition: clip-path var(--dur-2) var(--ease); }
+  :root[data-edition="endfield"] .roster-class-mark { transition: clip-path var(--dur-1) linear, box-shadow var(--dur-1) linear; }
+  :root:not([data-edition="endfield"]) .roster-card .op-name { transition: color var(--dur-1) ease; }
+  :root[data-edition="endfield"] .roster-card .op-name { transition: color var(--dur-1) linear; }
   @media (hover: hover) {
     .roster-card:hover .avatar > img,
     .enemy-tile:hover .enemy-tile-art { scale: 1.055; }

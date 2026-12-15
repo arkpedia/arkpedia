@@ -2,7 +2,12 @@ import { withContentPage } from '@/lib/content/server';
 import PageMeta from '@/components/layout/PageMeta';
 import { GetStaticProps } from 'next';
 import Link from 'next/link';
+import type { KeyboardEvent } from 'react';
 import Image from '@/components/content/ContentImage';
+import OperatorGameIcon from '@/components/operators/OperatorGameIcon';
+import { useClassWord } from '@/components/operators/classStrings';
+import { getClassIconPath } from '@/lib/operators/classBranchIcons';
+import { gridArrows } from '@/lib/ui/gridArrows';
 import { useMemo, useState } from 'react';
 import { getAllOperators } from '@/lib/operators/operators';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
@@ -43,15 +48,27 @@ const WELFARE_KEYS: Record<string, keyof typeof OPERATOR_TEXT.messages> = {
   'April Fools / Anniversary': 'welfare.april-fools-anniversary', 'Limited': 'welfare.limited',
 };
 
-function OperatorCard({ op, note }: { op: RosterOperator; note?: string | null }) {
+function OperatorCard({ op, note, onKeyDown }: { op: RosterOperator; note?: string | null; onKeyDown: (event: KeyboardEvent<HTMLAnchorElement>) => void }) {
   const officialNames = useOfficialRecordNames();
+  const classWord = useClassWord();
+  const tier = op.rarity ? rarityLevel(op.rarity) : null;
+  const classIcon = op.class ? getClassIconPath(op.class) : null;
   return (
     <Link prefetch={false}
       href={operatorHref(op.name, null)}
       className="card roster-card rise-in"
+      onKeyDown={onKeyDown}
     >
-      <div className="avatar">
-        <Image src={getOperatorIconPath(op)} alt={officialNames.operatorName(op.name)} fill sizes="160px" />
+      {/* The roster's tile (pages/operators/index.tsx): the rarity edge under the portrait,
+          and the class mark in its corner that opens to the class word. */}
+      <div className={tier ? `avatar tier-${tier}` : 'avatar'}>
+        <Image src={getOperatorIconPath(op)} alt="" fill sizes="160px" />
+        {op.class && classIcon && (
+          <span className="roster-class-mark">
+            <OperatorGameIcon src={classIcon} label={classWord(op.class)} size={22} />
+            <span className="roster-class-mark-label" aria-hidden="true">{classWord(op.class)}</span>
+          </span>
+        )}
       </div>
       <p className="op-name">{officialNames.operatorName(op.name)}</p>
       {/* One flex item, not two: .roster-class-branch is a wrapping flex row, and with
@@ -78,8 +95,8 @@ function OperatorGrid({ operators, getNote }: { operators: RosterOperator[]; get
 
   return (
     <div className="grid roster-grid">
-      {operators.map((op) => (
-        <OperatorCard key={op.name} op={op} note={getNote ? getNote(op) : null} />
+      {operators.map((op, index) => (
+        <OperatorCard key={op.name} op={op} note={getNote ? getNote(op) : null} onKeyDown={event => gridArrows(event, index)} />
       ))}
     </div>
   );

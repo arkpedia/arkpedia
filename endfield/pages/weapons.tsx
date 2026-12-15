@@ -5,11 +5,12 @@ import { useRouter } from 'next/router';
 import { useRef } from 'react';
 import ImportDialog from '@/components/account/ImportDialog';
 import { ContentImg } from '@/components/content/ContentImage';
-import GameIcon from '../components/GameIcon';
+import GameIcon, { hasGameIcon } from '../components/GameIcon';
 import RecordFilters from '../components/RecordFilters';
 import PageHeader from '@/components/ui/PageHeader';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
+import { gridArrows } from '@/lib/ui/gridArrows';
 import { encodeAssetPath } from '@/lib/assets/assetUrl';
 import { defaults, formatStat } from '../lib/operators';
 import { readReference, type Weapon } from '../lib/reference';
@@ -79,7 +80,14 @@ export default function Weapons({ weapons }: Props) {
   }
   return <>
     <Head><title>{`${selected ? selected.name + ' | ' : ''}Weapons | Endfield | Arkpedia`}</title></Head>
-    <PageHeader slim eyebrow="Endfield Industries // Equipment" title="Weapons" stickyActions actions={
+    {/* The lede: the live count and the operators who carry these (roster.css lays it out). */}
+    <PageHeader slim eyebrow="Endfield Industries // Equipment" title="Weapons" sub={<>
+      <span className="roster-lede-count">
+        <span role="status">{filtered.length} {filtered.length === 1 ? 'weapon' : 'weapons'}</span>
+        <span aria-hidden="true">{weapons.length} weapons</span>
+      </span>
+      <span className="roster-lede-links"><span><Link prefetch={false} href="/operators">Operators</Link></span></span>
+    </>} stickyActions actions={
       <RecordFilters subject="Weapon" hold={hold} filters={filters} update={update} sorts={sorts} groups={[
         { key: 'rarity', label: 'Rarity', values: [...new Set(weapons.map(w => String(w.rarity)))].sort().reverse() },
         { key: 'type', label: 'Weapon type', values: [...new Set(weapons.map(w => w.type))].sort() },
@@ -87,17 +95,21 @@ export default function Weapons({ weapons }: Props) {
     } />
     <main id="main">
       <div ref={hold.ref} style={hold.style}>
-        <span className="visually-hidden" role="status">{filtered.length} matching weapons</span>
         {item && !selected && <p className="notice">This weapon is unavailable. <button type="button" className="ghost" onClick={close}>Dismiss</button></p>}
         {!filtered.length ? <div className="waiting-box">
           <h2>No matching weapons</h2>
           <button className="ghost" type="button" onClick={() => update(defaults)}>Clear search and filters</button>
         </div> : <div className="grid roster-grid">
-          {filtered.map(weapon => <Link key={weapon.id} className={`card roster-card ${styles.tile}`} prefetch={false} scroll={false} shallow
+          {filtered.map((weapon, index) => <Link key={weapon.id} className={`card roster-card ${styles.tile}`} prefetch={false} scroll={false} shallow
             href={{ pathname: '/weapons', query: { ...query, item: weapon.id } }} aria-haspopup="dialog"
-            onNavigate={() => { openedHere.current = true; }}>
+            onNavigate={() => { openedHere.current = true; }} onKeyDown={event => gridArrows(event, index)}>
             <div className={`avatar tier-${weapon.rarity} ${styles.equipment}`}>
               <ContentImg alreadyPinned src={weapon.image} alt="" width={200} height={200} />
+              {/* The weapon type's mark, as the operators' class mark (roster.css). */}
+              {hasGameIcon('weapon', weapon.type) && <span className="roster-class-mark">
+                <GameIcon kind="weapon" value={weapon.type} />
+                <span className="roster-class-mark-label" aria-hidden="true">{weapon.type}</span>
+              </span>}
             </div>
             <p className={`op-name ${styles.title}`}>{weapon.name}</p>
             <p className="hint roster-class-branch"><Rarity n={rarityLevel(weapon.rarity)} />
