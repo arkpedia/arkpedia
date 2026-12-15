@@ -1002,6 +1002,42 @@ test('rosterBannerCerts and projectCertShops interconnect yellow and green certs
   assert.equal(joint.greenCredits[0].amount, 1729);
 });
 
+test('banner certs round once on the running total, so a plan at a 258 edge does not flip in and out of a purchase', async () => {
+  const { projectCertShops } = await import('../../lib/pulls/bannerCertificates');
+  // Two credits that each round down to 128 and 129 still make one 258 purchase together.
+  const credits = [{ when: new Date('2026-09-10T12:00Z'), amount: 128.5 }, { when: new Date('2026-10-10T12:00Z'), amount: 129.5 }];
+  const ledger = certificateSpending(now, new Date('2026-10-20T12:00Z'), 0, {}, 'en', credits, 0, { mode: 'auto' });
+  assert.deepEqual(ledger.rows.map(row => [row.earned, row.pulls]), [[128, 0], [130, 38]]);
+  assert.equal(ledger.earnedTotal, 258);
+  assert.equal(ledger.left, 0);
+
+  /* An underfunded later banner whose pulls earn more certs than the earlier one's: every pull
+     moved onto the earlier banner lowers the total, so as it grows, the number of 258 purchases
+     may drop once and must never come back. Rounding each banner down made it flip back and forth. */
+  const early = { ...banner('Early', '2026-10-01', '2026-10-15'), category: 'limited', ruleType: 'LIMITED', poolId: 'EARLY' };
+  const late = { ...banner('Late', '2026-11-20', '2026-12-04'), category: 'limited', ruleType: 'LIMITED', poolId: 'LATE' };
+  const odds = {
+    Early: { id: 'EARLY', type: 'limited' as const, sources: [], operators: [{ name: 'E', rarity: 5 as const, kind: 'featured' as const, share: .37, icon: null }] },
+    Late: { id: 'LATE', type: 'limited' as const, sources: [], operators: [{ name: 'L', rarity: 5 as const, kind: 'featured' as const, share: 1, icon: null }] },
+  };
+  const purchases = (earlyPulls: number, held: number, wallet: number) => {
+    const { yellowCredits, recruitmentYellowAt } = projectCertShops({
+      goals: [{ banner: early.name, spendOn: early.end, pulls: earlyPulls }, { banner: late.name, spendOn: late.end, pulls: 200 }],
+      banners: [early, late], odds, now, server: 'en',
+      yellow: { enabled: true, holdings: held, mode: 'auto', budgets: {}, boughtThisMonth: false },
+      green: { enabled: false, holdings: 0 },
+      recruitment: 0,
+      walletAtWithShop: (when, extraPermits) => (when < new Date(late.start) ? 400 : wallet) + extraPermits,
+    });
+    return certificateSpending(now, new Date(late.endAt!), held, {}, 'en', yellowCredits, recruitmentYellowAt, { mode: 'auto' }).pulls / 38;
+  };
+  for (let held = 380; held <= 440; held += 1) for (const wallet of [110, 120, 130]) {
+    const counts = Array.from({ length: 71 }, (_, i) => purchases(40 + i, held, wallet));
+    const changes = counts.filter((count, i) => i > 0 && count !== counts[i - 1]).length;
+    assert.ok(changes <= 1, `held ${held}, wallet ${wallet}: purchases ${counts.join(',')}`);
+  }
+});
+
 test('unified cert shop plan settings round-trip and reject invalid values', () => {
   const incomeSettings = {
     daily: true,
