@@ -1,17 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readContentReaders, releaseDeployments, deployTargets } from '../deploy/deploy-targets.mjs';
+import { RELEASE_BRANCH, readContentReaders, releaseDeployments } from '../deploy/deploy-targets.mjs';
 import { deploymentUrls } from '../content/deploy-gate.mjs';
 import { resumePilotContent } from '../deploy/resume-pilot-content.mjs';
 import { collectReport } from '../deploy/release-status.mjs';
 import { createHash } from 'node:crypto';
 
 const reader = { name: 'pilot', url: 'https://pilot.example', branch: 'main', live: true, refresh: false };
-test('the pilot gates main content but is never a Vercel upload or dev-content target', () => {
+test('the pilot gates main content but is never a dev-content target', () => {
+  assert.equal(RELEASE_BRANCH, 'main');
   const main = releaseDeployments({ ARKPEDIA_RELEASE_BRANCH: 'main' });
   assert.deepEqual(main.map(d => d.name), ['arkpedia-cloudflare']);
   assert.deepEqual(deploymentUrls({ ARKPEDIA_RELEASE_BRANCH: 'main' }), ['https://www.arkpedia.net']);
-  assert.deepEqual(deployTargets({ branch: 'main' }).map(d => d.name), []);
   assert.deepEqual(releaseDeployments({ ARKPEDIA_RELEASE_BRANCH: 'dev' }).map(d => d.name), []);
   assert.equal(main.find(d => d.name === 'arkpedia-cloudflare').refresh, false);
 });
@@ -23,7 +23,7 @@ test('reader inventory refuses ambiguous names, non-origins, unknown fields and 
     { live: 'true' }, { refresh: undefined }, { tokenSecret: 'UNEXPECTED' }, { branch: 'feature/no-channel' }]) {
     assert.throws(() => readContentReaders({ contentReaders: [{ ...reader, ...patch }] }));
   }
-  assert.throws(() => readContentReaders({ deployments: [{ name: 'pilot' }], contentReaders: [reader] }), /duplicate reader/);
+  assert.throws(() => readContentReaders({ contentReaders: [reader, reader] }), /duplicate reader/);
 });
 
 test('release reporting monitors the pilot once under main/live rather than its old branch', async () => {

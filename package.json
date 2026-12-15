@@ -87,7 +87,6 @@
     "@fontsource/inter": "5.3.0",
     "@fontsource/jetbrains-mono": "5.3.0",
     "@fontsource/rajdhani": "5.3.0",
-    "@vercel/analytics": "^2.0.1",
     "better-auth": "1.7.18",
     "fflate": "^0.8.3",
     "jose": "6.2.16",
