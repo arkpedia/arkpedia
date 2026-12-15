@@ -144,6 +144,8 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   color: var(--text-dim);
   text-decoration: none;
   text-align: end;
+  /* One line always: where a language runs long, the heading beside it wraps instead. */
+  white-space: nowrap;
 }
 /* A drawn chevron, so it takes the link's ink in every state and theme. */
 .front-panel-link::after {
@@ -160,6 +162,15 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   .front-panel-link:hover { color: var(--teal); text-decoration: underline; }
 }
 .front-panel-link:focus-visible { color: var(--teal); text-decoration: underline; }
+/* Endfield says it in its own voice: the display face in capitals, spaced like its other
+   labels (the AIC's stencilled plates). Same box, so its heading rows keep their height. */
+:root[data-edition="endfield"] .front-panel-link {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
 
 /* Events panel (home page's own summary panel -- see also the
    standalone /events pages, a different, fuller listing) */
@@ -544,28 +555,6 @@ button.front-events-dot {
   transition: border-color 0.15s ease;
 }
 .front-community-item:hover { border-color: var(--teal); }
-/* Under each card: the way from the home page into the World section that
-   collects the rest. The card itself still opens the stream or the video; this
-   is the second, quieter action, right-aligned so it does not read as a caption
-   of the card's title. Teal because the site's text links are teal. */
-.front-community-more-row {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 4px;
-  padding: 0 8px;
-}
-.front-community-more {
-  /* A standalone link, not prose inside a sentence, so it owes the 24px target
-     floor even at 12px of text. */
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-  font-size: 12px;
-  color: var(--teal);
-  text-decoration: none;
-}
-.front-community-more:hover,
-.front-community-more:focus-visible { text-decoration: underline; }
 .front-community-thumb-wrap {
   position: relative;
   width: 100%;

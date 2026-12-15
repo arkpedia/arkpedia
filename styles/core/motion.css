@@ -1706,8 +1706,10 @@
    Arkpedia settles on --ease, Endfield cuts on a short linear --dur-1 (its hardware, no
    rises), each scoped by :root[data-edition]. */
 @media (prefers-reduced-motion: no-preference) {
-  /* Home panel heads (styles/home/front.css): the small link to the panel's page eases its ink. */
-  .front-panel-link { transition: color var(--dur-1) ease; }
+  /* Home panel heads (styles/home/front.css): the small link to the panel's page eases its ink
+     on Arkpedia and cuts to it on Endfield. */
+  :root:not([data-edition="endfield"]) .front-panel-link { transition: color var(--dur-1) ease; }
+  :root[data-edition="endfield"] .front-panel-link { transition: color var(--dur-1) linear; }
   /* Home Events tiles (components/schedule/EventsPanel.tsx): the chosen or hovered tile's edge
      and ground fade in, and its title's ink with them (the title sets its own colour). The
      pip's fade stays with its rule in front.css (MOTION_LEGACY). */

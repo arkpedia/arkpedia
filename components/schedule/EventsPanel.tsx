@@ -35,9 +35,12 @@ interface Props {
    *  because a panel that read the clock itself rendered the reader's answer over the
    *  server's and failed hydration once an event closed in between. */
   now: number;
+  /** The small link to /schedule beside the heading; the home page passes whether the page is
+   *  disclosed (pageIsDisclosed). */
+  showHeaderLink?: boolean;
 }
 
-export default function EventsPanel({ ongoing, upcoming, now, server = 'en', regionalEvents }: Props) {
+export default function EventsPanel({ ongoing, upcoming, now, server = 'en', regionalEvents, showHeaderLink = true }: Props) {
   const t = useSiteText(HOME_TEXT);
   // An event's official name and key art in the reader's language, where the game has them
   // (lib/i18n/officialMaterial.ts). The link and the slide's key stay the English name.
@@ -114,7 +117,10 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
     <section ref={panelRef} className="front-panel front-home-panel front-events-panel"
       onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false); }}>
-      <h2 className="section-title">{t('events.title')}</h2>
+      <div className="front-panel-head">
+        <h2 className="section-title">{t('events.title')}</h2>
+        {showHeaderLink && <Link prefetch={false} href="/schedule" className="front-panel-link">{t('events.schedule')}</Link>}
+      </div>
       {slides.length === 0 && <p className="hint">{t('events.none')}</p>}
       {/* Overlap the slides in one grid cell so the tallest caption reserves the space
           for every selection, including broadcasts with regional links. */}

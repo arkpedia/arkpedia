@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { HOME_TEXT } from './strings';
 import CarouselTimer from './CarouselTimer';
@@ -35,17 +35,15 @@ function formatEventWindow(locale: string, startTime: string, endTime?: string, 
   return from === to ? from : `${from} \u2013 ${to}`;
 }
 
-/** The quieter second path on a slide: the card opens the stream or the video
- *  itself (what a reader who presses a LIVE thumbnail wants), and this opens the
- *  World section that collects the rest. It is under the card rather than inside
- *  it -- one link cannot hold another -- and it follows the slide, so the label
- *  and destination always name what is on screen. */
-function WorldMore({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <div className="front-community-more-row">
-      <Link prefetch={false} className="front-community-more" href={href}>{children}</Link>
-    </div>
-  );
+/** The quieter second path, the panel head's small link: the card opens the stream or the
+ *  video itself (what a reader who presses a LIVE thumbnail wants), and this opens the World
+ *  section that collects the rest. It follows the slide, so the label and destination always
+ *  name what is on screen. `label` is a HOME_TEXT key. */
+function worldDestination(kind: Slide['kind'] | null): { href: string; label: 'community.moreTwitch' | 'community.moreVideos' | 'community.world' } {
+  if (kind === 'stream') return { href: '/world?section=twitch', label: 'community.moreTwitch' };
+  if (kind === 'video') return { href: '/world?section=youtube', label: 'community.moreVideos' };
+  if (kind === 'event') return { href: '/world?section=offline', label: 'community.world' };
+  return { href: '/world', label: 'community.world' };
 }
 
 interface Props {
@@ -53,9 +51,11 @@ interface Props {
   now: number;
   context?: VideoDiscoveryContext;
   event: CommunityEvent | null;
+  /** The head's small link to World (pageIsDisclosed on the home page). */
+  showHeaderLink?: boolean;
 }
 
-export default function CommunityFader({ videos, now, context, event }: Props) {
+export default function CommunityFader({ videos, now, context, event, showHeaderLink = true }: Props) {
   const { streams } = useLiveTwitchStreams();
   const stream = streams[0] ?? null;
   const featuredVideos = featuredChannelVideos(videos, now, context);
@@ -140,44 +140,44 @@ export default function CommunityFader({ videos, now, context, event }: Props) {
     goTo(dx < 0 ? index + 1 : index - 1);
   };
 
+  const current = slides.length ? index % slides.length : 0;
+  const headerLink = worldDestination(slides[current]?.kind ?? null);
+  const head = <div className="front-panel-head">
+    <h2 className="section-title">{t('community.title')}</h2>
+    {showHeaderLink && <Link prefetch={false} href={headerLink.href} className="front-panel-link">{t(headerLink.label)}</Link>}
+  </div>;
+
   if (slides.length === 0) {
     return (
       <section className="front-panel front-home-panel front-community-panel">
-        <h2 className="section-title">{t('community.title')}</h2>
+        {head}
         <p className="hint">{t('community.none')}</p>
       </section>
     );
   }
 
-  const current = index % slides.length;
   const slide = (active: Slide) => {
     const relevant = active.kind === 'video' && context ? currentVideoRelevance(active.data, context, now).say : undefined;
     const relevantName = relevant ? officialRelevantName(relevant) : '';
     if (active.kind === 'stream') return (
-      <>
-        <a className="front-community-item" href={active.data.url} target="_blank" rel="noreferrer">
-          <div className="front-community-thumb-wrap">
-            <Image src={active.data.thumbnailUrl} alt={active.data.title} fill sizes="384px" style={{ objectFit: 'cover' }} />
-            <span className="badge-live front-live-badge">{t('community.live')}</span>
-          </div>
-          <p className="front-community-title">{active.data.title}</p>
-          <p className="hint">{t('community.onTwitch', { channel: active.data.displayName })}</p>
-        </a>
-        <WorldMore href="/world?section=twitch">{t('community.moreTwitch')}</WorldMore>
-      </>
+      <a className="front-community-item" href={active.data.url} target="_blank" rel="noreferrer">
+        <div className="front-community-thumb-wrap">
+          <Image src={active.data.thumbnailUrl} alt={active.data.title} fill sizes="384px" style={{ objectFit: 'cover' }} />
+          <span className="badge-live front-live-badge">{t('community.live')}</span>
+        </div>
+        <p className="front-community-title">{active.data.title}</p>
+        <p className="hint">{t('community.onTwitch', { channel: active.data.displayName })}</p>
+      </a>
     );
     if (active.kind === 'video') return (
-      <>
-        <a className="front-community-item" href={active.data.url} target="_blank" rel="noreferrer">
-          <div className="front-community-thumb-wrap">
-            <Image src={active.data.thumbnail} alt={active.data.title} fill sizes="384px" style={{ objectFit: 'cover' }} />
-          </div>
-          <p className="front-community-title">{active.data.title}</p>
-          <p className="hint">{t('community.onYouTube', { channel: active.data.channelLabel })}{videoDate(active.data.publishedAt, locale) ? <> · <time dateTime={active.data.publishedAt}>{videoDate(active.data.publishedAt, locale)}</time></> : active.data.archived ? ` · ${t('community.archive')}` : ''}{active.data.startSeconds ? ` · ${t('community.startsAt', { time: formatChapterTime(active.data.startSeconds) })}` : ''}</p>
-          {relevant && <p className="hint">{t(`community.relevant.${relevant.kind}`, { name: relevantName })}</p>}
-        </a>
-        <WorldMore href="/world?section=youtube">{t('community.moreVideos')}</WorldMore>
-      </>
+      <a className="front-community-item" href={active.data.url} target="_blank" rel="noreferrer">
+        <div className="front-community-thumb-wrap">
+          <Image src={active.data.thumbnail} alt={active.data.title} fill sizes="384px" style={{ objectFit: 'cover' }} />
+        </div>
+        <p className="front-community-title">{active.data.title}</p>
+        <p className="hint">{t('community.onYouTube', { channel: active.data.channelLabel })}{videoDate(active.data.publishedAt, locale) ? <> · <time dateTime={active.data.publishedAt}>{videoDate(active.data.publishedAt, locale)}</time></> : active.data.archived ? ` · ${t('community.archive')}` : ''}{active.data.startSeconds ? ` · ${t('community.startsAt', { time: formatChapterTime(active.data.startSeconds) })}` : ''}</p>
+        {relevant && <p className="hint">{t(`community.relevant.${relevant.kind}`, { name: relevantName })}</p>}
+      </a>
     );
     return (
       <Link prefetch={false} className="front-community-item" href="/world?section=offline">
@@ -194,7 +194,7 @@ export default function CommunityFader({ videos, now, context, event }: Props) {
     <section ref={panelRef} className="front-panel front-home-panel front-community-panel"
       onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false); }}>
-      <h2 className="section-title">{t('community.title')}</h2>
+      {head}
       {/* Every slide is in the markup, stacked in one grid cell, and only the current one shows:
           the panel is as tall as its tallest slide, so turning one never moves the page
           (a long event name took a line more than a video's title). pan-y keeps vertical

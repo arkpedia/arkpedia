@@ -99,7 +99,7 @@ function Versions({ patches, version }: Pick<HomeProps, 'patches' | 'version'>) 
 function Heading({ name, href }: { name: string; href: string }) {
   return <div className={styles.heading}>
     <h2 className={`section-title ${styles.glyphHeading}`}><GameIcon kind="nav" value={href.slice(1)} />{name}</h2>
-    <Link prefetch={false} className="front-community-more" href={href} aria-label={`View all ${name.toLowerCase()}`}>View all</Link>
+    <Link prefetch={false} className="front-panel-link" href={href} aria-label={`View all ${name.toLowerCase()}`}>View all</Link>
   </div>;
 }
 

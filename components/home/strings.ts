@@ -6,6 +6,8 @@ export const HOME_TEXT = defineText('home', 'Home page', {
   'title': 'Arkpedia — Arknights community hub',
 
   'events.title': 'Events',
+  // The small link beside each panel's heading, to the page the panel summarises.
+  'events.schedule': 'Schedule',
   'events.none': 'No events to show right now.',
   'events.shopOnly': 'Stages closed · Shop closes in',
   'events.timezones': 'Show Timezones',
@@ -29,6 +31,7 @@ export const HOME_TEXT = defineText('home', 'Home page', {
   'broadcast.regionLive': '{region} · Live now',
 
   'banners.title': 'Gacha Banners',
+  'banners.simulator': 'Simulator',
   'banners.none': 'No banners to show right now.',
   'banners.noArtYet': 'No art yet',
   'banners.noArt': 'No art',
@@ -39,10 +42,12 @@ export const HOME_TEXT = defineText('home', 'Home page', {
   'banners.name.starts': '{banner}, starts in {time}',
 
   'farmable.title': 'Currently Farmable',
+  'farmable.guide': 'Farming guide',
   'farmable.noneShop': 'No event-boosted materials right now. Farm stages that drop event currency to clear out the event shop.',
   'farmable.none': 'No event-boosted materials right now, play any stage you would like.',
 
   'featured.title': 'Featured Operators',
+  'featured.operators': 'Operators',
   'featured.noBanner': 'No ongoing banner right now.',
   'featured.none': 'No featured operators listed for this banner.',
   'featured.returning': 'Returning limited operators',
@@ -52,6 +57,7 @@ export const HOME_TEXT = defineText('home', 'Home page', {
   'featured.pending': 'Lineup to be confirmed.',
 
   'community.title': 'Community',
+  'community.world': 'World',
   'community.none': 'Nothing to feature right now.',
   'community.live': 'LIVE',
   'community.onTwitch': '{channel} on Twitch',
@@ -67,6 +73,7 @@ export const HOME_TEXT = defineText('home', 'Home page', {
   'community.relevant.operator': 'Available now · {name}',
 
   'skins.title': 'Skins',
+  'skins.all': 'All outfits',
   'skins.onSale': 'Skins on sale',
   'skins.none': 'No ongoing skins right now.',
   'skins.gallery': 'View in outfit gallery',

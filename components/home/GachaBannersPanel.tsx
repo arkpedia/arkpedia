@@ -19,6 +19,8 @@ interface Props {
    *  LIVE and "Starts in" badges render from it on the server and in the first client paint,
    *  which must agree, and from the reader's clock once mounted (lib/time/readerClock.ts). */
   now: number;
+  /** The small link to the simulator beside the heading (pageIsDisclosed on the home page). */
+  showHeaderLink?: boolean;
 }
 
 type BannerState = { kind: 'live' } | { kind: 'upcoming'; startsIn: string; startsInShort: string } | null;
@@ -50,7 +52,7 @@ function thumbLabel(name: string, state: BannerState, t: SiteText<typeof HOME_TE
   return state.kind === 'live' ? t('banners.name.live', { banner: name }) : t('banners.name.starts', { banner: name, time: state.startsIn });
 }
 
-export default function GachaBannersPanel({ banners, activeIndex, onSelect, now }: Props) {
+export default function GachaBannersPanel({ banners, activeIndex, onSelect, now, showHeaderLink = true }: Props) {
   // The request's clock first, so the markup and the first client paint agree; the reader's
   // after mount, re-read each minute and on focus (a tab left open sees a banner open or end),
   // as /gacha reads it for its LIVE NOW.
@@ -63,11 +65,15 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, now 
   const official = useOfficialMaterial();
   const shownName = (banner: GachaBannerWithWindow) => official.banner(banner.name)?.name ?? bannerDisplayName(banner.name);
   const shownArt = (banner: GachaBannerWithWindow) => official.banner(banner.name)?.art ?? banner.banner_image;
+  const head = <div className="front-panel-head">
+    <h2 className="section-title">{t('banners.title')}</h2>
+    {showHeaderLink && <Link prefetch={false} href="/gacha-simulator" className="front-panel-link">{t('banners.simulator')}</Link>}
+  </div>;
 
   if (banners.length === 0) {
     return (
       <section className="front-panel front-home-panel front-gacha-panel">
-        <h2 className="section-title">{t('banners.title')}</h2>
+        {head}
         <p className="hint">{t('banners.none')}</p>
       </section>
     );
@@ -77,7 +83,7 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, now 
 
   return (
     <section className="front-panel front-home-panel front-gacha-panel">
-      <h2 className="section-title">{t('banners.title')}</h2>
+      {head}
       <div className="front-gacha-main">
         <Link prefetch={false} href={`/gacha-simulator?banner=${encodeURIComponent(active.name)}`} className="front-gacha-poster-wrap">
           {/* The home page's hero on a phone (its LCP at 390): the first banner is fetched
