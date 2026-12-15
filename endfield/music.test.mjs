@@ -2,17 +2,25 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { chromium, expect } from '@playwright/test';
 
+/*
+ * Since 2026-12-15 the Endfield site has no music player: one Sound Archive on www plays both games
+ * (docs/features/endfield.md, Music). Its /music and /music/discover gather the lists its player
+ * kept in this origin and send the reader on to www with game=endfield and the lists in
+ * #music-handover= (endfield/components/MusicHandoverPage.tsx, lib/music/musicHandover.ts).
+ *
+ * www is another origin, and the build may name production's: the tests answer every navigation
+ * away from this site themselves, with a stub page, and read where the reader was sent from the
+ * address. The expected origin is the page's own: the link in its <noscript>.
+ */
+
 const baseURL = process.env.ENDFIELD_URL || 'http://127.0.0.1:3396';
 const origin = new URL(baseURL).origin;
 const external = url => url.origin !== origin;
-const live = process.env.ENDFIELD_LIVE_MUSIC === '1';
 let browser;
-before(async () => { browser = await chromium.launch(live ? { channel: 'chrome' } : {}); });
+before(async () => { browser = await chromium.launch(); });
 after(async () => { await browser?.close(); });
 
-const album = '/music?album=endfield-thunder-s-legacy';
-const first = 'Nightmare Without Veil';
-const id = 'xSECHMvp-ec';
+const FAVOURITES = 'arkpedia-favourites';
 
 async function open(t, width = 1440) {
   const page = await browser.newPage({
@@ -20,97 +28,129 @@ async function open(t, width = 1440) {
     reducedMotion: 'reduce', isMobile: width < 600, hasTouch: width < 600,
   });
   t.after(() => page.close());
-  page.setDefaultTimeout(12000);
-  return page;
+  page.setDefaultTimeout(15000);
+  const outside = [];
+  // A document from elsewhere (the Sound Archive) gets a stub page; nothing else leaves the site.
+  await page.route(external, route => {
+    const request = route.request();
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+      return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Sound Archive stub</title><p>stub</p>' });
+    }
+    outside.push(request.url());
+    return route.abort();
+  });
+  return { page, outside };
 }
 
-test('Endfield playlists, favourites, legacy links and queue share the Arkpedia library without loading a provider', async t => {
-  const page = await open(t);
-  const outside = [];
-  await page.route(external, route => { outside.push(route.request().url()); return route.abort(); });
+/** Where the page's own link leads without scripts: the Sound Archive's origin in this build. */
+async function archiveOrigin(page, path) {
+  const html = await (await page.request.get(path)).text();
+  const href = html.match(/<noscript><a[^>]*href="([^"]+)"/)?.[1]?.replaceAll('&amp;', '&');
+  assert.ok(href, `${path} has a <noscript> link`);
+  const url = new URL(href);
+  assert.equal(url.pathname, '/music');
+  assert.equal(url.searchParams.get('game'), 'endfield');
+  return url.origin;
+}
+
+async function sentTo(page, archive) {
+  await page.waitForURL(url => url.origin === archive, { timeout: 15000 });
+  return new URL(page.url());
+}
+
+function lists(url) {
+  const encoded = new URLSearchParams(url.hash.slice(1)).get('music-handover');
+  if (encoded === null) return null;
+  return JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+}
+
+test('/music sends its lists on to the Sound Archive with game=endfield, and keeps them here', async t => {
+  const { page, outside } = await open(t);
+  const archive = await archiveOrigin(page, '/music');
   await page.addInitScript(() => {
-    localStorage.setItem('musicFavorites', '["ASecondGame"]');
-    localStorage.setItem('arkpedia.music-playlists.v1', '[]');
-    localStorage.setItem('musicIncludeEndfield', 'false');
-    localStorage.setItem('arkpedia:privacy:v1', JSON.stringify({ version: 1, savedAt: Date.now(), externalMedia: true }));
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    localStorage.setItem('endfield:musicFavorites', JSON.stringify(['xSECHMvp-ec', 'vawy11O6gZU']));
+    localStorage.setItem('endfield:arkpedia.music-playlists.v1', JSON.stringify([
+      { id: 'arkpedia-favourites', name: 'Favourites', tracks: ['xSECHMvp-ec', 'vawy11O6gZU'] },
+      { id: 'night', name: 'Night shift · 夜勤', tracks: ['MffJSOGFsLk'] },
+    ]));
+    // What the shared player saved here before the Endfield library had its own keys.
+    localStorage.setItem('musicFavorites', JSON.stringify(['ZGtrGy93fPk']));
   });
-  await page.goto('/music?view=tracks&q=nightmare%20without%20veil');
-  const rows = page.locator('.music-library-row');
-  await expect(rows).toHaveCount(1);
-  await expect(rows.first()).toHaveAttribute('data-song-id', id);
-  await page.getByRole('button', { name: 'Favourite: ' + first }).click();
-  await page.getByRole('button', { name: 'Add to playlist: ' + first }).click();
-  await page.locator('.music-song-playlist-create input').fill('Talos');
-  await page.locator('.music-song-playlist-create button').click();
-  await page.getByRole('button', { name: 'Close playlist picker' }).click();
-  await page.getByRole('button', { name: 'Add to queue: ' + first }).click();
-  await page.locator('#music-transport-queue').click();
-  await expect(page.locator('.music-queue-row').first()).toContainText(first);
-  await page.keyboard.press('Escape');
-  await page.getByRole('link', { name: 'Talos' }).click();
-  await page.reload();
-  await expect(rows).toHaveCount(1);
-  await expect(rows.first()).toContainText(first);
-  await page.locator('.music-nav a[href*="scope=favorites"]').click();
-  await expect(rows).toHaveCount(1);
-  await expect(rows.first()).toContainText(first);
-  assert.deepEqual(await page.evaluate(() => [
-    localStorage.getItem('musicFavorites'), localStorage.getItem('arkpedia.music-playlists.v1'),
-    localStorage.getItem('musicIncludeEndfield'), JSON.parse(localStorage.getItem('endfield:musicFavorites')),
-  ]), ['["ASecondGame"]', '[]', 'false', [id]]);
-  await page.goto(album);
-  await expect(page.locator('.music-discover-song-row')).toHaveCount(9);
-  const song = page.locator('.music-discover-song-row .music-song-row-main').first();
-  await song.press('Enter');
-  await expect(page.getByRole('dialog')).toContainText('YouTube');
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.locator('.music-play-btn')).toBeEnabled();
+  await page.goto('/music?view=tracks&q=nightmare');
+  const url = await sentTo(page, archive);
+  assert.equal(url.pathname, '/music');
+  assert.equal(url.searchParams.get('view'), 'library');
+  assert.equal(url.searchParams.get('q'), 'nightmare');
+  assert.equal(url.searchParams.get('game'), 'endfield');
+  const file = lists(url);
+  assert.equal(file.kind, 'arkpedia-music-playlists');
+  assert.equal(file.version, 1);
+  const favourites = file.playlists.find(list => list.id === FAVOURITES);
+  assert.deepEqual([...favourites.tracks].sort(), ['ZGtrGy93fPk', 'vawy11O6gZU', 'xSECHMvp-ec']);
+  assert.deepEqual(file.playlists.filter(list => list.id !== FAVOURITES).map(list => [list.name, list.tracks]), [['Night shift · 夜勤', ['MffJSOGFsLk']]]);
   assert.deepEqual(outside, []);
+
+  // Nothing deleted, nothing marked sent: the next visit sends the same lists.
+  await page.goto('/404').catch(() => {});
+  assert.equal(new URL(page.url()).origin, origin);
+  assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem('endfield:musicFavorites'))), ['xSECHMvp-ec', 'vawy11O6gZU']);
+  assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter(key => /handover|sent/i.test(key))), []);
+  await page.goto('/music');
+  const again = await sentTo(page, archive);
+  assert.deepEqual(lists(again), file);
 });
 
-test('blocked YouTube never leaves the player disabled and offers this recording directly', async t => {
-  const page = await open(t, 360);
-  await page.route(external, route => route.abort());
-  await page.goto(album);
-  await page.locator('.music-discover-song-row .music-song-row-main').first().click();
-  await page.getByRole('button', { name: 'Allow external media' }).click();
-  await expect(page.locator('.music-transport-notice a')).toHaveAttribute('href', 'https://www.youtube.com/watch?v=' + id);
-  await expect(page.locator('.music-play-btn')).toBeEnabled();
+test('the legacy album link and Discover\'s search lead to the same place on www; with no lists, no fragment', async t => {
+  const { page } = await open(t, 390);
+  const archive = await archiveOrigin(page, '/music/discover');
+  await page.goto('/music?album=endfield-thunder-s-legacy');
+  let url = await sentTo(page, archive);
+  assert.equal(url.pathname, '/music/discover');
+  assert.equal(url.searchParams.get('facet'), 'album:endfield-thunder-s-legacy');
+  assert.equal(url.searchParams.get('game'), 'endfield');
+  assert.equal(url.hash, '');
+
+  await page.goto(`${baseURL}/music/discover?q=yi&facet=artist%3ASiren`);
+  url = await sentTo(page, archive);
+  assert.equal(url.pathname, '/music/discover');
+  assert.equal(url.searchParams.get('q'), 'yi');
+  assert.equal(url.searchParams.get('facet'), 'artist:Siren');
+  assert.equal(url.searchParams.get('game'), 'endfield');
+  assert.equal(url.hash, '');
 });
 
-// Opt in to actual provider playback. The default suite never contacts YouTube.
-test('live Endfield playback survives navigation, a repeat visit and queue changes', { skip: !live }, async t => {
-  const page = await open(t);
-  await page.goto(album);
-  await page.locator('.music-discover-song-row .music-song-row-main').first().click();
-  await page.getByRole('button', { name: 'Allow external media' }).click();
-  const time = page.locator('.music-player-bottombar-seek input');
-  await expect.poll(async () => Number(await time.inputValue()), { timeout: 18000 }).toBeGreaterThan(2);
-  await page.getByRole('button', { name: 'Play next: Hour of Blossoms' }).click();
-  await page.locator('.music-transport-song-link').click();
-  await expect(page.locator('.music-now-playing-credits')).toContainText('VISION SOUND');
-  await page.getByRole('link', { name: 'Arkpedia Endfield home' }).click();
-  await expect(page.locator('.music-play-btn')).toHaveAttribute('aria-label', 'Pause');
-  await page.locator('[data-music-minimize]').click();
-  await expect(page.locator('[data-music-video] iframe')).toBeHidden();
-  await page.locator('.music-collapse-toggle').click();
-  await expect(page.locator('.music-play-btn')).toHaveAttribute('aria-label', 'Play');
-  await page.reload();
-  await page.locator('.music-collapse-toggle').click();
-  await expect(page.locator('.music-transport-song-row')).toContainText(first);
-  await page.locator('#music-transport-queue').click();
-  await expect(page.locator('.music-queue-row').nth(1)).toContainText('Hour of Blossoms');
-  await page.locator('.music-queue-close').click();
-  await page.locator('.music-play-btn').click();
-  await expect.poll(async () => Number(await time.inputValue()), { timeout: 18000 }).toBeGreaterThan(3);
-  for (const [width, height] of [[1440, 900], [390, 844], [360, 640], [320, 568]]) {
-    await page.setViewportSize({ width, height });
-    await expect.poll(async () => page.locator('[data-music-video] iframe').evaluate(el => {
-      const r = el.getBoundingClientRect();
-      return r.width >= 200 && r.height >= 200 && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth;
-    })).toBe(true);
-    await page.locator('#music-transport-queue').click();
-    await page.locator('.music-queue-close').click();
-  }
+test('lists too large for an address stay: the page offers them as a file and links on', async t => {
+  const { page } = await open(t);
+  const archive = await archiveOrigin(page, '/music');
+  await page.addInitScript(() => {
+    const ids = Array.from({ length: 5000 }, (_, index) => `song${String(index).padStart(7, '0')}`);
+    localStorage.setItem('endfield:arkpedia.music-playlists.v1', JSON.stringify(
+      Array.from({ length: 5 }, (_, index) => ({ id: `big-${index}`, name: `Big ${index}`, tracks: ids })),
+    ));
+  });
+  await page.goto('/music');
+  const link = page.locator('[data-music-handover-link]');
+  await expect(link).toBeVisible();
+  await page.waitForTimeout(500);
+  assert.equal(new URL(page.url()).origin, origin, 'not redirected');
+  const href = new URL(await link.getAttribute('href'));
+  assert.equal(href.origin, archive);
+  assert.equal(href.hash, '');
+  assert.equal(href.searchParams.get('game'), 'endfield');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download playlists', exact: true }).click();
+  const file = JSON.parse(await (await (await download).createReadStream()).toArray().then(parts => Buffer.concat(parts).toString('utf8')));
+  assert.equal(file.kind, 'arkpedia-music-playlists');
+  assert.equal(file.playlists.filter(list => list.id.startsWith('big-')).length, 5);
+});
+
+test('the site has no music player and publishes no music catalogue', async t => {
+  const { page } = await open(t);
+  await page.goto('/');
+  await expect(page.locator('#main')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Player', exact: true })).toHaveCount(0);
+  const catalogue = await page.request.get('/music-catalogue.json');
+  assert.equal(catalogue.status(), 404);
 });

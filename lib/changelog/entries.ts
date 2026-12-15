@@ -54,6 +54,10 @@ export const CHANGELOG: ChangelogEntry[] = [
     }, {
       title: 'A footer on every page',
       detail: 'Links to About, Credits, Privacy, Cookies and Arkpedia Endfield now sit at the bottom of each page.',
+    }, {
+      title: 'One Sound Archive for both games',
+      detail: 'Arknights and Endfield music now play here together. Pick All, Arknights or Endfield, and bring your Endfield playlists along.',
+      href: '/music',
     }],
     changed: [{
       title: 'Outfits show when they turn',

@@ -2,7 +2,8 @@
 
 The Endfield edition is a separate, English-language Next.js Pages Router project in `endfield/`.
 It shares Arkpedia's navigation styles, fonts, controls, history utilities, operator
-workspace, credits, files, voice player, music player, playlists and Discover views.
+workspace, credits, files and voice player. Its music plays in Arkpedia's one Sound Archive
+on www (Music, below).
 Its document has a dedicated Endfield palette in `endfield/theme.css`. The light
 and dark browser chrome colors match the page backgrounds in `endfield/lib/theme.ts`.
 Its static export contains only the Endfield routes and their local media. It has no
@@ -25,8 +26,7 @@ holds the line:
 - every published file in the folder still redirects to the same place;
 - no page-shaped path does;
 - nothing in `public/` sits where a redirect would hide it. This is why Endfield's
-  generated captions, search index and music catalogue cannot move under
-  `/endfield/` as they are.
+  generated captions and search index cannot move under `/endfield/` as they are.
 
 ## Run locally
 
@@ -96,13 +96,11 @@ make no DNS or publication changes.
   loads just that operator and language's local captions under `/endfield/captions/`.
   Playback fetches a verified public clip from [Endfield Wiki](https://endfield.wiki.gg/)
   on demand without sending the page referrer. Each operator links to the source.
-  Missing recordings keep readable text. Starting a voice line pauses music, and
-  starting music pauses the line.
-- The shared music player uses a dedicated `/music-catalogue.json`, generated from
-  the Endfield albums. Open `/music` for tracks, player and library, or
-  `/music/discover` for albums and credits. The Endfield build flag selects this
-  catalogue and keeps saved preferences and queues separate. YouTube playback
-  requires external media permission. The previous `?album=` links still resolve.
+  Missing recordings keep readable text. The site has no music player, so nothing
+  else plays beside a line.
+- The Endfield albums (`endfield/lib/music.ts`) fill the home page's Music panel and
+  the search's albums, and their covers are staged with the art. Their songs play on www
+  (Music, below); this site publishes no music catalogue.
 - `endfield/stage-assets.mjs` copies only the referenced art, covers and chrome
   into the ignored `endfield/public/` directory, prunes stale image files and
   fails on missing required records. Missing splash art falls back to the portrait.
@@ -125,6 +123,61 @@ make no DNS or publication changes.
 - The existing [Arknights site](https://www.arkpedia.net/) hosts the Tier List and
   Chart Maker. Select Endfield in the tool. This edition is an unofficial fan reference.
 
+## Music
+
+Decided 2026-12-15: one Sound Archive at `www.arkpedia.net/music` holds both games' music,
+and the Endfield site's corner player is gone. The Endfield site had its own player from
+2026-12-14 (efb8c0880) to 2026-12-15, with its own favourites, playlists, queue and settings
+under `endfield:` keys in its own origin's storage.
+
+- **The game choice (www).** All · Arknights · Endfield, both games until the reader picks
+  one (`musicGames`, a bare string in localStorage, carried by the cloud save;
+  `lib/music/songFilter.ts`). It is one rule for the queue, shuffle, autoplay, Play all,
+  event music, the Library and Discover, and changing it refilters the queue in place. It is
+  drawn in the Library's header, at the top of Discover, under Playlists in the sidebar and in
+  the player's ⋯ menu. Under Endfield, Discover leaves out its Characters and Stories rows
+  (Arknights only). `?game=all|arknights|endfield` on `/music` or `/music/discover` sets it and
+  is then taken out of the address. It replaced the "Include Endfield" checkbox, whose
+  `musicIncludeEndfield` nothing reads now; it stays in the cloud save's list so old
+  snapshots still validate.
+- **Background play on phones.** Endfield's songs play only from YouTube. The first one that
+  starts on a touch screen in a page load shows the pop-up that background play may not work
+  properly, unless the reader ticked "Don't show again" (`musicEndfieldNoticeDismissed`).
+- **External media.** One consent covers YouTube and Monster Siren on www. Without it the
+  player never starts its engine, so autoplay, a resumed song or a press reaches no song of
+  either game without the consent prompt. With it, an Endfield song plays through the hidden
+  YouTube player like any YouTube-only song. The phone app's native queue holds Monster Siren
+  songs only and stops before the first YouTube-only song, as before.
+- **The hand-over.** Every way into music on the Endfield site still lands on its own
+  `/music` or `/music/discover` (the nav, the home Music panel, the search's albums). Those
+  pages (`endfield/components/MusicHandoverPage.tsx`) gather the lists kept in that origin,
+  the `endfield:` keys and the plain names the shared player wrote before 2026-12-14
+  (`lib/music/musicHandover.ts`). They send the reader to the same place on www with
+  `game=endfield`. The search, facet and old `?album=` and `?view=` links are mapped. The lists
+  go in the fragment `#music-handover=` as the playlist dialog's "Export all" file
+  (Favourites as its fixed-id playlist), base64url. Nothing is deleted there and nothing marks
+  them sent: the lists are frozen, and every visit sends them. With no lists the page just
+  redirects. Lists over 256 KB encoded are not redirected: the page offers the file to
+  download and a link, and the playlist dialog's Import takes the file. Without scripts the
+  page is a link.
+- **On www** (`components/music/MusicArrival.tsx`) the fragment is read once and taken out of
+  the address. It is capped, parsed by the playlist import's parser, and only songs in the
+  catalogue are kept. If this browser took the same payload before (its hash in
+  `musicHandoverTaken`), or it adds nothing, nothing is said. Otherwise the reader is asked
+  "Add N playlists and M favourites from Arkpedia Endfield?". Add merges it as Import does and
+  remembers the payload; Not now remembers nothing, so the next visit asks again.
+- **A signed-in reader.** The merged lists are ordinary local changes: the next cloud sync
+  (within 15 seconds, or on focus) uploads them when this browser holds the cloud's latest
+  revision. If another device changed the save since, the reader gets the usual choice, and
+  keeping the cloud's copy drops the merge. The remembered hash is not part of the save, so
+  www does not ask again in that browser; the lists are still on the Endfield site, and the
+  playlist dialog can export and import them.
+- **Not handed over:** the queue, the resume point, the volume, the no-autoplay list and the
+  settings (autoplay, Data saver, Stream-safe).
+- **Deploy order.** Publish the www release with the hand-over first, then deploy the Endfield
+  site. Never point the Endfield site's music pages at www before the www release that reads
+  the hand-over is live: the lists would arrive at a page that drops them.
+
 ## Checks
 
 ```sh
@@ -139,11 +192,11 @@ node --test endfield/music.test.mjs
 
 The browser checks use local Playwright Chromium at port 3396 by default. With
 the static preview running, use `ENDFIELD_URL=http://127.0.0.1:3398 npm run endfield:test`.
-To include the external playback check, set `ENDFIELD_LIVE_MUSIC=1` for the music test
-with Chrome installed. Verify that each Studio link opens the matching character in a separate tab. Review the full export after any
+The music test checks that both music pages hand over to www (it answers the www address
+itself, so it needs no www server). Verify that each Studio link opens the matching character in a separate tab. Review the full export after any
 data or media refresh, including the query links `/operators/perlica?skill=combo`,
 `/weapons?type=Arts%20Unit`, `/archive?section=patches&item=1.7` and
-`/music?album=endfield-thunder-s-legacy`.
+`/music?album=endfield-thunder-s-legacy`, which goes on to www's Discover on that album.
 
 ## Release the Endfield edition
 
@@ -178,6 +231,6 @@ ENDFIELD_URL=https://endfield.arkpedia.net node --test endfield/browser.test.mjs
 
 Confirm the commit, data and image inputs and build ID against
 `.cache/endfield-release/build-info.json` and the HTML served on a deep route.
-Check both server clocks, navigation, gallery, voice lines, map, and opt-in
-music playback on desktop and mobile. If a site needs recovery, use the previous
+Check both server clocks, navigation, gallery, voice lines, map, and that Music goes on to
+www's Sound Archive with the Endfield choice, on desktop and mobile. If a site needs recovery, use the previous
 verified `arkpedia-endfield` version in Cloudflare, then recheck its receipt.

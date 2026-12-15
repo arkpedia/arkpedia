@@ -90,8 +90,6 @@ for (const theme of ['dark', 'light']) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const yt = catalog.songs.find((song: { videoId?: string; cid?: string }) => song.videoId && !song.cid);
     await page.getByRole('searchbox', { name: 'Search all songs' }).fill(yt.altTitle || yt.title);
-    await page.getByRole('button', { name: 'Include Endfield music', exact: true }).click();
-    if (info.project.name === 'mobile') await page.getByRole('dialog', { name: 'Endfield music on phones', exact: true }).getByRole('button', { name: 'OK', exact: true }).click();
     await page.locator(`.music-all-songs-list [data-song-id="${yt.videoId}"] .music-song-row-main`).click();
     await expect.poll(async () => (await youtube(page))?.videoId).toBe(yt.videoId);
     await expect.poll(() => state.track).toBeNull();

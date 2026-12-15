@@ -96,7 +96,7 @@ across navigation and track changes until reopened, without pausing audio. The e
 and minimize tiles share one bottom-right position and square shape on every device.
 On phones the bottom row is Favourite, Block, volume and Stream-safe; secondary action icons change color only on hover and when active, with no frames or background fills; keyboard focus stays visible. The speaker toggles mute and restores the last audible volume. Volume has a speaker icon, with
 a brief, translucent percentage and speaker in the screen center, clear of playback controls and the touch point.
-More contains Add to playlist, Open on YouTube and the Data saver/Endfield settings; it omits controls already in the transport. Setting help floats without changing menu layout.
+More contains Add to playlist, Open on YouTube, the Data saver setting and the game choice (All · Arknights · Endfield); it omits controls already in the transport. Setting help floats without changing menu layout.
 Now Playing keeps artwork and track details in one stable column and reserves the lyrics area even for instrumental tracks, anchoring the visualizer at the same position.
 Now Playing stays in normal page flow: dragging the artwork does not slide a layer over Library. Use the explicit Back to Library control to change views. Track details grow with their content and scroll with the page.
 On phones the lyrics icon toggles a taller lyrics view between the site header and

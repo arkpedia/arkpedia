@@ -834,7 +834,8 @@ body [data-music-clearance]:has(main) + [data-site-footer] {
 .music-workspace-content { min-width: 0; }
 .music-workspace-content > .music-view-hint { margin: 12px 0 24px; }
 /* Discover's game choice (components/music/MusicGameChoice.tsx), under its search, packed from the start. */
-.music-workspace-content > .music-discover-games { margin-top: 12px; }
+/* At its content width, not stretched across the column (ui-primitives rule 13). */
+.music-workspace-content > .music-discover-games { margin-top: 12px; width: fit-content; max-width: 100%; }
 .music-workspace-content > .music-discover-games + .music-discover-body { margin-top: 24px; }
 .music-workspace-content .music-song-list { gap: 0; }
 .music-workspace-content .music-now-playing { grid-template-columns: clamp(260px, 34%, 340px) minmax(0, 1fr); gap: 16px 28px; }

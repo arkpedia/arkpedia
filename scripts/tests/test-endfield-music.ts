@@ -109,6 +109,10 @@ test('both games\' songs by default; the choice leaves out the other game, and s
   assert.equal(gameAllowed('arknights', {}), true);
   assert.equal(gameAllowed('endfield', { game: 'endfield' }), true);
   assert.equal(gameAllowed('endfield', {}), false);
+  // A row marked 'arknights', or with a game the player does not know, is Arknights' too.
+  assert.equal(gameAllowed('arknights', { game: 'arknights' }), true);
+  assert.equal(gameAllowed('endfield', { game: 'arknights' }), false);
+  assert.equal(gameAllowed('endfield', { game: 'reverse-1999' }), false);
 });
 
 test('the choice is stored per browser under its own key, both games by default; anything else reads as both', () => {
