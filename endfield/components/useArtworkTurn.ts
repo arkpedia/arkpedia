@@ -69,7 +69,12 @@ export function useArtworkTurn(motion: boolean) {
     const arrived = () => {
       if (!img.isConnected || !img.naturalWidth) return;
       shown.current = img.currentSrc || img.src;
-      if (id !== null) go(id);
+      if (id === null) return;
+      // Loaded is not drawn: the img decodes off the main thread, and cutting it in before that
+      // shows the gallery's bare ground along the edge. HOLD_MS still caps the wait.
+      const start = () => go(id);
+      if (typeof img.decode === 'function') img.decode().then(start, start);
+      else start();
     };
     if (img.complete) arrived();
     else img.addEventListener('load', arrived, { once: true });
