@@ -48,7 +48,8 @@ async function archiveOrigin(page, path) {
   const href = html.match(/<noscript><a[^>]*href="([^"]+)"/)?.[1]?.replaceAll('&amp;', '&');
   assert.ok(href, `${path} has a <noscript> link`);
   const url = new URL(href);
-  assert.equal(url.pathname, '/music');
+  // The same page on www: Discover's link leads to Discover.
+  assert.equal(url.pathname, path);
   assert.equal(url.searchParams.get('game'), 'endfield');
   return url.origin;
 }
@@ -144,6 +145,68 @@ test('lists too large for an address stay: the page offers them as a file and li
   const file = JSON.parse(await (await (await download).createReadStream()).toArray().then(parts => Buffer.concat(parts).toString('utf8')));
   assert.equal(file.kind, 'arkpedia-music-playlists');
   assert.equal(file.playlists.filter(list => list.id.startsWith('big-')).length, 5);
+});
+
+// Two libraries that fit apart but not together (over 200 playlists) once threw out of the
+// collection, and the page sent the reader on with no lists and no word.
+test('libraries over the playlist limits together stay: one file each, and a link on', async t => {
+  const { page } = await open(t);
+  const archive = await archiveOrigin(page, '/music');
+  await page.addInitScript(() => {
+    const many = (tag, from) => JSON.stringify(Array.from({ length: 120 }, (_, index) => ({ id: `${tag}-${index}`, name: `${tag} ${index}`, tracks: [`msr:${from + index}`] })));
+    localStorage.setItem('endfield:arkpedia.music-playlists.v1', many('own', 1000));
+    localStorage.setItem('arkpedia.music-playlists.v1', many('shared', 2000));
+  });
+  await page.goto('/music');
+  const link = page.locator('[data-music-handover-link]');
+  await expect(link).toBeVisible();
+  await page.waitForTimeout(500);
+  assert.equal(new URL(page.url()).origin, origin, 'not redirected');
+  assert.equal(new URL(await link.getAttribute('href')).origin, archive);
+  const files = [];
+  page.on('download', download => files.push(download));
+  await page.getByRole('button', { name: 'Download playlists', exact: true }).click();
+  await expect.poll(() => files.length).toBe(2);
+  const read = async download => JSON.parse(await (await download.createReadStream()).toArray().then(parts => Buffer.concat(parts).toString('utf8')));
+  const [own, shared] = await Promise.all(files.map(read));
+  assert.equal(own.playlists.filter(list => list.id.startsWith('own-')).length, 120);
+  assert.equal(shared.playlists.filter(list => list.id.startsWith('shared-')).length, 120);
+  assert.deepEqual(files.map(download => download.suggestedFilename().replace(/\d{4}-\d{2}-\d{2}/, 'DAY')),
+    ['arkpedia-endfield-playlists-DAY-1.json', 'arkpedia-endfield-playlists-DAY-2.json']);
+});
+
+// Every way into music here still lands on this site's own music pages, which hand over: the
+// nav, the home page's Music panel and the search's albums.
+test('the nav, the home Music panel and the search\'s albums lead into the hand-over', async t => {
+  const { page } = await open(t);
+  const archive = await archiveOrigin(page, '/music');
+  await page.goto('/');
+  await page.getByRole('navigation').getByRole('link', { name: 'Music', exact: true }).first().click();
+  let url = await sentTo(page, archive);
+  assert.equal(url.pathname, '/music');
+  assert.equal(url.searchParams.get('game'), 'endfield');
+
+  await page.goto(baseURL + '/');
+  const tile = page.locator('.front-home-panel a[href^="/music/discover"]').first();
+  const album = new URLSearchParams((await tile.getAttribute('href')).split('?')[1]).get('facet');
+  assert.match(album, /^album:endfield-/);
+  await tile.click();
+  url = await sentTo(page, archive);
+  assert.equal(url.pathname, '/music/discover');
+  assert.equal(url.searchParams.get('facet'), album);
+  assert.equal(url.searchParams.get('game'), 'endfield');
+
+  await page.goto(baseURL + '/');
+  await page.getByRole('button', { name: 'Search Endfield' }).click();
+  const search = page.getByRole('combobox', { name: 'Search Endfield' });
+  await search.fill("Thunder's Legacy");
+  await expect(page.getByRole('option').first()).toContainText("Thunder's Legacy");
+  await search.press('ArrowDown');
+  await search.press('Enter');
+  url = await sentTo(page, archive);
+  assert.equal(url.pathname, '/music/discover');
+  assert.equal(url.searchParams.get('facet'), 'album:endfield-thunder-s-legacy');
+  assert.equal(url.searchParams.get('game'), 'endfield');
 });
 
 test('the site has no music player and publishes no music catalogue', async t => {

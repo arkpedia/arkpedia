@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  collectEndfieldLists, decodeHandover, encodeHandover, HANDOVER_FRAGMENT, HANDOVER_MAX_ENCODED, handoverHash, handoverPath,
+  collectEndfieldLists, decodeHandover, endfieldHandover, encodeHandover, HANDOVER_FRAGMENT, HANDOVER_MAX_ENCODED, handoverHash, handoverPath,
   handoverTaken, handoverUrl, hasLists, keepCatalogueSongs, MUSIC_HANDOVER_TAKEN_KEY, readHandoverFragment, recordHandoverTaken,
 } from '../../lib/music/musicHandover';
-import { FAVORITES_PLAYLIST_ID, planPlaylistImport, readPlaylists, writePlaylists, type MusicPlaylist } from '../../lib/music/musicPlaylists';
+import { FAVORITES_PLAYLIST_ID, formatPlaylistFile, planPlaylistImport, readPlaylists, writePlaylists, type MusicPlaylist } from '../../lib/music/musicPlaylists';
 import { collectCloudData, restoreCloudData, validateCloudData } from '../../lib/cloud-account/data';
 import { applyBackup, parseBackup, formatBackup } from '../../lib/account/backup';
 
@@ -111,7 +111,25 @@ test('the Endfield page sends the lists in the fragment, nothing when there are 
   const large = handoverUrl(base, '/music', '', huge);
   assert.equal(large.kind, 'tooLarge');
   assert.equal(large.url, 'https://www.arkpedia.net/music?game=endfield');
-  assert.ok(large.kind === 'tooLarge' && large.lists === huge);
+  assert.ok(large.kind === 'tooLarge' && large.files.length === 1 && large.files[0] === huge);
+});
+
+// Two libraries that fit apart but not together (over 200 playlists) once threw out of the
+// collection, and the page sent the reader on with no lists and no word.
+test('libraries over the playlist limits together are offered as one file each, not dropped', () => {
+  const base = 'https://www.arkpedia.net';
+  const many = (tag: string) => JSON.stringify(Array.from({ length: 120 }, (_, i) => ({ id: `${tag}${i}`, name: `${tag} ${i}`, tracks: [`msr:${tag === 'own' ? 1000 + i : 2000 + i}`] })));
+  const store = memory({ 'endfield:arkpedia.music-playlists.v1': many('own'), 'arkpedia.music-playlists.v1': many('shared') });
+  assert.throws(() => collectEndfieldLists(store));
+  const sent = endfieldHandover(base, '/music/discover', '?q=veil', store);
+  assert.equal(sent.kind, 'tooLarge');
+  assert.ok(sent.kind === 'tooLarge');
+  assert.equal(sent.url, 'https://www.arkpedia.net/music/discover?q=veil&game=endfield');
+  assert.deepEqual(sent.files.map(file => file.length), [121, 121], 'each library with its Favourites');
+  for (const file of sent.files) assert.doesNotThrow(() => formatPlaylistFile(file));
+  // Lists that fit are sent in the address as before; refused storage carries nothing.
+  assert.equal(endfieldHandover(base, '/music', '', memory(ENDFIELD_STORE)).kind, 'redirect');
+  assert.deepEqual(endfieldHandover(base, '/music', '', null), { kind: 'redirect', url: 'https://www.arkpedia.net/music?game=endfield' });
 });
 
 test('www remembers a payload it took, by its hash, and keeps the last twenty', () => {

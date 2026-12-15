@@ -416,3 +416,40 @@ test('an arrival\'s address: ?game= and the hand-over leave it, view=queue opens
   await settled(url => url.pathname === '/music' && !url.searchParams.has('game') && url.hash === '#music-lyrics');
   expect(await page.evaluate(() => localStorage.getItem('musicGames'))).toBe('arknights');
 });
+
+// A hand-over that does not fit, or a save the browser refuses, is said, never dropped unsaid:
+// over the limits with the reader's own lists it is offered as a file; a refused save keeps the
+// question open with the reason, and nothing is remembered.
+test('a hand-over over the playlist limits is offered as a file; a refused save says so and keeps the question', async ({ page }) => {
+  await stubYouTube(page);
+  const endfield = (await catalogue(page)).filter((row) => row.game === 'endfield' && row.videoId).map(idOf);
+  await page.addInitScript(() => {
+    if (localStorage.getItem('arkpedia.music-playlists.v1') !== null) return;
+    localStorage.setItem('arkpedia.music-playlists.v1', JSON.stringify(Array.from({ length: 200 }, (_, i) => ({ id: `mine${i}`, name: `Mine ${i}`, tracks: [] }))));
+  });
+  await page.goto(`/music${handover([{ id: 'night', name: 'Night shift', tracks: [endfield[0]] }])}`);
+  const dialog = handoverDialog(page);
+  await expect(dialog).toContainText('Your Endfield playlists don’t fit beside the ones here');
+  const file = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download playlists', exact: true }).click();
+  const saved = JSON.parse(await (await (await file).createReadStream()).toArray().then(chunks => Buffer.concat(chunks).toString('utf8')));
+  expect(saved.playlists.map((list: { name: string }) => list.name)).toEqual(['Night shift']);
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  expect(await page.evaluate(() => localStorage.getItem('musicHandoverTaken'))).toBeNull();
+
+  // Room made; the browser now refuses the save.
+  await page.evaluate(() => localStorage.setItem('arkpedia.music-playlists.v1', '[]'));
+  await arrive(page, `/music${handover([{ id: 'night', name: 'Night shift', tracks: [endfield[0]] }])}`);
+  await expect(dialog).toContainText('Add 1 playlist from Arkpedia Endfield?');
+  await page.evaluate(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (key === 'arkpedia.music-playlists.v1') throw new DOMException('Full', 'QuotaExceededError');
+      return setItem.call(this, key, value);
+    };
+  });
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dialog.getByRole('status')).toHaveText('This browser could not save the playlists.');
+  await expect(dialog.getByRole('button', { name: 'Add', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('musicHandoverTaken'))).toBeNull();
+});

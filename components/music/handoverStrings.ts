@@ -9,6 +9,7 @@ import { defineText } from '@/lib/i18n/siteText';
  */
 export const MUSIC_HANDOVER_TEXT = defineText('music', 'Music player', {
   // The Endfield site's /music and /music/discover.
+  'handover.eyebrow': 'Endfield // Sound Archive',
   'handover.pageTitle': 'Music',
   'handover.moving': 'Music for both games now plays in Arkpedia’s Sound Archive. Taking you there…',
   'handover.open': 'Open the Sound Archive',
@@ -22,4 +23,7 @@ export const MUSIC_HANDOVER_TEXT = defineText('music', 'Music player', {
   'handover.about': 'You saved them on the Endfield site, whose music now plays here. Nothing you have here changes, and songs this archive doesn’t have are left out.',
   'handover.add': 'Add',
   'handover.notNow': 'Not now',
+  // When they and the reader's own lists together are over the playlist limits.
+  'handover.overLimit': 'Your Endfield playlists don’t fit beside the ones here: Playlists holds up to 200 playlists and 50,000 songs in all. Download them, make room, then choose Import playlists in Playlists.',
+  'handover.close': 'Close',
 });

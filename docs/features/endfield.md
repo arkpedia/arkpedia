@@ -161,14 +161,18 @@ under `endfield:` keys in its own origin's storage.
   (Favourites as its fixed-id playlist), base64url. Nothing is deleted there and nothing marks
   them sent: the lists are frozen, and every visit sends them. With no lists the page just
   redirects. Lists over 256 KB encoded are not redirected: the page offers the file to
-  download and a link, and the playlist dialog's Import takes the file. Without scripts the
-  page is a link.
+  download and a link, and the playlist dialog's Import takes the file. So are two libraries
+  that together go over the playlist limits (200 playlists, 50,000 songs): one file each.
+  Without scripts the page is a link to the same page on www.
 - **On www** (`components/music/MusicArrival.tsx`) the fragment is read once and taken out of
   the address. It is capped, parsed by the playlist import's parser, and only songs in the
   catalogue are kept. If this browser took the same payload before (its hash in
   `musicHandoverTaken`), or it adds nothing, nothing is said. Otherwise the reader is asked
   "Add N playlists and M favourites from Arkpedia Endfield?". Add merges it as Import does and
-  remembers the payload; Not now remembers nothing, so the next visit asks again. A remembered
+  remembers the payload; Not now remembers nothing, so the next visit asks again. If the
+  carried lists and the reader's own together go over the playlist limits, the dialog says so
+  and offers them as a file to import after making room; if the browser refuses the save, the
+  dialog stays open and says so. Neither remembers the payload. A remembered
   payload stands for its lists only while they are there: a cloud restore, or a backup or
   playlist file restored from the Account page, replaces the lists and forgets every remembered
   payload, so the next visit from the Endfield site offers whatever that left out.

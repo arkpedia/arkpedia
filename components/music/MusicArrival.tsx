@@ -4,16 +4,23 @@ import RecordDialog from '@/components/ui/RecordDialog';
 import { useContentUrl } from '@/lib/content/context';
 import { loadMusicCatalogue, MUSIC_CATALOGUE_PATH } from '@/lib/music/musicCatalogue';
 import {
-  decodeHandover, handoverHash, handoverTaken, keepCatalogueSongs, readHandoverFragment, recordHandoverTaken,
+  decodeHandover, handoverHash, handoverTaken, hasLists, keepCatalogueSongs, readHandoverFragment, recordHandoverTaken,
 } from '@/lib/music/musicHandover';
 import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
-import { planPlaylistImport, readPlaylists, savePlaylists, type MusicPlaylist } from '@/lib/music/musicPlaylists';
+import { formatPlaylistFile, planPlaylistImport, readPlaylists, savePlaylists, type MusicPlaylist } from '@/lib/music/musicPlaylists';
 import { queuePanelHref } from '@/lib/music/queuePanelHref';
 import { parseMusicGames } from '@/lib/music/songFilter';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { SaidError } from '@/lib/i18n/said';
+import { downloadBlob } from '@/lib/ui/downloadBlob';
+import { useNoticeText } from '@/components/community/notice';
 import { MUSIC_HANDOVER_TEXT } from '@/components/music/handoverStrings';
+import { MUSIC_TEXT } from '@/components/music/strings';
+import type { MusicNote } from '@/components/music/notice';
 
-interface Offer { hash: string; lists: MusicPlaylist[]; playlists: number; favourites: number }
+/** `overLimit`: the carried lists and the reader's own together go over the playlist limits
+ *  (200 playlists, 50,000 songs), so they are offered as a file to import after making room. */
+interface Offer { hash: string; lists: MusicPlaylist[]; playlists: number; favourites: number; overLimit: boolean }
 
 function localStore(): Storage | null {
   try { return window.localStorage; } catch { return null; }
@@ -43,6 +50,8 @@ export default function MusicArrival() {
   const contentUrl = useContentUrl();
   const { setGames } = useMusicPlayer();
   const [offer, setOffer] = useState<Offer | null>(null);
+  const [note, setNote] = useState<MusicNote | null>(null);
+  const noteText = useNoticeText(MUSIC_TEXT);
   const read = useRef(false);
 
   useEffect(() => {
@@ -73,38 +82,59 @@ export default function MusicArrival() {
     // effect run must not lose it (the second run finds the address already read).
     loadMusicCatalogue(contentUrl(MUSIC_CATALOGUE_PATH)).then(songs => {
       const known = keepCatalogueSongs(lists, new Set(songs.map(song => song.id)));
-      const plan = planPlaylistImport(readPlaylists(storage), known, undefined, newId);
-      if (plan.newPlaylists > 0 || plan.newFavourites > 0) {
-        setOffer({ hash, lists: known, playlists: plan.newPlaylists, favourites: plan.newFavourites });
+      let plan;
+      try {
+        plan = planPlaylistImport(readPlaylists(storage), known, undefined, newId);
+      } catch {
+        // Over the limits with the reader's own: said, and offered as a file, never dropped unsaid.
+        if (hasLists(known)) setOffer({ hash, lists: known, playlists: 0, favourites: 0, overLimit: true });
+        return;
       }
-    }).catch(() => { /* No catalogue: ask nothing and remember nothing; the next visit asks. */ });
+      if (plan.newPlaylists > 0 || plan.newFavourites > 0) {
+        setOffer({ hash, lists: known, playlists: plan.newPlaylists, favourites: plan.newFavourites, overLimit: false });
+      }
+    }, () => { /* No catalogue: ask nothing and remember nothing; the next visit asks. */ });
   // Once, when the address can be read: the choice and the lists are the arrival's.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router.isReady]);
 
   if (!offer) return null;
+  function close() { setOffer(null); setNote(null); }
   function add() {
     const storage = localStore();
-    if (storage && offer) {
-      try {
-        // Read again: another tab may have saved since the question was asked.
-        savePlaylists(storage, planPlaylistImport(readPlaylists(storage), offer.lists, undefined, newId).playlists);
-        recordHandoverTaken(storage, offer.hash);
-      } catch { /* Not saved: nothing remembered, so the next visit asks again. */ }
+    if (!storage || !offer) { setNote({ key: 'playlists.browserCouldNotSave' }); return; }
+    try {
+      // Read again: another tab may have saved since the question was asked.
+      savePlaylists(storage, planPlaylistImport(readPlaylists(storage), offer.lists, undefined, newId).playlists);
+    } catch (error) {
+      // Not saved, and nothing remembered: the dialog stays and says why (over the limits now,
+      // offered as a file; or the browser refused), and the next visit asks again.
+      if (error instanceof SaidError) setOffer({ ...offer, overLimit: true });
+      else setNote({ key: 'playlists.browserCouldNotSave' });
+      return;
     }
-    setOffer(null);
+    recordHandoverTaken(storage, offer.hash);
+    close();
+  }
+  function download() {
+    if (offer) downloadBlob(new Blob([formatPlaylistFile(offer.lists)], { type: 'application/json' }), `arkpedia-endfield-playlists-${new Date().toISOString().slice(0, 10)}.json`);
   }
   const question = offer.playlists && offer.favourites
     ? text('handover.askBoth', { playlists: offer.playlists, favourites: offer.favourites })
     : offer.playlists ? text('handover.askPlaylists', { count: offer.playlists }) : text('handover.askFavourites', { count: offer.favourites });
   return (
-    <RecordDialog label={text('handover.title')} onClose={() => setOffer(null)} className="music-endfield-dialog music-handover-dialog">
+    <RecordDialog label={text('handover.title')} onClose={close} className="music-endfield-dialog music-handover-dialog">
       <h2 className="section-title">{text('handover.title')}</h2>
-      <p>{question}</p>
-      <p className="hint">{text('handover.about')}</p>
+      {offer.overLimit ? <p>{text('handover.overLimit')}</p> : <>
+        <p>{question}</p>
+        <p className="hint">{text('handover.about')}</p>
+      </>}
+      {note && <p className="hint" role="status">{noteText(note)}</p>}
       <div className="music-endfield-dialog-actions">
-        <button type="button" className="ghost btn-sm" onClick={() => setOffer(null)}>{text('handover.notNow')}</button>
-        <button type="button" className="primary btn-sm" onClick={add}>{text('handover.add')}</button>
+        <button type="button" className="ghost btn-sm" onClick={close}>{text(offer.overLimit ? 'handover.close' : 'handover.notNow')}</button>
+        {offer.overLimit
+          ? <button type="button" className="primary btn-sm" onClick={download}>{text('handover.download')}</button>
+          : <button type="button" className="primary btn-sm" onClick={add}>{text('handover.add')}</button>}
       </div>
     </RecordDialog>
   );

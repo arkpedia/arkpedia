@@ -55,16 +55,19 @@ export function collectEndfieldLists(storage: Reader): MusicPlaylist[] {
   let next = 0;
   const newId = () => `endfield-${++next}`;
   let lists: MusicPlaylist[] | null = null;
-  for (const prefix of ENDFIELD_LIBRARY_PREFIXES) {
-    let library: MusicPlaylist[];
-    try {
-      library = readPlaylists({ getItem: key => storage.getItem(prefix + key) });
-    } catch {
-      continue;
-    }
-    lists = lists ? mergePlaylists(lists, library, newId).playlists : library;
-  }
+  for (const library of readLibraries(storage)) lists = lists ? mergePlaylists(lists, library, newId).playlists : library;
   return lists ?? [];
+}
+
+/** Each of the Endfield site's libraries that is readable, its own player's first. */
+function readLibraries(storage: Reader): MusicPlaylist[][] {
+  return ENDFIELD_LIBRARY_PREFIXES.flatMap(prefix => {
+    try {
+      return [readPlaylists({ getItem: key => storage.getItem(prefix + key) })];
+    } catch {
+      return [];
+    }
+  });
 }
 
 /** Whether the lists hold anything to send: a favourite, or a playlist of the reader's. */
@@ -124,7 +127,8 @@ export function handoverPath(path: string, search: string): string {
   return `${target}?${to}`;
 }
 
-export type Handover = { kind: 'redirect'; url: string } | { kind: 'tooLarge'; url: string; lists: MusicPlaylist[] };
+/** `files`: the lists to offer as playlist files, one file each, when they cannot go in the address. */
+export type Handover = { kind: 'redirect'; url: string } | { kind: 'tooLarge'; url: string; files: MusicPlaylist[][] };
 
 /** Where the Endfield page sends the reader, with their lists when they have any; lists too
  *  large for an address stay for the page to offer as a file. `base` is www's origin
@@ -133,8 +137,21 @@ export function handoverUrl(base: string, path: string, search: string, lists: M
   const url = new URL(handoverPath(path, search), base).href;
   if (!hasLists(lists)) return { kind: 'redirect', url };
   const encoded = encodeHandover(lists);
-  if (encoded.length > HANDOVER_MAX_ENCODED) return { kind: 'tooLarge', url, lists };
+  if (encoded.length > HANDOVER_MAX_ENCODED) return { kind: 'tooLarge', url, files: [lists] };
   return { kind: 'redirect', url: `${url}#${HANDOVER_FRAGMENT}=${encoded}` };
+}
+
+/** The Endfield page's hand-over from its storage (null: refused, so nothing to carry). Two
+ *  libraries that together go over the playlist limits (200 playlists, 50,000 songs) cannot be
+ *  one payload, nor one file: the page then offers each library as its own file, never a bare
+ *  redirect that leaves them behind without a word. */
+export function endfieldHandover(base: string, path: string, search: string, storage: Reader | null): Handover {
+  if (!storage) return handoverUrl(base, path, search, []);
+  try {
+    return handoverUrl(base, path, search, collectEndfieldLists(storage));
+  } catch {
+    return { kind: 'tooLarge', url: new URL(handoverPath(path, search), base).href, files: readLibraries(storage).filter(hasLists) };
+  }
 }
 
 /** www: the payload in an address's fragment (`location.hash`), or null. */
