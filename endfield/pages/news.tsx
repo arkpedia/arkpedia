@@ -40,7 +40,9 @@ export default function News({ posts }: { posts: NewsPost[] }) {
     update(patch);
   }
   function more() {
-    if (!rise) setRise({ kept: onScreen() });
+    // Kept: what is on screen now, less the cards a switch marked, so those finish rising and a
+    // card the batch mounts fresh rises even if it was on screen before the switch.
+    setRise({ kept: new Set([...onScreen()].filter(id => !rise || rise.kept.has(id))) });
     setShown(n => n + batch);
   }
   return <>
