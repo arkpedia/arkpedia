@@ -201,10 +201,12 @@ export default function SchedulePage({ events: globalEvents, operators: exported
      the server render and hydration agree and a release never freezes it. */
   const operators = useMemo(() => timelineOperatorsAt(exportedOperators, now), [exportedOperators, now]);
   const eventRows = useMemo(() => currentEventRows(regionalRows, now), [regionalRows, now]);
-  // The rows drawn as poster tiles: the events on at the page's own time, not the reader's clock.
-  // The HTML can be older than an event's start, and a row that grew into a tile once scripts ran
-  // would push the list down under the reader; it gets its LIVE badge and is a tile next load.
-  const liveTiles = useMemo(() => new Set(currentEventRows(regionalRows, requestNow).filter(row => row.isOngoing).map(row => row.name)), [regionalRows, requestNow]);
+  // The rows drawn as poster tiles, chosen once by the first render: the events on at the page's own
+  // time, on the server that render reads. A loaded page's first render is the HTML's, on Global;
+  // the reader's saved server and clock come after it, and JP and KR start hours before Global, so
+  // following either would grow a row into a tile under the reader. Such a row gets its LIVE badge
+  // only. A page reached by a link inside the site renders on the reader's server from the start.
+  const [liveTiles] = useState(() => new Set(currentEventRows(regionalRows, requestNow).filter(row => row.isOngoing).map(row => row.name)));
   const pullBannerLinks = useMemo(() => currentPullBannerLinks(pullBanners, legacyPullBannerLinks, now), [pullBanners, legacyPullBannerLinks, now]);
   /* The game's day, not the host's: the server's rollover (lib/time/servers.mjs), read
      with UTC getters so a reader in any timezone hydrates the same month and marker. */
