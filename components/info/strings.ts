@@ -70,7 +70,6 @@ export const INFO_TEXT = defineText('info', 'About, credits, search and errors',
   'search.capped': 'The first {shown} of {count} results for “{query}”.',
   'search.count': '{count} {count, plural, one {result} other {results}} for “{query}”.',
 
-
   // The error pages.
   'error.404.title': 'Page not found',
   'error.404.description': 'The page you asked for is not on Arkpedia.',

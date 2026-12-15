@@ -165,7 +165,7 @@ planner catalogue. Preview rehearsal does not require a production migration.
 Admin → Navigation edits the labels and order of the public menus and their
 pages. Listed, Unlisted, and Scheduled remain per-page controls. Unlisted pages
 stay reachable at their original URLs. The Unlisted pages view links directly
-to them. Home, account utilities, and the Preview-only Intro are outside the
+to them. Home and account utilities are outside the
 menu editor.
 
 The Preview workflow applies `0037_navigation_settings.sql` to its isolated

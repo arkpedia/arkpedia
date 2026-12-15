@@ -1,8 +1,7 @@
 import { defineText } from '@/lib/i18n/siteText';
 
 /**
- * The site's own news: the first-visit invitation to the Intro, the notice of a major update and
- * the What's new page. What an update or a changelog entry says is the owner's writing, shown as
+ * The site's own news: the notice of a major update and the What's new page. What an update or a changelog entry says is the owner's writing, shown as
  * it was published.
  */
 export const SITE_UPDATES_TEXT = defineText('site-updates', 'Site updates', {
