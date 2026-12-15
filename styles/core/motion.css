@@ -1080,7 +1080,7 @@
   @keyframes gacha-frame-in { from { border-color: var(--line); box-shadow: none; } }
   .gacha-pull-grid .gacha-pull-face,
   .gacha-tutorial-pull-grid > .gacha-tutorial-pull-card { animation: gacha-face-in 200ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 35ms) backwards; }
-  .gacha-pull-grid .gacha-pull-tile:is(.pull-six, .pull-five) .gacha-pull-face::after { animation: gacha-face-glint 260ms var(--ease) calc(var(--i, 0) * 35ms + 200ms) backwards; }
+  .gacha-pull-grid .gacha-pull-tile:is(.pull-six, .pull-five) .gacha-pull-face::after { animation: gacha-face-glint 340ms cubic-bezier(0.45, 0, 0.3, 1) calc(var(--i, 0) * 35ms + 200ms) backwards; }
   .gacha-pull-grid .gacha-pull-tile:is(.pull-six, .pull-five)::before { animation: gacha-halo-in 300ms var(--ease) calc(var(--i, 0) * 35ms + 200ms) backwards; }
   @keyframes gacha-face-in {
     from { clip-path: polygon(0 0, 0 0, -12% 100%, -12% 100%); filter: brightness(2.2) saturate(0); }
@@ -1346,7 +1346,9 @@
      heading that fills a phone's line never widens the page. */
   [data-verdict-art="won"]::after { animation: verdict-shutter 300ms var(--ease); }
   [data-verdict-stamp]:not([data-off] > *) { animation: verdict-stamp 300ms cubic-bezier(0.2, 0.7, 0.2, 1) 120ms backwards; }
-  [data-verdict-glint="won"]::before { animation: verdict-glint 320ms var(--ease) 380ms backwards; }
+  /* An even pace, not --ease: front-loaded, the glint crossed the whole card in ~50ms of its 320
+     and read as nothing (motion review, 2026-12-15). */
+  [data-verdict-glint="won"]::before { animation: verdict-glint 460ms cubic-bezier(0.45, 0, 0.3, 1) 380ms backwards; }
   :is([data-round-verdict="lost"], [data-round-verdict="revealed"]) { animation: verdict-fade 200ms var(--ease); }
   :is([data-title-state="lost"], [data-title-state="revealed"]):not([data-off]) { animation: verdict-title-in 200ms var(--ease); }
   @keyframes verdict-shutter {
@@ -1482,7 +1484,8 @@
      <dialog> only fades, which captures nothing, and what it holds rises, menus left out. */
   dialog.modal-overlay[open]:not([data-dialog-motion="none"], .ef-nav-drawer) > .modal-box { animation: site-search-in 0.18s var(--ease); }
   .account-dialog[open]:not(.filter-sheet, .event-scene-dialog, .event-entrance) { animation: site-search-ground-in 0.18s var(--ease); }
-  :root:not([data-edition="endfield"]) .account-dialog[open]:not(.filter-sheet, .event-scene-dialog, .event-entrance) > :not([data-popover]) { animation: dialog-content-in 0.18s var(--ease); }
+  /* :where(), so a child with an entrance of its own keeps it. */
+  :where(:root:not([data-edition="endfield"]) .account-dialog[open]:not(.filter-sheet, .event-scene-dialog, .event-entrance) > :not([data-popover])) { animation: dialog-content-in 0.18s var(--ease); }
   @keyframes dialog-content-in { from { translate: 0 -8px; } }
   .account-dialog[open]:not(.filter-sheet, .event-scene-dialog, .event-entrance)::backdrop,
   dialog.modal-overlay[open]:not([data-dialog-motion="none"], .ef-nav-drawer)::backdrop { animation: site-search-ground-in 0.16s ease; }

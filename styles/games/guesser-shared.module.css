@@ -52,6 +52,7 @@
    inline blocks so they can be stamped. */
 .page [data-verdict-art],
 .page [data-verdict-glint] { position: relative; overflow: hidden; isolation: isolate; }
+:global(:root[data-theme="light"]) .page [data-verdict-glint] { --verdict-glint: color-mix(in srgb, var(--teal) 28%, transparent); }
 .page [data-verdict-art] { display: block; }
 .page [data-verdict-art]::after {
   content: '';
@@ -69,7 +70,9 @@
   inset: 0;
   pointer-events: none;
   z-index: 1;
-  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--text-bright) 16%, transparent) 50%, transparent 70%);
+  /* Near-white on the dark panel; on the light theme's white panel a dark band read as a
+     shadow, so it is a teal sheen there, the won verdict's own colour. */
+  background: linear-gradient(100deg, transparent 30%, var(--verdict-glint, color-mix(in srgb, var(--text-bright) 16%, transparent)) 50%, transparent 70%);
   transform: translateX(-120%);
   opacity: 0;
 }
