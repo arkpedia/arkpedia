@@ -8838,7 +8838,6 @@
   "stages:content.search": "ค้นหาขั้นตอนเหล่านี้",
   "stages:content.searchPlaceholder": "ค้นหาเหตุการณ์นี้โดยรหัสสปินหรือชื่อ...",
   "stages:content.matched": "{count} ของ {total}",
-  "stages:content.available": "{forms} มี",
   "stages:content.setups": "{count} การตั้งค่า",
   "stages:content.none": "ไม่มีสถานการณ์ในหนึ่งของนี้ตรงกับสิ่งนี้",
   "stages:content.floor": "ชั้น {floor}",

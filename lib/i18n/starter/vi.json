@@ -8838,7 +8838,6 @@
   "stages:content.search": "Tìm kiếm các màn chơi này",
   "stages:content.searchPlaceholder": "Tìm kiếm sự kiện này bằng mã hoặc tên...",
   "stages:content.matched": "{count} của {total}",
-  "stages:content.available": "{forms} Có sẵn",
   "stages:content.setups": "{count} thiết lập",
   "stages:content.none": "Không có màn chơi nào trong một màn chơi này phù hợp với điều đó.",
   "stages:content.floor": "Bảng {floor}",

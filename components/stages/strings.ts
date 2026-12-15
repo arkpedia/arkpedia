@@ -335,7 +335,6 @@ export const STAGES_TEXT = defineText('stages', 'Stages', {
   'content.search': 'Search these stages',
   'content.searchPlaceholder': 'Search this event by stage code or name...',
   'content.matched': '{count} of {total}',
-  'content.available': '{forms} available',
   // How many fights sit behind an Integrated Strategies node's card.
   'content.setups': '{count} setups',
   'content.none': 'No stage in this one matches that.',

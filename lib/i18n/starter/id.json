@@ -8838,7 +8838,6 @@
   "stages:content.search": "Cari stage dalam daftar ini",
   "stages:content.searchPlaceholder": "Cari kode atau nama stage di event ini…",
   "stages:content.matched": "{count} dari {total}",
-  "stages:content.available": "{forms} tersedia",
   "stages:content.setups": "{count} susunan",
   "stages:content.none": "Tidak ada stage yang cocok.",
   "stages:content.floor": "Lantai {floor}",

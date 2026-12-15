@@ -8838,7 +8838,6 @@
   "stages:content.search": "Busque essas etapas",
   "stages:content.searchPlaceholder": "Procure este evento por código de estágio ou nome...",
   "stages:content.matched": "{count} de {total}",
-  "stages:content.available": "{forms} disponível",
   "stages:content.setups": "{count} Conexões",
   "stages:content.none": "Nenhum estágio neste jogo se encaixa com isso.",
   "stages:content.floor": "Cidade {floor}",

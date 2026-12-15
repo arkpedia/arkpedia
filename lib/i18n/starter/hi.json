@@ -8838,7 +8838,6 @@
   "stages:content.search": "इन स्टेज में खोजें",
   "stages:content.searchPlaceholder": "इस इवेंट में स्टेज कोड या नाम से खोजें...",
   "stages:content.matched": "{total} में से {count}",
-  "stages:content.available": "{forms} उपलब्ध",
   "stages:content.setups": "{count} सेटअप",
   "stages:content.none": "इसमें कोई स्टेज इससे मेल नहीं खाता।",
   "stages:content.floor": "फ़्लोर {floor}",

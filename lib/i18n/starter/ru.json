@@ -8838,7 +8838,6 @@
   "stages:content.search": "Поиск этих этапов",
   "stages:content.searchPlaceholder": "Поиск этого события по фазе кода или названия...",
   "stages:content.matched": "{count} из {total}",
-  "stages:content.available": "{forms} доступно",
   "stages:content.setups": "{count} Установки",
   "stages:content.none": "Ни одна этап в этом матче не совпадает с этим.",
   "stages:content.floor": "Поверхность {floor}",

@@ -8838,7 +8838,6 @@
   "stages:content.search": "搜尋這些關卡",
   "stages:content.searchPlaceholder": "按關卡代號或名稱搜尋此活動…",
   "stages:content.matched": "{count} / {total}",
-  "stages:content.available": "可用 {forms}",
   "stages:content.setups": "{count} 種配置",
   "stages:content.none": "這裡沒有匹配的關卡。",
   "stages:content.floor": "第 {floor} 層",

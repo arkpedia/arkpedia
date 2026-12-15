@@ -8838,7 +8838,6 @@
   "stages:content.search": "Cerca in questi livelli",
   "stages:content.searchPlaceholder": "Cerca in questo evento per codice o nome del livello...",
   "stages:content.matched": "{count} di {total}",
-  "stages:content.available": "{forms} disponibili",
   "stages:content.setups": "{count} configurazioni",
   "stages:content.none": "Nessun livello qui corrisponde.",
   "stages:content.floor": "Piano {floor}",

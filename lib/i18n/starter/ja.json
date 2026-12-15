@@ -8838,7 +8838,6 @@
   "stages:content.search": "これらのステージを検索",
   "stages:content.searchPlaceholder": "このイベントをステージコードまたは名前で検索…",
   "stages:content.matched": "{total}件中{count}件",
-  "stages:content.available": "{forms}あり",
   "stages:content.setups": "{count}種類の構成",
   "stages:content.none": "これに一致するステージはありません。",
   "stages:content.floor": "{floor}層",

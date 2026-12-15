@@ -8838,7 +8838,6 @@
   "stages:content.search": "Rechercher dans ces missions",
   "stages:content.searchPlaceholder": "Rechercher dans cet événement par code ou nom de mission…",
   "stages:content.matched": "{count} sur {total}",
-  "stages:content.available": "{forms} disponibles",
   "stages:content.setups": "{count} configurations",
   "stages:content.none": "Aucune mission ici ne correspond.",
   "stages:content.floor": "Étage {floor}",

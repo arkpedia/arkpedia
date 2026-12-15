@@ -239,7 +239,7 @@ export default function StageContentPage({ id, label, name, kind, release, group
                   src={`/stages-images/${encodeURIComponent(card.art)}`}
                   alt=""
                   fill
-                  sizes="(max-width: 700px) 50vw, 240px"
+                  sizes="(max-width: 700px) 50vw, 320px"
                 />
               ) : poster ? (
                 /* No render for this stage, so the content's own banner stands in.
@@ -251,7 +251,7 @@ export default function StageContentPage({ id, label, name, kind, release, group
                   src={poster}
                   alt=""
                   fill
-                  sizes="(max-width: 700px) 50vw, 240px"
+                  sizes="(max-width: 700px) 50vw, 320px"
                 />
               ) : (
                 <span className="stage-card-art-none" />
@@ -270,7 +270,7 @@ export default function StageContentPage({ id, label, name, kind, release, group
             <span className="stage-card-foot">
               <span className="stage-card-name" lang={stageNames.stage(card.slug) ? stageNames.lang : undefined}>{stageNames.stage(card.slug) ?? card.name}</span>
               {forms(card).length > 0 && (
-                <span className="stage-card-forms">{t('content.available', { forms: forms(card).join(' \u00b7 ') })}</span>
+                <span className="stage-card-forms">{forms(card).join(' · ')}</span>
               )}
             </span>
               </Link>

@@ -8838,7 +8838,6 @@
   "stages:content.search": "Cari peringkat ini",
   "stages:content.searchPlaceholder": "Cari kod atau nama peringkat di acara ini…",
   "stages:content.matched": "{count} daripada {total}",
-  "stages:content.available": "{forms} boleh didapati",
   "stages:content.setups": "{count} pengenalan",
   "stages:content.none": "Tiada peringkat yang sepadan.",
   "stages:content.floor": "Lapangan {floor}",

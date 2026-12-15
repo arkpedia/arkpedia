@@ -854,7 +854,7 @@
    the game's own stage select reads. */
 .stage-card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(228px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 268px), 1fr));
   gap: 12px;
 }
 /* The render's own 512x286. */
@@ -882,7 +882,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgb(0 0 0 / 0.42) 0%, rgb(0 0 0 / 0.12) 45%, rgb(0 0 0 / 0.72) 100%);
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0.46) 0%, rgb(0 0 0 / 0.12) 42%, rgb(0 0 0 / 0.78) 100%);
 }
 .stage-card-art-none {
   position: absolute;
@@ -921,9 +921,9 @@
   font-weight: 700;
   font-size: 22px;
   line-height: 1;
-  /* Over a darkened photograph in either theme, so this one colour is not a token
-     (the light theme's --text-bright is dark ink, which would vanish here). */
-  color: white;
+  /* Over a darkened photograph in either theme, so scrim ink (rule 24): the light theme's
+     --text-bright is dark ink, which would vanish here. */
+  color: var(--scrim-ink-bright);
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.85);
 }
 .stage-card-code .stage-boss-badge,
@@ -931,10 +931,17 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   align-self: flex-start;
-  background: rgb(0 0 0 / 0.4);
+  /* 86%, the plate the scrim inks are held to: on a 40% black one the theme's own red and
+     amber were near unreadable over a bright map, and darker still in the light theme. */
+  background: color-mix(in srgb, var(--scrim-ground) 86%, transparent);
 }
+.stage-card-code .stage-boss-badge { color: var(--scrim-danger); border-color: var(--scrim-danger); }
+.stage-card-code .stage-variant-badge { color: var(--scrim-amber); border-color: var(--scrim-amber); }
 /* The node an Integrated Strategies card is, beside the code the game gives it.
    400 of the 525 nodes are coded ISW-NO, so the code alone cannot tell two of them
    apart; this is smaller and dimmer than the code because it is the game's level
@@ -946,41 +953,40 @@
   color: rgb(255 255 255 / 0.72);
   align-self: center;
 }
-/* The name and the forms label share one line, and the NAME is the one that keeps its
-   room. The label used to be `flex: 0 0 auto` and never shrank, so on a phone
-   "Story · Adverse Env. available" took the whole foot, squeezed 18 of 28 names on
-   /stages/content/main_14 to 0px and ran 13px off the card, cut mid-word. Now the
-   name holds at least 40% and the label ellipsises; on a phone the label takes a line
-   of its own under the name (tests/browser/terminal-pages.spec.ts). */
+/* The name, then the stage's other forms on a line of their own, each ellipsised inside the
+   card. They shared one line once: the forms label never shrank and squeezed 18 of 28 names
+   on /stages/content/main_14 to 0px on a phone, and at 1440 it still cut a third of
+   them (tests/browser/terminal-pages.spec.ts). */
 .stage-card-foot {
   position: absolute;
   bottom: 7px;
   left: 9px;
   right: 9px;
   display: flex;
-  align-items: baseline;
-  gap: 1px 7px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
 }
 .stage-card-name {
-  flex: 1 1 auto;
-  min-width: 40%;
+  max-width: 100%;
   font-size: 12px;
-  line-height: 1.2;
-  color: white;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--scrim-ink-bright);
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .stage-card-forms {
-  flex: 0 1 auto;
-  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--amber);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--scrim-amber);
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
 }
 
@@ -993,9 +999,6 @@
   }
   .stage-card-code { font-size: 18px; }
   .stage-card-name { font-size: 11px; }
-  .stage-card-foot { flex-wrap: wrap; }
-  .stage-card-name,
-  .stage-card-forms { flex: 1 1 100%; }
 }
 
 /* --- The map's HUD -------------------------------------------------------

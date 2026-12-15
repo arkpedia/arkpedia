@@ -8838,7 +8838,6 @@
   "stages:content.search": "이 스테이지들 검색",
   "stages:content.searchPlaceholder": "스테이지 코드나 이름으로 이 이벤트 검색...",
   "stages:content.matched": "{total}개 중 {count}개",
-  "stages:content.available": "{forms} 이용 가능",
   "stages:content.setups": "구성 {count}개",
   "stages:content.none": "여기에는 일치하는 스테이지가 없습니다.",
   "stages:content.floor": "{floor}층",

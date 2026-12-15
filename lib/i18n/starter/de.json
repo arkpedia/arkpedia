@@ -8838,7 +8838,6 @@
   "stages:content.search": "Diese Stages durchsuchen",
   "stages:content.searchPlaceholder": "Dieses Event nach Stage-Code oder Name durchsuchen...",
   "stages:content.matched": "{count} von {total}",
-  "stages:content.available": "{forms} verfügbar",
   "stages:content.setups": "{count} Setups",
   "stages:content.none": "Keine Stage hier passt dazu.",
   "stages:content.floor": "Ebene {floor}",

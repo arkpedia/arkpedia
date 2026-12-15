@@ -8838,7 +8838,6 @@
   "stages:content.search": "Buscar en estas fases",
   "stages:content.searchPlaceholder": "Busca en este evento por código o nombre de fase...",
   "stages:content.matched": "{count} de {total}",
-  "stages:content.available": "{forms} disponibles",
   "stages:content.setups": "{count} configuraciones",
   "stages:content.none": "Ninguna fase de aquí coincide.",
   "stages:content.floor": "Piso {floor}",
