@@ -722,6 +722,9 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                         const barKey = `${bar.key}-${wi}`;
                         const isSelected = selectedEvent?.name === bar.key;
                         const extractedColor = getEventColor(bar.key, colors);
+                        // Named as the list names it: the server's own name, or a banner without its [jo] tag.
+                        const barEvent = eventByName.get(bar.key);
+                        const barName = (barEvent && ownRow(barEvent)?.name) ?? (barEvent?.bannerName ? bannerDisplayName(bar.name) : bar.name);
                         return (
                           <button
                             key={barKey}
@@ -732,9 +735,8 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                                saturation, so a month with six events was six solid
                                blocks in six competing hues, every one shouting at the
                                same volume, and nothing receded far enough for the dates
-                               underneath to be read. The colour now identifies the event
-                               along its left edge and tints the bar faintly, which is
-                               enough to tell two bars apart without either of them
+                               underneath to be read. The colour now tints the bar and
+                               its 1px edge, which is enough to tell two bars apart without either of them
                                taking over the grid. */
                             style={{
                               gridColumn: `${bar.colStart + 1} / ${bar.colEnd + 2}`,
@@ -747,7 +749,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                             } as CSSProperties}
                             onClick={event => openEvent(eventByName.get(bar.key)!, event.currentTarget)}
                           >
-                            {[(name => eventByName.get(bar.key)?.externalGame ? text('calendar.collabTag', { name }) : name)((eventByName.get(bar.key) && ownRow(eventByName.get(bar.key)!)?.name) ?? bar.name), scheduleTimingLabel(eventByName.get(bar.key), qualifier)].filter(Boolean).join(' · ')}
+                            {[barEvent?.externalGame ? text('calendar.collabTag', { name: barName }) : barName, scheduleTimingLabel(barEvent, qualifier)].filter(Boolean).join(' · ')}
                           </button>
                         );
                       })}
@@ -768,7 +770,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
               drawer can animate both ways; closed, it is visibility: hidden, which takes it
               out of the tab order and the accessibility tree. */}
           <div className={`schedule-panel-scrim${selectedEvent ? ' open' : ''}`} aria-hidden="true" />
-          <div ref={panelRef} inert={!selectedEvent} className={`schedule-fullscreen-panel${selectedEvent ? ' open' : ''}`} role="dialog" aria-label={displayEvent ? ownDisplay?.name ?? displayEvent.name : text('panel.event')}>
+          <div ref={panelRef} inert={!selectedEvent} className={`schedule-fullscreen-panel${selectedEvent ? ' open' : ''}`} role="dialog" aria-label={displayEvent ? ownDisplay?.name ?? eventTitle(displayEvent.name) : text('panel.event')}>
             {displayEvent && (
               <div>
                 <div className="schedule-panel-artwork" key={displayEvent.name}>
