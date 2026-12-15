@@ -100,9 +100,9 @@ export default function Weapons({ weapons }: Props) {
             <div className={`avatar tier-${weapon.rarity} ${styles.equipment}`}>
               <ContentImg alreadyPinned src={weapon.image} alt="" width={200} height={200} />
               {/* The weapon type's mark, as the operators' class mark (roster.css). */}
-              {hasGameIcon('weapon', weapon.type) && <span className="roster-class-mark">
+              {hasGameIcon('weapon', weapon.type) && <span className="roster-class-mark" aria-hidden="true">
                 <GameIcon kind="weapon" value={weapon.type} />
-                <span className="roster-class-mark-label" aria-hidden="true">{weapon.type}</span>
+                <span className="roster-class-mark-label">{weapon.type}</span>
               </span>}
             </div>
             <p className={`op-name ${styles.title}`}>{weapon.name}</p>

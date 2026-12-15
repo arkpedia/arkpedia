@@ -650,9 +650,9 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
                     {/* The link is named by its visible name, not the picture's alt as well. */}
                     <Image src={getOperatorIconPath(op)} alt="" fill sizes="(max-width: 600px) 33vw, 160px" />
                     {op.class && getClassIconPath(op.class) && (
-                      <span className="roster-class-mark">
+                      <span className="roster-class-mark" aria-hidden="true">
                         <OperatorGameIcon src={getClassIconPath(op.class)!} label={classWord(op.class)} size={22} />
-                        <span className="roster-class-mark-label" aria-hidden="true">{classWord(op.class)}</span>
+                        <span className="roster-class-mark-label">{classWord(op.class)}</span>
                       </span>
                     )}
                   </div>
@@ -680,7 +680,10 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
                           {op.rarity ? <Rarity n={rarityLevel(op.rarity)} /> : null}
                           {/* The branch glyph is white art: drawn as a mask in the line's own
                               ink (OperatorGameIcon), not as an image, or the light theme shows
-                              it white on white. The class glyph is the portrait's class mark. */}
+                              it white on white. The class glyph is the portrait's class mark,
+                              hidden from screen readers so the name leads the link; the class
+                              is read here, after the rarity, where its glyph used to be. */}
+                          {op.class && <span className="visually-hidden">{classWord(op.class)}</span>}
                           {/* The branch glyph and its name are one flex item, so they wrap together. */}
                           <span className="roster-branch-label">
                             {op.branch && getBranchIconPath(op.branch) && (

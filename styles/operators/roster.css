@@ -63,8 +63,11 @@
    glyph on a dark plate in the portrait's corner, clipped to its 32px cell, that opens to
    show the class word while the pointer or keyboard is on the tile. Absolutely placed and
    only clipped, so nothing moves; the plate is the overlay scrim, the same in both themes.
-   The word is aria-hidden: the glyph already names the class. The opening eases in
-   motion.css and is instant under reduced motion. */
+   The whole mark is aria-hidden, so the tile's link is named by the operator first: the
+   class is read in the tile's text (a hidden word in the hint row on Arkpedia, the facts
+   row on Endfield). It takes no pointer, so the glyph's own tooltip never repeats the open
+   plate's word; the tile under it still takes the hover. The opening eases in motion.css
+   and is instant under reduced motion. */
 .roster-class-mark {
   position: absolute;
   inset: auto auto 0 0;
@@ -76,6 +79,7 @@
   clip-path: inset(0 calc(100% - 32px) 0 0);
   background: var(--scrim-ground);
   color: var(--scrim-ink-bright);
+  pointer-events: none;
 }
 .roster-class-mark-label {
   min-width: 0;

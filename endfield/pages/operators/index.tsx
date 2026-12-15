@@ -63,9 +63,9 @@ export default function Operators({ operators }: { operators: OperatorSummary[] 
                 <ContentImg alreadyPinned src={op.image} alt="" width={200} height={200} />
                 {/* The class mark (styles/operators/roster.css), only where the class has a glyph:
                     an empty plate would say nothing. The facts row keeps the class in words. */}
-                {hasGameIcon('profession', op.profession) && <span className="roster-class-mark">
+                {hasGameIcon('profession', op.profession) && <span className="roster-class-mark" aria-hidden="true">
                   <GameIcon kind="profession" value={op.profession} />
-                  <span className="roster-class-mark-label" aria-hidden="true">{op.profession}</span>
+                  <span className="roster-class-mark-label">{op.profession}</span>
                 </span>}
               </div>
               <p className={`op-name ${styles.title}`}>{op.name}<Rarity n={rarityLevel(op.rarity)} /></p>

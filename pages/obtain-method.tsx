@@ -64,9 +64,9 @@ function OperatorCard({ op, note, onKeyDown }: { op: RosterOperator; note?: stri
       <div className={tier ? `avatar tier-${tier}` : 'avatar'}>
         <Image src={getOperatorIconPath(op)} alt="" fill sizes="160px" />
         {op.class && classIcon && (
-          <span className="roster-class-mark">
+          <span className="roster-class-mark" aria-hidden="true">
             <OperatorGameIcon src={classIcon} label={classWord(op.class)} size={22} />
-            <span className="roster-class-mark-label" aria-hidden="true">{classWord(op.class)}</span>
+            <span className="roster-class-mark-label">{classWord(op.class)}</span>
           </span>
         )}
       </div>

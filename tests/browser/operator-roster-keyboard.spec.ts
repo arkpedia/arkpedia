@@ -18,6 +18,8 @@ test('roster arrows follow the displayed columns and keep the focused link clear
   const name = await cards.first().locator('.op-name').innerText();
   const [accessible] = (await cards.first().ariaSnapshot()).split('\n');
   expect(accessible.split(name)).toHaveLength(2);
+  // ...and first: the class mark is hidden, its word read later in the tile's hint row.
+  expect(accessible.startsWith(`- link "${name}`)).toBe(true);
   await cards.first().focus();
   await move('ArrowRight', 1);
   await move('Shift+ArrowRight', 1);
