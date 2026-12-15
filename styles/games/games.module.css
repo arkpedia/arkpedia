@@ -3,13 +3,13 @@
    (components/minigames/GamePreview.tsx), which plays a beat of it under the pointer
    (motion.css, "Games hub"). */
 .games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; list-style: none; margin: 0; padding: 0; }
-.card { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; height: 100%; padding: var(--card-inset) var(--card-inset) 16px; border: 1px solid transparent; border-radius: var(--radius-frame); background: var(--panel-grad); color: var(--text); text-decoration: none; transition: border-color 0.15s ease; }
+.card { display: flex; flex-direction: column; gap: 16px; height: 100%; padding: var(--card-inset) var(--card-inset) 16px; border: 1px solid transparent; border-radius: var(--radius-frame); background: var(--panel-grad); color: var(--text); text-decoration: none; transition: border-color 0.15s ease; }
 /* No resting frame on the game cards (maintainer, 2026-09-26); focus matches hover. */
 .card:is(:hover, :focus-visible) { border-color: var(--teal); }
 .copy { display: grid; gap: 8px; min-width: 0; }
 .card h2 { margin: 0; }
 .card p { margin: 0; max-width: 65ch; font-size: 13px; line-height: 1.6; color: var(--text-dim); }
-.play { display: flex; align-items: center; justify-content: space-between; padding-top: 12px; border-top: 1px solid var(--line-soft); color: var(--text-dim); font: 600 12px var(--font-display); letter-spacing: 0.09em; text-transform: uppercase; }
+.play { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line-soft); color: var(--text-dim); font: 600 12px var(--font-display); letter-spacing: 0.09em; text-transform: uppercase; }
 .card:is(:hover, :focus-visible) :is(.frame, .play) { color: var(--teal); }
 @media (max-width: 700px) { .games { grid-template-columns: minmax(0, 1fr); } }
 
@@ -21,6 +21,7 @@
   justify-content: center;
   gap: 18px;
   height: 160px;
+  padding: 0 16px;
   overflow: hidden;
   border-bottom: 1px solid var(--line-soft);
   border-radius: var(--radius);
@@ -30,9 +31,9 @@
 .card:is(:hover, :focus-visible) .preview { border-color: color-mix(in srgb, var(--teal) 45%, var(--line-soft)); }
 
 /* Operator: the unknown operator's frame and three clues, their values blacked out. */
-.frame { width: 84px; height: 101px; color: var(--text-dim); }
-.clues { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.clues li { display: grid; grid-template-columns: 84px 132px; align-items: center; gap: 12px; font-size: 12px; color: var(--text-dim); }
+.frame { flex: none; width: 84px; height: 101px; color: var(--text-dim); }
+.clues { display: grid; min-width: 0; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.clues li { display: grid; grid-template-columns: 84px minmax(0, 132px); align-items: center; gap: 12px; font-size: 12px; color: var(--text-dim); }
 .clues i { height: 8px; border-radius: var(--radius); background: var(--line); }
 
 /* Music: a waveform, the clip played so far, and the clip lengths. */
@@ -71,7 +72,7 @@
   .card { padding: 18px 16px; }
   .preview { height: 120px; }
   .frame { width: 64px; height: 77px; }
-  .clues li { grid-template-columns: 70px 88px; gap: 8px; font-size: 11px; }
+  .clues li { grid-template-columns: 70px minmax(0, 88px); gap: 8px; font-size: 11px; }
   .previewRecruitment { gap: 6px; padding: 0 12px; }
   .previewRecruitment span { padding: 6px 8px; font-size: 11px; }
 }
