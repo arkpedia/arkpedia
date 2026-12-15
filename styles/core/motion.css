@@ -334,6 +334,8 @@
     transition: translate var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease);
   }
   .event-video-play::after { transition: border-color var(--dur-1) ease; }
+  /* An outfit card's teal edge is its art's (styles/schedule/events.css). */
+  .event-detail-skin-art { transition: border-color var(--dur-1) ease; }
   .event-video-play-icon { transition: background-color var(--dur-1) ease; }
   .event-video-frame:has(> .event-video-play:focus-visible) {
     translate: 0 -3px;
@@ -1766,14 +1768,18 @@
   /* /schedule (styles/schedule/events.css): an event that is on now is a poster tile, so its
      poster rises as a card's picture does, as a PV's frame does above; the row's rule and name
      take the teal. The other rows are a ruled list and stay where they are. Endfield's ruled
-     row (its compact news, components/NewsCard.tsx) cuts to yellow. */
+     row (its compact news, components/NewsCard.tsx) cuts to yellow, as the picture's edge and
+     the name on its news and Archive cards do; there the lift's shadow is the picture's too,
+     since the words under it stand on the page with no box to cast one. */
   .events-row.is-live .events-row-poster-wrap { transition: translate var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease); }
   .events-row.is-live .events-row-main:focus-visible .events-row-poster-wrap {
     translate: 0 -3px;
     box-shadow: var(--shadow-lift);
   }
-  :root[data-edition="endfield"] [data-ef-rule] { transition: border-color var(--dur-1) linear; }
-  :root[data-edition="endfield"] [data-ef-rule] [data-ef-rule-ink] { transition: color var(--dur-1) linear; }
+  :root[data-edition="endfield"] [data-ef-rule] { transition: border-color var(--dur-1) linear, box-shadow var(--dur-1) linear; }
+  :root[data-edition="endfield"] a:has(> [data-ef-rule]):focus-visible { box-shadow: none; }
+  :root[data-edition="endfield"] a:focus-visible > [data-ef-rule] { box-shadow: var(--shadow-lift); }
+  :root[data-edition="endfield"] [data-ef-rule-ink] { transition: color var(--dur-1) linear; }
 
   /* Roster tiles (styles/operators/roster.css): the class plate opens from its glyph cell to
      the class word, and the name takes the tile's teal. Arkpedia eases both; Endfield cuts,
@@ -1792,6 +1798,8 @@
     .enemy-tile:hover .enemy-tile-art { scale: 1.055; }
     :is(.terminal-lead, .explore-hero, .stage-card, .skin-plan-card):not(.mapless):hover :is(.terminal-lead-art, .explore-hero-art, .stage-card-art, .skin-plan-art) img,
     :root[data-edition="endfield"] a:hover [data-ef-zoom] { scale: 1.045; }
+    :root[data-edition="endfield"] a:has(> [data-ef-rule]):hover { box-shadow: none; }
+    :root[data-edition="endfield"] a:hover > [data-ef-rule] { box-shadow: var(--shadow-lift); }
   }
 }
 

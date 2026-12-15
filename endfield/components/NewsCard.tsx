@@ -16,7 +16,7 @@ export default function NewsCard({ post, compact = false, className }: { post: N
   return <a href={post.url} target="_blank" rel="noopener noreferrer"
     data-ef-rule={compact ? '' : undefined}
     className={`${styles.card} ${compact ? styles.compact : 'card lift'}${className ? ` ${className}` : ''}`}>
-    <span className={styles.cover} aria-hidden="true">
+    <span className={styles.cover} data-ef-rule={compact ? undefined : ''} aria-hidden="true">
       {!failed && post.cover ? <ContentImg alreadyPinned src={post.cover} width={640} height={360} alt=""
         data-ef-zoom={compact ? undefined : ''}
         ref={image => { if (image?.complete && !image.naturalWidth) setFailed(true); }}
@@ -28,7 +28,7 @@ export default function NewsCard({ post, compact = false, className }: { post: N
         <time dateTime={post.date}>{newsDate(post.date)}</time>
         <ExternalLinkIcon />
       </span>
-      <span className={styles.headline} data-ef-rule-ink="">{post.title}</span>
+      <span className={styles.headline} data-ef-rule-ink="">{post.title.split(/(\|)/).map((part, i) => part === '|' ? <span key={i} className={styles.bar}>|</span> : part)}</span>
       <span className="visually-hidden"> (opens the official Endfield site in a new tab)</span>
     </span>
   </a>;

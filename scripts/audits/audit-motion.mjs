@@ -117,7 +117,6 @@ export const MOTION_LEGACY = new Map([
   ['styles/recruitment/recruitment.css: .recruit-sheet-pairing { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/schedule/events.css: .events-row { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/schedule/events.css: .events-row-name { transition }', { count: 1, reason: HOVER_FADE }],
-  ['styles/schedule/events.css: .event-detail-skin-item { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/schedule/timeline.css: .timeline-bar { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/schedule/timeline.css: .map-pin-pulse { animation }', { count: 1, reason: LOOP }],
   ['styles/schedule/timeline.css: @keyframes pin-pulse', { count: 1, reason: LOOP }],

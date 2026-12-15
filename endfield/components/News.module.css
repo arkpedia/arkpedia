@@ -3,11 +3,13 @@
 .search { margin-inline-start: auto; width: min(25vw, 340px); }
 .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
 .card { display: block; text-decoration: none; color: var(--text); min-width: 0; }
-/* A picture card on the page's own ground: the cover edge to edge, the words under it on its
-   edge, no box at rest and the 1px yellow edge on hover and keyboard focus. */
-.grid .card { padding: 0; overflow: hidden; background: transparent; border-color: transparent; }
-.grid .card:focus-visible { border-color: var(--teal); }
-@media (hover: hover) { .grid .card:hover { border-color: var(--teal); } }
+/* A picture card on the page's own ground: the cover, and the words under it on the cover's edge.
+   No box at rest; on hover and keyboard focus the 1px yellow edge is the cover's alone, so it does
+   not run down against the words (rule 17). */
+.grid .card { padding: 0; overflow: visible; background: transparent; border: 0; }
+.grid .cover { border: 1px solid transparent; border-radius: var(--radius); background: var(--page-plate); background-clip: padding-box; }
+.grid .card:focus-visible .cover { border-color: var(--teal); }
+@media (hover: hover) { .grid .card:hover .cover { border-color: var(--teal); } }
 /* Clips its own picture, which comes forward on a full card (data-ef-zoom, motion.css). */
 .cover { display: grid; place-items: center; overflow: hidden; background: var(--panel-2); width: 100%; aspect-ratio: 16 / 9; }
 .cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -19,7 +21,9 @@
 .meta span { color: var(--teal); text-transform: uppercase; }
 .meta svg { margin-inline-start: auto; }
 .headline { color: var(--text-bright); font: 600 15px/1.45 var(--font-body); overflow-wrap: anywhere; }
-.card:not(.compact):is(:hover, :focus-visible) .headline { text-decoration: underline; text-underline-offset: 3px; }
+/* The Archive's and the roster's names take the yellow the same way. */
+.card:focus-visible .headline { color: var(--teal); }
+@media (hover: hover) { .card:hover .headline { color: var(--teal); } }
 .compact {
   display: grid;
   grid-template-columns: minmax(0, 34%) minmax(0, 1fr);
@@ -34,12 +38,10 @@
 /* A ruled row (the Arkpedia schedule's, in Endfield's hand): the headline in the display face,
    and the rule over the row and the headline both cut to yellow (data-ef-rule, motion.css). */
 .compact .headline { font: 700 15px/1.3 var(--font-display); }
+/* The display face draws "|" at capital height, where it reads as an I. */
+.bar { font-family: var(--font-body); }
 .compact:focus-visible { border-top-color: var(--teal); }
-.compact:focus-visible .headline { color: var(--teal); }
-@media (hover: hover) {
-  .compact:hover { border-top-color: var(--teal); }
-  .compact:hover .headline { color: var(--teal); }
-}
+@media (hover: hover) { .compact:hover { border-top-color: var(--teal); } }
 .compact .meta { font-size: 11px; }
 @media (max-width: 770px) {
   .toolbar [role="tablist"] { width: 100%; }

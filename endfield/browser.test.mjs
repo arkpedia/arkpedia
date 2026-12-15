@@ -440,6 +440,40 @@ test('Endfield Archive art comes forward inside its crop under the pointer, and 
   }
 });
 
+test('Endfield news and Archive pictures stand apart from the page, and alone take the hover edge', async t => {
+  for (const theme of ['dark', 'light']) {
+    const page = await browser.newPage({ baseURL, viewport: { width: 1360, height: 844 }, reducedMotion: 'reduce' });
+    t.after(() => page.close());
+    await page.addInitScript(value => localStorage.setItem('theme', value), theme);
+    for (const [route, cards] of [['/news', 'main a.card'], ['/archive?section=bosses', '[data-section="bosses"] > a']]) {
+      await page.goto(route);
+      const card = page.locator(cards).first();
+      await expect(card).toBeVisible();
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.theme === 'light'), theme === 'light');
+      const read = () => card.evaluate(el => {
+        const light = value => {
+          const [r, g, b] = value.match(/[\d.]+/g).map(n => n / 255).map(n => n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4);
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
+        };
+        const art = getComputedStyle(el.firstElementChild), ink = getComputedStyle(el.querySelector('[data-ef-rule-ink]'));
+        const plate = light(art.backgroundColor), ground = light(getComputedStyle(document.body).backgroundColor);
+        return { contrast: Math.max(plate, ground) / Math.min(plate, ground), box: getComputedStyle(el).borderTopWidth, edge: art.borderTopColor, ink: ink.color, height: document.documentElement.scrollHeight };
+      });
+      const rest = await read();
+      // The light --panel-2 was 1.03:1 of the page, so a plate with no cover was blank space.
+      assert.ok(rest.contrast > 1.1, `${theme} ${route}: the plate is ${rest.contrast.toFixed(2)}:1 of the page`);
+      // An edge round the whole card touched the first letter of every line under the picture.
+      assert.equal(rest.box, '0px');
+      assert.equal(rest.edge, 'rgba(0, 0, 0, 0)');
+      await card.hover();
+      const lit = await read();
+      assert.equal(lit.edge, lit.ink, `${theme} ${route}: the picture's edge and the name take the same yellow`);
+      assert.notEqual(lit.ink, rest.ink);
+      assert.equal(lit.height, rest.height);
+    }
+  }
+});
+
 /* The version step (styles/core/motion.css, U3): the number types on and the title comes in
    from the pressed side on the press only (the picture's cut waits for its load, so it is not
    asserted here), nothing of it plays at load, and under reduced motion nothing plays and

@@ -336,32 +336,36 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
   gap: 14px;
 }
-/* Picture cards on the panel's own ground: the art edge to edge, the words under it on the art's
-   edge, no box at rest and the teal edge on hover and keyboard focus. */
+/* Picture cards on the panel's own ground: the art, and the words under it on the art's edge. No
+   box at rest; on hover and keyboard focus the teal edge is the art's alone, so it does not run
+   down against the words. */
 .event-detail-skin-item {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   min-width: 0;
-  overflow: hidden;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: var(--radius-frame);
   background: transparent;
   font-size: 13px;
   text-align: left;
-  transition: border-color 0.15s ease, color 0.15s ease;
 }
-@media (hover: hover) {
-  .event-detail-skin-item:hover { border-color: var(--teal); color: var(--teal); }
-}
-.event-detail-skin-item:focus-visible { border-color: var(--teal); color: var(--teal); }
 .event-detail-skin-art {
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 3;
   overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: var(--radius-frame);
   background: var(--row-grad);
+  background-clip: padding-box; /* the resting border shows nothing (ui-primitives rule 2) */
 }
+@media (hover: hover) {
+  .event-detail-skin-item:hover { color: var(--teal); }
+  .event-detail-skin-item:hover .event-detail-skin-art { border-color: var(--teal); }
+}
+.event-detail-skin-item:focus-visible { color: var(--teal); }
+.event-detail-skin-item:focus-visible .event-detail-skin-art { border-color: var(--teal); }
 .event-detail-skin-art img {
   display: block;
   width: 100%;
