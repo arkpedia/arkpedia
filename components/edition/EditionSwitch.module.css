@@ -29,7 +29,10 @@
   height: auto;
   order: 2;
   align-self: flex-end;
-  margin: -7px -6px -7px 5px;
+  /* The bottom margin takes back 5 of the 7px: Beta sits 2px off the bar's floor so the
+     brand's text reads on the nav's centre line (row-alignment.spec "the site nav is on
+     one line": at -7px it hung to 2.3px off, past the 2px tolerance). */
+  margin: -7px -6px -5px 5px;
   padding: 7px 6px;
   border-radius: var(--radius);
   cursor: pointer;
