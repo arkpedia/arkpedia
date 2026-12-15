@@ -1089,6 +1089,11 @@ body.enemy-frame-lock main.enemy-page {
    directly under the fixed nav and fills what is left. The fallback matches the
    desktop nav's two rows; --enemy-nav-h replaces it with the real measurement on
    mount (see the effect in pages/enemies/[slug].tsx). */
+/* The locked frame's travel is the header's height and no more: no footer under it
+   (components/layout/SiteFooter.tsx). Below 900px the page scrolls and the footer returns. */
+@media (min-width: 901px) {
+  body.enemy-frame-lock [data-site-footer] { display: none; }
+}
 body.enemy-frame-lock main.enemy-page {
   flex: none;
   height: calc(100dvh - var(--enemy-nav-h, 92px));

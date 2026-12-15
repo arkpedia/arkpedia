@@ -141,7 +141,14 @@ body:has(dialog[open]) :is(.music-player.collapsed, .music-floating-toggle) { vi
 /* Room under every page for the floating player. Keyed on PageContent's marker, which
    opens before the page: keyed on the player, rendered after it, the room arrived only
    when the streamed HTML did, and a viewport-bounded page shrank under the reader. */
-body [data-music-clearance] main { padding-bottom: calc(var(--page-gutter) + 76px + env(safe-area-inset-bottom, 0px)); }
+body [data-music-clearance] main { padding-bottom: calc(var(--page-gutter) + max(var(--music-room), var(--music-bar-height, 0px))); }
+/* The footer after the page (components/layout/SiteFooter.tsx) moves up into that room and
+   keeps it under itself: the player never covers the footer, and no page's own box changes
+   for it, a viewport-bounded one included. */
+body [data-music-clearance]:has(main) + [data-site-footer] {
+  margin-top: calc(0px - max(var(--music-room), var(--music-bar-height, 0px)));
+  padding-bottom: calc(14px + max(var(--music-room), var(--music-bar-height, 0px)));
+}
 
 /* --- Full player page (pages/music/index.tsx) --- */
 .music-player-page {
@@ -974,8 +981,10 @@ body [data-music-clearance] main { padding-bottom: calc(var(--page-gutter) + 76p
   .music-player-page[data-lyrics-expanded] .music-wave-visualizer { flex: none; }
 }
 
-/* The shared transport reserves its measured room on every page while visible. */
-body:has(.music-player-bottombar) main { padding-bottom: calc(var(--music-bar-height, 210px) + var(--page-gutter)); }
+/* The shared transport reserves its measured room on every page while visible, never less
+   than the room kept for it while minimised (--music-room), so on a wide screen opening it
+   changes no page's height. */
+body:has(.music-player-bottombar) main { padding-bottom: calc(max(var(--music-room), var(--music-bar-height, 210px)) + var(--page-gutter)); }
 
 /* Keep playback controls clear of the fixed minimize tile on ordinary pages. */
 .music-player-bottombar[data-minimizable] .music-transport-volume-row { padding-right: 52px; }

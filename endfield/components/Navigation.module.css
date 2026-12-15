@@ -1,18 +1,3 @@
-.footer:global(.hint) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 16px;
-  border-top: 1px solid var(--line-soft);
-  max-width: var(--frame-max);
-  margin: 0 auto;
-  padding: 14px var(--page-gutter);
-  font: 400 12px/1.5 var(--font-body);
-}
-.footer span { margin-right: auto; }
-.footer a { display: inline-flex; gap: 4px; align-items: center; min-height: 24px; }
-
-
 /* The fixed-height desktop operator workspace ends at the viewport. All credits are in About. */
 @media (min-width: 901px) and (min-height: 601px) {
   .operator:global(.hint) { display: none; }

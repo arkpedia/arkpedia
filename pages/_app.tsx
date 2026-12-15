@@ -90,6 +90,7 @@ import EventEntranceProvider from '@/components/events/EventEntranceProvider';
 import SharingProvider from '@/lib/community/SharingProvider';
 import MusicPlayer from '@/components/music/MusicPlayer';
 import PageContent from '@/components/layout/PageContent';
+import ArkpediaFooter from '@/components/layout/ArkpediaFooter';
 import RoamingChibiProvider from '@/components/operators/RoamingChibiProvider';
 import { MusicPlayerProvider } from '@/lib/music/musicPlayerContext';
 import { getEssentialIconPath } from '@/lib/operators/operatorIconPaths';
@@ -238,6 +239,8 @@ function SiteApp({ Component, pageProps }: AppProps) {
       <PageContent siteChrome={!hideSiteChrome}>
         <Component key={cloudRestoreVersion} {...pageProps} />
       </PageContent>
+      {/* The full player pages end at the player; every other page ends in the footer. */}
+      {!hideSiteChrome && !isDashboardRoute && router.pathname !== '/music' && router.pathname !== '/music/discover' && <ArkpediaFooter />}
       {!hideSiteChrome && <MusicPlayer />}
       {!hideSiteChrome && !isDashboardRoute && <MajorUpdateNotice pathname={router.pathname} />}
       {!hideSiteChrome && !isDashboardRoute && <TranslationTools path={router.pathname} />}

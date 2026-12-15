@@ -385,8 +385,13 @@ verification limits. Update these references when a new pattern is accepted.
 The desktop header and mobile drawer use `lib/nav/navLinks.ts`. Keep Database,
 Guides, Tools, Community, Extras, Schedule and About in the same order on both.
 Tools contains the planners, Reward Tracker, Gacha Simulator and Game Modes.
-About includes the Intro, which visitors can start or skip after their first homepage
-privacy choices. The guided steps cover Database, Tools, Guides and Schedule.
+There is no first-visit walkthrough: the Intro was removed on 2026-12-15, and a
+first-visit setup will replace it.
+
+Every page with the site's chrome ends in the shared footer
+(`components/layout/SiteFooter.tsx`): the fan-site note and links to About, Credits,
+Privacy, Cookies and the Endfield site. The Endfield site uses the same component
+with its own links.
 
 Site updates are written and previewed as drafts in Admin. Published updates appear
 on What's new. Select the major-update option for changes readers should see in a

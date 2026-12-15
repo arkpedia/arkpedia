@@ -212,6 +212,12 @@
      pages stop lining up with the nav on phones. */
   --frame-max: 1320px;
   --page-gutter: 24px;
+  /* The room every page keeps under itself for the floating music player
+     (styles/music/music.css): the minimised tile's 76px, and from 1000px the open
+     bar's own 87px, so opening or minimising the bar there resizes no page (the
+     operator and enemy pages are sized to the window). Narrower, the open bar is
+     taller (187-203px) and adds its measured height while it is open. */
+  --music-room: calc(76px + env(safe-area-inset-bottom, 0px));
 
   /* ONE CONTROL HEIGHT (ui-primitives rule 4). Every control in a row -- a chip, a
      .tgl, a ghost, danger or .btn-sm button, a square .btn-icon, the search field,
@@ -403,6 +409,10 @@
 /* Phones: the control height plus 4px for the thumb, from the one base value above. */
 @media (max-width: 720px) {
   :root { --control-h: calc(var(--control-h-base) + 4px); }
+}
+/* The open music bar's height from 1000px (MusicTransportBar's wide layout). */
+@media (min-width: 1000px) {
+  :root { --music-room: calc(87px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* --- site-wide interaction & a11y primitives --------------------------------------- */

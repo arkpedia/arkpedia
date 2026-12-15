@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
 import XButton from '@/components/ui/XButton';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
+import SiteFooter from '@/components/layout/SiteFooter';
 import { ContentImg } from '@/components/content/ContentImage';
 import { ServerClock, ServerProvider, Settings } from './Server';
 import GameIcon, { hasEmblem } from './GameIcon';
@@ -15,10 +16,8 @@ import Search, { SiteSearchTrigger, useSiteSearchControl } from './Search';
 export function Footer() {
   const { pathname } = useRouter();
   const operator = pathname === '/operators/[slug]';
-  return <footer className={`hint ${styles.footer}${operator ? ` ${styles.operator}` : ''}`}>
-    <span>Unofficial fan reference. Game content belongs to its respective owners.</span>
-    {credits.map(item => <a key={item.href} href={item.href}>{item.label} <ExternalLinkIcon /></a>)}
-  </footer>;
+  return <SiteFooter note="Unofficial fan reference. Game content belongs to its respective owners."
+    links={credits.map(item => ({ ...item, external: true }))} className={operator ? styles.operator : undefined} />;
 }
 
 interface Item { href: string; label: string; icon?: string }

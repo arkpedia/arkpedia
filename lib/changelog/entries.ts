@@ -51,8 +51,15 @@ export const CHANGELOG: ChangelogEntry[] = [
     }, {
       title: 'Livelier switches and reveals',
       detail: 'The theme sweeps across the page, a picked outfit wipes in, ten-pulls turn over in order and a won guess stamps its verdict.',
+    }, {
+      title: 'A footer on every page',
+      detail: 'Links to About, Credits, Privacy, Cookies and Arkpedia Endfield now sit at the bottom of each page.',
     }],
     changed: [{
+      title: 'Outfits show when they turn',
+      detail: 'While outfits play on their own, a line under the pause button counts down to the next, which now wipes in like a picked one.',
+      href: '/operators',
+    }, {
       title: 'A tidier Settings menu',
       detail: 'Settings now matches Arkpedia Endfield, with the server clock, daily reset and your local reset time up top.',
     }],
@@ -71,6 +78,9 @@ export const CHANGELOG: ChangelogEntry[] = [
     }, {
       title: 'Smoother buttons and menus',
       detail: 'Arrows turn, fills fade and buttons press across the site instead of snapping between states.',
+    }, {
+      title: 'Pages hold still as the player opens',
+      detail: 'On a wide screen, opening or minimising the music player no longer nudges the bottom edge of the page.',
     }],
   },
   {

@@ -80,4 +80,11 @@ export const CHROME_TEXT = defineText('chrome', 'Header, menus and search', {
   'search.keyMove': 'Move',
   'search.keyOpen': 'Open',
   'search.keyClose': 'Close',
+  // The line under every page (ArkpediaFooter).
+  'footer.note': 'Unofficial fan reference. Game content belongs to its respective owners.',
+  'footer.about': 'About',
+  'footer.credits': 'Credits',
+  'footer.privacy': 'Privacy',
+  'footer.cookies': 'Cookies',
+  'footer.endfield': 'Endfield on Arkpedia',
 });
