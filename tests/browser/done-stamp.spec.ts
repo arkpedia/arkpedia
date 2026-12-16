@@ -37,8 +37,14 @@ test('a plan the saved depot covers is stamped still, and the stock that covers 
   await page.getByRole('tab', { name: 'Experimental', exact: true }).click();
   await page.getByRole('button', { name: 'Open depot', exact: true }).click();
   await expect(stamp(page)).toHaveCount(0);
-  await page.locator('input[aria-label="LMD"]').first().fill('9000000');
+  const stock = page.locator('input[aria-label="LMD"]').first();
+  await stock.evaluate((node) => window.scrollBy({ top: node.getBoundingClientRect().top - innerHeight / 2, behavior: 'instant' }));
+  const top = () => stock.evaluate((node) => node.getBoundingClientRect().top);
+  const held = await top();
+  await stock.fill('9000000');
   await expect(stamp(page)).toBeVisible();
+  // The list above collapses to one line; the field the reader is typing in stays put.
+  expect(Math.abs(await top() - held)).toBeLessThanOrEqual(1);
   await expect.poll(() => landings(page)).toBe(1);
   await page.getByRole('tab', { name: 'Simple', exact: true }).click();
   await expect(stamp(page)).toBeVisible();

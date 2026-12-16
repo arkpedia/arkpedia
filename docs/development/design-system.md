@@ -203,8 +203,8 @@ project or its game models rather than a generic site logo used as placeholder a
 Use `.directory-grid` and `.directory-card` from `styles/core/arkpedia-theme.css`.
 The grid fits three cards into the normal desktop frame and collapses as space requires;
 its minimum column width is capped by the available width, so narrow phones cannot overflow.
-Use `.directory-grid-wide` when the content genuinely needs a wider composition, as manga
-covers with their chapter links do. Features own the content layout inside each card.
+A page whose cards need more width sets its own column minimum after it, as `.manga-grid` does
+for a cover over its facts and chapter links. Features own the content layout inside each card.
 
 - Lead with the entity name; keep counts and language/category labels secondary.
 - Card names use `.entity-title.entity-title-sm.entity-title-name` (18px, original case).

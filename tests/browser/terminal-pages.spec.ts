@@ -635,3 +635,34 @@ test.describe('state changes near the foot of a page do not move what was presse
     expect(Math.abs(after - before)).toBeLessThan(4);
   });
 });
+
+/* The bar's keys (components/stages/TerminalNav.tsx): the arrows follow the list as it is drawn,
+   a row or the open menu's column, and Escape hands the focus back to the button that opened it. */
+test('Terminal sections follow the visible orientation and return focus on Escape', async ({ page }, info) => {
+  await page.goto('/stages');
+  await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--nav-h'));
+  const toggle = page.locator('.terminal-bar-toggle');
+  const mobile = info.project.name === 'mobile';
+  if (mobile) await toggle.press('Enter');
+  const links = page.locator('#terminal-sections a');
+  await links.first().press(mobile ? 'ArrowDown' : 'ArrowRight');
+  await expect(links.nth(1)).toBeFocused();
+  if (mobile) {
+    await page.keyboard.press('Escape');
+    await expect(toggle).toBeFocused();
+    await expect(links.first()).toBeHidden();
+  }
+});
+
+test('the stage list takes the arrow keys and marks the open stage', async ({ page }) => {
+  await page.goto('/stages/browse?s=main-01-07');
+  const rows = page.locator('.stage-row');
+  await expect(rows.nth(1)).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.stage-row[aria-current="page"]')).toHaveCount(await page.locator('.stage-row.selected').count());
+  const url = page.url();
+  await rows.first().press('ArrowDown');
+  await expect(rows.nth(1)).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(rows.first()).toBeFocused();
+  expect(page.url()).toBe(url);
+});

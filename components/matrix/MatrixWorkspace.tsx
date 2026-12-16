@@ -4,6 +4,7 @@ import { contractSummary, resolvedDescription } from '@/lib/ccb/modifiers';
 import { asContract, indicatorSlots, matrixScore, maximumMatrixScore, type IndicatorSlot, type MatrixCatalogue, type MatrixIndicator, type MatrixStage } from '@/lib/ccb/matrix';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { MATRIX_TEXT } from './strings';
+import { moveButtonFocus } from '@/lib/ui/moveButtonFocus';
 import styles from './Matrix.module.css';
 
 const HAN = /[\u3400-\u9fff]/;
@@ -28,7 +29,7 @@ export function MatrixHub({ batches, batchId, stageId, onBatch, onStage }: { bat
   const t = useSiteText(MATRIX_TEXT);
   const batch = batches.find(row => row.id === batchId) ?? batches[0];
   return <div className={styles.hub} id="ccb-battlefields">
-    <section className={styles.batches} aria-label={t('batches')}>
+    <section className={styles.batches} onKeyDown={moveButtonFocus} aria-label={t('batches')}>
       {batches.map(row => <button type="button" key={row.id} className={`btn-bare ${styles.batch}`} aria-pressed={row.id === batch.id} onClick={() => onBatch(row.id)}>
         <MatrixPicture id={row.pic} tall className={styles.batchArt} />
         <span className={styles.batchNumber}>#{row.number}</span>
@@ -36,7 +37,7 @@ export function MatrixHub({ batches, batchId, stageId, onBatch, onStage }: { bat
         <span className={styles.pips} aria-hidden="true">{row.stages.map(item => <i key={item.id} />)}</span>
       </button>)}
     </section>
-    <section className={styles.stages} aria-label={t('batchStages', { number: batch.number })}>
+    <section className={styles.stages} onKeyDown={moveButtonFocus} aria-label={t('batchStages', { number: batch.number })}>
       {batch.stages.map(row => <button type="button" key={row.id} className={`btn-bare ${styles.stage}`} aria-pressed={row.id === stageId} onClick={() => onStage(row.id)}>
         <MatrixPicture id={row.pic} className={styles.stageArt} />
         <span className={styles.stageOrigin}>

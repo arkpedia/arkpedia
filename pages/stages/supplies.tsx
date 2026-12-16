@@ -108,7 +108,6 @@ export default function SuppliesPage({ cards: globalCards, buildDay, now = 0 }: 
                   {!open && <span className="supply-card-shut">{t('supplies.locked')}</span>}
                 </span>
                 <span className="supply-card-body">
-                  <span className="supply-card-code">{card.label}</span>
                   <span className="supply-card-name" lang={contentName(card.id, card.name).lang}>{contentName(card.id, card.name).name}</span>
                   <span className="supply-card-days">
                     {always ? t('supplies.alwaysOpen') : t('supplies.openOn', { days: card.days.map((d) => words.weekdayShort(d)).join(t('supplies.daysJoin')) })}
@@ -118,6 +117,7 @@ export default function SuppliesPage({ cards: globalCards, buildDay, now = 0 }: 
                     {Array.from({ length: card.stages }, (_, i) => <span key={i} className="supply-pip" />)}
                   </span>
                   <span className="supply-card-meta">
+                    {card.label ? t('meta.code', { code: card.label }) : ''}
                     {t('count.stage', { count: card.stages })}
                     {card.sanity ? t('supplies.sanity', { min: card.sanity[0], max: card.sanity[1] }) : ''}
                   </span>

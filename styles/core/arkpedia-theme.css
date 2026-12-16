@@ -968,7 +968,6 @@ a.ghost.panel:focus-visible { border-color: var(--teal); }
   list-style: none;
 }
 .directory-grid > li { display: flex; min-width: 0; }
-.directory-grid-wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
 .directory-card {
   box-sizing: border-box;
   width: 100%;

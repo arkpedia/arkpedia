@@ -129,7 +129,7 @@ function AlbumTile({ album, id, withCount, onOpen }: { id: string; album: Pick<D
       onOpen();
     }}
       title={[album.albumAltName, original, withCount ? null : count].filter(Boolean).join(' · ')}>
-      <AlbumCover coverPath={album.coverPath} size={120} className="music-discover-album-tile-cover" />
+      <AlbumCover coverPath={album.coverPath} size={174} className="music-discover-album-tile-cover" />
       <span className="music-discover-album-tile-name">{album.albumAltName}</span>
       {withCount && count && <span className="music-discover-album-tile-count">{count}</span>}
     </button>
@@ -537,7 +537,7 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
                       onClick={() => openAlbum(a.albumId)}
                       title={a.albumName}
                     >
-                      <AlbumCover coverPath={a.coverPath} size={120} className="music-discover-album-tile-cover" />
+                      <AlbumCover coverPath={a.coverPath} size={174} className="music-discover-album-tile-cover" />
                       <span className="music-discover-album-tile-name">{a.albumName}</span>
                     </button>
                   ))}
@@ -610,7 +610,7 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
                               aria-label={text('discover.playLiked', { title, likes: likeCount(text, count, shelf.source) })}
                               title={text('discover.likedTitle', { title, likes: likeCount(text, count, shelf.source) })} aria-current={playingId === id ? 'true' : undefined}
                               onClick={() => playSong(id, shelf)}>
-                              <AlbumCover coverPath={song.coverPath} size={120} className="music-discover-album-tile-cover" />
+                              <AlbumCover coverPath={song.coverPath} size={174} className="music-discover-album-tile-cover" />
                               <span className="music-discover-album-tile-name">{title}</span>
                             </button>
                             <span className="music-discover-album-tile-count">{likeCount(text, count)}</span>

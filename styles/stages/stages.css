@@ -36,12 +36,14 @@
   border-bottom: 1px solid var(--line-soft);
   color: var(--text);
   text-decoration: none;
-  border-left: 2px solid transparent;
 }
-.stage-row:hover {
-  background: var(--panel-2);
-  border-left-color: var(--teal);
-  color: var(--text);
+/* The whole row is ringed, inside its own box so nothing moves. */
+@media (hover: hover) {
+  .stage-row:hover {
+    background: var(--panel-2);
+    box-shadow: inset 0 0 0 1px var(--teal);
+    color: var(--text);
+  }
 }
 /* Inside the rail's scroller the site's 2px ring, offset outward, was clipped to a
    line along the bottom: drawn inside the row instead. */
@@ -565,10 +567,10 @@
 .stage-list-col .stage-row-zone { font-size: 10px; color: var(--text-faint); }
 /* One column, now that nothing sits to the right of the name. */
 .stage-list-col .stage-row { grid-template-columns: minmax(0, 1fr); }
-/* Selection is colour only -- the transparent left border is already there in
-   the resting state, so nothing moves when a row becomes the open one. */
+/* Selection is colour only, the hover's ring kept, so nothing moves when a row becomes the
+   open one. */
 .stage-list-col .stage-row.selected {
-  border-left-color: var(--teal);
+  box-shadow: inset 0 0 0 1px var(--teal);
   background: var(--panel-2);
 }
 .stage-row.selected .stage-row-code { color: var(--teal); }

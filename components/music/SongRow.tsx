@@ -96,7 +96,7 @@ export default function SongRow({ song, marker, active = false, current = false,
     drag && 'reorder-row draggable', drag?.dragging && 'dragging', drag?.dropSide && `drop-${drag.dropSide}`].filter(Boolean).join(' ');
   const body = <>
     <span className="music-song-row-art">
-      <AlbumCover coverPath={song.cover ?? null} size={40} className="music-song-row-cover" />
+      <AlbumCover coverPath={song.cover ?? null} size={48} className="music-song-row-cover" />
       {active && <span className="music-song-row-playing" aria-hidden="true"><TransportIcon name="play" size={14} /></span>}
     </span>
     <span className="music-song-row-text">
@@ -111,7 +111,22 @@ export default function SongRow({ song, marker, active = false, current = false,
   const menu = !disabled && (favorite || noAutoplay || playlist || playNow || playNext || addToQueue || remove || reorder);
   return <div className={classes} data-song-id={song.id} {...Object.fromEntries(Object.entries(data ?? {}).map(([key, value]) => [`data-${key}`, value]))}
     draggable={drag ? !drag.locked : undefined} onDragStart={drag && !drag.locked ? drag.onDragStart : undefined} onDragEnd={drag?.onDragEnd}>
-    <button type="button" className="btn-bare music-song-row-main" data-reorder-surface disabled={disabled} title={title} aria-label={disabled ? title : active ? text('row.playingNow', { title }) : text('row.play', { title })} onClick={onPlay}>{body}</button>
+    <button type="button" className="btn-bare music-song-row-main" data-reorder-surface disabled={disabled}
+      /* Up and Down walk the list; Enter plays. */
+      onKeyDown={event => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+        // A saved playlist's rows each sit in a list item; every other list holds its rows itself.
+        const around = event.currentTarget.closest('.music-song-row')?.parentElement;
+        const list = around?.tagName === 'LI' ? around.parentElement : around;
+        const songs = Array.from(list?.querySelectorAll<HTMLButtonElement>(':is(:scope, :scope > li) > .music-song-row > .music-song-row-main:enabled') ?? []);
+        const next = songs[songs.indexOf(event.currentTarget) + (event.key === 'ArrowDown' ? 1 : -1)];
+        if (!next) return;
+        event.preventDefault();
+        next.focus({ preventScroll: true });
+        next.scrollIntoView({ block: 'nearest' });
+      }}
+      title={title} aria-label={disabled ? title : active ? text('row.playingNow', { title }) : text('row.play', { title })} onClick={onPlay}>{body}</button>
     {queued && !active && <span className="music-song-row-badge">{text('row.queued')}</span>}
     {menu && <div className="music-song-row-actions music-song-desktop-actions">
       {playNext && <ActionButton label={text('row.playNext', { title })} tip={text('action.playNext')} icon="playNext" onClick={playNext} />}

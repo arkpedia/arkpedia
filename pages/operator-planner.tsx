@@ -9,6 +9,7 @@ import { PlannerStateLabel } from '@/components/planner/PromotionIcon';
 import { withMasteryPrerequisites, withModulePrerequisites, withSkillRankPrerequisites } from '@/lib/planner/goalPrerequisites';
 import { SimplePlanner } from '@/components/planner/SimplePlanner';
 import { usePressed } from '@/lib/ui/usePressed';
+import { useHeldPlace } from '@/lib/ui/useHeldPlace';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import { upgradeCostGroups } from '@/lib/planner/upgradeCostGroups';
 import { publicFiles, publicFileExists } from '@/lib/assets/publicAssets';
@@ -459,6 +460,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
     });
   };
   const [depotPressed, pressDepot] = usePressed();
+  const holdPlace = useHeldPlace();
   const setDepotCount = (name: string, next: number) => {
     pressDepot();
     setDepot((prev) => {
@@ -1276,7 +1278,12 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
                    operators happens to want would hide the other three. */
                 planNeeds={combinedBill}
                 depot={depot}
-                onChange={setDepotCount}
+                /* What is still needed stands above and shortens as the depot covers it. */
+                onChange={(name, next) => {
+                  const panel = depotPanelRef.current, field = document.activeElement;
+                  holdPlace(field instanceof HTMLElement && panel?.contains(field) ? field : panel);
+                  setDepotCount(name, next);
+                }}
               />
             ) : depotStrip.length > 0 ? (
               <>

@@ -21,7 +21,22 @@ export default function GameLinks() {
   const { pathname } = useRouter();
   const text = useSiteText(GAMES_TEXT);
   return (
-    <nav className={`tabs ${styles.links}`} aria-label={text('links.label')}>
+    <nav
+      className={`tabs ${styles.links}`}
+      aria-label={text('links.label')}
+      /* The arrows walk the games as they walk a tab strip, Home and End go to its ends. Focus
+         only, since each is a page of its own; Enter opens it. */
+      onKeyDown={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const links = Array.from(event.currentTarget.querySelectorAll('a'));
+        const index = links.findIndex((link) => link === event.target);
+        if (index < 0) return;
+        const next = { ArrowLeft: index - 1, ArrowRight: (index + 1) % links.length, Home: 0, End: -1 }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        links.at(next)?.focus();
+      }}
+    >
       {GAMES.map(({ id, href }) => {
         return (
           <Link key={href} href={href} prefetch={false} className="tab" aria-current={pathname === href ? 'page' : undefined}>

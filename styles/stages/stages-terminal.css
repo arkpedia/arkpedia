@@ -505,6 +505,7 @@
   display: block;
   aspect-ratio: 3.12;
   overflow: hidden;
+  border-radius: var(--radius);
   background: var(--panel-2);
   /* A banner: no resting frame (maintainer, 2026-09-26), teal on hover and focus. */
   border: 1px solid transparent;
@@ -513,34 +514,49 @@
 }
 .terminal-lead:hover .terminal-lead-art, .terminal-lead:focus-visible .terminal-lead-art { border-color: var(--teal); }
 .terminal-lead-art img { object-fit: cover; }
+/* The name over its facts, and the way in at the far end; on a phone that drops under them. */
 .terminal-lead-text {
   display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding-top: 12px;
+}
+.terminal-lead-head {
+  display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding-top: 10px;
+  gap: 3px;
+  min-width: 0;
 }
-.terminal-lead-kind {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  /* Amber only when it really is open: the same colour on a closed event would be the
-     board telling you to go and play something that ended. */
-  color: var(--text-dim);
-}
-.terminal-lead.live .terminal-lead-kind { color: var(--amber); }
 .terminal-lead-name {
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 22px;
   letter-spacing: 0.02em;
+  line-height: 1.15;
   text-transform: uppercase;
+  color: var(--text-bright);
 }
-.terminal-lead:hover .terminal-lead-name { color: var(--teal); }
 .terminal-lead-meta {
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-dim);
+}
+.terminal-lead-action {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.terminal-lead-action::after { content: ' \2192'; }
+.terminal-lead:focus-visible .terminal-lead-name,
+.terminal-lead:focus-visible .terminal-lead-action { color: var(--teal); }
+@media (hover: hover) {
+  .terminal-lead:hover .terminal-lead-name,
+  .terminal-lead:hover .terminal-lead-action { color: var(--teal); }
 }
 
 /* Attention: what else is open, with how long it has left. The rows hold their art
@@ -559,9 +575,10 @@
 .terminal-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   padding: 5px;
   border: 1px solid transparent;
+  border-radius: var(--radius);
   text-decoration: none;
   color: inherit;
 }
@@ -571,12 +588,16 @@ a.terminal-row:is(:hover, :focus-visible) {
   border-color: var(--teal);
   background: var(--panel-2);
 }
+a.terminal-row:is(:hover, :focus-visible) .terminal-row-name { color: var(--teal); }
+/* A mode with no page keeps its row's dimmed ink (.gm-nopage, gamemodes.css). */
+div.terminal-row .terminal-row-name { color: inherit; }
 .terminal-row-art {
   position: relative;
   flex: 0 0 auto;
-  width: 84px;
+  width: 96px;
   aspect-ratio: 3.12;
   overflow: hidden;
+  border-radius: var(--radius);
   background: var(--panel-2);
 }
 .terminal-row-art img { object-fit: cover; }
@@ -589,76 +610,86 @@ a.terminal-row:is(:hover, :focus-visible) {
 .terminal-row-text {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   min-width: 0;
 }
 .terminal-row-name {
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-bright);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .terminal-row-meta {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
 /* The countdown pill the game stamps on everything with a deadline. */
 .terminal-pill {
   margin-left: auto;
   flex: 0 0 auto;
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: var(--radius-control);
   background: var(--panel-2);
   border: 1px solid var(--line);
   font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--text-faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
 }
 .terminal-pill.live { color: var(--amber); border-color: var(--amber); }
+/* Down the Attention list the pills are a column: one width, so "7 Dec" does not end short
+   of "30 Nov" and give its row's name more room than the rest. */
+/* Six figures of the mono face, and the pill's own padding and border. */
+.terminal-row .terminal-pill { min-width: calc(6ch + 18px); text-align: center; }
 
 /* The two permanent modes, pinned as the game pins Integrated Strategies. */
 .terminal-mode {
   display: flex;
-  gap: 10px;
+  align-items: center;
+  gap: 12px;
   margin: 0 -6px 8px;
   padding: 5px;
   border: 1px solid transparent;
+  border-radius: var(--radius);
   text-decoration: none;
   color: inherit;
 }
 .terminal-panel > h2 + .terminal-mode { margin-top: -6px; }
-.terminal-mode:hover {
+.terminal-mode:is(:hover, :focus-visible) {
   border-color: var(--teal);
   background: var(--panel-2);
 }
+.terminal-mode:is(:hover, :focus-visible) .terminal-mode-name { color: var(--teal); }
 .terminal-mode-art {
   position: relative;
   flex: 0 0 auto;
   width: 96px;
   aspect-ratio: 3.12;
   overflow: hidden;
+  border-radius: var(--radius);
   background: var(--panel-2);
 }
 .terminal-mode-art img { object-fit: cover; }
 .terminal-mode-text {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   min-width: 0;
-}
-.terminal-mode-kind {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-dim);
 }
 .terminal-mode-name {
   font-size: 13px;
+  font-weight: 600;
   line-height: 1.25;
+  color: var(--text-bright);
 }
 .terminal-mode-meta {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  text-wrap: balance;
+  font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
 /* The game's Enter button, a wide flat slab: the site's .btn (its voice, border, radius
@@ -693,6 +724,16 @@ a.terminal-row:is(:hover, :focus-visible) {
   transition: border-color 0.14s, background-color 0.14s;
   border-radius: var(--radius-control);
 }
+/* Open now is the schedule's status dot, in amber, ahead of its dates on both cards. */
+.regular-now-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: var(--amber);
+  vertical-align: 0.05em;
+}
 /* SSS's block is not a link but a panel holding its tower cards: a passive frame. */
 div.regular-now { border-color: var(--line-soft); border-left-color: var(--line); }
 .regular-now.live { border-left-color: var(--amber); }
@@ -721,24 +762,18 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   gap: 2px;
   min-width: 0;
 }
-.regular-now-kind {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
-.regular-now.live .regular-now-kind { color: var(--amber); }
 .regular-now-name {
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 22px;
   letter-spacing: 0.02em;
+  line-height: 1.15;
   text-transform: uppercase;
+  color: var(--text-bright);
 }
 .regular-now-meta {
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-dim);
 }
 /* The affordance, in the site's button voice (.btn .btn-sm .ghost on the span); the
@@ -788,24 +823,16 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   padding: 8px 10px 8px 0;
   min-width: 0;
 }
-/* New or brought back. The new one leads the pair, so the tag confirms the order
-   rather than being the only way to work it out. */
-.regular-tower-tag {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text);
-}
-.regular-tower-tag.rerun { color: var(--text-faint); }
 .regular-tower-name {
   font-size: 13px;
   line-height: 1.25;
   font-weight: 600;
 }
+/* New or brought back leads it. The new one leads the pair, so the word confirms the order
+   rather than being the only way to work it out. */
 .regular-tower-meta {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
 /* A crest is an object, not a scene: shown whole and dimmed to the ink weight of the
@@ -819,6 +846,9 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   padding: 14%;
   opacity: 0.8;
 }
+/* The nation crests arrive white on alpha: dark ink in the light theme, where they vanished
+   into the panel. */
+:root[data-theme="light"] .stage-crest-ink { filter: invert(1) opacity(0.84); }
 /* And a strip is the wrong frame for an emblem regardless: the rails default to the
    3.12 of side-story banner art, so a crest rail asks for a square -- and a narrow
    one. A crest is a label, not a picture: at the 232px the banner rails use it was
@@ -842,6 +872,7 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   display: block;
   aspect-ratio: 3.12;
   overflow: hidden;
+  border-radius: var(--radius);
   /* A banner: no resting frame (maintainer, 2026-09-26), teal on hover and focus. */
   border: 1px solid transparent;
   background: var(--panel);
@@ -855,24 +886,23 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   gap: 2px;
   padding-top: 10px;
 }
-.explore-hero-kind {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
 .explore-hero-name {
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 22px;
   letter-spacing: 0.02em;
+  line-height: 1.15;
   text-transform: uppercase;
+  color: var(--text-bright);
+}
+.explore-hero:not(.mapless):focus-visible .explore-hero-name { color: var(--teal); }
+@media (hover: hover) {
+  .explore-hero:not(.mapless):hover .explore-hero-name { color: var(--teal); }
 }
 .explore-hero-meta {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-faint);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
 }
 .explore-rail { margin-top: 6px; }
 
@@ -900,16 +930,14 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
    TODAY tick under the real day, and losing it while you look at Thursday would make
    the strip a set of buttons rather than a schedule. */
 .supply-day-mark {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
+  font-size: 11px;
+  font-weight: 600;
   color: var(--amber);
 }
 
 .supply-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(178px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 12px;
 }
 /* Two to a row on a phone: at 178px a 342px column held one card, and the page ran
@@ -934,6 +962,9 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
 .supply-card-art {
   position: relative;
   display: grid;
+  /* The row is the box's height, not the mark's: on its own it grew to the file and the
+     mark hung off the bottom edge. */
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   aspect-ratio: 16 / 9;
   overflow: hidden;
@@ -947,13 +978,13 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
    at two visibly different sizes on the same row. */
 .supply-card-mark {
   width: auto;
-  height: 62%;
-  max-width: 62%;
+  height: 76%;
+  max-width: 76%;
   object-fit: contain;
 }
 /* Shut for the day: drained of colour, with the game's own words stamped across it. */
 .supply-card.shut .supply-card-art img { filter: grayscale(1) brightness(0.5); }
-.supply-card.shut { opacity: 0.72; }
+.supply-card.shut .supply-card-name { color: var(--text-dim); }
 .supply-card-shut {
   position: absolute;
   left: 0;
@@ -963,9 +994,9 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   padding: 3px 6px;
   background: rgb(240 102 90 / 0.85);
   text-align: center;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #1A0C0A;
 }
@@ -976,12 +1007,6 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   gap: 2px;
   padding: var(--card-inset);
 }
-.supply-card-code {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  color: var(--text-dim);
-}
 .supply-card-name {
   font-family: var(--font-display);
   font-weight: 700;
@@ -991,8 +1016,7 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   line-height: 1.15;
 }
 .supply-card-days {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-dim);
 }
 .supply-pips {
@@ -1008,8 +1032,8 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
 /* Open on the day picked: the on state, so teal. */
 .supply-card.open .supply-pip { background: var(--teal-dim); }
 .supply-card-meta {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
 
@@ -1068,10 +1092,38 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   .explore-hero-name { font-size: 18px; }
   .score-rail { --node-w: 200px; }
   .score-line.act .score-rail { --node-w: 148px; }
+  /* The rule above outranks .crest-rail, so on a phone every Annihilation zone crest was
+     drawn 200px square, one and a half to a screen. */
+  .score-rail.crest-rail { --node-w: 116px; }
+  /* At its desktop size the corner emblem ran under a phone panel's heading. */
+  .terminal-panel > .panel-mark { width: 56px; height: 56px; }
+  /* A long event name ran out at "Positional Football C...". Two lines, then the ellipsis;
+     every Attention row keeps the two lines' height, because which events these are follows
+     the reader's server, picked after the first paint. */
+  .terminal-row-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+  }
+  .terminal-row:has(> .terminal-row-art) { min-height: 61px; box-sizing: border-box; }
+  .terminal-list:has(.terminal-row-art) { gap: 0; }
   .score-line-name { font-size: 18px; }
   .terminal-tab { padding: 9px 10px 7px; gap: 6px; font-size: 10px; }
   .terminal-tab-mark { font-size: 15px; }
   .terminal-tab-mark.mode-mark { width: 16px; height: 16px; }
+}
+
+@media (max-width: 389px) {
+  /* Room for "Positional Football Championship" on its two lines, and for the longest
+     heading beside its emblem. */
+  .terminal-row-art { width: 72px; }
+  .terminal-panel > .panel-mark { right: 8px; width: 40px; height: 40px; }
+}
+@media (max-width: 540px) {
+  /* The crest is a label beside the rotation, not half the card. */
+  .regular-now:not(.season) { grid-template-columns: 80px minmax(0, 1fr); gap: 12px; padding: 12px; }
 }
 
 /* --- the game's mode emblems -------------------------------------------------
@@ -1112,6 +1164,14 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   color: var(--text);
   opacity: 0.22;
   pointer-events: none;
+}
+
+/* A challenge mode's panel opens on its newest season's banner straight under the heading,
+   and the banner painted over all but the emblem's top 30px: there it keeps to the heading. */
+.seasonal-mode > .panel-mark {
+  top: 6px;
+  width: 36px;
+  height: 36px;
 }
 
 /* --- contents with no map ---------------------------------------------------

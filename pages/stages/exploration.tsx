@@ -65,9 +65,8 @@ function Mode({ kind, cards }: { kind: string; cards: StageModeCard[] }) {
             : <span className="terminal-row-art-none" />}
         </span>
         <span className="explore-hero-text">
-          <span className="explore-hero-kind">{latest.label || t('explore.current')}</span>
           <span className="explore-hero-name" lang={contentName(latest.id, latest.name).lang}>{contentName(latest.id, latest.name).name}</span>
-          <span className="explore-hero-meta">{t('count.stage', { count: latest.count })}</span>
+          <span className="explore-hero-meta">{latest.label ? t('meta.code', { code: latest.label }) : ''}{t('count.stage', { count: latest.count })}</span>
         </span>
       </Link>
 
