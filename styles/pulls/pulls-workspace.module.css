@@ -93,7 +93,7 @@
    the side-by-side column's left rule and 24px indent above 1000px, which here was a
    45px stub of rule beside "Chances per operator"; on a phone the chances disclosure
    added a second rule 30px under the first. */
-.goalEditor :global(.pulls-goals-outcome) { display: block; margin-top: 10px; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--line); }
+.goalEditor :global(.pulls-goals-outcome) { display: block; margin-top: 10px; padding: 8px 0 0; border-left: 0; border-top: 1px solid var(--line); }
 .goalEditor :global(.pulls-copy-details) { border-top: 0; }
 .goalEditor :global(.pulls-odds-headline) { display: none; }
 .goalEditor :global(.pulls-odds-result) { min-height: 0; }
