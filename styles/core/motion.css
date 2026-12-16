@@ -1768,7 +1768,7 @@
     transition: scale var(--dur-1) linear;
   }
   .roster-card:focus-visible .avatar > img,
-  .front-featured-op:focus-visible .front-featured-op-art img,
+  .front-featured-op:focus-visible .front-featured-op-art img:not(.front-featured-op-fill),
   .enemy-tile:focus-visible .enemy-tile-art { scale: 1.055; }
 
   /* Wide art comes forward the same way, a little less: the Terminal's lead, the Exploration
@@ -1819,7 +1819,7 @@
       box-shadow: var(--shadow-lift);
     }
     .roster-card:hover .avatar > img,
-    .front-featured-op:hover .front-featured-op-art img,
+    .front-featured-op:hover .front-featured-op-art img:not(.front-featured-op-fill),
     .enemy-tile:hover .enemy-tile-art { scale: 1.055; }
     :is(.terminal-lead, .explore-hero, .stage-card, .skin-plan-card):not(.mapless):hover :is(.terminal-lead-art, .explore-hero-art, .stage-card-art, .skin-plan-art) img,
     :root[data-edition="endfield"] a:hover [data-ef-zoom] { scale: 1.045; }

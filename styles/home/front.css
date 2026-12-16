@@ -603,7 +603,7 @@ button.front-events-dot {
   .front-featured-op { --share: var(--row-narrow); }
   .front-featured-lineup[data-listed] { height: 364px; }
   .front-featured-lineup[data-returning] { height: 460px; }
-  .front-featured-ops[data-rows] .front-featured-op-art img { object-position: 50% 15%; }
+  .front-featured-ops[data-rows] .front-featured-op-art:not([data-square]) img { object-position: 50% 15%; }
 }
 @container featured (max-width: 300px) {
   .front-featured-ops[data-rows] .front-featured-op-name { font-size: 11px; }
@@ -788,7 +788,7 @@ button.front-events-dot {
 .front-returning-note { margin: 0 0 6px; font-size: 11px; line-height: 1.4; }
 /* Tall enough for a whole face over a name of two lines. */
 .front-returning-ops .front-featured-ops { flex: none; height: 140px; }
-.front-returning-ops .front-featured-op-art img { object-position: 50% 18%; }
+.front-returning-ops .front-featured-op-art:not([data-square]) img { object-position: 50% 18%; }
 
 /* Picture cards carry no resting frame: the art already says they can be clicked
    (maintainer, 2026-09-26). Hover draws the teal edge above; keyboard focus does too. */
