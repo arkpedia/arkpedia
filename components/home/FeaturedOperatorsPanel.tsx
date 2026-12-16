@@ -26,7 +26,7 @@ function OperatorRow({ operators, onSelect }: { operators: BannerOperator[]; onS
   const t = useSiteText(HOME_TEXT);
   return <div className="front-featured-ops-row">
     {operators.map(op => <button type="button" key={`${op.rarity}-${op.name}`} onClick={() => onSelect(op)} className="front-featured-op btn-bare" title={officialNames.operatorName(op.name)} aria-label={t('featured.view', { operator: officialNames.operatorName(op.name) })} aria-haspopup="dialog">
-      <Image src={iconPathFor(op.name, op.rarity)} alt="" width={48} height={48} className={`tier-${op.rarity}`} />
+      <Image src={iconPathFor(op.name, op.rarity)} alt="" width={36} height={36} className={`tier-${op.rarity}`} />
       <span className="front-featured-op-meta">
         <span className="front-featured-op-name">{officialNames.operatorName(op.name)}</span>
         <Rarity n={op.rarity} className="front-featured-op-rarity" />

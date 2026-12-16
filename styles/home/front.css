@@ -494,8 +494,8 @@ button.front-events-dot {
   left: 6px;
 }
 
-/* Featured Operators panel -- the selected banner's rate-up operators as row cards, two to a
-   row: portrait, name and rarity on a quiet framed ground (the portrait is a small part of the
+/* Featured Operators panel -- the selected banner's rate-up operators as row cards, as many to a
+   row as fit: portrait, name and rarity on a quiet framed ground (the portrait is a small part of the
    button, so it keeps a resting edge, unlike the picture cards). The count is the banner's, not
    a design constant: an upcoming pool lists three, Joint Operation ten, Orienteering twelve. */
 .front-featured-lineups { display: grid; }
@@ -504,18 +504,18 @@ button.front-events-dot {
 .front-featured-lineup,
 .front-featured-lineup-room { grid-area: 1 / 1; min-width: 0; }
 .front-featured-lineup-room { visibility: hidden; pointer-events: none; }
+/* Three to a row beside the banner, and never fewer than two, so a short lineup leaves little of
+   the longest one's room blank. 143px is the narrowest card every operator's name fits; a phone's
+   two to a row can be narrower, so its names are a size smaller. */
 .front-featured-ops-row {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(min(143px, calc(50% - 3px)), 1fr));
+  gap: 6px;
 }
-@media (max-width: 380px) {
-  .front-featured-ops-row { grid-template-columns: minmax(0, 1fr); }
-}
-/* One height for every card, a two-line name's: 66px holds its 36px, the stars' 13px and the
+/* One height for every card, a two-line name's: 54px holds its 29px, the stars' 13px and the
    card's own inset, so a lineup's height is its count and nothing else. */
 .front-featured-op,
-.front-featured-op-room { min-height: 66px; }
+.front-featured-op-room { min-height: 54px; }
 /* An operator preview button, framed like any control; the portrait's bottom edge is its
    rarity (.tier-N). */
 .front-featured-op {
@@ -524,10 +524,10 @@ button.front-events-dot {
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   width: 100%;
   min-width: 0;
-  padding: 6px 10px 6px 6px;
+  padding: 4px;
   border: 1px solid var(--card-border);
   border-radius: var(--radius);
   text-align: left;
@@ -543,7 +543,7 @@ button.front-events-dot {
 @media (hover: hover) {
   .front-featured-op:hover { color: var(--teal); border-color: var(--teal); }
 }
-.front-featured-op-meta { display: grid; gap: 2px; min-width: 0; }
+.front-featured-op-meta { display: grid; gap: 1px; min-width: 0; }
 .front-featured-op-name {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -552,8 +552,11 @@ button.front-events-dot {
   overflow-wrap: anywhere;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 15px;
-  line-height: 1.2;
+  font-size: 13px;
+  line-height: 1.1;
+}
+@media (max-width: 380px) {
+  .front-featured-op-name { font-size: 12px; }
 }
 .front-featured-op-rarity { font-size: 11px; line-height: 13px; }
 
