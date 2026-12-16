@@ -441,6 +441,9 @@ button.pulls-past-name:hover, button.pulls-past-name[aria-expanded="true"] { col
 .free-op-welfare-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .free-op-welfare-card { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 18px; align-content: start; min-width: 0; padding: 16px 12px 12px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--panel); }
 .free-op-welfare-card:hover, .free-op-welfare-card:focus-within { border-color: var(--teal); }
+/* The card wears its button's focus ring: the button draws none, and an edge alone could not
+   tell focus from a resting pointer. */
+.free-op-welfare-card:has(.free-op-welfare-open:focus-visible) { outline: 2px solid var(--teal); outline-offset: 2px; }
 .btn-bare.free-op-welfare-open { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; grid-template-rows: auto auto auto; align-items: center; row-gap: 2px; min-width: 0; padding: 0; text-align: left; cursor: pointer; }
 .btn-bare.free-op-welfare-open:focus-visible { outline: none; }
 .free-op-welfare-portrait { grid-row: 1 / span 3; align-self: start; }

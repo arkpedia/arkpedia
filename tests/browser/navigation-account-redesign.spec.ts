@@ -122,6 +122,7 @@ test('About keeps its width when the unread dot becomes a chevron', async ({ pag
   await page.goto('/');
   const about = page.locator('.site-nav').getByRole('button', { name: 'About', exact: true });
   await expect(about.locator('.nav-new-dot')).toHaveCount(1);
+  await page.evaluate(() => document.fonts.ready);
   const before = await about.evaluate(element => element.getBoundingClientRect().width);
   if (process.env.ARKPEDIA_QA_CAPTURE) await page.screenshot({ path: `${process.env.ARKPEDIA_QA_CAPTURE}/about-unread.png`, clip: { x: 0, y: 0, width: 1440, height: 64 } });
   await about.click();

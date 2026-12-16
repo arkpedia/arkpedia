@@ -337,9 +337,13 @@
   padding-top: 0;
 }
 .panel summary {
+  position: relative;
   cursor: pointer;
   font-weight: 600;
 }
+/* A 24px target without moving anything: the line keeps its size, an invisible layer
+   around it takes the press. */
+.panel summary::before { content: ''; position: absolute; inset: -3px 0; }
 .panel summary:hover {
   color: var(--teal);
 }

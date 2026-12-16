@@ -36,7 +36,7 @@ interface PageHeaderProps {
 
 /**
  * The page header every page opens with: a mono teal eyebrow, the h1 in Rajdhani
- * 700 uppercase (30px, 24px at <=720), an optional lede and actions, and a --line-soft
+ * 700 uppercase (30px to 36px with the window, 26px at <=720), an optional lede and actions, and a --line-soft
  * hairline, all inside the 1320px frame with the --page-gutter.
  *
  * It emits exactly the markup the reference pages (/operators, /gacha) were written

@@ -18,7 +18,7 @@
    24px target drawn around it by padding the margin takes back. */
 /* Two classes deep: .btn-bare resets font and colour, and module order is not guaranteed. */
 .switch .label {
-  font: italic 400 10px/1 var(--font-body);
+  font: italic 400 11px/1 var(--font-body);
   color: var(--text-faint);
   letter-spacing: normal;
   text-transform: none;

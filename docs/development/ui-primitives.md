@@ -20,7 +20,7 @@ The canonical style is the `/operators` list page plus `/gacha`, as decided on 2
 - **Don't mark a box's state with a coloured stripe down one side** (a border-left/right or inline-start/end 2px or wider, a sideways inset shadow, or a pseudo-element bar). A coloured state is a full 1px border in that colour, usually mixed 45-60% toward transparent (`.poll-banner-surface[data-verdict]`, `.recipe-row.short`, the Admin rows' tones); an inset ring `box-shadow: inset 0 0 0 1px var(--teal)` where a row must not shift (the Terminal's tab column on a phone); or, on a picture card with no resting frame, a 7px status dot ahead of its text (`.regular-now-dot`). Where the stripe's extra pixels sat in the padding, the padding takes them back, so the words keep their edge and the box its height. A quote or rule line that marks no state is a 1px hairline at most. `audit:styles` (`sideStripe`, strict) fails a new one, on Endfield's own sheets too.
 - Buttons are Rajdhani, uppercase, with 0.09em tracking.
 - Controls in a row are one height, `--control-h` (36px, 40px at ≤720), and share one centre line.
-- The page header has a mono teal eyebrow above a 30px Rajdhani h1.
+- The page header has a mono teal eyebrow above a 30 to 36px Rajdhani h1.
 - Everything sits in a 1040px frame with 24px gutters.
 - Radii come from the 2–4px family.
 - The operator detail page (`OperatorPage.module.css`) is being brought in line with this style. It is not a second reference. The one thing taken from it is `StyledSelect`.
@@ -219,7 +219,7 @@ These apply to every page with no opt-in:
 
 ### PageHeader
 
-The eyebrow, the h1 (30px, 24px at ≤720), an optional lede, optional actions, and the hairline. It renders the same markup as the reference pages.
+The eyebrow, the h1 (30px to 36px with the window, 26px on a 30px line at ≤720), an optional lede, optional actions, and the hairline. It renders the same markup as the reference pages.
 
 ```tsx
 import PageHeader from '@/components/ui/PageHeader';

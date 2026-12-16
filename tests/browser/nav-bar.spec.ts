@@ -73,10 +73,10 @@ test('the "/" key beside the search takes only the room the menus leave', async 
   expect(english).toMatchObject({ shown: true, height: 36, withKey: english.without });
   await page.setViewportSize({ width: 1279, height: 900 });
   expect(await measure()).toMatchObject({ shown: false, width: 36, height: 36 });
-  // Vietnamese menus fill the bar: the button is the plain magnifier and no menu loses a pixel.
+  // Russian menus fill the bar: the button is the plain magnifier and no menu loses a pixel.
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/schedule?lang=vi');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'vi');
+  await page.goto('/schedule?lang=ru');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   await page.evaluate(() => document.fonts.ready);
   const long = await measure();
   expect(long).toMatchObject({ shown: false, width: 36, height: 36, withKey: long.without });
