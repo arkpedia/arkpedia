@@ -15,8 +15,8 @@ import { renderOnHost } from './host-clock';
 // invented; the windows are People, A People's (closing 2026-09-30T11:00Z).
 const start = new Date('2026-09-16T15:00:00Z'), end = new Date('2026-09-30T11:00:00Z');
 const ongoing: GameEvent[] = [{ name: 'Fixture Event', poster: null, year: 2026, dateRange: '2026/09/16–2026/09/30', start, end }];
-const upcoming: GameEvent = { name: 'Fixture Next Event', poster: null, year: 2026, dateRange: '2026/10/14–2026/10/28',
-  start: new Date('2026-10-14T15:00:00Z'), end: new Date('2026-10-28T11:00:00Z') };
+const upcoming: GameEvent[] = [{ name: 'Fixture Next Event', poster: null, year: 2026, dateRange: '2026/10/14–2026/10/28',
+  start: new Date('2026-10-14T15:00:00Z'), end: new Date('2026-10-28T11:00:00Z') }];
 const material = (name: string, label: string): FarmingMaterial => ({
   name, icon: `/material-icons/${name}.webp`, stages: [{ label, kind: 'eventActive', startAt: start.toISOString(), endAt: end.toISOString() }],
 });

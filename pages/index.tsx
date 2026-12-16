@@ -38,7 +38,7 @@ import {
   GameEvent,
   GachaBannerWithWindow,
   getOngoingEvents,
-  getNextUpcomingEvent,
+  getUpcomingEvents,
   getHomeGachaBanners,
   getOngoingSkins,
 } from '@/lib/home/frontPageContent';
@@ -63,7 +63,7 @@ type SerializedGachaBanner = Omit<GachaBannerWithWindow, 'start' | 'end'> & { st
 
 interface Props {
   ongoingEvents: SerializedGameEvent[];
-  upcomingEvent: SerializedGameEvent | null;
+  upcomingEvents: SerializedGameEvent[];
   ongoingBanners: SerializedGachaBanner[];
   ongoingSkins: Skin[];
   /** Per-server direct skin windows (open now or unlocking within 48h) so the carousel
@@ -94,7 +94,7 @@ interface Props {
 
 export default function HomePage({
   ongoingEvents: globalOngoing,
-  upcomingEvent: globalUpcoming,
+  upcomingEvents: globalUpcoming,
   ongoingBanners: globalBanners,
   ongoingSkins: globalSkins,
   skinSchedule,
@@ -116,28 +116,27 @@ export default function HomePage({
      the panel's category order. */
   const selected = useMemo(() => {
     const ongoingSkins = selectHomeCarouselSkins(globalSkins, skinSchedule, server, now);
-    if (server === 'en') return { ongoingEvents: globalOngoing, upcomingEvent: globalUpcoming, ongoingBanners: globalBanners, ongoingSkins };
+    if (server === 'en') return { ongoingEvents: globalOngoing, upcomingEvents: globalUpcoming, ongoingBanners: globalBanners, ongoingSkins };
     const ongoingEvents = regionalGameEvents(globalOngoing, schedule, server).filter(event => now < Date.parse(event.shopEndAt ?? event.end));
-    const [upcomingEvent = null] = regionalGameEvents(globalUpcoming ? [globalUpcoming] : [], schedule, server);
+    const upcomingEvents = regionalGameEvents(globalUpcoming, schedule, server).filter(event => now < Date.parse(event.shopEndAt ?? event.end));
     const ongoingBanners = regionalBanners(globalBanners, schedule, server).map(banner => {
       const window = parseBannerWindow(banner);
       return window ? { ...banner, start: window.start.toISOString(), end: window.end.toISOString() } : banner;
     }).filter(banner => now < Date.parse(banner.end));
-    return { ongoingEvents, upcomingEvent, ongoingBanners, ongoingSkins };
+    return { ongoingEvents, upcomingEvents, ongoingBanners, ongoingSkins };
   }, [server, schedule, now, globalOngoing, globalUpcoming, globalBanners, globalSkins, skinSchedule]);
-  const { ongoingEvents, upcomingEvent, ongoingBanners, ongoingSkins } = selected;
+  const { ongoingEvents, upcomingEvents, ongoingBanners, ongoingSkins } = selected;
   const farmableMaterials = useMemo(() => server === 'en' ? globalMaterials : getEventFarmingMaterials(schedule?.farming ?? []), [globalMaterials, server, schedule]);
   useEffect(() => {
     document.body.classList.add('front-page-no-scroll');
     return () => document.body.classList.remove('front-page-no-scroll');
   }, []);
 
-  const deserializedEvents: GameEvent[] = ongoingEvents.map((e) => ({ ...e, start: new Date(e.start), end: new Date(e.end) }));
-  const deserializedUpcoming: GameEvent | null = upcomingEvent
-    ? { ...upcomingEvent, start: new Date(upcomingEvent.start), end: new Date(upcomingEvent.end) }
-    : null;
-  const canFarmEventCurrency = [...deserializedEvents, deserializedUpcoming].some(event => event
-    && event.start.getTime() <= now && now < event.end.getTime()
+  const withDates = (e: SerializedGameEvent): GameEvent => ({ ...e, start: new Date(e.start), end: new Date(e.end) });
+  const deserializedEvents = ongoingEvents.map(withDates);
+  const deserializedUpcoming = upcomingEvents.map(withDates);
+  const canFarmEventCurrency = [...deserializedEvents, ...deserializedUpcoming].some(event =>
+    event.start.getTime() <= now && now < event.end.getTime()
     && eventHasStore(event.name, eventShopEnd(event) !== null));
   const deserializedBanners: GachaBannerWithWindow[] = ongoingBanners.map((b) => ({ ...b, start: new Date(b.start), end: new Date(b.end) }));
 
@@ -197,7 +196,6 @@ async function finalizeHome(props: Props, context: GetStaticPropsContext): Promi
     return window ? [{ ...event, ...window }] : [];
   });
   const serialize = (event: GameEvent) => ({ ...event, start: event.start.toISOString(), end: event.end.toISOString() });
-  const upcoming = getNextUpcomingEvent(now, events);
   const [videoContext, communityVideos] = await Promise.all([
     loadVideoDiscoveryContext(props.now), communityVideoSource(context).then(placedCommunityVideos),
   ]);
@@ -208,7 +206,7 @@ async function finalizeHome(props: Props, context: GetStaticPropsContext): Promi
   }).sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())[0] || null;
   // JP and KR read these same panels with their own dates (HomePage), so no other calendar ships.
   const ongoingEvents = getOngoingEvents(now, events).map(serialize);
-  const upcomingEvent = upcoming ? serialize(upcoming) : null;
+  const upcomingEvents = getUpcomingEvents(now, events).map(serialize);
   const bannerCalendar = events?.map(event => ({
     name: event.name,
     start: event.start,
@@ -221,7 +219,7 @@ async function finalizeHome(props: Props, context: GetStaticPropsContext): Promi
      rest of the table (skin windows, farming, the weekly and SSS calendars) stays whole. */
   const tables = (rest as Props & { __contentTables?: Record<string, unknown> }).__contentTables;
   const sliced = regional && stripRegionalTimingSources(regionalScheduleSlice(regional, {
-    events: [...ongoingEvents.map(event => event.name), ...(upcomingEvent ? [upcomingEvent.name] : [])],
+    events: [...ongoingEvents, ...upcomingEvents].map(event => event.name),
     banners: ongoingBanners.map(banner => banner.name),
   }));
   /* The farming rows the same way: the Events panel lists a stage only while its window runs
@@ -239,7 +237,7 @@ async function finalizeHome(props: Props, context: GetStaticPropsContext): Promi
     ? { ...rawSkinSchedule, extraSkins: await withSkinArtwork(rawSkinSchedule.extraSkins) }
     : undefined;
   return { ...rest, ...(lightTables ? { __contentTables: lightTables } : {}),
-    ongoingEvents, upcomingEvent, ongoingBanners,
+    ongoingEvents, upcomingEvents, ongoingBanners,
     farmableMaterials: rest.farmableMaterials.map(material => ({ ...material, stages: material.stages.filter(stage => !stage.endAt || Date.parse(stage.endAt) > props.now) })).filter(material => material.stages.length),
     // What is on sale now, as /skins' Available now tab has it. A release from before the
     // windows were stored falls back to the old match against running events.
@@ -259,7 +257,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/',
     readShippedTable<EventStoreCatalogue>('event-stores.json'),
   ]);
   return { props: {
-    ongoingEvents: [], upcomingEvent: null, ongoingBanners: [], ongoingSkins: [],
+    ongoingEvents: [], upcomingEvents: [], ongoingBanners: [], ongoingSkins: [],
     farmableMaterials: getEventFarmingMaterials((await import('@/data/event-farming.json')).default.drops), featuredStream: null, featuredVideo: null, featuredVideos: [], earliestCommunityEvent: null,
     maintenance: readMaintenanceWindows(),
     // Stored in the data release, consumed on the server, and never sent to the browser.
