@@ -61,7 +61,7 @@ export default function OperatorSkills({ operator, record }: { operator: Operato
 export function Traits({ items }: { items: OperatorRecord['talents'] | OperatorRecord['potentials'] }) {
   return <div className={styles.traits}>
     {items.map((item, index) => <div className="op-skill-step-detail" key={index}>
-      <div className={page.skillTitleVariant}>
+      <div className={styles.traitTitle}>
         <h3 className={`entity-title entity-title-sm entity-title-name ${page.selectedSkill}`}>
           {item.name === '???' ? 'Not revealed' : item.name}
         </h3>

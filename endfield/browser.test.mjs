@@ -532,6 +532,13 @@ for (const width of [1440, 390]) {
     await expect(page.locator('#operator-battle dl')).toContainText('DMG Multiplier');
     await expect(page.locator('#operator-talents')).toContainText('Friendly Presence');
     await expect(page.locator('#operator-potential')).toContainText('Potential 5');
+    // Painted, not only in the document: toContainText passes on hidden words.
+    for (const section of ['#operator-talents', '#operator-potential']) {
+      const names = page.locator(section).locator('h3');
+      assert.ok(await names.count() > 0, `${section} lists its entries`);
+      for (const name of await names.all()) await expect(name).toBeVisible();
+      for (const tag of await page.locator(section).locator('.label-tag').all()) await expect(tag).toBeVisible();
+    }
     await jump.click();
     await page.getByRole('option', { name: 'Files', exact: true }).click();
     await expect(page).toHaveURL(/#files$/);
