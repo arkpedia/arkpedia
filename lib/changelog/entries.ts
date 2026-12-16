@@ -46,6 +46,14 @@ export const CHANGELOG: ChangelogEntry[] = [
       title: 'Every event opening soon on the home page',
       detail: 'Events now lists all that open within a week, so two starting together both show, not just the first.',
       href: '/',
+    }, {
+      title: 'Pull odds for every plan',
+      detail: 'Long budgets and many wanted copies no longer get refused: the Pull Planner now gives a chance for every plan.',
+      href: '/pull-planner',
+    }, {
+      title: 'Smoother animated outfit entrances',
+      detail: 'An entrance now plays over its outfit\'s own art instead of black, and the white at its end no longer lingers.',
+      href: '/skins',
     }],
   },
   {
