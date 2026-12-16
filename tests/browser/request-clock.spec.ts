@@ -49,8 +49,15 @@ for (const timezoneId of ['Europe/Berlin', 'America/Los_Angeles', 'Pacific/Auckl
         page.on('pageerror', (error) => errors.push(error.message));
         page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
         await page.clock.setFixedTime(new Date('2027-03-15T03:00:00Z'));
+        // A request that never ends holds `networkidle` until the test times out, which names no
+        // request: fail first, and say which it was (2026-12-16, a different page each run).
+        const open = new Map<object, string>();
+        page.on('request', request => open.set(request, request.url()));
+        for (const ended of ['requestfinished', 'requestfailed'] as const) page.on(ended as 'requestfinished', request => open.delete(request));
         await page.goto(route);
-        await page.waitForLoadState('networkidle');
+        await page.waitForLoadState('networkidle', { timeout: 22_000 }).catch(() => {
+          throw new Error(`${route} never went idle. Still open: ${[...open.values()].join(', ') || 'nothing (requests kept starting)'}`);
+        });
         if (route === '/obtain-method') await expect(page.locator('.roster-class-branch', { hasText: /days until/ }).first()).toBeVisible();
         if (route === "/world") {
           // The event list and the map are always drawn (an ended event says Ended), and
