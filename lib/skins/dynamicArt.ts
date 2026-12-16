@@ -381,6 +381,17 @@ export interface ScreenBox { x: number; y: number; width: number; height: number
  *  screen; a portrait phone shows this much of the width, the scene going on above and below. */
 export const MIN_ENTRANCE_ASPECT = 0.75;
 
+/** The aspect entrance scenes are authored for (the game's 1920 x 1080 reference screen): past it, a scene
+ *  that names no maxAspect of its own has nothing drawn (Civilight Eterna's Condolence ends on a straight line
+ *  at 16:9 on a 21:9 view), so its frame stops there and melts into the backdrop. */
+export const AUTHORED_ASPECT = 16 / 9;
+
+/** The widest aspect to show an entrance's scene at: its own maxAspect, else AUTHORED_ASPECT when its scene
+ *  (layers) was exported; null for an older model, whose bare skeleton stands on the poster at any width. */
+export function entranceMaxAspect(entrance: Pick<DynamicEntrance, 'maxAspect' | 'layers'>): number | null {
+  return entrance.maxAspect ?? (entrance.layers ? AUTHORED_ASPECT : null);
+}
+
 /**
  * Where the entrance's camera frame lies on the whole view (`full`), and the view that draws it there.
  * The camera's height fills the view's height, its width coming from the view's aspect, as the game fills
@@ -465,7 +476,8 @@ export function parseDynamicModel(value: unknown): DynamicModel {
     const { end, background, maxAspect, layers: entranceLayers } = model.entrance as Partial<DynamicEntrance>;
     if (end != null && !(finite(end) && end > 0)) fail('entrance end');
     if (background != null && !colour(background)) fail('entrance background');
-    if (maxAspect != null && !(finite(maxAspect) && maxAspect >= 1)) fail('entrance maxAspect');
+    // Any positive aspect, as the assets repository's validator allows; entranceFrame clamps a narrow one.
+    if (maxAspect != null && !(finite(maxAspect) && maxAspect > 0)) fail('entrance maxAspect');
     if (entranceLayers != null && !(typeof entranceLayers === 'object' && ENTRANCE_LAYERS.test(String(entranceLayers.file)))) fail('entrance layers');
     entrance = {
       ...parts, camera: parseEntranceCamera(model.entrance.camera, fail), audio: audio ? { file: audio.file, duration: audio.duration } : null,

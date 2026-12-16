@@ -4,7 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { pages, pathToTarget } from './browser-graph';
 import {
-  animationButtons, appearanceSkinId, assertDynamicArtIndex, cameraAt, coveredFrom, entranceBackground, entranceFrame, entranceTime, fadesAt,
+  animationButtons, appearanceSkinId, assertDynamicArtIndex, cameraAt, coveredFrom, entranceBackground, entranceFrame, entranceMaxAspect, entranceTime, fadesAt,
   handoverIn, handoverOut, openingPlan, operatorDynamicArt, parseDynamicModel, pressPlan, restingView, viewBetween, viewOver, COVERED_BEAT,
   HANDOVER_IN_SECONDS, MIN_ENTRANCE_ASPECT,
   skinDynamicArt, type DynamicArtIndex,
@@ -428,13 +428,20 @@ test('an entrance\'s scene, time, clear colour and widest aspect are read (absen
   const older = parseDynamicModel(modelWith(RED_COUNTESS)).entrance!;
   assert.deepEqual([older.end, older.background, older.maxAspect, older.layers], [null, null, null, null]);
   assert.equal(parseDynamicModel(entranceWith({ end: null, background: null, maxAspect: null, layers: null })).entrance!.layers, null);
+  // A narrow scene is the frame's to clamp (as the assets validator allows any positive aspect), not a broken model.
+  assert.equal(parseDynamicModel(entranceWith({ maxAspect: 0.5 })).entrance!.maxAspect, 0.5);
+  // With its scene exported, an entrance that names no widest aspect is shown at most at the authored 16:9; an older model at any width.
+  const layers = { file: 'entrance/layers.json' };
+  assert.equal(entranceMaxAspect({ maxAspect: null, layers }), 16 / 9);
+  assert.equal(entranceMaxAspect({ maxAspect: 2, layers }), 2);
+  assert.equal(entranceMaxAspect({ maxAspect: null, layers: null }), null);
   // The scene's file lies in the folder's own entrance/ and nowhere else: never up, across, absolute or elsewhere.
   for (const file of ['layers.json', '../entrance/layers.json', 'entrance/../layers.json', 'entrance/sub/layers.json', '/entrance/layers.json',
     'https://example.com/entrance/layers.json', 'other/layers.json', 'entrance/layers.webp', 'entrance/.json']) {
     assert.throws(() => parseDynamicModel(entranceWith({ layers: { file } })), /entrance layers/, file);
   }
   for (const [fields, message] of [[{ end: 0 }, /entrance end/], [{ end: '12' }, /entrance end/], [{ background: [1, 1] }, /entrance background/],
-    [{ background: [0, 0, 2] }, /entrance background/], [{ maxAspect: 0.5 }, /entrance maxAspect/], [{ maxAspect: Infinity }, /entrance maxAspect/]] as const) {
+    [{ background: [0, 0, 2] }, /entrance background/], [{ maxAspect: 0 }, /entrance maxAspect/], [{ maxAspect: Infinity }, /entrance maxAspect/]] as const) {
     assert.throws(() => parseDynamicModel(entranceWith(fields)), message, JSON.stringify(fields));
   }
   // The prefabs' template grey clears to the backdrop; a colour of the scene's own is kept.

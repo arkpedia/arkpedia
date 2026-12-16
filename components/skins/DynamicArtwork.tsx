@@ -7,7 +7,7 @@ import { artworkVoicePack, type ArtworkVoicePack } from '@/lib/skins/artworkVoic
 import type { spine as Spine } from '@/lib/vendor/spine-3.8/spine-webgl';
 import { premultipliedTexture } from '@/lib/spine/premultipliedTexture';
 import {
-  ANIMATION_MIX, HANDOVER_SECONDS, INTRO_ANIMATION, TOUCH_ANIMATION, cameraAt, entranceBackground, entranceFrame, entranceTime, fadesAt, handoverIn, handoverOut,
+  ANIMATION_MIX, HANDOVER_SECONDS, INTRO_ANIMATION, TOUCH_ANIMATION, cameraAt, entranceBackground, entranceFrame, entranceMaxAspect, entranceTime, fadesAt, handoverIn, handoverOut,
   openingPlan, parseDynamicModel, pressPlan, restingView, viewBetween, viewOver, type DynamicModel, type ScreenBox, type View,
 } from '@/lib/skins/dynamicArt';
 import { layerClock, parseDynamicLayers, partRanges, type DynamicLayers, type LayerClock } from '@/lib/skins/dynamicLayers';
@@ -43,8 +43,9 @@ import { SKINS_TEXT } from './strings';
  * renderers as the illustration, on the entrance's own clock, over its camera's clear colour
  * (entrance.background). While it plays, the canvas fills the whole view as the game fills the screen
  * (the camera's height kept, its width from the view's aspect, lib/skins/dynamicArt.ts entranceFrame),
- * the controls on a shade over it; where the scene ends inside the view (past its maxAspect, a portrait
- * phone's band, or an older model's bare skeleton) it melts into a backdrop of its own colours, blurred.
+ * the controls on a shade over it; where the scene ends inside the view (past its maxAspect or the authored
+ * 16:9, entranceMaxAspect; a portrait phone's band; or an older model's bare skeleton) it melts into a
+ * backdrop of its own colours, blurred, its edges carried on outwards.
  * The illustration takes over at the game's time (entrance.end, or for an older model a beat after the
  * fades cover the screen for good, entranceTime) and settles from the whole view into the still
  * picture's box; a press that cuts the entrance short settles the same way. The soundtrack plays on.
@@ -419,9 +420,14 @@ function createScene(context: SpineContext, skeleton: Spine.Skeleton, files: Lay
   };
 }
 
-/** How far an entrance's frame melts into the backdrop where it ends inside the view: this share of the
- *  frame's shorter side. */
-const FRAME_FEATHER = 0.06;
+/** How far into an entrance's frame it melts into the backdrop where it ends inside the view: as wide as the
+ *  gap between the frame's edge and the view's, at most FRAME_FEATHER_MAX of the frame along that axis, at
+ *  least FRAME_FEATHER_MIN of its shorter side. Inside the frame only: past it the canvas may hold what the
+ *  scene was not made to show (Condolence draws dark there). */
+const FRAME_FEATHER_MAX = 0.12;
+const FRAME_FEATHER_MIN = 0.06;
+/** The share of the frame, along the axis it ends on, carried on past its edge as the backdrop there. */
+const BACKDROP_EDGE = 0.04;
 /** The backdrop around and under an entrance's scene (its own colours, blurred): how much of each new frame
  *  it takes, so a cut changes it over a few frames rather than flickering. */
 const BACKDROP_BLEND = 0.3;
@@ -436,17 +442,23 @@ const POSTER_DIM = 0.55;
 /** The colour under an entrance whose model names none: the view's own scrim (skins.css .skin-zoom-overlay). */
 const SCRIM: [number, number, number] = [4 / 255, 7 / 255, 10 / 255];
 
+/** Whether an entrance's frame ends inside the view (narrower or shorter than it). */
+const framed = (frame: ScreenBox | null, full: ScreenBox): frame is ScreenBox =>
+  !!frame && (frame.width < full.width - 1 || frame.height < full.height - 1);
+
 /** The canvas's mask while an entrance's frame is narrower or shorter than the view: opaque inside the frame,
- *  melting to nothing across its edges (FRAME_FEATHER). Empty when the frame fills the view. */
+ *  melting to nothing across its edges, as wide as the gap allows (FRAME_FEATHER_*). Empty when the frame
+ *  fills the view. */
 function frameMask(frame: ScreenBox, full: ScreenBox): string {
-  const f = (FRAME_FEATHER * Math.min(frame.width, frame.height)) / 2;
-  const band = (direction: string, from: number, length: number) => {
+  const least = FRAME_FEATHER_MIN * Math.min(frame.width, frame.height);
+  const band = (direction: string, from: number, length: number, whole: number) => {
+    const f = Math.max(least, Math.min((whole - length) / 2, length * FRAME_FEATHER_MAX));
     const px = (n: number) => `${n.toFixed(1)}px`;
-    return `linear-gradient(${direction}, transparent ${px(from - f)}, #000 ${px(from + f)}, #000 ${px(from + length - f)}, transparent ${px(from + length + f)})`;
+    return `linear-gradient(${direction}, transparent ${px(from)}, #000 ${px(from + f)}, #000 ${px(from + length - f)}, transparent ${px(from + length)})`;
   };
   const masks: string[] = [];
-  if (frame.width < full.width - 1) masks.push(band('to right', frame.x, frame.width));
-  if (frame.height < full.height - 1) masks.push(band('to bottom', frame.y, frame.height));
+  if (frame.width < full.width - 1) masks.push(band('to right', frame.x, frame.width, full.width));
+  if (frame.height < full.height - 1) masks.push(band('to bottom', frame.y, frame.height, full.height));
   return masks.join(', ');
 }
 
@@ -646,7 +658,7 @@ function createPlayer(spine: SpineRuntime, host: HTMLElement, files: Awaited<Ret
       if (inEntrance) {
         const t = entrance?.state.getCurrent(0)?.trackTime ?? 0;
         if (!camera) return { view: lastView = viewOver(rest, box, full), layers: [], frame: null, backdrop: 1 };
-        const shot = entranceFrame(cameraAt(camera, t), full, entranceModel?.maxAspect ?? null);
+        const shot = entranceFrame(cameraAt(camera, t), full, entranceModel ? entranceMaxAspect(entranceModel) : null);
         lastView = shot.view;
         const layers = fadesAt(camera, t);
         const rising = handoverIn(camera, t, leaveAt);
@@ -665,6 +677,8 @@ function createPlayer(spine: SpineRuntime, host: HTMLElement, files: Awaited<Ret
     };
     let veilCss = '';
     let maskCss = '';
+    // The entrance's frame while it ends inside the view (null: it fills the view, or the box at rest).
+    let shownFrame: ScreenBox | null = null;
     let backdropOpacity = '';
     const show = ({ view, layers, frame, backdrop: under }: ReturnType<typeof framing>) => {
       scene.camera.position.x = view.x;
@@ -683,7 +697,8 @@ function createPlayer(spine: SpineRuntime, host: HTMLElement, files: Awaited<Ret
       }
       // Where the scene was not made (past its widest aspect, or above and below a portrait phone's band),
       // its edge melts into the backdrop instead of stopping on a line.
-      const mask = frame && mode === 'full' ? frameMask(frame, full) : '';
+      shownFrame = mode === 'full' && framed(frame, full) ? frame : null;
+      const mask = shownFrame ? frameMask(shownFrame, full) : '';
       if (mask !== maskCss) {
         maskCss = mask;
         canvas.style.setProperty('mask-image', mask || null);
@@ -719,7 +734,26 @@ function createPlayer(spine: SpineRuntime, host: HTMLElement, files: Awaited<Ret
         sampled.globalAlpha = 1;
       }
       // Read in the same task the frame was drawn in: the drawing buffer is still there.
-      sampled.drawImage(canvas, 0, 0, sample.width, sample.height);
+      const frame = inEntrance && entranceShown?.layers ? shownFrame : null;
+      if (frame && full.width && full.height) {
+        // The scene ends inside the view: past its edges the backdrop carries on its edge's own colours (a
+        // strip of it stretched outwards; the whole frame stretched under the corners), not the view's dark.
+        const kx = canvas.width / full.width, ky = canvas.height / full.height;
+        const ux = sample.width / full.width, uy = sample.height / full.height;
+        const [sx, sy, sw, sh] = [frame.x * kx, frame.y * ky, frame.width * kx, frame.height * ky];
+        const [dx, dy, dw, dh] = [frame.x * ux, frame.y * uy, frame.width * ux, frame.height * uy];
+        const ew = Math.max(1, sw * BACKDROP_EDGE), eh = Math.max(1, sh * BACKDROP_EDGE);
+        sampled.drawImage(canvas, sx, sy, sw, sh, 0, 0, sample.width, sample.height);
+        if (dy > 0) {
+          sampled.drawImage(canvas, sx, sy, sw, eh, dx, 0, dw, dy);
+          sampled.drawImage(canvas, sx, sy + sh - eh, sw, eh, dx, dy + dh, dw, sample.height - dy - dh);
+        }
+        if (dx > 0) {
+          sampled.drawImage(canvas, sx, sy, ew, sh, 0, dy, dx, dh);
+          sampled.drawImage(canvas, sx + sw - ew, sy, ew, sh, dx + dw, dy, sample.width - dx - dw, dh);
+        }
+        sampled.drawImage(canvas, sx, sy, sw, sh, dx, dy, dw, dh);
+      } else sampled.drawImage(canvas, 0, 0, sample.width, sample.height);
       ambient.globalAlpha = backdropFresh ? 1 : BACKDROP_BLEND;
       ambient.drawImage(sample, 0, 0);
       backdropFresh = false;
