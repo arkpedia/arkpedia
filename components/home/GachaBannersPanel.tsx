@@ -11,6 +11,7 @@ import { useReaderClock } from '@/lib/time/readerClock';
 import { useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
 import { HOME_TEXT } from './strings';
 import { carouselKeys } from '@/lib/ui/carouselKeys';
+import { useContentUrl } from '@/lib/content/context';
 import { ARRIVED } from '@/lib/ui/imageArrival';
 import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
 
@@ -65,6 +66,7 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, now,
   // A banner's official name and art in the reader's language, for a banner that is the same on
   // every server (lib/i18n/officialMaterial.ts): a Standard, Kernel or Joint Operation pool keeps
   // Global's. The link and the key stay the English name.
+  const contentUrl = useContentUrl();
   const official = useOfficialMaterial();
   const shownName = (banner: GachaBannerWithWindow) => official.banner(banner.name)?.name ?? bannerDisplayName(banner.name);
   const shownArt = (banner: GachaBannerWithWindow) => official.banner(banner.name)?.art ?? banner.banner_image;
@@ -115,7 +117,10 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, now,
               at once and first, and a banner picked later comes in on screen. Without art
               yet (null until the image repository publishes it), /gacha's placeholder. */}
           {shownArt(active)
-            ? <Image src={shownArt(active)!} alt={shownName(active)} fill sizes="600px" style={{ objectFit: 'contain' }} priority={activeIndex === 0} onLoad={artLoaded} />
+            ? <>
+              <span className="front-gacha-backdrop" aria-hidden="true" style={{ backgroundImage: `url("${contentUrl(shownArt(active)!)}")` }} />
+              <Image src={shownArt(active)!} alt={shownName(active)} fill sizes="600px" style={{ objectFit: 'contain' }} priority={activeIndex === 0} onLoad={artLoaded} />
+            </>
             : <span className="art-placeholder front-gacha-art-placeholder">{t('banners.noArtYet')}</span>}
           <StateBadge state={bannerState(active, clock, countdown)} />
         </Link>

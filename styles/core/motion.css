@@ -1746,7 +1746,7 @@
   /* Portrait zoom: the square portrait comes forward inside its fixed crop (.avatar and the
      enemy tile clip it) as its card lifts or takes focus. Text and focus rings stay put, and
      the card's own translate and grid-flip transform are on the card, not the picture. */
-  :root:not([data-edition="endfield"]) :is(.roster-card .avatar > img, .enemy-tile-art) {
+  :root:not([data-edition="endfield"]) :is(.roster-card .avatar > img, .front-featured-op-art img, .enemy-tile-art) {
     transform-origin: 50% 40%;
     transition: scale var(--dur-2) var(--ease);
   }
@@ -1755,6 +1755,7 @@
     transition: scale var(--dur-1) linear;
   }
   .roster-card:focus-visible .avatar > img,
+  .front-featured-op:focus-visible .front-featured-op-art img,
   .enemy-tile:focus-visible .enemy-tile-art { scale: 1.055; }
 
   /* Wide art comes forward the same way, a little less: the Terminal's lead, the Exploration
@@ -1795,6 +1796,7 @@
      the plate's yellow top edge with it. The opened state is roster.css's, so under reduced
      motion it is there at once. */
   :root:not([data-edition="endfield"]) .roster-class-mark { transition: clip-path var(--dur-2) var(--ease); }
+  .front-featured-op-plate { transition: translate var(--dur-2) var(--ease); }
   :root[data-edition="endfield"] .roster-class-mark { transition: clip-path var(--dur-1) linear, box-shadow var(--dur-1) linear; }
   :root:not([data-edition="endfield"]) .roster-card .op-name { transition: color var(--dur-1) ease; }
   :root[data-edition="endfield"] .roster-card .op-name { transition: color var(--dur-1) linear; }
@@ -1804,6 +1806,7 @@
       box-shadow: var(--shadow-lift);
     }
     .roster-card:hover .avatar > img,
+    .front-featured-op:hover .front-featured-op-art img,
     .enemy-tile:hover .enemy-tile-art { scale: 1.055; }
     :is(.terminal-lead, .explore-hero, .stage-card, .skin-plan-card):not(.mapless):hover :is(.terminal-lead-art, .explore-hero-art, .stage-card-art, .skin-plan-art) img,
     :root[data-edition="endfield"] a:hover [data-ef-zoom] { scale: 1.045; }

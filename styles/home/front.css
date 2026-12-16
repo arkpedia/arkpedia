@@ -236,6 +236,21 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   }
 }
 
+/* Narrower, the button shares the countdown's line and the name keeps the whole width above. */
+@media (max-width: 599px) {
+  .front-events-slides:not(:has(.badge-upcoming, .badge-live)) .front-event-actions {
+    grid-area: 1 / 1;
+    z-index: 1;
+    max-width: 44%;
+    margin: 0 0 7px;
+  }
+  .front-events-slides:not(:has(.badge-upcoming, .badge-live)) .front-events-slide:has(.front-event-actions) .countdown-timer {
+    align-content: center;
+    min-height: var(--control-h);
+    padding-inline-end: 46%;
+  }
+}
+
 .event-start-dialog { --dialog-w: 1040px; --dialog-top: 16px; margin: auto; }
 .event-start-content { display: flex; flex-direction: column; min-height: 0; gap: 12px; }
 .event-start-picture {
@@ -283,17 +298,15 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
    the fallback face and 20px in Inter, so the slides' reserved height, and the tiles under
    them, moved 1px when the font arrived). */
 .front-events-info > time { line-height: 20px; }
-/* On a phone a long name takes three lines ("[Celebration] Critical Phase Transition") where a
-   short one takes one, and a closed event's countdown ("Stages closed · Shop closes in: 6d 23h")
-   two where "Starts in 18d" takes one, so the panel changed height as the carousel turned again
-   (2026-10-28): every slide's name gets exactly two lines, a longer one cut with an ellipsis,
-   and the countdown keeps two lines' room, so the dots keep their place. */
+/* On a phone a long name takes three lines ("[Celebration] Critical Phase Transition"): two at
+   most, a longer one cut with an ellipsis. The slides share one cell as tall as the tallest of
+   them, so the dots keep their place as the carousel turns, and no line is held that none uses. */
 @media (max-width: 480px) {
-  .front-events-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 2lh; }
-  .front-events-info .countdown-timer { min-height: 2lh; }
+  .front-events-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 }
-/* The slides' index (components/schedule/EventsPanel.tsx): a text tile per slide under the
-   poster, at every width -- the slide's name in the display face over its status and dates.
+/* The slides' index (components/schedule/EventsPanel.tsx): a compact row per slide under the
+   poster, at every width -- the slide's name in the display face, its status and dates beside
+   it. They were 75px tiles, which left the banner panel beside them 80px short (2026-12-16).
    A tile chooses the slide; the poster is the link to the event. Every tile has the same box
    whether it is chosen or not (the chosen one only changes its border colour, ground and
    ink), so a pick moves nothing. 12px above leaves the carousel's timer line (4px under the
@@ -312,7 +325,7 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
 button.front-events-dot {
   width: 100%;
   min-width: 0;
-  padding: clamp(10px, 1.2vw, 16px) 6px;
+  padding: 7px 6px;
   border: 1px solid transparent;
   border-top-color: var(--line);
   background: none;
@@ -322,9 +335,6 @@ button.front-events-dot {
   gap: 12px;
   text-align: left;
   cursor: pointer;
-}
-@media (max-width: 840px) {
-  button.front-events-dot { padding: 8px 6px; }
 }
 /* Like the Community carousel: a neutral pip until selected. Availability belongs to the
    status word and the accessible name, so it cannot make an unselected tile look selected.
@@ -349,18 +359,25 @@ button.front-events-dot {
 .front-events-dot[aria-current="true"]::before { background: var(--teal); }
 .front-events-dot[aria-current="true"] .front-events-dot-title { color: var(--teal); }
 .front-events-dot:focus-visible { border-color: var(--teal); outline: 2px solid var(--teal); outline-offset: 1px; border-radius: var(--radius); }
-.front-events-dot-body { display: grid; min-width: 0; gap: 4px; overflow-wrap: anywhere; }
-.front-events-dot-title { font: 700 18px/1.15 var(--font-display); color: var(--text); }
+/* The name, and its status and dates at the row's end; under the name where they do not fit. */
+.front-events-dot-body { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; min-width: 0; overflow-wrap: anywhere; }
+.front-events-dot-title { font: 700 15px/1.2 var(--font-display); color: var(--text); }
 .front-events-dot-meta { font: 12px/1.35 var(--font-body); font-variant-numeric: tabular-nums; color: var(--text-dim); }
-@media (max-width: 840px) {
-  .front-events-dot-title { font-size: 15px; }
-  .front-events-dot-body { gap: 2px; }
-}
 @media (prefers-reduced-motion: reduce) {
   .front-events-dot::before { transition: none; }
 }
 
 /* Gacha panel */
+/* Beside each other the two hero panels are as tall as the taller; the other's index takes what
+   is left over (rows up to 48px, previews up to 104px), so neither ends on an empty band. */
+@media (min-width: 901px) {
+  .front-hero-row > .front-events-panel,
+  .front-hero-row > .front-gacha-panel { display: flex; flex-direction: column; }
+  .front-hero-row .front-events-dots { flex: 1; align-content: stretch; }
+  .front-hero-row button.front-events-dot { max-height: 48px; }
+  .front-hero-row .front-gacha-thumbs { flex: 1; }
+  .front-hero-row .front-gacha-thumb { height: auto; min-height: 64px; max-height: 104px; }
+}
 .front-gacha-main {
   display: flex;
   flex-direction: column;
@@ -384,6 +401,9 @@ button.front-events-dot {
 @media (hover: hover) {
   .front-gacha-poster-wrap:hover { border-color: var(--teal); }
 }
+/* CN's art is wider than the slot (1000x320): the same picture, blurred, fills the bands above
+   and below it. Under Global's art, which fills the slot, it is never seen. */
+.front-gacha-backdrop { position: absolute; inset: -6%; background: center / cover; filter: blur(14px) brightness(0.55); }
 /* No art yet: .art-placeholder (arkpedia-theme.css) over the whole poster box. */
 .front-gacha-art-placeholder { position: absolute; inset: 0; }
 /* The banner's state: .badge-live and .badge-upcoming (arkpedia-theme.css) draw it; this
@@ -494,71 +514,97 @@ button.front-events-dot {
   left: 6px;
 }
 
-/* Featured Operators panel -- the selected banner's rate-up operators as row cards, as many to a
-   row as fit: portrait, name and rarity on a quiet framed ground (the portrait is a small part of the
-   button, so it keeps a resting edge, unlike the picture cards). The count is the banner's, not
-   a design constant: an upcoming pool lists three, Joint Operation ten, Orienteering twelve. */
-.front-featured-lineups { display: grid; }
-/* Every banner's lineup holds its room in the one cell (LineupRoom), so the panel is as tall as
-   the longest and a pick in the banner panel moves nothing. */
-.front-featured-lineup,
-.front-featured-lineup-room { grid-area: 1 / 1; min-width: 0; }
-.front-featured-lineup-room { visibility: hidden; pointer-events: none; }
-/* Three to a row beside the banner, and never fewer than two, so a short lineup leaves little of
-   the longest one's room blank. 143px is the narrowest card every operator's name fits; a phone's
-   two to a row can be narrower, so its names are a size smaller. */
-.front-featured-ops-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(143px, calc(50% - 3px)), 1fr));
-  gap: 6px;
-}
-/* One height for every card, a two-line name's: 54px holds its 29px, the stars' 13px and the
-   card's own inset, so a lineup's height is its count and nothing else. */
-.front-featured-op,
-.front-featured-op-room { min-height: 54px; }
-/* An operator preview button, framed like any control; the portrait's bottom edge is its
-   rarity (.tier-N). */
-.front-featured-op {
-  background: var(--panel-2);
-  font-family: inherit;
-  cursor: pointer;
+/* Featured Operators panel -- the selected banner's rate-up operators as portrait tiles. The
+   count is the banner's, not a design constant (an upcoming pool lists three, Joint Operation
+   ten, Orienteering twelve), so the panel has one height and every lineup fills it: five stand
+   in one row of tall portraits, ten in two rows. A pick in the banner panel moves nothing. */
+.front-featured-ops-panel { container: featured / inline-size; }
+.front-featured-lineup { display: flex; flex-direction: column; }
+.front-featured-lineup[data-listed] { height: 264px; }
+.front-featured-lineup[data-returning] { height: 360px; }
+/* The note that stands in for a lineup, in the middle of the room the lineups take. */
+.front-featured-note { margin: auto; text-align: center; }
+.front-featured-ops {
+  --gap: 6px;
+  flex: 1;
   display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
+  flex-wrap: wrap;
+  align-content: stretch;
+  gap: var(--gap);
+  min-height: 0;
+}
+/* A tile's share of its row (--row, from the component); the half pixel keeps rounding from
+   sending the last one to a row of its own. The tile's bottom edge is its rarity (.tier-N). */
+.front-featured-op {
+  --share: var(--row);
+  position: relative;
+  flex: 1 0 calc((100% - (var(--share) - 1) * var(--gap)) / var(--share) - 0.5px);
   min-width: 0;
-  padding: 4px;
-  border: 1px solid var(--card-border);
+  padding: 0;
+  border-color: transparent;
+  border-style: solid;
+  border-width: 1px 1px 3px;
   border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--panel-2);
+  background-clip: padding-box;
+  color: var(--text-bright);
+  cursor: pointer;
   text-align: left;
-  text-decoration: none;
-  color: var(--text);
   transition: border-color 0.15s ease, color 0.15s ease;
 }
-.front-featured-op img {
-  flex: none;
-  border-radius: var(--radius);
-  background: var(--well);
+.front-featured-op.tier-6 { border-bottom-color: var(--rarity-6); }
+.front-featured-op.tier-5 { border-bottom-color: var(--rarity-5); }
+.front-featured-op.tier-4 { border-bottom-color: var(--rarity-4); }
+/* The picture ends where a one-line name's plate starts, so the faces in a row stand level; a
+   longer name's plate rises over it. The crop keeps the face in a short tile. */
+.front-featured-op-art { position: absolute; inset: 0 0 34px; overflow: hidden; }
+.front-featured-op-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+[data-icons] > .front-featured-op > .front-featured-op-art { inset: 0; }
+.front-featured-op .front-featured-mark { inset: 0 auto auto 0; grid-template-columns: 26px auto; min-height: 26px; clip-path: inset(0 calc(100% - 26px) 0 0); }
+.front-featured-mark > :last-child { font-size: 12px; }
+.front-featured-op:focus-visible .front-featured-mark { clip-path: inset(0); }
+.front-featured-op-plate {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 1px;
+  min-height: 34px;
+  padding: 3px 6px 2px;
+  background: var(--panel-2);
 }
-@media (hover: hover) {
-  .front-featured-op:hover { color: var(--teal); border-color: var(--teal); }
-}
-.front-featured-op-meta { display: grid; gap: 1px; min-width: 0; }
 .front-featured-op-name {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
+  /* Only a single word longer than its tile breaks, with a hyphen ("Lightning-bearer"). */
   overflow-wrap: anywhere;
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 13px;
-  line-height: 1.1;
+  line-height: 15px;
 }
-@media (max-width: 380px) {
-  .front-featured-op-name { font-size: 12px; }
-}
+/* Two rows or more: narrower tiles, so "Fire-Sharpened" keeps to one line. */
+.front-featured-ops[data-rows] .front-featured-op-name { font-size: 12px; line-height: 14px; }
+.front-featured-ops[data-rows] .front-featured-op-plate { padding-inline: 5px 3px; }
 .front-featured-op-rarity { font-size: 11px; line-height: 13px; }
+/* With a pointer the picture has the whole tile, and the name rises over its foot on hover or
+   focus, as the class mark opens above. Touch has no hover, so there the name stays. */
+@media (hover: hover) {
+  .front-featured-op-art { inset: 0; }
+  .front-featured-op-plate { translate: 0 101%; }
+  .front-featured-op:is(:hover, :focus-visible) .front-featured-op-plate { translate: none; }
+  .front-featured-op:hover { color: var(--teal); border-color: var(--teal); }
+  .front-featured-op:hover .front-featured-mark { clip-path: inset(0); }
+}
+/* Fewer to a row in a narrow panel: a phone's, and the desktop column's under about 1250px. */
+@container featured (max-width: 420px) {
+  .front-featured-op { --share: var(--row-narrow); }
+  .front-featured-lineup[data-listed] { height: 364px; }
+  .front-featured-lineup[data-returning] { height: 460px; }
+  .front-featured-ops[data-rows] .front-featured-op-art img { object-position: 50% 15%; }
+}
+@container featured (max-width: 300px) {
+  .front-featured-ops[data-rows] .front-featured-op-name { font-size: 11px; }
+  .front-featured-ops[data-rows] .front-featured-op-plate { padding-inline: 4px 2px; }
+}
 
 /* Community fader panel (right column, under Featured Operators) */
 .front-community-fade-wrap {
@@ -733,9 +779,12 @@ button.front-events-dot {
   color: inherit;
 }
 /* Secondary rate-ups remain visually separate from the featured lineup. */
-.front-returning-ops { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line-soft); }
-.front-returning-ops h3 { margin: 0 0 4px; }
-.front-returning-note { margin: 0 0 8px; font-size: 11px; line-height: 1.4; }
+.front-returning-ops { display: flex; flex-direction: column; flex: none; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
+.front-returning-ops h3 { margin: 0 0 2px; }
+.front-returning-note { margin: 0 0 6px; font-size: 11px; line-height: 1.4; }
+/* Tall enough for a whole face over a name of two lines. */
+.front-returning-ops .front-featured-ops { flex: none; height: 140px; }
+.front-returning-ops .front-featured-op-art img { object-position: 50% 18%; }
 
 /* Picture cards carry no resting frame: the art already says they can be clicked
    (maintainer, 2026-09-26). Hover draws the teal edge above; keyboard focus does too. */

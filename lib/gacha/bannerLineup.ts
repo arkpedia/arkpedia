@@ -40,6 +40,10 @@ export function isLineupPending(banner: Pick<HeadhuntingBanner, 'lineupSource'>)
   return banner.lineupSource === 'pending';
 }
 
+/** The longest lineup the home page draws as portrait tiles; past it (a Kernel Locating pool
+ *  lists 36) they are square icons. */
+export const TILE_LINEUP_MAX = 12;
+
 /** Secondary rate-ups are returning limited operators, not the banner's
  * featured 6-stars. Keep the data's distinction in every lineup display. */
 export function getBannerLineup(banner: Pick<HeadhuntingBanner, 'six_stars' | 'five_stars' | 'four_stars' | 'rate_up_six_stars' | 'pull_type'>): { featured: BannerOperator[]; returning: BannerOperator[] } {

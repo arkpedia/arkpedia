@@ -261,15 +261,12 @@ async function pictureHover(page: Page, cards: Awaited<ReturnType<typeof picture
 async function homeCards(page: Page, theme: 'dark' | 'light', desktop: boolean, p: string) {
   expect.soft(await themeOf(page), `${p}the page is in the ${theme} theme`).toBe(theme);
   const teal = await tokenColour(page, '--teal');
-  const quiet = await tokenColour(page, '--card-border');
   let checked = 0;
-  // A featured operator is a row card, a control with a small portrait: it keeps the quiet edge.
-  for (const selector of [...HOME_CARDS, '.front-featured-op']) {
+  for (const selector of HOME_CARDS) {
     const card = page.locator(selector).first();
     if (!(await card.count()) || !(await card.isVisible())) continue;
     const rest = await card.evaluate((el) => getComputedStyle(el).borderTopColor);
-    if (selector === '.front-featured-op') expect.soft(rest, `${p}${selector} keeps --card-border at rest`).toBe(quiet);
-    else expect.soft(rest, `${p}${selector} has no visible border at rest`).toMatch(/rgba\(\d+, \d+, \d+, 0\)|transparent/);
+    expect.soft(rest, `${p}${selector} has no visible border at rest`).toMatch(/rgba\(\d+, \d+, \d+, 0\)|transparent/);
     checked += 1;
     if (desktop) {
       await hoverStill(card);

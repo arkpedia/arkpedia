@@ -44,6 +44,7 @@ import {
   getHomeGachaBanners,
   getOngoingSkins,
 } from '@/lib/home/frontPageContent';
+import { featuredPortraits, type FeaturedPortrait } from '@/lib/home/featuredPortraits';
 import { Skin } from '@/lib/skins/skinTypes';
 import { withSkinArtwork } from '@/lib/skins/dynamicArtFallback';
 import { FarmingMaterial } from '@/lib/farming/farmingTypes';
@@ -67,6 +68,8 @@ interface Props {
   ongoingEvents: SerializedGameEvent[];
   upcomingEvent: SerializedGameEvent | null;
   ongoingBanners: SerializedGachaBanner[];
+  /** The featured operators' portraits by name, which finalizeHome adds for the banners shown. */
+  portraits?: Record<string, FeaturedPortrait>;
   ongoingSkins: Skin[];
   /** Per-server direct skin windows (open now or unlocking within 48h) so the carousel
    *  tracks regional clocks and mid-event unlock boundaries without waiting for ISR. */
@@ -98,6 +101,7 @@ export default function HomePage({
   ongoingEvents: globalOngoing,
   upcomingEvent: globalUpcoming,
   ongoingBanners: globalBanners,
+  portraits,
   ongoingSkins: globalSkins,
   skinSchedule,
   farmableMaterials: globalMaterials,
@@ -180,7 +184,7 @@ export default function HomePage({
               they have content (decision of 2026-09-25). */}
         </div>
         <div className="front-page-right">
-          <FeaturedOperatorsPanel banner={activeBanner} banners={deserializedBanners} showHeaderLink={disclosed('/operators')} />
+          <FeaturedOperatorsPanel banner={activeBanner} banners={deserializedBanners} portraits={portraits} showHeaderLink={disclosed('/operators')} />
           <CommunityFader videos={featuredVideos ?? (featuredVideo ? [featuredVideo] : [])} context={videoContext} now={now} event={earliestCommunityEvent} showHeaderLink={disclosed('/world')} />
         </div>
       </main>
@@ -244,7 +248,7 @@ async function finalizeHome(props: Props, context: GetStaticPropsContext): Promi
     ? { ...rawSkinSchedule, extraSkins: await withSkinArtwork(rawSkinSchedule.extraSkins) }
     : undefined;
   return { ...rest, ...(lightTables ? { __contentTables: lightTables } : {}),
-    ongoingEvents, upcomingEvent, ongoingBanners,
+    ongoingEvents, upcomingEvent, ongoingBanners, portraits: await featuredPortraits(ongoingBanners),
     farmableMaterials: rest.farmableMaterials.map(material => ({ ...material, stages: material.stages.filter(stage => !stage.endAt || Date.parse(stage.endAt) > props.now) })).filter(material => material.stages.length),
     // What is on sale now, as /skins' Available now tab has it. A release from before the
     // windows were stored falls back to the old match against running events.
