@@ -1194,23 +1194,25 @@ button.reward-summary-tile:focus-visible { border-color: var(--teal); }
 /* Who the ticket can pick: nine places on a wide card, seven on a narrow one, each a square
    the size the row gives it, so every card's row is one height and nothing loads into a
    box it resizes. The last place says how many more the dialog lists. */
-.selector-faces { container-type: inline-size; display: flex; gap: 5px; margin-top: 4px; }
-.selector-face { --face: min(36px, calc((100cqw - 8 * 5px) / 9)); flex: none; display: flex; align-items: center; justify-content: center; width: var(--face); aspect-ratio: 1; overflow: hidden; border-radius: var(--radius); background: var(--well); }
+.selector-faces { container-type: inline-size; display: flex; margin-top: 4px; }
+/* The places share the row with their gaps and two wider ones between a ticket's pools; the
+   gaps are on the faces, where the narrow card's query can reach them. */
+.selector-face { --gap: 5px; --face: min(36px, calc((100cqw - 10 * var(--gap)) / 9)); flex: none; display: flex; align-items: center; justify-content: center; width: var(--face); aspect-ratio: 1; overflow: hidden; border-radius: var(--radius); background: var(--well); }
+.selector-face + .selector-face { margin-inline-start: var(--gap); }
+.selector-face-group:not(:first-child) { margin-inline-start: calc(2 * var(--gap)); }
 .selector-face img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.selector-face-group:not(:first-child) { margin-inline-start: 5px; }
 .selector-face-more { border: 1px solid var(--line-soft); background: var(--panel-2); color: var(--text-dim); font: 600 11px var(--font-mono); font-variant-numeric: tabular-nums; }
 .selector-face-narrow { display: none; }
-@container (width < 274px) {
-  .selector-face { --face: min(32px, calc((100cqw - 6 * 4px) / 7)); }
-  .selector-faces { gap: 4px; }
-  .selector-face-group:not(:first-child) { margin-inline-start: 4px; }
+@container (width < 290px) {
+  .selector-face { --gap: 4px; --face: min(32px, calc((100cqw - 8 * var(--gap)) / 7)); }
   .selector-face-wide { display: none; }
   .selector-face-narrow { display: flex; }
 }
-.selector-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line-soft); }
+/* A long count or action in another language puts the action on its own line, at the end. */
+.selector-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line-soft); }
 .selector-card-count { color: var(--text-faint); font: 11px var(--font-mono); font-variant-numeric: tabular-nums; }
 /* The action label and the open glyph rest dim and turn teal with their card (rule 1). */
-.selector-card-action { color: var(--text-dim); font: 700 13px var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.selector-card-action { color: var(--text-dim); font: 700 13px var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; margin-inline-start: auto; text-align: end; }
 .selector-card:is(:hover, :focus-visible) .selector-card-action { color: var(--teal); }
 @media (min-width: 961px) {
   .selector-card { display: grid; grid-template-columns: minmax(132px, 32%) minmax(0, 1fr); }
@@ -1267,7 +1269,9 @@ button.reward-summary-tile:focus-visible { border-color: var(--teal); }
 }
 /* A phone: one column of the same card, the art smaller at its side. */
 @media (max-width: 640px) {
-  .selector-account { padding: 12px 14px; }
+  /* Side by side while both fit; a long sentence or button in another language takes its own line. */
+  .selector-account { flex-wrap: wrap; padding: 12px 14px; }
+  .selector-account > p { flex: 1 1 160px; }
   .selector-cards { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .selector-card { display: grid; grid-template-columns: 96px minmax(0, 1fr); }
   .selector-card-art { height: 100%; padding: 10px; border-inline-end: 1px solid var(--line-soft); }
