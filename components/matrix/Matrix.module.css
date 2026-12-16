@@ -13,16 +13,16 @@
 .batch { position: relative; isolation: isolate; overflow: hidden; display: grid; gap: 4px; min-width: 150px; padding: 10px 12px; text-align: left; background: var(--hcm-ground); color: var(--hcm-ink); border: 2px solid transparent; border-radius: var(--radius); }
 .batch strong { font-family: var(--font-display); font-size: 18px; line-height: 1.1; text-transform: uppercase; }
 .batchNumber { font-family: var(--font-display); font-size: 30px; line-height: 1; }
-.batch[aria-pressed="true"] { background: var(--hcm); border-color: var(--hcm-ink); }
-.batch:hover, .batch:focus-visible { border-color: var(--hcm-ink); }
+.batch[aria-pressed="true"] { background: var(--hcm); border-color: var(--hcm); }
+/* The white ring stands inside the red edge, on the dark tile: as the edge itself it was lost
+   on the light theme's page, and the chosen card was the only one with no frame. */
+:is(.batch, .stage):is([aria-pressed="true"], :hover, :focus-visible)::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--hcm-ink); pointer-events: none; }
 .pips { display: flex; gap: 6px; }
 .pips i { width: 10px; height: 11px; background: currentColor; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); opacity: .8; }
 
 /* Picture cards at one width, wrapping from the section edge. */
 .stages { display: flex; flex-wrap: wrap; gap: 10px; }
 .stage { flex: 0 1 420px; max-width: 100%; position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "best origin" "best code" "best logo"; gap: 2px 12px; padding: 12px 14px; min-height: 112px; text-align: right; background: var(--hcm-ground); color: var(--hcm-ink); border: 2px solid var(--hcm); border-radius: var(--radius); }
-.stage[aria-pressed="true"] { border-color: var(--hcm-ink); }
-.stage:hover, .stage:focus-visible { border-color: var(--hcm-ink); }
 .stageOrigin { grid-area: origin; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; font-size: 13px; }
 .tag { padding: 0 6px; background: var(--hcm-ink); color: var(--hcm-ground); font-size: 12px; }
 .stageCode { grid-area: code; font-family: var(--font-display); font-size: 26px; line-height: 1.1; }
