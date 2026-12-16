@@ -79,11 +79,11 @@ a.story-list-card:focus-visible { border-color: var(--teal); }
 .story-chapter-top { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 10px; }
 .story-chapter-art { flex: none; display: block; height: 180px; width: auto; max-width: 100%; object-fit: contain; border-radius: var(--radius); }
 .story-chapter-head { align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-/* Where there is width, the cover and the chapter's line share it. */
+/* Where there is width, the cover starts at the dialog's edge and the chapter's line takes the
+   rest, its facts over its buttons as one group in the middle. */
 @media (min-width: 720px) {
-  .story-chapter-top:has(.story-chapter-art) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
-  .story-chapter-top .story-chapter-art { width: 100%; }
-  .story-chapter-art + .story-chapter-head { padding: 0; border: 0; }
+  .story-chapter-top:has(.story-chapter-art) { display: grid; grid-template-columns: fit-content(50%) minmax(0, 1fr); align-items: center; gap: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+  .story-chapter-art + .story-chapter-head { align-self: center; flex-direction: column; align-items: stretch; padding: 0; border: 0; }
 }
 /* Drawn out by the rows' own 6px, so a hovered row has room round its words and the words
    keep the dialog's edge. One grid for every row (subgrid), so the code column is as wide as the chapter's longest code:

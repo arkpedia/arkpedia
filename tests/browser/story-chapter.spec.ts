@@ -7,10 +7,10 @@ test.beforeEach(async ({ page }) => {
 /*
  * The story map's chapter pop-up (components/story/ChapterDialog.tsx): the chapter's cover whole,
  * at its own shape (2026-10-06: the maintainer chose the whole cover over a banner-shaped crop).
- * From a 720px window it is centred in the left half with the chapter's line beside it; under
- * that it is centred on a line of its own, above the chapter's line.
+ * From a 720px window it starts at the dialog's edge with the chapter's line beside it, their
+ * middles level; under that it is centred on a line of its own, above the chapter's line.
  */
-test('a chapter pop-up shows its cover whole and centred, beside the chapter line or above it', async ({ page }) => {
+test('a chapter pop-up shows its cover whole, beside the chapter line or centred above it', async ({ page }) => {
   await page.goto('/story?chapter=main_3');
   const dialog = page.locator('.story-chapter-dialog');
   const art = dialog.locator('.story-chapter-art');
@@ -20,8 +20,8 @@ test('a chapter pop-up shows its cover whole and centred, beside the chapter lin
   const [top, cover, head] = await Promise.all([dialog.locator('.story-chapter-top').boundingBox(), art.boundingBox(), dialog.locator('.story-chapter-head').boundingBox()]);
   expect(top && cover && head, 'all on screen').toBeTruthy();
   if (page.viewportSize()!.width >= 720) {
-    // `contain` centres the picture in its box, so the box is what has to be one even half.
-    expect(Math.abs(cover!.width - head!.width), 'the cover and the chapter line are equal halves').toBeLessThanOrEqual(1);
+    expect(Math.abs(cover!.x - top!.x), 'the cover starts at the edge').toBeLessThanOrEqual(1);
+    expect(head!.x + head!.width, 'the chapter line reaches the other edge').toBeGreaterThanOrEqual(top!.x + top!.width - 1);
     expect(head!.x, 'the chapter line is beside the cover').toBeGreaterThanOrEqual(cover!.x + cover!.width);
     expect(Math.abs((head!.y + head!.height / 2) - (cover!.y + cover!.height / 2)), 'their middles are level').toBeLessThanOrEqual(2);
   } else {
