@@ -47,6 +47,11 @@ To enable staged mode after validating the bootstrap build:
    the maintainer to publish. Changes to routes, schedules, or database schemas use
    the applicable configuration or migration procedure.
 
+A docs-only merge (`config/docs-only-paths.json`) skips Check and has nothing to stage. Its
+Workers Build ends green with `"action": "unchanged"` when production already serves the same
+code fingerprint. Publish a staged app release before merging docs: a docs merge on top of it
+makes it out of date, and its Workers Build fails because no Check covers the unpublished code.
+
 ### Authenticated Workers Builds check
 
 - Register a private [GitHub App](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app)

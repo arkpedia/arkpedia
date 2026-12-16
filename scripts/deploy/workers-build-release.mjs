@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { approvePilotRelease } from './pilot-release-gate.mjs';
 import { publishPilotRelease } from './pilot-release.mjs';
-import { createPilotProvider, PILOT } from './pilot-release-provider.mjs';
+import { createPilotProvider, PILOT, readPilotIdentity } from './pilot-release-provider.mjs';
 import { readPilotConfig, readPilotBuild } from './cloudflare-pilot.mjs';
 import { readContentReaders } from './deploy-targets.mjs';
 import { codeFingerprint, uncommittedChanges } from '../content/code-fingerprint.mjs';
@@ -39,13 +39,29 @@ export function githubReader({ request = fetch, token = process.env.GH_TOKEN } =
   };
 }
 
+const mainCheckRun = async (source, github) =>
+  (await github(`repos/${REPOSITORY}/actions/workflows/check.yml/runs?event=push&branch=main&head_sha=${source}&per_page=1`)).workflow_runs?.[0];
+
+/**
+ * A docs-only push skips Check (config/docs-only-paths.json) but still starts a Workers
+ * Build, which has no Check to wait for. The code fingerprint leaves docs out, so when
+ * production already serves this build's fingerprint there is nothing to release. Null means
+ * the normal release path decides: the commit has a Check, or it carries code production does
+ * not serve (docs merged on top of an unpublished release), which no Check here covers.
+ */
+export async function alreadyServedBuild({ source, build, github, identity = readPilotIdentity }) {
+  if (await mainCheckRun(source, github)) return null;
+  const live = await identity().catch(() => null);
+  if (live?.codeFingerprint !== build.codeFingerprint) return null;
+  return { action: 'unchanged', source, fingerprint: build.codeFingerprint, servedSource: live.commit };
+}
+
 export async function checkedWorkersBuild(source, github) {
   requireValue(/^[a-f0-9]{40}$/.test(source ?? ''), 'invalid source');
   const repository = await github(`repos/${REPOSITORY}`);
   requireValue(repository.id === REPOSITORY_ID && repository.full_name === REPOSITORY
     && repository.default_branch === 'main', 'canonical repository is not the clean replacement');
-  const result = await github(`repos/${REPOSITORY}/actions/workflows/check.yml/runs?event=push&branch=main&head_sha=${source}&per_page=1`);
-  const run = result.workflow_runs?.[0];
+  const run = await mainCheckRun(source, github);
   requireValue(Number.isSafeInteger(run?.id) && run.id > 0 && run.head_sha === source,
     'no main Check for this source; retry the Cloudflare build after Check succeeds');
   // A newer pending/failed rerun must not fall back to an older green run.
@@ -115,8 +131,10 @@ async function main() {
     'production is not registered as a main content reader');
   const build = readPilotBuild(source, codeFingerprint(source));
   execFileSync(process.execPath, ['scripts/deploy/check-public-assets-ready.mjs'], { stdio: 'inherit' });
+  const github = githubReader();
   const release = process.env.ARKPEDIA_APP_RELEASE_MODE === 'staged' ? stageWorkersBuild : deployWorkersBuild;
-  const result = await release({ source, build, github: githubReader(), provider: createPilotProvider(), checkWaitMs: 12 * 60_000, checkPollMs: 15_000 });
+  const result = await alreadyServedBuild({ source, build, github })
+    ?? await release({ source, build, github, provider: createPilotProvider(), checkWaitMs: 12 * 60_000, checkPollMs: 15_000 });
   mkdirSync('.cache', { recursive: true });
   writeFileSync('.cache/workers-build-release.json', JSON.stringify({ ...result, cloudflareBuild: process.env.WORKERS_CI_BUILD_UUID }, null, 2) + '\n');
   console.log(JSON.stringify(result, null, 2));
