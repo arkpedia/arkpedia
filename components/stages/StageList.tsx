@@ -577,6 +577,17 @@ export default function StageList({ typeCounts, now, selectedSlug }: Props) {
               href={`/stages/browse?s=${encodeURIComponent(s.slug)}`}
               shallow
               scroll={false}
+              aria-current={s.slug === selectedRow ? 'page' : undefined}
+              /* Up and Down walk the list; Enter opens the stage. */
+              onKeyDown={(event) => {
+                if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
+                if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+                const next = event.key === 'ArrowDown' ? event.currentTarget.nextElementSibling : event.currentTarget.previousElementSibling;
+                if (!(next instanceof HTMLAnchorElement)) return;
+                event.preventDefault();
+                next.focus({ preventScroll: true });
+                next.scrollIntoView({ block: 'nearest' });
+              }}
               className={`stage-row${s.slug === selectedRow ? ' selected' : ''}`}
             >
               {/* Code leads with the name as its subscript, and the stage's
