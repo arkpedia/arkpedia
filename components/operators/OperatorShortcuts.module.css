@@ -1,0 +1,8 @@
+/* Pick cards (arkpedia-theme.css); this module only lays them out. */
+.starters { display: grid; grid-template-columns: repeat(6, minmax(0, 132px)); gap: 10px; width: 100%; margin-top: 10px; }
+.starters button { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 8px; min-width: 0; padding: 8px 4px; }
+.starters img { display: block; width: min(100%, 80px); height: auto; aspect-ratio: 1; border-radius: var(--radius); }
+.starters span { max-width: 100%; font-size: 13px; font-weight: 600; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .starters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

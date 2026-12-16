@@ -13,7 +13,7 @@
 .volume svg { width: 15px; height: 15px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .volume input[type="range"] { width: 100%; min-width: 0; height: 24px; margin: 0; accent-color: var(--teal); cursor: pointer; }
 /* Passive labels: a token radius, not a pill, and no teal (teal is "on"). */
-.localeBadge, .unused, .unlock { display: inline-flex; align-items: center; min-height: 22px; padding: 3px 7px; border-radius: var(--radius); font: 600 10px/1.2 var(--font-mono); letter-spacing: 0.04em; white-space: nowrap; }
+.localeBadge, .unused, .unlock { display: inline-flex; align-items: center; min-height: 22px; padding: 3px 7px; border-radius: var(--radius); font: 600 11px/1.2 var(--font-body); letter-spacing: 0.02em; white-space: nowrap; }
 .localeBadge { color: var(--text-dim); border: 1px solid var(--line); }
 /* Pinning changes only the background, never the controls' size or position. The top
    padding is the stuck band's air; at rest the player rises by as much, so its first

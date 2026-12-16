@@ -16,6 +16,8 @@
     "terminal-scene: gamemodes.css, stages-terminal.css"
   ],
   "fontSizes": [
+    "ErrorScreen.module.css: 52px",
+    "ErrorScreen.module.css: 64px",
     "account.css: 48px",
     "arkpedia-theme.css: 14px",
     "arkpedia-theme.css: 16px",

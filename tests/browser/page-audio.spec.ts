@@ -131,6 +131,23 @@ test('leaving while the catalogue loads cancels pending background playback', as
   await page.goto(event); await expect.poll(()=>requested).toBe(true); await navigate(page,'/games/music-guesser'); release();
   await expect.poll(()=>completed).toBe(true); expect(await ambient(page)).toBeNull();
 });
+test('a seek key held while the song plays still seeks', async ({page}) => {
+  await stubYouTube(page); await enable(page); await page.goto('/music?view=library');
+  await page.locator('.music-library-row .music-song-row-main').first().click();
+  await expect.poll(async()=>(await youtube(page))?.state).toBe(1);
+  await navigate(page,'/music?view=player');
+  const seek=page.getByRole('region',{name:'Player',exact:true}).getByRole('slider',{name:'Seek',exact:true});
+  // Long enough for the song's clock to tick between the press and the release.
+  const before=(await youtube(page))!.time;
+  await seek.press('PageUp',{delay:1500});
+  expect((await youtube(page))!.time).toBeGreaterThan(before+5);
+  // The focus leaving before the key is up still seeks, and the clock runs on.
+  const second=(await youtube(page))!.time;
+  await seek.focus(); await page.keyboard.down('PageUp'); await seek.blur(); await page.keyboard.up('PageUp');
+  expect((await youtube(page))!.time).toBeGreaterThan(second+5);
+  const shown=Number(await seek.inputValue());
+  await expect.poll(async()=>Number(await seek.inputValue())).toBeGreaterThan(shown);
+});
 test('a paused player allows Masses Travels; resuming it silences the theme without losing its song or position', async ({page}) => {
   await stubYouTube(page); await enable(page); await page.goto('/music?view=library');
   await page.locator('.music-library-row .music-song-row-main').first().click();

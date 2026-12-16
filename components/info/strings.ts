@@ -69,6 +69,8 @@ export const INFO_TEXT = defineText('info', 'About, credits, search and errors',
   'search.none': 'Nothing found for “{query}”.',
   'search.capped': 'The first {shown} of {count} results for “{query}”.',
   'search.count': '{count} {count, plural, one {result} other {results}} for “{query}”.',
+  // The places under the examples, before a query.
+  'search.browse': 'Or browse',
 
   // The error pages.
   'error.404.title': 'Page not found',
@@ -82,9 +84,21 @@ export const INFO_TEXT = defineText('info', 'About, credits, search and errors',
   'error.500.heading': 'Something went wrong',
   'error.500.sub': 'This page failed to load. Try again in a moment; if it keeps happening, the page is broken on our side.',
   'error.instead': 'Where to go instead',
+  'error.quickNav': 'Quick navigation',
+  'error.404.lead': 'Check the address for a typo, or carry on from one of the pages below.',
+  'error.500.lead': 'Reload to try again, or carry on from one of the pages below. If it keeps happening, tell us through the form on the Support page.',
   'error.home': 'Home',
-  'error.operators': 'Operators',
-  'error.schedule': 'Schedule',
-  'error.stages': 'Stages',
+  'error.tryAgain': 'Try again',
   'error.searchFor': 'Search for “{query}”',
+
+  // Places to carry on from (components/info/usePlaces.ts): what each page holds, under its
+  // name in the menus.
+  'place./operators': 'Stats, skills, modules and voice lines.',
+  'place./stages': 'Maps, enemies, drops and side stories.',
+  'place./enemies': 'Handbook entries, resistances and combat traits.',
+  'place./schedule': 'Live events, banners, rewards and the CN forecast.',
+  'place./skins': 'Collections, rerun windows and store prices.',
+  'place./music': 'Monster Siren albums, tracks and event themes.',
+  'place./search': 'Every operator, event, stage, enemy, song and page.',
+  'place./support': 'The feedback form, and how to reach the people behind Arkpedia.',
 });

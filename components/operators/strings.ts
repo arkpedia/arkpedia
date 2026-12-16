@@ -298,6 +298,8 @@ export const OPERATOR_TEXT = joinText(joinText(OPERATOR_CHIBI_TEXT, OPERATOR_CLA
   'credits.noneMatch.voice': 'No voice actors match.',
   'credits.noneMatchFilters.art': 'No artists match these filters.',
   'credits.noneMatchFilters.voice': 'No voice actors match these filters.',
+  'credits.filteredView': 'Filtered view',
+  'credits.resetFilters': 'Reset filters',
   'credits.letterCount': '{people} under {letter}',
   'credits.letterNone.art': 'No artists under {letter} with these filters',
   'credits.letterNone.voice': 'No voice actors under {letter} with these filters',
@@ -533,4 +535,5 @@ export const OPERATOR_TEXT = joinText(joinText(OPERATOR_CHIBI_TEXT, OPERATOR_CLA
   'compare.caption': 'Operator base stats and differences from the baseline',
   'compare.stat': 'Stat',
   'compare.empty': 'Choose operators to compare their stats side by side.',
+  'compare.emptyTitle': 'No operators selected',
 }));

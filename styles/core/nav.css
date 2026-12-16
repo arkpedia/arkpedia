@@ -727,6 +727,40 @@ html[data-route="pending"] :is(.site-nav, .mobile-nav-bar)::after { opacity: 0.3
 .header-utility-actions .site-search-trigger:hover { color: var(--teal); background: var(--teal-dim); border-color: transparent; }
 
 .header-utility-actions .site-search-trigger svg { width: 20px; height: 20px; }
+/* The "/" key that opens the search, beside its magnifier on a wide bar with a pointer. The hint
+   has only the room the menus leave: the utilities give way before a menu does, the button
+   shrinks to the plain magnifier's width, and the key wraps onto a second line it clips. */
+.site-search-trigger > kbd { display: none; }
+@media (min-width: 1280px) and (pointer: fine) {
+  .site-nav .header-utilities { flex: 0 1000 auto; }
+  .site-nav .header-utility-actions { flex: 0 1 auto; }
+  .site-nav .header-utility-actions > * { flex: none; }
+  .site-nav .header-utility-actions > .site-search-trigger {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 0 8px;
+    width: auto;
+    min-width: var(--control-h);
+    padding-inline: 7px;
+    overflow: hidden;
+    border-color: var(--line);
+  }
+  .site-nav .site-search-trigger > :is(svg, kbd) { flex: none; margin-block: 7px; }
+  .site-nav .site-search-trigger > kbd {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 18px;
+    height: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--well);
+    color: var(--text-dim);
+    font: 500 12px/1 var(--font-mono);
+  }
+  .site-nav .header-utility-actions > .site-search-trigger:is(:hover, [aria-expanded="true"]) { border-color: var(--teal); }
+}
 
 .nav-menu-indicator { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 11px; height: 14px; }
 .mobile-nav-group-head .nav-menu-indicator { width: 14px; }

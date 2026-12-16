@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { formatSeconds } from '@/lib/ui/formatSeconds';
 import { useMusicPlayback } from '@/lib/music/musicPlayerContext';
 import { useSiteText } from '@/lib/i18n/useSiteText';
@@ -14,6 +15,7 @@ const SEEK_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'E
 export default function SeekBar({ className }: { className: string }) {
   const text = useSiteText(MUSIC_PLAYER_TEXT);
   const { currentTime, duration, handleSeekChange, handleSeekCommit, setSeeking } = useMusicPlayback();
+  const seekKeyRef = useRef(false);
   return (
     <div className={className}>
       <span className="music-time">{formatSeconds(currentTime)}</span>
@@ -24,7 +26,12 @@ export default function SeekBar({ className }: { className: string }) {
         onTouchEnd={event => handleSeekCommit(Number(event.currentTarget.value))}
         // Keyboard seeking: the arrow keys fire onChange (which only moves the displayed time,
         // handleSeekChange) and no mouse or touch event, so the player itself seeks on key-up.
-        onKeyUp={event => { if (SEEK_KEYS.includes(event.key)) handleSeekCommit(Number(event.currentTarget.value)); }}
+        // Until then the key holds the bar as a drag does: the song's clock would otherwise put
+        // the bar back between the press and the release, and the seek was lost.
+        onKeyDown={event => { if (SEEK_KEYS.includes(event.key)) { seekKeyRef.current = true; setSeeking(true); } }}
+        onKeyUp={event => { if (SEEK_KEYS.includes(event.key)) { seekKeyRef.current = false; handleSeekCommit(Number(event.currentTarget.value)); } }}
+        // Focus gone with the key still down: no key-up comes here, so the seek is made now.
+        onBlur={event => { if (seekKeyRef.current) { seekKeyRef.current = false; handleSeekCommit(Number(event.currentTarget.value)); } }}
         className="music-seek" aria-label={text('seek.label')} aria-valuetext={text('seek.value', { time: formatSeconds(currentTime), duration: formatSeconds(duration) })} />
       <span className="music-time">{formatSeconds(duration)}</span>
     </div>

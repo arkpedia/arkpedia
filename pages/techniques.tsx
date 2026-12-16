@@ -202,7 +202,6 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
                 {views.slice(0, visible).map(({ group, kind, shown: ops }) => (
                   <li key={group.name}>
                     <button type="button" className="btn-bare directory-card technique-card lift" aria-haspopup="dialog" onClick={() => setOpenName(group.name)}>
-                      <span className="technique-card-eyebrow">{[words.kind(kind), ...group.umbrellaNames.map(name => words.name(name).text)].join(' · ')}</span>
                       <span className="technique-card-head">
                         <span className="entity-title entity-title-sm entity-title-name" lang={words.name(group.name).lang}>{words.name(group.name).text}</span>
                         <span className="technique-card-count">
@@ -210,6 +209,7 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
                           <span className="visually-hidden">{t('page.operatorsHidden')}</span>
                         </span>
                       </span>
+                      <span className="technique-card-kind">{[words.kind(kind), ...group.umbrellaNames.map(name => words.name(name).text)].join(' · ')}</span>
                       {group.definition && <span className="technique-card-definition" lang={words.definition(group.name, group.definition).lang}>{words.definition(group.name, group.definition).text}</span>}
                       <OperatorFaces faces={ops} max={7} />
                     </button>

@@ -410,6 +410,10 @@ still available in the navigation drawer. Settings owns Import / export and the
 Suzuran appearance toggle. The profile disclosure owns Profile, Pull history,
 Operators, Skins and Friends. Profile opens `/account`; Friends opens `/account?panel=friends` and currently supports manual exported-file imports only. Login appears only when this deployment supports providers.
 
+From 1280px with a fine pointer the search button shows the `/` key beside its magnifier. The key
+has only the room the menus leave: in a language whose menus fill the bar the button stays the
+plain 36px magnifier.
+
 `ActionPopover` is a non-modal disclosure of native links/buttons, with Tab,
 Escape, outside dismissal and route-change dismissal. It mounts inside a containing
 native dialog when needed, so help stays usable in the browser's modal top layer.

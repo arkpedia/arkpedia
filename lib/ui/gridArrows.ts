@@ -12,15 +12,21 @@ import type { KeyboardEvent } from 'react';
  *   rendered count).
  * - `ensureRendered(index)`: called when the next tile is not rendered yet; it must render
  *   it synchronously (flushSync around the page's batch growth).
+ * - `ends`: Home and End go to the first and last rendered tile (the outfit gallery).
  */
 export function gridArrows(event: KeyboardEvent<HTMLElement>, index: number, options: {
-  total?: number; ensureRendered?: (index: number) => void;
+  total?: number; ensureRendered?: (index: number) => void; ends?: boolean;
 } = {}) {
   const { key, currentTarget } = event;
   if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-  if (key !== 'ArrowRight' && key !== 'ArrowLeft' && key !== 'ArrowDown' && key !== 'ArrowUp') return;
   const grid = currentTarget.parentElement;
   if (!grid) return;
+  if (options.ends && (key === 'Home' || key === 'End')) {
+    event.preventDefault();
+    ((key === 'Home' ? grid.firstElementChild : grid.lastElementChild) as HTMLElement | null)?.focus();
+    return;
+  }
+  if (key !== 'ArrowRight' && key !== 'ArrowLeft' && key !== 'ArrowDown' && key !== 'ArrowUp') return;
   const columns = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length);
   const step = key === 'ArrowDown' ? columns : key === 'ArrowUp' ? -columns : key === 'ArrowLeft' ? -1 : 1;
   const next = index + step;

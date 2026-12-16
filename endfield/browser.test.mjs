@@ -584,6 +584,37 @@ for (const width of [1440, 390]) {
   });
 }
 
+test('The search button shows its "/" key on a wide bar, and the key opens the search', async t => {
+  const page = await browser.newPage({ baseURL, viewport: { width: 1280, height: 844 } });
+  t.after(() => page.close());
+  await page.goto('/operators');
+  const key = page.locator('.site-nav .site-search-trigger kbd');
+  await expect(key).toBeInViewport({ ratio: 1 });
+  await fits(page);
+  await expect(async () => {
+    await page.keyboard.press('/');
+    await expect(page.getByRole('combobox', { name: 'Search Endfield' })).toBeFocused({ timeout: 1000 });
+  }).toPass();
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 1279, height: 844 });
+  await expect(key).toBeHidden();
+});
+
+for (const width of [1440, 390]) {
+  test(`A missing address lists where to carry on at ${width}`, async t => {
+    const page = await browser.newPage({ baseURL, viewport: { width, height: 844 }, reducedMotion: 'reduce' });
+    t.after(() => page.close());
+    const response = await page.goto('/operators/nobody/here');
+    assert.equal(response.status(), 404);
+    await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+    await expect(page.locator('[data-error-frame] svg')).toHaveCSS('color', 'rgb(255, 237, 19)');
+    assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+    await fits(page);
+    await page.getByRole('navigation', { name: 'Where to go instead' }).getByRole('link', { name: /^Archive/ }).click();
+    await expect(page).toHaveURL(/\/archive$/);
+  });
+}
+
 test('An expanded information panel retains usable Perlica thumbnails on narrow desktops', async t => {
   const page = await browser.newPage({ baseURL, viewport: { width: 901, height: 640 }, reducedMotion: 'reduce' });
   t.after(() => page.close());

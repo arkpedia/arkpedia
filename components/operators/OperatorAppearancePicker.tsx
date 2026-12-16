@@ -58,6 +58,7 @@ export default function OperatorAppearancePicker({ operator, appearances, active
   const columns = layout?.columns ?? appearances.length;
   const desktop = layout?.desktop ?? true;
   const positionedRef = useRef(false);
+  const placedStrideRef = useRef(0);
   const activeRef = useRef(activeIndex);
   const dragRef = useRef<{ startX: number; lastX: number; moved: boolean } | null>(null);
   const suppressClickRef = useRef(false);
@@ -127,11 +128,15 @@ export default function OperatorAppearancePicker({ operator, appearances, active
     if (!layout?.width) return;
     const { track, stride, cycle } = geometry();
     if (!track || !stride) return;
-    if (!positionedRef.current) {
+    if (!positionedRef.current || Math.abs(stride - placedStrideRef.current) > 0.5) {
       // Wait for measured card sizing before placing the initial selection at
       // the left edge. Later selections only reveal offscreen thumbnails.
+      // A new card width (a phone turned on its side) places it again: the old
+      // offset was counted in the old width and left part of a card at the strip's
+      // edge. Desktop cards keep one width, so a resize there only reveals.
       track.scrollLeft = (looping ? cycle : 0) + activeIndex * stride;
       positionedRef.current = true;
+      placedStrideRef.current = stride;
     } else align(activeIndex);
   }, [activeIndex, layout, geometry, looping, align]);
 

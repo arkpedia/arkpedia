@@ -88,8 +88,8 @@ export function useSiteSearchControl(): SiteSearchControl {
 }
 
 /**
- * The search button in a nav bar: the magnifier, the theme toggle's size on the desktop bar and
- * a 44px tile on the phone bar (nav.css). Its tooltip names the shortcut.
+ * The search button in a nav bar: the magnifier with the "/" key beside it where the desktop bar
+ * has the room, and a 44px tile on the phone bar (nav.css). Its tooltip names the shortcut.
  */
 export function SiteSearchTrigger({ variant, control }: { variant: 'bar' | 'mobile'; control: SiteSearchControl }) {
   // Ctrl on the server and everywhere but a Mac, so the first paint never disagrees with it.
@@ -107,12 +107,14 @@ export function SiteSearchTrigger({ variant, control }: { variant: 'bar' | 'mobi
       title={t('search.shortcut', { key: mod === '⌘' ? '⌘' : 'Ctrl' })}
       aria-haspopup="dialog"
       aria-expanded={control.open}
+      aria-keyshortcuts="/ Control+K Meta+K"
       onClick={(event) => {
         event.stopPropagation();
         control.openFrom(event.currentTarget);
       }}
     >
       <SearchGlyph />
+      {variant === 'bar' && <kbd aria-hidden="true">/</kbd>}
     </button>
   );
 }

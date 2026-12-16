@@ -121,7 +121,6 @@ export const MOTION_LEGACY = new Map([
   ['styles/schedule/timeline.css: .map-pin-pulse { animation }', { count: 1, reason: LOOP }],
   ['styles/schedule/timeline.css: @keyframes pin-pulse', { count: 1, reason: LOOP }],
   ['styles/schedule/timeline.css: .schedule-panel-skin img { transition }', { count: 1, reason: HOVER_FADE }],
-  ['styles/skins/skins.css: .skin-card { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/skins/skins.css: .skin-zoom-image { transition }', { count: 1, reason: ZOOM }],
   ['styles/stages/stages-terminal.css: .terminal-tab { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/stages/stages-terminal.css: .score-node-pin { transition }', { count: 1, reason: HOVER_FADE }],

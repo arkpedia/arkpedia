@@ -151,3 +151,21 @@ for (const theme of ['dark', 'light']) {
     await expect(table.getByRole('columnheader')).toHaveCount(3);
   });
 }
+
+test('the empty comparison offers six operators, and a keyboard pick moves on to the peers', async ({ page }) => {
+  await page.goto('/tools/operator-comparison');
+  const starters = page.getByRole('group', { name: 'Baseline operator', exact: true }).getByRole('button');
+  await expect(starters).toHaveCount(6);
+  await starters.first().focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(starters.nth(1)).toBeFocused();
+  const name = (await starters.nth(1).innerText()).trim();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('columnheader').filter({ hasText: name })).toBeVisible();
+  await expect(starters).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Add comparison operator' })).toBeFocused();
+  // The glyphs once asked for /essential-icons/, which has none of them.
+  const masks = await page.locator('tbody th [role="img"]').evaluateAll(glyphs => glyphs.map(glyph => (glyph as HTMLElement).style.mask));
+  expect(masks).toHaveLength(8);
+  for (const mask of masks) expect(mask).toContain('/stat-icons/');
+});

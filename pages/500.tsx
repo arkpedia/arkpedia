@@ -1,8 +1,13 @@
 import PageMeta from '@/components/layout/PageMeta';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import PageHeader from '@/components/ui/PageHeader';
+import ErrorScreen from '@/components/errors/ErrorScreen';
+import { usePlaces } from '@/components/info/usePlaces';
 import { INFO_TEXT } from '@/components/info/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+
+const PLACES = ['/operators', '/schedule', '/stages', '/support'] as const;
 
 /**
  * A server error, in the site's own frame rather than Next's default black page.
@@ -11,6 +16,11 @@ import { useSiteText } from '@/lib/i18n/useSiteText';
  */
 export default function ServerErrorPage() {
   const t = useSiteText(INFO_TEXT);
+  const router = useRouter();
+  // asPath is the address that failed. Asked for again in the same document, so music keeps
+  // playing; the router loads the address whole if its data fails again.
+  const retry = () => { void router.replace(router.asPath); };
+  const places = usePlaces(PLACES);
   return (
     <>
       <PageMeta title={t('error.500.title')} description={t('error.500.description')} noindex />
@@ -20,10 +30,17 @@ export default function ServerErrorPage() {
         sub={t('error.500.sub')}
       />
       <main>
-        <nav className="error-page-links" aria-label={t('error.instead')}>
-          <Link prefetch={false} href="/" className="btn primary">{t('error.home')}</Link>
-          <Link prefetch={false} href="/operators" className="btn">{t('error.operators')}</Link>
-        </nav>
+        <ErrorScreen
+          status="500"
+          lead={t('error.500.lead')}
+          actions={<>
+            <button type="button" className="primary btn-sm" onClick={retry}>{t('error.tryAgain')}</button>
+            <Link prefetch={false} href="/" className="btn ghost btn-sm">{t('error.home')}</Link>
+          </>}
+          routesHeading={t('error.quickNav')}
+          routesLabel={t('error.instead')}
+          routes={places}
+        />
       </main>
     </>
   );

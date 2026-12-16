@@ -1,0 +1,43 @@
+/* components/ui/PlaceRows.tsx: ruled rows on the page's own content edges, no box. */
+.rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "place arrow" "description arrow";
+  align-items: center;
+  align-content: start;
+  gap: 4px 16px;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--text);
+  text-decoration: none;
+}
+.place {
+  grid-area: place;
+  font: 700 18px/1.2 var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  color: var(--text-bright);
+}
+.description { grid-area: description; font-size: 13px; line-height: 1.5; color: var(--text-dim); }
+.arrow { grid-area: arrow; color: var(--text-faint); }
+.row:is(:hover, :focus-visible) :is(.place, .arrow) { color: var(--teal); }
+
+.compact { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.compact .row { padding-block: 12px; }
+.compact .place { font-size: 15px; }
+.compact .description { font-size: 12px; }
+
+@media (max-width: 720px) {
+  .rows { grid-template-columns: minmax(0, 1fr); }
+}

@@ -454,6 +454,13 @@
     .front-community-dot:hover::before { transform: scale(1.15); }
   }
 
+  /* Search field (SearchInput): taking it up tilts the magnifier and eases in the halo and the
+     ground. Endfield cuts between the same states. */
+  .search-input-wrap .search-input { transition: border-color var(--dur-1) ease, background-color var(--dur-1) ease, box-shadow var(--dur-1) ease; }
+  .search-input-icon { transition: color var(--dur-1) ease, transform var(--dur-1) var(--ease); }
+  .search-input-wrap:focus-within .search-input-icon { transform: rotate(-12deg) scale(1.08); }
+  :root[data-edition="endfield"] .search-input-wrap :is(.search-input, .search-input-icon) { transition-timing-function: linear; }
+
   /* Nav: the bar's search icon is btn-bare, but sits beside the gear and the avatar, so it
      fades and gives as they do. */
   .site-search-trigger { transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease, color var(--dur-1) ease, scale var(--dur-1) var(--ease); }
@@ -470,6 +477,7 @@
   :is(.site-search-example, .credits-disclosure > summary):active { scale: 0.97; }
   .site-search-page-row { transition: background-color var(--dur-1) ease; }
   .site-search-page-row .site-search-title { transition: color var(--dur-1) ease; }
+  .site-search-page-row .site-search-kind { transition: color var(--dur-1) ease, border-color var(--dur-1) ease; }
 
   /* Skins: the dialog and zoom arrows nudge and press their svg, not the absolutely
      centred button. */
@@ -484,6 +492,7 @@
   /* Skins: a card's name eases to teal with its edge. Operators: the sort arrow turns over
      when the order flips. */
   .skin-card-name { transition: color var(--dur-1) ease; }
+  .skin-card-picture { transition: border-color var(--dur-1) ease; }
   .roster-sort-direction > span { transition: rotate var(--dur-2) var(--ease); }
 
   /* /stages and /game-modes link rows: the teal edge and fill fade in, with the emblem. */
@@ -1801,6 +1810,19 @@
     :root[data-edition="endfield"] a:has(> [data-ef-rule]):hover { box-shadow: none; }
     :root[data-edition="endfield"] a:hover > [data-ef-rule] { box-shadow: var(--shadow-lift); }
   }
+}
+
+/* --- Error pages and place rows ------------------------------------------------------------
+   components/errors/ErrorScreen.tsx frames its status number in corner brackets. On arrival,
+   once, they close in on the number from a little wider: Arkpedia's land slowly on
+   --ease-land, Endfield's cut in. The number and the panel keep still. The place rows
+   (components/ui/PlaceRows.tsx) fade their ink to the teal, and cut to it on Endfield. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-edition="endfield"]) [data-error-frame] svg { animation: error-frame-in 0.7s var(--ease-land) 0.1s backwards; }
+  :root[data-edition="endfield"] [data-error-frame] svg { animation: error-frame-in var(--dur-1) linear backwards; }
+  @keyframes error-frame-in { from { opacity: 0; scale: 1.25 1.35; } }
+  :root:not([data-edition="endfield"]) [data-place-row] > span { transition: color var(--dur-1) ease; }
+  :root[data-edition="endfield"] [data-place-row] > span { transition: color var(--dur-1) linear; }
 }
 
 /* --- Games hub: each card's drawing plays a beat of its game -------------------------------
