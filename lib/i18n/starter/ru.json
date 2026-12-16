@@ -8555,7 +8555,7 @@
   "skins:planner.orderBy": "Заказать магазины по",
   "skins:planner.noShops": "Сейчас нет открытых или анонсированных магазинов с обликами за Originite Prime.",
   "skins:planner.outfits": "Облики",
-  "skins:planner.shopPlanned": " · запланировано: {count}, {op} OP",
+  "skins:planner.shopPlanned": "запланировано: {count}, {op} OP",
   "skins:planner.ownedOutfits": "собственные одежды",
   "skins:planner.noMatch": "Никакие выделения не соответствуют этим фильтрам.",
   "skins:planner.summary": "Ваш кожный план",

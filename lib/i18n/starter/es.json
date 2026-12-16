@@ -8555,7 +8555,7 @@
   "skins:planner.orderBy": "Ordenar tiendas por",
   "skins:planner.noShops": "No hay ninguna tienda abierta ni prevista que venda atuendos por Originite Prime.",
   "skins:planner.outfits": "Atuendos",
-  "skins:planner.shopPlanned": " · {count} planificados, {op} OP",
+  "skins:planner.shopPlanned": "{count} planificados, {op} OP",
   "skins:planner.ownedOutfits": "Atuendos obtenidos",
   "skins:planner.noMatch": "Ningún atuendo coincide con estos filtros.",
   "skins:planner.summary": "Tu plan de atuendos",

@@ -8555,7 +8555,7 @@
   "skins:planner.orderBy": "ร้านค้าโดย",
   "skins:planner.noShops": "ไม่มีร้านขายสกินด้วย Originite Prime ที่เปิดอยู่หรืออยู่ในกำหนดการล่วงหน้า",
   "skins:planner.outfits": "ชุดสกิน",
-  "skins:planner.shopPlanned": " · วางแผนไว้ {count} ชุด ใช้ {op} OP",
+  "skins:planner.shopPlanned": "วางแผนไว้ {count} ชุด ใช้ {op} OP",
   "skins:planner.ownedOutfits": "ใบมีด",
   "skins:planner.noMatch": "ไม่มีเครื่องมือที่ตรงกับกรองเหล่านี้",
   "skins:planner.summary": "แผนผิวของคุณ",

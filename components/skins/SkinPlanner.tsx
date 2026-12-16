@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import SkinZoomOverlay from './SkinZoomOverlay';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import SearchInput from '@/components/ui/SearchInput';
@@ -189,7 +189,23 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
     groups.set(id, group);
   }
   const eventGroups = [...groups.values()];
-  const toggle = (id: string) => onChange(planned.has(id) ? ids.filter((value) => value !== id) : [...ids, id]);
+  // On one column the summary stands above the shops and grows with the plan: the pressed card
+  // keeps its place on screen (the page, or the Pull Planner's dialog, scrolls by the difference).
+  const pressed = useRef<{ card: HTMLElement; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const held = pressed.current;
+    pressed.current = null;
+    if (!held?.card.isConnected) return;
+    const moved = held.card.getBoundingClientRect().top - held.top;
+    if (Math.abs(moved) < 0.5) return;
+    let scroller: HTMLElement | null = held.card.parentElement;
+    while (scroller && !(scroller.scrollHeight > scroller.clientHeight && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+    (scroller ?? window).scrollBy({ top: moved, behavior: 'instant' });
+  }, [ids]);
+  const toggle = (id: string, card: HTMLElement) => {
+    pressed.current = { card, top: card.getBoundingClientRect().top };
+    onChange(planned.has(id) ? ids.filter((value) => value !== id) : [...ids, id]);
+  };
   const toggleShopView = (view: 'fashion' | 'undated') => {
     setShopView(current => current === view ? 'shops' : view);
     setShopLimit(SHOPS_PER_STEP);
@@ -212,7 +228,7 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
         <button type="button" className="btn-bare skin-plan-card-foot" aria-pressed={isPlanned}
           disabled={has}
           aria-label={t(has ? 'planner.cardLabelOwned' : 'planner.cardLabel', { operator: officialNames.operatorName(skin.operator), outfit, op: skin.op })}
-          onClick={() => toggle(skin.id)}>
+          onClick={(event) => toggle(skin.id, event.currentTarget)}>
           <span>{t('planner.op', { op: skin.op })}</span><strong>{has ? t('planner.owned') : isPlanned ? t('planner.planned') : t('planner.plan')}</strong>
         </button>
       </article>
@@ -273,8 +289,9 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
                 return <section key={shop.id} className="skin-plan-shop" aria-label={shopTitle(shop.name)}>
                   <div className="skin-plan-shop-head">
                     <h4>{shopName(shop.name).split(' · ').slice(1).map(shopLabel).join(' · ') || t('planner.outfits')}</h4>
-                    <span className="hint">{shop.start} – {shop.end}{today ? ` · ${shopCountdown(shop, today, t)}` : ''}{collectionTimingLabel(shop, qualifier)}
-                      {inPlan.length ? t('planner.shopPlanned', { count: inPlan.length, op: inPlan.reduce((sum, id) => sum + byId.get(id)!.op, 0) }) : ''}</span>
+                    {/* Beside the shop's name, where it comes and goes without wrapping the dates. */}
+                    {inPlan.length > 0 && <span className="hint skin-plan-shop-count">{t('planner.shopPlanned', { count: inPlan.length, op: inPlan.reduce((sum, id) => sum + byId.get(id)!.op, 0) })}</span>}
+                    <span className="hint">{shop.start} – {shop.end}{today ? ` · ${shopCountdown(shop, today, t)}` : ''}{collectionTimingLabel(shop, qualifier)}</span>
                   </div>
                   <div className="skin-plan-grid">{sorted.slice(0, limit).map(card)}</div>
                   <LoadOnScroll shown={Math.min(limit, sorted.length)} total={sorted.length} onMore={() => setCardLimits(value => ({ ...value, [shop.id]: limit + CARDS_PER_STEP }))} />

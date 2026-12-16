@@ -8555,7 +8555,7 @@
   "skins:planner.orderBy": "Đặt hàng cửa hàng bởi",
   "skins:planner.noShops": "Không có cửa hàng bán trang phục bằng Originite Prime đang mở hoặc đã có lịch mở bán.",
   "skins:planner.outfits": "Trang phục",
-  "skins:planner.shopPlanned": " · Đã lên kế hoạch cho {count} trang phục, {op} OP",
+  "skins:planner.shopPlanned": "Đã lên kế hoạch cho {count} trang phục, {op} OP",
   "skins:planner.ownedOutfits": "Tự sở hữu Outfits",
   "skins:planner.noMatch": "Không có thiết bị phù hợp với các bộ lọc này.",
   "skins:planner.summary": "Kế hoạch da của bạn",

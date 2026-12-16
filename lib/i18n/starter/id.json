@@ -8555,7 +8555,7 @@
   "skins:planner.orderBy": "Urutkan toko menurut",
   "skins:planner.noShops": "Belum ada toko yang buka atau terdaftar untuk menjual outfit dengan Originite Prime.",
   "skins:planner.outfits": "Kostum",
-  "skins:planner.shopPlanned": " · {count} direncanakan, {op} OP",
+  "skins:planner.shopPlanned": "{count} direncanakan, {op} OP",
   "skins:planner.ownedOutfits": "Kostum yang dimiliki",
   "skins:planner.noMatch": "Tidak ada kostum yang cocok dengan filter ini.",
   "skins:planner.summary": "Rencana skin kamu",

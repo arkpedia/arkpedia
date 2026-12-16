@@ -7,24 +7,27 @@
 .skin-plan-search { width: 100%; }
 .skin-plan-filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .skin-plan-shop { display: grid; gap: 10px; }
-.skin-plan-shop-head { display: grid; gap: 2px; }
+.skin-plan-shop-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; }
+.skin-plan-shop-head > .hint { grid-column: 1 / -1; }
+.skin-plan-shop-head > .skin-plan-shop-count { grid-column: 2; white-space: nowrap; }
 .skin-plan-shop-head .section-title { margin: 0; }
-.skin-plan-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
+.skin-plan-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 18px 12px; }
 /* The Skins gallery's card (.skin-card): the art on its own panel, then the operator, the
    outfit's name and, at the foot, its price and whether it is planned. */
 .skin-plan-card { display: flex; flex-direction: column; overflow: hidden; padding: 0; text-align: left; min-width: 0; }
 /* Clips its own art, which comes forward under the pointer (motion.css). */
-.skin-plan-art { display: block; position: relative; overflow: hidden; aspect-ratio: 4 / 5; background: var(--panel-2); }
+.skin-plan-art { display: block; position: relative; overflow: hidden; aspect-ratio: 1; background: var(--panel-2); }
 .skin-plan-art img { position: absolute; inset: 0; }
 .skin-plan-art > [aria-hidden="true"] { position: absolute; top: 0; left: 0; right: 0; display: block; }
 .skin-plan-art img, .skin-plan-noart { display: block; width: 100%; height: 100%; object-fit: contain; }
 .skin-plan-noart { display: grid; place-items: center; font: 11px var(--font-mono); color: var(--text-faint); }
 .skin-plan-card-text { display: grid; gap: 4px; padding: var(--card-inset); border-top: 1px solid var(--line-soft); overflow-wrap: anywhere; }
 .skin-plan-card-operator { color: var(--text-dim); font-size: 11px; }
-.skin-plan-card-text b { min-height: 2.4em; font: 700 15px/1.2 var(--font-display); color: var(--text); }
-.skin-plan-card-foot { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--text); }
-.skin-plan-card-foot strong { font: 600 11px var(--font-mono); color: var(--text-dim); }
-.skin-plan-card-foot[aria-pressed="true"] strong { color: var(--teal); }
+.skin-plan-card-text b { min-height: 2.5em; font: 700 15px/1.25 var(--font-display); letter-spacing: 0.01em; color: var(--text-bright); }
+.skin-plan-view:focus-visible .skin-plan-card-text b { color: var(--teal); }
+@media (hover: hover) {
+  .skin-plan-view:hover .skin-plan-card-text b { color: var(--teal); }
+}
 .skin-plan-owned { opacity: 0.55; }
 .skin-plan-summary { position: sticky; top: calc(var(--nav-h, 60px) + 12px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px 16px; overflow-wrap: anywhere; }
 .skin-plan-summary .section-title { margin: 0; }
@@ -47,8 +50,16 @@
 }
 
 .skin-plan-view { display: block; width: 100%; text-align: left; color: inherit; }
-.skin-plan-card-foot { padding: 8px var(--card-inset); margin-top: auto; border-top: 1px solid var(--line-soft); width: 100%; }
-.skin-plan-card-foot:hover { background: var(--panel-2); }
+/* The whole foot is the plan toggle: the price, and whether it is planned. */
+.skin-plan-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; margin-top: auto; padding: 10px var(--card-inset); border-top: 1px solid var(--line-soft); color: var(--text-bright); font: 600 12px/1.2 var(--font-mono); font-variant-numeric: tabular-nums; }
+.skin-plan-card-foot strong { color: var(--text-dim); font: 600 11px/1.2 var(--font-body); letter-spacing: 0.04em; text-align: end; text-transform: uppercase; }
+.skin-plan-card-foot:focus-visible strong { color: var(--teal); }
+@media (hover: hover) {
+  .skin-plan-card-foot:not(:disabled):hover { background: var(--row-grad-hi); }
+  .skin-plan-card-foot:not(:disabled):hover strong { color: var(--teal); }
+}
+.skin-plan-card-foot[aria-pressed="true"] { background: var(--teal-dim); }
+.skin-plan-card-foot[aria-pressed="true"] strong { color: var(--teal); }
 
 .skin-plan-card:has(.skin-plan-card-foot[aria-pressed="true"]) { border-color: var(--teal); }
 

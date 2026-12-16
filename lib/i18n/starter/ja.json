@@ -8555,7 +8555,7 @@
   "skins:planner.orderBy": "ショップの並び順",
   "skins:planner.noShops": "純正源石でコーデを販売するショップは、現在開催中のものも今後予定されているものもありません。",
   "skins:planner.outfits": "コーデ",
-  "skins:planner.shopPlanned": " · {count}着を計画、純正源石{op}個",
+  "skins:planner.shopPlanned": "{count}着を計画、純正源石{op}個",
   "skins:planner.ownedOutfits": "所持しているコーデ",
   "skins:planner.noMatch": "これらのフィルターに一致するコーデはありません。",
   "skins:planner.summary": "コーデの計画",

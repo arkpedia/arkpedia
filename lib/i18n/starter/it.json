@@ -8555,7 +8555,7 @@
   "skins:planner.orderBy": "Ordina i negozi per",
   "skins:planner.noShops": "Nessun negozio che vende costumi per Originite Prime è aperto o in programma.",
   "skins:planner.outfits": "Costumi",
-  "skins:planner.shopPlanned": " · {count} pianificati, {op} OP",
+  "skins:planner.shopPlanned": "{count} pianificati, {op} OP",
   "skins:planner.ownedOutfits": "Costumi posseduti",
   "skins:planner.noMatch": "Nessun costume corrisponde a questi filtri.",
   "skins:planner.summary": "Il tuo piano costumi",

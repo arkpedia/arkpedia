@@ -8555,7 +8555,7 @@
   "skins:planner.orderBy": "Shops sortieren nach",
   "skins:planner.noShops": "Kein Shop, der Outfits für Originite Prime verkauft, ist geöffnet oder angekündigt.",
   "skins:planner.outfits": "Outfits",
-  "skins:planner.shopPlanned": " · {count} geplant, {op} OP",
+  "skins:planner.shopPlanned": "{count} geplant, {op} OP",
   "skins:planner.ownedOutfits": "Besessene Outfits",
   "skins:planner.noMatch": "Keine Outfits passen zu diesen Filtern.",
   "skins:planner.summary": "Dein Skin-Plan",

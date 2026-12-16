@@ -8555,7 +8555,7 @@
   "skins:planner.orderBy": "Compras de ordem por",
   "skins:planner.noShops": "Nenhuma loja que vende trajes por Originite Prime está aberta ou prevista.",
   "skins:planner.outfits": "Trajes",
-  "skins:planner.shopPlanned": " · planeados: {count}, {op} OP",
+  "skins:planner.shopPlanned": "planeados: {count}, {op} OP",
   "skins:planner.ownedOutfits": "Outfits Proprietários",
   "skins:planner.noMatch": "Não há nenhuma combinação com esses filtros.",
   "skins:planner.summary": "Seu Plano de Pele",

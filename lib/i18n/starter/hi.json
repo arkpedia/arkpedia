@@ -8555,7 +8555,7 @@
   "skins:planner.orderBy": "शॉप का क्रम",
   "skins:planner.noShops": "अभी ऐसी कोई शॉप खुली नहीं है जहाँ Originite Prime से आउटफ़िट ख़रीद सकें। आगे भी ऐसी कोई शॉप सूची में नहीं है।",
   "skins:planner.outfits": "आउटफ़िट",
-  "skins:planner.shopPlanned": " · {count} की योजना, {op} OP",
+  "skins:planner.shopPlanned": "{count} की योजना, {op} OP",
   "skins:planner.ownedOutfits": "आपके आउटफ़िट",
   "skins:planner.noMatch": "कोई आउटफ़िट इन फ़िल्टर से मेल नहीं खाता।",
   "skins:planner.summary": "आपकी स्किन योजना",

@@ -8555,7 +8555,7 @@
   "skins:planner.orderBy": "商店排序方式",
   "skins:planner.noShops": "目前没有开放或预告的以至纯源石出售时装的商店。",
   "skins:planner.outfits": "时装",
-  "skins:planner.shopPlanned": " · 已规划 {count} 件，{op} 至纯源石",
+  "skins:planner.shopPlanned": "已规划 {count} 件，{op} 至纯源石",
   "skins:planner.ownedOutfits": "已拥有的时装",
   "skins:planner.noMatch": "没有符合这些筛选条件的时装。",
   "skins:planner.summary": "你的时装规划",

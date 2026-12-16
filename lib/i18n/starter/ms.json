@@ -8555,7 +8555,7 @@
   "skins:planner.orderBy": "Perintah kedai-kedai oleh",
   "skins:planner.noShops": "Tiada kedai yang menjual kostum menggunakan Originite Prime sedang dibuka atau dijadualkan untuk dibuka.",
   "skins:planner.outfits": "Kostum",
-  "skins:planner.shopPlanned": " · {count} dirancang, {op} OP",
+  "skins:planner.shopPlanned": "{count} dirancang, {op} OP",
   "skins:planner.ownedOutfits": "Peralatan milik",
   "skins:planner.noMatch": "Tiada kostum yang sepadan dengan penapis ini.",
   "skins:planner.summary": "Rancangan kostum anda",

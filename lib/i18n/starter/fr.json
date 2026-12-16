@@ -8555,7 +8555,7 @@
   "skins:planner.orderBy": "Trier les boutiques par",
   "skins:planner.noShops": "Aucune boutique vendant des tenues contre de l’Originite Prime n’est ouverte ni annoncée.",
   "skins:planner.outfits": "Tenues",
-  "skins:planner.shopPlanned": " · {count} planifiées, {op} OP",
+  "skins:planner.shopPlanned": "{count} planifiées, {op} OP",
   "skins:planner.ownedOutfits": "Tenues possédées",
   "skins:planner.noMatch": "Aucune tenue ne correspond à ces filtres.",
   "skins:planner.summary": "Votre plan de tenues",

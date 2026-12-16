@@ -8555,7 +8555,7 @@
   "skins:planner.orderBy": "상점 정렬 기준",
   "skins:planner.noShops": "순오리지늄으로 스킨을 판매하는 상점이 열려 있거나 예정되어 있지 않습니다.",
   "skins:planner.outfits": "컬렉션",
-  "skins:planner.shopPlanned": " · {count}개 계획, 순오리지늄 {op}개",
+  "skins:planner.shopPlanned": "{count}개 계획, 순오리지늄 {op}개",
   "skins:planner.ownedOutfits": "보유한 컬렉션",
   "skins:planner.noMatch": "이 필터와 일치하는 컬렉션이 없습니다.",
   "skins:planner.summary": "내 스킨 계획",
