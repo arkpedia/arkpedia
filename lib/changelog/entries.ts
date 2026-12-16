@@ -43,6 +43,14 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     at: LATEST_CHANGE,
     fixed: [{
+      title: 'Every event opening soon on the home page',
+      detail: 'Events now lists all that open within a week, so two starting together both show, not just the first.',
+      href: '/',
+    }],
+  },
+  {
+    at: '2026-12-15T06:37:00Z',
+    fixed: [{
       title: 'Steadier cert shop estimates',
       detail: 'A plan near a 258-certificate purchase no longer flips in and out of it as you change a banner\'s pulls by one.',
       href: '/pull-planner',
