@@ -186,6 +186,9 @@ button.pulls-past-name:hover, button.pulls-past-name[aria-expanded="true"] { col
 .pulls-past-amount { color: var(--text-faint); font: 11px var(--font-mono); font-variant-numeric: tabular-nums; }
 .pulls-past-detail { grid-column: 2 / -1; margin: 2px 0 6px; overflow-wrap: anywhere; }
 .pulls-past-empty { margin: 0; }
+/* Room for the stamp's tilt (.done-stamp), between the buttons and the end of the list. */
+.pulls-past-claimed { padding-block: 10px; }
+.pulls-past-list:empty { display: none; }
 
 .pulls-plan-warning { color: var(--amber); }
 .pulls-plan-funded { color: var(--text-bright); }

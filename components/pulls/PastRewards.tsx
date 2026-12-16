@@ -3,6 +3,8 @@ import InfoPopover from '@/components/ui/InfoPopover';
 import { paradoxAvailability, stageRewardSanity } from '@/lib/pulls/rewardOverview';
 import type { Roster } from '@/lib/planner/roster';
 import { RewardAmount } from './RewardAmount';
+import DoneStamp, { useStampArrival } from '@/components/ui/DoneStamp';
+import { usePressed } from '@/lib/ui/usePressed';
 import { useLayoutEffect, useRef, useState } from 'react';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
@@ -76,6 +78,7 @@ function PastRewardsList({ backlog, dropped, doneKeys, doneEvents, annihilationD
     { id: 'paradox', name: text('past.group.paradox'), unit: 'orundum', items: [...(backlog.paradox ?? [])].sort((a, b) => Number(paradoxAvailability(b, operatorBuilds).ready === true) - Number(paradoxAvailability(a, operatorBuilds).ready === true) || a.name.localeCompare(b.name)) },
   ];
   const complete = (group: string, id: string) => group === 'events' ? doneEvents.has(id) : group === 'annihilation' && annihilationDone || group === 'resources' && doneKeys.has('daily') || doneKeys.has(id);
+  const [pressed, press] = usePressed();
   const setCompleted = (group: typeof groups[number], ids: string[], done: boolean) => {
     const next = new Set(group.id === 'events' ? doneEvents : doneKeys);
     // Expand old all-or-nothing saves only when the user edits this category.
@@ -83,6 +86,7 @@ function PastRewardsList({ backlog, dropped, doneKeys, doneEvents, annihilationD
     if (group.id === 'resources' && next.has('daily')) { group.items.forEach((item) => next.add(item.id)); next.delete('daily'); }
     ids.forEach((id) => (done ? next.add(id) : next.delete(id)));
     (group.id === 'events' ? onEvents : onKeys)(next);
+    press();
   };
   const leftOut = (item: Item) => !item.amount && !!dropped[item.id];
   const shown = (group: string, item: Item) => show === 'all' || (show === 'claimed' ? complete(group, item.id) : !complete(group, item.id) && !leftOut(item));
@@ -134,7 +138,9 @@ function PastRewardsList({ backlog, dropped, doneKeys, doneEvents, annihilationD
     const staged = group.id === 'story' || group.id === 'events';
     return <>
       <div className="pulls-eventlist-acts"><button type="button" className="ghost btn-sm" onClick={() => setCompleted(group, group.items.map((item) => item.id), true)}>{text('claims.all')}</button><button type="button" className="ghost btn-sm" onClick={() => setCompleted(group, group.items.map((item) => item.id), false)}>{text('claims.none')}</button></div>
-      {!items.length && <p className="hint pulls-past-empty">{show === 'claimed' ? text('past.noneClaimed') : text('past.allClaimed')}</p>}
+      {show === 'claimed'
+        ? !items.length && <p className="hint pulls-past-empty">{text('past.noneClaimed')}</p>
+        : <AllClaimed done={!items.length} stamped={show === 'unclaimed' && group.items.length > 0} pressed={pressed} text={text('past.allClaimed')} stamp={text('past.stamp')} />}
       {/* One row each: the tick (the .check primitive), and for a chapter or event a button
           that names the stages left. */}
       <ul className="pulls-past-list" aria-label={text('claims.listLabel', { group: group.name })}>{items.slice(0, limits[group.id] ?? 30).map((item) => {
@@ -173,4 +179,12 @@ function PastRewardsList({ backlog, dropped, doneKeys, doneEvents, annihilationD
           {body(group)}
         </details>)}
   </div>;
+}
+
+/** "Everything here is claimed", with the stamp once the Unclaimed list is empty. Mounted with
+ *  its list, so ticking the last reward lands the stamp and opening an empty list only shows it. */
+function AllClaimed({ done, stamped, pressed, text, stamp }: { done: boolean; stamped: boolean; pressed: boolean; text: string; stamp: string }) {
+  const arrive = useStampArrival(done && stamped, pressed);
+  if (!done) return null;
+  return <p className="hint pulls-past-empty pulls-past-claimed">{stamped && <DoneStamp arrive={arrive}>{stamp}</DoneStamp>}{text}</p>;
 }

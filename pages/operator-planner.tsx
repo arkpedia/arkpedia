@@ -8,6 +8,7 @@ import ActionPopover from '@/components/ui/ActionPopover';
 import { PlannerStateLabel } from '@/components/planner/PromotionIcon';
 import { withMasteryPrerequisites, withModulePrerequisites, withSkillRankPrerequisites } from '@/lib/planner/goalPrerequisites';
 import { SimplePlanner } from '@/components/planner/SimplePlanner';
+import { usePressed } from '@/lib/ui/usePressed';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import { upgradeCostGroups } from '@/lib/planner/upgradeCostGroups';
 import { publicFiles, publicFileExists } from '@/lib/assets/publicAssets';
@@ -457,7 +458,9 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
       return next;
     });
   };
+  const [depotPressed, pressDepot] = usePressed();
   const setDepotCount = (name: string, next: number) => {
+    pressDepot();
     setDepot((prev) => {
       const updated = { ...prev };
       if (next > 0) updated[name] = next;
@@ -1144,6 +1147,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
             farming={farming}
             claimedModes={claimedModes}
             onDepotChange={setDepotCount}
+            depotPressed={depotPressed}
             showAll={showAllMaterials}
             onShowAll={setShowAllMaterials}
             exp={split.exp}

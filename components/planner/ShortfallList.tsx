@@ -16,6 +16,7 @@ import type { FarmingIncoming, FarmingMethod } from '@/lib/planner/farmingMethod
 import { slot, withSlots } from '@/components/pulls/withSlots';
 import type { PlannerKey } from '@/lib/planner/phrase';
 import { usePlannerText } from './usePlannerText';
+import DoneStamp, { useStampArrival } from '@/components/ui/DoneStamp';
 import ItemName from '@/components/content/ItemName';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
@@ -454,6 +455,7 @@ export function ShortfallList({
   farming,
   claimedModes,
   onDepotChange,
+  depotPressed,
   showAll,
   onShowAll,
   exp,
@@ -476,6 +478,8 @@ export function ShortfallList({
   claimedModes: ReadonlySet<string>;
   /** Sets how many of a material the depot holds (the open recipe's steppers). */
   onDepotChange: (name: string, next: number) => void;
+  /** True for the render the reader's own depot edit produced (lib/ui/usePressed). */
+  depotPressed: boolean;
   /** Whether the covered materials are shown alongside the short ones. */
   showAll: boolean;
   onShowAll: (next: boolean) => void;
@@ -516,6 +520,9 @@ export function ShortfallList({
 
   const moneyShort = (money.expShort > 0 ? 1 : 0) + (lmdShort > 0 ? 1 : 0);
   const moneyWords = moneyShort === 2 ? 'LMD and EXP' : money.expShort > 0 ? 'EXP' : lmdShort > 0 ? 'LMD' : null;
+  /* The plan asks for something and the depot, with what the Workshop can make of it, has it all. */
+  const covered = !loading && goalCount > 0 && missingRows.length === 0 && moneyShort === 0;
+  const stamp = useStampArrival(covered, depotPressed);
   /* The sentence under the cards, derived from them (lib/planner/shortfallHint.ts). */
   const footHint = shortfallHint(shortRows, depot, moneyWords, { isDeclarable, formulaFor, sourceFor });
 
@@ -571,7 +578,7 @@ export function ShortfallList({
             {t(loading ? 'need.working' : 'need.noGoals')}
           </p>
         ) : shown.length === 0 && moneyShort === 0 ? (
-          <p className="hint plan-hint">{t('need.nothingShort')}</p>
+          <p className="hint plan-hint planner-covered">{covered && <DoneStamp arrive={stamp}>{t('need.stamp')}</DoneStamp>}{t('need.nothingShort')}</p>
         ) : (
           <div className="need-cards">
             {lmd > 0 && (showAll || lmdShort > 0) && (
