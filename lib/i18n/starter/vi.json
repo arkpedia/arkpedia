@@ -631,6 +631,7 @@
   "operators:credits.noneMatch.voice": "Không có diễn viên lồng tiếng nào phù hợp.",
   "operators:credits.noneMatchFilters.art": "Không có họa sĩ nào khớp bộ lọc này.",
   "operators:credits.noneMatchFilters.voice": "Không có diễn viên lồng tiếng nào khớp bộ lọc này.",
+  "operators:credits.filteredView": "Đang lọc",
   "operators:credits.letterCount": "{people} bắt đầu bằng {letter}",
   "operators:credits.letterNone.art": "Không có họa sĩ bắt đầu bằng {letter} với bộ lọc này",
   "operators:credits.letterNone.voice": "Không có diễn viên lồng tiếng bắt đầu bằng {letter} với bộ lọc này",

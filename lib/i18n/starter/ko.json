@@ -631,6 +631,7 @@
   "operators:credits.noneMatch.voice": "일치하는 성우가 없습니다.",
   "operators:credits.noneMatchFilters.art": "이 필터에 일치하는 일러스트레이터가 없습니다.",
   "operators:credits.noneMatchFilters.voice": "이 필터에 일치하는 성우가 없습니다.",
+  "operators:credits.filteredView": "필터 적용됨",
   "operators:credits.letterCount": "{letter}: {people}",
   "operators:credits.letterNone.art": "이 필터로는 {letter}에 해당하는 일러스트레이터가 없습니다",
   "operators:credits.letterNone.voice": "이 필터로는 {letter}에 해당하는 성우가 없습니다",

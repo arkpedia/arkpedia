@@ -631,6 +631,7 @@
   "operators:credits.noneMatch.voice": "Tiada pelakon suara yang sepadan.",
   "operators:credits.noneMatchFilters.art": "Tiada ilustrator sepadan dengan penapis ini.",
   "operators:credits.noneMatchFilters.voice": "Tiada pelakon suara sepadan dengan penapis ini.",
+  "operators:credits.filteredView": "Paparan ditapis",
   "operators:credits.letterCount": "{people} di bawah {letter}",
   "operators:credits.letterNone.art": "Tiada ilustrator di bawah {letter} dengan penapis ini",
   "operators:credits.letterNone.voice": "Tiada pelakon suara di bawah {letter} dengan penapis ini",

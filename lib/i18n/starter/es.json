@@ -631,6 +631,7 @@
   "operators:credits.noneMatch.voice": "Ningún actor de voz coincide.",
   "operators:credits.noneMatchFilters.art": "Ningún artista coincide con estos filtros.",
   "operators:credits.noneMatchFilters.voice": "Ningún actor de voz coincide con estos filtros.",
+  "operators:credits.filteredView": "Vista filtrada",
   "operators:credits.letterCount": "{letter} · {people}",
   "operators:credits.letterNone.art": "No hay artistas con la inicial {letter} y estos filtros",
   "operators:credits.letterNone.voice": "No hay actores de voz con la inicial {letter} y estos filtros",

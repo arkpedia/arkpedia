@@ -631,6 +631,7 @@
   "operators:credits.noneMatch.voice": "Keine passenden Synchronsprecher.",
   "operators:credits.noneMatchFilters.art": "Keine Künstler passen zu diesen Filtern.",
   "operators:credits.noneMatchFilters.voice": "Keine Synchronsprecher passen zu diesen Filtern.",
+  "operators:credits.filteredView": "Gefiltert",
   "operators:credits.letterCount": "{people} unter {letter}",
   "operators:credits.letterNone.art": "Keine Künstler unter {letter} mit diesen Filtern",
   "operators:credits.letterNone.voice": "Keine Synchronsprecher unter {letter} mit diesen Filtern",

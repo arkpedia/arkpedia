@@ -631,6 +631,7 @@
   "operators:credits.noneMatch.voice": "Nessun doppiatore corrisponde.",
   "operators:credits.noneMatchFilters.art": "Nessun artista corrisponde a questi filtri.",
   "operators:credits.noneMatchFilters.voice": "Nessun doppiatore corrisponde a questi filtri.",
+  "operators:credits.filteredView": "Vista filtrata",
   "operators:credits.letterCount": "{people} alla lettera {letter}",
   "operators:credits.letterNone.art": "Nessun artista alla lettera {letter} con questi filtri",
   "operators:credits.letterNone.voice": "Nessun doppiatore alla lettera {letter} con questi filtri",

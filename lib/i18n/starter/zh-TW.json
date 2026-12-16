@@ -631,6 +631,7 @@
   "operators:credits.noneMatch.voice": "沒有匹配的聲優。",
   "operators:credits.noneMatchFilters.art": "沒有符合這些篩選的畫師。",
   "operators:credits.noneMatchFilters.voice": "沒有符合這些篩選的聲優。",
+  "operators:credits.filteredView": "已篩選",
   "operators:credits.letterCount": "{letter}：{people}",
   "operators:credits.letterNone.art": "在這些篩選下沒有{letter}開頭的畫師",
   "operators:credits.letterNone.voice": "在這些篩選下沒有{letter}開頭的聲優",

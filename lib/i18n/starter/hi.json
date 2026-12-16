@@ -631,6 +631,7 @@
   "operators:credits.noneMatch.voice": "कोई वॉइस एक्टर मेल नहीं खाता।",
   "operators:credits.noneMatchFilters.art": "इन फ़िल्टरों से कोई कलाकार मेल नहीं खाता।",
   "operators:credits.noneMatchFilters.voice": "इन फ़िल्टरों से कोई वॉइस एक्टर मेल नहीं खाता।",
+  "operators:credits.filteredView": "फ़िल्टर किया गया",
   "operators:credits.letterCount": "{letter} के अंतर्गत {people}",
   "operators:credits.letterNone.art": "इन फ़िल्टरों के साथ {letter} के अंतर्गत कोई कलाकार नहीं",
   "operators:credits.letterNone.voice": "इन फ़िल्टरों के साथ {letter} के अंतर्गत कोई वॉइस एक्टर नहीं",

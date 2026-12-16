@@ -22,23 +22,42 @@
 .filter-sheet .credit-letters { overflow: visible; padding-bottom: 0; }
 .filter-sheet .credit-letter-row { flex-wrap: wrap; }
 
-.credit-summary { margin: 0 0 var(--heading-gap); }
+/* What the filters left, and that they are on. The row holds the chip's height without it, so
+   the list does not move as a filter goes on or off. */
+.credit-summary-bar { display: flex; align-items: center; gap: 10px; min-height: 22px; margin: 0 0 var(--heading-gap); }
+.credit-summary { min-width: 0; margin: 0; font-variant-numeric: tabular-nums; }
+/* A passive label: a count, a language, that a filter is on. No teal, which is "on". */
+.credit-chip {
+  flex: none;
+  padding: 2px 7px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  color: var(--text-dim);
+  font: 500 11px/1.3 var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
 
 /* A heading row: the letter and how many people are under it. */
 .credit-group-head { display: flex; align-items: center; gap: 12px; margin-bottom: var(--heading-gap); }
 .credit-group-head h2 { margin: 0; }
 
-.credit-people { grid-template-columns: minmax(0, 1fr); }
+/* Open rows, one creator each, a rule between two: the name and its counts, a hairline, and
+   the operators. */
+.credit-people { grid-template-columns: minmax(0, 1fr); gap: 0; }
 .credit-people > .credit-person {
   display: grid;
-  grid-template-columns: minmax(160px, 1fr) minmax(0, 4fr);
+  grid-template-columns: minmax(180px, 224px) minmax(0, 1fr);
   align-items: start;
-  gap: 24px;
-  padding: 20px var(--card-inset);
+  gap: 20px;
+  padding: 18px 0;
 }
-.credit-person-head { min-width: 0; }
+.credit-people > .credit-person:first-child { padding-top: 6px; }
+.credit-person + .credit-person { border-top: 1px solid var(--line); }
+.credit-person-head { align-self: stretch; min-width: 0; padding-right: 20px; border-right: 1px solid var(--line-soft); }
 .credit-person-head h3 { margin: 0 0 4px; overflow-wrap: anywhere; }
-.credit-person-head .credit-person-meta { display: block; margin: 0; overflow-wrap: anywhere; }
+.credit-person-head .credit-person-meta { display: block; margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.credit-person-langs { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0 0; padding: 0; list-style: none; }
 
 /* Each creator gets a full-width section; operator tiles keep enough reading room
    even when a creator is credited for many outfits. */
@@ -61,30 +80,34 @@
   align-items: start;
   column-gap: 10px;
   height: 100%;
-  padding: 4px 6px 4px 0;
-  border: 1px solid transparent;
+  padding: 5px 7px 5px 0;
   border-radius: var(--radius-control);
-  background-clip: padding-box;
   color: var(--text);
   text-decoration: none;
 }
-.credit-op:hover,
-.credit-op:focus-visible { border-color: var(--teal); color: var(--teal); }
+/* The entry has no box, so the teal edge is the portrait's; keyboard focus keeps the ring. */
+@media (hover: hover) {
+  .credit-op:hover .credit-op-name { color: var(--teal); }
+  .credit-op:hover .credit-op-art { outline: 1px solid var(--teal); }
+}
+.credit-op:focus-visible { outline-offset: 2px; }
+.credit-op:focus-visible .credit-op-name { color: var(--teal); }
 /* The portrait is the roster card's (.roster-card > .avatar, roster.css): the art on its own
    flat ground with the rarity edge under it, not a cut-out standing on the edge. */
 .credit-op-art { display: block; width: 48px; height: 48px; box-sizing: border-box; overflow: hidden; border-radius: var(--radius); background: var(--row-grad); }
 .credit-op-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.credit-op-text { display: grid; gap: 6px; min-width: 0; }
-.credit-op-name { font-size: 13px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.credit-op-text { display: grid; gap: 3px; min-width: 0; padding-top: 1px; }
+.credit-op-name { color: var(--text-bright); font-size: 15px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 .credit-op-credit {
   color: var(--text-dim);
   font-size: 11px;
-  line-height: 1.6;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 .credit-op-cn { color: var(--amber); }
 
 @media (max-width: 720px) {
-  .credit-people > .credit-person { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .credit-people > .credit-person { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px 0; }
+  .credit-person-head { padding-right: 0; border-right: 0; }
   .credit-ops { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
 }
