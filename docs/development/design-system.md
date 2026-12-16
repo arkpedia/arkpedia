@@ -134,7 +134,7 @@ background and stays below menus and dialogs. It also reserves anchor scroll cle
 | Page frame | 1040px maximum; 24px gutters; header and content share a left edge | `styles/core/shared.css` |
 | Page introduction | One h1, mono eyebrow, optional concise description, page controls below | `PageHeader` |
 | Type | Rajdhani for display and buttons; Inter for prose, labels and menus; JetBrains Mono for figures, dates, timers and codes. No text under 11px | `_app.tsx` and shared tokens |
-| Hierarchy | Page title 30px desktop/24px phone; section 18px; card name normally 18px; metadata 10–13px | Global heading rules and `.entity-title` modifiers |
+| Hierarchy | Page title fluid 30–36px, 26px on a phone; section 18px; card name normally 18px; metadata 11–13px | Global heading rules and `.entity-title` modifiers |
 | Spacing | Section gap 36px; heading-to-content 14px; card inset 12px; grid gap 12px | `--section-gap`, `--heading-gap`, `--card-inset` |
 | Shape | 2–4px radii, from tokens | `--radius`, `--radius-frame`, `--radius-control` |
 | Controls | One row height: 36px desktop, 40px at ≤720px; use the token rather than a literal | `--control-h`, shared primitives |
