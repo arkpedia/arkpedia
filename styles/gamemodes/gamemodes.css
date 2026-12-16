@@ -55,7 +55,7 @@
   border-bottom-color: var(--teal);
   background: color-mix(in srgb, var(--teal) 8%, transparent);
 }
-.gm-pick-n { font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); }
+.gm-pick-n { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); }
 
 /* --- alliance badges ------------------------------------------------------- */
 
@@ -77,7 +77,7 @@
 .gm-pick:hover .gm-badge img, .gm-pick.current .gm-badge img { opacity: 1; }
 .gm-badge-mono {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1;
   color: var(--text-faint);
 }
@@ -92,7 +92,7 @@
   align-items: center;
   gap: 3px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   color: var(--amber);
 }
@@ -109,7 +109,7 @@
   flex: none;
   width: 58px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--teal);
@@ -128,7 +128,7 @@
 /* --- small labels ---------------------------------------------------------- */
 
 /* The roles under an operator's name -- one mono word doing the work of a heading. */
-.gm-oproles { font-family: var(--font-mono); font-size: 10px; color: var(--text-faint); }
+.gm-oproles { font-family: var(--font-mono); font-size: 11px; color: var(--text-faint); }
 
 /* --- collapsed rows ------------------------------------------------------- */
 
@@ -239,7 +239,7 @@
   width: 68px;
   padding-top: 2px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--teal);
@@ -255,17 +255,17 @@
   padding: 1px 5px;
   border: 1px solid var(--line-soft);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-dim);
 }
-.gm-spoiler { margin-top: 6px; font-size: 10px; padding: 5px 10px; align-self: flex-start; }
+.gm-spoiler { margin-top: 6px; font-size: 11px; padding: 5px 10px; align-self: flex-start; }
 .gm-hp {
   flex: none;
   white-space: nowrap;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--amber);
   font-variant-numeric: tabular-nums;
 }
@@ -278,7 +278,7 @@
   padding: 1px 6px;
   border: 1px solid var(--line);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--amber);
 }
 .gm-effect { margin: 0 0 8px; font-size: 12px; line-height: 1.6; color: var(--text-dim); white-space: pre-line; }
@@ -317,8 +317,8 @@
   white-space: normal;
 }
 .gm-mode .gm-optier { min-width: 28px; font-size: 12px; }
-.gm-mode .gm-feed { font-size: 10px; padding: 2px 7px; }
-.gm-mode .gm-tag { font-size: 10px; }
+.gm-mode .gm-feed { font-size: 11px; padding: 2px 7px; }
+.gm-mode .gm-tag { font-size: 11px; }
 .gm-mode .gm-effect { font-size: 12px; }
 .gm-mode .gm-opwhat .gm-effect { font-size: 12px; }
 
@@ -756,7 +756,7 @@ button.gm-opwho-rec:focus-visible .gm-opname b { color: var(--teal); }
   padding: 1px 6px;
   border: 1px solid var(--line-soft);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-dim);
   white-space: nowrap;
 }
@@ -774,7 +774,7 @@ button.gm-opwho-rec:focus-visible .gm-opname b { color: var(--teal); }
 .gm-opwhat .gm-effect.promoted { color: var(--text-faint); }
 .gm-gainlabel {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   /* NOT --teal-dim. That token is a BORDER colour: #1C4E45 on the panel is 1.9:1, and
