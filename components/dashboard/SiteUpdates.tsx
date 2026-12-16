@@ -165,6 +165,9 @@ export default function SiteUpdates({ active, sample = false }: { active: boolea
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  /* Counts the announcements opened in the editor, for its step track. Not the draft's id: a new
+     announcement gets that on its first save, which is progress on the same one. */
+  const [session, setSession] = useState(0);
   const queueTitle = useRef<HTMLHeadingElement>(null);
   const editorTitle = useRef<HTMLHeadingElement>(null);
   const busy = doing !== null;
@@ -219,6 +222,7 @@ export default function SiteUpdates({ active, sample = false }: { active: boolea
     setMessage('');
     setLanded(false);
     if (!id) {
+      setSession(n => n + 1);
       setSaved(null);
       setContent(EMPTY);
       setEditing(openEditor);
@@ -228,6 +232,7 @@ export default function SiteUpdates({ active, sample = false }: { active: boolea
     setDoing('load');
     try {
       const next = await readUpdateResponse<UpdateDraft>(fetch(`/api/dashboard/site-updates?id=${encodeURIComponent(id)}`));
+      setSession(n => n + 1);
       setSaved(next);
       setContent(contentOf(next));
       setEditing(true);
@@ -401,7 +406,7 @@ export default function SiteUpdates({ active, sample = false }: { active: boolea
               <XButton label={TEXT.close} disabled={busy} onClick={() => void select('', false)} />
             </div>
           </div>
-          <StepTrack label={TEXT.track} steps={standSteps(missing, kept, saved?.publishedAt ?? null)} />
+          <StepTrack label={TEXT.track} steps={standSteps(missing, kept, saved?.publishedAt ?? null)} subject={session} />
           <fieldset className={styles.fields} disabled={busy || locked}>
             <label><span className={styles.fieldLabel}>{TEXT.title}<small className="hint">{content.title.length} / {UPDATE_TITLE_LENGTH}</small></span>
               <input type="text" value={content.title} onChange={event => change({ title: event.target.value })} maxLength={UPDATE_TITLE_LENGTH} required /></label>

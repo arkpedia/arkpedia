@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useFresh } from '@/lib/ui/useFresh';
 import type { AdminImpact } from './adminViews';
 import styles from './AdminKit.module.css';
 
@@ -93,12 +94,28 @@ export interface TrackStep {
 const TRACK_STATE: Record<TrackStep['state'], string> = { done: ', done', current: ', current step', waiting: ', on hold', failed: ', failed', todo: '' };
 const TRACK_HERE: ReadonlySet<TrackStep['state']> = new Set(['current', 'waiting', 'failed']);
 
-/** The steps something moves through, on one line, with where it stands marked. */
-export function StepTrack({ label, steps }: { label: string; steps: readonly TrackStep[] }) {
+interface StepTrackProps {
+  label: string;
+  steps: readonly TrackStep[];
+  /** Whose steps these are: a campaign's id, a page's path. Required, so no caller can have
+   *  opening another record, or its data arriving, read as progress on this one. */
+  subject: string | number;
+}
+
+/** The steps something moves through, on one line, with where it stands marked. A step newly
+ *  done on the same subject draws its line on to the next (styles/core/motion.css,
+ *  data-admin-step-*); another subject is a new list, which starts where it stands. */
+export function StepTrack({ subject, ...track }: StepTrackProps) {
+  return <StepTrackList key={subject} {...track} />;
+}
+
+function StepTrackList({ label, steps }: Omit<StepTrackProps, 'subject'>) {
+  const turned = useFresh(Object.fromEntries(steps.map(step => [step.label, step.state])), true);
+  const landed = (step?: TrackStep) => (step?.state === 'done' && turned.mark(step.label) ? '' : undefined);
   return <ol className={styles.track} aria-label={label} style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
-    {steps.map((step, index) => <li key={step.label} data-state={step.state} aria-current={TRACK_HERE.has(step.state) ? 'step' : undefined}>
-      <span className={styles.trackMark} aria-hidden="true">{step.state === 'done'
-        ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.500 4.500 4.500L19 7.500" /></svg>
+    {steps.map((step, index) => <li key={step.label} data-state={step.state} data-admin-step-land={landed(step)} data-admin-step-draw={landed(steps[index - 1])} aria-current={TRACK_HERE.has(step.state) ? 'step' : undefined}>
+      <span className={styles.trackMark} data-admin-step-mark aria-hidden="true">{step.state === 'done'
+        ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round"><path data-admin-check d="m5 12.500 4.500 4.500L19 7.500" /></svg>
         : step.state === 'failed' ? '!' : index + 1}</span>
       <span className={styles.trackLabel}>{step.label}<span className="visually-hidden">{TRACK_STATE[step.state]}</span></span>
       {step.note && <span className={styles.trackNote}>{step.note}</span>}
