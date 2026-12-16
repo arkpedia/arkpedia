@@ -6,20 +6,29 @@ test.beforeEach(async ({ page }) => {
 
 /*
  * The story map's chapter pop-up (components/story/ChapterDialog.tsx): the chapter's cover whole,
- * at its own shape, centred on a line of its own, with the chapter's line under it (2026-10-06:
- * the maintainer chose the whole cover, centred, over a banner-shaped crop).
+ * at its own shape (2026-10-06: the maintainer chose the whole cover over a banner-shaped crop).
+ * From a 720px window it is centred in the left half with the chapter's line beside it; under
+ * that it is centred on a line of its own, above the chapter's line.
  */
-test('a chapter pop-up shows its cover whole and centred, above the chapter line', async ({ page }) => {
+test('a chapter pop-up shows its cover whole and centred, beside the chapter line or above it', async ({ page }) => {
   await page.goto('/story?chapter=main_3');
   const dialog = page.locator('.story-chapter-dialog');
   const art = dialog.locator('.story-chapter-art');
   await expect(art).toBeVisible();
   await expect.poll(() => art.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  expect(await art.evaluate(img => getComputedStyle(img).objectFit), 'the cover is whole').toBe('contain');
   const [top, cover, head] = await Promise.all([dialog.locator('.story-chapter-top').boundingBox(), art.boundingBox(), dialog.locator('.story-chapter-head').boundingBox()]);
   expect(top && cover && head, 'all on screen').toBeTruthy();
-  const left = cover!.x - top!.x, right = top!.x + top!.width - (cover!.x + cover!.width);
-  expect(Math.abs(left - right), `the cover is centred (${left.toFixed(1)}px left, ${right.toFixed(1)}px right)`).toBeLessThanOrEqual(2);
-  expect(head!.y, 'the chapter line is under the cover').toBeGreaterThanOrEqual(cover!.y + cover!.height - 1);
+  if (page.viewportSize()!.width >= 720) {
+    // `contain` centres the picture in its box, so the box is what has to be one even half.
+    expect(Math.abs(cover!.width - head!.width), 'the cover and the chapter line are equal halves').toBeLessThanOrEqual(1);
+    expect(head!.x, 'the chapter line is beside the cover').toBeGreaterThanOrEqual(cover!.x + cover!.width);
+    expect(Math.abs((head!.y + head!.height / 2) - (cover!.y + cover!.height / 2)), 'their middles are level').toBeLessThanOrEqual(2);
+  } else {
+    const left = cover!.x - top!.x, right = top!.x + top!.width - (cover!.x + cover!.width);
+    expect(Math.abs(left - right), `the cover is centred (${left.toFixed(1)}px left, ${right.toFixed(1)}px right)`).toBeLessThanOrEqual(2);
+    expect(head!.y, 'the chapter line is under the cover').toBeGreaterThanOrEqual(cover!.y + cover!.height - 1);
+  }
 });
 
 test('the newest chapters show a mirrored cover in the list and popup, the reader cover while off the story canvas', async ({ page }) => {

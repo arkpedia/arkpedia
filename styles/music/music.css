@@ -345,6 +345,12 @@ body [data-music-clearance]:has(main) + [data-site-footer] {
 .music-song-row-main:focus-visible .music-song-row-title,
 .music-song-row.active .music-song-row-title { color: var(--teal); }
 .music-song-row.disabled { opacity: .7; }
+@media (min-width: 960px) {
+  /* The bigger cover comes out of the song area's padding, so the row stays 56px. */
+  .music-song-row-main { padding-block: 3px; }
+  .music-song-row-art { width: 48px; height: 48px; }
+  .music-song-row-title { font-size: 15px; }
+}
 /* A wide row gives the album a column of its own, so the second line is the artist alone. */
 .music-song-row-album { display: none; }
 /* Measured against the row (a container, cqw), not the song area, so the column starts at one x
@@ -903,12 +909,6 @@ body [data-music-clearance]:has(main) + [data-site-footer] {
 .music-workspace-content .music-song-row-actions > button:is(:hover, :focus-visible):where(:not(:disabled)) { border-color: var(--teal); background: var(--panel); color: var(--teal); }
 .music-workspace-content .music-song-row-actions > .music-song-favorite[aria-pressed="true"] { border-color: var(--teal); background: var(--teal-dim); color: var(--teal); }
 .music-workspace-content .music-song-row-actions > .music-song-no-autoplay[aria-pressed="true"] { border-color: var(--amber); color: var(--amber); }
-@media (min-width: 960px) {
-  /* The bigger cover comes out of the song area's padding, so the row stays 56px. */
-  .music-workspace-content .music-song-row-main { padding-block: 3px; }
-  .music-workspace-content .music-song-row-art { width: 48px; height: 48px; }
-  .music-workspace-content .music-song-row-title { font-size: 15px; }
-}
 .music-workspace-content .music-all-songs-list { margin-inline: -9px; }
 
 .music-workspace-title { margin: 0 0 var(--heading-gap); }

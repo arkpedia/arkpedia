@@ -75,7 +75,7 @@ a.story-list-card:focus-visible { border-color: var(--teal); }
    own has one Read across both. */
 .story-chapter-dialog { --dialog-w: 760px; }
 /* The cover whole, 180px tall at its own shape (ChapterDialog's ratio, which also holds its place
-   while it loads), centred on a line of its own above the chapter's line. */
+   while it loads), centred above the chapter's line, or beside it from a 720px window. */
 .story-chapter-top { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 10px; }
 .story-chapter-art { flex: none; display: block; height: 180px; width: auto; max-width: 100%; object-fit: contain; border-radius: var(--radius); }
 .story-chapter-head { align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
