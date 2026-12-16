@@ -26,15 +26,21 @@ test('a missing address offers search for what was asked, and its words move not
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 
-test('the server error page reloads, and lists where to carry on', async ({ page }) => {
-  await page.goto('/500');
+test('the server error page asks for the address that failed again, in the same document, and lists where to carry on', async ({ page, request }) => {
+  // The first answer for /support is the 500 page, as a failed render is served.
+  const failed = await (await request.get('/500')).text();
+  await page.route((url) => url.pathname === '/support', (route) => route.request().isNavigationRequest()
+    ? route.fulfill({ status: 500, contentType: 'text/html', body: failed })
+    : route.continue());
+  expect((await page.goto('/support'))?.status()).toBe(500);
   await expect(page.getByRole('heading', { level: 1, name: 'Something went wrong' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Where to go instead' }).getByRole('link')).toHaveCount(4);
-  const reload = page.locator('main').getByRole('button', { name: 'Try again' });
-  // Before the page wakes a press does nothing, so press until it reloads.
-  await page.evaluate(() => { (window as unknown as { before?: boolean }).before = true; });
+  await page.evaluate(() => { (window as unknown as { kept?: boolean }).kept = true; });
+  // Before the page wakes a press does nothing, so press until it answers.
   await expect(async () => {
-    await reload.click();
-    await expect.poll(() => page.evaluate(() => (window as unknown as { before?: boolean }).before), { timeout: 2000 }).toBeUndefined();
+    await page.locator('main').getByRole('button', { name: 'Try again' }).click({ timeout: 1000 });
+    await expect(page.getByRole('heading', { level: 1, name: 'Something went wrong' })).toHaveCount(0, { timeout: 5000 });
   }).toPass();
+  await expect(page).toHaveURL(/\/support$/);
+  expect(await page.evaluate(() => (window as unknown as { kept?: boolean }).kept)).toBe(true);
 });

@@ -1,5 +1,6 @@
 import PageMeta from '@/components/layout/PageMeta';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import PageHeader from '@/components/ui/PageHeader';
 import ErrorScreen from '@/components/errors/ErrorScreen';
 import { usePlaces } from '@/components/info/usePlaces';
@@ -15,6 +16,10 @@ const PLACES = ['/operators', '/schedule', '/stages', '/support'] as const;
  */
 export default function ServerErrorPage() {
   const t = useSiteText(INFO_TEXT);
+  const router = useRouter();
+  // asPath is the address that failed. Asked for again in the same document, so music keeps
+  // playing; the router loads the address whole if its data fails again.
+  const retry = () => { void router.replace(router.asPath); };
   const places = usePlaces(PLACES);
   return (
     <>
@@ -29,7 +34,7 @@ export default function ServerErrorPage() {
           status="500"
           lead={t('error.500.lead')}
           actions={<>
-            <button type="button" className="primary btn-sm" onClick={() => window.location.reload()}>{t('error.tryAgain')}</button>
+            <button type="button" className="primary btn-sm" onClick={retry}>{t('error.tryAgain')}</button>
             <Link prefetch={false} href="/" className="btn ghost btn-sm">{t('error.home')}</Link>
           </>}
           routesHeading={t('error.quickNav')}
