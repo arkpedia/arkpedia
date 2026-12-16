@@ -634,7 +634,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
         />
 
         <div className="gacha-layout">
-          <div className="panel gacha-banner-sidebar" ref={bannerWindow.scrollerRef} role="region" aria-label={say('banners.label')} tabIndex={0}>
+          <div className="gacha-banner-sidebar" ref={bannerWindow.scrollerRef} role="region" aria-label={say('banners.label')} tabIndex={0}>
             {categoryBanners.length === 0 ? (
               <p className="hint">{say('banners.none')}</p>
             ) : (
@@ -913,15 +913,15 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                     <div className="panel gacha-pity-row">
                       <div className="gacha-pity-stat">
                         <span className="gacha-pity-label">{say('pity.total')}</span>
-                        <span className="gacha-pity-value">{state.pullCount}</span>
+                        <span className={`gacha-pity-value${state.pullCount ? '' : ' is-muted'}`}>{state.pullCount}</span>
                       </div>
                       <div className="gacha-pity-stat">
                         <span className="gacha-pity-label">{say('pity.sinceSix')}</span>
-                        <span className="gacha-pity-value">{state.softPitySince6}</span>
+                        <span className={`gacha-pity-value${state.softPitySince6 >= 50 ? ' is-warn' : state.softPitySince6 ? '' : ' is-muted'}`}>{state.softPitySince6}</span>
                       </div>
                       <div className="gacha-pity-stat">
                         <span className="gacha-pity-label">{say('pity.firstTen')}</span>
-                        <span className="gacha-pity-value">
+                        <span className={`gacha-pity-value${state.firstTenGuaranteeUsed || state.pullCount >= 10 ? ' is-muted' : ''}`}>
                           {state.firstTenGuaranteeUsed
                             ? say('pity.used')
                             : state.pullCount < 10
@@ -932,13 +932,13 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                       {banner.sixStarGuarantee === 'selection' && banner.sixStarFeatured.length === 2 && (
                         <div className="gacha-pity-stat">
                           <span className="gacha-pity-label">{banner.type === 'kernel' ? say('pity.kernelSelection') : say('pity.standardSelection')}</span>
-                          <span className="gacha-pity-value">{selectionStatus(say, banner, state)}</span>
+                          <span className={`gacha-pity-value${state.secondSelectionUsed ? ' is-muted' : state.pullCount >= (state.firstSelection ? 300 : 150) ? ' is-active' : ''}`}>{selectionStatus(say, banner, state)}</span>
                         </div>
                       )}
                       {banner.sixStarGuarantee === 'focused' && (
                         <div className="gacha-pity-stat">
                           <span className="gacha-pity-label">{say('pity.featured')}</span>
-                          <span className="gacha-pity-value">
+                          <span className={`gacha-pity-value${state.featuredGuaranteeUsed ? ' is-muted' : state.pullsSinceFeatured6Star >= 150 ? ' is-active' : ''}`}>
                             {state.featuredGuaranteeUsed
                               ? say('pity.used')
                               : state.pullsSinceFeatured6Star >= 150
@@ -950,7 +950,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                       {banner.sixStarGuarantee === 'limitedBonus' && (
                         <div className="gacha-pity-stat">
                           <span className="gacha-pity-label">{say('pity.limited')}</span>
-                          <span className="gacha-pity-value">
+                          <span className={`gacha-pity-value${state.limitedGuaranteeGranted ? ' is-active' : ''}`}>
                             {state.limitedGuaranteeGranted ? say('pity.granted') : say('pity.left', { count: Math.max(0, 300 - state.pullCount) })}
                           </span>
                         </div>
@@ -958,7 +958,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                       {banner.type === 'crossover' && (
                         <div className="gacha-pity-stat">
                           <span className="gacha-pity-label">{say('pity.crossover')}</span>
-                          <span className="gacha-pity-value">
+                          <span className={`gacha-pity-value${banner.sixStarGuarantee === 'first120' && state.obtainedCounts[banner.sixStarFeatured[0]?.name] ? ' is-muted' : state.pullsSinceCrossover6Star >= 120 ? ' is-active' : ''}`}>
                             {banner.sixStarGuarantee === 'first120' && state.obtainedCounts[banner.sixStarFeatured[0]?.name] ? say('pity.used')
                               : state.pullsSinceCrossover6Star >= 120
                               ? say('pity.active')

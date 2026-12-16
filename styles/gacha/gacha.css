@@ -66,7 +66,7 @@
   justify-items: start;
   margin-bottom: 2px;
   color: var(--scrim-ink-dim);
-  font: 10px/1.35 var(--font-mono);
+  font: 11px/1.35 var(--font-body);
 }
 .gacha-composite-support { display: grid; grid-auto-rows: 1fr; border-inline-start: 1px solid var(--line-soft); }
 .gacha-composite-support-item {
@@ -79,7 +79,7 @@
 }
 .gacha-composite-support-item + .gacha-composite-support-item { border-top: 1px solid var(--line-soft); }
 .gacha-composite-support-art { position: relative; align-self: stretch; min-height: 44px; }
-.gacha-composite-shop { color: var(--amber); font: 10px/1.35 var(--font-mono); }
+.gacha-composite-shop { color: var(--amber); font: 11px/1.35 var(--font-body); }
 .gacha-composite-thumb { position: absolute; inset: 0; display: flex; justify-content: center; }
 .gacha-composite-thumb > span { position: relative; flex: 1 1 0; }
 .gacha-composite-thumb img { object-fit: cover; object-position: center 24%; }
@@ -103,11 +103,13 @@
 .gacha-pity-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
-  gap: 10px 16px;
+  gap: 10px 29px;
   margin-bottom: 12px;
   padding: 10px 14px;
+  overflow: clip;
 }
 .gacha-pity-stat {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -115,10 +117,22 @@
   min-height: 42px;
   gap: 2px;
 }
+/* A hairline in the middle of the gap before each stat; before the first of a row it falls on
+   the panel's clipped edge, so the line needs no count of what fits on a row. */
+.gacha-pity-stat::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -15px;
+  border-inline-start: 1px solid var(--line-soft);
+}
 .gacha-pity-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--text-faint);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  /* A set height, so a label with a ★ from another font stands level with its neighbours. */
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  color: var(--text-dim);
   text-transform: uppercase;
 }
 .gacha-pity-value {
@@ -129,6 +143,10 @@
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
+/* A guarantee in force, pulls into the soft pity, and a count not begun or already spent. */
+.gacha-pity-value.is-active { color: var(--teal); }
+.gacha-pity-value.is-warn { color: var(--amber); }
+.gacha-pity-value.is-muted { color: var(--text-dim); }
 
 .gacha-stats-rates {
   display: grid;
@@ -161,6 +179,7 @@
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
+.gacha-rarity-stat + .gacha-rarity-stat { padding-inline-start: 10px; border-inline-start: 1px solid var(--line-soft); }
 .gacha-rarity-label { color: var(--text-dim); font-size: 11px; }
 .gacha-rarity-label small { font-size: 11px; }
 .gacha-rarity-count { color: var(--text); font-size: 18px; line-height: 1; }
@@ -176,8 +195,9 @@
   letter-spacing: 0.05em;
   cursor: pointer;
 }
-/* Reset throws the session away: the site's destructive colour, not amber. */
-.gacha-action-reset { border-color: var(--danger); background: var(--danger-dim); color: var(--danger); }
+/* Reset throws the session away: the site's destructive colour, not amber. Its words take a
+   fifth of the bright ink, as every word on its own tint does, to stay 4.5:1 against it. */
+.gacha-action-reset { border-color: var(--danger); background: var(--danger-dim); color: color-mix(in srgb, var(--danger) 80%, var(--text-bright)); }
 .gacha-action-ten { background: var(--teal); color: var(--bg); }
 .gacha-action-ten:is(:hover, :focus-visible, :active) { color: var(--bg); }
 /* Hover only where a pointer hovers: a tap on a phone left x10 raised and ringed. */
@@ -199,7 +219,9 @@
 }
 @media (max-width: 600px) {
   .gacha-pity-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 10px; }
-  .gacha-pity-stat { min-height: 44px; }
+  /* Two to a row: the figures share a line even where one label wraps. */
+  .gacha-pity-stat { min-height: 44px; justify-content: space-between; }
+  .gacha-pity-stat::before { content: none; }
 }
 
 .gacha-pull-grid {
@@ -454,10 +476,13 @@
   align-items: flex-start;
 }
 .gacha-banner-sidebar {
-  flex: 0 0 260px;
+  flex: 0 0 266px;
+  box-sizing: border-box;
   height: min(64vh, 650px);
   overflow-y: auto;
-  padding: 10px;
+  /* No frame: the cards stand on the column's own edge. The 3px is room for a card's lift. */
+  padding: 3px;
+  margin: -3px;
   scrollbar-width: thin;
 }
 .gacha-banner-sidebar:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
@@ -488,6 +513,8 @@
   text-align: left;
 }
 .gacha-banner-sidebar-item:hover, .gacha-banner-sidebar-item:focus-visible { border-color: var(--teal); }
+/* Inside the card: the column clips what is drawn past it. */
+.gacha-banner-sidebar-item:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
 /* .badge-live (arkpedia-theme.css) draws it; this only places it. */
 .gacha-banner-sidebar-live-badge {
   position: absolute;
@@ -548,8 +575,9 @@
    so the first pair never applied at any point. */
 .gacha-banner-sidebar-name {
   font-family: var(--font-display);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   line-height: 1.25;
   white-space: normal;
   display: -webkit-box;
@@ -559,13 +587,15 @@
 }
 .gacha-banner-sidebar-date {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  letter-spacing: 0;
   color: var(--text-dim);
 }
 .gacha-banner-sidebar-item.active {
   border-color: var(--teal);
   background: var(--teal-dim);
 }
+.gacha-banner-sidebar-item.active .gacha-banner-sidebar-name { color: var(--teal); }
 
 .gacha-main-col {
   flex: 1;
@@ -628,7 +658,7 @@
 /* The rate in the chip's rarity colour: it was teal on every chip, 5-star included. */
 .gacha-featured-percent {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-dim);
 }
 .gacha-featured-chip-6 .gacha-featured-percent { color: var(--rarity-6); }
@@ -638,7 +668,7 @@
    subject is the rate above it. */
 .gacha-featured-count {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-dim);
 }
 
@@ -668,7 +698,7 @@
   opacity: 0.7;
 }
 .gacha-owned-tag {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--danger);
 }
