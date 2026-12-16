@@ -441,8 +441,9 @@ button.front-events-dot {
   cursor: pointer;
   padding: 0;
 }
-/* Five to a row from five banners, so that rotation stays on one, down to a 360px phone. */
-.front-gacha-thumbs:has(> :nth-child(5)) > .front-gacha-thumb { width: clamp(min(52px, 100%), calc((100% - 24px) / 5), 104px); }
+/* Five to a row from five banners, so that rotation stays on one, down to a 390px phone; never
+   under 56px, where the "in 14d" badge would be cut. */
+.front-gacha-thumbs:has(> :nth-child(5)) > .front-gacha-thumb { width: clamp(min(56px, 100%), calc((100% - 24px) / 5), 104px); }
 @media (hover: hover) {
   .front-gacha-thumb:hover { border-color: var(--teal); }
 }
