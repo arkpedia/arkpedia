@@ -410,6 +410,8 @@ button.pulls-past-name:hover, button.pulls-past-name[aria-expanded="true"] { col
 .free-reward-tooltip { position: fixed; z-index: 1200; padding: 10px 12px; border: 1px solid var(--card-border); border-radius: var(--radius); background: var(--panel); color: var(--text); box-shadow: var(--shadow-panel); font-size: 13px; overflow: auto; pointer-events: none; }
 .pulls-past-page .pulls-past-row { border: 0; border-radius: 0; padding: 8px 12px; }
 .pulls-past-page .pulls-past-amount .pulls-reward-amount { gap: 4px; }
+/* A phone gives the name about half the row: it wraps there rather than being cut. */
+@media (max-width: 640px) { .pulls-past-page .pulls-past-name { overflow-wrap: anywhere; white-space: normal; } }
 @media (max-width: 640px) { .free-reward-row { grid-template-columns: minmax(0, 1fr) minmax(44px, 38%); gap: 8px; } }
 
 /* Reward Tracker: the stage toggles and the welfare operators still to claim (pages/reward-tracker.tsx). */
