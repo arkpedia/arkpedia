@@ -31,7 +31,10 @@
 }
 .description { grid-area: description; font-size: 13px; line-height: 1.5; color: var(--text-dim); }
 .arrow { grid-area: arrow; color: var(--text-faint); }
-.row:is(:hover, :focus-visible) :is(.place, .arrow) { color: var(--teal); }
+.row:focus-visible :is(.place, .arrow) { color: var(--teal); }
+@media (hover: hover) {
+  .row:hover :is(.place, .arrow) { color: var(--teal); }
+}
 
 .compact { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
 .compact .row { padding-block: 12px; }
