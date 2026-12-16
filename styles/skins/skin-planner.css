@@ -55,7 +55,7 @@
 .skin-plan-card-foot strong { color: var(--text-dim); font: 600 11px/1.2 var(--font-body); letter-spacing: 0.04em; text-align: end; text-transform: uppercase; }
 .skin-plan-card-foot:focus-visible strong { color: var(--teal); }
 @media (hover: hover) {
-  .skin-plan-card-foot:not(:disabled):hover { background: var(--row-grad-hi); }
+  .skin-plan-card-foot:not(:disabled, [aria-pressed="true"]):hover { background: var(--row-grad-hi); }
   .skin-plan-card-foot:not(:disabled):hover strong { color: var(--teal); }
 }
 .skin-plan-card-foot[aria-pressed="true"] { background: var(--teal-dim); }
