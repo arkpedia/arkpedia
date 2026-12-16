@@ -63,13 +63,18 @@ export function getOngoingEvents(now: Date, events = loadGameEvents()): GameEven
     .sort((a, b) => closes(a) - closes(b));
 }
 
-/** The single soonest upcoming event -- guarantees there's always at
- * least one banner to show, even with zero ongoing events. */
-export function getNextUpcomingEvent(now: Date, events = loadGameEvents()): GameEvent | null {
+const UPCOMING_SHOWN_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** The events opening within a week, soonest first, and always every event of the next opening,
+ *  however far off: there is then at least one to show, even with nothing ongoing. Never one
+ *  alone: the Magic and Friendship crossover and Bolívar Diagnosed opened at the same minute
+ *  (2026-12-17), and the home page named only the first. */
+export function getUpcomingEvents(now: Date, events = loadGameEvents()): GameEvent[] {
   const upcoming = events
     .filter((e) => e.start > now)
     .sort((a, b) => a.start.getTime() - b.start.getTime());
-  return upcoming[0] || null;
+  const until = Math.max(now.getTime() + UPCOMING_SHOWN_MS, upcoming[0]?.start.getTime() ?? 0);
+  return upcoming.filter((e) => e.start.getTime() <= until);
 }
 
 export interface GachaBannerWithWindow extends HeadhuntingBanner {
@@ -254,7 +259,7 @@ export interface GameEventListing extends GameEvent {
  * record so far, oldest first. Past events stay in: an event page exists for
  * as long as its record does, and "ongoing or upcoming" is decided at the
  * moment of reading (lib/schedule/eventRows.ts). Broader than
- * getOngoingEvents/getNextUpcomingEvent above, which only ever surface real,
+ * getOngoingEvents/getUpcomingEvents above, which only ever surface real,
  * Global-confirmed dates. */
 export function getEventCalendar(): GameEventListing[] {
   const raw = loadAllEventYears() as RawEvent[];

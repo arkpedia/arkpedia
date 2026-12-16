@@ -15,6 +15,17 @@ export const KEEP_SECONDS = 24 * 60 * 60;
  *  an isolate answers the old build's pages for at most this long. */
 export const BUILD_CHECK_SECONDS = 30;
 
+/** How long an isolate trusts the release it last read from the site's refresh record. */
+export const RELEASE_CHECK_SECONDS = 60;
+
+/** How long before an isolate asks again for a page that still names another release: its own
+ *  data centre's regional copy can answer the first time, and is renewed by that request. */
+export const RELEASE_RETRY_SECONDS = 20;
+
+/** Where the site Worker's cron records the content release it has regenerated the pages for
+ *  (STATE_KEY in scripts/deploy/content-refresh-cron.mjs), in the page cache's R2 bucket. */
+export const RELEASE_STATE_KEY = 'release-refresh/state.json';
+
 // A cancelled request may never run its cleanup. Let another reader refresh soon.
 const REFRESH_LEASE_MS = 10_000;
 
@@ -30,6 +41,7 @@ const KEPT_VARY = `${KEPT}vary`;
 const KEPT_AT = `${KEPT}stored`;
 const KEPT_FRESH = `${KEPT}fresh`;
 const KEPT_BUILD = `${KEPT}build`;
+const KEPT_RELEASE = `${KEPT}release`;
 
 // Never answered from the cache: API routes (the account routes among them), the image
 // optimiser, Cloudflare's own paths and the static files the site Worker's assets serve.
@@ -41,6 +53,9 @@ const DATA = /^\/_next\/data\/([^/]+)\/.+\.json$/;
 const FILE = /\.[A-Za-z0-9]{1,8}$/;
 const BUILD_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const MANIFEST = /\/_next\/static\/([A-Za-z0-9_-]{1,64})\/_buildManifest\.js/;
+const RELEASE_ID = /^[a-f0-9]{64}$/;
+// The props withContentPage adds (lib/content/server.ts), in a page's payload or its data file.
+const CONTENT_RELEASE = /"__contentRelease":\{"release":"([a-f0-9]{64})"/;
 // Stripped from the site Worker's request on a miss or refresh, so it answers a whole 200
 // the cache can keep; the reader's own condition is then answered here.
 const CONDITIONS = ['if-none-match', 'if-modified-since', 'if-match', 'if-unmodified-since', 'if-range', 'range'];
@@ -107,6 +122,18 @@ export function buildOf(url, html) {
   return html === undefined ? null : (MANIFEST.exec(html)?.[1] ?? null);
 }
 
+/** The content release a page or its data was rendered from; null when it names none. */
+export function releaseOf(text) {
+  return CONTENT_RELEASE.exec(text)?.[1] ?? null;
+}
+
+/** The release the site Worker has finished regenerating its pages for. Null while it is still
+ *  waiting to (asking sooner would only fetch the old pages again), or when none is recorded. */
+export async function readRefreshedRelease(bucket) {
+  const record = await (await bucket.get(RELEASE_STATE_KEY))?.json();
+  return record?.refreshed === true && RELEASE_ID.test(record.release ?? '') ? record.release : null;
+}
+
 /** Whether the reader's own copy is still current (If-None-Match, else If-Modified-Since). */
 export function notModified(request, headers) {
   const tags = request.headers.get('if-none-match');
@@ -124,7 +151,7 @@ export function notModified(request, headers) {
  *  Cache API honours neither s-maxage's meaning here nor stale-while-revalidate; the site's own
  *  header, Vary and the time kept ride along for the answer. Vary goes: the Cache API can't
  *  ignore it, and the pages router never varies on the RSC headers Next lists. */
-export function keptCopy(response, body, { fresh, keep }, build, now) {
+export function keptCopy(response, body, { fresh, keep }, build, now, release = null) {
   const headers = new Headers(response.headers);
   headers.set(KEPT_CACHE_CONTROL, headers.get('cache-control') ?? '');
   if (headers.has('vary')) headers.set(KEPT_VARY, headers.get('vary'));
@@ -134,6 +161,7 @@ export function keptCopy(response, body, { fresh, keep }, build, now) {
   headers.set(KEPT_AT, String(now));
   headers.set(KEPT_FRESH, String(fresh));
   headers.set(KEPT_BUILD, build);
+  if (release) headers.set(KEPT_RELEASE, release);
   return new Response(body, { status: 200, headers });
 }
 
@@ -182,6 +210,8 @@ function siteRequest(request, address, purpose) {
 export function createEdge({ now = Date.now } = {}) {
   const builds = new Map();
   const refreshing = new Map();
+  const askedForRelease = new Map();
+  let refreshed = { release: null, until: 0 };
 
   /** Whether `build` is the deployed one: its build manifest is one of the site Worker's
    *  static files, which its assets answer without starting the Worker. A build gone stays
@@ -207,45 +237,72 @@ export function createEdge({ now = Date.now } = {}) {
     const plan = response.status === 200 && !response.headers.has('set-cookie') && !/\*/.test(response.headers.get('vary') ?? '') && lifetime(response.headers);
     if (!plan) return { response, put: null };
     const body = await response.arrayBuffer();
-    const html = /text\/html/i.test(response.headers.get('content-type') ?? '') ? new TextDecoder().decode(body) : undefined;
+    const text = new TextDecoder().decode(body);
+    const html = /text\/html/i.test(response.headers.get('content-type') ?? '') ? text : undefined;
     const build = buildOf(key.url, html);
     const answer = new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
     if (!build || (ownsRefresh && !ownsRefresh())) return { response: answer, put: null };
     // A page the site Worker just served is from the live build.
     builds.set(build, { until: now() + BUILD_CHECK_SECONDS * 1000, live: true });
-    return { response: answer, put: cache.put(key, keptCopy(response, body.slice(0), plan, build, now())) };
+    return { response: answer, put: cache.put(key, keptCopy(response, body.slice(0), plan, build, now(), releaseOf(text))) };
   }
 
-  function refresh(key, request, bindings, waitUntil, at) {
+  /** Starts a background refresh of `key` and returns it, or null when one is running here. */
+  function refresh(key, request, bindings, at) {
     // Deadlines are in insertion order. Reclaim abandoned URLs even if never revisited.
     for (const [url, until] of refreshing) {
       if (until > at) break;
       refreshing.delete(url);
     }
-    if (refreshing.has(key.url)) return;
+    if (refreshing.has(key.url)) return null;
     const until = at + REFRESH_LEASE_MS;
     refreshing.set(key.url, until);
     const ownsRefresh = () => refreshing.get(key.url) === until;
-    waitUntil(fetchAndKeep(key, request, 'refresh', bindings, ownsRefresh)
+    return fetchAndKeep(key, request, 'refresh', bindings, ownsRefresh)
       .then(({ put }) => put)
       .catch(() => {})
       .finally(() => {
         if (ownsRefresh()) refreshing.delete(key.url);
-      }));
+      });
   }
 
-  return async function answer(request, { cache, site, waitUntil }) {
+  /** Refreshes a copy still within its fresh time when the site has since regenerated its pages
+   *  for another content release. The site can only empty the cache of the data centre its cron
+   *  ran in; every other one would answer the old release for the rest of the page's hour.
+   *  Runs after the reader is answered. Only completed reads are shared between requests. */
+  async function adoptRelease(key, request, bindings, kept) {
+    if (refreshed.until <= now()) {
+      const release = await bindings.refreshedRelease().catch(() => null);
+      refreshed = { release, until: now() + RELEASE_CHECK_SECONDS * 1000 };
+    }
+    if (!refreshed.release || refreshed.release === kept) return;
+    const at = now();
+    for (const [url, until] of askedForRelease) {
+      if (until > at) break;
+      askedForRelease.delete(url);
+    }
+    if (askedForRelease.has(key.url)) return;
+    askedForRelease.set(key.url, at + RELEASE_RETRY_SECONDS * 1000);
+    await refresh(key, request, bindings, at);
+  }
+
+  return async function answer(request, { cache, site, waitUntil, refreshedRelease }) {
     if (!fromCache(request)) return site.fetch(request);
     // A HEAD reads the GET's copy. For known filters we also fetch the canonical HTML.
     const key = cacheKey(request);
-    const bindings = { cache, site };
+    const bindings = { cache, site, refreshedRelease };
 
     const kept = await cache.match(key).catch(() => undefined);
     if (kept) {
       if (await isLive(kept.headers.get(KEPT_BUILD), new URL(request.url).origin, site)) {
         const at = now();
         const fresh = isFresh(kept, at);
-        if (!fresh) refresh(key, request, bindings, waitUntil, at);
+        const release = kept.headers.get(KEPT_RELEASE);
+        const known = refreshed.until > at;
+        const started = !fresh ? refresh(key, request, bindings, at)
+          : release && (!known || (refreshed.release && refreshed.release !== release)) ? adoptRelease(key, request, bindings, release)
+            : null;
+        if (started) waitUntil(started);
         return answerFrom(kept, request, fresh ? 'HIT' : 'STALE', at);
       }
       waitUntil(cache.delete(key).catch(() => {}));

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
-import { checkedWorkersBuild, deployWorkersBuild, githubReader, stageWorkersBuild, waitForCheckedWorkersBuild, workersBuildSource } from '../deploy/workers-build-release.mjs';
+import { alreadyServedBuild, checkedWorkersBuild, deployWorkersBuild, githubReader, stageWorkersBuild, waitForCheckedWorkersBuild, workersBuildSource } from '../deploy/workers-build-release.mjs';
 import { appReviewConfig, uploadAppReview } from '../deploy/app-review-upload.mjs';
 import { REVIEW_COOKIE, reviewKey, signReview, verifyReview } from '../deploy/app-review-session.mjs';
 
@@ -70,6 +70,26 @@ test('a checked main build uploads a private review and an inactive version with
   const staged = await stageWorkersBuild({ source, ...f, review });
   assert.deepEqual([staged.action, staged.version, f.provider.activeVersionId()], ['staged', 'new', 'previous']);
   assert.deepEqual(f.calls, ['health', 'review', 'stage']);
+});
+
+test('a build without a Check ends unchanged only when production already serves its code', async () => {
+  const live = { commit: 'd'.repeat(40), codeFingerprint: 'b'.repeat(64) };
+  const identity = async () => live;
+  const docsOnly = fixture();
+  docsOnly.data[runs].workflow_runs = [];
+  assert.deepEqual(await alreadyServedBuild({ source, ...docsOnly, identity }),
+    { action: 'unchanged', source, fingerprint: docsOnly.build.codeFingerprint, servedSource: live.commit });
+
+  // Docs merged on top of an unpublished release carry code nobody reads yet.
+  assert.equal(await alreadyServedBuild({ source, ...docsOnly, identity: async () => ({ ...live, codeFingerprint: 'e'.repeat(64) }) }), null);
+  // An unreadable production proves nothing.
+  assert.equal(await alreadyServedBuild({ source, ...docsOnly, identity: async () => { throw new Error('unavailable'); } }), null);
+  // A commit with a Check, pending or finished, always takes the release path.
+  for (const status of ['in_progress', 'completed']) {
+    const checked = fixture();
+    checked.data[runs].workflow_runs = [{ id: 123, head_sha: source, status }];
+    assert.equal(await alreadyServedBuild({ source, ...checked, identity: async () => assert.fail('production was read') }), null);
+  }
 });
 
 test('review isolates resources and refuses a public or mutable deployment URL', async () => {

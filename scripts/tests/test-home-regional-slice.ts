@@ -55,7 +55,7 @@ test('the home page slices and strips its regional table in finalize', () => {
   const finalize = page.slice(page.indexOf('async function finalizeHome'), page.indexOf('export const getStaticProps'));
   assert.match(finalize, /stripRegionalTimingSources\(regionalScheduleSlice\(regional, \{/);
   assert.match(finalize, /banners: ongoingBanners\.map\(banner => banner\.name\)/);
-  assert.match(finalize, /upcomingEvent\.name/);
+  assert.match(finalize, /events: \[\.\.\.ongoingEvents, \.\.\.upcomingEvents\]\.map\(event => event\.name\)/);
 });
 // The other regional routes strip theirs the same way.
 test('the schedule, pulls and gacha routes strip their regional table in finalize', () => {

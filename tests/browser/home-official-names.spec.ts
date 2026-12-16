@@ -62,7 +62,7 @@ async function openHome(page: Page, { lang, server }: { lang?: string; server?: 
       seen.bannerArt = (props.ongoingBanners as Banner[] | undefined)?.find(banner => banner.banner_image)?.banner_image ?? null;
       const [from, to] = [NOW - 2 * DAY, NOW + 5 * DAY];
       props.ongoingEvents = [{ name: EVENT, poster: seen.eventArt, year: 2030, dateRange: `${day(from)}–${day(to)}`, start: iso(from), end: iso(to), startAt: iso(from), endAt: iso(to) }];
-      props.upcomingEvent = null;
+      props.upcomingEvents = [];
       props.ongoingBanners = [BANNER, POOL].map(name => ({
         name, category: name === POOL ? 'standard_pool' : 'limited', cn_date: null, global_date: `${day(from)}–${day(to)}`, global_window: { startAt: iso(from), endAt: iso(to) },
         banner_image: seen.bannerArt, six_stars: [], five_stars: [], pull_type: 'standard', year: 2030, linked_event: null, start: iso(from), end: iso(to),

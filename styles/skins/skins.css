@@ -279,8 +279,23 @@ body:has(.skin-zoom-overlay[data-gallery]) { overflow: hidden; }
    height whenever the artwork has an animated version, so nothing above it moves as it fills. */
 .skin-zoom-stage { position: relative; display: flex; }
 .skin-zoom-canvas { position: absolute; inset: 0; cursor: pointer; touch-action: none; }
-.skin-zoom-canvas-surface { display: block; width: 100%; height: 100%; }
+.skin-zoom-bleed { position: absolute; inset: 0; overflow: hidden; }
+.skin-zoom-canvas-surface { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .skin-zoom-canvas-veil { position: absolute; inset: 0; pointer-events: none; }
+/* While an entrance plays, the canvas fills the whole view as the game fills the screen (DynamicArtwork sets
+   the box): the view stops clipping it to the picture's area and lays it under the controls, whose rows sit
+   on a shade. Around and under the scene, its own colours blurred (the backdrop), where the scene ends. */
+.skin-zoom-bleed[data-full] { inset: auto; }
+.skin-zoom-backdrop { display: none; position: absolute; inset: -10%; width: 120%; height: 120%; filter: blur(32px); }
+.skin-zoom-bleed[data-full] .skin-zoom-backdrop { display: block; }
+.skin-zoom-overlay:has(.skin-zoom-bleed[data-full]) { overflow: hidden; }
+.skin-zoom-overlay:has(.skin-zoom-bleed[data-full]) .skin-zoom-viewport { z-index: -1; overflow: visible; }
+.skin-zoom-overlay:has(.skin-zoom-bleed[data-full])::after {
+  content: ""; position: absolute; inset: auto 0 0; z-index: -1; height: calc(var(--control-h) * 5); pointer-events: none;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--scrim-ground) 60%, transparent) 30%, color-mix(in srgb, var(--scrim-ground) 88%, transparent) 60%);
+}
+/* The arrows sit over the scene too, and a scene can be white for seconds: they stand on the same ground. */
+.skin-zoom-overlay:has(.skin-zoom-bleed[data-full]) .btn-bare.skin-zoom-nav { background: color-mix(in srgb, var(--scrim-ground) 62%, transparent); }
 .skin-zoom-animations { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; min-height: var(--control-h); margin-top: 8px; padding: 0 16px; }
 .skin-zoom-volume { display: flex; align-items: center; gap: 6px; width: 110px; min-height: var(--control-h); }
 .skin-zoom-volume svg { flex-shrink: 0; }
@@ -306,6 +321,8 @@ body:has(.skin-zoom-overlay[data-gallery]) { overflow: hidden; }
 .skin-zoom-versions { display: flex; justify-content: center; margin-top: 8px; padding: 0 16px; }
 @media (max-width: 600px) {
   .skin-zoom-controls { flex-direction: column; gap: 8px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+  /* The rows stack: the shade under them reaches the animations' row. */
+  .skin-zoom-overlay:has(.skin-zoom-bleed[data-full])::after { height: calc(var(--control-h) * 8); }
 }
 
 /* The home and calendar shelves use the same card dimensions, art and controls. */

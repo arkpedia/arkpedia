@@ -27,7 +27,7 @@ type SlideItem = { key:string; event:GameEvent; isUpcoming:boolean; broadcast?:n
 
 interface Props {
   ongoing: GameEvent[];
-  upcoming: GameEvent | null;
+  upcoming: GameEvent[];
   server?: GameServer;
   regionalEvents?: RegionalSchedule['events'];
   /** The request's clock (epoch ms), from the page's contentPageClock `now`: used by the
@@ -52,8 +52,7 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
   const {broadcasts,featuredLiveIds} = useOfficialBroadcasts();
   const slides: SlideItem[] = [
     ...featuredBroadcastGroups(broadcasts,clock,featuredLiveIds).map(broadcast=>({key:broadcast.key,broadcast})),
-    ...ongoing.map((event) => ({ key:event.name, event, isUpcoming: clock < event.start.getTime() })),
-    ...(upcoming ? [{ key:upcoming.name, event: upcoming, isUpcoming: clock < upcoming.start.getTime() }] : []),
+    ...[...ongoing, ...upcoming].map((event) => ({ key:event.name, event, isUpcoming: clock < event.start.getTime() })),
   ];
 
   const [activeKey, setActiveKey] = useState<string | null>(null);
