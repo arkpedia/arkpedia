@@ -48,3 +48,20 @@ test('stage picker overlays the map and moving enemies use pinned asset URLs', a
   await expect.poll(() => page.locator('.stage-map-area svg image').first().getAttribute('href'))
     .toMatch(/arkpedia-image-assets\/[a-f0-9]{40}\/enemies-icons\//);
 });
+
+test('enemy arrows follow the visible grid and Enter opens the focused entry', async ({ page }) => {
+  await page.goto('/enemies');
+  await expect(page.locator('.enemy-stat').first()).toBeVisible();
+  const tiles = page.locator('.enemy-tile');
+  const columns = await page.locator('.enemy-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  const before = page.url();
+  await tiles.first().press('ArrowRight');
+  await expect(tiles.nth(1)).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(tiles.nth(columns + 1)).toBeFocused();
+  expect(page.url()).toBe(before);
+  const href = await tiles.nth(columns + 1).getAttribute('href');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(new URL(href!, before).href);
+  await expect(tiles.nth(columns + 1)).toHaveAttribute('aria-current', 'true');
+});

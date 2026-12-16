@@ -8,6 +8,7 @@ import ContentPicker, { ContentPickerOption } from '@/components/ui/ContentPicke
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import SearchInput from '@/components/ui/SearchInput';
 import { searchEnemies } from '@/lib/enemies/enemySearch';
+import { gridArrows } from '@/lib/ui/gridArrows';
 import { useVirtualRows, type VirtualRowLayout } from '@/components/ui/useVirtualRows';
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import { ENEMIES_TEXT } from '@/components/enemies/strings';
@@ -358,7 +359,7 @@ export default function EnemyBrowser({ seed, contents, selectedSlug, children }:
       <div className="enemy-frame-body">
         <div className="enemy-grid-pane" ref={scrollerRef} tabIndex={0} aria-label={t('browser.list')}>
           <div className="enemy-grid" style={{ paddingTop: virtual.before, paddingBottom: virtual.after }}>
-            {shown.slice(virtual.firstIndex, virtual.lastIndex).map((e) => (
+            {shown.slice(virtual.firstIndex, virtual.lastIndex).map((e, i) => (
               <Link prefetch={false}
                 key={e.slug}
                 /* The selection is a query on one page, not a route per enemy --
@@ -369,6 +370,10 @@ export default function EnemyBrowser({ seed, contents, selectedSlug, children }:
                 href={`/enemies?e=${encodeURIComponent(e.slug)}`}
                 shallow
                 className={`enemy-tile${e.slug === selectedSlug ? ' current' : ''}`}
+                aria-current={e.slug === selectedSlug ? 'true' : undefined}
+                // By place among the rendered tiles: the list keeps three rows past each edge
+                // of the pane, so the next row is there to take focus before it is scrolled to.
+                onKeyDown={(event) => gridArrows(event, i)}
                 title={names.enemy(e.slug) ?? e.name}
                 // Picking a tile must not move the page. The frame is locked to the
                 // viewport and each pane scrolls itself, so the only thing the
