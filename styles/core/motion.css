@@ -454,6 +454,13 @@
     .front-community-dot:hover::before { transform: scale(1.15); }
   }
 
+  /* Search field (SearchInput): taking it up tilts the magnifier and eases in the halo and the
+     ground. Endfield cuts between the same states. */
+  .search-input-wrap .search-input { transition: border-color var(--dur-1) ease, background-color var(--dur-1) ease, box-shadow var(--dur-1) ease; }
+  .search-input-icon { transition: color var(--dur-1) ease, transform var(--dur-1) var(--ease); }
+  .search-input-wrap:focus-within .search-input-icon { transform: rotate(-12deg) scale(1.08); }
+  :root[data-edition="endfield"] .search-input-wrap :is(.search-input, .search-input-icon) { transition-timing-function: linear; }
+
   /* Nav: the bar's search icon is btn-bare, but sits beside the gear and the avatar, so it
      fades and gives as they do. */
   .site-search-trigger { transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease, color var(--dur-1) ease, scale var(--dur-1) var(--ease); }

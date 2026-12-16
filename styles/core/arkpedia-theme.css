@@ -713,7 +713,7 @@ a.ghost.panel:focus-visible { border-color: var(--teal); }
   width: 100%;
   min-width: 0;
   min-height: var(--control-h);
-  padding: 4px 34px;
+  padding: 4px calc(var(--control-h) + 4px) 4px 34px;
   border: 1px solid var(--control-border);
   border-radius: var(--radius);
   background: var(--well);
@@ -727,7 +727,13 @@ a.ghost.panel:focus-visible { border-color: var(--teal); }
    the 16px phone face, "Search songs, albums or artists…" needed 307px and had 204. */
 .search-input-wrap .search-input:placeholder-shown { padding-right: 10px; text-overflow: ellipsis; }
 .search-input-wrap .search-input:hover { border-color: var(--teal); }
-.search-input-wrap .search-input:focus { border-color: var(--teal); }
+/* The field in use: the panel's ground and a soft halo, under the site's focus ring. */
+.search-input-wrap .search-input:focus {
+  border-color: var(--teal);
+  background: var(--panel);
+  box-shadow: 0 0 0 3px var(--teal-dim);
+}
+.search-input-wrap:focus-within .search-input-icon { color: var(--teal); }
 .search-input-icon {
   position: absolute;
   left: 11px;
