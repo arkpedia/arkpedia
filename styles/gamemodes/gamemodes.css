@@ -460,6 +460,9 @@
 
 .gm-modemark {
   flex: none;
+  /* Level with the name's first line, not the middle of a row a wrapped blurb has made
+     tall: the emblem leads the name it belongs to. */
+  align-self: flex-start;
   width: 26px;
   height: 26px;
   margin-right: 4px;
