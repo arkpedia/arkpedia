@@ -1804,6 +1804,19 @@
   }
 }
 
+/* --- Error pages and place rows ------------------------------------------------------------
+   components/errors/ErrorScreen.tsx frames its status number in corner brackets. On arrival,
+   once, they close in on the number from a little wider: Arkpedia's land slowly on
+   --ease-land, Endfield's cut in. The number and the panel keep still. The place rows
+   (components/ui/PlaceRows.tsx) fade their ink to the teal, and cut to it on Endfield. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-edition="endfield"]) [data-error-frame] svg { animation: error-frame-in 0.7s var(--ease-land) 0.1s backwards; }
+  :root[data-edition="endfield"] [data-error-frame] svg { animation: error-frame-in var(--dur-1) linear backwards; }
+  @keyframes error-frame-in { from { opacity: 0; scale: 1.25 1.35; } }
+  :root:not([data-edition="endfield"]) [data-place-row] > span { transition: color var(--dur-1) ease; }
+  :root[data-edition="endfield"] [data-place-row] > span { transition: color var(--dur-1) linear; }
+}
+
 /* --- Games hub: each card's drawing plays a beat of its game -------------------------------
    components/minigames/GamePreview.tsx. Under the pointer or on keyboard focus: the clues
    are read one by one, the clip plays on, the five colours fan out, the enemies' path

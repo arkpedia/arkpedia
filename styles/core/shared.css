@@ -802,7 +802,7 @@ main {
   margin: 0 auto;
   padding: 24px var(--page-gutter);
 }
-/* pages/404.tsx and 500.tsx: where to go instead, as a row of buttons. */
+/* Where to go instead, as a row of buttons (Endfield's MusicHandoverPage.tsx). */
 .error-page-links { display: flex; flex-wrap: wrap; gap: 10px; }
 .banner {
   display: flex;
