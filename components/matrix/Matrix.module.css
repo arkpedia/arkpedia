@@ -20,9 +20,9 @@
 
 /* Picture cards at one width, wrapping from the section edge. */
 .stages { display: flex; flex-wrap: wrap; gap: 10px; }
-.stage { flex: 0 1 420px; max-width: 100%; position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "best origin" "best code" "best logo"; gap: 2px 12px; padding: 12px 14px; min-height: 112px; text-align: right; background: var(--hcm-ground); color: var(--hcm-ink); border: 2px solid transparent; border-left: 6px solid var(--hcm); border-radius: var(--radius); }
-.stage[aria-pressed="true"] { border-color: var(--hcm-ink); border-left-color: var(--hcm); }
-.stage:hover, .stage:focus-visible { border-color: var(--hcm-ink); border-left-color: var(--hcm); }
+.stage { flex: 0 1 420px; max-width: 100%; position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "best origin" "best code" "best logo"; gap: 2px 12px; padding: 12px 14px; min-height: 112px; text-align: right; background: var(--hcm-ground); color: var(--hcm-ink); border: 2px solid var(--hcm); border-radius: var(--radius); }
+.stage[aria-pressed="true"] { border-color: var(--hcm-ink); }
+.stage:hover, .stage:focus-visible { border-color: var(--hcm-ink); }
 .stageOrigin { grid-area: origin; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; font-size: 13px; }
 .tag { padding: 0 6px; background: var(--hcm-ink); color: var(--hcm-ground); font-size: 12px; }
 .stageCode { grid-area: code; font-family: var(--font-display); font-size: 26px; line-height: 1.1; }
@@ -74,7 +74,7 @@
 /* The game's pictures sit behind the card text, darkened so the text keeps its contrast. */
 .batchArt, .stageArt { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; }
 .batchArt { object-position: center 62%; opacity: .35; }
-.stageArt { opacity: .45; mask-image: linear-gradient(to right, transparent, var(--scrim-ground) 45%); -webkit-mask-image: linear-gradient(to right, transparent, var(--scrim-ground) 45%); }
+.stageArt { opacity: .6; mask-image: linear-gradient(to right, transparent, var(--scrim-ground) 45%); -webkit-mask-image: linear-gradient(to right, transparent, var(--scrim-ground) 45%); }
 .tile:hover .hex, .tile:focus-visible .hex { opacity: 1; }
 .tile:disabled { cursor: default; }
 
