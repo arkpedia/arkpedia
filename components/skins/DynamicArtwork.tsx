@@ -7,7 +7,7 @@ import { artworkVoicePack, type ArtworkVoicePack } from '@/lib/skins/artworkVoic
 import type { spine as Spine } from '@/lib/vendor/spine-3.8/spine-webgl';
 import { premultipliedTexture } from '@/lib/spine/premultipliedTexture';
 import {
-  ANIMATION_MIX, HANDOVER_SECONDS, INTRO_ANIMATION, TOUCH_ANIMATION, cameraAt, entranceFrame, entranceTime, fadesAt, handoverIn, handoverOut,
+  ANIMATION_MIX, HANDOVER_SECONDS, INTRO_ANIMATION, TOUCH_ANIMATION, cameraAt, entranceBackground, entranceFrame, entranceTime, fadesAt, handoverIn, handoverOut,
   openingPlan, parseDynamicModel, pressPlan, restingView, viewBetween, viewOver, type DynamicModel, type ScreenBox, type View,
 } from '@/lib/skins/dynamicArt';
 import { layerClock, parseDynamicLayers, partRanges, type DynamicLayers, type LayerClock } from '@/lib/skins/dynamicLayers';
@@ -143,8 +143,9 @@ async function loadSkeleton(part: SkeletonPart, file: (name: string) => string, 
   return { skeleton, atlas, pages: new Map(pages) };
 }
 
-/** One small alpha mask; no full-resolution image pixels are retained. */
-async function loadPoster(url: string, signal: AbortSignal): Promise<ArtworkBox | null> {
+/** The still picture's visible box, from one small alpha mask, and a thumbnail of it (POSTER_THUMB wide) for an
+ *  entrance's backdrop; no full-resolution image pixels are retained. */
+async function loadPoster(url: string, signal: AbortSignal): Promise<{ bounds: ArtworkBox | null; thumb: HTMLCanvasElement | null }> {
   try {
     const image = await loadImage(url, signal);
     const mask = document.createElement('canvas');
@@ -152,10 +153,14 @@ async function loadPoster(url: string, signal: AbortSignal): Promise<ArtworkBox 
     mask.width = Math.max(1, Math.round(image.naturalWidth * density));
     mask.height = Math.max(1, Math.round(image.naturalHeight * density));
     const context = mask.getContext('2d', { willReadFrequently: true });
-    if (!context) return null;
+    if (!context) return { bounds: null, thumb: null };
     context.drawImage(image, 0, 0, mask.width, mask.height);
-    return alphaBox(context.getImageData(0, 0, mask.width, mask.height).data, mask.width, mask.height);
-  } catch { return null; }
+    const thumb = document.createElement('canvas');
+    thumb.width = POSTER_THUMB;
+    thumb.height = Math.max(1, Math.round((POSTER_THUMB * mask.height) / mask.width));
+    thumb.getContext('2d')?.drawImage(mask, 0, 0, thumb.width, thumb.height);
+    return { bounds: alphaBox(context.getImageData(0, 0, mask.width, mask.height).data, mask.width, mask.height), thumb };
+  } catch { return { bounds: null, thumb: null }; }
 }
 
 /** The soundtrack, ready to play from its start (a failure only means a silent entrance). */
@@ -235,7 +240,7 @@ async function loadModel(url: string, signal: AbortSignal, operator: string | un
       voices: pack.voices.filter(voice => model.playback!.voiceActions.some(action => action.id === voice.id))
         .map(voice => ({ ...voice, url: resolveUrl(voice.url) })),
     })).filter(pack => pack.voices.length > 0)).catch(() => []) : [];
-  const [illustration, entrance, audio, layers, entranceLayers, posterBounds] = await Promise.all([
+  const [illustration, entrance, audio, layers, entranceLayers, still] = await Promise.all([
     loadSkeleton(model, file, signal),
     model.entrance ? loadSkeleton(model.entrance, file, signal) : null,
     model.entrance?.audio ? loadAudio(file(model.entrance.audio.file), signal) : null,
@@ -243,7 +248,7 @@ async function loadModel(url: string, signal: AbortSignal, operator: string | un
     model.entrance?.layers ? loadLayers(file(model.entrance.layers.file), signal) : null,
     loadPoster(resolveUrl(poster), signal),
   ]);
-  return { model, ...illustration, entrance, audio, layers, entranceLayers, voicePacks, posterBounds };
+  return { model, ...illustration, entrance, audio, layers, entranceLayers, voicePacks, posterBounds: still.bounds, posterThumb: still.thumb };
 }
 
 type SpineContext = InstanceType<SpineRuntime['webgl']['ManagedWebGLRenderingContext']>;
@@ -424,6 +429,10 @@ const BACKDROP_BLEND = 0.3;
 const BACKDROP_WIDTH = 96;
 /** The most pixels the canvas draws while the entrance fills the whole view (a 2560 x 1600 screen at 1.5x). */
 const FULL_VIEW_PIXELS = 6_000_000;
+/** The still picture's thumbnail's width: an entrance without its scene (a model exported before it) shows the
+ *  outfit's own art under it, blurred and dimmed (POSTER_DIM), instead of black. */
+const POSTER_THUMB = 96;
+const POSTER_DIM = 0.55;
 /** The colour under an entrance whose model names none: the view's own scrim (skins.css .skin-zoom-overlay). */
 const SCRIM: [number, number, number] = [4 / 255, 7 / 255, 10 / 255];
 
@@ -539,8 +548,8 @@ function createPlayer(spine: SpineRuntime, host: HTMLElement, files: Awaited<Ret
     const entranceLength = entrance?.data.findAnimation(INTRO_ANIMATION)?.duration ?? 0;
     // When the illustration takes over: the game's own time, or one worked out from the fades.
     const leaveAt = entranceModel ? entranceTime(entranceModel, entranceLength) : 0;
-    // The entrance's clear colour, behind its scene.
-    const background = entranceModel?.background ?? null;
+    // The entrance's clear colour, behind its scene (none for the prefabs' template grey: the backdrop shows).
+    const background = entranceModel ? entranceBackground(entranceModel) : null;
 
     /* --- where the canvas lies -------------------------------------------------------------- */
     let aspect = 1;
@@ -696,10 +705,19 @@ function createPlayer(spine: SpineRuntime, host: HTMLElement, files: Awaited<Ret
     const paintBackdrop = () => {
       if (!ambient || !sampled || !backdrop.width) return;
       sampled.globalCompositeOperation = 'copy';
-      // Under the entrance its camera's colour; under the illustration settling out of it, the view's own.
+      // Under the entrance its camera's colour; under the illustration settling out of it, the view's own. An
+      // entrance without its scene stands on the outfit's own art.
       sampled.fillStyle = rgb(inEntrance && background ? background : SCRIM);
       sampled.fillRect(0, 0, sample.width, sample.height);
       sampled.globalCompositeOperation = 'source-over';
+      const thumb = files.posterThumb;
+      if (thumb && inEntrance && !entranceShown?.layers) {
+        // Cover: the art fills the view, centred.
+        const k = Math.max(sample.width / thumb.width, sample.height / thumb.height);
+        sampled.globalAlpha = POSTER_DIM;
+        sampled.drawImage(thumb, (sample.width - thumb.width * k) / 2, (sample.height - thumb.height * k) / 2, thumb.width * k, thumb.height * k);
+        sampled.globalAlpha = 1;
+      }
       // Read in the same task the frame was drawn in: the drawing buffer is still there.
       sampled.drawImage(canvas, 0, 0, sample.width, sample.height);
       ambient.globalAlpha = backdropFresh ? 1 : BACKDROP_BLEND;

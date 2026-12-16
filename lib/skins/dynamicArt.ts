@@ -362,6 +362,18 @@ export function entranceTime(entrance: Pick<DynamicEntrance, 'end' | 'camera'>, 
 
 /* --- the entrance on the whole view -------------------------------------------------------- */
 
+/** The grey the entrance prefabs' cameras are left clearing to (0.337-0.338 in 10 of the 16 exported): their
+ *  template's, where the scene covers the screen. Seen past a scene's edge, it is not part of the picture. */
+const TEMPLATE_GREY = 0.3375;
+
+/** The colour to clear an entrance to: its camera's own, except the template grey, where the scene is better
+ *  carried on past its edge (null: the player's blurred backdrop of the scene shows there). */
+export function entranceBackground(entrance: Pick<DynamicEntrance, 'background'>): [number, number, number] | null {
+  const colour = entrance.background;
+  if (!colour || colour.every((c) => Math.abs(c - TEMPLATE_GREY) < 0.002)) return null;
+  return colour;
+}
+
 /** A rectangle on screen, CSS pixels, y down. */
 export interface ScreenBox { x: number; y: number; width: number; height: number }
 
