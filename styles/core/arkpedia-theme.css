@@ -580,7 +580,7 @@ a.ghost.panel:focus-visible { border-color: var(--teal); }
   cursor: default;
 }
 /* A count or a small icon inside a chip, e.g. "6★ 38". */
-.filter-chip-count { font-family: var(--font-mono); font-weight: 500; font-size: 11px; letter-spacing: 0; opacity: 0.8; }
+.filter-chip-count { font-family: var(--font-mono); font-weight: 500; font-size: 11px; letter-spacing: 0; }
 .filter-chip > img, .filter-chip > svg { flex: none; width: 18px; height: 18px; object-fit: contain; }
 /* The group a SegmentedControl renders: chips side by side, wrapping rather than
    overflowing the frame on a phone. */

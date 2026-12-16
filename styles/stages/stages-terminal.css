@@ -932,7 +932,8 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
 .supply-day-mark {
   font-size: 11px;
   font-weight: 600;
-  color: var(--amber);
+  /* Mixed toward the text: plain, it is under 4.5:1 on the picked day's tint in the light theme. */
+  color: color-mix(in srgb, var(--amber) 80%, var(--text-bright));
 }
 
 .supply-grid {

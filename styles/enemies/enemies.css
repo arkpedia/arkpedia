@@ -712,9 +712,8 @@ h4.enemy-section-head {
   border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
   background: color-mix(in srgb, var(--danger) 7%, var(--well));
 }
-.enemy-resist.immune .enemy-resist-mark { color: var(--danger); }
-/* The word on the tile's tint, mixed toward the text: plain --danger is under 4.5:1 there. */
-.enemy-resist.immune .enemy-resist-verdict { color: color-mix(in srgb, var(--danger) 80%, var(--text-bright)); }
+/* On the tile's tint, mixed toward the text: plain --danger is under 4.5:1 there. */
+.enemy-resist.immune :is(.enemy-resist-mark, .enemy-resist-verdict) { color: color-mix(in srgb, var(--danger) 80%, var(--text-bright)); }
 .enemy-resist.vulnerable {
   border-color: color-mix(in srgb, var(--teal) 30%, var(--line-soft));
 }
