@@ -97,6 +97,9 @@
 .goalEditor :global(.pulls-copy-details) { border-top: 0; }
 .goalEditor :global(.pulls-odds-headline) { display: none; }
 .goalEditor :global(.pulls-odds-result) { min-height: 0; }
+/* The hint before any goal is picked stands exactly where "Chances per operator" comes, at its
+   height: picking the first goal shortened the editor by 64px. */
+.goalEditor :global(.pulls-goals-outcome .pulls-odds-empty) { min-height: 36px; padding: 0; display: flex; align-items: center; }
 .planFooter { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 20px; background: var(--panel-2); border-top: 1px solid var(--line); }
 .planFooter>span:first-child { display: grid; gap: 4px; font-size: 13px; }
 .planFooter>span:first-child small { font-size: 11px; color: var(--text-dim); }
