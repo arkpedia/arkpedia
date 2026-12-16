@@ -1176,7 +1176,8 @@ button.reward-summary-tile:focus-visible { border-color: var(--teal); }
 /* Every ticket on the same stage, whole: a permit's disc, a pack's box, three permits in a row. */
 .selector-card-art { display: block; flex: none; width: 100%; height: 156px; padding: 14px 20px; border-bottom: 1px solid var(--line-soft); background: var(--well); }
 .selector-card-art img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.selector-card .event-ticket-open { right: 12px; top: 10px; }
+/* In the foot, level with the action: at the top it lay across a wide picture. */
+.selector-card .event-ticket-open { top: auto; right: var(--card-inset); bottom: 12px; }
 .selector-card-body { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; padding: 14px var(--card-inset) 12px; font-size: 13px; line-height: 1.35; }
 .selector-card-body > strong { color: var(--text-bright); font: 700 18px/1.2 var(--font-display); letter-spacing: 0.01em; }
 /* The foot of every card in a row, on one line. */
@@ -1226,7 +1227,6 @@ button.reward-summary-tile:focus-visible { border-color: var(--teal); }
   .selector-card-art { display: flex; align-items: center; height: 100%; min-height: 112px; padding: 10px; border-bottom: 0; border-inline-end: 1px solid var(--line-soft); }
   .selector-card-art img { height: auto; max-height: 112px; }
   .selector-card-body { padding: 12px var(--card-inset); }
-  .selector-card-body > strong { padding-inline-end: 16px; }
 }
 
 .selector-pool { border-top: 1px solid var(--line-soft); padding: 12px 0; }
