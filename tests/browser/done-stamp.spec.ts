@@ -51,6 +51,20 @@ test('a plan the saved depot covers is stamped still, and the stock that covers 
   expect(await landings(page)).toBe(1);
 });
 
+test('All claimed, the first press after a filter, lands the stamp and leaves the page its length', async ({ page }) => {
+  await start(page, '/reward-tracker', {});
+  const list = page.locator('.pulls-past-page');
+  // Nothing is claimed, so Unclaimed lists the same rows as All and the list's size does not change.
+  await list.getByRole('group', { name: 'Show', exact: true }).getByRole('button', { name: 'Unclaimed', exact: true }).click();
+  const all = list.getByRole('button', { name: 'All claimed', exact: true });
+  await all.evaluate((node) => window.scrollBy({ top: node.getBoundingClientRect().top - 120, behavior: 'instant' }));
+  const place = () => all.evaluate((node) => [document.documentElement.scrollHeight, Math.round(window.scrollY), Math.round(node.getBoundingClientRect().top)]);
+  const before = await place();
+  await all.click();
+  await expect(stamp(page)).toHaveText('Claimed');
+  expect(await place()).toEqual(before);
+});
+
 test('claiming the last reward lands the stamp without moving the list, and a filter, a tab or a load shows it still', async ({ page }) => {
   await start(page, '/reward-tracker', {});
   const list = page.locator('.pulls-past-page');

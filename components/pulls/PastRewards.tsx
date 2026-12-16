@@ -118,11 +118,18 @@ function PastRewardsList({ backlog, dropped, doneKeys, doneEvents, annihilationD
   const rootRef = useRef<HTMLDivElement>(null);
   const floor = useRef(0);
   /* A new filter, the reader's or the default once the import loads, measures afresh: a floor
-     kept from All would leave Unclaimed's list a page of empty space. */
+     kept from All would leave Unclaimed's list a page of empty space. Measured here, not left
+     to the observer below: a filter that lists the same rows changes no size, so it never
+     fires, and the next press (All claimed) would shorten the page. */
   useLayoutEffect(() => {
+    const root = rootRef.current;
     floor.current = 0;
-    if (rootRef.current) rootRef.current.style.minHeight = '';
-  }, [show, category]);
+    if (!root) return;
+    root.style.minHeight = '';
+    if (layout !== 'page') return;
+    floor.current = root.offsetHeight;
+    root.style.minHeight = `${floor.current}px`;
+  }, [show, category, layout]);
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (layout !== 'page' || !root) return;
@@ -136,11 +143,13 @@ function PastRewardsList({ backlog, dropped, doneKeys, doneEvents, annihilationD
   const body = (group: typeof groups[number]) => {
     const items = group.items.filter((item) => shown(group.id, item));
     const staged = group.id === 'story' || group.id === 'events';
+    // An empty Unclaimed list is not always a finished one: the reader's stage filters may hide what is left.
+    const claimed = group.items.every((item) => complete(group.id, item.id));
     return <>
       <div className="pulls-eventlist-acts"><button type="button" className="ghost btn-sm" onClick={() => setCompleted(group, group.items.map((item) => item.id), true)}>{text('claims.all')}</button><button type="button" className="ghost btn-sm" onClick={() => setCompleted(group, group.items.map((item) => item.id), false)}>{text('claims.none')}</button></div>
       {show === 'claimed'
         ? !items.length && <p className="hint pulls-past-empty">{text('past.noneClaimed')}</p>
-        : <AllClaimed done={!items.length} stamped={show === 'unclaimed' && group.items.length > 0} pressed={pressed} text={text('past.allClaimed')} stamp={text('past.stamp')} />}
+        : <AllClaimed done={!items.length} stamped={show === 'unclaimed' && group.items.length > 0 && claimed} pressed={pressed} text={text(claimed ? 'past.allClaimed' : 'past.stages.onlyLeftOut')} stamp={text('past.stamp')} />}
       {/* One row each: the tick (the .check primitive), and for a chapter or event a button
           that names the stages left. */}
       <ul className="pulls-past-list" aria-label={text('claims.listLabel', { group: group.name })}>{items.slice(0, limits[group.id] ?? 30).map((item) => {
@@ -181,7 +190,7 @@ function PastRewardsList({ backlog, dropped, doneKeys, doneEvents, annihilationD
   </div>;
 }
 
-/** "Everything here is claimed", with the stamp once the Unclaimed list is empty. Mounted with
+/** The line an empty list shows, with the stamp once everything in it is claimed. Mounted with
  *  its list, so ticking the last reward lands the stamp and opening an empty list only shows it. */
 function AllClaimed({ done, stamped, pressed, text, stamp }: { done: boolean; stamped: boolean; pressed: boolean; text: string; stamp: string }) {
   const arrive = useStampArrival(done && stamped, pressed);
