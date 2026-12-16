@@ -476,13 +476,14 @@
   align-items: flex-start;
 }
 .gacha-banner-sidebar {
-  flex: 0 0 266px;
+  flex: 0 0 270px;
   box-sizing: border-box;
   height: min(64vh, 650px);
   overflow-y: auto;
-  /* No frame: the cards stand on the column's own edge. The 3px is room for a card's lift. */
-  padding: 3px;
-  margin: -3px;
+  /* No frame: the cards stand on the column's own edge. The 5px is room for a card's lift and
+     its shadow (motion.spec.ts). */
+  padding: 5px;
+  margin: -5px;
   scrollbar-width: thin;
 }
 .gacha-banner-sidebar:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }

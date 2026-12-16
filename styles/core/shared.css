@@ -1272,7 +1272,7 @@ dialog.modal-overlay::backdrop {
 }
 @media (max-width: 800px) {
   .gacha-layout { flex-direction: column; }
-  .gacha-banner-sidebar { width: calc(100% + 6px); max-height: 226px; }
+  .gacha-banner-sidebar { width: calc(100% + 10px); max-height: 230px; }
 
   .submit-row {
     flex-direction: column;

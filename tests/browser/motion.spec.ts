@@ -678,7 +678,8 @@ const FLAT_BOXES: Record<string, string> = {
 };
 test.describe('boxed panels sit on a soft shadow', () => {
   test.skip(({ isMobile }) => !!isMobile, 'the same stylesheet at every width; measured at 1440');
-  for (const route of ['/', "/gacha-simulator", '/operators/Amiya', "/pull-planner", '/recruitment', '/stages', '/stages/browse', '/support', "/game-modes/stronghold-protocol", "/operator-planner"]) {
+  // Not /gacha-simulator: its banner list, the one box there of a panel's size, has no frame.
+  for (const route of ['/', '/operators/Amiya', "/pull-planner", '/recruitment', '/stages', '/stages/browse', '/support', "/game-modes/stronghold-protocol", "/operator-planner"]) {
     test(`${route}: every boxed panel on the page ground carries --shadow-panel`, async ({ page }) => {
       await readOnly(page);
       await page.goto(route);
