@@ -24,6 +24,24 @@ Consistency means that the same task has the same presentation and interaction. 
 not mean turning a chronological schedule, a stage map and a music queue into identical
 cards. Choose the pattern below first, then use its established primitives.
 
+### The game's own pictures first
+
+Whenever a game thing is named and its picture helps the reader find or tell it apart, show
+the game's own asset beside or instead of the words (maintainer rule, 2026-12-16): the
+portrait of an operator or outfit, the icon of a currency, item, class, faction or skill,
+an event's or banner's art. The skin plan's summary is the model: each shop's line shows the
+portraits of the outfits it is for, and every price carries the Originite Prime icon.
+
+- Use an asset we already publish, or add the game's file to its asset repository. Never
+  draw a stand-in, use an emoji or borrow a generic icon for something the game has drawn.
+- Prefer the small asset made for the size (a 180px portrait, not full artwork scaled down).
+- The words stay where they carry the fact: an amount keeps its unit, and a picture whose
+  name is not beside it is a control or has a title and an accessible name.
+- A picture that has not been published yet falls back to related art or leaves its place
+  empty; a broken-image mark never shows.
+- Leave it out where it adds nothing: one icon repeated down a column that already says
+  what it counts, or decoration that pushes the facts apart.
+
 ## Navigation and continuity
 
 Verified event entrances may use the original game animation fullscreen after an

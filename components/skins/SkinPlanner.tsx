@@ -6,7 +6,7 @@ import SegmentedControl from '@/components/ui/SegmentedControl';
 import OwnedFilter, { countOwned } from '@/components/account/OwnedFilter';
 import { useAccount, type OwnedFilter as Owned } from '@/lib/account/accountStore';
 import { ContentImg } from '@/components/content/ContentImage';
-import { skinPurchasePlan, type PlannedSkin } from '@/lib/pulls/skins';
+import { skinIcon, skinPurchasePlan, type PlannedSkin } from '@/lib/pulls/skins';
 import type { SkinCollection } from '@/lib/pulls/skinCollections';
 import { sourcedTiming, type ReleaseTiming } from '@/lib/time/releaseTiming';
 import { useTimingQualifier } from '@/components/ui/useTimingQualifier';
@@ -77,6 +77,19 @@ function PlannedSkinDetails({ skin, t }: { skin: PlannedSkin; t: Text }) {
     {skin.description && <p lang={description ? text.lang : undefined}>{description ?? skin.description}</p>}
     {skin.howToObtain && <p>{acquisitionText(skin.howToObtain, names)}</p>}
   </div>;
+}
+
+/** Originite Prime, as the game draws it, beside an amount that says "OP" in words. */
+function OpAmount({ op, size, className }: { op: number; size: number; className?: string }) {
+  const t = useSiteText(SKINS_TEXT);
+  return <span className={`skin-plan-op${className ? ` ${className}` : ''}`}><ContentImg src="/material-icons/Originite%20Prime.webp" alt="" width={size} height={size} />{t('planner.op', { op })}</span>;
+}
+
+/** An outfit's portrait; a new outfit whose portrait is not published yet shows its artwork. */
+function OutfitPortrait({ image }: { image: string | null }) {
+  const [failed, setFailed] = useState<readonly string[]>([]);
+  const src = [skinIcon(image), image].find((url) => url && !failed.includes(url));
+  return src ? <ContentImg key={src} src={src} alt="" width={40} height={40} onError={() => setFailed((urls) => [...urls, src])} /> : null;
 }
 
 /** Reserve the card's artwork space, but give the image a URL only near the reader. */
@@ -229,11 +242,21 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
           disabled={has}
           aria-label={t(has ? 'planner.cardLabelOwned' : 'planner.cardLabel', { operator: officialNames.operatorName(skin.operator), outfit, op: skin.op })}
           onClick={(event) => toggle(skin.id, event.currentTarget)}>
-          <span>{t('planner.op', { op: skin.op })}</span><strong>{has ? t('planner.owned') : isPlanned ? t('planner.planned') : t('planner.plan')}</strong>
+          <OpAmount op={skin.op} size={18} /><strong>{has ? t('planner.owned') : isPlanned ? t('planner.planned') : t('planner.plan')}</strong>
         </button>
       </article>
     );
   };
+
+  /** The outfits a line of the summary pays for, as the game's own portraits: each opens its art. */
+  const portraits = (skins: PlannedSkin[]) => <ul className="skin-plan-portraits">
+    {skins.map((skin) => {
+      const operator = officialNames.operatorName(skin.operator);
+      const outfit = officialNames.outfitName({ skinId: skin.skinId, name: skin.name, model: skin.operator });
+      return <li key={skin.id}><button type="button" className="btn-bare" title={`${operator} · ${outfit}`} aria-label={t('planner.view', { operator, outfit })}
+        disabled={!skin.image} onClick={() => setViewing(skin)}><OutfitPortrait image={skin.image} /></button></li>;
+    })}
+  </ul>;
 
   const visibleUndated = viewUndated.filter(shows);
   const undatedFirst = plannedOnly || shopView === 'undated';
@@ -307,10 +330,9 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
       </div>
 
       <aside className="panel skin-plan-summary" aria-label={t('planner.summary')}>
-        <h3 className="section-title">{t('planner.yourPlan')} <span className="hint">{plannedSkins.length}</span></h3>
+        <h3 className="section-title skin-plan-summary-head"><span>{t('planner.yourPlan')}</span> <span className="skin-plan-count">{plannedSkins.length}</span></h3>
         <div className="skin-plan-totals" role="status" aria-live="polite">
-          <div><span>{t('planner.toBuy')}</span><strong>{t('planner.op', { op: cost })}</strong></div>
-          {undatedCost > 0 && <div><span>{t('planner.undatedCost')}</span><strong>{t('planner.op', { op: undatedCost })}</strong></div>}
+          <div className="skin-plan-total-primary"><span>{t('planner.toBuy')}</span><strong><OpAmount op={cost} size={28} /></strong></div>
           {budget && <div><span>{t('planner.currentOP')}</span><strong>{t('planner.op', { op: budget.heldOP })}</strong></div>}
           {budget && extra > 0 && <div><span>{t('planner.extraReserve')}</span><strong>{t('planner.op', { op: extra })}</strong></div>}
           {budget && (ids.length > 0 || extra > 0) && (
@@ -318,18 +340,23 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
               {short ? t('planner.short', { count: short }) : t('planner.left', { count: budget.heldOP - cost - extra })}
             </p>
           )}
+          {undatedCost > 0 && <div><span>{t('planner.undatedCost')}</span><strong><OpAmount op={undatedCost} size={18} /></strong></div>}
           {ownedPlanned > 0 && <p className="hint">{t('planner.ownedPlanned', { count: ownedPlanned })}</p>}
         </div>
+        {purchases.unscheduled.length > 0 && portraits(purchases.unscheduled)}
         {ids.length === 0 && <p className="hint">{t('planner.empty')}</p>}
         {purchases.windows.length > 0 && (
           <div className="skin-plan-deadlines">
             <h4>{t('planner.deadlines')}</h4>
             {purchases.windows.map((window) => {
               const balance = budget ? budget.forecastOP(window.end) - window.reserved : null;
+              const [event, ...rest] = shopName(window.collection.name).split(' · ');
+              const shop = rest.map(shopLabel).join(' · ');
               return (
-                <div key={window.collection.id}>
-                  <b>{shopTitle(window.collection.name)}</b>
-                  <span>{window.end}{collectionTimingLabel(window.collection, qualifier)} · {t('planner.op', { op: window.cost })}</span>
+                <div key={window.collection.id} className="skin-plan-deadline">
+                  <div><b>{officialNames.eventName(event)}</b><OpAmount op={window.cost} size={18} /></div>
+                  <span>{[shop, window.end].filter(Boolean).join(' · ')}{collectionTimingLabel(window.collection, qualifier)}</span>
+                  {portraits(window.skins)}
                   {balance != null && <strong className={balance < 0 ? 'pulls-plan-warning' : 'pulls-plan-funded'}>{balance < 0 ? t('planner.shortBy', { count: -balance }) : t('planner.covered')}</strong>}
                 </div>
               );
