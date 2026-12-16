@@ -172,7 +172,7 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
 
                     <div id={`farming-tier-${n}`} inert={!isOpen} className={`farming-accordion-body-wrap${isOpen ? ' open' : ''}`} data-opened={isOpen && opened === n ? '' : undefined}>
                       <div className="farming-accordion-body">
-                        <div className={`farming-tile-grid farming-tile-grid-open${n === 3 ? ' farming-tile-grid-t3' : ''}`}>
+                        <div className="farming-tile-grid farming-tile-grid-open">
                           {materials.map(({ material, stages }) => (
                             <MaterialTile key={material.name} material={material} stages={stages} sources={sources} />
                           ))}
