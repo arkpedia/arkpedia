@@ -18,8 +18,13 @@ export default function ServerErrorPage() {
   const t = useSiteText(INFO_TEXT);
   const router = useRouter();
   // asPath is the address that failed. Asked for again in the same document, so music keeps
-  // playing; the router loads the address whole if its data fails again.
-  const retry = () => { void router.replace(router.asPath); };
+  // playing. The router cannot do that twice: it rejects when the data fails again (it will not
+  // load the address it is already at), and an address with a #hash it only scrolls. Both
+  // reload the page, so a press always asks again.
+  const retry = () => {
+    if (router.asPath.includes('#')) window.location.reload();
+    else router.replace(router.asPath).catch(() => window.location.reload());
+  };
   const places = usePlaces(PLACES);
   return (
     <>

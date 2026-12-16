@@ -44,3 +44,26 @@ test('the server error page asks for the address that failed again, in the same 
   await expect(page).toHaveURL(/\/support$/);
   expect(await page.evaluate(() => (window as unknown as { kept?: boolean }).kept)).toBe(true);
 });
+
+for (const { name, address, data } of [
+  { name: 'is still failing', address: '/operators/Exusiai', data: 500 },
+  { name: 'has a #hash', address: '/operators/Exusiai#skills', data: 200 },
+]) {
+  test(`the server error page loads the address whole when it ${name}`, async ({ page, request }) => {
+    const failed = await (await request.get('/500')).text();
+    let documents = 0;
+    await page.route((url) => url.pathname === '/operators/Exusiai', (route) => {
+      if (!route.request().isNavigationRequest()) return route.continue();
+      documents += 1;
+      return route.fulfill({ status: 500, contentType: 'text/html', body: failed });
+    });
+    if (data === 500) await page.route((url) => url.pathname.startsWith('/_next/data/') && url.pathname.includes('Exusiai'), (route) => route.fulfill({ status: 500, body: '{}' }));
+    await page.goto(address);
+    expect(documents).toBe(1);
+    await expect(async () => {
+      await page.locator('main').getByRole('button', { name: 'Try again' }).click({ timeout: 1000 });
+      await expect.poll(() => documents, { timeout: 5000 }).toBeGreaterThan(1);
+    }).toPass();
+    await expect(page.getByRole('heading', { level: 1, name: 'Something went wrong' })).toBeVisible();
+  });
+}
