@@ -19,6 +19,7 @@ import { activeBaseSkills } from '@/lib/base/activeBaseSkills';
 import {
   assignedKindCount,
   BASE_PRESET_IDS,
+  BASE_PRESETS,
   BasePresetId,
   canSetSpotKind,
   createEmptyAssignments,
@@ -1319,6 +1320,14 @@ export default function BasePage({ operators }: Props) {
                     onClick={() => applyPreset(preset)}
                   >
                     <span className="base-setup-preset-name">{layoutName(preset)}</span>
+                    {/* Its nine production rooms as the base has them, three to a floor. */}
+                    <span className="base-setup-preview" aria-hidden="true">
+                      {BASE_PRESETS[preset].kinds.map((kind, index) => (
+                        <span key={index} className={`base-overview-${kind}`} title={facilityName(FACILITY_KIND_LABELS[kind], kind)}>
+                          {t('overview.level', { level: BASE_PRESETS[preset].levels.production[index] })}
+                        </span>
+                      ))}
+                    </span>
                     <span className="base-setup-preset-summary">{t(`layout.${preset}.summary`)}</span>
                   </button>
                 ))}
@@ -1335,6 +1344,9 @@ export default function BasePage({ operators }: Props) {
                   }}
                 >
                   <span className="base-setup-preset-name">{t('setup.custom')}</span>
+                  <span className="base-setup-preview base-setup-preview-open" aria-hidden="true">
+                    {BASE_PRESETS['2-4-3'].kinds.map((_, index) => <span key={index}>{'\u00a0'}</span>)}
+                  </span>
                   <span className="base-setup-preset-summary">{t('setup.customSummary')}</span>
                 </button>
               </div>
