@@ -18,6 +18,15 @@ export default function AccountContentTabs<V extends string>({ id, label, value,
     const frame = requestAnimationFrame(() => document.getElementById(tabPanelProps(id, value).id)?.scrollIntoView({ block: 'start', behavior: 'instant' }));
     return () => cancelAnimationFrame(frame);
   }, [id, sticky, value]);
+  // A phone's strip scrolls sideways: the current tab comes whole into it (Following opened by a
+  // link stood cut at the edge). Its own scrollLeft, as scrollIntoView could move the page too.
+  useEffect(() => {
+    const strip = ref.current?.querySelector<HTMLElement>('[role="tablist"]'), tab = strip?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (!strip || !tab || strip.scrollWidth <= strip.clientWidth) return;
+    const box = strip.getBoundingClientRect(), at = tab.getBoundingClientRect(), room = 16;
+    if (at.right > box.right) strip.scrollLeft += at.right - box.right + room;
+    else if (at.left < box.left) strip.scrollLeft -= box.left - at.left + room;
+  }, [value]);
   const tabs = <div ref={ref}><Tabs id={id} label={label} className={styles.contentTabs} value={value} onChange={next => {
     const bar = ref.current?.closest<HTMLElement>('.sticky-controls');
     const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 60;

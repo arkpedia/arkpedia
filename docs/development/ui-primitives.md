@@ -565,6 +565,10 @@ another toolbar over them. See `sticky-controls.spec.ts` for scrolled and short-
 
 `components/ui/PlaceRows.tsx` is that list: ruled rows, a page's name over what it holds. `/search`'s landing draws it in its `compact` size. `usePlaces` (`components/info/usePlaces.ts`) fills it on Arkpedia, naming each page as the menus do and leaving out the ones the owner has unlisted.
 
+### A page or tab with nothing to show yet
+
+`components/ui/StatePanel.tsx`: a title, one sentence on what to do, and the action at its side (under the words on a phone). /friends/profile (checking, failed, no link), Following with nobody in it, and the Account tabs without an account use it. The waiting and the failed state take the same shape, so Retry keeps the page's height. Where a reader would start by picking an operator (`/operator-planner`, `/dps-calculator`), the empty state offers six of them instead (`components/operators/OperatorShortcuts.tsx`); a pick by key must hand focus on, since the six leave with it.
+
 ## The ratchets: what is left
 
 Two checked-in baselines listed the offenders while the page families migrated. CI fails on a **new** offender and also on a **stale** one: a fixed case must be removed from its baseline so that it cannot come back. Since the families landed (2026-09-25) most lists are empty, and an empty one is **strict**: it takes no entry, and regenerating the baseline refuses to add one.

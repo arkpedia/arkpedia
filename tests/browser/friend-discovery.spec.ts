@@ -72,6 +72,27 @@ test('a cold profile without a usable link hydrates without requesting a collect
   expect(errors).toEqual([]);
 });
 
+test('a profile that failed to load keeps the page height while it is tried again',async({page})=>{
+  await page.route('**/api/cloud-account',route=>route.fulfill({status:401,json:{providers:[]}}));
+  let release:(()=>void)|null=null,calls=0;
+  await page.route('**/api/community/friends**',async route=>{
+    calls+=1;
+    if(calls>1)await new Promise<void>(resolve=>{release=resolve;});
+    await route.fulfill({status:503,json:{error:'Unavailable'}});
+  });
+  await page.goto(`/friends/profile?id=${id}`);
+  const panel=page.getByRole('main').locator('.panel');
+  await expect(panel.getByRole('heading',{name:'Profile unavailable',exact:true})).toBeVisible();
+  const height=()=>panel.evaluate(node=>Math.round(node.getBoundingClientRect().height));
+  const failed=await height();
+  await panel.getByRole('button',{name:'Retry',exact:true}).click();
+  await expect(panel.getByRole('status')).toHaveText('Checking shared profile…');
+  expect(Math.abs(await height()-failed)).toBeLessThanOrEqual(1);
+  await expect.poll(()=>!!release).toBe(true);
+  release!();
+  await expect(panel.getByRole('button',{name:'Retry',exact:true})).toBeVisible();
+});
+
 for(const theme of ['dark','light']){
   test(`discover, save and inspect a friend's recorded collection (${theme})`,async({page})=>{
     const state=await fixture(page,theme);await page.goto('/friends');

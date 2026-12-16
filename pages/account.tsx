@@ -1,5 +1,6 @@
 import { summarySentences } from '@/lib/account/summarySpacing';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import StatePanel from '@/components/ui/StatePanel';
 import PageMeta from '@/components/layout/PageMeta';
 import type { GetStaticProps } from 'next';
 import dynamic from 'next/dynamic';
@@ -116,6 +117,8 @@ export default function AccountPage({ skins, operators }: Props) {
     return () => clearTimeout(timer);
   }, [synced]);
 
+  const importAction = <button type="button" className="btn-sm" aria-haspopup="dialog" onClick={() => actions.open('import')}>{text('page.emptyAction')}</button>;
+
   return (
     <>
       <PageMeta title={text('page.metaTitle')} description={text('page.description')} path="/account" noindex />
@@ -131,8 +134,8 @@ export default function AccountPage({ skins, operators }: Props) {
         ]} />
         <div ref={floor.ref} {...tabPanelProps('account-content', tab)} className="account-tab-content">
         {tab === 'following' && <ImportedFriends operators={collectionOperators} skins={collectionSkins} />}
-        {tab === 'pulls' && <PullHistory key={account ? `${account.server}:${account.importedAt}` : 'empty'} account={account} map={map} />}
-        {view && (account ? <FriendCollection key={view} inline own friend={makeFriendFile(account, shareableRoster(account, Object.values(others), readRoster()))} operators={collectionOperators} skins={collectionSkins} view={view} onClose={closePanel} /> : <p className="hint">{text(`page.noAccount.${view}`)}</p>)}
+        {tab === 'pulls' && <PullHistory key={account ? `${account.server}:${account.importedAt}` : 'empty'} account={account} map={map} importAction={importAction} />}
+        {view && (account ? <FriendCollection key={view} inline own friend={makeFriendFile(account, shareableRoster(account, Object.values(others), readRoster()))} operators={collectionOperators} skins={collectionSkins} view={view} onClose={closePanel} /> : <StatePanel title={text('page.emptyTitle')} actions={importAction}>{text(`page.noAccount.${view}`)}</StatePanel>)}
         {tab === 'profile' && !settingUp && <>
         {/* Drawn the same with or without an account, so the record arriving after
             hydration fills it in rather than moving everything below. */}
@@ -154,7 +157,10 @@ export default function AccountPage({ skins, operators }: Props) {
               <div className="account-empty">
                 <h2 className="entity-title entity-title-sm">{text('page.emptyTitle')}</h2>
                 <p className="hint account-empty-note">{text('page.empty')}</p>
-                <button type="button" className="ghost btn-sm account-empty-action" aria-haspopup="dialog" onClick={() => actions.open('import')}>{text('page.emptyAction')}</button>
+                {importAction}
+                <dl className="account-empty-holds">
+                  {(['profile', 'pulls', 'operators', 'skins'] as const).map((tab) => <div key={tab}><dt>{text(`page.tab.${tab}`)}</dt><dd>{text(`page.holds.${tab}`)}</dd></div>)}
+                </dl>
               </div>
             </div>
           )}

@@ -3,6 +3,7 @@ import type { GetStaticProps } from 'next';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import PageHeader from '@/components/ui/PageHeader';
+import StatePanel from '@/components/ui/StatePanel';
 import PageMeta from '@/components/layout/PageMeta';
 import { SharedProfileContent } from '@/components/friends/SharedProfile';
 import { useSharedFriend, useSharedFriends } from '@/lib/friends/useSharedFriends';
@@ -31,6 +32,7 @@ export default function PublicFriendPage({operators,skins}:Props) {
   const {record,error,retry}=useSharedFriend(id,true),friends=useSharedFriends(false);
   const [message,setMessage]=useState<FriendsNotice|null>(null);
   const text=useSiteText(FRIENDS_TEXT),say=useNoticeText(FRIENDS_TEXT);
+  const empty=!error&&queryReady&&!isFriendLinkId(id);
   const importedAt=record?.profile?.account.importedAt;
   return <>
     <PageMeta title={record?text('profile.titleNamed',{tag:record.player.friendTag}):text('profile.title')} description={text('page.description')} path="/friends/profile" noindex />
@@ -39,7 +41,11 @@ export default function PublicFriendPage({operators,skins}:Props) {
         {record?.followingAllowed&&id&&<button type="button" className="btn-sm" disabled={friends.ids.includes(id)} onClick={()=>{try{friends.add(id);setMessage({key:'page.followed'});}catch(reason){setMessage(friendsNotice(reason,'find.followFailed'));}}}>{friends.ids.includes(id)?text('page.following'):text('page.follow')}</button>}
       </>} />
     <main>
-      {record?<SharedProfileContent record={record} operators={catalogue} skins={skins} standalone />:error?<div className="waiting-box"><h2>{text('page.unavailable')}</h2><p role="alert">{say(friendsSaid(error))}</p><button type="button" className="btn-sm" onClick={retry}>{text('profile.retry')}</button></div>:queryReady&&!isFriendLinkId(id)?<div className="waiting-box"><h2>{text('page.chooseTitle')}</h2><p>{text('page.choose')}</p></div>:<p role="status">{text('profile.checking')}</p>}
+      {record?<SharedProfileContent record={record} operators={catalogue} skins={skins} standalone />:
+        <StatePanel title={text(error?'page.unavailable':empty?'page.chooseTitle':'profile.title')} role={error?'alert':empty?undefined:'status'}
+          actions={<>{error&&<button type="button" className="btn-sm" onClick={retry}>{text('profile.retry')}</button>}<Link prefetch={false} className="btn btn-sm" href="/account?panel=following">{text('profile.openFollowing')}</Link></>}>
+          {error?say(friendsSaid(error)):text(empty?'page.choose':'profile.checking')}
+        </StatePanel>}
       {message&&<p role="status">{say(message)}</p>}
     </main>
   </>;

@@ -1,3 +1,4 @@
+import StatePanel from '@/components/ui/StatePanel';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import DataLink from '@/components/account/DataLink';
 import ProfileCard from '@/components/account/ProfileCard';
@@ -141,7 +142,7 @@ export default function ImportedFriends({ operators, skins }: Props) {
               <button type="button" className="ghost btn-sm" aria-label={text('following.showSkins', { name })} aria-haspopup="dialog" onClick={event => show('skins', event.currentTarget)}><span className="site-nav-icon" aria-hidden="true">{ICONS.skins}</span>{text('following.skins')}</button>
             </>} />;
         })}
-      </section> : !shared.ids.length&&<section className={styles.empty}><h2>{text('following.emptyTitle')}</h2><p className="hint">{text('following.empty')}</p></section>}
+      </section> : !shared.ids.length&&<StatePanel title={text('following.emptyTitle')}>{text('following.empty')}</StatePanel>}
     {directoryOpen&&<FindFriends operators={operators} saved={shared.ids} onAdd={shared.add} onOpen={setSharedId} onClose={closeDirectory} />}
     {sharedId&&<SharedProfileDialog key={sharedId} id={sharedId} operators={operators} skins={skins} onClose={closeShared} />}
     {friend && profileOpen && <ImportDialog title={text('following.profileTitle', { name: friend.account.doctor ?? text('player') })} className={styles.profileDialog} onClose={closeCollection}>
