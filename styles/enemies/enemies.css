@@ -196,9 +196,11 @@
   font-size: 13px;
   color: var(--text-dim);
 }
-/* Closer on a phone: at 360 a boss's two badges and its cost ran 5px past the screen. */
+/* Closer on a phone: "Taunt 1, Block 11" and the cost ran past the column, and off a 360px
+   screen on a boss. */
 @media (max-width: 480px) {
-  .enemy-attack-line, .enemy-attack-line-right { gap: 6px; }
+  .enemy-attack-line, .enemy-attack-line-right { gap: 4px; }
+  .enemy-attack-line .enemy-attack-badge { gap: 4px; padding-inline: 4px; letter-spacing: 0.02em; }
 }
 .enemy-attack-move {
   font-family: var(--font-mono);

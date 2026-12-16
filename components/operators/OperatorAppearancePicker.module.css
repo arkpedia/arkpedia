@@ -8,7 +8,8 @@
 /* Each outfit is a .btn-bare .pick-card: the control boundary, the teal hover, and
    teal on --teal-dim for the one showing. This module only lays it out. */
 .picker .thumbnail { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-width: 0; height: 102px; padding: 4px; border-radius: var(--radius-control); color: var(--text-dim); cursor: inherit; user-select: none; }
-/* Cropped to the head and shoulders: the whole figure was a few pixels wide at this size. */
+/* The art fills the tile's width, its foot cropped: whole, it was half this size between two
+   empty sides. */
 .thumbnail img, .fallback { width: min(100%, 88px); height: 58px; flex-shrink: 0; border-radius: var(--radius); object-fit: cover; object-position: 50% 25%; }
 /* A thumbnail's <picture> (its AVIF and WebP renditions) draws no box of its own: the
    <img> is the tile's flex item, as it was before the renditions, with no line box. Its
