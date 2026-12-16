@@ -61,7 +61,9 @@
 
 .row > * { border-bottom: 1px solid var(--line-soft); }
 .row[data-active] { background: var(--row-grad-hi); }
-.row[data-off] { opacity: 0.55; }
+/* An enemy not fielded yet: its picture fades and its words go quiet, but stay readable. */
+.row[data-off] :is(.portrait, .blank) { opacity: 0.45; }
+.row[data-off] .metric, .row[data-off]:not([data-active]) .enemyButton:not(:hover, :focus-visible) { color: var(--text-dim); }
 .row th { text-align: left; padding: 0; }
 
 .enemyButton {

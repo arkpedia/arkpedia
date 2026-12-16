@@ -57,9 +57,9 @@
 @media (min-width: 1101px) {
   .hubSeasons > .seasonTile:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
 }
-.seasonTile { display: grid; gap: 6px; padding: 6px; min-width: 0; text-align: left; background: var(--well); border: 2px solid transparent; border-radius: var(--radius); }
+.seasonTile { display: grid; align-content: start; gap: 6px; padding: 6px; min-width: 0; text-align: left; background: var(--well); border: 2px solid transparent; border-radius: var(--radius); }
 .seasonTile img { width: 100%; height: auto; aspect-ratio: 16 / 7; object-fit: cover; display: block; }
-.seasonTile > span { display: grid; }
+.seasonTile > span { display: grid; align-content: start; }
 .seasonTile strong, .siteTile strong { font-family: var(--font-display); font-size: 18px; line-height: 1.15; color: var(--text-bright); overflow-wrap: anywhere; }
 .seasonTile[aria-pressed="true"], .hubMain[aria-pressed="true"] { border-color: var(--teal); }
 .seasonTile:hover, .seasonTile:focus-visible, .hubMain:hover, .hubMain:focus-visible { border-color: var(--teal); }
@@ -121,7 +121,7 @@
   .hub { grid-template-columns: minmax(0, 1fr); grid-template-areas: "seasons" "main" "sites" "foot"; padding: 12px; }
   .hub::after { width: 60%; }
   .hubSeasons { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-  .seasonTile { padding: 4px 2px; }
+  .seasonTile { padding: 4px 6px 6px; }
   .seasonTile strong, .siteTile strong { font-size: 15px; }
   .hubMain { grid-template-rows: 210px auto; }
   .hubRotating { grid-template-columns: repeat(2, minmax(0, 1fr)); }
