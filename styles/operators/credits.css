@@ -22,8 +22,9 @@
 .filter-sheet .credit-letters { overflow: visible; padding-bottom: 0; }
 .filter-sheet .credit-letter-row { flex-wrap: wrap; }
 
-/* What the filters left, and that they are on. The chip takes no height from the row, so the
-   list does not move as a filter goes on or off. */
+/* What the filters left, and that they are on. The list does not move as a filter goes on or
+   off: the chip takes no height from the row, and on a phone, where it would push the summary
+   onto a second line, it is not drawn (the summary says "match"). */
 .credit-summary-bar { display: flex; align-items: center; gap: 10px; margin: 0 0 var(--heading-gap); }
 .credit-summary-bar > .credit-chip { margin-block: -6px; }
 .credit-summary { min-width: 0; margin: 0; font-variant-numeric: tabular-nums; }
@@ -108,6 +109,7 @@
 .credit-op-cn { color: var(--amber); }
 
 @media (max-width: 720px) {
+  .credit-summary-bar > .credit-chip { display: none; }
   .credit-people > .credit-person { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px 0; }
   .credit-person-head { padding-right: 0; border-right: 0; }
   .credit-ops { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }

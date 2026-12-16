@@ -191,10 +191,13 @@ covers with their chapter links do. Features own the content layout inside each 
 - Lead with the entity name; keep counts and language/category labels secondary.
 - Card names use `.entity-title.entity-title-sm.entity-title-name` (18px, original case).
 - Use the same surface, inset, radius and grid rhythm across directory families.
-- Show useful operator links immediately on artist and voice-actor cards. Retain alphabetic
+- Show useful operator links immediately on artist and voice-actor rows. Retain alphabetic
   grouping, search, filters and the complete credits; do not hide everything behind accordions.
 - A card that opens a record is one real button (`.btn-bare`) with `aria-haspopup="dialog"`,
   or a real link when it navigates. It may use `.lift`.
+- The Artists and Voice actors lists are open rows, not cards: `.directory-grid` in one column,
+  one creator to a row, the name and counts beside the operators, a `--line` rule between two
+  creators (`styles/operators/credits.css`).
 - A card containing independent operator links is a static grouping. Do not make the whole
   card another button or link, and do not lift it as if it could be pressed.
 - Picture/content cards have a transparent resting border. Interactive cards gain a teal edge

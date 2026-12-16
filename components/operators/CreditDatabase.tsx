@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import CatalogueLink from '@/components/ui/CatalogueLink';
@@ -150,6 +150,8 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
   const credited = list.reduce((n, p) => n + p.entries.length, 0);
   const filtered = (Object.keys(QUERY) as (keyof typeof QUERY)[]).some(key => key !== 'sort' && query[key] !== QUERY[key]);
   const reset = () => change({ q: '', lang: 'all', credit: 'all', rarity: 'all', class: 'all', faction: 'all', server: 'all', letter: 'all' });
+  // The empty state's Reset goes with the press, so the keyboard goes on from the summary.
+  const summaryRef = useRef<HTMLParagraphElement>(null);
   const allShown = limit >= list.length;
 
   // The phone's Filters sheet (components/ui/FilterSheet): one chip per filter that is on.
@@ -254,14 +256,14 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
       <main>
         <div ref={hold.ref} style={hold.style}>
           <div className="credit-summary-bar">
-            <p className="hint credit-summary" aria-live="polite">
+            <p ref={summaryRef} tabIndex={-1} className="hint credit-summary" aria-live="polite">
               {list.length
                 ? text(filtered ? 'credits.summaryMatch' : 'credits.summary', { people: people$(list.length), credits: text('credits.operatorCredits', { count: credited }) })
                 : text(unnamed.length ? `credits.noneMatch.${role}` : `credits.noneMatchFilters.${role}`)}
             </p>
             {filtered && <span className="credit-chip">{text('credits.filteredView')}</span>}
           </div>
-          {!list.length && !unnamed.length && filtered && <button type="button" className="ghost btn-sm" onClick={reset}>{text('credits.resetFilters')}</button>}
+          {!list.length && !unnamed.length && filtered && <button type="button" className="ghost btn-sm" onClick={() => { reset(); summaryRef.current?.focus({ preventScroll: true }); }}>{text('credits.resetFilters')}</button>}
           {groups.map(group => (
             <section key={group.key} className="op-section credit-group" id={`credits-${group.key}`} aria-labelledby={`credits-${group.key}-h`}>
               <div className="credit-group-head">
