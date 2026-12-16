@@ -60,7 +60,7 @@ export function useSiteSearchControl(): SiteSearchControl {
   }, []);
   const close = useCallback(() => {
     setOpen(false);
-    returnTo.current?.focus();
+    returnTo.current?.focus({ preventScroll: true });
     returnTo.current = null;
   }, []);
 

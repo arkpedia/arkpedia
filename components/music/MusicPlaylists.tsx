@@ -74,7 +74,7 @@ export default function MusicPlaylists({ songs, onClose }: { songs: { videoId: s
     const next = { id: crypto.randomUUID(), name: title, tracks };
     if (store([...playlists, next], { key: 'playlists.savedNamed', params: { name: title } })) { setSelected(next.id); setName(''); }
   }
-  function close() { setOpen(false); trigger.current?.focus(); onClose?.(); }
+  function close() { setOpen(false); trigger.current?.focus({ preventScroll: true }); onClose?.(); }
   async function importFile(input: File | undefined) {
     if (!input) return;
     setBusy(true);

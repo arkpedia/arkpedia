@@ -300,10 +300,10 @@ export default function StyledSelect<T extends SelectOption>(props: Props<T>) {
     </button>
     {menuRoot && createPortal(<div id={listId} ref={listRef} role={multiple ? "dialog" : "listbox"} aria-label={label}
       onKeyDown={multiple ? event => {
-        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setOpen(false); triggerRef.current?.focus(); }
+        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setOpen(false); triggerRef.current?.focus({ preventScroll: true }); }
         if (event.key === 'Tab') {
           const inputs = [...(listRef.current?.querySelectorAll<HTMLInputElement>('input:not(:disabled)') ?? [])];
-          if (event.target === inputs[event.shiftKey ? 0 : inputs.length - 1]) { event.preventDefault(); setOpen(false); triggerRef.current?.focus(); }
+          if (event.target === inputs[event.shiftKey ? 0 : inputs.length - 1]) { event.preventDefault(); setOpen(false); triggerRef.current?.focus({ preventScroll: true }); }
         }
       } : undefined}
       onBlur={multiple ? event => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node) && event.relatedTarget !== triggerRef.current) setOpen(false); } : undefined}

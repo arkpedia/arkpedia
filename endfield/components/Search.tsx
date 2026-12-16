@@ -23,7 +23,7 @@ export function useSiteSearchControl(): SiteSearchControl {
   }
   function close() {
     setOpen(false);
-    previous.current?.focus();
+    previous.current?.focus({ preventScroll: true });
     previous.current = null;
   }
   useEffect(() => {

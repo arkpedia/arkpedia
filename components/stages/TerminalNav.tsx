@@ -88,7 +88,7 @@ export default function TerminalNav({ current }: { current: string }) {
   // Escape, which gives the focus back to the button, and a press anywhere else.
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); toggle.current?.focus(); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); toggle.current?.focus({ preventScroll: true }); } };
     const onDown = (e: PointerEvent) => {
       if (!menu.current?.contains(e.target as Node)) setOpen(false);
     };

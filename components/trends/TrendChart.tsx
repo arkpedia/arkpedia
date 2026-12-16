@@ -179,7 +179,7 @@ export default function TrendChart({ points, x, y, noun, selected, fittingBuilds
   function closeChooser() {
     setOpenPosition(undefined);
     const trigger = chooserTrigger.current;
-    if (trigger?.isConnected) trigger.focus();
+    if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     chooserTrigger.current = null;
   }
 
