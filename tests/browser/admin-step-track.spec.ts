@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectAdminView, openAdmin, pickAdminView } from './admin-shell';
+import { openAdmin, pickAdminView } from './admin-shell';
 
 /* Admin's step track (components/dashboard/admin/AdminKit StepTrack): a step the editor has
    just finished draws its line on to the next; opening another record draws nothing, and the
@@ -21,8 +21,13 @@ async function openAnnouncements(page: Page) {
     (window as unknown as { stepsDrawn: string[] }).stepsDrawn = seen;
     document.addEventListener('animationstart', event => { if (event.animationName === 'admin-step-draw') seen.push((event.target as Element).textContent ?? ''); });
   });
-  await openAdmin(page, '?tab=releases');
-  await expectAdminView(page, 'Release queue');
+  // A push sent while the first page is still hydrating can be undone by its own route update.
+  await expect(async () => {
+    await openAdmin(page, '?tab=releases');
+    await expect(page.locator('[data-admin-current]')).toHaveText('Release queue', { timeout: 5000 });
+    await page.waitForTimeout(500);
+    await expect(page.locator('[data-admin-current]')).toHaveText('Release queue', { timeout: 1 });
+  }).toPass({ timeout: 60000 });
   await pickAdminView(page, 'Announcements');
 }
 const drawn = (page: Page) => page.evaluate(() => (window as unknown as { stepsDrawn: string[] }).stepsDrawn.length);
