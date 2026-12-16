@@ -381,15 +381,40 @@ export interface ScreenBox { x: number; y: number; width: number; height: number
  *  screen; a portrait phone shows this much of the width, the scene going on above and below. */
 export const MIN_ENTRANCE_ASPECT = 0.75;
 
-/** The aspect entrance scenes are authored for (the game's 1920 x 1080 reference screen): past it, a scene
- *  that names no maxAspect of its own has nothing drawn (Civilight Eterna's Condolence ends on a straight line
- *  at 16:9 on a 21:9 view), so its frame stops there and melts into the backdrop. */
-export const AUTHORED_ASPECT = 16 / 9;
+/** The aspect entrance scenes are authored for (the game's 1920 x 1080 reference screen). A scene that names no
+ *  maxAspect of its own may end at it on a wider view (Condolence and All-Round Actor draw nothing past 16:9 on
+ *  a 21:9 one) or go on (Red Countess, Young Branch): coveredFrame measures which, never narrower than this. */
+const AUTHORED_ASPECT = 16 / 9;
 
-/** The widest aspect to show an entrance's scene at: its own maxAspect, else AUTHORED_ASPECT when its scene
- *  (layers) was exported; null for an older model, whose bare skeleton stands on the poster at any width. */
-export function entranceMaxAspect(entrance: Pick<DynamicEntrance, 'maxAspect' | 'layers'>): number | null {
-  return entrance.maxAspect ?? (entrance.layers ? AUTHORED_ASPECT : null);
+/** Which columns of a drawn entrance its scene covers, from a small copy of the canvas (RGBA rows, as
+ *  getImageData gives them): a column is bare when nearly all of it is transparent, black (where Condolence's
+ *  scene ends, the canvas holds opaque black) or the clear colour (`background`, 0-1). Returns the covered span as shares of the width: from the first covered column on the
+ *  left to the last on the right. */
+export function coveredColumns(data: ArrayLike<number>, width: number, height: number, background: readonly number[] | null): { left: number; right: number } {
+  const clear = background?.map((c) => c * 255) ?? null;
+  const bare = (x: number) => {
+    let count = 0;
+    for (let y = 0; y < height; y++) {
+      const i = (y * width + x) * 4;
+      if (data[i + 3] < 128 || (data[i] < 8 && data[i + 1] < 8 && data[i + 2] < 8) || (clear && Math.abs(data[i] - clear[0]) < 12 && Math.abs(data[i + 1] - clear[1]) < 12 && Math.abs(data[i + 2] - clear[2]) < 12)) count++;
+    }
+    return count >= height * 0.9;
+  };
+  let left = 0;
+  while (left < width / 2 && bare(left)) left++;
+  let right = width;
+  while (right > width / 2 && bare(right - 1)) right--;
+  return { left: left / width, right: right / width };
+}
+
+/** An entrance's frame narrowed to the columns its scene covers (coveredColumns, shares of the whole view's
+ *  width), never narrower than AUTHORED_ASPECT at the frame's height: past the scene's edge the backdrop shows. */
+export function coveredFrame(frame: ScreenBox, full: Pick<ScreenBox, 'width'>, covered: { left: number; right: number }): ScreenBox {
+  const least = Math.min(frame.width, frame.height * AUTHORED_ASPECT);
+  const middle = frame.x + frame.width / 2;
+  const left = Math.max(frame.x, Math.min(covered.left * full.width, middle - least / 2));
+  const right = Math.min(frame.x + frame.width, Math.max(covered.right * full.width, middle + least / 2));
+  return { ...frame, x: left, width: right - left };
 }
 
 /**

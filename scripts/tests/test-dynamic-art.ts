@@ -4,7 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { pages, pathToTarget } from './browser-graph';
 import {
-  animationButtons, appearanceSkinId, assertDynamicArtIndex, cameraAt, coveredFrom, entranceBackground, entranceFrame, entranceMaxAspect, entranceTime, fadesAt,
+  animationButtons, appearanceSkinId, assertDynamicArtIndex, cameraAt, coveredColumns, coveredFrame, coveredFrom, entranceBackground, entranceFrame, entranceTime, fadesAt,
   handoverIn, handoverOut, openingPlan, operatorDynamicArt, parseDynamicModel, pressPlan, restingView, viewBetween, viewOver, COVERED_BEAT,
   HANDOVER_IN_SECONDS, MIN_ENTRANCE_ASPECT,
   skinDynamicArt, type DynamicArtIndex,
@@ -430,11 +430,6 @@ test('an entrance\'s scene, time, clear colour and widest aspect are read (absen
   assert.equal(parseDynamicModel(entranceWith({ end: null, background: null, maxAspect: null, layers: null })).entrance!.layers, null);
   // A narrow scene is the frame's to clamp (as the assets validator allows any positive aspect), not a broken model.
   assert.equal(parseDynamicModel(entranceWith({ maxAspect: 0.5 })).entrance!.maxAspect, 0.5);
-  // With its scene exported, an entrance that names no widest aspect is shown at most at the authored 16:9; an older model at any width.
-  const layers = { file: 'entrance/layers.json' };
-  assert.equal(entranceMaxAspect({ maxAspect: null, layers }), 16 / 9);
-  assert.equal(entranceMaxAspect({ maxAspect: 2, layers }), 2);
-  assert.equal(entranceMaxAspect({ maxAspect: null, layers: null }), null);
   // The scene's file lies in the folder's own entrance/ and nowhere else: never up, across, absolute or elsewhere.
   for (const file of ['layers.json', '../entrance/layers.json', 'entrance/../layers.json', 'entrance/sub/layers.json', '/entrance/layers.json',
     'https://example.com/entrance/layers.json', 'other/layers.json', 'entrance/layers.webp', 'entrance/.json']) {
@@ -494,6 +489,28 @@ test('an entrance fills the whole view: the camera\'s height kept, its width fro
   assert.ok(Math.abs(phone.frame.height - 390 / MIN_ENTRANCE_ASPECT) < 1e-9);
   assert.ok(Math.abs(phone.frame.y - (844 - 390 / MIN_ENTRANCE_ASPECT) / 2) < 1e-9);
   assert.ok(Math.abs(phone.view.height - 800 * 844 / (390 / MIN_ENTRANCE_ASPECT)) < 1e-9);
+});
+
+test('a scene that ends inside a wide view is measured there, and its frame narrows to it, never inside 16:9', () => {
+  // 8 x 2 pixels: two transparent columns on the left, one of the clear colour (black) on the right, the rest drawn.
+  const px = (r: number, g: number, b: number, a: number) => [r, g, b, a];
+  const row = [px(0, 0, 0, 0), px(0, 0, 0, 0), px(90, 80, 70, 255), px(90, 80, 70, 255), px(9, 9, 9, 255), px(90, 80, 70, 255), px(90, 80, 70, 255), px(0, 0, 0, 255)].flat();
+  const data = [...row, ...row];
+  assert.deepEqual(coveredColumns(data, 8, 2, [0, 0, 0]), { left: 2 / 8, right: 7 / 8 });
+  // Without a clear colour, transparency and black are bare; a dark scene column in the middle never ends the scan.
+  assert.deepEqual(coveredColumns(data, 8, 2, null), { left: 2 / 8, right: 7 / 8 });
+  assert.deepEqual(coveredColumns(data, 8, 2, [1, 1, 1]), { left: 2 / 8, right: 7 / 8 });
+  // Covering everything: the whole width.
+  assert.deepEqual(coveredColumns(Array(8 * 2 * 4).fill(255), 8, 2, null), { left: 0, right: 1 });
+  const full = { width: 2560, height: 1080 }, frame = { x: 0, y: 0, ...full };
+  // Condolence on 21:9: drawn over the middle 16:9 only, so the frame is that.
+  assert.deepEqual(coveredFrame(frame, full, { left: 0.125, right: 0.875 }), { x: 320, y: 0, width: 1920, height: 1080 });
+  // Red Countess: drawn to the edges, so the frame stays whole.
+  assert.deepEqual(coveredFrame(frame, full, { left: 0, right: 1 }), frame);
+  // A scene bare inside 16:9 (a grey shot, a dark cut) is never cut inside it.
+  assert.deepEqual(coveredFrame(frame, full, { left: 0.4, right: 0.6 }), { x: 320, y: 0, width: 1920, height: 1080 });
+  // Covering a little past 16:9 on one side: the frame follows it.
+  assert.deepEqual(coveredFrame(frame, full, { left: 0.05, right: 0.875 }), { x: 128, y: 0, width: 2112, height: 1080 });
 });
 
 test('the picture in the box, drawn over the whole view, lies exactly where it lay: the settle ends without a jump', () => {

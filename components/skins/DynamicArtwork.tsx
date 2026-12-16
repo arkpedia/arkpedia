@@ -7,7 +7,7 @@ import { artworkVoicePack, type ArtworkVoicePack } from '@/lib/skins/artworkVoic
 import type { spine as Spine } from '@/lib/vendor/spine-3.8/spine-webgl';
 import { premultipliedTexture } from '@/lib/spine/premultipliedTexture';
 import {
-  ANIMATION_MIX, HANDOVER_SECONDS, INTRO_ANIMATION, TOUCH_ANIMATION, cameraAt, entranceBackground, entranceFrame, entranceMaxAspect, entranceTime, fadesAt, handoverIn, handoverOut,
+  ANIMATION_MIX, HANDOVER_SECONDS, INTRO_ANIMATION, TOUCH_ANIMATION, cameraAt, coveredColumns, coveredFrame, entranceBackground, entranceFrame, entranceTime, fadesAt, handoverIn, handoverOut,
   openingPlan, parseDynamicModel, pressPlan, restingView, viewBetween, viewOver, type DynamicModel, type ScreenBox, type View,
 } from '@/lib/skins/dynamicArt';
 import { layerClock, parseDynamicLayers, partRanges, type DynamicLayers, type LayerClock } from '@/lib/skins/dynamicLayers';
@@ -43,9 +43,9 @@ import { SKINS_TEXT } from './strings';
  * renderers as the illustration, on the entrance's own clock, over its camera's clear colour
  * (entrance.background). While it plays, the canvas fills the whole view as the game fills the screen
  * (the camera's height kept, its width from the view's aspect, lib/skins/dynamicArt.ts entranceFrame),
- * the controls on a shade over it; where the scene ends inside the view (past its maxAspect or the authored
- * 16:9, entranceMaxAspect; a portrait phone's band; or an older model's bare skeleton) it melts into a
- * backdrop of its own colours, blurred, its edges carried on outwards.
+ * the controls on a shade over it; where the scene ends inside the view (past its maxAspect, past the columns
+ * it is measured to cover on a view wider than 16:9, coveredFrame; a portrait phone's band; or an older
+ * model's bare skeleton) it melts into a backdrop of its own colours, blurred, its edges carried on outwards.
  * The illustration takes over at the game's time (entrance.end, or for an older model a beat after the
  * fades cover the screen for good, entranceTime) and settles from the whole view into the still
  * picture's box; a press that cuts the entrance short settles the same way. The soundtrack plays on.
@@ -428,6 +428,12 @@ const FRAME_FEATHER_MAX = 0.12;
 const FRAME_FEATHER_MIN = 0.06;
 /** The share of the frame, along the axis it ends on, carried on past its edge as the backdrop there. */
 const BACKDROP_EDGE = 0.04;
+/** Measuring which columns an entrance's scene covers (coveredColumns): a copy this many pixels wide, every
+ *  COVER_EVERY frames. A wider scene widens the frame at once; a narrower one moves its edges COVER_EASE of the
+ *  way each measure, so a black cut does not snap the sides in. */
+const COVER_WIDTH = 64;
+const COVER_EVERY = 4;
+const COVER_EASE = 0.5;
 /** The backdrop around and under an entrance's scene (its own colours, blurred): how much of each new frame
  *  it takes, so a cut changes it over a few frames rather than flickering. */
 const BACKDROP_BLEND = 0.3;
@@ -658,8 +664,10 @@ function createPlayer(spine: SpineRuntime, host: HTMLElement, files: Awaited<Ret
       if (inEntrance) {
         const t = entrance?.state.getCurrent(0)?.trackTime ?? 0;
         if (!camera) return { view: lastView = viewOver(rest, box, full), layers: [], frame: null, backdrop: 1 };
-        const shot = entranceFrame(cameraAt(camera, t), full, entranceModel ? entranceMaxAspect(entranceModel) : null);
+        const shot = entranceFrame(cameraAt(camera, t), full, entranceModel?.maxAspect ?? null);
         lastView = shot.view;
+        // A scene with no widest aspect of its own ends where it is measured to (never inside 16:9).
+        if (cover) shot.frame = coveredFrame(shot.frame, full, cover);
         const layers = fadesAt(camera, t);
         const rising = handoverIn(camera, t, leaveAt);
         return { view: shot.view, layers: rising ? [...layers, rising] : layers, frame: shot.frame, backdrop: 1 };
@@ -679,6 +687,24 @@ function createPlayer(spine: SpineRuntime, host: HTMLElement, files: Awaited<Ret
     let maskCss = '';
     // The entrance's frame while it ends inside the view (null: it fills the view, or the box at rest).
     let shownFrame: ScreenBox | null = null;
+    // The columns the entrance's scene covers, measured while it plays (only for a scene exported with its
+    // layers and no maxAspect, on a view wider than 16:9); null: not measured, the frame is the whole width.
+    let cover: { left: number; right: number } | null = null;
+    let coverCount = 0;
+    const probe = document.createElement('canvas');
+    const probed = probe.getContext('2d');
+    const measureCover = () => {
+      if (!probed || !entranceModel?.layers || entranceModel.maxAspect != null || full.width <= full.height * (16 / 9) + 1) { cover = null; return; }
+      if (cover && coverCount++ % COVER_EVERY) return;
+      const w = COVER_WIDTH, h = Math.max(1, Math.round((COVER_WIDTH * canvas.height) / canvas.width));
+      if (probe.width !== w || probe.height !== h) { probe.width = w; probe.height = h; }
+      probed.globalCompositeOperation = 'copy';
+      probed.drawImage(canvas, 0, 0, w, h);
+      const measured = coveredColumns(probed.getImageData(0, 0, w, h).data, w, h, background);
+      cover = cover && !backdropFresh
+        ? { left: Math.min(measured.left, cover.left + (measured.left - cover.left) * COVER_EASE), right: Math.max(measured.right, cover.right + (measured.right - cover.right) * COVER_EASE) }
+        : measured;
+    };
     let backdropOpacity = '';
     const show = ({ view, layers, frame, backdrop: under }: ReturnType<typeof framing>) => {
       scene.camera.position.x = view.x;
@@ -718,6 +744,8 @@ function createPlayer(spine: SpineRuntime, host: HTMLElement, files: Awaited<Ret
     let backdropFresh = true;
     const rgb = (colour: readonly number[]) => `rgb(${colour.map((c) => Math.round(c * 255)).join(', ')})`;
     const paintBackdrop = () => {
+      if (inEntrance) measureCover();
+      else cover = null;
       if (!ambient || !sampled || !backdrop.width) return;
       sampled.globalCompositeOperation = 'copy';
       // Under the entrance its camera's colour; under the illustration settling out of it, the view's own. An
