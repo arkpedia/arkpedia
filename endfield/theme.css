@@ -49,6 +49,8 @@
   --line-soft: rgb(25 25 18 / 11%);
   --card-border: rgb(25 25 18 / 24%);
   --control-border: rgb(25 25 18 / 44%);
+  /* Panels are flat plates here: Arkpedia's light shadow was deepened (2026-12-16), this one was not. */
+  --shadow-panel: 0 1px 2px rgb(16 28 38 / 5%), 0 8px 22px -14px rgb(16 28 38 / 20%);
   --text: #272823;
   --text-bright: #151611;
   --text-dim: #51524b;

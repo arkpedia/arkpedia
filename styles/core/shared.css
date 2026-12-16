@@ -328,25 +328,27 @@
      under this theme's dark ink. */
   --panel-dim: #E9EEF1;
 
-  --line: rgba(0, 0, 0, 0.12);
-  --line-soft: rgba(0, 0, 0, 0.07);
+  /* Hairlines in the ink's own blue-grey, not black: black read warm on these cool grounds. */
+  --line: rgba(18, 32, 44, 0.14);
+  --line-soft: rgba(18, 32, 44, 0.09);
   /* Solid, not a black alpha, so one value reads the same on white and grey
      grounds. Softened from #727f89 (4.0:1 on --panel, the same hard outline as the
      dark theme's .38): 2.5:1 on --panel, 2.16 on --panel-2, 2.01 on --well. */
   --control-border: #98a3ab;
-  --card-border: #bac2c8;
+  --card-border: #aeb9c2;
 
-  /* The accent has to be dark enough to be TEXT here (5.0:1 on --panel-2),
+  /* The accent has to be dark enough to be TEXT here (6.0:1 on --panel-2),
      which is why it is not the dark theme's hue value. Darkened from #0C9C86 /
      #C67A0A / #7C8FA0: as 12px text -- active nav links, tags, hints -- those
      measured 2.9-3.4:1 on light grounds, under AA.
      --teal-ink flips to white, matching the .primary:not(button) fix below. */
-  --teal: #07695a;
+  --teal: #066455;
   --heading: var(--teal);
-  --teal-dim: rgba(7, 105, 90, 0.12);
+  --teal-dim: rgba(6, 100, 85, 0.12);
   --teal-ink: #FFFFFF;
   /* Taken down from #097565 so the selected state -- teal text on --teal-dim --
-     clears 4.5:1 on --panel-2 (4.74, was 4.02) and on --panel (5.44). That pairing
+     clears 4.5:1 on --panel-2 (5.00), --panel (5.74) and --well (4.66; #07695a, the
+     value until 2026-12-16, was 4.37 there). That pairing
      is the one active style for chips, segments, tabs and picked cards, so it has
      to pass on the surfaces they sit on. The top fill stop likewise went from
      #0b8b77 (4.22:1 under white ink) to #0a7f6c (4.92). */
@@ -386,8 +388,10 @@
   --cat-grey: #5A6770;
 
   --text: #26333c;
-  --text-dim: #51677A;
-  --text-faint: #566C7F;
+  /* Both read as text on every surface: --text-faint is 4.73:1 on --well, the darkest
+     (#566C7F, until 2026-12-16, was 4.25 there), and --text-dim 5.33. */
+  --text-dim: #485D6F;
+  --text-faint: #4F6577;
   /* Same idea the other way up the scale: the light still comes from above, so the top
      stop is the lighter one. A wider absolute step than the dark pair needs, because a
      few points of difference near white is a smaller proportion of the eye's range
@@ -408,7 +412,7 @@
 
   /* r11 quiet polish: the same two shadows on a white ground, lighter (a dark shadow
      that reads as depth on the dark ground reads as dirt on this one). */
-  --shadow-panel: 0 1px 2px rgb(16 28 38 / 0.05), 0 8px 22px -14px rgb(16 28 38 / 0.2);
+  --shadow-panel: 0 1px 2px rgb(16 28 38 / 0.08), 0 8px 20px -12px rgb(16 28 38 / 0.18);
   --shadow-lift: 0 8px 14px -6px rgb(16 28 38 / 0.28);
   --shadow-lift-tight: 0 3px 5px -4px rgb(16 28 38 / 0.4);
 
@@ -492,8 +496,8 @@ input, textarea, [contenteditable="true"] {
   --teal-ink: #0a2621;
 }
 :root[data-theme="light"] .arknights-accent {
-  --teal: #07695a;
-  --teal-dim: rgb(7 105 90 / 11%);
+  --teal: #066455;
+  --teal-dim: rgb(6 100 85 / 11%);
 }
 /* The one keyboard focus indicator. :focus-visible only, so mouse clicks stay
    quiet; individual inputs may add their own border/halo treatment on top,

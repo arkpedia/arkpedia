@@ -175,7 +175,7 @@ for (const [name, theme] of Object.entries(themes)) {
   test(`${name}: the selected state (teal text on --teal-dim) clears 4.5:1`, () => {
     const teal = colour(theme, '--teal');
     const dim = colour(theme, '--teal-dim');
-    for (const surface of ['--panel', '--panel-2', '--bg']) {
+    for (const surface of ['--panel', '--panel-2', '--bg', '--well']) {
       const ground = blend(dim, colour(theme, surface));
       const ratio = contrast(teal, ground);
       assert.ok(ratio >= 4.5, `--teal on --teal-dim over ${surface} is ${ratio.toFixed(2)}:1`);
@@ -204,6 +204,30 @@ for (const [name, theme] of Object.entries(themes)) {
     }
   });
 }
+
+// The light retune (2026-12-16): --text-faint was 4.25:1 on --well, where the /recruitment
+// slots, the /support intro and the /games chips set it, and --teal on --teal-dim was 4.37:1
+// there. Both inks read as text on every surface they sit on, and --text-dim stays the
+// stronger of the two. Light only: the dark --text-faint sits at the AA floor by design
+// (its own note in shared.css) and reads 4.18:1 on the dark --row-grad-hi hover ground.
+for (const [name, theme] of Object.entries({ light: themes.light })) {
+  test(`${name}: --text-dim and --text-faint read as text on every surface`, () => {
+    for (const ink of ['--text-dim', '--text-faint']) {
+      for (const [surface, bg] of surfaces(theme)) {
+        const ratio = contrast(colour(theme, ink), bg);
+        assert.ok(ratio >= 4.5, `${ink} on ${surface} is ${ratio.toFixed(2)}:1`);
+      }
+    }
+    for (const [surface, bg] of surfaces(theme)) {
+      assert.ok(contrast(colour(theme, '--text-dim'), bg) >= contrast(colour(theme, '--text-faint'), bg), `--text-dim is weaker than --text-faint on ${surface}`);
+    }
+  });
+}
+
+test('the light theme\'s Arknights accent (.arknights-accent on Endfield) is the light --teal', () => {
+  const accent = declarations(block(css, ':root[data-theme="light"] .arknights-accent'));
+  assert.equal(accent.tokens.get('--teal')?.toLowerCase(), themes.light.get('--teal')?.toLowerCase());
+});
 
 test('rarity fills are one set for both themes (dark ink sits on them)', () => {
   for (let n = 1; n <= 6; n += 1) {

@@ -145,9 +145,9 @@ card body and use `--amber` for the current availability label.
 
 | Token | Dark | Light | Use |
 |---|---|---|---|
-| `--line` / `--line-soft` | white .10 / .06 | black .12 / .07 | Passive hairlines only |
+| `--line` / `--line-soft` | white .10 / .06 | ink (18 32 44) .14 / .09 | Passive hairlines only |
 | `--control-border` | white .25 | #98a3ab | The resting border of every control: 2.28:1 (dark) and 2.5:1 (light) on `--panel`, and 2:1 or more on every surface. `test-ui-tokens.ts` holds it between 2.2 and 2.6:1 on the panel, so it can soften no further and harden no further. |
-| `--card-border` | white .16 | #bac2c8 | The quieter resting edge of a large pressable surface: `.pick-card` (not `.pick-card-picture`, which has none), a row card, a tall disclosure row. Between `--line` and `--control-border`. |
+| `--card-border` | white .16 | #aeb9c2 | The quieter resting edge of a large pressable surface: `.pick-card` (not `.pick-card-picture`, which has none), a row card, a tall disclosure row. Between `--line` and `--control-border`. |
 
 ### Control height
 
@@ -160,7 +160,7 @@ card body and use `--amber` for the current availability label.
 
 | Token | Dark | Light | Use |
 |---|---|---|---|
-| `--teal` | #5fd9c6 | #07695a | On or current: text, borders, focus ring |
+| `--teal` | #5fd9c6 | #066455 | On or current: text, borders, focus ring |
 | `--teal-dim` | teal .14 | teal .12 | The fill behind a selected item. Teal text on it clears 4.5:1 in both themes. |
 | `--teal-fill` / `--teal-fill-hi` | #69e0cd / #7ee9d8 | #0a7f6c / #097565 | One colour each since 2026-10-29 (they were gradients).  **Primary actions only** (`.primary`), with `--teal-ink` text |
 | `--teal-ink` | #0a2621 | #FFFFFF | Text on a teal fill |
