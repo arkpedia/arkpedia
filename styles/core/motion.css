@@ -1421,7 +1421,7 @@
   @keyframes story-mark-in { from { opacity: 0; scale: 0.6; } }
   .story-list-card[data-just-read] .story-list-title { animation: story-title-dim 300ms var(--ease); }
   .story-list-card[data-just-read] .story-list-progress { animation: story-check-stamp 160ms var(--ease) 80ms backwards; }
-  @keyframes story-title-dim { from { color: var(--text); } }
+  @keyframes story-title-dim { from { color: var(--text-bright); } }
 }
 
 /* --- Motion sweep 2026-12: U5 Endfield artwork -------------------------------------------
