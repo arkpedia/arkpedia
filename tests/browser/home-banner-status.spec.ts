@@ -168,7 +168,10 @@ test.describe('home page banners', () => {
     }));
     expect(thumbs[0].width).toBeGreaterThan(56);
     expect(thumbs[0].width).toBeLessThanOrEqual(104);
-    expect(thumbs).toEqual([0, 1, 2].map(() => ({ width: thumbs[0].width, height: 64, inside: true })));
+    // Beside Events the previews take the panel's spare height, 64px at least.
+    expect(thumbs[0].height).toBeGreaterThanOrEqual(64);
+    expect(thumbs[0].height).toBeLessThanOrEqual(104);
+    expect(thumbs).toEqual([0, 1, 2].map(() => ({ width: thumbs[0].width, height: thumbs[0].height, inside: true })));
   });
 
   test('a pick moves no panel, however long the banner\'s name or lineup, and nothing plays before it', async ({ page }) => {

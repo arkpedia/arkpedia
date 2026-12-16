@@ -2,7 +2,7 @@ import { readShippedTable } from '@/lib/content/shippedTable';
 import type { RosterMetadata } from '@/lib/operators/rosterSort';
 import { mergeTierCatalogue, missingTierCatalogueKeys, type TierCatalogue } from '@/lib/tier-list/catalogue';
 
-type Operators = (Omit<typeof import('@/data/community-operator-catalogue.json')[number], 'roster'> & { roster?: RosterMetadata })[];
+type Operators = (Omit<typeof import('@/data/community-operator-catalogue.json')[number], 'roster' | 'noPortrait'> & { roster?: RosterMetadata; noPortrait?: boolean })[];
 type Stages = typeof import('@/data/community-stage-catalogue.json');
 type Poll = typeof import('@/data/community-poll-catalogue.json');
 type Account = typeof import('@/data/account-catalogue.json');

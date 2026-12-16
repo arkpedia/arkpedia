@@ -304,7 +304,7 @@ test.describe('home', () => {
       await expect(page.locator('.front-events-slide[data-current] .front-events-info')).toBeVisible();
       const dots = page.locator('.front-events-dots button');
       const slides = Math.max(await dots.count(), 1);
-      const shapes: { name: string; height: number; below: boolean }[] = [];
+      const shapes: { name: string; dots: number; below: boolean }[] = [];
       for (let i = 0; i < slides; i++) {
         if (slides > 1) await dots.nth(i).click();
         await page.waitForTimeout(150);
@@ -321,11 +321,11 @@ test.describe('home', () => {
         }
         shapes.push(await page.locator('.front-events-slide[data-current] .front-events-info').evaluate((el) => {
           const name = el.querySelector('.front-events-name')!, timer = el.querySelector('.countdown-timer')!;
-          return { name: name.textContent ?? '', height: el.getBoundingClientRect().height, below: timer.getBoundingClientRect().top >= name.getBoundingClientRect().bottom - 0.5 };
+          return { name: name.textContent ?? '', dots: el.closest('.front-events-slides')!.getBoundingClientRect().height, below: timer.getBoundingClientRect().top >= name.getBoundingClientRect().bottom - 0.5 };
         }));
       }
       for (const shape of shapes) expect(shape.below, `${shape.name}: the countdown sits under the name at ${use.viewport.width}`).toBe(true);
-      expect(new Set(shapes.map((shape) => Math.round(shape.height))).size, `one height for every slide at ${use.viewport.width}: ${JSON.stringify(shapes)}`).toBe(1);
+      expect(new Set(shapes.map((shape) => Math.round(shape.dots))).size, `the dots keep their place under every slide at ${use.viewport.width}: ${JSON.stringify(shapes)}`).toBe(1);
       await context.close();
     }
   });

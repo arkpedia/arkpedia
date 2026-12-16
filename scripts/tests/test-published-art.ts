@@ -113,7 +113,7 @@ test('a banner whose lineup is pending says so instead of listing no one', () =>
   // Pending wins over whatever the arrays hold: a lineup left from before is not the banner's.
   for (const held of [pending, banner({ lineupSource: 'pending', six_stars: ['Someone'] })]) {
     const front = render(createElement(FeaturedOperatorsPanel, { banner: held, banners: [held] }));
-    assert.ok(front.includes(PENDING_NOTE) && !front.includes('class="front-featured-op"'), front);
+    assert.ok(front.includes(PENDING_NOTE) && !front.includes('front-featured-op '), front);
   }
   assert.match(render(createElement(FeaturedOperatorsPanel, { banner: banner({}), banners: [] })), /No featured operators listed/);
   // An official CN announcement's rate-ups, in its Chinese, while their operators have no record yet.

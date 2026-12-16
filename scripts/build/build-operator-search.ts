@@ -10,6 +10,7 @@ import { portraitStatus } from '../../lib/operators/operatorPortrait';
 import { FINAL_STATS_ROWS } from '../../lib/results/finalPollResults';
 import { getAllSkins,skinImagePath } from '../../lib/skins/skins';
 import { friendOperators } from '../../lib/account/friendCatalogue';
+import { portraitPath } from '../../lib/account/portraits';
 import type { GameAccountMap } from '../../lib/planner/gameAccount';
 import { buildOperatorNameAliases } from '../lib/operator-name-aliases';
 import { OPERATOR_NAME_ALIASES_VERSION } from '../../lib/operators/operatorSearch';
@@ -57,11 +58,15 @@ const artFor = (op: { name: string; rarity: number | null }) => {
   if (!art) console.warn(`[community catalogue] no illustration found for "${op.name}" (Elite 2 or Base) in any rarity's skins folder`);
   return art;
 };
-fs.writeFileSync(path.join(process.cwd(), 'data/community-operator-catalogue.json'), JSON.stringify(operators.map(op=>({
-  name:op.name,charIds:Object.entries(map.chars).filter(([,v])=>v.name===op.name).map(([id])=>id),
+// `noPortrait`: the game's portrait (profile-portraits/) is not in the index, as an operator's is
+// not until the image repository's sync takes it. The home page's featured operators draw the icon instead.
+fs.writeFileSync(path.join(process.cwd(), 'data/community-operator-catalogue.json'), JSON.stringify(operators.map(op=>{
+  const charIds=Object.entries(map.chars).filter(([,v])=>v.name===op.name).map(([id])=>id);
+  return {
+  name:op.name,charIds,...(charIds[0]&&!publicFileExists(portraitPath(`${charIds[0]}#1`))?{noPortrait:true}:{}),
   rarity:op.rarity??0,className:op.class??'',icon:getOperatorIconPath(op),skills:getSkillList(op).length,skillIcons:getSkillList(op).map(skill=>skill.icon || getSkillIconPath(op.name,skill.name)),art:artFor(op),
   roster:rosterMetadata(op),
-})))+'\n');
+};}))+'\n');
 
 // Polls can be Preview-only and absent from the published content release. Bundle
 // their public catalogue so runtime fallback never scans unavailable source files.
