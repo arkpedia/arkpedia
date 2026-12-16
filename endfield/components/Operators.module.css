@@ -1,5 +1,7 @@
 .toolbar:global(.roster-controls) { margin: 0; width: 100%; row-gap: 10px; column-gap: 14px; align-items: center; }
 .tile:global(.roster-card) { display: flex; flex-direction: column; min-width: 0; }
+/* These tiles stand on the page itself, where the light --panel-2 cannot be told from it. */
+.tile:global(.roster-card) > :global(.avatar) { background-color: var(--page-plate); }
 .tile .equipment img { object-fit: contain; }
 .title { flex: 1; display: flex; align-items: baseline; justify-content: space-between; gap: 6px; overflow-wrap: anywhere; }
 .facts { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
