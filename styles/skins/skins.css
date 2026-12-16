@@ -252,6 +252,8 @@ body:has(.skin-zoom-overlay[data-gallery]) { overflow: hidden; }
   content: ""; position: absolute; inset: auto 0 0; z-index: -1; height: calc(var(--control-h) * 5); pointer-events: none;
   background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--scrim-ground) 60%, transparent) 30%, color-mix(in srgb, var(--scrim-ground) 88%, transparent) 60%);
 }
+/* The arrows sit over the scene too, and a scene can be white for seconds: they stand on the same ground. */
+.skin-zoom-overlay:has(.skin-zoom-bleed[data-full]) .btn-bare.skin-zoom-nav { background: color-mix(in srgb, var(--scrim-ground) 62%, transparent); }
 .skin-zoom-animations { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; min-height: var(--control-h); margin-top: 8px; padding: 0 16px; }
 .skin-zoom-volume { display: flex; align-items: center; gap: 6px; width: 110px; min-height: var(--control-h); }
 .skin-zoom-volume svg { flex-shrink: 0; }
