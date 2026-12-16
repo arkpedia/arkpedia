@@ -465,10 +465,19 @@ export interface ParticleSystemData {
 }
 export type CustomSlot = null | { kind: 'vector'; vector: Curve[]; count: number } | { kind: 'color'; color: ColorValue };
 
+export const PARTICLE_BLENDS = ['alpha', 'add', 'premultiplied', 'add-premultiplied'] as const;
+export type ParticleBlend = (typeof PARTICLE_BLENDS)[number];
+/** Nothing of the frame behind is taken away: the fragment is added to it. */
+export const addsToFrame = (blend: ParticleBlend) => blend === 'add' || blend === 'add-premultiplied';
+/** The shader's Premultiply Alpha switch is on. */
+export const isPremultiplied = (blend: ParticleBlend) => blend === 'premultiplied' || blend === 'add-premultiplied';
+
 /** One of the 8 custom vertex inputs a material's shader reads (TEXCOORD0.zw, TEXCOORD1.xyzw, TEXCOORD2.xy). */
 export type CustomInput = 0 | 'uv.x' | 'uv.y' | 'uv2.x' | 'uv2.y' | `c${1 | 2}.${'x' | 'y' | 'z' | 'w'}`;
 export interface ParticleMaterial {
-  blend: 'alpha' | 'add';
+  /** 'premultiplied' and 'add-premultiplied' (layersVersion 6): the shader's Premultiply Alpha switch is on, so its
+   *  colour x alpha x 2 is blended as it is, over the frame x (1 - alpha) or added to it. */
+  blend: ParticleBlend;
   /** The main texture (an index into layers.json's textures, effectTextures, then these), null: Unity's white. */
   texture: number | null;
   color: [number, number, number, number];
@@ -1002,11 +1011,13 @@ function parseSystem(value: unknown, index: number, counts: { systems: number; m
 
 function parseMaterial(value: unknown, textures: number): ParticleMaterial {
   const m = only(value, 'material', ['blend', 'texture', 'color', 'shader', 'custom', 'cull'], ['blend', 'texture', 'color', 'shader', 'custom', 'cull']);
-  if (m.blend !== 'alpha' && m.blend !== 'add') return refuse('material.blend');
+  if (typeof m.blend !== 'string' || !(PARTICLE_BLENDS as readonly string[]).includes(m.blend)) return refuse('material.blend');
   if (m.texture !== null && !isIndex(m.texture, textures)) refuse('material.texture');
   if (!Array.isArray(m.color) || m.color.length !== 4 || !m.color.every((c) => finite(c) && c >= 0)) return refuse('material.color');
   const shader = parseShader(m.shader, textures);
   if (!shader || shader.animated.length) return refuse('material.shader');
+  // The switch belongs to the particle shaders; a noise shader has none.
+  if (isPremultiplied(m.blend as ParticleBlend) && shader.family !== 'particle') return refuse('material.blend');
   let custom: CustomInput[] | null = null;
   if (m.custom !== null) {
     const cu = m.custom;
@@ -1015,7 +1026,9 @@ function parseMaterial(value: unknown, textures: number): ParticleMaterial {
     custom = (cu.inputs as CustomInput[]).slice();
   }
   if (m.cull !== 0 && m.cull !== 1 && m.cull !== 2) refuse('material.cull');
-  return { blend: m.blend, texture: m.texture as number | null, color: [f32(m.color[0]), f32(m.color[1]), f32(m.color[2]), f32(m.color[3])], shader, custom, cull: m.cull as 0 | 1 | 2 };
+  // A vertex-alpha dissolve reads no custom input: the pair is never exported.
+  if (custom && shader.family === 'particle' && shader.dissolve[0]?.by) return refuse('material.custom');
+  return { blend: m.blend as ParticleBlend, texture: m.texture as number | null, color: [f32(m.color[0]), f32(m.color[1]), f32(m.color[2]), f32(m.color[3])], shader, custom, cull: m.cull as 0 | 1 | 2 };
 }
 
 function parseMesh(value: unknown): ParticleMesh {
