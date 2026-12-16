@@ -114,7 +114,7 @@ function SkinPlannerArt({ image }: { image: string | null }) {
   </span>;
 }
 
-export default function SkinPlanner({ catalogue, collections, today, now, ids, onChange, owned, budget, eventArt }: {
+export default function SkinPlanner({ catalogue, collections, today, now, ids, onChange, owned, budget, eventArt, nested = false }: {
   catalogue: PlannedSkin[];
   collections: SkinCollection[];
   /** YYYY-MM-DD, for which shops are over; null before the reader's clock is known. */
@@ -128,7 +128,11 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
   budget?: SkinBudget;
   /** Each shop's event poster, by the event's name (lib/pulls/skinEventArt.ts). */
   eventArt?: Readonly<Record<string, string>>;
+  /** Inside a window whose title is the h2 (the Pull Planner's Skin wishlist): the headings keep
+   *  their tags, so their look, and tell a screen reader they sit one level further down. */
+  nested?: boolean;
 }) {
+  const level = (depth: number) => nested ? { 'aria-level': depth + 1 } : {};
   const officialNames = useOfficialRecordNames();
   const t = useSiteText(SKINS_TEXT);
   const qualifier = useTimingQualifier();
@@ -267,7 +271,7 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
   const undatedFirst = plannedOnly || shopView === 'undated';
   const undatedSection = visibleUndated.length > 0 && (
     <section className="skin-plan-event-group" aria-label={t('planner.undatedLabel')}>
-      <div className="skin-plan-event-head"><h2 className="section-title skin-plan-event">{t('planner.undated')}</h2></div>
+      <div className="skin-plan-event-head"><h2 className="section-title skin-plan-event" {...level(2)}>{t('planner.undated')}</h2></div>
       <div className="skin-plan-grid">{visibleUndated.slice(0, undatedLimit).map(card)}</div>
       <LoadOnScroll shown={Math.min(undatedLimit, visibleUndated.length)} total={visibleUndated.length} onMore={() => setUndatedLimit(limit => limit + CARDS_PER_STEP)} />
     </section>
@@ -311,7 +315,7 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
           return <section key={group.id} className="skin-plan-event-group" aria-label={officialNames.eventName(group.name)}>
             <div className="skin-plan-event-head">
               {art && <EventArt key={art} src={art} />}
-              <h2 className="section-title skin-plan-event">{officialNames.eventName(group.name)}</h2>
+              <h2 className="section-title skin-plan-event" {...level(2)}>{officialNames.eventName(group.name)}</h2>
             </div>
             <div className="skin-plan-batches">
               {group.shops.map(({ shop, skins }) => {
@@ -323,7 +327,7 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
                 const when = [`${shop.start} – ${shop.end}`, countdown, timing].filter((piece): piece is string => !!piece);
                 return <section key={shop.id} className="skin-plan-shop" aria-label={shopTitle(shop.name)}>
                   <div className="skin-plan-shop-head">
-                    <h3>{shopName(shop.name).split(' · ').slice(1).map(shopLabel).join(' · ') || t('planner.outfits')}</h3>
+                    <h3 {...level(3)}>{shopName(shop.name).split(' · ').slice(1).map(shopLabel).join(' · ') || t('planner.outfits')}</h3>
                     {/* Each piece keeps its "·" on its own line (skin-planner.css), so a wrap never
                         starts a line with one; the spaces between them are where it wraps. */}
                     <span className="skin-plan-shop-dates">{when.map((piece, index) => <Fragment key={index}>{index > 0 && ' '}<span
@@ -335,7 +339,7 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
                   <LoadOnScroll shown={Math.min(limit, sorted.length)} total={sorted.length} onMore={() => setCardLimits(value => ({ ...value, [shop.id]: limit + CARDS_PER_STEP }))} />
                 </section>;
               })}
-              {ownedSkins.length > 0 && <section className="skin-plan-shop" aria-label={t('planner.ownedOutfits')}><div className="skin-plan-shop-head"><h3>{t('planner.ownedOutfits')}</h3></div><div className="skin-plan-grid">{ownedSkins.slice(0, ownedLimit).map(card)}</div><LoadOnScroll shown={Math.min(ownedLimit, ownedSkins.length)} total={ownedSkins.length} onMore={() => setCardLimits(value => ({ ...value, [`${group.id}:owned`]: ownedLimit + CARDS_PER_STEP }))} /></section>}
+              {ownedSkins.length > 0 && <section className="skin-plan-shop" aria-label={t('planner.ownedOutfits')}><div className="skin-plan-shop-head"><h3 {...level(3)}>{t('planner.ownedOutfits')}</h3></div><div className="skin-plan-grid">{ownedSkins.slice(0, ownedLimit).map(card)}</div><LoadOnScroll shown={Math.min(ownedLimit, ownedSkins.length)} total={ownedSkins.length} onMore={() => setCardLimits(value => ({ ...value, [`${group.id}:owned`]: ownedLimit + CARDS_PER_STEP }))} /></section>}
             </div>
           </section>;
         })}
@@ -345,7 +349,7 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
       </div>
 
       <aside className="panel skin-plan-summary" aria-label={t('planner.summary')}>
-        <h2 className="section-title skin-plan-summary-head"><span>{t('planner.yourPlan')}</span> <span className="skin-plan-count">{plannedSkins.length}</span></h2>
+        <h2 className="section-title skin-plan-summary-head" {...level(2)}><span>{t('planner.yourPlan')}</span> <span className="skin-plan-count">{plannedSkins.length}</span></h2>
         <div className="skin-plan-totals" role="status" aria-live="polite">
           <div className="skin-plan-total-primary"><span>{t('planner.toBuy')}</span><strong><OpAmount op={cost} size={28} /></strong></div>
           {budget && <div><span>{t('planner.currentOP')}</span><strong>{t('planner.op', { op: budget.heldOP })}</strong></div>}
@@ -362,7 +366,8 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
         {ids.length === 0 && <p className="hint">{t('planner.empty')}</p>}
         {purchases.windows.length > 0 && (
           <div className="skin-plan-deadlines">
-            <h4>{t('planner.deadlines')}</h4>
+            {/* The summary's sub-heading, one level under it, drawn as a small label. */}
+            <h4 aria-level={nested ? 4 : 3}>{t('planner.deadlines')}</h4>
             {purchases.windows.map((window) => {
               const balance = budget ? budget.forecastOP(window.end) - window.reserved : null;
               const [event, ...rest] = shopName(window.collection.name).split(' · ');

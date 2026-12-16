@@ -84,12 +84,16 @@
 .skin-plan-portraits img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
 @media (max-width: 900px) {
   .skin-plan { grid-template-columns: minmax(0, 1fr); }
-  /* On one column the summary leads, rather than waiting under every shop. */
-  .skin-plan-summary { position: static; order: -1; max-height: none; }
+  /* On one column the summary leads, rather than waiting under every shop, and a long plan
+     scrolls inside it as on a desktop, so the first shop is not pushed a screen down. */
+  .skin-plan-summary { position: static; order: -1; max-height: min(520px, 65dvh); }
 }
 @media (max-width: 650px) {
   .skin-plan-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .skin-plan-event-head { --skin-plan-event-art: 100px; gap: 10px; }
+  /* No poster on a phone: drawn 100px wide its lettering cannot be read, and each is a whole
+     1560px file (no smaller one is published). Hidden, the lazy image is never fetched. */
+  .skin-plan-event-head { min-height: 0; }
+  .skin-plan-event-art { display: none; }
   /* The plan's share beside the shop's name, on the line the name already takes: planning the
      first outfit of a shop adds no line. The dates take the line under them. */
   .skin-plan-shop-head { grid-template-columns: minmax(0, 1fr) auto; }

@@ -117,10 +117,7 @@ export default function SelectorTickets({ cards, tickets, candidates, now }: Pro
               <strong className="selector-card-title">{labelKey ? t(labelKey) : card.label}</strong>
               <span className="selector-card-name" lang={display.titleLang}>{display.title}</span>
               <span className="selector-card-source">{source}</span>
-              {faces && <>
-                <SelectorFaces {...faces} names={op => official.operatorName(op.name)} more={count => `+${count}`} />
-                <span className="visually-hidden">{andList(lang, faces.faces.map(face => official.operatorName(face.op.name)))}</span>
-              </>}
+              {faces && <SelectorFaces {...faces} names={op => official.operatorName(op.name)} more={count => `+${count}`} lang={lang} />}
               <span className="selector-card-foot">
                 {ticket && <span className="selector-card-count">{t('card.count', { count: ticket.operators.length })}</span>}
                 <span className="selector-card-action">{t('card.view')} <span aria-hidden="true">→</span></span>

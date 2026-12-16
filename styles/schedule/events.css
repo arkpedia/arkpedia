@@ -1194,19 +1194,30 @@ button.reward-summary-tile:focus-visible { border-color: var(--teal); }
 /* Who the ticket can pick: nine places on a wide card, seven on a narrow one, each a square
    the size the row gives it, so every card's row is one height and nothing loads into a
    box it resizes. The last place says how many more the dialog lists. */
-.selector-faces { container-type: inline-size; display: flex; margin-top: 4px; }
+.selector-faces { container-type: inline-size; display: block; margin-top: 4px; }
+.selector-face-row { display: flex; }
 /* The places share the row with their gaps and two wider ones between a ticket's pools; the
    gaps are on the faces, where the narrow card's query can reach them. */
 .selector-face { --gap: 5px; --face: min(36px, calc((100cqw - 10 * var(--gap)) / 9)); flex: none; display: flex; align-items: center; justify-content: center; width: var(--face); aspect-ratio: 1; overflow: hidden; border-radius: var(--radius); background: var(--well); }
 .selector-face + .selector-face { margin-inline-start: var(--gap); }
 .selector-face-group:not(:first-child) { margin-inline-start: calc(2 * var(--gap)); }
 .selector-face img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.selector-face-more { border: 1px solid var(--line-soft); background: var(--panel-2); color: var(--text-dim); font: 600 11px var(--font-mono); font-variant-numeric: tabular-nums; }
+/* "+N" grows past its square where a narrow card's places are smaller than "+42" (15px at
+   320); the row's spare gaps take the few pixels. */
+.selector-face-more { width: auto; min-width: var(--face); height: var(--face); aspect-ratio: auto; padding-inline: 1px; border: 1px solid var(--line-soft); background: var(--panel-2); color: var(--text-dim); font: 600 11px var(--font-mono); font-variant-numeric: tabular-nums; }
 .selector-face-narrow { display: none; }
+/* The names of the faces on show: spoken, and drawn only on a touch screen, where no face can
+   be hovered for its name (a pointer gets each face's title). */
+.selector-face-names { display: block; position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.selector-face-names-narrow { display: none; }
+@media (hover: none) {
+  .selector-face-names { position: static; width: auto; height: auto; margin: 6px 0 0; overflow: visible; clip: auto; white-space: normal; color: var(--text-faint); font-size: 11px; line-height: 1.4; }
+}
 @container (width < 290px) {
   .selector-face { --gap: 4px; --face: min(32px, calc((100cqw - 8 * var(--gap)) / 7)); }
-  .selector-face-wide { display: none; }
+  .selector-face-wide, .selector-face-names-wide { display: none; }
   .selector-face-narrow { display: flex; }
+  .selector-face-names-narrow { display: block; }
 }
 /* A long count or action in another language puts the action on its own line, at the end. */
 .selector-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line-soft); }
@@ -1280,6 +1291,12 @@ button.reward-summary-tile:focus-visible { border-color: var(--teal); }
   .selector-card-title { font-size: 15px; }
   .selector-rules { padding: 0 14px; }
   .selector-rules-tag { display: none; }
+}
+/* At 360 the count and the action share the foot's line in English only with a narrower art
+   column and a smaller action; a longer translation still wraps the action under the count. */
+@media (max-width: 380px) {
+  .selector-card { grid-template-columns: 88px minmax(0, 1fr); }
+  .selector-card-action { font-size: 12px; letter-spacing: 0.04em; }
 }
 
 .selector-pool { border-top: 1px solid var(--line-soft); padding: 12px 0; }

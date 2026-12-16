@@ -894,7 +894,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
         <div id="panel-skins" className="pulls-skins-body">
             {/* The Skin Planner's own view, with this plan's OP set against it. */}
           <div className="pulls-panel-head"><p className="hint">{withSlots(text('skins.samePlan', { planner: slot('planner') }), { planner: <Link prefetch={false} href="/skin-planner">{text('skins.planner')}</Link> })}</p><SkinsHelp /></div>
-          <SkinPlanner collections={skinCollections} today={now ? serverCalendarTime(now, server).toISOString().slice(0, 10) : null} now={now?.getTime()} catalogue={skinCatalogue} ids={skinIds} onChange={setSkinIds} owned={ownedSkins} eventArt={skinEventArt}
+          <SkinPlanner collections={skinCollections} today={now ? serverCalendarTime(now, server).toISOString().slice(0, 10) : null} now={now?.getTime()} catalogue={skinCatalogue} ids={skinIds} onChange={setSkinIds} owned={ownedSkins} eventArt={skinEventArt} nested
             budget={{ heldOP: held.originitePrime, extraOP: readNumber(reservedOP), forecastOP: (date) => totalAt(new Date(planningDayEnd(date, server) - 1)).grossOP,
               extraField: <Field label={text('skins.extraReserve')} unit={text('amount.op.unit')} value={reservedOP} onChange={setReservedOP} /> }} />
         </div>
