@@ -484,6 +484,7 @@
   /* Skins: a card's name eases to teal with its edge. Operators: the sort arrow turns over
      when the order flips. */
   .skin-card-name { transition: color var(--dur-1) ease; }
+  .skin-card-picture { transition: border-color var(--dur-1) ease; }
   .roster-sort-direction > span { transition: rotate var(--dur-2) var(--ease); }
 
   /* /stages and /game-modes link rows: the teal edge and fill fade in, with the emblem. */

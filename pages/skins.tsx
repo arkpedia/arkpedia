@@ -16,6 +16,7 @@ import { useTimingQualifier } from '@/components/ui/useTimingQualifier';
 import { useSiteLocale } from '@/lib/i18n/useSiteText';
 import { useSkinText } from '@/components/skins/useSkinText';
 import { withSlots, slot } from '@/components/pulls/withSlots';
+import { gridArrows } from '@/lib/ui/gridArrows';
 import { assertSkinMatching } from '@/lib/schedule/scheduleSkinMatch';
 import { seriesKey, skinSeriesOptions } from '@/lib/skins/skinSeriesConfig';
 import { parsePrices, formatPrices } from '@/lib/skins/skinPrice';
@@ -208,20 +209,23 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
           key={`${keyPrefix}${skin.series}-${skin.name}-${i}`}
           type="button"
           className="btn-bare skin-card rise-in"
+          onKeyDown={(event) => gridArrows(event, i, { ends: true })}
           onClick={() => openSkin(skin)}
         >
-          <div className="skin-image-wrap">
-            {skin.image ? (
-              <ResponsiveSkinArtwork src={skin.image} alt="" fill sizes="(max-width: 480px) 170px, 260px" />
-            ) : (
-              <div className="skin-image-placeholder">{t('gallery.noImage')}</div>
-            )}
-            {(available || price) && (
-              <div className="art-meta-strip skin-card-art-meta">
-                {available && <strong className="skin-card-available">{t('gallery.nowAvailable')}</strong>}
-                {price && <span className="skin-card-price">{price}</span>}
-              </div>
-            )}
+          <div className="skin-card-picture">
+            <div className="skin-image-wrap">
+              {skin.image ? (
+                <ResponsiveSkinArtwork src={skin.image} alt="" fill sizes="(max-width: 480px) 170px, 260px" />
+              ) : (
+                <div className="skin-image-placeholder">{t('gallery.noImage')}</div>
+              )}
+            </div>
+            {/* Always drawn: what it says follows the reader's saved server, and the names of a
+                row stay level whether it says anything or not. */}
+            <div className="art-meta-strip skin-card-art-meta">
+              {available && <strong className="skin-card-available">{t('gallery.nowAvailable')}</strong>}
+              {price && <span className="skin-card-price">{price}</span>}
+            </div>
           </div>
           <div className="skin-card-info">
             <span className="skin-card-operator" lang={official.operator(skin.model) ? official.lang : undefined}>{official.operator(skin.model) ?? skin.model}</span>
