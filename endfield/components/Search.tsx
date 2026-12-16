@@ -98,11 +98,18 @@ export default function Search({ control }: { control: SiteSearchControl }) {
             if (event.key === 'Enter' && !event.defaultPrevented && matches[0]) { event.preventDefault(); pick(matches[0]); }
           }}
           suggestLabel="Matching records" emptyText={failed ? 'Search unavailable. Reopen to try again.' : records ? 'No matching records' : 'Loading…'}
-          renderSuggestion={record => <>
-            <ContentImg className="site-search-art" alreadyPinned src={record.image} alt="" width={32} height={32} />
-            <span className="site-search-text"><span className="site-search-title">{record.name}</span></span>
-            <span className="site-search-kind">{record.type}</span>
-          </>} />
+          renderSuggestion={({ name, image, type }) => {
+            // "Perlica · Skill": whose it is goes under the name, so the kind's chip stays short.
+            const [kind, owner] = type.split(' · ').reverse();
+            return <>
+              <ContentImg className="site-search-art" alreadyPinned src={image} alt="" width={32} height={32} />
+              <span className="site-search-text">
+                <span className="site-search-title">{name}</span>
+                {owner && <span className="site-search-sub">{owner}</span>}
+              </span>
+              <span className="site-search-kind">{kind}</span>
+            </>;
+          }} />
         <button className="btn-bare site-search-dialog-close" type="button" onClick={control.close}>Cancel</button>
       </div>
       {!query && <p className="site-search-dialog-hint">Search operators, skills, voice actors, weapons, albums and the archive.</p>}
