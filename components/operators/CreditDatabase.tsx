@@ -261,7 +261,7 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
             </p>
             {filtered && <span className="credit-chip">{text('credits.filteredView')}</span>}
           </div>
-          {!list.length && !unnamed.length && filtered && <button type="button" className="ghost btn-sm" onClick={reset}>{text('roster.reset')}</button>}
+          {!list.length && !unnamed.length && filtered && <button type="button" className="ghost btn-sm" onClick={reset}>{text('credits.resetFilters')}</button>}
           {groups.map(group => (
             <section key={group.key} className="op-section credit-group" id={`credits-${group.key}`} aria-labelledby={`credits-${group.key}-h`}>
               <div className="credit-group-head">

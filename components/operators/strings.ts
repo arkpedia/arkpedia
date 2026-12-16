@@ -299,6 +299,7 @@ export const OPERATOR_TEXT = joinText(joinText(OPERATOR_CHIBI_TEXT, OPERATOR_CLA
   'credits.noneMatchFilters.art': 'No artists match these filters.',
   'credits.noneMatchFilters.voice': 'No voice actors match these filters.',
   'credits.filteredView': 'Filtered view',
+  'credits.resetFilters': 'Reset filters',
   'credits.letterCount': '{people} under {letter}',
   'credits.letterNone.art': 'No artists under {letter} with these filters',
   'credits.letterNone.voice': 'No voice actors under {letter} with these filters',

@@ -22,9 +22,10 @@
 .filter-sheet .credit-letters { overflow: visible; padding-bottom: 0; }
 .filter-sheet .credit-letter-row { flex-wrap: wrap; }
 
-/* What the filters left, and that they are on. The row holds the chip's height without it, so
-   the list does not move as a filter goes on or off. */
-.credit-summary-bar { display: flex; align-items: center; gap: 10px; min-height: 22px; margin: 0 0 var(--heading-gap); }
+/* What the filters left, and that they are on. The chip takes no height from the row, so the
+   list does not move as a filter goes on or off. */
+.credit-summary-bar { display: flex; align-items: center; gap: 10px; margin: 0 0 var(--heading-gap); }
+.credit-summary-bar > .credit-chip { margin-block: -6px; }
 .credit-summary { min-width: 0; margin: 0; font-variant-numeric: tabular-nums; }
 /* A passive label: a count, a language, that a filter is on. No teal, which is "on". */
 .credit-chip {
@@ -52,7 +53,7 @@
   gap: 20px;
   padding: 18px 0;
 }
-.credit-people > .credit-person:first-child { padding-top: 6px; }
+.credit-people > .credit-person:first-child { padding-top: 0; }
 .credit-person + .credit-person { border-top: 1px solid var(--line); }
 .credit-person-head { align-self: stretch; min-width: 0; padding-right: 20px; border-right: 1px solid var(--line-soft); }
 .credit-person-head h3 { margin: 0 0 4px; overflow-wrap: anywhere; }

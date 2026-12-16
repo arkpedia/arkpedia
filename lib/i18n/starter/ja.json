@@ -632,6 +632,7 @@
   "operators:credits.noneMatchFilters.art": "この絞り込みに一致するイラストレーターはいません。",
   "operators:credits.noneMatchFilters.voice": "この絞り込みに一致する声優はいません。",
   "operators:credits.filteredView": "絞り込み中",
+  "operators:credits.resetFilters": "フィルターをリセット",
   "operators:credits.letterCount": "{letter}：{people}",
   "operators:credits.letterNone.art": "この絞り込みでは {letter} のイラストレーターはいません",
   "operators:credits.letterNone.voice": "この絞り込みでは {letter} の声優はいません",

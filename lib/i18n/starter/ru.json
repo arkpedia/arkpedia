@@ -632,6 +632,7 @@
   "operators:credits.noneMatchFilters.art": "Нет художников, соответствующих этим фильтрам.",
   "operators:credits.noneMatchFilters.voice": "Нет актёров озвучки, соответствующих этим фильтрам.",
   "operators:credits.filteredView": "Фильтр включён",
+  "operators:credits.resetFilters": "Сбросить фильтры",
   "operators:credits.letterCount": "{letter}: {people}",
   "operators:credits.letterNone.art": "С этими фильтрами нет художников на {letter}",
   "operators:credits.letterNone.voice": "С этими фильтрами нет актёров озвучки на {letter}",

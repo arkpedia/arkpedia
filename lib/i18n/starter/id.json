@@ -632,6 +632,7 @@
   "operators:credits.noneMatchFilters.art": "Tidak ada ilustrator yang cocok dengan filter ini.",
   "operators:credits.noneMatchFilters.voice": "Tidak ada pengisi suara yang cocok dengan filter ini.",
   "operators:credits.filteredView": "Tampilan terfilter",
+  "operators:credits.resetFilters": "Atur ulang filter",
   "operators:credits.letterCount": "{people} di bawah huruf {letter}",
   "operators:credits.letterNone.art": "Tidak ada ilustrator di bawah huruf {letter} dengan filter ini",
   "operators:credits.letterNone.voice": "Tidak ada pengisi suara di bawah huruf {letter} dengan filter ini",

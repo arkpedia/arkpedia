@@ -632,6 +632,7 @@
   "operators:credits.noneMatchFilters.art": "ไม่พบนักวาดที่ตรงกับตัวกรองนี้",
   "operators:credits.noneMatchFilters.voice": "ไม่พบนักพากย์ที่ตรงกับตัวกรองนี้",
   "operators:credits.filteredView": "กรองอยู่",
+  "operators:credits.resetFilters": "รีเซ็ตตัวกรอง",
   "operators:credits.letterCount": "หมวด {letter}: {people}",
   "operators:credits.letterNone.art": "ไม่พบนักวาดในหมวด {letter} ตามตัวกรองนี้",
   "operators:credits.letterNone.voice": "ไม่พบนักพากย์ในหมวด {letter} ตามตัวกรองนี้",
