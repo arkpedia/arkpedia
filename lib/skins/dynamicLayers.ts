@@ -60,7 +60,9 @@ export type LayerAnimation = 'Idle' | 'Interact' | 'Special' | 'Start';
  *  and a UV scroll script's (scroll: not wrapped), Unity UV units per second. */
 export interface ShaderMap { texture: number | null; st: Vec4; speed: Vec2; scroll: Vec2; offset?: Vec2 }
 export interface DistortMap extends ShaderMap { anchor: Vec2; intensity: Vec2 }
-export interface DissolveMap extends ShaderMap { fract: boolean; amount: number; border: number }
+/** `by` 'vertexAlpha' (layersVersion 6, the VertexColor Major dissolves): the amount is 1 - the vertex alpha, the
+ *  edge moves by border x the vertex alpha, and the vertex alpha is not an opacity (`amount` holds 0). */
+export interface DissolveMap extends ShaderMap { fract: boolean; amount: number; border: number; by?: 'vertexAlpha' }
 /** `offset` (set from a frame by animatedShader): the integrated speed an Animator drives, in place of t x speed. */
 export interface MainMap { st: Vec4; speed: Vec2; scroll: Vec2; fract: boolean; offset?: Vec2 }
 type Vec2 = [number, number];
@@ -291,10 +293,14 @@ export function parseShader(value: unknown, textures: number): LayerShader | nul
   if (!Array.isArray(value.dissolve) || value.dissolve.length > MAX_DISSOLVE) return null;
   const dissolve: DissolveMap[] = [];
   for (const raw of value.dissolve) {
-    const map = shaderMap(raw, textures, ['fract', 'amount', 'border']);
+    // `by` is written only where it is set; any other member, or another value, is not understood.
+    const by = isObject(raw) && Object.hasOwn(raw, 'by');
+    const map = shaderMap(raw, textures, by ? ['fract', 'amount', 'border', 'by'] : ['fract', 'amount', 'border']);
     const r = raw as Record<string, unknown>;
     if (!map || typeof r.fract !== 'boolean' || !finite(r.amount) || !finite(r.border) || !(r.border > 0)) return null;
-    dissolve.push({ ...map, fract: r.fract, amount: r.amount, border: r.border });
+    // The vertex alpha is the amount: only the first dissolve, alone, with nothing else setting its amount.
+    if (by && (r.by !== 'vertexAlpha' || r.amount !== 0 || value.dissolve.length !== 1 || (animated as string[]).includes('dissolve.0.amount'))) return null;
+    dissolve.push({ ...map, fract: r.fract, amount: r.amount, border: r.border, ...(by ? { by: 'vertexAlpha' as const } : {}) });
   }
   let edge: ParticleShader['edge'] = null;
   if (value.edge !== null) {
