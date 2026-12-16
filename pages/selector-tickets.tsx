@@ -96,10 +96,10 @@ export default function SelectorTickets({ cards, tickets, candidates, now }: Pro
             : display.pack ?? (display.event ? t('card.eventLoginGift', { event: display.event }) : t('card.loginGift'));
           return <RewardClick key={card.name} name={card.name} className="selector-card">
             <span className="selector-card-art">{card.imagePath && <Image src={card.imagePath} alt="" width={180} height={140} />}</span>
-            <strong>{card.region === 'CN' ? t('card.cn', { label }) : label}</strong>
+            <span className="selector-card-body"><strong>{card.region === 'CN' ? t('card.cn', { label }) : label}</strong>
             <span lang={display.titleLang}>{display.title}</span>
             <span className="hint">{source}</span>
-            <span className="selector-card-action">{t('card.view')}</span>
+            <span className="selector-card-action">{t('card.view')}</span></span>
           </RewardClick>;
         })}</div>
       </RewardDetailsProvider>
