@@ -334,10 +334,10 @@ a.ghost.panel:focus-visible { border-color: var(--teal); }
   min-width: 0;
 }
 .label-tag {
-  font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: 9.5px;
-  letter-spacing: 0.12em;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-faint);
   white-space: nowrap;
@@ -562,8 +562,9 @@ a.ghost.panel:focus-visible { border-color: var(--teal); }
 .seg-control { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 
 .badge {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
   padding: 4px 9px;
   border-radius: var(--radius);
   background: var(--panel-2);
@@ -571,7 +572,7 @@ a.ghost.panel:focus-visible { border-color: var(--teal); }
   color: var(--text-dim);
 }
 
-/* One badge for "live now" (LIVE, LIVE NOW, RUNNING NOW), everywhere: white mono caps
+/* One badge for "live now" (LIVE, LIVE NOW, RUNNING NOW), everywhere: white caps
    on --danger-solid, one height, one padding. A page places it (position, top, left)
    and does nothing else to it: audit:styles (liveBadge) rejects a font, background or
    colour on a live-badge class outside this file, and a LIVE text without this class.
@@ -590,11 +591,13 @@ a.ghost.panel:focus-visible { border-color: var(--teal); }
   border-radius: var(--radius);
   background: var(--danger-solid);
   color: white;
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
   font-weight: 700;
+  /* "Starts in 3d 4h" counts down in it: every digit one width. */
+  font-variant-numeric: tabular-nums;
   line-height: 1;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -652,8 +655,9 @@ a.ghost.panel:focus-visible { border-color: var(--teal); }
   padding: 4px;
   background: var(--panel-2);
   color: var(--text-faint);
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
   line-height: 1.2;
   letter-spacing: 0.04em;
   text-align: center;
@@ -1105,7 +1109,7 @@ a.ghost.panel:focus-visible { border-color: var(--teal); }
 .poll-portrait { position:relative; display:inline-block; flex:none; width:52px; height:52px; background:var(--well); overflow:hidden; vertical-align:middle; }
 .poll-portrait > span:first-child { position:absolute; inset:0; display:grid; place-items:center; font-family:var(--font-display); font-weight:700; color:var(--text-faint); }
 .poll-portrait > img { position:relative; display:block; width:100%; height:100%; object-fit:cover; }
-.poll-potential { position:absolute; right:0; bottom:0; padding:2px 4px; background:var(--well); font:10px/1 var(--font-mono); color:var(--teal); }
+.poll-potential { position:absolute; right:0; bottom:0; padding:2px 4px; background:var(--well); font:11px/1 var(--font-mono); color:var(--teal); }
 .poll-potential[data-want="maybe"] { color:var(--amber); }
 .poll-potential[data-want="skip"] { color:var(--text-faint); }
 .poll-stamp, .poll-your-choice { --poll-stamp-color:var(--teal); }
@@ -1135,7 +1139,7 @@ a.ghost.panel:focus-visible { border-color: var(--teal); }
 .poll-choice-group > button[data-choice="maybe"][aria-pressed="true"] { background:color-mix(in srgb,var(--amber) 14%,var(--panel)); border-color:var(--amber); color:var(--amber); }
 .poll-choice-group > button[data-choice="skip"][aria-pressed="true"] { background:var(--danger-dim); border-color:var(--danger); color:var(--danger); }
 .poll-choice-group > button > img { width:22px; height:22px; object-fit:contain; vertical-align:middle; margin-right:5px; }
-.poll-your-choice { color:var(--poll-stamp-color); border:1px solid currentColor; padding:1px 7px; font:10px var(--font-mono); letter-spacing:.08em; text-transform:uppercase; }
+.poll-your-choice { color:var(--poll-stamp-color); border:1px solid currentColor; padding:1px 7px; font:600 11px var(--font-body); letter-spacing:.04em; text-transform:uppercase; }
 .poll-result-split { display:flex; height:8px; background:var(--well); }
 .poll-result-split > span { display:block; }
 .poll-result-split [data-choice="pull"] { background:color-mix(in srgb,var(--teal) 72%,var(--panel)); }
@@ -1175,4 +1179,4 @@ a.ghost.panel:focus-visible { border-color: var(--teal); }
 .base-skill-keyword-tip p + p { margin-top: 2px; }
 
 .poll-potential[data-want="owned"], .poll-owned { color:var(--amber); }
-.poll-owned { font:10px var(--font-mono); }
+.poll-owned { font:11px var(--font-mono); }

@@ -22,14 +22,12 @@
     "arkpedia-theme.css: 14px",
     "arkpedia-theme.css: 16px",
     "arkpedia-theme.css: 17px",
-    "arkpedia-theme.css: 9.5px",
     "enemies.css: 16px",
     "gacha-tutorial.css: 88px",
     "shared.css: 14px",
     "shared.css: 14px",
     "shared.css: 14px",
-    "shared.css: 24px",
-    "shared.css: 8px"
+    "shared.css: 24px"
   ],
   "rawHex": [],
   "literalHex": [
@@ -105,6 +103,7 @@
     "styles/stages/stages.css: .stage-card-art-none { background } gradient",
     "styles/stages/stages.css: .stage-card-art::after { background } gradient"
   ],
+  "sideStripe": [],
   "stretchedChoices": [],
   "deadPrimitives": [],
   "liveBadge": [],
