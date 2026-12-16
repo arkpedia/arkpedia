@@ -472,6 +472,7 @@ a.terminal-row:is(:hover, :focus-visible) .gm-modemark { color: var(--teal); }
    only the name (which inherits the row's ink) steps down and the emblem fades. */
 .terminal-row.gm-nopage { cursor: default; color: var(--text-dim); }
 .gm-nopage .gm-modemark { opacity: .55; }
+.gm-nopage .terminal-row-name { color: inherit; }
 .gm-nopage .terminal-pill { color: var(--text-faint); }
 
 /* The way in, from the reference page to a run in progress. A band the width of the
