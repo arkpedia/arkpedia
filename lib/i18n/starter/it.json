@@ -843,6 +843,7 @@
   "operators:compare.caption": "Statistiche di base degli operatori e differenze rispetto al riferimento",
   "operators:compare.stat": "Statistica",
   "operators:compare.empty": "Scegli gli operatori per confrontarne le statistiche fianco a fianco.",
+  "operators:compare.emptyTitle": "Nessun operatore selezionato",
   "ccb:title": "Contingency Contract",
   "ccb:eyebrow": "Contingency Contract // Piano di battaglia",
   "ccb:backGameModes": "Modalità di gioco",

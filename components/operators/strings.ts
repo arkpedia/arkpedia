@@ -533,4 +533,5 @@ export const OPERATOR_TEXT = joinText(joinText(OPERATOR_CHIBI_TEXT, OPERATOR_CLA
   'compare.caption': 'Operator base stats and differences from the baseline',
   'compare.stat': 'Stat',
   'compare.empty': 'Choose operators to compare their stats side by side.',
+  'compare.emptyTitle': 'No operators selected',
 }));

@@ -843,6 +843,7 @@
   "operators:compare.caption": "Statistik dasar Operator dan selisih dari acuan",
   "operators:compare.stat": "Statistik",
   "operators:compare.empty": "Pilih Operator untuk membandingkan statistiknya secara berdampingan.",
+  "operators:compare.emptyTitle": "Belum ada Operator yang dipilih",
   "ccb:title": "Contingency Contract",
   "ccb:eyebrow": "Contingency Contract // Battleplan",
   "ccb:backGameModes": "Mode Permainan",

@@ -843,6 +843,7 @@
   "operators:compare.caption": "ऑपरेटरों के बेस स्टैट्स और चुने हुए आधार से अंतर",
   "operators:compare.stat": "स्टैट",
   "operators:compare.empty": "स्टैट्स की साथ-साथ तुलना करने के लिए ऑपरेटर चुनें।",
+  "operators:compare.emptyTitle": "कोई ऑपरेटर नहीं चुना गया",
   "ccb:title": "Contingency Contract",
   "ccb:eyebrow": "Contingency Contract // बैटलप्लान",
   "ccb:backGameModes": "गेम मोड्स",

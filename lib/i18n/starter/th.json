@@ -843,6 +843,7 @@
   "operators:compare.caption": "ค่าสถานะพื้นฐานของโอเปอเรเตอร์และส่วนต่างจากตัวอ้างอิง",
   "operators:compare.stat": "ค่าสถานะ",
   "operators:compare.empty": "เลือกโอเปอเรเตอร์เพื่อเปรียบเทียบค่าสถานะเคียงข้างกัน",
+  "operators:compare.emptyTitle": "ยังไม่ได้เลือกโอเปอเรเตอร์",
   "ccb:title": "Contingency Contract",
   "ccb:eyebrow": "Contingency Contract // แผนการรบ",
   "ccb:backGameModes": "โหมดเกม",

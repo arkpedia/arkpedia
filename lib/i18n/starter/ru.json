@@ -843,6 +843,7 @@
   "operators:compare.caption": "Базовые характеристики операторов и разница с эталоном",
   "operators:compare.stat": "Характеристика",
   "operators:compare.empty": "Выберите операторов, чтобы сравнить их характеристики рядом.",
+  "operators:compare.emptyTitle": "Операторы не выбраны",
   "ccb:title": "Contingency Contract",
   "ccb:eyebrow": "Contingency Contract // План битвы",
   "ccb:backGameModes": "Режимы игры",

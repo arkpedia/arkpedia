@@ -843,6 +843,7 @@
   "operators:compare.caption": "Atributos base dos operadores e diferenças face à referência",
   "operators:compare.stat": "Atributo",
   "operators:compare.empty": "Escolha operadores para comparar os respetivos atributos lado a lado.",
+  "operators:compare.emptyTitle": "Nenhum operador selecionado",
   "ccb:title": "Contingency Contract",
   "ccb:eyebrow": "Contingency Contract // Plano de Batalha",
   "ccb:backGameModes": "Modos de jogo",

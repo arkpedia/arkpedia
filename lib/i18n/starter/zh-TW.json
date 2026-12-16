@@ -843,6 +843,7 @@
   "operators:compare.caption": "幹員基礎屬性及與基準的差值",
   "operators:compare.stat": "屬性",
   "operators:compare.empty": "選擇幹員即可並排比較屬性。",
+  "operators:compare.emptyTitle": "尚未選擇幹員",
   "ccb:title": "危機合約",
   "ccb:eyebrow": "危機合約 // 作戰方案",
   "ccb:backGameModes": "遊戲模式",

@@ -843,6 +843,7 @@
   "operators:compare.caption": "오퍼레이터 기본 스탯과 기준과의 차이",
   "operators:compare.stat": "스탯",
   "operators:compare.empty": "오퍼레이터를 선택하면 스탯을 나란히 비교할 수 있습니다.",
+  "operators:compare.emptyTitle": "선택한 오퍼레이터가 없습니다",
   "ccb:title": "위기협약",
   "ccb:eyebrow": "위기협약 // 배틀플랜",
   "ccb:backGameModes": "게임 모드",

@@ -843,6 +843,7 @@
   "operators:compare.caption": "オペレーターの基礎ステータスと基準との差",
   "operators:compare.stat": "ステータス",
   "operators:compare.empty": "オペレーターを選ぶと、ステータスを並べて比較できます。",
+  "operators:compare.emptyTitle": "オペレーターが選択されていません",
   "ccb:title": "危機契約",
   "ccb:eyebrow": "危機契約 // バトルプラン",
   "ccb:backGameModes": "ゲームモード",

@@ -843,6 +843,7 @@
   "operators:compare.caption": "Basiswerte der Operatoren und Unterschiede zur Referenz",
   "operators:compare.stat": "Wert",
   "operators:compare.empty": "Wähle Operatoren aus, um ihre Werte nebeneinander zu vergleichen.",
+  "operators:compare.emptyTitle": "Keine Operatoren ausgewählt",
   "ccb:title": "Contingency Contract",
   "ccb:eyebrow": "Contingency Contract // Schlachtplan",
   "ccb:backGameModes": "Spielmodi",

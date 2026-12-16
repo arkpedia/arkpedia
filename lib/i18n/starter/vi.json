@@ -843,6 +843,7 @@
   "operators:compare.caption": "Chỉ số cơ bản của Operator và chênh lệch so với mốc",
   "operators:compare.stat": "Chỉ số",
   "operators:compare.empty": "Chọn các Operator để so sánh chỉ số song song.",
+  "operators:compare.emptyTitle": "Chưa chọn Operator nào",
   "ccb:title": "Contingency Contract",
   "ccb:eyebrow": "Contingency Contract // Kế hoạch tác chiến",
   "ccb:backGameModes": "Chế độ chơi",

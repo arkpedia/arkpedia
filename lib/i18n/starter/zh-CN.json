@@ -843,6 +843,7 @@
   "operators:compare.caption": "干员基础属性及与基准的差值",
   "operators:compare.stat": "属性",
   "operators:compare.empty": "选择干员即可并排比较属性。",
+  "operators:compare.emptyTitle": "尚未选择干员",
   "ccb:title": "危机合约",
   "ccb:eyebrow": "危机合约 // 作战方案",
   "ccb:backGameModes": "游戏模式",
