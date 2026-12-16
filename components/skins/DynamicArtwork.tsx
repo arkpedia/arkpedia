@@ -7,8 +7,8 @@ import { artworkVoicePack, type ArtworkVoicePack } from '@/lib/skins/artworkVoic
 import type { spine as Spine } from '@/lib/vendor/spine-3.8/spine-webgl';
 import { premultipliedTexture } from '@/lib/spine/premultipliedTexture';
 import {
-  ANIMATION_MIX, HANDOVER_SECONDS, INTRO_ANIMATION, TOUCH_ANIMATION, cameraAt, fadesAt, handoverIn, handoverOut, openingPlan,
-  parseDynamicModel, pressPlan, restingView, viewBetween, type DynamicModel, type View,
+  ANIMATION_MIX, HANDOVER_SECONDS, INTRO_ANIMATION, TOUCH_ANIMATION, cameraAt, entranceFrame, entranceTime, fadesAt, handoverIn, handoverOut,
+  openingPlan, parseDynamicModel, pressPlan, restingView, viewBetween, viewOver, type DynamicModel, type ScreenBox, type View,
 } from '@/lib/skins/dynamicArt';
 import { layerClock, parseDynamicLayers, partRanges, type DynamicLayers, type LayerClock } from '@/lib/skins/dynamicLayers';
 import { parseParticleText, type ParticleDocument, type ParticleSystemData } from '@/lib/skins/particleData';
@@ -37,6 +37,17 @@ import { SKINS_TEXT } from './strings';
  * own camera (model.json entrance.camera: its pans, zooms, roll and the full-screen fades that hide
  * its cuts, drawn as a veil over the canvas), and the view then settles onto the illustration's
  * framing as the hand-over colour clears.
+ *
+ * An entrance exported with its scene (model.json entrance.layers, in the folder's `entrance/`: the room,
+ * lights, fire and sparks the game draws around its skeleton) draws it with the same layer and particle
+ * renderers as the illustration, on the entrance's own clock, over its camera's clear colour
+ * (entrance.background). While it plays, the canvas fills the whole view as the game fills the screen
+ * (the camera's height kept, its width from the view's aspect, lib/skins/dynamicArt.ts entranceFrame),
+ * the controls on a shade over it; where the scene ends inside the view (past its maxAspect, a portrait
+ * phone's band, or an older model's bare skeleton) it melts into a backdrop of its own colours, blurred.
+ * The illustration takes over at the game's time (entrance.end, or for an older model a beat after the
+ * fades cover the screen for good, entranceTime) and settles from the whole view into the still
+ * picture's box; a press that cuts the entrance short settles the same way. The soundtrack plays on.
  *
  * The illustration prefab's own mesh layers (model.json `layers`: the skies, windows, frames and
  * glows the game draws with the skeleton, lib/skins/dynamicLayers.ts) load with the rest and draw in
@@ -195,11 +206,13 @@ async function loadParticles(file: string, layerTextures: number, url: (name: st
   }
 }
 
-/** The mesh layers and their textures, and their particles (loading beside the textures, never waited on here);
- *  null (the artwork plays without them) when the layers fail to load. */
-async function loadLayers(file: string, url: (name: string) => string, signal: AbortSignal): Promise<{ layers: DynamicLayers; images: HTMLImageElement[]; particles: Promise<ParticleFiles | null> | null } | null> {
+/** The mesh layers and their textures (named relative to layers.json: the model's folder, or its `entrance/`),
+ *  and their particles (loading beside the textures, never waited on here); null (the artwork plays without
+ *  them) when the layers fail to load. */
+async function loadLayers(file: string, signal: AbortSignal): Promise<{ layers: DynamicLayers; images: HTMLImageElement[]; particles: Promise<ParticleFiles | null> | null } | null> {
+  const url = (name: string) => new URL(name, file).href;
   try {
-    const layers = parseDynamicLayers(await (await fetchOk(url(file), signal)).json());
+    const layers = parseDynamicLayers(await (await fetchOk(file, signal)).json());
     if (layers.skipped) console.warn('[dynamic art] layers this reader does not understand were left out:', layers.skipped);
     const particles = layers.particles ? loadParticles(layers.particles.file, layers.textures.length, url, signal) : null;
     const images = await Promise.all(layers.textures.map((texture) => loadImage(url(texture.file), signal)));
@@ -212,7 +225,7 @@ async function loadLayers(file: string, url: (name: string) => string, signal: A
 }
 
 /** The model's files, fetched side by side from the folder its model.json is in: the
- *  illustration, its mesh layers, and its entrance and soundtrack when it has one. */
+ *  illustration, its mesh layers, and its entrance, the entrance's own layers and its soundtrack when it has one. */
 async function loadModel(url: string, signal: AbortSignal, operator: string | undefined, resolveUrl: (url: string) => string, poster: string) {
   url = resolveUrl(url);
   const model = parseDynamicModel(await (await fetchOk(url, signal)).json());
@@ -222,14 +235,15 @@ async function loadModel(url: string, signal: AbortSignal, operator: string | un
       voices: pack.voices.filter(voice => model.playback!.voiceActions.some(action => action.id === voice.id))
         .map(voice => ({ ...voice, url: resolveUrl(voice.url) })),
     })).filter(pack => pack.voices.length > 0)).catch(() => []) : [];
-  const [illustration, entrance, audio, layers, posterBounds] = await Promise.all([
+  const [illustration, entrance, audio, layers, entranceLayers, posterBounds] = await Promise.all([
     loadSkeleton(model, file, signal),
     model.entrance ? loadSkeleton(model.entrance, file, signal) : null,
     model.entrance?.audio ? loadAudio(file(model.entrance.audio.file), signal) : null,
-    model.layers ? loadLayers(model.layers.file, file, signal) : null,
+    model.layers ? loadLayers(file(model.layers.file), signal) : null,
+    model.entrance?.layers ? loadLayers(file(model.entrance.layers.file), signal) : null,
     loadPoster(resolveUrl(poster), signal),
   ]);
-  return { model, ...illustration, entrance, audio, layers, voicePacks, posterBounds };
+  return { model, ...illustration, entrance, audio, layers, entranceLayers, voicePacks, posterBounds };
 }
 
 type SpineContext = InstanceType<SpineRuntime['webgl']['ManagedWebGLRenderingContext']>;
@@ -254,254 +268,97 @@ function readSkeleton(spine: SpineRuntime, context: SpineContext, files: Awaited
   return { data, skeleton, state: new spine.AnimationState(stateData) };
 }
 
-function createPlayer(spine: SpineRuntime, host: HTMLElement, files: Awaited<ReturnType<typeof loadModel>>, options: {
-  reducedMotion: boolean;
-  sound: boolean;
-  volume: number;
-  voiceLanguage: string;
-  scale: () => number;
-  onReady: (status: Extract<DynamicArtworkStatus, { kind: 'ready' }>) => void;
-  onPlaying: (name: string | null) => void;
-  /** The particles, when they came within the grace; else the load still running (they fade in), or null. */
-  particles: { ready: ParticleFiles | null; later: Promise<ParticleFiles | null> | null };
-}): Player {
-  const { model } = files;
-  const canvas = document.createElement('canvas');
-  canvas.className = 'skin-zoom-canvas-surface';
-  host.appendChild(canvas);
-  const context = new spine.webgl.ManagedWebGLRenderingContext(canvas, { alpha: true, premultipliedAlpha: true, antialias: true });
-  const gl = context.gl;
-  const atlases: Spine.TextureAtlas[] = [];
-  let renderer: Spine.webgl.SceneRenderer | null = null;
+/** A scene's layers and particles as loaded (loadLayers). */
+type LayerFiles = NonNullable<Awaited<ReturnType<typeof loadLayers>>>;
+
+/** A scene's particles: in within the grace (drawn from the first frame), else still loading (they fade in
+ *  when they come), or none. */
+interface ParticleArrival { ready: ParticleFiles | null; later: Promise<ParticleFiles | null> | null }
+
+/** A skeleton with the prefab's mesh layers and particle systems around it, drawn in the game's order: the
+ *  illustration, and an entrance exported with its own (model.json entrance.layers: its room, lights, fire). */
+interface Scene {
+  /** Null when it has none, or they could not be set up here: the skeleton then draws alone. */
+  readonly layers: DynamicLayers | null;
+  /** Draws it with the camera as `renderer` has it (call between frames, after the skeleton's pose is set). */
+  draw: (renderer: Spine.webgl.SceneRenderer, clock: LayerClock, particles: boolean) => void;
+  /** The particles one frame: stepped on the layers' clock, then expanded and uploaded for draw(). */
+  step: (clock: LayerClock, delta: number, now: number, viewHeight: number) => void;
+  /** Late particles are fading in (the loop runs on for them). */
+  fading: () => boolean;
+  /** The particles from their start again (an entrance played again). */
+  restart: () => void;
+  dispose: () => void;
+}
+
+function createScene(context: SpineContext, skeleton: Spine.Skeleton, files: LayerFiles | null, particles: ParticleArrival,
+  options: { reduced: boolean; late: () => void; disposed: () => boolean }): Scene {
+  let layers = files?.layers ?? null;
   let layerRenderer: LayerRenderer | null = null;
   let particleRenderer: ParticleRenderer | null = null;
-  let disposed = false;
-  const audio = files.audio;
-  let voiceAudio: HTMLAudioElement | null = null;
-  let sound = options.sound;
-  let volume = options.volume;
-  let voiceTimeout: ReturnType<typeof setTimeout> | null = null;
-  // The entrance camera's full-screen fades and hand-over colour, over the canvas.
-  const veil = document.createElement('div');
-  veil.className = 'skin-zoom-canvas-veil';
-  host.appendChild(veil);
-  const release = () => {
-    audio?.pause();
-    if (voiceTimeout) clearTimeout(voiceTimeout);
-    voiceAudio?.pause();
-    voiceAudio?.removeAttribute('src');
-    voiceAudio?.load();
-    veil.remove();
-    for (const atlas of atlases) atlas.dispose();
+  if (files) {
+    // A layer program that fails to build (or a lost context) leaves the layers out; the skeleton still plays.
+    try {
+      layerRenderer = createLayerRenderer(context, files.layers, files.images, skeleton);
+    } catch (error) {
+      console.warn('[dynamic art] layers left out', error);
+      layerRenderer = null;
+      layers = null;
+    }
+  }
+  // How many skeleton parts the ranges are worked out for (the parts are numbered from 0).
+  const parts = layers ? layers.draw.reduce((most, entry) => (entry.kind === 'part' ? Math.max(most, entry.index + 1) : most), 0) : 0;
+  // The particle systems: their simulation on the layers' clock and their renderer, once the file is in.
+  let director: ParticleDirector | null = null;
+  let particleDoc: ParticleDocument | null = null;
+  // When late particles began to fade in (performance.now()), or null: shown in full.
+  let fadeFrom: number | null = null;
+  const directorOptions = { reduced: options.reduced, actionEnd: ACTION_END, modelSeed: MODEL_SEED, precision: 32 } as const;
+  const placed = (data: ParticleSystemData) => {
+    const bone = data.follow ? skeleton.findBone(data.follow.bone) : null;
+    return !data.follow || (!!bone && bone.active);
+  };
+  const placements = (data: ParticleSystemData) => {
+    const bone = data.follow ? skeleton.findBone(data.follow.bone) : null;
+    return data.follow && bone && bone.active && particleDoc ? followPlacement(data.follow, bone, particleDoc.unit, data.clock.scaling) : null;
+  };
+  const leaveOut = (error: unknown) => {
+    // Never the artwork: the particles alone are left out (and a fade in progress with them, so the loop
+    // stops again under reduced motion).
+    console.warn('[particles] left out', error);
     particleRenderer?.dispose();
     particleRenderer = null;
-    layerRenderer?.dispose();
-    renderer?.dispose();
-    gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    canvas.remove();
+    director = null;
+    fadeFrom = null;
   };
-  try {
-    if (!gl) throw new Error('WebGL is not available');
-    const { data, skeleton, state } = readSkeleton(spine, context, files, atlases);
-    for (const mix of model.mixes) state.data.setMix(mix.from, mix.to, mix.duration);
-    // The entrance: its own skeleton and state, drawn instead of the illustration while it plays.
-    const entrance = files.entrance ? readSkeleton(spine, context, files.entrance, atlases) : null;
-    renderer = new spine.webgl.SceneRenderer(canvas, context, true);
-    let layers = files.layers?.layers ?? null;
-    if (files.layers) {
-      // A layer program that fails to build (or a lost context) leaves the layers out; the skeleton still plays.
-      try {
-        layerRenderer = createLayerRenderer(context, files.layers.layers, files.layers.images, skeleton);
-      } catch (error) {
-        console.warn('[dynamic art] layers left out', error);
-        layerRenderer = null;
-        layers = null;
-      }
+  const attach = (loaded: ParticleFiles, late: boolean) => {
+    if (options.disposed() || !layers || !layerRenderer || particleRenderer) return;
+    const layerTextures = layerRenderer;
+    try {
+      const runs = layers.draw.flatMap((entry) => (entry.kind === 'particles' ? [entry.systems] : []));
+      particleRenderer = createParticleRenderer(context, loaded.doc, runs, layers.textures, (index) => layerTextures.texture(index));
+      for (const [index, image] of loaded.idle) particleRenderer.addTexture(index, image);
+      director = new ParticleDirector(loaded.doc, directorOptions);
+      particleDoc = loaded.doc;
+    } catch (error) {
+      leaveOut(error);
+      return;
     }
-    // The illustration is framed with its layers (their bounds include the skeleton's).
-    const restBounds = layers?.bounds ?? model.bounds;
-    let visibleArtwork: ArtworkBox | null = null;
-    const restView = () => visibleArtwork && files.posterBounds ? posterView(visibleArtwork, files.posterBounds, aspect) : restingView(restBounds, aspect);
-    // How many skeleton parts the ranges are worked out for (the parts are numbered from 0).
-    const parts = layers ? layers.draw.reduce((most, entry) => (entry.kind === 'part' ? Math.max(most, entry.index + 1) : most), 0) : 0;
-    // The particle systems: their simulation on the layers' clock and their renderer, once the file is in.
-    let director: ParticleDirector | null = null;
-    let particleDoc: ParticleDocument | null = null;
-    // When late particles began to fade in (performance.now()), or null: shown in full.
-    let fadeFrom: number | null = null;
-    const placed = (data: ParticleSystemData) => {
-      const bone = data.follow ? skeleton.findBone(data.follow.bone) : null;
-      return !data.follow || (!!bone && bone.active);
-    };
-    const placements = (data: ParticleSystemData) => {
-      const bone = data.follow ? skeleton.findBone(data.follow.bone) : null;
-      return data.follow && bone && bone.active && particleDoc ? followPlacement(data.follow, bone, particleDoc.unit, data.clock.scaling) : null;
-    };
-    const attachParticles = (loaded: ParticleFiles, late: boolean) => {
-      if (disposed || !layers || !layerRenderer || particleRenderer) return;
-      const layerTextures = layerRenderer;
-      try {
-        const runs = layers.draw.flatMap((entry) => (entry.kind === 'particles' ? [entry.systems] : []));
-        particleRenderer = createParticleRenderer(context, loaded.doc, runs, layers.textures, (index) => layerTextures.texture(index));
-        for (const [index, image] of loaded.idle) particleRenderer.addTexture(index, image);
-        director = new ParticleDirector(loaded.doc, { reduced: options.reducedMotion, actionEnd: ACTION_END, modelSeed: MODEL_SEED, precision: 32 });
-        particleDoc = loaded.doc;
-      } catch (error) {
-        console.warn('[particles] left out', error);
-        particleRenderer?.dispose();
-        particleRenderer = null;
-        director = null;
-        return;
-      }
-      // An action's textures, as they arrive (its systems simulate meanwhile, and draw once they are in).
-      for (const { index, image } of loaded.later) {
-        image.then((img) => { if (img && particleRenderer && !disposed) particleRenderer.addTexture(index, img); }, () => {});
-      }
-      // Late (after the first frame): fade in; under reduced motion they simply appear, drawn once.
-      fadeFrom = late && !options.reducedMotion ? performance.now() : null;
-      if (late) run();
-    };
-    // How long the illustration has run since it took over (the layers' clock).
-    let illustrationTime = 0;
-    const allNames = selectableAnimations(data.animations.map((animation) => animation.name), model.playback);
-    let voicePack = artworkVoicePack(files.voicePacks, options.voiceLanguage);
-    const availableNames = () => allNames.filter(name => !voicePack || !name.startsWith('voice:')
-      || voicePack.voices.some(voice => voiceAnimation(voice.id) === name));
-    let names = availableNames();
-    const reportReady = () => options.onReady({ kind: 'ready', animations: names,
-      labels: Object.fromEntries((model.playback?.voiceActions ?? []).flatMap(action => {
-        const title = voicePack?.voices.find(voice => voice.id === action.id)?.title;
-        return title === undefined ? [] : [[voiceAnimation(action.id), title]];
-      })),
-      dialogues: Object.fromEntries((model.playback?.voiceActions ?? []).flatMap((action, i) =>
-        voicePack?.voices.find(voice => voice.id === action.id)?.title === undefined ? [[voiceAnimation(action.id), i + 1]] : [])),
-      sound: !!audio || !!voicePack,
-      voiceLanguages: files.voicePacks.map(pack => ({ value: pack.id, label: pack.label })),
-      voiceLanguage: voicePack?.id ?? null,
-    });
-    const scene = renderer;
-    const reduced = options.reducedMotion;
-    const hasEntrance = entrance !== null;
-    let inEntrance = false;
-    let then: { play: string; rest: string | null } | null = null;
-    if (audio) { audio.muted = !options.sound; audio.volume = volume; }
-    const camera = model.entrance?.camera ?? null;
-    const entranceLength = entrance?.data.findAnimation(INTRO_ANIMATION)?.duration ?? 0;
-    let aspect = 1;
-    let lastView: View | null = null;
-    // After the entrance: from its last view onto the illustration's, the hand-over colour clearing.
-    let handover: { from: View; colour: [number, number, number, number] | null; start: number } | null = null;
+    // An action's textures, as they arrive (its systems simulate meanwhile, and draw once they are in).
+    for (const { index, image } of loaded.later) {
+      image.then((img) => { if (img && particleRenderer && !options.disposed()) particleRenderer.addTexture(index, img); }, () => {});
+    }
+    // Late (after the first frame): fade in; under reduced motion they simply appear, drawn once.
+    fadeFrom = late && !options.reduced ? performance.now() : null;
+    if (late) options.late();
+  };
+  // Drawn from the first frame when they came in time, else faded in when they come.
+  if (particles.ready) attach(particles.ready, false);
+  else particles.later?.then((loaded) => { if (loaded) attach(loaded, true); }, () => {});
 
-    let speech: { key: string; choreography: VoiceChoreography; time: number; end: number; waiting: boolean; heard: boolean } | null = null;
-    const stopSpeech = () => {
-      speech = null;
-      if (voiceTimeout) clearTimeout(voiceTimeout);
-      voiceTimeout = null;
-      voiceAudio?.pause();
-      voiceAudio?.removeAttribute('src');
-      voiceAudio?.load();
-      voiceAudio = null;
-      if (state.getCurrent(1)) state.setEmptyAnimation(1, 0.1);
-    };
-    state.addListener({
-      start: (entry) => { if (entry.trackIndex === 0 && !speech) options.onPlaying(entry.animation.name); },
-      complete: (entry) => { if (reduced && !speech && !entry.loop && state.getCurrent(0) === entry) options.onPlaying(null); },
-      interrupt: () => {}, end: () => {}, dispose: () => {}, event: () => {},
-    });
-    // The entrance over: the illustration takes over with what was queued after it (its Start,
-    // then Idle). The soundtrack plays on to its own end.
-    entrance?.state.addListener({
-      start: () => {}, interrupt: () => {}, end: () => {}, dispose: () => {}, event: () => {},
-      complete: () => {
-        if (!inEntrance || !then) return;
-        inEntrance = false;
-        if (camera) handover = { from: lastView ?? restView(), colour: handoverOut(camera, entranceLength), start: performance.now() };
-        illustrationTime = 0;
-        const next = then;
-        then = null;
-        state.setAnimation(0, next.play, false);
-        if (next.rest) state.addAnimation(0, next.rest, true, 0);
-      },
-    });
-
-    /** Plays the entrance from its start (and its soundtrack), then `play` and `rest`. */
-    const startEntrance = (play: string, rest: string | null) => {
-      if (!entrance) return;
-      inEntrance = true;
-      handover = null;
-      then = { play, rest };
-      entrance.skeleton.setToSetupPose();
-      entrance.state.setAnimation(0, INTRO_ANIMATION, false);
-      options.onPlaying(INTRO_ANIMATION);
-      if (audio) {
-        audio.currentTime = 0;
-        // A browser may refuse sound it was not asked for in a click: the entrance plays silent.
-        audio.play().catch(() => {});
-      }
-    };
-    const stopEntrance = () => {
-      inEntrance = false;
-      then = null;
-      handover = null;
-      audio?.pause();
-    };
-
-    /** What the camera shows now, and the veil's layers (bottom to top, [r, g, b, alpha]). */
-    const framing = (now: number): { view: View; layers: [number, number, number, number][] } => {
-      const rest = restView();
-      if (inEntrance && camera) {
-        const t = entrance?.state.getCurrent(0)?.trackTime ?? 0;
-        const view = cameraAt(camera, t);
-        lastView = view;
-        const layers = fadesAt(camera, t);
-        const rising = handoverIn(camera, t, entranceLength);
-        return { view, layers: rising ? [...layers, rising] : layers };
-      }
-      if (handover) {
-        const k = (now - handover.start) / 1000 / HANDOVER_SECONDS;
-        if (k >= 1) {
-          handover = null;
-          return { view: rest, layers: [] };
-        }
-        const colour = handover.colour;
-        return { view: viewBetween(handover.from, rest, k), layers: colour ? [[colour[0], colour[1], colour[2], colour[3] * (1 - k)]] : [] };
-      }
-      return { view: rest, layers: [] };
-    };
-    let veilCss = '';
-    const show = ({ view, layers }: ReturnType<typeof framing>) => {
-      scene.camera.position.x = view.x;
-      scene.camera.position.y = view.y;
-      scene.camera.viewportHeight = view.height;
-      scene.camera.viewportWidth = view.height * aspect;
-      const roll = (view.roll * Math.PI) / 180;
-      scene.camera.up.set(-Math.sin(roll), Math.cos(roll), 0);
-      const css = layers.slice().reverse().map(([r, g, b, a]) => {
-        const c = `rgba(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}, ${a.toFixed(3)})`;
-        return `linear-gradient(${c}, ${c})`;
-      }).join(', ');
-      if (css !== veilCss) {
-        veilCss = css;
-        veil.style.background = css;
-      }
-    };
-
-    /** The layers' clock now (the particles run on it too). */
-    const clockNow = (): LayerClock => {
-      const current = state.getCurrent(0);
-      return layerClock(reduced, current ? { name: current.animation.name, trackTime: current.trackTime,
-        animationEnd: current.animationEnd, timeScale: current.timeScale } : null, illustrationTime);
-    };
-
-    const draw = (clock: LayerClock, particles = true) => {
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      if (inEntrance && entrance) {
-        scene.begin();
-        scene.drawSkeleton(entrance.skeleton, true);
-        scene.end();
-        return;
-      }
+  return {
+    layers,
+    draw(scene, clock, withParticles) {
       if (!layers || !layerRenderer) {
         scene.begin();
         scene.drawSkeleton(skeleton, true);
@@ -525,9 +382,350 @@ function createPlayer(spine: SpineRuntime, host: HTMLElement, files: Awaited<Ret
         }
         if (open) { scene.end(); open = false; }
         if (entry.kind === 'layer') layerRenderer.draw(entry.layer, clock, projection);
-        else if (particles) particleRenderer?.drawRun(entry.systems, projection);
+        else if (withParticles) particleRenderer?.drawRun(entry.systems, projection);
       }
       if (open) scene.end();
+    },
+    step(clock, delta, now, viewHeight) {
+      if (!director || !particleRenderer) return;
+      try {
+        director.frame(clock, delta, placements);
+        let fade = 1;
+        if (fadeFrom !== null) {
+          fade = Math.min(1, (now - fadeFrom) / PARTICLE_FADE_MS);
+          if (fade >= 1) fadeFrom = null;
+        }
+        particleRenderer.prepare(director, { viewHeight, fade, placed });
+      } catch (error) {
+        leaveOut(error);
+      }
+    },
+    fading: () => fadeFrom !== null,
+    restart() {
+      if (particleDoc && particleRenderer) director = new ParticleDirector(particleDoc, directorOptions);
+    },
+    dispose() {
+      particleRenderer?.dispose();
+      particleRenderer = null;
+      director = null;
+      layerRenderer?.dispose();
+      layerRenderer = null;
+    },
+  };
+}
+
+/** How far an entrance's frame melts into the backdrop where it ends inside the view: this share of the
+ *  frame's shorter side. */
+const FRAME_FEATHER = 0.06;
+/** The backdrop around and under an entrance's scene (its own colours, blurred): how much of each new frame
+ *  it takes, so a cut changes it over a few frames rather than flickering. */
+const BACKDROP_BLEND = 0.3;
+/** The backdrop's width in pixels: it is blurred and stretched over the whole view. */
+const BACKDROP_WIDTH = 96;
+/** The most pixels the canvas draws while the entrance fills the whole view (a 2560 x 1600 screen at 1.5x). */
+const FULL_VIEW_PIXELS = 6_000_000;
+/** The colour under an entrance whose model names none: the view's own scrim (skins.css .skin-zoom-overlay). */
+const SCRIM: [number, number, number] = [4 / 255, 7 / 255, 10 / 255];
+
+/** The canvas's mask while an entrance's frame is narrower or shorter than the view: opaque inside the frame,
+ *  melting to nothing across its edges (FRAME_FEATHER). Empty when the frame fills the view. */
+function frameMask(frame: ScreenBox, full: ScreenBox): string {
+  const f = (FRAME_FEATHER * Math.min(frame.width, frame.height)) / 2;
+  const band = (direction: string, from: number, length: number) => {
+    const px = (n: number) => `${n.toFixed(1)}px`;
+    return `linear-gradient(${direction}, transparent ${px(from - f)}, #000 ${px(from + f)}, #000 ${px(from + length - f)}, transparent ${px(from + length + f)})`;
+  };
+  const masks: string[] = [];
+  if (frame.width < full.width - 1) masks.push(band('to right', frame.x, frame.width));
+  if (frame.height < full.height - 1) masks.push(band('to bottom', frame.y, frame.height));
+  return masks.join(', ');
+}
+
+function createPlayer(spine: SpineRuntime, host: HTMLElement, files: Awaited<ReturnType<typeof loadModel>>, options: {
+  reducedMotion: boolean;
+  sound: boolean;
+  volume: number;
+  voiceLanguage: string;
+  scale: () => number;
+  onReady: (status: Extract<DynamicArtworkStatus, { kind: 'ready' }>) => void;
+  onPlaying: (name: string | null) => void;
+  particles: { illustration: ParticleArrival; entrance: ParticleArrival };
+}): Player {
+  const { model } = files;
+  // The canvas lies on the still picture's box at rest; while an entrance plays it, its backdrop and its
+  // veil fill the whole view (`full`), as the game fills the screen, and settle back into the box after it.
+  const bleed = document.createElement('div');
+  bleed.className = 'skin-zoom-bleed';
+  host.appendChild(bleed);
+  const backdrop = document.createElement('canvas');
+  backdrop.className = 'skin-zoom-backdrop';
+  backdrop.setAttribute('aria-hidden', 'true');
+  bleed.appendChild(backdrop);
+  const canvas = document.createElement('canvas');
+  canvas.className = 'skin-zoom-canvas-surface';
+  bleed.appendChild(canvas);
+  const context = new spine.webgl.ManagedWebGLRenderingContext(canvas, { alpha: true, premultipliedAlpha: true, antialias: true });
+  const gl = context.gl;
+  const atlases: Spine.TextureAtlas[] = [];
+  let renderer: Spine.webgl.SceneRenderer | null = null;
+  let illustration: Scene | null = null;
+  let entranceScene: Scene | null = null;
+  let disposed = false;
+  const audio = files.audio;
+  let voiceAudio: HTMLAudioElement | null = null;
+  let sound = options.sound;
+  let volume = options.volume;
+  let voiceTimeout: ReturnType<typeof setTimeout> | null = null;
+  // The entrance camera's full-screen fades and hand-over colour, over the canvas.
+  const veil = document.createElement('div');
+  veil.className = 'skin-zoom-canvas-veil';
+  bleed.appendChild(veil);
+  const release = () => {
+    audio?.pause();
+    if (voiceTimeout) clearTimeout(voiceTimeout);
+    voiceAudio?.pause();
+    voiceAudio?.removeAttribute('src');
+    voiceAudio?.load();
+    for (const atlas of atlases) atlas.dispose();
+    illustration?.dispose();
+    entranceScene?.dispose();
+    renderer?.dispose();
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    bleed.remove();
+  };
+  try {
+    if (!gl) throw new Error('WebGL is not available');
+    const { data, skeleton, state } = readSkeleton(spine, context, files, atlases);
+    for (const mix of model.mixes) state.data.setMix(mix.from, mix.to, mix.duration);
+    // The entrance: its own skeleton and state, drawn instead of the illustration while it plays.
+    const entrance = files.entrance ? readSkeleton(spine, context, files.entrance, atlases) : null;
+    renderer = new spine.webgl.SceneRenderer(canvas, context, true);
+    const scene = renderer;
+    const reduced = options.reducedMotion;
+    let frameId = 0;
+    const run = () => { if (!frameId) frameId = requestAnimationFrame(frame); };
+    const sceneOptions = { late: () => run(), disposed: () => disposed };
+    const shown: Scene = illustration = createScene(context, skeleton, files.layers, options.particles.illustration, { ...sceneOptions, reduced });
+    // The entrance plays only when it is asked for or allowed to, so its layers run on its own clock, never stilled.
+    const entranceShown = entranceScene = entrance ? createScene(context, entrance.skeleton, files.entranceLayers, options.particles.entrance, { ...sceneOptions, reduced: false }) : null;
+    const layers = shown.layers;
+    // The illustration is framed with its layers (their bounds include the skeleton's).
+    const restBounds = layers?.bounds ?? model.bounds;
+    let visibleArtwork: ArtworkBox | null = null;
+    // How long the illustration has run since it took over (the layers' clock).
+    let illustrationTime = 0;
+    const allNames = selectableAnimations(data.animations.map((animation) => animation.name), model.playback);
+    let voicePack = artworkVoicePack(files.voicePacks, options.voiceLanguage);
+    const availableNames = () => allNames.filter(name => !voicePack || !name.startsWith('voice:')
+      || voicePack.voices.some(voice => voiceAnimation(voice.id) === name));
+    let names = availableNames();
+    const reportReady = () => options.onReady({ kind: 'ready', animations: names,
+      labels: Object.fromEntries((model.playback?.voiceActions ?? []).flatMap(action => {
+        const title = voicePack?.voices.find(voice => voice.id === action.id)?.title;
+        return title === undefined ? [] : [[voiceAnimation(action.id), title]];
+      })),
+      dialogues: Object.fromEntries((model.playback?.voiceActions ?? []).flatMap((action, i) =>
+        voicePack?.voices.find(voice => voice.id === action.id)?.title === undefined ? [[voiceAnimation(action.id), i + 1]] : [])),
+      sound: !!audio || !!voicePack,
+      voiceLanguages: files.voicePacks.map(pack => ({ value: pack.id, label: pack.label })),
+      voiceLanguage: voicePack?.id ?? null,
+    });
+    const hasEntrance = entrance !== null;
+    let inEntrance = false;
+    let then: { play: string; rest: string | null } | null = null;
+    if (audio) { audio.muted = !options.sound; audio.volume = volume; }
+    const entranceModel = model.entrance;
+    const camera = entranceModel?.camera ?? null;
+    const entranceLength = entrance?.data.findAnimation(INTRO_ANIMATION)?.duration ?? 0;
+    // When the illustration takes over: the game's own time, or one worked out from the fades.
+    const leaveAt = entranceModel ? entranceTime(entranceModel, entranceLength) : 0;
+    // The entrance's clear colour, behind its scene.
+    const background = entranceModel?.background ?? null;
+
+    /* --- where the canvas lies -------------------------------------------------------------- */
+    let aspect = 1;
+    let mode: 'box' | 'full' = 'box';
+    // The still picture's box (the host's own) and the whole view, in the host's untransformed pixels.
+    let box: ScreenBox = { x: 0, y: 0, width: 0, height: 0 };
+    let full: ScreenBox = box;
+    const overlay = host.closest<HTMLElement>('.skin-zoom-overlay');
+    const measure = () => {
+      box = { x: 0, y: 0, width: host.clientWidth, height: host.clientHeight };
+      full = box;
+      // The offsets ignore the zoom's transform (and a slide's), so the canvas covers the view as laid out.
+      let x = 0, y = 0;
+      let node: HTMLElement | null = host;
+      while (node && node !== overlay) { x += node.offsetLeft; y += node.offsetTop; node = node.offsetParent as HTMLElement | null; }
+      if (overlay && node === overlay) full = { x: -x, y: -y, width: overlay.clientWidth, height: overlay.clientHeight };
+    };
+    const boxAspect = () => (box.height ? box.width / box.height : 1);
+    const restView = () => visibleArtwork && files.posterBounds ? posterView(visibleArtwork, files.posterBounds, boxAspect()) : restingView(restBounds, boxAspect());
+
+    // After the entrance: from its last view onto the illustration's, the hand-over colour clearing.
+    let lastView: View | null = null;
+    let handover: { from: View; colour: [number, number, number, number] | null; start: number } | null = null;
+
+    let speech: { key: string; choreography: VoiceChoreography; time: number; end: number; waiting: boolean; heard: boolean } | null = null;
+    const stopSpeech = () => {
+      speech = null;
+      if (voiceTimeout) clearTimeout(voiceTimeout);
+      voiceTimeout = null;
+      voiceAudio?.pause();
+      voiceAudio?.removeAttribute('src');
+      voiceAudio?.load();
+      voiceAudio = null;
+      if (state.getCurrent(1)) state.setEmptyAnimation(1, 0.1);
+    };
+    state.addListener({
+      start: (entry) => { if (entry.trackIndex === 0 && !speech) options.onPlaying(entry.animation.name); },
+      complete: (entry) => { if (reduced && !speech && !entry.loop && state.getCurrent(0) === entry) options.onPlaying(null); },
+      interrupt: () => {}, end: () => {}, dispose: () => {}, event: () => {},
+    });
+
+    /** The entrance over, at its time: the illustration takes over with what was queued after it (its Start,
+     *  then Idle), settling from the entrance's last view as the hand-over colour clears. The soundtrack plays
+     *  on to its own end. */
+    const leaveEntrance = (now: number) => {
+      if (!inEntrance || !then) return;
+      inEntrance = false;
+      handover = { from: lastView ?? viewOver(restView(), box, full), colour: camera ? handoverOut(camera, leaveAt) : null, start: now };
+      illustrationTime = 0;
+      const next = then;
+      then = null;
+      state.setAnimation(0, next.play, false);
+      if (next.rest) state.addAnimation(0, next.rest, true, 0);
+    };
+
+    /** Plays the entrance from its start (and its soundtrack), then `play` and `rest`. */
+    const startEntrance = (play: string, rest: string | null) => {
+      if (!entrance) return;
+      inEntrance = true;
+      handover = null;
+      lastView = null;
+      then = { play, rest };
+      entrance.skeleton.setToSetupPose();
+      entrance.state.setAnimation(0, INTRO_ANIMATION, false);
+      entranceShown?.restart();
+      backdropFresh = true;
+      options.onPlaying(INTRO_ANIMATION);
+      if (audio) {
+        audio.currentTime = 0;
+        // A browser may refuse sound it was not asked for in a click: the entrance plays silent.
+        audio.play().catch(() => {});
+      }
+    };
+    /** Cut short by a press: the illustration settles from where the entrance was, as after its end (at once
+     *  under reduced motion). */
+    const stopEntrance = () => {
+      if (inEntrance && !reduced) handover = { from: lastView ?? viewOver(restView(), box, full), colour: null, start: performance.now() };
+      else handover = null;
+      inEntrance = false;
+      then = null;
+      audio?.pause();
+    };
+
+    /** The entrance's own clock: the layers' Start, from its beginning. */
+    const entranceClock = (): LayerClock => {
+      const t = entrance?.state.getCurrent(0)?.trackTime ?? 0;
+      return { playing: INTRO_ANIMATION, animationTime: t, time: t };
+    };
+
+    /** What the camera shows now, the veil's layers (bottom to top, [r, g, b, alpha]), where the entrance's
+     *  frame lies (null: it fills the view) and how much the backdrop shows. */
+    const framing = (now: number): { view: View; layers: [number, number, number, number][]; frame: ScreenBox | null; backdrop: number } => {
+      const rest = restView();
+      if (inEntrance) {
+        const t = entrance?.state.getCurrent(0)?.trackTime ?? 0;
+        if (!camera) return { view: lastView = viewOver(rest, box, full), layers: [], frame: null, backdrop: 1 };
+        const shot = entranceFrame(cameraAt(camera, t), full, entranceModel?.maxAspect ?? null);
+        lastView = shot.view;
+        const layers = fadesAt(camera, t);
+        const rising = handoverIn(camera, t, leaveAt);
+        return { view: shot.view, layers: rising ? [...layers, rising] : layers, frame: shot.frame, backdrop: 1 };
+      }
+      if (handover) {
+        const k = (now - handover.start) / 1000 / HANDOVER_SECONDS;
+        if (k >= 1) {
+          handover = null;
+          return { view: rest, layers: [], frame: null, backdrop: 0 };
+        }
+        const colour = handover.colour;
+        return { view: viewBetween(handover.from, viewOver(rest, box, full), k), layers: colour ? [[colour[0], colour[1], colour[2], colour[3] * (1 - k)]] : [], frame: null, backdrop: 1 - k };
+      }
+      return { view: rest, layers: [], frame: null, backdrop: 0 };
+    };
+    let veilCss = '';
+    let maskCss = '';
+    let backdropOpacity = '';
+    const show = ({ view, layers, frame, backdrop: under }: ReturnType<typeof framing>) => {
+      scene.camera.position.x = view.x;
+      scene.camera.position.y = view.y;
+      scene.camera.viewportHeight = view.height;
+      scene.camera.viewportWidth = view.height * aspect;
+      const roll = (view.roll * Math.PI) / 180;
+      scene.camera.up.set(-Math.sin(roll), Math.cos(roll), 0);
+      const css = layers.slice().reverse().map(([r, g, b, a]) => {
+        const c = `rgba(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}, ${a.toFixed(3)})`;
+        return `linear-gradient(${c}, ${c})`;
+      }).join(', ');
+      if (css !== veilCss) {
+        veilCss = css;
+        veil.style.background = css;
+      }
+      // Where the scene was not made (past its widest aspect, or above and below a portrait phone's band),
+      // its edge melts into the backdrop instead of stopping on a line.
+      const mask = frame && mode === 'full' ? frameMask(frame, full) : '';
+      if (mask !== maskCss) {
+        maskCss = mask;
+        canvas.style.setProperty('mask-image', mask || null);
+        canvas.style.setProperty('-webkit-mask-image', mask || null);
+      }
+      const opacity = under >= 1 ? '' : under.toFixed(3);
+      if (opacity !== backdropOpacity) {
+        backdropOpacity = opacity;
+        backdrop.style.opacity = opacity;
+      }
+    };
+
+    /* --- the backdrop: the entrance's own colours, blurred, wherever its scene does not reach ---------- */
+    const ambient = backdrop.getContext('2d');
+    const sample = document.createElement('canvas');
+    const sampled = sample.getContext('2d');
+    let backdropFresh = true;
+    const rgb = (colour: readonly number[]) => `rgb(${colour.map((c) => Math.round(c * 255)).join(', ')})`;
+    const paintBackdrop = () => {
+      if (!ambient || !sampled || !backdrop.width) return;
+      sampled.globalCompositeOperation = 'copy';
+      // Under the entrance its camera's colour; under the illustration settling out of it, the view's own.
+      sampled.fillStyle = rgb(inEntrance && background ? background : SCRIM);
+      sampled.fillRect(0, 0, sample.width, sample.height);
+      sampled.globalCompositeOperation = 'source-over';
+      // Read in the same task the frame was drawn in: the drawing buffer is still there.
+      sampled.drawImage(canvas, 0, 0, sample.width, sample.height);
+      ambient.globalAlpha = backdropFresh ? 1 : BACKDROP_BLEND;
+      ambient.drawImage(sample, 0, 0);
+      backdropFresh = false;
+    };
+
+    /** The layers' clock now (the particles run on it too). */
+    const clockNow = (): LayerClock => {
+      const current = state.getCurrent(0);
+      return layerClock(reduced, current ? { name: current.animation.name, trackTime: current.trackTime,
+        animationEnd: current.animationEnd, timeScale: current.timeScale } : null, illustrationTime);
+    };
+
+    const draw = (clock: LayerClock) => {
+      if (inEntrance && entranceShown) {
+        // The entrance's camera clears to its colour, which shows wherever its scene does not reach.
+        if (background) gl.clearColor(background[0], background[1], background[2], 1);
+        else gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        entranceShown.draw(scene, entranceClock(), true);
+        return;
+      }
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      shown.draw(scene, clock, true);
     };
 
     // Under reduced motion the loop runs only while something the reader asked for plays.
@@ -536,42 +734,51 @@ function createPlayer(spine: SpineRuntime, host: HTMLElement, files: Awaited<Ret
       const current = state.getCurrent(0);
       return !!current && (!!current.mixingFrom || (current.timeScale !== 0 && (current.loop || !current.isComplete())));
     };
-    /** The particles one frame: stepped on the layers' clock, then expanded and uploaded for draw(). */
-    const stepParticles = (clock: LayerClock, delta: number, now: number) => {
-      if (!director || !particleRenderer || inEntrance) return;
-      try {
-        director.frame(clock, delta, placements);
-        let fade = 1;
-        if (fadeFrom !== null) {
-          fade = Math.min(1, (now - fadeFrom) / PARTICLE_FADE_MS);
-          if (fade >= 1) fadeFrom = null;
-        }
-        particleRenderer.prepare(director, { viewHeight: scene.camera.viewportHeight, fade, placed });
-      } catch (error) {
-        // Never the artwork: the particles alone are left out (and a fade in progress with them, so the loop
-        // stops again under reduced motion).
-        console.warn('[particles] left out', error);
-        particleRenderer.dispose();
-        particleRenderer = null;
-        director = null;
-        fadeFrom = null;
-      }
-    };
-    let frameId = 0;
     let last = 0;
     let firstFrame = true;
+    let size = '';
+    /** The canvas's place and resolution for `mode`: the box, or the whole view. */
+    const place = () => {
+      const area = mode === 'full' ? full : box;
+      if (!area.width || !area.height) return;
+      bleed.toggleAttribute('data-full', mode === 'full');
+      bleed.style.cssText = mode === 'full' ? `left: ${area.x}px; top: ${area.y}px; width: ${area.width}px; height: ${area.height}px;` : '';
+      const max = Math.min(4096, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number || 4096);
+      const density = Math.min(window.devicePixelRatio || 1, 2) * Math.min(Math.max(options.scale(), 1), 2.5);
+      let fit = Math.min(1, max / (Math.max(area.width, area.height) * density));
+      if (mode === 'full') fit = Math.min(fit, Math.sqrt(FULL_VIEW_PIXELS / (area.width * area.height * density * density)));
+      const w = Math.max(1, Math.round(area.width * density * fit)), h = Math.max(1, Math.round(area.height * density * fit));
+      if (mode === 'full') {
+        const bw = BACKDROP_WIDTH, bh = Math.max(1, Math.round(BACKDROP_WIDTH * area.height / area.width));
+        if (backdrop.width !== bw || backdrop.height !== bh) {
+          backdrop.width = sample.width = bw;
+          backdrop.height = sample.height = bh;
+          backdropFresh = true;
+        }
+      }
+      if (`${mode} ${w}x${h}` === size) return;
+      size = `${mode} ${w}x${h}`;
+      canvas.width = w;
+      canvas.height = h;
+      gl.viewport(0, 0, w, h);
+      aspect = w / h;
+    };
+
     const frame = (now: number) => {
       frameId = 0;
       const delta = last ? Math.min((now - last) / 1000, 0.1) : 0;
       last = now;
+      let entranceDelta = 0;
       if (inEntrance && entrance) {
         // While the soundtrack plays, the entrance keeps to its clock: it catches up after the tab
         // was hidden (no frames) and never runs ahead of the music.
         const current = entrance.state.getCurrent(0);
         const heard = audio && !audio.paused && current;
-        entrance.state.update(heard ? Math.min(Math.max(audio.currentTime - current.trackTime, 0), 0.25) : delta);
+        entranceDelta = heard ? Math.min(Math.max(audio.currentTime - current.trackTime, 0), 0.25) : delta;
+        entrance.state.update(entranceDelta);
         entrance.state.apply(entrance.skeleton);
         entrance.skeleton.updateWorldTransform();
+        if ((entrance.state.getCurrent(0)?.trackTime ?? 0) >= leaveAt) leaveEntrance(now);
       }
       if (!inEntrance) {
         state.update(delta);
@@ -593,15 +800,24 @@ function createPlayer(spine: SpineRuntime, host: HTMLElement, files: Awaited<Ret
         skeleton.updateWorldTransform();
         illustrationTime += delta;
       }
-      show(framing(now));
+      const framed = framing(now);
+      // The whole view while the entrance plays and the illustration settles out of it; the box at rest.
+      const want = inEntrance || handover ? 'full' : 'box';
+      if (want !== mode) {
+        mode = want;
+        place();
+        if (mode === 'full') backdropFresh = true;
+      }
+      show(framed);
       const clock = clockNow();
-      stepParticles(clock, delta, now);
+      if (inEntrance) entranceShown?.step(entranceClock(), entranceDelta, now, scene.camera.viewportHeight);
+      else shown.step(clock, delta, now, scene.camera.viewportHeight);
       draw(clock);
+      if (mode === 'full') paintBackdrop();
       if (firstFrame) { firstFrame = false; reportReady(); }
-      if (moving() || fadeFrom !== null) frameId = requestAnimationFrame(frame);
+      if (moving() || shown.fading() || entranceShown?.fading()) frameId = requestAnimationFrame(frame);
       else last = 0;
     };
-    const run = () => { if (!frameId) frameId = requestAnimationFrame(frame); };
 
     // Measure Idle once, with concurrent tracks and layers, then match the still image's visible
     // box. Setup bounds can include hidden attachments far outside the actual picture. Exclude
@@ -610,7 +826,7 @@ function createPlayer(spine: SpineRuntime, host: HTMLElement, files: Awaited<Ret
     const calibrate = () => {
       calibrated = true;
       if (!files.posterBounds) return;
-      const width = canvas.width, height = canvas.height, wasEntrance = inEntrance;
+      const width = canvas.width, height = canvas.height;
       try {
         const density = Math.min(1, 1024 / Math.max(width, height));
         canvas.width = Math.max(1, Math.round(width * density));
@@ -622,17 +838,17 @@ function createPlayer(spine: SpineRuntime, host: HTMLElement, files: Awaited<Ret
         skeleton.setToSetupPose();
         reference.apply(skeleton);
         skeleton.updateWorldTransform();
-        inEntrance = false;
         const view = restingView(restBounds, aspect);
-        show({ view, layers: [] });
-        draw({ playing: 'Idle', animationTime: 0, time: 0 }, false);
+        show({ view, layers: [], frame: null, backdrop: 0 });
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        shown.draw(scene, { playing: 'Idle', animationTime: 0, time: 0 }, false);
         const pixels = new Uint8Array(canvas.width * canvas.height * 4);
         gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-        const box = alphaBox(pixels, canvas.width, canvas.height, true);
-        if (box) visibleArtwork = visibleWorldBox(view, aspect, box);
+        const found = alphaBox(pixels, canvas.width, canvas.height, true);
+        if (found) visibleArtwork = visibleWorldBox(view, aspect, found);
       } catch { /* The normal model framing still works when a reference cannot be measured. */ }
       finally {
-        inEntrance = wasEntrance;
         skeleton.setToSetupPose();
         state.apply(skeleton);
         skeleton.updateWorldTransform();
@@ -640,22 +856,20 @@ function createPlayer(spine: SpineRuntime, host: HTMLElement, files: Awaited<Ret
         gl.viewport(0, 0, width, height);
       }
     };
-    let size = '';
     const resize = () => {
-      const width = host.clientWidth, height = host.clientHeight;
-      if (!width || !height) return;
-      const max = Math.min(4096, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number || 4096);
-      const density = Math.min(window.devicePixelRatio || 1, 2) * Math.min(Math.max(options.scale(), 1), 2.5);
-      const fit = Math.min(1, max / (Math.max(width, height) * density));
-      const w = Math.max(1, Math.round(width * density * fit)), h = Math.max(1, Math.round(height * density * fit));
-      if (`${w}x${h}` === size) return;
-      size = `${w}x${h}`;
-      canvas.width = w;
-      canvas.height = h;
-      gl.viewport(0, 0, w, h);
-      aspect = w / h;
-      if (!calibrated) calibrate();
-      if (!frameId) frame(performance.now());
+      measure();
+      if (!box.width || !box.height) return;
+      const before = size;
+      // The reference is measured in the box, whatever is playing.
+      if (!calibrated) {
+        const wanted = mode;
+        mode = 'box';
+        place();
+        calibrate();
+        mode = wanted;
+      }
+      place();
+      if (size !== before && !frameId) frame(performance.now());
     };
 
     const press = (name: string) => {
@@ -724,11 +938,10 @@ function createPlayer(spine: SpineRuntime, host: HTMLElement, files: Awaited<Ret
       entry.mixDuration = 0;
       entry.timeScale = reduced ? 0 : 1;
     }
-    // The particles: drawn from the first frame when they came in time, else faded in when they come.
-    if (options.particles.ready) attachParticles(options.particles.ready, false);
-    else options.particles.later?.then((loaded) => { if (loaded) attachParticles(loaded, true); }, () => {});
+    // The box follows the still picture, the whole view the window.
     const observer = new ResizeObserver(() => resize());
     observer.observe(host);
+    if (overlay) observer.observe(overlay);
     resize();
     run();
     return {
@@ -790,19 +1003,25 @@ export default function DynamicArtwork({ model, poster, label, transform, scale,
     (async () => {
       const [{ spine }, files] = await Promise.all([import('@/lib/vendor/spine-3.8/spine-webgl'), loadModel(model, controller.signal, voiceOperator, resolveVoiceUrl, poster)]);
       if (controller.signal.aborted) return;
-      // Everything else is ready: the particles get PARTICLE_GRACE_MS more, then come in (faded) when they are.
-      const pending = files.layers?.particles ?? null;
-      let ready: ParticleFiles | null = null;
-      if (pending) {
+      // Everything else is ready: the particles (the illustration's, the entrance's) get PARTICLE_GRACE_MS more,
+      // then come in (faded) when they are.
+      const pending = [files.layers?.particles ?? null, files.entranceLayers?.particles ?? null] as const;
+      const ready: (ParticleFiles | null)[] = [null, null];
+      if (pending.some(Boolean)) {
         let timer = 0;
         const late = new Promise<'late'>((resolve) => { timer = window.setTimeout(() => resolve('late'), PARTICLE_GRACE_MS); });
-        const first = await Promise.race([pending, late]);
+        const settled = await Promise.race([Promise.all(pending), late]);
         window.clearTimeout(timer);
         if (controller.signal.aborted) return;
-        ready = first === 'late' ? null : first;
+        // In time: both; else whichever had come by then (a settled promise answers a race at once).
+        for (const [i, promise] of pending.entries()) {
+          if (settled !== 'late') ready[i] = settled[i];
+          else if (promise) ready[i] = await Promise.race([promise, Promise.resolve('late' as const)]).then((value) => (value === 'late' ? null : value));
+        }
       }
+      const arrival = (i: 0 | 1): ParticleArrival => ({ ready: ready[i], later: pending[i] && !ready[i] ? pending[i] : null });
       player = createPlayer(spine, host, files, {
-        particles: { ready, later: pending && !ready ? pending : null },
+        particles: { illustration: arrival(0), entrance: arrival(1) },
         reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
         sound: soundRef.current,
         volume: volumeRef.current,

@@ -207,6 +207,17 @@ export interface EntranceCamera {
 export interface DynamicEntrance extends SkeletonFiles {
   camera: EntranceCamera | null;
   audio: { file: string; duration: number } | null;
+  /** When the game's controller hands over to the illustration (seconds into Start; it may be later
+   *  than Start's own end, the skeleton then holding its last pose); null in a model exported before
+   *  the field (entranceTime() then works one out from the fades). */
+  end: number | null;
+  /** The colour the entrance's camera clears to, behind its scene; null when not exported. */
+  background: [number, number, number] | null;
+  /** The widest aspect (width / height) the entrance's scene is made for; null: no limit known. */
+  maxAspect: number | null;
+  /** The entrance prefab's own layers and particles (lib/skins/dynamicLayers.ts), in the model's
+   *  `entrance/` folder: the backdrop, lights and effects drawn around its skeleton. Null when not exported. */
+  layers: { file: string } | null;
 }
 
 /** One model folder's model.json, as arkpedia-l2d-assets writes it (schemaVersion 1). */
@@ -224,6 +235,8 @@ export interface DynamicModel extends SkeletonFiles {
 
 /** A file name inside the model's folder: never a path. */
 const FILE = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
+/** The entrance's layers: their layers.json in the folder's own `entrance/` subfolder, and nowhere else. */
+const ENTRANCE_LAYERS = /^entrance\/[A-Za-z0-9][A-Za-z0-9_.-]*\.json$/;
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
 const unit = (value: unknown) => finite(value) && value >= 0 && value <= 1;
@@ -305,6 +318,87 @@ export function handoverOut(camera: EntranceCamera, duration: number): [number, 
   return camera.handover ? [...camera.handover, 1] : null;
 }
 
+/** How opaque the fades are together at time t (0: none, 1: the screen is covered). */
+export function fadeCover(camera: EntranceCamera, t: number): number {
+  return fadesAt(camera, t).reduce((covered, layer) => covered + (1 - covered) * layer[3], 0);
+}
+
+/** The step the fades are sampled at: the game's 30 frames a second, twice. */
+const COVER_STEP = 1 / 60;
+
+/** From when the fades cover the screen (at least 99%) and keep it covered up to `until`; null when they
+ *  do not cover it at `until`. */
+export function coveredFrom(camera: EntranceCamera, until: number): number | null {
+  if (fadeCover(camera, until) < 0.99) return null;
+  let t = until;
+  while (t - COVER_STEP >= 0 && fadeCover(camera, t - COVER_STEP) >= 0.99) t -= COVER_STEP;
+  return Math.max(0, t);
+}
+
+/** How long the screen stays covered before the illustration takes over, once nothing is left to see:
+ *  the game's own holds after its fades close are 0.05 to 0.6 s (a model's `end` against its fades). */
+export const COVERED_BEAT = 0.4;
+
+/**
+ * When the illustration takes over from the entrance (seconds into Start).
+ *
+ * - A model that says (`end`) hands over then; if that is after Start's own end the skeleton holds its last
+ *   pose, but only while there is something to see: once the fades have covered the screen past Start's end,
+ *   it hands over a beat (COVERED_BEAT) after they did, never later than `end`. W Dali's camera says 16.5 s
+ *   for a white that is full from 14.33 s: held 2.2 s, the long white the reader saw, where the game cuts.
+ * - An older model (no `end`): the end of Start, or a beat after the fades cover the screen for good
+ *   before it (One More Story: white from 11.27 s of 15.5, so 11.67 s instead of a 4.2 s white).
+ */
+export function entranceTime(entrance: Pick<DynamicEntrance, 'end' | 'camera'>, startLength: number): number {
+  const camera = entrance.camera;
+  const end = entrance.end;
+  if (end !== null && end <= startLength) return end;
+  const until = end ?? startLength;
+  const covered = camera ? coveredFrom(camera, until) : null;
+  if (covered === null) return until;
+  if (end === null) return Math.min(startLength, covered + COVERED_BEAT);
+  return Math.min(end, Math.max(startLength, covered + COVERED_BEAT));
+}
+
+/* --- the entrance on the whole view -------------------------------------------------------- */
+
+/** A rectangle on screen, CSS pixels, y down. */
+export interface ScreenBox { x: number; y: number; width: number; height: number }
+
+/** The narrowest frame (width / height) an entrance is shown in. The game plays them on a landscape
+ *  screen; a portrait phone shows this much of the width, the scene going on above and below. */
+export const MIN_ENTRANCE_ASPECT = 0.75;
+
+/**
+ * Where the entrance's camera frame lies on the whole view (`full`), and the view that draws it there.
+ * The camera's height fills the view's height, its width coming from the view's aspect, as the game fills
+ * a screen; capped at the entrance's own maxAspect (beyond it the scene was not made: the frame narrows and
+ * the sides are the backdrop) and at MIN_ENTRANCE_ASPECT (a portrait view: the frame takes the whole width,
+ * and the camera's height a band across the middle).
+ */
+export function entranceFrame(view: View, full: Pick<ScreenBox, 'width' | 'height'>, maxAspect: number | null): { view: View; frame: ScreenBox } {
+  const aspect = full.width / full.height;
+  const height = aspect < MIN_ENTRANCE_ASPECT ? full.width / MIN_ENTRANCE_ASPECT : full.height;
+  const width = Math.min(full.width, height * Math.max(MIN_ENTRANCE_ASPECT, maxAspect ?? Infinity));
+  return {
+    view: { ...view, height: view.height * (full.height / height) },
+    frame: { x: (full.width - width) / 2, y: (full.height - height) / 2, width, height },
+  };
+}
+
+/** The same picture as `view` shows in `box`, drawn over all of `full` (both in the same screen pixels): the
+ *  scale is kept, so it lines up exactly with the box, and the rest of `full` shows what lies around it. */
+export function viewOver(view: View, box: ScreenBox, full: ScreenBox): View {
+  const unit = view.height / box.height;
+  const dx = box.x + box.width / 2 - (full.x + full.width / 2);
+  const dy = box.y + box.height / 2 - (full.y + full.height / 2);
+  const roll = (view.roll * Math.PI) / 180;
+  // The box's centre is (dx, dy) px from the full view's (y down); the world turns with the camera's roll.
+  const ox = (dx * Math.cos(roll) + dy * Math.sin(roll)) * unit;
+  const oy = (dx * Math.sin(roll) - dy * Math.cos(roll)) * unit;
+  return { x: view.x - ox, y: view.y - oy, height: full.height * unit, roll: view.roll };
+}
+
 /** Smoothly from one view to another (k: 0-1, eased in and out). */
 export function viewBetween(from: View, to: View, k: number): View {
   const e = k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k);
@@ -355,7 +449,17 @@ export function parseDynamicModel(value: unknown): DynamicModel {
     if (!Object.hasOwn(parts.animations, INTRO_ANIMATION)) fail('entrance has no Start');
     const audio = model.entrance.audio;
     if (audio != null && !(FILE.test(String(audio.file)) && finite(audio.duration) && audio.duration > 0)) fail('entrance audio');
-    entrance = { ...parts, camera: parseEntranceCamera(model.entrance.camera, fail), audio: audio ? { file: audio.file, duration: audio.duration } : null };
+    // The fields the assets repository added with entranceVersion 1; absent (null) in an older model.
+    const { end, background, maxAspect, layers: entranceLayers } = model.entrance as Partial<DynamicEntrance>;
+    if (end != null && !(finite(end) && end > 0)) fail('entrance end');
+    if (background != null && !colour(background)) fail('entrance background');
+    if (maxAspect != null && !(finite(maxAspect) && maxAspect >= 1)) fail('entrance maxAspect');
+    if (entranceLayers != null && !(typeof entranceLayers === 'object' && ENTRANCE_LAYERS.test(String(entranceLayers.file)))) fail('entrance layers');
+    entrance = {
+      ...parts, camera: parseEntranceCamera(model.entrance.camera, fail), audio: audio ? { file: audio.file, duration: audio.duration } : null,
+      end: end ?? null, background: background ? [...background] as [number, number, number] : null, maxAspect: maxAspect ?? null,
+      layers: entranceLayers ? { file: entranceLayers.file } : null,
+    };
   }
   // The assets repository always writes `layers` (null only for a bundle without an illustration
   // prefab); a model from before layers has none either.
