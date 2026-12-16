@@ -737,8 +737,6 @@ div.terminal-row .terminal-row-name { color: inherit; }
 }
 /* SSS's block is not a link but a panel holding its tower cards: a passive frame. */
 div.regular-now { border-color: var(--line-soft); }
-/* The season's block has a frame of its own, so while it runs that frame is amber too. */
-div.regular-now.live { border-color: color-mix(in srgb, var(--amber) 60%, transparent); }
 a.regular-now:hover, a.regular-now:focus-visible { border-color: var(--teal); }
 a.regular-now:hover .regular-now-go, a.regular-now:focus-visible .regular-now-go { border-color: var(--teal); color: var(--teal); }
 a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
