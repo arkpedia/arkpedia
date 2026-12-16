@@ -182,3 +182,19 @@ test('an overview that can read nothing says so once, quietly, and draws no badg
   await expect(page.getByRole('region', { name: 'Recent changes' })).toContainText('No changes recorded yet.');
   await expect(page.locator('#admin-workspace').getByRole('alert')).toHaveCount(0);
 });
+
+test('Admin keeps the side margins of every page on a wide window', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1000 });
+  await pageData(page);
+  await page.route('**/api/dashboard/**', route => route.fulfill({ status: 503, json: {} }));
+  await openAdmin(page, '');
+  await expectAdminView(page, 'Overview');
+  const edges = await page.evaluate(() => {
+    const inner = (element: Element) => {
+      const box = element.getBoundingClientRect(), style = getComputedStyle(element);
+      return [box.left + parseFloat(style.paddingLeft), box.right - parseFloat(style.paddingRight)].map(Math.round);
+    };
+    return { header: inner(document.querySelector('.page-header')!), workspace: inner(document.querySelector('#admin-workspace')!) };
+  });
+  expect(edges.workspace).toEqual(edges.header);
+});
