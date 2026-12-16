@@ -12,7 +12,7 @@ import type { DynamicArtworkStatus } from './DynamicArtwork';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { SKINS_TEXT } from './strings';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
-import { focusSource } from '@/lib/ui/focusSource';
+import { focusSource, sourceBox } from '@/lib/ui/focusSource';
 import { reducedMotion } from '@/lib/ui/reducedMotion';
 
 /* The animated artwork and the Spine runtime it draws with load only when the reader presses
@@ -57,7 +57,17 @@ function writeSound(on: boolean) {
   try { window.localStorage.setItem(SOUND_KEY, on ? 'on' : 'off'); } catch { /* not remembered */ }
 }
 
-export default function SkinZoomOverlay({ image, name, dynamic: original, alternate = null, details, voiceOperator, closeLabel, onPrev, onNext, positionLabel, gallery, onClose }: Props) {
+/** The longest closing in styles/core/motion.css (zoom-aperture-out). */
+const ZOOM_CLOSE_MS = 260;
+
+/** A box on screen as the overlay's clip-path. */
+function apertureOn(overlay: HTMLElement, box: DOMRect): string {
+  const o = overlay.getBoundingClientRect();
+  const edge = (n: number) => `${Math.max(0, Math.round(n))}px`;
+  return `inset(${edge(box.top - o.top)} ${edge(o.right - box.right)} ${edge(o.bottom - box.bottom)} ${edge(box.left - o.left)} round 4px)`;
+}
+
+export default function SkinZoomOverlay({ image, name, dynamic: original, alternate = null, details, voiceOperator, closeLabel, onPrev, onNext, positionLabel, gallery, onClose: onClosed }: Props) {
   const t = useSiteText(SKINS_TEXT);
   const [variant, setVariant] = useState('original');
   const model = variant === 'alternate' && alternate ? alternate : original;
@@ -68,20 +78,45 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
      first paint, and before the effect below moves focus in, the aperture's starting box is
      the focused picture's (--zoom-from), or, with none to come from (Safari leaves a clicked
      button unfocused), a fallback, but only just after a press: a view no press opened is
-     simply there. Nothing under reduced motion. Closing stays instant. */
+     simply there. Nothing under reduced motion. */
+  const opener = useRef<{ element: Element | null; image: string }>({ element: null, image });
   useClientLayoutEffect(() => {
     const overlay = dialogRef.current;
-    if (!overlay || reducedMotion()) return;
+    if (!overlay) return;
+    opener.current.element = overlay.ownerDocument.activeElement;
+    if (reducedMotion()) return;
     const from = focusSource(overlay.ownerDocument);
     if (!from) {
       if (navigator.userActivation?.isActive) overlay.setAttribute('data-zoom-fallback', '');
       return;
     }
-    const o = overlay.getBoundingClientRect();
-    const edge = (n: number) => `${Math.max(0, Math.round(n))}px`;
-    overlay.style.setProperty('--zoom-from', `inset(${edge(from.top - o.top)} ${edge(o.right - from.right)} ${edge(o.bottom - from.bottom)} ${edge(from.left - o.left)} round 4px)`);
+    overlay.style.setProperty('--zoom-from', apertureOn(overlay, from));
     overlay.setAttribute('data-zoom-from', '');
   }, []);
+
+  /* Closing plays the opening backwards: the aperture narrows onto the picture the view came
+     from, wherever it stands now, and the page is told once it has. After stepping to another
+     picture, or with no picture on screen to go back to, the view falls back as the fallback
+     opened. Cut short while opening, it closes from where it had got to. Under reduced motion
+     it closes at once. The timer is for a page whose animation never ends (a hidden tab). */
+  const closing = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closed = useRef(onClosed);
+  useEffect(() => { closed.current = onClosed; }, [onClosed]);
+  useEffect(() => () => { if (closing.current) clearTimeout(closing.current); }, []);
+  const onClose = useCallback(() => {
+    const overlay = dialogRef.current;
+    if (closing.current) return;
+    if (!overlay || reducedMotion()) { closed.current(); return; }
+    const to = opener.current.image === image ? sourceBox(opener.current.element) : null;
+    const now = getComputedStyle(overlay);
+    overlay.style.setProperty('--zoom-now', now.clipPath === 'none' ? 'inset(0 round 0)' : now.clipPath);
+    overlay.style.setProperty('--zoom-now-opacity', now.opacity);
+    if (to) overlay.style.setProperty('--zoom-to', apertureOn(overlay, to));
+    overlay.removeAttribute('data-zoom-from');
+    overlay.removeAttribute('data-zoom-fallback');
+    overlay.setAttribute('data-zoom-closing', to ? 'picture' : 'fallback');
+    closing.current = setTimeout(() => closed.current(), ZOOM_CLOSE_MS + 120);
+  }, [image]);
   useEffect(() => {
     const previousFocus = document.activeElement as HTMLElement | null;
     closeRef.current?.focus({ preventScroll: true });
@@ -101,13 +136,13 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
   const pinchState = useRef<{ startDist: number; startScale: number; artX: number; artY: number } | null>(null);
 
   const handlePrev = useCallback(() => {
-    if (!onPrev) return;
+    if (!onPrev || closing.current) return;
     setNavMotion((prev) => ({ dir: 'prev', seq: (prev?.seq ?? 0) + 1 }));
     onPrev();
   }, [onPrev]);
 
   const handleNext = useCallback(() => {
-    if (!onNext) return;
+    if (!onNext || closing.current) return;
     setNavMotion((prev) => ({ dir: 'next', seq: (prev?.seq ?? 0) + 1 }));
     onNext();
   }, [onNext]);
@@ -311,6 +346,7 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
 
   return (
     <div className="skin-zoom-overlay" ref={dialogRef} role="dialog" aria-modal="true" aria-label={t('zoom.label', { name })} data-gallery={gallery ? '' : undefined}
+      onAnimationEnd={event => { if (closing.current && event.target === event.currentTarget) { clearTimeout(closing.current); closed.current(); } }}
       onKeyDown={event => {
         if (event.key !== 'Tab') return;
         const buttons = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), [tabindex="0"]') ?? []).filter(element => element.getClientRects().length);
