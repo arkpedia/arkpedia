@@ -259,7 +259,7 @@ const DATA_ONLY: Record<string, Record<string, string>> = {
     // ongoing ones on 2026-10-01 had '' where the release's had null, and the content release
     // runs this test on that day's data. The page reads it only as optional text (isPredicted).
     '.ongoingEvents[].note': "each event's global.note, spread onto it (loadGameEvents): null, '' or a sentence depending on the event, so present or not by which events run that day",
-    '.upcomingEvent.note': "the same global.note, on the next event to open",
+    '.upcomingEvents[].note': "the same global.note, on the next event to open",
     // The same spread carries an event's exact window, which only events whose times the client
     // tables or an announcement gave have (sync-event-windows.mjs); a date-only one has none. So
     // whether the fields show depends on which events run that day: on 2026-10-14 the release's
@@ -270,7 +270,7 @@ const DATA_ONLY: Record<string, Record<string, string>> = {
     '.ongoingEvents[].endAt': "an event's exact close, optional the same way, with the same fallback",
     '.ongoingEvents[].timingSource': "optional source for the exact event window; older records can derive provenance from the regional calendar",
     '.ongoingEvents[].releaseTiming': 'optional event-time provenance; old records use their source or forecast note until refreshed',
-    '.upcomingEvent.releaseTiming': 'the same optional provenance for the next event',
+    '.upcomingEvents[].releaseTiming': 'the same optional provenance for the next event',
     // Which outfits are on sale depends on the day's windows, and two optional outfit fields come
     // with only some outfits: on 2026-10-20 Global's own Outfit Store windows (#585) listed the
     // anniversary's 28, some with these, where the release's 3 had neither. SkinsCarousel reads
@@ -279,10 +279,10 @@ const DATA_ONLY: Record<string, Record<string, string>> = {
     '.ongoingSkins[].fashionReviewDate': "an outfit's Fashion Review date (Skin, optional), on some outfits only; SkinsCarousel does not read it",
     '.ongoingSkins[].dynamic': 'finalize always supplies a model pointer or null; an older sale selection may contain only still outfits, and shapeOf skips nulls (explicitly checked below)',
     '.ongoingSkins[].alternate': 'the same nullable pointer for alternate artwork; not every sale selection includes a second version',
-    '.upcomingEvent.startAt': "the same exact opening, on the next event to open",
-    '.upcomingEvent.endAt': "the same exact close, on the next event to open",
-    '.upcomingEvent.timingSource': "the same window source, on the next event to open",
-    '.upcomingEvent.shopEndAt': "the event store's close (as on .ongoingEvents[]), on the next event to open; eventShopEnd reads its absence as a store that closes with the stages",
+    '.upcomingEvents[].startAt': "the same exact opening, on the next event to open",
+    '.upcomingEvents[].endAt': "the same exact close, on the next event to open",
+    '.upcomingEvents[].timingSource': "the same window source, on the next event to open",
+    '.upcomingEvents[].shopEndAt': "the event store's close (as on .ongoingEvents[]), on the next event to open; eventShopEnd reads its absence as a store that closes with the stages",
     // The finalize fetches the channels' live feeds at each request, and they answer nothing
     // for hours at a time (YouTube's returned 404 on 2026-09-27): the release's copy was made
     // while they did, and on 2026-10-02 they answered, so the field showed here and not there.
