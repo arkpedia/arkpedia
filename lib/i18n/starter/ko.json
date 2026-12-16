@@ -10,6 +10,7 @@
   "chrome:home": "Arkpedia 홈",
   "chrome:menu.open": "내비게이션 메뉴 열기",
   "chrome:menu.dialog": "사이트 내비게이션",
+  "chrome:bar.label": "사이트",
   "chrome:edition.labelTitle": "Arkpedia는 베타입니다. 눌러서 Arkpedia Endfield를 만나 보세요",
   "chrome:edition.bubble": "Endfield?",
   "chrome:edition.go": "Arkpedia Endfield로 전환",

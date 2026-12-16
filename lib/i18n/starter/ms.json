@@ -10,6 +10,7 @@
   "chrome:home": "Laman utama Arkpedia",
   "chrome:menu.open": "Buka menu navigasi",
   "chrome:menu.dialog": "Navigasi laman",
+  "chrome:bar.label": "Laman",
   "chrome:edition.labelTitle": "Arkpedia masih dalam beta. Tekan untuk bertemu Arkpedia Endfield",
   "chrome:edition.bubble": "Endfield?",
   "chrome:edition.go": "Tukar ke Arkpedia Endfield",

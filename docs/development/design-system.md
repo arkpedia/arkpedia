@@ -447,7 +447,7 @@ Menu notification dots replace the chevron inside its reserved slot; reading upd
 must not change the About trigger width or shift neighbouring navigation.
 
 Header Settings and Profile reuse the main navigation's menu surface and item styles,
-including mono labels, 19px icons and active/hover states. They remain disclosures,
+including Inter 13px labels, 19px icons and active/hover states. They remain disclosures,
 not ARIA menus. Browser privacy choices live under About and Settings; optional
 analytics and external playback default to off. See privacy-review.md before release.
 

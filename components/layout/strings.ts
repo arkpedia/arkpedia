@@ -16,6 +16,8 @@ export const CHROME_TEXT = defineText('chrome', 'Header, menus and search', {
   'home': 'Arkpedia home',
   'menu.open': 'Open navigation menu',
   'menu.dialog': 'Site navigation',
+  // The phone's bar: the landmark a screen reader lists.
+  'bar.label': 'Site',
   // The brand's Beta label brings Endministrator (Arknights: Endfield's lead) out from behind
   // the wordmark, as a link to the Endfield edition of the site.
   'edition.labelTitle': 'Arkpedia is in beta. Press to meet Arkpedia Endfield',

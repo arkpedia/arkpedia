@@ -10,6 +10,7 @@
   "chrome:home": "หน้าแรก Arkpedia",
   "chrome:menu.open": "เปิดเมนูนำทาง",
   "chrome:menu.dialog": "การนำทางเว็บไซต์",
+  "chrome:bar.label": "เว็บไซต์",
   "chrome:edition.labelTitle": "Arkpedia ยังเป็นเบต้า กดเพื่อพบกับ Arkpedia Endfield",
   "chrome:edition.bubble": "Endfield?",
   "chrome:edition.go": "สลับไปที่ Arkpedia Endfield",

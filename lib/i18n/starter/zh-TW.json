@@ -10,6 +10,7 @@
   "chrome:home": "Arkpedia 首頁",
   "chrome:menu.open": "開啟導航選單",
   "chrome:menu.dialog": "站點導航",
+  "chrome:bar.label": "網站",
   "chrome:edition.labelTitle": "Arkpedia 仍在測試階段。點擊認識 Arkpedia Endfield",
   "chrome:edition.bubble": "Endfield？",
   "chrome:edition.go": "切換到 Arkpedia Endfield",

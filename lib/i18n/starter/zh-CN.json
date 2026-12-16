@@ -10,6 +10,7 @@
   "chrome:home": "Arkpedia 首页",
   "chrome:menu.open": "打开导航菜单",
   "chrome:menu.dialog": "站点导航",
+  "chrome:bar.label": "站点",
   "chrome:edition.labelTitle": "Arkpedia 仍处于测试阶段。点击认识 Arkpedia Endfield",
   "chrome:edition.bubble": "Endfield？",
   "chrome:edition.go": "切换到 Arkpedia Endfield",

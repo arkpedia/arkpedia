@@ -10,6 +10,7 @@
   "chrome:home": "Arkpedia होम",
   "chrome:menu.open": "नेविगेशन मेन्यू खोलें",
   "chrome:menu.dialog": "साइट नेविगेशन",
+  "chrome:bar.label": "साइट",
   "chrome:edition.labelTitle": "Arkpedia बीटा में है। Arkpedia Endfield से मिलने के लिए दबाएँ",
   "chrome:edition.bubble": "Endfield?",
   "chrome:edition.go": "Arkpedia Endfield पर जाएँ",

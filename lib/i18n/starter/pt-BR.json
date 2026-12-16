@@ -10,6 +10,7 @@
   "chrome:home": "Início da Arkpedia",
   "chrome:menu.open": "Abrir menu de navegação",
   "chrome:menu.dialog": "Navegação do site",
+  "chrome:bar.label": "Site",
   "chrome:edition.labelTitle": "O Arkpedia está em beta. Toque para conhecer o Arkpedia Endfield",
   "chrome:edition.bubble": "Endfield?",
   "chrome:edition.go": "Mudar para o Arkpedia Endfield",

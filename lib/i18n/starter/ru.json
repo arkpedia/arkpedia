@@ -10,6 +10,7 @@
   "chrome:home": "Главная Arkpedia",
   "chrome:menu.open": "Открыть меню навигации",
   "chrome:menu.dialog": "Навигация по сайту",
+  "chrome:bar.label": "Сайт",
   "chrome:edition.labelTitle": "Arkpedia в бета-версии. Нажмите, чтобы познакомиться с Arkpedia Endfield",
   "chrome:edition.bubble": "Endfield?",
   "chrome:edition.go": "Перейти на Arkpedia Endfield",
