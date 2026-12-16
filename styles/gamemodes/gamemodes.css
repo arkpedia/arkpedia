@@ -392,9 +392,10 @@
 /* The pool glyphs are the game's white marks with a pale halo, drawn for a dark ground: on
    the light theme's white tile they were a grey blur. Inverted, as the site does for its
    other white game marks (.score-act-mark, .build-lead.emblem), and turned back round the
-   hue wheel so the halo keeps its own cool tint instead of going brown. */
+   hue wheel so the halo keeps its own cool tint instead of going brown. The boss's tile in the
+   same row holds full-colour art, so it is left alone. */
 :root[data-theme="light"] .gm-pool img,
-:root[data-theme="light"] .gm-co-threat .gm-badge img { filter: invert(1) hue-rotate(180deg); }
+:root[data-theme="light"] .gm-co-threat:not(.gm-co-bosstile) .gm-badge img { filter: invert(1) hue-rotate(180deg); }
 /* The alliance badges are the same white marks with no halo, and were white on white there:
    named by their folder, since the same box also draws portraits and item art. */
 :root[data-theme="light"] .gm-badge img[src*="/alliance-icons/"] { filter: invert(1); }
