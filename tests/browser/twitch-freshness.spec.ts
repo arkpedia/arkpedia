@@ -24,7 +24,7 @@ for (const theme of ['dark', 'light']) {
       await page.goto(route);
       const link = page.locator(`a[href="${stream.url}"]`);
       await expect(link).toHaveCount(1);
-      if (route === '/') await page.locator('.front-community-dot').first().click();
+      if (route === '/') await page.getByRole('button', { name: 'Show Twitch stream', exact: true }).click();
       await expect.poll(() => link.locator('img').evaluate(img => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0)).toBe(true);
       await fs.mkdir('.cache/twitch-freshness-qa', { recursive: true });
       await (route === '/' ? page.locator('.front-community-panel') : page.locator(route.includes('?') ? '.world-gallery' : '.video-grid')).screenshot({ path: `.cache/twitch-freshness-qa/${route === '/' ? 'home' : route.includes('?') ? 'world' : 'directory'}-${theme}-${test.info().project.name}.png` });
@@ -69,7 +69,7 @@ test('More Twitch streams checks the live feed on client navigation without relo
     await route.fulfill({ json: { streams: [stream], available: true } });
   });
   await page.goto('/');
-  await page.locator('.front-community-dot').first().click();
+  await page.getByRole('button', { name: 'Show Twitch stream', exact: true }).click();
   await page.evaluate(() => Reflect.set(window, 'twitchNavigationDocument', true));
   await page.getByRole('link', { name: 'More Twitch streams' }).click();
   await expect(page).toHaveURL(/\/world\?section=twitch/);
