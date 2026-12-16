@@ -125,7 +125,7 @@ export default function Archive({ sections }: Props) {
     <main id="main">
       {map ? <EndfieldMap /> : <div id="archive-records" ref={hold.ref} style={hold.style}>
         <span className="visually-hidden" role="status">{filtered.length} matching records</span>
-        {router.query.item && !selected && <p className="notice">Artwork unavailable. <button className="ghost" type="button" onClick={close}>Dismiss</button></p>}
+        {router.query.item && !selected && <p className="notice notice-action"><span>Artwork unavailable.</span><button className="ghost" type="button" onClick={close}>Dismiss</button></p>}
         {!filtered.length ? <div className="waiting-box">
           <h2>No matching records</h2>
           <button className="ghost" type="button" onClick={() => search('')}>Clear search</button>

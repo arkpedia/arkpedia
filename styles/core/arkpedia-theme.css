@@ -1017,6 +1017,11 @@ a.ghost.panel:focus-visible { border-color: var(--teal); }
 /* Non-interactive information inside a tool; never styled like a selected control. */
 .notice { padding: var(--card-inset); border: 1px solid var(--line-soft); border-radius: var(--radius-frame); background: var(--panel); color: var(--text); }
 .notice-danger { border-color: var(--danger); }
+/* A notice with its own action (Retry, Dismiss): the words, then the button at the end of the
+   line, not set inside the sentence, where it wrapped into it on a phone. */
+.notice-action { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.notice-action > span { flex: 1 1 16ch; min-width: 0; }
+.notice-action > :is(button, a) { flex: none; }
 
 /* --- FilterSheet (components/ui/FilterSheet.tsx) ------------------------------------
    A list page's filters on a phone. Over 720px the bar is not drawn and the controls'

@@ -91,6 +91,8 @@
 .pool[data-detached][data-moved] { left:var(--pool-x); top:var(--pool-y); right:auto; bottom:auto; }
 .pool[data-detached] .poolHead { flex:none; margin:0 -10px 8px; padding:4px 4px 4px 12px; border-bottom:1px solid var(--line-soft); cursor:move; touch-action:none; user-select:none; -webkit-user-select:none; }
 .pool[data-detached] .status { flex:none; }
+/* Under the board the hint has the page's width to wrap in; on a phone one line cut it off mid-sentence. */
+.pool:not([data-detached]) .status { white-space:normal; }
 .pool[data-detached] .poolItems { flex:1 1 auto; height:auto; min-height:0; }
 
 /* The chart maker's boards (components/community/ChartMaker.tsx). */
