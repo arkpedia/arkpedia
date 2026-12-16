@@ -1,29 +1,59 @@
 # Pull-goal probabilities
 
-The planner worker calls `calculateOdds` in `lib/pulls/exactProbability.ts`.
-It propagates probability mass through finite states: six-star pity, the
-banner-specific featured-six guarantee, the first-ten guarantee, crossover
-featured-five guarantees, and capped copy counts. No random draws contribute
-to planner results. The rules and fresh-banner assumptions remain visible in
-the goal editor; exact calculation does not confirm a future Global roster or
-resolve an unknown initial pity balance.
+The planner worker calls `calculateOdds` in `lib/pulls/exactProbability.ts`,
+built on the laws in `lib/pulls/pullLaws.ts`. It is arithmetic on the rules:
+no random draws, and no multiplying of chances that depend on each other. The
+rules and fresh-banner assumptions remain visible in the goal editor; an exact
+calculation does not confirm a future Global roster or resolve an unknown
+initial pity balance.
 
-Individual copy tails are calculated separately with counts capped at six.
-The joint calculation caps each count at its requested goal and evaluates one
-shared spark wallet. The limited-banner 300-pull gift is a deterministic copy,
-not an exchange. Reaching all goals is absorbing, since subsequent pulls cannot
-undo success. This reduces the usual two- or three-featured-target requests
-without multiplying independent marginal probabilities.
+Every plan the page allows gets an answer: any goals, one to six copies, 0 to
+100,000 pulls. (Until 2026-12 one state held pity, guarantees and all copy
+counts together, and a plan past about 300 pulls was refused as too large.)
 
-Transitions are cached independently of copy counts. Compact states use two
-reusable dense probability buffers with active-state lists; larger state spaces
-use sparse maps. Computation is bounded to 400,000 simultaneous states and
-60,000,000 visited states per request. Requests exceeding that work limit return
-an explicit calculation error, never a sampled percentage. Both planner displays
-handle errors; the expanded editor explains the limit. These bounds protect
-browser responsiveness, rather than imposing a fixed operator-count restriction.
+## Method
 
-`simulateOdds` remains a test/reference implementation, not a runtime fallback.
+1. **6★ first, 5★ from what is left.** Pity and the 6★ guarantees alone decide
+   whether a pull is a 6★. Given that it is not, it is a 5★ at 8/98 whatever the
+   pity. So the 5★ goals need only the number of pulls that were not a 6★.
+   `together` adds up, over every possible number of 6★, the chance of that
+   number with the 6★ goals met times the chance of the 5★ goals in the rest.
+2. **How many 6★.** On limited banners and Orienteering the gaps between 6★ are
+   independent, so `sixStarLaw` reads their number off the gap's characteristic
+   function, at the same cost for a hundred pulls or a hundred thousand. Which
+   operator each 6★ is, is an independent pick: `sixStarGoals` deals them out
+   one goal at a time and keeps what the missing copies cost in spark tokens, so
+   all goals share one wallet.
+3. **Guarantees on the featured 6★** (Standard once after 150 pulls, crossover
+   within every 120). Everything starts over when the featured 6★ comes, so
+   `FeaturedSixLaw` works out one stretch from there to the next and joins
+   stretches.
+4. **5★ guarantees.** The first-ten and the fifty-pull guarantee depend on the
+   pull number. Each is added as a correction: the chance of the histories that
+   trigger it, times what it changes from that pull on. The paired rate-up 5★ is
+   part of the 5★ state.
+5. **The 300-pull gift** is a copy on top of the pulls, not an exchange.
+
+## What is left out
+
+Only entries too small to matter: tails beyond nine standard deviations and
+stretches under 1e-14. With the rounding, the probabilities of every possible
+number of 6★ still add up to 1 within 2e-11, at any budget. On a Standard or
+crossover banner, pulls past the 2,000th are left out once those leave no more
+than 1e-5 to chance: more pulls never lose copies, and such a plan reads
+">99.9%" either way. Against the earlier calculator, on the plans of up to 320 pulls it
+could be run for, the largest difference was 3e-12. The page shows 0.1%.
+
+Certain and impossible are never read off such a figure. 100% needs a rule that
+promises the copies (`guaranteedCopies` and the tokens), and 0% a plan that even
+the luckiest pulls cannot meet (`fewestPulls`).
+
+## The sampler
+
+`simulateOdds` is the reference the tests compare with. The planner uses it only
+for a banner of a shape no verified one has: two 6★ to want beside a guarantee
+on one of them, or far more 5★. The result then has `method: 'simulation'`, and
+both displays say "Estimated", with the number of runs in the editor.
 Its trials have independent deterministic random streams, so target-dependent
 early stopping cannot change subsequent trials. The previous shared stream
 reproduced the reported 230-pull Orchid inconsistency: 7.11% alone became 7.272%
@@ -31,6 +61,8 @@ when one Catapult was added.
 
 The exact calculation under the documented model gives 7.12918727955598% for
 six Orchids and 7.12918697960694% with one Catapult as well. Both display 7.1%.
-Tests include independent one-pull and first-ten closed forms, paired crossover
-five-star guarantees, an independent six-star recurrence, shared sparks, the
-300-pull gift, target-order invariance and nested-goal/budget checks.
+The tests play the rules out pull by pull, with nothing factored out, for every
+guarantee on short plans; compare long plans with the sampler; keep figures of
+the earlier calculator, closed forms and an independent six-star recurrence; and
+bound the work of any plan by counting steps, not time. The slowest plans (six
+copies of everything on a Standard banner) take about a second on a laptop.

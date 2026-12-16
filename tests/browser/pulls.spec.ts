@@ -421,11 +421,9 @@ test('the planner rechecks closing windows on focus and retains the manual goal 
 });
 
 /*
- * The exact calculation runs in a worker, and its cost grows with the goals: for a crossover
- * banner at 230 pulls, six copies of the 6-star take 0.4-0.5 s and the same with one 5-star
- * added 2.9-3.7 s, in Node on the development Mac (2026-12-08). A hosted runner's core is
- * several times slower and shared by three workers, so the second figure passed the default
- * 10 s wait there (Check on #301). The wait is for the calculation, so it gets the time one takes.
+ * The exact calculation runs in a worker. The slowest plan takes about a second on the
+ * development Mac; a hosted runner's core is several times slower and shared by three
+ * workers (Check on #301), so the wait is for the calculation, not for the page.
  */
 const CALCULATION = { timeout: 60_000 };
 for (const theme of ['dark', 'light']) test(`operator goal chances are calculated and adding a goal cannot improve success in ${theme}`, async ({ page }) => {
@@ -463,5 +461,15 @@ for (const theme of ['dark', 'light']) test(`operator goal chances are calculate
   expect(after).toBeLessThanOrEqual(before);
   await expect(page.locator('.pulls-banner-editor').locator('.pulls-odds-headline small')).toContainText('Calculated', CALCULATION);
   await expect(page.locator('.pulls-banner-editor').locator('.pulls-odds-headline small')).not.toContainText('Estimate');
+  // A long plan used to be refused as too large, with a Retry that could not help (2026-12-16).
+  // The open list also keeps its place while the new figures are worked out.
+  await editor.locator('.pulls-copy-details > summary').click();
+  const list = editor.locator('.pulls-copy-details');
+  const height = (await list.boundingBox())!.height;
+  await page.getByRole('spinbutton', { name: `Pull budget for ${banner!.name}`, exact: true }).fill('1234');
+  await expect(chance).toHaveText('…');
+  expect((await list.boundingBox())!.height, 'the open list while calculating').toBeCloseTo(height, 0);
+  await expect(chance).toHaveText('>99.9%', CALCULATION);
+  await expect(editor.locator('.pulls-plan-warning')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

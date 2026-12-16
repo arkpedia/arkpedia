@@ -1,4 +1,4 @@
-/** Shared probability rules and reference sampler; the planner worker uses exactProbability. */
+/** Shared probability rules and the sampler that checks exactProbability, which the planner worker uses. */
 export interface OperatorTarget { name: string; copies: number }
 export interface OddsOperator {
   name: string; rarity: 5 | 6; icon: string | null;
@@ -18,7 +18,7 @@ export interface Chance { probability: number; certain: boolean; impossible: boo
 export interface OddsResult { method: 'exact' | 'simulation'; samples: number; copies: Chance[][]; all: Chance }
 /** Why a calculation was refused, as a kind the page words (components/pulls/strings.ts
  *  `odds.error.*`): the worker sends the kind, never the message, which stays for a developer. */
-export type OddsErrorKind = 'roster' | 'request' | 'goalGone' | 'samples' | 'complexity' | 'unknown';
+export type OddsErrorKind = 'roster' | 'request' | 'goalGone' | 'samples' | 'unknown';
 export class OddsError extends Error {
   constructor(readonly kind: OddsErrorKind, message: string) { super(message); }
 }

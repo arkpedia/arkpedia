@@ -19,6 +19,8 @@ for (const timezoneId of ['UTC', 'Europe/Zurich', 'America/Los_Angeles', 'Americ
       await expect(card).toHaveCount(1);
       await page.clock.setFixedTime(new Date(opening - 1));
       await expect(card.locator('.roster-release-tag')).toHaveText('In 1m');
+      // A font arriving between the two measurements moves the card by itself.
+      await page.evaluate(() => document.fonts.ready);
       const before = await card.boundingBox();
       await page.clock.setFixedTime(new Date(opening));
       await expect(card.locator('.roster-release-tag')).toHaveText('Now Available');

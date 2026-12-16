@@ -93,10 +93,13 @@
    the side-by-side column's left rule and 24px indent above 1000px, which here was a
    45px stub of rule beside "Chances per operator"; on a phone the chances disclosure
    added a second rule 30px under the first. */
-.goalEditor :global(.pulls-goals-outcome) { display: block; margin-top: 10px; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--line); }
+.goalEditor :global(.pulls-goals-outcome) { display: block; margin-top: 10px; padding: 8px 0 0; border-left: 0; border-top: 1px solid var(--line); }
 .goalEditor :global(.pulls-copy-details) { border-top: 0; }
 .goalEditor :global(.pulls-odds-headline) { display: none; }
 .goalEditor :global(.pulls-odds-result) { min-height: 0; }
+/* The hint before any goal is picked stands exactly where "Chances per operator" comes, at its
+   height: picking the first goal shortened the editor by 64px. */
+.goalEditor :global(.pulls-goals-outcome .pulls-odds-empty) { min-height: 36px; padding: 0; display: flex; align-items: center; }
 .planFooter { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 20px; background: var(--panel-2); border-top: 1px solid var(--line); }
 .planFooter>span:first-child { display: grid; gap: 4px; font-size: 13px; }
 .planFooter>span:first-child small { font-size: 11px; color: var(--text-dim); }

@@ -47,6 +47,14 @@ export const CHANGELOG: ChangelogEntry[] = [
       detail: 'Events now lists all that open within a week, so two starting together both show, not just the first.',
       href: '/',
     }, {
+      title: 'Pull odds for every plan',
+      detail: 'Long budgets and many wanted copies no longer get refused: the Pull Planner now gives a chance for every plan.',
+      href: '/pull-planner',
+    }, {
+      title: 'Smoother animated outfit entrances',
+      detail: 'An entrance now plays over its outfit\'s own art instead of black, and the white at its end no longer lingers.',
+      href: '/skins',
+    }, {
       title: 'Japanese and Korean art for new events',
       detail: 'In Japanese or Korean, an event or banner shows its own name and art as soon as that server announces it.',
       href: '/',

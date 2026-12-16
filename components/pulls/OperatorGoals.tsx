@@ -9,6 +9,9 @@ import { formatNumber } from '@/lib/pulls/format';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { PULLS_TEXT } from './strings';
 
+/** The failures another run can cure; the rest are answers about the plan itself. */
+const RETRYABLE = new Set(['unknown', 'crashed', 'notStarted']);
+
 export function OperatorGoals({ rules, goal, onChange, children, inactive = false }: { children: ReactNode; inactive?: boolean; rules?: BannerOdds; goal: BannerGoal; onChange: (goal: BannerGoal) => void }) {
   const text = useSiteText(PULLS_TEXT);
   /* `error`: the worker's kind (OddsErrorKind), 'crashed' when the worker failed, 'notStarted' when it could not start. */
@@ -41,6 +44,9 @@ export function OperatorGoals({ rules, goal, onChange, children, inactive = fals
   }
   const result = response?.key === key ? response.result : undefined;
   const error = response?.key === key ? response.error : undefined;
+  const method = result && (result.method === 'simulation'
+    ? text('goals.estimated', { pulls: formatNumber(goal.pulls), runs: formatNumber(result.samples) })
+    : text('goals.calculated', { pulls: formatNumber(goal.pulls) }));
   const toggle = (name: string) => onChange({ ...goal, targets: targets.some(t => t.name === name) ? targets.filter(t => t.name !== name) : [...targets, { name, copies: 1 }] });
   const chip = (op: OddsOperator, selection: string[], onClick: () => void, disabled = false) => <button key={op.name} type="button" className="btn-bare pulls-operator-choice" aria-pressed={selection.includes(op.name)} onClick={onClick} disabled={disabled}>
     {op.icon && <ContentImg src={op.icon} alt="" width="42" height="42" />}
@@ -93,14 +99,17 @@ export function OperatorGoals({ rules, goal, onChange, children, inactive = fals
     {children}
     {inactive ? null : targets.length > 0 ? (
       <div className="pulls-odds-result" aria-live="polite" aria-busy={!result && !error}>
-        {error ? <p className="pulls-plan-warning">{text(`odds.error.${error}`)} <button type="button" className="ghost btn-sm" onClick={() => setRetry(n => n + 1)}>{text('goals.retry')}</button></p> : result ? <>
-          <div className="pulls-odds-headline"><span>{targets.length > 1 ? text('goals.allGoals') : text('goals.goalChance')}<small>{text('goals.calculated', { pulls: formatNumber(goal.pulls) })}</small></span><strong>{formatChance(result.all)}</strong></div>
+        {/* The rows stay in place while a changed plan is worked out: an open list must not close up and grow back. */}
+        {error ? <p className="pulls-plan-warning pulls-odds-error">{text(`odds.error.${error}`)}
+          {RETRYABLE.has(error) && <button type="button" className="ghost btn-sm" onClick={() => setRetry(n => n + 1)}>{text('goals.retry')}</button>}</p> : <>
+          <div className="pulls-odds-headline"><span>{targets.length > 1 ? text('goals.allGoals') : text('goals.goalChance')}<small>{method ?? text('goals.calculating')}</small></span><strong>{result ? formatChance(result.all) : '…'}</strong></div>
+          {result?.method === 'simulation' && <p className="hint pulls-note">{method}</p>}
           <details className="pulls-odds-details pulls-copy-details" open={detailsOpen} onToggle={event => setDetailsOpen(event.currentTarget.open)}>
           <summary>{goal.includeSpark && rules.type === 'limited' ? text('goals.chancePrioritised') : text('goals.chancePerOperator')}</summary>
           <p className="hint pulls-note">{goal.includeSpark && rules.type === 'limited' ? text('goals.noteSpark') : text('goals.note')}</p>
-          {targets.map((target, i) => <div className="pulls-copy-row" key={target.name}><b>{target.name}</b><dl>{result.copies[i].map((chance, j) => <div key={j}><dt>{text('goals.copyCount', { count: j + 1 })}</dt><dd>{formatChance(chance)}</dd></div>)}</dl></div>)}
+          {targets.map((target, i) => <div className="pulls-copy-row" key={target.name}><b>{target.name}</b><dl>{[0, 1, 2, 3, 4, 5].map(j => <div key={j}><dt>{text('goals.copyCount', { count: j + 1 })}</dt><dd>{result ? formatChance(result.copies[i][j]) : '…'}</dd></div>)}</dl></div>)}
           </details>
-        </> : <p className="hint pulls-note">{text('goals.calculating')}</p>}
+        </>}
       </div>
     ) : <div className="pulls-odds-empty">{text('goals.empty')}</div>}
     </div>
