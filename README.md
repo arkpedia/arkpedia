@@ -26,8 +26,8 @@ accounts and storage.
 
 1. **Branch from `main` and work locally.** Use focused checks during iteration. Open a short-lived feature PR into `main`; draft feedback does not build or establish browser proof.
 2. **Mark ready and verify Check.** The current impact policy selects relevant browser journeys and falls back to broader coverage for unknown/shared changes. A selected run is not full-suite proof. Follow the design/UX guidance for affected desktop/mobile and dark/light journeys.
-3. **Publish an explicit native Cloudflare Preview when ready.** The Preview workflow builds an immutable redesign source and publishes only the isolated native Preview. Verify the actual deployed journey. See [Native Preview](docs/development/native-preview.md).
-4. **Merge the accepted PR into `main`.** A successful main Check releases the public Cloudflare application through its checked-main owner without publishing to Vercel. Native pilot Git builds are disabled. See [the checked-main pilot release](docs/development/production-release.md) for fixed resources, scoped credentials, ownership and recovery. See [the cutover record](docs/development/cloudflare-cutover.md) for routing and acceptance.
+3. **Merge on an explicit Check pass.** The full Check must pass on the PR's exact merge tree against current `main`.
+4. **The merge is staged, not live.** Workers Builds packages the merged source once into an inactive production version plus a private review copy. The maintainer queues it with **Queue checked build** in Admin Releases and presses **Publish release**, which activates that exact version. See [Staged app builds](docs/development/admin-release-queue.md#staged-app-builds). A shared [native Preview](docs/development/native-preview.md) is optional, for a demo or isolated sign-in test the maintainer asks for; it is not a release step.
 
 The dev branch, Vercel dev deployment and dev content publisher are retired. All
 unreleased work, including the base simulator/optimizer, remains in the pushed
