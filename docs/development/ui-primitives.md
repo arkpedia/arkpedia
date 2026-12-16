@@ -454,7 +454,7 @@ import SearchInput from '@/components/ui/SearchInput';
 ```
 
 - Keys: ArrowUp and ArrowDown move the highlight while focus stays in the field. Enter picks the highlighted row, or the only row when exactly one matches. Escape closes the list, and a second Escape clears the field.
-- The field is `.search-input` (`var(--control-h)` tall, `--well` ground, `--control-border`, mono 13px, 16px at ≤720 so iOS does not zoom) with a magnifier and a clear button. Focus gives it the panel's ground, a 3px `--teal-dim` halo inside the focus ring's offset and a teal magnifier that tilts (motion.css, transform only).
+- The field is `.search-input` (`var(--control-h)` tall, `--well` ground, `--control-border`, Inter 13px, 16px at ≤720 so iOS does not zoom) with a magnifier and a clear button. Focus gives it the panel's ground, a 3px `--teal-dim` halo inside the focus ring's offset and a teal magnifier that tilts (motion.css, transform only).
 - The list is absolutely positioned inside the field's wrapper, so it never adds to the page height.
 - `SuggestMenu` is exported for the rare field that cannot be a `SearchInput`. Import it rather than drawing a list.
 

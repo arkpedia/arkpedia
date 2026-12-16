@@ -49,9 +49,6 @@
 .artwork { box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; margin: 0; padding: var(--card-inset); }
 .artworkBody { align-content: start; flex: 1 1 auto; }
 .artwork legend { float: none; margin-bottom: 8px; padding: 0 4px; }
-.fileInput { font-size: 0.85rem; color: var(--muted); }
-.fileInput::file-selector-button { margin-inline-end: 10px; padding: 5px 10px; border: 1px solid var(--control-border); border-radius: var(--radius); background: var(--panel-2); color: var(--text); font: inherit; cursor: pointer; }
-.fileInput::file-selector-button:hover { border-color: var(--teal); color: var(--teal); }
 .artworkFigure { display: grid; gap: 4px; min-width: 0; margin: 0; }
 .headerPreview { width: min(100%, 436.5px); height: auto; aspect-ratio: 4.5; object-fit: contain; }
 .menuPreview { max-width: 100%; height: auto; }

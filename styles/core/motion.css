@@ -187,6 +187,9 @@
   .filter-chip {
     transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease, color var(--dur-1) ease, scale var(--dur-1) var(--ease);
   }
+  input[type="file"]::file-selector-button {
+    transition: border-color var(--dur-1) ease, color var(--dur-1) ease;
+  }
   .tab {
     transition: color var(--dur-1) ease, scale var(--dur-1) var(--ease);
   }
