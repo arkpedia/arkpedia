@@ -291,7 +291,7 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
                     <h4>{shopName(shop.name).split(' · ').slice(1).map(shopLabel).join(' · ') || t('planner.outfits')}</h4>
                     {/* Beside the shop's name, where it comes and goes without wrapping the dates. */}
                     {inPlan.length > 0 && <span className="hint skin-plan-shop-count">{t('planner.shopPlanned', { count: inPlan.length, op: inPlan.reduce((sum, id) => sum + byId.get(id)!.op, 0) })}</span>}
-                    <span className="hint">{shop.start} – {shop.end}{today ? ` · ${shopCountdown(shop, today, t)}` : ''}{collectionTimingLabel(shop, qualifier)}</span>
+                    <span className="hint skin-plan-shop-dates">{shop.start} – {shop.end}{today ? ` · ${shopCountdown(shop, today, t)}` : ''}{collectionTimingLabel(shop, qualifier)}</span>
                   </div>
                   <div className="skin-plan-grid">{sorted.slice(0, limit).map(card)}</div>
                   <LoadOnScroll shown={Math.min(limit, sorted.length)} total={sorted.length} onMore={() => setCardLimits(value => ({ ...value, [shop.id]: limit + CARDS_PER_STEP }))} />

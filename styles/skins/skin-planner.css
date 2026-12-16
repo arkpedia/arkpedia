@@ -8,8 +8,8 @@
 .skin-plan-filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .skin-plan-shop { display: grid; gap: 10px; }
 .skin-plan-shop-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; }
-.skin-plan-shop-head > .hint { grid-column: 1 / -1; }
-.skin-plan-shop-head > .skin-plan-shop-count { grid-column: 2; white-space: nowrap; }
+.skin-plan-shop-dates { grid-column: 1 / -1; }
+.skin-plan-shop-count { grid-column: 2; white-space: nowrap; }
 .skin-plan-shop-head .section-title { margin: 0; }
 .skin-plan-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 18px 12px; }
 /* The Skins gallery's card (.skin-card): the art on its own panel, then the operator, the
