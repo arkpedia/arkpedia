@@ -27,6 +27,8 @@
   display: flex;
   flex-direction: column;
 }
+/* The rail scrolls by itself, under no bar, so a row reached by key needs only a little air. */
+.stage-row:focus-visible { scroll-margin-block: 8px; }
 .stage-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, auto);
