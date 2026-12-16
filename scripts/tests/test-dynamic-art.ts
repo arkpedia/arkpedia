@@ -4,8 +4,9 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { pages, pathToTarget } from './browser-graph';
 import {
-  animationButtons, appearanceSkinId, assertDynamicArtIndex, cameraAt, fadesAt, handoverIn, handoverOut, openingPlan, operatorDynamicArt,
-  parseDynamicModel, pressPlan, restingView, viewBetween, HANDOVER_IN_SECONDS,
+  animationButtons, appearanceSkinId, assertDynamicArtIndex, cameraAt, coveredFrom, entranceBackground, entranceFrame, entranceTime, fadesAt,
+  handoverIn, handoverOut, openingPlan, operatorDynamicArt, parseDynamicModel, pressPlan, restingView, viewBetween, viewOver, COVERED_BEAT,
+  HANDOVER_IN_SECONDS, MIN_ENTRANCE_ASPECT,
   skinDynamicArt, type DynamicArtIndex,
 } from '../../lib/skins/dynamicArt';
 import { LIMITS, combine, followMatrix, frameAt, layerClock, layerPose, parseDynamicLayers, partRanges, wrapUnit, type DynamicLayer } from '../../lib/skins/dynamicLayers';
@@ -189,6 +190,8 @@ test('a model.json is checked before anything is fetched on its word', () => {
     animations: { Start: 22.333 },
     camera: null,
     audio: { file: 'entrance.mp3', duration: 22.772 },
+    // A model exported before the entrance's scene (entranceVersion 1): none of it.
+    end: null, background: null, maxAspect: null, layers: null,
   });
   assert.equal(parseDynamicModel({ ...model, entrance: { ...entrance, audio: null } }).entrance?.audio, null);
   assert.throws(() => parseDynamicModel({ ...model, entrance: { ...entrance, audio: { file: '../x.mp3', duration: 1 } } }), /entrance audio/);
@@ -403,6 +406,105 @@ test('the view settles from the entrance onto the illustration\'s framing, which
   assert.deepEqual(viewBetween(from, to, 2), to);
   const half = viewBetween(from, to, 0.5);
   assert.ok(Math.abs(half.height - (800 + to.height) / 2) < 1e-9 && Math.abs(half.roll + 5) < 1e-9);
+});
+
+/* --- the entrance's scene, its time and the whole view ---------------------------------------- */
+
+const entranceWith = (fields: Record<string, unknown>, camera: unknown = RED_COUNTESS) => {
+  const model = modelWith(camera);
+  return { ...model, entrance: { ...model.entrance, ...fields } };
+};
+
+test('an entrance\'s scene, time, clear colour and widest aspect are read (absent in an older model), and anything else is refused', () => {
+  const entrance = parseDynamicModel(entranceWith({
+    end: 12.4, voiceAt: 2, background: [0.338, 0.338, 0.338], maxAspect: 2,
+    layers: { file: 'entrance/layers.json', bytes: 10, sha256: '0'.repeat(64) },
+  })).entrance!;
+  assert.equal(entrance.end, 12.4);
+  assert.deepEqual(entrance.background, [0.338, 0.338, 0.338]);
+  assert.equal(entrance.maxAspect, 2);
+  assert.deepEqual(entrance.layers, { file: 'entrance/layers.json' });
+  // An older model: none of them, and the entrance plays as before.
+  const older = parseDynamicModel(modelWith(RED_COUNTESS)).entrance!;
+  assert.deepEqual([older.end, older.background, older.maxAspect, older.layers], [null, null, null, null]);
+  assert.equal(parseDynamicModel(entranceWith({ end: null, background: null, maxAspect: null, layers: null })).entrance!.layers, null);
+  // The scene's file lies in the folder's own entrance/ and nowhere else: never up, across, absolute or elsewhere.
+  for (const file of ['layers.json', '../entrance/layers.json', 'entrance/../layers.json', 'entrance/sub/layers.json', '/entrance/layers.json',
+    'https://example.com/entrance/layers.json', 'other/layers.json', 'entrance/layers.webp', 'entrance/.json']) {
+    assert.throws(() => parseDynamicModel(entranceWith({ layers: { file } })), /entrance layers/, file);
+  }
+  for (const [fields, message] of [[{ end: 0 }, /entrance end/], [{ end: '12' }, /entrance end/], [{ background: [1, 1] }, /entrance background/],
+    [{ background: [0, 0, 2] }, /entrance background/], [{ maxAspect: 0.5 }, /entrance maxAspect/], [{ maxAspect: Infinity }, /entrance maxAspect/]] as const) {
+    assert.throws(() => parseDynamicModel(entranceWith(fields)), message, JSON.stringify(fields));
+  }
+  // The prefabs' template grey clears to the backdrop; a colour of the scene's own is kept.
+  assert.equal(entranceBackground({ background: [0.338, 0.338, 0.338] }), null);
+  assert.equal(entranceBackground({ background: [0.337, 0.337, 0.337] }), null);
+  assert.equal(entranceBackground({ background: null }), null);
+  assert.deepEqual(entranceBackground({ background: [1, 1, 1] }), [1, 1, 1]);
+  assert.deepEqual(entranceBackground({ background: [0.761, 0.552, 0.457] }), [0.761, 0.552, 0.457]);
+});
+
+test('the illustration takes over when the game does: at `end`, or a beat after the fades cover the screen, never a long flat hold', () => {
+  // Red Countess: white full from 21.867 s; the model says 22.333 (its Start's end).
+  const camera = parseDynamicModel(modelWith(RED_COUNTESS)).entrance!.camera!;
+  assert.ok(Math.abs(coveredFrom(camera, 22.333)! - 21.867) < 1 / 60 + 1e-9);
+  assert.equal(coveredFrom(camera, 10), null, 'not covered there');
+  assert.equal(coveredFrom(camera, 3.8)! <= 3.6 + 1 / 60, true, 'the dip to black is covered from 3.6 s');
+  assert.equal(entranceTime({ camera, end: 22.333 }, 22.333), 22.333);
+  // One More Story: its Start runs 15.5 s, its controller hands over at 12.4 s; the white is full from about 11.27 s.
+  const story = { ...RED_COUNTESS, fades: [{ color: [1, 1, 1] as [number, number, number], keys: [[0, 0], [10, 0], [11.267, 1], [15.5, 1]] as [number, number][] }] };
+  const storyCamera = parseDynamicModel(modelWith(story)).entrance!.camera!;
+  assert.equal(entranceTime({ camera: storyCamera, end: 12.4 }, 15.5), 12.4);
+  // Published before `end`: a beat after the white closes, not 4.2 s of white.
+  const derived = entranceTime({ camera: storyCamera, end: null }, 15.5);
+  assert.ok(Math.abs(derived - (11.267 + COVERED_BEAT)) < 1 / 60 + 1e-9, String(derived));
+  // W Dali: the controller says 16.5 s, after Start's 14.667, the white full from 14.33 s: a beat after it, past Start's end.
+  const dali = parseDynamicModel(modelWith({ ...story, fades: [{ color: [1, 1, 1], keys: [[0, 0], [13.5, 0], [14.333, 1], [16.5, 1]] }] })).entrance!.camera!;
+  const leave = entranceTime({ camera: dali, end: 16.5 }, 14.667);
+  assert.ok(leave >= 14.667 && leave <= 14.333 + COVERED_BEAT + 1 / 60, String(leave));
+  // Passenger: 14.5 s, Start 11.667, its fades cover from 13.47: the skeleton holds its last pose until a beat after.
+  const passenger = parseDynamicModel(modelWith({ ...story, fades: [{ color: [1, 1, 1], keys: [[0, 0], [12.5, 0], [13.467, 1], [14.5, 1]] }] })).entrance!.camera!;
+  assert.ok(Math.abs(entranceTime({ camera: passenger, end: 14.5 }, 11.667) - (13.467 + COVERED_BEAT)) < 1 / 60 + 1e-9);
+  // No fade covers the end (a white-out drawn by the scene's own layers, or a cut): the model's time, else Start's end.
+  const plain = parseDynamicModel(modelWith({ ...RED_COUNTESS, fades: [] })).entrance!.camera!;
+  assert.equal(entranceTime({ camera: plain, end: 18 }, 17.667), 18);
+  assert.equal(entranceTime({ camera: plain, end: null }, 17.667), 17.667);
+  assert.equal(entranceTime({ camera: null, end: null }, 9), 9);
+});
+
+test('an entrance fills the whole view: the camera\'s height kept, its width from the view, capped at its widest aspect and banded on a portrait phone', () => {
+  const view = { x: 10, y: 20, height: 800, roll: 3 };
+  // 16:10: the whole view is the frame.
+  assert.deepEqual(entranceFrame(view, { width: 1440, height: 900 }, null), { view, frame: { x: 0, y: 0, width: 1440, height: 900 } });
+  // Wider than the scene was made for: the frame narrows to it (centred); the camera's height still fills the view.
+  const wide = entranceFrame(view, { width: 2400, height: 900 }, 2);
+  assert.deepEqual(wide.frame, { x: 300, y: 0, width: 1800, height: 900 });
+  assert.equal(wide.view.height, 800);
+  // A portrait phone: the frame takes the width at MIN_ENTRANCE_ASPECT, a band across the middle, and the view shows more above and below.
+  const phone = entranceFrame(view, { width: 390, height: 844 }, null);
+  assert.equal(phone.frame.width, 390);
+  assert.ok(Math.abs(phone.frame.height - 390 / MIN_ENTRANCE_ASPECT) < 1e-9);
+  assert.ok(Math.abs(phone.frame.y - (844 - 390 / MIN_ENTRANCE_ASPECT) / 2) < 1e-9);
+  assert.ok(Math.abs(phone.view.height - 800 * 844 / (390 / MIN_ENTRANCE_ASPECT)) < 1e-9);
+});
+
+test('the picture in the box, drawn over the whole view, lies exactly where it lay: the settle ends without a jump', () => {
+  const box = { x: 200, y: 50, width: 800, height: 600 }, full = { x: 0, y: 0, width: 1440, height: 900 };
+  // A world point's place on screen, through a view over a rectangle (y up in the world, down on screen).
+  const onScreen = (v: { x: number; y: number; height: number; roll: number }, area: typeof box, px: number, py: number) => {
+    const unit = v.height / area.height, r = (v.roll * Math.PI) / 180;
+    const dx = px - v.x, dy = py - v.y;
+    const right = (dx * Math.cos(r) + dy * Math.sin(r)) / unit, up = (-dx * Math.sin(r) + dy * Math.cos(r)) / unit;
+    return [area.x + area.width / 2 + right, area.y + area.height / 2 - up];
+  };
+  for (const view of [{ x: -30, y: 797, height: 1617, roll: 0 }, { x: 5, y: 9, height: 400, roll: -10 }]) {
+    const over = viewOver(view, box, full);
+    for (const [px, py] of [[0, 0], [300, -200], [-700, 1200]]) {
+      const [ax, ay] = onScreen(view, box, px, py), [bx, by] = onScreen(over, full, px, py);
+      assert.ok(Math.abs(ax - bx) < 1e-6 && Math.abs(ay - by) < 1e-6, `${JSON.stringify(view)} (${px}, ${py}): ${ax},${ay} vs ${bx},${by}`);
+    }
+  }
 });
 
 /* --- particle runs -------------------------------------------------------------------- */

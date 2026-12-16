@@ -420,6 +420,10 @@
      as the still picture under it does (components/skins/DynamicArtwork.tsx, skins.css);
      the picture's own transition predates this file (MOTION_LEGACY). */
   .skin-zoom-canvas { transition: transform 0.05s linear; }
+  /* An entrance comes up out of the dark as it takes the whole view (DynamicArtwork's data-full), rather than
+     cutting in over the picture; the hand-over back into the picture's box is drawn by the player. */
+  .skin-zoom-bleed[data-full] { animation: skin-zoom-bleed-in 0.35s var(--ease) backwards; }
+  @keyframes skin-zoom-bleed-in { from { opacity: 0; } }
 
   /* --- LIVE: the dot blinks (option A's, exactly) --------------------------------- */
   .badge-live::before {
