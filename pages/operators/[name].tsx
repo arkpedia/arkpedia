@@ -1720,11 +1720,11 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                     <div className="op-sticky-meta">
                       {/* A trait that changes starts each promotion on its own line under "Trait:". */}
                       <span>
-                        {text('profile.trait')} {traitLines[0]?.stage && <br />}
+                        <b>{text('profile.trait')}</b> {traitLines[0]?.stage && <br />}
                         {traitLines.length ? <OperatorTraitLines lines={traitLines} highlight={false} /> : '—'}
                       </span>
                       <span>
-                        {text('profile.obtain')} {howToObtainDisplay ?? text('page.unknown')}
+                        <b>{text('profile.obtain')}</b> {howToObtainDisplay ?? text('page.unknown')}
                         {releaseLabel && (
                           <span className="op-release-countdown"> ({releaseLabel})</span>
                         )}
