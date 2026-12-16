@@ -322,7 +322,7 @@ export function sectionCensus(options: { stacks: boolean }): SectionCensus {
     };
     /** Whether anything from the leading node up to `top` centres or end-aligns it: a
      *  tile (a column that centres an icon over its label: the technique, material and
-     *  character tiles), or a centring box at least half the stack's width. A control
+     *  character tiles, or the one-column grid /farming's share row heights through), or a centring box at least half the stack's width. A control
      *  centred alone in a small cell (the select-all box in a 40px cell) is an indent, not
      *  a centred layout. An auto margin end-aligns whatever its width. */
     const aligned = (node: Element, top: Element, span: number) => {
@@ -331,7 +331,7 @@ export function sectionCensus(options: { stacks: boolean }): SectionCensus {
         const typed = (el as Element & { computedStyleMap?: () => { get: (p: string) => { toString: () => string } | undefined } }).computedStyleMap?.();
         return typed?.get('margin-left')?.toString() === 'auto';
       };
-      const tile = (el: Element) => { const t = cs(el); return t.display.includes('flex') && t.flexDirection.startsWith('column') && ['center', 'safe center'].includes(t.alignItems) && Array.from(el.children).filter(visible).length >= 2; };
+      const tile = (el: Element) => { const t = cs(el); const column = t.display.includes('flex') ? t.flexDirection.startsWith('column') && t.alignItems : t.display.includes('grid') && !board(el) && t.justifyItems; return ['center', 'safe center'].includes(column || '') && Array.from(el.children).filter(visible).length >= 2; };
       for (let x: Element | null = node; x; x = x.parentElement) {
         const s = cs(x);
         if (['center', 'right', 'end', '-webkit-center'].includes(s.textAlign) && wide(x)) return true;
