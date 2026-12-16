@@ -3,6 +3,7 @@ import InfoPopover from '@/components/ui/InfoPopover';
 import { paradoxAvailability, stageRewardSanity } from '@/lib/pulls/rewardOverview';
 import type { Roster } from '@/lib/planner/roster';
 import { RewardAmount } from './RewardAmount';
+import Image from '@/components/content/ContentImage';
 import DoneStamp, { useStampArrival } from '@/components/ui/DoneStamp';
 import { usePressed } from '@/lib/ui/usePressed';
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -37,7 +38,14 @@ export function PastRewards(props: Parameters<typeof PastRewardsList>[0]) {
   return <OfficialStoryTitlesProvider><PastRewardsList {...props} /></OfficialStoryTitlesProvider>;
 }
 
-function PastRewardsList({ backlog, dropped, doneKeys, doneEvents, annihilationDone, onKeys, onEvents, onAnnihilation, imported, cleared, operatorBuilds, layout }: {
+/** A Paradox Simulation's operator, as the game's square portrait: a box that keeps its place
+ *  without one, and stays empty rather than show a broken image. The row names the operator. */
+function ParadoxPortrait({ src }: { src: string | undefined }) {
+  const [failed, setFailed] = useState(false);
+  return <span className="pulls-past-portrait" aria-hidden="true">{src && !failed && <Image src={src} width={32} height={32} alt="" onError={() => setFailed(true)} />}</span>;
+}
+
+function PastRewardsList({ backlog, dropped, doneKeys, doneEvents, annihilationDone, onKeys, onEvents, onAnnihilation, imported, cleared, operatorBuilds, operatorIcons, layout }: {
   backlog: BacklogSources;
   dropped: Readonly<Record<string, number>>;
   doneKeys: Set<string>; doneEvents: Set<string>; annihilationDone: boolean;
@@ -48,6 +56,8 @@ function PastRewardsList({ backlog, dropped, doneKeys, doneEvents, annihilationD
    *  the Reward Tracker, every group a section of the page. */
   layout: 'popup' | 'page';
   operatorBuilds?: Roster;
+  /** The Paradox Simulations' operator portraits by operator id, on the page (lib/pulls/rewardIcons.ts). */
+  operatorIcons?: Readonly<Record<string, string>>;
 }) {
   const officialNames = useOfficialRecordNames();
   const text = useSiteText(PULLS_TEXT);
@@ -152,8 +162,11 @@ function PastRewardsList({ backlog, dropped, doneKeys, doneEvents, annihilationD
           <label className="check pulls-past-check"><input type="checkbox" checked={done} onChange={(event) => setCompleted(group, [item.id], event.target.checked)} /><span className="visually-hidden">{text('claims.itemLabel', { name: item.name })}</span></label>
           {staged
             ? <button type="button" className="btn-bare pulls-past-name" aria-expanded={detail === key} onClick={() => setDetail(detail === key ? null : key)}>{officialNames.operator(item.name) ?? officialNames.eventName(item.name)}</button>
-            : <span className="pulls-past-name">{officialNames.operator(item.name) ?? officialNames.eventName(item.name)}{availability && <small className="pulls-paradox-requirement">{paradoxNote(availability, done)}</small>}</span>}
-          <span className="pulls-past-amount">{done ? '✓' : item.certs && !item.amount ? text('past.certs', { count: item.certs }) : <>
+            : availability && operatorIcons
+              ? <span className="pulls-past-name pulls-past-paradox"><ParadoxPortrait key={item.operatorId} src={item.operatorId ? operatorIcons[item.operatorId] : undefined} />
+                  <span>{officialNames.operator(item.name) ?? officialNames.eventName(item.name)}<small className="pulls-paradox-requirement">{paradoxNote(availability, done)}</small></span></span>
+              : <span className="pulls-past-name">{officialNames.operator(item.name) ?? officialNames.eventName(item.name)}{availability && <small className="pulls-paradox-requirement">{paradoxNote(availability, done)}</small>}</span>}
+          <span className="pulls-past-amount">{done ? '✓' : item.certs && !item.amount ? layout === 'page' ? <CertAmount count={item.certs} label={text('past.certs', { count: item.certs })} /> : text('past.certs', { count: item.certs }) : <>
             {layout === 'page' ? <RewardAmount iconOnly resource={group.unit} amount={item.amount} /> : text(group.unit === 'op' ? 'past.amountOp' : 'past.amountOrundum', { amount: formatNumber(item.amount) })}
             {layout === 'page' && group.unit === 'op' && (sanity === null ? <small title={text('past.sanityMissing')}>{text('past.sanityUnknown')}</small> : <RewardAmount iconOnly resource="sanity" amount={sanity} />)}
           </>}</span>
@@ -187,4 +200,13 @@ function AllClaimed({ done, stamped, pressed, text, stamp }: { done: boolean; st
   const arrive = useStampArrival(done && stamped, pressed);
   if (!done) return null;
   return <p className="hint pulls-past-empty pulls-past-claimed">{stamped && <DoneStamp arrive={arrive}>{stamp}</DoneStamp>}{text}</p>;
+}
+
+/** An Annihilation's yellow certificates, as the page's other amounts are: the game's icon and the
+ *  number, its words for a screen reader and the pointer. Yellow certs are Distinction Certificates. */
+function CertAmount({ count, label }: { count: number; label: string }) {
+  return <span className="pulls-reward-amount" title={label}>
+    <Image src="/material-icons/Distinction%20Certificate.webp" width={24} height={24} alt="" />
+    <span aria-hidden="true">{formatNumber(count)}</span><span className="visually-hidden">{label}</span>
+  </span>;
 }

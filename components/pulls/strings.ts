@@ -392,8 +392,9 @@ export const PULLS_TEXT = defineText('pulls', 'Pull planner and Reward Tracker',
   'tracker.permits': 'Headhunting permits',
   'tracker.pullsUnconverted': 'Pulls (OP unconverted)',
   'tracker.pullsConverted': 'Pulls (OP converted)',
-  // {sanity} is the sanity figure, set in bold.
-  'tracker.sanity': 'Remaining sanity: {sanity} · One successful clear per unfinished stage; excludes retries, farming and unlock costs. Pull totals include headhunting permits.',
+  // The strip under the totals: the label before the sanity figure, then what it counts.
+  'tracker.sanityLabel': 'Remaining sanity:',
+  'tracker.sanityNote': 'One successful clear per unfinished stage; excludes retries, farming and unlock costs. Pull totals include headhunting permits.',
   'tracker.sanityUnavailable': 'Unavailable for some stages',
   'tracker.exclusions': 'Stage exclusions',
   'tracker.exclusionsAbout': 'About stage exclusions',

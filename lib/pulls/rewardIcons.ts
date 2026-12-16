@@ -35,3 +35,18 @@ export function rewardTrackerArt(rewards: FreeReward[], icons: Record<string, st
   if (icons) return { rewardIcons: icons, ...(release ? { __contentRelease: release } : {}) };
   return { rewardIcons: freeRewardIcons(rewards), ...(release ? { __contentRelease: { ...release, assets: { ...release.assets, 'arkpedia-image-assets': revisions['arkpedia-image-assets'] } } } : {}) };
 }
+
+/** Each Paradox Simulation's operator, as the game's square portrait, by the operator's id: only
+ *  portraits the image repository has published. Read from the shipped operator catalogue in
+ *  finalize, so a release from before this has them too and /pulls, which lists the same stages
+ *  as text, carries none. */
+export async function paradoxPortraits(paradox: readonly { operatorId?: string }[] | undefined): Promise<Record<string, string>> {
+  const { communityOperators } = await import('@/lib/community/catalogues');
+  const icons = new Map((await communityOperators()).flatMap(op => (op.noPortrait ? [] : op.charIds.map(id => [id, op.icon] as const))));
+  const portraits: Record<string, string> = {};
+  for (const { operatorId } of paradox ?? []) {
+    const icon = operatorId ? icons.get(operatorId) : undefined;
+    if (operatorId && icon && publicFileExists(decodeURIComponent(icon))) portraits[operatorId] = icon;
+  }
+  return portraits;
+}

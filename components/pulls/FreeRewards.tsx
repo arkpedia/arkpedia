@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import SegmentedControl from '@/components/ui/SegmentedControl';
+import SearchInput from '@/components/ui/SearchInput';
 import InfoPopover from '@/components/ui/InfoPopover';
 import { welfarePriority } from '@/lib/pulls/welfarePriority';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
@@ -60,7 +61,7 @@ export default function FreeRewards({ rewards, icons, done, locked, onKeys, now,
     <h2 id="free-rewards-title">{text('free.title')}</h2>
     <p className="hint">{text('free.intro')}</p>
     <div className="free-rewards-filters">
-      <input type="search" aria-label={text('free.search')} placeholder={text('free.searchPlaceholder')} value={query} onChange={event => { setQuery(event.target.value); setLimits({}); }} />
+      <SearchInput className="free-rewards-search" label={text('free.search')} placeholder={text('free.searchPlaceholder')} value={query} onChange={value => { setQuery(value); setLimits({}); }} />
       <SegmentedControl label={text('free.status')} value={show} onChange={value => { setShow(value); setLimits({}); }} options={[{ value: 'all', label: text('show.all') }, { value: 'unclaimed', label: text('show.unclaimed') }, { value: 'claimed', label: text('show.claimed') }, { value: 'unknown', label: text('show.unknown') }]} />
       <label className="check"><input type="checkbox" checked={upcoming} onChange={event => { setUpcoming(event.target.checked); setLimits({}); }} />{text('free.includeUpcoming')}</label>
     </div>
