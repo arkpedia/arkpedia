@@ -86,7 +86,10 @@ export default function ChangelogPage() {
             <div className="changelog-groups">
             {CHANGELOG_KINDS.map((kind) => entry[kind]?.length ? (
               <div key={kind} className={`changelog-group is-${kind}`}>
-                <h3>{t(`kind.${kind}`)}</h3>
+                <div className="changelog-group-head">
+                  <h3>{t(`kind.${kind}`)}</h3>
+                  <span className="changelog-group-count">{entry[kind]!.length}</span>
+                </div>
                 <ul>{entry[kind]!.map((item, index) => <Item key={`${item.title}-${index}`} item={item} />)}</ul>
               </div>
             ) : null)}

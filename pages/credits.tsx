@@ -67,7 +67,7 @@ export default function CreditsPage() {
 
         <section className="op-section" aria-labelledby="credits-arkpedia">
           <h2 id="credits-arkpedia">{t('credits.own')}</h2>
-          <ul className="credits-list is-links">
+          <ul className="credits-list">
             {OWN_REPOSITORIES.map((href) => <li key={href}><Links links={[href]} /></li>)}
           </ul>
         </section>
