@@ -78,6 +78,29 @@ test('a rotating pool keeps Global\'s name and art, and so does a record the two
   assert.equal(officialBanner(table, 'ja', 'Other Pool'), null);
 });
 
+test('an event or banner announced before its client lists it takes its own server\'s name and art', () => {
+  const art = { url: 'https://ark-jp-static-online.yo-star.com/announce/images/n.png', sha1: 'n', path: 'regional-board-art/jp/n.webp' };
+  const jp = (rest: Partial<RegionalWindow>) => window({ startAt: '2026-12-17T07:00:00.000Z', status: 'announced', localName: '確定せし混沌', art, ...rest });
+  const en = window({ startAt: '2026-12-17T15:00:00.000Z', status: 'announced' });
+  const at = (own: RegionalWindow, global: RegionalWindow = en, name = 'Deterministic Chaos'): RegionalSchedules => ({ version: 1, servers: {
+    en: { sources: {}, events: { [name]: { ...global, activityId: 'act21mini' } }, banners: { [name]: global } }, jp: { sources: {}, events: { [name]: own }, banners: { [name]: own } } } } as RegionalSchedules);
+  const shown = { name: '確定せし混沌', art: art.url };
+  assert.deepEqual(officialBanner(at(jp({})), 'ja', 'Deterministic Chaos'), shown);
+  assert.deepEqual(officialEvent(at(jp({})), 'ja', 'Deterministic Chaos'), shown);
+  assert.deepEqual(serverBannerPresentation(jp({}), en, 'jp', 'Deterministic Chaos'), { name: '確定せし混沌', art: `/${art.path}`, lang: 'ja' });
+  // Another run of the name, a date only datamined, and an id that differs are not this record.
+  for (const other of [jp({ startAt: '2026-12-19T07:00:00.000Z' }), jp({ status: 'datamined' }), jp({ poolId: 'LIMITED_JP_1_0_1' })]) {
+    assert.equal(officialBanner(at(other), 'ja', 'Deterministic Chaos'), null);
+    assert.equal(serverBannerPresentation(other, en, 'jp', 'Deterministic Chaos').art, undefined);
+  }
+  for (const name of ['Standard Pool #182 (Global)', 'Kernel #68 (Global)']) {
+    assert.equal(officialBanner(at(jp({}), en, name), 'ja', name), null, name);
+    assert.equal(serverBannerPresentation(jp({}), en, 'jp', name).art, undefined, name);
+  }
+  assert.equal(officialBanner(at(jp({}), en, '[jo] Joint Operation 23'), 'ja', '[jo] Joint Operation 23'), null);
+  assert.equal(serverBannerPresentation(jp({ localName: '連合作戦' }), en, 'jp', '[jo] Joint Operation 23').name, '連合作戦 #23');
+});
+
 test('over the real table no tagline is ever said as a banner\'s name', () => {
   const real = JSON.parse(fs.readFileSync('data/regional-schedules.json', 'utf8')) as RegionalSchedules;
   for (const [lang, server] of [['ja', 'jp'], ['ko', 'kr']] as const) {

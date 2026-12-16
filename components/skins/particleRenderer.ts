@@ -1,6 +1,7 @@
 import type { spine as Spine } from '@/lib/vendor/spine-3.8/spine-webgl';
 import { powerOfTwo } from './webglTextures';
 import { animatedShader, dissolveK, mapOffset, type CustomFeature, type LayerShader, type LayerTexture, type ShaderMap } from '@/lib/skins/dynamicLayers';
+import { addsToFrame, isPremultiplied } from '@/lib/skins/particleData';
 import type { ParticleDocument, ParticleMaterial, ParticleSystemData } from '@/lib/skins/particleData';
 import {
   MAX_QUADS, MAX_VERTICES, PARTICLE_CONVENTIONS, VertexArray, customFeature, expandSystem, lerpMatrix, mirrored, quadIndices, type SystemFrame,
@@ -431,7 +432,8 @@ export function createParticleRenderer(context: Context, doc: ParticleDocument, 
       gl.uniform2f(program.uniform(`u_${prefix}Off`), offset[0], offset[1]);
     };
     gl.uniform4f(program.uniform('u_tint'), batch.tint[0], batch.tint[1], batch.tint[2], batch.tint[3]);
-    gl.uniform1f(program.uniform('u_add'), batch.material.material.blend === 'add' ? 1 : 0);
+    gl.uniform1f(program.uniform('u_add'), addsToFrame(batch.material.material.blend) ? 1 : 0);
+    gl.uniform1f(program.uniform('u_premultiplied'), isPremultiplied(batch.material.material.blend) ? 1 : 0);
     texture('u_main', batch.material.material.texture, white);
     const main = shader.main;
     gl.uniform4f(program.uniform('u_mainST'), main.st[0], main.st[1], main.st[2], main.st[3]);
@@ -498,7 +500,7 @@ export function createParticleRenderer(context: Context, doc: ParticleDocument, 
         if (program.in0 >= 0) { gl.enableVertexAttribArray(program.in0); gl.vertexAttribPointer(program.in0, 4, gl.FLOAT, false, stride, base + 20); }
         if (program.in1 >= 0) { gl.enableVertexAttribArray(program.in1); gl.vertexAttribPointer(program.in1, 4, gl.FLOAT, false, stride, base + 36); }
       }
-      if (batch.material.material.blend === 'add') gl.blendFunc(gl.ONE, gl.ONE);
+      if (addsToFrame(batch.material.material.blend)) gl.blendFunc(gl.ONE, gl.ONE);
       else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       if (batch.cull) {
         // Unity's front faces wind clockwise on screen; the canvas keeps y up, so its winding is the same.
