@@ -1,5 +1,10 @@
 # Release execution
 
+> **Superseded in staged mode.** Production runs staged Admin Releases
+> (`ARKPEDIA_APP_RELEASE_MODE=staged`): follow **Staged app builds** in
+> [admin-release-queue.md](admin-release-queue.md). This page describes the earlier
+> Preview-first, checked-main flow and applies only when that mode is in use.
+
 Keep the release moving through one immutable source and the existing checked-main
 owner. A green CI run, a published Preview and a healthy production deployment are
 different facts; verify each at its owning boundary, once.
