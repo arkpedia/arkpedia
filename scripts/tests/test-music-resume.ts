@@ -153,11 +153,14 @@ test('only explicit resets, privacy withdrawal and guarded startup recovery may 
   // Navigation and imports still keep playback mounted. Switching to the other edition's
   // site (Arkpedia <-> Arkpedia Endfield) is a different origin, so it leaves the document by
   // definition; it waits only for the reader's own press and its departure animation.
+  // The 500 page's Try again asks for the address in place first, and reloads only where the
+  // router cannot: the address failed again, or has a #hash it would only scroll to.
   assert.deepEqual(found.sort(), [
     'components/edition/EditionSwitch.tsx: location.assign(',
     'lib/account/resetData.ts: location.reload(',
     'lib/assets/pageAssetRecovery.ts: location.replace(',
     'lib/privacy/preferences.ts: location.reload(',
+    'pages/500.tsx: location.reload(',
     'pages/cookies.tsx: location.reload(',
   ], 'only explicit resets/privacy changes and guarded startup recovery may reload; navigation and imports must keep the document');
 });

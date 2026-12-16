@@ -22,8 +22,8 @@ export default function ServerErrorPage() {
   // load the address it is already at), and an address with a #hash it only scrolls. Both
   // reload the page, so a press always asks again.
   const retry = () => {
-    if (router.asPath.includes('#')) window.location.reload();
-    else router.replace(router.asPath).catch(() => window.location.reload());
+    const again = router.asPath.includes('#') ? Promise.reject() : router.replace(router.asPath);
+    again.catch(() => window.location.reload());
   };
   const places = usePlaces(PLACES);
   return (
