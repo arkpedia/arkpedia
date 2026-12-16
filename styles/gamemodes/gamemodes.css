@@ -304,7 +304,15 @@
 .gm-mode .gm-row { --gm-badge: 46px; min-height: 58px; }
 .gm-mode .gm-opwho { --gm-badge: 52px; gap: 11px; }
 .gm-mode .gm-sheethead { --gm-badge: 60px; }
-.gm-mode .gm-opname b { font-size: 15px; }
+.gm-mode .gm-opname b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 15px;
+  line-height: 1.25;
+  white-space: normal;
+}
 /* A 58px row holds two lines of name beside its portrait, so a long boss name wraps
    instead of ending at "'Samivilinn,' the R...". Two at most: the row never grows. */
 .gm-mode .gm-rowname {
@@ -560,8 +568,8 @@ a.terminal-row:is(:hover, :focus-visible) .gm-modemark { color: var(--teal); }
   flex: 0 0 auto;
   font-family: var(--font-mono);
   font-weight: 400;
-  font-size: 9px;
-  letter-spacing: 0.14em;
+  font-size: 11px;
+  letter-spacing: 0.08em;
   color: var(--text-faint);
 }
 .gm-co-launchrow {
