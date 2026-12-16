@@ -1,5 +1,6 @@
 import type { RegionalWindow } from '@/lib/time/regional';
 import type { GameServer } from '@/lib/time/servers.mjs';
+import { announcedBeforeClient, ROTATING_BANNER } from '@/lib/i18n/officialMaterial';
 
 const SERVER_LANGUAGE = { en: 'en', jp: 'ja', kr: 'ko', cn: 'zh-CN' } as const;
 
@@ -14,12 +15,14 @@ export function serverEventPresentation(window: RegionalWindow | undefined, serv
   return { name, art, lang: SERVER_LANGUAGE[server] };
 }
 
-/** Event banners have an explicit pool identity. For a rotating pool, only use an
+/** Event banners have an explicit pool identity, or none until the client lists them
+ *  (announcedBeforeClient). For a rotating pool, only use an
  *  announced Joint Operation mapped to the same canonical campaign and pool. */
 export function serverBannerPresentation(window: RegionalWindow | undefined, global: RegionalWindow | undefined, server: GameServer, name: string) {
   const pool = window?.poolId?.replace(`_${server.toUpperCase()}_`, '_EN_');
-  const sameCampaign = server === 'en' || (!!pool && pool === global?.poolId);
-  const eventBanner = /^(LIMITED|LINKAGE|SINGLE)_/.test(pool ?? '');
+  const early = server !== 'en' && announcedBeforeClient(window, global);
+  const sameCampaign = server === 'en' || early || (!!pool && pool === global?.poolId);
+  const eventBanner = /^(LIMITED|LINKAGE|SINGLE)_/.test(pool ?? '') || (early && !ROTATING_BANNER.test(name));
   const jointOperation = /^\[jo\] Joint Operation (\d+)$/.exec(name);
   const own = serverEventPresentation(sameCampaign && (eventBanner || (jointOperation && window?.status === 'announced')) ? window : undefined, server);
   if (!jointOperation || !own.name) return own;
