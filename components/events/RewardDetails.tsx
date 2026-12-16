@@ -34,6 +34,7 @@ type TicketDisplay = ReadonlyMap<string, {
   recordName?: string;
   pack?: string;
   paid?: string;
+  free?: string;
   windows?: string[];
 }>;
 const Details = createContext<{ tickets: Record<string, ResolvedTicket>; ticketDisplay?: TicketDisplay; open: (detail: Detail, trigger: HTMLElement) => void } | null>(null);
@@ -168,7 +169,7 @@ export function RewardDetailsProvider({ tickets, ticketDisplay, children, recomm
           {active.ticket.acquisition && (
             <p className="event-selector-dialog-source">
               <span className={`event-selector-acquisition event-selector-acquisition-${active.ticket.acquisition}`}>
-                {active.ticket.acquisition === 'paid' ? display?.paid ?? text('details.paid') : text('details.freeReward')}
+                {active.ticket.acquisition === 'paid' ? display?.paid ?? text('details.paid') : display?.free ?? text('details.freeReward')}
               </span>
               {active.ticket.acquisition === 'paid' && packName && (
                 <span className="hint" lang={display?.titleLang}>{packName}</span>
@@ -201,7 +202,8 @@ export function RewardDetailsProvider({ tickets, ticketDisplay, children, recomm
   </Details.Provider>;
 }
 
-export function RewardClick({ name, label, className, children }: { name: string; label?: string | null; className: string; children: ReactNode }) {
+/** `describedBy`: the id of the card's own text, read after its name (the label replaces it). */
+export function RewardClick({ name, label, className, describedBy, children }: { name: string; label?: string | null; className: string; describedBy?: string; children: ReactNode }) {
   const details = useContext(Details);
   const officialNames = useOfficialRecordNames();
   const text = useSiteText(EVENT_TEXT);
@@ -209,7 +211,7 @@ export function RewardClick({ name, label, className, children }: { name: string
   const shown = details?.ticketDisplay?.get(name)?.name ?? label ?? officialNames.rewardName(name);
   const ticket = details?.tickets[name];
   if (!ticket) return <span className={className} title={shown}>{children}</span>;
-  return <button type="button" className={`${className} btn-bare event-ticket-trigger`} title={shown} aria-label={text('details.selectable', { name: shown })} aria-haspopup="dialog" onClick={e => details!.open({ name, ticket }, e.currentTarget)}>{children}<span className="event-ticket-open" aria-hidden="true">↗</span></button>;
+  return <button type="button" className={`${className} btn-bare event-ticket-trigger`} title={shown} aria-label={text('details.selectable', { name: shown })} aria-describedby={describedBy} aria-haspopup="dialog" onClick={e => details!.open({ name, ticket }, e.currentTarget)}>{children}<span className="event-ticket-open" aria-hidden="true">↗</span></button>;
 }
 
 export function PackButton({ pack, source, children, framed = true }: { pack: CosmeticPack; source: string; children: ReactNode; framed?: boolean }) {

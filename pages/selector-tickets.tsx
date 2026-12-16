@@ -3,7 +3,9 @@ import type { SuperMetaOperator } from '@/lib/selectors/scoring';
 import DataLink from '@/components/account/DataLink';
 import PageMeta from '@/components/layout/PageMeta';
 import Link from 'next/link';
-import { useCallback, useContext, useMemo } from 'react';
+import { useCallback, useContext, useMemo, useState } from 'react';
+import { moveButtonFocus } from '@/lib/ui/moveButtonFocus';
+import { useHeightFloor } from '@/components/ui/useHeightFloor';
 import { SiteTextContext, useSiteText } from '@/lib/i18n/useSiteText';
 import { SELECTORS_TEXT } from '@/components/selectors/strings';
 import { slot, withSlots } from '@/components/pulls/withSlots';
@@ -22,6 +24,7 @@ import { recommendation, ratingPoints, wordScore, type ScoreLine } from '@/lib/s
 import { eventTitle } from '@/lib/events/eventName.mjs';
 import { useReaderClock } from '@/lib/time/readerClock';
 import SelectorPersonalization, { andList, useSelectorPreferences } from '@/components/selectors/SelectorPersonalization';
+import SelectorFaces, { selectorFaces } from '@/components/selectors/SelectorFaces';
 
 type Catalogue = ReturnType<typeof buildSelectorCatalogue>;
 type Props = Catalogue & { now: number };
@@ -68,7 +71,7 @@ export default function SelectorTickets({ cards, tickets, candidates, now }: Pro
     ] : confirmed && [PREVIEW_NAME, STANDARD_NAME, KERNEL_NAME].includes(card.name)
       ? [t('offer.sale', { start, end: saleEnd })] : undefined;
     const recordName = confirmed && card.name === PREVIEW_NAME ? STANDARD_NAME : card.name;
-    return [card.name, { name, title, titleLang, recordName, pack, event, pair, windows, paid: t('card.paid') }] as const;
+    return [card.name, { name, title, titleLang, recordName, pack, event, pair, windows, paid: t('card.paid'), free: t('card.free') }] as const;
   })), [cards, tickets, official, lang, t]);
   const wordLine = useCallback((line: ScoreLine) => t(`line.${line.kind}`, { count: line.count ?? 0 }), [t]);
   const scores = useMemo(() => Object.fromEntries(candidates.map(op => [op.name, wordScore(recommendation(op, candidates, account?.operators ?? null, preferences, superMeta), wordLine)])), [candidates, account, preferences, superMeta, wordLine]);
@@ -76,40 +79,72 @@ export default function SelectorTickets({ cards, tickets, candidates, now }: Pro
   const customized = !preferences.kukkikazeRating || !preferences.communityRating || !preferences.mainSkills || preferences.subSkills || preferences.likesIS || preferences.likesRA || ['arts', 'trueDamage', 'gameDestroyer', 'reveal'].some(key => preferences[key as keyof typeof preferences] !== null);
   const lead = t(customized ? 'note.customized' : account ? 'note.account' : 'note.base');
   const note = missingRatings ? t('note.joined', { note: lead, missing: t('note.missing') }) : lead;
+  // Closing the score rules at the foot of the page must not pull the page up under the
+  // reader. The floor works in a render, so the disclosure opens and closes through state.
+  const floor = useHeightFloor('/selector-tickets');
+  const [rulesOpen, setRulesOpen] = useState(false);
   return <>
     <PageMeta title={t('page.title')} description={t('page.description')} path="/selector-tickets" />
     <PageHeader eyebrow={t('page.eyebrow')} title={t('page.title')} sub={t('page.sub')} />
     <main>
-      <div className="selector-account">
-        <p>{account ? withSlots(t('account.using', { doctor: slot('doctor'), server: account.server.toUpperCase() }), { doctor: <strong>{account.doctor ?? t('account.unnamed')}</strong> }) : t('account.import')}</p>
+      <div ref={floor.ref}>
+      <div className="panel selector-account">
+        <p>{account ? <><span>{withSlots(t('account.using', { doctor: slot('doctor') }), { doctor: <strong>{account.doctor ?? t('account.unnamed')}</strong> })}</span>
+          <span className="selector-account-server">{account.server.toUpperCase()}</span></> : t('account.import')}</p>
         {account ? <Link prefetch={false} href="/account" className="btn btn-sm">{t('account.manage')}</Link> : <DataLink />}
       </div>
-      {missingRatings && <p className="hint" role="status">{t('missingRatings')}</p>}
+      {missingRatings && <p className="selector-note" role="status">{t('missingRatings')}</p>}
       <RewardDetailsProvider tickets={tickets} ticketDisplay={displayTickets} recommendations={scores} recommendationNote={note} recommendationSettings={<SelectorPersonalization candidates={candidates} ownedNames={account?.operators ?? null} preferences={preferences} onChange={setPreferences} />}>
-        <div className="selector-cards">{visibleCards.map(card => {
+        <div className="selector-cards" onKeyDown={moveButtonFocus}>{visibleCards.map((card, index) => {
           const display = displayTickets.get(card.name)!;
+          const ticket = tickets[card.name];
           const labelKey = cardLabelKeys.get(card.label);
-          const label = labelKey ? t(labelKey) : card.label;
+          // The tags say how the ticket is had and where, so the source line and the title do not.
+          const acquisition = ticket?.acquisition ?? card.kind;
           const source = display.pair ? t('card.poolGift') : card.event && display.event
-            ? display.pack ? t('card.eventPack', { event: display.event, pack: display.pack }) : t('card.eventFree', { event: display.event })
+            ? display.pack ? t('card.eventPack', { event: display.event, pack: display.pack }) : display.event
             : card.name === 'Top Operator Transfer Permit - Starter' ? t('card.beginnerReward')
             : display.pack ?? (display.event ? t('card.eventLoginGift', { event: display.event }) : t('card.loginGift'));
-          return <RewardClick key={card.name} name={card.name} className="selector-card">
+          const faces = ticket ? selectorFaces(ticket, scores) : null;
+          const id = `selector-card-${index}`;
+          return <RewardClick key={card.name} name={card.name} className="lift selector-card" describedBy={id}>
             <span className="selector-card-art">{card.imagePath && <Image src={card.imagePath} alt="" width={180} height={140} />}</span>
-            <span className="selector-card-body"><strong>{card.region === 'CN' ? t('card.cn', { label }) : label}</strong>
-            <span lang={display.titleLang}>{display.title}</span>
-            <span className="hint">{source}</span>
-            <span className="selector-card-action">{t('card.view')}</span></span>
+            <span className="selector-card-body" id={id}>
+              <span className="selector-card-tags">
+                {acquisition && <span className={`event-selector-acquisition event-selector-acquisition-${acquisition}`}>{acquisition === 'paid' ? display.paid : display.free}</span>}
+                {card.region === 'CN' && <span className="event-selector-acquisition selector-card-region">{card.region}</span>}
+              </span>
+              <strong className="selector-card-title">{labelKey ? t(labelKey) : card.label}</strong>
+              <span className="selector-card-name" lang={display.titleLang}>{display.title}</span>
+              <span className="selector-card-source">{source}</span>
+              {faces && <>
+                <SelectorFaces {...faces} names={op => official.operatorName(op.name)} more={count => `+${count}`} />
+                <span className="visually-hidden">{andList(lang, faces.faces.map(face => official.operatorName(face.op.name)))}</span>
+              </>}
+              <span className="selector-card-foot">
+                {ticket && <span className="selector-card-count">{t('card.count', { count: ticket.operators.length })}</span>}
+                <span className="selector-card-action">{t('card.view')} <span aria-hidden="true">→</span></span>
+              </span>
+            </span>
           </RewardClick>;
         })}</div>
       </RewardDetailsProvider>
-      <details className="selector-rules">
-        <summary>{t('rules.title')}</summary>
-        <p>{t('rules.ratings')}</p>
-        <p>{t('rules.components')}</p>
-        <p>{t('rules.coverage', { superMeta: superMeta.length > 0 ? t('rules.superMetaNamed', { names: andList(lang, superMeta.map(op => official.operatorName(op.name))) }) : t('rules.superMeta') })}</p>
-        <p>{t('rules.pools')}</p>
+      <details className="panel selector-rules" open={rulesOpen} onToggle={event => setRulesOpen(event.currentTarget.open)}>
+        <summary onClick={event => { event.preventDefault(); setRulesOpen(open => !open); }}><span>{t('rules.title')}</span><span className="selector-rules-tag">{t('rules.tag')}</span></summary>
+        <div className="selector-rules-body">
+          <p className="selector-rules-bands">
+            <span className="selector-score-great">{t('rules.band.great')}</span>
+            <span className="selector-score-middle">{t('rules.band.middle')}</span>
+            <span className="selector-score-negative">{t('rules.band.negative')}</span>
+          </p>
+          <p>{t('rules.ratings')}</p>
+          <p>{t('rules.components')}</p>
+          <p>{t('rules.coverage', { superMeta: superMeta.length > 0 ? t('rules.superMetaNamed', { names: andList(lang, superMeta.map(op => official.operatorName(op.name))) }) : t('rules.superMeta') })}</p>
+          <p>{t('rules.pools')}</p>
+        </div>
       </details>
+      {floor.spacer}
+      </div>
     </main>
   </>;
 }
