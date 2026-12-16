@@ -46,6 +46,10 @@ export const CHANGELOG: ChangelogEntry[] = [
       title: 'Every event opening soon on the home page',
       detail: 'Events now lists all that open within a week, so two starting together both show, not just the first.',
       href: '/',
+    }, {
+      title: 'Japanese and Korean art for new events',
+      detail: 'In Japanese or Korean, an event or banner shows its own name and art as soon as that server announces it.',
+      href: '/',
     }],
   },
   {

@@ -37,8 +37,22 @@ const recordId = (window: RegionalWindow | undefined, server: GameServer): strin
 };
 const sameRecord = (own: RegionalWindow, ownServer: GameServer, global: RegionalWindow | undefined) => {
   const id = recordId(own, ownServer);
-  return id !== null && id === recordId(global, 'en');
+  return id !== null ? id === recordId(global, 'en') : announcedBeforeClient(own, global);
 };
+
+const DAY_MS = 86_400_000;
+/**
+ * A server's own notice, read before its client lists the event or banner: the row has no game id
+ * yet, and the content run joined it to this record by the notice's dates and kind. It stands for
+ * Global's record while both open within a day of each other (JP and KR open 8 hours earlier).
+ * Once the client lists it, the id decides.
+ */
+export const announcedBeforeClient = (own: RegionalWindow | undefined, global: RegionalWindow | undefined): boolean => !!own && !!global
+  && own.status === 'announced' && !own.poolId && !own.activityId && !own.modeId
+  && Math.abs(Date.parse(own.startAt) - Date.parse(global.startAt)) < DAY_MS;
+
+/** The site's names for the rotating pools (OWN_BANNER below), for a row with no pool id to say it. */
+export const ROTATING_BANNER = /\b(?:Standard Pool|Kernel|Joint Operation) #?\d/;
 
 /**
  * Pool kinds that are one banner everywhere: a limited, a crossover or an event's own banner has
@@ -66,10 +80,10 @@ export function officialEvent(table: RegionalSchedules | null | undefined, lang:
 }
 
 /** A banner's official name and art in `lang`, for a banner that is the same on every server
- *  (OWN_BANNER) and is the same pool as Global's row. Null keeps Global's. */
+ *  (OWN_BANNER) and is the same pool as Global's row, or its notice. Null keeps Global's. */
 export function officialBanner(table: RegionalSchedules | null | undefined, lang: string, name: string): OfficialMaterial | null {
   const server = materialServer(lang);
   const own = server ? table?.servers?.[server]?.banners?.[name] : undefined;
-  if (!server || !own?.poolId || !OWN_BANNER.test(own.poolId) || !sameRecord(own, server, table?.servers?.en?.banners?.[name])) return null;
+  if (!server || !own || !(own.poolId ? OWN_BANNER.test(own.poolId) : !ROTATING_BANNER.test(name)) || !sameRecord(own, server, table?.servers?.en?.banners?.[name])) return null;
   return material(own);
 }
