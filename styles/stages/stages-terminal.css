@@ -552,9 +552,11 @@
   color: var(--text-dim);
 }
 .terminal-lead-action::after { content: ' \2192'; }
-.terminal-lead:focus-visible :is(.terminal-lead-name, .terminal-lead-action) { color: var(--teal); }
+.terminal-lead:focus-visible .terminal-lead-name,
+.terminal-lead:focus-visible .terminal-lead-action { color: var(--teal); }
 @media (hover: hover) {
-  .terminal-lead:hover :is(.terminal-lead-name, .terminal-lead-action) { color: var(--teal); }
+  .terminal-lead:hover .terminal-lead-name,
+  .terminal-lead:hover .terminal-lead-action { color: var(--teal); }
 }
 
 /* Attention: what else is open, with how long it has left. The rows hold their art
@@ -587,6 +589,8 @@ a.terminal-row:is(:hover, :focus-visible) {
   background: var(--panel-2);
 }
 a.terminal-row:is(:hover, :focus-visible) .terminal-row-name { color: var(--teal); }
+/* A mode with no page keeps its row's dimmed ink (.gm-nopage, gamemodes.css). */
+div.terminal-row .terminal-row-name { color: inherit; }
 .terminal-row-art {
   position: relative;
   flex: 0 0 auto;
