@@ -71,7 +71,7 @@
 
 .stage-variant-badge, .stage-boss-badge, .stage-kind-badge {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   padding: 2px 5px;
@@ -119,7 +119,7 @@
 }
 .stage-stat-label {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-faint);
@@ -255,7 +255,7 @@
 }
 .stage-drop-sub {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-faint);
   white-space: nowrap;
   overflow: hidden;
@@ -449,7 +449,7 @@
 .stage-enemy-kv-label {
   color: var(--text-faint);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -564,7 +564,7 @@
 }
 .stage-list-col .stage-row-name { font-size: 12px; color: var(--text-dim); }
 .stage-list-col .stage-row-code { font-size: 13px; }
-.stage-list-col .stage-row-zone { font-size: 10px; color: var(--text-faint); }
+.stage-list-col .stage-row-zone { font-size: 11px; color: var(--text-faint); }
 /* One column, now that nothing sits to the right of the name. */
 .stage-list-col .stage-row { grid-template-columns: minmax(0, 1fr); }
 /* Selection is colour only, the hover's ring kept, so nothing moves when a row becomes the
@@ -674,7 +674,7 @@
    glyph beside it, and drawn in SVG user units, which the map scales with. */
 .stage-wait-label {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   paint-order: stroke;
   stroke: #0b0f14;
@@ -843,7 +843,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-faint);
   overflow: hidden;
   white-space: normal;
@@ -952,7 +952,7 @@
    path talking, not the game's own label. */
 .stage-card-node {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 400;
   color: rgb(255 255 255 / 0.72);
   align-self: center;
@@ -1004,7 +1004,7 @@
   .stage-card-code { font-size: 18px; right: 6px; }
   /* "Adverse Environment" whole on a card half a phone wide, down to 360
      (tests/browser/terminal-pages.spec.ts). */
-  .stage-card-code :is(.stage-boss-badge, .stage-variant-badge) { padding-inline: 4px; font-size: 10px; letter-spacing: 0; }
+  .stage-card-code :is(.stage-boss-badge, .stage-variant-badge) { padding-inline: 4px; font-size: 11px; letter-spacing: 0; }
   .stage-card-name { font-size: 11px; }
 }
 
@@ -1123,7 +1123,7 @@
   border-radius: var(--radius-frame);
   background: rgb(11 14 19 / 0.82);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.04em;
   color: rgb(255 255 255 / 0.72);
 }
@@ -1145,7 +1145,7 @@
 }
 .stage-hud-label {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.07em;
   /* A 55% white read 3.74:1 on the chip's 72% plate over light art; --scrim-ink 4.8:1. */
@@ -1266,7 +1266,7 @@
   .stage-hud-dp { gap: 5px; padding: 1px 7px 1px 6px; }
   .stage-hud-dp-value { font-size: 18px; }
   .stage-hud-dp .stage-stat-glyph { width: 15px; height: 15px; }
-  .stage-hud-limit { padding: 1px 6px; font-size: 10px; }
+  .stage-hud-limit { padding: 1px 6px; font-size: 11px; }
 
 }
 
@@ -1367,7 +1367,7 @@ button.stage-tile-pop-close:hover { color: white; }
 .stage-tile-pop-at,
 .stage-tile-pop-facts {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 400;
   color: rgb(255 255 255 / 0.62);
 }
@@ -1407,7 +1407,7 @@ button.stage-tile-pop-close:hover { color: white; }
 .stage-legend-count {
   margin-left: 6px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   /* The legend's ground follows the theme, so its ink does: a fixed white at 62%, from
      when the ground was a dark scrim, read 1.06:1 in the light theme. */
   color: var(--text-dim);
@@ -1552,7 +1552,7 @@ button.stage-tile-pop-close:hover { color: white; }
   bottom: 0;
   padding: 2px 3px;
   background: color-mix(in srgb, var(--bg) 92%, transparent);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.2;
   letter-spacing: 0.01em;
   color: var(--text-bright);

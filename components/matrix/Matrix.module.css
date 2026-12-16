@@ -28,7 +28,7 @@
 .stageCode { grid-area: code; font-family: var(--font-display); font-size: 26px; line-height: 1.1; }
 .stageBest { grid-area: best; align-self: end; display: grid; justify-items: start; text-align: left; }
 .stageBest b { font-family: var(--font-display); font-size: 30px; line-height: 1; }
-.stageBest span { font-family: var(--font-mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; opacity: .8; }
+.stageBest span { font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; opacity: .8; }
 .stageLogo { grid-area: logo; justify-self: end; width: 44px; height: 44px; }
 
 /* The board is dark in both themes, so the shared heading voice and scrim controls read the board's ink. */

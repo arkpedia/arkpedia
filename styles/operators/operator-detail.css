@@ -72,7 +72,7 @@
   border: 1px solid var(--control-border);
   background: var(--panel-2);
   color: var(--text);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   font-family: var(--font-mono);
   display: flex;
@@ -86,7 +86,7 @@
 .op-synergy-icons .technique-entry-badge-talent {
   min-width: 16px;
   height: 16px;
-  font-size: 10px;
+  font-size: 11px;
 }
 .op-sticky-meta {
   display: flex;
@@ -430,7 +430,7 @@
   color: var(--teal);
 }
 .op-skill-technique-related-more span {
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.02em;
   color: var(--text-dim);
@@ -575,7 +575,7 @@
 }
 .op-skill-range-label {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -591,7 +591,7 @@
 }
 .op-skill-range-note {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-faint);
 }
 

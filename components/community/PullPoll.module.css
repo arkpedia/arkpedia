@@ -40,7 +40,7 @@
 .meter { flex:1; min-width:200px; min-height:var(--control-h); display:flex; align-items:center; position:relative; }
 .meterTitle { font-family:var(--font-display); font-size:15px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
 .mood { color:var(--amber); font-size:12px; margin-left:12px; }
-.saveStatus { font:10px var(--font-mono); text-transform:uppercase; color:var(--text-faint); }
+.saveStatus { font:11px var(--font-mono); text-transform:uppercase; color:var(--text-faint); }
 .results { margin-top:18px; }
 .resultsIntro { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:20px; }
 .resultsIntro p { margin:0; }
@@ -64,7 +64,7 @@
 .resultOperator { display:flex; width:100%; text-align:left; align-items:center; gap:10px; min-width:0; }
 .resultOperator > div { flex:1; min-width:0; }
 .resultOperator strong { font-size:13px; }
-.operatorPercent { font:10px/1.35 var(--font-mono); color:var(--text-dim); text-align:right; }
+.operatorPercent { font:11px/1.35 var(--font-mono); color:var(--text-dim); text-align:right; }
 .operatorPercent b { font-size:13px; font-weight:500; color:var(--text-bright); }
 .imageDialog { --dialog-w:1000px; }
 .imagePreview { display:grid; grid-template-rows:minmax(0,1fr); place-items:center; height:max(80px,calc(100dvh - 300px)); margin-top:10px; }

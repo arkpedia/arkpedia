@@ -223,7 +223,7 @@
 .map-pin { cursor: pointer; }
 .map-pin-timer {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   fill: var(--text);
   paint-order: stroke;
@@ -384,7 +384,7 @@
 
 @media (max-width: 900px) {
   .timeline-daybox, .timeline-daybox-lanes { padding: 3px 4px; }
-  .timeline-daynum-large { font-size: 9px; }
+  .timeline-daynum-large { font-size: 11px; }
 }
 @media (max-width: 520px) {
   .schedule-fullscreen-panel { border-left: 0; box-shadow: none; }
@@ -406,7 +406,7 @@
 }
 .schedule-panel-skin-price {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-dim);
   text-align: center;
 }

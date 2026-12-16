@@ -174,7 +174,7 @@
   gap: 5px;
   flex: none;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-dim);
@@ -204,7 +204,7 @@
 }
 .enemy-attack-move {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -236,7 +236,7 @@
    bordered chips. No positioning now -- it sits in the hero's tag row, not on art. */
 .enemy-rank-tag {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   padding: 2px 5px;
@@ -295,7 +295,7 @@ h4.enemy-section-head {
 .enemy-section-aside {
   color: var(--text-faint);
   letter-spacing: 0.04em;
-  font-size: 10px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -606,7 +606,7 @@ h4.enemy-section-head {
   grid-column: 2;
   flex: none;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -667,7 +667,7 @@ h4.enemy-section-head {
 }
 .enemy-status-menu-head > div { display: flex; flex-direction: column; min-width: 0; }
 .enemy-status-menu-head strong { font-family: var(--font-display); font-size: 15px; }
-.enemy-status-menu-head > div > span { color: var(--text-dim); font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
+.enemy-status-menu-head > div > span { color: var(--text-dim); font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
 .enemy-status-operator-list { display: grid; grid-template-columns: 1fr; gap: 1px; background: var(--line-soft); }
 .enemy-status-operator {
   min-width: 0;
@@ -686,7 +686,7 @@ h4.enemy-section-head {
 .enemy-status-operator > img:first-child { border-radius: var(--radius-frame); background: var(--surface); }
 .enemy-status-operator > span { min-width: 0; overflow-wrap: anywhere; font-size: 13px; font-weight: 650; }
 .enemy-status-operator > img:first-child { grid-row: span 2; }
-.enemy-status-operator small { grid-column: 2; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); }
+.enemy-status-operator small { grid-column: 2; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); }
 .enemy-status-source-icon { display: inline-block; vertical-align: middle; margin-right: 5px; border-radius: var(--radius); }
 .enemy-status-more {
   display: flex;
@@ -696,7 +696,7 @@ h4.enemy-section-head {
   padding: 9px 12px;
   color: var(--teal);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   text-decoration: none;
   text-transform: uppercase;
   letter-spacing: .06em;
@@ -837,7 +837,7 @@ h4.enemy-section-head {
    pretty form is this site's rendering, the code is the game's. */
 .enemy-mod-name code {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 400;
   color: var(--text-faint);
   letter-spacing: 0;
@@ -850,7 +850,7 @@ h4.enemy-section-head {
 }
 .enemy-kv {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-dim);
   background: var(--panel-2);
   border: 1px solid var(--line-soft);
@@ -869,7 +869,7 @@ h4.enemy-section-head {
 }
 .enemy-param {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text);
   background: var(--panel-2);
   border: 1px solid var(--line-soft);
@@ -898,7 +898,7 @@ h4.enemy-section-head {
 .enemy-appear-filter-label {
   flex: none;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -958,7 +958,7 @@ h4.enemy-section-head {
   z-index: 1;
   background: var(--panel);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -1052,7 +1052,7 @@ h4.enemy-section-head {
   margin-left: auto;
   flex: none;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   padding: 2px 5px;

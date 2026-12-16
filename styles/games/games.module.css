@@ -44,7 +44,7 @@
 .clip { position: relative; width: 100%; height: 2px; background: var(--line); }
 .clip span { position: absolute; inset: 0; background: var(--teal); transform: scaleX(0.07); transform-origin: left center; }
 .lengths { display: flex; gap: 6px; }
-.lengths span { padding: 3px 8px; border: 1px solid var(--line); border-radius: var(--radius-control); font: 600 10px/1.2 var(--font-display); letter-spacing: 0.06em; color: var(--text-dim); }
+.lengths span { padding: 3px 8px; border: 1px solid var(--line); border-radius: var(--radius-control); font: 600 11px/1.2 var(--font-display); letter-spacing: 0.06em; color: var(--text-dim); }
 .lengths span[data-on] { border-color: var(--teal); color: var(--teal); }
 
 /* Color palette: five colour bands, side by side. */

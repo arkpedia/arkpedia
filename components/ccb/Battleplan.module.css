@@ -44,7 +44,7 @@
 .statLabel { display: inline-flex; align-items: center; gap: 6px; }
 
 /* Season hub and contract board */
-.kicker { font-family: var(--font-mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+.kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
 /* A tile's facts, under its name. */
 .tileMeta { display: block; font-size: 11px; line-height: 1.4; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .mapOriginal { display: block; }
@@ -252,7 +252,7 @@
 .canvasHandleText {
   writing-mode: vertical-rl;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }

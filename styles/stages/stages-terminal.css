@@ -294,7 +294,7 @@
 }
 .score-line-kind {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -425,7 +425,7 @@
 .score-node-code {
   flex: 0 0 auto;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   color: var(--text-dim);
 }
@@ -446,7 +446,7 @@
   display: block;
   margin-top: 2px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-faint);
 }
 
@@ -1112,7 +1112,7 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   .terminal-row:has(> .terminal-row-art) { min-height: 61px; box-sizing: border-box; }
   .terminal-list:has(.terminal-row-art) { gap: 0; }
   .score-line-name { font-size: 18px; }
-  .terminal-tab { padding: 9px 10px 7px; gap: 6px; font-size: 10px; }
+  .terminal-tab { padding: 9px 10px 7px; gap: 6px; font-size: 11px; }
   .terminal-tab-mark { font-size: 15px; }
   .terminal-tab-mark.mode-mark { width: 16px; height: 16px; }
 }
@@ -1199,7 +1199,7 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   border-top: 1px solid var(--line-soft);
   border-left: 1px solid var(--line-soft);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   /* A fixed dark plate over the card's art, so a fixed ink (--text-faint read 2.44:1 on it
@@ -1269,7 +1269,7 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   align-items: center;
   gap: 10px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -1283,7 +1283,7 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   /* No wheel to hold a key over. */
   .ra-zoom-hint { display: none; }
 }
-.ra-zoom-reset { padding: 2px 8px; font-size: 10px; }
+.ra-zoom-reset { padding: 2px 8px; font-size: 11px; }
 /* Size-limited, like the base planner's viewport: the map is a window on the desert
    rather than a picture as tall as the desert is wide. 70vh so the whole thing is
    visible on a laptop without scrolling the page to see its own bottom edge. */

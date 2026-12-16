@@ -57,7 +57,7 @@
 .pulls-field-unit {
   padding: 0 11px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.1em;
   color: var(--text-faint);
 }
@@ -268,7 +268,7 @@ button.pulls-past-name:hover, button.pulls-past-name[aria-expanded="true"] { col
 .pulls-copy-row > b { font-size: 12px; }
 .pulls-copy-row dl { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin: 6px 0; }
 .pulls-copy-row dl > div { text-align: center; padding: 7px 2px; background: var(--panel); border-radius: var(--radius); }
-.pulls-copy-row dt { font-size: 10px; color: var(--text-dim); }
+.pulls-copy-row dt { font-size: 11px; color: var(--text-dim); }
 .pulls-copy-row dd { margin: 4px 0 0; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 @media (max-width: 1000px) {
   .pulls-goals-layout { grid-template-columns: minmax(0, 1fr); gap: 18px; }

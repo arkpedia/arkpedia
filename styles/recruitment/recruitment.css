@@ -19,7 +19,7 @@
 .recruit-heading { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .recruit-heading > img { flex: none; object-fit: contain; }
 .recruit-heading h1 { margin: 0; }
-.recruit-heading p { margin: 0; font-size: 10px; color: var(--text-dim); line-height: 1.5; }
+.recruit-heading p { margin: 0; font-size: 11px; color: var(--text-dim); line-height: 1.5; }
 .recruit-window-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 .recruit-window-actions .ghost { white-space: nowrap; }
 .recruit-popout-button { gap: 8px; }
@@ -105,7 +105,7 @@
 .recruit-combo-op[data-rarity="6"] { --recruit-op-rarity: var(--rarity-6); }
 .recruit-combo-op[data-rarity]:hover { border-color: var(--teal); }
 .recruit-combo-op img { width: 28px; height: 28px; border-radius: var(--radius); }
-.recruit-combo-op-rarity { font-size: 10px; white-space: nowrap; }
+.recruit-combo-op-rarity { font-size: 11px; white-space: nowrap; }
 .recruit-cheatsheet { padding: 20px; /* r11 quiet polish: rule 23 */ }
 .recruit-sheet-legend { display: flex; gap: 12px; font: 500 12px var(--font-mono); }
 .recruit-sheet-legend > span { border-bottom: 2px solid var(--recruit-rarity); padding-bottom: 3px; color: var(--recruit-rarity); }
