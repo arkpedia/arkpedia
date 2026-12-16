@@ -5,9 +5,12 @@ import { useRouter } from 'next/router';
 import { INFO_TEXT } from '@/components/info/strings';
 import { SiteTextContext, useSiteText } from '@/lib/i18n/useSiteText';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import PageHeader from '@/components/ui/PageHeader';
 import SearchInput from '@/components/ui/SearchInput';
+import PlaceRows from '@/components/ui/PlaceRows';
+import { useSwitchHold } from '@/components/ui/useSwitchHold';
+import { usePlaces } from '@/components/info/usePlaces';
 import SiteSearchRow from '@/components/search/SiteSearchRow';
 import { searchSite, siteSearchJump, siteSearchOffSite } from '@/lib/search/siteSearch';
 import { useSiteSearch } from '@/lib/search/useSiteSearch';
@@ -26,6 +29,25 @@ const SEARCH_EXAMPLES: { name: string; kind: 'operator' | 'event' | 'plain'; rec
   { name: 'Skadi', kind: 'operator' }, { name: 'Mlynar', kind: 'operator', record: 'Młynar' }, { name: '1-7', kind: 'plain' },
   { name: 'Il Siracusano', kind: 'event' }, { name: 'Monster Siren', kind: 'plain' },
 ];
+
+/** The pages offered under the examples, before a query. */
+const PLACES = ['/operators', '/stages', '/enemies', '/schedule', '/skins', '/music'] as const;
+
+/** Down goes from the field into the results and along them, Up comes back, and Escape returns
+ *  to the field. Focus only: the rows stay links in Tab order. */
+function rowKeys(event: KeyboardEvent<HTMLElement>) {
+  const { key, currentTarget, target } = event;
+  if (event.defaultPrevented || event.nativeEvent.isComposing || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return;
+  if (key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Escape') return;
+  const field = currentTarget.querySelector<HTMLInputElement>('input[name="s"]');
+  const rows = [...currentTarget.querySelectorAll<HTMLAnchorElement>('.site-search-page-row')];
+  const index = rows.findIndex(row => row === target);
+  if (target !== field && index < 0) return;
+  const next = key === 'ArrowDown' ? rows[index + 1] : index < 0 ? null : index === 0 || key === 'Escape' ? field : rows[index - 1];
+  if (!next) return;
+  event.preventDefault();
+  next.focus();
+}
 
 /**
  * /search?s=<query>: the site search as a page (lib/search/siteSearch.ts).
@@ -46,6 +68,8 @@ export default function SearchPage() {
   const router = useRouter();
   const t = useSiteText(INFO_TEXT);
   const official = useOfficialRecordNames();
+  const places = usePlaces(PLACES);
+  const hold = useSwitchHold('search');
   const { checkingLanguage } = useContext(SiteTextContext);
   const urlQuery = router.isReady && typeof router.query.s === 'string' ? router.query.s : '';
   const [query, setQuery] = useState('');
@@ -86,6 +110,8 @@ export default function SearchPage() {
 
   function change(value: string) {
     pendingJump.current = false;
+    // The examples and pages give way to the results, which can be shorter, and come back.
+    if (!value.trim() !== !query.trim()) hold.capture();
     setQuery(value);
     if (writeTimer.current) clearTimeout(writeTimer.current);
     writeTimer.current = setTimeout(() => {
@@ -101,7 +127,7 @@ export default function SearchPage() {
       {/* A results page is not a page of its own to a search engine. */}
       <PageMeta title={q ? t('search.titleNamed', { query: q }) : t('search.title')} description={t('search.description')} path="/search" noindex />
       <PageHeader eyebrow={t('search.eyebrow')} title={t('search.heading')} sub={t('search.sub')} />
-      <main className="site-search-page">
+      <main className="site-search-page" onKeyDown={rowKeys}>
         <SearchInput
           label={t('search.field')}
           name="s"
@@ -111,49 +137,57 @@ export default function SearchPage() {
           autoFocus={!urlQuery}
           className="site-search-page-field"
         />
-        {/* With no query the page was a field and 700px of nothing: no examples, no
-            way in for a reader who does not already know a record's exact name. Five
-            real searches, drawn as the site's chip, each a link to ?s= so they are
-            shareable and the field fills in when one is followed. */}
-        {!q && (
-          <div className="site-search-empty">
-            <p className="hint site-search-empty-note">{t('search.examples')}</p>
-            <ul className="site-search-empty-list">
-              {SEARCH_EXAMPLES.map(({ name, kind, record }) => {
-                const officialName = kind === 'operator' ? official.operator(record ?? name) : kind === 'event' ? official.event(name) : null;
-                const example = officialName ?? name;
-                return (
-                  <li key={name}>
-                    <Link prefetch={false} href={{ pathname: '/search', query: { s: example } }} className="site-search-example">
-                      {example}
-                    </Link>
-                  </li>
-                );
-              })}
+        <div ref={hold.ref} style={hold.style}>
+          {/* With no query the page was a field and 700px of nothing: no examples, no
+              way in for a reader who does not already know a record's exact name. Five
+              real searches, drawn as the site's chip, each a link to ?s= so they are
+              shareable and the field fills in when one is followed. */}
+          {!q && (
+            <div className="site-search-empty">
+              <p className="hint site-search-empty-note">{t('search.examples')}</p>
+              <ul className="site-search-empty-list">
+                {SEARCH_EXAMPLES.map(({ name, kind, record }) => {
+                  const officialName = kind === 'operator' ? official.operator(record ?? name) : kind === 'event' ? official.event(name) : null;
+                  const example = officialName ?? name;
+                  return (
+                    <li key={name}>
+                      <Link prefetch={false} href={{ pathname: '/search', query: { s: example } }} className="site-search-example">
+                        {example}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+              {places.length > 0 && (
+                <section className="site-search-browse">
+                  <h2 className="section-title">{t('search.browse')}</h2>
+                  <PlaceRows rows={places} compact />
+                </section>
+              )}
+            </div>
+          )}
+          {q && (
+            <p className="site-search-page-count" aria-live="polite">
+              {failed ? t('search.unavailable')
+                : loading ? t('search.loading')
+                : results.length === 0 ? t('search.none', { query: q })
+                : results.length > SHOWN ? t('search.capped', { shown: SHOWN, count: results.length, query: q })
+                : t('search.count', { count: results.length, query: q })}
+            </p>
+          )}
+          {results.length > 0 && (
+            <ul className="panel site-search-page-list">
+              {results.slice(0, SHOWN).map(({ entry }) => (
+                <li key={`${entry.kind}:${entry.href}`}>
+                  {/* YouTube and Twitch open in a new tab, as the community page's links do. */}
+                  {siteSearchOffSite(entry)
+                    ? <a href={entry.href} target="_blank" rel="noopener noreferrer" className="site-search-page-row"><SiteSearchRow entry={entry} /></a>
+                    : <Link prefetch={false} href={entry.href} className="site-search-page-row"><SiteSearchRow entry={entry} /></Link>}
+                </li>
+              ))}
             </ul>
-          </div>
-        )}
-        {q && (
-          <p className="site-search-page-count" aria-live="polite">
-            {failed ? t('search.unavailable')
-              : loading ? t('search.loading')
-              : results.length === 0 ? t('search.none', { query: q })
-              : results.length > SHOWN ? t('search.capped', { shown: SHOWN, count: results.length, query: q })
-              : t('search.count', { count: results.length, query: q })}
-          </p>
-        )}
-        {results.length > 0 && (
-          <ul className="site-search-page-list">
-            {results.slice(0, SHOWN).map(({ entry }) => (
-              <li key={`${entry.kind}:${entry.href}`}>
-                {/* YouTube and Twitch open in a new tab, as the community page's links do. */}
-                {siteSearchOffSite(entry)
-                  ? <a href={entry.href} target="_blank" rel="noopener noreferrer" className="site-search-page-row"><SiteSearchRow entry={entry} /></a>
-                  : <Link prefetch={false} href={entry.href} className="site-search-page-row"><SiteSearchRow entry={entry} /></Link>}
-              </li>
-            ))}
-          </ul>
-        )}
+          )}
+        </div>
       </main>
     </>
   );

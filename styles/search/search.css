@@ -173,7 +173,8 @@
 .site-search-page .site-search-page-field { max-width: 560px; }
 .site-search-page-count {
   margin: 14px 0 8px;
-  font: 400 12px/1.4 var(--font-mono);
+  font: 400 12px/1.4 var(--font-body);
+  font-variant-numeric: tabular-nums;
   color: var(--text-dim);
 }
 .site-search-page-list {
@@ -181,20 +182,26 @@
   margin: 0;
   padding: 0;
   max-width: 720px;
+  overflow: hidden;
 }
+.site-search-page-list > li + li { border-top: 1px solid var(--line-soft); }
 .site-search-page-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 48px;
-  padding: 6px 10px;
-  border-radius: var(--radius-control);
+  box-sizing: border-box;
+  min-height: 58px;
+  padding: 10px 14px;
   color: var(--text);
   text-decoration: none;
 }
-.site-search-page-row:hover,
-.site-search-page-row:focus-visible { background: var(--panel-2); }
+/* The arrow keys walk these rows: the one they reach stops clear of the fixed bar. */
+.site-search-page-row { scroll-margin-block: calc(var(--nav-h, 60px) + 12px) 12px; }
+/* Inside the row: the list clips its corners. */
+.site-search-page-row:focus-visible { outline-offset: -2px; }
+.site-search-page-row:is(:hover, :focus-visible) { background: var(--panel-2); }
 .site-search-page-row:is(:hover, :focus-visible) .site-search-title { color: var(--teal); }
+.site-search-page-row:is(:hover, :focus-visible) .site-search-kind { border-color: var(--teal); color: var(--teal); }
 
 /* The empty state: with no query this page was a field and 700px of ground, so a
    reader who did not already know a record's exact name had no way in. */
@@ -205,6 +212,8 @@
   margin-top: 18px;
 }
 .site-search-empty-note { margin: 0; }
+/* The pages to browse, a section of the landing under the examples. */
+.site-search-browse { margin-top: calc(var(--section-gap) - 10px); }
 .site-search-empty-list {
   display: flex;
   flex-wrap: wrap;

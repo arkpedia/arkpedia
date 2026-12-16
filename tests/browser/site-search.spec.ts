@@ -253,3 +253,43 @@ test('/search lists a person found by a typo, and does not jump on one', async (
   await expect(page.locator('.site-search-page-row').first()).toContainText('m9nokuro');
   await expect(page).toHaveURL(/\/search\?s=minokuro$/);
 });
+
+test('arrow keys walk the results on /search, in view under the bar, and Escape returns to the field', async ({ page }) => {
+  await page.goto('/search?s=ami');
+  const field = page.locator('main input[name="s"]');
+  const rows = page.locator('.site-search-page-row');
+  await expect(rows.nth(20)).toBeVisible();
+  await field.press('ArrowDown');
+  await expect(rows.first()).toBeFocused();
+  for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowDown');
+  await expect(rows.nth(20)).toBeFocused();
+  for (let i = 0; i < 15; i++) await page.keyboard.press('ArrowUp');
+  await expect(rows.nth(5)).toBeFocused();
+  const under = await rows.nth(5).evaluate((row) => row.getBoundingClientRect().top - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')));
+  expect(under, 'the focused row is clear of the fixed bar').toBeGreaterThanOrEqual(0);
+  await page.keyboard.press('Escape');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('ami');
+  await field.press('ArrowDown');
+  await page.keyboard.press('ArrowUp');
+  await expect(field).toBeFocused();
+});
+
+test('/search offers pages to browse before a query, and a search that finds nothing leaves the reader in place', async ({ page }) => {
+  await page.goto('/search');
+  const browse = page.locator('main section', { has: page.getByRole('heading', { name: 'Or browse' }) });
+  await expect(browse.getByRole('link')).toHaveCount(6);
+  await expect(browse.getByRole('link').first()).toHaveAttribute('href', '/operators');
+  await page.waitForFunction(() => (window as unknown as { next?: { router?: { isReady?: boolean } } }).next?.router?.isReady === true);
+  const field = page.locator('main input[name="s"]');
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 500 });
+  await page.evaluate(() => window.scrollTo(0, 160));
+  await page.waitForTimeout(150);
+  const top = () => field.evaluate((el) => el.getBoundingClientRect().top);
+  const before = await top();
+  await field.evaluate((el) => (el as HTMLInputElement).focus({ preventScroll: true }));
+  await page.keyboard.type('zzzzqqq');
+  await expect(page.locator('.site-search-page-count')).toContainText('Nothing found');
+  await expect(browse).toHaveCount(0);
+  expect(Math.abs(await top() - before)).toBeLessThan(1);
+});

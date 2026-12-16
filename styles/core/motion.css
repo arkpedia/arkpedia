@@ -470,6 +470,7 @@
   :is(.site-search-example, .credits-disclosure > summary):active { scale: 0.97; }
   .site-search-page-row { transition: background-color var(--dur-1) ease; }
   .site-search-page-row .site-search-title { transition: color var(--dur-1) ease; }
+  .site-search-page-row .site-search-kind { transition: color var(--dur-1) ease, border-color var(--dur-1) ease; }
 
   /* Skins: the dialog and zoom arrows nudge and press their svg, not the absolutely
      centred button. */
