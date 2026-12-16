@@ -21,6 +21,7 @@ import { useAccount } from '@/lib/account/accountStore';
 import { skinPlanKeys, useSkinPlan } from '@/lib/skins/skinPlan';
 import type { PlannedSkin } from '@/lib/pulls/skins';
 import type { SkinCollection } from '@/lib/pulls/skinCollections';
+import type { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
 
 /*
  * The Skin Planner (Planner menu): the outfits the reader means to buy, by the event shops
@@ -32,11 +33,13 @@ interface Props {
   cnShopReview?: ShopReviewCandidate | null;
   catalogue: PlannedSkin[];
   collections: SkinCollection[];
+  /** Each shop's event poster by the event's name (lib/pulls/skinEventArt.ts). */
+  eventArt?: Record<string, string>;
   /** The request's clock, unix milliseconds, rounded to the minute (contentPageClock). */
   now: number;
 }
 
-export default function SkinPlannerPage({ catalogue, collections: globalCollections, now }: Props) {
+export default function SkinPlannerPage({ catalogue, collections: globalCollections, eventArt, now }: Props) {
   const { server, schedule, globalSchedule } = useRegionalTime();
   const collections = useMemo(() => {
     const shops = withAnnouncedSkinShops(globalCollections, catalogue, globalSchedule);
@@ -57,19 +60,26 @@ export default function SkinPlannerPage({ catalogue, collections: globalCollecti
         sub={withSlots(t('skinPlanner.sub', { link: slot('link') }), { link: <Link prefetch={false} href="/pull-planner">{t('skinPlanner.pullPlanner')}</Link> })} />
       <main>
         <section className="op-section">
-          <SkinPlanner catalogue={catalogue} collections={collections} today={today} now={clock} ids={ids} onChange={setIds} owned={owned} />
+          <SkinPlanner catalogue={catalogue} collections={collections} today={today} now={clock} ids={ids} onChange={setIds} owned={owned} eventArt={eventArt} />
         </section>
       </main>
     </>
   );
 }
 
+/** A release from before the shops' posters has none: they come from the bundled event records,
+ *  as the Reward Tracker's finalize reads them. */
+async function releasedShopArt(collections: SkinCollection[]) {
+  const [{ skinShopEventArt }, { loadAllEventYears }] = await Promise.all([import('@/lib/pulls/skinEventArt'), import('@/lib/events/loadEventsData')]);
+  return skinShopEventArt(collections, loadAllEventYears() as ScheduleEvent[]);
+}
+
 /* bundledWhenUnpublished: no release before this has /skin-planner, and on Vercel there is no
    data/ to build it from. The builder reads the skins and events compiled into the bundle and
    the shop rotations' module imports. */
 export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/skin-planner', async () => {
-  const [{ getAllSkins }, { getAllEvents }, { getEventCalendar }, { pullSkinCatalogue }, { pullSkinCollections, skinReleaseDates }] = await Promise.all([
-    import('@/lib/skins/skins'), import('@/lib/schedule/schedule'), import('@/lib/home/frontPageContent'), import('@/lib/pulls/skins'), import('@/lib/pulls/skinCollections'),
+  const [{ getAllSkins }, { getAllEvents }, { getEventCalendar }, { pullSkinCatalogue }, { pullSkinCollections, skinReleaseDates }, { skinShopEventArt }] = await Promise.all([
+    import('@/lib/skins/skins'), import('@/lib/schedule/schedule'), import('@/lib/home/frontPageContent'), import('@/lib/pulls/skins'), import('@/lib/pulls/skinCollections'), import('@/lib/pulls/skinEventArt'),
   ]);
   const skins = getAllSkins();
   const events = getAllEvents();
@@ -77,10 +87,11 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/sk
   const catalogue = pullSkinCatalogue(skins, skinReleaseDates(events, skins), pointers);
   const predicted = new Set(getEventCalendar().filter((event) => event.isPredicted).map((event) => event.name));
   // `now` is the request's clock, from contentPageClock (lib/content/pageClock.ts).
+  const collections = pullSkinCollections(events, skins, catalogue, predicted);
   return { props: {
-    catalogue, collections: pullSkinCollections(events, skins, catalogue, predicted),
+    catalogue, collections, eventArt: skinShopEventArt(collections, events),
     cnShopReview: compileShopReview(events, skins, catalogue, predicted, pointers),
   } };
 }, { bundledWhenUnpublished: true, finalize: async ({ cnShopReview, ...props }) =>
-  withPlannerDynamicArt({ ...props, ...applyShopReview(props.catalogue, props.collections, await liveShopReview(cnShopReview ?? null, props.catalogue)) }),
+  withPlannerDynamicArt({ ...props, eventArt: props.eventArt ?? await releasedShopArt(props.collections), ...applyShopReview(props.catalogue, props.collections, await liveShopReview(cnShopReview ?? null, props.catalogue)) }),
 });

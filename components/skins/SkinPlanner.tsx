@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { useHeldPlace } from '@/lib/ui/useHeldPlace';
 import SkinZoomOverlay from './SkinZoomOverlay';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
@@ -21,9 +21,13 @@ import { useOfficialSkinText } from '@/lib/i18n/useOfficialSkinText';
 
 type Text = SiteText<typeof SKINS_TEXT.messages>;
 
-function collectionTimingLabel(collection: SkinCollection, qualifier: (timing: ReleaseTiming) => string | null): string {
-  const label = qualifier(collection.estimated ? collection.sourceRegion === 'cn' ? 'cn-estimate' : 'estimated'
+/** "CN-based estimate" and the like, or null for a confirmed Global shop. */
+function collectionTiming(collection: SkinCollection, qualifier: (timing: ReleaseTiming) => string | null): string | null {
+  return qualifier(collection.estimated ? collection.sourceRegion === 'cn' ? 'cn-estimate' : 'estimated'
     : sourcedTiming({ timingSource: collection.source }));
+}
+function collectionTimingLabel(collection: SkinCollection, qualifier: (timing: ReleaseTiming) => string | null): string {
+  const label = collectionTiming(collection, qualifier);
   return label ? ` · ${label}` : '';
 }
 
@@ -93,6 +97,14 @@ function OutfitPortrait({ image }: { image: string | null }) {
   return src ? <ContentImg key={src} src={src} alt="" width={40} height={40} onError={() => setFailed((urls) => [...urls, src])} /> : null;
 }
 
+/** The event's own poster beside its heading, in a box of the poster's shape; left out
+ *  altogether if it will not load, so a broken-image mark never shows. The same file the
+ *  schedule and the event's page draw, so a reader who has seen those has it already. */
+function EventArt({ src }: { src: string }) {
+  const [failed, setFailed] = useState(false);
+  return failed ? null : <span className="skin-plan-event-art"><ContentImg src={src} alt="" width={156} height={50} onError={() => setFailed(true)} /></span>;
+}
+
 /** Reserve the card's artwork space, but give the image a URL only near the reader. */
 function SkinPlannerArt({ image }: { image: string | null }) {
   const t = useSiteText(SKINS_TEXT);
@@ -102,7 +114,7 @@ function SkinPlannerArt({ image }: { image: string | null }) {
   </span>;
 }
 
-export default function SkinPlanner({ catalogue, collections, today, now, ids, onChange, owned, budget }: {
+export default function SkinPlanner({ catalogue, collections, today, now, ids, onChange, owned, budget, eventArt }: {
   catalogue: PlannedSkin[];
   collections: SkinCollection[];
   /** YYYY-MM-DD, for which shops are over; null before the reader's clock is known. */
@@ -114,6 +126,8 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
   /** The game skin ids the imported account owns (lib/account), or null without an import. */
   owned: Set<string> | null;
   budget?: SkinBudget;
+  /** Each shop's event poster, by the event's name (lib/pulls/skinEventArt.ts). */
+  eventArt?: Readonly<Record<string, string>>;
 }) {
   const officialNames = useOfficialRecordNames();
   const t = useSiteText(SKINS_TEXT);
@@ -252,8 +266,8 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
   const visibleUndated = viewUndated.filter(shows);
   const undatedFirst = plannedOnly || shopView === 'undated';
   const undatedSection = visibleUndated.length > 0 && (
-    <section className="skin-plan-shop" aria-label={t('planner.undatedLabel')}>
-      <div className="skin-plan-shop-head"><h3 className="section-title">{t('planner.undated')}</h3></div>
+    <section className="skin-plan-event-group" aria-label={t('planner.undatedLabel')}>
+      <div className="skin-plan-event-head"><h2 className="section-title skin-plan-event">{t('planner.undated')}</h2></div>
       <div className="skin-plan-grid">{visibleUndated.slice(0, undatedLimit).map(card)}</div>
       <LoadOnScroll shown={Math.min(undatedLimit, visibleUndated.length)} total={visibleUndated.length} onMore={() => setUndatedLimit(limit => limit + CARDS_PER_STEP)} />
     </section>
@@ -293,25 +307,35 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
         {eventGroups.slice(0, shopLimit).map((group) => {
           const ownedSkins = [...new Map(group.shops.flatMap(row => row.skins).filter(isOwned).map(skin => [skin.id, skin])).values()];
           const ownedLimit = cardLimits[`${group.id}:owned`] ?? CARDS_PER_STEP;
-          return <section key={group.id} className="skin-plan-shop" aria-label={officialNames.eventName(group.name)}>
-            <h3 className="section-title skin-plan-event">{officialNames.eventName(group.name)}</h3>
-            <div className="skin-plan-shop">
+          const art = eventArt && Object.hasOwn(eventArt, group.name) ? eventArt[group.name] : null;
+          return <section key={group.id} className="skin-plan-event-group" aria-label={officialNames.eventName(group.name)}>
+            <div className="skin-plan-event-head">
+              {art && <EventArt key={art} src={art} />}
+              <h2 className="section-title skin-plan-event">{officialNames.eventName(group.name)}</h2>
+            </div>
+            <div className="skin-plan-batches">
               {group.shops.map(({ shop, skins }) => {
                 const inPlan = shop.skinIds.filter((id) => planned.has(id) && byId.has(id) && !isOwned(byId.get(id)!));
                 const limit = cardLimits[shop.id] ?? CARDS_PER_STEP;
                 const sorted = skins.filter(skin => !isOwned(skin));
+                const timing = collectionTiming(shop, qualifier);
+                const countdown = today ? shopCountdown(shop, today, t) : null;
+                const when = [`${shop.start} – ${shop.end}`, countdown, timing].filter((piece): piece is string => !!piece);
                 return <section key={shop.id} className="skin-plan-shop" aria-label={shopTitle(shop.name)}>
                   <div className="skin-plan-shop-head">
-                    <h4>{shopName(shop.name).split(' · ').slice(1).map(shopLabel).join(' · ') || t('planner.outfits')}</h4>
-                    {/* Beside the shop's name, where it comes and goes without wrapping the dates. */}
-                    {inPlan.length > 0 && <span className="hint skin-plan-shop-count">{t('planner.shopPlanned', { count: inPlan.length, op: inPlan.reduce((sum, id) => sum + byId.get(id)!.op, 0) })}</span>}
-                    <span className="hint skin-plan-shop-dates">{shop.start} – {shop.end}{today ? ` · ${shopCountdown(shop, today, t)}` : ''}{collectionTimingLabel(shop, qualifier)}</span>
+                    <h3>{shopName(shop.name).split(' · ').slice(1).map(shopLabel).join(' · ') || t('planner.outfits')}</h3>
+                    {/* Each piece keeps its "·" on its own line (skin-planner.css), so a wrap never
+                        starts a line with one; the spaces between them are where it wraps. */}
+                    <span className="skin-plan-shop-dates">{when.map((piece, index) => <Fragment key={index}>{index > 0 && ' '}<span
+                      className={piece === countdown && today && shop.start <= today ? 'skin-plan-countdown' : undefined}>{piece}</span></Fragment>)}</span>
+                    {/* Beside the shop's name on a phone, where it comes and goes without adding a line. */}
+                    {inPlan.length > 0 && <span className="skin-plan-shop-count">{t('planner.shopPlanned', { count: inPlan.length, op: inPlan.reduce((sum, id) => sum + byId.get(id)!.op, 0) })}</span>}
                   </div>
                   <div className="skin-plan-grid">{sorted.slice(0, limit).map(card)}</div>
                   <LoadOnScroll shown={Math.min(limit, sorted.length)} total={sorted.length} onMore={() => setCardLimits(value => ({ ...value, [shop.id]: limit + CARDS_PER_STEP }))} />
                 </section>;
               })}
-              {ownedSkins.length > 0 && <section className="skin-plan-shop" aria-label={t('planner.ownedOutfits')}><h4>{t('planner.ownedOutfits')}</h4><div className="skin-plan-grid">{ownedSkins.slice(0, ownedLimit).map(card)}</div><LoadOnScroll shown={Math.min(ownedLimit, ownedSkins.length)} total={ownedSkins.length} onMore={() => setCardLimits(value => ({ ...value, [`${group.id}:owned`]: ownedLimit + CARDS_PER_STEP }))} /></section>}
+              {ownedSkins.length > 0 && <section className="skin-plan-shop" aria-label={t('planner.ownedOutfits')}><div className="skin-plan-shop-head"><h3>{t('planner.ownedOutfits')}</h3></div><div className="skin-plan-grid">{ownedSkins.slice(0, ownedLimit).map(card)}</div><LoadOnScroll shown={Math.min(ownedLimit, ownedSkins.length)} total={ownedSkins.length} onMore={() => setCardLimits(value => ({ ...value, [`${group.id}:owned`]: ownedLimit + CARDS_PER_STEP }))} /></section>}
             </div>
           </section>;
         })}
@@ -321,7 +345,7 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
       </div>
 
       <aside className="panel skin-plan-summary" aria-label={t('planner.summary')}>
-        <h3 className="section-title skin-plan-summary-head"><span>{t('planner.yourPlan')}</span> <span className="skin-plan-count">{plannedSkins.length}</span></h3>
+        <h2 className="section-title skin-plan-summary-head"><span>{t('planner.yourPlan')}</span> <span className="skin-plan-count">{plannedSkins.length}</span></h2>
         <div className="skin-plan-totals" role="status" aria-live="polite">
           <div className="skin-plan-total-primary"><span>{t('planner.toBuy')}</span><strong><OpAmount op={cost} size={28} /></strong></div>
           {budget && <div><span>{t('planner.currentOP')}</span><strong>{t('planner.op', { op: budget.heldOP })}</strong></div>}
