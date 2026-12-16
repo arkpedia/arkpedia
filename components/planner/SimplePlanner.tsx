@@ -20,6 +20,7 @@ import { useSwitchHold } from "@/components/ui/useSwitchHold";
 import SearchInput from "@/components/ui/SearchInput";
 import Rarity, { rarityLevel } from "@/components/ui/Rarity";
 import { LazyOperatorPreview } from "@/components/operators/LazyOperatorPreview";
+import OperatorShortcuts from "@/components/operators/OperatorShortcuts";
 import type { OperatorPreviewItem } from "@/components/operators/OperatorPreview";
 import { usePlannerOperatorSearch, usePlannerText } from "./usePlannerText";
 import { useOfficialRecordNames } from "@/lib/i18n/useOfficialRecordNames";
@@ -177,6 +178,7 @@ export function SimplePlanner({
   ) : null;
   const op = name ? details[name] : null;
   const state = name ? states[name] : null;
+  const starters = useMemo(() => operators.filter((o) => !o.cnOnly).map((o) => ({ id: o.name, name: o.name, icon: getOperatorIconPath(o) })), [operators]);
   const pending = selectedNames.filter((n) => !bills[n]);
   return (
     <div>
@@ -371,6 +373,11 @@ export function SimplePlanner({
         <div className="simple-empty">
           <h2 className="section-title">{t('simple.emptyTitle')}</h2>
           <p>{t('simple.emptyLead')}</p>
+          <OperatorShortcuts label={t('simple.emptyTitle')} choices={starters} pick={(name, keyboard) => {
+            // The six leave with the pick: by key, focus waits at the search, where the form hands it back.
+            if (keyboard) document.getElementById("planner-search")?.focus({ preventScroll: true });
+            onEdit(name);
+          }} />
         </div>
       )}
       {preview && <LazyOperatorPreview key={preview.name} item={preview} onClose={closePreview} nativeModal />}

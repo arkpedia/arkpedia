@@ -843,3 +843,12 @@ test('plots Patriot’s Marching, revival and Ruination on one HP timeline', asy
   await expect(readout).toContainText('Spear throw at 90 s');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
+
+test('an operator picked by key from the empty state leads to its Edit', async ({ page }) => {
+  await page.goto('/dps-calculator');
+  await page.getByRole('group', { name: 'Add operator', exact: true }).getByRole('button', { name: 'Exusiai', exact: true }).press('Enter');
+  const edit = page.getByRole('article').filter({ hasText: 'Exusiai' }).getByRole('button', { name: 'Edit build', exact: true });
+  await expect(edit).toBeFocused();
+  await edit.press('Enter');
+  await expect(edit).toHaveAttribute('aria-expanded', 'true');
+});
