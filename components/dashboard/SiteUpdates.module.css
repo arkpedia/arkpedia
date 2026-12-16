@@ -42,7 +42,7 @@
 /* The announcement as a reader will meet it on What's New, drawn while it is written. */
 .reader { display: grid; gap: 10px; min-width: 0; padding: var(--card-inset); }
 .readerHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.readerCard { display: grid; gap: 8px; min-width: 0; padding: 14px; border: 1px solid var(--line-soft); border-inline-start: 3px solid var(--teal); border-radius: var(--radius-frame); background: var(--well); overflow-wrap: anywhere; }
+.readerCard { display: grid; gap: 8px; min-width: 0; padding: 14px; border: 1px solid color-mix(in srgb, var(--teal) 50%, transparent); border-radius: var(--radius-frame); background: var(--well); overflow-wrap: anywhere; }
 .readerCard p { margin: 0; }
 .readerMeta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-dim); }
 .readerTitle { font-family: var(--font-display); font-size: 1.2rem; letter-spacing: 0.03em; line-height: 1.25; color: var(--text-bright); }

@@ -81,10 +81,12 @@
 .panel summary {
   color: var(--text-bright);
 }
+/* A build wears its plot line's colour as its whole frame (--build-colour, set inline). */
 .build {
-  padding: 12px;
+  padding: 12px 12px 12px 14px;
   background: var(--well);
-  border-left: 3px solid;
+  border: 1px solid color-mix(in srgb, var(--build-colour, var(--line)) 60%, transparent);
+  border-radius: var(--radius);
   margin-block: 8px;
 }
 .buildHeader,
@@ -287,6 +289,8 @@
   gap: 4px 12px;
   flex-wrap: wrap;
 }
+/* Not a stripe on a box: a legend key, a sample of the plot's line. Its colour and dash
+   are the plotted line's (SurvivalPlot sets them inline). */
 .targetResults span {
   border-inline-start: 3px solid;
   padding-inline-start: 8px;

@@ -691,9 +691,11 @@
   gap: 5px;
 }
 .stage-brief-desc .sub { margin: 0; }
+/* A rule line of the brief, quoted under a hairline: a neutral mark, not a state, so it
+   is 1px, and the pixel the old 2px bar took goes back to the padding. */
 .stage-desc-rule {
-  padding-left: 10px;
-  border-left: 2px solid var(--line);
+  padding-left: 11px;
+  border-left: 1px solid var(--line);
 }
 .stage-desc-tag {
   font-family: var(--font-mono);

@@ -1,5 +1,5 @@
 import { withContentPage } from '@/lib/content/server';
-import { Fragment, useCallback, useMemo, useRef, useState, type RefObject } from 'react';
+import { Fragment, useCallback, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import PageHeader from '@/components/ui/PageHeader';
 import BetaLabel from '@/components/ui/BetaLabel';
 import ActionPopover from '@/components/ui/ActionPopover';
@@ -562,7 +562,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
                 const selected = b.character.skills.find(skill => skill.slot === b.skill);
                 const hasArchiveAction = !!selected?.archive?.actions[b.rank - 1];
                 return (
-                  <article key={b.id} className={css.build} style={{ borderLeftColor: color(index) }}>
+                  <article key={b.id} className={css.build} style={{ '--build-colour': color(index) } as CSSProperties}>
                     <div className={css.buildHeader}>
                       <div className={css.row}>
                         <Image src={profile(b).icon ?? getOperatorIconPath(profile(b))} alt="" width={40} height={40} />

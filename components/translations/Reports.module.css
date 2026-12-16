@@ -10,8 +10,10 @@
 .form p a { display: inline-block; max-width: 100%; vertical-align: baseline; }
 .form blockquote {
   margin: 0;
-  padding-inline-start: 12px;
-  border-inline-start: 2px solid var(--teal);
+  /* The quoted text, in a quiet box: a quote is not a state, so no teal, and no bar. */
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   color: var(--text-bright);
   line-height: 1.5;
   white-space: pre-wrap;

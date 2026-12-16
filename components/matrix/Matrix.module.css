@@ -63,7 +63,8 @@
 .bandLabel { display: grid; place-items: center; background: var(--hcm); writing-mode: vertical-rl; transform: rotate(180deg); font-family: var(--font-display); font-size: 15px; letter-spacing: .08em; text-transform: uppercase; }
 .slots { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; padding: 14px; }
 .slot { display: inline-flex; align-items: center; gap: 8px; }
-.slot[data-group] { padding-left: 8px; border-left: 4px solid var(--hcm-ink); }
+/* A slot of alternatives is framed whole, in the board's ink. */
+.slot[data-group] { padding: 0 11px; border: 1px solid var(--hcm-ink); border-radius: var(--radius); }
 .mark { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; opacity: .7; }
 .tile { position: relative; isolation: isolate; display: grid; place-items: center; width: 56px; height: 62px; padding: 0; color: var(--hcm-ink); }
 .hex { display: grid; place-items: center; width: 56px; height: 62px; font-family: var(--font-display); font-size: 22px; line-height: 1; background: var(--hcm-tile); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); opacity: .75; }
