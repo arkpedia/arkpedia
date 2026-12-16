@@ -8,7 +8,7 @@ import { expect, test } from '@playwright/test';
  * the check that would see them squeezed.
  */
 
-const WIDTHS = [1600, 1440, 1100, 1099, 1000, 960, 959, 901];
+const WIDTHS = [1600, 1440, 1300, 1280, 1279, 1100, 1099, 1000, 960, 959, 901];
 
 test('the bar fits at every width it shows, without a clipped label or an overlap', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'widths are set here');
@@ -47,6 +47,39 @@ test('the clock goes below 1100px and the phone bar takes over below 901px', asy
   expect(await state(1099)).toEqual({ clock: false, bar: true });
   expect((await state(900)).bar).toBe(false);
   await expect(page.locator('.mobile-nav-bar')).toBeVisible();
+});
+
+test('the "/" key beside the search takes only the room the menus leave', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'widths are set here');
+  const trigger = page.locator('.site-nav .site-search-trigger');
+  // Is the key drawn inside the button, and what do the menus and the utilities get with it and without it?
+  const measure = () => page.evaluate(() => {
+    const button = document.querySelector('.site-nav .site-search-trigger')!;
+    const key = button.querySelector('kbd')!;
+    const box = button.getBoundingClientRect();
+    const keyBox = key.getBoundingClientRect();
+    const menus = () => [...document.querySelectorAll('.site-nav-links > *')].map((el) => Math.round(el.getBoundingClientRect().width));
+    const shown = getComputedStyle(key).display !== 'none' && keyBox.bottom <= box.bottom;
+    const withKey = menus();
+    key.style.display = 'none';
+    const without = menus();
+    key.style.display = '';
+    return { shown, height: box.height, width: Math.round(box.width), withKey, without };
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/schedule');
+  await expect(trigger).toBeVisible();
+  const english = await measure();
+  expect(english).toMatchObject({ shown: true, height: 36, withKey: english.without });
+  await page.setViewportSize({ width: 1279, height: 900 });
+  expect(await measure()).toMatchObject({ shown: false, width: 36, height: 36 });
+  // Vietnamese menus fill the bar: the button is the plain magnifier and no menu loses a pixel.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/schedule?lang=vi');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'vi');
+  await page.evaluate(() => document.fonts.ready);
+  const long = await measure();
+  expect(long).toMatchObject({ shown: false, width: 36, height: 36, withKey: long.without });
 });
 
 test('About groups site information and Support', async ({ page }, info) => {

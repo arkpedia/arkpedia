@@ -49,12 +49,13 @@ export function useSiteSearchControl(): SiteSearchControl {
 }
 
 export function SiteSearchTrigger({ control, variant }: { control: SiteSearchControl; variant: 'mobile' | 'bar' }) {
-  return <button type="button" aria-label="Search Endfield" aria-haspopup="dialog" title="Search Endfield (/)"
+  return <button type="button" aria-label="Search Endfield" aria-haspopup="dialog" title="Search Endfield (/)" aria-keyshortcuts="/ Control+K Meta+K"
     className={`btn-bare site-search-trigger site-search-trigger-${variant}`} aria-expanded={control.open}
     onClick={event => control.openFrom(event.currentTarget)}>
     <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" width="16" height="16" aria-hidden="true">
       <circle cx="8.5" cy="8.5" r="5.5" /><path d="M12.6 12.6 L17 17" strokeLinecap="round" />
     </svg>
+    {variant === 'bar' && <kbd aria-hidden="true">/</kbd>}
   </button>;
 }
 
