@@ -69,19 +69,19 @@
   min-height: 0;
   height: 100%;
   border-radius: var(--radius-frame);
-  background: radial-gradient(ellipse at 50% 55%, var(--panel-2), transparent 70%);
+  background: radial-gradient(ellipse at 50% 45%, var(--panel-2), transparent 70%);
   scroll-margin-top: 64px;
 }
 .gallery :global(.op-carousel-main) { flex: 1; min-height: 0; height: auto; }
-.artworkEmblem { position: absolute; top: 8%; left: 2.5%; width: 95%; height: 70%; color: var(--text); background-color: currentColor; mask-repeat: no-repeat; mask-position: center; mask-size: contain; mask-mode: luminance; -webkit-mask-repeat: no-repeat; -webkit-mask-position: center; -webkit-mask-size: contain; -webkit-mask-source-type: luminance; opacity: 0.055; pointer-events: none; }
-.artworkCaptionRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px; padding: 8px 12px 0; }
+.artworkEmblem { position: absolute; top: 8%; left: 2.5%; width: 95%; height: 70%; color: var(--text); background-color: currentColor; mask-repeat: no-repeat; mask-position: center; mask-size: contain; mask-mode: luminance; -webkit-mask-repeat: no-repeat; -webkit-mask-position: center; -webkit-mask-size: contain; -webkit-mask-source-type: luminance; opacity: 0.09; pointer-events: none; }
+.artworkCaptionRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px; padding: 8px 12px 6px; border-bottom: 1px solid var(--line-soft); }
 /* Align the first caption line with the control while the stacked captions reserve the tallest outfit name. */
-.artworkCaptionRow > .artworkCaption { min-width: 0; padding: calc((var(--control-h) - 20px) / 2) 0 0; }
+.artworkCaptionRow > .artworkCaption { min-width: 0; padding: calc((var(--control-h) - 22px) / 2) 0 0; }
 .artworkCaption { display: grid; flex-shrink: 0; padding: 8px 12px 0; overflow: hidden; }
 .artworkCaptionVariant { display: grid; grid-area: 1 / 1; grid-template-columns: minmax(0, 1fr) fit-content(40%); align-items: baseline; gap: 4px 12px; min-width: 0; visibility: hidden; }
 .artworkCaptionVariant[data-current="true"] { visibility: visible; }
-.artworkName { min-width: 0; color: var(--text); font: 600 13px/1.5 var(--font-body); overflow-wrap: anywhere; }
-.artworkPrice { min-width: 0; color: var(--text-dim); font: 600 12px/1.5 var(--font-mono); text-align: right; overflow-wrap: anywhere; }
+.artworkName { min-width: 0; color: var(--text-bright); font: 700 18px/1.2 var(--font-display); letter-spacing: 0.02em; overflow-wrap: anywhere; }
+.artworkPrice { min-width: 0; color: var(--amber); font: 600 12px/1.5 var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
 
 /* The optional split: widen the information panel, and back. */
 .splitRail { position: relative; display: flex; grid-column: 2; align-items: center; justify-content: center; min-width: 0; }
