@@ -8,7 +8,8 @@ export interface FeaturedPortrait {
   /** The class, by its English name, for the class mark. */
   className: string;
   /** The game's 180x360 portrait. Left out while it is not published: the tile then draws the
-   *  square icon, framed as close as a portrait is (a full illustration beside portraits is not). */
+   *  square icon whole, never cropped to the tall tile (Aphrissa and Pedro came out as
+   *  eyes and a chin, 2026-12-16). */
   src?: string;
 }
 

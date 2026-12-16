@@ -54,11 +54,15 @@ function OperatorTiles({ operators, portraits, onSelect }: { operators: BannerOp
       const name = officialNames.operatorName(op.name);
       const portrait = icons ? undefined : portraits[op.name];
       const classIcon = getClassIconPath(portrait?.className);
+      const src = portrait?.src ?? iconPathFor(op.name, op.rarity);
+      const square = !icons && !portrait?.src;
       return <button type="button" key={`${op.rarity}-${op.name}`} onClick={() => onSelect(op)} className={`front-featured-op btn-bare tier-${op.rarity}`}
         style={{ '--row': wide[i], '--row-narrow': narrow[i] } as CSSProperties}
         title={name} aria-label={t('featured.view', { operator: name })} aria-haspopup="dialog">
-        <span className="front-featured-op-art">
-          <Image src={portrait?.src ?? iconPathFor(op.name, op.rarity)} alt="" width={180} height={portrait?.src ? 360 : 180} />
+        <span className="front-featured-op-art" data-square={square ? '' : undefined}>
+          {/* A square icon is never stretched to the tall tile: it is drawn whole, over a soft copy of itself. */}
+          {square && <Image className="front-featured-op-fill" src={src} alt="" width={180} height={180} />}
+          <Image src={src} alt="" width={180} height={square || icons ? 180 : 360} />
           {portrait && classIcon && <span className="roster-class-mark front-featured-mark" aria-hidden="true">
             <OperatorGameIcon src={classIcon} label={classWord(portrait.className)} size={18} />
             <span className="roster-class-mark-label">{classWord(portrait.className)}</span>

@@ -561,6 +561,10 @@ button.front-events-dot {
 .front-featured-op-art { position: absolute; inset: 0 0 34px; overflow: hidden; }
 .front-featured-op-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
 [data-icons] > .front-featured-op > .front-featured-op-art { inset: 0; }
+/* No portrait published yet: the square icon whole, centred, on a blurred copy that fills the tile. */
+.front-featured-op-art[data-square] img { object-fit: contain; object-position: 50% 50%; }
+.front-featured-op-art[data-square] img.front-featured-op-fill { position: absolute; inset: 0; object-fit: cover; filter: blur(14px) brightness(0.55); scale: 1.2; }
+.front-featured-op-art[data-square] img:not(.front-featured-op-fill) { position: relative; }
 .front-featured-op .front-featured-mark { inset: 0 auto auto 0; grid-template-columns: 26px auto; min-height: 26px; clip-path: inset(0 calc(100% - 26px) 0 0); }
 .front-featured-mark > :last-child { font-size: 12px; }
 .front-featured-op:focus-visible .front-featured-mark { clip-path: inset(0); }
