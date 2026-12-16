@@ -159,12 +159,16 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
                         className="btn-bare farming-accordion-header"
                         aria-expanded={isOpen}
                         aria-controls={`farming-tier-${n}`}
+                        /* Named by the tier alone; what is in it is the description. */
+                        aria-describedby={`farming-tier-${n}-facts`}
                         onClick={() => toggleTier(n)}
                       >
                         <span>{t('tier', { n })}</span>
                         <span className="farming-accordion-meta" aria-hidden="true">
-                          {activeCount > 0 && <span className="farming-tier-active">{t('tierActive', { count: activeCount })}</span>}
+                          <span id={`farming-tier-${n}-facts`} className="farming-accordion-facts">
+                          {activeCount > 0 && <span className="farming-tier-active">{t('tierActive', { count: activeCount })}</span>}{' '}
                           <span>{t('tierMaterials', { count: materials.length })}</span>
+                          </span>
                           <span className="farming-accordion-arrow">▸</span>
                         </span>
                       </button>

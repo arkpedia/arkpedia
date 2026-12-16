@@ -52,7 +52,7 @@ h2.farming-accordion-title { margin: 0; }
 .farming-accordion-header:hover { border-color: var(--teal); color: var(--teal); }
 /* What is in the tier, at the row's end. The reader's server can change the active count after
    the first paint: one line in a row of fixed height, so nothing moves. */
-.farming-accordion-meta {
+.farming-accordion-meta, .farming-accordion-facts {
   display: inline-flex;
   align-items: center;
   gap: 12px;
@@ -96,15 +96,22 @@ h2.farming-accordion-title { margin: 0; }
 .farming-tile-grid-open {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 134px), 1fr));
-  gap: 20px 14px;
+  /* A tile is three rows of this grid (its picture, its name, its stages), 4px apart, so a row
+     of tiles makes room for a second name line only when one of its names takes it, and the
+     stages still start level. The space between rows of tiles is the tile's own foot. */
+  gap: 4px 14px;
+  margin-bottom: -16px;
 }
 
 .farming-tile-open {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-items: start;
   min-width: 0;
+  padding-bottom: 16px;
 }
 .farming-material-icon-open {
   width: 64px;
@@ -120,10 +127,6 @@ h2.farming-accordion-title { margin: 0; }
   text-wrap: balance;
   margin: 0;
   line-height: 1.2;
-  /* Two lines reserved: a name that wraps ("Compound Cutting Fluid") otherwise pushed
-     its stage codes a line below its neighbour's in the same TIER row, so the codes --
-     the row's actual data -- could not be read across. */
-  min-height: 2.4em;
 }
 
 .farming-stage-chips {
@@ -322,7 +325,7 @@ button.farming-stage-chip[aria-expanded="true"] {
 }
 @media (max-width: 640px) {
   /* Three tiles across a phone: a code keeps its one line ("Event Store") and a name its two. */
-  .farming-tile-grid-open { grid-template-columns: repeat(auto-fill, minmax(min(100%, 96px), 1fr)); gap: 16px 8px; }
+  .farming-tile-grid-open { grid-template-columns: repeat(auto-fill, minmax(min(100%, 96px), 1fr)); column-gap: 8px; }
   .farming-material-name-open { font-size: 13px; }
   .farming-stage-chips .farming-stage-chip { padding-inline: 2px; font-size: 12px; }
   /* Both counts beside a long tier name need more than a phone has: the live one stands alone. */
