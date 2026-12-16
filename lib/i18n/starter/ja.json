@@ -4567,6 +4567,8 @@
   "farming:dropReports": "ドロップ報告：{source} · CC BY-NC 4.0。",
   "farming:penguin": "Penguin Statistics",
   "farming:tier": "ランク{n}",
+  "farming:tierActive": "開催中 {count}",
+  "farming:tierMaterials": "{count, plural, other {素材#種}}",
   "farming:footnote": "初級源岩を除き、ランク1とランク2の素材は急いで必要なときだけ周回しましょう。",
   "farming:showSource": "{stage} — 出典を表示",
   "farming:countdown.in.hour": "{count, plural, other {#時間}}後",

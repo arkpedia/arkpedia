@@ -4567,6 +4567,8 @@
   "farming:dropReports": "ड्रॉप रिपोर्ट: {source} · CC BY-NC 4.0।",
   "farming:penguin": "Penguin Statistics",
   "farming:tier": "टियर {n}",
+  "farming:tierActive": "{count} अभी सक्रिय",
+  "farming:tierMaterials": "{count, plural, one {# सामग्री} other {# सामग्री}}",
   "farming:footnote": "Orirock Cubes को छोड़कर, टियर 1 और टियर 2 के मटीरियल फ़ार्म करने से बचें। इन्हें सिर्फ़ बहुत ज़रूरी होने पर ही फ़ार्म करें।",
   "farming:showSource": "{stage} — स्रोत दिखाएँ",
   "farming:countdown.in.hour": "{count, plural, one {# घंटे} other {# घंटे}} में",

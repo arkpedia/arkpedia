@@ -4567,6 +4567,8 @@
   "farming:dropReports": "สถิติการดรอป: {source} · CC BY-NC 4.0.",
   "farming:penguin": "Penguin Statistics",
   "farming:tier": "ระดับ {n}",
+  "farming:tierActive": "กำลังเปิด {count}",
+  "farming:tierMaterials": "{count, plural, other {วัสดุ # ชนิด}}",
   "farming:footnote": "หลีกเลี่ยงการฟาร์มวัสดุระดับ 1 และ 2 ยกเว้น Orirock Cube ให้ฟาร์มเมื่อจำเป็นเร่งด่วนเท่านั้น",
   "farming:showSource": "{stage} — ดูแหล่งข้อมูล",
   "farming:countdown.in.hour": "ในอีก {count, plural, other {# ชั่วโมง}}",

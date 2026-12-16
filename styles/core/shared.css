@@ -1063,9 +1063,6 @@ a.primary:where(:has(~ :is(button, a).ghost)),
 
 @media (max-width: 700px) {
   .farming-accordion-header { font-size: 15px; }
-  .farming-tile-grid-open.farming-tile-grid-t3 {
-    gap: 8px;
-  }
 }
 
 /* --- Gacha simulator --- */

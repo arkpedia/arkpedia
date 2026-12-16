@@ -4567,6 +4567,8 @@
   "farming:dropReports": "Laporan drop: {source} · CC BY-NC 4.0.",
   "farming:penguin": "Penguin Statistics",
   "farming:tier": "Tier {n}",
+  "farming:tierActive": "{count} aktif sekarang",
+  "farming:tierMaterials": "{count, plural, other {# bahan}}",
   "farming:footnote": "Selain Orirock Cube, elakkan mengumpul bahan Tier 1 dan Tier 2 kecuali jika diperlukan segera.",
   "farming:showSource": "{stage} — lihat sumber",
   "farming:countdown.in.hour": "Dalam {count, plural, other {# jam}}",

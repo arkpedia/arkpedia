@@ -4567,6 +4567,8 @@
   "farming:dropReports": "Drop-Berichte: {source} · CC BY-NC 4.0.",
   "farming:penguin": "Penguin Statistics",
   "farming:tier": "Stufe {n}",
+  "farming:tierActive": "{count} jetzt aktiv",
+  "farming:tierMaterials": "{count, plural, one {# Material} other {# Materialien}}",
   "farming:footnote": "Farme Materialien der Stufen 1 und 2 nur, wenn du sie dringend brauchst. Orirock Cubes sind die Ausnahme.",
   "farming:showSource": "{stage} — Quelle anzeigen",
   "farming:countdown.in.hour": "In {count, plural, one {# Stunde} other {# Stunden}}",

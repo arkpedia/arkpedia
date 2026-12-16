@@ -4567,6 +4567,8 @@
   "farming:dropReports": "掉落資料：{source} · CC BY-NC 4.0。",
   "farming:penguin": "Penguin Statistics",
   "farming:tier": "{n} 級",
+  "farming:tierActive": "進行中 {count}",
+  "farming:tierMaterials": "{count, plural, other {# 種材料}}",
   "farming:footnote": "除固源岩外，1 級和 2 級素材只在急需時刷取。",
   "farming:showSource": "{stage} — 顯示來源",
   "farming:countdown.in.hour": "{count, plural, other {# 小時}}後",

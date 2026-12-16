@@ -19,8 +19,8 @@
 }
 
 /* Three disclosures, each opening on its own. The header is the control, so it
-   carries the resting control border and the one hover rule; the body under it is a
-   passive frame on a hairline. The tier name is the page's section heading: the h2 is
+   carries the resting control border and the one hover rule; the body under it is
+   open ground. The tier name is the page's section heading: the h2 is
    .section-title (shared.css) and the button inside it takes the h2's voice, whether the
    tier is open or not -- the chevron says which, not a colour. The body hangs from the
    header on a shared edge, so the heading gap under this h2 is 0 by design (a
@@ -36,7 +36,9 @@ h2.farming-accordion-title { margin: 0; }
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   min-height: 48px;
+  white-space: nowrap;
   padding: 10px 16px;
   border: 1px solid var(--control-border);
   border-radius: var(--radius);
@@ -48,7 +50,20 @@ h2.farming-accordion-title { margin: 0; }
   transition: border-color 0.15s ease, color 0.15s ease;
 }
 .farming-accordion-header:hover { border-color: var(--teal); color: var(--teal); }
-.farming-accordion-section.open .farming-accordion-header { border-radius: var(--radius) var(--radius) 0 0; }
+/* What is in the tier, at the row's end. The reader's server can change the active count after
+   the first paint: one line in a row of fixed height, so nothing moves. */
+.farming-accordion-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font: 500 12px/1.3 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  color: var(--text-dim);
+}
+.farming-tier-active { font-weight: 600; color: var(--amber); }
 /* One ▸ that turns to point down when the tier is open, like .enemy-flavour-drop. */
 .farming-accordion-arrow { display: inline-block; font-size: 13px; color: var(--text-dim); }
 .farming-accordion-section.open .farming-accordion-arrow { transform: rotate(90deg); }
@@ -75,42 +90,34 @@ h2.farming-accordion-title { margin: 0; }
   min-height: 0;
 }
 .farming-accordion-body {
-  padding: 6px 16px 16px;
-  border: 1px solid var(--line);
-  border-top: 0;
-  border-radius: 0 0 var(--radius) var(--radius);
-  background: var(--panel);
+  padding: 16px 0;
 }
 
 .farming-tile-grid-open {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
-  gap: 12px;
-  margin-top: 12px;
-}
-.farming-tile-grid-open.farming-tile-grid-t3 {
-  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 134px), 1fr));
+  gap: 20px 14px;
 }
 
 .farming-tile-open {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
-  padding: 10px 6px;
-  border-radius: var(--radius);
-  background: var(--panel-2);
-  border: 1px solid var(--line-soft);
+  gap: 4px;
+  min-width: 0;
 }
 .farming-material-icon-open {
-  width: 44px;
-  height: 44px;
+  width: 64px;
+  height: 64px;
   object-fit: contain;
 }
 .farming-material-name-open {
-  font-size: 11px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-bright);
   text-align: center;
+  text-wrap: balance;
   margin: 0;
   line-height: 1.2;
   /* Two lines reserved: a name that wraps ("Compound Cutting Fluid") otherwise pushed
@@ -118,20 +125,21 @@ h2.farming-accordion-title { margin: 0; }
      the row's actual data -- could not be read across. */
   min-height: 2.4em;
 }
-/* Tier 3's narrower columns wrap the long names ("Liquefied High-Energy Gas") to three. */
-.farming-tile-grid-t3 .farming-material-name-open { min-height: 3.6em; }
 
 .farming-stage-chips {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 3px;
+  align-items: stretch;
+  width: 100%;
+  gap: 4px;
+  margin-top: 2px;
 }
 .farming-stage-chip {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.3;
-  padding: 2px 6px;
+  padding: 5px 6px;
   border-radius: var(--radius);
   border: 1px solid transparent;
   max-width: 100%;
@@ -140,11 +148,16 @@ h2.farming-accordion-title { margin: 0; }
   word-break: break-word;
   text-align: center;
 }
+/* In a tile every code is a bar of the tile's width, so a column of them reads down. */
+.farming-stage-chips .farming-stage-chip { width: 100%; }
 button.farming-stage-chip {
+  position: relative;
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+/* A 24px target in the event list too, whose codes are lower: an invisible layer round the chip. */
+button.farming-stage-chip::before { content: ''; position: absolute; inset: -2px -1px; }
 button.farming-stage-chip:hover,
 button.farming-stage-chip:focus-visible,
 button.farming-stage-chip[aria-expanded="true"] {
@@ -183,25 +196,27 @@ button.farming-stage-chip[aria-expanded="true"] {
 .farming-stage-wrap {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 1px;
+  align-items: stretch;
+  gap: 2px;
 }
 .farming-countdown {
   font-family: var(--font-mono);
   /* Was 8px. This is the event's remaining time -- "120 days", "NOW" -- which is
      the reason half this page is worth reading, not a footnote. */
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
   color: var(--cat-green);
   white-space: nowrap;
 }
 
 .farming-footnote {
-  margin-top: 10px;
+  margin-top: 16px;
   padding: 8px 12px;
   background: var(--panel-2);
   border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
   border-radius: var(--radius);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--text-dim);
 }
@@ -213,7 +228,7 @@ button.farming-stage-chip[aria-expanded="true"] {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--text-dim);
 }
@@ -268,6 +283,7 @@ button.farming-stage-chip[aria-expanded="true"] {
 }
 .farming-opportunities dd + dd { border-top: 1px solid var(--line-soft); }
 .farming-opportunities .farming-countdown {
+  text-align: start;
   font-size: 12px;
   white-space: normal;
 }
@@ -305,6 +321,12 @@ button.farming-stage-chip[aria-expanded="true"] {
   .farming-opportunities .farming-codes { justify-content: end; }
 }
 @media (max-width: 640px) {
+  /* Three tiles across a phone: a code keeps its one line ("Event Store") and a name its two. */
+  .farming-tile-grid-open { grid-template-columns: repeat(auto-fill, minmax(min(100%, 96px), 1fr)); gap: 16px 8px; }
+  .farming-material-name-open { font-size: 13px; }
+  .farming-stage-chips .farming-stage-chip { padding-inline: 2px; font-size: 12px; }
+  /* Both counts beside a long tier name need more than a phone has: the live one stands alone. */
+  .farming-tier-active + span { display: none; }
   .farming-opportunities { display: block; }
   .farming-opportunities dt { padding-bottom: 0; }
   .farming-opportunities dd { grid-template-columns: minmax(0, 1fr) minmax(0, 55%); }

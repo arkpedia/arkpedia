@@ -4567,6 +4567,8 @@
   "farming:dropReports": "Статистика выпадения: {source} · CC BY-NC 4.0.",
   "farming:penguin": "Penguin Statistics",
   "farming:tier": "Ранг {n}",
+  "farming:tierActive": "Сейчас активно: {count}",
+  "farming:tierMaterials": "{count, plural, one {# материал} few {# материала} many {# материалов} other {# материала}}",
   "farming:footnote": "Не фармите материалы 1-го и 2-го рангов, кроме Orirock Cube, если они не нужны срочно.",
   "farming:showSource": "{stage} — показать источник",
   "farming:countdown.in.hour": "Через {count, plural, one {# час} few {# часа} other {# часов}}",

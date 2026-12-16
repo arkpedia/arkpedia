@@ -4567,6 +4567,8 @@
   "farming:dropReports": "Báo cáo vật phẩm rơi từ {source} · CC BY-NC 4.0.",
   "farming:penguin": "Penguin Statistics",
   "farming:tier": "Bậc {n}",
+  "farming:tierActive": "{count} đang mở",
+  "farming:tierMaterials": "{count, plural, other {# nguyên liệu}}",
   "farming:footnote": "Ngoại trừ Orirock Cube, tránh cày nguyên liệu bậc 1 và bậc 2 trừ khi cần gấp.",
   "farming:showSource": "{stage} — xem nguồn",
   "farming:countdown.in.hour": "Sau {count, plural, other {# giờ}}",

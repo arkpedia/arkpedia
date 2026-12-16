@@ -27,6 +27,9 @@ export const FARMING_TEXT = defineText('farming', 'Farming Guide', {
   'dropReports': 'Drop reports: {source} · CC BY-NC 4.0.',
   'penguin': 'Penguin Statistics',
   'tier': 'Tier {n}',
+  // Beside a tier's name: how many of its materials an event drops right now, and how many there are.
+  'tierActive': '{count} active now',
+  'tierMaterials': '{count, plural, one {# material} other {# materials}}',
   'footnote': 'Apart from Orirock Cubes, avoid farming Tier 1 and Tier 2 materials. Farm only when urgently required.',
   // A stage chip that opens where its material comes from.
   'showSource': '{stage} — show source',

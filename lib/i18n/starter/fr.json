@@ -4567,6 +4567,8 @@
   "farming:dropReports": "Rapports de drops : {source} · CC BY-NC 4.0.",
   "farming:penguin": "Penguin Statistics",
   "farming:tier": "Palier {n}",
+  "farming:tierActive": "{count} actifs maintenant",
+  "farming:tierMaterials": "{count, plural, one {# matériau} many {# de matériaux} other {# matériaux}}",
   "farming:footnote": "À part les Orirock Cubes, évitez de farmer les matériaux de palier 1 et de palier 2. Ne les farmez qu’en cas de besoin urgent.",
   "farming:showSource": "{stage} — afficher la source",
   "farming:countdown.in.hour": "Dans {count, plural, one {# heure} other {# heures}}",

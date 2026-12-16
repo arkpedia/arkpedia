@@ -4567,6 +4567,8 @@
   "farming:dropReports": "드롭 보고: {source} · CC BY-NC 4.0.",
   "farming:penguin": "Penguin Statistics",
   "farming:tier": "{n}티어",
+  "farming:tierActive": "진행 중 {count}",
+  "farming:tierMaterials": "{count, plural, other {재료 #종}}",
   "farming:footnote": "원암 큐브를 제외하면 1티어와 2티어 재료는 파밍하지 마세요. 급하게 필요할 때만 파밍하세요.",
   "farming:showSource": "{stage} — 출처 보기",
   "farming:countdown.in.hour": "{count, plural, one {#시간} other {#시간}} 후",

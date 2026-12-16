@@ -149,6 +149,8 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
             <div className="farming-accordion" ref={floor.ref}>
               {tiers.map(({ n, tier }) => {
                 const isOpen = openTiers.has(n);
+                const materials = tier.materials.map((material) => ({ material, stages: displayStagesFor(material) }));
+                const activeCount = materials.filter(({ stages }) => stages.some((stage) => stage.active)).length;
                 return (
                   <section key={n} className={`farming-accordion-section${isOpen ? ' open' : ''}`}>
                     <h2 className="section-title farming-accordion-title">
@@ -160,15 +162,19 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
                         onClick={() => toggleTier(n)}
                       >
                         <span>{t('tier', { n })}</span>
-                        <span className="farming-accordion-arrow" aria-hidden="true">▸</span>
+                        <span className="farming-accordion-meta" aria-hidden="true">
+                          {activeCount > 0 && <span className="farming-tier-active">{t('tierActive', { count: activeCount })}</span>}
+                          <span>{t('tierMaterials', { count: materials.length })}</span>
+                          <span className="farming-accordion-arrow">▸</span>
+                        </span>
                       </button>
                     </h2>
 
                     <div id={`farming-tier-${n}`} inert={!isOpen} className={`farming-accordion-body-wrap${isOpen ? ' open' : ''}`} data-opened={isOpen && opened === n ? '' : undefined}>
                       <div className="farming-accordion-body">
                         <div className={`farming-tile-grid farming-tile-grid-open${n === 3 ? ' farming-tile-grid-t3' : ''}`}>
-                          {tier.materials.map((m) => (
-                            <MaterialTile key={m.name} material={m} stages={displayStagesFor(m)} sources={sources} />
+                          {materials.map(({ material, stages }) => (
+                            <MaterialTile key={material.name} material={material} stages={stages} sources={sources} />
                           ))}
                         </div>
                         {n <= 2 && <div className="farming-footnote">{t('footnote')}</div>}
@@ -190,7 +196,7 @@ function MaterialTile({ material, stages, sources }: { material: FarmingMaterial
   const shown = useOfficialRecordNames().itemName(material.name);
   return (
     <div className="farming-tile farming-tile-open" title={shown}>
-      <Image src={material.icon} alt={shown} className="farming-material-icon farming-material-icon-open" width={96} height={96} quality={85} style={{ width: 44, height: 44 }} />
+      <Image src={material.icon} alt={shown} className="farming-material-icon farming-material-icon-open" width={96} height={96} quality={85} />
       <p className="farming-material-name-open"><ItemName name={material.name} /></p>
       <div className="farming-stage-chips">
         {stages.map((s, i) => (

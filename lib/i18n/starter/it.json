@@ -4567,6 +4567,8 @@
   "farming:dropReports": "Segnalazioni di drop: {source} · CC BY-NC 4.0.",
   "farming:penguin": "Penguin Statistics",
   "farming:tier": "Tier {n}",
+  "farming:tierActive": "{count} attivi ora",
+  "farming:tierMaterials": "{count, plural, one {# materiale} many {# di materiali} other {# materiali}}",
   "farming:footnote": "A parte gli Orirock Cube, evita di farmare materiali di Tier 1 e Tier 2. Farmali solo quando servono con urgenza.",
   "farming:showSource": "{stage} — mostra fonte",
   "farming:countdown.in.hour": "Tra {count, plural, one {# ora} other {# ore}}",

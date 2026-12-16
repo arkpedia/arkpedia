@@ -4567,6 +4567,8 @@
   "farming:dropReports": "Informes de botín: {source} · CC BY-NC 4.0.",
   "farming:penguin": "Penguin Statistics",
   "farming:tier": "Nivel {n}",
+  "farming:tierActive": "{count} activos ahora",
+  "farming:tierMaterials": "{count, plural, one {# material} many {# de materiales} other {# materiales}}",
   "farming:footnote": "Salvo los Orirock Cubes, evita farmear materiales de nivel 1 y nivel 2. Farméalos solo cuando los necesites con urgencia.",
   "farming:showSource": "{stage} — mostrar fuente",
   "farming:countdown.in.hour": "En {count, plural, one {# hora} other {# horas}}",
