@@ -37,6 +37,8 @@
 .top { display: flex; align-items: center; justify-content: space-between; padding: 14px; border-bottom: 1px solid var(--line-soft); }
 .drawer h2:global(.section-title) { margin: 12px 8px 4px; }
 .drawer :global(.mobile-nav-drawer-link) { min-height: 42px; }
+/* The dialog's own link colour is the accent, which left the page being read no different from the rest. */
+.drawer :global(.mobile-nav-drawer-link:not(.active):not(:hover):not(:focus-visible)) { color: var(--text-dim); }
 @media (max-width: 359px) {
   .top :global(.site-brand-text) { display: none; }
 }
