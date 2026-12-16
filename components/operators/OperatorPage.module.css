@@ -36,7 +36,8 @@
     padding-inline-end: var(--page-gutter);
   }
   .frame > header > :global(.eyebrow), .frame > header > h1 { grid-column: 1; padding-inline-end: 12px; }
-  .frame > header > :global(.page-header-actions) { grid-column: 2; grid-row: 1 / span 2; margin: 0 0 4px; min-width: 0; }
+  /* Its middle on the title's, whose line grows with the window (.page-header > h1, shared.css). */
+  .frame > header > :global(.page-header-actions) { grid-column: 2; grid-row: 1 / span 2; margin: 0 0 calc(4px + (1.12 * clamp(1.875rem, 2.6vw, 2.25rem) - var(--control-h)) / 2); min-width: 0; }
   .frame > header > :global(.page-header-actions) > * { flex: 1; min-width: 0; }
   /* In the narrow artwork pane, give long operator names their own row. */
   .frame.infoExpanded > header > :global(.eyebrow), .frame.infoExpanded > header > h1 { grid-column: 1 / -1; margin-inline-end: var(--banner-space); }
