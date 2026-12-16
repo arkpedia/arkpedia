@@ -1,4 +1,5 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { useHeldPlace } from '@/lib/ui/useHeldPlace';
 import SkinZoomOverlay from './SkinZoomOverlay';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import SearchInput from '@/components/ui/SearchInput';
@@ -190,20 +191,10 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
   }
   const eventGroups = [...groups.values()];
   // On one column the summary stands above the shops and grows with the plan: the pressed card
-  // keeps its place on screen (the page, or the Pull Planner's dialog, scrolls by the difference).
-  const pressed = useRef<{ card: HTMLElement; top: number } | null>(null);
-  useLayoutEffect(() => {
-    const held = pressed.current;
-    pressed.current = null;
-    if (!held?.card.isConnected) return;
-    const moved = held.card.getBoundingClientRect().top - held.top;
-    if (Math.abs(moved) < 0.5) return;
-    let scroller: HTMLElement | null = held.card.parentElement;
-    while (scroller && !(scroller.scrollHeight > scroller.clientHeight && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
-    (scroller ?? window).scrollBy({ top: moved, behavior: 'instant' });
-  }, [ids]);
+  // keeps its place on screen.
+  const hold = useHeldPlace();
   const toggle = (id: string, card: HTMLElement) => {
-    pressed.current = { card, top: card.getBoundingClientRect().top };
+    hold(card);
     onChange(planned.has(id) ? ids.filter((value) => value !== id) : [...ids, id]);
   };
   const toggleShopView = (view: 'fashion' | 'undated') => {
