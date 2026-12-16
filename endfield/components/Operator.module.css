@@ -36,6 +36,8 @@
 .skillTitle [data-glyph] { width: 44px; height: 44px; color: var(--text-bright); }
 .skillTitle > div { flex: 1; min-width: 0; }
 .skillTitle :global(.hint) { margin: 0; }
+/* Endfield names a figure in a phrase ("During Ultimate: Bonus DMG …"), too long for capitals. */
+.workspace .metrics dt { letter-spacing: 0; text-transform: none; }
 .workspace .metrics {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr));
   margin: 12px 0 0;
