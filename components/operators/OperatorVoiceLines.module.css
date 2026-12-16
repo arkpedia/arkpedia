@@ -71,7 +71,8 @@
   .localeBadge { margin-left: auto; }
 }
 
-@container operatorDetails (max-width: 320px) {
+/* Three columns here leave the outfit's name 46px: the actor takes a line of their own. */
+@container operatorDetails (max-width: 370px) {
   .withOutfit { grid-template-columns: minmax(0, 1fr) 74px; }
   .withOutfit .actor { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 6px; }
 }
