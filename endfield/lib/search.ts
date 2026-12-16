@@ -14,7 +14,8 @@ export function featuredAlbums() {
   })).reverse();
 }
 
-export interface Destination { href: string; image: string; name: string; type: string }
+/** `type` is the record's kind (the chip); `owner` is what it belongs to, under its name. */
+export interface Destination { href: string; image: string; name: string; type: string; owner?: string }
 
 // Built once alongside the static image catalogue and requested only when the search dialog opens.
 export function searchIndex(): Destination[] {
@@ -24,9 +25,9 @@ export function searchIndex(): Destination[] {
     const voices = Object.entries(reference?.operators[id]?.voices ?? {});
     return [
       { href, name, image, type: 'Operator' },
-      ...details.skills.map(skill => ({ href: `${href}?skill=${skill.kind}`, name: skill.name, image, type: `${name} · Skill` })),
+      ...details.skills.map(skill => ({ href: `${href}?skill=${skill.kind}`, name: skill.name, image, type: 'Skill', owner: name })),
       ...voices.filter(([, actor]) => !!actor).map(([language, actor]) => ({
-        href: `${href}?voice=${actorPack(language)}#voiceLines`, name: actor, image, type: `${name} · ${language}`,
+        href: `${href}?voice=${actorPack(language)}#voiceLines`, name: actor, image, type: 'Voice actor', owner: `${name} · ${language}`,
       })),
     ];
   });

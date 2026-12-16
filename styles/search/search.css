@@ -152,7 +152,8 @@
   color: var(--text-dim);
 }
 /* On a phone the chip leaves a name too little room for one line: the name takes a second, and
-   a two-word kind ("Voice actor", Endfield's "Operator story art") folds. */
+   a two-word kind folds ("Voice actor"; Endfield holds "story art" together, so its longest is
+   two lines as well). */
 @media (max-width: 720px) {
   :is(.site-search-title, .site-search-sub) {
     display: -webkit-box;
@@ -201,7 +202,10 @@
 .site-search-page-row:focus-visible { outline-offset: -2px; }
 .site-search-page-row:is(:hover, :focus-visible) { background: var(--panel-2); }
 .site-search-page-row:is(:hover, :focus-visible) .site-search-title { color: var(--teal); }
-.site-search-page-row:is(:hover, :focus-visible) .site-search-kind { border-color: var(--teal); color: var(--teal); }
+.site-search-page-row:focus-visible .site-search-kind { border-color: var(--teal); color: var(--teal); }
+@media (hover: hover) {
+  .site-search-page-row:hover .site-search-kind { border-color: var(--teal); color: var(--teal); }
+}
 
 /* The empty state: with no query this page was a field and 700px of ground, so a
    reader who did not already know a record's exact name had no way in. */
