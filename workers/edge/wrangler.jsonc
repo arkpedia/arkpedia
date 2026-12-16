@@ -21,6 +21,9 @@
     { "binding": "SITE", "service": "arkpedia" },
     { "binding": "SHARED_PREVIEW", "service": "arkpedia-shared-preview" }
   ],
+  // The site Worker's page cache, read for one small object: the release its cron last
+  // regenerated the pages for (readRefreshedRelease in edge.mjs). Nothing here writes to it.
+  "r2_buckets": [{ "binding": "PAGE_CACHE", "bucket_name": "arkpedia-opennext-cache" }],
   "observability": {
     "enabled": true,
     "head_sampling_rate": 0.05,

@@ -27,8 +27,15 @@ For a GET or HEAD of a page, or of a page's data (`/_next/data/<build>/….json`
    isolate starts a refresh with its own `waitUntil`. Other readers see only a deadline. If
    that request disappears without finishing, another reader can retry after 10 seconds.
    Other machines in the data centre start their own refreshes.
-3. **No copy:** the site Worker answers, and its response is kept if it may be.
-4. **A copy from a build no longer deployed:** treated as missing. Its HTML names script and style
+3. **Fresh copy of an older content release:** answered, and refreshed in the background. After a
+   release the site Worker's cron regenerates the pages and records it in the page cache's bucket
+   (`release-refresh/state.json`), but it can empty the cache of only the data centre it ran in.
+   Each copy here carries the release its page names. An isolate reads that record at most once a
+   minute, after answering the reader, and asks for a page naming another release again every 20
+   seconds until it has the recorded one. Until the record says the pages are regenerated,
+   nothing is asked. Without this a copy stayed on the old release for its whole hour.
+4. **No copy:** the site Worker answers, and its response is kept if it may be.
+5. **A copy from a build no longer deployed:** treated as missing. Its HTML names script and style
    files the new deploy doesn't have. The front Worker asks the site Worker's static files for
    `/_next/static/<build>/_buildManifest.js`, and trusts a completed 200 for 30 seconds per
    isolate. Concurrent readers check independently until a result is available. Sharing a
@@ -76,7 +83,7 @@ The site Worker's own requests from here carry `x-arkpedia-edge: miss` or `refre
 | File | What it does |
 |---|---|
 | `edge.mjs` | Every decision above, with no Cloudflare imports, so the site's tests run it in Node (`scripts/tests/test-edge-worker.ts`). |
-| `worker.mjs` | The Worker: hands `edge.mjs` `caches.default` and the `SITE` binding. |
+| `worker.mjs` | The Worker: hands `edge.mjs` `caches.default`, the `SITE` binding and the refresh record in `PAGE_CACHE`. |
 | `wrangler.jsonc` | The Worker `arkpedia-edge`: canonical, apex and Preview catch-all routes, with separate `SITE` and `SHARED_PREVIEW` bindings. The more-specific static route is managed separately. It has no workers.dev address. |
 
 ## Deployment ownership and routing
@@ -107,6 +114,6 @@ bill. Compare Worker requests and charges over comparable traffic windows. R2 cu
 delivery remains a separate migration.
 
 **Emptying the cache:** nothing needs to. A deploy turns the old build's pages into misses. A
-content release reaches a data centre's copy once it is stale (after the page's revalidate time,
-60 or 300 s) and the next reader has started its refresh. `cache.delete` can only empty one data
+content release reaches a data centre's copy within a minute or two of readers asking for it, once
+the site's cron has regenerated the page (point 3). `cache.delete` can only empty one data
 centre anyway.

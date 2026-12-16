@@ -5,7 +5,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { BUILD_CHECK_SECONDS, KEEP_SECONDS, STATE_HEADER, buildOf, createEdge, fromCache, lifetime, notModified } from '../../workers/edge/edge.mjs';
+import { BUILD_CHECK_SECONDS, KEEP_SECONDS, RELEASE_CHECK_SECONDS, RELEASE_RETRY_SECONDS, RELEASE_STATE_KEY, STATE_HEADER, buildOf, createEdge, fromCache, lifetime, notModified, readRefreshedRelease, releaseOf } from '../../workers/edge/edge.mjs';
+// @ts-expect-error -- a plain .mjs script without types
+import { STATE_KEY } from '../deploy/content-refresh-cron.mjs';
 
 const ROOT = process.cwd();
 const jsonc = (file: string) => JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
@@ -68,16 +70,23 @@ function setUp(pages: Record<string, Route>) {
   const site = standInSite(pages);
   const answer = createEdge({ now: () => clock.now });
   const pending: Promise<unknown>[] = [];
+  // What the site's cron has recorded, and how often it was read.
+  const record = { release: null as string | null, reads: 0, fails: false };
+  const refreshedRelease = async () => {
+    record.reads += 1;
+    if (record.fails) throw new Error('R2 unavailable');
+    return record.release;
+  };
   const ask = async (pathOrRequest: string | Request, init?: RequestInit) => {
     const request = typeof pathOrRequest === 'string' ? new Request(SITE + pathOrRequest, init) : pathOrRequest;
-    const response = await answer(request, { cache, site, waitUntil: (promise) => pending.push(promise) });
+    const response = await answer(request, { cache, site, waitUntil: (promise) => pending.push(promise), refreshedRelease });
     return response;
   };
   const settle = async () => {
     while (pending.length) await pending.shift();
   };
   const pageCalls = () => site.calls.filter((call) => !call.url.includes('/_buildManifest.js'));
-  return { clock, cache, site, ask, settle, pending, pageCalls };
+  return { clock, cache, site, ask, settle, pending, pageCalls, record };
 }
 
 const page = (headers: Record<string, string> = {}, body = html()): Route => () => new Response(body, { status: 200, headers: { ...PAGE_HEADERS, ...headers } });
@@ -285,6 +294,78 @@ test('a refresh that fails keeps the stale copy', async () => {
   const again = await ask('/enemies');
   assert.equal(again.headers.get(STATE_HEADER), 'STALE');
   assert.equal(await again.text(), html());
+});
+
+const OLD = 'a'.repeat(64), NEW = 'b'.repeat(64);
+const released = (release: string) => `${html()}<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"__contentRelease":{"release":"${release}","baseUrl":"x"}}}}</script>`;
+const HOUR = { ...PAGE_HEADERS, 'cache-control': 's-maxage=3600, stale-while-revalidate=31532400' };
+
+/* 2026-12-15: the cron had regenerated /stages/browse at 15:25:34, and the release check was
+   still answered the old release at 15:27:10, from a copy with most of its hour left. */
+test('a copy still fresh gives way to the release the site has regenerated its pages for', async () => {
+  const at = { release: OLD };
+  const { ask, settle, clock, pageCalls, record } = setUp({ '/stages/browse': () => new Response(released(at.release), { status: 200, headers: HOUR }) });
+  record.release = OLD;
+  await ask('/stages/browse');
+  await settle();
+  // The release is out, but the cron has not regenerated the pages: nothing is asked early.
+  record.release = null;
+  clock.now += RELEASE_CHECK_SECONDS * 1000;
+  await ask('/stages/browse');
+  await settle();
+  assert.equal(pageCalls().length, 1);
+  // Regenerated. The first refresh still gets this data centre's old regional copy.
+  record.release = NEW;
+  clock.now += RELEASE_CHECK_SECONDS * 1000;
+  const first = await ask('/stages/browse');
+  assert.equal(first.headers.get(STATE_HEADER), 'HIT', 'the reader never waits for the check');
+  assert.equal(releaseOf(await first.text()), OLD);
+  await settle();
+  assert.equal(pageCalls().length, 2);
+  at.release = NEW;
+  await ask('/stages/browse');
+  await settle();
+  assert.equal(pageCalls().length, 2, 'not asked again at once');
+  clock.now += RELEASE_RETRY_SECONDS * 1000;
+  await ask('/stages/browse');
+  await settle();
+  const adopted = await ask('/stages/browse');
+  assert.equal(adopted.headers.get(STATE_HEADER), 'HIT');
+  assert.equal(releaseOf(await adopted.text()), NEW, 'minutes after the refresh, not an hour');
+  assert.ok(![...adopted.headers.keys()].some((name) => name.startsWith('x-arkpedia-edge-')), 'the release is not shown to the reader as a header');
+  clock.now += RELEASE_RETRY_SECONDS * 1000;
+  await ask('/stages/browse');
+  await settle();
+  assert.equal(pageCalls().length, 3, 'a page on the recorded release is left alone');
+});
+
+test('the refresh record is read at most once a minute, and an unreadable one changes nothing', async () => {
+  const { ask, settle, clock, pageCalls, record } = setUp({ '/stages/browse': () => new Response(released(OLD), { status: 200, headers: HOUR }), '/operators': page({ 'cache-control': HOUR['cache-control'] }) });
+  record.fails = true;
+  await ask('/stages/browse');
+  await ask('/operators');
+  await settle();
+  for (let i = 0; i < 5; i += 1) {
+    assert.equal((await ask('/stages/browse')).headers.get(STATE_HEADER), 'HIT');
+    await settle();
+  }
+  assert.equal(record.reads, 1);
+  assert.equal(pageCalls().length, 2);
+  clock.now += RELEASE_CHECK_SECONDS * 1000;
+  await ask('/operators');
+  await settle();
+  assert.equal(record.reads, 1, 'a page that names no release needs no record');
+});
+
+test("the record is the one the site's cron writes, and counts only once the pages are regenerated", async () => {
+  assert.equal(RELEASE_STATE_KEY, STATE_KEY);
+  const bucket = (value: unknown) => ({ get: async (key: string) => (key === STATE_KEY && value !== undefined ? { json: async () => value } : null) });
+  assert.equal(await readRefreshedRelease(bucket({ release: NEW, seenAt: 1, refreshed: true, refreshedAt: 2 })), NEW);
+  assert.equal(await readRefreshedRelease(bucket({ release: NEW, seenAt: 1, refreshed: false })), null);
+  assert.equal(await readRefreshedRelease(bucket({ release: 'x', refreshed: true })), null);
+  assert.equal(await readRefreshedRelease(bucket(undefined)), null);
+  assert.deepEqual(jsonc('workers/edge/wrangler.jsonc').r2_buckets, [{ binding: 'PAGE_CACHE', bucket_name: jsonc('wrangler.jsonc').r2_buckets[0].bucket_name }]);
+  assert.match(fs.readFileSync(path.join(ROOT, 'workers/edge/worker.mjs'), 'utf8'), /readRefreshedRelease\(env\.PAGE_CACHE\)/);
 });
 
 test("a page is gone from the cache once the site's stale-while-revalidate (or a day) is over", async () => {
