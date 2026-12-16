@@ -36,11 +36,12 @@ counts together, and a plan past about 300 pulls was refused as too large.)
 
 ## What is left out
 
-Only entries too small to matter, and always as a miss, so a figure can come
-out too low but never too high: tails beyond nine standard deviations,
-stretches under 1e-14, and, on a Standard or crossover banner, pulls past the
-2,000th once those already leave less than 1e-9 to chance (more pulls never
-lose copies). Against the earlier calculator, on the plans of up to 320 pulls it
+Only entries too small to matter: tails beyond nine standard deviations and
+stretches under 1e-14. With the rounding, the probabilities of every possible
+number of 6★ still add up to 1 within 2e-11, at any budget. On a Standard or
+crossover banner, pulls past the 2,000th are left out once those leave no more
+than 1e-5 to chance: more pulls never lose copies, and such a plan reads
+">99.9%" either way. Against the earlier calculator, on the plans of up to 320 pulls it
 could be run for, the largest difference was 3e-12. The page shows 0.1%.
 
 Certain and impossible are never read off such a figure. 100% needs a rule that

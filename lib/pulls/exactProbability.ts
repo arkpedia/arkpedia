@@ -2,9 +2,10 @@ import { canComplete, guaranteedCopies, OddsError, selectedRules, simulateOdds, 
 import { FeaturedSixLaw, FiveStarLaw, mostSixes, sixStarGoals, sixStarLaw, TEN_WITHOUT_FIVE, TEN_WITHOUT_SIX, withoutRateUpFive, type WorkMeter } from './pullLaws';
 
 /** A longer plan on a banner with a 6★ guarantee is worked out for this many pulls first: more
- *  pulls never lose copies, so once no more than SETTLED is left to chance the answer stands. */
+ *  pulls never lose copies, so once no more than SETTLED is left to chance the answer stands
+ *  (the page shows ">99.9%" from a hundred times that). */
 const ENOUGH_PULLS = 2000;
-const SETTLED = 1e-9;
+const SETTLED = 1e-5;
 /** Copy counts of the wanted 5★ side by side; the verified banners need 49, Orienteering 343. */
 const MOST_FIVE_COUNTS = 2500;
 

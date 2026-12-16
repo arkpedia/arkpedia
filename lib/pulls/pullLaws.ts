@@ -8,8 +8,7 @@
  * sixes as "how many 6★ in this many pulls", the fives as "what came of this many other pulls".
  *
  * Everything here is arithmetic on probabilities, never a random draw. Entries too small to
- * matter are left out, always on the side of a miss: a chance can only come out too low, and by
- * far less than a billionth.
+ * matter are left out; with the rounding that moves a chance by far less than a billionth.
  */
 import { sixStarChance, type BannerOdds, type OddsOperator } from './probability';
 

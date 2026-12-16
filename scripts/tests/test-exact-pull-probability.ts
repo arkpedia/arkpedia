@@ -216,7 +216,7 @@ test('long plans agree with the reference sampler', () => {
   close(calculateOdds(input), simulateOdds(input, runs), 'orienteering');
 });
 
-test('next to nothing is left out, and only ever as a miss', () => {
+test('next to nothing is left out: the chances of every number of 6★ add up to one', () => {
   const meter = { steps: 0 }, total = (law: Float64Array) => law.reduce((sum, mass) => sum + mass, 0);
   for (const type of ['crossover', 'single'] as const) {
     const law = new FeaturedSixLaw(type, .5, 2000, true, meter);
