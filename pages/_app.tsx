@@ -95,6 +95,7 @@ import SiteNav from '@/components/layout/Sitenav';
 import AccountActions from '@/components/account/AccountActions';
 import EventEntranceProvider from '@/components/events/EventEntranceProvider';
 import SharingProvider from '@/lib/community/SharingProvider';
+import MusicOverlayProvider from '@/components/music/MusicOverlayProvider';
 import MusicPlayer from '@/components/music/MusicPlayer';
 import PageContent from '@/components/layout/PageContent';
 import ArkpediaFooter from '@/components/layout/ArkpediaFooter';
@@ -133,6 +134,14 @@ const EndfieldFooter = dynamic(() => import('@/endfield/components/Navigation').
 
 /** The site under the reader's language: the frame below reads its own text through it. */
 export default function App(props: AppProps) {
+  // The OBS receiver must never start the player, mount account UI or
+  // send the private URL fragment to site analytics.
+  const { pathname } = useRouter();
+  if (pathname === '/music-overlay' || pathname === '/music-dock') {
+    return <ContentContext.Provider value={props.pageProps.__contentRelease ?? null}>
+      <props.Component {...props.pageProps} />
+    </ContentContext.Provider>;
+  }
   return <SiteLanguageProvider><SiteApp {...props} /></SiteLanguageProvider>;
 }
 
@@ -193,6 +202,7 @@ function SiteApp({ Component, pageProps }: AppProps) {
     <CloudSyncProvider onRestore={onCloudRestore}>
     <ReplayDownloadProvider>
     <MusicPlayerProvider>
+    <MusicOverlayProvider>
     <EventEntranceProvider>
     <RoamingChibiProvider>
     <SharingProvider>
@@ -271,6 +281,7 @@ function SiteApp({ Component, pageProps }: AppProps) {
     </SharingProvider>
     </RoamingChibiProvider>
     </EventEntranceProvider>
+    </MusicOverlayProvider>
     </MusicPlayerProvider>
     </ReplayDownloadProvider>
     </CloudSyncProvider>

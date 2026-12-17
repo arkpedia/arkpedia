@@ -30,11 +30,90 @@ while hidden. Browsing never replaces the playing queue.
 
 The same global player owns YouTube and Monster Siren playback. The workspace does not
 change audio-source selection, autoplay, resume, cloud-save formats, playlist formats,
-favourite storage or external-media consent. There are no new services or operating costs.
+favourite storage or external-media consent. The optional OBS features below add network and D1 usage while active.
 
 Playlist dialogs render outside the sticky rail so page content and the transport cannot
 cover their controls. The player still measures its rendered height to reserve space in
 each view rather than relying on a guessed footer height.
+
+## OBS stream overlay
+
+In the player, choose **⋯ → Stream overlay**, even before starting a song.
+Both modes support Banner at 480 × 112,
+Slim at 480 × 56, or Cover at 256 × 256. The preview shows an example while idle.
+Keep the entire URL, including its private fragment, out of public scene exports.
+
+### Standalone
+
+1. Select **Standalone**, choose a layout and select the current queue, music
+   library, Favourites or a saved playlist. Review the number of playable songs.
+   Only tracks with direct Monster Siren audio can play in OBS. Stream-safe
+   applies the same exclusions as the site, with the usual limits on claim prediction.
+2. Choose **Create OBS links**. Use **Copy source URL** for a single Browser
+   Source. Set the dimensions above, turn on **Control audio via OBS**, and leave
+   **Shutdown source when not visible** off. Use **Add Existing** for more scenes.
+   Loading a second independent copy transfers playback control to the newer copy.
+3. Use **Copy dock URL** in OBS **Docks → Custom Browser Docks**. Close the
+   website player to prevent duplicate audio and press **Play** in the dock.
+   If blocked, right-click the source, choose **Interact**, and click inside.
+   The source plays audio. The dock can close and reconnect. Reloading the source
+   requires pressing Play again. A lost server connection pauses playback after 15 seconds.
+4. **Change music** replaces the queue and settings, pauses playback and keeps
+   both URLs. **Revoke links** deletes this session.
+
+Arkpedia stores up to 2,000 direct track IDs, playback settings and state, hashes
+of the two keys and short-lived pending commands. Both URLs are private. The
+source can take over playback and the dock can control, replace or revoke the
+session. The browser keeps the keys outside backups and cloud saves. Links
+expire after 30 days of inactivity. Page and dock browser storage are independent.
+
+### Mirror
+
+Choose **Mirror** and select **Start sharing**.
+Use **Copy URL** and paste the entire private URL into an OBS Browser Source.
+Copy another layout's URL for a different scene. The player tab supplies audio.
+The source is silent and transparent, and disappears on pause. It checks for
+changes about every 2.5 seconds. Keep the player tab open during the stream.
+
+Anyone with the URL can view the current song and playback position.
+**Stop sharing** clears the feed but preserves the link. Start sharing again
+from the same browser to reuse it. **Revoke link** invalidates all three layouts.
+Reloading the player requires another explicit start. The read key is in the
+fragment. The browser keeps both keys locally, outside cloud saves and exports.
+The API stores their hashes and one replaceable snapshot with a track ID and
+playback timing. The source resolves names and art from the music catalogue.
+It hides playback older than 75 seconds. Links expire after 30 days without
+an update. New links trigger bounded cleanup of stale snapshots and expired rows.
+
+### Authentication and operating cost
+
+No account login is required. Possession of a private URL grants its role.
+The OBS pages skip the player and account providers. Same-origin JSON POSTs
+send the relevant key in the body and omit cookies. The hosted APIs verify the
+configured origin, apply request limits and bound new links per network address.
+They use the existing account D1 binding, rate limiters and server secret.
+The original Arkpedia tab can close as soon as standalone setup is complete.
+
+Plan for Worker requests and D1 reads and writes while OBS is open, including
+while idle. The standalone source normally polls every second and an open dock
+every two seconds, roughly 5,400 polls per hour together before network latency,
+commands, retries or backoff. The server records a source heartbeat about every
+six seconds, plus playback changes. Commands expire after ten seconds. The
+dock marks a source offline after 15 seconds without a report. Mirror uses
+about 1,440 reads per hour per viewer and a player heartbeat every 15 seconds
+while playing. These are estimates from timers. Actual usage depends on open
+sessions, network latency and interaction. Neither mode requires a new service.
+
+### Verification and hosting
+
+For local use, run `npm run dev -- --hostname 127.0.0.1 --port 3468` and open
+`http://127.0.0.1:3468/music?view=library`. The loopback development store is
+in memory, so restarting the server requires a new URL. Open the copied URL in
+a fresh browser profile to test without OBS. Run `tests/browser/music-overlay.spec.ts`
+and `tests/browser/music-standalone.spec.ts` for separate browser profile checks.
+Hosted builds require the existing account D1 and rate limiter bindings and
+both migrations `0050_music_overlay.sql` and `0051_music_standalone.sql` from
+`migrations/accounts/` on the target environment before use.
 
 ## Verification
 

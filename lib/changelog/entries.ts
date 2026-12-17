@@ -46,7 +46,19 @@ export const CHANGELOG: ChangelogEntry[] = [
       title: 'Arkpedia Endfield is here',
       detail: 'Its operators, weapons, calendar, news and archive now open on this site, with your song still playing.',
       href: '/endfield',
-    }, {
+    }],
+  },
+  {
+    at: '2026-12-17T19:22:50Z',
+    added: [{
+      title: 'Music overlays and controls for OBS',
+      detail: 'Open Stream overlay in the player’s ⋯ menu to choose a layout or play music directly in OBS with a control dock.',
+      href: '/music',
+    }],
+  },
+  {
+    at: '2026-12-17T16:00:00Z',
+    added: [{
       title: 'Endfield gacha simulator',
       detail: 'Pull on the open Endfield banners and weapon issues with the real rates, guarantees, free tens and rewards.',
       href: '/endfield/gacha-simulator',

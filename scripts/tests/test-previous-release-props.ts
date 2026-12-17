@@ -475,6 +475,12 @@ const REGENERATED: Record<string, (props: Record<string, unknown>, clock: { from
   '/search': props => {
     assert.deepEqual(Object.keys(props).filter(key => !key.startsWith('__')), []);
   },
+  // Both OBS pages use only the shared content release to load their catalogue.
+  // Private session data comes from the browser after hydration.
+  '/music-overlay': props => {
+    assert.deepEqual(Object.keys(props).filter(key => !key.startsWith('__')), []);
+  },
+  '/music-dock': (props, context) => REGENERATED['/music-overlay'](props, context),
   '/voice-actors': props => {
     const people = props.people as {name:string;operators:{name:string;credits:string[]}[]}[];
     assert.ok(people.length > 100 && people.every(person => person.name && person.operators.every(op => op.name && op.credits.length)));
