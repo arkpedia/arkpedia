@@ -48,8 +48,6 @@ export const HOME_TEXT = defineText('home', 'Home page', {
   'farmable.none': 'No event-boosted materials right now, play any stage you would like.',
 
   'featured.title': 'Featured Operators',
-  'featured.operators': 'Operators',
-  'featured.noBanner': 'No ongoing banner right now.',
   'featured.none': 'No featured operators listed for this banner.',
   'featured.returning': 'Returning limited operators',
   'featured.returningNote': 'Increased chance within the off-banner 6★ pool.',

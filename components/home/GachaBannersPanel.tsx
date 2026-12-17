@@ -10,6 +10,8 @@ import { useShortCountdown } from '@/components/ui/useShortCountdown';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
 import { HOME_TEXT } from './strings';
+import FeaturedLineup from './FeaturedLineup';
+import type { FeaturedPortrait } from '@/lib/home/featuredPortraits';
 import { carouselKeys } from '@/lib/ui/carouselKeys';
 import { ARRIVED } from '@/lib/ui/imageArrival';
 import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
@@ -18,6 +20,8 @@ interface Props {
   banners: GachaBannerWithWindow[];
   activeIndex: number;
   onSelect: (index: number) => void;
+  /** The featured operators' portraits by name (lib/home/featuredPortraits.ts). */
+  portraits?: Record<string, FeaturedPortrait>;
   /** The request's clock (epoch ms), from the page's contentPageClock `now`. Required: the
    *  LIVE and "Starts in" badges render from it on the server and in the first client paint,
    *  which must agree, and from the reader's clock once mounted (lib/time/readerClock.ts). */
@@ -55,7 +59,7 @@ function thumbLabel(name: string, state: BannerState, t: SiteText<typeof HOME_TE
   return state.kind === 'live' ? t('banners.name.live', { banner: name }) : t('banners.name.starts', { banner: name, time: state.startsIn });
 }
 
-export default function GachaBannersPanel({ banners, activeIndex, onSelect, now, showHeaderLink = true }: Props) {
+export default function GachaBannersPanel({ banners, activeIndex, onSelect, portraits, now, showHeaderLink = true }: Props) {
   // The request's clock first, so the markup and the first client paint agree; the reader's
   // after mount, re-read each minute and on focus (a tab left open sees a banner open or end),
   // as /gacha reads it for its LIVE NOW.
@@ -122,15 +126,6 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, now,
             : <span className="art-placeholder front-gacha-art-placeholder">{t('banners.noArtYet')}</span>}
           <StateBadge state={bannerState(active, clock, countdown)} />
         </Link>
-        <div className="front-gacha-info">
-          {/* Every banner's name holds its room in one cell, as the carousels' slides do, so a
-              pick whose name takes a line more or less moves nothing under it. */}
-          <span className="front-gacha-caption">
-            <span key={active.name} className="front-gacha-name" data-picked={picked ? '' : undefined} lang={official.banner(active.name)?.name ? official.lang : undefined}>{shownName(active)}</span>
-            {banners.filter(b => b !== active).map(b => <span key={b.name} className="front-gacha-name-room" data-name={shownName(b)} lang={official.banner(b.name)?.name ? official.lang : undefined} aria-hidden="true" />)}
-          </span>
-          <CountdownTimer start={active.start} target={active.end} />
-        </div>
       </div>
 
       {banners.length > 1 && (
@@ -160,6 +155,18 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, now,
           })}
         </div>
       )}
+
+      {/* The banner shown, after the pictures that switch it: its name, its time and who is in it. */}
+      <div className="front-gacha-info">
+        {/* Every banner's name holds its room in one cell, as the carousels' slides do, so a
+            pick whose name takes a line more or less moves nothing under it. */}
+        <span className="front-gacha-caption">
+          <span key={active.name} className="front-gacha-name" data-picked={picked ? '' : undefined} lang={official.banner(active.name)?.name ? official.lang : undefined}>{shownName(active)}</span>
+          {banners.filter(b => b !== active).map(b => <span key={b.name} className="front-gacha-name-room" data-name={shownName(b)} lang={official.banner(b.name)?.name ? official.lang : undefined} aria-hidden="true" />)}
+        </span>
+        <CountdownTimer start={active.start} target={active.end} />
+      </div>
+      <FeaturedLineup banner={active} banners={banners} portraits={portraits} />
     </section>
   );
 }

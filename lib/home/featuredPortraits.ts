@@ -3,7 +3,7 @@ import { portraitPath } from '@/lib/account/portraits';
 import { getBannerLineup, TILE_LINEUP_MAX } from '@/lib/gacha/bannerLineup';
 import type { HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
 
-/** What a featured operator's tile draws (components/home/FeaturedOperatorsPanel.tsx). */
+/** What a featured operator's tile draws (components/home/FeaturedLineup.tsx). */
 export interface FeaturedPortrait {
   /** The class, by its English name, for the class mark. */
   className: string;

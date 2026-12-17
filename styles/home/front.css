@@ -86,8 +86,7 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   min-height: calc(100vh - var(--nav-h, 150px) - 12px);
   align-items: start;
 }
-/* The hero panels share a bottom edge; the columns below stack independently.
-   Current farming has its own card so it cannot read as the selected event's drops. */
+/* Panels that share a bottom edge above two columns that stack independently (Endfield's home). */
 .front-hero-row {
   grid-column: 1 / -1;
   display: grid;
@@ -368,16 +367,9 @@ button.front-events-dot {
 }
 
 /* Gacha panel */
-/* Beside each other the two hero panels are as tall as the taller; the other's index takes what
-   is left over (rows up to 48px, previews up to 104px), so neither ends on an empty band. */
-@media (min-width: 901px) {
-  .front-hero-row > .front-events-panel,
-  .front-hero-row > .front-gacha-panel { display: flex; flex-direction: column; }
-  .front-hero-row .front-events-dots { flex: 1; align-content: stretch; }
-  .front-hero-row button.front-events-dot { max-height: 48px; }
-  .front-hero-row .front-gacha-thumbs { flex: 1; }
-  .front-hero-row .front-gacha-thumb { height: auto; min-height: 64px; max-height: 104px; }
-}
+/* One panel for a banner whole: its art, the previews that switch it, then its name, its time and
+   its operators. The container is the lineup's, which takes fewer tiles to a row in a narrow one. */
+.front-gacha-panel { container: featured / inline-size; }
 .front-gacha-main {
   display: flex;
   flex-direction: column;
@@ -426,6 +418,7 @@ button.front-events-dot {
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
+  margin-top: 12px;
 }
 /* The banner's name in the Events caption's voice (.front-events-name). The other banners'
    names share its cell unseen (generated from data-name, so they are in no one's text), and
@@ -446,12 +439,12 @@ button.front-events-dot {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 12px;
+  margin-top: 8px;
 }
 .front-gacha-thumb {
   position: relative;
-  /* Four previews fill a row, up to the 104px the art is cut for. */
-  width: min(104px, calc((100% - 18px) / 4));
+  /* Four previews fill a row, the desktop column's too. */
+  width: min(112px, calc((100% - 18px) / 4));
   height: 64px;
   border-radius: var(--radius-control);
   overflow: hidden;
@@ -463,7 +456,7 @@ button.front-events-dot {
 }
 /* Five to a row from five banners, so that rotation stays on one, down to a 390px phone; never
    under 56px, where the "in 14d" badge would be cut. */
-.front-gacha-thumbs:has(> :nth-child(5)) > .front-gacha-thumb { width: clamp(min(56px, 100%), calc((100% - 24px) / 5), 104px); }
+.front-gacha-thumbs:has(> :nth-child(5)) > .front-gacha-thumb { width: clamp(min(56px, 100%), calc((100% - 24px) / 5), 112px); }
 @media (hover: hover) {
   .front-gacha-thumb:hover { border-color: var(--teal); }
 }
@@ -514,12 +507,11 @@ button.front-events-dot {
   left: 6px;
 }
 
-/* Featured Operators panel -- the selected banner's rate-up operators as portrait tiles. The
+/* The selected banner's rate-up operators, as portrait tiles at the foot of its panel. The
    count is the banner's, not a design constant (an upcoming pool lists three, Joint Operation
-   ten, Orienteering twelve), so the panel has one height and every lineup fills it: five stand
-   in one row of tall portraits, ten in two rows. A pick in the banner panel moves nothing. */
-.front-featured-ops-panel { container: featured / inline-size; }
-.front-featured-lineup { display: flex; flex-direction: column; }
+   ten, Orienteering twelve), so the lineup has one height and every lineup fills it: five stand
+   in one row of tall portraits, ten in two rows. A pick moves nothing. */
+.front-featured-lineup { display: flex; flex-direction: column; margin-top: 10px; }
 .front-featured-lineup[data-listed] { height: 264px; }
 .front-featured-lineup[data-returning] { height: 360px; }
 /* The note that stands in for a lineup, in the middle of the room the lineups take. */
@@ -770,7 +762,6 @@ button.front-events-dot {
   .front-sponsored-panel { order: 2; }
   .front-farmable-panel { order: 3; }
   .front-gacha-panel { order: 4; }
-  .front-featured-ops-panel { order: 5; }
   .front-skins-panel { order: 6; }
   .front-community-panel { order: 7; }
 }
