@@ -79,3 +79,18 @@ test('a card opens its class word and branch on focus, with and without motion',
     }
   }
 });
+
+test('every card has the same foot, and a long name is set smaller to stay in it', async ({ page }) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/operators?q=the');
+    await expect(page.locator('.op-card', { hasText: 'Skadi the Corrupting Heart' })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const cards = await page.locator('.op-card').evaluateAll(els => els.map(el => {
+      const name = el.querySelector<HTMLElement>('.op-card-name')!, text = name.firstElementChild as HTMLElement;
+      return { foot: el.querySelector<HTMLElement>('.op-card-foot')!.offsetHeight, fits: text.offsetWidth <= name.offsetWidth && text.offsetHeight <= name.offsetHeight + 1 };
+    }));
+    expect(new Set(cards.map(card => card.foot)).size).toBe(1);
+    expect(cards.every(card => card.fits)).toBe(true);
+  }
+});
