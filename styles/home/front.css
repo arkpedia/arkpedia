@@ -509,20 +509,31 @@ button.front-events-dot {
 
 /* The selected banner's rate-up operators, as portrait tiles at the foot of its panel. The
    count is the banner's, not a design constant (an upcoming pool lists three, Joint Operation
-   ten, Orienteering twelve), so the lineup has one height and every lineup fills it: five stand
-   in one row of tall portraits, ten in two rows. A pick moves nothing. */
+   ten, Orienteering twelve), so the lineup has one height and every lineup fills it: each rarity
+   in rows of its own, the 6★ ones first and larger. A pick moves nothing. */
 .front-featured-lineup { display: flex; flex-direction: column; margin-top: 10px; }
-.front-featured-lineup[data-listed] { height: 264px; }
-.front-featured-lineup[data-returning] { height: 360px; }
+/* A line between the banner and who is in it. */
+.front-gacha-info:has(+ .front-featured-lineup) { padding-bottom: 10px; border-bottom: 1px solid var(--line-soft); }
+.front-featured-lineup[data-listed] { height: 364px; }
+.front-featured-lineup[data-returning] { height: 460px; }
 /* The note that stands in for a lineup, in the middle of the room the lineups take. */
 .front-featured-note { margin: auto; text-align: center; }
 .front-featured-ops {
   --gap: 6px;
   flex: 1;
   display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-height: 0;
+}
+/* One rarity's rows. The first rarity's are half as tall again as the others'. */
+.front-featured-rarity {
+  flex: calc(var(--rows) * var(--big)) 1 0;
+  display: flex;
   flex-wrap: wrap;
   align-content: stretch;
   gap: var(--gap);
+  min-width: 0;
   min-height: 0;
 }
 /* A tile's share of its row (--row, from the component); the half pixel keeps rounding from
@@ -552,7 +563,7 @@ button.front-events-dot {
    longer name's plate rises over it. The crop keeps the face in a short tile. */
 .front-featured-op-art { position: absolute; inset: 0 0 34px; overflow: hidden; }
 .front-featured-op-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
-[data-icons] > .front-featured-op > .front-featured-op-art { inset: 0; }
+[data-icons] .front-featured-op > .front-featured-op-art { inset: 0; }
 /* No portrait published yet: the square icon whole, centred, on a blurred copy that fills the tile. */
 .front-featured-op-art[data-square] img { object-fit: contain; object-position: 50% 50%; }
 .front-featured-op-art[data-square] img.front-featured-op-fill { position: absolute; inset: 0; object-fit: cover; filter: blur(14px) brightness(0.55); scale: 1.2; }
@@ -593,9 +604,16 @@ button.front-events-dot {
 /* Fewer to a row in a narrow panel: a phone's, and the desktop column's under about 1250px. */
 @container featured (max-width: 420px) {
   .front-featured-op { --share: var(--row-narrow); }
-  .front-featured-lineup[data-listed] { height: 364px; }
-  .front-featured-lineup[data-returning] { height: 460px; }
+  .front-featured-rarity { flex-grow: calc(var(--rows-narrow) * var(--big)); }
   .front-featured-ops[data-rows] .front-featured-op-art:not([data-square]) img { object-position: 50% 15%; }
+}
+/* Four or fewer stand side by side at any width, the first rarity's tiles wider... */
+.front-featured-ops[data-short] { flex-direction: row; }
+.front-featured-ops[data-short] > .front-featured-rarity { flex: calc(var(--count) * var(--big)) 1 0; max-width: calc(var(--count) * 260px); }
+/* ...and up to six on a tablet's whole width. */
+@container featured (min-width: 600px) {
+  .front-featured-ops:not([data-rows]) { flex-direction: row; }
+  .front-featured-ops:not([data-rows]) > .front-featured-rarity { flex: calc(var(--count) * var(--big)) 1 0; }
 }
 @container featured (max-width: 300px) {
   .front-featured-ops[data-rows] .front-featured-op-name { font-size: 11px; }
