@@ -1,12 +1,14 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import Image from '@/components/content/ContentImage';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
+import { nameWidth } from '@/lib/operators/nameWidth';
 import OperatorGameIcon from './OperatorGameIcon';
 
 /**
  * An operator as the game's own roster draws one (styles/operators/card.css): the tall portrait,
  * the class and the stars in its top corner, and a dark foot under a slanted line that glows in
- * the rarity's colour, holding the branch's icon and the name. The branch's name and the class's
+ * the rarity's colour, holding the branch's icon and the name. The foot is one size on every card:
+ * a long name is set smaller. The branch's name and the class's
  * word show while the pointer or the keyboard is on the card; a screen reader always has both.
  * Goes inside the card's link or button (so it is spans throughout; a `tag` is for links). `tag` is what must not be missed (a countdown), on the picture;
  * `children` is what the reader asked the list for (the value it is sorted by), under it.
@@ -27,9 +29,9 @@ export default function OperatorCard({ name, lang, rarity, portrait, icon, class
         <Image src={portrait ?? icon} alt="" fill sizes={sizes} />
       </span>
       <span className="op-card-foot">
-        <span className="op-name op-card-name" lang={lang}>{name}</span>
+        <span className="op-name op-card-name" lang={lang} style={{ '--ems': nameWidth(name) } as CSSProperties}><span>{name}</span></span>
         {branch && <span className="op-card-branch" lang={branchLang}>{branch}</span>}
-        {branchIcon && branch && <span className="op-card-branch-icon" aria-hidden="true"><OperatorGameIcon src={branchIcon} label={branch} size={24} /></span>}
+        {branchIcon && branch && <span className="op-card-branch-icon" aria-hidden="true"><OperatorGameIcon src={branchIcon} label={branch} size={36} /></span>}
       </span>
       <span className="op-card-head">
         {classIcon && className && <span className="op-card-class" aria-hidden="true"><OperatorGameIcon src={classIcon} label={className} size={22} /></span>}

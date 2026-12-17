@@ -17,6 +17,12 @@
   --rarity-4: var(--rarity-fill-4);
   --rarity-5: var(--rarity-fill-5);
   --rarity-6: var(--rarity-fill-6);
+  /* The foot's name line, the same on every card, and the ring where the game writes the level. */
+  --name: 15px;
+  --name-min: 10px;
+  --name-line: 21px;
+  --edge: 8px;
+  container-type: inline-size;
   display: block;
   position: relative;
   aspect-ratio: 1 / 1.86;
@@ -39,15 +45,14 @@
 .op-card-art[data-square] img { height: auto !important; aspect-ratio: 1; inset: auto 0 0 !important; mask: linear-gradient(transparent, black 16%); -webkit-mask: linear-gradient(transparent, black 16%); }
 .op-card-art[data-square] img.op-card-fill { height: 100% !important; aspect-ratio: auto; inset: 0 !important; filter: blur(14px) brightness(0.55); scale: 1.2; mask: none; -webkit-mask: none; }
 
-/* The foot is as tall as its words and the line's fall across the card (21.3% of its width, the
-   tangent of --slant), so a short name leaves no empty ground and no word crosses the line. One
-   skewed sheet, so the glow, the line and the dark ground share the slant. */
+/* The foot is one name line and the line's fall across the card (21.3% of its width, the tangent
+   of --slant), so it is the same on every card and no word crosses the line. One skewed sheet, so the glow, the line and the dark ground share the slant. */
 .op-card-foot {
   position: absolute;
   inset: auto 0 0;
   display: flex;
   flex-direction: column;
-  padding: calc(21.3% + 4px) 8px 7px;
+  padding: calc(21.3% + 3px) var(--edge) 6px;
   text-align: right;
 }
 .op-card-foot::before, .op-card-foot::after {
@@ -71,26 +76,26 @@
 .op-card-foot { isolation: isolate; }
 /* The glint that runs down the line on hover (motion.css); nothing at rest. */
 .op-card-foot::after { inset-block: -26px auto; height: 22px; opacity: 0; background: linear-gradient(to right, transparent 20%, rgba(255, 255, 255, 0.45) 50%, transparent 80%); mask: linear-gradient(to bottom, transparent, black 90%); -webkit-mask: linear-gradient(to bottom, transparent, black 90%); }
-.op-card .op-card-name { min-height: 0; margin: 0; overflow-wrap: anywhere; text-wrap: balance; font-size: 15px; line-height: 1.15; color: var(--scrim-ink-bright); }
+.op-card .op-card-name { display: grid; align-items: center; height: var(--name-line); min-height: 0; margin: 0; text-wrap: balance; font-size: clamp(var(--name-min), calc((100cqw - 2 * var(--edge)) / var(--ems)), var(--name)); line-height: 1.05; color: var(--scrim-ink-bright); }
 .op-card-branch { margin: 0; overflow: hidden; font: 500 11px/1.3 var(--font-body); color: var(--scrim-ink); white-space: nowrap; text-overflow: ellipsis; }
-/* Where the game writes the level, at the line's high end: the branch's icon in a thin ring. It
-   hangs from the foot's top, so it stays clear of the name and rises with the foot. */
-.op-card-branch-icon > * { scale: 0.85; }
+/* Where the game writes the level, across the line's high end: the branch's icon in a ring. It
+   stands on the name's line (and the branch's under it), so no name meets it. */
 .op-card-branch-icon {
   position: absolute;
-  left: 6px;
-  top: 1px;
+  left: 5px;
+  bottom: calc(var(--name-line) + 21px);
   display: grid;
   grid-template: 100% / 100%;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 2px solid rgba(255, 255, 255, 0.16);
+  width: clamp(24px, 32cqw, 48px);
+  height: clamp(24px, 32cqw, 48px);
+  border: 2px solid rgba(255, 255, 255, 0.22);
   border-radius: 50%;
   background: var(--foot);
   color: var(--scrim-ink-bright);
   pointer-events: none;
 }
+.op-card-branch-icon > * { width: 76% !important; height: 76% !important; }
 .op-card-head { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 5px; pointer-events: none; }
 .op-card-class { flex: none; display: grid; place-items: center; width: 30px; height: 30px; background: var(--scrim-ground); color: var(--scrim-ink-bright); }
 .op-card-stars { font-size: 15px; line-height: 1; letter-spacing: -0.04em; text-shadow: 0 0 2px var(--scrim-ground), 0 1px 3px var(--scrim-ground), 0 0 1px var(--scrim-ground); }
@@ -124,13 +129,10 @@ button:focus-visible > .op-card .op-card-name { color: var(--teal); }
 .op-card-grid .op-card ~ p { margin: 5px 2px 0; }
 @media (max-width: 640px) {
   .op-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
-  .op-card .op-card-name { font-size: 12px; }
+  .op-card { --name: 14px; --edge: 5px; }
   .op-card-class { width: 26px; height: 26px; }
   .op-card-class-word { left: 26px; height: 26px; }
   .op-card-stars { font-size: 13px; }
-  .op-card-branch-icon { width: 24px; height: 24px; left: 4px; top: -3px; }
-  .op-card-branch-icon > * { scale: 0.72; }
-  .op-card-foot { padding-inline: 6px; }
 }
 
 /* In a tile of its own shape (the home page's featured operators, styles/home/front.css, whose
@@ -143,26 +145,25 @@ button:focus-visible > .op-card .op-card-name { color: var(--teal); }
   .op-card-art:not([data-square]) img { object-position: 50% 15%; }
 }
 @container op-tile (max-width: 125px) {
-  .op-card .op-card-name { font-size: 12px; }
-  .op-card-foot { padding-inline: 5px; }
+  .op-card { --name: 13px; --edge: 5px; }
   .op-card-class { width: 24px; height: 24px; }
   .op-card-class > * { scale: 0.82; }
   .op-card-class-word { left: 24px; height: 24px; padding-right: 6px; font-size: 11px; }
   .op-card-head { gap: 3px; }
   .op-card-stars { font-size: 12px; }
-  .op-card-branch-icon { width: 24px; height: 24px; left: 4px; top: -3px; }
-  .op-card-branch-icon > * { scale: 0.72; }
+  .op-card-branch-icon { left: 4px; }
   .op-card-branch { margin-left: -4px; font-size: 10px; letter-spacing: -0.02em; }
 }
 /* No room for a branch's name here, whole: the ring is the branch, and the tile's title names it. */
 @container op-tile (max-width: 100px) {
   .op-card-branch { display: none; }
   .op-card-foot:has(> .op-card-branch) { translate: none; }
+  .op-card-branch-icon { bottom: calc(var(--name-line) + 6px); }
 }
 @container op-tile (max-width: 80px) {
   .op-card-class { width: 22px; height: 22px; }
   .op-card-class-word { left: 22px; height: 22px; letter-spacing: -0.03em; }
-  .op-card .op-card-name { font-size: 11px; }
+  .op-card { --name: 12px; --edge: 4px; }
   .op-card-stars { font-size: 9px; }
   .op-card-class-word { padding-right: 2px; font-size: 10px; }
 }
