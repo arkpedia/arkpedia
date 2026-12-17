@@ -221,8 +221,6 @@
   "home:farmable.noneShop": "Hiện không có nguyên liệu tăng tỷ lệ rơi theo sự kiện. Hãy cày màn rơi tiền sự kiện để dọn cửa hàng.",
   "home:farmable.none": "Hiện không có nguyên liệu tăng tỷ lệ rơi theo sự kiện, bạn có thể chơi bất kỳ màn nào.",
   "home:featured.title": "Operator nổi bật",
-  "home:featured.operators": "Operator",
-  "home:featured.noBanner": "Hiện không có banner nào đang diễn ra.",
   "home:featured.none": "Banner này chưa có danh sách Operator nổi bật.",
   "home:featured.returning": "Operator giới hạn trở lại",
   "home:featured.returningNote": "Tăng tỷ lệ trong nhóm 6★ lệch rate.",

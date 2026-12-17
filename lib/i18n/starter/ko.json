@@ -221,8 +221,6 @@
   "home:farmable.noneShop": "지금은 이벤트로 얻기 쉬운 재료가 없습니다. 이벤트 재화를 주는 스테이지를 돌아 이벤트 상점을 비우세요.",
   "home:farmable.none": "지금은 이벤트로 얻기 쉬운 재료가 없습니다. 원하는 스테이지를 플레이하세요.",
   "home:featured.title": "픽업 오퍼레이터",
-  "home:featured.operators": "오퍼레이터",
-  "home:featured.noBanner": "지금 진행 중인 배너가 없습니다.",
   "home:featured.none": "이 배너에는 픽업 오퍼레이터가 등록되어 있지 않습니다.",
   "home:featured.returning": "복귀 한정 오퍼레이터",
   "home:featured.returningNote": "픽업 외 6★ 풀 안에서 확률이 올라갑니다.",

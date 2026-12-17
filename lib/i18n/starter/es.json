@@ -221,8 +221,6 @@
   "home:farmable.noneShop": "No hay materiales potenciados por evento ahora mismo. Farmea fases que den moneda del evento para vaciar la tienda.",
   "home:farmable.none": "No hay materiales potenciados por evento ahora mismo; juega la fase que prefieras.",
   "home:featured.title": "Operadores destacados",
-  "home:featured.operators": "Operadores",
-  "home:featured.noBanner": "No hay ningún banner activo ahora mismo.",
   "home:featured.none": "No hay operadores destacados listados para este banner.",
   "home:featured.returning": "Operadores limitados de regreso",
   "home:featured.returningNote": "Mayor probabilidad dentro del grupo de 6★ fuera de banner.",

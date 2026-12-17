@@ -26,7 +26,6 @@ import { checkSssCycle, type SssCycle } from '@/lib/schedule/sssCycle';
 import EventsPanel from '@/components/schedule/EventsPanel';
 import GachaBannersPanel from '@/components/home/GachaBannersPanel';
 import FarmableMaterialsPanel from '@/components/home/FarmableMaterialsPanel';
-import FeaturedOperatorsPanel from '@/components/home/FeaturedOperatorsPanel';
 import SkinsCarousel from '@/components/skins/SkinsCarousel';
 import CommunityFader from '@/components/home/CommunityFader';
 import MaintenanceNotice from '@/components/home/MaintenanceNotice';
@@ -146,11 +145,7 @@ export default function HomePage({
     && eventHasStore(event.name, eventShopEnd(event) !== null));
   const deserializedBanners: GachaBannerWithWindow[] = ongoingBanners.map((b) => ({ ...b, start: new Date(b.start), end: new Date(b.end) }));
 
-  // Lifted here (rather than kept local to GachaBannersPanel) so
-  // FeaturedOperatorsPanel, in the right column, always shows the
-  // lineup for whichever banner is currently displayed on the left.
   const [activeBannerIndex, setActiveBannerIndex] = useState(0);
-  const activeBanner = deserializedBanners[Math.min(activeBannerIndex, deserializedBanners.length - 1)] || null;
   /* The release's SSS cycle, for the ticker's countdown (lib/content/tables.mjs). */
   const sssCycle = useReleaseTable<SssCycle>('sss-cycle');
   /* Each panel's small head link names a page; a page the reader's navigation hides is not offered. */
@@ -168,13 +163,9 @@ export default function HomePage({
             the panels' h2s with nothing above them. */}
         <h1 className="visually-hidden">{t('title')}</h1>
         <MaintenanceNotice maintenance={maintenance} now={now} />
-        {/* The hero panels share one row so their bottoms meet. Below them the
-            columns stack independently; current farming stays outside the carousel. */}
-        <div className="front-hero-row">
-          <EventsPanel ongoing={deserializedEvents} upcoming={deserializedUpcoming} now={now} server={server} regionalEvents={schedule?.events} showHeaderLink={disclosed('/schedule')} />
-          <GachaBannersPanel banners={deserializedBanners} activeIndex={activeBannerIndex} onSelect={setActiveBannerIndex} now={now} showHeaderLink={disclosed('/gacha-simulator')} />
-        </div>
+        {/* Two columns that stack independently; current farming stays outside the carousel. */}
         <div className="front-page-left">
+          <EventsPanel ongoing={deserializedEvents} upcoming={deserializedUpcoming} now={now} server={server} regionalEvents={schedule?.events} showHeaderLink={disclosed('/schedule')} />
           {/* Directly under Events. Nothing when no campaign runs. */}
           <SponsoredSlot placement="home" className="front-panel front-home-panel front-sponsored-panel" />
           <FarmableMaterialsPanel materials={farmableMaterials} now={now} canFarmEventCurrency={canFarmEventCurrency} showHeaderLink={disclosed('/farming')} />
@@ -183,7 +174,7 @@ export default function HomePage({
               they have content (decision of 2026-09-25). */}
         </div>
         <div className="front-page-right">
-          <FeaturedOperatorsPanel banner={activeBanner} banners={deserializedBanners} portraits={portraits} showHeaderLink={disclosed('/operators')} />
+          <GachaBannersPanel banners={deserializedBanners} activeIndex={activeBannerIndex} onSelect={setActiveBannerIndex} portraits={portraits} now={now} showHeaderLink={disclosed('/gacha-simulator')} />
           <CommunityFader videos={featuredVideos ?? (featuredVideo ? [featuredVideo] : [])} context={videoContext} now={now} event={earliestCommunityEvent} showHeaderLink={disclosed('/world')} />
         </div>
       </main>
