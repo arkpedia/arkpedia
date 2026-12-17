@@ -4,8 +4,8 @@
 .banners { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .banners[data-count="1"] { grid-template-columns: minmax(0, 1fr); }
 .banners[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.banner { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: center; min-width: 0; }
-.banners[data-count="1"] .banner { grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 24px; }
+.banner { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: start; min-width: 0; }
+.banners[data-count="1"] .banner { grid-template-columns: minmax(0, 560px) minmax(0, 1fr); align-items: center; gap: 24px; }
 .banners[data-count="3"] .banner { grid-template-columns: minmax(0, 1fr); align-content: start; }
 .poster { display: block; border-radius: var(--radius); }
 .cover { display: grid; place-items: center; overflow: hidden; width: 100%; aspect-ratio: 16 / 9; border: 1px solid transparent; border-radius: var(--radius); background: var(--panel-2); background-clip: padding-box; }
@@ -15,22 +15,32 @@
 @media (hover: hover) { .poster:hover .cover { border-color: var(--teal); } }
 .text { display: grid; gap: 10px; min-width: 0; align-content: center; }
 .text > * { margin: 0; }
-/* The words' usual height under the art: kind, one line of name, one operator, two lines of when. */
-.waiting { min-height: 176px; }
+/* The words' usual height: kind, name, the new operator and when; the first, a Chartered banner,
+   has the two earlier operators too. */
+.waiting { min-height: 178px; }
+.banner:first-child > .waiting { min-height: 267px; }
 .name { overflow-wrap: anywhere; }
-.faces { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.faces, .earlier { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .face { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--text); text-decoration: none; }
-.portrait { flex: none; width: 56px; height: 56px; }
-.faces[data-count="3"] .portrait { width: 40px; height: 40px; }
+.face .portrait { flex: none; width: 72px; height: 72px; margin: 0; }
+.faces[data-count="3"] .face .portrait { width: 48px; height: 48px; }
 .portrait img { display: block; width: 100%; height: 100%; }
 .faceText { display: grid; gap: 2px; min-width: 0; }
-.faceName { font: 700 17px/1.2 var(--font-display); color: var(--text-bright); }
+.faceName { font: 700 20px/1.2 var(--font-display); color: var(--text-bright); }
+/* The rate-ups of the last two banners, still in this one: in one row, well under the new one's size. */
+.also { display: grid; gap: 6px; }
+.earlier { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.earlier .face { gap: 8px; }
+.earlier .face .portrait { width: 36px; height: 36px; }
+.earlier .faceName { font-size: 14px; color: var(--text); }
 a.face:focus-visible .faceName { color: var(--teal); }
 @media (hover: hover) { a.face:hover .faceName { color: var(--teal); } }
 .when { display: grid; gap: 2px; font-size: 13px; line-height: 1.4; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .when strong { font-size: 15px; font-weight: 600; color: var(--text-bright); }
 .none { margin: 0; padding-block: 14px; }
 @container (max-width: 900px) {
+  /* The name fits one line under the art. */
+  .banner:first-child > .waiting { min-height: 244px; }
   .banners .banner, .banners[data-count] .banner { grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
   .banners[data-count="1"] .banner { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; gap: 14px; }
 }

@@ -100,7 +100,8 @@ Deploy www before this site when a change touches both: the export reads www's e
   New posts arrive without a rebuild (Live records, below).
 - `data/endfield-events.json` has every version's banners and events, read from the official
   version notes by arkpedia-data's `endfield-events` stage. The home page shows the banners
-  open now with their rate-up operators, three at most. `/calendar` draws a version as a
+  open now, each with three operators at most: whose rate is up, large, then (`earlier`) the
+  last two Chartered rate-ups still in the banner, small. `/calendar` draws a version as a
   timeline. "About" marks an end the notes give only as the end of the version.
 - Story art and operator story art contain images. For the interactive map use
   `/archive?section=maps`. It loads [SKPORT](https://game.skport.com/map/endfield?hg_media=skport&hg_link_campaign=tools)

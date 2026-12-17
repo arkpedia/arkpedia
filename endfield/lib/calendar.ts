@@ -26,7 +26,10 @@ export interface Entry {
   /** An Arsenal Issue stays for this many more Chartered banners, so it has no date. */
   bannersLeft?: number;
   updates?: Moments[];
+  /** Whose rate is up. */
   operators?: { name: string; id?: string }[];
+  /** A Chartered banner's last two rate-up operators, still in it at the base odds, newest first. */
+  earlier?: { name: string; id?: string }[];
   weapons?: { name: string; id?: string }[];
   notice?: string;
   cover?: string;
@@ -46,8 +49,13 @@ export interface Calendar { versions: Version[]; next?: { title: string; mainten
 
 /** An operator as the banners and the calendar draw one. */
 export interface Face { name: string; href: string; image: string; rarity: number; profession: string; element: string }
-/** The most rate-up operators one banner shows. A Chartered banner has one. */
+/** The most operators a banner shows on the home page: a Chartered one has its own and the two before. */
 export const maxFaces = 3;
+/** A banner's operators for the home page: those with their rate up first, the earlier ones in the room left. */
+export function bannerFaces({ operators = [], earlier = [] }: Entry) {
+  const raised = operators.slice(0, maxFaces);
+  return { raised, earlier: earlier.slice(0, maxFaces - raised.length) };
+}
 
 const officialPage = (url: unknown) => typeof url === 'string' && url.startsWith('https://endfield.gryphline.com/') ? url : '';
 export const officialArt = (url: unknown) => typeof url === 'string' && url.startsWith('https://web-static.hg-cdn.com/') ? url : '';

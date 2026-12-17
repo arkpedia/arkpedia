@@ -662,6 +662,7 @@ const both = instant => ({ asia: instant, americas: instant });
 const banner = (id, kind, name, start, end, operators, more = {}) => ({
   id, group: 'headhunting', kind, name, start: both(start), end: both(end), operators, ...more,
 });
+const earlier = [{ name: 'Ardelia', id: 'chr_0025_ardelia' }, { name: 'Forerunner', id: 'chr_9998_new' }];
 const perlica = { name: 'Perlica', id: 'chr_0004_pelica' };
 const calendar = {
   versions: [{
@@ -670,7 +671,7 @@ const calendar = {
     entries: [
       banner('rerun', 'RE-Factor Headhunting', 'Second Banner', '2030-03-01T04:00:00Z', '2030-04-12T22:00:00Z',
         [{ name: 'Newcomer', id: 'chr_9999_new' }], { endExpected: true }),
-      banner('first', 'Chartered Headhunting', 'First Banner', '2030-03-01T04:00:00Z', '2030-03-20T16:59:00Z', [perlica]),
+      banner('first', 'Chartered Headhunting', 'First Banner', '2030-03-01T04:00:00Z', '2030-03-20T16:59:00Z', [perlica], { earlier }),
       banner('later', 'Chartered Headhunting', 'Later Banner', '2030-03-20T17:00:00Z', '2030-04-12T22:00:00Z', [perlica]),
       { id: 'event', group: 'event', kind: 'Challenge Event', name: 'A Long Event', start: both('2030-03-05T04:00:00Z'), end: both('2030-03-12T04:00:00Z') },
     ],
@@ -696,6 +697,13 @@ for (const width of [1440, 390]) {
     // The new operator's banner first; neither one over nor one to come.
     await expect(names).toHaveText(['First Banner', 'Second Banner']);
     await expect(page.getByRole('list', { name: 'Rate-up operators' }).first().getByRole('link', { name: /Perlica/ })).toHaveAttribute('href', '/operators/perlica');
+    // The last two rate-ups, still in the Chartered banner: named and linked, and smaller than the new one.
+    const still = page.getByRole('list', { name: 'Earlier rate-up operators still available' });
+    await expect(still).toHaveCount(1);
+    await expect(still.getByRole('listitem')).toHaveText(['Ardelia', 'Forerunner']);
+    await expect(still.getByRole('link', { name: 'Ardelia' })).toHaveAttribute('href', '/operators/ardelia');
+    const size = async list => (await list.locator('.avatar').first().boundingBox()).width;
+    assert.ok(await size(page.getByRole('list', { name: 'Rate-up operators' }).first()) >= 1.5 * await size(still));
     // An operator this build has no record of is named, with no dead link.
     await expect(page.getByText('Newcomer')).toBeVisible();
     await expect(page.getByRole('link', { name: /Newcomer/ })).toHaveCount(0);
@@ -708,6 +716,7 @@ for (const width of [1440, 390]) {
     await page.getByRole('link', { name: 'First Banner: dates and details' }).click();
     const dialog = page.getByRole('dialog', { name: 'First Banner' });
     await expect(dialog).toContainText('Mar 20, 11:59 server time');
+    await expect(dialog.getByRole('list', { name: 'Earlier rate-up operators still available' }).getByRole('listitem')).toHaveCount(2);
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(page).toHaveURL(/\/calendar$/);

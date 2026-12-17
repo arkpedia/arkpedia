@@ -4,7 +4,7 @@ import { ContentImg } from '@/components/content/ContentImage';
 import CatalogueLink from '@/components/ui/CatalogueLink';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
 import { useReaderClock } from '@/lib/time/readerClock';
-import { artAt, countdown, endText, maxFaces, nextBanner, openBanners, startOf, timeLabel, type Calendar, type Entry, type Face } from '../lib/calendar';
+import { artAt, bannerFaces, countdown, endText, nextBanner, openBanners, startOf, timeLabel, type Calendar, type Entry, type Face } from '../lib/calendar';
 import GameIcon from './GameIcon';
 import { useServer } from './Server';
 import home from './Home.module.css';
@@ -15,6 +15,9 @@ const TEXT = {
   all: 'Calendar',
   allLabel: 'View the event calendar',
   details: (name: string) => `${name}: dates and details`,
+  rateUp: 'Rate-up operators',
+  earlier: 'Also available',
+  earlierLabel: 'Earlier rate-up operators still available',
   none: 'No headhunting banner is open right now.',
   unknown: 'The current banners could not be loaded.',
   next: (name: string, when: string) => `Next: ${name}, from ${when} server time.`,
@@ -22,20 +25,20 @@ const TEXT = {
 /** Places kept before the reader's clock is known: a Chartered banner and a RE-Factor one. */
 const usual = 2;
 
-/** The rate-up operators of a banner: a portrait and name each, linked to the operator's page. */
-export function Faces({ entry, faces }: { entry: Entry; faces: Record<string, Face> }) {
-  const shown = (entry.operators ?? []).slice(0, maxFaces);
-  if (!shown.length) return null;
-  return <ul className={styles.faces} data-count={shown.length} aria-label="Rate-up operators">
-    {shown.map(({ id, name }) => {
+/** A banner's operators, a portrait and name each, linked to the operator's page: those with their
+ *  rate up large, the `earlier` ones still in it small. */
+export function Faces({ operators, faces, earlier = false }: { operators: Entry['operators']; faces: Record<string, Face>; earlier?: boolean }) {
+  if (!operators?.length) return null;
+  return <ul className={earlier ? styles.earlier : styles.faces} data-count={operators.length} aria-label={earlier ? TEXT.earlierLabel : TEXT.rateUp}>
+    {operators.map(({ id, name }) => {
       const face = id === undefined ? undefined : faces[id];
       // An operator newer than this site's own records: the name is all there is yet.
       if (!face) return <li key={name}><span className={styles.face}><span className={styles.faceName}>{name}</span></span></li>;
       return <li key={name}><CatalogueLink href={face.href} className={styles.face}>
-        <span className={`avatar tier-${face.rarity} ${styles.portrait}`}><ContentImg alreadyPinned src={face.image} alt="" width={64} height={64} /></span>
+        <span className={`avatar tier-${face.rarity} ${styles.portrait}`}><ContentImg alreadyPinned src={face.image} alt="" width={earlier ? 36 : 72} height={earlier ? 36 : 72} /></span>
         <span className={styles.faceText}>
           <span className={styles.faceName}>{name}</span>
-          <span className="hint"><Rarity n={rarityLevel(face.rarity)} /> {face.profession}</span>
+          {!earlier && <span className="hint"><Rarity n={rarityLevel(face.rarity)} /> {face.profession}</span>}
         </span>
       </CatalogueLink></li>;
     })}
@@ -54,6 +57,7 @@ export function Cover({ src, width, className }: { src?: string; width: number; 
 
 function Banner({ entry, faces, now }: { entry: Entry; faces: Record<string, Face>; now: number }) {
   const server = useServer();
+  const { raised, earlier } = bannerFaces(entry);
   return <li className={styles.banner}>
     <Link prefetch={false} className={styles.poster} href={`/calendar?item=${encodeURIComponent(entry.id)}`} aria-label={TEXT.details(entry.name)}>
       <Cover src={entry.cover} width={960} />
@@ -61,7 +65,8 @@ function Banner({ entry, faces, now }: { entry: Entry; faces: Record<string, Fac
     <div className={styles.text}>
       <span className="label-tag">{entry.kind}</span>
       <h3 className={`entity-title entity-title-sm entity-title-name ${styles.name}`}>{entry.name}</h3>
-      <Faces entry={entry} faces={faces} />
+      <Faces operators={raised} faces={faces} />
+      {!!earlier.length && <div className={styles.also}><span className="hint">{TEXT.earlier}</span><Faces operators={earlier} faces={faces} earlier /></div>}
       <p className={styles.when}><strong>{countdown(entry, server, now)}</strong><span>{endText(entry, server)}</span></p>
     </div>
   </li>;

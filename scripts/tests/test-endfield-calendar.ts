@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { countdown, currentVersion, dayLabel, duringVersion, endText, nextBanner, openBanners, readCalendar, serverDay, span, timeLabel, timeline, type Calendar, type Entry } from '../../endfield/lib/calendar';
+import { bannerFaces, countdown, currentVersion, dayLabel, duringVersion, endText, nextBanner, openBanners, readCalendar, serverDay, span, timeLabel, timeline, type Calendar, type Entry } from '../../endfield/lib/calendar';
 import { cleanNews } from '../../endfield/lib/news';
 import { readEvents } from '../../endfield/lib/reference';
 import { samePlacements } from '../../lib/sponsors/campaignSchedule';
@@ -32,6 +32,18 @@ test('a banner opens and closes at each server\'s own moment, the new operator\'
   assert.deepEqual(openBanners(calendar, 'asia', at('2030-02-20T04:00:00Z')).map(e => e.id), ['new', 'after']);
   assert.deepEqual(openBanners(calendar, 'americas', at('2030-02-20T04:00:00Z')).map(e => e.id), ['new', 'rerun']);
   assert.equal(nextBanner(calendar, 'asia', at('2030-02-13T00:00:00Z'))?.id, 'after');
+});
+
+test('a banner shows three operators at most, those with their rate up first', () => {
+  const people = (...names: string[]) => names.map(name => ({ name }));
+  const shown = (operators?: string[], earlier?: string[]) => {
+    const faces = bannerFaces(entry('x', '2030-02-12', null, { ...(operators && { operators: people(...operators) }), ...(earlier && { earlier: people(...earlier) }) }));
+    return [faces.raised, faces.earlier].map(list => list.map(({ name }) => name).join());
+  };
+  assert.deepEqual(shown(['New'], ['Last', 'Before']), ['New', 'Last,Before']);
+  assert.deepEqual(shown(['A', 'B'], ['Last', 'Before']), ['A,B', 'Last']);
+  assert.deepEqual(shown(['A', 'B', 'C', 'D'], ['Last']), ['A,B,C', '']);
+  assert.deepEqual(shown(), ['', '']);
 });
 
 test('a version shows its own entries and what an earlier one still had dated into it', () => {
