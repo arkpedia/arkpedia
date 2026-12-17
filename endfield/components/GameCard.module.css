@@ -80,7 +80,7 @@ a[aria-current="true"] > .card::after { opacity: 1; scale: 1; }
   .fact { bottom: 48px; }
 }
 @container ef-card (max-width: 132px) {
-  .card .name { max-width: calc(100% - 23px); padding-inline: 3px 4px; font-size: 12px; hyphens: manual; }
+  .card .name { max-width: calc(100% - 23px); padding-inline: 3px 4px; font-size: 12px; hyphens: manual; text-wrap: wrap; }
   .element { left: 3px; min-width: 20px; height: 20px; }
   .element::before { width: 20px; }
   .element > [data-glyph] { width: 16px; height: 16px; margin: 0 2px; }

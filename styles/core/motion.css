@@ -1830,7 +1830,7 @@
   :root:not([data-edition="endfield"]) .roster-class-mark { transition: clip-path var(--dur-2) var(--ease); }
   :root[data-edition="endfield"] .roster-class-mark { transition: clip-path var(--dur-1) linear, box-shadow var(--dur-1) linear; }
   /* Endfield's card (endfield/components/GameCard.tsx): the picture comes forward, the class
-     and element open to their words, and the frame closes in on the card, all in its quick cut. */
+     opens to its word, and the frame closes in on the card, all in its quick cut. */
   [data-ef-card-art] > img { transform-origin: 50% 30%; transition: scale var(--dur-1) linear; }
   [data-ef-card-word] { transition: clip-path var(--dur-1) linear; }
   [data-ef-card]::after { transition: opacity var(--dur-1) linear, scale var(--dur-1) linear; }
