@@ -209,28 +209,36 @@ test.describe('home page banners', () => {
     await expect.poll(reveals, 'the caption settles on the reader\'s pick').toContain('front-caption-in');
   });
 
-  test('the 6★ operators stand in a row of their own over the smaller 5★ ones, and a lone 6★ beside them', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 1000 });
+  test('up to six operators stand in one row of tall portraits, the 6★ ones first and wider', async ({ page }) => {
     const names = (star: number, count: number) => Array.from({ length: count }, (_, i) => `Test ${star} ${i + 1}`);
-    expect(await openHome(page, () => [
+    const banners = () => [
       { ...banner('Standard', NOW - 2 * DAY, NOW + 5 * DAY, null), six_stars: names(6, 2), five_stars: names(5, 3) },
       { ...banner('Limited', NOW - 2 * DAY, NOW + 5 * DAY, null), six_stars: names(6, 1), five_stars: names(5, 2) },
-    ])).toBe(true);
+    ];
     const boxes = (tier: number) => panel(page).locator(`.front-featured-op.tier-${tier}`).evaluateAll((els) => els.map((el) => {
-      const { top, bottom, width, height } = el.getBoundingClientRect();
-      return { top, bottom, width, height };
+      const { left, top, bottom, width, height } = el.getBoundingClientRect();
+      return { left, top, bottom, width, height };
     }));
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    expect(await openHome(page, banners)).toBe(true);
+    for (const [pick, count] of [[0, 5], [1, 3]]) {
+      await panel(page).locator('.front-gacha-thumb').nth(pick).click();
+      await expect(panel(page).locator('.front-featured-op')).toHaveCount(count);
+      const [six, five] = [await boxes(6), await boxes(5)];
+      for (const tile of [...six, ...five]) {
+        expect(Math.abs(tile.top - six[0].top)).toBeLessThan(1);
+        expect(tile.height, 'a tall portrait').toBeGreaterThan(tile.width * 1.5);
+      }
+      expect(six[0].left).toBeLessThan(five[0].left);
+      expect(six[0].width).toBeGreaterThan(five[0].width * 1.2);
+    }
+    // A phone has no width for five: the 6★ ones take a row of their own, larger.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await panel(page).locator('.front-gacha-thumb').nth(0).click();
     await expect(panel(page).locator('.front-featured-op')).toHaveCount(5);
     const [six, five] = [await boxes(6), await boxes(5)];
     expect(Math.max(...six.map(b => b.bottom))).toBeLessThan(Math.min(...five.map(b => b.top)));
-    expect(six[0].width).toBeGreaterThan(five[0].width * 1.3);
     expect(six[0].height).toBeGreaterThan(five[0].height * 1.3);
-    await panel(page).locator('.front-gacha-thumb').nth(1).click();
-    await expect(panel(page).locator('.front-featured-op')).toHaveCount(3);
-    const [lone, beside] = [await boxes(6), await boxes(5)];
-    expect(Math.abs(lone[0].top - beside[0].top)).toBeLessThan(1);
-    expect(lone[0].width).toBeGreaterThan(beside[0].width * 1.3);
-    expect(lone[0].height, 'a portrait, not a strip').toBeGreaterThan(lone[0].width);
   });
 
   test('once every banner is over, and with no banners at all, no badge shows', async ({ page }) => {

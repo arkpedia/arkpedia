@@ -71,6 +71,14 @@ export const CHANGELOG: ChangelogEntry[] = [
       detail: 'While outfits play on their own, a line under the pause button counts down to the next, which now wipes in like a picked one.',
       href: '/operators',
     }, {
+      title: 'Banners and operators in one panel',
+      detail: 'Pick a banner on the home page and its featured operators stand right under it, the 6★ ones larger.',
+      href: '/',
+    }, {
+      title: 'A cleaner operator roster',
+      detail: 'Point at an operator and their name, rarity and class open over the picture; on a phone they stay under it.',
+      href: '/operators',
+    }, {
       title: 'A tidier Settings menu',
       detail: 'Settings now matches Arkpedia Endfield, with the server clock, daily reset and your local reset time up top.',
     }],
