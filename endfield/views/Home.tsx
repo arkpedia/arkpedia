@@ -116,8 +116,8 @@ export default function Home({ patches, version, calendar: builtCalendar, faces,
         </div>
       </section>
       <aside className={styles.tools} aria-label="More tools">
-        <a className="ghost" href={siteHref('/polls/tier-list')}>Tier list maker</a>
-        <a className="ghost" href={siteHref('/polls/chart-maker')}>Chart maker</a>
+        <Link className="ghost" prefetch={false} href={siteHref('/polls/tier-list')}>Tier list maker</Link>
+        <Link className="ghost" prefetch={false} href={siteHref('/polls/chart-maker')}>Chart maker</Link>
       </aside>
     </main>
   </>;

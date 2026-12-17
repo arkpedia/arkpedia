@@ -50,9 +50,13 @@ archive, operators, weapons and a weapon's operators.
 - **Pictures** go through `GameArt`: the staged file on the Endfield site, the release's own in the main app.
 - **Search and captions** are `/api/endfield/search` and `/api/endfield/captions` in the main app, and staged
   files in the export.
+- **The edition switch** in the header changes the page through the router, so a playing song goes on; the
+  sweep's second half is played by `playArrival()` (`lib/edition/editions.ts`). From the export it is still
+  a new document.
 - **Back** goes to the page before, as everywhere in the main app; the export keeps its own list to return to.
 
-Left to do: redirect `endfield.arkpedia.net` here and retire the export.
+Left to do: an Endfield "not found" page (an unknown address under `/endfield` shows the Arknights one),
+then redirect `endfield.arkpedia.net` here and retire the export.
 
 ### Pages both editions have
 

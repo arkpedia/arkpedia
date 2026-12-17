@@ -62,6 +62,19 @@ test('an Endfield song started under "Arknights" plays, and goes on as the reade
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tier list maker');
   await expect(edition(page)).toHaveAttribute('data-edition', 'endfield');
   expect(await playing()).toEqual({ id, state: 1, players: 1 });
+  // The header's own switch, both ways: one document, so one player.
+  for (const here of ['arknights', 'endfield']) {
+    if (test.info().project.name === 'mobile') await page.locator('.mobile-nav-menu-btn:visible').first().click();
+    await page.locator('[data-edition-label]').filter({ visible: true }).first().click();
+    await page.locator('[data-edition-peek]').click();
+    await expect(page).toHaveURL(here === 'endfield' ? /\/endfield$/ : /\/$/);
+    if (here === 'endfield') await expect(edition(page)).toHaveAttribute('data-edition', 'endfield');
+    else await expect(edition(page)).not.toHaveAttribute('data-edition');
+    await expect(page.locator('[data-game-sweep]')).toHaveCount(0);
+    await expect(edition(page)).not.toHaveAttribute('data-edition-arrival');
+    expect(await playing()).toEqual({ id, state: 1, players: 1 });
+  }
+
   await push(page, '/music?view=library');
   await expect(edition(page)).not.toHaveAttribute('data-edition');
   expect(await playing()).toEqual({ id, state: 1, players: 1 });

@@ -1,5 +1,6 @@
 import type { GetStaticProps } from 'next';
 import { ARCHIVES, operatorSlugs, type PageBuilder, type PageRecords } from '@/endfield/lib/pageData';
+import { loadRelease } from '@/lib/content/release';
 import { withSiteTables } from '@/lib/content/server';
 import { operatorHref } from '@/lib/operators/operatorHref';
 import { findEndfieldRecord } from './endfieldRecords';
@@ -34,5 +35,9 @@ export const endfieldOperatorRoutes = async () => (await operatorSlugs(releaseRe
 export const endfieldPage = <P extends object>(build: PageBuilder<P, string>): GetStaticProps<P> => async ({ params }) => {
   const props = await build(releaseRecords, String(params?.slug ?? ''));
   // Asked again soon: an operator a release is about to bring has an address before they have a page.
-  return props ? { props: await withSiteTables(props), revalidate: 900 } : { notFound: true, revalidate: 300 };
+  if (!props) return { notFound: true, revalidate: 300 };
+  // The pictures are the same release's, whatever became of the sponsor table: a new operator's are
+  // in no earlier one.
+  const release = (await loadRelease())?.context;
+  return { props: { ...await withSiteTables(props), ...(release && { __contentRelease: release }) }, revalidate: 900 };
 };

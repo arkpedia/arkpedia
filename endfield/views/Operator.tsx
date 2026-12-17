@@ -2,7 +2,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useEffect, useMemo, useState } from 'react';
-import GameArt from '../components/GameArt';
+import GameArt, { shareArt } from '../components/GameArt';
 import OperatorCredits from '@/components/operators/OperatorCredits';
 import PageMeta from '@/components/layout/PageMeta';
 import PageHeader from '@/components/ui/PageHeader';
@@ -90,7 +90,7 @@ function Workspace({ operator, story, profile, record, icons, operatorReturn = r
   const introduction = record?.files.find(file => file.title === 'HUMAN RESOURCES SUMMARY')?.text.split(/\n\n/)[0] || profile?.profile;
   const expandLabel = expanded ? 'Restore artwork width' : 'Widen information panel';
   return <div data-expanded={expanded || undefined} className={`${page.frame} ${styles.workspace}${expanded ? ` ${page.infoExpanded}` : ''}`}>
-    <PageMeta title={name} path={`/endfield${operatorPath(name)}`} image={image}
+    <PageMeta title={name} path={`/endfield${operatorPath(name)}`} image={shareArt(image)}
       description={`${name} in Arknights: Endfield: ${rarity}-star ${details.element} ${details.profession}, with stats, skills, voice lines, files and artwork.`} />
     {record?.audioCredit?.source && <Head><meta name="referrer" content="no-referrer" /></Head>}
     <PageHeader slim inlineTrail back={operatorReturn} eyebrow="Endfield // Operators" title={name}

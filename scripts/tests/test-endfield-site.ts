@@ -5,7 +5,7 @@ import { operatorsOf } from '../../endfield/lib/catalogue';
 import { readRecord, snapshotRecords } from '../../endfield/lib/files';
 import { defaults, matchedSkill, operatorPath, roster, stats, statNames, summary } from '../../endfield/lib/operators';
 import { operatorPageRecord, voiceCatalogue, type OperatorRecord } from '../../endfield/lib/records';
-import { searchIndex } from '../../endfield/lib/pageData';
+import { homeData, operatorData, operatorSlugs, searchIndex } from '../../endfield/lib/pageData';
 import type { Reference } from '../../endfield/lib/reference';
 
 const operators = operatorsOf(data);
@@ -15,8 +15,9 @@ const cards = operators.map(op => summary(op, reference?.operators[op.id]));
 
 test('Endfield routes are unique, including both Endministrators, and retain the source identity', () => {
   const paths = operators.map(op => operatorPath(op.name));
-  assert.equal(new Set(paths).size, data.operators.length);
-  for (const [i, record] of data.operators.entries()) {
+  const listed = data.operators.filter(record => record.details != null);
+  assert.equal(new Set(paths).size, listed.length);
+  for (const [i, record] of listed.entries()) {
     assert.match(paths[i], /^\/operators\/[a-z0-9]+(?:-[a-z0-9]+)*$/);
     assert.equal(operators[i].id, record.id);
     assert.equal(decodeURIComponent(operators[i].image), record.image);
@@ -25,6 +26,25 @@ test('Endfield routes are unique, including both Endministrators, and retain the
   }
   assert.equal(operatorPath('Endministrator (Female)'), '/operators/endministrator-female');
   assert.equal(operatorPath('Endministrator (Male)'), '/operators/endministrator-male');
+});
+
+test('A new operator without combat facts yet is left out, and takes no page down', async () => {
+  const listed = data.operators[0];
+  const fresh = { ...listed, id: 'chr_9999_new', name: 'New Operator', details: undefined };
+  const records = { ...snapshotRecords, read: async <T,>(file: string) => (file === 'endfield-tier-list.json'
+    ? { ...data, operators: [...data.operators, fresh] } : await snapshotRecords.read(file)) as T | null };
+  assert.deepEqual(await operatorSlugs(records), await operatorSlugs(snapshotRecords));
+  assert.equal(await operatorData(records, 'new-operator'), null);
+  assert.ok(await homeData(records, undefined));
+  assert.throws(() => operatorsOf({ operators: [listed, listed] }), /duplicate/);
+  assert.throws(() => operatorsOf({ operators: [{ ...listed, details: { ...listed.details, skills: [] } }] }), /Invalid/);
+});
+
+test('An Endfield album whose square cover is not published yet shows its thumbnail', async () => {
+  const thumbnail = 'https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg';
+  const records = { ...snapshotRecords, read: async <T,>(file: string) => (file === 'endfield-albums.json'
+    ? [...(await snapshotRecords.read<object[]>(file))!, { albumId: 'new', albumName: 'New', coverFilename: '', coverUrl: thumbnail, songs: [] }] : await snapshotRecords.read(file)) as T | null };
+  assert.equal((await homeData(records, undefined))!.music[0].image, thumbnail);
 });
 
 test('Endfield search combines name or skill with filters, and resolves the skill deep link', () => {

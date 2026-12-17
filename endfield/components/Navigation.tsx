@@ -85,9 +85,12 @@ export default function Navigation() {
   }, []);
 
   useEffect(() => {
-    const close = () => { setMenu(''); setDrawer(false); };
-    router.events.on('routeChangeStart', close);
-    return () => router.events.off('routeChangeStart', close);
+    const closeMenu = () => setMenu('');
+    // Once the page is there: the drawer holds the edition switch, whose sweep covers the change.
+    const closeDrawer = () => setDrawer(false);
+    router.events.on('routeChangeStart', closeMenu);
+    router.events.on('routeChangeComplete', closeDrawer);
+    return () => { router.events.off('routeChangeStart', closeMenu); router.events.off('routeChangeComplete', closeDrawer); };
   }, [router.events]);
   useEffect(() => {
     if (search.open) { setDrawer(false); setMenu(''); }

@@ -54,6 +54,15 @@ export function arrivalScript(here: Edition): string {
   return `(function(){try{if(location.hash!==${JSON.stringify(arrivalHash(from))})return;history.replaceState(history.state,'',location.pathname+location.search);if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;var r=document.documentElement;r.setAttribute('data-edition-arrival',${JSON.stringify(here)});r.setAttribute('data-edition-arrival-stamp',${JSON.stringify(EDITION_NAME[here])});}catch(e){}})();`;
 }
 
+/** The same arrival when the other edition is in this app and the router changes the page: played as
+ *  the departing sweep goes, so the new page is uncovered by it. */
+export function playArrival(here: Edition): void {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const root = document.documentElement;
+  root.setAttribute('data-edition-arrival', here);
+  root.setAttribute('data-edition-arrival-stamp', EDITION_NAME[here]);
+}
+
 /** Ends the arrival once its animation has had time to finish. */
 export function clearArrival(): () => void {
   const root = document.documentElement;

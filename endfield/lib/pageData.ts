@@ -48,9 +48,10 @@ async function archiveOf(records: PageRecords, id: string): Promise<OperatorReco
   return record;
 }
 
-const featuredAlbums = (list: typeof albums) => list.map(({ albumId, albumName, coverFilename }) => ({
+/** A new album's cover is its YouTube thumbnail until the image repository has the square one. */
+const featuredAlbums = (list: typeof albums) => list.map(({ albumId, albumName, coverFilename, coverUrl }) => ({
   name: albumName, href: `/music/discover?facet=album%3A${encodeURIComponent(albumId)}`, type: 'Music',
-  image: encodeAssetPath(`/album-covers/${coverFilename}`),
+  image: coverFilename ? encodeAssetPath(`/album-covers/${coverFilename}`) : coverUrl,
 })).reverse();
 
 export interface HomeProps {
