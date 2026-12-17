@@ -388,6 +388,7 @@ test('Endfield artwork rotation turns with the shutter', async t => {
   await page.exposeFunction('rotationPlayed', name => played.push(name));
   await page.addInitScript(() => document.addEventListener('animationstart', event => window.rotationPlayed(event.animationName)));
   await page.goto('/operators/perlica');
+  await expect(page.locator('#operator-artwork img')).toBeVisible(); // The button comes with the page's own script.
   if (!await page.getByRole('button', { name: 'Next artwork' }).count()) return t.skip('No staged potential artwork in this snapshot');
   await expect.poll(() => page.locator('#operator-artwork img').evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
   const first = await page.locator('#operator-artwork img').getAttribute('alt');
