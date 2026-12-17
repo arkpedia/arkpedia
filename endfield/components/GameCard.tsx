@@ -9,8 +9,8 @@ const breakable = (name: string) => name.replace(/(?<=Pogra|Laeva|Snow|Tang|Endm
 /**
  * An operator or a weapon as the game's own lists draw one: the picture on plain ground, the
  * class or weapon type on a dark square in its corner, and a band with the element and
- * the name over a bar in the rarity's colour. The class and the element open to their words while
- * the pointer or the keyboard is on the card; a screen reader always has them. It is spans
+ * the name over a bar in the rarity's colour. The class opens to its word while the pointer or the
+ * keyboard is on the card; the element stays its icon, clear of the name. A screen reader has both. It is spans
  * throughout and goes inside the card's link. `fact` is a weapon's attack, where an operator has
  * its element. `children` is the picture.
  */
@@ -31,7 +31,7 @@ export default function GameCard({ name, rarity, kind, word, element, fact, shap
         <Rarity n={rarityLevel(rarity)} className="visually-hidden" />
         {element && <span className={styles.element} data-element={element.toLowerCase()}>
           {hasGameIcon('element', element) && <GameIcon kind="element" value={element} />}
-          <span className={styles.word} data-ef-card-word="">{element}</span>
+          <span className="visually-hidden">{element}</span>
         </span>}
       </span>
       {fact && <span className={`${styles.word} ${styles.fact}`} data-ef-card-word="">{fact}</span>}
