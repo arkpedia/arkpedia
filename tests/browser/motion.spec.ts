@@ -110,7 +110,10 @@ const layoutOf = (page: Page) => page.evaluate(() => {
         // is the loop the owner chose (2026-12-11); the copies exist only with motion and
         // are not compared, and the track's width is left out. Everything else is.
         const width = child.classList.contains('skin-shelf-track') ? 0 : child.offsetWidth;
-        boxes[key] = `${x},${y},${width},${child.offsetHeight} ${child.className && typeof child.className === 'string' ? child.className.split(/\s+/)[0] : child.tagName.toLowerCase()}`;
+        // The home Community panel turns on a timer, with motion on and off, and its head's link
+        // names the slide on show: its words, so its left edge and width, are the load's luck.
+        const named = child.matches('.front-community-panel .front-panel-link');
+        boxes[key] = `${named ? 0 : x},${y},${named ? 0 : width},${child.offsetHeight} ${child.className && typeof child.className === 'string' ? child.className.split(/\s+/)[0] : child.tagName.toLowerCase()}`;
         opacity[key] = Number(getComputedStyle(child).opacity);
         if (child.getAnimations().length) animating.push(key);
         if (holding && child instanceof HTMLImageElement && !child.hasAttribute('data-shown')) held[key] = child.complete;

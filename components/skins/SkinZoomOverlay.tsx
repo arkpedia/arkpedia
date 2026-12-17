@@ -183,6 +183,13 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (dialogRef.current?.querySelector('[role="combobox"][aria-expanded="true"]')) return;
+      // A second Escape while the view closes is for what is under it (a collection's dialog), so it
+      // ends the closing and goes on; a held key's repeats are still the first press.
+      if (event.key === 'Escape' && closing.current && !event.repeat) {
+        clearTimeout(closing.current);
+        closed.current();
+        return;
+      }
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();

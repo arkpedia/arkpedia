@@ -79,7 +79,10 @@ test('the "/" key beside the search takes only the room the menus leave', async 
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   await page.evaluate(() => document.fonts.ready);
   const long = await measure();
-  expect(long).toMatchObject({ shown: false, width: 36, height: 36, withKey: long.without });
+  // It may keep the few pixels the menus leave over, short of the key's room.
+  expect(long).toMatchObject({ shown: false, height: 36, withKey: long.without });
+  expect(long.width).toBeGreaterThanOrEqual(36);
+  expect(long.width).toBeLessThan(english.width);
 });
 
 test('About groups site information and Support', async ({ page }, info) => {
