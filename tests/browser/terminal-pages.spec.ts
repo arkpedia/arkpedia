@@ -655,10 +655,14 @@ test('Terminal sections follow the visible orientation and return focus on Escap
 });
 
 test('the stage list takes the arrow keys and marks the open stage', async ({ page }) => {
-  await page.goto('/stages/browse?s=main-01-07');
+  await page.goto('/stages/browse?s=1-7');
   const rows = page.locator('.stage-row');
-  await expect(rows.nth(1)).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('.stage-row[aria-current="page"]')).toHaveCount(await page.locator('.stage-row.selected').count());
+  // The marked row is there once the list has settled on the open stage's chapter: before that
+  // it lists every stage for a moment, and a row focused then is gone with them.
+  const open = page.locator('.stage-row[aria-current="page"]');
+  await expect(open).toHaveCount(1, { timeout: 30_000 });
+  await expect(open).toHaveAttribute('href', '/stages/browse?s=1-7');
+  await expect(rows.first()).not.toHaveAttribute('href', '/stages/browse?s=0-1');
   const url = page.url();
   await rows.first().press('ArrowDown');
   await expect(rows.nth(1)).toBeFocused();
