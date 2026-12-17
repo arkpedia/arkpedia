@@ -35,6 +35,28 @@ test('static redirects override exactly one directory, preserving independent de
   const skinRules = mediaRedirects({ [skins]: { [b]: { version: 1, baseRevision: a, overrides: { 'originals/six-star-skins': b, 'variants/avif/w1280/six-star-skins': b } } } }, { [skins]: b }, { [image]: [], [skins]: ['six-star-skins'] }, 'https://assets.arkpedia.net/arkpedia/{repository}/{revision}/{path}');
   assert.deepEqual(skinRules.map((rule: { source: string }) => rule.source), ['/skin-originals/six-star-skins/:file', '/skin-variants/avif/w1280/six-star-skins/:file']);
 });
+test('a picture kept at another revision than its folder is found there, in page addresses and in redirects', () => {
+  const skins = 'arkpedia-skin-assets', folder = 'originals/six-star-skins';
+  const names = ["Ray - Summer Flowers' #1 (EN), 100%.png", 'Młynar – α.png', ...Array.from({ length: 60 }, (_, i) => `An outfit, number ${i} (a long name).png`)];
+  const map = { [skins]: { [b]: { version: 2 as const, baseRevision: a, overrides: { [folder]: c }, files: { [b]: { [folder]: names } } } } };
+  const release: ContentRelease = { release: 'e'.repeat(64), baseUrl: 'https://example.org/release', assets: { [skins]: b }, media: map };
+  const rules = mediaRedirects(map, { [skins]: b }, { [image]: [], [skins]: ['six-star-skins'] }, 'https://assets.arkpedia.net/arkpedia/{repository}/{revision}/{path}') as { source: string; destination: string }[];
+  assert.ok(rules.every(rule => rule.source.length < 4096), 'Next refuses a longer source');
+  const { getPathMatch } = createRequire(import.meta.url)('next/dist/shared/lib/router/utils/path-match');
+  const follow = (path: string) => {
+    for (const rule of rules) {
+      const params = getPathMatch(rule.source, { removeUnnamedParams: true, strict: true })(path);
+      if (params) return rule.destination.replace(':file', params.file);
+    }
+    return null;
+  };
+  for (const name of [...names, 'Another.png', `${names[0]}.png`, 'x An outfit, number 1 (a long name).png']) {
+    const revision = names.includes(name) ? b : c, file = encodeURIComponent(name);
+    assert.equal(contentUrl(`/skin-originals/six-star-skins/${file}`, release), `https://assets.arkpedia.net/arkpedia/${skins}/${revision}/${folder}/${file}`);
+    // A browser escapes a typed address less than encodeURIComponent does.
+    for (const sent of [file, encodeURI(name).replace(/#/g, '%23')]) assert.equal(follow(`/skin-originals/six-star-skins/${sent}`), `https://assets.arkpedia.net/arkpedia/${skins}/${revision}/${folder}/${sent}`, sent);
+  }
+});
 test('release adoption loads bounded delivery metadata and retains the previous release on invalid maps', async t => {
   const previousFetch = globalThis.fetch;
   const keys = ['ARKPEDIA_CONTENT_TEST', 'ARKPEDIA_CONTENT_DISABLED', 'ARKPEDIA_EXPORT_CONTENT', 'ARKPEDIA_CONTENT_CHANNEL', 'ARKPEDIA_CONTENT_URL', 'ARKPEDIA_CONTENT_PILOT_ORIGIN'] as const;
