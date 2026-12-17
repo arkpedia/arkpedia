@@ -150,3 +150,31 @@ mapped source paths. Retain a compatible app reader while mapped content is live
 To roll back to an older app, first restore and verify an already published v1
 content pointer and asset pins, then restore the app. Existing physical revisions,
 receipts, old-bucket isolation and rollback credentials remain intact.
+
+### Single files in image and skin folders
+
+Reuse works per folder, so one new outfit used to store every picture in each folder it
+touched again: 21 MB of new art in the 17 December 2026 release was planned as 4.3 GB.
+`ARKPEDIA_NATIVE_MEDIA_FILE_REUSE=true`, on top of `ARKPEDIA_NATIVE_MEDIA_REUSE=true`, stores
+only the changed files of `arkpedia-image-assets` and `arkpedia-skin-assets`. It is off by default.
+
+- **Map.** `native` becomes `{version: 2, baseRevision, overrides, files}`. `files` is revision →
+  folder → file names, for the files stored at another revision than their folder. A file the
+  source deleted is named at the new revision, which does not hold it, so the old picture cannot
+  answer for it. Maps that need no such entry stay version 1. Addresses are still flat.
+- **Proof.** A kept file must have the same length and headers, and either the Git hash its upload
+  recorded or the MD5 of the original Git bytes. Anything else is uploaded.
+- **Size.** A revision's `files` stay within 8,000 bytes. Past that, and for folders that would save
+  under 1 MB, the folder is stored whole again and its entries disappear. Replaying the last 11 skin
+  and 39 image revisions stored 0.31 GB and 0.19 GB, against 23.2 GB and 1.2 GB by folder.
+- **Not covered.** Model bundles, animated art and voice packs are read relative to a folder and
+  stay whole.
+
+Order of adoption: merge the `arkpedia-data` copy first (`test-importer-copies.ts` compares this
+repository with its `main`), publish the app that advertises `nativeMediaFiles: 1` in
+`build-info.json`, then set the variable in both repositories. The publisher
+refuses to write a version 2 map while production does not advertise it. Turning the variable off
+stops new version 2 maps but leaves published ones, so before rolling the app back past that
+release, first restore a content release whose image and skin revisions have version 1 maps.
+The stage simulator's `tools/arkpedia/media-delivery.mjs` reads the same receipts and refuses
+version 2; update it before pinning a revision published this way.

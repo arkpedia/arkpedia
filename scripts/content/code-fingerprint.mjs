@@ -92,6 +92,8 @@ export function buildInfo({ cwd = process.cwd(), now = new Date() } = {}) {
     codeFingerprint: codeFingerprint('HEAD', { cwd }),
     contentSchema: SCHEMA,
     nativeMediaDelivery: 1,
+    // Reads version 2 media maps, which place single files (lib/assets/mediaDelivery.mjs).
+    nativeMediaFiles: 1,
     // The content pointer the build reads (scripts/content/channel.mjs): live, or dev-live.
     contentChannel: contentPointer(),
     // The arkpedia-data commit data/ was pulled from (scripts/content/pull-data.mjs).
