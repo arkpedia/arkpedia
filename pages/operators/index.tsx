@@ -191,7 +191,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
   const [showUnreleasedRaw, setShowUnreleasedRaw] = useQueryState('cn');
   const showUnreleased = showUnreleasedRaw === '1';
   const setShowUnreleased = (v: boolean) => setShowUnreleasedRaw(v ? '1' : '');
-  // Whole rows at eight, six and three to a row.
+  // Whole rows at eight, six, four and three to a row.
   const PAGE_SIZE = 48;
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
