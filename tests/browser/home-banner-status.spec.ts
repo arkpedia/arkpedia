@@ -167,10 +167,8 @@ test.describe('home page banners', () => {
       return { width: e.offsetWidth, height: e.offsetHeight, inside };
     }));
     expect(thumbs[0].width).toBeGreaterThan(56);
-    expect(thumbs[0].width).toBeLessThanOrEqual(104);
-    // Beside Events the previews take the panel's spare height, 64px at least.
-    expect(thumbs[0].height).toBeGreaterThanOrEqual(64);
-    expect(thumbs[0].height).toBeLessThanOrEqual(104);
+    expect(thumbs[0].width).toBeLessThanOrEqual(112);
+    expect(thumbs[0].height).toBe(64);
     expect(thumbs).toEqual([0, 1, 2].map(() => ({ width: thumbs[0].width, height: thumbs[0].height, inside: true })));
   });
 
@@ -203,6 +201,11 @@ test.describe('home page banners', () => {
       await expect(panel(page).locator('.front-gacha-thumb').nth(i)).toHaveAttribute('aria-current', 'true');
       expect(await layout(), `banner ${i + 1} moved a panel`).toEqual(before);
     }
+    // The operators are in the banner's own panel, under its name, and follow the pick.
+    const tiles = panel(page).getByRole('group', { name: 'Featured Operators' }).locator('.front-featured-op');
+    await expect(tiles).toHaveCount(2);
+    await panel(page).locator('.front-gacha-thumb').nth(1).click();
+    await expect(tiles).toHaveCount(12);
     await expect.poll(reveals, 'the caption settles on the reader\'s pick').toContain('front-caption-in');
   });
 

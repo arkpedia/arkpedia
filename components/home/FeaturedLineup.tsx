@@ -1,5 +1,4 @@
 import Image from '@/components/content/ContentImage';
-import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useCallback, useState, type CSSProperties } from 'react';
 import type { OperatorPreviewItem } from '@/components/operators/OperatorPreviewModal';
@@ -77,31 +76,19 @@ function OperatorTiles({ operators, portraits, onSelect }: { operators: BannerOp
   </div>;
 }
 
-/** What a banner puts under the panel's heading: its lineup, or the note that stands in for one. */
+/** What a banner puts under its name: its lineup, or the note that stands in for one. */
 type Lineup = { note: string } | { note: null; featured: BannerOperator[]; returning: BannerOperator[] };
 
-/** `banners`: every banner the reader can pick beside this panel. Their lineups run from a note
- *  to a dozen operators, so the panel has one height for all of them and each fills it: a pick
- *  never moves the panels below. Required, so no caller can forget it.
- *  `portraits`: the featured operators' portraits and classes (lib/home/featuredPortraits.ts).
- *  `showHeaderLink`: the small link to /operators beside the heading (pageIsDisclosed on the home page). */
-export default function FeaturedOperatorsPanel({ banner, banners, portraits = NO_PORTRAITS, showHeaderLink = true }: { banner: GachaBannerWithWindow | null; banners: GachaBannerWithWindow[]; portraits?: Record<string, FeaturedPortrait>; showHeaderLink?: boolean }) {
+/** The rate-up operators of the banner the Gacha Banners panel shows, under its name.
+ *  `banners`: every banner the reader can pick there. Their lineups run from a note to a dozen
+ *  operators, so this has one height for all of them and each fills it: a pick never moves the
+ *  panels below. Required, so no caller can forget it.
+ *  `portraits`: the featured operators' portraits and classes (lib/home/featuredPortraits.ts). */
+export default function FeaturedLineup({ banner, banners, portraits = NO_PORTRAITS }: { banner: GachaBannerWithWindow; banners: GachaBannerWithWindow[]; portraits?: Record<string, FeaturedPortrait> }) {
   const t = useSiteText(HOME_TEXT);
-  const head = <div className="front-panel-head">
-    <h2 className="section-title">{t('featured.title')}</h2>
-    {showHeaderLink && <Link prefetch={false} href="/operators" className="front-panel-link">{t('featured.operators')}</Link>}
-  </div>;
   const [preview, setPreview] = useState<OperatorPreviewItem | null>(null);
   const closePreview = useCallback(() => setPreview(null), []);
   const openPreview = (operator: BannerOperator) => setPreview({ ...operator, icon: iconPathFor(operator.name, operator.rarity) });
-  if (!banner) {
-    return (
-      <section className="front-panel front-home-panel front-featured-ops-panel">
-        {head}
-        <p className="hint">{t('featured.noBanner')}</p>
-      </section>
-    );
-  }
 
   /* The two fixed notes are the layer's. A lineup an official CN announcement names is listed
      as lineupPendingNote writes it: the operators' names, which no language replaces yet. */
@@ -119,19 +106,16 @@ export default function FeaturedOperatorsPanel({ banner, banners, portraits = NO
   const listed = lineups.some(of => of.note === null);
 
   return (
-    <section className="front-panel front-home-panel front-featured-ops-panel">
-      {head}
-      <div className="front-featured-lineup" data-listed={listed ? '' : undefined} data-returning={lineups.some(of => of.note === null && of.returning.length) ? '' : undefined}>
-        {lineup.note !== null ? <p className={`hint${listed ? ' front-featured-note' : ''}`}>{lineup.note}</p> : <>
-          <OperatorTiles operators={lineup.featured} portraits={portraits} onSelect={openPreview} />
-          {lineup.returning.length > 0 && <div className="front-returning-ops">
-            <h3>{t('featured.returning')}</h3>
-            <p className="hint front-returning-note">{t('featured.returningNote')}</p>
-            <OperatorTiles operators={lineup.returning} portraits={portraits} onSelect={openPreview} />
-          </div>}
-        </>}
-      </div>
+    <div role="group" aria-label={t('featured.title')} className="front-featured-lineup" data-listed={listed ? '' : undefined} data-returning={lineups.some(of => of.note === null && of.returning.length) ? '' : undefined}>
+      {lineup.note !== null ? <p className={`hint${listed ? ' front-featured-note' : ''}`}>{lineup.note}</p> : <>
+        <OperatorTiles operators={lineup.featured} portraits={portraits} onSelect={openPreview} />
+        {lineup.returning.length > 0 && <div className="front-returning-ops">
+          <h3>{t('featured.returning')}</h3>
+          <p className="hint front-returning-note">{t('featured.returningNote')}</p>
+          <OperatorTiles operators={lineup.returning} portraits={portraits} onSelect={openPreview} />
+        </div>}
+      </>}
       {preview && <OperatorPreviewModal key={preview.name} item={preview} onClose={closePreview} />}
-    </section>
+    </div>
   );
 }
