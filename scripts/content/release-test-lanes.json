@@ -3,6 +3,7 @@
   "report": {
     "scripts/tests/test-importer-copies.ts": "Compares the site's copies of importer modules with arkpedia-data main. Between a data-side importer change and the app release that copies it, this fails every night, and the compiled release is checked by export and validate-release, not by this file.",
     "scripts/tests/test-previous-release-props.ts": "Asks whether the live release's props carry every field the serving code reads. A gap there is already what readers get today; publishing a release this code compiled closes it, so holding the release only keeps the gap longer.",
-    "scripts/tests/test-guide-text.ts": "Its data-reading tests lint guide drafts against the client's game terms (glossary wording). A wording mismatch is an editorial note; the guide text readers see is the same whether the release publishes or not."
+    "scripts/tests/test-guide-text.ts": "Its data-reading tests lint guide drafts against the client's game terms (glossary wording). A wording mismatch is an editorial note; the guide text readers see is the same whether the release publishes or not.",
+    "scripts/tests/test-base-skill-wording.ts": "Compares base-skill descriptions with the last audited client tables. A difference is the game rewording its own skill: readers should see the new text, and the IDs, unlocks and facilities the calculators use still hold the release (test-base-skills.ts)."
   }
 }
