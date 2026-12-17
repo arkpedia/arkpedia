@@ -706,21 +706,22 @@ for (const width of [1440, 390]) {
     await expect(still).toHaveCount(1);
     await expect(still.getByRole('listitem')).toHaveText([/Ardelia/, /^Forerunner$/]);
     await expect(still.getByRole('link', { name: /Ardelia/ })).toHaveAttribute('href', '/operators/ardelia');
-    const size = async list => (await list.locator('.front-featured-op').first().boundingBox()).width;
+    const size = async list => (await list.locator('[data-ef-card]').first().boundingBox()).width;
     assert.ok(await size(page.getByRole('list', { name: 'Rate-up operators' }).first()) >= 1.5 * await size(still));
-    // The tall cards of the Arknights home: the name opens on hover, and the roster portrait stands in for a missing one.
+    // The game's card, tall: named at rest, its class opening on hover; the roster portrait stands in for a missing one.
     const card = page.getByRole('link', { name: /Perlica/ }).first();
     const box = await card.boundingBox();
     assert.ok(box.height >= 1.7 * box.width, `A tall card, not ${box.width} by ${box.height}`);
     await expect.poll(() => card.locator('img').evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
-    const closed = await card.locator('.front-featured-op-plate').evaluate(plate => getComputedStyle(plate).translate);
-    assert.notEqual(closed, 'none');
+    await expect(card.locator('.op-name')).toBeInViewport();
+    const word = card.locator('[data-ef-card-word]').first();
+    await expect(word).not.toHaveCSS('clip-path', 'inset(0px)');
     await card.hover();
-    await expect(card.locator('.front-featured-op-plate')).toHaveCSS('translate', /^(none|0px)/);
+    await expect(word).toHaveCSS('clip-path', 'inset(0px)');
     // An operator this build has no record of is named, with no dead link.
     await expect(page.getByText('Newcomer')).toBeVisible();
     await expect(page.getByRole('link', { name: /Newcomer/ })).toHaveCount(0);
-    await expect(page.locator('.front-featured-op', { hasText: 'Newcomer' })).toHaveCount(0); // Nor a card's hover.
+    await expect(page.locator('[data-ef-card]', { hasText: 'Newcomer' })).toHaveCount(0); // Nor a card's hover.
     await expect(page.getByText('Ends in 10 days')).toBeVisible();
     await expect(page.getByText('Ends in about 33 days')).toBeVisible();
     await expect(page.getByRole('link', { name: /A post newer than this build/ })).toBeVisible();

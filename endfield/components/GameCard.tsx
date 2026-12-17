@@ -3,6 +3,9 @@ import Rarity, { rarityLevel } from '@/components/ui/Rarity';
 import GameIcon, { hasGameIcon } from './GameIcon';
 import styles from './GameCard.module.css';
 
+/** Where a name too long for a small card breaks, with a hyphen. */
+const breakable = (name: string) => name.replace(/(?<=Pogra|Laeva|Snow|Tang|Endmini)(?=nichnik|tain|shine|tang|strator)/g, '\u00AD');
+
 /**
  * An operator or a weapon as the game's own lists draw one: the picture on pale ground, the
  * class or weapon type on a dark square in its corner, and a white band with the element and
@@ -24,14 +27,14 @@ export default function GameCard({ name, rarity, kind, word, element, fact, shap
     <span className={styles.face}>
       <span className={styles.art} data-ef-card-art="">{children}</span>
       <span className={styles.band}>
-        <span className={`op-name ${styles.name}`}>{name}</span>
+        <span className={`op-name ${styles.name}`}>{breakable(name)}</span>
         <Rarity n={rarityLevel(rarity)} className="visually-hidden" />
         {element && <span className={styles.element} data-element={element.toLowerCase()}>
           {hasGameIcon('element', element) && <GameIcon kind="element" value={element} />}
           <span className={styles.word} data-ef-card-word="">{element}</span>
         </span>}
-        {fact && <span className={`${styles.word} ${styles.fact}`} data-ef-card-word="">{fact}</span>}
       </span>
+      {fact && <span className={`${styles.word} ${styles.fact}`} data-ef-card-word="">{fact}</span>}
       <span className={styles.mark}>
         {hasGameIcon(kind, word) && <GameIcon kind={kind} value={word} />}
         <span className={styles.word} data-ef-card-word="">{word}</span>

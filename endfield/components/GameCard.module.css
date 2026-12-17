@@ -24,7 +24,11 @@
 /* Low on the left, where the game prints a bar code, and raised on the right under the name. */
 .band { position: absolute; inset: auto 0 0; display: flex; justify-content: flex-end; border-bottom: 5px solid var(--rarity); background: linear-gradient(var(--ef-card-paper), var(--ef-card-paper)) bottom / 100% 12px no-repeat; }
 .band::before { content: ''; position: absolute; left: 36px; bottom: 3px; width: 40px; height: 5px; background: repeating-linear-gradient(to right, var(--ef-card-faint) 0 1px, transparent 1px 2px, var(--ef-card-faint) 2px 5px, transparent 5px 6px); }
-.card .name { position: relative; min-width: 40%; max-width: calc(100% - 32px); min-height: 0; margin: 0; padding: 4px 8px 3px; border-radius: 5px 0 0 0; background: var(--ef-card-paper); color: var(--ef-card-ink); font-size: 15px; line-height: 1.12; text-align: right; overflow-wrap: anywhere; text-wrap: balance; }
+.card .name { position: relative; min-width: 40%; max-width: calc(100% - 32px); min-height: 0; margin: 0; padding: 4px 8px 3px; border-radius: 5px 0 0 0; background: var(--ef-card-paper); font-size: 15px; line-height: 1.12; text-align: right; overflow-wrap: anywhere; hyphens: none; text-wrap: balance; }
+
+/* The ink stays on the paper: the frame says which card it is, where a roster's name takes the accent. */
+.card[data-ef-card] .band .name { color: var(--ef-card-ink); }
+.card[data-shape="weapon"] .name { max-width: 100%; }
 
 .element { position: absolute; left: 4px; bottom: 3px; display: flex; align-items: center; min-width: 24px; height: 24px; border-radius: 4px; color: white; }
 .element::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 24px; border-radius: 4px; background: var(--element, var(--ef-physical)); }
@@ -40,7 +44,7 @@
 /* The words: on their glyph's colour, shut until the card is pointed at. */
 .word { clip-path: inset(0 100% 0 0); display: grid; align-items: center; height: 100%; margin-left: -4px; padding: 0 8px 0 5px; border-radius: 0 4px 4px 0; background: var(--ef-card-ink); color: var(--scrim-ink-bright); font: 600 11px/1 var(--font-display); letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; }
 .element { z-index: 1; }
-.fact { position: absolute; left: 4px; bottom: calc(100% + 4px); height: 22px; margin: 0; padding-inline: 7px; border-radius: 4px; text-transform: none; letter-spacing: 0; }
+.fact { position: absolute; left: 4px; bottom: 34px; height: 22px; margin: 0; padding-inline: 7px; border-radius: 4px; text-transform: none; letter-spacing: 0; }
 
 /* The game's selection frame: four corners just outside the card. */
 .card::after {
@@ -61,11 +65,23 @@ a:focus-visible > .card .word { clip-path: inset(0); }
   a:hover > .card::after { opacity: 1; scale: 1; }
   a:hover > .card .word { clip-path: inset(0); }
 }
+/* Cards a few pixels apart: a finer frame, inside the gap. */
+.card[data-shape="fill"]::after { inset: -3px; border-width: 2px; border-radius: 6px; --c: 14px; }
+/* A touch has no hover, so the attack stands, in the corner the weapon leaves clear. */
+@media not (hover: hover) {
+  .card[data-shape="weapon"] .art { top: 18px; }
+  .face > .fact { inset: 3px 3px auto auto; height: 20px; padding-inline: 5px; clip-path: none; background: none; color: var(--ef-card-ink); }
+}
 /* The weapon a picker has chosen keeps the frame. */
 a[aria-current="true"] > .card::after { opacity: 1; scale: 1; }
 
+/* Two lines of name under it. */
+@container ef-card (max-width: 150px) {
+  .fact { bottom: 48px; }
+}
 @container ef-card (max-width: 120px) {
-  .card .name { max-width: calc(100% - 26px); padding-inline: 5px; font-size: 13px; }
+  .card .name { max-width: calc(100% - 26px); padding-inline: 5px; font-size: 13px; hyphens: manual; }
+  .card[data-shape="weapon"] .name { font-size: 12px; }
   .element { left: 3px; min-width: 20px; height: 20px; }
   .element::before { width: 20px; }
   .element > [data-glyph] { width: 16px; height: 16px; margin: 0 2px; }

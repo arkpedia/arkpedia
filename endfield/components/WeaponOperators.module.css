@@ -1,11 +1,9 @@
 /* A weapon beside the operators who can use it (pages/weapons/operators.tsx). The weapon takes
-   two of the roster's six columns and the operators the other four, so their tiles stand where
-   the roster's do; the 14px is .grid's gap. */
+   a third of the width and the operators the rest. */
 .split { display: grid; grid-template-columns: calc((100% - 70px) / 3 + 14px) minmax(0, 1fr); gap: 14px; align-items: start; align-content: start; }
 /* Room for what the address brings, so the footer does not start under the filters. */
 .split[data-waiting] { min-height: 70vh; }
 .weapon { min-width: 0; padding-right: 18px; font-size: 14px; line-height: 1.6; }
-.grid:global(.roster-grid) { grid-template-columns: repeat(4, 1fr); }
 
 /* The picture is the way to another weapon, and says so under it. */
 .swap { display: block; width: 100%; color: var(--text-dim); cursor: pointer; }
@@ -34,7 +32,6 @@
   .skills { grid-column: 1 / -1; }
 }
 @media (max-width: 640px) {
-  .grid:global(.roster-grid) { grid-template-columns: repeat(2, 1fr); }
   .weapon { grid-template-columns: 132px minmax(0, 1fr); }
   .facts h2 { font-size: 20px; line-height: 1.2; }
 }
@@ -44,6 +41,3 @@
 .pickerSearch { flex: 1 1 220px; min-width: 0; }
 /* One height whatever the search leaves, so the dialog does not shrink under the pointer. */
 .pickerResults { min-height: 60dvh; }
-.pickerGrid :global(.avatar img) { object-fit: contain; }
-.pickerGrid :global(.roster-card[aria-current]) { border-color: var(--teal); }
-.pickerGrid :global(.roster-card[aria-current] .op-name) { color: var(--teal); }
