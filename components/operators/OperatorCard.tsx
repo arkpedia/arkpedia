@@ -29,8 +29,8 @@ export default function OperatorCard({ name, lang, rarity, portrait, icon, class
       <div className="op-card-foot">
         <p className="op-name op-card-name" lang={lang}>{name}</p>
         {branch && <p className="op-card-branch" lang={branchLang}>{branch}</p>}
+        {branchIcon && branch && <span className="op-card-branch-icon" aria-hidden="true"><OperatorGameIcon src={branchIcon} label={branch} size={24} /></span>}
       </div>
-      {branchIcon && branch && <span className="op-card-branch-icon" aria-hidden="true"><OperatorGameIcon src={branchIcon} label={branch} size={24} /></span>}
       <div className="op-card-head">
         {classIcon && className && <span className="op-card-class" aria-hidden="true"><OperatorGameIcon src={classIcon} label={className} size={22} /></span>}
         {rarity ? <Rarity n={rarityLevel(rarity)} format="stars" className="op-card-stars" /> : null}
