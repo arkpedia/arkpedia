@@ -84,7 +84,8 @@ export function sectionCensus(options: { stacks: boolean }): SectionCensus {
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) return false;
     const s = cs(el);
-    return s.visibility !== 'hidden' && s.opacity !== '0' && el.checkVisibility();
+    // Opacity 0 under a running animation is a first frame (the home's Community slide fading in), not a hidden box.
+    return s.visibility !== 'hidden' && (s.opacity !== '0' || el.getAnimations().length > 0) && el.checkVisibility();
   };
   const inFlow = (el: Element) => !['absolute', 'fixed'].includes(cs(el).position);
   const describe = (el: Element | null) => {
