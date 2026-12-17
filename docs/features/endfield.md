@@ -94,6 +94,7 @@ the page's own, changes nothing.
 | --- | --- | --- |
 | `/api/endfield/news` | the official posts | `data/endfield-news.json` in the published data release |
 | `/api/endfield/events` | versions, banners and events | `data/endfield-events.json` in the published data release |
+| `/api/endfield/gacha` | the gacha simulator's banners, line-ups and odds | made from `endfield-gacha.json`, `endfield-events.json`, the roster and the weapons of the same release |
 | `/api/sponsor-campaigns?edition=endfield` | the Endfield site's ads | Admin's Campaigns, its Endfield side |
 
 `pages/api/endfield/[record].ts` answers any origin and reads no cookie. The importer starts
@@ -106,6 +107,19 @@ homepage, page header and phone menu as its places and fixed dates only. Every o
 is Arkpedia's and never shows here.
 
 Deploy www before this site when a change touches both: the export reads www's endpoints.
+
+## Gacha simulator
+
+`/endfield/gacha-simulator` is in the main app only; the Endfield site's Tools menu links to it.
+It is the pair of `/gacha-simulator` and shares its look (`styles/gacha/gacha.css`), not its
+rules: those are in `endfield/lib/gacha.ts`, with the sources of what the tables do not say.
+
+- It shows the banners and weapon issues open on the reader's server, and those announced. A
+  banner is matched to its line-up by kind, rate-up and version. A new Chartered banner the
+  tables do not have yet gets the line-up its notice lists; any other waits for the tables.
+- The line-ups come from arkpedia-data's `endfield-gacha` import stage. Until a published release
+  has that record the API answers 503 and the page says the banners could not be loaded.
+- Each banner starts from zero and keeps its own pulls while the page is open.
 
 ## Data and scope
 

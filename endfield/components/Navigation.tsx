@@ -40,6 +40,7 @@ const groups: { label: string; items: Item[] }[] = [
   ] },
   { label: 'Tools', items: [
     { href: '/archive?section=maps', label: 'Interactive map', icon: 'maps' },
+    { href: '/gacha-simulator', label: 'Gacha simulator' },
     { href: '/polls/tier-list', label: 'Tier list maker' },
     { href: '/polls/chart-maker', label: 'Chart maker' },
   ] },
