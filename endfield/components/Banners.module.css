@@ -38,13 +38,18 @@ a.face:focus-visible .faceName { color: var(--teal); }
 .when { display: grid; gap: 2px; font-size: 13px; line-height: 1.4; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .when strong { font-size: 15px; font-weight: 600; color: var(--text-bright); }
 .none { margin: 0; padding-block: 14px; }
-@container (max-width: 900px) {
-  /* The name fits one line under the art. */
+@container (max-width: 1100px) {
+  /* The words under the art, where the name and the earlier operators fit one line each. */
   .banner:first-child > .waiting { min-height: 244px; }
-  .banners .banner, .banners[data-count] .banner { grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
+  .banners .banner, .banners[data-count="3"] .banner { grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
+}
+@container (max-width: 900px) {
   .banners[data-count="1"] .banner { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; gap: 14px; }
 }
 @container (max-width: 560px) {
   .banners, .banners[data-count] { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .banners[data-count="1"] .banner { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 300px) {
+  .banner:first-child > .waiting { min-height: 268px; }
 }
