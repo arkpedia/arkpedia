@@ -1830,6 +1830,12 @@
   :root:not([data-edition="endfield"]) :is(.roster-class-mark, .roster-plate) { transition: clip-path var(--dur-2) var(--ease); }
   .front-featured-op-plate { transition: translate var(--dur-2) var(--ease); }
   :root[data-edition="endfield"] :is(.roster-class-mark, .roster-plate) { transition: clip-path var(--dur-1) linear, box-shadow var(--dur-1) linear; }
+  /* The picture steps up as the plate opens over its foot, so the face stays in sight. */
+  :root:not([data-edition="endfield"]) .roster-card .avatar:has(> .roster-plate) > img { transition: scale var(--dur-2) var(--ease), translate var(--dur-2) var(--ease); }
+  :root[data-edition="endfield"] .roster-card .avatar:has(> .roster-plate) > img { transition: scale var(--dur-1) linear, translate var(--dur-1) linear; }
+  @media (hover: hover) {
+    .roster-card:is(:hover, :focus-visible) .avatar:has(> .roster-plate) > img { translate: 0 -8%; }
+  }
   :root:not([data-edition="endfield"]) .roster-card .op-name { transition: color var(--dur-1) ease; }
   :root[data-edition="endfield"] .roster-card .op-name { transition: color var(--dur-1) linear; }
   @media (hover: hover) {
