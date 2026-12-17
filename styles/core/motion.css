@@ -1782,7 +1782,7 @@
     transform-origin: 50% 40%;
     transition: scale var(--dur-2) var(--ease);
   }
-  :root[data-edition="endfield"] :is(.roster-card .avatar > img, .enemy-tile-art) {
+  :root[data-edition="endfield"] :is(.roster-card .avatar > img, .front-featured-op-art img, .enemy-tile-art) {
     transform-origin: 50% 40%;
     transition: scale var(--dur-1) linear;
   }
@@ -1828,7 +1828,8 @@
      the plate's yellow top edge with it. The opened state is roster.css's, so under reduced
      motion it is there at once. */
   :root:not([data-edition="endfield"]) .roster-class-mark { transition: clip-path var(--dur-2) var(--ease); }
-  .front-featured-op-plate { transition: translate var(--dur-2) var(--ease); }
+  :root:not([data-edition="endfield"]) .front-featured-op-plate { transition: translate var(--dur-2) var(--ease); }
+  :root[data-edition="endfield"] .front-featured-op-plate { transition: translate var(--dur-1) linear; }
   :root[data-edition="endfield"] .roster-class-mark { transition: clip-path var(--dur-1) linear, box-shadow var(--dur-1) linear; }
   :root:not([data-edition="endfield"]) .roster-card .op-name { transition: color var(--dur-1) ease; }
   :root[data-edition="endfield"] .roster-card .op-name { transition: color var(--dur-1) linear; }

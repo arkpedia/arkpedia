@@ -1,11 +1,10 @@
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
-import CatalogueLink from '@/components/ui/CatalogueLink';
-import Rarity, { rarityLevel } from '@/components/ui/Rarity';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { artAt, bannerFaces, countdown, endText, nextBanner, openBanners, startOf, timeLabel, type Calendar, type Entry, type Face } from '../lib/calendar';
 import GameIcon from './GameIcon';
+import OperatorTiles from './OperatorTiles';
 import { useServer } from './Server';
 import home from './Home.module.css';
 import styles from './Banners.module.css';
@@ -22,28 +21,8 @@ const TEXT = {
   unknown: 'The current banners could not be loaded.',
   next: (name: string, when: string) => `Next: ${name}, from ${when} server time.`,
 };
-/** Places kept before the reader's clock is known: a Chartered banner and a RE-Factor one. */
-const usual = 2;
-
-/** A banner's operators, a portrait and name each, linked to the operator's page: those with their
- *  rate up large, the `earlier` ones still in it small. */
-export function Faces({ operators, faces, earlier = false }: { operators: Entry['operators']; faces: Record<string, Face>; earlier?: boolean }) {
-  if (!operators?.length) return null;
-  return <ul className={earlier ? styles.earlier : styles.faces} data-count={operators.length} aria-label={earlier ? TEXT.earlierLabel : TEXT.rateUp}>
-    {operators.map(({ id, name }) => {
-      const face = id === undefined ? undefined : faces[id];
-      // An operator newer than this site's own records: the name is all there is yet.
-      if (!face) return <li key={name}><span className={styles.face}><span className={styles.faceName}>{name}</span></span></li>;
-      return <li key={name}><CatalogueLink href={face.href} className={styles.face}>
-        <span className={`avatar tier-${face.rarity} ${styles.portrait}`}><ContentImg alreadyPinned src={face.image} alt="" width={earlier ? 36 : 72} height={earlier ? 36 : 72} /></span>
-        <span className={styles.faceText}>
-          <span className={styles.faceName}>{name}</span>
-          {!earlier && <span className="hint"><Rarity n={rarityLevel(face.rarity)} /> {face.profession}</span>}
-        </span>
-      </CatalogueLink></li>;
-    })}
-  </ul>;
-}
+/** Places kept before the reader's clock is known, by how many earlier operators each has: a Chartered banner and a RE-Factor one. */
+const usual = [2, 0];
 
 /** The banner's official picture. It names the operator and the banner itself, so it has no alt;
  *  `name` stands in for a picture that is missing or does not load. */
@@ -56,21 +35,30 @@ export function Cover({ src, width, name, className }: { src?: string; width: nu
   </span>;
 }
 
+/** How many tall cards stand beside the art: the stylesheet shares out the width by them. */
+const shares = (raised: number, earlier: number) => ({ '--raised': raised, '--earlier': earlier }) as CSSProperties;
+
+/** Whose rate is up, large; then the `earlier` ones still in the banner, small. `standing` gives them
+ *  their own height, where no banner art beside them sets it (the calendar's details). */
+export function BannerOperators({ raised = [], earlier = [], faces, standing }: { raised?: Entry['operators']; earlier?: Entry['operators']; faces: Record<string, Face>; standing?: boolean }) {
+  if (!raised.length && !earlier.length) return null;
+  return <div className={`${styles.operators}${standing ? ` ${styles.standing}` : ''}`} style={shares(raised.length, earlier.length)}>
+    {!!raised.length && <OperatorTiles operators={raised} faces={faces} label={TEXT.rateUp} />}
+    {!!earlier.length && <div className={styles.also}><span className="hint">{TEXT.earlier}</span><OperatorTiles operators={earlier} faces={faces} label={TEXT.earlierLabel} /></div>}
+  </div>;
+}
+
 function Banner({ entry, faces, now }: { entry: Entry; faces: Record<string, Face>; now: number }) {
   const server = useServer();
   const { raised, earlier } = bannerFaces(entry);
-  return <li className={styles.banner}>
+  return <li className={styles.banner} style={shares(raised.length, earlier.length)}>
     <Link prefetch={false} className={styles.poster} href={`/calendar?item=${encodeURIComponent(entry.id)}`} aria-label={TEXT.details(entry.name)}>
       <Cover src={entry.cover} width={960} name={entry.name} />
     </Link>
-    <div className={styles.text}>
-      <span className="label-tag">{entry.kind}</span>
-      {/* The art shows it. */}
-      <h3 className="visually-hidden">{entry.name}</h3>
-      <Faces operators={raised} faces={faces} />
-      {!!earlier.length && <div className={styles.also}><span className="hint">{TEXT.earlier}</span><Faces operators={earlier} faces={faces} earlier /></div>}
-      <p className={styles.when}><strong>{countdown(entry, server, now)}</strong><span>{endText(entry, server)}</span></p>
-    </div>
+    {/* The art shows it. */}
+    <h3 className="visually-hidden">{entry.name}</h3>
+    <BannerOperators raised={raised} earlier={earlier} faces={faces} />
+    <p className={styles.when}><span className="label-tag">{entry.kind}</span><strong>{countdown(entry, server, now)}</strong><span>{endText(entry, server)}</span></p>
   </li>;
 }
 
@@ -88,8 +76,10 @@ export default function Banners({ calendar, asking, faces }: { calendar: Calenda
     </div>
     {open.length ? <ul className={styles.banners} data-count={open.length}>
       {open.map(entry => <Banner key={entry.id} entry={entry} faces={faces} now={now} />)}
-    </ul> : !now || (!calendar && asking) ? <ul className={styles.banners} data-count={usual} aria-hidden="true">
-      {Array.from({ length: usual }, (_, i) => <li key={i} className={styles.banner}><span className={styles.cover} /><span className={`${styles.text} ${styles.waiting}`} /></li>)}
+    </ul> : !now || (!calendar && asking) ? <ul className={styles.banners} data-count={usual.length} aria-hidden="true">
+      {usual.map((earlier, i) => <li key={i} className={styles.banner} style={shares(1, earlier)}>
+        <span className={styles.poster}><span className={styles.cover} /></span><span className={styles.operators} /><span className={`${styles.when} ${styles.waiting}`} />
+      </li>)}
     </ul> : <p className={`sub ${styles.none}`}>{calendar ? TEXT.none : TEXT.unknown}{next && ` ${TEXT.next(next.name, timeLabel(startOf(next, server), server))}`}</p>}
   </section>;
 }

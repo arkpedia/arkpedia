@@ -10,7 +10,7 @@ import { encodeAssetPath } from '@/lib/assets/assetUrl';
 import { useQueryRecord } from '@/lib/hooks/useQueryState';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { DAY_MS } from '@/lib/time/servers.mjs';
-import { Cover, Faces } from '../components/Banners';
+import { BannerOperators, Cover } from '../components/Banners';
 import { NewsSource } from '../components/NewsCard';
 import { choose, serverOptions, useServer } from '../components/Server';
 import { artAt, countdown, currentVersion, dayLabel, duringVersion, endOf, endText, groupNames, startOf, statusOf, timeLabel, timeline, type Calendar as CalendarData, type Entry, type Face, type Version } from '../lib/calendar';
@@ -40,7 +40,6 @@ const TEXT = {
   more: 'More opens',
   yours: 'your time',
   operators: (count: number) => count === 1 ? 'Rate-up operator' : 'Rate-up operators',
-  earlier: 'Earlier rate-ups still in this banner',
   weapons: 'Weapons',
   notice: 'Official notice',
 };
@@ -69,8 +68,7 @@ function Details({ entry, faces, weapons, server, now, close }: { entry: Entry; 
         {entry.updates?.map((update, i) => <div key={i}><dt>{TEXT.more}</dt><dd><When ms={Date.parse(update[server])} server={server} /></dd></div>)}
         <dt>{TEXT.ends}</dt><dd>{end === null || entry.endExpected ? endText(entry, server) : <When ms={end} server={server} />}</dd>
       </dl>
-      {!!entry.operators?.length && <><h3>{TEXT.operators(entry.operators.length)}</h3><Faces operators={entry.operators} faces={faces} /></>}
-      {!!entry.earlier?.length && <><h3>{TEXT.earlier}</h3><Faces operators={entry.earlier} faces={faces} earlier /></>}
+      {!!entry.operators?.length && <><h3>{TEXT.operators(entry.operators.length)}</h3><BannerOperators raised={entry.operators} earlier={entry.earlier} faces={faces} standing /></>}
       {!!entry.weapons?.length && <><h3>{TEXT.weapons}</h3><ul className={styles.weapons}>{entry.weapons.map(({ id, name }) =>
         <li key={name}>{id && weapons[id] && <ContentImg alreadyPinned src={weapons[id].image} alt="" width={40} height={40} />}{name}</li>)}</ul></>}
       {entry.notice && <a className="ghost" href={entry.notice} target="_blank" rel="noopener noreferrer">{TEXT.notice} <ExternalLinkIcon /></a>}

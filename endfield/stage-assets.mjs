@@ -31,11 +31,13 @@ if (missing.length) {
   throw new Error(`Missing ${missing.length} required Endfield images in ${source}. Set ENDFIELD_ASSET_ROOT to the image checkout. First missing file: ${missing[0]}`);
 }
 
-// Artwork may lag new records. The media panel already has a portrait fallback.
+// Artwork may lag new records. The media panel and the banners fall back to the portrait.
 for (const { id } of catalogue.operators) {
   if (!/^chr_[a-z0-9_]+$/.test(id)) throw new Error(`Invalid operator id ${id}`);
-  const path = `/endfield/splash/${id}.webp`;
-  if (existsSync(resolve(source, path.slice(1)))) files.add(path);
+  for (const folder of ['splash', 'gacha']) {
+    const path = `/endfield/${folder}/${id}.webp`;
+    if (existsSync(resolve(source, path.slice(1)))) files.add(path);
+  }
 }
 for (const { id } of catalogue.operators.flatMap(operator => operator.details.skills)) {
   if (!/^[A-Za-z0-9_]+$/.test(id)) throw new Error(`Invalid skill id ${id}`);

@@ -1,52 +1,70 @@
-/* The banners open now: each its official picture with the words beside it, side by side in pairs,
-   one alone across the row. Where a card is too narrow for both, the words go under. */
+/* The banners open now: each its official picture with its operators as tall cards beside it, all
+   one height whatever each banner holds, and the words under them. The width is shared out by what
+   stands in a row: the 16:9 art, 0.46 of its height for a rate-up, 0.29 for an earlier one. The
+   factors are tenfold, because a lone flex factor under 1 fills only that share of its line. */
 .panel { grid-column: 1 / -1; container-type: inline-size; }
-.banners { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.banners[data-count="1"] { grid-template-columns: minmax(0, 1fr); }
-.banners[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-/* The art takes the width that makes it as tall as a Chartered banner's words. */
-.banner { display: grid; grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr); gap: 14px; align-items: start; min-width: 0; }
-.banners[data-count="1"] .banner { grid-template-columns: minmax(0, 560px) minmax(0, 1fr); align-items: center; gap: 24px; }
-.banners[data-count="3"] .banner { grid-template-columns: minmax(0, 1fr); align-content: start; }
-.poster { display: block; text-decoration: none; border-radius: var(--radius); }
+.banners { display: flex; align-items: start; gap: 18px; margin: 0; padding: 0; list-style: none; }
+.banner, .operators {
+  --cards: calc(4.6 * var(--raised) + 2.9 * var(--earlier));
+  --gaps: calc(6px * (var(--raised) + var(--earlier) - 1) + 2px * min(1, var(--earlier)));
+  /* The cards' width where no art beside them sets it. */
+  --stand: calc(11px * 2.4 * var(--cards) + var(--gaps));
+}
+.banner { position: relative; flex: calc(160 / 9 + var(--cards)) 1 calc(var(--gaps) + 8px); display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.poster { flex: calc(160 / 9) 1 0; display: block; min-width: 0; text-decoration: none; border-radius: var(--radius); }
+.operators { flex: var(--cards) 1 var(--gaps); display: flex; gap: 8px; min-width: 0; }
+/* In a dialog. */
+.standing { flex: none; width: min(100%, var(--stand)); height: 240px; }
+.operators > ul { flex: calc(4.6 * var(--raised)) 1 calc(6px * (var(--raised) - 1)); }
+/* The rate-ups of the last two banners, still in this one. */
+.also { flex: calc(2.9 * var(--earlier)) 1 calc(6px * (var(--earlier) - 1)); display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 4px; min-width: 0; }
+/* Too narrow for the class to open into its word. */
+.also :global(.roster-class-mark-label) { display: none; }
+.also > :global(.hint) { margin: 0; line-height: 16px; white-space: nowrap; }
 .cover { display: grid; place-items: center; overflow: hidden; width: 100%; aspect-ratio: 16 / 9; border: 1px solid transparent; border-radius: var(--radius); background: var(--panel-2); background-clip: padding-box; }
 .cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .cover [data-glyph] { color: var(--teal); width: 32px; height: 32px; }
 .noArt { display: grid; justify-items: center; gap: 8px; padding: 12px; text-align: center; overflow-wrap: anywhere; }
 .poster:focus-visible .cover { border-color: var(--teal); }
 @media (hover: hover) { .poster:hover .cover { border-color: var(--teal); } }
-.text { display: grid; gap: 10px; min-width: 0; align-content: center; }
-.text > * { margin: 0; }
-/* The words' usual height: kind, the new operator and when; the first, a Chartered banner,
-   has the two earlier operators too. */
-.waiting { min-height: 147px; }
-.banner:first-child > .waiting { min-height: 214px; }
-.faces, .earlier { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.face { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--text); text-decoration: none; }
-.face .portrait { flex: none; width: 72px; height: 72px; margin: 0; }
-.faces[data-count="3"] .face .portrait { width: 48px; height: 48px; }
-.portrait img { display: block; width: 100%; height: 100%; }
-.faceText { display: grid; gap: 2px; min-width: 0; }
-.faceName { font: 700 20px/1.2 var(--font-display); color: var(--text-bright); }
-/* The rate-ups of the last two banners, still in this one: in one row, well under the new one's size. */
-.also { display: grid; gap: 6px; }
-.earlier { display: flex; flex-wrap: wrap; gap: 8px 14px; }
-.earlier .face { gap: 8px; }
-.earlier .face .portrait { width: 36px; height: 36px; }
-.earlier .faceName { font-size: 14px; color: var(--text); }
-a.face:focus-visible .faceName { color: var(--teal); }
-@media (hover: hover) { a.face:hover .faceName { color: var(--teal); } }
-.when { display: grid; gap: 2px; font-size: 13px; line-height: 1.4; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.when { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-width: 0; margin: 0; font-size: 13px; line-height: 20px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.when > :global(.label-tag) { flex-basis: 100%; }
 .when strong { font-size: 15px; font-weight: 600; color: var(--text-bright); }
+.waiting { min-height: 42px; }
 .none { margin: 0; padding-block: 14px; }
+/* One banner alone: not the whole panel's width of art; the words stand beside it. */
+.banners[data-count="1"] .banner { flex: 0 1 auto; flex-wrap: nowrap; width: 100%; }
+.banners[data-count="1"] .poster { flex: 0 1 500px; }
+.banners[data-count="1"] .operators { flex: 0 0 calc(var(--cards) * 28.1px + var(--gaps)); }
+.banners[data-count="1"] .when { flex: 1 1 160px; flex-direction: column; justify-content: center; padding-left: 12px; }
+.banners[data-count="1"] .when > :global(.label-tag) { flex-basis: auto; }
+/* Three banners, or less room: the art over the cards, and the words beside them where they fit. */
+.banners[data-count="3"] .banner { flex: 1 1 0; }
+.banners[data-count="3"] .poster { flex: 1 0 100%; }
+.banners[data-count="3"] .operators { flex: 0 1 var(--stand); height: 240px; }
+.banners[data-count="3"] .when { flex: 1 1 150px; align-content: center; }
 @container (max-width: 1100px) {
-  /* The words under the art, where the earlier operators and the end fit one line each. */
-  .banners .banner, .banners[data-count="3"] .banner { grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
+  .banners[data-count="2"] .banner { flex: 1 1 0; }
+  .banners[data-count="2"] .poster { flex: 1 0 100%; }
+  .banners[data-count="2"] .operators { flex: 0 1 var(--stand); height: 240px; }
+  .banners[data-count="2"] .when { flex: 1 1 150px; align-content: center; }
 }
 @container (max-width: 900px) {
-  .banners[data-count="1"] .banner { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; gap: 14px; }
+  .banners[data-count="1"] .banner { flex-wrap: wrap; }
+  .banners[data-count="1"] .poster { flex: 1 1 340px; }
+  .banners[data-count="1"] .operators { flex: 0 1 calc(var(--cards) * 22px + var(--gaps)); min-height: 200px; }
+  .banners[data-count="1"] .when { padding-left: 0; }
+}
+@container (max-width: 760px) {
+  .banners[data-count="3"] { flex-wrap: wrap; }
+  .banners[data-count="3"] .banner { flex-basis: 300px; }
 }
 @container (max-width: 560px) {
-  .banners, .banners[data-count] { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-  .banners[data-count="1"] .banner { grid-template-columns: minmax(0, 1fr); }
+  .banners, .banners[data-count="3"] { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .banners[data-count] .banner { flex: none; }
+  .banners[data-count="1"] .operators { height: 240px; flex-basis: var(--stand); }
+}
+/* The end date takes a line of its own here. */
+@container (max-width: 300px) {
+  .waiting { min-height: 64px; }
 }
