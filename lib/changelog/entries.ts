@@ -43,6 +43,14 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     at: LATEST_CHANGE,
     added: [{
+      title: 'Music overlays and controls for OBS',
+      detail: 'Choose from three layouts to show what’s playing, or play music directly in OBS and control it from a dock.',
+      href: '/music',
+    }],
+  },
+  {
+    at: '2026-12-16T11:25:00Z',
+    added: [{
       title: 'Endfield music, tier lists and charts',
       detail: 'The music player and both makers now have Endfield pages of their own, with your song still playing as you move.',
       href: '/endfield/music',

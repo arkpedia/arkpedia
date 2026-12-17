@@ -1,0 +1,40 @@
+.dock {
+  max-width: 560px;
+  height: 100dvh;
+  margin-inline: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font: 400 13px/1.4 var(--font-body);
+}
+.head, .song, .slider, .controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.head { min-height: 64px; }
+.cover, .thumb { flex: none; object-fit: cover; border-radius: var(--radius); }
+.title, .song span { min-width: 0; display: grid; }
+.title b, .title span, .song b, .song small {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.title b { font: 700 18px/1.2 var(--font-body); color: var(--text-bright); }
+.title span, .song small { color: var(--text-dim); }
+.title div { color: var(--teal); font-size: 12px; }
+.controls { justify-content: center; }
+.controls button:nth-child(2) { min-width: 96px; }
+.slider { font: 500 12px/1 var(--font-mono); }
+.slider input { flex: 1; min-width: 0; }
+.slider span { min-width: 4ch; text-align: end; }
+.list { flex: 1; min-height: 100px; overflow-y: auto; overscroll-behavior: contain; }
+.song {
+  width: 100%;
+  padding: 5px;
+  text-align: start;
+  border-bottom: 1px solid var(--line-soft);
+}
+.song[aria-current], .song:hover { color: var(--teal); background: var(--teal-dim); }
+.song small { font-size: 12px; }
