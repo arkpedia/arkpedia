@@ -1,0 +1,118 @@
+/* The operator card (components/operators/OperatorCard.tsx), after the game's own roster: a tall
+   portrait with two cut corners, the class and stars at its top, and a dark foot under a slanted
+   line that glows in the rarity's colour. The foot and the class plate are the overlay scrim,
+   dark in both themes, so what stands on them takes the scrim's inks and the fill rarities. */
+.op-card {
+  --glow: var(--scrim-ink-dim);
+  /* The line's fall, left to right. */
+  --slant: 21deg;
+  /* A step up from the page's own dark, so the card stands off it. */
+  --foot: color-mix(in srgb, var(--scrim-ground) 88%, white);
+  --text-dim: var(--scrim-ink-dim);
+  --teal: var(--scrim-teal);
+  --amber: var(--scrim-amber);
+  --rarity-1: var(--rarity-fill-1);
+  --rarity-2: var(--rarity-fill-2);
+  --rarity-3: var(--rarity-fill-3);
+  --rarity-4: var(--rarity-fill-4);
+  --rarity-5: var(--rarity-fill-5);
+  --rarity-6: var(--rarity-fill-6);
+  position: relative;
+  aspect-ratio: 1 / 2;
+  overflow: hidden;
+  clip-path: polygon(0 0, 64% 0, 100% 5%, 100% 100%, 36% 100%, 0 95%);
+  background: color-mix(in srgb, var(--glow) 12%, var(--panel-2));
+  color: var(--scrim-ink);
+}
+.op-card[data-rarity="1"] { --glow: var(--rarity-fill-1); }
+.op-card[data-rarity="2"] { --glow: var(--rarity-fill-2); }
+.op-card[data-rarity="3"] { --glow: var(--rarity-fill-3); }
+.op-card[data-rarity="4"] { --glow: var(--rarity-fill-4); }
+.op-card[data-rarity="5"] { --glow: var(--rarity-fill-5); }
+.op-card[data-rarity="6"] { --glow: var(--rarity-fill-6); }
+.op-card-art { position: absolute; inset: 0 0 12%; overflow: hidden; }
+.op-card-art img { object-fit: cover; object-position: 50% 0; }
+/* No portrait published yet: the square icon whole, over a blurred copy that fills the card. */
+.op-card-art[data-square] img { height: auto !important; aspect-ratio: 1; inset: 12% 0 auto !important; }
+.op-card-art[data-square] img.op-card-fill { height: 100% !important; aspect-ratio: auto; inset: 0 !important; filter: blur(14px) brightness(0.55); scale: 1.2; }
+
+/* The foot: one skewed sheet, so the glow, the line and the dark ground share the slant. */
+.op-card-foot {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+  gap: 1px;
+  height: 36%;
+  padding: 0 8px 7px;
+  text-align: right;
+}
+.op-card-foot::before, .op-card-foot::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -46px -1px -60%;
+  transform: skewY(var(--slant));
+  transform-origin: 0 0;
+}
+.op-card-foot::before {
+  background: linear-gradient(to bottom,
+    transparent,
+    color-mix(in srgb, var(--glow) 26%, transparent) 20px,
+    color-mix(in srgb, var(--glow) 82%, transparent) 43px,
+    color-mix(in srgb, var(--glow) 55%, white) 44px 46px,
+    color-mix(in srgb, var(--glow) 38%, var(--foot)) 46px,
+    var(--foot) 60px);
+}
+.op-card-foot { isolation: isolate; }
+/* The glint that runs down the line on hover (motion.css); nothing at rest. */
+.op-card-foot::after { inset-block: -26px auto; height: 22px; opacity: 0; background: linear-gradient(to right, transparent 20%, rgba(255, 255, 255, 0.75) 50%, transparent 80%); mask: linear-gradient(to bottom, transparent, black 90%); -webkit-mask: linear-gradient(to bottom, transparent, black 90%); }
+.op-card .op-card-name { min-height: 0; margin: 0; overflow-wrap: anywhere; text-wrap: balance; font-size: 15px; line-height: 1.15; color: var(--scrim-ink-bright); }
+.op-card-branch { margin: 0; overflow: hidden; font: 500 11px/1.3 var(--font-body); color: var(--scrim-ink); white-space: nowrap; text-overflow: ellipsis; }
+/* Where the game writes the level: the branch's icon in a thin ring. */
+.op-card-branch-icon {
+  position: absolute;
+  left: 6%;
+  bottom: 14%;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  aspect-ratio: 1;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+  color: var(--scrim-ink-bright);
+  pointer-events: none;
+}
+.op-card-head { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 5px; pointer-events: none; }
+.op-card-class { flex: none; display: grid; place-items: center; width: 30px; height: 30px; background: var(--scrim-ground); color: var(--scrim-ink-bright); }
+.op-card-stars { font-size: 15px; line-height: 1; letter-spacing: -0.04em; text-shadow: 0 0 2px var(--scrim-ground), 0 1px 3px var(--scrim-ground), 0 0 1px var(--scrim-ground); }
+.op-card-class-word { position: absolute; left: 30px; top: 0; display: grid; align-items: center; height: 30px; padding-right: 9px; background: var(--scrim-ground); color: var(--scrim-ink-bright); font: 600 12px/1 var(--font-body); clip-path: inset(0 100% 0 0); }
+.op-card-tag { position: absolute; top: 34px; left: 0; max-width: 100%; padding: 2px 8px; background: var(--scrim-ground); }
+.op-card-tag > p { margin: 0; }
+/* The branch's name waits for the pointer or the keyboard, and is always there for a reader. */
+.op-card-branch { opacity: 0; }
+a:focus-visible > .op-card .op-card-branch { opacity: 1; }
+a:focus-visible > .op-card .op-card-stars { opacity: 0; }
+a:focus-visible > .op-card .op-card-class-word { clip-path: inset(0); }
+@media (hover: hover) {
+  a:hover > .op-card .op-card-branch { opacity: 1; }
+  a:hover > .op-card .op-card-stars { opacity: 0; }
+  a:hover > .op-card .op-card-class-word { clip-path: inset(0); }
+}
+
+/* The roster's grid of them. The card's own cut shape is its frame, so the link draws none. */
+.op-card-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 18px 14px; }
+:root .op-card-grid > a, :root .op-card-grid > a:is(:hover, :focus-visible) { border-color: transparent; background: transparent; box-shadow: none; }
+.op-card-grid .op-card ~ p { margin: 5px 2px 0; }
+@media (max-width: 1100px) { .op-card-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .op-card-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px 10px; } }
+@media (max-width: 640px) {
+  .op-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
+  .op-card .op-card-name { font-size: 13px; }
+  .op-card-class { width: 26px; height: 26px; }
+  .op-card-class-word { left: 26px; height: 26px; }
+  .op-card-stars { font-size: 13px; }
+  .op-card-branch-icon { width: 32px; bottom: 17%; }
+  .op-card-foot { padding-inline: 6px; }
+}

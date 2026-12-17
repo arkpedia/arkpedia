@@ -54,23 +54,26 @@ test('roster arrows follow the displayed columns and keep the focused link clear
   await expect(page).toHaveURL(new URL(href!, page.url()).href);
 });
 
-test('a portrait opens its name and class on focus with and without motion', async ({ page }) => {
+test('a card opens its class word and branch on focus, with and without motion', async ({ page }) => {
   await page.goto('/operators');
   await expect(page.locator('.roster-grid .roster-card').nth(29)).toBeVisible();
-  const card = page.locator('.roster-card').filter({ has: page.locator('.roster-plate') }).first();
-  const image = card.locator('.avatar img');
-  const mark = card.locator('.roster-plate');
-  await expect(mark).toHaveCSS('clip-path', 'inset(calc(100% - 32px) calc(100% - 32px) 0px 0px)');
+  const card = page.locator('.roster-card').filter({ has: page.locator('.op-card-class-word') }).first();
+  const image = card.locator('.op-card-art img').last();
+  const word = card.locator('.op-card-class-word'), branch = card.locator('.op-card-branch');
+  await expect(card.locator('.op-name')).toBeVisible();
+  await expect(word).toHaveCSS('clip-path', 'inset(0px 100% 0px 0px)');
+  await expect(branch).toHaveCSS('opacity', '0');
   for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await page.emulateMedia({ reducedMotion });
     await card.focus();
     await page.keyboard.press('Tab');
     await page.keyboard.press('Shift+Tab');
     await expect(card).toBeFocused();
-    await expect(mark).toHaveCSS('clip-path', 'inset(0px)');
+    await expect(word).toHaveCSS('clip-path', 'inset(0px)');
+    await expect(branch).toHaveCSS('opacity', '1');
     if (reducedMotion === 'reduce') {
       await expect(image).toHaveCSS('scale', 'none');
-      await expect(mark).toHaveCSS('transition-duration', '0s');
+      await expect(word).toHaveCSS('transition-duration', '0s');
     } else {
       await expect(image).toHaveCSS('scale', '1.055');
     }

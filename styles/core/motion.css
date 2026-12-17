@@ -1787,6 +1787,7 @@
     transition: scale var(--dur-1) linear;
   }
   .roster-card:focus-visible .avatar > img,
+  .roster-card:focus-visible .op-card-art > img,
   .front-featured-op:focus-visible .front-featured-op-art img:not(.front-featured-op-fill),
   .enemy-tile:focus-visible .enemy-tile-art { scale: 1.055; }
 
@@ -1837,14 +1838,26 @@
   @media (hover: hover) {
     .roster-card:is(:hover, :focus-visible) .avatar:has(> .roster-plate) > img { translate: 0 -8%; }
   }
+  /* The operator card (styles/operators/card.css): the picture comes forward, the class word
+     opens, the branch's name fades in, and a glint runs once down the glowing line. */
+  .op-card-art > img { transform-origin: 50% 25%; transition: scale var(--dur-2) var(--ease); }
+  .op-card-class-word { transition: clip-path var(--dur-2) var(--ease); }
+  .op-card-branch { transition: opacity var(--dur-2) ease; }
+  .roster-card:focus-visible .op-card-foot::after { animation: op-card-glint 0.7s var(--ease); }
+  @keyframes op-card-glint {
+    from { translate: -100% -38%; opacity: 1; }
+    to { translate: 100% 38%; opacity: 1; }
+  }
   :root:not([data-edition="endfield"]) .roster-card .op-name { transition: color var(--dur-1) ease; }
   :root[data-edition="endfield"] .roster-card .op-name { transition: color var(--dur-1) linear; }
   @media (hover: hover) {
+    .roster-card:hover .op-card-foot::after { animation: op-card-glint 0.7s var(--ease); }
     .events-row.is-live .events-row-main:hover .events-row-poster-wrap {
       translate: 0 -3px;
       box-shadow: var(--shadow-lift);
     }
     .roster-card:hover .avatar > img,
+    .roster-card:hover .op-card-art > img,
     .front-featured-op:hover .front-featured-op-art img:not(.front-featured-op-fill),
     .enemy-tile:hover .enemy-tile-art { scale: 1.055; }
     :is(.terminal-lead, .explore-hero, .stage-card, .skin-plan-card):not(.mapless):hover :is(.terminal-lead-art, .explore-hero-art, .stage-card-art, .skin-plan-art) img,
