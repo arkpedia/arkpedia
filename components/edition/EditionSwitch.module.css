@@ -135,8 +135,10 @@
   transform-origin: left center;
   opacity: 0.7;
 }
+/* --teal-dim is a wash: alone it let the page's heading read through the words. It tints the
+   bubble's own ground instead. */
 .peek:hover .bubble,
-.peek:focus-visible .bubble { background: var(--teal-dim); }
+.peek:focus-visible .bubble { background: linear-gradient(var(--teal-dim), var(--teal-dim)) var(--panel); }
 .peek:focus-visible .stage { outline: 2px solid var(--teal); outline-offset: -2px; }
 .peek:focus-visible .bubble { outline: 2px solid var(--teal); outline-offset: 2px; }
 
