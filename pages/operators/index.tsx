@@ -5,7 +5,6 @@ import { sortClasses } from '@/lib/operators/classOrder';
 import { GetStaticProps } from 'next';
 import path from 'path';
 import CatalogueLink from '@/components/ui/CatalogueLink';
-import Image from '@/components/content/ContentImage';
 import { useRouter } from 'next/router';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -33,8 +32,7 @@ import { publicFiles } from '@/lib/assets/publicAssets';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import PageHeader from '@/components/ui/PageHeader';
 import OperatorGameIcon from '@/components/operators/OperatorGameIcon';
-import Rarity, { rarityLevel } from '@/components/ui/Rarity';
-import RosterPlate from '@/components/ui/RosterPlate';
+import OperatorCard from '@/components/operators/OperatorCard';
 import SearchInput from '@/components/ui/SearchInput';
 import StyledSelect from '@/components/ui/StyledSelect';
 import InfoPopover from '@/components/ui/InfoPopover';
@@ -63,6 +61,8 @@ interface Props {
    *  filter's Limited notes (days until a rerun), worked out at render from the clock. */
   limitedBannerInfo?: Record<string, LimitedOperatorInfo>;
   celebrationBannerDates?: string[];
+  /** Each operator's tall portrait, by name (lib/operators/rosterPortraits.ts), added on the server. */
+  portraits?: Record<string, string>;
   /** The build's clock, in unix milliseconds, rounded to the minute. */
   now: number;
 }
@@ -123,7 +123,7 @@ function rosterStatText(operator: RosterOperator, stat: typeof ROSTER_STAT_SORTS
   return `${label} ${STAT_FORMAT.format(base)}${unit}${bonuses.length ? ` (${bonuses.join(', ')})` : ''}`;
 }
 
-export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMITED, celebrationBannerDates = NO_DATES, now }: Props) {
+export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMITED, celebrationBannerDates = NO_DATES, portraits, now }: Props) {
   /* A release exported before the Obtain filter carries no `obtain` on any operator: the filter
      is not drawn until one does (the nightly content run re-exports every page after a deploy). */
   const hasObtain = useMemo(() => operators.some((op) => op.obtain), [operators]);
@@ -191,7 +191,8 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
   const [showUnreleasedRaw, setShowUnreleasedRaw] = useQueryState('cn');
   const showUnreleased = showUnreleasedRaw === '1';
   const setShowUnreleased = (v: boolean) => setShowUnreleasedRaw(v ? '1' : '');
-  const PAGE_SIZE = 30;
+  // Whole rows at eight, six and three to a row.
+  const PAGE_SIZE = 48;
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   // "Days until release" is judged against the READER's clock, not the
@@ -634,7 +635,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
           </div>
         ) : (
           <>
-            <div className="grid roster-grid" ref={rosterGrid}>
+            <div className="grid roster-grid op-card-grid" ref={rosterGrid}>
               {shown.slice(0, visibleCount).map((op, index) => (
                 <CatalogueLink
                   key={op.name}
@@ -647,69 +648,48 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
                     ensureRendered: next => flushSync(() => setVisibleCount(count => Math.max(count, Math.ceil((next + 1) / PAGE_SIZE) * PAGE_SIZE))),
                   })}
                 >
-                  <div className={`avatar${op.rarity ? ` tier-${rarityLevel(op.rarity)}` : ''}`}>
-                    {/* The link is named by its visible name, not the picture's alt as well. */}
-                    <Image src={getOperatorIconPath(op)} alt="" fill sizes="(max-width: 600px) 33vw, 160px" />
-                    {(() => {
-                      const days = daysUntilRelease(op, clock);
-                      // Genuinely far-future operators (outside the coming-soon window) have no
-                      // confirmed rarity or class yet in practice: they say "Upcoming" alone.
-                      const upcoming = days === null ? op.isFuture : days > COMING_SOON_WINDOW_DAYS;
-                      const comingSoon = !upcoming && isComingSoon(days);
-                      const recentlyReleased = !upcoming && isDebutAvailable(op, clock);
-                      const sorted = birthdayToday !== undefined ? rosterBirthdayLabel(sortValue?.(op), birthdayToday, birthdayWords, locale)
-                        : statSort ? rosterStatText(op, statSort, text)
-                        : profileSort ? op.bio?.[profileSort]?.label ?? text('roster.unknown')
-                        : communitySort && rankings?.roster ? (() => {
-                          const value = sortValue?.(op);
-                          return `${value === undefined ? '—' : `${value.toFixed(1)}%`} ${text(`sort.${selectedSort.value}`).replace(/ ?%$/, '')}`;
-                        })() : null;
-                      const classIcon = op.class && getClassIconPath(op.class);
-                      // Under a Limited or Welfare pick, where the operator comes from and
-                      // when a Limited one may return; no other method has a line.
-                      const limited = obtain === 'limited' ? limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, clock) : null;
-                      const obtainNote = limited ? limitedNoteText(limited)
-                        : obtain === 'welfare' ? op.obtain?.welfare?.note ?? null : null;
-                      return <RosterPlate
-                        name={official.operator(op.name) ?? op.name} nameLang={official.operator(op.name) ? official.lang : undefined}
-                        glyph={classIcon ? <OperatorGameIcon src={classIcon} label={classWord(op.class!)} size={22} /> : undefined}
-                        word={op.class && !upcoming ? classWord(op.class) : undefined}
-                        note={(sorted || comingSoon || recentlyReleased) && <>
-                          {sorted && <p className="hint">{sorted}</p>}
-                          {comingSoon && <p className="hint roster-release-tag"><span className="roster-release-days">{operatorReleaseLabel(op, clock)}</span></p>}
-                          {recentlyReleased && <p className="hint roster-release-tag roster-release-tag-available">{text('roster.nowAvailable')}</p>}
-                        </>}
-                      >
-                        {upcoming ? <p className="hint roster-class-branch">{text('roster.upcoming')}</p> : <>
-                          <p className="hint roster-class-branch">
-                            {op.rarity ? <Rarity n={rarityLevel(op.rarity)} /> : null}
-                            {/* The branch glyph and its name are one flex item, so they wrap
-                                together. The glyph is white art, drawn in the line's own ink. */}
-                            <span className="roster-branch-label">
-                              {op.branch && getBranchIconPath(op.branch) && (
-                                <OperatorGameIcon src={getBranchIconPath(op.branch)!} label={official.branchName(op.branch)} size={16} />
-                              )}
-                              {official.branch(op.branch) ? <span lang={official.lang}>{official.branch(op.branch)}</span> : op.branch}
-                            </span>
-                          </p>
-                          {factionFilter !== 'all' && (
-                            <p className="hint roster-faction-match-tag">
-                              <b>
-                                {(() => {
-                                  const equivalents = factionValues.flatMap(expandFactionAliases);
-                                  if (op.faction && equivalents.includes(op.faction)) return 'Main Faction';
-                                  if ((op.umbrellaFactions || []).some((f) => equivalents.includes(f))) return 'Umbrella Faction';
-                                  if ((op.connectedFactions || []).some((f) => equivalents.includes(f))) return 'Connected Faction';
-                                  return null;
-                                })()}
-                              </b>
-                            </p>
-                          )}
-                          {obtainNote && <p className="hint roster-obtain-note">{obtainNote.replace(/ \u2014 /g, '\u00a0\u2014 ')}</p>}
-                        </>}
-                      </RosterPlate>;
-                    })()}
-                  </div>
+                  {(() => {
+                  const days = daysUntilRelease(op, clock);
+                  // Genuinely far-future operators (outside the coming-soon window) have no
+                  // confirmed rarity or class yet in practice: they say "Upcoming" alone.
+                  const upcoming = days === null ? op.isFuture : days > COMING_SOON_WINDOW_DAYS;
+                  const comingSoon = !upcoming && isComingSoon(days);
+                  const recentlyReleased = !upcoming && isDebutAvailable(op, clock);
+                  const sorted = birthdayToday !== undefined ? rosterBirthdayLabel(sortValue?.(op), birthdayToday, birthdayWords, locale)
+                    : statSort ? rosterStatText(op, statSort, text)
+                    : profileSort ? op.bio?.[profileSort]?.label ?? text('roster.unknown')
+                    : communitySort && rankings?.roster ? (() => {
+                      const value = sortValue?.(op);
+                      return `${value === undefined ? '—' : `${value.toFixed(1)}%`} ${text(`sort.${selectedSort.value}`).replace(/ ?%$/, '')}`;
+                    })() : null;
+                                    // Under a Limited or Welfare pick, where the operator comes from and
+                  // when a Limited one may return; no other method has a line.
+                  const limited = obtain === 'limited' ? limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, clock) : null;
+                  const obtainNote = limited ? limitedNoteText(limited)
+                    : obtain === 'welfare' ? op.obtain?.welfare?.note ?? null : null;
+                    return <OperatorCard
+                      name={official.operator(op.name) ?? op.name} lang={official.operator(op.name) ? official.lang : undefined}
+                      rarity={upcoming ? null : op.rarity} portrait={portraits?.[op.name]} icon={getOperatorIconPath(op)}
+                      classIcon={op.class && getClassIconPath(op.class)} className={op.class && !upcoming ? classWord(op.class) : undefined}
+                      branchIcon={op.branch && getBranchIconPath(op.branch)}
+                      branch={upcoming ? text('roster.upcoming') : official.branch(op.branch) ?? op.branch}
+                      branchLang={!upcoming && official.branch(op.branch) ? official.lang : undefined}
+                      tag={comingSoon ? <p className="hint roster-release-tag"><span className="roster-release-days">{operatorReleaseLabel(op, clock)}</span></p>
+                        : recentlyReleased ? <p className="hint roster-release-tag roster-release-tag-available">{text('roster.nowAvailable')}</p> : null}
+                    >
+                      {sorted && <p className="hint">{sorted}</p>}
+                      {factionFilter !== 'all' && !upcoming && <p className="hint roster-faction-match-tag"><b>
+                        {(() => {
+                          const equivalents = factionValues.flatMap(expandFactionAliases);
+                          if (op.faction && equivalents.includes(op.faction)) return 'Main Faction';
+                          if ((op.umbrellaFactions || []).some((f) => equivalents.includes(f))) return 'Umbrella Faction';
+                          if ((op.connectedFactions || []).some((f) => equivalents.includes(f))) return 'Connected Faction';
+                          return null;
+                        })()}
+                      </b></p>}
+                      {obtainNote && !upcoming && <p className="hint roster-obtain-note">{obtainNote.replace(/ \u2014 /g, '\u00a0\u2014 ')}</p>}
+                    </OperatorCard>;
+                  })()}
                 </CatalogueLink>
               ))}
             </div>
@@ -812,6 +792,8 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/op
       return metadata ? { ...metadata, ...op } : op;
     }) };
   }
+  const { rosterPortraits } = await import('@/lib/operators/rosterPortraits');
+  props = { ...props, portraits: await rosterPortraits() };
   // Older content releases lack the calendar provenance marker. Resolve those
   // records once on the server; newly compiled releases already carry it.
   if (props.releaseScheduleResolved) return props;
