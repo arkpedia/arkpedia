@@ -271,7 +271,11 @@ test('a game pick that empties a shuffled queue while autoplay plays keeps the p
   await stubYouTube(page);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  const song = (await catalogue(page)).find((row) => row.game === 'endfield' && row.videoId)!;
+  const songs = await catalogue(page);
+  // Autoplay picks at random, and a song with no YouTube upload plays from Monster Siren, which
+  // the YouTube stand-in never hears of: keep those out of it.
+  await page.addInitScript((ids) => localStorage.setItem('arkpediaMusicNoAutoplay', JSON.stringify(ids)), songs.filter((row) => !row.videoId).map(idOf));
+  const song = songs.find((row) => row.game === 'endfield' && row.videoId)!;
   await page.goto('/music?view=library');
   // A search: its one song is the queue.
   await page.getByRole('searchbox', { name: 'Search all songs' }).fill(song.altTitle || song.title);
