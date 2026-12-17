@@ -1,5 +1,6 @@
 /**
- * Arkpedia's two editions: the Arknights site and the Endfield site, on their own origins.
+ * Arkpedia's two editions: Arknights, and Endfield under /endfield. The Endfield static export
+ * on its own origin still serves readers until its addresses redirect here.
  * The header's edition switch links each to the other and hands the transition across in
  * the URL's fragment, which the arriving page reads before its first paint and strips
  * (arrivalScript below).
@@ -10,9 +11,9 @@
 export type Edition = 'arknights' | 'endfield';
 
 /**
- * The edition this build's pages are. Arkpedia Endfield is moving into this app at /endfield;
- * until its pages are here, the Endfield static export (endfield/next.config.js sets
- * NEXT_PUBLIC_ENDFIELD_EDITION) is all Endfield and every other build all Arknights. Whatever
+ * The edition a build's pages are when their route does not say (lib/edition/routes.ts
+ * pageEdition): all Endfield in the Endfield static export (endfield/next.config.js sets
+ * NEXT_PUBLIC_ENDFIELD_EDITION), Arknights in this app. Whatever
  * is kept per edition takes the edition as an argument instead of reading this, so once one
  * document can show either, each caller already says which it means.
  */
@@ -31,8 +32,13 @@ export const otherEdition = (edition: Edition): Edition => edition === 'arknight
 /** The fragment a switch appends: which edition the reader is arriving from. */
 export const arrivalHash = (from: Edition) => `#from-${from}`;
 
+/** Each edition's front page from the page on screen: both are in this app, and the Endfield
+ *  site's own pages reach Arkpedia on www. */
+export const EDITION_HOME: Record<Edition, string> = SITE_EDITION === 'endfield'
+  ? { arknights: EDITION_URL.arknights.replace(/\/?$/, '/'), endfield: '/' } : { arknights: '/', endfield: '/endfield' };
+
 /** The address the switch from `from` leads to. */
-export const switchHref = (from: Edition) => EDITION_URL[otherEdition(from)].replace(/\/?$/, '/') + arrivalHash(from);
+export const switchHref = (from: Edition) => EDITION_HOME[otherEdition(from)] + arrivalHash(from);
 
 /**
  * An inline <head> script for the edition `here`. A reader arriving through the other

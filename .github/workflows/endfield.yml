@@ -67,7 +67,7 @@ jobs:
       - name: Test data and build the static site
         run: |
           node --import tsx --test scripts/tests/test-endfield-*.ts
-          npx eslint endfield/pages endfield/lib endfield/components endfield/*.mjs endfield/*.js
+          npx eslint endfield/pages endfield/views endfield/lib endfield/components endfield/*.mjs endfield/*.js
           npm run endfield:build
       - uses: ./.github/actions/setup-playwright-chromium
       - name: Check desktop and phone readers against the export

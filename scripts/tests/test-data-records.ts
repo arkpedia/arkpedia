@@ -65,7 +65,7 @@ const READ_ELSEWHERE: Record<string, string> = {
 };
 
 test('every top-level record in data/ is read by code, or is a named record kept for people', () => {
-  const sourceDirs = ['lib', 'pages', 'components', 'scripts', 'config', 'endfield/lib', 'endfield/pages', 'endfield/components'];
+  const sourceDirs = ['lib', 'pages', 'components', 'scripts', 'config', 'endfield/lib', 'endfield/pages', 'endfield/views', 'endfield/components'];
   const text = sourceDirs.flatMap(readers).map(code).join('\n');
   const entries = [...new Set(tracked.map(file => file.split('/')[1]))].sort();
   const unread = entries.filter(entry => {

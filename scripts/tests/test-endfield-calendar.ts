@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { bannerFaces, countdown, currentVersion, dayLabel, duringVersion, endText, nextBanner, openBanners, readCalendar, serverDay, span, timeLabel, timeline, type Calendar, type Entry } from '../../endfield/lib/calendar';
 import { cleanNews } from '../../endfield/lib/news';
-import { readEvents } from '../../endfield/lib/reference';
+import { readRecord } from '../../endfield/lib/files';
 import { samePlacements } from '../../lib/sponsors/campaignSchedule';
 import { checkSponsorCampaigns, sponsorCampaignsFor, type SponsorCampaign } from '../../lib/sponsors/campaigns';
 
@@ -90,7 +90,7 @@ test('a record from www is checked before it is drawn', () => {
   assert.deepEqual(cleanNews([post, { ...post, id: '2', url: 'https://example.com/' }, { ...post, id: '3', category: 'x' }, null]).map(p => p.id), ['1']);
 });
 
-const published = readEvents();
+const published = readCalendar(readRecord('endfield-events.json'));
 test('every published entry can be placed on its version\'s timeline', { skip: !published && 'Earlier content snapshot' }, () => {
   const ids = published!.versions.flatMap(version => version.entries.map(e => e.id));
   assert.equal(new Set(ids).size, ids.length);

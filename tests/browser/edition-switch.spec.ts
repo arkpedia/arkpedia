@@ -3,8 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 /*
  * The Beta label beside the wordmark brings out the Endministrator, who links to Arkpedia
  * Endfield (components/edition/EditionSwitch.tsx). The character stays ten seconds, held
- * while the reader is on it, and ducks back on Escape; the link goes to the other site
- * with the arrival hash its head script reads (lib/edition/editions.ts).
+ * while the reader is on it, and ducks back on Escape; the link goes to the other edition
+ * with the arrival hash that page's head script reads (lib/edition/editions.ts).
  */
 
 const label = (page: Page) => page.locator('[data-edition-label]:visible').first();
@@ -22,8 +22,7 @@ test('Beta brings out a link to Arkpedia Endfield, which goes away after ten sec
   await expect(label(page)).toHaveAttribute('aria-expanded', 'true');
   await expect(peek(page)).toBeVisible();
   await expect(peek(page)).toHaveAccessibleName('Switch to Arkpedia Endfield');
-  const href = new URL(await peek(page).getAttribute('href') ?? '');
-  expect(href.hash).toBe('#from-arknights');
+  await expect(peek(page)).toHaveAttribute('href', '/endfield#from-arknights');
 
   // A pointer that rests where Beta was does not hold the countdown: only one that moves onto it.
   await page.clock.runFor(9_000);

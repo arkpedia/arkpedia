@@ -5,31 +5,32 @@ import SponsoredSlot from '@/components/ui/SponsoredSlot';
 import XButton from '@/components/ui/XButton';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import SiteFooter from '@/components/layout/SiteFooter';
-import { ContentImg } from '@/components/content/ContentImage';
+import GameArt from './GameArt';
 import { ServerClock, ServerProvider, Settings } from './Server';
 import GameIcon, { hasEmblem } from './GameIcon';
 import styles from './Navigation.module.css';
 import EndfieldEditionSwitch from './EndfieldEditionSwitch';
 
+import { EDITION_HOME } from '@/lib/edition/editions';
 import { sharedPage } from '@/lib/edition/routes';
-import { siteHref } from '../lib/siteHref';
+import { ownPath, siteHref } from '../lib/siteHref';
 import ModalDialog from '@/components/ui/ModalDialog';
 import Search, { SiteSearchTrigger, useSiteSearchControl } from './Search';
 
 export function Footer() {
   const { pathname } = useRouter();
-  const operator = pathname === '/operators/[slug]';
+  const operator = ownPath(pathname) === '/operators/[slug]';
   return <SiteFooter note="Unofficial fan reference. Game content belongs to its respective owners."
-    links={credits.map(item => ({ ...item, external: true }))} className={operator ? styles.operator : undefined} />;
+    links={credits.map(({ href, label }) => ({ href, label, external: href.startsWith('https://') }))} className={operator ? styles.operator : undefined} />;
 }
 
-interface Item { href: string; label: string; icon?: string }
+interface Item { href: string; label: string; icon?: string; /** Not one of this edition's own addresses. */ other?: true }
 
-const credits = [
+const credits: Item[] = [
   { href: 'https://github.com/rmxlinux/EndfieldData', label: 'Game data' },
   { href: 'https://github.com/555me/EndfieldAssets', label: 'Artwork' },
   { href: 'https://endfield.wiki.gg/', label: 'Endfield Wiki' },
-  { href: 'https://www.arkpedia.net/', label: 'Arknights on Arkpedia' },
+  { href: EDITION_HOME.arknights, label: 'Arknights on Arkpedia', other: true },
 ];
 
 const groups: { label: string; items: Item[] }[] = [
@@ -55,7 +56,7 @@ const about = { label: 'About', items: credits };
 
 function Brand() {
   return <Link href={siteHref('/')} className="site-brand" aria-label="Arkpedia Endfield home" prefetch={false}>
-    <ContentImg alreadyPinned src="/essential-icons/Arkpedia.webp" width={26} height={26} alt="" className="site-brand-mark-img" />
+    <GameArt src="/essential-icons/Arkpedia.webp" width={26} height={26} alt="" className="site-brand-mark-img" />
     <span className="site-brand-text">ARKPEDIA</span>
     <span className={styles.edition}>{hasEmblem && <GameIcon kind="brand" value="endfield" />} Endfield</span>
   </Link>;
@@ -113,20 +114,20 @@ export default function Navigation() {
   }, [menu]);
 
   // A page both editions have goes by its own name (lib/edition/routes.ts).
-  const pathname = sharedPage(router.pathname) ?? router.pathname;
+  const pathname = sharedPage(router.pathname) ?? ownPath(router.pathname);
   function active(item: Item) {
     if (item.href.startsWith('/archive')) {
       return pathname === '/archive' && (router.query.section === 'maps') === item.href.includes('?section=maps');
     }
-    return pathname === item.href || pathname.startsWith(item.href + '/');
+    return !item.other && (pathname === item.href || pathname.startsWith(item.href + '/'));
   }
   function entry(item: Item, style: string) {
-    const { href, label, icon } = item;
+    const { href, label, icon, other } = item;
     const body = <>{icon && <span className="site-nav-icon"><GameIcon kind="nav" value={icon} /></span>}{label}</>;
     if (href.startsWith('https://')) return <a key={href} className={style} href={href} target="_blank" rel="noreferrer">
       {body} <ExternalLinkIcon />
     </a>;
-    return <Link key={href} prefetch={false} className={style + (active(item) ? ' active' : '')} href={siteHref(href)}
+    return <Link key={href} prefetch={false} className={style + (active(item) ? ' active' : '')} href={other ? href : siteHref(href)}
       aria-current={active(item) ? 'page' : undefined} onClick={() => { setMenu(''); setDrawer(false); }}>{body}</Link>;
   }
   function group({ label, items }: typeof groups[number]) {

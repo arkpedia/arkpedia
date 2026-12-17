@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import data from '../../data/endfield-tier-list.json';
-import { readOperators } from '../../endfield/lib/catalogue';
+import { operatorsOf } from '../../endfield/lib/catalogue';
+import { readRecord, snapshotRecords } from '../../endfield/lib/files';
 import { defaults, matchedSkill, operatorPath, roster, stats, statNames, summary } from '../../endfield/lib/operators';
-import { operatorPageRecord, voiceCatalogue } from '../../endfield/lib/records';
-import { searchIndex } from '../../endfield/lib/search';
-import { readOperatorRecord, readReference } from '../../endfield/lib/reference';
+import { operatorPageRecord, voiceCatalogue, type OperatorRecord } from '../../endfield/lib/records';
+import { searchIndex } from '../../endfield/lib/pageData';
+import type { Reference } from '../../endfield/lib/reference';
 
-const operators = readOperators();
-const reference = readReference();
+const operators = operatorsOf(data);
+const reference = readRecord<Reference>('endfield-reference.json');
+const readOperatorRecord = (id: string) => readRecord<OperatorRecord>(`endfield-operators/${id}.json`);
 const cards = operators.map(op => summary(op, reference?.operators[op.id]));
 
 test('Endfield routes are unique, including both Endministrators, and retain the source identity', () => {
@@ -105,8 +107,8 @@ test('Endfield archives keep the exact operator, files, abilities, actors, and o
   }
 });
 
-test('Endfield search retains the combat type, selected actor pack and album destination', () => {
-  const index = searchIndex();
+test('Endfield search retains the combat type, selected actor pack and album destination', async () => {
+  const index = await searchIndex(snapshotRecords);
   const href = (label: string) => index.find(row => row.name === label)?.href;
   assert.equal(href('Dolly Rush'), '/operators/ardelia?skill=battle');
   if (reference) assert.equal(href('Kanemoto Hisako'), '/operators/ardelia?voice=jp#voiceLines');

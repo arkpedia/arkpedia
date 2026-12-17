@@ -1,4 +1,4 @@
-import { EDITION_URL } from '@/lib/edition/editions';
+import { EDITION_HOME } from '@/lib/edition/editions';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import SiteFooter from './SiteFooter';
 import { CHROME_TEXT } from './strings';
@@ -11,6 +11,6 @@ export default function ArkpediaFooter() {
     { href: '/credits', label: t('footer.credits') },
     { href: '/privacy', label: t('footer.privacy') },
     { href: '/cookies', label: t('footer.cookies') },
-    { href: EDITION_URL.endfield, label: t('footer.endfield'), external: true },
+    { href: EDITION_HOME.endfield, label: t('footer.endfield') },
   ]} />;
 }

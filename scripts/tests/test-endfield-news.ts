@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { categories, filterNews, newestFirst, newsDate, newsSource, type NewsPost } from '../../endfield/lib/news';
-import { readNews } from '../../endfield/lib/reference';
+import { readRecord, snapshotRecords } from '../../endfield/lib/files';
 
 test('The home feed prefers newly dated bulletins and retains the order of same-day updates', () => {
   const sample = (id: string, date: string, category: NewsPost['category']): NewsPost => ({
@@ -16,7 +16,10 @@ test('The home feed prefers newly dated bulletins and retains the order of same-
   assert.deepEqual(filterNews(sorted, 'events', ''), []);
 });
 
-const posts = readNews();
+const posts = readRecord<{ posts: NewsPost[] }>('endfield-news.json')?.posts ?? [];
+test('The export refuses a record its pages would leave out', async () => {
+  assert.deepEqual(await snapshotRecords.read('endfield-news.json'), readRecord('endfield-news.json'));
+});
 test('News preserves canonical article IDs, official destinations and cover providers',
   { skip: !posts.length && 'Earlier content snapshot' }, () => {
     const ids = new Set();

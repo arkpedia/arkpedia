@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { editionHref, musicPage, pageEdition, sharedPage, SHARED_PAGES } from '@/lib/edition/routes';
+import { ownPath, siteHref } from '@/endfield/lib/siteHref';
 import { autoplayGames } from '@/lib/music/songFilter';
 import { endfieldBoard, gameFromKinds } from '@/lib/tier-list/catalogue';
 import { newChart } from '@/lib/tier-list/chartStore';
@@ -51,4 +52,23 @@ const bare = [/href=(?:"|\{["'`])\/music/, /href=\{(?:MUSIC_VIEW_HREF|albumHref|
 const found = files.flatMap(file => readFileSync(file, 'utf8').split('\n')
   .flatMap((line, index) => (bare.some(pattern => pattern.test(line)) ? [`${file}:${index + 1} ${line.trim().slice(0, 120)}`] : [])));
 assert.deepEqual(found, []);
+
+// The edition's components write its own addresses ("/operators/ardelia"), which in this app belong
+// to the Arknights pages: each one a reader can follow goes through siteHref.
+assert.equal(siteHref('/'), '/endfield');
+assert.equal(siteHref('/operators/ardelia?skill=battle'), '/endfield/operators/ardelia?skill=battle');
+assert.equal(siteHref('/music/discover?facet=album%3A1'), '/endfield/music/discover?facet=album%3A1');
+assert.equal(siteHref('/polls/tier-list'), '/endfield/tier-list');
+assert.equal(ownPath('/endfield'), '/');
+assert.equal(ownPath('/endfield/operators/[slug]'), '/operators/[slug]');
+assert.equal(ownPath('/endfields'), '/endfields');
+const edition = ['endfield/views', 'endfield/components'].flatMap(dir => readdirSync(dir, { encoding: 'utf8' })
+  .filter(name => /\.tsx?$/.test(name)).map(name => `${dir}/${name}`));
+assert.ok(edition.length > 25);
+const unplaced = [/\bhref=(?:"|\{["'`])\/(?!endfield\/)/, /\bhref=\{(?:href|story|\w+\.href|operatorPath|weaponOperatorsPath|storyPath)\b/,
+  /router\.(?:push|replace)\((?!siteHref|\{ pathname: siteHref|path\b)/i, /pathname:\s*['"`]\//];
+// The two links that are not the edition's: a credit's own site, and a grid tile whose address was placed above it.
+const placed = new Set(['endfield/components/Navigation.tsx', 'endfield/components/OperatorGrid.tsx', 'endfield/components/MusicHandoverPage.tsx']);
+assert.deepEqual(edition.flatMap(file => placed.has(file) ? [] : readFileSync(file, 'utf8').split('\n')
+  .flatMap((line, index) => unplaced.some(pattern => pattern.test(line)) ? [`${file}:${index + 1} ${line.trim().slice(0, 120)}`] : [])), []);
 console.log('edition routes: ok');

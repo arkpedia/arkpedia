@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { useState, type CSSProperties } from 'react';
-import { ContentImg } from '@/components/content/ContentImage';
+import GameArt from './GameArt';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { artAt, bannerFaces, countdown, endText, nextBanner, openBanners, startOf, timeLabel, type Calendar, type Entry, type Face } from '../lib/calendar';
+import { siteHref } from '../lib/siteHref';
 import GameIcon from './GameIcon';
 import OperatorTiles from './OperatorTiles';
 import { useServer } from './Server';
@@ -29,7 +30,7 @@ const usual = [2, 0];
 export function Cover({ src, width, name, className }: { src?: string; width: number; name?: string; className?: string }) {
   const [failed, setFailed] = useState('');
   return <span className={`${styles.cover}${className ? ` ${className}` : ''}`} aria-hidden="true">
-    {src && failed !== src ? <ContentImg alreadyPinned src={artAt(src, width)} width={640} height={360} alt="" data-ef-zoom=""
+    {src && failed !== src ? <GameArt src={artAt(src, width)} width={640} height={360} alt="" data-ef-zoom=""
       ref={image => { if (image?.complete && !image.naturalWidth) setFailed(src); }} onError={() => setFailed(src)} />
       : <span className={styles.noArt}><GameIcon kind="nav" value="operators" />{name && <span className="entity-title entity-title-sm entity-title-name">{name}</span>}</span>}
   </span>;
@@ -52,7 +53,7 @@ function Banner({ entry, faces, now }: { entry: Entry; faces: Record<string, Fac
   const server = useServer();
   const { raised, earlier } = bannerFaces(entry);
   return <li className={styles.banner} style={shares(raised.length, earlier.length)}>
-    <Link prefetch={false} className={styles.poster} href={`/calendar?item=${encodeURIComponent(entry.id)}`} aria-label={TEXT.details(entry.name)}>
+    <Link prefetch={false} className={styles.poster} href={siteHref(`/calendar?item=${encodeURIComponent(entry.id)}`)} aria-label={TEXT.details(entry.name)}>
       <Cover src={entry.cover} width={960} name={entry.name} />
     </Link>
     {/* The art shows it. */}
@@ -72,7 +73,7 @@ export default function Banners({ calendar, asking, faces }: { calendar: Calenda
   return <section className={`front-panel front-home-panel ${styles.panel}`}>
     <div className={home.heading}>
       <h2 className={`section-title ${home.glyphHeading}`}><GameIcon kind="nav" value="operators" />{TEXT.title}</h2>
-      <Link prefetch={false} className="front-panel-link" href="/calendar" aria-label={TEXT.allLabel}>{TEXT.all}</Link>
+      <Link prefetch={false} className="front-panel-link" href={siteHref('/calendar')} aria-label={TEXT.allLabel}>{TEXT.all}</Link>
     </div>
     {open.length ? <ul className={styles.banners} data-count={open.length}>
       {open.map(entry => <Banner key={entry.id} entry={entry} faces={faces} now={now} />)}
