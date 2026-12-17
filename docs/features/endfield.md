@@ -246,7 +246,8 @@ the static preview running, use `ENDFIELD_URL=http://127.0.0.1:3398 npm run endf
 The music test checks that both music pages hand over to www (it answers the www address
 itself, so it needs no www server). Verify that each Studio link opens the matching character in a separate tab. Review the full export after any
 data or media refresh, including the query links `/operators/perlica?skill=combo`,
-`/weapons?type=Arts%20Unit`, `/archive?section=patches&item=1.7` and
+`/weapons?type=Arts%20Unit`, `/weapons/operators?weapon=wpn_claym_0003`
+(a weapon beside the operators who can use its type; the picture opens the picker), `/archive?section=patches&item=1.7` and
 `/music?album=endfield-thunder-s-legacy`, which goes on to www's Discover on that album.
 
 ## Release the Endfield edition

@@ -130,7 +130,7 @@ export default function Archive({ sections }: Props) {
           <h2>No matching records</h2>
           <button className="ghost" type="button" onClick={() => search('')}>Clear search</button>
         </div> : <div className={styles.gallery} data-section={section}>
-          {filtered.map(item => <Link key={item.id} className="card roster-card" shallow prefetch={false} scroll={false}
+          {filtered.map(item => <Link key={item.id} className="card roster-card rise-in" shallow prefetch={false} scroll={false}
             href={{ pathname: '/archive', query: { ...query, item: item.id } }} aria-haspopup="dialog"
             onNavigate={() => { openedHere.current = true; }}>
             <span className={styles.art} data-ef-rule=""><ContentImg alreadyPinned src={item.image} alt="" data-ef-zoom="" /></span>

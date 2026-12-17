@@ -768,3 +768,38 @@ test('An Endfield ad shows in its own places, marked as one, and none is drawn w
   await expect(page.locator('main .sponsored-slot--home')).toBeVisible();
   assert.ok(asked.length && asked.every(search => search === '?edition=endfield'));
 });
+
+test('A weapon stands beside the operators who can use it, and can be changed there', async t => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 360, height: 780 }]) {
+    const page = await browser.newPage({ baseURL, viewport, reducedMotion: 'reduce' });
+    t.after(() => page.close());
+    await page.goto('/weapons?rarity=6');
+    await expect(page).toHaveURL(/rarity=6/);
+    await page.locator('#main .roster-card').first().click();
+    const name = await page.getByRole('dialog').locator('h2 span').first().innerText();
+    await page.getByRole('link', { name: 'Compatible operators' }).click();
+    await expect(page).toHaveURL(/\/weapons\/operators\?weapon=/);
+    const weapon = page.locator('main section').first(), tiles = page.locator('main .roster-card');
+    await expect(weapon.locator('h2').first()).toContainText(name, { ignoreCase: true });
+    await expect(tiles.first()).toBeVisible();
+    const [left, right] = [await weapon.boundingBox(), await tiles.first().boundingBox()];
+    if (viewport.width > 900) assert.ok(left.x + left.width <= right.x && Math.abs(left.y - right.y) < 6);
+    else assert.ok(left.y + left.height <= right.y);
+    assert.equal(await weapon.locator('h2').first().evaluate(h => h.scrollWidth > h.clientWidth), false);
+
+    await page.getByRole('button', { name: /^Change weapon/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Choose a weapon' });
+    await dialog.getByRole('button', { name: 'Handcannon' }).click();
+    const other = dialog.getByRole('link').first(), picked = await other.locator('.op-name').innerText();
+    await other.click();
+    await expect(dialog).toHaveCount(0);
+    await expect(weapon.locator('h2').first()).toContainText(picked, { ignoreCase: true });
+    await tiles.first().click();
+    await expect(page).toHaveURL(/\/operators\/[a-z]/);
+    await page.locator('.back-btn').click();
+    await expect(weapon.locator('h2').first()).toContainText(picked, { ignoreCase: true });
+    // Back from here is the list as it was left, not each weapon tried.
+    await page.locator('.back-btn').click();
+    await expect(page).toHaveURL(/\/weapons\?(?=.*rarity=6)/);
+  }
+});

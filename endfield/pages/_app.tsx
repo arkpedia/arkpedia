@@ -32,11 +32,12 @@ import { watchImageArrivals } from '@/lib/ui/imageArrival';
 import { ContentTablesContext } from '@/lib/content/context';
 import { useLiveCampaigns } from '@/lib/sponsors/useLiveCampaigns';
 import Navigation, { Footer } from '../components/Navigation';
+import { recordPage } from '@/lib/nav/pageTrail';
 import { wwwApi } from '../lib/live';
 
 // A fresh visit to the same operator can come from a different filtered list.
 // Preserve the exact source for the Back link, including across skill changes.
-const sources = new Map([['/', 'Home'], ['/operators', 'Operators'], ['/archive', 'Archive']]);
+const sources = new Map([['/', 'Home'], ['/operators', 'Operators'], ['/weapons/operators', 'Compatible operators'], ['/archive', 'Archive']]);
 const returnKey = 'endfield:operator-return';
 
 const campaigns = wwwApi('/api/sponsor-campaigns?edition=endfield');
@@ -69,6 +70,14 @@ export default function EndfieldApp({ Component, pageProps }: AppProps) {
     enteringOperator(location.pathname);
     router.events.on('routeChangeStart', enteringOperator);
     return () => router.events.off('routeChangeStart', enteringOperator);
+  }, [router.events]);
+  // Back (components/ui/BackLink.tsx) goes to the page shown before, its filters included.
+  useEffect(() => {
+    recordPage(router.asPath);
+    router.events.on('routeChangeComplete', recordPage);
+    return () => router.events.off('routeChangeComplete', recordPage);
+    // Each later address arrives with its own event.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router.events]);
   useEffect(() => {
     return watchScrollRestoration(router);

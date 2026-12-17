@@ -1,0 +1,46 @@
+/* A weapon beside the operators who can use it (pages/weapons/operators.tsx). The weapon takes
+   two of the roster's six columns and the operators the other four, so their tiles stand where
+   the roster's do; the 14px is .grid's gap. */
+.split { display: grid; grid-template-columns: calc((100% - 70px) / 3 + 14px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.weapon { min-width: 0; padding-right: 18px; font-size: 14px; line-height: 1.6; }
+.grid:global(.roster-grid) { grid-template-columns: repeat(4, 1fr); }
+
+/* The picture is the way to another weapon, and says so under it. */
+.swap { display: block; width: 100%; color: var(--text-dim); cursor: pointer; }
+.art { display: grid; place-items: center; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: var(--radius-control); background: var(--page-plate); }
+/* The art is 254px wide: no larger than itself. */
+.art img { width: min(84%, 254px); height: auto; object-fit: contain; }
+.swapLabel { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--control-h); font: 600 13px/1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
+.swap:focus-visible .swapLabel { color: var(--teal); }
+@media (hover: hover) { .swap:hover .swapLabel { color: var(--teal); } }
+
+.facts h2 { margin: 0 0 8px; overflow-wrap: anywhere; }
+.facts { min-width: 0; margin-top: 10px; }
+.skills { margin-top: 18px; }
+.skills > h3:first-child { margin-top: 0; }
+.more { display: none; }
+
+@media (max-width: 900px) {
+  .split { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .weapon { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); gap: 0 16px; align-items: start; padding: 0 0 16px; border-bottom: 1px solid var(--line-soft); }
+  .facts { margin: 0; }
+  .more { display: inline-flex; grid-column: 2; justify-self: start; align-self: end; }
+  .swap { grid-row: 1 / span 2; }
+  .skills { display: none; grid-column: 1 / -1; }
+  .weapon[data-open] .skills { display: block; }
+}
+@media (max-width: 640px) {
+  .grid:global(.roster-grid) { grid-template-columns: repeat(2, 1fr); }
+  .weapon { grid-template-columns: 132px minmax(0, 1fr); }
+  .facts h2 { font-size: 20px; line-height: 1.2; }
+  .more { margin-top: 10px; }
+}
+
+.picker { --dialog-w: 980px; }
+.pickerFilters { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 16px; }
+.pickerSearch { flex: 1 1 220px; min-width: 0; }
+/* One height whatever the search leaves, so the dialog does not shrink under the pointer. */
+.pickerResults { min-height: 60dvh; }
+.pickerGrid :global(.avatar img) { object-fit: contain; }
+.pickerGrid :global(.roster-card[aria-current]) { border-color: var(--teal); }
+.pickerGrid :global(.roster-card[aria-current] .op-name) { color: var(--teal); }

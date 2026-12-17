@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import type { OperatorRecord } from './records';
 import { resolve } from 'node:path';
+import { encodeAssetPath } from '@/lib/assets/assetUrl';
 import { readCalendar, type Calendar } from './calendar';
 import { cleanNews, type NewsPost } from './news';
 import { potentialUrl, type PotentialArt } from './media';
@@ -41,6 +42,10 @@ function snapshot<T>(...parts: string[]): T | null {
 // Earlier data releases only carry the operator and music catalogues.
 export function readReference() {
   return snapshot<Reference>('endfield-reference.json');
+}
+
+export function readWeapons(): Weapon[] {
+  return (readReference()?.weapons ?? []).map(weapon => ({ ...weapon, image: encodeAssetPath(weapon.image) }));
 }
 
 /** Only offer verified files actually staged for this export. */
