@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import StyledSelect from '@/components/ui/StyledSelect';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
+import { useMusicPlayer, type QueueTrack } from '@/lib/music/musicPlayerContext';
 import { readPlaylists } from '@/lib/music/musicPlaylists';
 import { hasMusicClaimRisk } from '@/lib/music/claimRisk';
 import { gameAllowed } from '@/lib/music/songFilter';
@@ -23,9 +23,9 @@ function savedLinks(): StandaloneKeys | null {
   } catch { return null; }
 }
 
-export default function StandaloneSetup({ layout }: { layout: OverlayLayout }) {
+export default function StandaloneSetup({ layout, libraryTracks }: { layout: OverlayLayout; libraryTracks: QueueTrack[] }) {
   const text = useSiteText(MUSIC_PLAYER_TEXT);
-  const { queue, videoId, libraryTracks, games, shuffle, repeatMode, volume, streamSafe } = useMusicPlayer();
+  const { queue, videoId, games, shuffle, repeatMode, volume, streamSafe } = useMusicPlayer();
   const [overrides, setOverrides] = useState(streamSafe);
   const [playlists] = useState(() => { try { return readPlaylists(localStorage); } catch { return []; } });
   const [choice, setChoice] = useState(queue.length ? 'queue' : 'library');
@@ -105,12 +105,12 @@ export default function StandaloneSetup({ layout }: { layout: OverlayLayout }) {
       {manual && <input className={css.field} readOnly aria-label={text(manual === 'source' ? 'overlay.url' : 'overlay.dockUrl')}
         value={urls[manual]} onFocus={event => event.target.select()} />}
     </> : <>
-      <StyledSelect label={text('overlay.music')} value={choice} disabled={busy}
+      <StyledSelect label={text('overlay.music')} value={choice} disabled={busy || !libraryTracks.length}
         options={choices.map(row => ({ ...row, disabled: !row.ids.length }))} onChange={setChoice} />
       <StandaloneOptions settings={options} disabled={busy}
         onChange={change => setOptions(current => ({ ...current, [change.type]: change.value }))} />
-      <div className={css.copy}>{direct.length > STANDALONE_MAX_TRACKS ? text('overlay.tooMany', { count: STANDALONE_MAX_TRACKS }) : !direct.length ? text('overlay.noDirect') : !playable.length ? text('overlay.noSafe')
-        : text('overlay.direct', { playable: playable.length, total: selected.length })}</div>
+      {libraryTracks.length > 0 && <div className={css.copy}>{direct.length > STANDALONE_MAX_TRACKS ? text('overlay.tooMany', { count: STANDALONE_MAX_TRACKS }) : !direct.length ? text('overlay.noDirect') : !playable.length ? text('overlay.noSafe')
+        : text('overlay.direct', { playable: playable.length, total: selected.length })}</div>}
       <div className={css.actions}>
         <button type="button" className="primary" disabled={busy || !playable.length || direct.length > STANDALONE_MAX_TRACKS}
           onClick={update}>{text(editing ? 'overlay.update' : 'overlay.create')}</button>

@@ -11,6 +11,8 @@ export const MUSIC_PLAYER_TEXT = defineText('music', 'Music player', {
   'overlay.standalone': 'Standalone',
   'overlay.music': 'Music for OBS',
   'overlay.library': 'Music library',
+  'overlay.loading': 'Loading music library…',
+  'overlay.reload': 'Reload library',
   'overlay.queue': 'Current queue',
   'overlay.direct': '{playable} of {total} songs available with these settings. Standalone uses Monster Siren audio only.',
   'overlay.tooMany': 'Choose a shorter playlist with up to {count} songs.',
