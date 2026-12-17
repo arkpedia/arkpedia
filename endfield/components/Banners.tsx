@@ -45,13 +45,14 @@ export function Faces({ operators, faces, earlier = false }: { operators: Entry[
   </ul>;
 }
 
-/** The banner's official picture. It names the operator and the banner itself, so it has no alt. */
-export function Cover({ src, width, className }: { src?: string; width: number; className?: string }) {
+/** The banner's official picture. It names the operator and the banner itself, so it has no alt;
+ *  `name` stands in for a picture that is missing or does not load. */
+export function Cover({ src, width, name, className }: { src?: string; width: number; name?: string; className?: string }) {
   const [failed, setFailed] = useState('');
   return <span className={`${styles.cover}${className ? ` ${className}` : ''}`} aria-hidden="true">
     {src && failed !== src ? <ContentImg alreadyPinned src={artAt(src, width)} width={640} height={360} alt="" data-ef-zoom=""
       ref={image => { if (image?.complete && !image.naturalWidth) setFailed(src); }} onError={() => setFailed(src)} />
-      : <GameIcon kind="nav" value="operators" />}
+      : <span className={styles.noArt}><GameIcon kind="nav" value="operators" />{name && <span className="entity-title entity-title-sm entity-title-name">{name}</span>}</span>}
   </span>;
 }
 
@@ -60,11 +61,12 @@ function Banner({ entry, faces, now }: { entry: Entry; faces: Record<string, Fac
   const { raised, earlier } = bannerFaces(entry);
   return <li className={styles.banner}>
     <Link prefetch={false} className={styles.poster} href={`/calendar?item=${encodeURIComponent(entry.id)}`} aria-label={TEXT.details(entry.name)}>
-      <Cover src={entry.cover} width={960} />
+      <Cover src={entry.cover} width={960} name={entry.name} />
     </Link>
     <div className={styles.text}>
       <span className="label-tag">{entry.kind}</span>
-      <h3 className={`entity-title entity-title-sm entity-title-name ${styles.name}`}>{entry.name}</h3>
+      {/* The art shows it. */}
+      <h3 className="visually-hidden">{entry.name}</h3>
       <Faces operators={raised} faces={faces} />
       {!!earlier.length && <div className={styles.also}><span className="hint">{TEXT.earlier}</span><Faces operators={earlier} faces={faces} earlier /></div>}
       <p className={styles.when}><strong>{countdown(entry, server, now)}</strong><span>{endText(entry, server)}</span></p>

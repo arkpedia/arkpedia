@@ -697,6 +697,8 @@ for (const width of [1440, 390]) {
     // The new operator's banner first; neither one over nor one to come.
     await expect(names).toHaveText(['First Banner', 'Second Banner']);
     await expect(page.getByRole('list', { name: 'Rate-up operators' }).first().getByRole('link', { name: /Perlica/ })).toHaveAttribute('href', '/operators/perlica');
+    // The art shows the name; with no art, the placeholder does.
+    await expect(page.locator('main a[aria-label^="First Banner"]').getByText('First Banner')).toBeVisible();
     // The last two rate-ups, still in the Chartered banner: named and linked, and smaller than the new one.
     const still = page.getByRole('list', { name: 'Earlier rate-up operators still available' });
     await expect(still).toHaveCount(1);
