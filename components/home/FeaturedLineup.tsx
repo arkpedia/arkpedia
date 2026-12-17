@@ -40,10 +40,10 @@ function rowShares(count: number, max: number): number[] {
 /** How many of `count` tiles a narrow panel puts in a row at most. */
 const narrowMax = (count: number) => count <= 6 && count !== 4 ? 3 : 4;
 
-/** A lineup as portrait tiles that fill the box they are given, however many there are: each
- *  rarity has rows of its own, the highest first and taller than the rest, and each row's tiles
- *  share its width. Four or fewer stand side by side instead, the highest rarity wider: a row of
- *  one would be all forehead. Past TILE_LINEUP_MAX they are plain square icons, all in one run. */
+/** A lineup as tall portrait tiles that fill the box they are given, however many there are. Up
+ *  to six stand in one row, the highest rarity first and wider; more (or five and six in a narrow
+ *  panel) give each rarity rows of its own, the highest first and taller. Fewer to a row would
+ *  make squares of them. Past TILE_LINEUP_MAX they are plain square icons, all in one run. */
 function OperatorTiles({ operators, portraits, onSelect }: { operators: BannerOperator[]; portraits: Record<string, FeaturedPortrait>; onSelect: (operator: BannerOperator) => void }) {
   const officialNames = useOfficialRecordNames();
   const classWord = useClassWord();
