@@ -4,7 +4,8 @@
 .banners { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .banners[data-count="1"] { grid-template-columns: minmax(0, 1fr); }
 .banners[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.banner { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: start; min-width: 0; }
+/* The art takes the width that makes it as tall as a Chartered banner's words. */
+.banner { display: grid; grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr); gap: 14px; align-items: start; min-width: 0; }
 .banners[data-count="1"] .banner { grid-template-columns: minmax(0, 560px) minmax(0, 1fr); align-items: center; gap: 24px; }
 .banners[data-count="3"] .banner { grid-template-columns: minmax(0, 1fr); align-content: start; }
 .poster { display: block; text-decoration: none; border-radius: var(--radius); }
