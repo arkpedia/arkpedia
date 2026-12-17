@@ -21,6 +21,7 @@
 .rules li + li { margin-top: 4px; }
 .rates { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .waiting { min-height: 900px; }
+.waiting p { margin: 0; }
 .names { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; }
 @media (max-width: 720px) {
   .side:global(.gacha-banner-sidebar) { max-height: none; padding: 0; margin: 0; width: 100%; overflow: visible; }
