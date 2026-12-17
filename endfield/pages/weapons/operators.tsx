@@ -67,7 +67,7 @@ function WeaponPicker({ weapons, current, query, onPick, close }: {
       </div>
     </div>
     <div className={styles.pickerResults}>
-      {found.length ? <div className={`grid roster-grid ${styles.pickerGrid}`}>
+      {found.length ? <div className="grid roster-grid">
         {found.map((weapon, index) => <Link key={weapon.id} className="card roster-card" prefetch={false} replace shallow scroll={false}
           href={{ pathname: '/weapons/operators', query: { ...query, weapon: weapon.id } }} aria-current={weapon === current || undefined}
           onNavigate={() => onPick(weapon)} onKeyDown={event => gridArrows(event, index)}><WeaponTile weapon={weapon} /></Link>)}
@@ -145,7 +145,7 @@ export default function WeaponOperators({ weapons, operators, weaponReturn }: Pr
           </section>
           <div className={styles.operators}>
             <span className="visually-hidden" role="status">{filtered.length} matching operators for {weapon.name}</span>
-            {filtered.length ? <OperatorGrid operators={filtered} q={filters.q} sort={filters.sort} grid={grid} className={styles.grid} /> : <div className="waiting-box">
+            {filtered.length ? <OperatorGrid operators={filtered} q={filters.q} sort={filters.sort} grid={grid} /> : <div className="waiting-box">
               <h2>{TEXT.none}</h2>
               <button className="ghost" type="button" onClick={() => update(defaults)}>{TEXT.clear}</button>
             </div>}

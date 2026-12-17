@@ -75,6 +75,7 @@
   --teal: #685200;
   --teal-dim: color-mix(in srgb, var(--ef-yellow) 34%, transparent);
   --row-grad-hi: #fffff9;
+  --ef-card-frame: #d8ae00;
   --rarity-6: #a54005;
   --rarity-5: #7b5700;
   --rarity-4: #764084;
@@ -102,3 +103,8 @@
 /* A list's card is its own frame, with its selection frame outside it (components/GameCard.tsx). */
 :root[data-edition="endfield"] .roster-card:has(> [data-ef-card]) { overflow: visible; border: 0; background: none; box-shadow: none; }
 :root[data-edition="endfield"] .roster-card > [data-ef-card] ~ .hint { margin: 6px 2px 0; }
+/* About the pictures' own size, so they stay sharp; a phone takes three across, as the game does. */
+:root[data-edition="endfield"] .roster-grid:has(> .roster-card > [data-ef-card]) { grid-template-columns: repeat(auto-fill, minmax(134px, 1fr)); gap: 16px 14px; }
+@media (max-width: 640px) {
+  :root[data-edition="endfield"] .roster-grid:has(> .roster-card > [data-ef-card]) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; }
+}
