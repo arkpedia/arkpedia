@@ -72,7 +72,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       href: '/operators',
     }, {
       title: 'Banners and operators in one panel',
-      detail: 'Pick a banner on the home page and its featured operators stand right under it, the 6★ ones larger.',
+      detail: 'Pick a banner on the home page and its operators stand right under it, on cards like the game\'s.',
       href: '/',
     }, {
       title: 'An operator roster like the game\'s',

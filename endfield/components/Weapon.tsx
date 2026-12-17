@@ -1,20 +1,15 @@
 import { ContentImg } from '@/components/content/ContentImage';
-import Rarity, { rarityLevel } from '@/components/ui/Rarity';
-import RosterPlate from '@/components/ui/RosterPlate';
 import { formatStat } from '../lib/operators';
 import type { Weapon } from '../lib/reference';
-import GameIcon, { hasGameIcon } from './GameIcon';
+import GameCard from './GameCard';
+import GameIcon from './GameIcon';
 import styles from './Operators.module.css';
 
 /** A weapon tile's content: the /weapons list's link and the weapon picker's. */
 export function WeaponTile({ weapon }: { weapon: Weapon }) {
-  return <div className={`avatar tier-${weapon.rarity} ${styles.equipment}`}>
+  return <GameCard name={weapon.name} rarity={weapon.rarity} kind="weapon" word={weapon.type} fact={`Max ATK ${formatStat(weapon.maxAtk)}`} shape="weapon">
     <ContentImg alreadyPinned src={weapon.image} alt="" width={200} height={200} />
-    <RosterPlate name={weapon.name} word={weapon.type}
-      glyph={hasGameIcon('weapon', weapon.type) ? <GameIcon kind="weapon" value={weapon.type} /> : undefined}>
-      <p className="hint roster-class-branch"><Rarity n={rarityLevel(weapon.rarity)} /> Max ATK {formatStat(weapon.maxAtk)}</p>
-    </RosterPlate>
-  </div>;
+  </GameCard>;
 }
 
 /** Its type and attack, in the weapon's dialog and beside its operators. */

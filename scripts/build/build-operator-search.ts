@@ -64,7 +64,7 @@ fs.writeFileSync(path.join(process.cwd(), 'data/community-operator-catalogue.jso
   const charIds=Object.entries(map.chars).filter(([,v])=>v.name===op.name).map(([id])=>id);
   return {
   name:op.name,charIds,...(charIds[0]&&!publicFileExists(portraitPath(`${charIds[0]}#1`))?{noPortrait:true}:{}),
-  rarity:op.rarity??0,className:op.class??'',icon:getOperatorIconPath(op),skills:getSkillList(op).length,skillIcons:getSkillList(op).map(skill=>skill.icon || getSkillIconPath(op.name,skill.name)),art:artFor(op),
+  rarity:op.rarity??0,className:op.class??'',...(op.branch?{branch:op.branch}:{}),icon:getOperatorIconPath(op),skills:getSkillList(op).length,skillIcons:getSkillList(op).map(skill=>skill.icon || getSkillIconPath(op.name,skill.name)),art:artFor(op),
   roster:rosterMetadata(op),
 };}))+'\n');
 

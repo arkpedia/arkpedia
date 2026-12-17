@@ -5,7 +5,5 @@
 /* The portraits are 235px wide and cut off at different heights above the head, but the eyes are
    always 2.8 widths above the bottom edge: hung from there, every face stands at 42% of its tile. */
 .tiles .tile .tall { position: absolute; inset: auto 0 58%; height: auto; margin-bottom: -280%; object-fit: fill; }
-/* "Supporter" fits the narrowest tile that opens its class. */
-.tiles .tile :global(.roster-class-mark-label) { letter-spacing: 0; }
 /* Not a link, so none of the tile's hover. */
 .tiles .unknown { display: grid; place-items: center; padding: 8px; border-radius: var(--radius); background: var(--panel-2); color: var(--text-bright); overflow-wrap: anywhere; font: 700 16px/1.2 var(--font-display); text-align: center; }

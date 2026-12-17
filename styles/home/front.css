@@ -538,75 +538,30 @@ button.front-events-dot {
   min-height: 0;
 }
 /* A tile's share of its row (--row, from the component); the half pixel keeps rounding from
-   sending the last one to a row of its own. The tile's bottom edge is its rarity (.tier-N). */
+   sending the last one to a row of its own. The roster's card (styles/operators/card.css) fills
+   it, and is its own frame. */
 .front-featured-op {
   --share: var(--row);
+  container: op-tile / size;
   position: relative;
   flex: 1 0 calc((100% - (var(--share) - 1) * var(--gap)) / var(--share) - 0.5px);
   min-width: 0;
   padding: 0;
-  border-color: transparent;
-  border-style: solid;
-  border-width: 1px 1px 3px;
-  border-radius: var(--radius);
-  overflow: hidden;
-  background: var(--panel-2);
-  background-clip: padding-box;
-  color: var(--text-bright);
+  border: 0;
+  background: none;
   cursor: pointer;
-  text-align: left;
-  transition: border-color 0.15s ease, color 0.15s ease;
 }
-.front-featured-op.tier-6 { border-bottom-color: var(--rarity-6); }
-.front-featured-op.tier-5 { border-bottom-color: var(--rarity-5); }
-.front-featured-op.tier-4 { border-bottom-color: var(--rarity-4); }
-/* The picture ends where a one-line name's plate starts, so the faces in a row stand level; a
-   longer name's plate rises over it. The crop keeps the face in a short tile. */
-.front-featured-op-art { position: absolute; inset: 0 0 34px; overflow: hidden; }
-.front-featured-op-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
-[data-icons] .front-featured-op > .front-featured-op-art { inset: 0; }
-/* No portrait published yet: the square icon whole, centred, on a blurred copy that fills the tile. */
-.front-featured-op-art[data-square] img { object-fit: contain; object-position: 50% 50%; }
-.front-featured-op-art[data-square] img.front-featured-op-fill { position: absolute; inset: 0; object-fit: cover; filter: blur(14px) brightness(0.55); scale: 1.2; }
-.front-featured-op-art[data-square] img:not(.front-featured-op-fill) { position: relative; }
-.front-featured-op .front-featured-mark { inset: 0 auto auto 0; grid-template-columns: 26px auto; min-height: 26px; clip-path: inset(0 calc(100% - 26px) 0 0); }
-.front-featured-mark > :last-child { font-size: 12px; }
-.front-featured-op:focus-visible .front-featured-mark { clip-path: inset(0); }
-.front-featured-op-plate {
-  position: absolute;
-  inset: auto 0 0;
-  display: grid;
-  gap: 1px;
-  min-height: 34px;
-  padding: 3px 6px 2px;
-  background: var(--panel-2);
-}
-.front-featured-op-name {
-  /* Only a single word longer than its tile breaks, with a hyphen ("Lightning-bearer"). */
-  overflow-wrap: anywhere;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 13px;
-  line-height: 15px;
-}
-/* Two rows or more: narrower tiles, so "Fire-Sharpened" keeps to one line. */
-.front-featured-ops[data-rows] .front-featured-op-name { font-size: 12px; line-height: 14px; }
-.front-featured-ops[data-rows] .front-featured-op-plate { padding-inline: 5px 3px; }
-.front-featured-op-rarity { font-size: 11px; line-height: 13px; }
-/* With a pointer the picture has the whole tile, and the name rises over its foot on hover or
-   focus, as the class mark opens above. Touch has no hover, so there the name stays. */
-@media (hover: hover) {
-  .front-featured-op-art { inset: 0; }
-  .front-featured-op-plate { translate: 0 101%; }
-  .front-featured-op:is(:hover, :focus-visible) .front-featured-op-plate { translate: none; }
-  .front-featured-op:hover { color: var(--teal); border-color: var(--teal); }
-  .front-featured-op:hover .front-featured-mark { clip-path: inset(0); }
-}
+:root .front-featured-op:is(:hover, :focus-visible) { box-shadow: none; }
+/* A pool past TILE_LINEUP_MAX: plain square icons, the rarity their bottom edge. */
+[data-icons] .front-featured-op { overflow: hidden; border-bottom: 3px solid transparent; border-radius: var(--radius); background: var(--panel-2); background-clip: padding-box; }
+[data-icons] .front-featured-op.tier-6 { border-bottom-color: var(--rarity-6); }
+[data-icons] .front-featured-op.tier-5 { border-bottom-color: var(--rarity-5); }
+[data-icons] .front-featured-op.tier-4 { border-bottom-color: var(--rarity-4); }
+[data-icons] .front-featured-op > img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
 /* Fewer to a row in a narrow panel: a phone's, and the desktop column's under about 1250px. */
 @container featured (max-width: 420px) {
   .front-featured-op { --share: var(--row-narrow); }
   .front-featured-rarity { flex-grow: calc(var(--rows-narrow) * var(--big)); }
-  .front-featured-ops[data-rows] .front-featured-op-art:not([data-square]) img { object-position: 50% 15%; }
 }
 /* Up to six stand in one row, the first rarity's a third wider: two or three to a row would
    be squares. A narrow panel has no width for five, so there each rarity keeps its own rows,
@@ -624,11 +579,6 @@ button.front-events-dot {
   .front-featured-lineup[data-listed] { height: 440px; }
   .front-featured-lineup[data-returning] { height: 536px; }
 }
-@container featured (max-width: 300px) {
-  .front-featured-ops[data-rows] .front-featured-op-name { font-size: 11px; }
-  .front-featured-ops[data-rows] .front-featured-op-plate { padding-inline: 4px 2px; }
-}
-
 /* Community fader panel (right column, under Featured Operators) */
 .front-community-fade-wrap {
   position: relative;
@@ -806,14 +756,13 @@ button.front-events-dot {
 .front-returning-note { margin: 0 0 6px; font-size: 11px; line-height: 1.4; }
 /* Tall enough for a whole face over a name of two lines. */
 .front-returning-ops .front-featured-ops { flex: none; height: 140px; }
-.front-returning-ops .front-featured-op-art:not([data-square]) img { object-position: 50% 18%; }
 
 /* Picture cards carry no resting frame: the art already says they can be clicked
    (maintainer, 2026-09-26). Hover draws the teal edge above; keyboard focus does too. */
 .front-events-main:focus-visible, .front-events-main:focus-within,
 .front-gacha-poster-wrap:focus-visible, .front-gacha-poster-wrap:focus-within,
 .front-gacha-thumb:focus-visible,
-.front-featured-op:focus-visible, .front-community-item:focus-visible { border-color: var(--teal); }
+.front-community-item:focus-visible { border-color: var(--teal); }
 
 .front-broadcast-regions {
   grid-area: 2 / 1;
