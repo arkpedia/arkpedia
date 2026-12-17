@@ -3,14 +3,17 @@
    stands in a row: the 16:9 art, 0.46 of its height for a rate-up, 0.29 for an earlier one. The
    factors are tenfold, because a lone flex factor under 1 fills only that share of its line. */
 .panel { grid-column: 1 / -1; container-type: inline-size; }
-.banners { display: flex; align-items: start; gap: 18px; margin: 0; padding: 0; list-style: none; }
+/* A line midway between two banners, beside or above. Every banner draws both; the list cuts off
+   the ones with no banner on their other side, its padding keeping a card's lift whole. */
+.banners { --apart: 24px; display: flex; gap: calc(2 * var(--apart)); overflow: clip; margin: -8px; padding: 8px; list-style: none; }
+.banner::before { content: ''; position: absolute; inset: calc(-1 * var(--apart)) 0 0 calc(-1 * var(--apart)); border: solid var(--line); border-width: 1px 0 0 1px; pointer-events: none; }
 .banner, .operators {
   --cards: calc(4.6 * var(--raised) + 2.9 * var(--earlier));
   --gaps: calc(6px * (var(--raised) + var(--earlier) - 1) + 2px * min(1, var(--earlier)));
   /* The cards' width where no art beside them sets it. */
   --stand: calc(11px * 2.4 * var(--cards) + var(--gaps));
 }
-.banner { position: relative; flex: calc(160 / 9 + var(--cards)) 1 calc(var(--gaps) + 8px); display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.banner { position: relative; flex: calc(160 / 9 + var(--cards)) 1 calc(var(--gaps) + 8px); display: flex; flex-wrap: wrap; align-content: start; gap: 8px; min-width: 0; }
 .poster { flex: calc(160 / 9) 1 0; display: block; min-width: 0; text-decoration: none; border-radius: var(--radius); }
 .operators { flex: var(--cards) 1 var(--gaps); display: flex; gap: 8px; min-width: 0; }
 /* In a dialog. */
@@ -68,6 +71,7 @@
   .banners[data-count="3"] .banner { flex-basis: 300px; }
 }
 @container (max-width: 560px) {
+  .banners { --apart: 16px; }
   .banners, .banners[data-count="3"] { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
   .banners[data-count] .banner { flex: none; }
   .banners[data-count="1"] .operators { height: 240px; flex-basis: var(--stand); }
