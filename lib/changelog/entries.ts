@@ -68,8 +68,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       detail: 'Pick a banner on the home page and its featured operators stand right under it, the 6★ ones larger.',
       href: '/',
     }, {
-      title: 'A cleaner operator roster',
-      detail: 'Point at an operator and their name, rarity and class open over the picture; on a phone they stay under it.',
+      title: 'An operator roster like the game\'s',
+      detail: 'Tall portraits with the class, stars, subclass icon and name, over a line that glows in the rarity colour.',
       href: '/operators',
     }, {
       title: 'A tidier Settings menu',

@@ -168,6 +168,7 @@ test('no stylesheet imported by _app is a games stylesheet', () => {
 const OWNED_GLOBAL = [
   'styles/operators/operator-detail.css',
   'styles/operators/roster.css',
+  'styles/operators/card.css',
   'styles/music/music.css',
   'styles/skins/skins.css',
   'styles/community/community.css',
