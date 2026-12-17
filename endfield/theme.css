@@ -98,3 +98,7 @@
 @media (max-width: 640px) {
   :root[data-edition="endfield"] .roster-grid:has(> .roster-card > [data-ef-card]) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; }
 }
+/* Three across would leave no line for "Endministrator". */
+@media (max-width: 370px) {
+  :root[data-edition="endfield"] .roster-grid:has(> .roster-card > [data-ef-card]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
