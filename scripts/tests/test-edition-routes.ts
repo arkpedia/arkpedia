@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { editionHref, musicPage, pageEdition, sharedPage, SHARED_PAGES } from '@/lib/edition/routes';
-import { gameFromKinds } from '@/lib/tier-list/catalogue';
+import { autoplayGames } from '@/lib/music/songFilter';
+import { endfieldBoard, gameFromKinds } from '@/lib/tier-list/catalogue';
 import { newChart } from '@/lib/tier-list/chartStore';
 import { newTierList } from '@/lib/tier-list/store';
 
@@ -27,6 +28,18 @@ assert.equal(musicPage('/endfield/tier-list'), null);
 assert.equal(gameFromKinds(newTierList('endfield').kinds), 'endfield');
 assert.equal(gameFromKinds(newChart('endfield').kinds), 'endfield');
 assert.equal(gameFromKinds(newTierList('arknights').kinds), 'arknights');
+
+// The Endfield makers open with a board from Arkpedia's when everything on it is Endfield's.
+const filters = { kinds: ['icons' as const], rarities: [6, 5] };
+assert.equal(endfieldBoard(filters, []), null);
+assert.equal(endfieldBoard({ ...filters, kinds: ['efOperators'] }, ['op:Amiya']), null);
+assert.equal(gameFromKinds(endfieldBoard(filters, ['ef:op:x'])!.kinds), 'endfield');
+
+// Autoplay under "Arknights" goes on with Arknights after an Arknights song, on any page.
+assert.equal(autoplayGames('endfield', 'arknights', { id: 'a', game: 'arknights' } as never), 'arknights');
+assert.equal(autoplayGames('endfield', 'arknights', undefined), 'endfield');
+assert.equal(autoplayGames('endfield', 'all', { id: 'a', game: 'arknights' } as never), 'endfield');
+assert.equal(autoplayGames('arknights', 'all', undefined), 'all');
 
 // A music address written straight into a link or a push leaves Arkpedia Endfield for the
 // Arknights pages. Every one in the shared music code goes through the edition (useEditionHref,

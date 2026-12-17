@@ -186,7 +186,6 @@ export function chartStrings(text: Say, name: string) {
     imageFree: (marked: boolean) => (marked ? text('imageFreeMarked') : text('bingoFree')),
     imageFile: 'arkpedia-chart.png',
     imageAlt: (title: string) => (title.trim() ? text('imageAltTitled', { title: title.trim() }) : text('imageAlt')),
-    imageSource: 'arkpedia.net/polls/chart-maker',
   };
 }
 

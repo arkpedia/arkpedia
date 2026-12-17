@@ -48,8 +48,9 @@ address, drawn in the edition its route says (`lib/edition/routes.ts`, the one l
   `useEditionHref()`. `scripts/tests/test-edition-routes.ts` fails on a music address written straight
   into a link, a push or a comparison. Stored addresses (a queue's source) keep the first form.
 - **Music.** One player and one set of playlists. The Endfield pages list Endfield's songs whatever
-  the reader's game choice, and leave that choice alone; only starting an Endfield song under
-  "Arknights" changes it, to All, because the player would otherwise refuse the song. Favourites and
+  the reader's game choice, and leave that choice alone; only starting a song that
+  choice leaves out changes it, to All, because the player would otherwise refuse the song. Autoplay
+  goes on with Endfield's songs, or with Arknights' after one of those under "Arknights". Favourites and
   saved playlists show whole.
 - **Makers.** The Endfield makers offer Endfield only and keep their own saved board
   (`lib/tier-list/store.ts`, `chartStore.ts`). Until they have one they open with an Endfield board

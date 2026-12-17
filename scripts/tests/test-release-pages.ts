@@ -20,7 +20,7 @@ test('page declarations match their builders and dynamic paths', () => {
   const problems: string[] = [];
   for (const page of pageCatalogue) {
     const text = fs.readFileSync(page.file, 'utf8');
-    const hasBuilder = /export (?:const|async function) get(?:StaticProps|ServerSideProps)\b/.test(text);
+    const hasBuilder = /export (?:(?:const|async function) |\{ default, )get(?:StaticProps|ServerSideProps)\b/.test(text);
     const contentKey = /withContentPage\s*(?:<[^>]*>)?\s*\(\s*['"]([^'"]+)['"]/.exec(text)?.[1];
     // The legacy Friends export deliberately shares Account's props for older releases.
     const legacyFriends = page.key === '/friends' && /export \{ default, getStaticProps \} from '\.\/account'/.test(text);

@@ -124,7 +124,10 @@ import { OfficialRecordNamesProvider } from '@/lib/i18n/useOfficialRecordNames';
 import { CHROME_TEXT } from '@/components/layout/strings';
 
 /* Arkpedia Endfield's header and footer, only where they are drawn. */
-const EndfieldNavigation = dynamic(() => import('@/endfield/components/Navigation'));
+const EndfieldNavigation = dynamic(() => import('@/endfield/components/Navigation'), {
+  // Stepping over from an Arknights page: the header's room is held while it arrives.
+  loading: () => <><div className="site-nav-spacer" aria-hidden="true" /><div className="mobile-nav-spacer" aria-hidden="true" /></>,
+});
 const EndfieldFooter = dynamic(() => import('@/endfield/components/Navigation').then(module => module.Footer));
 
 /** The site under the reader's language: the frame below reads its own text through it. */

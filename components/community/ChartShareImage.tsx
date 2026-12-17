@@ -1,3 +1,4 @@
+import { useEditionHref } from '@/lib/edition/pageEdition';
 import { useEffect, useId, useRef, useState } from 'react';
 import ImportDialog from '@/components/account/ImportDialog';
 import { useContentUrl } from '@/lib/content/context';
@@ -34,6 +35,8 @@ export default function ChartShareImage({ state: initial, byId, showBingoMarks, 
   const words = useRef({ T, C });
   words.current = { T, C };
   const [state] = useState(initial);
+  // The maker's address, in the edition it was made in.
+  const source = useRef(`arkpedia.net${useEditionHref()('/polls/chart-maker')}`);
   const canvas = useRef<HTMLCanvasElement>(null);
   const url = useContentUrl();
   const descriptionId = useId();
@@ -69,7 +72,7 @@ export default function ChartShareImage({ state: initial, byId, showBingoMarks, 
     const abort = new AbortController();
     let disposed = false;
     setReady(false);
-    const { T, C } = words.current;
+    const { T } = words.current;
     setMessage(T.imagePreparing);
     void (async () => {
       await loadCanvasFonts();
@@ -207,7 +210,7 @@ export default function ChartShareImage({ state: initial, byId, showBingoMarks, 
         if (state.lines.horizontal) { along(state.axes.left, PAD + BAND / 2, y0 + mid, -Math.PI / 2); along(state.axes.right, x0 + side + BAND / 2, y0 + mid, Math.PI / 2); }
       }
       c.font = '700 26px Rajdhani'; c.textAlign = 'left'; c.fillStyle = ink('--text-bright'); c.fillText(T.imageBrand, PAD, height - foot / 2);
-      c.font = '400 14px "JetBrains Mono"'; c.textAlign = 'right'; c.fillStyle = ink('--text-dim'); c.fillText(C.imageSource, WIDTH - PAD, height - foot / 2);
+      c.font = '400 14px "JetBrains Mono"'; c.textAlign = 'right'; c.fillStyle = ink('--text-dim'); c.fillText(source.current, WIDTH - PAD, height - foot / 2);
       abort.abort();
       setReady(true);
       setMessage(placed.some((item) => !images.has(tileImage(item))) ? T.imageMissingArt : T.imageReady(WIDTH, height));

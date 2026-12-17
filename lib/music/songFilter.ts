@@ -45,6 +45,11 @@ export function gameSearchNames(game: string | undefined): readonly string[] {
 export function listedGames(edition: 'arknights' | 'endfield', chosen: MusicGames, ownList = false): MusicGames {
   return edition !== 'endfield' ? chosen : ownList ? 'all' : 'endfield';
 }
+/** The games autoplay goes on with. On Arkpedia Endfield's pages its own, except after an Arknights
+ *  song for a reader who chose Arknights alone: nothing there was asked for, so nothing changes. */
+export function autoplayGames(edition: 'arknights' | 'endfield', chosen: MusicGames, playing: FilterableSong | undefined): MusicGames {
+  return chosen === 'arknights' && playing && gameAllowed('arknights', playing) ? 'arknights' : listedGames(edition, chosen);
+}
 export const MUSIC_EXCLUDE_COPYRIGHTED_KEY = 'musicExcludeCopyrighted';
 
 export interface SongFilter {

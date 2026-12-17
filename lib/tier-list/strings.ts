@@ -333,7 +333,6 @@ export function tierListStrings(text: Say) {
     imageEmptyRow: text('imageEmptyRow'),
     imageRow: (label: string, n: number, items: string) => row('imageRowLabelled', 'imageRow')(label, n, { items: items || text('imageEmptyRow') }),
     imageBrand: 'ARKPEDIA',
-    imageSource: 'arkpedia.net/polls/tier-list',
 
     indexHeading: text('indexHeading'),
   };

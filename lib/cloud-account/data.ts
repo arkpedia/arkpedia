@@ -6,7 +6,7 @@ import { PULL_PLAN_KEY, parsePullPlan } from '@/lib/pulls/plan';
 import { PAST_PROGRESS_KEY, parsePastProgress } from '@/lib/pulls/pastProgress';
 import { SETTINGS_KEY, parseSettings } from '@/lib/settings/siteSettings';
 import { CLOUD_RESTORED_EVENT } from './events';
-import { THEME_COLOR } from '@/lib/nav/themeColor';
+import { EDITION_COLOR } from '@/lib/edition/pageDocument';
 import { PULL_ARCHIVE_KEY } from '@/lib/account/pullArchive';
 import { SaidError } from '@/lib/i18n/said';
 import { MUSIC_GAMES_KEY, parseMusicGames } from '@/lib/music/songFilter';
@@ -172,7 +172,7 @@ export function restoreCloudData(data: CloudData, gameSync: boolean, storage: St
     const theme = storage.getItem('theme') === 'light' ? 'light' : 'dark';
     if (theme === 'light') document.documentElement.setAttribute('data-theme', theme);
     else document.documentElement.removeAttribute('data-theme');
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[theme]);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', EDITION_COLOR[document.documentElement.dataset.edition === 'endfield' ? 'endfield' : 'arknights'][theme]);
     window.dispatchEvent(new Event(CLOUD_RESTORED_EVENT));
   }
 }

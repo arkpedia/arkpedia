@@ -66,7 +66,7 @@ function lists(url) {
   return JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
 }
 
-test('/music sends its lists on to the Sound Archive's Endfield page, and keeps them here', async t => {
+test('/music sends its lists on to the Endfield page of the Sound Archive, and keeps them here', async t => {
   const { page, outside } = await open(t);
   const archive = await archiveOrigin(page, '/music');
   await page.addInitScript(() => {

@@ -29,7 +29,7 @@ import AudioDebugPanel from '@/components/music/AudioDebugPanel';
 import EndfieldNoticeDialog from '@/components/music/EndfieldNoticeDialog';
 import { shouldShowEndfieldNotice } from './endfieldNotice';
 import { noAutoplaySongs, toggleNoAutoplay, useNoAutoplay } from './noAutoplay';
-import { gameAllowed, listedGames, readSongFilter, refilterQueue, songAllowed, writeSongFilter, type FilterableSong, type MusicGame, type MusicGames, type SongFilter } from './songFilter';
+import { autoplayGames, gameAllowed, readSongFilter, refilterQueue, songAllowed, writeSongFilter, type FilterableSong, type MusicGame, type MusicGames, type SongFilter } from './songFilter';
 import { BUILT_IN_RULES_ONLY, hasMusicClaimRisk, type StreamSafeOverrides } from './claimRisk';
 import { loadStreamSafeOverrides } from './streamSafeOverrides';
 import { createPlaybackPositionStore, type PlaybackPosition, type PlaybackPositionStore } from './playbackPosition';
@@ -664,13 +664,14 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     if (next === gamesRef.current) return;
     applySongFilter({ ...songFilter(), games: next });
   }
-  /** An Endfield page lists Endfield's songs whatever the choice (listedGames), so starting one there
-   *  under "Arknights only" makes the choice both games: the song would otherwise be refused, or
-   *  stopped at the next press. The queue is left as it is. */
+  /** An Endfield page lists Endfield's songs whatever the choice (listedGames), and
+   *  the reader's own lists whole, so starting a song there that the choice leaves out makes the
+   *  choice both games: the song would otherwise be refused, or stopped at the next press, with no
+   *  choice on the page to say why. The queue is left as it is. */
   function admitGame(ids: readonly string[]) {
-    if (editionRef.current !== 'endfield' || gamesRef.current !== 'arknights') return;
+    if (editionRef.current !== 'endfield' || gamesRef.current === 'all') return;
     const asked = new Set(ids);
-    if (!catalogRef.current?.some(song => song.game === 'endfield' && asked.has(song.id))) return;
+    if (!catalogRef.current?.some(song => asked.has(song.id) && !gameAllowed(gamesRef.current, song))) return;
     gamesRef.current = 'all'; setGamesState('all');
     let storage: Storage | null = null;
     try { storage = window.localStorage; } catch { /* refused: this visit only */ }
@@ -842,13 +843,13 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
 
   /** Autoplay's list as it stands this moment, for the code that plays from it. */
   function nextAutoplayTracks(): QueueTrack[] {
-    return computeAutoplayTracks({ catalog: catalogRef.current, filter: { ...songFilter(), games: listedGames(editionRef.current, gamesRef.current) }, queue: queueRef.current, autoplayOrder: autoplayOrderRef.current,
+    return computeAutoplayTracks({ catalog: catalogRef.current, filter: { ...songFilter(), games: autoplayGames(editionRef.current, gamesRef.current, catalogRef.current?.find(song => song.id === videoIdRef.current)) }, queue: queueRef.current, autoplayOrder: autoplayOrderRef.current,
       autoplayVideoId: autoplayVideoIdRef.current, videoId: videoIdRef.current, keptOut: noAutoplaySongs(), playlistId: playingPlaylistIdRef.current });
   }
   // The same list for the queue views, from the state these values render from, kept between
   // renders: the same array until one of its inputs changes, so a Queue's search index over it
   // is built once (components/music/MusicQueue.tsx).
-  const autoplayTracks = useMemo(() => computeAutoplayTracks({ catalog: catalogRef.current, filter: { excludeCopyrighted, games: listedGames(edition, games), streamSafe }, queue, autoplayOrder,
+  const autoplayTracks = useMemo(() => computeAutoplayTracks({ catalog: catalogRef.current, filter: { excludeCopyrighted, games: autoplayGames(edition, games, catalogRef.current?.find(song => song.id === videoId)), streamSafe }, queue, autoplayOrder,
     autoplayVideoId, videoId, keptOut: noAutoplay, playlistId: playingPlaylistId }),
   // The catalogue is written with libraryTracks (buildQueueFromCatalog).
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1690,6 +1691,8 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       return 0;
     }
     if (request !== collectionRequest.current) return 0;
+    // Every song, as the page lists them (listedGames).
+    if (!videoIds && editionRef.current === 'endfield') videoIds = (catalogRef.current ?? []).filter(song => gameAllowed('endfield', song)).map(song => song.id);
     admitGame(videoIds ?? []);
     const byId = new Map((catalogRef.current ?? []).filter(allowed).map(song => [song.id, toQueueTrack(song)]));
     const ids = [...new Set(videoIds ?? byId.keys())];

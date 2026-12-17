@@ -261,8 +261,9 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
     return matching;
   }, [matchingSongs, games, songOrder, chart, youtubeChart, albumArtist, dates, facets.albumId, hasActiveQuery]);
   // The matches the game choice leaves out, once each: an empty result says so when they are why.
-  const hiddenByGame = useMemo(() => new Set(matchingSongs.filter(s => !gameAllowed(games, s)
-    && (!albumArtist || songCreditsArtist(s, albumArtist))).map(trackIdOf)).size, [matchingSongs, games, albumArtist]);
+  // An Endfield page lists its own game whatever the choice, so there it never is.
+  const hiddenByGame = useMemo(() => edition === 'endfield' ? 0 : new Set(matchingSongs.filter(s => !gameAllowed(games, s)
+    && (!albumArtist || songCreditsArtist(s, albumArtist))).map(trackIdOf)).size, [edition, matchingSongs, games, albumArtist]);
 
   // Mirrors the queue panel's "Show more" pagination on /music (see
   // QUEUE_PAGE_SIZE in pages/music/index.tsx): a broad facet -- one

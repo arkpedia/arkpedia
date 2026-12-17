@@ -46,6 +46,14 @@ export const kindGame = (kind: TierKind): TierGame => (ENDFIELD_KINDS.has(kind) 
 export const defaultKindsForGame = (game: TierGame): TierKind[] => (game === 'endfield' ? ['efOperators'] : ['icons']);
 export const gameFromKinds = (kinds: readonly TierKind[]): TierGame => (kinds.length > 0 && kinds.every((k) => ENDFIELD_KINDS.has(k)) ? 'endfield' : 'arknights');
 
+/** A board made in Arkpedia's maker, for the Endfield one: itself when all it holds is Endfield's (when
+ *  it holds nothing, when its filters are), with filters that offer Endfield's items; else null. */
+export function endfieldBoard<T extends { kinds: TierKind[]; rarities: number[] }>(board: T, placed: readonly string[]): T | null {
+  const own = gameFromKinds(board.kinds) === 'endfield';
+  if (placed.length ? !placed.every(id => id.startsWith('ef:')) : !own) return null;
+  return { ...board, kinds: own ? board.kinds : defaultKindsForGame('endfield'), rarities: ensureGameRarities('endfield', board.rarities) };
+}
+
 /** Ensure switching games never leaves the default operator filter with zero active rarities. */
 export function ensureGameRarities(game: TierGame, rarities: readonly number[]): number[] {
   if (game === 'endfield') {

@@ -1,3 +1,4 @@
+import { SHARED_PAGES, type SharedPage } from '../../lib/edition/routes';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -39,7 +40,7 @@ function slowContentRoutes(): string[] {
 test('the release refreshes exactly the content pages that wait longer than the default interval', () => {
   const slow = slowContentRoutes();
   assert.ok(slow.includes('/'), 'the home page is one');
-  assert.deepEqual([...RELEASE_REFRESH_ROUTES].sort(), slow, 'a content page with a long revalidate belongs in lib/content/releaseRefresh.ts');
+  assert.deepEqual([...RELEASE_REFRESH_ROUTES].sort(), slow.flatMap(route => route in SHARED_PAGES ? [route, SHARED_PAGES[route as SharedPage]] : [route]).sort(), 'a content page with a long revalidate belongs in lib/content/releaseRefresh.ts');
 });
 
 test('the endpoint takes POST with the secret, and regenerates only its fixed list', async () => {

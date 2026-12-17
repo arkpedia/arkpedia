@@ -1,3 +1,4 @@
+import { useEditionHref } from '@/lib/edition/pageEdition';
 import { useEffect, useId, useRef, useState } from 'react';
 import ImportDialog from '@/components/account/ImportDialog';
 import { useContentUrl } from '@/lib/content/context';
@@ -29,6 +30,8 @@ export default function TierListShareImage({ state: initial, byId, onClose }: { 
   const words = useRef(T);
   words.current = T;
   const [state] = useState(initial);
+  // The maker's address, in the edition it was made in.
+  const source = useRef(`arkpedia.net${useEditionHref()('/polls/tier-list')}`);
   const canvas = useRef<HTMLCanvasElement>(null);
   const url = useContentUrl();
   const descriptionId = useId();
@@ -88,7 +91,7 @@ export default function TierListShareImage({ state: initial, byId, onClose }: { 
         y += h + GAP;
       });
       c.font = '700 26px Rajdhani'; c.textAlign = 'left'; c.fillStyle = ink('--text-bright'); c.fillText(T.imageBrand, PAD, height - foot / 2);
-      c.font = '400 14px "JetBrains Mono"'; c.textAlign = 'right'; c.fillStyle = ink('--text-dim'); c.fillText(T.imageSource, WIDTH - PAD, height - foot / 2);
+      c.font = '400 14px "JetBrains Mono"'; c.textAlign = 'right'; c.fillStyle = ink('--text-dim'); c.fillText(source.current, WIDTH - PAD, height - foot / 2);
       abort.abort();
       setReady(true);
       setMessage(placed.some((item) => !images.has(tileImage(item))) ? T.imageMissingArt : T.imageReady(WIDTH, height));
