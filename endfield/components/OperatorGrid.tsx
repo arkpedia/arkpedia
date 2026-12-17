@@ -2,6 +2,7 @@ import type { RefObject } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import CatalogueLink from '@/components/ui/CatalogueLink';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
+import RosterPlate from '@/components/ui/RosterPlate';
 import { gridArrows } from '@/lib/ui/gridArrows';
 import { formatStat, matchedSkill, operatorPath, statNames, stats, type OperatorSummary } from '../lib/operators';
 import GameIcon, { hasGameIcon } from './GameIcon';
@@ -24,20 +25,17 @@ export default function OperatorGrid({ operators, q, sort, grid, className = '' 
       return <CatalogueLink key={op.id} href={href} className={`card roster-card rise-in ${styles.tile}`} onKeyDown={event => gridArrows(event, index)}>
         <div className={`avatar tier-${op.rarity}`}>
           <ContentImg alreadyPinned src={op.image} alt="" width={200} height={200} />
-          {/* The class mark (styles/operators/roster.css), only where the class has a glyph:
-              an empty plate would say nothing. The facts row keeps the class in words. */}
-          {hasGameIcon('profession', op.profession) && <span className="roster-class-mark" aria-hidden="true">
-            <GameIcon kind="profession" value={op.profession} />
-            <span className="roster-class-mark-label">{op.profession}</span>
-          </span>}
+          <RosterPlate name={op.name} word={op.profession}
+            glyph={hasGameIcon('profession', op.profession) ? <GameIcon kind="profession" value={op.profession} /> : undefined}
+            note={(sortStat || match) && <>
+              {sortStat && <p className="hint">{statNames[sortStat]} {formatStat(op.stats[sortStat])}</p>}
+              {match && <p className="hint">{match.name}</p>}
+            </>}>
+            <p className="hint roster-class-branch"><Rarity n={rarityLevel(op.rarity)} />
+              <span className={styles.fact}><GameIcon kind="element" value={op.element} />{op.element}</span>
+            </p>
+          </RosterPlate>
         </div>
-        <p className={`op-name ${styles.title}`}>{op.name}<Rarity n={rarityLevel(op.rarity)} /></p>
-        <p className={`hint ${styles.facts}`}>
-          <span className={styles.fact}><GameIcon kind="profession" value={op.profession} />{op.profession}</span>
-          <span className={styles.fact}><GameIcon kind="element" value={op.element} />{op.element}</span>
-        </p>
-        {sortStat && <p className="hint">{statNames[sortStat]} {formatStat(op.stats[sortStat])}</p>}
-        {match && <p className="hint">{match.name}</p>}
       </CatalogueLink>;
     })}
   </div>;

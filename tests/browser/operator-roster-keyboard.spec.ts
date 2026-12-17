@@ -54,13 +54,13 @@ test('roster arrows follow the displayed columns and keep the focused link clear
   await expect(page).toHaveURL(new URL(href!, page.url()).href);
 });
 
-test('a portrait reveals its class on focus with and without motion', async ({ page }) => {
+test('a portrait opens its name and class on focus with and without motion', async ({ page }) => {
   await page.goto('/operators');
   await expect(page.locator('.roster-grid .roster-card').nth(29)).toBeVisible();
-  const card = page.locator('.roster-card').filter({ has: page.locator('.roster-class-mark') }).first();
+  const card = page.locator('.roster-card').filter({ has: page.locator('.roster-plate') }).first();
   const image = card.locator('.avatar img');
-  const mark = card.locator('.roster-class-mark');
-  await expect(mark).toHaveCSS('clip-path', 'inset(0px calc(100% - 32px) 0px 0px)');
+  const mark = card.locator('.roster-plate');
+  await expect(mark).toHaveCSS('clip-path', 'inset(calc(100% - 32px) calc(100% - 32px) 0px 0px)');
   for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await page.emulateMedia({ reducedMotion });
     await card.focus();
