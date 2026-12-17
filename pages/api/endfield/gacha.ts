@@ -1,7 +1,8 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { buildSimulator, type GachaRecord, type Item } from '@/endfield/lib/gacha';
 import { readCalendar } from '@/endfield/lib/calendar';
-import { encodeAssetPath } from '@/lib/assets/assetUrl';
+import { loadRelease } from '@/lib/content/release';
+import { contentUrl } from '@/lib/content/urls';
 import { readEndfieldRecord } from '@/lib/edition/endfieldRecords';
 import { publicRead } from '@/lib/edition/liveApi';
 
@@ -16,7 +17,8 @@ interface Weapons { weapons: { id: string; name: string; rarity: number; image: 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (!publicRead(req, res)) return;
   try {
-    const [record, events, roster, reference] = await Promise.all([
+    const [release, record, events, roster, reference] = await Promise.all([
+      loadRelease(),
       readEndfieldRecord('endfield-gacha.json', 1_000_000) as Promise<GachaRecord>,
       readEndfieldRecord('endfield-events.json', 4_000_000),
       readEndfieldRecord('endfield-tier-list.json', 4_000_000) as Promise<Operators>,
@@ -24,10 +26,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     ]);
     const calendar = readCalendar(events);
     if (!calendar) throw new Error('The calendar is unreadable');
+    // The pictures of the same release: a new operator's are there before the app is deployed again.
     const items = Object.fromEntries([
       ...roster.operators.map(({ id, name, rarity, image, details }) => ({ id, name, rarity, image, word: details.profession, element: details.element })),
       ...reference.weapons.map(({ id, name, rarity, image, type }) => ({ id, name, rarity, image, word: type })),
-    ].map(item => [item.id, { ...item, image: encodeAssetPath(item.image) } as Item]));
+    ].map(item => [item.id, { ...item, image: contentUrl(item.image, release?.context) } as Item]));
     res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');
     res.json(buildSimulator(record, calendar.versions, items, Date.now()));
   } catch (error) {

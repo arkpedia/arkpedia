@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bannersOn, buildSimulator, headhunt, historyCsv, issueReward, newSession, openIssue, ratesAt, readSimulator, shareOf, urgentRecruitment, type GachaRecord, type Item, type Session } from '../../endfield/lib/gacha';
+import { bannersOn, buildSimulator, headhunt, historyCsv, issueReward, newSession, nextRates, openIssue, ratesAt, readSimulator, shareOf, urgentRecruitment, type GachaRecord, type Item, type Session } from '../../endfield/lib/gacha';
 import type { Entry } from '../../endfield/lib/calendar';
 
 const rates = { six: 0.008, five: 0.08, four: 0.912 };
@@ -76,6 +76,21 @@ test('the worst luck meets every headhunting guarantee on its own pull', () => {
   assert.equal(session.upDone, true);
   assert.equal(session.urgent, 1);
   assert.equal(session.count, 240);
+});
+
+test('the rates shown are those of the next pull, guarantees included', () => {
+  const at = (more: Partial<Session>) => nextRates(banner('now'), { ...newSession(), ...more });
+  assert.deepEqual(at({}), rates);
+  assert.deepEqual(at({ sinceFive: 9 }), { six: 0.008, five: 0.992, four: 0 });
+  assert.deepEqual(at({ count: 119 }), { six: 1, five: 0, four: 0 });
+  assert.deepEqual(at({ count: 119, upDone: true }), rates);
+  assert.deepEqual(nextRates(banner('issue'), newSession()), issue.rates);
+});
+
+test('a banner in use stays when it ends, after the others', () => {
+  const later = Date.parse('2030-02-01T00:00:00Z');
+  assert.deepEqual(bannersOn(simulator, 'asia', later).map(({ entry }) => entry.id), ['issue']);
+  assert.deepEqual(bannersOn(simulator, 'asia', later, id => id === 'now').map(({ entry }) => entry.id), ['issue', 'now']);
 });
 
 test('the rate-up is owed once, and not after it came by itself', () => {

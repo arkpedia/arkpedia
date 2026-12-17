@@ -83,3 +83,13 @@ test('a failed read says so and can be tried again', async ({ page }) => {
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByRole('heading', { name: /The open banner/ })).toBeVisible();
 });
+
+test('a banner that ends while it is pulled stays, with its pulls', async ({ page }) => {
+  await page.clock.install({ time: new Date('2098-12-31T12:00:00Z') });
+  await open(page);
+  await page.getByRole('button', { name: 'Pull ten operators' }).click();
+  await page.clock.setFixedTime(new Date('2099-01-02T12:00:00Z'));
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.getByRole('navigation', { name: 'Banners' }).getByRole('button', { name: /ENDED\s*Avery/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(stat(page, 'Total pulls')).toHaveText('10');
+});

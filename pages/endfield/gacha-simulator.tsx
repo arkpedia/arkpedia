@@ -11,7 +11,7 @@ import { useVirtualRows, type VirtualRowLayout } from '@/components/ui/useVirtua
 import { useServer } from '@/endfield/components/Server';
 import styles from '@/endfield/components/Gacha.module.css';
 import { artAt, countdown, endOf, endText, startOf, statusOf, timeLabel, type Entry } from '@/endfield/lib/calendar';
-import { bannersOn, COST, headhunt, historyCsv, issueReward, newSession, openIssue, ratesAt, readSimulator, shareOf, TICKETS, urgentRecruitment, type Banner, type Item, type Pull, type Session, type Simulator, type Stars } from '@/endfield/lib/gacha';
+import { bannersOn, COST, headhunt, historyCsv, issueReward, newSession, openIssue, nextRates, readSimulator, shareOf, TICKETS, urgentRecruitment, type Banner, type Item, type Pull, type Session, type Simulator, type Stars } from '@/endfield/lib/gacha';
 import { operatorPath } from '@/endfield/lib/operators';
 import { type Server } from '@/endfield/lib/server';
 import { siteHref } from '@/endfield/lib/siteHref';
@@ -30,6 +30,7 @@ const TEXT = {
   noNext: 'The next banner is not announced yet. It appears here once it is.',
   live: 'LIVE NOW',
   soon: 'UPCOMING',
+  over: 'ENDED',
   loading: 'Loading the banners',
   failed: 'The banners could not be loaded.',
   retry: 'Try again',
@@ -72,7 +73,7 @@ const TEXT = {
   others: (issue: boolean) => `Other 6★ ${issue ? 'weapons' : 'operators'}`,
   owned: (count: number) => `Owned ×${count}`,
   ofSix: (percent: string) => `${percent}% of 6★`,
-  view: (name: string) => `View ${name} (opens in a new tab)`,
+  view: (name: string, share: string, owned: string) => `View ${name}, ${[share, owned].filter(Boolean).join(', ')} (opens in a new tab)`,
   history: 'Pull history',
   historyLabel: 'Pull history, newest first',
   csv: 'Export CSV',
@@ -125,13 +126,14 @@ function History({ history, items, unit }: { history: Pull[]; items: Record<stri
 }
 
 function Chip({ item, share, count }: { item: Item; share: number; count: number }) {
-  return <a href={itemHref(item)} target="_blank" rel="noreferrer" aria-label={TEXT.view(item.name)} className={`gacha-featured-chip gacha-featured-chip-${item.rarity} ${styles.tile}`} style={{ display: 'flex' }}>
+  const ofSix = TEXT.ofSix(String(+(share * 100).toFixed(2))), owned = count > 0 ? TEXT.owned(count) : '';
+  return <a href={itemHref(item)} target="_blank" rel="noreferrer" aria-label={TEXT.view(item.name, ofSix, owned)} className={`gacha-featured-chip gacha-featured-chip-${item.rarity} ${styles.tile}`} style={{ display: 'flex' }}>
     <span className="gacha-featured-portrait"><ItemImage item={item} size={44} /></span>
     <span className="gacha-featured-info">
       <span className="gacha-featured-name">{item.name}</span>
       <span className="gacha-featured-meta">
-        <span className="gacha-featured-percent">{TEXT.ofSix(String(+(share * 100).toFixed(2)))}</span>
-        {count > 0 && <span className="gacha-featured-count">{TEXT.owned(count)}</span>}
+        <span className="gacha-featured-percent">{ofSix}</span>
+        {owned && <span className="gacha-featured-count">{owned}</span>}
       </span>
     </span>
   </a>;
@@ -192,10 +194,10 @@ function rulesOf({ entry, headhunting, issue, upShare }: Banner, name: string): 
   if (issue) return {
     guarantees: [
       'Each issue is ten weapons, with at least one 5★ or better.',
-      `If ${issue.sixWithinIssues - 1} issues in a row have no 6★, the next one has.`,
+      `If ${issue.sixWithinIssues - 1} issues in a row have no 6★, the next one has.${again ? ' This count does not carry over.' : ''}`,
       `${name} is guaranteed by the ${issue.upWithinIssues}th issue if you have not received it, once.${again ? ' The count carries over when this issue returns.' : ''}`,
     ],
-    rewards: [`The ${issue.rewardAt}th issue gives an Arms Offering Crate, the ${issue.rewardAt + issue.rewardEvery}th gives ${name}, and so on in turn every ${issue.rewardEvery} issues.`],
+    rewards: [`The ${issue.rewardAt}th issue gives an Arms Offering Crate, the ${issue.rewardAt + issue.rewardEvery}th gives ${name}, and so on in turn every ${issue.rewardEvery} issues.${again ? ' The count carries over when this issue returns.' : ''}`],
     unstated: ['Where in an issue the guaranteed weapon comes. Here it is the last of the ten.', `An issue’s price of ${COST.tickets.toLocaleString('en-US')} Arsenal Tickets is from the Endfield wiki.`],
   };
   const { rates, risesAt, rise, fiveWithin, sixWithin, upWithin, urgentAt, dossierAt, tokenEvery } = headhunting!;
@@ -207,9 +209,9 @@ function rulesOf({ entry, headhunting, issue, upShare }: Banner, name: string): 
       `The counts toward a 5★ and a 6★ carry over between ${again ? 'RE-Factor' : 'Chartered'} banners. Each banner here starts from zero.`,
     ],
     rewards: [
-      `Urgent Recruitment: a free ten-pull after ${urgentAt.join(', ').replace(/, (\d+)$/, ' and $1')} pulls. It uses the base rates, has a 5★ or better, and counts toward nothing.`,
+      `Urgent Recruitment: a free ten-pull after ${urgentAt.join(', ').replace(/, (\d+)$/, ' and $1')} pulls. It uses the base rates, has a 5★ or better, and counts toward nothing.${again ? ' Each is given once, and an unused one carries over when this banner returns.' : ''}`,
       ...(dossierAt ? [`A Headhunting Dossier at ${dossierAt} pulls: ten permits for the next Chartered banner.`] : []),
-      `${name}’s Token every ${tokenEvery} pulls.`,
+      `${name}’s Token every ${tokenEvery} pulls.${again ? ' The count carries over when this banner returns.' : ''}`,
       `Arsenal Tickets with every pull: ${TICKETS[6].toLocaleString('en-US')} for a 6★, ${TICKETS[5]} for a 5★ and ${TICKETS[4]} for a 4★.`,
     ],
     unstated: [
@@ -245,7 +247,7 @@ function Details({ banner, items, close }: { banner: Banner; items: Record<strin
 const ending = (entry: Entry, server: Server, now: number) => countdown(entry, server, now).replace(/^After/, 'Ends after');
 const when = (entry: Entry, server: Server, now: number) => statusOf(entry, server, now) === 'upcoming' ? `From ${timeLabel(startOf(entry, server), server)} server time` : endText(entry, server);
 /** An undated end is its own countdown ("After 2 more Chartered banners"): said once. */
-const dated = (entry: Entry, server: Server, now: number) => statusOf(entry, server, now) === 'upcoming' || endOf(entry, server) !== null;
+const dated = (entry: Entry, server: Server, now: number) => statusOf(entry, server, now) === 'upcoming' || (statusOf(entry, server, now) === 'live' && endOf(entry, server) !== null);
 
 function useSimulator() {
   const [simulator, setSimulator] = useState<Simulator | null>(null);
@@ -272,10 +274,11 @@ export default function EndfieldGachaSimulator() {
   const server = useServer();
   // 0 on the first render: which banner is open is the reader's clock to say.
   const now = useReaderClock(0, { tickMs: 60_000, onFocus: true });
-  const banners = useMemo(() => simulator && now ? bannersOn(simulator, server, now) : [], [simulator, server, now]);
   const [selected, setSelected] = useState('');
   // Each banner keeps its own pulls while the page is open.
   const [sessions, setSessions] = useState<Record<string, { session: Session; latest: Pull[] }>>({});
+  // A banner the reader is on, or has pulls of, stays when it ends or the server changes.
+  const banners = useMemo(() => simulator && now ? bannersOn(simulator, server, now, id => id === selected || !!sessions[id]) : [], [simulator, server, now, selected, sessions]);
   const [showHistory, setShowHistory] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const banner = banners.find(({ entry }) => entry.id === selected) ?? banners[0];
@@ -283,12 +286,15 @@ export default function EndfieldGachaSimulator() {
 
   const items = simulator?.items ?? {};
   const { session, latest } = (banner && sessions[banner.entry.id]) ?? { session: newSession(), latest: [] };
-  const keep = ({ session, pulls }: { session: Session; pulls: Pull[] }) => setSessions(all => ({ ...all, [banner.entry.id]: { session, latest: pulls } }));
+  const keep = ({ session, pulls }: { session: Session; pulls: Pull[] }) => {
+    setSelected(banner.entry.id);
+    setSessions(all => ({ ...all, [banner.entry.id]: { session, latest: pulls } }));
+  };
   const owned = (id: string) => session.history.filter(pull => pull.id === id).length;
 
   const groups = [[TEXT.headhunting, banners.filter(({ headhunting }) => headhunting)], [TEXT.issues, banners.filter(({ issue }) => issue)]] as const;
   const announced = banners.some(({ entry, headhunting }) => headhunting && statusOf(entry, server, now) === 'upcoming');
-  const rates = banner && (banner.headhunting ? ratesAt(banner.headhunting, session.sinceSix + 1) : banner.issue!.rates);
+  const rates = banner && nextRates(banner, session);
   const name = banner && items[banner.up].name;
 
   return <>
@@ -304,10 +310,10 @@ export default function EndfieldGachaSimulator() {
             {groups.map(([title, list], group) => !!list.length && [
               <h2 key={title}>{title}</h2>,
               ...list.map(({ entry, up }) => {
-                const live = statusOf(entry, server, now) === 'live', current = entry === banner.entry;
+                const status = statusOf(entry, server, now), live = status === 'live', current = entry === banner.entry;
                 return <button key={entry.id} type="button" className={`gacha-banner-sidebar-item${current ? ' active' : ''}`} aria-pressed={current} title={entry.name} onClick={() => setSelected(entry.id)}>
                   {entry.cover && <ContentImg alreadyPinned src={artAt(entry.cover, 640)} alt="" width={640} height={360} className="gacha-banner-sidebar-bg" />}
-                  <span className={`${live ? 'badge-live ' : 'label-tag '}gacha-banner-sidebar-live-badge`}>{live ? TEXT.live : TEXT.soon}</span>
+                  <span className={`${live ? 'badge-live ' : 'label-tag '}gacha-banner-sidebar-live-badge`}>{live ? TEXT.live : status === 'ended' ? TEXT.over : TEXT.soon}</span>
                   <span className="gacha-banner-sidebar-text">
                     <span className="gacha-banner-sidebar-name">{items[up].name}</span>
                     <span className="gacha-banner-sidebar-date">{ending(entry, server, now)}</span>
@@ -327,7 +333,7 @@ export default function EndfieldGachaSimulator() {
             </a>}
             <p className={`sub ${styles.when}`}><strong>{ending(banner.entry, server, now)}</strong>{dated(banner.entry, server, now) && ` · ${when(banner.entry, server, now)}`}</p>
             <div className="gacha-banner-actions">
-              <button type="button" className="ghost btn-sm" onClick={() => setShowDetails(true)}>{TEXT.details}</button>
+              <button type="button" className="ghost btn-sm" onClick={() => { setSelected(banner.entry.id); setShowDetails(true); }}>{TEXT.details}</button>
               {banner.entry.notice && <a className="ghost btn-sm" href={banner.entry.notice} target="_blank" rel="noopener noreferrer">{TEXT.notice} <ExternalLinkIcon /></a>}
             </div>
           </section>

@@ -78,9 +78,10 @@ export function buildSimulator(record: GachaRecord, versions: { version: string;
 }
 
 /** The banners as one server has them now: those open first, then those to come. */
-export function bannersOn(simulator: Simulator, server: Server, now: number): Banner[] {
+export function bannersOn(simulator: Simulator, server: Server, now: number, using: (id: string) => boolean = () => false): Banner[] {
   const status = ({ entry }: Banner) => statusOf(entry, server, now);
-  return [...simulator.banners.filter(banner => status(banner) === 'live'), ...simulator.banners.filter(banner => status(banner) === 'upcoming')];
+  return [...simulator.banners.filter(banner => status(banner) === 'live'), ...simulator.banners.filter(banner => status(banner) === 'upcoming'),
+    ...simulator.banners.filter(banner => status(banner) === 'ended' && using(banner.entry.id))];
 }
 
 /** The API's answer, or null when it is not one. */
@@ -122,6 +123,14 @@ export function ratesAt({ rates, risesAt, rise, sixWithin }: HeadhuntingRules, n
   const six = n >= sixWithin ? 1 : Math.min(1, rates.six + Math.max(0, n - risesAt + 1) * rise);
   const five = Math.min(rates.five, 1 - six);
   return { six, five, four: 1 - six - five };
+}
+
+/** The rates of the reader's next pull, with the guarantees due on it. */
+export function nextRates({ headhunting, issue }: Banner, { count, sinceSix, sinceFive, upDone }: Session): Rates {
+  if (!headhunting) return issue!.rates;
+  if (!upDone && count + 1 >= headhunting.upWithin) return { six: 1, five: 0, four: 0 };
+  const rates = ratesAt(headhunting, sinceSix + 1);
+  return sinceFive + 1 >= headhunting.fiveWithin ? { six: rates.six, five: 1 - rates.six, four: 0 } : rates;
 }
 
 type Luck = () => number;
