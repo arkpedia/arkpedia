@@ -244,3 +244,27 @@ test('an offset an Animator drives replaces t x speed, wrapped the same way', ()
   assert.deepEqual([lit.noise.offset, lit.noise1, lit.glow], [[0.1, -0.05], [1, 2, 0.5, 0], [0, 0, 0, 1]]);
   assert.equal(parseShader({ ...noise, glow: null, mode: 'default', animated: ['glow'] }, 2), null, 'no glow to animate');
 });
+
+test('a VertexColor Major dissolve: the vertex alpha is the amount and no opacity; any other `by` is not understood', () => {
+  const by = (extra: Record<string, unknown> = {}, more: Record<string, unknown> = {}) =>
+    parseShader(particle({ dissolve: [map({ fract: false, amount: 0, border: 0.385, by: 'vertexAlpha', ...extra })], ...more }), 2) as ParticleShader | null;
+  const shader = by()!;
+  assert.equal(shader.dissolve[0].by, 'vertexAlpha');
+  const source = particleFragment(particleFeatures(shader, 'none'));
+  // main x tint x the vertex colour's rgb; alpha x clamp((r - (1 - a) + a x border) / border): the game's GLES3 source.
+  assert.match(source, /vec4 c = sampleUnity\(u_main, m\) \* u_tint \* vec4\(v_color\.rgb, 1\.0\);/);
+  assert.match(source, /f \*= clamp\(\(sampleUnity\(u_s0, s0\)\.r - \(1\.0 - v_color\.a\) \+ u_s0AKB\.z \* v_color\.a\) \/ u_s0AKB\.z, 0\.0, 1\.0\);/);
+  const plain = parseShader(particle({ dissolve: [map({ fract: false, amount: 0, border: 0.385 })] }), 2) as ParticleShader;
+  assert.equal(plain.dissolve[0].by, undefined);
+  assert.match(particleFragment(particleFeatures(plain, 'none')), /\* u_tint \* v_color;/);
+  assert.notEqual(programKey(shader, 'none'), programKey(plain, 'none'));
+  assert.equal(by({ by: 'time' }), null, 'another source');
+  assert.equal(by({ amount: 0.2 }), null, 'an amount of its own');
+  assert.equal(by({}, { animated: ['dissolve.0.amount'] }), null, 'an animated amount');
+  assert.equal(parseShader(particle({ dissolve: [map({ fract: false, amount: 0, border: 0.1, by: 'vertexAlpha' }), map({ fract: false, amount: 0.2, border: 0.1 })] }), 2), null, 'a second dissolve');
+});
+
+test('a premultiplied material\'s colour is its colour x alpha x 2, blended as it is', () => {
+  const source = particleFragment(particleFeatures(parseShader(particle(), 2) as ParticleShader, 'none'));
+  assert.match(source, /mix\(clamp\(c\.rgb, 0\.0, 1\.0\) \* a, clamp\(2\.0 \* c\.rgb \* a, 0\.0, 1\.0\), u_premultiplied\)/);
+});

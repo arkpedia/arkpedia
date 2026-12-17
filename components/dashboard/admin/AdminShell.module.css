@@ -1,7 +1,8 @@
-/* Admin's frame: sidebar and workspace. The music player is fixed over the bottom of every
-   page, so the shell keeps the room under its last row that it always has. */
+/* Admin's frame: sidebar and workspace, inside the side margins every page has (--frame-max).
+   The music player is fixed over the bottom of every page, so the shell keeps the room under
+   its last row that it always has. */
 .shell { padding-bottom: 5.5rem; }
-.frame { box-sizing: border-box; display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; gap: var(--page-gutter); max-width: calc(var(--frame-max) + 15rem); margin-inline: auto; padding: 0 var(--page-gutter); }
+.frame { box-sizing: border-box; display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; gap: var(--page-gutter); max-width: var(--frame-max); margin-inline: auto; padding: 0 var(--page-gutter); }
 
 /* The sidebar follows the editor down a long view; a short window scrolls it in place. */
 .sidebar { position: sticky; top: calc(var(--nav-h, 60px) + 12px); box-sizing: border-box; max-height: calc(100dvh - var(--admin-nav-top, 72px) - var(--music-bar-height, 0px) - 12px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--text-faint) transparent; scrollbar-gutter: stable; scroll-padding-block: 6px; padding: 6px 4px 12px 0; }
@@ -58,7 +59,7 @@
 .shell .panel > * { max-width: none; }
 /* A view whose root is itself a card keeps the card's own inset. */
 .shell .panel > :not(:global(.panel)) { padding-inline: 0; }
-.banner { box-sizing: border-box; max-width: calc(var(--frame-max) + 15rem); margin: 0 auto var(--heading-gap); padding-inline: var(--page-gutter); }
+.banner { box-sizing: border-box; max-width: var(--frame-max); margin: 0 auto var(--heading-gap); padding-inline: var(--page-gutter); }
 .banner > p { margin: 0; }
 
 .drawerOverlay { justify-content: flex-start; align-items: stretch; padding: 0; }

@@ -107,17 +107,22 @@ ${vertexEffect ? `  vec3 n = sampleLod(u_v, a_uv * u_vST.xy + u_vST.zw + u_vOff)
 
 
 /** What a particle program has to do, as the switches its source is built from. */
-export interface ParticleFeatures { maps: number; distort: boolean; raw: boolean; weight: boolean; dissolves: number; edge: 0 | 1 | 2; ramp: boolean; vertex: boolean; custom: CustomFeature }
+export interface ParticleFeatures {
+  maps: number; distort: boolean; raw: boolean; weight: boolean; dissolves: number; edge: 0 | 1 | 2; ramp: boolean; vertex: boolean; custom: CustomFeature;
+  /** The dissolve takes its amount from the vertex alpha (a VertexColor Major dissolve), which is then no opacity. */
+  vertexAlpha: boolean;
+}
 
 export function particleFeatures(shader: ParticleShader, custom: CustomFeature): ParticleFeatures {
   return {
     maps: shader.distort?.maps.length ?? 0, distort: !!shader.distort, raw: shader.distort?.space === 'raw', weight: !!shader.distort?.weight,
     dissolves: shader.dissolve.length, edge: shader.edge ? (shader.edge.epsilon ? 2 : 1) : 0, ramp: !!shader.ramp, vertex: !!shader.vertex, custom,
+    vertexAlpha: shader.dissolve[0]?.by === 'vertexAlpha',
   };
 }
 
 const CUSTOM_KEY: Record<CustomFeature, string> = { none: '', disturb: 'c', dissolve: 'd' };
-const featureKey = (f: ParticleFeatures) => `p${f.maps}${+f.distort}${+f.raw}${+f.weight}${f.dissolves}${f.edge}${+f.ramp}${+f.vertex}${CUSTOM_KEY[f.custom]}`;
+const featureKey = (f: ParticleFeatures) => `p${f.maps}${+f.distort}${+f.raw}${+f.weight}${f.dissolves}${f.edge}${+f.ramp}${+f.vertex}${CUSTOM_KEY[f.custom]}${f.vertexAlpha ? 'a' : ''}`;
 
 /** GLSL ES 1.0 has no roundEven (GLES3's, which the CustomData shaders use for a dissolve's k): halves go to the even neighbour. */
 const ROUND_EVEN = 'float roundHalfEven(float x) { float r = floor(x + 0.5); return (r - x == 0.5 && mod(r, 2.0) != 0.0) ? r - 1.0 : r; }';
@@ -126,7 +131,7 @@ const ROUND_EVEN = 'float roundHalfEven(float x) { float r = floor(x + 0.5); ret
  *  Anchor, the Dissolve shaders), with only the stages `f` uses. */
 export function particleFragment(f: ParticleFeatures): string {
   const lines: string[] = [PRECISION, 'uniform sampler2D u_main;', 'uniform vec4 u_mainST;', 'uniform vec2 u_mainOff;', 'uniform vec4 u_uvMap;',
-    'uniform float u_mainFract;', 'uniform vec4 u_tint;', 'uniform float u_add;', 'varying vec2 v_uv;', 'varying vec4 v_color;', SAMPLE];
+    'uniform float u_mainFract;', 'uniform vec4 u_tint;', 'uniform float u_add;', 'uniform float u_premultiplied;', 'varying vec2 v_uv;', 'varying vec4 v_color;', SAMPLE];
   const custom = f.custom !== 'none';
   if (custom) lines.push('varying vec4 v_in0;', 'varying vec4 v_in1;', ROUND_EVEN);
   for (let i = 0; i < f.maps; i++) lines.push(`uniform sampler2D u_d${i};`, `uniform vec4 u_d${i}ST;`, `uniform vec2 u_d${i}Off;`, `uniform vec4 u_d${i}AI;`);
@@ -152,7 +157,8 @@ export function particleFragment(f: ParticleFeatures): string {
   // The main UV: its tiling, then (a particle) the custom offset (inputs 0, 1), then a layer frame's UV map and the scroll.
   body.push(`vec2 m = base * u_mainST.xy + u_mainST.zw${custom ? ' + v_in0.xy' : ''};`, 'm = vec2(m.x * u_uvMap.x + u_uvMap.y, m.y * u_uvMap.z + u_uvMap.w) + u_mainOff;');
   if (f.distort && !f.raw) body.push('m += d * u_dInfluence.x;');
-  body.push('m = mix(m, fract(m), u_mainFract);', 'vec4 c = sampleUnity(u_main, m) * u_tint * v_color;');
+  // A VertexColor Major dissolve: the vertex alpha is the dissolve's amount, not an opacity.
+  body.push('m = mix(m, fract(m), u_mainFract);', `vec4 c = sampleUnity(u_main, m) * u_tint * ${f.vertexAlpha ? 'vec4(v_color.rgb, 1.0)' : 'v_color'};`);
   if (f.ramp) body.push('c *= sampleUnity(u_r, uv * u_rST.xy + u_rST.zw + u_rOff);');
   body.push('float f = 1.0;');
   for (let i = 0; i < f.dissolves; i++) {
@@ -161,7 +167,10 @@ export function particleFragment(f: ParticleFeatures): string {
     const fed = i === 0 && custom;
     body.push(`vec2 s${i} = ${i === 0 ? 'base' : 'uv'} * u_s${i}ST.xy + u_s${i}ST.zw + u_s${i}Off${moved}${fed ? ' + v_in0.zw' : ''};`);
     body.push(`s${i} = mix(s${i}, fract(s${i}), u_s${i}Fract);`);
-    if (fed) {
+    if (i === 0 && f.vertexAlpha) {
+      // alpha x clamp((texture.r - (1 - vertex alpha) + vertex alpha x border) / border): the shaders' GLES3 source.
+      body.push(`f *= clamp((sampleUnity(u_s${i}, s${i}).r - (1.0 - v_color.a) + u_s${i}AKB.z * v_color.a) / u_s${i}AKB.z, 0.0, 1.0);`);
+    } else if (fed) {
       // A particle's own amount (input 4; in the dissolve layout its border too, input 5): k per fragment.
       body.push(`float a${i} = u_s${i}AKB.x + v_in1.x;`, `float k${i} = 1.0 - roundHalfEven(a${i} + 0.5);`,
         `float b${i} = ${f.custom === 'dissolve' ? `clamp(u_s${i}AKB.z + v_in1.y, 0.0, 1.0)` : `u_s${i}AKB.z`};`,
@@ -176,7 +185,10 @@ export function particleFragment(f: ParticleFeatures): string {
     if (f.edge === 2) body.push('e = max(e, 0.001);');
     body.push('c.rgb = c.rgb + e * (u_edge.rgb - c.rgb);', 'c.a = c.a + e * (u_edge.a * c.a - c.a);');
   }
-  body.push('float a = clamp(c.a * f, 0.0, 1.0);', 'gl_FragColor = vec4(clamp(c.rgb, 0.0, 1.0) * a, a * (1.0 - u_add));');
+  // A shader's Premultiply Alpha switch (u_premultiplied): its colour x alpha x 2 is blended as it is (One), clamped
+  // only by the frame buffer; otherwise the frame buffer clamps the colour before SrcAlpha scales it.
+  body.push('float a = clamp(c.a * f, 0.0, 1.0);',
+    'gl_FragColor = vec4(mix(clamp(c.rgb, 0.0, 1.0) * a, clamp(2.0 * c.rgb * a, 0.0, 1.0), u_premultiplied), a * (1.0 - u_add));');
   return `${lines.join('\n')}\nvoid main() {\n  ${body.join('\n  ')}\n}`;
 }
 

@@ -79,6 +79,10 @@ export const CHANGELOG: ChangelogEntry[] = [
       title: 'Smoother animated outfit entrances',
       detail: 'An entrance now plays over its outfit\'s own art instead of black, and the white at its end no longer lingers.',
       href: '/skins',
+    }, {
+      title: 'Japanese and Korean art for new events',
+      detail: 'In Japanese or Korean, an event or banner shows its own name and art as soon as that server announces it.',
+      href: '/',
     }],
   },
   {

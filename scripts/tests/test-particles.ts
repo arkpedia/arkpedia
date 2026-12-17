@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import {
   EXPORT_DEFAULTS, PARTICLE_LIMITS, RANDOM_KEYS, SUPPORTED_REQUIRES, color32, curveBounds, evaluateColor, evaluateCurve, keysBounds, parseColor, parseCurve,
   parseParticleDocument, parseParticleText, sampleLine, type ParticleDocument, type ParticleSystemData,
+  addsToFrame, isPremultiplied,
 } from '../../lib/skins/particleData';
 import {
   ACTION_END, LIVE_CAP, MODEL_SEED, ParticleDirector, ParticleSim, REDUCED_STILL, STEP, SWITCH_SLACK, identityPose, mix32, particleRandom, particleWord, playSeed, poseFrom,
@@ -822,6 +823,21 @@ test('the reader refuses a file it does not know as a whole, and leaves out only
     assert.equal(doc.systems[1], null, label);
     assert.match(doc.skipped[0].why, why, label);
   }
+});
+
+test('material blends: alpha, add and the two premultiplied ones; any other, or a premultiplied noise shader, leaves the system out', () => {
+  const withBlend = (material: Json) => parseParticleDocument({ ...documentOf(record({ emission: { rate: 5 } })), materials: [material] }, 0);
+  for (const blend of ['alpha', 'add', 'premultiplied', 'add-premultiplied'] as const) {
+    const doc = withBlend({ ...QUAD_MATERIAL, blend });
+    assert.deepEqual(doc.skipped, [], blend);
+    assert.equal(doc.materials[0]!.blend, blend);
+    assert.equal(addsToFrame(blend), blend.startsWith('add'), blend);
+    assert.equal(isPremultiplied(blend), blend.endsWith('premultiplied'), blend);
+  }
+  assert.equal(withBlend({ ...QUAD_MATERIAL, blend: 'multiply' }).systems[0], null);
+  const noise = { family: 'noise', mode: 'default', main: QUAD_MATERIAL.shader.main, noise: { texture: null, st: [1, 1, 0, 0], speed: [0, 0], scroll: [0, 0] }, noise1: [0, 0, 0, 0], noise2: [0, 0, 0, 0], glow: null, animated: [] };
+  const plain = withBlend({ ...QUAD_MATERIAL, blend: 'alpha', shader: noise });
+  if (plain.systems[0]) assert.equal(withBlend({ ...QUAD_MATERIAL, blend: 'premultiplied', shader: noise }).systems[0], null, 'the switch is the particle shaders\' own');
 });
 
 test('requires: a system needing a capability this reader lacks is left out with every system tied to it', () => {
