@@ -8,7 +8,7 @@ import OperatorGameIcon from './OperatorGameIcon';
  * the class and the stars in its top corner, and a dark foot under a slanted line that glows in
  * the rarity's colour, holding the branch's icon and the name. The branch's name and the class's
  * word show while the pointer or the keyboard is on the card; a screen reader always has both.
- * Goes inside the card's link. `tag` is what must not be missed (a countdown), on the picture;
+ * Goes inside the card's link or button (so it is spans throughout; a `tag` is for links). `tag` is what must not be missed (a countdown), on the picture;
  * `children` is what the reader asked the list for (the value it is sorted by), under it.
  */
 export default function OperatorCard({ name, lang, rarity, portrait, icon, classIcon, className, branchIcon, branch, branchLang, tag, children }: {
@@ -21,23 +21,23 @@ export default function OperatorCard({ name, lang, rarity, portrait, icon, class
 }) {
   const sizes = '(max-width: 640px) 33vw, (max-width: 900px) 25vw, 180px';
   return <>
-    <div className="op-card" data-rarity={rarity ?? undefined}>
-      <div className="op-card-art" data-square={portrait ? undefined : ''}>
+    <span className="op-card" data-rarity={rarity ?? undefined}>
+      <span className="op-card-art" data-square={portrait ? undefined : ''}>
         {!portrait && <Image className="op-card-fill" src={icon} alt="" fill sizes={sizes} />}
         <Image src={portrait ?? icon} alt="" fill sizes={sizes} />
-      </div>
-      <div className="op-card-foot">
-        <p className="op-name op-card-name" lang={lang}>{name}</p>
-        {branch && <p className="op-card-branch" lang={branchLang}>{branch}</p>}
+      </span>
+      <span className="op-card-foot">
+        <span className="op-name op-card-name" lang={lang}>{name}</span>
+        {branch && <span className="op-card-branch" lang={branchLang}>{branch}</span>}
         {branchIcon && branch && <span className="op-card-branch-icon" aria-hidden="true"><OperatorGameIcon src={branchIcon} label={branch} size={24} /></span>}
-      </div>
-      <div className="op-card-head">
+      </span>
+      <span className="op-card-head">
         {classIcon && className && <span className="op-card-class" aria-hidden="true"><OperatorGameIcon src={classIcon} label={className} size={22} /></span>}
         {rarity ? <Rarity n={rarityLevel(rarity)} format="stars" className="op-card-stars" /> : null}
         {className && <span className="op-card-class-word">{className}</span>}
-      </div>
+      </span>
       {tag && <div className="op-card-tag">{tag}</div>}
-    </div>
+    </span>
     {children}
   </>;
 }

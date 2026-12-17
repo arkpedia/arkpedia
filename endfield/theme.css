@@ -31,6 +31,22 @@
   --scrim-ink-bright: #fcfcf8;
   --scrim-teal: var(--ef-yellow);
   --scrim-teal-dim: color-mix(in srgb, var(--ef-yellow) 14%, transparent);
+  /* The game's list card (components/GameCard.tsx): light in both themes, as in the game. */
+  --ef-card-paper: #fbfbf9;
+  --ef-card-ground: #ebebe8;
+  --ef-card-ground-2: #c9c9c5;
+  --ef-card-ink: #2c2c2a;
+  --ef-card-faint: #b9b9b4;
+  --ef-card-frame: #fdf3b4;
+  --ef-card-6: #ff7203;
+  --ef-card-5: #fcb90a;
+  --ef-card-4: #a06be0;
+  --ef-card-3: #3fa9dd;
+  --ef-physical: #85857f;
+  --ef-heat: #ee5a35;
+  --ef-electric: #eab000;
+  --ef-cryo: #1fb9b8;
+  --ef-nature: #86a92c;
   --panel-grad: var(--panel);
   --row-grad: var(--panel-2);
   --row-grad-hi: #35363a;
@@ -65,3 +81,7 @@
 }
 
 :root[data-edition="endfield"] ::selection { color: var(--ef-ink); background: var(--ef-yellow); }
+
+/* A list's card is its own frame, with its selection frame outside it (components/GameCard.tsx). */
+:root[data-edition="endfield"] .roster-card:has(> [data-ef-card]) { overflow: visible; border: 0; background: none; box-shadow: none; }
+:root[data-edition="endfield"] .roster-card > [data-ef-card] ~ .hint { margin: 6px 2px 0; }

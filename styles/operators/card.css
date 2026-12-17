@@ -17,6 +17,7 @@
   --rarity-4: var(--rarity-fill-4);
   --rarity-5: var(--rarity-fill-5);
   --rarity-6: var(--rarity-fill-6);
+  display: block;
   position: relative;
   aspect-ratio: 1 / 1.86;
   overflow: hidden;
@@ -30,11 +31,13 @@
 .op-card[data-rarity="4"] { --glow: var(--rarity-fill-4); }
 .op-card[data-rarity="5"] { --glow: var(--rarity-fill-5); }
 .op-card[data-rarity="6"] { --glow: var(--rarity-fill-6); }
-.op-card-art { position: absolute; inset: 0 0 12%; overflow: hidden; }
+/* Down to just under the line's low end, beside a one-line name: the foot covers the rest. */
+.op-card-art { position: absolute; inset: 0 0 22px; overflow: hidden; }
 .op-card-art img { object-fit: cover; object-position: 50% 0; }
-/* No portrait published yet: the square icon whole, over a blurred copy that fills the card. */
-.op-card-art[data-square] img { height: auto !important; aspect-ratio: 1; inset: 12% 0 auto !important; }
-.op-card-art[data-square] img.op-card-fill { height: 100% !important; aspect-ratio: auto; inset: 0 !important; filter: blur(14px) brightness(0.55); scale: 1.2; }
+/* No portrait published yet: the square icon whole, standing on the foot, its top edge faded into
+   a blurred copy that fills the card. */
+.op-card-art[data-square] img { height: auto !important; aspect-ratio: 1; inset: auto 0 0 !important; mask: linear-gradient(transparent, black 16%); -webkit-mask: linear-gradient(transparent, black 16%); }
+.op-card-art[data-square] img.op-card-fill { height: 100% !important; aspect-ratio: auto; inset: 0 !important; filter: blur(14px) brightness(0.55); scale: 1.2; mask: none; -webkit-mask: none; }
 
 /* The foot is as tall as its words and the line's fall across the card (21.3% of its width, the
    tangent of --slant), so a short name leaves no empty ground and no word crosses the line. One
@@ -98,15 +101,21 @@
    it for the pointer or the keyboard. It is always there for a screen reader. */
 .op-card-foot:has(> .op-card-branch) { translate: 0 15px; }
 .op-card-branch { height: 15px; line-height: 15px; opacity: 0; }
-a:focus-visible > .op-card > .op-card-foot:has(> .op-card-branch) { translate: none; }
-a:focus-visible > .op-card .op-card-branch { opacity: 1; }
-a:focus-visible > .op-card .op-card-stars { opacity: 0; }
-a:focus-visible > .op-card .op-card-class-word { clip-path: inset(0); }
+:is(a, button):focus-visible > .op-card > .op-card-foot:has(> .op-card-branch) { translate: none; }
+:is(a, button):focus-visible > .op-card .op-card-branch { opacity: 1; }
+:is(a, button):focus-visible > .op-card .op-card-stars { opacity: 0; }
+:is(a, button):focus-visible > .op-card .op-card-class-word { clip-path: inset(0); }
 @media (hover: hover) {
-  a:hover > .op-card > .op-card-foot:has(> .op-card-branch) { translate: none; }
-  a:hover > .op-card .op-card-branch { opacity: 1; }
-  a:hover > .op-card .op-card-stars { opacity: 0; }
-  a:hover > .op-card .op-card-class-word { clip-path: inset(0); }
+  :is(a, button):hover > .op-card > .op-card-foot:has(> .op-card-branch) { translate: none; }
+  :is(a, button):hover > .op-card .op-card-branch { opacity: 1; }
+  :is(a, button):hover > .op-card .op-card-stars { opacity: 0; }
+  :is(a, button):hover > .op-card .op-card-class-word { clip-path: inset(0); }
+}
+
+/* The name takes the teal with its card, as a roster tile's does (roster.css). */
+button:focus-visible > .op-card .op-card-name { color: var(--teal); }
+@media (hover: hover) {
+  button:hover > .op-card .op-card-name { color: var(--teal); }
 }
 
 /* The roster's grid of them. The card's own cut shape is its frame, so the link draws none. */
@@ -122,4 +131,38 @@ a:focus-visible > .op-card .op-card-class-word { clip-path: inset(0); }
   .op-card-branch-icon { width: 24px; height: 24px; left: 4px; top: -3px; }
   .op-card-branch-icon > * { scale: 0.72; }
   .op-card-foot { padding-inline: 6px; }
+}
+
+/* In a tile of its own shape (the home page's featured operators, styles/home/front.css, whose
+   button is the op-tile container) the card fills it, and its parts take the tile's scale. */
+@container op-tile (min-width: 0) {
+  .op-card { height: 100%; aspect-ratio: auto; }
+}
+/* A short wide tile crops the portrait: higher, so the face clears the foot. */
+@container op-tile (min-aspect-ratio: 3 / 5) {
+  .op-card-art:not([data-square]) img { object-position: 50% 15%; }
+}
+@container op-tile (max-width: 125px) {
+  .op-card .op-card-name { font-size: 12px; }
+  .op-card-foot { padding-inline: 5px; }
+  .op-card-class { width: 24px; height: 24px; }
+  .op-card-class > * { scale: 0.82; }
+  .op-card-class-word { left: 24px; height: 24px; padding-right: 6px; font-size: 11px; }
+  .op-card-head { gap: 3px; }
+  .op-card-stars { font-size: 12px; }
+  .op-card-branch-icon { width: 24px; height: 24px; left: 4px; top: -3px; }
+  .op-card-branch-icon > * { scale: 0.72; }
+  .op-card-branch { margin-left: -4px; font-size: 10px; letter-spacing: -0.02em; }
+}
+/* No room for a branch's name here, whole: the ring is the branch, and the tile's title names it. */
+@container op-tile (max-width: 100px) {
+  .op-card-branch { display: none; }
+  .op-card-foot:has(> .op-card-branch) { translate: none; }
+}
+@container op-tile (max-width: 80px) {
+  .op-card-class { width: 22px; height: 22px; }
+  .op-card-class-word { left: 22px; height: 22px; letter-spacing: -0.03em; }
+  .op-card .op-card-name { font-size: 11px; }
+  .op-card-stars { font-size: 9px; }
+  .op-card-class-word { padding-right: 2px; font-size: 10px; }
 }

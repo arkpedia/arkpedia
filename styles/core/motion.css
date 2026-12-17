@@ -1778,17 +1778,16 @@
   /* Portrait zoom: the square portrait comes forward inside its fixed crop (.avatar and the
      enemy tile clip it) as its card lifts or takes focus. Text and focus rings stay put, and
      the card's own translate and grid-flip transform are on the card, not the picture. */
-  :root:not([data-edition="endfield"]) :is(.roster-card .avatar > img, .front-featured-op-art img, .enemy-tile-art) {
+  :root:not([data-edition="endfield"]) :is(.roster-card .avatar > img, .enemy-tile-art) {
     transform-origin: 50% 40%;
     transition: scale var(--dur-2) var(--ease);
   }
-  :root[data-edition="endfield"] :is(.roster-card .avatar > img, .front-featured-op-art img, .enemy-tile-art) {
+  :root[data-edition="endfield"] :is(.roster-card .avatar > img, .enemy-tile-art) {
     transform-origin: 50% 40%;
     transition: scale var(--dur-1) linear;
   }
   .roster-card:focus-visible .avatar > img,
-  .roster-card:focus-visible .op-card-art > img,
-  .front-featured-op:focus-visible .front-featured-op-art img:not(.front-featured-op-fill),
+  :is(.roster-card, .front-featured-op):focus-visible .op-card-art > img,
   .enemy-tile:focus-visible .enemy-tile-art { scale: 1.055; }
 
   /* Wide art comes forward the same way, a little less: the Terminal's lead, the Exploration
@@ -1828,38 +1827,36 @@
      the class word, and the name takes the tile's teal. Arkpedia eases both; Endfield cuts,
      the plate's yellow top edge with it. The opened state is roster.css's, so under reduced
      motion it is there at once. */
-  :root:not([data-edition="endfield"]) :is(.roster-class-mark, .roster-plate) { transition: clip-path var(--dur-2) var(--ease); }
-  :root:not([data-edition="endfield"]) .front-featured-op-plate { transition: translate var(--dur-2) var(--ease); }
-  :root[data-edition="endfield"] .front-featured-op-plate { transition: translate var(--dur-1) linear; }
-  :root[data-edition="endfield"] :is(.roster-class-mark, .roster-plate) { transition: clip-path var(--dur-1) linear, box-shadow var(--dur-1) linear; }
-  /* The picture steps up as the plate opens over its foot, so the face stays in sight. */
-  :root:not([data-edition="endfield"]) .roster-card .avatar:has(> .roster-plate) > img { transition: scale var(--dur-2) var(--ease), translate var(--dur-2) var(--ease); }
-  :root[data-edition="endfield"] .roster-card .avatar:has(> .roster-plate) > img { transition: scale var(--dur-1) linear, translate var(--dur-1) linear; }
-  @media (hover: hover) {
-    .roster-card:is(:hover, :focus-visible) .avatar:has(> .roster-plate) > img { translate: 0 -8%; }
-  }
+  :root:not([data-edition="endfield"]) .roster-class-mark { transition: clip-path var(--dur-2) var(--ease); }
+  :root[data-edition="endfield"] .roster-class-mark { transition: clip-path var(--dur-1) linear, box-shadow var(--dur-1) linear; }
+  /* Endfield's card (endfield/components/GameCard.tsx): the picture comes forward, the class
+     and element open to their words, and the frame closes in on the card, all in its quick cut. */
+  [data-ef-card-art] > img { transform-origin: 50% 30%; transition: scale var(--dur-1) linear; }
+  [data-ef-card-word] { transition: clip-path var(--dur-1) linear; }
+  [data-ef-card]::after { transition: opacity var(--dur-1) linear, scale var(--dur-1) linear; }
+  a:focus-visible > [data-ef-card] [data-ef-card-art] > img { scale: 1.04; }
   /* The operator card (styles/operators/card.css): the picture comes forward, the class word
      opens, the foot slides up as the branch's name fades in, and a glint runs once down the glowing line. */
   .op-card-art > img { transform-origin: 50% 25%; transition: scale var(--dur-2) var(--ease); }
   .op-card-class-word { transition: clip-path var(--dur-2) var(--ease); }
   .op-card-foot { transition: translate var(--dur-2) var(--ease); }
   .op-card-branch { transition: opacity var(--dur-2) ease; }
-  .roster-card:focus-visible .op-card-foot::after { animation: op-card-glint 0.7s var(--ease); }
+  :is(.roster-card, .front-featured-op):focus-visible .op-card-foot::after { animation: op-card-glint 0.7s var(--ease); }
   @keyframes op-card-glint {
     from { translate: -100% -38%; opacity: 1; }
     to { translate: 100% 38%; opacity: 1; }
   }
-  :root:not([data-edition="endfield"]) .roster-card .op-name { transition: color var(--dur-1) ease; }
+  :root:not([data-edition="endfield"]) :is(.roster-card, .front-featured-op) .op-name { transition: color var(--dur-1) ease; }
   :root[data-edition="endfield"] .roster-card .op-name { transition: color var(--dur-1) linear; }
   @media (hover: hover) {
-    .roster-card:hover .op-card-foot::after { animation: op-card-glint 0.7s var(--ease); }
+    :is(.roster-card, .front-featured-op):hover .op-card-foot::after { animation: op-card-glint 0.7s var(--ease); }
     .events-row.is-live .events-row-main:hover .events-row-poster-wrap {
       translate: 0 -3px;
       box-shadow: var(--shadow-lift);
     }
+    a:hover > [data-ef-card] [data-ef-card-art] > img { scale: 1.04; }
     .roster-card:hover .avatar > img,
-    .roster-card:hover .op-card-art > img,
-    .front-featured-op:hover .front-featured-op-art img:not(.front-featured-op-fill),
+    :is(.roster-card, .front-featured-op):hover .op-card-art > img,
     .enemy-tile:hover .enemy-tile-art { scale: 1.055; }
     :is(.terminal-lead, .explore-hero, .stage-card, .skin-plan-card):not(.mapless):hover :is(.terminal-lead-art, .explore-hero-art, .stage-card-art, .skin-plan-art) img,
     :root[data-edition="endfield"] a:hover [data-ef-zoom] { scale: 1.045; }
