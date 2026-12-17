@@ -43,6 +43,14 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     at: LATEST_CHANGE,
     added: [{
+      title: 'Music overlays and controls for OBS',
+      detail: 'Open Stream overlay in the player’s ⋯ menu to choose a layout or play music directly in OBS with a control dock.',
+      href: '/music',
+    }],
+  },
+  {
+    at: '2026-12-17T16:00:00Z',
+    added: [{
       title: 'Endfield gacha simulator',
       detail: 'Pull on the open Endfield banners and weapon issues with the real rates, guarantees, free tens and rewards.',
       href: '/endfield/gacha-simulator',

@@ -1,0 +1,72 @@
+/* The same canvas scales with the OBS source and the in-player preview.
+   Fixed scrim tokens keep the text legible over light and dark footage. */
+.frame {
+  container-type: inline-size;
+  width: 100%;
+  aspect-ratio: 480 / 112;
+}
+.frame[data-layout='cover'] { aspect-ratio: 1; }
+.frame[data-layout='slim'] { aspect-ratio: 480 / 56; }
+.artwork {
+  display: flex;
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  color: var(--scrim-ink-bright);
+  background: color-mix(in srgb, var(--scrim-ground) 92%, transparent);
+  border-radius: var(--radius-control);
+}
+.cover {
+  width: auto;
+  height: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  flex: none;
+}
+.details {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  align-content: center;
+  padding-inline: 3.6cqw;
+  gap: 1.6cqw;
+}
+.credits { display: grid; gap: .65cqw; min-width: 0; }
+.credits b, .credits span {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.credits b { font: 700 5cqw/1.2 var(--font-body); }
+.credits span { font: 500 3.6cqw/1.2 var(--font-body); color: var(--scrim-ink); }
+.time {
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+  font: 500 2.8cqw/1.2 var(--font-mono);
+  color: var(--scrim-ink);
+}
+.seek {
+  flex: 1;
+  height: .8cqw;
+  background: var(--scrim-control-border);
+}
+.seek div { background: var(--scrim-teal); height: 100%; }
+
+[data-layout='slim'] .credits { display: flex; gap: 2.5cqw; align-items: baseline; }
+[data-layout='slim'] .credits b { font-size: 4cqw; flex-shrink: 1; }
+[data-layout='slim'] .credits span { font-size: 3.4cqw; flex-shrink: 2; }
+[data-layout='slim'] .time { position: absolute; inset: auto 0 0; }
+[data-layout='slim'] .time span { display: none; }
+
+[data-layout='cover'] .cover { width: 100%; }
+[data-layout='cover'] .details {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 21cqw 6cqw 5cqw;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--scrim-ground) 92%, transparent) 42%, var(--scrim-ground));
+}
+[data-layout='cover'] .credits b { font-size: 8cqw; }
+[data-layout='cover'] .credits span { font-size: 6cqw; }
+[data-layout='cover'] .time { font-size: 4.6cqw; margin-top: 2cqw; }
+[data-layout='cover'] .seek { height: 1.2cqw; }
