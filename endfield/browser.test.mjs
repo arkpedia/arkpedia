@@ -446,9 +446,10 @@ test('Endfield Archive art comes forward inside its crop under the pointer, and 
     if (reducedMotion === 'reduce') assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
     assert.deepEqual(await box(), rest);
     assert.equal(await art.evaluate(image => getComputedStyle(image.parentElement).overflow), 'hidden');
-    // The home's Versions poster is never animated.
+    // The home's Versions poster is never animated (the art of an open banner is).
     await page.goto('/');
-    await expect(page.locator('[data-ef-zoom]')).toHaveCount(0);
+    await expect(page.locator('img[width="1200"]')).toHaveCount(1);
+    await expect(page.locator('img[width="1200"][data-ef-zoom]')).toHaveCount(0);
   }
 });
 
@@ -702,10 +703,19 @@ for (const width of [1440, 390]) {
     // The last two rate-ups, still in the Chartered banner: named and linked, and smaller than the new one.
     const still = page.getByRole('list', { name: 'Earlier rate-up operators still available' });
     await expect(still).toHaveCount(1);
-    await expect(still.getByRole('listitem')).toHaveText(['Ardelia', 'Forerunner']);
-    await expect(still.getByRole('link', { name: 'Ardelia' })).toHaveAttribute('href', '/operators/ardelia');
-    const size = async list => (await list.locator('.avatar').first().boundingBox()).width;
+    await expect(still.getByRole('listitem')).toHaveText([/Ardelia/, /^Forerunner$/]);
+    await expect(still.getByRole('link', { name: /Ardelia/ })).toHaveAttribute('href', '/operators/ardelia');
+    const size = async list => (await list.locator('.front-featured-op').first().boundingBox()).width;
     assert.ok(await size(page.getByRole('list', { name: 'Rate-up operators' }).first()) >= 1.5 * await size(still));
+    // The tall cards of the Arknights home: the name opens on hover, and the roster portrait stands in for a missing one.
+    const card = page.getByRole('link', { name: /Perlica/ }).first();
+    const box = await card.boundingBox();
+    assert.ok(box.height >= 1.7 * box.width, `A tall card, not ${box.width} by ${box.height}`);
+    await expect.poll(() => card.locator('img').evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
+    const closed = await card.locator('.front-featured-op-plate').evaluate(plate => getComputedStyle(plate).translate);
+    assert.notEqual(closed, 'none');
+    await card.hover();
+    await expect(card.locator('.front-featured-op-plate')).toHaveCSS('translate', /^(none|0px)/);
     // An operator this build has no record of is named, with no dead link.
     await expect(page.getByText('Newcomer')).toBeVisible();
     await expect(page.getByRole('link', { name: /Newcomer/ })).toHaveCount(0);

@@ -101,7 +101,8 @@ Deploy www before this site when a change touches both: the export reads www's e
 - `data/endfield-events.json` has every version's banners and events, read from the official
   version notes by arkpedia-data's `endfield-events` stage. The home page shows the banners
   open now, each with three operators at most: whose rate is up, large, then (`earlier`) the
-  last two Chartered rate-ups still in the banner, small. `/calendar` draws a version as a
+  last two Chartered rate-ups still in the banner, small. Their cards (`OperatorTiles`) are the
+  Arknights home's `.front-featured-op`, with the game's tall headhunting portrait. `/calendar` draws a version as a
   timeline. "About" marks an end the notes give only as the end of the version.
 - Story art and operator story art contain images. For the interactive map use
   `/archive?section=maps`. It loads [SKPORT](https://game.skport.com/map/endfield?hg_media=skport&hg_link_campaign=tools)
@@ -135,7 +136,8 @@ Deploy www before this site when a change touches both: the export reads www's e
   (Music, below); this site publishes no music catalogue.
 - `endfield/stage-assets.mjs` copies only the referenced art, covers and chrome
   into the ignored `endfield/public/` directory, prunes stale image files and
-  fails on missing required records. Missing splash art falls back to the portrait.
+  fails on missing required records. Missing splash art and headhunting
+  portraits (`/endfield/gacha/<operatorId>.webp`) fall back to the portrait.
   The Endfield Industries emblem, navigation icons, weapon types, classes, elements,
   attributes and skill icons use game artwork. Skills match the table's exact skill ID.
   The image owner refreshes them with `scripts/sync_endfield_assets.py`.
