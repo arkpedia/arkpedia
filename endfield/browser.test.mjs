@@ -4,7 +4,19 @@ import { chromium, expect } from '@playwright/test';
 
 const baseURL = process.env.ENDFIELD_URL || 'http://127.0.0.1:3396';
 let browser;
-before(async () => { browser = await chromium.launch(); });
+// What every page asks www for (endfield/lib/live.ts). Unanswered unless a test answers it, so the
+// tests read the export's own records and never the live site.
+const live = /\/api\/(?:endfield\/|sponsor-campaigns)/;
+const answer = { headers: { 'access-control-allow-origin': '*' } };
+before(async () => {
+  browser = await chromium.launch();
+  const open = browser.newPage.bind(browser);
+  browser.newPage = async options => {
+    const page = await open(options);
+    await page.route(live, route => route.fulfill({ ...answer, status: 503 }));
+    return page;
+  };
+});
 after(async () => { await browser?.close(); });
 
 async function fits(page) {
@@ -24,7 +36,7 @@ for (const width of [1440, 390]) {
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       page.on('request', request => {
-        if (!request.url().startsWith('https://') || new URL(request.url()).origin === new URL(baseURL).origin) return;
+        if (!request.url().startsWith('https://') || new URL(request.url()).origin === new URL(baseURL).origin || live.test(request.url())) return;
         if (new URL(page.url()).pathname === '/' && request.resourceType() === 'image' &&
           request.url().startsWith('https://web-static.hg-cdn.com/') && !request.headers().referer) return;
         errors.push(request.url());
@@ -644,4 +656,92 @@ test('An expanded information panel retains usable Perlica thumbnails on narrow 
     await expect(button).toBeInViewport({ ratio: 1 });
   }
   await fits(page);
+});
+
+const both = instant => ({ asia: instant, americas: instant });
+const banner = (id, kind, name, start, end, operators, more = {}) => ({
+  id, group: 'headhunting', kind, name, start: both(start), end: both(end), operators, ...more,
+});
+const perlica = { name: 'Perlica', id: 'chr_0004_pelica' };
+const calendar = {
+  versions: [{
+    version: '9.1', title: 'A Test Version', start: '2030-03-01T04:00:00Z', end: '2030-04-12T22:00:00Z', endExpected: true,
+    notice: 'https://endfield.gryphline.com/en-us/news/1', cover: '',
+    entries: [
+      banner('rerun', 'RE-Factor Headhunting', 'Second Banner', '2030-03-01T04:00:00Z', '2030-04-12T22:00:00Z',
+        [{ name: 'Newcomer', id: 'chr_9999_new' }], { endExpected: true }),
+      banner('first', 'Chartered Headhunting', 'First Banner', '2030-03-01T04:00:00Z', '2030-03-20T16:59:00Z', [perlica]),
+      banner('later', 'Chartered Headhunting', 'Later Banner', '2030-03-20T17:00:00Z', '2030-04-12T22:00:00Z', [perlica]),
+      { id: 'event', group: 'event', kind: 'Challenge Event', name: 'A Long Event', start: both('2030-03-05T04:00:00Z'), end: both('2030-03-12T04:00:00Z') },
+    ],
+  }, { version: '9.0', title: 'The One Before', start: '2030-01-18T04:00:00Z', end: '2030-02-28T22:00:00Z', notice: '', cover: '', entries: [
+    banner('old', 'Chartered Headhunting', 'Old Banner', '2030-01-18T04:00:00Z', '2030-02-28T22:00:00Z', [perlica]),
+  ] }],
+};
+
+for (const width of [1440, 390]) {
+  test(`The home page and calendar show what www says is open at ${width}`, async t => {
+    const page = await browser.newPage({ baseURL, viewport: { width, height: 844 }, reducedMotion: 'reduce' });
+    t.after(() => page.close());
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.clock.setFixedTime(new Date('2030-03-10T12:00:00Z'));
+    await page.route(/\/api\/endfield\/events/, route => route.fulfill({ ...answer, json: calendar }));
+    await page.route(/\/api\/endfield\/news/, route => route.fulfill({ ...answer, json: { posts: [
+      { id: '9001', title: 'A post newer than this build', category: 'news', date: '2030-03-09', cover: '', url: 'https://endfield.gryphline.com/en-us/news/9001', sticky: false },
+      { id: '9002', title: 'Not an official link', category: 'news', date: '2030-03-09', cover: '', url: 'https://example.com/', sticky: false },
+    ] } }));
+    await page.goto('/');
+    const names = page.locator('main h3');
+    // The new operator's banner first; neither one over nor one to come.
+    await expect(names).toHaveText(['First Banner', 'Second Banner']);
+    await expect(page.getByRole('list', { name: 'Rate-up operators' }).first().getByRole('link', { name: /Perlica/ })).toHaveAttribute('href', '/operators/perlica');
+    // An operator this build has no record of is named, with no dead link.
+    await expect(page.getByText('Newcomer')).toBeVisible();
+    await expect(page.getByRole('link', { name: /Newcomer/ })).toHaveCount(0);
+    await expect(page.getByText('Ends in 10 days')).toBeVisible();
+    await expect(page.getByText('Ends in about 33 days')).toBeVisible();
+    await expect(page.getByRole('link', { name: /A post newer than this build/ })).toBeVisible();
+    await expect(page.getByText('Not an official link')).toHaveCount(0);
+    await fits(page);
+
+    await page.getByRole('link', { name: 'First Banner: dates and details' }).click();
+    const dialog = page.getByRole('dialog', { name: 'First Banner' });
+    await expect(dialog).toContainText('Mar 20, 11:59 server time');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(/\/calendar$/);
+    const board = page.getByRole('region', { name: 'Version 9.1 timeline' });
+    await expect(board.getByRole('button')).toHaveCount(4);
+    await expect(board.getByText('Now', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Coming up' }).locator('..').getByRole('button')).toHaveText([/Later Banner/]);
+    await fits(page);
+    await page.getByRole('combobox', { name: 'Version' }).click();
+    await page.getByRole('option', { name: /The One Before/ }).click();
+    await expect(page.getByRole('region', { name: 'Version 9.0 timeline' }).getByRole('button')).toHaveText([/Old Banner/]);
+    await expect(page.getByRole('heading', { name: 'Open now' })).toHaveCount(0);
+    assert.deepEqual(errors, []);
+  });
+}
+
+test('An Endfield ad shows in its own places, marked as one, and none is drawn without a campaign', async t => {
+  const page = await browser.newPage({ baseURL, viewport: { width: 1440, height: 844 }, reducedMotion: 'reduce' });
+  t.after(() => page.close());
+  await page.goto('/weapons');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.locator('.sponsored-slot')).toHaveCount(0);
+  const art = { image: new URL('/essential-icons/Arkpedia.webp', baseURL).href, width: 900, height: 200, alt: 'A test banner' };
+  const campaign = { id: 'test', sponsor: 'Sponsor', status: 'active', url: 'https://example.com/', placements: ['home', 'header'], startAt: null, endAt: null, ...art, mainArtwork: art };
+  const asked = [];
+  await page.route(/\/api\/sponsor-campaigns/, route => {
+    asked.push(new URL(route.request().url()).search);
+    return route.fulfill({ ...answer, json: { version: 1, campaigns: [{ ...campaign, edition: 'endfield' }, { ...campaign, id: 'arknights' }] } });
+  });
+  await page.reload();
+  const link = page.getByRole('link', { name: /A test banner \(sponsored link to Sponsor/ });
+  await expect(link).toHaveAttribute('rel', /sponsored/);
+  await expect(page.locator('[data-sponsor-campaign="arknights"]')).toHaveCount(0);
+  await page.goto('/');
+  await expect(page.locator('main .sponsored-slot--home')).toBeVisible();
+  assert.ok(asked.length && asked.every(search => search === '?edition=endfield'));
 });

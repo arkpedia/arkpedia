@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import type { SponsorCampaignTable } from './campaigns';
 
 /** One check for the entire page, including an open drawer. Keep the last
- * successful snapshot during a temporary network or storage failure. */
-export function useLiveCampaigns(enabled: boolean) {
+ * successful snapshot during a temporary network or storage failure. The Endfield site
+ * passes www's address: its campaigns are kept here. */
+export function useLiveCampaigns(enabled: boolean, endpoint = '/api/sponsor-campaigns') {
   const [table, setTable] = useState<SponsorCampaignTable>();
   useEffect(() => {
     if (!enabled) return;
@@ -20,7 +21,7 @@ export function useLiveCampaigns(enabled: boolean) {
       window.clearTimeout(timer);
       pending = true;
       try {
-        const response = await fetch('/api/sponsor-campaigns', { signal: controller.signal });
+        const response = await fetch(endpoint, { signal: controller.signal });
         if (!response.ok) return;
         const next: SponsorCampaignTable = await response.json();
         if (controller.signal.aborted) return;
@@ -45,6 +46,6 @@ export function useLiveCampaigns(enabled: boolean) {
       window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, [enabled]);
+  }, [enabled, endpoint]);
   return enabled ? table : undefined;
 }

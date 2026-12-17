@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
+import SponsoredSlot from '@/components/ui/SponsoredSlot';
 import XButton from '@/components/ui/XButton';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import SiteFooter from '@/components/layout/SiteFooter';
@@ -43,6 +44,7 @@ const groups: { label: string; items: Item[] }[] = [
 ];
 
 const quickLinks: Item[] = [
+  { href: '/calendar', label: 'Calendar', icon: 'versions' },
   { href: '/music', label: 'Music', icon: 'music' },
   { href: '/news', label: 'News', icon: 'news' },
 ];
@@ -172,7 +174,7 @@ export default function Navigation() {
         <EndfieldEditionSwitch place="drawer"><Brand /></EndfieldEditionSwitch>
         <XButton label="Close menu" onClick={() => setDrawer(false)} />
       </div>
-      <div className={styles.clock}><ServerClock variant="drawer" /></div>
+      <div className={styles.clock}><ServerClock variant="drawer" /><SponsoredSlot placement="mobile-menu" /></div>
       <nav className="mobile-nav-drawer-links" aria-label="Pages">
         {[groups[0], { label: 'More', items: quickLinks }, groups[1], about].map(({ label, items }) =>
           <div className="mobile-nav-group" key={label}>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
+import { artAt } from '../lib/calendar';
 import { categories, newsDate, newsSource, type NewsPost } from '../lib/news';
 import GameIcon from './GameIcon';
 import styles from './News.module.css';
@@ -17,7 +18,7 @@ export default function NewsCard({ post, compact = false, className }: { post: N
     data-ef-rule={compact ? '' : undefined}
     className={`${styles.card} ${compact ? styles.compact : 'card lift'}${className ? ` ${className}` : ''}`}>
     <span className={styles.cover} data-ef-rule={compact ? undefined : ''} aria-hidden="true">
-      {!failed && post.cover ? <ContentImg alreadyPinned src={post.cover} width={640} height={360} alt=""
+      {!failed && post.cover ? <ContentImg alreadyPinned src={artAt(post.cover, 640)} width={640} height={360} alt=""
         data-ef-zoom={compact ? undefined : ''}
         ref={image => { if (image?.complete && !image.naturalWidth) setFailed(true); }}
         onError={() => setFailed(true)} /> : <GameIcon kind="nav" value="news" />}

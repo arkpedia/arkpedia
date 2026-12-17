@@ -6,27 +6,24 @@ import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { ContentImg } from '@/components/content/ContentImage';
 import CatalogueLink from '@/components/ui/CatalogueLink';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
-import Rarity, { rarityLevel } from '@/components/ui/Rarity';
+import SponsoredSlot from '@/components/ui/SponsoredSlot';
 import styles from '../components/Home.module.css';
 import { featuredAlbums } from '../lib/search';
 import data from '@/data/endfield-tier-list.json';
 import { encodeAssetPath } from '@/lib/assets/assetUrl';
 import NewsCard, { NewsSource } from '../components/NewsCard';
 import GameIcon from '../components/GameIcon';
-import { readNews } from '../lib/reference';
-import { readOperators } from '../lib/catalogue';
-import { operatorPath } from '../lib/operators';
+import Banners from '../components/Banners';
+import { bannersOnly } from '../lib/calendar';
+import { readFaces } from '../lib/catalogue';
+import { useLiveCalendar, useLiveNews } from '../lib/live';
+import { readEvents, readNews } from '../lib/reference';
 import { archiveSections as sections } from '../lib/archive';
 
 export function getStaticProps() {
   const news = readNews();
-  const operators = readOperators().map(({ id, name, image, rarity, details }) => ({ id,
-    href: operatorPath(name), name, image, rarity, profession: details.profession, type: 'Operator',
-  }));
-  const spotlight = ['chr_0040_sweetpie', 'chr_0016_laevat', 'chr_0004_pelica', 'chr_0005_chen', 'chr_0013_aglina', 'chr_0006_wolfgd'];
   return { props: {
-    news: news.slice(0, 3),
-    featured: spotlight.flatMap(id => operators.filter(op => op.id === id)),
+    news: news.slice(0, 3), calendar: bannersOnly(readEvents()), faces: readFaces(),
     patches: [...data.patches].reverse(), version: data.dataVersion,
     music: featuredAlbums().slice(0, 3),
     archive: (['stories', 'maps', 'bosses', 'gamemodes'] as const).map(section => ({
@@ -103,7 +100,9 @@ function Heading({ name, href }: { name: string; href: string }) {
   </div>;
 }
 
-export default function Home({ patches, version, featured, music, archive, news }: HomeProps) {
+export default function Home({ patches, version, calendar: builtCalendar, faces, music, archive, news: builtNews }: HomeProps) {
+  const news = useLiveNews(builtNews).slice(0, 3);
+  const calendar = useLiveCalendar(builtCalendar);
   return <>
     <Head><title>Arknights: Endfield | Arkpedia</title></Head>
     <main id="main" className={`front-page-layout ${styles.home}`}>
@@ -115,20 +114,8 @@ export default function Home({ patches, version, featured, music, archive, news 
           {news.length ? news.map(post => <NewsCard key={post.id} post={post} compact />) : <NewsSource />}
         </section>
       </div>
-      <section className={`front-panel front-home-panel ${styles.operators}`}>
-        <Heading name="Featured operators" href="/operators" />
-        <div className={styles.tiles}>
-          {featured.map(op => <CatalogueLink key={op.href} href={op.href} className="card roster-card">
-            <div className={`avatar tier-${op.rarity}`}>
-              <ContentImg alreadyPinned src={op.image} alt="" width={160} height={160} />
-            </div>
-            <span className={styles.name}>
-              <span className="entity-title entity-title-xs entity-title-name">{op.name}</span>
-              <span className="hint"><Rarity n={rarityLevel(op.rarity)} /> {op.profession}</span>
-            </span>
-          </CatalogueLink>)}
-        </div>
-      </section>
+      <Banners calendar={calendar} faces={faces} />
+      <SponsoredSlot placement="home" className={`front-panel front-home-panel ${styles.sponsor}`} />
       <section className="front-panel front-home-panel">
         <Heading name="Archive" href="/archive" />
         <div className={styles.archiveGrid}>

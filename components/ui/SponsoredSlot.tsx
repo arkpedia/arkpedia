@@ -68,7 +68,7 @@ function useTurn(ref: React.RefObject<HTMLElement | null>, campaigns: SponsorCam
   const current = campaigns[turn % count];
   const seconds = (isRotationSlot(placement) && table?.rotations?.[placement]?.find(entry => entry.id === current?.id)?.seconds) || defaultTurnSeconds;
   const nextImage = campaigns[(turn + 1) % count]?.image;
-  const nextUrl = nextImage && (nextImage.startsWith('https://') ? nextImage : contentUrl(nextImage));
+  const nextUrl = nextImage && (/^https?:\/\//.test(nextImage) ? nextImage : contentUrl(nextImage));
   useEffect(() => {
     const slot = ref.current;
     if (count < 2 || !slot || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -118,7 +118,7 @@ export default function SponsoredSlot({ placement, className = '' }: { placement
   const alt = copy(campaign.id, 'alt', campaign.alt);
   const art = failed === campaign.image
     ? <span className="sponsored-slot-fallback">{t('sponsor.fallback', { sponsor: campaign.sponsor })}</span>
-    : <ContentImg alreadyPinned={campaign.image.startsWith('https://')} src={campaign.image} alt={alt.text} lang={alt.lang} width={campaign.width} height={campaign.height} referrerPolicy="no-referrer" onError={() => setFailed(campaign.image)} />;
+    : <ContentImg alreadyPinned={/^https?:\/\//.test(campaign.image)} src={campaign.image} alt={alt.text} lang={alt.lang} width={campaign.width} height={campaign.height} referrerPolicy="no-referrer" onError={() => setFailed(campaign.image)} />;
   // Arkpedia's own banner is not an advertisement: no "Ad" tag, and it opens in this tab.
   const tag = own ? null : <span className="sponsored-slot-tag">{t('sponsor.tag')}</span>;
   return (

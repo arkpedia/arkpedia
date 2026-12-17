@@ -8,6 +8,7 @@ import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import { useQueryRecord } from '@/lib/hooks/useQueryState';
 import NewsCard, { NewsSource } from '../components/NewsCard';
 import { categories, filterNews, type NewsPost } from '../lib/news';
+import { useLiveNews } from '../lib/live';
 import { readNews } from '../lib/reference';
 import styles from '../components/News.module.css';
 
@@ -19,7 +20,8 @@ const defaults = { category: 'all', q: '' };
 const tabs = Object.entries({ all: 'All', ...categories }).map(([value, label]) => ({ value, label }));
 const batch = 12;
 
-export default function News({ posts }: { posts: NewsPost[] }) {
+export default function News({ posts: built }: { posts: NewsPost[] }) {
+  const posts = useLiveNews(built);
   const [filters, update] = useQueryRecord(defaults);
   const hold = useSwitchHold('news');
   const [shown, setShown] = useState(batch);

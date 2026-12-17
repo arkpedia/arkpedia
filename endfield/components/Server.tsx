@@ -18,7 +18,7 @@ const preference = createLocalStore<Server>('arkpedia-endfield-server', 'endfiel
 
 // The reader's own switch, not the store: a stored server arriving at hydration, or from
 // another tab, changes the times without the re-sync blink (lib/ui/clockSync.ts).
-function choose(server: Server) {
+export function choose(server: Server) {
   preference.write(server);
   replayClockSync();
 }
@@ -32,6 +32,9 @@ export function ServerProvider({ children }: { children: ReactNode }) {
   const now = useReaderClock(0, { tickMs: 1000, onFocus: true });
   return <Clock.Provider value={{ server, time: now ? serverTime(now, server) : null }}>{children}</Clock.Provider>;
 }
+
+/** The reader's game server, for a page whose times depend on it. The default until hydration. */
+export const useServer = () => preference.use()[0];
 
 export function ServerClock({ variant = 'bar' }: { variant?: 'bar' | 'mobile' | 'drawer' }) {
   const { server, time } = useContext(Clock);
@@ -54,7 +57,7 @@ export function ServerClock({ variant = 'bar' }: { variant?: 'bar' | 'mobile' | 
   </button>;
 }
 
-const options = (Object.keys(servers) as Server[]).map(value => ({
+export const serverOptions = (Object.keys(servers) as Server[]).map(value => ({
   value,
   label: <span className="site-server-option">{servers[value].name}<span className="site-server-zone">{serverZone(value)}</span></span>,
 }));
@@ -67,7 +70,7 @@ function Preferences() {
   const toggleTheme = () => switchTheme(next, { themeColor: THEME_COLOR[next], render: () => setLight(next === 'light') });
   return <>
     <p className="label-tag">Game server</p>
-    <SegmentedControl label="Game server" className="site-server-options" options={options} value={server} onChange={choose} />
+    <SegmentedControl label="Game server" className="site-server-options" options={serverOptions} value={server} onChange={choose} />
     <dl className="site-server-times">
       <dt>Server time</dt><dd>{time?.clock} {serverZone(server)}</dd>
       <dt>Daily reset</dt><dd>{resetTime} ({time?.remaining})</dd>

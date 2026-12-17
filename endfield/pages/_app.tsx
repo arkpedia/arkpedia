@@ -2,7 +2,7 @@ import { watchPrivacyWithdrawal } from '@/lib/privacy/preferences';
 import type { AppProps } from 'next/app';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
@@ -22,21 +22,30 @@ import '@/styles/search/search.css';
 import '@/styles/operators/roster.css';
 import '@/styles/operators/operator-detail.css';
 import '@/styles/home/front.css';
+import '@/styles/ui/sponsored-slot.css';
 import '@/styles/core/motion.css';
 import '../theme.css';
 import styles from '../components/Edition.module.css';
 import { watchRouteMotion } from '@/lib/nav/routeMotion';
 import { watchScrollRestoration } from '@/lib/nav/scrollRestoration';
 import { watchImageArrivals } from '@/lib/ui/imageArrival';
+import { ContentTablesContext } from '@/lib/content/context';
+import { useLiveCampaigns } from '@/lib/sponsors/useLiveCampaigns';
 import Navigation, { Footer } from '../components/Navigation';
+import { wwwApi } from '../lib/live';
 
 // A fresh visit to the same operator can come from a different filtered list.
 // Preserve the exact source for the Back link, including across skill changes.
 const sources = new Map([['/', 'Home'], ['/operators', 'Operators'], ['/archive', 'Archive']]);
 const returnKey = 'endfield:operator-return';
 
+const campaigns = wwwApi('/api/sponsor-campaigns?edition=endfield');
+
 export default function EndfieldApp({ Component, pageProps }: AppProps) {
   const router = useRouter();
+  // The banners Admin keeps for this site. None are in the export: a campaign starts and ends on its own.
+  const sponsors = useLiveCampaigns(true, campaigns);
+  const tables = useMemo(() => sponsors ? { 'sponsor-campaigns': sponsors } : {}, [sponsors]);
   const [operatorReturn, setOperatorReturn] = useState({ href: '/operators', label: 'Operators' });
   useEffect(() => watchPrivacyWithdrawal(), []);
   useEffect(() => watchImageArrivals(document), []);
@@ -70,7 +79,7 @@ export default function EndfieldApp({ Component, pageProps }: AppProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => watchRouteMotion(router), [router.events]);
 
-  return <>
+  return <ContentTablesContext.Provider value={tables}>
     <Head>
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <meta name="description" key="description" content="Browse Arknights: Endfield news, operators, equipment, maps, story artwork and music on Arkpedia." />
@@ -85,5 +94,5 @@ export default function EndfieldApp({ Component, pageProps }: AppProps) {
       </div>
       <Footer />
     </div>
-  </>;
+  </ContentTablesContext.Provider>;
 }

@@ -17,6 +17,17 @@ export function newestFirst(posts: NewsPost[]) {
   return [...posts].sort((a, b) => b.date.localeCompare(a.date));
 }
 
+/** Posts as a page may use them, newest first: a link only to the official site, a cover only from
+ *  its image host. Anything else is left out, so one bad record cannot take the page with it. */
+export function cleanNews(posts: unknown[]): NewsPost[] {
+  return newestFirst(posts.flatMap(value => {
+    const post = value as NewsPost;
+    if (!post || !/^\d+$/.test(post.id) || !post.title || !/^\d{4}-\d{2}-\d{2}$/.test(post.date) || !Object.hasOwn(categories, post.category)
+      || !post.url?.startsWith('https://endfield.gryphline.com/')) return [];
+    return [{ ...post, cover: post.cover?.startsWith('https://web-static.hg-cdn.com/') ? post.cover : '' }];
+  }));
+}
+
 export function filterNews(posts: NewsPost[], category: string, query: string) {
   const term = foldForSearch(query);
   return posts.filter(post => (category === 'all' || post.category === category) &&

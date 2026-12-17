@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import type { OperatorRecord } from './records';
 import { resolve } from 'node:path';
-import { newestFirst, type NewsPost } from './news';
+import { readCalendar, type Calendar } from './calendar';
+import { cleanNews, type NewsPost } from './news';
 import { potentialUrl, type PotentialArt } from './media';
 
 export interface OperatorProfile {
@@ -65,11 +66,17 @@ export function readOperatorRecord(id: string) {
 
 export function readNews(): NewsPost[] {
   const posts = snapshot<{ posts: NewsPost[] }>('endfield-news.json')?.posts ?? [];
-  return newestFirst(posts).map(post => {
-    if (!/^\d+$/.test(post.id) || new URL(post.url).origin !== 'https://endfield.gryphline.com') {
-      throw new Error(`Invalid official news link for ${post.id}`);
-    }
-    const cover = post.cover?.startsWith('https://web-static.hg-cdn.com/') ? post.cover : '';
-    return { ...post, cover };
-  });
+  const clean = cleanNews(posts);
+  // The build is the place to hear about a bad record: a reader's page only leaves it out.
+  if (clean.length !== posts.length) {
+    const bad = posts.find(post => !clean.some(({ id }) => id === post.id));
+    throw new Error(`Invalid official news record ${bad?.id}`);
+  }
+  return clean;
+}
+
+/** Null before the importer's first endfield-events run: the pages then wait for www's copy. */
+export function readEvents(): Calendar | null {
+  const value = snapshot<Calendar>('endfield-events.json');
+  return value && readCalendar(value);
 }

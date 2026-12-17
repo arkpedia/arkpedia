@@ -7,7 +7,8 @@ on www (Music, below).
 Its document has a dedicated Endfield palette in `endfield/theme.css`. The light
 and dark browser chrome colors match the page backgrounds in `endfield/lib/theme.ts`.
 Its static export contains only the Endfield routes and their local media. It has no
-accounts, APIs, live schedule, polls, analytics or deployment binding to the main site.
+accounts, APIs of its own, polls, analytics or deployment binding to the main site. Its news,
+banners, event calendar and ads are refreshed in the browser from www (Live records, below).
 
 ## Moving to arkpedia.net/endfield
 
@@ -56,12 +57,36 @@ at `/operators` and `/operators/perlica.html` at `/operators/perlica`, preserve
 `/_next/` assets and data, and use `404.html` for missing routes. These commands
 make no DNS or publication changes.
 
+## Live records
+
+The export holds the records it was built with, so it is complete without www. Each page then
+asks www for the current copy and draws that instead (`endfield/lib/live.ts`): when it opens,
+and when a tab left open for five minutes is returned to. A failed read, or a copy older than
+the page's own, changes nothing.
+
+| Read | Serves | Where it comes from |
+| --- | --- | --- |
+| `/api/endfield/news` | the official posts | `data/endfield-news.json` in the published data release |
+| `/api/endfield/events` | versions, banners and events | `data/endfield-events.json` in the published data release |
+| `/api/sponsor-campaigns?edition=endfield` | the Endfield site's ads | Admin's Campaigns, its Endfield side |
+
+`pages/api/endfield/[record].ts` answers any origin and reads no cookie. The importer starts
+within the hour of a new official post, so a post or banner shows here once that data release is
+published. A new operator's portrait and page still need a rebuild: until then a banner shows
+the official art and the operator's name.
+
+An ad is for one site. `edition: 'endfield'` on a campaign puts it on this one, with the
+homepage, page header and phone menu as its places and fixed dates only. Every other campaign
+is Arkpedia's and never shows here.
+
+Deploy www before this site when a change touches both: the export reads www's endpoints.
+
 ## Data and scope
 
 - Open site search from the header with the search button, `/`, Ctrl+K or Command+K.
   The standalone index `endfield-search.json` loads on demand and covers operators,
   skills, voice actors, equipment, albums and archive records. The home version
-  carousel starts with the catalogue version. It makes no live schedule claim.
+  carousel starts with the catalogue version.
 - Desktop navigation uses the Arkpedia menu groups. On phones the menu opens
   in a left drawer. Settings retains the local theme and server choice. The
   server clock toggles between Americas / Europe (UTC−5) and Asia (UTC+8).
@@ -72,8 +97,11 @@ make no DNS or publication changes.
   headlines and categories, loads cards in batches and links to original articles.
   Dates are UTC. Covers load lazily from Gryphline without a referrer, with a local
   news icon for missing or blocked covers. Older snapshots link to the source directly.
-  To refresh, run `npm run endfield-news:refresh` in `arkpedia-data/importer/`,
-  validate and hydrate the updated source snapshot, then rebuild this site.
+  New posts arrive without a rebuild (Live records, below).
+- `data/endfield-events.json` has every version's banners and events, read from the official
+  version notes by arkpedia-data's `endfield-events` stage. The home page shows the banners
+  open now with their rate-up operators, three at most. `/calendar` draws a version as a
+  timeline. "About" marks an end the notes give only as the end of the version.
 - Story art and operator story art contain images. For the interactive map use
   `/archive?section=maps`. It loads [SKPORT](https://game.skport.com/map/endfield?hg_media=skport&hg_link_campaign=tools)
   only when opened. The map's own marker selection persists in full screen.

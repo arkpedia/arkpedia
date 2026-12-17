@@ -43,6 +43,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     at: LATEST_CHANGE,
     added: [{
+      title: 'Endfield banners and event calendar',
+      detail: 'The Endfield site shows the open banners with their rate-up operators, and a timeline of every version.',
+    }, {
       title: 'Hop over to Arkpedia Endfield',
       detail: 'Press Beta beside the Arkpedia name and the Endministrator pops out; press them to switch sites.',
     }, {

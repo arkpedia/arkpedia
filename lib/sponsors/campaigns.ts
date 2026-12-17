@@ -1,3 +1,4 @@
+import { SITE_EDITION, type Edition } from '../edition/editions';
 import { isRotationSlot, rotationTurns, type RotationTurn, type RotationSlot } from './rotation';
 
 /**
@@ -37,6 +38,9 @@ export interface SponsorCampaign extends SponsorArtwork {
   startAt: string | null;
   endAt: string | null;
   placements: SponsorPlacement[];
+  /** Which of Arkpedia's sites shows it. Arkpedia (Arknights) unless it says endfield: a campaign is
+   *  for one game's readers, never both. Endfield has no Support page and no event schedule here. */
+  edition?: 'endfield';
   /** The confirmed Global event window supplies both dates during content preparation. */
   eventActivityId?: string;
   /** An armed event campaign keeps this campaign running until the confirmed handoff. */
@@ -101,6 +105,11 @@ export function checkSponsorCampaigns(value: unknown): SponsorCampaignTable {
     if (c.endAt !== null && !isSponsorInstant(c.endAt)) fail('endAt must be an ISO instant with a timezone, or null');
     if (isSponsorInstant(c.startAt) && isSponsorInstant(c.endAt) && Date.parse(c.startAt) >= Date.parse(c.endAt)) fail('endAt must be after startAt');
     if (!Array.isArray(c.placements) || !c.placements.length || !c.placements.every(p => (SPONSOR_PLACEMENTS as readonly unknown[]).includes(p))) fail(`placements must list one or more of ${SPONSOR_PLACEMENTS.join(', ')}`);
+    if (c.edition !== undefined) {
+      if (c.edition !== 'endfield') fail('edition must be endfield, or left out for Arkpedia');
+      else if (Array.isArray(c.placements) && c.placements.includes('support')) fail('the Endfield site has no Support page');
+      if (c.eventActivityId !== undefined) fail('an Endfield campaign needs its own dates, not an Arknights event');
+    }
     checkArtwork(c, fail);
     if (c.mainArtwork != null) checkArtwork(c.mainArtwork, problem => fail(`mainArtwork: ${problem}`));
     if (c.mobileArtwork !== undefined) {
@@ -121,6 +130,9 @@ export function checkSponsorCampaigns(value: unknown): SponsorCampaignTable {
   return { version: 1, campaigns };
 }
 
+/** The site a campaign is for. */
+export const campaignEdition = (campaign: Pick<SponsorCampaign, 'edition'>): Edition => campaign.edition ?? 'arknights';
+
 const inWindow = (campaign: SponsorCampaign, nowMs: number) =>
   (campaign.startAt === null || nowMs >= Date.parse(campaign.startAt)) && (campaign.endAt === null || nowMs < Date.parse(campaign.endAt));
 
@@ -130,12 +142,14 @@ const inWindow = (campaign: SponsorCampaign, nowMs: number) =>
  * Readers get every listed campaign that is active, linked and inside its window; a
  * placement with more than one takes turns (components/ui/SponsoredSlot). `drafts` (local
  * development and preview builds only) also admits draft campaigns, linked or not and
- * whatever their dates, so the artwork can be reviewed in place.
+ * whatever their dates, so the artwork can be reviewed in place. Only the site's own
+ * campaigns: an Endfield one never shows on Arkpedia, nor the other way round.
  */
-export function sponsorCampaignsFor(table: SponsorCampaignTable, slot: SponsorSlot, nowMs: number | null, drafts = false): SponsorCampaign[] {
+export function sponsorCampaignsFor(table: SponsorCampaignTable, slot: SponsorSlot, nowMs: number | null, drafts = false, edition: Edition = SITE_EDITION): SponsorCampaign[] {
   const mobile = slot === 'mobile-menu';
   const placement = mobile ? 'header' : slot;
   const eligible = table.campaigns.filter(campaign => {
+    if (campaignEdition(campaign) !== edition) return false;
     if (!campaign.placements.includes(placement) || (slot === 'home' && campaign.mainArtwork === null)) return false;
     if (campaign.status === 'draft') return drafts;
     if (campaign.status !== 'active' || !campaign.url || campaign.eventActivityId) return false;

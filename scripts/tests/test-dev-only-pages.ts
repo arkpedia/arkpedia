@@ -96,6 +96,9 @@ const CALLED_BY_WORKFLOWS: Record<string, string> = {
  *  so a renamed or dropped caller fails here. */
 const NAMED_AS_ADDRESSES: Record<string, string> = {
   'pages/api/sponsor-art/[id].ts': 'lib/dashboard/campaignStore.ts',
+  // Both sites read the ads through one hook, the Endfield site and its records from its own origin.
+  'pages/api/sponsor-campaigns.ts': 'lib/sponsors/useLiveCampaigns.ts',
+  'pages/api/endfield/[record].ts': 'endfield/lib/live.ts',
   // Calendar clients subscribe to the address; the browser also downloads its snapshot.
   'pages/api/calendar.ics.ts': 'components/schedule/CalendarSubscription.tsx',
   // Better Auth's SDK builds sign-in, callback, session and linking addresses.
