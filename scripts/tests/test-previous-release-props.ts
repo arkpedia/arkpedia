@@ -274,6 +274,8 @@ const DATA_ONLY: Record<string, Record<string, string>> = {
     '.ongoingEvents[].timingSource': "optional source for the exact event window; older records can derive provenance from the regional calendar",
     '.ongoingEvents[].releaseTiming': 'optional event-time provenance; old records use their source or forecast note until refreshed',
     '.upcomingEvents[].releaseTiming': 'the same optional provenance for the next event',
+    '.upcomingEvents[].priorEstimate': "the estimate a datamined Global window replaced, kept so the importer can put it back (sync-regional-schedules.mjs, in arkpedia-data); no page reads it",
+    '.ongoingEvents[].priorEstimate': 'the same importer record, once such an event has opened',
     // Which outfits are on sale depends on the day's windows, and two optional outfit fields come
     // with only some outfits: on 2026-10-20 Global's own Outfit Store windows (#585) listed the
     // anniversary's 28, some with these, where the release's 3 had neither. SkinsCarousel reads
@@ -310,6 +312,7 @@ const DATA_ONLY: Record<string, Record<string, string>> = {
     '.events[].crisisSeasonId': 'optional importer key for matching Contingency Contract seasons in regional schedules. The page uses the compiled windows and never reads this key',
     '.eventRows[].releaseTiming': 'optional date provenance; older rows fall back to the regional window, the event source or the legacy prediction flag',
     '.events[].global.releaseTiming': 'optional provenance for calendar records, derivable from their source when absent',
+    '.events[].global.priorEstimate': "the estimate a datamined Global window replaced, kept for the importer (as on / above); no page reads it",
     '.events[].global.status': 'optional announcement or client status on banner records; older records fall back to their source and dates',
     '.events[].linkedSkinNames': 'optional run-specific inventory; older releases safely use strict edition-aware matching until their content refresh',
     '.operators[].portraitPending': 'optional publication status while a new portrait is pending; older releases retain their existing portrait rendering',
