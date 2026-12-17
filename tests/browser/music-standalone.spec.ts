@@ -12,6 +12,9 @@ const sample = ['7-bzQIqT2to', 'TT5ZZs9ioRM', 'd3jylNWjb3k'];
 async function openSetup(page: Page, theme: string) {
   await page.addInitScript(({ theme, sample }) => {
     localStorage.setItem('theme', theme);
+    localStorage.setItem('arkpedia:privacy:v1', JSON.stringify({
+      version: 1, analytics: false, externalMedia: false, externalMediaChosen: true, savedAt: Date.now(),
+    }));
     localStorage.setItem('arkpedia.music-playlists.v1', JSON.stringify([
       { id: 'mix', name: 'Stream mix', tracks: sample },
       { id: 'solo', name: 'One track', tracks: sample.slice(1, 2) },
@@ -22,7 +25,7 @@ async function openSetup(page: Page, theme: string) {
       writeText: (url: string) => { sessionStorage.setItem('copied', url); },
     } });
   }, { theme, sample });
-  await stubYouTube(page);
+  await stubYouTube(page, 'allow', { mediaConsent: false, dataSaver: false });
   await page.goto('/music?view=library');
   await button(page, 'More player actions').click();
   await button(page, 'Stream overlay').click();
@@ -40,6 +43,58 @@ async function copy(page: Page, type: 'source' | 'dock') {
   return page.evaluate(() => sessionStorage.getItem('copied')!);
 }
 
+test('fresh setup retries library metadata without granting or starting external media', async ({ page }, info) => {
+  await page.addInitScript(() => localStorage.removeItem('arkpedia:privacy:v1'));
+  const media: string[] = [];
+  await page.route(/youtube(?:-nocookie)?\.com|ytimg\.com|music-audio\/|monster-siren\.|hycdn\.cn/, route => {
+    media.push(new URL(route.request().url()).hostname);
+    return route.abort();
+  });
+  await page.goto('/music?view=library');
+  for (const name of ['Music playback choice', 'Usage statistics choice']) {
+    await page.getByRole('region', { name }).getByRole('button', { name: 'No thanks', exact: true }).click();
+  }
+  const privacy = await page.evaluate(() => localStorage.getItem('arkpedia:privacy:v1'));
+  expect(JSON.parse(privacy!)).toMatchObject({ externalMedia: false });
+  await expect(page.locator('.music-library-row').first()).toBeVisible();
+  // The Library page loaded independently. Stall the setup's own request, then
+  // fail both the release catalogue and its bundled fallback.
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  const catalogue = /\/music-catalogue\.json(?:\?|$)/;
+  await page.route(catalogue, async route => {
+    await pending;
+    await route.fulfill({ status: 503, body: '' });
+  });
+  await button(page, 'More player actions').click();
+  await button(page, 'Stream overlay').click();
+  await button(page, 'Standalone').click();
+  const dialog = page.getByRole('dialog', { name: 'Stream overlay' });
+  const create = button(page, 'Create OBS links');
+  try {
+    await expect(dialog).toContainText('Loading music library');
+    await expect(dialog).not.toContainText('No Monster Siren recordings');
+    await expect(create).toBeDisabled();
+  } finally { release(); }
+  await expect(dialog.getByRole('alert')).toContainText('Could not load the music catalogue');
+  await expect(create).toBeDisabled();
+  await page.unroute(catalogue);
+  await button(page, 'Reload library').click();
+  await expect(dialog).toContainText('Speed of Light');
+  await expect(dialog.getByRole('combobox', { name: 'Music for OBS' })).toContainText('Music library');
+  await expect(create).toBeEnabled();
+  if (process.env.ARKPEDIA_QA_CAPTURE) await page.screenshot({ path: `${process.env.ARKPEDIA_QA_CAPTURE}/fresh-${info.project.name}.png`, scale: 'css' });
+  await dialog.getByRole('checkbox', { name: 'Stream-safe' }).uncheck();
+  await expect(create).toBeEnabled();
+  await create.click();
+  await expect(button(page, 'Copy source URL')).toBeVisible();
+  await button(page, 'Revoke links').click();
+  await expect(create).toBeEnabled();
+  await expect(page.locator('iframe, audio[data-music-audio]')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('arkpedia:privacy:v1'))).toBe(privacy);
+  expect(media).toEqual([]);
+});
+
 for (const theme of ['dark', 'light']) {
   test(`standalone OBS controls playback after the player and dock close (${theme})`, async ({ page, browser, context }, info) => {
     test.setTimeout(100_000);
@@ -48,6 +103,7 @@ for (const theme of ['dark', 'light']) {
     const mobile = info.project.name === 'mobile';
     const fallback = mobile && theme === 'light';
     await openSetup(page, theme);
+    await expect(button(page, 'Create OBS links')).toBeEnabled();
     await choose(page, 'Unavailable');
     await expect(button(page, 'Create OBS links')).toBeDisabled();
     await choose(page, 'Excluded');
