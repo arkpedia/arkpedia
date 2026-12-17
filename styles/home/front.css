@@ -509,13 +509,14 @@ button.front-events-dot {
 
 /* The selected banner's rate-up operators, as portrait tiles at the foot of its panel. The
    count is the banner's, not a design constant (an upcoming pool lists three, Joint Operation
-   ten, Orienteering twelve), so the lineup has one height and every lineup fills it: each rarity
-   in rows of its own, the 6★ ones first and larger. A pick moves nothing. */
+   ten, Orienteering twelve), so the lineup has one height and every lineup fills it with tall
+   portraits, the 6★ ones first and larger: up to six in one row, more with each rarity in rows
+   of its own. A pick moves nothing. */
 .front-featured-lineup { display: flex; flex-direction: column; margin-top: 10px; }
 /* A line between the banner and who is in it. */
 .front-gacha-info:has(+ .front-featured-lineup) { padding-bottom: 10px; border-bottom: 1px solid var(--line-soft); }
-.front-featured-lineup[data-listed] { height: 364px; }
-.front-featured-lineup[data-returning] { height: 460px; }
+.front-featured-lineup[data-listed] { height: 332px; }
+.front-featured-lineup[data-returning] { height: 428px; }
 /* The note that stands in for a lineup, in the middle of the room the lineups take. */
 .front-featured-note { margin: auto; text-align: center; }
 .front-featured-ops {
@@ -607,13 +608,21 @@ button.front-events-dot {
   .front-featured-rarity { flex-grow: calc(var(--rows-narrow) * var(--big)); }
   .front-featured-ops[data-rows] .front-featured-op-art:not([data-square]) img { object-position: 50% 15%; }
 }
-/* Four or fewer stand side by side at any width, the first rarity's tiles wider... */
-.front-featured-ops[data-short] { flex-direction: row; }
-.front-featured-ops[data-short] > .front-featured-rarity { flex: calc(var(--count) * var(--big)) 1 0; max-width: calc(var(--count) * 260px); }
-/* ...and up to six on a tablet's whole width. */
+/* Up to six stand in one row, the first rarity's a third wider: two or three to a row would
+   be squares. A narrow panel has no width for five, so there each rarity keeps its own rows,
+   in a taller lineup. */
+.front-featured-ops:not([data-rows]) { flex-direction: row; justify-content: center; }
+.front-featured-ops:not([data-rows]) > .front-featured-rarity { flex: calc(var(--count) * (1 + (var(--big) - 1) * 0.7)) 1 0; max-width: calc(var(--count) * 200px); }
+@container featured (max-width: 420px) {
+  .front-featured-lineup[data-listed] { height: 470px; }
+  .front-featured-lineup[data-returning] { height: 566px; }
+  .front-featured-ops:not([data-rows], [data-short]) { flex-direction: column; }
+  .front-featured-ops:not([data-rows], [data-short]) > .front-featured-rarity { flex: calc(var(--rows-narrow) * var(--big)) 1 0; max-width: none; }
+}
+/* A tablet's whole width: taller with it, or two rows of wide tiles would be squares. */
 @container featured (min-width: 600px) {
-  .front-featured-ops:not([data-rows]) { flex-direction: row; }
-  .front-featured-ops:not([data-rows]) > .front-featured-rarity { flex: calc(var(--count) * var(--big)) 1 0; }
+  .front-featured-lineup[data-listed] { height: 440px; }
+  .front-featured-lineup[data-returning] { height: 536px; }
 }
 @container featured (max-width: 300px) {
   .front-featured-ops[data-rows] .front-featured-op-name { font-size: 11px; }
