@@ -522,8 +522,12 @@ test.describe('cards lift, and only by paint', () => {
         const lifted = await el.evaluate((e) => ({ box: `${(e as HTMLElement).offsetLeft},${(e as HTMLElement).offsetTop},${(e as HTMLElement).offsetWidth},${(e as HTMLElement).offsetHeight}`, shadow: getComputedStyle(e).boxShadow, height: document.documentElement.scrollHeight }));
         expect(lifted.box, `${card.kind}'s layout box does not move when it lifts`).toBe(rest.box);
         expect(lifted.height, 'nor does the document').toBe(rest.height);
-        expect(lifted.shadow, `${card.kind} casts a shadow while lifted`).not.toBe('none');
-        expect(lifted.shadow, `${card.kind}'s shadow is the lift's, not its resting one`).not.toBe(rest.shadow);
+        // The in-game operator card has two cut corners, which a box's shadow would square off.
+        if (await el.locator('.op-card').count()) expect(lifted.shadow, `${card.kind} casts no square shadow round its cut corners`).toBe('none');
+        else {
+          expect(lifted.shadow, `${card.kind} casts a shadow while lifted`).not.toBe('none');
+          expect(lifted.shadow, `${card.kind}'s shadow is the lift's, not its resting one`).not.toBe(rest.shadow);
+        }
         await page.waitForTimeout(200); // the shadow's own transition, to its full reach
         expect(await clipCuts(el, restRect), `${card.kind}, lifted, is not cut by a box that clips it`).toEqual([]);
         // Pressed, a card stays its size: it is lifted, not pushed in like a button.

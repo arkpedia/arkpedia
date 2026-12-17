@@ -219,7 +219,7 @@ async function hoverStill(target: Locator) {
  *  the card or round its art, one card of each kind. Focus after a key press is
  *  :focus-visible. Desktop only, as before. */
 async function pictureHover(page: Page, cards: Awaited<ReturnType<typeof pictureCards>>, p: string) {
-  const teal = await tokenColour(page, '--teal');
+  const teal = await tokenColour(page, '--teal'), cardTeal = await tokenColour(page, '--scrim-teal');
   const kinds = [...new Map(cards.filter((card) => !card.on).map((card) => [card.name, card])).values()];
   for (const tagged of kinds) {
     let card = tagged;
@@ -241,11 +241,14 @@ async function pictureHover(page: Page, cards: Awaited<ReturnType<typeof picture
       await target.blur();
       continue;
     }
-    const edged = () => target.evaluate((el, [id, colour]) => {
+    const edged = () => target.evaluate((el, [id, colour, cardTeal]) => {
+      // The in-game operator card's frame is its cut shape, so its name takes the teal instead.
+      const name = el.querySelector('.op-card .op-card-name');
+      if (name) return getComputedStyle(name).color === cardTeal;
       const edges: Element[] = [];
       for (let node = el.querySelector(`[data-picture-art="${id}"]`) ?? el; node && node !== el; node = node.parentElement!) edges.push(node);
       return [el, ...edges].some((node) => { const cs = getComputedStyle(node); return cs.borderTopColor === colour && parseFloat(cs.borderTopWidth) > 0 && !['none', 'hidden'].includes(cs.borderTopStyle); });
-    }, [String(card.id), teal] as const);
+    }, [String(card.id), teal, cardTeal] as const);
     await hoverStill(target);
     await expect.soft.poll(edged, { message: `${p}${card.name} turns teal on hover, round the card or its art`, intervals: POLL }).toBe(true);
     await page.mouse.move(0, 0);
