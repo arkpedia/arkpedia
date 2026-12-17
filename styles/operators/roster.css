@@ -103,37 +103,21 @@
   :root[data-edition="endfield"] .roster-card:hover .roster-class-mark { box-shadow: inset 0 2px 0 var(--scrim-teal); }
 }
 
-/* The roster tile's plate (components/ui/RosterPlate.tsx): everything the tile says, over the
-   picture's foot. With a pointer only the glyph's 32px cell shows at rest, as the class mark's
-   does above, and the whole plate opens from it. It is only clipped, so nothing moves and the
-   words are always there for a screen reader. Touch has no hover: there the name and facts stay
-   open beside the glyph, without its word. The plate is the overlay scrim, dark in both themes,
-   so what stands on it takes the scrim's inks. The opening eases in motion.css. */
-.roster-plate, .roster-note {
-  --text: var(--scrim-ink);
-  --text-bright: var(--scrim-ink-bright);
-  --text-dim: var(--scrim-ink-dim);
-  --teal: var(--scrim-teal);
-  --amber: var(--scrim-amber);
-  --rarity-1: var(--rarity-fill-1);
-  --rarity-2: var(--rarity-fill-2);
-  --rarity-3: var(--rarity-fill-3);
-  --rarity-4: var(--rarity-fill-4);
-  --rarity-5: var(--rarity-fill-5);
-  --rarity-6: var(--rarity-fill-6);
-  position: absolute;
-  background: var(--scrim-ground);
-  color: var(--text);
-  pointer-events: none;
-}
+/* The roster tile's plate (components/ui/RosterPlate.tsx): everything the tile says. With a
+   pointer it lies over the picture's foot and only the glyph's 32px cell shows at rest, as the
+   class mark's does above; the whole plate opens from it. It is only clipped, so nothing moves
+   and the words are always there for a screen reader. Touch has no hover: there the glyph, the
+   name and the facts stand under the picture, which keeps its face clear. The plate over the
+   art is the overlay scrim, dark in both themes, so what stands on it takes the scrim's inks;
+   the note's corner is on the art everywhere. The opening eases in motion.css. */
 .roster-plate {
-  inset: auto 0 0;
   display: grid;
-  grid-template: "glyph name" auto "glyph facts" auto / 32px minmax(0, 1fr);
+  grid-template: "glyph name" auto "glyph facts" auto / 34px minmax(0, 1fr);
   align-items: center;
-  max-height: 100%;
+  align-content: center;
+  width: 100%;
+  min-height: 46px;
   padding: 5px 6px 5px 0;
-  overflow: hidden;
 }
 .roster-plate[data-bare] { grid-template-columns: 8px minmax(0, 1fr); }
 .roster-plate > .op-name { grid-area: name; min-height: 0; margin: 0; line-height: 1.25; overflow-wrap: anywhere; }
@@ -141,15 +125,47 @@
 .roster-plate .hint, .roster-note .hint { margin: 0; line-height: 1.4; }
 .roster-plate-glyph { grid-area: glyph; display: grid; place-items: center; color: var(--text-bright); }
 .roster-plate-word { display: none; }
-.roster-note { inset: 0 auto auto 0; max-width: 100%; padding: 2px 8px; }
+.roster-note { position: absolute; inset: 0 auto auto 0; max-width: 100%; padding: 2px 8px; }
+@media not (hover: hover) {
+  .roster-card > .avatar:has(> .roster-plate) { display: block; aspect-ratio: auto; padding-top: 100%; }
+  /* The picture fills its square alone: `fill` writes its own height inline. */
+  .roster-card > .avatar:has(> .roster-plate) > img { position: absolute; inset: 0 0 auto !important; height: auto !important; aspect-ratio: 1; }
+}
+.roster-note {
+  --text-dim: var(--scrim-ink-dim);
+  --amber: var(--scrim-amber);
+  background: var(--scrim-ground);
+  pointer-events: none;
+}
 @media (hover: hover) {
   .roster-plate, .roster-plate[data-bare] {
-    grid-template: "name name" auto "facts facts" auto "glyph word" 32px / 32px minmax(0, 1fr);
-    padding: 8px 0 0;
+    --text: var(--scrim-ink);
+    --text-bright: var(--scrim-ink-bright);
+    --text-dim: var(--scrim-ink-dim);
+    --teal: var(--scrim-teal);
+    --amber: var(--scrim-amber);
+    --rarity-1: var(--rarity-fill-1);
+    --rarity-2: var(--rarity-fill-2);
+    --rarity-3: var(--rarity-fill-3);
+    --rarity-4: var(--rarity-fill-4);
+    --rarity-5: var(--rarity-fill-5);
+    --rarity-6: var(--rarity-fill-6);
+    position: absolute;
+    inset: auto 0 0;
+    grid-template: "name name" auto "facts facts" auto "glyph word" 28px / 32px minmax(0, 1fr);
+    min-height: 32px;
+    max-height: 100%;
+    padding: 5px 0 0;
+    overflow: hidden;
+    background: var(--scrim-ground);
+    color: var(--text);
     clip-path: inset(calc(100% - 32px) calc(100% - 32px) 0 0);
+    pointer-events: none;
   }
-  .roster-plate[data-bare] { grid-template-rows: auto auto 8px; clip-path: inset(100% 100% 0 0); }
+  .roster-plate-glyph { height: 32px; align-self: end; }
+  .roster-plate[data-bare] { grid-template-rows: auto auto 6px; clip-path: inset(100% 100% 0 0); }
   .roster-plate > .op-name, .roster-plate-facts { margin-inline: 10px 8px; }
+  .roster-plate > .op-name { line-height: 1.2; }
   .roster-plate-word { grid-area: word; display: block; padding-right: 8px; overflow: hidden; color: var(--text-bright); font: 600 13px/1.2 var(--font-body); white-space: nowrap; text-overflow: ellipsis; }
   .roster-card:is(:hover, :focus-visible) .roster-plate { clip-path: inset(0); }
 }
