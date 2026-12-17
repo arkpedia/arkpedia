@@ -14,7 +14,7 @@ import { readOnly } from './census-routes';
  * showed it, which is why tests/browser/motion.spec.ts caught it by timing, now and then.
  *
  * So the check cuts the document in two and compares: the same page served whole and
- * served up to its first details section, scripts off in both (hydration is not what is
+ * served up to its skills section, scripts off in both (hydration is not what is
  * measured, and would rebuild a truncated tree anyway). Every box above the cut stays put,
  * and on a desktop, where the workspace is bounded to the viewport, so do the workspace and
  * the panel. On a phone the page is a document and the panel holds the sections, so its
@@ -25,8 +25,8 @@ test.use({ javaScriptEnabled: false });
 const ROUTES: { route: string; cut: string; boxes: Record<string, string>; bounded: Record<string, string> }[] = [
   {
     route: '/operators/Amiya',
-    // The overview section is the panel's first; everything after it (the other sections,
-    // the music player, the scripts) is what a slow stream has not delivered yet.
+    // The panel opens with the overview and the stats; everything after them (the other
+    // sections, the music player, the scripts) is what a slow stream has not delivered yet.
     cut: 'id="operator-skills"',
     boxes: {
       artwork: '.op-carousel-main',
