@@ -12,6 +12,8 @@ Color defaults are negative below 0, middle 0–under 5, great 5+. All numeric q
 
 `build-selector-catalogue.ts` regenerates the compact projection during predev and prebuild, The content page export calls the catalogue builder directly against its hydrated source records. The content exporter publishes `/selector-tickets` as versioned page props, so subsequent data releases update it without a frontend deployment. The generated JSON is also a bundled fallback for ISR while a newly deployed route is absent from the older release. Production promotion remains separate from development preview.
 
+Each card says how its ticket is had and where in tags read from the data (the ticket's `acquisition`, Free or Paid pack, and the card's `region`, CN), so its title and source line do not repeat them. Under them is a row of the pool's operator portraits in the order its dialog lists them (`components/selectors/SelectorFaces.tsx`): nine places on a wide card and seven on a narrow one, the last saying how many more, and the same number from each pool of a three-operator ticket. The names reach a screen reader as the card's description and show on hover.
+
 ## Personalization
 
 Each selector popup offers Personalize recommendations. Its settings replace the operator grid within the same modal, preserve its geometry, and return to the previous list scroll position. Escape from settings returns to the list and restores focus to the personalization button; another Escape closes the ticket. Fixed Kukkikaze/community rating weights and the +0.5 main-skill weight are read-only. See scoring expands the complete nearest-tenth scale. Sub skills are off by default and add +0.1 each when enabled.

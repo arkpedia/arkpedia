@@ -20,7 +20,10 @@ for (const theme of ['dark', 'light']) {
     await expect(prime.locator('dd')).not.toHaveText(before!);
     await page.getByRole('checkbox', { name: 'Exclude Challenge Mode', exact: true }).check();
     const importButton = page.locator('.page-header-actions').getByRole('button', { name: 'Import / export', exact: true });
-    await importButton.scrollIntoViewIfNeeded();
+    // A little way down, with the header's button still clear of the sticky nav: scrolled in only
+    // "if needed" it could stop under the nav, and then the click's own scroll moved the page.
+    await importButton.evaluate(button => scrollTo(0, Math.max(1, scrollY + button.getBoundingClientRect().top - 120)));
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
     const scroll = await page.evaluate(() => scrollY);
     const url = page.url();
     await markDocument(page);

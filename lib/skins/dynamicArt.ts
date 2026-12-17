@@ -207,6 +207,17 @@ export interface EntranceCamera {
 export interface DynamicEntrance extends SkeletonFiles {
   camera: EntranceCamera | null;
   audio: { file: string; duration: number } | null;
+  /** When the game's controller hands over to the illustration (seconds into Start; it may be later
+   *  than Start's own end, the skeleton then holding its last pose); null in a model exported before
+   *  the field (entranceTime() then works one out from the fades). */
+  end: number | null;
+  /** The colour the entrance's camera clears to, behind its scene; null when not exported. */
+  background: [number, number, number] | null;
+  /** The widest aspect (width / height) the entrance's scene is made for; null: no limit known. */
+  maxAspect: number | null;
+  /** The entrance prefab's own layers and particles (lib/skins/dynamicLayers.ts), in the model's
+   *  `entrance/` folder: the backdrop, lights and effects drawn around its skeleton. Null when not exported. */
+  layers: { file: string } | null;
 }
 
 /** One model folder's model.json, as arkpedia-l2d-assets writes it (schemaVersion 1). */
@@ -224,6 +235,8 @@ export interface DynamicModel extends SkeletonFiles {
 
 /** A file name inside the model's folder: never a path. */
 const FILE = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
+/** The entrance's layers: their layers.json in the folder's own `entrance/` subfolder, and nowhere else. */
+const ENTRANCE_LAYERS = /^entrance\/[A-Za-z0-9][A-Za-z0-9_.-]*\.json$/;
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
 const unit = (value: unknown) => finite(value) && value >= 0 && value <= 1;
@@ -305,6 +318,135 @@ export function handoverOut(camera: EntranceCamera, duration: number): [number, 
   return camera.handover ? [...camera.handover, 1] : null;
 }
 
+/** How opaque the fades are together at time t (0: none, 1: the screen is covered). */
+export function fadeCover(camera: EntranceCamera, t: number): number {
+  return fadesAt(camera, t).reduce((covered, layer) => covered + (1 - covered) * layer[3], 0);
+}
+
+/** The step the fades are sampled at: the game's 30 frames a second, twice. */
+const COVER_STEP = 1 / 60;
+
+/** From when the fades cover the screen (at least 99%) and keep it covered up to `until`; null when they
+ *  do not cover it at `until`. */
+export function coveredFrom(camera: EntranceCamera, until: number): number | null {
+  if (fadeCover(camera, until) < 0.99) return null;
+  let t = until;
+  while (t - COVER_STEP >= 0 && fadeCover(camera, t - COVER_STEP) >= 0.99) t -= COVER_STEP;
+  return Math.max(0, t);
+}
+
+/** How long the screen stays covered before the illustration takes over, once nothing is left to see:
+ *  the game's own holds after its fades close are 0.05 to 0.6 s (a model's `end` against its fades). */
+export const COVERED_BEAT = 0.4;
+
+/**
+ * When the illustration takes over from the entrance (seconds into Start).
+ *
+ * - A model that says (`end`) hands over then; if that is after Start's own end the skeleton holds its last
+ *   pose, but only while there is something to see: once the fades have covered the screen past Start's end,
+ *   it hands over a beat (COVERED_BEAT) after they did, never later than `end`. W Dali's camera says 16.5 s
+ *   for a white that is full from 14.33 s: held 2.2 s, the long white the reader saw, where the game cuts.
+ * - An older model (no `end`): the end of Start, or a beat after the fades cover the screen for good
+ *   before it (One More Story: white from 11.27 s of 15.5, so 11.67 s instead of a 4.2 s white).
+ */
+export function entranceTime(entrance: Pick<DynamicEntrance, 'end' | 'camera'>, startLength: number): number {
+  const camera = entrance.camera;
+  const end = entrance.end;
+  if (end !== null && end <= startLength) return end;
+  const until = end ?? startLength;
+  const covered = camera ? coveredFrom(camera, until) : null;
+  if (covered === null) return until;
+  if (end === null) return Math.min(startLength, covered + COVERED_BEAT);
+  return Math.min(end, Math.max(startLength, covered + COVERED_BEAT));
+}
+
+/* --- the entrance on the whole view -------------------------------------------------------- */
+
+/** The grey the entrance prefabs' cameras are left clearing to (0.337-0.338 in 10 of the 16 exported): their
+ *  template's, where the scene covers the screen. Seen past a scene's edge, it is not part of the picture. */
+const TEMPLATE_GREY = 0.3375;
+
+/** The colour to clear an entrance to: its camera's own, except the template grey, where the scene is better
+ *  carried on past its edge (null: the player's blurred backdrop of the scene shows there). */
+export function entranceBackground(entrance: Pick<DynamicEntrance, 'background'>): [number, number, number] | null {
+  const colour = entrance.background;
+  if (!colour || colour.every((c) => Math.abs(c - TEMPLATE_GREY) < 0.002)) return null;
+  return colour;
+}
+
+/** A rectangle on screen, CSS pixels, y down. */
+export interface ScreenBox { x: number; y: number; width: number; height: number }
+
+/** The narrowest frame (width / height) an entrance is shown in. The game plays them on a landscape
+ *  screen; a portrait phone shows this much of the width, the scene going on above and below. */
+export const MIN_ENTRANCE_ASPECT = 0.75;
+
+/** The aspect entrance scenes are authored for (the game's 1920 x 1080 reference screen). A scene that names no
+ *  maxAspect of its own may end at it on a wider view (Condolence and All-Round Actor draw nothing past 16:9 on
+ *  a 21:9 one) or go on (Red Countess, Young Branch): coveredFrame measures which, never narrower than this. */
+const AUTHORED_ASPECT = 16 / 9;
+
+/** Which columns of a drawn entrance its scene covers, from a small copy of the canvas (RGBA rows, as
+ *  getImageData gives them): a column is bare when nearly all of it is transparent, black (where Condolence's
+ *  scene ends, the canvas holds opaque black) or the clear colour (`background`, 0-1). Returns the covered span as shares of the width: from the first covered column on the
+ *  left to the last on the right. */
+export function coveredColumns(data: ArrayLike<number>, width: number, height: number, background: readonly number[] | null): { left: number; right: number } {
+  const clear = background?.map((c) => c * 255) ?? null;
+  const bare = (x: number) => {
+    let count = 0;
+    for (let y = 0; y < height; y++) {
+      const i = (y * width + x) * 4;
+      if (data[i + 3] < 128 || (data[i] < 8 && data[i + 1] < 8 && data[i + 2] < 8) || (clear && Math.abs(data[i] - clear[0]) < 12 && Math.abs(data[i + 1] - clear[1]) < 12 && Math.abs(data[i + 2] - clear[2]) < 12)) count++;
+    }
+    return count >= height * 0.9;
+  };
+  let left = 0;
+  while (left < width / 2 && bare(left)) left++;
+  let right = width;
+  while (right > width / 2 && bare(right - 1)) right--;
+  return { left: left / width, right: right / width };
+}
+
+/** An entrance's frame narrowed to the columns its scene covers (coveredColumns, shares of the whole view's
+ *  width), never narrower than AUTHORED_ASPECT at the frame's height: past the scene's edge the backdrop shows. */
+export function coveredFrame(frame: ScreenBox, full: Pick<ScreenBox, 'width'>, covered: { left: number; right: number }): ScreenBox {
+  const least = Math.min(frame.width, frame.height * AUTHORED_ASPECT);
+  const middle = frame.x + frame.width / 2;
+  const left = Math.max(frame.x, Math.min(covered.left * full.width, middle - least / 2));
+  const right = Math.min(frame.x + frame.width, Math.max(covered.right * full.width, middle + least / 2));
+  return { ...frame, x: left, width: right - left };
+}
+
+/**
+ * Where the entrance's camera frame lies on the whole view (`full`), and the view that draws it there.
+ * The camera's height fills the view's height, its width coming from the view's aspect, as the game fills
+ * a screen; capped at the entrance's own maxAspect (beyond it the scene was not made: the frame narrows and
+ * the sides are the backdrop) and at MIN_ENTRANCE_ASPECT (a portrait view: the frame takes the whole width,
+ * and the camera's height a band across the middle).
+ */
+export function entranceFrame(view: View, full: Pick<ScreenBox, 'width' | 'height'>, maxAspect: number | null): { view: View; frame: ScreenBox } {
+  const aspect = full.width / full.height;
+  const height = aspect < MIN_ENTRANCE_ASPECT ? full.width / MIN_ENTRANCE_ASPECT : full.height;
+  const width = Math.min(full.width, height * Math.max(MIN_ENTRANCE_ASPECT, maxAspect ?? Infinity));
+  return {
+    view: { ...view, height: view.height * (full.height / height) },
+    frame: { x: (full.width - width) / 2, y: (full.height - height) / 2, width, height },
+  };
+}
+
+/** The same picture as `view` shows in `box`, drawn over all of `full` (both in the same screen pixels): the
+ *  scale is kept, so it lines up exactly with the box, and the rest of `full` shows what lies around it. */
+export function viewOver(view: View, box: ScreenBox, full: ScreenBox): View {
+  const unit = view.height / box.height;
+  const dx = box.x + box.width / 2 - (full.x + full.width / 2);
+  const dy = box.y + box.height / 2 - (full.y + full.height / 2);
+  const roll = (view.roll * Math.PI) / 180;
+  // The box's centre is (dx, dy) px from the full view's (y down); the world turns with the camera's roll.
+  const ox = (dx * Math.cos(roll) + dy * Math.sin(roll)) * unit;
+  const oy = (dx * Math.sin(roll) - dy * Math.cos(roll)) * unit;
+  return { x: view.x - ox, y: view.y - oy, height: full.height * unit, roll: view.roll };
+}
+
 /** Smoothly from one view to another (k: 0-1, eased in and out). */
 export function viewBetween(from: View, to: View, k: number): View {
   const e = k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k);
@@ -355,7 +497,18 @@ export function parseDynamicModel(value: unknown): DynamicModel {
     if (!Object.hasOwn(parts.animations, INTRO_ANIMATION)) fail('entrance has no Start');
     const audio = model.entrance.audio;
     if (audio != null && !(FILE.test(String(audio.file)) && finite(audio.duration) && audio.duration > 0)) fail('entrance audio');
-    entrance = { ...parts, camera: parseEntranceCamera(model.entrance.camera, fail), audio: audio ? { file: audio.file, duration: audio.duration } : null };
+    // The fields the assets repository added with entranceVersion 1; absent (null) in an older model.
+    const { end, background, maxAspect, layers: entranceLayers } = model.entrance as Partial<DynamicEntrance>;
+    if (end != null && !(finite(end) && end > 0)) fail('entrance end');
+    if (background != null && !colour(background)) fail('entrance background');
+    // Any positive aspect, as the assets repository's validator allows; entranceFrame clamps a narrow one.
+    if (maxAspect != null && !(finite(maxAspect) && maxAspect > 0)) fail('entrance maxAspect');
+    if (entranceLayers != null && !(typeof entranceLayers === 'object' && ENTRANCE_LAYERS.test(String(entranceLayers.file)))) fail('entrance layers');
+    entrance = {
+      ...parts, camera: parseEntranceCamera(model.entrance.camera, fail), audio: audio ? { file: audio.file, duration: audio.duration } : null,
+      end: end ?? null, background: background ? [...background] as [number, number, number] : null, maxAspect: maxAspect ?? null,
+      layers: entranceLayers ? { file: entranceLayers.file } : null,
+    };
   }
   // The assets repository always writes `layers` (null only for a bundle without an illustration
   // prefab); a model from before layers has none either.

@@ -1,13 +1,24 @@
-import { canComplete, guaranteedCopies, OddsError, selectedRules, sixStarChance, type Chance, type OddsOperator, type OddsRequest, type OddsResult } from './probability';
+import { canComplete, guaranteedCopies, OddsError, selectedRules, simulateOdds, type Chance, type OddsOperator, type OddsRequest, type OddsResult } from './probability';
+import { FeaturedSixLaw, FiveStarLaw, mostSixes, sixStarGoals, sixStarLaw, TEN_WITHOUT_FIVE, TEN_WITHOUT_SIX, withoutRateUpFive, type WorkMeter } from './pullLaws';
 
-interface Transition { control: number; target: number; probability: number }
-const MAX_STATES = 400000;
-const MAX_VISITS = 60000000;
+/** A longer plan on a banner with a 6★ guarantee is worked out for this many pulls first: more
+ *  pulls never lose copies, so once no more than SETTLED is left to chance the answer stands
+ *  (the page shows ">99.9%" from a hundred times that). */
+const ENOUGH_PULLS = 2000;
+const SETTLED = 1e-5;
+/** Copy counts of the wanted 5★ side by side; the verified banners need 49, Orienteering 343. */
+const MOST_FIVE_COUNTS = 2500;
 
-/** Forward probability propagation over pity, guarantees and capped copy counts.
- * No random draws or independent-marginal multiplication. A bounded work limit
- * refuses unusually large requests rather than silently returning sampled odds. */
-export function calculateOdds(request: OddsRequest): OddsResult {
+interface Goal { op: OddsOperator; need: number }
+
+/**
+ * The chance of every goal, from the rules alone: no random draws, and no multiplying of
+ * chances that depend on each other. Every plan the page allows gets an answer, whatever its
+ * size; docs/development/pull-probability.md has the method and its error bound. Only a banner
+ * of a shape no verified one has (two 6★ to want beside a guarantee on one of them, or far more
+ * 5★) goes to the sampler, and its result says so (`method`).
+ */
+export function calculateOdds(request: OddsRequest, meter: WorkMeter = { steps: 0 }): OddsResult {
   const rules = selectedRules(request);
   const { pulls, targets } = request;
   if (!Number.isInteger(pulls) || pulls < 0 || pulls > 100000 || !targets.length || targets.length > 20 || new Set(targets.map(t => t.name)).size !== targets.length) throw new OddsError('request', 'Invalid probability request.');
@@ -16,164 +27,86 @@ export function calculateOdds(request: OddsRequest): OddsResult {
     if (!op || !Number.isInteger(target.copies) || target.copies < 1 || target.copies > 6) throw new OddsError('goalGone', 'A selected goal is no longer available on this banner. Choose it again.');
     return op;
   });
+  // A Standard or crossover banner counts pulls since its featured 6★ towards a guarantee.
+  const counting = rules.type === 'single' || rules.type === 'crossover' ? rules.type : null;
+  const featuredSix = rules.operators.find(op => op.rarity === 6 && op.kind === 'featured');
+  const rateUpFives = rules.type === 'crossover' ? rules.operators.filter(op => op.rarity === 5 && op.kind === 'featured') : [];
+  const fiveCounts = ops.reduce((size, op, i) => op.rarity === 5 ? size * (targets[i].copies + 1) : size, 1);
+  if (fiveCounts > MOST_FIVE_COUNTS || counting && !featuredSix
+    || ops.some(op => counting && op.rarity === 6 ? op !== featuredSix : rules.type === 'crossover' && !rateUpFives.includes(op))) return simulateOdds(request);
+
   const contracts = request.spark && rules.type === 'limited' ? pulls : 0;
   const guaranteed = ops.map(op => guaranteedCopies(rules, op, pulls));
-  const chance = (probability: number, certain: boolean): Chance => ({ probability: certain ? 1 : Math.max(0, Math.min(1, probability)), certain, impossible: probability === 0 && !certain });
-  if (!pulls) return { method: 'exact', samples: 0, copies: ops.map(() => Array.from({ length: 6 }, () => chance(0, false))), all: chance(0, false) };
-  if (!canComplete(guaranteed, targets, ops, contracts) && targets.reduce((size, target) => size * (target.copies + 1), 1) > MAX_STATES) throw complexityError();
-  let visits = 0;
-  // Each marginal needs only seven count states, even when the joint request has
-  // several operators. Joint counts stop at the reader's actual copy goals.
-  const marginal = new Map<string, Chance[]>();
-  for (const op of ops) {
-    const guaranteedCount = guaranteedCopies(rules, op, pulls) + (op.spark ? Math.floor(contracts / op.spark) : 0);
-    if (guaranteedCount >= 6) { marginal.set(op.name, Array.from({ length: 6 }, () => chance(1, true))); continue; }
-    const distribution = propagate([op], [6], false);
-    marginal.set(op.name, Array.from({ length: 6 }, (_, index) => {
-      let probability = 0;
-      for (const [count, mass] of distribution) if (count + (op.spark ? Math.floor(contracts / op.spark) : 0) >= index + 1) probability += mass;
-      return chance(probability, guaranteedCount >= index + 1);
-    }));
-  }
-  let all: Chance;
-  if (targets.length === 1) all = marginal.get(ops[0].name)![targets[0].copies - 1];
-  else if (canComplete(guaranteed, targets, ops, contracts)) all = chance(1, true);
-  else {
-    const distribution = propagate(ops, targets.map(target => target.copies), true);
-    all = chance(distribution.get(-1) ?? 0, false);
-  }
-  return { method: 'exact', samples: 0, copies: ops.map(op => marginal.get(op.name)!), all };
+  const gift = ops.map(op => op.name === rules.bonus && pulls >= 300 ? 1 : 0); // comes on top of the pulls
+  const laws = new Map<string, unknown>();
+  const once = <T>(key: string, make: () => T): T => { if (!laws.has(key)) laws.set(key, make()); return laws.get(key) as T; };
 
-  function propagate(queried: OddsOperator[], caps: number[], joint: boolean): Map<number, number> {
-    const strides: number[] = []; let countSpace = 1;
-    for (const cap of caps) { strides.push(countSpace); countSpace *= cap + 1; }
-    if (countSpace > MAX_STATES) throw complexityError();
-    const decode = (code: number) => caps.map((cap, i) => Math.floor(code / strides[i]) % (cap + 1));
-    const increment = queried.map((_, i) => Float64Array.from({ length: countSpace }, (_, code) => Math.floor(code / strides[i]) % (caps[i] + 1) < caps[i] ? code + strides[i] : code));
-    const succeeds = joint ? Uint8Array.from({ length: countSpace }, (_, code) => +canComplete(decode(code), targets, ops, contracts)) : null;
-    const index = new Map(queried.map((op, i) => [op.name, i]));
-    const sinceSize = rules.type === 'crossover' ? 120 : rules.type === 'single' ? 151 : 1;
-    const needsFive = queried.some(op => op.rarity === 5);
-    const pair = rules.type === 'crossover' && rules.operators.filter(op => op.rarity === 5 && op.kind === 'featured').length > 1;
-    // Flags store the first-ten qualifier only when a five-star is queried,
-    // plus either the single-banner safety net or crossover pair progress.
-    const flagSpace = rules.type === 'crossover' ? needsFive ? pair ? 8 : 4 : 1 : rules.type === 'single' ? needsFive ? 4 : 2 : needsFive ? 2 : 1;
-    const controlSpace = 99 * sinceSize * flagSpace;
-    const six = rules.operators.filter(op => op.rarity === 6);
-    const five = rules.operators.filter(op => op.rarity === 5);
-    const featuredSix = six.find(op => op.kind === 'featured')?.name;
-    const featuredFives = five.filter(op => op.kind === 'featured');
-    const fiveShare = featuredFives.reduce((sum, op) => sum + op.share, 0);
-    const saturatedFives = Uint8Array.from({ length: countSpace }, (_, code) => +queried.every((op, i) => op.rarity !== 5 || Math.floor(code / strides[i]) % (caps[i] + 1) === caps[i]));
-    const cache = new Map<number, Transition[]>();
-    function transitions(control: number, phase: number, ignoreFives: boolean): Transition[] {
-      if (ignoreFives) {
-        // Once every queried five-star count is saturated, their guarantees
-        // cannot affect the result. Merge those histories while retaining pity.
-        phase = 0;
-        const flags = Math.floor(control / (99 * sinceSize));
-        control = control % (99 * sinceSize) + (rules.type === 'single' ? flags & (needsFive ? 2 : 1) : 0) * 99 * sinceSize;
-      }
-      const cacheKey = control * 8 + phase * 2 + +ignoreFives;
-      const cached = cache.get(cacheKey); if (cached) return cached;
-      const pity = control % 99;
-      const since = Math.floor(control / 99) % sinceSize;
-      const flags = Math.floor(control / (99 * sinceSize));
-      const firstTenDone = !needsFive || !!(flags & 1);
-      const usedSingle = rules.type === 'single' && !!(flags & (needsFive ? 2 : 1));
-      const progress = rules.type === 'crossover' && needsFive ? flags >> 1 : 0;
-      const hardSix = rules.type === 'crossover' && since === 119;
-      const singleGuarantee = rules.type === 'single' && !usedSingle && since === 150;
-      const sixRate = hardSix ? 1 : sixStarChance(pity);
-      const fiveRate = phase === 1 && !firstTenDone ? 1 - sixRate : (1 - sixRate) * (.08 / .98);
-      const result = new Map<number, Transition>();
-      const add = (name: string | undefined, rarity: number, probability: number) => {
-        if (!probability) return;
-        const target = name === undefined ? -1 : index.get(name) ?? -1;
-        const nextUsed = usedSingle || (rarity === 6 && singleGuarantee);
-        const nextSince = nextUsed || sinceSize === 1 ? 0 : name === featuredSix ? 0 : Math.min(sinceSize - 1, since + 1);
-        let nextProgress = progress;
-        if (!ignoreFives && rules.type === 'crossover' && rarity === 5 && featuredFives.some(op => op.name === name)) {
-          if (progress === 0 && featuredFives.length > 1) nextProgress = featuredFives[0].name === name ? 2 : 1;
-          else nextProgress = pair ? 3 : 1;
-        }
-        const nextFlags = (!ignoreFives && (firstTenDone || rarity >= 5 || phase >= 1) ? 1 : 0) + (nextUsed ? needsFive ? 2 : 1 : 0) + nextProgress * 2;
-        const nextControl = (rarity === 6 ? 0 : pity + 1) + 99 * (nextSince + sinceSize * nextFlags);
-        const key = nextControl * (queried.length + 1) + target + 1;
-        const previous = result.get(key);
-        if (previous) previous.probability += probability;
-        else result.set(key, { control: nextControl, target, probability });
-      };
-      const pool = (entries: OddsOperator[], probability: number) => {
-        let remaining = 1;
-        for (const op of entries) { add(op.name, op.rarity, probability * op.share); remaining -= op.share; }
-        add(undefined, entries === six ? 6 : 5, probability * Math.max(0, remaining));
-      };
-      if (hardSix || singleGuarantee) add(featuredSix, 6, sixRate);
-      else pool(six, sixRate);
-      if (ignoreFives) add(undefined, 4, 1 - sixRate);
-      else if (rules.type === 'crossover' && pair && (progress === 1 || progress === 2)) add(featuredFives[progress - 1]?.name, 5, fiveRate);
-      else if (rules.type === 'crossover' && phase === 3 && progress === 0 && fiveShare > 0) {
-        for (const op of featuredFives) add(op.name, 5, fiveRate * op.share / fiveShare);
-      } else pool(five, fiveRate);
-      if (!ignoreFives) add(undefined, 4, Math.max(0, 1 - sixRate - fiveRate));
-      const rows = [...result.values()]; cache.set(cacheKey, rows); return rows;
+  // Each operator alone, with every spark token for it: at least one to six copies.
+  const copies = ops.map((op, i) => {
+    const bought = op.spark ? Math.floor(contracts / op.spark) : 0;
+    return [1, 2, 3, 4, 5, 6].map(copy => answer([{ op, need: Math.max(0, copy - gift[i] - bought) }], 0, guaranteed[i] + bought >= copy));
+  });
+  const goals = targets.map((target, i) => ({ op: ops[i], need: Math.max(0, target.copies - gift[i]) }));
+  const all = targets.length === 1 ? copies[0][targets[0].copies - 1]
+    : answer(goals, contracts, canComplete(guaranteed, targets, ops, contracts));
+  return { method: 'exact', samples: 0, copies, all };
+
+  /** Certain and impossible are read off the rules, never off a figure that came out as 1 or 0. */
+  function answer(goals: Goal[], contracts: number, certain: boolean): Chance {
+    if (certain) return { probability: 1, certain: true, impossible: false };
+    if (fewestPulls(goals, contracts) > pulls) return { probability: 0, certain: false, impossible: true };
+    // Nothing about a 6★ its guarantee already delivers in full is open.
+    const open = goals.filter(({ op, need }) => need && !(counting && guaranteedCopies(rules, op, pulls) >= need));
+    let walked = counting ? Math.min(pulls, ENOUGH_PULLS) : pulls, probability = together(open, contracts, walked);
+    while (walked < pulls && 1 - probability > SETTLED) { walked = Math.min(pulls, walked * 2); probability = together(open, contracts, walked); }
+    return { probability: Math.min(1, Math.max(Number.MIN_VALUE, probability)), certain: false, impossible: false };
+  }
+
+  /** The luckiest plan: how many copies have to be pulled when the dearest are, and the rest bought. */
+  function fewestPulls(goals: Goal[], contracts: number): number {
+    const prices = goals.flatMap(({ op, need }) => op.spark ? Array<number>(need).fill(op.spark) : []).sort((a, b) => a - b);
+    let fewest = goals.reduce((sum, { op, need }) => op.spark ? sum : sum + need, 0);
+    for (let cost = prices.reduce((sum, price) => sum + price, 0); cost > contracts; fewest++) cost -= prices.pop()!;
+    // With two rate-up 5★ the one after the first is the other, so a second copy takes three.
+    const fives = goals.filter(({ op, need }) => need && rateUpFives.includes(op));
+    return fewest + (rateUpFives.length > 1 && fives.length === 1 && fives[0].need > 1 ? 1 : 0);
+  }
+
+  /** P(the open goals all come in `walked` pulls, or cost no more than the tokens). */
+  function together(open: Goal[], contracts: number, walked: number): number {
+    const sixes = open.filter(({ op }) => op.rarity === 6), fives = open.filter(({ op }) => op.rarity === 5);
+    const need = counting && sixes.length ? sixes[0].need : 0;
+    const law = counting && once(`featured:${walked}:${!!fives.length}`, () => new FeaturedSixLaw(counting, featuredSix!.share, walked, !!fives.length, meter));
+    if (law && !fives.length) return law.law(need, walked)[0];
+    // On the other banners every 6★ is an independent pick, so how many came is all that counts.
+    const picks = sixStarGoals(counting ? [] : sixes.map(({ op, need }) => ({ share: op.share, need, spark: op.spark })), mostSixes(walked), contracts, meter);
+    const fresh = law ? law.law(need, walked) : once('plain:0', () => sixStarLaw(walked, 0, meter));
+    if (!fives.length) return fresh.reduce((sum, mass, k) => { for (let c = 0; c < picks.columns; c++) sum += mass * picks.table[k * picks.columns + c]; return sum; }, 0);
+
+    const five = new FiveStarLaw(rules, fives.map(({ op }) => op.name), fives.map(({ need }) => need), meter);
+    const price = five.copies.map(copies => copies.reduce((sum, count, i) => count < fives[i].need ? sum + (fives[i].need - count) * (fives[i].op.spark ?? Infinity) : sum, 0));
+    const affordable = (state: Float64Array) => Float64Array.from({ length: picks.columns }, (_, c) => state.reduce((sum, mass, s) => price[s] <= contracts - c * picks.unit ? sum + mass : sum, 0));
+    /** The 6★ take their part of the pulls left; what remains decides the 5★. */
+    const meet = (sixLaw: Float64Array, left: number, start: Float64Array) => {
+      const most = Math.min(left, sixLaw.length - 1), rest = five.after(start, left - most, left, affordable);
+      let sum = 0;
+      for (let k = 0; k <= most; k++) for (let c = 0; c < picks.columns; c++) sum += sixLaw[k] * picks.table[k * picks.columns + c] * rest[most - k][c];
+      meter.steps += most * picks.columns;
+      return sum;
+    };
+    let chance = meet(fresh, walked, five.start);
+    // Ten pulls without a 5★ or 6★ make the tenth a 5★: what that changes, from there on.
+    if (walked >= 10) {
+      const sixLaw = law ? once(`ten:${walked}:${need}`, () => law.lawFrom([{ pity: 10, since: 10, got: 0, mass: TEN_WITHOUT_SIX }], need, walked - 10))
+        : once('plain:10', () => sixStarLaw(walked - 10, 10, meter).map(mass => mass * TEN_WITHOUT_SIX));
+      chance += TEN_WITHOUT_FIVE * meet(sixLaw, walked - 10, five.surelyFive());
     }
-    let initial = 0;
-    if (pulls >= 300 && rules.bonus) {
-      // This deterministic future gift can be credited before propagation:
-      // it changes copy goals, never pull outcomes or any pity counter.
-      const bonus = index.get(rules.bonus); if (bonus !== undefined) initial += strides[bonus];
+    // Fifty pulls without a rate-up 5★ make the next 5★ one, on a crossover.
+    if (rateUpFives.length && walked > 50) {
+      const share = rateUpFives.reduce((sum, op) => sum + op.share, 0);
+      const sixLaw = once(`fifty:${walked}:${need}`, () => (law as FeaturedSixLaw).lawFrom(withoutRateUpFive(share, featuredSix!.share, need), need, walked - 50));
+      chance += meet(sixLaw, walked - 50, five.rateUpDue());
     }
-    const dense = countSpace * controlSpace <= 8000000;
-    let values = dense ? new Float64Array(countSpace * controlSpace) : null;
-    let nextValues = dense ? new Float64Array(countSpace * controlSpace) : null;
-    let state = new Map<number, number>();
-    let keys = [initial * controlSpace];
-    if (values) values[keys[0]] = 1; else state.set(keys[0], 1);
-    let absorbed = 0;
-    for (let pull = 1; pull <= pulls && keys.length; pull++) {
-      const next = new Map<number, number>();
-      const nextKeys: number[] = [];
-      const phase = pull < 10 ? 0 : pull === 10 ? 1 : pull <= 50 ? 2 : 3;
-      for (const key of keys) {
-        const mass = values ? values[key] : state.get(key)!;
-        if (values) values[key] = 0;
-        if (++visits > MAX_VISITS) throw complexityError();
-        const count = Math.floor(key / controlSpace), control = key % controlSpace;
-        // Success is absorbing: later pulls cannot undo it.
-        if (joint ? succeeds![count] : count === caps[0]) { absorbed += mass; continue; }
-        for (const outcome of transitions(control, phase, !!saturatedFives[count])) {
-          const nextCount = outcome.target < 0 ? count : increment[outcome.target][count];
-          const nextKey = nextCount * controlSpace + outcome.control;
-          const probability = mass * outcome.probability;
-          if (!probability) continue;
-          const previous = nextValues ? nextValues[nextKey] : next.get(nextKey) ?? 0;
-          if (!previous) {
-            nextKeys.push(nextKey);
-            if (nextKeys.length > MAX_STATES) throw complexityError();
-          }
-          if (nextValues) nextValues[nextKey] = previous + probability;
-          else next.set(nextKey, previous + probability);
-        }
-      }
-      if (nextKeys.length > MAX_STATES) throw complexityError();
-      state = next; keys = nextKeys;
-      [values, nextValues] = [nextValues, values];
-    }
-    const totals = new Map<number, number>();
-    if (joint) {
-      for (const key of keys) if (succeeds![Math.floor(key / controlSpace)]) absorbed += values ? values[key] : state.get(key)!;
-      totals.set(-1, absorbed);
-    } else {
-      totals.set(caps[0], absorbed);
-      for (const key of keys) {
-        const mass = values ? values[key] : state.get(key)!;
-        const count = Math.floor(key / controlSpace);
-        totals.set(count, (totals.get(count) ?? 0) + mass);
-      }
-    }
-    return totals;
+    return chance;
   }
 }
-function complexityError() { return new OddsError('complexity', 'This combination exceeds the exact calculation limit. Try fewer operator goals or a smaller pull budget.'); }

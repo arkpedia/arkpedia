@@ -425,6 +425,10 @@
      as the still picture under it does (components/skins/DynamicArtwork.tsx, skins.css);
      the picture's own transition predates this file (MOTION_LEGACY). */
   .skin-zoom-canvas { transition: transform 0.05s linear; }
+  /* An entrance comes up out of the dark as it takes the whole view (DynamicArtwork's data-full), rather than
+     cutting in over the picture; the hand-over back into the picture's box is drawn by the player. */
+  .skin-zoom-bleed[data-full] { animation: skin-zoom-bleed-in 0.35s var(--ease) backwards; }
+  @keyframes skin-zoom-bleed-in { from { opacity: 0; } }
 
   /* --- LIVE: the dot blinks (option A's, exactly) --------------------------------- */
   .badge-live::before {
@@ -1593,7 +1597,9 @@
   /* The artwork viewer (components/skins/SkinZoomOverlay.tsx) opens out of the picture that
      was pressed: its aperture widens from that picture's box (--zoom-from, set before the
      first paint) to the whole screen, scrim and art together, and the controls follow. With
-     no picture to come from it opens from just inside the screen. Closing stays instant. */
+     no picture to come from it opens from just inside the screen. Closing plays it backwards
+     (--zoom-now: where an opening cut short had got to; --zoom-to: the picture's box now), and
+     the last of it fades into the picture. The view takes no presses while it goes. */
   .skin-zoom-overlay[data-zoom-from] { animation: zoom-aperture-in 320ms var(--ease) backwards; }
   .skin-zoom-overlay[data-zoom-fallback] { animation: zoom-aperture-fallback 220ms var(--ease) backwards; }
   .skin-zoom-overlay:is([data-zoom-from], [data-zoom-fallback]) .skin-zoom-controls { animation: zoom-controls-in 180ms var(--ease) 80ms backwards; }
@@ -1606,6 +1612,19 @@
     to { clip-path: inset(0); opacity: 1; }
   }
   @keyframes zoom-controls-in { from { opacity: 0; } }
+  .skin-zoom-overlay[data-zoom-closing] { pointer-events: none; animation: zoom-aperture-fallback-out 180ms var(--ease) forwards; }
+  .skin-zoom-overlay[data-zoom-closing="picture"] { animation: zoom-aperture-out 260ms var(--ease) forwards; }
+  .skin-zoom-overlay[data-zoom-closing] :is(.skin-zoom-controls, .skin-zoom-animations, .skin-zoom-details, .skin-zoom-versions) { animation: zoom-controls-out 100ms var(--ease) forwards; }
+  @keyframes zoom-aperture-out {
+    from { clip-path: var(--zoom-now); opacity: var(--zoom-now-opacity); }
+    65% { opacity: 1; }
+    to { clip-path: var(--zoom-to); opacity: 0; }
+  }
+  @keyframes zoom-aperture-fallback-out {
+    from { clip-path: var(--zoom-now); opacity: var(--zoom-now-opacity); }
+    to { clip-path: inset(6%); opacity: 0; }
+  }
+  @keyframes zoom-controls-out { to { opacity: 0; } }
 }
 
 /* --- Motion sweep 2026-12: U3 home and schedule -----------------------------------------

@@ -98,7 +98,9 @@ The Worker caches Pages Router HTML and data together in R2
   background, its refreshes; the `x-arkpedia-edge` response header says which. The regional
   copies stay, and so does their refresh from R2 on every hit: a refresh reads them, and that is
   what brings a re-render made in another data centre (by the queue or a release refresh) to this
-  one. Without it, a refresh could bring back a copy up to a day old.
+  one. Without it, a refresh could bring back a copy up to a day old. A front copy still within
+  its fresh time also gives way once this Worker's cron has regenerated the pages for a newer
+  content release (`release-refresh/state.json` in the cache bucket), in every data centre.
 
 Workers Free allows 10 ms of CPU per request, and a page render takes far more (Error 1102,
 2026-10-22). The Worker needs Workers Paid, where the default is 30 s.

@@ -5,7 +5,7 @@ for (const fashion of [false, true]) {
   test(`${fashion ? 'Fashion Review' : 'Normal'} shows open sections and defers distant artwork`, async ({ page }, testInfo) => {
     await page.goto('/skin-planner');
     if (fashion) await page.getByRole('button', { name: 'Fashion Review', exact: true }).click();
-    const events = page.locator('h3.skin-plan-event');
+    const events = page.locator('h2.skin-plan-event');
     await expect(events.first()).toBeVisible();
     await expect(page.locator('button.skin-plan-event, .skin-plan-event[aria-expanded]')).toHaveCount(0);
     const cards = page.locator('.skin-plan-card');

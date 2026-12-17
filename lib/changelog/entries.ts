@@ -68,6 +68,22 @@ export const CHANGELOG: ChangelogEntry[] = [
       detail: 'Settings now matches Arkpedia Endfield, with the server clock, daily reset and your local reset time up top.',
     }],
     fixed: [{
+      title: 'Every event opening soon on the home page',
+      detail: 'Events now lists all that open within a week, so two starting together both show, not just the first.',
+      href: '/',
+    }, {
+      title: 'Pull odds for every plan',
+      detail: 'Long budgets and many wanted copies no longer get refused: the Pull Planner now gives a chance for every plan.',
+      href: '/pull-planner',
+    }, {
+      title: 'Smoother animated outfit entrances',
+      detail: 'An entrance now plays over its outfit\'s own art instead of black, and the white at its end no longer lingers.',
+      href: '/skins',
+    }],
+  },
+  {
+    at: '2026-12-15T06:37:00Z',
+    fixed: [{
       title: 'Steadier cert shop estimates',
       detail: 'A plan near a 258-certificate purchase no longer flips in and out of it as you change a banner\'s pulls by one.',
       href: '/pull-planner',

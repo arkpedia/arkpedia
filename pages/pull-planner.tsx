@@ -39,6 +39,9 @@ import { withContentPage } from '@/lib/content/server';
 import { ContentImg } from '@/components/content/ContentImage';
 import { formatDayMonth, formatDayMonthYear, formatNumber, formatOneDecimal, pullTiming } from '@/lib/pulls/format';
 import { pullSkinCollections, skinReleaseDates, type SkinCollection } from '@/lib/pulls/skinCollections';
+import { skinShopEventArt } from '@/lib/pulls/skinEventArt';
+import { loadAllEventYears } from '@/lib/events/loadEventsData';
+import type { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
 import { getBannerOdds } from '@/lib/pulls/bannerOdds';
 import type { BannerOdds } from '@/lib/pulls/probability';
 import type { WishingWallMode } from '@/lib/pulls/wishingWall';
@@ -194,9 +197,9 @@ function IntelligenceCertificateIcon() {
   return <ContentImg src="/material-icons/Intelligence%20Certificate.webp" alt="" width={24} height={24} />;
 }
 
-type PullsProps = { recruitPool?: CertificatePool; certPools?: Record<string, CertificatePool>; loginOrundum?: LoginOrundum[]; announcedOrundum?: AnnouncedOrundum[]; eventRewardNotices?: Record<string, EventRewardNotice>; cnShopReview?: ShopReviewCandidate | null; skinCollections: SkinCollection[]; bannerOdds: Record<string, BannerOdds>; scheduledEvents: PullEventReward[]; scheduledBanners: UpcomingBanner[]; skinCatalogue: PlannedSkin[]; backlogSources: BacklogSources };
+type PullsProps = { recruitPool?: CertificatePool; certPools?: Record<string, CertificatePool>; loginOrundum?: LoginOrundum[]; announcedOrundum?: AnnouncedOrundum[]; eventRewardNotices?: Record<string, EventRewardNotice>; cnShopReview?: ShopReviewCandidate | null; skinCollections: SkinCollection[]; /** Each outfit shop's event poster (lib/pulls/skinEventArt.ts). */ skinEventArt?: Record<string, string>; bannerOdds: Record<string, BannerOdds>; scheduledEvents: PullEventReward[]; scheduledBanners: UpcomingBanner[]; skinCatalogue: PlannedSkin[]; backlogSources: BacklogSources };
 
-export default function PullsPage({ scheduledEvents: globalEvents, scheduledBanners: globalBanners, skinCatalogue, skinCollections: globalCollections, bannerOdds, certPools, recruitPool, backlogSources, loginOrundum = [], announcedOrundum = [], eventRewardNotices }: PullsProps) {
+export default function PullsPage({ scheduledEvents: globalEvents, scheduledBanners: globalBanners, skinCatalogue, skinCollections: globalCollections, skinEventArt, bannerOdds, certPools, recruitPool, backlogSources, loginOrundum = [], announcedOrundum = [], eventRewardNotices }: PullsProps) {
   const text = useSiteText(PULLS_TEXT);
   const locale = useSiteLocale();
   const router = useRouter();
@@ -891,7 +894,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
         <div id="panel-skins" className="pulls-skins-body">
             {/* The Skin Planner's own view, with this plan's OP set against it. */}
           <div className="pulls-panel-head"><p className="hint">{withSlots(text('skins.samePlan', { planner: slot('planner') }), { planner: <Link prefetch={false} href="/skin-planner">{text('skins.planner')}</Link> })}</p><SkinsHelp /></div>
-          <SkinPlanner collections={skinCollections} today={now ? serverCalendarTime(now, server).toISOString().slice(0, 10) : null} now={now?.getTime()} catalogue={skinCatalogue} ids={skinIds} onChange={setSkinIds} owned={ownedSkins}
+          <SkinPlanner collections={skinCollections} today={now ? serverCalendarTime(now, server).toISOString().slice(0, 10) : null} now={now?.getTime()} catalogue={skinCatalogue} ids={skinIds} onChange={setSkinIds} owned={ownedSkins} eventArt={skinEventArt} nested
             budget={{ heldOP: held.originitePrime, extraOP: readNumber(reservedOP), forecastOP: (date) => totalAt(new Date(planningDayEnd(date, server) - 1)).grossOP,
               extraField: <Field label={text('skins.extraReserve')} unit={text('amount.op.unit')} value={reservedOP} onChange={setReservedOP} /> }} />
         </div>
@@ -920,12 +923,13 @@ export const getStaticProps: GetStaticProps<PullsProps> = withContentPage<PullsP
   const skinCatalogue = pullSkinCatalogue(skins, skinReleaseDates(events, skins), pointers);
   const predicted = new Set(getEventCalendar().filter(event => event.isPredicted).map(event => event.name));
   const skinCollections = pullSkinCollections(events, skins, skinCatalogue, predicted);
-  return { props: { ...await compileEventOrundum(events), scheduledEvents: getPullEventSchedule(backlogSources), backlogSources, skinCatalogue, skinCollections, cnShopReview: compileShopReview(events, skins, skinCatalogue, predicted, pointers), scheduledBanners, bannerOdds: getBannerOdds(scheduledBanners) } };
+  return { props: { ...await compileEventOrundum(events), scheduledEvents: getPullEventSchedule(backlogSources), backlogSources, skinCatalogue, skinCollections, skinEventArt: skinShopEventArt(skinCollections, events), cnShopReview: compileShopReview(events, skins, skinCatalogue, predicted, pointers), scheduledBanners, bannerOdds: getBannerOdds(scheduledBanners) } };
 }, { finalize: async ({ cnShopReview, ...released }) => {
   const active = applyShopReview(released.skinCatalogue, released.skinCollections, await liveShopReview(cnShopReview ?? null, released.skinCatalogue));
   const grants = released.loginOrundum === undefined || released.eventRewardNotices === undefined
     ? await compatibleEventOrundum() : undefined;
-  const props = withLightRegionalTable({ ...grants, ...released, skinCatalogue: active.catalogue, skinCollections: active.collections });
+  // A release from before the shops' posters has none: from the bundled event records, then.
+  const props = withLightRegionalTable({ ...grants, ...released, skinEventArt: released.skinEventArt ?? skinShopEventArt(released.skinCollections, loadAllEventYears() as ScheduleEvent[]), skinCatalogue: active.catalogue, skinCollections: active.collections });
   const current = await withPullPlannerDynamicArt(currentPullPlan({ ...props, scheduledBanners: fillCollabTicketsFromDeployment(props.scheduledBanners), scheduledEvents: fillRerunActivities(props.scheduledEvents) }, Date.now()));
   const [certPools, recruitPool] = await Promise.all([certificatePools(current.scheduledBanners), recruitmentCertificatePool()]);
   if (current.backlogSources) return { ...current, certPools, recruitPool, backlogSources: fillFromDeployment(current.backlogSources, await readBundledBacklogSources()) };
