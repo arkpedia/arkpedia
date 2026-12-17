@@ -512,7 +512,10 @@ test.describe('cards lift, and only by paint', () => {
       const kinds = [...new Map(cards.filter((c) => !NO_LIFT[c.kind]).map((c) => [c.kind, c])).values()];
       expect(kinds.length, `${route} shows at least ${least} kinds of picture card`).toBeGreaterThanOrEqual(least);
       for (const card of kinds) {
-        const el = page.locator(`[data-motion-card="${card.id}"]`);
+        // The header's sponsored banner takes turns, each in a new element without the mark
+        // (SponsoredSlot useTurn), so it is found by its class.
+        const at = card.kind === 'a.sponsored-slot-art' ? '.sponsored-slot--header a.sponsored-slot-art' : `[data-motion-card="${card.id}"]`;
+        const el = page.locator(at);
         await el.scrollIntoViewIfNeeded();
         await page.mouse.move(0, 0);
         const rest = await el.evaluate((e) => ({ box: `${(e as HTMLElement).offsetLeft},${(e as HTMLElement).offsetTop},${(e as HTMLElement).offsetWidth},${(e as HTMLElement).offsetHeight}`, shadow: getComputedStyle(e).boxShadow, height: document.documentElement.scrollHeight }));
@@ -531,10 +534,10 @@ test.describe('cards lift, and only by paint', () => {
         await page.waitForTimeout(200); // the shadow's own transition, to its full reach
         expect(await clipCuts(el, restRect), `${card.kind}, lifted, is not cut by a box that clips it`).toEqual([]);
         // Pressed, a card stays its size: it is lifted, not pushed in like a button.
-        await forceActive(page, `[data-motion-card="${card.id}"]`, true);
+        await forceActive(page, at, true);
         await page.waitForTimeout(200);
         expect(await el.evaluate((e) => getComputedStyle(e).scale), `${card.kind} does not shrink when pressed`).toBe('none');
-        await forceActive(page, `[data-motion-card="${card.id}"]`, false);
+        await forceActive(page, at, false);
         await page.mouse.move(0, 0);
         await expect.poll(() => el.evaluate((e) => getComputedStyle(e).translate), { message: `${card.kind} settles once the pointer leaves` }).toBe('none');
         await page.keyboard.press('Shift');

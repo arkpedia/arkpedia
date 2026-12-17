@@ -62,8 +62,8 @@ export default function Weapons({ weapons }: WeaponsProps) {
     } />
     <main id="main">
       <div ref={hold.ref} style={hold.style}>
-        <span className="visually-hidden" role="status">{filtered.length} matching weapons</span>
         {item && !selected && <p className="notice notice-action"><span>This weapon is unavailable.</span><button type="button" className="ghost" onClick={close}>Dismiss</button></p>}
+        <span className="visually-hidden" role="status">{filtered.length} matching weapons</span>
         {!filtered.length ? <div className="waiting-box">
           <h2>No matching weapons</h2>
           <button className="ghost" type="button" onClick={() => update(defaults)}>Clear search and filters</button>
