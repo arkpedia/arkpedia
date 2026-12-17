@@ -24,6 +24,7 @@ async function openSetup(page: Page, theme: string) {
   }, { theme, sample });
   await stubYouTube(page);
   await page.goto('/music?view=library');
+  await button(page, 'More player actions').click();
   await button(page, 'Stream overlay').click();
   await button(page, 'Standalone').click();
 }

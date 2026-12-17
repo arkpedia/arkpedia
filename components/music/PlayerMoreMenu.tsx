@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAnchoredPopover } from '@/components/ui/useAnchoredPopover';
 import XButton from '@/components/ui/XButton';
@@ -8,6 +8,7 @@ import { PlaylistOptions } from './SongPlaylistPicker';
 import TransportIcon from './TransportIcons';
 import { useCrossFadeTitle } from '@/lib/music/useCrossFadeTitle';
 import DataSaverSetting from './DataSaverSetting';
+import { OverlayContext } from './MusicOverlayProvider';
 import MusicGameChoice from './MusicGameChoice';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
@@ -16,6 +17,7 @@ import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
  * Escape and Close return focus to More. */
 export default function PlayerMoreMenu() {
   const text = useSiteText(MUSIC_PLAYER_TEXT);
+  const overlay = useContext(OverlayContext);
   const { videoId, title, currentTrack } = useMusicPlayer();
   const { open, setOpen, close, buttonRef, menuRef, menuStyle } = useAnchoredPopover(300);
   const [section, setSection] = useState<'player' | 'playlists'>('player');
@@ -45,6 +47,9 @@ export default function PlayerMoreMenu() {
           {videoId && youtubeWatchUrl(videoId) && <a href={youtubeWatchUrl(videoId)!} target="_blank" rel="noreferrer" className="ghost music-player-more-link" onClick={() => close()}>
             <TransportIcon name="youtube" />{text('more.youtube')}
           </a>}
+          {overlay && <button type="button" className="ghost" aria-haspopup="dialog" onClick={() => { dismiss(); overlay.openSetup(); }}>
+            <TransportIcon name="overlay" />{text(overlay.active ? 'overlay.active' : 'overlay.title')}
+          </button>}
           <div className="music-settings">
             <DataSaverSetting />
             <MusicGameChoice caption />

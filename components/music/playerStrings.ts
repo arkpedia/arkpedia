@@ -47,7 +47,7 @@ export const MUSIC_PLAYER_TEXT = defineText('music', 'Music player', {
   'overlay.dockBlocked': 'In OBS, right-click the Browser Source, choose Interact and click anywhere in the source.',
   'overlay.dockError': 'Couldn’t play this song. Choose another track or try again.',
   'overlay.dockEmpty': 'No playable tracks. Check Stream-safe or choose another playlist on Arkpedia.',
-  'overlay.dockExpired': 'Invalid, expired or revoked link. Copy a fresh dock URL from Music → Stream overlay.',
+  'overlay.dockExpired': 'Invalid, expired or revoked link. In the player, open ⋯ → Stream overlay and copy a fresh dock URL.',
   'overlay.dockFailed': 'Command failed. Check the source and try again.',
   'overlay.repeat': 'Repeat',
   'overlay.title': 'Stream overlay',

@@ -1,12 +1,14 @@
+import dynamic from 'next/dynamic';
 import { createContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useMusicPlayback, useMusicPlayer } from '@/lib/music/musicPlayerContext';
 import { isOverlayKey, type OverlayKeys } from '@/lib/music/overlayProtocol';
 import { needsUpdate, overlayRequest, type Snapshot } from '@/lib/music/musicOverlay';
 import { isStoredTrackId } from '@/lib/music/trackId';
 
+const MusicOverlaySetup = dynamic(() => import('./MusicOverlaySetup'), { ssr: false });
 const STORAGE = 'arkpedia:music-overlay:v1';
 type Status = 'ready' | 'sharing' | 'retrying' | 'expired' | 'error';
-type OverlayControl = {
+export type OverlayControl = {
   keys: OverlayKeys | null;
   status: Status;
   busy: boolean;
@@ -14,7 +16,7 @@ type OverlayControl = {
   revoke: () => void;
 };
 
-export const OverlayContext = createContext<OverlayControl | null>(null);
+export const OverlayContext = createContext<{ active: boolean; openSetup: () => void } | null>(null);
 
 function storedKeys(): OverlayKeys | null {
   try {
@@ -30,6 +32,8 @@ function clearOverlay(writer: string) {
 /** Persist the reusable keys, never permission to broadcast. An explicit start
  * takes over from any other tab, and the global player survives route changes. */
 export default function MusicOverlayProvider({ children }: { children: ReactNode }) {
+  // Load the setup only on request, then keep its mode and layout between visits.
+  const [setup, setSetup] = useState<'unused' | 'open' | 'closed'>('unused');
   const [keys, setKeys] = useState<OverlayKeys | null>(null);
   const [status, setStatus] = useState<Status>('ready');
   const [busy, setBusy] = useState(false);
@@ -79,8 +83,10 @@ export default function MusicOverlayProvider({ children }: { children: ReactNode
     finally { setBusy(false); }
   }
 
-  return <OverlayContext.Provider value={{ keys, status, busy, toggle: () => void change(false), revoke: () => void change(true) }}>
+  return <OverlayContext.Provider value={{ active, openSetup: () => setSetup('open') }}>
     {children}
+    {setup !== 'unused' && <MusicOverlaySetup open={setup === 'open'} onClose={() => setSetup('closed')}
+      keys={keys} status={status} busy={busy} toggle={() => void change(false)} revoke={() => void change(true)} />}
     {active && keys && <Publisher writer={keys.writer} report={result => result === 'expired' ? forget(result) : setStatus(result)} />}
   </OverlayContext.Provider>;
 }

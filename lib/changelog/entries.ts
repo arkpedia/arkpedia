@@ -44,7 +44,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     at: LATEST_CHANGE,
     added: [{
       title: 'Music overlays and controls for OBS',
-      detail: 'Choose from three layouts to show what’s playing, or play music directly in OBS and control it from a dock.',
+      detail: 'Open Stream overlay in the player’s ⋯ menu to choose a layout or play music directly in OBS with a control dock.',
       href: '/music',
     }],
   },

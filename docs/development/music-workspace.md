@@ -38,7 +38,8 @@ each view rather than relying on a guessed footer height.
 
 ## OBS stream overlay
 
-Open **Music → Stream overlay**. Both modes support Banner at 480 × 112,
+In the player, choose **⋯ → Stream overlay**, even before starting a song.
+Both modes support Banner at 480 × 112,
 Slim at 480 × 56, or Cover at 256 × 256. The preview shows an example while idle.
 Keep the entire URL, including its private fragment, out of public scene exports.
 
