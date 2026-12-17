@@ -2,6 +2,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, open, writeFile, link, unlink } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
+import { MAX_MANIFEST_BYTES } from '../../lib/content/manifestLimit.mjs';
 import { releaseManifest } from './r2-snapshot.mjs';
 
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -52,7 +53,7 @@ export async function pinnedSnapshotSource({ revision, cacheDirectory, sourceDir
   if (typeof cacheDirectory !== 'string' || !cacheDirectory) throw new Error('An explicit object cache directory is required');
   if (sourceDirectory !== undefined && (typeof sourceDirectory !== 'string' || !sourceDirectory)) throw new Error('Invalid source release directory');
   const base = `https://raw.githubusercontent.com/arkpedia/arkpedia-data/${revision}/release/`;
-  const manifestBytes = await download(`${base}manifest.json`, 5_000_000, fetchImpl);
+  const manifestBytes = await download(`${base}manifest.json`, MAX_MANIFEST_BYTES, fetchImpl);
   const { objects } = releaseManifest(manifestBytes);
   const directory = resolve(cacheDirectory);
   const localSource = sourceDirectory === undefined ? undefined : resolve(sourceDirectory);

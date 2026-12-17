@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pinnedSnapshotSource } from '../content/r2-source.mjs';
 import { parsePilotArguments, runPilot } from '../content/r2-pilot.mjs';
+import { MAX_MANIFEST_BYTES } from '../../lib/content/manifestLimit.mjs';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const revision = 'a'.repeat(40);
@@ -88,7 +89,7 @@ test('bad cache or oversized/download-corrupt sources cannot be silently repaire
   await assert.rejects(missing.readFile(file.path), /checksum mismatch/);
   await assert.rejects(readdir(join(directory, 'new-cache')), { code: 'ENOENT' });
   await assert.rejects(pinnedSnapshotSource({ revision, cacheDirectory: directory,
-    fetchImpl: async () => new Response('x', { headers: { 'content-length': '5000001' } }) }), /size limit/);
+    fetchImpl: async () => new Response('x', { headers: { 'content-length': String(MAX_MANIFEST_BYTES + 1) } }) }), /size limit/);
   await assert.rejects(pinnedSnapshotSource({ revision, cacheDirectory: directory,
     fetchImpl: async () => new Response('missing', { status: 404 }) }), /HTTP 404/);
 }));

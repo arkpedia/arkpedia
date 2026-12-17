@@ -5,6 +5,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
 import { contentInput, releaseInput, SCHEMA } from './release-input.mjs';
+import { manifestText } from './manifest-text.mjs';
 import { codeFingerprint } from './code-fingerprint.mjs';
 import { recordFiles } from './records.mjs';
 import { releaseRoutes as routes } from '../../lib/routes/catalogue.cjs';
@@ -127,5 +128,5 @@ const content = contentInput({ sourceHashes, pages, files });
 const manifest = { schema, release: input, content, generator, codeFingerprint: generatorCode, generatedAt: new Date().toISOString(),
   assets: JSON.parse(fs.readFileSync('data/assets/revisions.json', 'utf8')), sourceHashes,
   pages: Object.fromEntries(Object.entries(pages).sort(([a], [b]) => a.localeCompare(b))), files };
-fs.writeFileSync(path.join(release, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+fs.writeFileSync(path.join(release, 'manifest.json'), manifestText(manifest));
 console.log(`Content release ${input}: ${Object.keys(pages).length} pages and ${Object.keys(files).length} public data files`);

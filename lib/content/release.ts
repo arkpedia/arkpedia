@@ -1,5 +1,6 @@
 import { validateMediaDelivery } from '../assets/mediaDelivery.mjs';
 import { pageFilePath, isContentPagePath, contentFileUrlPath } from './pagePaths.mjs';
+import { MAX_MANIFEST_BYTES } from './manifestLimit.mjs';
 import { readChannelPointer } from './pointer.mjs';
 import { operatorPageAcceptsName, operatorPageRoute } from '../operators/operatorPagePaths';
 import { createHash } from 'node:crypto';
@@ -190,7 +191,7 @@ export async function loadRelease(): Promise<Loaded | undefined> {
       const baseUrl = pilot ? deliveryBaseUrl(pilot, pointer, { allowLocalHttp: process.env.ARKPEDIA_CONTENT_TEST === '1' })
         : root === DEFAULT_ORIGIN ? assetUrl('arkpedia-data', pointer.revision, 'release') : `${root}/${pointer.revision}/release`;
       if (cached?.context.release === pointer.release && cached.context.baseUrl === baseUrl) return cached;
-      const [bytes, readyBytes] = await Promise.all([read(`${baseUrl}/manifest.json`, 5_000_000),
+      const [bytes, readyBytes] = await Promise.all([read(`${baseUrl}/manifest.json`, MAX_MANIFEST_BYTES),
         root === DEFAULT_ORIGIN && !pilot ? read(`https://assets.arkpedia.net/__ready/arkpedia-data/${pointer.revision}`, 1_000_000) : undefined]);
       const ready = readyBytes ? JSON.parse(readyBytes.toString()) : undefined;
       if (ready && (ready.version !== 1 || ready.repository !== 'arkpedia-data' || ready.revision !== pointer.revision)) throw Error('Invalid media delivery readiness');

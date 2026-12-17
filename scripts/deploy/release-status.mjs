@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
+import { MAX_MANIFEST_BYTES } from '../../lib/content/manifestLimit.mjs';
 
 const run = promisify(execFile);
 const SHA = /^[a-f0-9]{40}$/;
@@ -17,6 +18,7 @@ const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const message = error => String(error.message ?? error).split('\n')[0].slice(0, 240);
 const cell = value => String(value ?? 'unknown').replace(/[|\r\n<>]/g, ' ').replace(/[\[\]`]/g, '');
 
+/** The manifest is the largest of what this reads. */
 export async function httpRead(url) {
   const response = await fetch(url, { signal: AbortSignal.timeout(15_000), redirect: 'follow', headers: { 'User-Agent': 'Arkpedia-release-status' } });
   if (!response.ok) throw new Error(`HTTP ${response.status}: ${url}`);
@@ -24,7 +26,7 @@ export async function httpRead(url) {
   let size = 0;
   for await (const chunk of response.body) {
     size += chunk.length;
-    if (size > 6_000_000) throw new Error(`Response too large: ${url}`);
+    if (size > MAX_MANIFEST_BYTES) throw new Error(`Response too large: ${url}`);
     chunks.push(chunk);
   }
   return Buffer.concat(chunks);

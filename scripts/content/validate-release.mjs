@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { pageFilePath, matchingPagePaths } from '../../lib/content/pagePaths.mjs';
 import { PAGE_TABLES, missingPageTables } from '../../lib/content/tables.mjs';
 import { contentInput, releaseInput } from './release-input.mjs';
+import { manifestSize } from './manifest-text.mjs';
 import { cnTablesRecord } from './pin-upstream.mjs';
 import { findClockFields, findPublicClockFields } from './clock-fields.mjs';
 import { assertEventSkinReleaseInvariants } from './event-skin-invariants.mjs';
@@ -98,6 +99,9 @@ function checkUpstreamLock(file) {
   }
 }
 const manifestBytes = fs.readFileSync(path.join(root, 'release/manifest.json'));
+const size = manifestSize(manifestBytes.length);
+check(!size.error, size.error);
+if (size.warning) console.warn(`${process.env.GITHUB_ACTIONS ? '::warning::' : 'Warning: '}${size.warning}`);
 const m = JSON.parse(manifestBytes);
 check(m.schema === 2 && hex.test(m.release) && gitSha.test(m.generator), 'Unsupported release metadata');
 // The generator's code fingerprint, which the publish step compares with the one production
