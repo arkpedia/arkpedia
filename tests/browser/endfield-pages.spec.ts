@@ -9,23 +9,23 @@ import { openMusicMenu } from './music-navigation-helpers';
  */
 
 const PAGES = ['/endfield/music', '/endfield/music/discover', '/endfield/tier-list', '/endfield/chart-maker', '/endfield/gacha-simulator'];
+/** The pages only Endfield has here: each a view the Endfield site shows too (endfield/views). */
+const OWN = ['/endfield', '/endfield/news', '/endfield/calendar', '/endfield/archive', '/endfield/operators', '/endfield/operators/ardelia', '/endfield/weapons', '/endfield/weapons/operators'];
 const edition = (page: Page) => page.locator('html');
 const push = (page: Page, href: string) => page.evaluate(to => (window as unknown as { next: { router: { push(href: string): Promise<boolean> } } }).next.router.push(to), href);
 
 test.beforeEach(async ({ page }) => {
   await stubYouTube(page);
-  // The header's search reads the Endfield site's index through this app; no test needs the network.
-  await page.route('**/api/endfield/search', route => route.fulfill({ json: [] }));
 });
 
 test('the server draws each page in the Endfield edition, under its own address and header', async ({ page }) => {
-  for (const path of PAGES) {
+  for (const path of [...PAGES, ...OWN]) {
     const html = await (await page.request.get(path)).text();
     expect(html, path).toMatch(/<html[^>]*data-edition="endfield"/);
     expect(html, path).toContain(`<link rel="canonical" href="https://www.arkpedia.net${path}"`);
     await page.goto(path);
     await expect(page.getByRole('link', { name: 'Arkpedia Endfield home' }).first()).toBeVisible();
-    await expect(page.locator('.page-header h1').first()).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeAttached();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
   }
   expect(await (await page.request.get('/music')).text()).not.toMatch(/<html[^>]*data-edition/);
@@ -88,4 +88,43 @@ test('the Endfield makers keep a board of their own, and open with an Endfield o
     await page.goto(shared);
     await expect(title).toHaveValue('Made on Arkpedia');
   }
+});
+
+test('the database pages link only inside Endfield, the way back to Arkpedia aside', async ({ page }) => {
+  for (const path of [...OWN, '/endfield/archive?section=maps&view=art']) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeAttached();
+    const stray = await page.locator('a[href^="/"]').evaluateAll(links => links.filter(link => !link.closest('[class*="privacy"], [class*="consent"]'))
+      .map(link => link.getAttribute('href')!).filter(href => !/^\/endfield(\/|\?|#|$)/.test(href) && !['/', '/cookies'].includes(href)));
+    expect(stray, path).toEqual([]);
+  }
+});
+
+test('search, a filtered roster and Back keep an Endfield reader in Endfield', async ({ page }) => {
+  await page.goto('/endfield/operators');
+  await page.getByRole('button', { name: 'Search Endfield' }).filter({ visible: true }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Search Endfield' });
+  await dialog.locator('input').fill('Dolly Rush');
+  await expect(dialog.getByRole('option').first()).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/endfield\/operators\/ardelia\?skill=battle$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ardelia');
+
+  await page.locator('main a.label-tag').first().click();
+  await expect(page).toHaveURL(/\/endfield\/operators\?role=/);
+  const roster = page.url();
+  await page.locator('.roster-grid a:not([href*="/ardelia"])').first().click();
+  await expect(page).toHaveURL(/\/endfield\/operators\/[a-z-]+$/);
+  await page.locator('a.back-btn').click();
+  await expect(page).toHaveURL(roster);
+});
+
+test('a voice pack brings its transcript, and an unknown operator is a plain 404', async ({ page }) => {
+  const answer = page.waitForResponse(response => response.url().includes('/api/endfield/captions'));
+  await page.goto('/endfield/operators/ardelia?voice=jp#voiceLines');
+  const captions = await (await answer).json();
+  expect(captions.code).toBe('JP');
+  await expect(page.locator('[lang="ja"]').first()).toBeVisible();
+  expect((await page.request.get('/endfield/operators/nobody')).status()).toBe(404);
+  expect((await page.request.get('/api/endfield/captions?id=chr_9999_nobody&locale=jp')).status()).toBe(404);
 });

@@ -39,8 +39,7 @@ export function VoiceLines({ id, catalogue, source, request }: VoiceProps) {
     return () => abort.abort();
   }, [id, locale]);
   const ref = useRef<HTMLDivElement>(null);
-  // A voice line stops when the reader leaves the record. Nothing else plays here: the site has no
-  // music player since 2026-12-15.
+  // A voice line stops when the reader leaves the record.
   useEffect(() => {
     const element = ref.current?.querySelector('audio');
     return () => element?.pause();

@@ -43,6 +43,10 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     at: LATEST_CHANGE,
     added: [{
+      title: 'Arkpedia Endfield is here',
+      detail: 'Its operators, weapons, calendar, news and archive now open on this site, with your song still playing.',
+      href: '/endfield',
+    }, {
       title: 'Endfield gacha simulator',
       detail: 'Pull on the open Endfield banners and weapon issues with the real rates, guarantees, free tens and rewards.',
       href: '/endfield/gacha-simulator',
