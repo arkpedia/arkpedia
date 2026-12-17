@@ -824,3 +824,18 @@ test('A weapon stands beside the operators who can use it, and can be changed th
     await expect(page).toHaveURL(/\/weapons\?(?=.*rarity=6)/);
   }
 });
+
+test('The weapon page without a weapon offers the picker, and keeps the keyboard on what was picked', async t => {
+  const page = await browser.newPage({ baseURL, viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  t.after(() => page.close());
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  for (const path of ['/weapons/operators', '/weapons/operators?weapon=nope']) {
+    await page.goto(path);
+    await page.getByRole('button', { name: 'Choose a weapon' }).press('Enter');
+    await page.getByRole('dialog').getByRole('link').first().press('Enter');
+    await expect(page.getByRole('button', { name: /^Change weapon/ })).toBeFocused();
+    await expect(page.locator('main .roster-card').first()).toBeVisible();
+  }
+  assert.deepEqual(errors, []);
+});

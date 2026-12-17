@@ -1,7 +1,9 @@
 /* A weapon beside the operators who can use it (pages/weapons/operators.tsx). The weapon takes
    two of the roster's six columns and the operators the other four, so their tiles stand where
    the roster's do; the 14px is .grid's gap. */
-.split { display: grid; grid-template-columns: calc((100% - 70px) / 3 + 14px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.split { display: grid; grid-template-columns: calc((100% - 70px) / 3 + 14px) minmax(0, 1fr); gap: 14px; align-items: start; align-content: start; }
+/* Room for what the address brings, so the footer does not start under the filters. */
+.split[data-waiting] { min-height: 70vh; }
 .weapon { min-width: 0; padding-right: 18px; font-size: 14px; line-height: 1.6; }
 .grid:global(.roster-grid) { grid-template-columns: repeat(4, 1fr); }
 

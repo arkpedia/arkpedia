@@ -2,7 +2,7 @@ import type { GetStaticProps } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import ImportDialog from '@/components/account/ImportDialog';
 import { ContentImg } from '@/components/content/ContentImage';
 import PageHeader from '@/components/ui/PageHeader';
@@ -85,21 +85,33 @@ export default function WeaponOperators({ weapons, operators, weaponReturn }: Pr
   const hold = useSwitchHold('weapon-operators');
   const [picking, setPicking] = useState(false);
   const [open, setOpen] = useState(false);
+  /* The address, once read. After the first paint and not in it: with no query the router calls
+     itself ready at once, and the page would not match the one that was built. */
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(router.isReady), [router.isReady]);
+  const swap = useRef<HTMLButtonElement>(null);
+  const toSwap = useRef(false);
   const id = router.query.weapon;
   const weapon = weapons.find(entry => entry.id === id);
   /* The weapon decides the type, so a ?type= left in the address has no say here. */
   const able = operators.filter(op => op.type === weapon?.type);
+  useEffect(() => {
+    // Picked from the notice, whose button is gone: the keyboard goes on from the weapon.
+    if (weapon && toSwap.current) { toSwap.current = false; swap.current?.focus({ preventScroll: true }); }
+  }, [weapon]);
   const filtered = roster(able, { ...filters, type: 'all' });
   const grid = useRef<HTMLDivElement>(null);
   useGridFlip(grid, JSON.stringify({ ...filters, q: '', weapon: weapon?.type }));
   const query = Object.fromEntries(Object.entries(filters).filter(([key, value]) => key !== 'type' && value !== defaults[key as keyof typeof defaults]));
   function pick(next: Weapon) {
     hold.capture();
+    toSwap.current = !weapon;
     setPicking(false);
     // Filters that fit nobody who can use the new weapon go, rather than leave an empty list.
     if (!roster(operators.filter(op => op.type === next.type), { ...filters, type: 'all' }).length) update(defaults);
   }
-  const values = (of: (op: OperatorSummary) => string[]) => [...new Set(able.flatMap(of))].sort();
+  // Everyone's until the weapon is known, so the bar keeps its rows as the page loads.
+  const values = (of: (op: OperatorSummary) => string[]) => [...new Set((weapon ? able : operators).flatMap(of))].sort();
   return <>
     <Head><title>{TEXT.head(weapon)}</title></Head>
     <PageHeader slim inlineTrail back={weaponReturn} eyebrow="Endfield Industries // Compatible operators" title={TEXT.title} stickyActions actions={
@@ -112,11 +124,11 @@ export default function WeaponOperators({ weapons, operators, weaponReturn }: Pr
     } />
     <main id="main">
       {/* Until the address is read the page cannot know the weapon; it says nothing rather than show another. */}
-      {router.isReady && !weapon && <p className="notice notice-action"><span>{id ? TEXT.unavailable : TEXT.unchosen}</span><button type="button" className="ghost" onClick={() => setPicking(true)}>{TEXT.pick}</button></p>}
-      <div ref={hold.ref} style={hold.style} className={styles.split}>
+      {ready && !weapon && <p className="notice notice-action"><span>{id ? TEXT.unavailable : TEXT.unchosen}</span><button type="button" className="ghost" onClick={() => setPicking(true)}>{TEXT.pick}</button></p>}
+      <div ref={hold.ref} style={hold.style} className={styles.split} data-waiting={!ready || undefined}>
         {weapon && <>
           <section className={styles.weapon} aria-label={weapon.name} data-open={open || undefined}>
-            <button type="button" className={`btn-bare ${styles.swap}`} aria-haspopup="dialog" aria-label={`${TEXT.change}: ${weapon.name}`} onClick={() => setPicking(true)}>
+            <button ref={swap} type="button" className={`btn-bare ${styles.swap}`} aria-haspopup="dialog" aria-label={`${TEXT.change}: ${weapon.name}`} onClick={() => setPicking(true)}>
               <span className={`${styles.art} tier-${weapon.rarity}`}><ContentImg key={weapon.id} alreadyPinned src={weapon.image} alt="" width={200} height={200} /></span>
               <span className={styles.swapLabel}>
                 <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M2 5h11M10 2l3 3-3 3M14 11H3M6 8l-3 3 3 3" /></svg>
