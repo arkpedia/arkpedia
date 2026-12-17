@@ -1,5 +1,5 @@
-/* The game's list card (GameCard.tsx). It is the game's light card in both themes, so its inks
-   are its own (--ef-card-*, endfield/theme.css), never the page's. */
+/* The game's list card (GameCard.tsx). Its colours are its own (--ef-card-*, endfield/theme.css):
+   the game's pale card in the light theme, the same card in charcoal in the dark one. */
 .card {
   --rarity: var(--ef-card-3);
   container: ef-card / inline-size;
@@ -38,11 +38,11 @@
 .element[data-element="cryo"] { --element: var(--ef-cryo); }
 .element[data-element="nature"] { --element: var(--ef-nature); }
 .mark { --mark: 28px; position: absolute; left: 3px; top: 3px; display: flex; align-items: center; height: var(--mark); color: var(--scrim-ink-bright); }
-.mark::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--mark); border-radius: 4px; background: var(--ef-card-ink); }
+.mark::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--mark); border-radius: 4px; background: var(--ef-card-mark); }
 .mark > [data-glyph] { position: relative; z-index: 1; width: calc(var(--mark) - 6px); height: calc(var(--mark) - 6px); margin: 0 3px; }
 
 /* The words: on their glyph's colour, shut until the card is pointed at. */
-.word { clip-path: inset(0 100% 0 0); display: grid; align-items: center; height: 100%; margin-left: -4px; padding: 0 8px 0 5px; border-radius: 0 4px 4px 0; background: var(--ef-card-ink); color: var(--scrim-ink-bright); font: 600 11px/1 var(--font-display); letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; }
+.word { clip-path: inset(0 100% 0 0); display: grid; align-items: center; height: 100%; margin-left: -4px; padding: 0 8px 0 5px; border-radius: 0 4px 4px 0; background: var(--ef-card-mark); color: var(--scrim-ink-bright); font: 600 11px/1 var(--font-display); letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; }
 .element { z-index: 1; }
 .fact { position: absolute; left: 4px; bottom: 34px; height: 22px; margin: 0; padding-inline: 7px; border-radius: 4px; text-transform: none; letter-spacing: 0; }
 
@@ -79,9 +79,8 @@ a[aria-current="true"] > .card::after { opacity: 1; scale: 1; }
 @container ef-card (max-width: 150px) {
   .fact { bottom: 48px; }
 }
-@container ef-card (max-width: 120px) {
-  .card .name { max-width: calc(100% - 26px); padding-inline: 5px; font-size: 13px; hyphens: manual; }
-  .card[data-shape="weapon"] .name { font-size: 12px; }
+@container ef-card (max-width: 132px) {
+  .card .name { max-width: calc(100% - 23px); padding-inline: 3px 4px; font-size: 12px; hyphens: manual; }
   .element { left: 3px; min-width: 20px; height: 20px; }
   .element::before { width: 20px; }
   .element > [data-glyph] { width: 16px; height: 16px; margin: 0 2px; }
@@ -89,8 +88,8 @@ a[aria-current="true"] > .card::after { opacity: 1; scale: 1; }
   .word { font-size: 10px; letter-spacing: 0; padding-right: 5px; }
 }
 /* No room beside the element: the name takes the band, the element stands over it. */
-@container ef-card (max-width: 95px) {
-  .card .name { max-width: none; width: 100%; padding-inline: 4px; border-radius: 0; font-size: 12px; }
+@container ef-card (max-width: 105px) {
+  .card .name { max-width: none; width: 100%; padding-inline: 2px 3px; border-radius: 0; font-size: 12px; }
   .element { bottom: calc(100% + 3px); }
   .mark { --mark: 24px; }
 }

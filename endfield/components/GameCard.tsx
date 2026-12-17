@@ -7,8 +7,8 @@ import styles from './GameCard.module.css';
 const breakable = (name: string) => name.replace(/(?<=Pogra|Laeva|Snow|Tang|Endmini)(?=nichnik|tain|shine|tang|strator)/g, '\u00AD');
 
 /**
- * An operator or a weapon as the game's own lists draw one: the picture on pale ground, the
- * class or weapon type on a dark square in its corner, and a white band with the element and
+ * An operator or a weapon as the game's own lists draw one: the picture on plain ground, the
+ * class or weapon type on a dark square in its corner, and a band with the element and
  * the name over a bar in the rarity's colour. The class and the element open to their words while
  * the pointer or the keyboard is on the card; a screen reader always has them. It is spans
  * throughout and goes inside the card's link. `fact` is a weapon's attack, where an operator has
