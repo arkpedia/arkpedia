@@ -32,6 +32,7 @@ const TEXT = {
   soon: 'Coming up',
   noSoon: 'Nothing else is announced for this version yet.',
   noOpen: 'Nothing is open right now.',
+  loading: 'Loading the calendar',
   missing: 'The calendar could not be loaded. The official notices have every date.',
   source: 'Dates come from the official version notes. “About” marks an end the notes only give as the end of the version.',
   starts: 'Starts',
@@ -132,7 +133,7 @@ function List({ title, entries, empty, server, now, open }: { title: string; ent
 
 const defaults = { version: '', item: '' };
 export default function Calendar({ calendar: built, faces, weapons }: Props) {
-  const calendar = useLiveCalendar(built);
+  const { value: calendar, asking } = useLiveCalendar(built);
   const server = useServer();
   const now = useReaderClock(0, { tickMs: 60_000, onFocus: true });
   const [query, update] = useQueryRecord(defaults);
@@ -150,7 +151,7 @@ export default function Calendar({ calendar: built, faces, weapons }: Props) {
       <SegmentedControl label={TEXT.server} options={serverOptions} value={server} onChange={choose} />
     </div> : undefined} />
     <main id="main" className={styles.main}>
-      {!calendar || !version ? <div className="waiting-box"><p>{TEXT.missing}</p><NewsSource /></div> : <>
+      {!calendar || !version ? asking ? <div className={styles.waiting} role="status"><span className="visually-hidden">{TEXT.loading}</span></div> : <div className="waiting-box"><p>{TEXT.missing}</p><NewsSource /></div> : <>
         <section className={styles.head} aria-live="polite">
           <h2 className="section-title">{TEXT.version(version.version)}</h2>
           <p className="sub">{version.title} · {dayLabel(Date.parse(version.start), server)} to {version.endExpected ? 'about ' : ''}{dayLabel(Date.parse(version.end), server)}</p>

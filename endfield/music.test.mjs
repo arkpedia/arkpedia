@@ -36,7 +36,8 @@ async function open(t, width = 1440) {
     if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
       return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Sound Archive stub</title><p>stub</p>' });
     }
-    outside.push(request.url());
+    // Every page asks www for its ads (pages/_app.tsx); unanswered, none is drawn.
+    if (new URL(request.url()).pathname !== '/api/sponsor-campaigns') outside.push(request.url());
     return route.abort();
   });
   return { page, outside };

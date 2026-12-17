@@ -68,7 +68,7 @@ function Banner({ entry, faces, now }: { entry: Entry; faces: Record<string, Fac
 }
 
 /** The banners open now, with whose rate is up (the home page). */
-export default function Banners({ calendar, faces }: { calendar: Calendar | null; faces: Record<string, Face> }) {
+export default function Banners({ calendar, asking, faces }: { calendar: Calendar | null; asking: boolean; faces: Record<string, Face> }) {
   const server = useServer();
   // 0 on the export and the first render: which banner is open is the reader's clock to say.
   const now = useReaderClock(0, { tickMs: 60_000, onFocus: true });
@@ -81,8 +81,8 @@ export default function Banners({ calendar, faces }: { calendar: Calendar | null
     </div>
     {open.length ? <ul className={styles.banners} data-count={open.length}>
       {open.map(entry => <Banner key={entry.id} entry={entry} faces={faces} now={now} />)}
-    </ul> : !now ? <ul className={styles.banners} data-count={usual} aria-hidden="true">
-      {Array.from({ length: usual }, (_, i) => <li key={i} className={styles.banner}><span className={styles.cover} /><span className={styles.text} /></li>)}
+    </ul> : !now || (!calendar && asking) ? <ul className={styles.banners} data-count={usual} aria-hidden="true">
+      {Array.from({ length: usual }, (_, i) => <li key={i} className={styles.banner}><span className={styles.cover} /><span className={`${styles.text} ${styles.waiting}`} /></li>)}
     </ul> : <p className={`sub ${styles.none}`}>{calendar ? TEXT.none : TEXT.unknown}{next && ` ${TEXT.next(next.name, timeLabel(startOf(next, server), server))}`}</p>}
   </section>;
 }

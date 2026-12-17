@@ -70,3 +70,6 @@
   .row h3 { left: 12px; justify-self: start; padding: 0 8px 0 0; }
   .barText { left: 12px; }
 }
+
+/* A build without the record waits for www's: a board's room meanwhile. */
+.waiting { min-height: 70vh; background: var(--panel); border-radius: var(--radius); }

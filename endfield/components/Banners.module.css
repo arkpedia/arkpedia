@@ -15,6 +15,8 @@
 @media (hover: hover) { .poster:hover .cover { border-color: var(--teal); } }
 .text { display: grid; gap: 10px; min-width: 0; align-content: center; }
 .text > * { margin: 0; }
+/* The words' usual height under the art: kind, one line of name, one operator, two lines of when. */
+.waiting { min-height: 176px; }
 .name { overflow-wrap: anywhere; }
 .faces { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .face { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--text); text-decoration: none; }

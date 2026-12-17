@@ -14,9 +14,11 @@ const kept = new Map<string, { at: number; value: unknown }>();
  * without script; a fresher copy then replaces it when the page opens, and when a tab left open is
  * returned to. A read that fails, or a copy older than the page's own, changes nothing.
  */
-function useLive<T>(record: string, built: T, read: (value: unknown) => T | null, newest: (value: T) => string): T {
+function useLive<T>(record: string, built: T, read: (value: unknown) => T | null, newest: (value: T) => string): { value: T; asking: boolean } {
   // Empty on the first page of a visit, so that render is the export's own markup.
   const [value, setValue] = useState<T>(() => (kept.get(record)?.value as T | undefined) ?? built);
+  // Until the first answer, or its absence: a page built without the record waits before saying so.
+  const [asking, setAsking] = useState(true);
   useEffect(() => {
     const controller = new AbortController();
     let pending = false;
@@ -30,15 +32,16 @@ function useLive<T>(record: string, built: T, read: (value: unknown) => T | null
         kept.set(record, { at: Date.now(), value: next });
         setValue(next);
       } catch { /* Offline or away: what is on screen stands. */ }
-      finally { pending = false; }
+      finally { pending = false; if (!controller.signal.aborted) setAsking(false); }
     }
     void refresh();
+    if (!pending) setAsking(false);
     document.addEventListener('visibilitychange', refresh);
     return () => { controller.abort(); document.removeEventListener('visibilitychange', refresh); };
     // `built`, `read` and `newest` are the page's own for its whole life.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [record]);
-  return value;
+  return { value, asking };
 }
 
 const readPosts = (value: unknown) => {
@@ -46,6 +49,6 @@ const readPosts = (value: unknown) => {
   const clean = Array.isArray(posts) ? cleanNews(posts) : [];
   return clean.length ? clean : null;
 };
-export const useLiveNews = (built: NewsPost[]) => useLive('news', built, readPosts, posts => posts[0]?.date ?? '');
+export const useLiveNews = (built: NewsPost[]) => useLive('news', built, readPosts, posts => posts[0]?.date ?? '').value;
 export const useLiveCalendar = (built: Calendar | null) =>
   useLive<Calendar | null>('events', built, readCalendar, calendar => calendar?.versions[0].start ?? '');

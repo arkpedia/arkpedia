@@ -102,7 +102,7 @@ function Heading({ name, href }: { name: string; href: string }) {
 
 export default function Home({ patches, version, calendar: builtCalendar, faces, music, archive, news: builtNews }: HomeProps) {
   const news = useLiveNews(builtNews).slice(0, 3);
-  const calendar = useLiveCalendar(builtCalendar);
+  const { value: calendar, asking } = useLiveCalendar(builtCalendar);
   return <>
     <Head><title>Arknights: Endfield | Arkpedia</title></Head>
     <main id="main" className={`front-page-layout ${styles.home}`}>
@@ -114,7 +114,7 @@ export default function Home({ patches, version, calendar: builtCalendar, faces,
           {news.length ? news.map(post => <NewsCard key={post.id} post={post} compact />) : <NewsSource />}
         </section>
       </div>
-      <Banners calendar={calendar} faces={faces} />
+      <Banners calendar={calendar} asking={asking} faces={faces} />
       <SponsoredSlot placement="home" className={`front-panel front-home-panel ${styles.sponsor}`} />
       <section className="front-panel front-home-panel">
         <Heading name="Archive" href="/archive" />
