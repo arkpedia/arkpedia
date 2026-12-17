@@ -449,6 +449,15 @@ test('Endfield news and Archive pictures stand apart from the page, and alone ta
       await page.goto(route);
       const card = page.locator(cards).first();
       await expect(card).toBeVisible();
+      // /news brings its next batch in near the foot of the page (LoadOnScroll), which this window
+      // reaches at once: the height is compared only once it has held for half a second.
+      await page.evaluate(async () => {
+        for (let height = -1, held = 0; held < 5; await new Promise(done => setTimeout(done, 100))) {
+          const now = document.documentElement.scrollHeight;
+          held = now === height ? held + 1 : 0;
+          height = now;
+        }
+      });
       assert.equal(await page.evaluate(() => document.documentElement.dataset.theme === 'light'), theme === 'light');
       const read = () => card.evaluate(el => {
         const light = value => {
