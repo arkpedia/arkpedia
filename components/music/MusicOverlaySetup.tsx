@@ -1,22 +1,45 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import StandaloneSetup from './StandaloneSetup';
 import ModalDialog from '@/components/ui/ModalDialog';
 import XButton from '@/components/ui/XButton';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { useMusicPlayback, useMusicPlayer } from '@/lib/music/musicPlayerContext';
+import { useContentUrl } from '@/lib/content/context';
+import { loadMusicCatalogue, MUSIC_CATALOGUE_PATH } from '@/lib/music/musicCatalogue';
+import { useMusicPlayback, useMusicPlayer, type QueueTrack } from '@/lib/music/musicPlayerContext';
 import { OVERLAY_LAYOUTS, overlayUrl, type OverlayLayout } from '@/lib/music/musicOverlay';
 import { MUSIC_PLAYER_TEXT } from './playerStrings';
 import type { OverlayControl } from './MusicOverlayProvider';
 import NowPlayingOverlay from './NowPlayingOverlay';
 import css from './MusicOverlaySetup.module.css';
 
-function Preview({ layout }: { layout: OverlayLayout }) {
+// Before external media consent the player has no catalogue. Fetch only the same
+// metadata as Library, without starting either playback engine or changing consent.
+function useSetupLibrary(open: boolean) {
+  const { libraryTracks } = useMusicPlayer();
+  const url = useContentUrl()(MUSIC_CATALOGUE_PATH);
+  const [fallback, setFallback] = useState<{ url: string; tracks: QueueTrack[] | null }>();
+  const tracks = libraryTracks.length ? libraryTracks : fallback?.url === url ? fallback.tracks : undefined;
+  useEffect(() => {
+    if (!open || tracks !== undefined) return;
+    const controller = new AbortController();
+    loadMusicCatalogue(url, controller.signal).then(songs => {
+      if (!controller.signal.aborted) setFallback({ url, tracks: songs });
+    }).catch(() => {
+      if (!controller.signal.aborted) setFallback({ url, tracks: null });
+    });
+    return () => controller.abort();
+  }, [open, tracks, url]);
+  return { tracks, retry: () => setFallback(undefined) };
+}
+
+function Preview({ layout, libraryTracks }: { layout: OverlayLayout; libraryTracks: QueueTrack[] }) {
   const text = useSiteText(MUSIC_PLAYER_TEXT);
-  const { currentTrack, libraryTracks } = useMusicPlayer();
+  const { currentTrack } = useMusicPlayer();
   const { currentTime, duration } = useMusicPlayback();
-  const track = currentTrack ?? libraryTracks.find(song => song.id === 'd3jylNWjb3k') ?? libraryTracks[0];
+  const track = currentTrack ?? libraryTracks.find(song => song.id === 'd3jylNWjb3k')
+    ?? libraryTracks.find(song => song.cover?.startsWith('/album-covers/'));
   return <div className={css.preview}>
     {!currentTrack && <span className={css.sample}>{text('overlay.example')}</span>}
     <div style={{ width: OVERLAY_LAYOUTS[layout][0] }}>
@@ -33,6 +56,7 @@ export default function MusicOverlaySetup({ open, onClose, keys, status, busy, t
   const [layout, setLayout] = useState<OverlayLayout>('banner');
   const [copy, setCopy] = useState<'copied' | 'manual' | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  const { tracks, retry } = useSetupLibrary(open);
   if (!open) return null;
   const active = status === 'sharing' || status === 'retrying';
   const [width, height] = OVERLAY_LAYOUTS[layout];
@@ -41,7 +65,7 @@ export default function MusicOverlaySetup({ open, onClose, keys, status, busy, t
     try { await navigator.clipboard.writeText(url); setCopy('copied'); }
     catch { setCopy('manual'); }
   }
-  function close() { onClose(); setCopy(null); }
+  function close() { onClose(); setCopy(null); if (tracks === null) retry(); }
 
   return createPortal(<ModalDialog onClose={close} ariaLabel={text('overlay.title')} className={css.dialog}
     restoreFocusFallback={() => document.querySelector<HTMLButtonElement>('.music-player-more-btn')?.focus({ preventScroll: true })}
@@ -59,8 +83,13 @@ export default function MusicOverlaySetup({ open, onClose, keys, status, busy, t
         onChange={next => { setLayout(next); setCopy(null); }} />
       <span className={css.size}>{width} × {height}</span>
     </div>
-    <Preview layout={layout} />
-    {mode === 'standalone' ? <StandaloneSetup layout={layout} /> : <>
+    {tracks ? <Preview layout={layout} libraryTracks={tracks} /> : <div className={css.preview}>
+      {tracks === null ? <div className={css.actions}>
+        <span role="alert">{text('notice.catalogueFailed')}</span>
+        <button type="button" className="ghost" onClick={retry}>{text('overlay.reload')}</button>
+      </div> : <span role="status">{text('overlay.loading')}</span>}
+    </div>}
+    {mode === 'standalone' ? <StandaloneSetup layout={layout} libraryTracks={tracks ?? []} /> : <>
     <div className={css.copy}>{text(active ? 'overlay.sharing' : 'overlay.instructions')}</div>
     <div className={css.actions}>
       {active
