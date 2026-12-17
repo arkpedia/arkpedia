@@ -1,4 +1,4 @@
-import { ContentImg } from '@/components/content/ContentImage';
+import GameArt from './GameArt';
 import { formatStat } from '../lib/operators';
 import type { Weapon } from '../lib/reference';
 import GameCard from './GameCard';
@@ -8,7 +8,7 @@ import styles from './Operators.module.css';
 /** A weapon tile's content: the /weapons list's link and the weapon picker's. */
 export function WeaponTile({ weapon }: { weapon: Weapon }) {
   return <GameCard name={weapon.name} rarity={weapon.rarity} kind="weapon" word={weapon.type} fact={`Max ATK ${formatStat(weapon.maxAtk)}`} shape="weapon">
-    <ContentImg alreadyPinned src={weapon.image} alt="" width={200} height={200} />
+    <GameArt src={weapon.image} alt="" width={200} height={200} />
   </GameCard>;
 }
 

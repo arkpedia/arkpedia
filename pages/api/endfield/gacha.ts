@@ -11,7 +11,7 @@ import { publicRead } from '@/lib/edition/liveApi';
  * open or announced, their line-ups and odds, and the names and pictures in them. Made here from
  * four records of the published data release, which together are a hundred times its size.
  */
-interface Operators { operators: { id: string; name: string; rarity: number; image: string; details: { profession: string; element: string } }[] }
+interface Operators { operators: { id: string; name: string; rarity: number; image: string; details?: { profession: string; element: string } | null }[] }
 interface Weapons { weapons: { id: string; name: string; rarity: number; image: string; type: string }[] }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -28,7 +28,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (!calendar) throw new Error('The calendar is unreadable');
     // The pictures of the same release: a new operator's are there before the app is deployed again.
     const items = Object.fromEntries([
-      ...roster.operators.map(({ id, name, rarity, image, details }) => ({ id, name, rarity, image, word: details.profession, element: details.element })),
+      // A new operator is listed by name before the game's tables give their class and element.
+      ...roster.operators.map(({ id, name, rarity, image, details }) => ({ id, name, rarity, image, word: details?.profession ?? '', element: details?.element })),
       ...reference.weapons.map(({ id, name, rarity, image, type }) => ({ id, name, rarity, image, word: type })),
     ].map(item => [item.id, { ...item, image: contentUrl(item.image, release?.context) } as Item]));
     res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');

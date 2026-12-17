@@ -145,7 +145,7 @@ const OFF = /^(?:none|0m?s?|initial|unset|inherit)?\s*(?:!important)?$/i;
 
 /** The Endfield edition's own source (its build output and modules excluded): its motion
  *  belongs in motion.css too, which its _app imports, so the same scope applies there. */
-const ENDFIELD = ['endfield/components', 'endfield/pages', 'endfield/lib'];
+const ENDFIELD = ['endfield/components', 'endfield/pages', 'endfield/views', 'endfield/lib'];
 
 function walk(root, dir, exts) {
   const out = [];

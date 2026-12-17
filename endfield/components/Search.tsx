@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useRouter } from 'next/router';
-import { ContentImg } from '@/components/content/ContentImage';
+import GameArt from './GameArt';
 import type { SiteSearchControl } from '@/components/layout/SiteSearch';
 import SearchInput from '@/components/ui/SearchInput';
 import { foldForSearch, searchRelevance } from '@/lib/search/searchNormalize';
 import { SITE_EDITION } from '@/lib/edition/editions';
-import type { Destination } from '../lib/search';
+import type { Destination } from '../lib/pageData';
 import { siteHref } from '../lib/siteHref';
 
-// The Endfield site stages its index as a file; the main app reads that one (pages/api/endfield/search.ts).
+// The Endfield site stages its index as a file; the main app makes it from the live release (pages/api/endfield/search.ts).
 const INDEX = SITE_EDITION === 'endfield' ? '/endfield-search.json' : '/api/endfield/search';
 
 let catalogue: Destination[] | null = null;
@@ -105,7 +105,7 @@ export default function Search({ control }: { control: SiteSearchControl }) {
           }}
           suggestLabel="Matching records" emptyText={failed ? 'Search unavailable. Reopen to try again.' : records ? 'No matching records' : 'Loading…'}
           renderSuggestion={({ name, image, type, owner }) => <>
-            <ContentImg className="site-search-art" alreadyPinned src={image} alt="" width={32} height={32} />
+            <GameArt className="site-search-art" src={image} alt="" width={32} height={32} />
             <span className="site-search-text">
               <span className="site-search-title">{name}</span>
               {owner && <span className="site-search-sub">{owner}</span>}

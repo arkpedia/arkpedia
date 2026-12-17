@@ -4,18 +4,20 @@ import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import OperatorMedia from '../../endfield/components/OperatorMedia';
+import { contentUrl } from '../../lib/content/urls';
 import { operators } from '../../data/endfield-tier-list.json';
 import { artworkList, potentialUrl, splashUrl, stepArtwork, studioUrl } from '../../endfield/lib/media';
-import { readReference } from '../../endfield/lib/reference';
+import { readRecord } from '../../endfield/lib/files';
+import type { Reference } from '../../endfield/lib/reference';
 
-test('Endfield starts on the local splash and links each operator directly to Studio without loading an external viewer', () => {
+test('Endfield starts on the published splash and links each operator directly to Studio without loading an external viewer', () => {
   for (const { id, name, image } of operators) {
     const html = renderToStaticMarkup(createElement(OperatorMedia, { id, name, portrait: image }));
     assert.equal(splashUrl(id), `/endfield/splash/${id}.webp`);
     assert.equal(studioUrl(id), `https://studio.warfarin.wiki/char?id=${id}`);
-    assert.ok(html.includes(`src="${splashUrl(id)}"`), name);
+    assert.ok(html.includes(`src="${contentUrl(splashUrl(id))}"`), name);
     assert.ok(html.includes(`href="${studioUrl(id)}"`), name);
-    assert.doesNotMatch(html, /<iframe|<script|<link|src="https?:/i, name);
+    assert.doesNotMatch(html, /<iframe|<script|<link|src="(?!https:\/\/assets\.arkpedia\.net\/)https?:/i, name);
     assert.ok(html.includes(`aria-label="3D model in Warfarin Studio — ${name} (opens in a new tab)"`), name);
     assert.match(html, /target="_blank" rel="noopener noreferrer"/, name);
   }
@@ -41,7 +43,7 @@ test('Artwork starts with splash, falls back to the portrait, and cycles in item
   assert.equal(stepArtwork(2, 1, options.length), 0);
 });
 
-const profiles = readReference()?.operators;
+const profiles = readRecord<Reference>('endfield-reference.json')?.operators;
 test('An operator page only renders the chosen illustration at full size', {
   skip: !profiles?.chr_0004_pelica.potentialArt && 'Earlier content snapshot',
 }, () => {
@@ -53,8 +55,8 @@ test('An operator page only renders the chosen illustration at full size', {
     for (const art of potential) {
       assert.ok(!ids.has(art.id) && art.id.endsWith('_' + id));
       ids.add(art.id);
-      assert.ok(html.includes(`src="${art.thumbnail}"`));
-      assert.ok(!html.includes(`src="${potentialUrl(art.id)}"`));
+      assert.ok(html.includes(`src="${contentUrl(art.thumbnail)}"`));
+      assert.ok(!html.includes(`src="${contentUrl(potentialUrl(art.id))}"`));
     }
   }
 });

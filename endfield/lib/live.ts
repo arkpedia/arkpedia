@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { EDITION_URL } from '@/lib/edition/editions';
+import { EDITION_URL, SITE_EDITION } from '@/lib/edition/editions';
 import { readCalendar, type Calendar } from './calendar';
 import { cleanNews, type NewsPost } from './news';
 
-/** www, where the published data is served from and the ads are kept (pages/api/endfield). */
-export const wwwApi = (path: `/api/${string}`) => EDITION_URL.arknights.replace(/\/$/, '') + path;
+/** The main app's API, where the published data is served from and the ads are kept
+ *  (pages/api/endfield): on www, or from a page of the main app, its own. */
+export const wwwApi = (path: `/api/${string}`) => (SITE_EDITION === 'endfield' ? EDITION_URL.arknights.replace(/\/$/, '') : '') + path;
 
 const maxAge = 5 * 60_000;
 const kept = new Map<string, { at: number; value: unknown }>();

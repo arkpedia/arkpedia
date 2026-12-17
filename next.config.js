@@ -118,6 +118,12 @@ const nextConfig = {
     '/api/dev/**': ['data/**/*', 'public/**/*', '.cache/**/*', '.env*'],
     // Artwork voices read the published operator page; local catalogue readers are dev-only.
     '/api/artwork-voices': ['data/**/*', 'public/**/*', '.env*'],
+    // Arkpedia Endfield is read from the published release (lib/edition/endfieldRecords.ts); data/ is
+    // only there for a build or a local server without one.
+    '/endfield/**': ['data/**/*', 'public/**/*', '.env*'],
+    '/endfield': ['data/**/*', 'public/**/*', '.env*'],
+    '/api/endfield/**': ['data/**/*', 'public/**/*', '.env*'],
+    '/sitemap.xml': ['data/**/*', 'public/**/*', '.env*'],
     '/api/ccb/operator/**': ['data/**/*', 'public/**/*', '.env*'],
   },
   async redirects() {

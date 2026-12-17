@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ContentImg } from '@/components/content/ContentImage';
+import GameArt from './GameArt';
 import controls from '@/components/operators/OperatorAppearancePicker.module.css';
 import caption from '@/components/operators/OperatorPage.module.css';
 import { useCaptionHandoff } from '@/components/operators/useCaptionHandoff';
@@ -16,7 +16,7 @@ export interface ArtworkChoice {
 function Preview({ item }: { item: Artwork }) {
   const [failed, setFailed] = useState(false);
   if (!item.thumbnail || failed) return <span aria-hidden="true">{item.level ? `P${item.level}` : 'Art'}</span>;
-  return <ContentImg alreadyPinned alt="" width={96} height={54} draggable={false} src={item.thumbnail}
+  return <GameArt alt="" width={96} height={54} draggable={false} src={item.thumbnail}
     ref={image => { if (image?.complete && !image.naturalWidth) setFailed(true); }}
     onError={() => setFailed(true)} />;
 }

@@ -1,7 +1,8 @@
 # Endfield site
 
-The Endfield edition is a separate, English-language Next.js Pages Router project in `endfield/`.
-It shares Arkpedia's navigation styles, fonts, controls, history utilities, operator
+The Endfield edition has its pages in the main app under `www.arkpedia.net/endfield`, and until that
+move ends also as a separate, English-language Next.js Pages Router project in `endfield/`, the static
+export at `endfield.arkpedia.net`. Both draw the same views ("One page, two sites" below). The export shares Arkpedia's navigation styles, fonts, controls, history utilities, operator
 workspace, credits, files and voice player. Its music plays in Arkpedia's one Sound Archive
 on www (Music, below).
 Its document has a dedicated Endfield palette in `endfield/theme.css`. The light
@@ -32,6 +33,31 @@ holds the line:
 - nothing in `public/` sits where a redirect would hide it. This is why Endfield's
   generated captions and search index cannot move under `/endfield/` as they are.
 
+### One page, two sites
+
+Every page has an address in the main app since the move's fourth phase: the home page, news, calendar,
+archive, operators, weapons and a weapon's operators.
+
+- **The view** is in `endfield/views/`, and what it is drawn from in `endfield/lib/pageData.ts`. The two
+  page files are a few lines each: `endfield/pages/` gives the builder the snapshot in `data/`
+  (`endfield/lib/files.ts`), `pages/endfield/` the published data release (`lib/edition/endfieldPages.ts`).
+- **Live records.** The main app makes these pages from the release's own records, 15 minutes apart at most,
+  not from pages compiled into the release. So a new operator's page, portrait and search row come with the
+  data release that has them, without an app deploy. A build without a release reads `data/`.
+- **Addresses.** Components and records write the edition's own address (`/operators/ardelia`) and every link
+  passes through `siteHref()`, which puts it under `/endfield` in the main app. A bare one would open the
+  Arknights page of that name; `scripts/tests/test-edition-routes.ts` fails on it.
+- **Pictures** go through `GameArt`: the staged file on the Endfield site, the release's own in the main app.
+- **Search and captions** are `/api/endfield/search` and `/api/endfield/captions` in the main app, and staged
+  files in the export.
+- **The edition switch** in the header changes the page through the router, so a playing song goes on; the
+  sweep's second half is played by `playArrival()` (`lib/edition/editions.ts`). From the export it is still
+  a new document.
+- **Back** goes to the page before, as everywhere in the main app; the export keeps its own list to return to.
+
+Left to do: an Endfield "not found" page (an unknown address under `/endfield` shows the Arknights one),
+then redirect `endfield.arkpedia.net` here and retire the export.
+
 ### Pages both editions have
 
 Music, Discover, the tier list maker and the chart maker have a second address in the main app,
@@ -41,9 +67,7 @@ address, drawn in the edition its route says (`lib/edition/routes.ts`, the one l
 
 - **The look.** `pages/_document.tsx` puts `data-edition="endfield"` on the root from the route, and
   `pages/_app.tsx` keeps it right when a reader steps between editions. `endfield/theme.css`, this
-  site's own header, search and footer follow from it. The header's other links lead to the Endfield
-  site until its pages move (`endfield/lib/siteHref.ts`); its search reads that site's index through
-  `/api/endfield/search`.
+  site's own header, search and footer follow from it.
 - **Links.** Shared components name a page by its first address and turn it into the edition's with
   `useEditionHref()`. `scripts/tests/test-edition-routes.ts` fails on a music address written straight
   into a link, a push or a comparison. Stored addresses (a queue's source) keep the first form.
@@ -94,12 +118,13 @@ the page's own, changes nothing.
 | --- | --- | --- |
 | `/api/endfield/news` | the official posts | `data/endfield-news.json` in the published data release |
 | `/api/endfield/events` | versions, banners and events | `data/endfield-events.json` in the published data release |
+| `/api/endfield/search`, `/api/endfield/captions` | the main app's header search, and a voice pack's transcript | the same release's records |
 | `/api/endfield/gacha` | the gacha simulator's banners, line-ups and odds | made from `endfield-gacha.json`, `endfield-events.json`, the roster and the weapons of the same release |
 | `/api/sponsor-campaigns?edition=endfield` | the Endfield site's ads | Admin's Campaigns, its Endfield side |
 
 `pages/api/endfield/[record].ts` answers any origin and reads no cookie. The importer starts
 within the hour of a new official post, so a post or banner shows here once that data release is
-published. A new operator's portrait and page still need a rebuild: until then a banner shows
+published. A new operator's portrait and page on the Endfield site still need a rebuild: until then a banner shows
 the official art and the operator's name.
 
 An ad is for one site. `edition: 'endfield'` on a campaign puts it on this one, with the
@@ -274,7 +299,7 @@ under `endfield:` keys in its own origin's storage.
 ```sh
 node --import tsx --test scripts/tests/test-endfield-*.ts
 npx tsc -p endfield/tsconfig.json --noEmit
-npx eslint endfield/pages endfield/components endfield/lib
+npx eslint endfield/pages endfield/views endfield/components endfield/lib
 npm run audit:styles
 npm run check:styles
 npm run endfield:test

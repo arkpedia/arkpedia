@@ -60,12 +60,15 @@ const READ_ELSEWHERE: Record<string, string> = {
   'official-tables-shadow.json': "shadow-official-tables.py's comparison of the official servers' tables with the mirrors', which it reads back",
   'excluded-contents.json': 'the modes the stage build leaves out (build-mode-exclusions.mjs), for the stage index, renders and coverage',
   'namecard-styles.json': "the profile card themes' colours, which build-game-account-map.ts carries to the account map",
+  // Imported for the site's language layer, whose pages for them are still to be built.
+  'official-furniture-text.json': "each furniture set's and piece's official Japanese, Korean and Chinese wording (sync-official-furniture-text.mjs)",
+  'official-stronghold-text.json': "Stronghold Protocol's official Japanese, Korean and Chinese wording (sync-official-stronghold-text.mjs)",
   'stage-conditional': "the stage build's conditional-level records (stage-pipeline/build.mjs)",
   'stage-coverage.json': "check-stage-coverage.mjs's record of which stages the site lists, the import's stage-coverage invariant",
 };
 
 test('every top-level record in data/ is read by code, or is a named record kept for people', () => {
-  const sourceDirs = ['lib', 'pages', 'components', 'scripts', 'config', 'endfield/lib', 'endfield/pages', 'endfield/components'];
+  const sourceDirs = ['lib', 'pages', 'components', 'scripts', 'config', 'endfield/lib', 'endfield/pages', 'endfield/views', 'endfield/components'];
   const text = sourceDirs.flatMap(readers).map(code).join('\n');
   const entries = [...new Set(tracked.map(file => file.split('/')[1]))].sort();
   const unread = entries.filter(entry => {

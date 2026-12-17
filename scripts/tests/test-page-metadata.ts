@@ -30,7 +30,10 @@ function pageFiles(dir = 'pages'): string[] {
 test('every page carries PageMeta, or sets its own title and description, or is listed here with why', () => {
   const problems: string[] = [];
   for (const file of pageFiles()) {
-    const text = fs.readFileSync(file, 'utf8');
+    let text = fs.readFileSync(file, 'utf8');
+    // A page of Arkpedia Endfield is its view, which the Endfield site shows too.
+    const view = /^export \{ default \} from '@\/(endfield\/views\/\w+)';/.exec(text)?.[1];
+    if (view) text = fs.readFileSync(`${view}.tsx`, 'utf8');
     if (/^(?:\s*(?:\/\/[^\n]*|\/\*[\s\S]*?\*\/))*\s*export \{ default[^\n]*\} from '/.test(text)) continue; // another page under a second name
     if (file in EXCEPTIONS) {
       if (/<PageMeta/.test(text)) problems.push(`${file} has PageMeta: drop it from the exceptions`);

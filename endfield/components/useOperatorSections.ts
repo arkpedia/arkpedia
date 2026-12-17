@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 import { markLanded } from '@/lib/ui/landed';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { operatorPath } from '../lib/operators';
+import { siteHref } from '../lib/siteHref';
 import { isOperatorSection } from '@/lib/operators/operatorHref';
 import { SKILL_KINDS } from '@/lib/tier-list/endfieldPreview';
 
@@ -121,7 +122,7 @@ export function useOperatorSections(name: string) {
   function jump(key: string) {
     arrived.current = name;
     land(show(key, true));
-    const path = operatorPath(name);
+    const path = siteHref(operatorPath(name));
     const suffix = SKILL_KINDS.some(kind => kind === key) ? `?skill=${key}` : `#${key}`;
     if (router.asPath !== path + suffix) void router.replace(path + suffix, undefined, { shallow: true, scroll: false });
   }

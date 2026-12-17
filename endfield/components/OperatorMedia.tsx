@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import ImportDialog from '@/components/account/ImportDialog';
-import { ContentImg } from '@/components/content/ContentImage';
+import GameArt from './GameArt';
 import { cssUrl } from '@/lib/content/urls';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import { artworkList, splashUrl, stepArtwork, studioUrl, type PotentialArt } from '../lib/media';
@@ -136,7 +136,7 @@ export default function OperatorMedia({ id, name, portrait, potential = [] }: Me
             {/* The incoming picture is cut in from its wrapper, never the <img>, whose arrival
                 fade imageArrival owns. */}
             <span key={active.url} className={styles.picture} data-ef-turn-in={shutter ? (shutter.go ? shutter.dir : 'hold') : undefined}>
-              <ContentImg src={active.url} alreadyPinned alt={active.alt} draggable={false}
+              <GameArt src={active.url} alt={active.alt} draggable={false}
                 ref={image => { checkArtwork(image); turn.picture(image); }} onError={artworkFailed} />
             </span>
             {shutter && <span key={shutter.id} className={styles.turn} aria-hidden="true"
@@ -176,7 +176,7 @@ function ArtworkDialog({ items, index, name, select, step, onError, onClose }: A
           if (fitted && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) return;
           handlers.onKeyDown(event);
         }}>
-        <ContentImg key={active.url} src={active.url} alreadyPinned eager alt={active.alt} draggable={false}
+        <GameArt key={active.url} src={active.url} eager alt={active.alt} draggable={false}
           onError={onError}
           onLoad={({ currentTarget }) => {
             setSize({ width: currentTarget.naturalWidth, height: currentTarget.naturalHeight });
