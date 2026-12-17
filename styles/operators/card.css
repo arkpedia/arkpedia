@@ -5,7 +5,7 @@
 .op-card {
   --glow: var(--scrim-ink-dim);
   /* The line's fall, left to right. */
-  --slant: 15deg;
+  --slant: 12deg;
   /* A step up from the page's own dark, so the card stands off it. */
   --foot: color-mix(in srgb, var(--scrim-ground) 88%, white);
   --text-dim: var(--scrim-ink-dim);
@@ -36,16 +36,15 @@
 .op-card-art[data-square] img { height: auto !important; aspect-ratio: 1; inset: 12% 0 auto !important; }
 .op-card-art[data-square] img.op-card-fill { height: 100% !important; aspect-ratio: auto; inset: 0 !important; filter: blur(14px) brightness(0.55); scale: 1.2; }
 
-/* The foot: one skewed sheet, so the glow, the line and the dark ground share the slant. */
+/* The foot is as tall as its words and the line's fall across the card (21.3% of its width, the
+   tangent of --slant), so a short name leaves no empty ground and no word crosses the line. One
+   skewed sheet, so the glow, the line and the dark ground share the slant. */
 .op-card-foot {
   position: absolute;
   inset: auto 0 0;
   display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-start;
-  gap: 1px;
-  height: 76px;
-  padding: 0 8px 7px;
+  flex-direction: column;
+  padding: calc(21.3% + 4px) 8px 7px;
   text-align: right;
 }
 .op-card-foot::before, .op-card-foot::after {
@@ -71,17 +70,18 @@
 .op-card-foot::after { inset-block: -26px auto; height: 22px; opacity: 0; background: linear-gradient(to right, transparent 20%, rgba(255, 255, 255, 0.45) 50%, transparent 80%); mask: linear-gradient(to bottom, transparent, black 90%); -webkit-mask: linear-gradient(to bottom, transparent, black 90%); }
 .op-card .op-card-name { min-height: 0; margin: 0; overflow-wrap: anywhere; text-wrap: balance; font-size: 15px; line-height: 1.15; color: var(--scrim-ink-bright); }
 .op-card-branch { margin: 0; overflow: hidden; font: 500 11px/1.3 var(--font-body); color: var(--scrim-ink); white-space: nowrap; text-overflow: ellipsis; }
-/* Where the game writes the level, under the line's high end: the branch's icon in a thin ring.
-   It stands clear above two lines of name, which run the card's whole width. */
+/* Where the game writes the level, at the line's high end: the branch's icon in a thin ring. It
+   hangs from the foot's top, so it stays clear of the name and rises with the foot. */
 .op-card-branch-icon > * { scale: 0.85; }
 .op-card-branch-icon {
   position: absolute;
   left: 6px;
-  bottom: 41px;
+  top: 1px;
   display: grid;
+  grid-template: 100% / 100%;
   place-items: center;
   width: 30px;
-  aspect-ratio: 1;
+  height: 30px;
   border: 2px solid rgba(255, 255, 255, 0.16);
   border-radius: 50%;
   background: var(--foot);
@@ -94,12 +94,16 @@
 .op-card-class-word { position: absolute; left: 30px; top: 0; display: grid; align-items: center; height: 30px; padding-right: 9px; background: var(--scrim-ground); color: var(--scrim-ink-bright); font: 600 12px/1 var(--font-body); clip-path: inset(0 100% 0 0); }
 .op-card-tag { position: absolute; top: 34px; left: 0; max-width: 100%; padding: 2px 8px; background: var(--scrim-ground); }
 .op-card-tag > p { margin: 0; }
-/* The branch's name waits for the pointer or the keyboard, and is always there for a reader. */
-.op-card-branch { opacity: 0; }
+/* The branch's name, under the operator's, waits below the card's edge: the foot slides up to show
+   it for the pointer or the keyboard. It is always there for a screen reader. */
+.op-card-foot:has(> .op-card-branch) { translate: 0 15px; }
+.op-card-branch { height: 15px; line-height: 15px; opacity: 0; }
+a:focus-visible > .op-card > .op-card-foot:has(> .op-card-branch) { translate: none; }
 a:focus-visible > .op-card .op-card-branch { opacity: 1; }
 a:focus-visible > .op-card .op-card-stars { opacity: 0; }
 a:focus-visible > .op-card .op-card-class-word { clip-path: inset(0); }
 @media (hover: hover) {
+  a:hover > .op-card > .op-card-foot:has(> .op-card-branch) { translate: none; }
   a:hover > .op-card .op-card-branch { opacity: 1; }
   a:hover > .op-card .op-card-stars { opacity: 0; }
   a:hover > .op-card .op-card-class-word { clip-path: inset(0); }
@@ -115,8 +119,7 @@ a:focus-visible > .op-card .op-card-class-word { clip-path: inset(0); }
   .op-card-class { width: 26px; height: 26px; }
   .op-card-class-word { left: 26px; height: 26px; }
   .op-card-stars { font-size: 13px; }
-  .op-card-foot { height: 64px; }
-  .op-card-branch-icon { width: 26px; left: 4px; bottom: 35px; }
+  .op-card-branch-icon { width: 24px; height: 24px; left: 4px; top: -3px; }
   .op-card-branch-icon > * { scale: 0.72; }
   .op-card-foot { padding-inline: 6px; }
 }

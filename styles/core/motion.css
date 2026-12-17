@@ -1839,9 +1839,10 @@
     .roster-card:is(:hover, :focus-visible) .avatar:has(> .roster-plate) > img { translate: 0 -8%; }
   }
   /* The operator card (styles/operators/card.css): the picture comes forward, the class word
-     opens, the branch's name fades in, and a glint runs once down the glowing line. */
+     opens, the foot slides up as the branch's name fades in, and a glint runs once down the glowing line. */
   .op-card-art > img { transform-origin: 50% 25%; transition: scale var(--dur-2) var(--ease); }
   .op-card-class-word { transition: clip-path var(--dur-2) var(--ease); }
+  .op-card-foot { transition: translate var(--dur-2) var(--ease); }
   .op-card-branch { transition: opacity var(--dur-2) ease; }
   .roster-card:focus-visible .op-card-foot::after { animation: op-card-glint 0.7s var(--ease); }
   @keyframes op-card-glint {
