@@ -361,6 +361,15 @@ async function driveArtworkMotion(page, reducedMotion) {
   };
 }
 
+test('An operator shared from this site shows a picture the site has', async t => {
+  const page = await browser.newPage({ baseURL });
+  t.after(() => page.close());
+  await page.goto('/operators/ardelia');
+  const image = new URL(await page.locator('meta[property="og:image"]').getAttribute('content'));
+  assert.equal(image.protocol, 'https:');
+  assert.equal((await page.request.get(image.pathname)).status(), 200);
+});
+
 test('Endfield artwork motion is paint only and absent under reduced motion', async t => {
   const runs = {};
   for (const reducedMotion of ['reduce', 'no-preference']) {

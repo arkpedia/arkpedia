@@ -369,7 +369,6 @@ test('the retry script is in <head>, ahead of every image', () => {
 const NOT_PUBLISHED_FILES: Record<string, string> = {
   'components/ccb/BattleplanLoader.tsx: catalogueUrl': "the running application's static catalogue, with an explicit Retry on failure",
   'lib/sponsors/useLiveCampaigns.ts: endpoint': "the ads' own API (/api/sponsor-campaigns), on www for the Endfield site",
-  "pages/api/endfield/search.ts: new URL('/endfield-search.json', EDITION_URL.endfield)": "the Endfield site's own search index, read on the server",
   'lib/patreon/sync.mjs: url': 'fixed-origin Patreon API v2 and OAuth requests, never published assets',
   'lib/dashboard/pageMaintenance.ts: href': 'one of four canonical public HTML pages to inspect its served version',
   'lib/music/youtube.ts: url': 'the YouTube Data API',

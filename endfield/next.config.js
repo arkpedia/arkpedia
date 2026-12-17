@@ -14,7 +14,6 @@ module.exports = {
     NEXT_PUBLIC_ENDFIELD_EDITION: '1',
     NEXT_PUBLIC_ENDFIELD_REFERENCE: existsSync(resolve(__dirname, '../data/endfield-reference.json')) ? '1' : '',
     NEXT_PUBLIC_ENDFIELD_ICONS: stagedImages('icon'),
-    NEXT_PUBLIC_ENDFIELD_SKILLS: stagedImages('skill'),
   },
   // Share the app's UI and its hydrated build inputs, without exporting its routes.
   experimental: { externalDir: true },

@@ -1717,7 +1717,7 @@
   @keyframes map-tip-in-b { from { opacity: 0; transform: translateY(4px) scale(0.96); } }
   .world-map-svg[data-offscreen] .map-pin-pulse { animation-play-state: paused; }
 
-  /* Endfield version step (endfield/pages/index.tsx, Versions): the number types on, the
+  /* Endfield version step (endfield/views/Home.tsx, Versions): the number types on, the
      title comes in from the side of the button pressed, and once the new picture is in its
      frame is cut open from that side (the <img> itself never animates). */
   :root[data-edition="endfield"] [data-ef-type] { animation: ef-type 220ms steps(5, end) backwards; }

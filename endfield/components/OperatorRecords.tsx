@@ -2,9 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import OperatorVoiceLines from '@/components/operators/OperatorVoiceLines';
 import OperatorFilesPanel from '@/components/operators/OperatorFilesPanel';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
+import { SITE_EDITION } from '@/lib/edition/editions';
 import { operatorStoryLookups } from '@/lib/i18n/useOperatorStory';
 import type { Captions, OperatorRecord, voiceCatalogue } from '../lib/records';
 import styles from './Operator.module.css';
+
+// The Endfield site stages a file per language; the main app answers from the live release.
+const captionsUrl = (id: string, locale: string) => SITE_EDITION === 'endfield'
+  ? `/endfield/captions/${id}-${locale}.json` : `/api/endfield/captions?id=${encodeURIComponent(id)}&locale=${locale}`;
 
 const story = operatorStoryLookups(null);
 
@@ -26,7 +31,7 @@ export function VoiceLines({ id, catalogue, source, request }: VoiceProps) {
   useEffect(() => {
     if (!['jp', 'cn', 'kr'].includes(locale)) return;
     const abort = new AbortController();
-    fetch(`/endfield/captions/${id}-${locale}.json`, { signal: abort.signal }).then(async response => {
+    fetch(captionsUrl(id, locale), { signal: abort.signal }).then(async response => {
       if (!response.ok) return;
       const result: Captions = await response.json();
       if (!abort.signal.aborted) setCaptions(result);
@@ -34,8 +39,7 @@ export function VoiceLines({ id, catalogue, source, request }: VoiceProps) {
     return () => abort.abort();
   }, [id, locale]);
   const ref = useRef<HTMLDivElement>(null);
-  // A voice line stops when the reader leaves the record. Nothing else plays here: the site has no
-  // music player since 2026-12-15.
+  // A voice line stops when the reader leaves the record.
   useEffect(() => {
     const element = ref.current?.querySelector('audio');
     return () => element?.pause();

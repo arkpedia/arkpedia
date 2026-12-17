@@ -99,6 +99,7 @@ const NAMED_AS_ADDRESSES: Record<string, string> = {
   // Both sites read the ads through one hook, the Endfield site and its records from its own origin.
   'pages/api/sponsor-campaigns.ts': 'lib/sponsors/useLiveCampaigns.ts',
   'pages/api/endfield/[record].ts': 'endfield/lib/live.ts',
+  'pages/api/endfield/captions.ts': 'endfield/components/OperatorRecords.tsx',
   'pages/api/endfield/gacha.ts': 'pages/endfield/gacha-simulator.tsx',
   'pages/api/endfield/search.ts': 'endfield/components/Search.tsx',
   // Calendar clients subscribe to the address; the browser also downloads its snapshot.

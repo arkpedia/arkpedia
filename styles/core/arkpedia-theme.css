@@ -1020,6 +1020,8 @@ a.ghost.panel:focus-visible { border-color: var(--teal); }
 /* A notice with its own action (Retry, Dismiss): the words, then the button at the end of the
    line, not set inside the sentence, where it wrapped into it on a phone. */
 .notice-action { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+/* Where it opens a page's content, that content starts where every other page's does. */
+:is(main, main > div) > .notice-action:first-child { margin-top: 0; }
 .notice-action > span { flex: 1 1 16ch; min-width: 0; }
 .notice-action > :is(button, a) { flex: none; }
 

@@ -1,8 +1,9 @@
 import ContentImage from '@/components/content/ContentImage';
-import { useCallback, useEffect, useId, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from 'react';
+import Router from 'next/router';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import GameSweep from '@/components/ui/GameSweep';
-import { clearArrival, EDITION_NAME, otherEdition, switchHref, type Edition } from '@/lib/edition/editions';
+import { clearArrival, EDITION_HOME, EDITION_NAME, otherEdition, playArrival, switchHref, type Edition } from '@/lib/edition/editions';
 import styles from './EditionSwitch.module.css';
 
 /** How long the character waits before ducking back, unless the reader is pointing at it
@@ -31,6 +32,7 @@ type State = 'idle' | 'out' | 'hiding' | 'leaving';
  * the Doctor on the Endfield site. The character is a link to the other edition. Followed with
  * a plain click it plays the game-switch sweep first (components/ui/GameSweep) and the arriving
  * page finishes it (lib/edition/editions.ts); a modified click opens the link the browser's way.
+ * Where both editions are in this app the router changes the page, so a playing song goes on.
  *
  * Wraps the brand link it sits beside (`children`), so the character can stand on the
  * wordmark's edge. Everything it adds is out of flow: the bar's width budget and its measured
@@ -63,6 +65,9 @@ export default function EditionSwitch({ edition, text, mascot, mascotAlt, place 
   const destination = otherEdition(edition);
 
   useEffect(() => clearArrival(), []);
+  /* The other edition's header replaces this one, and its sweep, as the new page is drawn. */
+  const departing = useRef(false);
+  useLayoutEffect(() => () => { if (departing.current) playArrival(destination); }, [destination]);
 
   const stop = () => { window.clearTimeout(timer.current); timer.current = undefined; };
   const hide = useCallback((refocus = false) => {
@@ -125,7 +130,16 @@ export default function EditionSwitch({ edition, text, mascot, mascotAlt, place 
     stop();
     setState('leaving');
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    window.setTimeout(() => window.location.assign(href), reduced ? 60 : LEAVE_MS);
+    const home = EDITION_HOME[destination];
+    const inApp = home.startsWith('/');
+    // Fetched while the sweep plays, so the page is there when it has covered the screen.
+    if (inApp) void Router.prefetch(home).catch(() => {});
+    window.setTimeout(() => {
+      if (!inApp) { window.location.assign(href); return; }
+      departing.current = true;
+      // Still here afterwards: another navigation took its place.
+      void Router.push(home).catch(() => false).then(() => { departing.current = false; setState('idle'); });
+    }, reduced ? 60 : LEAVE_MS);
   }
 
   const shown = state !== 'idle';
@@ -181,8 +195,9 @@ export default function EditionSwitch({ edition, text, mascot, mascotAlt, place 
         )}
       </span>
       {/* In <body>: the bar's backdrop-filter makes it the containing block of anything fixed
-          inside it, which would hold the sweep to the bar's 57px. */}
-      {state === 'leaving' && createPortal(<GameSweep game={destination} stamp={EDITION_NAME[destination]} leave accent={destination === 'endfield' ? 'endfield' : 'arknights'} />, document.body)}
+          inside it, which would hold the sweep to the bar's 57px. A menu that is a modal dialog
+          is above everything in <body>, so there it is drawn in the dialog. */}
+      {state === 'leaving' && createPortal(<GameSweep game={destination} stamp={EDITION_NAME[destination]} leave accent={destination === 'endfield' ? 'endfield' : 'arknights'} />, labelRef.current?.closest('dialog') ?? document.body)}
     </div>
   );
 }

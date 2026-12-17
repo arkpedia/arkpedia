@@ -44,21 +44,25 @@ export async function readPageProps(loaded: Loaded, route: string): Promise<Reco
 }
 
 const sourceCache = new Map<string, { hash: string; value: unknown }>();
+/** Whether a record stays in memory for the next reader. A function keeps only what it returns. */
+export type KeptSource = boolean | ((value: unknown) => unknown);
 
 /** One of the records the published release was built from, checked against its digest: what an API
- *  serves to a page that is not in the release. Null when the release has no such record. */
-export async function readReleaseSource(name: string, maxBytes: number): Promise<unknown> {
-  if (!/^[a-z0-9-]+\.json$/.test(name)) throw new Error('Invalid release record');
+ *  serves to a page that is not in the release. Null when the release has no such record. A record
+ *  is always asked for with the same `kept`. */
+export async function readReleaseSource(name: string, maxBytes: number, kept: KeptSource = true): Promise<unknown> {
+  if (!/^(?:[a-z0-9-]+\/)?[a-z0-9_-]+\.json$/.test(name)) throw new Error('Invalid release record');
   const loaded = await loadRelease();
   const path = `data/${name}`;
   const hash = loaded?.manifest.sourceHashes?.[path];
   if (!loaded || !hash) return null;
-  const kept = sourceCache.get(path);
-  if (kept?.hash === hash) return kept.value;
+  const cached = sourceCache.get(path);
+  if (cached?.hash === hash) return cached.value;
   const bytes = await read(`${origin()}/${loaded.revision}/source/${path}`, maxBytes);
   if (digest(bytes) !== hash) throw new Error('Release record checksum mismatch');
-  const value: unknown = JSON.parse(bytes.toString());
-  sourceCache.set(path, { hash, value });
+  const parsed: unknown = JSON.parse(bytes.toString());
+  const value = typeof kept === 'function' ? kept(parsed) : parsed;
+  if (kept) sourceCache.set(path, { hash, value });
   return value;
 }
 

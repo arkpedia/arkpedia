@@ -11,7 +11,8 @@ const catalogue = read('endfield-tier-list.json');
 const { endfieldAlbums: albums } = await tsImport('./lib/music.ts', import.meta.url);
 const reference = existsSync(resolve(here, '../data/endfield-reference.json')) ? read('endfield-reference.json') : null;
 const output = resolve(here, 'public');
-const { searchIndex } = await tsImport('./lib/search.ts', import.meta.url);
+const { captionLocales, captionsData, searchIndex } = await tsImport('./lib/pageData.ts', import.meta.url);
+const { snapshotRecords } = await tsImport('./lib/files.ts', import.meta.url);
 
 // Only bundle files referenced by this snapshot. Do not import the main app's public/ tree.
 const files = new Set([
@@ -89,21 +90,19 @@ copyFileSync(resolve(here, '_headers'), resolve(output, '_headers'));
 // No music catalogue: the songs play in the one Sound Archive on www since 2026-12-15 (pages/music.tsx
 // hands over). A copy an earlier build staged is removed, so the site stops serving it.
 rmSync(resolve(output, 'music-catalogue.json'), { force: true });
-writeFileSync(resolve(output, 'endfield-search.json'), JSON.stringify(searchIndex()));
+writeFileSync(resolve(output, 'endfield-search.json'), JSON.stringify(await searchIndex(snapshotRecords)));
 
 // Optional transcripts are read only when their language pack is selected.
 const captions = resolve(output, 'endfield/captions');
 mkdirSync(captions, { recursive: true });
 const locales = new Set();
 for (const { id } of catalogue.operators) {
-  const file = `endfield-operators/${id}.json`;
-  if (!existsSync(resolve(here, '../data', file))) continue;
-  const record = read(file);
-  for (const code of ['JP', 'KR', 'CN']) {
-    const lines = Object.fromEntries(record.lines.map(line => [line.id, line.translations?.[code]]));
-    const name = `${id}-${code.toLowerCase()}.json`;
+  for (const locale of Object.keys(captionLocales)) {
+    const lines = await captionsData(snapshotRecords, { id, locale });
+    if (!lines) continue;
+    const name = `${id}-${locale}.json`;
     locales.add(name);
-    writeFileSync(resolve(captions, name), JSON.stringify({ code, lines }));
+    writeFileSync(resolve(captions, name), JSON.stringify(lines));
   }
 }
 for (const name of readdirSync(captions)) {

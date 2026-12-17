@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { ContentImg } from '@/components/content/ContentImage';
+import GameArt from './GameArt';
 import CatalogueLink from '@/components/ui/CatalogueLink';
 import type { Entry, Face } from '../lib/calendar';
 import { gachaUrl } from '../lib/media';
+import { siteHref } from '../lib/siteHref';
 import GameCard from './GameCard';
 import styles from './OperatorTiles.module.css';
 
@@ -11,8 +12,8 @@ function Portrait({ id, face }: { id: string; face: Face }) {
   const tall = gachaUrl(id);
   const [failed, setFailed] = useState('');
   return failed === tall
-    ? <ContentImg alreadyPinned src={face.image} alt="" width={150} height={210} />
-    : <ContentImg alreadyPinned className={styles.tall} src={tall} alt="" width={235} height={1050}
+    ? <GameArt src={face.image} alt="" width={150} height={210} />
+    : <GameArt className={styles.tall} src={tall} alt="" width={235} height={1050}
       ref={image => { if (image?.complete && !image.naturalWidth) setFailed(tall); }} onError={() => setFailed(tall)} />;
 }
 
@@ -23,7 +24,7 @@ export default function OperatorTiles({ operators, faces, label }: { operators: 
       const face = id === undefined ? undefined : faces[id];
       // An operator newer than this site's own records: the name is all there is yet.
       if (!id || !face) return <li key={name}><span className={`${styles.tile} ${styles.unknown}`}>{name}</span></li>;
-      return <li key={name}><CatalogueLink href={face.href} title={name} className={`lift ${styles.tile}`}>
+      return <li key={name}><CatalogueLink href={siteHref(face.href)} title={name} className={`lift ${styles.tile}`}>
         <GameCard name={name} rarity={face.rarity} kind="profession" word={face.profession} element={face.element} shape="fill"><Portrait id={id} face={face} /></GameCard>
       </CatalogueLink></li>;
     })}

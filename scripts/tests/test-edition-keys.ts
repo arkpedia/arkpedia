@@ -22,7 +22,7 @@ test('the music library keeps its settings under the keys it always had', () => 
 // Only the hand-over that carries them to www reads those names; no player code writes them.
 test('only the hand-over names the Endfield player\'s keys', () => {
   const found: string[] = [];
-  for (const dir of ['lib', 'components', 'pages', 'endfield/components', 'endfield/pages', 'endfield/lib']) {
+  for (const dir of ['lib', 'components', 'pages', 'endfield/components', 'endfield/pages', 'endfield/views', 'endfield/lib']) {
     for (const rel of fs.readdirSync(dir, { recursive: true }) as string[]) {
       if (!/\.(tsx?|mjs)$/.test(rel)) continue;
       const file = path.join(dir, rel).replaceAll('\\', '/');

@@ -367,6 +367,7 @@ export const BOUNDS_SAMPLES: Record<string, string> = {
   'operators/[name]': '/operators/Amiya',
   'events/[slug]': '/events/Duel%20Channel%3A%20Ivy%20Vine',
   'stages/content/[id]': '/stages/content/act49side',
+  'endfield/operators/[slug]': '/endfield/operators/ardelia',
 };
 
 /** Page files that are not measured, and why. */
@@ -581,6 +582,7 @@ export async function tabAlignBothThemes(page: Page): Promise<string[]> {
 export const FIRST_GAP = 24;
 export const FIRST_GAP_OTHERS: Record<string, { gap: number; why: string }> = {
   '/operators/Amiya': { gap: 16, why: 'a viewport-bounded workspace under a slim header' },
+  '/endfield/operators/ardelia': { gap: 16, why: 'the same workspace, in Endfield' },
 };
 /* stack-align: the accepted cases are the picture cards whose text keeps --card-inset from
  * their flush art (the card's teal hover edge boxes it; maintainer, 2026-09-26). Each is

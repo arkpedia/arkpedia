@@ -292,7 +292,7 @@ function sideStripes(path, selector, decls) {
   return out;
 }
 /** Endfield's own sheets: the shared ones under styles/ are read above. */
-const endfieldSheets = () => ['endfield/components', 'endfield/pages', 'endfield/styles']
+const endfieldSheets = () => ['endfield/components', 'endfield/pages', 'endfield/views', 'endfield/styles']
   .filter((dir) => existsSync(join(root, dir)))
   .flatMap((dir) => walk(dir, ['.css']))
   .concat(existsSync(join(root, 'endfield/theme.css')) ? ['endfield/theme.css'] : []);

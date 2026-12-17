@@ -11,13 +11,15 @@ export default function Sitemap() {
 }
 
 export const getServerSideProps: GetServerSideProps = async ({ res }) => {
-  const [{ loadRelease }, { sitemapRoutes, sitemapXml }, { readPublicPageVisibility }] = await Promise.all([
-    import('@/lib/content/release'), import('@/lib/seo/sitemap'), import('@/lib/page-visibility/store'),
+  const [{ loadRelease }, { sitemapRoutes, sitemapXml }, { readPublicPageVisibility }, { endfieldOperatorRoutes }] = await Promise.all([
+    import('@/lib/content/release'), import('@/lib/seo/sitemap'), import('@/lib/page-visibility/store'), import('@/lib/edition/endfieldPages'),
   ]);
-  const [loaded, visibility] = await Promise.all([loadRelease(), readPublicPageVisibility()]);
+  const [loaded, visibility, endfield] = await Promise.all([loadRelease(), readPublicPageVisibility(),
+    // Made from the release's records, so its page list does not name them.
+    endfieldOperatorRoutes().catch(() => [])]);
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
-  res.write(sitemapXml(sitemapRoutes(loaded ? Object.keys(loaded.manifest.pages) : null, visibility.listed, visibility.unlisted)));
+  res.write(sitemapXml(sitemapRoutes([...Object.keys(loaded?.manifest.pages ?? {}), ...endfield], visibility.listed, visibility.unlisted)));
   res.end();
   return { props: {} };
 };
