@@ -110,3 +110,5 @@ for (const name of readdirSync(captions)) {
   if (/^chr_[a-z0-9_]+-(cn|jp|kr)\.json$/.test(name) && !locales.has(name)) unlinkSync(resolve(captions, name));
 }
 console.log(`Staged ${files.size} Endfield site images.`);
+const short = catalogue.operators.filter(({ id }) => !files.has(`/endfield/gacha/${id}.webp`)).length;
+if (short) console.warn(`${short} of ${catalogue.operators.length} operators have no tall portrait in this image checkout; their cards show the roster portrait. The images pin in endfield/inputs.json may be older than the art.`);

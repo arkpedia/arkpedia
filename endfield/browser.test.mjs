@@ -719,6 +719,7 @@ for (const width of [1440, 390]) {
     // An operator this build has no record of is named, with no dead link.
     await expect(page.getByText('Newcomer')).toBeVisible();
     await expect(page.getByRole('link', { name: /Newcomer/ })).toHaveCount(0);
+    await expect(page.locator('.front-featured-op', { hasText: 'Newcomer' })).toHaveCount(0); // Nor a card's hover.
     await expect(page.getByText('Ends in 10 days')).toBeVisible();
     await expect(page.getByText('Ends in about 33 days')).toBeVisible();
     await expect(page.getByRole('link', { name: /A post newer than this build/ })).toBeVisible();
