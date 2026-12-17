@@ -36,6 +36,15 @@ export const ENDFIELD_SEARCH_NAMES: readonly string[] = ['Endfield', 'Arknights:
 export function gameSearchNames(game: string | undefined): readonly string[] {
   return game === 'endfield' ? ENDFIELD_SEARCH_NAMES : [];
 }
+/**
+ * The games a music page lists. Arkpedia Endfield's pages list Endfield's songs alone, whatever the
+ * reader's choice, which is the player's and stays theirs: applying it on the way in would stop an
+ * Arknights song that is playing and cut the reader's queue. The reader's own lists (Favourites, a
+ * saved playlist) are the same lists in both editions, so there they show whole.
+ */
+export function listedGames(edition: 'arknights' | 'endfield', chosen: MusicGames, ownList = false): MusicGames {
+  return edition !== 'endfield' ? chosen : ownList ? 'all' : 'endfield';
+}
 export const MUSIC_EXCLUDE_COPYRIGHTED_KEY = 'musicExcludeCopyrighted';
 
 export interface SongFilter {

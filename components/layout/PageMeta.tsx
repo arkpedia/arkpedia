@@ -1,5 +1,6 @@
 import Head from 'next/head';
 import { useContentUrl } from '@/lib/content/context';
+import { usePageEdition } from '@/lib/edition/pageEdition';
 import { canonicalUrl, pageTitle } from '@/lib/seo/site';
 import { serializeJsonLd, type JsonLdObject } from '@/lib/seo/structuredData';
 
@@ -36,7 +37,8 @@ export default function PageMeta({ title, fullTitle, description, path, image = 
   jsonLd?: JsonLdObject | readonly JsonLdObject[] | null;
 }) {
   const contentUrl = useContentUrl();
-  const tab = fullTitle ?? pageTitle(title);
+  const edition = usePageEdition();
+  const tab = fullTitle ?? pageTitle(title, edition);
   // A page that is not indexed names no canonical address either: the two would contradict.
   const url = path === undefined || noindex ? null : canonicalUrl(path);
   const picture = image ? (/^https?:\/\//.test(image) ? image : contentUrl(image)) : null;

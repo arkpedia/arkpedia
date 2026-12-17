@@ -14,6 +14,7 @@ export const MUSIC_TEXT = joinText(joinText(MUSIC_PLAYER_TEXT, MUSIC_HANDOVER_TE
 
   // The header and the sidebar (MusicHeader, MusicNav).
   'nav.eyebrow': 'Rhodes Island // Sound Archive',
+  'nav.eyebrowEndfield': 'Endfield Industries // Sound Archive',
   'nav.backToLibrary': 'Back to Library',
   'nav.menu': 'Music menu',
 
@@ -89,6 +90,7 @@ export const MUSIC_TEXT = joinText(joinText(MUSIC_PLAYER_TEXT, MUSIC_HANDOVER_TE
   // The music page (pages/music/index.tsx): Now playing and its details.
   'page.title': '{view} · Music',
   'page.description': 'The Arknights music player: Monster Siren Records albums, lyrics, playlists and a queue.',
+  'page.descriptionEndfield': 'The Arknights: Endfield music player: soundtrack albums, playlists and a queue.',
   'page.watchOnYouTube': 'Watch on YouTube',
   'page.album': 'Album · {album}',
   'page.noCredits': 'No credit information available.',
@@ -101,6 +103,7 @@ export const MUSIC_TEXT = joinText(joinText(MUSIC_PLAYER_TEXT, MUSIC_HANDOVER_TE
   // Discover (pages/music/discover.tsx). {shown} is the count as written ("1,234").
   'discover.title': 'Discover',
   'discover.description': 'Discover Arknights music: songs, albums and artists from Monster Siren Records.',
+  'discover.descriptionEndfield': 'Discover Arknights: Endfield music: songs, albums and artists.',
   'discover.songs': '{count, plural, one {# song} other {# songs}}',
   'discover.albums': '{count, plural, one {# album} other {# albums}}',
   'discover.likes': '{count, plural, one {{shown} like} other {{shown} likes}}',

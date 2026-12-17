@@ -12,6 +12,9 @@ export const TIER_LIST_TEXT = defineText('tier-list', 'Tier list maker', {
   eyebrow: 'Rhodes Island // Community',
   sub: 'Rank operators, outfits and skills your way.',
   description: 'Build your own Arknights tier list from operator icons, outfits and skill icons.',
+  // The same page in Arkpedia Endfield (pages/endfield/tier-list.tsx).
+  'endfield.sub': 'Rank Endfield operators, bosses, music and maps your way.',
+  'endfield.description': 'Build your own Arknights: Endfield tier list from operators, bosses, albums, story art and maps.',
 
   setupHeading: 'Choose what to rank',
   gameGroup: 'Game',
@@ -214,6 +217,7 @@ export function tierListStrings(text: Say) {
     eyebrow: text('eyebrow'),
     sub: text('sub'),
     description: text('description'),
+    endfield: { sub: text('endfield.sub'), description: text('endfield.description') },
 
     setupHeading: text('setupHeading'),
     gameGroup: text('gameGroup'),

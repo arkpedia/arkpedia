@@ -10,10 +10,11 @@ import { MUSIC_HANDOVER_TEXT } from '@/components/music/handoverStrings';
 
 /**
  * The Endfield site's /music and /music/discover since 2026-12-15: one Sound Archive holds both
- * games' music on www, and this site has no player. Every way into music here (the nav, the home
+ * games' music on www, and this site has no player. It has Endfield's own pages there
+ * (www /endfield/music, in this site's header and colours), and those are where this leads. Every way into music here (the nav, the home
  * page's Music panel, the search's albums) still lands on these pages, which gather the lists this
  * site's player kept (lib/music/musicHandover.ts) and send the reader on with them, to the same
- * view, search, album or artist, with the Endfield game choice. Nothing here is deleted or marked
+ * view, search, album or artist. Nothing here is deleted or marked
  * sent: the lists are frozen, and the next visit sends them again (www asks only once for the same
  * ones). Lists too large for an address are offered as a playlist file instead, which the Sound
  * Archive's Playlists imports. Without scripts, the page is the link.

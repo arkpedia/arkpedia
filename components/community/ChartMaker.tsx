@@ -8,14 +8,15 @@ import { matchesSearch } from '@/lib/search/searchNormalize';
 import { catalogueItems, defaultKindsForGame, ensureGameRarities, TIER_KINDS, TIER_RARITIES, type TierCatalogue, type TierGame } from '@/lib/tier-list/catalogue';
 import {
   AXIS_ENDS, AXIS_LINES, AXIS_OF, BINGO_MARK_COLOR, BINGO_SIZE, CHART_KINDS, CHART_SIDE, MAX_CHART_LABEL, MAX_CHART_TITLE,
-  bingoResizeRemovesContent, cellLabelColor, chartGrid, chartPlaced, chartPool, chartTitle, clearChart, defaultChart, filledBingoIndexes,
+  bingoResizeRemovesContent, cellLabelColor, chartGrid, chartPlaced, chartPool, chartTitle, clearChart, filledBingoIndexes,
   isBingoFreeCell, placeInCell, placePoint, removeGridLine, resizeBingo, resizeGrid, setAxis, setAxisLine, setBingoFree,
   setBingoMarkColor, setCellColor, setCellLabel, setChartKind, setChartTitle, setGridLabel, shuffleBingo, toggleBingoMark, unplace,
   type ChartKind, type ChartState,
 } from '@/lib/tier-list/chart';
 import { CHART_PARAM, decodeChart, encodeChart, type ChartShareMode, type SharedChart } from '@/lib/tier-list/chartShare';
 import { chartQuizPool, scoreChartQuiz, type QuizScore } from '@/lib/tier-list/quiz';
-import { useChart, writeChart } from '@/lib/tier-list/chartStore';
+import type { Edition } from '@/lib/edition/editions';
+import { chartStores, newChart } from '@/lib/tier-list/chartStore';
 import { CHART_STRINGS } from '@/lib/tier-list/chartStrings';
 import { useChartStrings, useTierListStrings } from '@/lib/tier-list/useMakerStrings';
 import { sharePayload } from '@/lib/tier-list/share';
@@ -38,8 +39,9 @@ const BINGO_SIZES = Array.from({ length: BINGO_SIZE.max - BINGO_SIZE.min + 1 }, 
 /** The chart on screen and the one way to change it: the reader's saved chart, or one opened
  *  from a link (`#chart=`), which is held in memory so it can never overwrite theirs unless
  *  they keep it (the Tier List maker's rule, components/community/TierListMaker.tsx). */
-function useShownChart() {
-  const [saved, save] = useChart();
+function useShownChart(edition: Edition) {
+  const store = chartStores[edition];
+  const [saved, save] = store.use();
   const [shared, setShared] = useState<SharedChart | null>(null);
   const [broken, setBroken] = useState(false);
   const sharedRef = useRef(shared);
@@ -61,19 +63,19 @@ function useShownChart() {
   }, [save]);
   const leave = useCallback((keep: boolean) => {
     // A quiz is never kept: its grid is someone's answer sheet, not a chart of the reader's.
-    if (keep && sharedRef.current && sharedRef.current.mode !== 'quiz') writeChart(sharedRef.current.state);
+    if (keep && sharedRef.current && sharedRef.current.mode !== 'quiz') store.write(sharedRef.current.state);
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
     setShared(null);
-  }, []);
+  }, [store]);
   return { state: shared?.state ?? saved, update, shared, broken, dismissBroken: () => setBroken(false), leave };
 }
 
-export default function ChartMaker({ catalogue, onGameChange }: { catalogue: TierCatalogue; onGameChange?: (game: TierGame) => void }) {
+export default function ChartMaker({ catalogue, edition, onGameChange }: { catalogue: TierCatalogue; edition: Edition; onGameChange?: (game: TierGame) => void }) {
   const T = useTierListStrings(), C = useChartStrings();
   const cellVerdicts = useMemo(() => ({ right: C.quizRight, wrong: C.quizWrong }), [C]);
   const items = useMemo(() => catalogueItems(catalogue), [catalogue]);
   const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
-  const { state, update, shared, broken, dismissBroken, leave } = useShownChart();
+  const { state, update, shared, broken, dismissBroken, leave } = useShownChart(edition);
   const [query, setQuery] = useState('');
   // The pool sits under the chart until opened as a floating tool.
   const [detached, setDetached] = useState(false);
@@ -114,7 +116,7 @@ export default function ChartMaker({ catalogue, onGameChange }: { catalogue: Tie
       rarities: ensureGameRarities(next, current.rarities),
     }));
   }, [update]);
-  const { game, sweep, switchGame, clearSweep } = useMakerGame(state.kinds, onGameChange, handleGameSwitch);
+  const { game, sweep, switchGame, clearSweep } = useMakerGame(edition, state.kinds, onGameChange, handleGameSwitch);
 
   const quiz = shared?.mode === 'quiz' ? shared.solution ?? null : null;
   const pool = useMemo(() => (quiz ? chartQuizPool(items, state, quiz) : chartPool(items, state)), [items, state, quiz]);
@@ -170,7 +172,7 @@ export default function ChartMaker({ catalogue, onGameChange }: { catalogue: Tie
       )}
 
       {/* A quiz sets its own pool, and its grid is locked: the cells are the question. */}
-      {!quiz && !playing && <KindFilters game={game} rarities={state.rarities} kinds={state.kinds}
+      {!quiz && !playing && <KindFilters edition={edition} game={game} rarities={state.rarities} kinds={state.kinds}
         onGame={switchGame}
         onRarity={(rarity, on) => update((current) => ({ ...current, rarities: TIER_RARITIES.filter((r) => (r === rarity ? on : current.rarities.includes(r))) }))}
         onKind={(kind, on) => update((current) => ({ ...current, kinds: TIER_KINDS.filter((k) => (k === kind ? on : current.kinds.includes(k))) }))} />}
@@ -340,7 +342,7 @@ export default function ChartMaker({ catalogue, onGameChange }: { catalogue: Tie
               <button type="button" className="ghost" disabled={!canMakeImage} title={canMakeImage ? undefined : C.emptyNothing} onClick={() => setImaging(true)}>{T.makeImage}</button>
               {!playing && <>
                 <button type="button" className="ghost" disabled={!placedCount} title={placedCount ? undefined : C.emptyNothing} onClick={() => update(clearChart)}>{C.empty}</button>
-                <button type="button" className="danger" onClick={() => { if (window.confirm(C.startOverConfirm)) { update(() => defaultChart()); setQuery(''); setBingoMode('edit'); } }}>{C.startOver}</button>
+                <button type="button" className="danger" onClick={() => { if (window.confirm(C.startOverConfirm)) { update(() => newChart(edition)); setQuery(''); setBingoMode('edit'); } }}>{C.startOver}</button>
               </>}
             </div>
             <p className={`hint ${styles.notice}`} role="status">{shared ? C.notSaved : C.saved}</p>

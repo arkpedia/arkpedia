@@ -1,3 +1,4 @@
+import { useEditionHref, usePageEdition } from '@/lib/edition/pageEdition';
 import PageMeta from '@/components/layout/PageMeta';
 import Image, { ContentImg } from '@/components/content/ContentImage';
 import Link from 'next/link';
@@ -103,6 +104,8 @@ export default function MusicPage({ songLookup }: Props) {
     nowPlayingArtist,
   } = useMusicPlayer();
   const router = useRouter();
+  const edition = usePageEdition();
+  const pageHref = useEditionHref();
   const [musicMenuOpen, setMusicMenuOpen] = useState(false);
 
   // The YouTube player otherwise only starts initializing on an
@@ -203,7 +206,7 @@ export default function MusicPage({ songLookup }: Props) {
     const artists = role.toLowerCase() === 'artist' ? creditedArtists(credits.join(', ')) : [];
     const names = artists.length ? artists : credits;
     return names.map((name, i) => <span key={name}>{i > 0 && ', '}{artistNames.has(artistKey(name))
-      ? <Link href={{ pathname: '/music/discover', query: { facet: 'artist:' + name, from: 'player' } }}>{name}</Link> : name}</span>);
+      ? <Link href={{ pathname: pageHref('/music/discover'), query: { facet: 'artist:' + name, from: 'player' } }}>{name}</Link> : name}</span>);
   }
   const lyricTrackId = lyricDetail?.lyricTrackId ?? lyricDetail?.videoId ?? videoId;
   const lyricUrl = hasLyrics ? contentUrl(lyricsPath(lyricTrackId)) : '';
@@ -248,8 +251,8 @@ export default function MusicPage({ songLookup }: Props) {
   return (
     <>
       <PageMeta title={text('page.title', { view: text(view === 'library' ? 'source.library' : 'queue.nowPlaying') })}
-        description={text('page.description')}
-        path="/music" />
+        description={text(edition === 'endfield' ? 'page.descriptionEndfield' : 'page.description')}
+        path={pageHref('/music')} />
 
       <MusicArrival />
       <MusicHeader current={view} favourites={router.query.scope === 'favorites'} open={musicMenuOpen} onOpen={() => setMusicMenuOpen(value => !value)} />
@@ -292,8 +295,8 @@ export default function MusicPage({ songLookup }: Props) {
                   </span>
                 </h2>
               </div>
-              {albumName && <div className="music-detail-reference">{withSlots(text('page.album', { album: slot('album') }), { album: <Link href={fromNowPlaying(albumHref)}>{albumName}</Link> })}</div>}
-              {queueSource && queueSource.href !== albumHref && <div className="music-detail-reference">{withSlots(text('source.playingFrom', { source: slot('source') }), { source: <Link href={fromNowPlaying(queueSource.href)}>{sourceName(queueSource, text)}</Link> })}</div>}
+              {albumName && <div className="music-detail-reference">{withSlots(text('page.album', { album: slot('album') }), { album: <Link href={pageHref(fromNowPlaying(albumHref))}>{albumName}</Link> })}</div>}
+              {queueSource && queueSource.href !== albumHref && <div className="music-detail-reference">{withSlots(text('source.playingFrom', { source: slot('source') }), { source: <Link href={pageHref(fromNowPlaying(queueSource.href))}>{sourceName(queueSource, text)}</Link> })}</div>}
               <div className="music-now-playing-credits">
                 {currentDetail?.credits && currentDetail.credits.length > 0 ? (
                   currentDetail.credits.map((c) => (

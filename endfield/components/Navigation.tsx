@@ -11,6 +11,8 @@ import GameIcon, { hasEmblem } from './GameIcon';
 import styles from './Navigation.module.css';
 import EndfieldEditionSwitch from './EndfieldEditionSwitch';
 
+import { sharedPage } from '@/lib/edition/routes';
+import { siteHref } from '../lib/siteHref';
 import ModalDialog from '@/components/ui/ModalDialog';
 import Search, { SiteSearchTrigger, useSiteSearchControl } from './Search';
 
@@ -38,8 +40,8 @@ const groups: { label: string; items: Item[] }[] = [
   ] },
   { label: 'Tools', items: [
     { href: '/archive?section=maps', label: 'Interactive map', icon: 'maps' },
-    { href: 'https://www.arkpedia.net/polls/tier-list', label: 'Tier list maker' },
-    { href: 'https://www.arkpedia.net/polls/chart-maker', label: 'Chart maker' },
+    { href: '/polls/tier-list', label: 'Tier list maker' },
+    { href: '/polls/chart-maker', label: 'Chart maker' },
   ] },
 ];
 
@@ -51,7 +53,7 @@ const quickLinks: Item[] = [
 const about = { label: 'About', items: credits };
 
 function Brand() {
-  return <Link href="/" className="site-brand" aria-label="Arkpedia Endfield home" prefetch={false}>
+  return <Link href={siteHref('/')} className="site-brand" aria-label="Arkpedia Endfield home" prefetch={false}>
     <ContentImg alreadyPinned src="/essential-icons/Arkpedia.webp" width={26} height={26} alt="" className="site-brand-mark-img" />
     <span className="site-brand-text">ARKPEDIA</span>
     <span className={styles.edition}>{hasEmblem && <GameIcon kind="brand" value="endfield" />} Endfield</span>
@@ -109,11 +111,13 @@ export default function Navigation() {
     };
   }, [menu]);
 
+  // A page both editions have goes by its own name (lib/edition/routes.ts).
+  const pathname = sharedPage(router.pathname) ?? router.pathname;
   function active(item: Item) {
     if (item.href.startsWith('/archive')) {
-      return router.pathname === '/archive' && (router.query.section === 'maps') === item.href.includes('?section=maps');
+      return pathname === '/archive' && (router.query.section === 'maps') === item.href.includes('?section=maps');
     }
-    return router.pathname === item.href || router.pathname.startsWith(item.href + '/');
+    return pathname === item.href || pathname.startsWith(item.href + '/');
   }
   function entry(item: Item, style: string) {
     const { href, label, icon } = item;
@@ -121,7 +125,7 @@ export default function Navigation() {
     if (href.startsWith('https://')) return <a key={href} className={style} href={href} target="_blank" rel="noreferrer">
       {body} <ExternalLinkIcon />
     </a>;
-    return <Link key={href} prefetch={false} className={style + (active(item) ? ' active' : '')} href={href}
+    return <Link key={href} prefetch={false} className={style + (active(item) ? ' active' : '')} href={siteHref(href)}
       aria-current={active(item) ? 'page' : undefined} onClick={() => { setMenu(''); setDrawer(false); }}>{body}</Link>;
   }
   function group({ label, items }: typeof groups[number]) {

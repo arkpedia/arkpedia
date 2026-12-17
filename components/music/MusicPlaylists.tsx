@@ -1,3 +1,4 @@
+import { useEditionHref } from '@/lib/edition/pageEdition';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -20,6 +21,7 @@ import { MUSIC_TEXT } from '@/components/music/strings';
 
 export default function MusicPlaylists({ songs, onClose }: { songs: { videoId: string; title: string }[]; onClose?: () => void }) {
   const text = useSiteText(MUSIC_TEXT);
+  const pageHref = useEditionHref();
   /** Favourites is kept under its English name; the reader's own playlists keep theirs. */
   const playlistName = (playlist: MusicPlaylist) => (playlist.id === FAVORITES_PLAYLIST_ID ? text('nav.favourites') : playlist.name);
   const player = useMusicPlayer();
@@ -109,7 +111,7 @@ export default function MusicPlaylists({ songs, onClose }: { songs: { videoId: s
     <button ref={trigger} type="button" className="music-workspace-link" onClick={() => setOpen(true)}><TransportIcon name="list" />{text('playlists.open')}</button>
     <div className="music-playlist-shortcuts">
       {playlists.filter(playlist => playlist.id !== FAVORITES_PLAYLIST_ID).slice(0, 6).map(playlist => (
-        <Link key={playlist.id} className="music-workspace-link" title={playlist.name} href={playlistHref(playlist.id)} scroll={false}>
+        <Link key={playlist.id} className="music-workspace-link" title={playlist.name} href={pageHref(playlistHref(playlist.id))} scroll={false}>
           <TransportIcon name="note" /><span>{playlist.name}</span>
         </Link>
       ))}

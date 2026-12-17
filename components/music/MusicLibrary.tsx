@@ -1,3 +1,4 @@
+import { useEditionHref, usePageEdition } from '@/lib/edition/pageEdition';
 import { FAVORITES_PLAYLIST_ID, MUSIC_PLAYLISTS_EVENT, readPlaylists } from '@/lib/music/musicPlaylists';
 import { useQueryState } from '@/lib/hooks/useQueryState';
 import { useEffect, useMemo, useState } from 'react';
@@ -7,7 +8,7 @@ import { useContentUrl } from '@/lib/content/context';
 import { loadMusicCatalogue, MUSIC_CATALOGUE_PATH, type MusicCatalogueSong } from '@/lib/music/musicCatalogue';
 import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
 import { createSongIndex } from '@/lib/music/songSearch';
-import { gameSearchNames, songAllowed } from '@/lib/music/songFilter';
+import { gameSearchNames, listedGames, songAllowed } from '@/lib/music/songFilter';
 import MusicGameChoice from './MusicGameChoice';
 import MusicGameHiddenNote from './MusicGameHiddenNote';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
@@ -47,8 +48,10 @@ function LibraryRow({ song, play }: { song: MusicCatalogueSong; play: () => void
 export default function MusicLibrary({ shown }: { shown: boolean }) {
   const text = useSiteText(MUSIC_TEXT);
   const router = useRouter();
+  const pageHref = useEditionHref();
   const contentUrl = useContentUrl();
-  const { excludeCopyrighted, streamSafe, games, favorites, playPlaylist } = useMusicPlayer();
+  const { excludeCopyrighted, streamSafe, games: chosenGames, favorites, playPlaylist } = useMusicPlayer();
+  const edition = usePageEdition();
   const [songs, setSongs] = useState<MusicCatalogueSong[] | null>(null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -64,9 +67,10 @@ export default function MusicLibrary({ shown }: { shown: boolean }) {
   }, [playlistId, favorites]);
   const playlist = playlists.find(item => item.id === playlistId);
   const scope = router.query.scope === 'favorites' ? 'favorites' : 'all';
+  const games = listedGames(edition, chosenGames, Boolean(playlistId) || scope === 'favorites');
   function setScope(value: 'all' | 'favorites') {
     const query = { view: 'library', ...(value === 'favorites' ? { scope: 'favorites' } : {}) };
-    void router.push({ pathname: '/music', query }, undefined, { shallow: true, scroll: false });
+    void router.push({ pathname: pageHref('/music'), query }, undefined, { shallow: true, scroll: false });
   }
   const url = contentUrl(MUSIC_CATALOGUE_PATH);
   const [requested, setRequested] = useState(false);
@@ -96,12 +100,13 @@ export default function MusicLibrary({ shown }: { shown: boolean }) {
   // The songs the game choice alone leaves out of an empty list (a search, Favourites or a saved
   // playlist): the list then says so, and offers both games.
   const hiddenByGame = useMemo(() => {
-    if (games === 'all' || matches.length) return 0;
+    // On Arkpedia Endfield the list is Endfield's, not a choice there is to undo.
+    if (edition === 'endfield' || games === 'all' || matches.length) return 0;
     const inPlaylist = playlistId ? new Set(playlist?.tracks ?? []) : null;
     return index.search(search).filter(song => !songAllowed({ excludeCopyrighted, games, streamSafe }, song)
       && songAllowed({ excludeCopyrighted, games: 'all', streamSafe }, song)
       && (scope === 'all' || favorites.has(song.id)) && (!inPlaylist || inPlaylist.has(song.id))).length;
-  }, [games, matches.length, playlistId, playlist, index, search, excludeCopyrighted, streamSafe, scope, favorites]);
+  }, [edition, games, matches.length, playlistId, playlist, index, search, excludeCopyrighted, streamSafe, scope, favorites]);
   const name = playlistId ? playlist?.name ?? 'Saved playlist' : scope === 'favorites' ? 'Favourites' : 'Library';
   // A site word is worded for the reader (and kept as a kind in the queue's source); a saved playlist's own name is not.
   const kind = playlistId ? (!playlist ? 'savedPlaylist' as const : playlist.id === FAVORITES_PLAYLIST_ID ? 'favourites' as const : undefined)
@@ -122,7 +127,7 @@ export default function MusicLibrary({ shown }: { shown: boolean }) {
     <div className="music-song-list-heading">
       <h2 className="section-title" id="music-library-heading">{shownName}{!playlistId && total !== null && <span className="music-heading-count"> · {text('library.count', { count: total })}</span>}</h2>
       <div className="music-library-choices">
-        {playlistId ? <Link href="/music?view=library" shallow className="ghost btn-sm">{text('library.allSongs')}</Link> : <SegmentedControl label={text('library.scope')} value={scope} onChange={setScope}
+        {playlistId ? <Link href={pageHref('/music?view=library')} shallow className="ghost btn-sm">{text('library.allSongs')}</Link> : <SegmentedControl label={text('library.scope')} value={scope} onChange={setScope}
           options={[{ value: 'all', label: text('library.allSongs') }, { value: 'favorites', label: text('source.favourites') }]} />}
         <MusicGameChoice />
       </div>

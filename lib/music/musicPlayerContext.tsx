@@ -4,6 +4,7 @@ import { readPrivacy, requestExternalMedia, usePrivacyChoice } from '@/lib/priva
 import { getSetting } from '@/lib/settings/siteSettings';
 import { useSiteSetting } from '@/lib/settings/useSiteSetting';
 import { useRouter } from 'next/router';
+import { editionHref, musicPage, pageEdition } from '@/lib/edition/routes';
 import { useContentUrl } from '@/lib/content/context';
 import { GAME_PATHS } from '@/lib/minigames/catalogue';
 import { MUSIC_CATALOGUE_PATH, loadMusicCatalogue, type MusicCatalogueSong } from './musicCatalogue';
@@ -28,7 +29,7 @@ import AudioDebugPanel from '@/components/music/AudioDebugPanel';
 import EndfieldNoticeDialog from '@/components/music/EndfieldNoticeDialog';
 import { shouldShowEndfieldNotice } from './endfieldNotice';
 import { noAutoplaySongs, toggleNoAutoplay, useNoAutoplay } from './noAutoplay';
-import { gameAllowed, readSongFilter, refilterQueue, songAllowed, writeSongFilter, type FilterableSong, type MusicGame, type MusicGames, type SongFilter } from './songFilter';
+import { gameAllowed, listedGames, readSongFilter, refilterQueue, songAllowed, writeSongFilter, type FilterableSong, type MusicGame, type MusicGames, type SongFilter } from './songFilter';
 import { BUILT_IN_RULES_ONLY, hasMusicClaimRisk, type StreamSafeOverrides } from './claimRisk';
 import { loadStreamSafeOverrides } from './streamSafeOverrides';
 import { createPlaybackPositionStore, type PlaybackPosition, type PlaybackPositionStore } from './playbackPosition';
@@ -349,6 +350,11 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const playerStateRef = useRef(-1);
   const playerReadyRef = useRef(false);
   const router = useRouter();
+  // The edition on screen: this provider sits above the page, so it asks the route itself. A ref
+  // for the engine's callbacks, which outlive the page they were made on.
+  const edition = pageEdition(router.pathname);
+  const editionRef = useRef(edition);
+  useEffect(() => { editionRef.current = edition; }, [edition]);
 
   const [ready, setReady] = useState(false);
   // True specifically during the gap between "play was requested" and
@@ -658,6 +664,18 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     if (next === gamesRef.current) return;
     applySongFilter({ ...songFilter(), games: next });
   }
+  /** An Endfield page lists Endfield's songs whatever the choice (listedGames), so starting one there
+   *  under "Arknights only" makes the choice both games: the song would otherwise be refused, or
+   *  stopped at the next press. The queue is left as it is. */
+  function admitGame(ids: readonly string[]) {
+    if (editionRef.current !== 'endfield' || gamesRef.current !== 'arknights') return;
+    const asked = new Set(ids);
+    if (!catalogRef.current?.some(song => song.game === 'endfield' && asked.has(song.id))) return;
+    gamesRef.current = 'all'; setGamesState('all');
+    let storage: Storage | null = null;
+    try { storage = window.localStorage; } catch { /* refused: this visit only */ }
+    writeSongFilter(storage, songFilter());
+  }
   // The first Endfield song that starts playing on a touch screen in this document tells the
   // reader in a pop-up that its background play may not work properly (lib/music/endfieldNotice.ts),
   // unless they ticked "Don't show again". Endfield's songs are in every list by default now, so
@@ -824,17 +842,17 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
 
   /** Autoplay's list as it stands this moment, for the code that plays from it. */
   function nextAutoplayTracks(): QueueTrack[] {
-    return computeAutoplayTracks({ catalog: catalogRef.current, filter: songFilter(), queue: queueRef.current, autoplayOrder: autoplayOrderRef.current,
+    return computeAutoplayTracks({ catalog: catalogRef.current, filter: { ...songFilter(), games: listedGames(editionRef.current, gamesRef.current) }, queue: queueRef.current, autoplayOrder: autoplayOrderRef.current,
       autoplayVideoId: autoplayVideoIdRef.current, videoId: videoIdRef.current, keptOut: noAutoplaySongs(), playlistId: playingPlaylistIdRef.current });
   }
   // The same list for the queue views, from the state these values render from, kept between
   // renders: the same array until one of its inputs changes, so a Queue's search index over it
   // is built once (components/music/MusicQueue.tsx).
-  const autoplayTracks = useMemo(() => computeAutoplayTracks({ catalog: catalogRef.current, filter: { excludeCopyrighted, games, streamSafe }, queue, autoplayOrder,
+  const autoplayTracks = useMemo(() => computeAutoplayTracks({ catalog: catalogRef.current, filter: { excludeCopyrighted, games: listedGames(edition, games), streamSafe }, queue, autoplayOrder,
     autoplayVideoId, videoId, keptOut: noAutoplay, playlistId: playingPlaylistId }),
   // The catalogue is written with libraryTracks (buildQueueFromCatalog).
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [libraryTracks, excludeCopyrighted, games, streamSafe, queue, autoplayOrder, autoplayVideoId, videoId, noAutoplay, playingPlaylistId]);
+  [libraryTracks, excludeCopyrighted, edition, games, streamSafe, queue, autoplayOrder, autoplayVideoId, videoId, noAutoplay, playingPlaylistId]);
 
   function toggleSongNoAutoplay(id: string) {
     const out = toggleNoAutoplay(id);
@@ -846,6 +864,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     if (!autoplayRef.current) return false;
     const track = nextAutoplayTracks()[0];
     if (!track) return false;
+    admitGame([track.id]);
     autoplayVideoIdRef.current = track.id; setAutoplayVideoId(track.id);
     endResumeWatch(); cuedAtRef.current = null;
     playerRef.current?.loadVideoById(track.id);
@@ -1289,7 +1308,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
             if (pendingPlayRef.current) {
               pendingPlayRef.current = false;
               if (q.length) engine.playVideo();
-              else if (!playAutoplayTrack()) { announce('pickSong'); void router.push('/music?view=library'); }
+              else if (!playAutoplayTrack()) { announce('pickSong'); void router.push(editionHref(editionRef.current, '/music?view=library')); }
             }
             setStarting(false);
           },
@@ -1582,7 +1601,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     if (isPlayingRef.current || bufferingRef.current) pausePlayback();
     else if (videoIdRef.current && !catalogRef.current?.some(song => song.id === videoIdRef.current && !allowed(song))) player.playVideo();
     else if (queueRef.current.length) loadTrackAt(shuffleOrderRef.current?.[0] ?? 0);
-    else if (!playAutoplayTrack()) { announce('pickSong'); void router.push('/music?view=library'); }
+    else if (!playAutoplayTrack()) { announce('pickSong'); void router.push(editionHref(editionRef.current, '/music?view=library')); }
   }
 
   // Jumps playback to a SPECIFIC song by videoId -- used by the /music
@@ -1671,6 +1690,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       return 0;
     }
     if (request !== collectionRequest.current) return 0;
+    admitGame(videoIds ?? []);
     const byId = new Map((catalogRef.current ?? []).filter(allowed).map(song => [song.id, toQueueTrack(song)]));
     const ids = [...new Set(videoIds ?? byId.keys())];
     const tracks = ids.flatMap(id => byId.get(id) ?? []);
@@ -1973,6 +1993,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     // The page's release may be newer than the catalogue loaded when the visit began: its songs
     // are queued from its own catalogue (a tab open across Endfield's release, 2026-10-22).
     try { await buildQueueFromCatalog(); } catch { /* Only songs already in the queue can be placed. */ }
+    admitGame([id]);
     const state = queueState();
     const current = state.queue[state.queueIndex]?.id === videoIdRef.current || (autoplayVideoIdRef.current && state.queue.length && !state.queued.has(state.queue[state.queueIndex]?.id)) ? state.queueIndex : -1;
     const result = placeSong({ ...state, queueIndex: current, shufflePosition: current < 0 ? -1 : state.shufflePosition }, id, where, playableTrack(id));
@@ -2020,6 +2041,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
 
   function playNow(id: string, handoff?: { seconds: number; playing: boolean }) {
     if (!handoff || handoff.playing) primeAudio(id, handoff?.seconds);
+    admitGame([id]);
     // Not loaded yet: the song is put first as the player starts (playFirst), which is the same
     // thing -- nothing has played, so the queue plays on after it.
     if (!playerReadyRef.current) {
@@ -2155,7 +2177,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     undoClearQueue, setExcludeCopyrighted,
     togglePlay: () => {
       claimManualAudio();
-      const onFavourites = router.pathname === '/music' && router.query.view === 'library'
+      const onFavourites = musicPage(router.pathname) === '/music' && router.query.view === 'library'
         && (router.query.playlist === FAVORITES_PLAYLIST_ID || (!router.query.playlist && router.query.scope === 'favorites'));
       if (onFavourites && !isPlayingRef.current && !bufferingRef.current && !queueSourceRef.current
         && !queueRef.current.length && !resumeRef.current?.queue.length) {

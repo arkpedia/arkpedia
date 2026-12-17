@@ -1,3 +1,5 @@
+import { useEditionHref } from '@/lib/edition/pageEdition';
+import { musicPage } from '@/lib/edition/routes';
 import { useRouter } from 'next/router';
 import { isQueuePanelOpen, queuePanelHref } from '@/lib/music/queuePanelHref';
 import Link from 'next/link';
@@ -46,7 +48,8 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
   } = useMusicPlayer();
   const wide = useMediaQuery('(min-width: 1000px)');
   const router = useRouter();
-  const onMusicPage = router.pathname === '/music' || router.pathname === '/music/discover';
+  const pageHref = useEditionHref();
+  const onMusicPage = musicPage(router.pathname) !== null;
   const visible = playerIsVisible(usePlayerVisibility(), onMusicPage, Boolean(videoId) && (isPlaying || starting || buffering));
   const panelOpen = isQueuePanelOpen(router);
   const queueHref = queuePanelHref(router, !panelOpen);
@@ -100,7 +103,7 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
 
   const song = (
     <div className="music-transport-song">
-      <Link href={wide && !videoId ? MUSIC_VIEW_HREF.library : MUSIC_VIEW_HREF.player} shallow={onFullPlayer} scroll={false} prefetch={false}
+      <Link href={pageHref(wide && !videoId ? MUSIC_VIEW_HREF.library : MUSIC_VIEW_HREF.player)} shallow={onFullPlayer} scroll={false} prefetch={false}
         className="btn-bare music-transport-song-link" aria-current={view === 'player' ? 'page' : undefined}
         aria-label={videoId ? (artist ? text('transport.nowPlayingBy', { title: catalogTitle, artist }) : text('transport.nowPlaying', { title: catalogTitle })) : text(wide ? 'transport.chooseInLibrary' : 'transport.openNowPlaying')}>
         <span className="music-transport-cover" aria-hidden="true">
@@ -178,7 +181,7 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
           className="ghost filter-chip music-list-btn music-lyrics-link" aria-label={text('lyrics.label')}
           title={text(lyricsExpanded ? 'transport.collapseLyrics' : 'transport.expandLyrics')} aria-pressed={Boolean(lyricsExpanded)}
           aria-expanded={Boolean(lyricsExpanded)} aria-controls="music-lyrics" onClick={onToggleLyrics}><TransportIcon name="lyrics" /></button>
-          : <Link href="/music?view=player#music-lyrics" shallow={onFullPlayer}
+          : <Link href={pageHref('/music?view=player#music-lyrics')} shallow={onFullPlayer}
           onClick={event => {
             if (view !== 'player' || panelOpen || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             const lyrics = document.getElementById('music-lyrics');

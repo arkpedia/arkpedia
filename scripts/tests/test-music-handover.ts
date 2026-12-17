@@ -86,13 +86,13 @@ test('the payload round-trips in the address, names in any script included, and 
 });
 
 test('every Endfield music address continues at the same place on www, with the Endfield choice', () => {
-  assert.equal(handoverPath('/music', ''), '/music?game=endfield');
-  assert.equal(handoverPath('/music/', '?view=tracks&q=yi'), '/music?view=library&q=yi&game=endfield');
-  assert.equal(handoverPath('/music', '?view=player'), '/music?view=player&game=endfield');
-  assert.equal(handoverPath('/music', '?album=endfield-yi'), '/music/discover?facet=album%3Aendfield-yi&game=endfield');
-  assert.equal(handoverPath('/music', '?view=albums&q=zeroth'), '/music/discover?q=zeroth&game=endfield');
-  assert.equal(handoverPath('/music/discover', '?facet=album%3Aendfield-yi&q=x&from=player'), '/music/discover?q=x&facet=album%3Aendfield-yi&game=endfield');
-  assert.equal(handoverPath('/music/discover/', '?facet=artist%3AHybrid'), '/music/discover?facet=artist%3AHybrid&game=endfield');
+  assert.equal(handoverPath('/music', ''), '/endfield/music');
+  assert.equal(handoverPath('/music/', '?view=tracks&q=yi'), '/endfield/music?view=library&q=yi');
+  assert.equal(handoverPath('/music', '?view=player'), '/endfield/music?view=player');
+  assert.equal(handoverPath('/music', '?album=endfield-yi'), '/endfield/music/discover?facet=album%3Aendfield-yi');
+  assert.equal(handoverPath('/music', '?view=albums&q=zeroth'), '/endfield/music/discover?q=zeroth');
+  assert.equal(handoverPath('/music/discover', '?facet=album%3Aendfield-yi&q=x&from=player'), '/endfield/music/discover?q=x&facet=album%3Aendfield-yi');
+  assert.equal(handoverPath('/music/discover/', '?facet=artist%3AHybrid'), '/endfield/music/discover?facet=artist%3AHybrid');
 });
 
 test('the Endfield page sends the lists in the fragment, nothing when there are none, and a file when they are too large', () => {
@@ -101,16 +101,16 @@ test('the Endfield page sends the lists in the fragment, nothing when there are 
   const sent = handoverUrl(base, '/music', '?album=endfield-yi', lists);
   assert.equal(sent.kind, 'redirect');
   const url = new URL(sent.url);
-  assert.equal(url.origin + url.pathname + url.search, 'https://www.arkpedia.net/music/discover?facet=album%3Aendfield-yi&game=endfield');
+  assert.equal(url.origin + url.pathname + url.search, 'https://www.arkpedia.net/endfield/music/discover?facet=album%3Aendfield-yi');
   assert.deepEqual(decodeHandover(readHandoverFragment(url.hash)!), lists);
-  assert.deepEqual(handoverUrl(base, '/music', '', collectEndfieldLists(memory())), { kind: 'redirect', url: 'https://www.arkpedia.net/music?game=endfield' });
+  assert.deepEqual(handoverUrl(base, '/music', '', collectEndfieldLists(memory())), { kind: 'redirect', url: 'https://www.arkpedia.net/endfield/music' });
   // A local www (NEXT_PUBLIC_EDITION_URL_ARKNIGHTS) is followed as it is.
-  assert.match(handoverUrl('http://127.0.0.1:3241/', '/music', '', lists).url, /^http:\/\/127\.0\.0\.1:3241\/music\?game=endfield#music-handover=/);
+  assert.match(handoverUrl('http://127.0.0.1:3241/', '/music', '', lists).url, /^http:\/\/127\.0\.0\.1:3241\/endfield\/music#music-handover=/);
   const huge: MusicPlaylist[] = [{ id: FAVORITES_PLAYLIST_ID, name: 'Favourites', tracks: [] },
     ...Array.from({ length: 10 }, (_, i) => ({ id: `big${i}`, name: `Big ${i}`, tracks: Array.from({ length: 2500 }, (_, j) => `msr:${i * 10000 + j}`) }))];
   const large = handoverUrl(base, '/music', '', huge);
   assert.equal(large.kind, 'tooLarge');
-  assert.equal(large.url, 'https://www.arkpedia.net/music?game=endfield');
+  assert.equal(large.url, 'https://www.arkpedia.net/endfield/music');
   assert.ok(large.kind === 'tooLarge' && large.files.length === 1 && large.files[0] === huge);
 });
 
@@ -124,12 +124,12 @@ test('libraries over the playlist limits together are offered as one file each, 
   const sent = endfieldHandover(base, '/music/discover', '?q=veil', store);
   assert.equal(sent.kind, 'tooLarge');
   assert.ok(sent.kind === 'tooLarge');
-  assert.equal(sent.url, 'https://www.arkpedia.net/music/discover?q=veil&game=endfield');
+  assert.equal(sent.url, 'https://www.arkpedia.net/endfield/music/discover?q=veil');
   assert.deepEqual(sent.files.map(file => file.length), [121, 121], 'each library with its Favourites');
   for (const file of sent.files) assert.doesNotThrow(() => formatPlaylistFile(file));
   // Lists that fit are sent in the address as before; refused storage carries nothing.
   assert.equal(endfieldHandover(base, '/music', '', memory(ENDFIELD_STORE)).kind, 'redirect');
-  assert.deepEqual(endfieldHandover(base, '/music', '', null), { kind: 'redirect', url: 'https://www.arkpedia.net/music?game=endfield' });
+  assert.deepEqual(endfieldHandover(base, '/music', '', null), { kind: 'redirect', url: 'https://www.arkpedia.net/endfield/music' });
 });
 
 test('www remembers a payload it took, by its hash, and keeps the last twenty', () => {

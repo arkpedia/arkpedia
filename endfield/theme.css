@@ -1,4 +1,5 @@
-/* The Endfield document owns its palette, including menus and dialogs in portals.
+/* Read by both sites: the Endfield export, and the main app for its pages under /endfield.
+   The Endfield document owns its palette, including menus and dialogs in portals.
    The shared controls consume the existing action tokens in both editions. */
 :root[data-edition="endfield"] {
   --ef-yellow: #ffed13;
@@ -65,3 +66,19 @@
 }
 
 :root[data-edition="endfield"] ::selection { color: var(--ef-ink); background: var(--ef-yellow); }
+
+[data-edition="endfield"] .page-header h1 { color: var(--text-bright); }
+[data-edition="endfield"] .page-header .eyebrow { color: var(--teal); }
+
+[data-edition="endfield"] .filter-chip:is([aria-pressed="true"], [aria-checked="true"], .active) {
+  color: var(--ef-ink);
+  background: var(--ef-yellow);
+  border-color: var(--ef-ink);
+}
+[data-edition="endfield"] .primary { border-color: var(--ef-ink); }
+:root[data-edition="endfield"] .hint a:hover { color: var(--text-bright); }
+
+@media (max-width: 375px) {
+  [data-edition="endfield"] .page-header-trail { gap: 6px; }
+  [data-edition="endfield"] .page-header-trail .eyebrow { letter-spacing: .05em; }
+}

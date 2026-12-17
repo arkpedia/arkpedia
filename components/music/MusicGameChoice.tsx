@@ -1,3 +1,4 @@
+import { usePageEdition } from '@/lib/edition/pageEdition';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
 import { MUSIC_GAMES, type MusicGames } from '@/lib/music/songFilter';
@@ -13,9 +14,11 @@ import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
  * content width (docs/development/ui-primitives.md rule 13). ?game= on the music pages sets it too
  * (components/music/MusicArrival.tsx).
  */
+/* Nowhere on Arkpedia Endfield's pages, which list Endfield's songs (songFilter.ts listedGames). */
 export default function MusicGameChoice({ className, onChosen, caption = false }: { className?: string; onChosen?: () => void; caption?: boolean }) {
   const text = useSiteText(MUSIC_PLAYER_TEXT);
   const { games, setGames } = useMusicPlayer();
+  if (usePageEdition() === 'endfield') return null;
   // onChosen: the phone's music menu closes on a choice, as it does on a link.
   const control = <SegmentedControl<MusicGames> label={text('games.label')} value={games} onChange={value => { setGames(value); onChosen?.(); }} className={className}
     options={MUSIC_GAMES.map(value => ({ value, label: text(`games.${value}`) }))} />;

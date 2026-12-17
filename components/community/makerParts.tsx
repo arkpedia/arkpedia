@@ -13,6 +13,7 @@ import { ZOOM } from '@/lib/tier-list/state';
 import { useTierListStrings } from '@/lib/tier-list/useMakerStrings';
 import { isModeMark, isSvgMark, isWideTile, tileImage } from './tierTile';
 import { useOfficialRecordNames, type OfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import type { Edition } from '@/lib/edition/editions';
 import styles from './TierList.module.css';
 
 /*
@@ -88,23 +89,26 @@ export function useLanded() {
   return { land, of: (id: string) => (landed?.ids.includes(id) ? landed.flip : undefined) };
 }
 
-/** Active game state shared by TierListMaker and ChartMaker: follows saved/shared kinds silently
+/** Arkpedia Endfield's makers are Endfield's alone; Arkpedia's rank either game.
+ *  Active game state shared by TierListMaker and ChartMaker: follows saved/shared kinds silently
  *  on load, and triggers the tactical sweep overlay only on explicit user game switches. */
 export function useMakerGame(
+  edition: Edition,
   kinds: readonly TierKind[],
   onGameChange: ((game: TierGame) => void) | undefined,
   onSwitch: (next: TierGame) => void,
 ) {
-  const [game, setGame] = useState<TierGame>(() => gameFromKinds(kinds));
+  const [chosen, setGame] = useState<TierGame>(() => gameFromKinds(kinds));
+  const game = edition === 'endfield' ? 'endfield' : chosen;
   const [sweep, setSweep] = useState<{ game: TierGame; seq: number } | null>(null);
 
   useEffect(() => {
-    if (!kinds.length) return;
+    if (edition === 'endfield' || !kinds.length) return;
     const onlyEndfield = kinds.every((k) => kindGame(k) === 'endfield');
     const onlyArknights = kinds.every((k) => kindGame(k) === 'arknights');
     if (onlyEndfield && game !== 'endfield') setGame('endfield');
     else if (onlyArknights && game !== 'arknights') setGame('arknights');
-  }, [kinds, game]);
+  }, [edition, kinds, game]);
 
   useEffect(() => { onGameChange?.(game); }, [game, onGameChange]);
 
@@ -134,24 +138,26 @@ export function GameSwitchOverlay({ game, seq, onDone }: { game: TierGame; seq: 
 
 /** What goes in the pool: a game switcher (Arknights / Endfield), then the operator categories,
  *  the rarities that narrow them, and the categories with no rarity. */
-export function KindFilters({ game, rarities, kinds, onGame, onRarity, onKind }: { game: TierGame; rarities: readonly number[]; kinds: readonly TierKind[]; onGame: (game: TierGame) => void; onRarity: (rarity: number, on: boolean) => void; onKind: (kind: TierKind, on: boolean) => void }) {
+export function KindFilters({ edition, game, rarities, kinds, onGame, onRarity, onKind }: { edition: Edition; game: TierGame; rarities: readonly number[]; kinds: readonly TierKind[]; onGame: (game: TierGame) => void; onRarity: (rarity: number, on: boolean) => void; onKind: (kind: TierKind, on: boolean) => void }) {
   const T = useTierListStrings();
   const gameKinds = TIER_KINDS.filter((kind) => kindGame(kind) === game);
   const operatorKinds = gameKinds.filter((kind) => OPERATOR_KINDS.has(kind));
   const otherKinds = gameKinds.filter((kind) => !OPERATOR_KINDS.has(kind));
+  // Under the game row, where there is one.
+  const divider = edition === 'arknights' ? styles.setupDivider : '';
   const rarityOptions = game === 'endfield' ? ENDFIELD_RARITIES : TIER_RARITIES;
 
   return (
     <section className="op-section" aria-labelledby="tier-setup">
       <h2 id="tier-setup">{T.setupHeading}</h2>
       <div className={`panel ${styles.setup}`}>
-        <span className={`label-tag ${styles.setupGameLabel}`} id="tier-game">{T.gameGroup}</span>
+        {edition === 'arknights' && <><span className={`label-tag ${styles.setupGameLabel}`} id="tier-game">{T.gameGroup}</span>
         <div className={styles.setupGame}>
           <SegmentedControl label={T.gameGroup} value={game} onChange={onGame} options={TIER_GAMES.map((g) => ({ value: g, label: T.games[g] }))} />
-        </div>
+        </div></>}
 
-        <span className={`label-tag ${styles.setupDivider}`} id="tier-operator-kinds">{T.operatorGroup}</span>
-        <div className={`${styles.checks} ${styles.setupDivider}`} role="group" aria-labelledby="tier-operator-kinds">
+        <span className={`label-tag ${divider}`} id="tier-operator-kinds">{T.operatorGroup}</span>
+        <div className={`${styles.checks} ${divider}`} role="group" aria-labelledby="tier-operator-kinds">
           {operatorKinds.map((kind) => (
             <label key={kind} className="check">
               <input type="checkbox" aria-label={T.kindNames[kind]} checked={kinds.includes(kind)} onChange={(event) => onKind(kind, event.target.checked)} />

@@ -1,0 +1,4 @@
+{
+  "sitemap": "static",
+  "outsideRelease": "The chart maker in Arkpedia Endfield: reads the props the release publishes for /polls/chart-maker instead of exporting them twice."
+}

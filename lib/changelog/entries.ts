@@ -43,6 +43,10 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     at: LATEST_CHANGE,
     added: [{
+      title: 'Endfield music, tier lists and charts',
+      detail: 'The music player and both makers now have Endfield pages of their own, with your song still playing as you move.',
+      href: '/endfield/music',
+    }, {
       title: 'Endfield banners and event calendar',
       detail: 'The Endfield site shows the open banners with their rate-up operators, and a timeline of every version.',
     }, {

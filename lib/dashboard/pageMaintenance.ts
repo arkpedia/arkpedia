@@ -15,7 +15,7 @@ const historyKey = (route: string) => prefix + (route.slice(1) || 'home');
 const VERSION_CHECK_SET = new Set<string>(VERSION_CHECK_PAGES);
 
 export const RELEASE_SWEEP_ROUTES: readonly string[] = [
-  ...new Set([...RELEASE_REFRESH_ROUTES, '/polls/tier-list', '/polls/chart-maker']),
+  ...new Set([...RELEASE_REFRESH_ROUTES, '/polls/tier-list', '/polls/chart-maker', '/endfield/tier-list', '/endfield/chart-maker']),
 ];
 
 interface RefreshHistory {

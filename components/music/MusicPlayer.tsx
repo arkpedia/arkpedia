@@ -1,3 +1,4 @@
+import { musicPage } from '@/lib/edition/routes';
 import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
@@ -19,7 +20,7 @@ export function useMusicPlayerPlacement() {
   const { isPlaying, starting, buffering, videoId } = useMusicPlayer();
   const mode = usePlayerVisibility();
   const router = useRouter();
-  const onMusicPage = router.pathname === '/music' || router.pathname === '/music/discover';
+  const onMusicPage = musicPage(router.pathname) !== null;
   const active = Boolean(videoId) && (isPlaying || starting || buffering);
   const collapsed = !playerIsVisible(mode, onMusicPage, active);
   const excluded = router.pathname === GAME_PATHS.music;

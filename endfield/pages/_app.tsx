@@ -25,7 +25,6 @@ import '@/styles/home/front.css';
 import '@/styles/ui/sponsored-slot.css';
 import '@/styles/core/motion.css';
 import '../theme.css';
-import styles from '../components/Edition.module.css';
 import { watchRouteMotion } from '@/lib/nav/routeMotion';
 import { watchScrollRestoration } from '@/lib/nav/scrollRestoration';
 import { watchImageArrivals } from '@/lib/ui/imageArrival';
@@ -102,7 +101,6 @@ export default function EndfieldApp({ Component, pageProps }: AppProps) {
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <meta name="description" key="description" content="Browse Arknights: Endfield news, operators, equipment, maps, story artwork and music on Arkpedia." />
     </Head>
-    <div className={styles.edition}>
       <a className="skip-link" href="#main">Skip to content</a>
       <Navigation />
       {/* The skip link's target, as Arkpedia's PageContent is. No music player here since
@@ -111,6 +109,5 @@ export default function EndfieldApp({ Component, pageProps }: AppProps) {
         <Component {...pageProps} operatorReturn={operatorReturn} weaponReturn={weaponReturn} />
       </div>
       <Footer />
-    </div>
   </ContentTablesContext.Provider>;
 }

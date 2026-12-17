@@ -1,3 +1,5 @@
+import { usePageEdition } from '@/lib/edition/pageEdition';
+import { musicPage } from '@/lib/edition/routes';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import RecordDialog from '@/components/ui/RecordDialog';
@@ -32,8 +34,8 @@ const newId = () => crypto.randomUUID();
  * arrives and then taken out of the address:
  *
  * - `?game=all|arknights|endfield` sets the reader's game choice (lib/music/songFilter.ts), which
- *   lives in storage from then on, so the address does not keep it (a link from the Endfield
- *   site's music pages carries `game=endfield`).
+ *   lives in storage from then on, so the address does not keep it. Arkpedia Endfield's pages
+ *   take it out of the address and leave the choice alone.
  * - `#music-handover=…`, the lists the Endfield site's music pages carry over
  *   (lib/music/musicHandover.ts). Untrusted: capped and parsed by the playlist import's parser, and
  *   only songs in the catalogue kept. If this browser took the same payload before, or it would
@@ -47,6 +49,7 @@ const newId = () => crypto.randomUUID();
 export default function MusicArrival() {
   const text = useSiteText(MUSIC_HANDOVER_TEXT);
   const router = useRouter();
+  const edition = usePageEdition();
   const contentUrl = useContentUrl();
   const { setGames } = useMusicPlayer();
   const [offer, setOffer] = useState<Offer | null>(null);
@@ -60,7 +63,8 @@ export default function MusicArrival() {
     const encoded = readHandoverFragment(window.location.hash);
     if (encoded !== null) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
     const game = parseMusicGames(router.query.game);
-    if (game) setGames(game);
+    // Arkpedia Endfield's pages list Endfield's songs without it (songFilter.ts listedGames).
+    if (game && edition !== 'endfield') setGames(game);
     // One rewrite of the address, from the live one: ?game= and the hand-over fragment out, any
     // other fragment (#music-lyrics) kept, and the old /music?view=queue mapped as MusicPage maps
     // it (which leaves an arrival with ?game= to this). Through the router too, so its asPath
@@ -68,7 +72,7 @@ export default function MusicArrival() {
     if (router.query.game !== undefined || encoded !== null) {
       const { game: _game, ...query } = router.query;
       const hash = window.location.hash.slice(1);
-      const href = router.pathname === '/music' && query.view === 'queue'
+      const href = musicPage(router.pathname) === '/music' && query.view === 'queue'
         ? queuePanelHref({ pathname: router.pathname, query, asPath: router.asPath }, true, hash)
         : { pathname: router.pathname, query, ...(hash ? { hash } : {}) };
       void router.replace(href, undefined, { shallow: true, scroll: false });

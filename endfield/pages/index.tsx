@@ -1,3 +1,4 @@
+import { siteHref } from '../lib/siteHref';
 import type { InferGetStaticPropsType } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
@@ -5,7 +6,6 @@ import { useEffect, useRef, useState } from 'react';
 import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { ContentImg } from '@/components/content/ContentImage';
 import CatalogueLink from '@/components/ui/CatalogueLink';
-import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import SponsoredSlot from '@/components/ui/SponsoredSlot';
 import styles from '../components/Home.module.css';
 import { featuredAlbums } from '../lib/search';
@@ -135,9 +135,8 @@ export default function Home({ patches, version, calendar: builtCalendar, faces,
         </div>
       </section>
       <aside className={styles.tools} aria-label="More tools">
-        <a className="ghost" href="https://www.arkpedia.net/polls/tier-list">Tier list maker <ExternalLinkIcon /></a>
-        <a className="ghost" href="https://www.arkpedia.net/polls/chart-maker">Chart maker <ExternalLinkIcon /></a>
-        <span className="hint">Choose Endfield in either tool on Arkpedia.</span>
+        <a className="ghost" href={siteHref('/polls/tier-list')}>Tier list maker</a>
+        <a className="ghost" href={siteHref('/polls/chart-maker')}>Chart maker</a>
       </aside>
     </main>
   </>;

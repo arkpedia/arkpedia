@@ -5,7 +5,12 @@ import { ContentImg } from '@/components/content/ContentImage';
 import type { SiteSearchControl } from '@/components/layout/SiteSearch';
 import SearchInput from '@/components/ui/SearchInput';
 import { foldForSearch, searchRelevance } from '@/lib/search/searchNormalize';
+import { SITE_EDITION } from '@/lib/edition/editions';
 import type { Destination } from '../lib/search';
+import { siteHref } from '../lib/siteHref';
+
+// The Endfield site stages its index as a file; the main app reads that one (pages/api/endfield/search.ts).
+const INDEX = SITE_EDITION === 'endfield' ? '/endfield-search.json' : '/api/endfield/search';
 
 let catalogue: Destination[] | null = null;
 
@@ -67,7 +72,7 @@ export default function Search({ control }: { control: SiteSearchControl }) {
   useEffect(() => {
     if (catalogue) return;
     const abort = new AbortController();
-    fetch('/endfield-search.json', { signal: abort.signal }).then(async response => {
+    fetch(INDEX, { signal: abort.signal }).then(async response => {
       if (!response.ok) throw new Error('Search unavailable');
       const index = await response.json() as Destination[];
       if (!abort.signal.aborted) setRecords(catalogue = index);
@@ -83,7 +88,7 @@ export default function Search({ control }: { control: SiteSearchControl }) {
 
   function pick(item: Destination) {
     control.close();
-    void router.push(item.href);
+    void router.push(siteHref(item.href));
   }
   return <div className="site-search-overlay" onMouseDown={event => { if (event.target === event.currentTarget) control.close(); }}>
     <div className="site-search-dialog" role="dialog" aria-modal="true" aria-label="Search Endfield"

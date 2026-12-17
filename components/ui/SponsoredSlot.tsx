@@ -6,6 +6,7 @@ import { ContentTablesContext, useContentUrl } from '@/lib/content/context';
 import { sitePath, sponsorCampaignsFor, type SponsorCampaign, type SponsorCampaignTable, type SponsorSlot } from '@/lib/sponsors/campaigns';
 import { defaultTurnSeconds, isRotationSlot } from '@/lib/sponsors/rotation';
 import { useRecordEditorialText } from '@/lib/i18n/useRecordEditorialText';
+import { usePageEdition } from '@/lib/edition/pageEdition';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { CHROME_TEXT } from '@/components/layout/strings';
 
@@ -17,11 +18,12 @@ const DRAFTS = process.env.NODE_ENV !== 'production' || process.env.ARKPEDIA_PRE
 const MAX_TIMER_MS = 2_147_483_647;
 
 function useSponsorCampaigns(placement: SponsorSlot): SponsorCampaign[] {
+  const edition = usePageEdition();
   const table = useContext(ContentTablesContext)['sponsor-campaigns'] as SponsorCampaignTable | undefined;
   const [readerClock, setReaderClock] = useState<{ table: SponsorCampaignTable; now: number } | null>(null);
   useEffect(() => {
     if (!table) return;
-    const boundaries = sponsorCampaignsFor(table, placement, null, DRAFTS)
+    const boundaries = sponsorCampaignsFor(table, placement, null, DRAFTS, edition)
       .filter(campaign => campaign.status === 'active')
       .flatMap(({ startAt, endAt }) => [startAt, endAt].flatMap(date => date === null ? [] : [Date.parse(date)]))
       .sort((left, right) => left - right);
@@ -43,11 +45,11 @@ function useSponsorCampaigns(placement: SponsorSlot): SponsorCampaign[] {
       window.removeEventListener('focus', update);
       document.removeEventListener('visibilitychange', update);
     };
-  }, [table, placement]);
+  }, [table, placement, edition]);
 
   // Match the server through hydration, then update at the campaign boundaries.
   const now = readerClock && readerClock.table === table ? readerClock.now : table?.now ?? null;
-  return useMemo(() => table ? sponsorCampaignsFor(table, placement, now, DRAFTS) : [], [table, placement, now]);
+  return useMemo(() => table ? sponsorCampaignsFor(table, placement, now, DRAFTS, edition) : [], [table, placement, now, edition]);
 }
 /** The first available campaign, if any. */
 export function useSponsorCampaign(placement: SponsorSlot): SponsorCampaign | null {

@@ -11,7 +11,7 @@ export const MUSIC_HANDOVER_TEXT = defineText('music', 'Music player', {
   // The Endfield site's /music and /music/discover.
   'handover.eyebrow': 'Endfield // Sound Archive',
   'handover.pageTitle': 'Music',
-  'handover.moving': 'Music for both games now plays in Arkpedia’s Sound Archive. Taking you there…',
+  'handover.moving': 'Endfield’s music has a new address. Taking you there…',
   'handover.open': 'Open the Sound Archive',
   'handover.tooLarge': 'Your playlists from this site are too large to carry over in a link. Download them, then choose Import in the Sound Archive’s Playlists.',
   'handover.download': 'Download playlists',

@@ -5,7 +5,7 @@ import { chromium, expect } from '@playwright/test';
 /*
  * Since 2026-12-15 the Endfield site has no music player: one Sound Archive on www plays both games
  * (docs/features/endfield.md, Music). Its /music and /music/discover gather the lists its player
- * kept in this origin and send the reader on to www with game=endfield and the lists in
+ * kept in this origin and send the reader on to www's Endfield music pages, with the lists in
  * #music-handover= (endfield/components/MusicHandoverPage.tsx, lib/music/musicHandover.ts).
  *
  * www is another origin, and the build may name production's: the tests answer every navigation
@@ -50,8 +50,8 @@ async function archiveOrigin(page, path) {
   assert.ok(href, `${path} has a <noscript> link`);
   const url = new URL(href);
   // The same page on www: Discover's link leads to Discover.
-  assert.equal(url.pathname, path);
-  assert.equal(url.searchParams.get('game'), 'endfield');
+  assert.equal(url.pathname, '/endfield' + path);
+  assert.equal(url.searchParams.get('game'), null);
   return url.origin;
 }
 
@@ -66,7 +66,7 @@ function lists(url) {
   return JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
 }
 
-test('/music sends its lists on to the Sound Archive with game=endfield, and keeps them here', async t => {
+test('/music sends its lists on to the Sound Archive's Endfield page, and keeps them here', async t => {
   const { page, outside } = await open(t);
   const archive = await archiveOrigin(page, '/music');
   await page.addInitScript(() => {
@@ -82,10 +82,10 @@ test('/music sends its lists on to the Sound Archive with game=endfield, and kee
   });
   await page.goto('/music?view=tracks&q=nightmare');
   const url = await sentTo(page, archive);
-  assert.equal(url.pathname, '/music');
+  assert.equal(url.pathname, '/endfield/music');
   assert.equal(url.searchParams.get('view'), 'library');
   assert.equal(url.searchParams.get('q'), 'nightmare');
-  assert.equal(url.searchParams.get('game'), 'endfield');
+  assert.equal(url.searchParams.get('game'), null);
   const file = lists(url);
   assert.equal(file.kind, 'arkpedia-music-playlists');
   assert.equal(file.version, 1);
@@ -109,17 +109,17 @@ test('the legacy album link and Discover\'s search lead to the same place on www
   const archive = await archiveOrigin(page, '/music/discover');
   await page.goto('/music?album=endfield-thunder-s-legacy');
   let url = await sentTo(page, archive);
-  assert.equal(url.pathname, '/music/discover');
+  assert.equal(url.pathname, '/endfield/music/discover');
   assert.equal(url.searchParams.get('facet'), 'album:endfield-thunder-s-legacy');
-  assert.equal(url.searchParams.get('game'), 'endfield');
+  assert.equal(url.searchParams.get('game'), null);
   assert.equal(url.hash, '');
 
   await page.goto(`${baseURL}/music/discover?q=yi&facet=artist%3ASiren`);
   url = await sentTo(page, archive);
-  assert.equal(url.pathname, '/music/discover');
+  assert.equal(url.pathname, '/endfield/music/discover');
   assert.equal(url.searchParams.get('q'), 'yi');
   assert.equal(url.searchParams.get('facet'), 'artist:Siren');
-  assert.equal(url.searchParams.get('game'), 'endfield');
+  assert.equal(url.searchParams.get('game'), null);
   assert.equal(url.hash, '');
 });
 
@@ -140,7 +140,7 @@ test('lists too large for an address stay: the page offers them as a file and li
   const href = new URL(await link.getAttribute('href'));
   assert.equal(href.origin, archive);
   assert.equal(href.hash, '');
-  assert.equal(href.searchParams.get('game'), 'endfield');
+  assert.equal(href.searchParams.get('game'), null);
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download playlists', exact: true }).click();
   const file = JSON.parse(await (await (await download).createReadStream()).toArray().then(parts => Buffer.concat(parts).toString('utf8')));
@@ -184,8 +184,8 @@ test('the nav, the home Music panel and the search\'s albums lead into the hand-
   await page.goto('/');
   await page.getByRole('navigation').getByRole('link', { name: 'Music', exact: true }).first().click();
   let url = await sentTo(page, archive);
-  assert.equal(url.pathname, '/music');
-  assert.equal(url.searchParams.get('game'), 'endfield');
+  assert.equal(url.pathname, '/endfield/music');
+  assert.equal(url.searchParams.get('game'), null);
 
   await page.goto(baseURL + '/');
   const tile = page.locator('.front-home-panel a[href^="/music/discover"]').first();
@@ -193,9 +193,9 @@ test('the nav, the home Music panel and the search\'s albums lead into the hand-
   assert.match(album, /^album:endfield-/);
   await tile.click();
   url = await sentTo(page, archive);
-  assert.equal(url.pathname, '/music/discover');
+  assert.equal(url.pathname, '/endfield/music/discover');
   assert.equal(url.searchParams.get('facet'), album);
-  assert.equal(url.searchParams.get('game'), 'endfield');
+  assert.equal(url.searchParams.get('game'), null);
 
   await page.goto(baseURL + '/');
   await page.getByRole('button', { name: 'Search Endfield' }).click();
@@ -205,9 +205,9 @@ test('the nav, the home Music panel and the search\'s albums lead into the hand-
   await search.press('ArrowDown');
   await search.press('Enter');
   url = await sentTo(page, archive);
-  assert.equal(url.pathname, '/music/discover');
+  assert.equal(url.pathname, '/endfield/music/discover');
   assert.equal(url.searchParams.get('facet'), 'album:endfield-thunder-s-legacy');
-  assert.equal(url.searchParams.get('game'), 'endfield');
+  assert.equal(url.searchParams.get('game'), null);
 });
 
 test('the site has no music player and publishes no music catalogue', async t => {

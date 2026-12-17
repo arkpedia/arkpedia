@@ -32,6 +32,31 @@ holds the line:
 - nothing in `public/` sits where a redirect would hide it. This is why Endfield's
   generated captions and search index cannot move under `/endfield/` as they are.
 
+### Pages both editions have
+
+Music, Discover, the tier list maker and the chart maker have a second address in the main app,
+under `/endfield`, since 2026-12-17: `/endfield/music`, `/endfield/music/discover`,
+`/endfield/tier-list` and `/endfield/chart-maker`. Each is the same page component as the Arknights
+address, drawn in the edition its route says (`lib/edition/routes.ts`, the one list of them).
+
+- **The look.** `pages/_document.tsx` puts `data-edition="endfield"` on the root from the route, and
+  `pages/_app.tsx` keeps it right when a reader steps between editions. `endfield/theme.css`, this
+  site's own header, search and footer follow from it. The header's other links lead to the Endfield
+  site until its pages move (`endfield/lib/siteHref.ts`); its search reads that site's index through
+  `/api/endfield/search`.
+- **Links.** Shared components name a page by its first address and turn it into the edition's with
+  `useEditionHref()`. `scripts/tests/test-edition-routes.ts` fails on a music address written straight
+  into a link, a push or a comparison. Stored addresses (a queue's source) keep the first form.
+- **Music.** One player and one set of playlists. The Endfield pages list Endfield's songs whatever
+  the reader's game choice, and leave that choice alone; only starting an Endfield song under
+  "Arknights" changes it, to All, because the player would otherwise refuse the song. Favourites and
+  saved playlists show whole.
+- **Makers.** The Endfield makers offer Endfield only and keep their own saved board
+  (`lib/tier-list/store.ts`, `chartStore.ts`). Until they have one they open with an Endfield board
+  made in the Arknights maker, and never write over it.
+- **Deploy order.** The www release with these pages first, then this site: its links and its music
+  hand-over lead to them.
+
 ## Run locally
 
 Use the app repository root with the regular npm dependencies and hydrated data.
@@ -186,8 +211,8 @@ under `endfield:` keys in its own origin's storage.
   `/music` or `/music/discover` (the nav, the home Music panel, the search's albums). Those
   pages (`endfield/components/MusicHandoverPage.tsx`) gather the lists kept in that origin,
   the `endfield:` keys and the plain names the shared player wrote before 2026-12-14
-  (`lib/music/musicHandover.ts`). They send the reader to the same place on www with
-  `game=endfield`. The search, facet and old `?album=` and `?view=` links are mapped. The lists
+  (`lib/music/musicHandover.ts`). They send the reader to the same place in www's Endfield
+  pages (`/endfield/music`). The search, facet and old `?album=` and `?view=` links are mapped. The lists
   go in the fragment `#music-handover=` as the playlist dialog's "Export all" file
   (Favourites as its fixed-id playlist), base64url. Nothing is deleted there and nothing marks
   them sent: the lists are frozen, and every visit sends them. With no lists the page just
@@ -215,7 +240,7 @@ under `endfield:` keys in its own origin's storage.
   stay on the Endfield site until then.
 - **Cloud save and rollback.** `musicGames` is a new key in the cloud save. A build from before
   this release rejects a save that holds it ("Unsupported cloud-save field"), and every reader who
-  arrives from the Endfield site has it (`?game=endfield` sets it). So rolling www back past this
+  picked a game, or started an Endfield song under "Arknights", has it. So rolling www back past this
   release breaks cloud sync for those readers, failing before any write, until they are on a
   build that knows the key again. A tab left open on the old build across the publish uploads a
   save without the key, and another device's next restore resets its choice to All.

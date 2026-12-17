@@ -25,6 +25,7 @@
  * Not carried: the queue, the resume point, the volume, the no-autoplay list and the settings.
  * This is the only module that names the 'endfield:' keys.
  */
+import { editionHref } from '@/lib/edition/routes';
 import { MUSIC_FAVORITES_KEY } from './musicFavorites';
 import {
   FAVORITES_PLAYLIST_ID, MUSIC_PLAYLISTS_KEY, mergePlaylists, parsePlaylistFile, readPlaylists, validatePlaylists, type MusicPlaylist,
@@ -104,8 +105,9 @@ export function decodeHandover(encoded: string): MusicPlaylist[] | null {
   }
 }
 
-/** Where an Endfield music address continues on www: the same view, the search and the facet,
- *  the former ?album= and ?view=albums as Discover's album facet, and the Endfield game choice. */
+/** Where an Endfield music address continues on www, in its Endfield pages (lib/edition/routes.ts):
+ *  the same view, the search and the facet, and the former ?album= and ?view=albums as Discover's
+ *  album facet. */
 export function handoverPath(path: string, search: string): string {
   const from = new URLSearchParams(search);
   const to = new URLSearchParams();
@@ -123,8 +125,8 @@ export function handoverPath(path: string, search: string): string {
     else if (view === 'player' || view === 'queue') to.set('view', view);
     if (from.get('q')) to.set('q', from.get('q')!);
   }
-  to.set('game', 'endfield');
-  return `${target}?${to}`;
+  const query = to.toString();
+  return editionHref('endfield', query ? `${target}?${query}` : target);
 }
 
 /** `files`: the lists to offer as playlist files, one file each, when they cannot go in the address. */

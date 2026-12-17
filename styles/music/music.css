@@ -846,7 +846,7 @@ body [data-music-clearance]:has(main) + [data-site-footer] {
 /* Discover's game choice (components/music/MusicGameChoice.tsx), under its search, packed from the start. */
 /* At its content width, not stretched across the column (ui-primitives rule 13). */
 .music-workspace-content > .music-discover-games { margin-top: 12px; width: fit-content; max-width: 100%; }
-.music-workspace-content > .music-discover-games + .music-discover-body { margin-top: 24px; }
+.music-workspace-content > :is(.music-discover-games, .music-discover-search-row) + .music-discover-body { margin-top: 24px; }
 .music-workspace-content .music-song-list { gap: 0; }
 .music-workspace-content .music-now-playing { grid-template-columns: clamp(260px, 34%, 340px) minmax(0, 1fr); gap: 16px 28px; }
 .music-workspace-content .music-now-playing-cover { width: min(100%, 340px); height: auto; aspect-ratio: 1; }

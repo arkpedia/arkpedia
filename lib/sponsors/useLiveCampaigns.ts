@@ -5,7 +5,7 @@ import type { SponsorCampaignTable } from './campaigns';
  * successful snapshot during a temporary network or storage failure. The Endfield site
  * passes www's address: its campaigns are kept here. */
 export function useLiveCampaigns(enabled: boolean, endpoint = '/api/sponsor-campaigns') {
-  const [table, setTable] = useState<SponsorCampaignTable>();
+  const [kept, setKept] = useState<{ endpoint: string; table: SponsorCampaignTable }>();
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
@@ -31,7 +31,7 @@ export function useLiveCampaigns(enabled: boolean, endpoint = '/api/sponsor-camp
         const content = JSON.stringify({ ...next, now: undefined });
         if (signature !== content) {
           signature = content;
-          setTable(next);
+          setKept({ endpoint, table: next });
         }
       } catch { /* Keep the campaign already on screen. */ }
       finally {
@@ -47,5 +47,6 @@ export function useLiveCampaigns(enabled: boolean, endpoint = '/api/sponsor-camp
       document.removeEventListener('visibilitychange', refresh);
     };
   }, [enabled, endpoint]);
-  return enabled ? table : undefined;
+  // The other edition's table stands for nothing here, until this page's own arrives.
+  return enabled && kept?.endpoint === endpoint ? kept.table : undefined;
 }

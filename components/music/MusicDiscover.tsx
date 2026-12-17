@@ -1,3 +1,5 @@
+import { useEditionHref, usePageEdition } from '@/lib/edition/pageEdition';
+import { musicPage } from '@/lib/edition/routes';
 import { previousPage } from '@/lib/nav/pageTrail';
 import { rememberScrollAnchor, restoreScrollOnReturn } from '@/lib/nav/scrollRestoration';
 import PageMeta from '@/components/layout/PageMeta';
@@ -35,7 +37,7 @@ import { discoverShown } from '@/lib/music/discoverFilter';
 import MusicGameChoice from '@/components/music/MusicGameChoice';
 import MusicArrival from '@/components/music/MusicArrival';
 import MusicGameHiddenNote from '@/components/music/MusicGameHiddenNote';
-import { gameAllowed, gameSearchNames } from '@/lib/music/songFilter';
+import { gameAllowed, gameSearchNames, listedGames } from '@/lib/music/songFilter';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { slot, withSlots } from '@/components/pulls/withSlots';
 import { useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
@@ -138,7 +140,9 @@ function AlbumTile({ album, id, withCount, onOpen }: { id: string; album: Pick<D
 
 export default function DiscoverPage({ songs: releaseSongs, characters, origins, artists: releaseArtists, recentAlbums: releaseRecentAlbums, albums: releaseAlbums, pendingSongs, lyricIds }: Props) {
   const text = useSiteText(MUSIC_TEXT);
-  const { playPlaylist, queueSong, videoId: playingId, queued, favorites, toggleFavorite, noAutoplay, toggleNoAutoplay, libraryTracks, games } = useMusicPlayer();
+  const { playPlaylist, queueSong, videoId: playingId, queued, favorites, toggleFavorite, noAutoplay, toggleNoAutoplay, libraryTracks, games: chosenGames } = useMusicPlayer();
+  const edition = usePageEdition();
+  const games = listedGames(edition, chosenGames);
   const officialNames = useOfficialRecordNames();
   // What the reader's game choice lets in (lib/music/discoverFilter.ts), as in the queue and the
   // Library: both games' songs and albums, or one game's.
@@ -153,6 +157,7 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
   // Searched whole; the game choice is applied to what a search or facet finds.
   const allSongs = useMemo(() => [...releaseSongs, ...pendingSongs], [releaseSongs, pendingSongs]);
   const router = useRouter();
+  const pageHref = useEditionHref();
   const [musicMenuOpen, setMusicMenuOpen] = useState(false);
   // Also recognize a detail already open in a tab from before the player links carried their origin.
   const [initialReturn, setInitialReturn] = useState(false);
@@ -162,7 +167,7 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
     const previous = previousPage();
     if (!url.searchParams.has('from') && (url.searchParams.has('facet') || url.searchParams.has('q')) && previous) {
       const source = new URL(previous, window.location.origin);
-      setInitialReturn(source.pathname === '/music' && source.searchParams.get('view') === 'player');
+      setInitialReturn(musicPage(source.pathname) === '/music' && source.searchParams.get('view') === 'player');
     }
   }, [router.isReady]);
   const returnToPlayer = router.query.from === 'player' || initialReturn;
@@ -433,8 +438,8 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
   return (
     <>
       <PageMeta title={facets.artist || text('discover.title')} 
-        description={text('discover.description')}
-        path="/music/discover" />
+        description={text(edition === 'endfield' ? 'discover.descriptionEndfield' : 'discover.description')}
+        path={pageHref('/music/discover')} />
 
       {/* The music section's one header and nav, in the same place as on /music, so moving
           between Discover and the player's views moves nothing. */}
@@ -446,13 +451,14 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
         {!facets.artist && <h2 className="section-title music-workspace-title">{text('discover.title')}</h2>}
         <div className="music-discover-search-row">
           {!isBrowsing && (returnToPlayer
-            ? <Link className="back-btn music-discover-back-btn" href="/music?view=player" onNavigate={() => restoreScrollOnReturn('/music?view=player')}>{text('discover.backToPlayer')}</Link>
+            ? <Link className="back-btn music-discover-back-btn" href={pageHref('/music?view=player')} onNavigate={() => restoreScrollOnReturn(pageHref('/music?view=player'))}>{text('discover.backToPlayer')}</Link>
             : <button type="button" className="back-btn music-discover-back-btn" onClick={backToBrowse}>{text('discover.backToBrowse')}</button>)}
           {!facets.artist && <SearchInput label={text('discover.search')} name="discover-search"
             placeholder={text('discover.searchPlaceholder')} value={query} onChange={setQuery} />}
         </div>
         <MusicGameChoice className="music-discover-games" />
-        {isBrowsing && <p className="hint music-view-hint">{withSlots(text('discover.guesser', { link: slot('link') }), { link: <Link href={GAME_PATHS.music} prefetch={false}>{text('discover.guesser.link')}</Link> })}</p>}
+        {/* The guesser is a game of Arknights' songs. */}
+        {isBrowsing && edition === 'arknights' && <p className="hint music-view-hint">{withSlots(text('discover.guesser', { link: slot('link') }), { link: <Link href={GAME_PATHS.music} prefetch={false}>{text('discover.guesser.link')}</Link> })}</p>}
         <div ref={browseFloor.ref} className="music-discover-body">
 
         {!isBrowsing ? (
