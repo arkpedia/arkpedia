@@ -1,7 +1,5 @@
-import { promises as fs } from 'node:fs';
-import path from 'node:path';
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { readReleaseSource } from '@/lib/content/release';
+import { readEndfieldRecord } from '@/lib/edition/endfieldRecords';
 import { publicRead } from '@/lib/edition/liveApi';
 
 /**
@@ -23,12 +21,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const record = Object.hasOwn(RECORDS, name) ? RECORDS[name] : undefined;
   if (!record) { res.setHeader('Cache-Control', 'no-store'); return void res.status(404).end(); }
   try {
-    let value = await readReleaseSource(record.file, record.maxBytes);
-    // A local server runs without a release: its own data/ stands in.
-    if (value === null && process.env.NODE_ENV === 'development') {
-      value = JSON.parse(await fs.readFile(path.join(process.cwd(), 'data', record.file), 'utf8'));
-    }
-    if (value === null) throw new Error(`The release has no ${record.file}`);
+    const value = await readEndfieldRecord(record.file, record.maxBytes);
     res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');
     res.json(value);
   } catch (error) {

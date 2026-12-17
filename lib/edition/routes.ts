@@ -2,7 +2,7 @@ import { SITE_EDITION, type Edition } from './editions';
 
 /**
  * The pages both editions have on this site: one tool, drawn in the edition whose address it was
- * opened at. The first address is the page's own name, which is what is stored and compared
+ * opened at (the gacha simulators are two, each with its own game's rules). The first address is the page's own name, which is what is stored and compared
  * (a queue's source, the music views); the second is the same page in Arkpedia Endfield.
  */
 export const SHARED_PAGES = {
@@ -10,6 +10,7 @@ export const SHARED_PAGES = {
   '/music/discover': '/endfield/music/discover',
   '/polls/tier-list': '/endfield/tier-list',
   '/polls/chart-maker': '/endfield/chart-maker',
+  '/gacha-simulator': '/endfield/gacha-simulator',
 } as const;
 export type SharedPage = keyof typeof SHARED_PAGES;
 

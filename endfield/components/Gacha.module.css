@@ -1,0 +1,32 @@
+/* Only what Arknights' simulator has no need of; the rest is styles/gacha/gacha.css. */
+.list { display: grid; gap: 8px; }
+.list h2 { margin: 0 0 4px; font-size: 15px; }
+.list h2:not(:first-child) { margin-top: 10px; }
+.list :global(.gacha-banner-sidebar-item) { margin: 0; }
+.list p { margin: 0; }
+/* As tall as its banners: there are never more than a few. */
+.side:global(.gacha-banner-sidebar) { height: auto; }
+.art { display: block; border-radius: var(--radius-frame); cursor: zoom-in; }
+.cover { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-frame); background: var(--panel-2); }
+.when { margin: 0; }
+.when strong { color: var(--text-bright); font-weight: 600; }
+/* Their portraits are tall: the face is at the top. */
+.face { object-position: 50% 0; }
+.weapon { object-fit: contain; padding: 4%; }
+.tile { display: block; text-decoration: none; }
+.rewards { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 10px; }
+.rewards ul { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 0; padding: 0; list-style: none; color: var(--text-dim); font-size: 13px; line-height: 1.5; }
+.rewards strong { color: var(--text-bright); font-weight: 600; font-variant-numeric: tabular-nums; }
+.rules { margin: 0; padding-left: 18px; line-height: 1.55; }
+.rules li + li { margin-top: 4px; }
+.rates { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.waiting { min-height: 900px; }
+.waiting p { margin: 0; }
+.names { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; }
+@media (max-width: 720px) {
+  .side:global(.gacha-banner-sidebar) { max-height: none; padding: 0; margin: 0; width: 100%; overflow: visible; }
+  .list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .list h2, .list p { grid-column: 1 / -1; }
+  .rewards { flex-direction: column; align-items: stretch; }
+  .rewards button { width: 100%; }
+}
