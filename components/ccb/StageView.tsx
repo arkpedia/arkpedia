@@ -9,7 +9,7 @@ import { CCB_TEXT } from './strings';
 
 function StageLoadingHint() {
   const t = useSiteText(CCB_TEXT);
-  return <p className="hint">{t('stage.viewLoading')}</p>;
+  return <p className="hint" data-stage-loading>{t('stage.viewLoading')}</p>;
 }
 
 // The stage page's own panel: map, routes, enemies and the deployment bar. Loaded only when a reader opens it.
@@ -75,6 +75,6 @@ export default function StageView({ slug, tileLegend, rules, note, embedded = fa
             <p>{stageText('browse.failed')}</p>
             <button type="button" className="ghost btn-sm" onClick={() => setAttempt(n => n + 1)}>{t('retry')}</button>
           </div>
-        : <p className="hint">{failed === 'missing' ? t('stage.viewFailed') : t('stage.viewLoading')}</p>}
+        : failed === 'missing' ? <p className="hint">{t('stage.viewFailed')}</p> : <StageLoadingHint />}
   </>;
 }

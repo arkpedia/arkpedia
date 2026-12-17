@@ -635,6 +635,25 @@ test('operator suggestions stay visible when the search is at the bottom of the 
   await expect(teamTable(page).getByRole('button', { name: 'Edit Thorns build' })).toBeVisible();
 });
 
+for (const route of ['/game-modes/ccb', '/game-modes/hcm']) {
+  test(`the map player arrives without moving the operator search on ${route}`, async ({ page }, testInfo) => {
+    let release = () => {};
+    const held = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/stage-detail/*.json', async request => { await held; await request.continue(); });
+    await page.goto(route);
+    const search = page.getByRole('combobox', { name: 'Search operators' });
+    await expect(page.locator('[data-stage-loading]')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const top = () => search.evaluate(input => input.getBoundingClientRect().top + window.scrollY);
+    const before = await top();
+    release();
+    await expect(page.locator('.stage-embedded')).toBeVisible();
+    await expect(page.locator('[data-stage-loading]')).toHaveCount(0);
+    // A phone's map is as tall as its battlefield is, so its room is close rather than exact.
+    expect(Math.abs(await top() - before)).toBeLessThanOrEqual(testInfo.project.name === 'mobile' ? 60 : 2);
+  });
+}
+
 test('switching Matrix indicators on does not resize the board beside its readout', async ({ page }, testInfo) => {
   // One column on a phone: the readout is in the flow there and grows downward under the rows.
   test.skip(testInfo.project.name === 'mobile', 'the readout sits beside the rows only at desktop width');

@@ -52,6 +52,13 @@
 .playerWrap {
   min-width: 0;
 }
+/* The map player's room while its code and the battlefield's file load, so it arrives without
+   pushing the enemies and the operator search down. The map is 52vh at most (stages.css
+   .stage-map-area svg) or as tall as its width allows; the rest is its playback row, which
+   wraps on narrower screens. */
+.playerWrap:has([data-stage-loading]) { min-height: calc(min(52vh, 55vw) + 101px); }
+@media (max-width: 860px) { .playerWrap:has([data-stage-loading]) { min-height: calc(min(52vh, 66vw) + 143px); } }
+@media (max-width: 480px) { .playerWrap:has([data-stage-loading]) { min-height: calc(min(52vh, 66vw) + 195px); } }
 .stageGrid > :only-child { grid-column: 1 / -1; }
 .map, .fullMap { margin: 0; min-width: 0; }
 .fullMap { display: grid; gap: 8px; }
