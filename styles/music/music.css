@@ -1024,3 +1024,14 @@ body:has(.music-player-bottombar) main { padding-bottom: calc(max(var(--music-ro
   .music-transport-volume-row > button,
   .music-transport-volume-row .music-volume-control > button { width: var(--control-h); height: var(--control-h); min-height: var(--control-h); }
 }
+
+/* OBS sources use the full canvas, including the space normally reserved for
+   a scrollbar. The dock keeps the normal theme and scroll behaviour. */
+html:has([data-music-surface]) { scrollbar-gutter: auto; }
+body:has([data-music-surface]) nextjs-portal { display: none; }
+html:has([data-music-surface="overlay"]),
+body:has([data-music-surface="overlay"]) {
+  background: transparent;
+  overflow: hidden;
+  color-scheme: normal;
+}

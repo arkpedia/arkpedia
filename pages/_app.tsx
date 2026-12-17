@@ -136,7 +136,8 @@ const EndfieldFooter = dynamic(() => import('@/endfield/components/Navigation').
 export default function App(props: AppProps) {
   // The OBS receiver must never start the player, mount account UI or
   // send the private URL fragment to site analytics.
-  if (props.router.pathname === '/music-overlay' || props.router.pathname === '/music-dock') {
+  const { pathname } = useRouter();
+  if (pathname === '/music-overlay' || pathname === '/music-dock') {
     return <ContentContext.Provider value={props.pageProps.__contentRelease ?? null}>
       <props.Component {...props.pageProps} />
     </ContentContext.Provider>;

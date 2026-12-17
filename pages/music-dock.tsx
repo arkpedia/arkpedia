@@ -1,4 +1,5 @@
 import Head from 'next/head';
+import PageMeta from '@/components/layout/PageMeta';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useContentUrl } from '@/lib/content/context';
 import { withContentPage } from '@/lib/content/server';
@@ -171,13 +172,12 @@ export default function MusicDock() {
     : !report.online ? text('overlay.waiting') : pending.length ? text('overlay.pending') : text(STATUS[report.state.status]);
 
   return <>
+    <PageMeta title={text('overlay.dockTitle')} description={text('overlay.dockDescription')} noindex />
     <Head>
-      <title>{text('overlay.dockTitle')}</title>
-      <meta name="robots" content="noindex,nofollow" />
+      <meta key="robots" name="robots" content="noindex,nofollow" />
       <meta name="referrer" content="same-origin" />
-      <style>{'html:root{scrollbar-gutter:auto}nextjs-portal{display:none}'}</style>
     </Head>
-    <div className={css.dock} role="main" aria-label={text('overlay.dockTitle')}>
+    <div className={css.dock} data-music-surface="dock" role="main" aria-label={text('overlay.dockTitle')}>
       <div className={css.head}>
         {track && <AlbumCover className={css.cover} size={64} coverPath={track.cover ?? null} />}
         <div className={css.title}>

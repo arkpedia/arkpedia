@@ -1,4 +1,7 @@
 import Head from 'next/head';
+import PageMeta from '@/components/layout/PageMeta';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import NowPlayingOverlay from '@/components/music/NowPlayingOverlay';
@@ -15,6 +18,7 @@ type Frame = { state: OverlayState; recorded: number; layout: OverlayLayout; tra
 /** In Mirror mode this is a silent browser source. Fail closed on missing, stale or unknown tracks.
  * Never put an error message, setup prompt or private URL on the stream. */
 export default function MusicOverlay() {
+  const text = useSiteText(MUSIC_PLAYER_TEXT);
   const contentUrl = useContentUrl();
   const catalogueUrl = contentUrl(MUSIC_CATALOGUE_PATH);
   const [frame, setFrame] = useState<Frame | null>(null);
@@ -65,19 +69,18 @@ export default function MusicOverlay() {
   }, [active]);
 
   const [w, h] = OVERLAY_LAYOUTS[frame?.layout ?? 'banner'];
-  return <>
+  return <div data-music-surface="overlay">
+    <PageMeta title={text('overlay.title')} description={text('overlay.description')} noindex />
     <Head>
-      <title>Arkpedia Music</title>
-      <meta name="robots" content="noindex,nofollow" />
+      <meta key="robots" name="robots" content="noindex,nofollow" />
       <meta name="referrer" content="same-origin" />
-      <style>{'html:root,html body{background:transparent;overflow:hidden;scrollbar-gutter:auto;color-scheme:normal}nextjs-portal{display:none}'}</style>
     </Head>
     {standalone && <StandalonePlayback {...standalone} />}
     {frame && now - frame.recorded < OVERLAY_STALE_MS && <div style={{ width: `min(100vw, ${100 * w / h}vh)` }}>
       <NowPlayingOverlay layout={frame.layout} track={frame.track} duration={frame.state.duration}
         position={overlayPosition(frame.state, now - frame.recorded)} />
     </div>}
-  </>;
+  </div>;
 }
 
 export const getStaticProps = withContentPage('/music-overlay', async () => ({ props: {} }), { bundledWhenUnpublished: true });

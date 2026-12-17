@@ -34,6 +34,8 @@ export const MUSIC_PLAYER_TEXT = defineText('music', 'Music player', {
   'overlay.private': 'Keep both URLs private. The dock controls playback. Links expire after 30 days of inactivity.',
   'overlay.linkError': 'Couldn’t update these links. Check the connection and try again.',
   'overlay.linkExpired': 'These links expired or were revoked. Create new links to reconnect.',
+  'overlay.description': 'Show the current Arkpedia song and playback progress in an OBS Browser Source.',
+  'overlay.dockDescription': 'Control the music playing in your Arkpedia Browser Source from OBS.',
   'overlay.dockTitle': 'Music dock',
   'overlay.dockSearch': 'Search the queue',
   'overlay.nothing': 'No matching songs',
