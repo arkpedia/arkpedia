@@ -16,24 +16,24 @@
 
 .facts h2 { margin: 0 0 8px; overflow-wrap: anywhere; }
 .facts { min-width: 0; margin-top: 10px; }
-.skills { margin-top: 18px; }
+/* Long, and not what the page is for: behind its button at every width. */
+.skills { display: none; margin-top: 18px; }
 .skills > h3:first-child { margin-top: 0; }
-.more { display: none; }
+.weapon[data-open] .skills { display: block; }
+.more { margin-top: 14px; }
 
 @media (max-width: 900px) {
   .split { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .weapon { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); gap: 0 16px; align-items: start; padding: 0 0 16px; border-bottom: 1px solid var(--line-soft); }
   .facts { margin: 0; }
-  .more { display: inline-flex; grid-column: 2; justify-self: start; align-self: end; }
+  .more { grid-column: 2; justify-self: start; align-self: end; margin-top: 10px; }
   .swap { grid-row: 1 / span 2; }
-  .skills { display: none; grid-column: 1 / -1; }
-  .weapon[data-open] .skills { display: block; }
+  .skills { grid-column: 1 / -1; }
 }
 @media (max-width: 640px) {
   .grid:global(.roster-grid) { grid-template-columns: repeat(2, 1fr); }
   .weapon { grid-template-columns: 132px minmax(0, 1fr); }
   .facts h2 { font-size: 20px; line-height: 1.2; }
-  .more { margin-top: 10px; }
 }
 
 .picker { --dialog-w: 980px; }

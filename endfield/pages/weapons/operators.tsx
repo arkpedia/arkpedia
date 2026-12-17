@@ -79,7 +79,7 @@ function WeaponPicker({ weapons, current, query, onPick, close }: {
   </ImportDialog>;
 }
 
-export default function WeaponOperators({ weapons, operators }: Props) {
+export default function WeaponOperators({ weapons, operators, weaponReturn }: Props & { weaponReturn: { href: string; label: string } }) {
   const router = useRouter();
   const [filters, update] = useQueryRecord(defaults);
   const hold = useSwitchHold('weapon-operators');
@@ -96,7 +96,7 @@ export default function WeaponOperators({ weapons, operators }: Props) {
   const values = (pick: (op: OperatorSummary) => string[]) => [...new Set(able.flatMap(pick))].sort();
   return <>
     <Head><title>{TEXT.head(weapon)}</title></Head>
-    <PageHeader slim inlineTrail back={{ href: '/weapons', label: 'Weapons' }} eyebrow="Endfield Industries // Compatible operators" title={TEXT.title} stickyActions actions={
+    <PageHeader slim inlineTrail back={weaponReturn} eyebrow="Endfield Industries // Compatible operators" title={TEXT.title} stickyActions actions={
       <RecordFilters subject="Operator" hold={hold} filters={{ ...filters, type: 'all' }} update={update} sorts={operatorSorts} groups={[
         { key: 'rarity', label: 'Rarity', values: values(op => [String(op.rarity)]).reverse() },
         { key: 'class', label: 'Class', values: values(op => [op.profession]) },

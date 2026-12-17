@@ -139,7 +139,7 @@ for (const width of [1440, 390]) {
         await page.reload();
         await expect(dialog).toContainText('Skills · Rank 1');
         await page.getByRole('link', { name: 'Compatible operators' }).click();
-        await expect(page).toHaveURL(/operators\?type=Arts(?:%20|\+)Unit/);
+        await expect(page).toHaveURL(/weapons\/operators\?weapon=wpn_/);
         await expect(page.locator('.roster-card').filter({ hasText: 'Perlica' })).toHaveCount(1);
       }
       assert.deepEqual(errors, []);
@@ -774,7 +774,8 @@ test('A weapon stands beside the operators who can use it, and can be changed th
     const page = await browser.newPage({ baseURL, viewport, reducedMotion: 'reduce' });
     t.after(() => page.close());
     await page.goto('/weapons?rarity=6');
-    await expect(page).toHaveURL(/rarity=6/);
+    // The filter is read from the address after the first paint.
+    await expect(page.locator('#main .roster-card').first()).toHaveAttribute('href', /rarity=6/);
     await page.locator('#main .roster-card').first().click();
     const name = await page.getByRole('dialog').locator('h2 span').first().innerText();
     await page.getByRole('link', { name: 'Compatible operators' }).click();
@@ -786,6 +787,12 @@ test('A weapon stands beside the operators who can use it, and can be changed th
     if (viewport.width > 900) assert.ok(left.x + left.width <= right.x && Math.abs(left.y - right.y) < 6);
     else assert.ok(left.y + left.height <= right.y);
     assert.equal(await weapon.locator('h2').first().evaluate(h => h.scrollWidth > h.clientWidth), false);
+
+    // The skills are long and not what the page is for: one press away, at every width.
+    await expect(weapon.getByText('Skills · Rank 1')).toBeHidden();
+    await page.getByRole('button', { name: 'Show skills' }).click();
+    await expect(weapon.getByText('Skills · Rank 1')).toBeVisible();
+    await page.getByRole('button', { name: 'Hide skills' }).click();
 
     await page.getByRole('button', { name: /^Change weapon/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Choose a weapon' });

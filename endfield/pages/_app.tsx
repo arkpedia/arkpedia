@@ -32,13 +32,40 @@ import { watchImageArrivals } from '@/lib/ui/imageArrival';
 import { ContentTablesContext } from '@/lib/content/context';
 import { useLiveCampaigns } from '@/lib/sponsors/useLiveCampaigns';
 import Navigation, { Footer } from '../components/Navigation';
-import { recordPage } from '@/lib/nav/pageTrail';
 import { wwwApi } from '../lib/live';
 
 // A fresh visit to the same operator can come from a different filtered list.
 // Preserve the exact source for the Back link, including across skill changes.
-const sources = new Map([['/', 'Home'], ['/operators', 'Operators'], ['/weapons/operators', 'Compatible operators'], ['/archive', 'Archive']]);
-const returnKey = 'endfield:operator-return';
+// A weapon's operators keep the weapon list the same way, across each weapon tried.
+interface Return { href: string; label: string }
+const operatorSources = {
+  key: 'endfield:operator-return',
+  enters: (path: string) => path.startsWith('/operators/'),
+  lists: new Map([['/', 'Home'], ['/operators', 'Operators'], ['/weapons/operators', 'Compatible operators'], ['/archive', 'Archive']]),
+};
+const weaponSources = {
+  key: 'endfield:weapon-return',
+  enters: (path: string) => path === '/weapons/operators',
+  lists: new Map([['/weapons', 'Weapons']]),
+};
+
+/** Where the page at `url` was opened from, or null when it is not `kind`'s or nobody knows. */
+function returnOf({ key, enters, lists }: typeof operatorSources, url: string): Return | null {
+  const path = url.split(/[?#]/)[0];
+  if (!enters(path)) return null;
+  let href = location.pathname + location.search;
+  try {
+    if (lists.has(location.pathname)) {
+      sessionStorage.setItem(key, JSON.stringify({ path, href }));
+    } else {
+      const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null');
+      if (saved?.path !== path || typeof saved.href !== 'string') return null;
+      href = saved.href;
+    }
+  } catch { /* Without storage, remember the link until reload. */ }
+  const label = lists.get(href.split('?')[0]);
+  return label ? { href, label } : null;
+}
 
 const campaigns = wwwApi('/api/sponsor-campaigns?edition=endfield');
 
@@ -48,36 +75,18 @@ export default function EndfieldApp({ Component, pageProps }: AppProps) {
   const sponsors = useLiveCampaigns(true, campaigns);
   const tables = useMemo(() => sponsors ? { 'sponsor-campaigns': sponsors } : {}, [sponsors]);
   const [operatorReturn, setOperatorReturn] = useState({ href: '/operators', label: 'Operators' });
+  const [weaponReturn, setWeaponReturn] = useState({ href: '/weapons', label: 'Weapons' });
   useEffect(() => watchPrivacyWithdrawal(), []);
   useEffect(() => watchImageArrivals(document), []);
   useEffect(() => {
-    function enteringOperator(url: string) {
-      const path = url.split(/[?#]/)[0];
-      if (!path.startsWith('/operators/')) return;
-      let href = location.pathname + location.search;
-      try {
-        if (sources.has(location.pathname)) {
-          sessionStorage.setItem(returnKey, JSON.stringify({ path, href }));
-        } else {
-          const saved = JSON.parse(sessionStorage.getItem(returnKey) ?? 'null');
-          if (saved?.path !== path || typeof saved.href !== 'string') return;
-          href = saved.href;
-        }
-      } catch { /* Without storage, remember the link until reload. */ }
-      const label = sources.get(href.split('?')[0]);
-      if (label) setOperatorReturn({ href, label });
+    function entering(url: string) {
+      const operator = returnOf(operatorSources, url), weapon = returnOf(weaponSources, url);
+      if (operator) setOperatorReturn(operator);
+      if (weapon) setWeaponReturn(weapon);
     }
-    enteringOperator(location.pathname);
-    router.events.on('routeChangeStart', enteringOperator);
-    return () => router.events.off('routeChangeStart', enteringOperator);
-  }, [router.events]);
-  // Back (components/ui/BackLink.tsx) goes to the page shown before, its filters included.
-  useEffect(() => {
-    recordPage(router.asPath);
-    router.events.on('routeChangeComplete', recordPage);
-    return () => router.events.off('routeChangeComplete', recordPage);
-    // Each later address arrives with its own event.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    entering(location.pathname);
+    router.events.on('routeChangeStart', entering);
+    return () => router.events.off('routeChangeStart', entering);
   }, [router.events]);
   useEffect(() => {
     return watchScrollRestoration(router);
@@ -99,7 +108,7 @@ export default function EndfieldApp({ Component, pageProps }: AppProps) {
       {/* The skip link's target, as Arkpedia's PageContent is. No music player here since
           2026-12-15: Endfield's music plays in the one Sound Archive on www (pages/music.tsx). */}
       <div id="page-content" tabIndex={-1} style={{ outline: 'none' }}>
-        <Component {...pageProps} operatorReturn={operatorReturn} />
+        <Component {...pageProps} operatorReturn={operatorReturn} weaponReturn={weaponReturn} />
       </div>
       <Footer />
     </div>

@@ -92,6 +92,10 @@ function Board({ calendar, version, server, now, open }: { calendar: CalendarDat
     box.scrollLeft = running ? today / days * width - box.clientWidth * 0.35 : 0;
   }, [now, version.version, running, today, days]);
   const at = (day: number) => `${day / days * 100}%`;
+  /* The Now line runs over every bar. One that opened in the last days has its name right there,
+     so its words start after the line, where the bar has room for them. */
+  const past = (from: number, to: number) => running && today > from && today - from < 4 && to - today >= 5
+    ? { marginInlineStart: `${(today - from) / (to - from) * 100}%` } : undefined;
   const weeks = Array.from({ length: Math.ceil(days / 7) }, (_, i) => i * 7);
   return <div ref={scroller} className={styles.scroller} role="region" aria-label={TEXT.board(version.version)} tabIndex={0}>
     <div className={styles.board} style={{ '--days': days } as CSSProperties}>
@@ -110,7 +114,7 @@ function Board({ calendar, version, server, now, open }: { calendar: CalendarDat
               data-cut={cutStart || undefined} data-open={runsOn || undefined} data-art={entry.cover ? '' : undefined}
               title={`${entry.name} · ${dayLabel(startOf(entry, server), server)} to ${endText(entry, server)}`} onClick={() => open(entry)}>
               {entry.cover && <ContentImg alreadyPinned src={artAt(entry.cover, 640)} alt="" width={640} height={360} />}
-              <span className={styles.barText}><strong>{entry.name}</strong><small>{entry.kind}{entry.part && ` · ${entry.part}`}</small></span>
+              <span className={styles.barText} style={past(from, to)}><strong>{entry.name}</strong><small>{entry.kind}{entry.part && ` · ${entry.part}`}</small></span>
             </button>
           </li>)}
         </ul>
