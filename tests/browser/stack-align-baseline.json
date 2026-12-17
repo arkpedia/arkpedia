@@ -22,11 +22,6 @@
       "optional": true
     },
     {
-      "parent": "button.btn-bare.skin-card",
-      "child": "div.skin-card-info",
-      "why": "a picture card: the text keeps --card-inset from the flush art (/skins)"
-    },
-    {
       "parent": "button.btn-bare.skin-plan-view",
       "child": "span.skin-plan-card-text",
       "why": "a picture card: the artwork button's caption keeps --card-inset from the flush art (/skin-planner, and the Pull Planner's Outfits panel)"
