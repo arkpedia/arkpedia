@@ -8,7 +8,7 @@ import { openMusicMenu } from './music-navigation-helpers';
  * editions (docs/features/endfield.md, "Pages both editions have").
  */
 
-const PAGES = ['/endfield/music', '/endfield/music/discover', '/endfield/tier-list', '/endfield/chart-maker'];
+const PAGES = ['/endfield/music', '/endfield/music/discover', '/endfield/tier-list', '/endfield/chart-maker', '/endfield/gacha-simulator'];
 const edition = (page: Page) => page.locator('html');
 const push = (page: Page, href: string) => page.evaluate(to => (window as unknown as { next: { router: { push(href: string): Promise<boolean> } } }).next.router.push(to), href);
 

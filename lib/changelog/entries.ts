@@ -43,6 +43,14 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     at: LATEST_CHANGE,
     added: [{
+      title: 'Endfield gacha simulator',
+      detail: 'Pull on the open Endfield banners and weapon issues with the real rates, guarantees, free tens and rewards.',
+      href: '/endfield/gacha-simulator',
+    }],
+  },
+  {
+    at: '2026-12-16T11:25:00Z',
+    added: [{
       title: 'Endfield music, tier lists and charts',
       detail: 'The music player and both makers now have Endfield pages of their own, with your song still playing as you move.',
       href: '/endfield/music',
