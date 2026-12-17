@@ -99,6 +99,10 @@ After every deploy, `scripts/deploy/check-asset-redirects.mjs` asks production f
 file only the live release's commit has and fails Deploy, opening `Deploy failing`,
 when the redirect does not reach it.
 
+## The manifest's size
+
+`release/manifest.json` names every page, public file and source record, so it grows with each record that has a file of its own (4.95 MB on 2026-12-17, 4.3 MB of it without the indentation it had until then). Everything that reads it refuses one over `MAX_MANIFEST_BYTES` (`lib/content/manifestLimit.mjs`, 10 MB). `content:validate` warns from 8 MB and stops the release over the limit, before anything is pushed. Raise the number in an app release published before a manifest needs it. A rollback to an app version with a lower limit cannot read a larger manifest: versions before this limit stop at 5 MB.
+
 ## What stops a release
 
 One bad input costs one record, not the day's release. A refresh stage that fails has its changes put back and the stages that need it skipped; one that finishes the stage build's own files in place takes the build back with it, so a half-made dataset never goes out. A record that is incomplete (art or a lineup not published yet, a CN operator not imported, an icon a Global rename moved) is published without the missing piece or held back, as an entry in `source/data/quarantine.json`. The `Content quarantined` issue lists every entry and every stage that did not run to the end, with how long each has been there; one older than three days is marked overdue.

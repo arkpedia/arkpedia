@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { fetchAsset } from '../../lib/assets/githubRetry.mjs';
+import { MAX_MANIFEST_BYTES } from '../../lib/content/manifestLimit.mjs';
 import { assetReferences } from '../../workers/assets/contract.mjs';
 
 // GitHub remains the release authority. Only immutable, verified payloads move to R2.
@@ -14,7 +15,7 @@ async function json(url, limit) {
 const root = 'https://raw.githubusercontent.com/arkpedia/arkpedia-data';
 const { value: pointer } = await json(`${root}/live/current.json`, 2048);
 if (!/^[a-f0-9]{40}$/.test(pointer.revision) || !/^[a-f0-9]{64}$/.test(pointer.manifestSha256)) throw new Error('Invalid live pointer');
-const { value: manifest, bytes } = await json(`${root}/${pointer.revision}/release/manifest.json`, 5_000_000);
+const { value: manifest, bytes } = await json(`${root}/${pointer.revision}/release/manifest.json`, MAX_MANIFEST_BYTES);
 if (createHash('sha256').update(bytes).digest('hex') !== pointer.manifestSha256 || manifest.release !== pointer.release) throw new Error('Live manifest integrity failure');
 const bundled = JSON.parse(await readFile('data/assets/revisions.json', 'utf8'));
 const projectArt = JSON.parse(await readFile('config/community-project-art.json', 'utf8'));
