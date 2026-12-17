@@ -87,9 +87,11 @@ a[aria-current="true"] > .card::after { opacity: 1; scale: 1; }
   .band::before { display: none; }
   .word { font-size: 10px; letter-spacing: 0; padding-right: 5px; }
 }
-/* No room beside the element: the name takes the band, the element stands over it. */
+/* The same card, smaller: the name still stands beside its element. */
 @container ef-card (max-width: 105px) {
-  .card .name { max-width: none; width: 100%; padding-inline: 2px 3px; border-radius: 0; font-size: 12px; }
-  .element { bottom: calc(100% + 3px); }
+  .card .name { max-width: calc(100% - 20px); padding-inline: 2px 3px; font-size: 11px; letter-spacing: -0.02em; }
+  .element { left: 2px; min-width: 18px; height: 18px; }
+  .element::before { width: 18px; }
+  .element > [data-glyph] { width: 14px; height: 14px; }
   .mark { --mark: 24px; }
 }

@@ -4,7 +4,7 @@ import GameIcon, { hasGameIcon } from './GameIcon';
 import styles from './GameCard.module.css';
 
 /** Where a name too long for a small card breaks, with a hyphen. */
-const breakable = (name: string) => name.replace(/(?<=Pogra|Laeva|Snow|Tang|Endmini)(?=nichnik|tain|shine|tang|strator)/g, '\u00AD');
+const breakable = (name: string) => name.replace(/(?<=Pogra|Laeva|Snow|Tang|Endmini|Avy|Purr)(?=nichnik|tain|shine|tang|strator|wenna|chena)/g, '\u00AD');
 
 /**
  * An operator or a weapon as the game's own lists draw one: the picture on plain ground, the
