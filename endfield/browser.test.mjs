@@ -794,6 +794,18 @@ test('A weapon stands beside the operators who can use it, and can be changed th
     await expect(weapon.getByText('Skills · Rank 1')).toBeVisible();
     await page.getByRole('button', { name: 'Hide skills' }).click();
 
+    // A filter keeps the weapon in the address, across a reload too.
+    const field = page.getByRole('searchbox'), all = await tiles.count();
+    await field.fill('zzz');
+    await expect(page).toHaveURL(/weapon=wpn_.*q=zzz/);
+    await page.reload();
+    await expect(weapon.locator('h2').first()).toContainText(name, { ignoreCase: true });
+    await page.getByRole('button', { name: 'Clear search and filters' }).click();
+    await expect(tiles).toHaveCount(all);
+    // One that fits nobody with the next weapon is dropped by the change below.
+    await field.fill(await tiles.first().locator('.op-name').evaluate(el => el.firstChild.textContent));
+    await expect(page).toHaveURL(/q=/);
+
     await page.getByRole('button', { name: /^Change weapon/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Choose a weapon' });
     await dialog.getByRole('button', { name: 'Handcannon' }).click();
@@ -801,6 +813,8 @@ test('A weapon stands beside the operators who can use it, and can be changed th
     await other.click();
     await expect(dialog).toHaveCount(0);
     await expect(weapon.locator('h2').first()).toContainText(picked, { ignoreCase: true });
+    await expect(tiles.first()).toBeVisible();
+    await expect(page).not.toHaveURL(/q=/);
     await tiles.first().click();
     await expect(page).toHaveURL(/\/operators\/[a-z]/);
     await page.locator('.back-btn').click();

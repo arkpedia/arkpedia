@@ -51,7 +51,7 @@ export const getStaticProps: GetStaticProps<Props> = () => {
 /** Every weapon, to swap the one beside the operators. A pick replaces the address, so Back
  *  still leads to where the reader came from and not through each weapon tried. */
 function WeaponPicker({ weapons, current, query, onPick, close }: {
-  weapons: Weapon[]; current?: Weapon; query: Record<string, string>; onPick: () => void; close: () => void;
+  weapons: Weapon[]; current?: Weapon; query: Record<string, string>; onPick: (weapon: Weapon) => void; close: () => void;
 }) {
   const [filters, setFilters] = useState({ q: '', type: 'all' });
   const found = findWeapons(weapons, { ...defaults, ...filters });
@@ -70,7 +70,7 @@ function WeaponPicker({ weapons, current, query, onPick, close }: {
       {found.length ? <div className={`grid roster-grid ${styles.pickerGrid}`}>
         {found.map((weapon, index) => <Link key={weapon.id} className="card roster-card" prefetch={false} replace shallow scroll={false}
           href={{ pathname: '/weapons/operators', query: { ...query, weapon: weapon.id } }} aria-current={weapon === current || undefined}
-          onNavigate={onPick} onKeyDown={event => gridArrows(event, index)}><WeaponTile weapon={weapon} /></Link>)}
+          onNavigate={() => onPick(weapon)} onKeyDown={event => gridArrows(event, index)}><WeaponTile weapon={weapon} /></Link>)}
       </div> : <div className="waiting-box">
         <h2>{TEXT.noWeapons}</h2>
         <button type="button" className="ghost" onClick={() => setFilters({ q: '', type: 'all' })}>{TEXT.clear}</button>
@@ -93,7 +93,13 @@ export default function WeaponOperators({ weapons, operators, weaponReturn }: Pr
   const grid = useRef<HTMLDivElement>(null);
   useGridFlip(grid, JSON.stringify({ ...filters, q: '', weapon: weapon?.type }));
   const query = Object.fromEntries(Object.entries(filters).filter(([key, value]) => key !== 'type' && value !== defaults[key as keyof typeof defaults]));
-  const values = (pick: (op: OperatorSummary) => string[]) => [...new Set(able.flatMap(pick))].sort();
+  function pick(next: Weapon) {
+    hold.capture();
+    setPicking(false);
+    // Filters that fit nobody who can use the new weapon go, rather than leave an empty list.
+    if (!roster(operators.filter(op => op.type === next.type), { ...filters, type: 'all' }).length) update(defaults);
+  }
+  const values = (of: (op: OperatorSummary) => string[]) => [...new Set(able.flatMap(of))].sort();
   return <>
     <Head><title>{TEXT.head(weapon)}</title></Head>
     <PageHeader slim inlineTrail back={weaponReturn} eyebrow="Endfield Industries // Compatible operators" title={TEXT.title} stickyActions actions={
@@ -135,7 +141,7 @@ export default function WeaponOperators({ weapons, operators, weaponReturn }: Pr
         </>}
       </div>
       {picking && <WeaponPicker weapons={weapons} current={weapon} query={query} close={() => setPicking(false)}
-        onPick={() => { hold.capture(); setPicking(false); }} />}
+        onPick={pick} />}
     </main>
   </>;
 }
