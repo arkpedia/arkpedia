@@ -5,8 +5,10 @@ import type { HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
 
 /** What a featured operator's tile draws (components/home/FeaturedLineup.tsx). */
 export interface FeaturedPortrait {
-  /** The class, by its English name, for the class mark. */
+  /** The class, by its English name, for the card's class icon. */
   className: string;
+  /** The branch, by its English name, for the card's ring. */
+  branch?: string;
   /** The game's 180x360 portrait. Left out while it is not published: the tile then draws the
    *  square icon whole, never cropped to the tall tile (Aphrissa and Pedro came out as
    *  eyes and a chin, 2026-12-16). */
@@ -25,6 +27,6 @@ export async function featuredPortraits(banners: readonly Pick<HeadhuntingBanner
   return Object.fromEntries((await communityOperators()).flatMap((operator): [string, FeaturedPortrait][] => {
     const id = operator.charIds[0];
     if (!id || !names.has(operator.name)) return [];
-    return [[operator.name, { className: operator.className, ...(operator.noPortrait ? {} : { src: portraitPath(`${id}#1`) }) }]];
+    return [[operator.name, { className: operator.className, ...(operator.branch ? { branch: operator.branch } : {}), ...(operator.noPortrait ? {} : { src: portraitPath(`${id}#1`) }) }]];
   }));
 }

@@ -51,8 +51,8 @@ export const SECTION_GAP = 36;
 /* --- end r9 headings and spacing ---------------------------------------------------- */
 
 /* The home page's picture cards: no visible border at rest, the teal edge on hover (desktop). A
-   featured operator's bottom edge is its rarity; the other three follow the rule. */
-export const HOME_CARDS = ['.front-events-main', '.front-gacha-poster-wrap', 'button.skin-shelf-card', '.front-featured-op', '.front-community-item'];
+   featured operator is the roster's cut-cornered card, whose name takes the teal instead. */
+export const HOME_CARDS = ['.front-events-main', '.front-gacha-poster-wrap', 'button.skin-shelf-card', '.front-community-item'];
 
 /*
  * The picture-card census. #65 took the frame off the cards it named and left seventeen

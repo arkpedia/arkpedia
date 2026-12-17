@@ -5,10 +5,9 @@ import type { OperatorPreviewItem } from '@/components/operators/OperatorPreview
 import { getBannerLineup, isLineupPending, lineupPendingNote, TILE_LINEUP_MAX, type BannerOperator } from '@/lib/gacha/bannerLineup';
 import { GachaBannerWithWindow } from '@/lib/home/frontPageContent';
 import type { FeaturedPortrait } from '@/lib/home/featuredPortraits';
-import { getClassIconPath } from '@/lib/operators/classBranchIcons';
+import { getBranchIconPath, getClassIconPath } from '@/lib/operators/classBranchIcons';
 import { useClassWord } from '@/components/operators/classStrings';
-import OperatorGameIcon from '@/components/operators/OperatorGameIcon';
-import Rarity from '@/components/ui/Rarity';
+import OperatorCard from '@/components/operators/OperatorCard';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { HOME_TEXT } from './strings';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
@@ -40,7 +39,7 @@ function rowShares(count: number, max: number): number[] {
 /** How many of `count` tiles a narrow panel puts in a row at most. */
 const narrowMax = (count: number) => count <= 6 && count !== 4 ? 3 : 4;
 
-/** A lineup as tall portrait tiles that fill the box they are given, however many there are. Up
+/** A lineup as the roster's own cards (OperatorCard), which fill the box they are given, however many there are. Up
  *  to six stand in one row, the highest rarity first and wider; more (or five and six in a narrow
  *  panel) give each rarity rows of its own, the highest first and taller. Fewer to a row would
  *  make squares of them. Past TILE_LINEUP_MAX they are plain square icons, all in one run. */
@@ -53,25 +52,17 @@ function OperatorTiles({ operators, portraits, onSelect }: { operators: BannerOp
   const tile = (op: BannerOperator, wide: number, narrow: number) => {
     const name = officialNames.operatorName(op.name);
     const portrait = icons ? undefined : portraits[op.name];
-    const classIcon = getClassIconPath(portrait?.className);
     const src = portrait?.src ?? iconPathFor(op.name, op.rarity);
-    const square = !icons && !portrait?.src;
+    const branch = portrait?.branch;
+    const branchName = branch && (officialNames.branch(branch) ?? branch);
     return <button type="button" key={`${op.rarity}-${op.name}`} onClick={() => onSelect(op)} className={`front-featured-op btn-bare tier-${op.rarity}`}
       style={{ '--row': wide, '--row-narrow': narrow } as CSSProperties}
-      title={name} aria-label={t('featured.view', { operator: name })} aria-haspopup="dialog">
-      <span className="front-featured-op-art" data-square={square ? '' : undefined}>
-        {/* A square icon is never stretched to the tall tile: it is drawn whole, over a soft copy of itself. */}
-        {square && <Image className="front-featured-op-fill" src={src} alt="" width={180} height={180} />}
-        <Image src={src} alt="" width={180} height={square || icons ? 180 : 360} />
-        {portrait && classIcon && <span className="roster-class-mark front-featured-mark" aria-hidden="true">
-          <OperatorGameIcon src={classIcon} label={classWord(portrait.className)} size={18} />
-          <span className="roster-class-mark-label">{classWord(portrait.className)}</span>
-        </span>}
-      </span>
-      {!icons && <span className="front-featured-op-plate">
-        <span className="front-featured-op-name">{breakable(name)}</span>
-        <Rarity n={op.rarity} className="front-featured-op-rarity" />
-      </span>}
+      title={branchName ? `${name} · ${branchName}` : name} aria-label={t('featured.view', { operator: name })} aria-haspopup="dialog">
+      {icons ? <Image src={src} alt="" width={180} height={180} />
+        : <OperatorCard name={breakable(name)} lang={officialNames.operator(op.name) ? officialNames.lang : undefined} rarity={op.rarity} portrait={portrait?.src} icon={src}
+          classIcon={getClassIconPath(portrait?.className)} className={portrait && classWord(portrait.className)}
+          branchIcon={getBranchIconPath(branch)} branch={branchName}
+          branchLang={officialNames.branch(branch) ? officialNames.lang : undefined} />}
     </button>;
   };
   const groups = icons ? [operators] : ([6, 5, 4] as const).map(rarity => operators.filter(op => op.rarity === rarity)).filter(group => group.length);
