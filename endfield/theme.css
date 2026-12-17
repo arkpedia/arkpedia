@@ -32,12 +32,13 @@
   --scrim-ink-bright: #fcfcf8;
   --scrim-teal: var(--ef-yellow);
   --scrim-teal-dim: color-mix(in srgb, var(--ef-yellow) 14%, transparent);
-  /* The game's list card (components/GameCard.tsx): light in both themes, as in the game. */
-  --ef-card-paper: #fbfbf9;
-  --ef-card-ground: #ebebe8;
-  --ef-card-ground-2: #c9c9c5;
-  --ef-card-ink: #2c2c2a;
-  --ef-card-faint: #b9b9b4;
+  /* The game's list card (components/GameCard.tsx); the light theme has the game's own pale one. */
+  --ef-card-paper: #242529;
+  --ef-card-ground: #4a4b50;
+  --ef-card-ground-2: #303136;
+  --ef-card-ink: #f4f4f0;
+  --ef-card-faint: #5d5e64;
+  --ef-card-mark: #141517;
   --ef-card-frame: #fdf3b4;
   --ef-card-6: #ff7203;
   --ef-card-5: #fcb90a;
@@ -75,6 +76,12 @@
   --teal: #685200;
   --teal-dim: color-mix(in srgb, var(--ef-yellow) 34%, transparent);
   --row-grad-hi: #fffff9;
+  --ef-card-paper: #fbfbf9;
+  --ef-card-ground: #ebebe8;
+  --ef-card-ground-2: #c9c9c5;
+  --ef-card-ink: #2c2c2a;
+  --ef-card-faint: #b9b9b4;
+  --ef-card-mark: #2c2c2a;
   --ef-card-frame: #d8ae00;
   --rarity-6: #a54005;
   --rarity-5: #7b5700;

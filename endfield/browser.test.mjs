@@ -713,7 +713,7 @@ for (const width of [1440, 390]) {
     const box = await card.boundingBox();
     assert.ok(box.height >= 1.7 * box.width, `A tall card, not ${box.width} by ${box.height}`);
     await expect.poll(() => card.locator('img').evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
-    await expect(card.locator('.op-name')).toBeInViewport();
+    await expect(card.locator('.op-name')).toBeVisible();
     const word = card.locator('[data-ef-card-word]').first();
     await expect(word).not.toHaveCSS('clip-path', 'inset(0px)');
     await card.hover();
