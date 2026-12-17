@@ -181,7 +181,8 @@ export default function MusicDock() {
       <div className={css.head}>
         {track && <AlbumCover className={css.cover} size={64} coverPath={track.cover ?? null} />}
         <div className={css.title}>
-          <b>{track?.title || text('overlay.dockTitle')}</b>
+          <h1 className={track ? 'visually-hidden' : css.heading}>{text('overlay.dockTitle')}</h1>
+          {track && <b>{track.title}</b>}
           {track && <span>{track.artist || track.album}</span>}
           <div role="status">{status}</div>
         </div>

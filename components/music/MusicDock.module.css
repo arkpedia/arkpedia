@@ -2,7 +2,7 @@
   max-width: 560px;
   height: 100dvh;
   margin-inline: auto;
-  padding: 12px;
+  padding: 12px 24px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -21,7 +21,7 @@
   overflow: hidden;
   white-space: nowrap;
 }
-.title b { font: 700 18px/1.2 var(--font-body); color: var(--text-bright); }
+.heading, .title b { margin: 0; font: 700 18px/1.2 var(--font-body); color: var(--text-bright); }
 .title span, .song small { color: var(--text-dim); }
 .title div { color: var(--teal); font-size: 12px; }
 .controls { justify-content: center; }

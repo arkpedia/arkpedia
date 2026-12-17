@@ -75,6 +75,7 @@ export default function MusicOverlay() {
       <meta key="robots" name="robots" content="noindex,nofollow" />
       <meta name="referrer" content="same-origin" />
     </Head>
+    <h1 className="visually-hidden">{text('overlay.title')}</h1>
     {standalone && <StandalonePlayback {...standalone} />}
     {frame && now - frame.recorded < OVERLAY_STALE_MS && <div style={{ width: `min(100vw, ${100 * w / h}vh)` }}>
       <NowPlayingOverlay layout={frame.layout} track={frame.track} duration={frame.state.duration}

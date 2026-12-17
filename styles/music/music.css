@@ -1029,6 +1029,8 @@ body:has(.music-player-bottombar) main { padding-bottom: calc(max(var(--music-ro
    a scrollbar. The dock keeps the normal theme and scroll behaviour. */
 html:has([data-music-surface]) { scrollbar-gutter: auto; }
 body:has([data-music-surface]) nextjs-portal { display: none; }
+/* Keep the accessible source title inside the canvas even at tiny OBS sizes. */
+[data-music-surface="overlay"] > h1 { inset: 50%; }
 html:has([data-music-surface="overlay"]),
 body:has([data-music-surface="overlay"]) {
   background: transparent;

@@ -3,7 +3,11 @@ import { expect, type Page } from '@playwright/test';
 // The maintainer requested the desktop square on phones too (2026-11-09).
 // It floats above ordinary pages and steps aside for modal dialogs.
 export const WIDTHS = [412, 390, 360];
-export const NO_WIDGET = new Set(['/music', '/music/discover', '/endfield/music', '/endfield/music/discover', '/games/music-guesser']);
+export const NO_WIDGET = new Set([
+  '/music', '/music/discover', '/endfield/music', '/endfield/music/discover', '/games/music-guesser',
+  // OBS renders just the browser source or controller, with no second music player.
+  '/music-overlay', '/music-dock',
+]);
 
 /** Check the floating tile in every phone census state, including room at the page end. */
 export async function musicTabCheck(page: Page, name: string, route: string) {
