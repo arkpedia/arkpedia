@@ -7,7 +7,7 @@
 
 /* The picture is the way to another weapon, and says so under it. */
 .swap { display: block; width: 100%; color: var(--text-dim); cursor: pointer; }
-.art { display: grid; place-items: center; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: var(--radius-control); background: var(--page-plate); }
+.art { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--radius-control); background: var(--page-plate); }
 /* The art is 254px wide: no larger than itself. */
 .art img { width: min(84%, 254px); height: auto; object-fit: contain; }
 .swapLabel { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--control-h); font: 600 13px/1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
@@ -26,6 +26,7 @@
   .split { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .weapon { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); gap: 0 16px; align-items: start; padding: 0 0 16px; border-bottom: 1px solid var(--line-soft); }
   .facts { margin: 0; }
+  .art { aspect-ratio: 1; }
   .more { grid-column: 2; justify-self: start; align-self: end; margin-top: 10px; }
   .swap { grid-row: 1 / span 2; }
   .skills { grid-column: 1 / -1; }
