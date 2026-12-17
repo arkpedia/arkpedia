@@ -279,7 +279,11 @@ for(const theme of ['dark','light']){
     }
     const ownedBar=stats.getByRole('img',{name:'Owned: 6 of 11',exact:true});
     await expect(ownedBar).toHaveCSS('outline-style','solid');await expect(ownedBar).toHaveCSS('outline-width','1px');
-    if(info.project.name==='mobile'){await page.setViewportSize({width:320,height:800});await stats.scrollIntoViewIfNeeded();await capture(page,`narrow-community-${theme}`,info);await checkDetails('Skill 1',{'Skill 1 M1':'20.0%'});}
+    if(info.project.name==='mobile'){await page.setViewportSize({width:320,height:800});await stats.scrollIntoViewIfNeeded();
+      // The page lays itself out again for the new width: a tap during it lands where the button was.
+      const bar=stats.getByRole('button',{name:'Skill 1 percentages',exact:true});let last='',still=0;
+      await expect.poll(async()=>{const now=JSON.stringify(await bar.boundingBox());still=now===last?still+1:0;last=now;return still;},{intervals:[100]}).toBeGreaterThanOrEqual(4);
+      await capture(page,`narrow-community-${theme}`,info);await checkDetails('Skill 1',{'Skill 1 M1':'20.0%'});}
     await capture(page,`small-community-${theme}`,info);await help(page,'How community percentages are calculated',info,`small-community-help-${theme}`);
     empty=true;await choose(page,'Community stats server','KR');await expect(owned).toHaveText('0.0%');
     await checkDetails('Skill 3',{'Skill 3 M3':'—'});await checkDetails('LOR-X',{'LOR-X Level 1':'—'});
