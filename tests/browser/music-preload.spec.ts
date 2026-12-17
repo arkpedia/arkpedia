@@ -23,6 +23,9 @@ async function select(page: Page, song: Song, play = false) {
 async function setup(page: Page) {
   await stubYouTube(page, 'allow', { dataSaver: false });
   const siren = await stubMonsterSiren(page);
+  // Arknights only: this is about Monster Siren's files, and an Endfield song (YouTube only) that
+  // shuffle or autoplay picks under the default (both games) has none to prepare.
+  await page.addInitScript(() => { if (localStorage.getItem('musicGames') === null) localStorage.setItem('musicGames', 'arknights'); });
   await page.addInitScript(() => {
     const create = URL.createObjectURL, revoke = URL.revokeObjectURL;
     const w = window as unknown as { __prepared: string[]; __released: string[]; __ended: number; __started: number };

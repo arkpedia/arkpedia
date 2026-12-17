@@ -88,7 +88,7 @@ export function RewardSummaryCard({ eventName, summary, artwork, rewardNote, ski
         {packed(summary.rows).map((rawRow) => {
           const row = withRewardRowTotal(rawRow);
           return (
-            <div key={row.label} className="panel reward-summary-row">
+            <div key={row.label} className="reward-summary-row">
               <span className="reward-summary-row-head">
                 <span className="reward-summary-label">{rewardLabel(row.label)}</span>
                 {row.total && (

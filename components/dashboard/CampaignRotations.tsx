@@ -3,7 +3,9 @@ import { ContentImg } from '@/components/content/ContentImage';
 import NumberInput from '@/components/ui/NumberInput';
 import { sponsorCampaignsFor, type SponsorCampaign, type SponsorCampaignTable } from '@/lib/sponsors/campaigns';
 import { maxTurnSeconds, rotationLabels, rotationSlots, rotationTurns, type RotationPlan, type RotationPlans, type RotationSlot, type RotationTurn } from '@/lib/sponsors/rotation';
-import { campaignLabel } from './campaignLabel';
+import SegmentedControl from '@/components/ui/SegmentedControl';
+import type { Edition } from '@/lib/edition/editions';
+import { campaignLabel, SITE_LABEL, SITE_OPTIONS } from './campaignLabel';
 import { dashboardErrorMessage, readDashboardJson, useDashboardRequest, useUnsavedChangesGuard } from './DashboardRequest';
 import { ADMIN_ICON, EmptyState, IconAction, SaveBar, Skeleton } from './admin/AdminKit';
 import { useAdminNotify } from './admin/AdminNotifications';
@@ -142,6 +144,7 @@ function PlacementRotation({ slot, eligible, plan, refresh, saved }: {
 export default function CampaignRotations({ active }: { active: boolean }) {
   const fetch = useDashboardRequest();
   const [catalog, setCatalog] = useState<RotationCatalog | null>(null);
+  const [site, setSite] = useState<Edition>('arknights');
   const [request, setRequest] = useState(0);
   const [error, setError] = useState('');
   const [now, setNow] = useState(Date.now);
@@ -174,11 +177,12 @@ export default function CampaignRotations({ active }: { active: boolean }) {
   }, [active, catalog, now]);
   return <section className={styles.root}>
     <p className="sub">{TEXT.intro}</p>
+    <SegmentedControl label={SITE_LABEL} options={SITE_OPTIONS} value={site} onChange={setSite} />
     {error && <p role="alert">{error} <button type="button" className="btn-sm" onClick={refresh}>{TEXT.retry}</button></p>}
     {!catalog && !error && <div className={styles.grid}><p role="status" className="visually-hidden">{TEXT.loading}</p>
       {rotationSlots.map(slot => <Skeleton key={slot} height={260} />)}</div>}
-    {catalog && <div className={styles.grid}>{rotationSlots.map(slot => <PlacementRotation key={slot} slot={slot}
-      eligible={sponsorCampaignsFor({ ...catalog.table, rotations: undefined }, slot, now)}
+    {catalog && <div className={styles.grid}>{rotationSlots.map(slot => <PlacementRotation key={site + slot} slot={slot}
+      eligible={sponsorCampaignsFor({ ...catalog.table, rotations: undefined }, slot, now, false, site)}
       plan={catalog.plans[slot] ?? emptyPlan} refresh={refresh} saved={plan => {
         setCatalog(current => current && { ...current, plans: { ...current.plans, [slot]: plan } });
         refresh();

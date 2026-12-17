@@ -66,7 +66,7 @@ function Mode({ title, cards, noun, mark }: { title: string; cards: StageModeCar
   if (!cards.length) return null;
   const [latest, ...rest] = cards;
   return (
-    <section className="panel terminal-panel op-section">
+    <section className="panel terminal-panel op-section seasonal-mode">
       <h2>{title}</h2>
       {mark && <ModeMark name={mark} className="panel-mark" />}
       <ContentCardLink id={latest.id} mapless={latest.mapless} className="explore-hero">
@@ -77,9 +77,8 @@ function Mode({ title, cards, noun, mark }: { title: string; cards: StageModeCar
           {latest.mapless && <NoMapNote />}
         </span>
         <span className="explore-hero-text">
-          <span className="explore-hero-kind">{latest.label || t('seasonal.latest')}</span>
           <span className="explore-hero-name" lang={contentName(latest.id, latest.name).lang}>{contentName(latest.id, latest.name).name}</span>
-          <span className="explore-hero-meta">{t(`count.${noun}`, { count: latest.count })}</span>
+          <span className="explore-hero-meta">{latest.label ? t('meta.code', { code: latest.label }) : ''}{t(`count.${noun}`, { count: latest.count })}</span>
         </span>
       </ContentCardLink>
       {rest.length > 0 && (

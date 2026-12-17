@@ -6,7 +6,7 @@ import { GetStaticProps } from 'next';
 import FarmingSourceChip from '@/components/farming/FarmingSourceChip';
 import type { FarmingSources } from '@/lib/farming/farmingSources';
 import Image from '@/components/content/ContentImage';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { EventFarmingList } from '@/components/farming/EventStages';
 import SearchInput from '@/components/ui/SearchInput';
 import StickyControls from '@/components/ui/StickyControls';
@@ -64,11 +64,23 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
      painted, and opening Tier 2 closed Tier 3 above it, which moved Tier 2's header
      412px up the screen under the reader's finger (GE-01). */
   const [openTiers, setOpenTiers] = useState<ReadonlySet<1 | 2 | 3>>(() => new Set([3]));
-  const toggleTier = (n: 1 | 2 | 3) => setOpenTiers((current) => {
-    const next = new Set(current);
-    if (next.has(n)) next.delete(n); else next.add(n);
-    return next;
-  });
+  /* The tier the reader has just opened, which alone reveals its body (styles/core/motion.css):
+     never Tier 3 as the page arrives open, nor a tier shown again on coming back from Events.
+     Off once it has played. */
+  const [opened, setOpened] = useState<1 | 2 | 3 | null>(null);
+  useEffect(() => {
+    if (!opened) return;
+    const timer = setTimeout(() => setOpened(null), 500);
+    return () => clearTimeout(timer);
+  }, [opened]);
+  const toggleTier = (n: 1 | 2 | 3) => {
+    setOpened(openTiers.has(n) ? null : n);
+    setOpenTiers((current) => {
+      const next = new Set(current);
+      if (next.has(n)) next.delete(n); else next.add(n);
+      return next;
+    });
+  };
   /* Closing Tier 3 while reading Tier 1 at the bottom still shortens the page, so the
      accordion holds the reader's place through a collapse (the Anti-Page Jump rule). */
   const floor = useHeightFloor('farming');
@@ -112,7 +124,7 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
       <PageHeader eyebrow={t('page.eyebrow')} title={t('page.title')} actions={
         <Tabs id="farming-view" label={t('page.title')} value={view}
           options={[{ value: 'guide', label: t('guide') }, { value: 'events', label: t('eventStages') }]}
-          onChange={next => { hold.capture(); setView(next); }} />
+          onChange={next => { hold.capture(); setOpened(null); setView(next); }} />
       } />
 
       <main>
@@ -134,9 +146,11 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
               <p className="hint">{withSlots(t('dropReports', { source: slot('source') }), { source: <a href="https://penguin-stats.io/" target="_blank" rel="noreferrer">{t('penguin')}</a> })}</p>
             </div>
 
-            <div className="farming-accordion farming-table-enter" ref={floor.ref}>
+            <div className="farming-accordion" ref={floor.ref}>
               {tiers.map(({ n, tier }) => {
                 const isOpen = openTiers.has(n);
+                const materials = tier.materials.map((material) => ({ material, stages: displayStagesFor(material) }));
+                const activeCount = materials.filter(({ stages }) => stages.some((stage) => stage.active)).length;
                 return (
                   <section key={n} className={`farming-accordion-section${isOpen ? ' open' : ''}`}>
                     <h2 className="section-title farming-accordion-title">
@@ -145,18 +159,26 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
                         className="btn-bare farming-accordion-header"
                         aria-expanded={isOpen}
                         aria-controls={`farming-tier-${n}`}
+                        /* Named by the tier alone; what is in it is the description. */
+                        aria-describedby={`farming-tier-${n}-facts`}
                         onClick={() => toggleTier(n)}
                       >
                         <span>{t('tier', { n })}</span>
-                        <span className="farming-accordion-arrow" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
+                        <span className="farming-accordion-meta" aria-hidden="true">
+                          <span id={`farming-tier-${n}-facts`} className="farming-accordion-facts">
+                          {activeCount > 0 && <span className="farming-tier-active">{t('tierActive', { count: activeCount })}</span>}{' '}
+                          <span>{t('tierMaterials', { count: materials.length })}</span>
+                          </span>
+                          <span className="farming-accordion-arrow">▸</span>
+                        </span>
                       </button>
                     </h2>
 
-                    <div id={`farming-tier-${n}`} inert={!isOpen} className={`farming-accordion-body-wrap${isOpen ? ' open' : ''}`}>
+                    <div id={`farming-tier-${n}`} inert={!isOpen} className={`farming-accordion-body-wrap${isOpen ? ' open' : ''}`} data-opened={isOpen && opened === n ? '' : undefined}>
                       <div className="farming-accordion-body">
-                        <div className={`farming-tile-grid farming-tile-grid-open${n === 3 ? ' farming-tile-grid-t3' : ''}`}>
-                          {tier.materials.map((m) => (
-                            <MaterialTile key={m.name} material={m} stages={displayStagesFor(m)} sources={sources} />
+                        <div className="farming-tile-grid farming-tile-grid-open">
+                          {materials.map(({ material, stages }) => (
+                            <MaterialTile key={material.name} material={material} stages={stages} sources={sources} />
                           ))}
                         </div>
                         {n <= 2 && <div className="farming-footnote">{t('footnote')}</div>}
@@ -178,7 +200,7 @@ function MaterialTile({ material, stages, sources }: { material: FarmingMaterial
   const shown = useOfficialRecordNames().itemName(material.name);
   return (
     <div className="farming-tile farming-tile-open" title={shown}>
-      <Image src={material.icon} alt={shown} className="farming-material-icon farming-material-icon-open" width={96} height={96} quality={85} style={{ width: 44, height: 44 }} />
+      <Image src={material.icon} alt={shown} className="farming-material-icon farming-material-icon-open" width={96} height={96} quality={85} />
       <p className="farming-material-name-open"><ItemName name={material.name} /></p>
       <div className="farming-stage-chips">
         {stages.map((s, i) => (

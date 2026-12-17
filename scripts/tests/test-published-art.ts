@@ -13,7 +13,7 @@ import { isLineupPending, lineupPendingNote } from '../../lib/gacha/bannerLineup
 import type { GachaBannerWithWindow, GameEvent } from '../../lib/home/frontPageContent';
 import { publicFiles } from '../../lib/assets/publicAssets';
 import GachaBannersPanel from '../../components/home/GachaBannersPanel';
-import FeaturedOperatorsPanel from '../../components/home/FeaturedOperatorsPanel';
+import FeaturedLineup from '../../components/home/FeaturedLineup';
 import EventsPanel from '../../components/schedule/EventsPanel';
 import EventDetailPage from '../../pages/events/[slug]';
 
@@ -72,7 +72,7 @@ test('a banner without published art keeps its frame on the front page, with the
   const html = render(createElement(GachaBannersPanel, {
     banners: [banner({}), banner({ name: 'Other Pool', banner_image: `/${publishedBanner}` })], activeIndex: 0, onSelect: () => {}, now: start.getTime(),
   }));
-  const main = html.slice(html.indexOf('front-gacha-poster-wrap'), html.indexOf('front-gacha-info'));
+  const main = html.slice(html.indexOf('front-gacha-poster-wrap'), html.indexOf('front-gacha-thumbs'));
   assert.ok(main.length > 0 && !main.includes('<img'), main);
   // /gacha's placeholder (.art-placeholder), not a bare initial ("K" for Kernel Locating #13).
   assert.match(main, /class="art-placeholder[^"]*">No art yet</);
@@ -112,14 +112,14 @@ test('a banner whose lineup is pending says so instead of listing no one', () =>
   assert.ok(!isLineupPending(banner({})) && !isLineupPending(banner({ lineupSource: 'client' })));
   // Pending wins over whatever the arrays hold: a lineup left from before is not the banner's.
   for (const held of [pending, banner({ lineupSource: 'pending', six_stars: ['Someone'] })]) {
-    const front = render(createElement(FeaturedOperatorsPanel, { banner: held }));
-    assert.ok(front.includes(PENDING_NOTE) && !front.includes('class="front-featured-op"'), front);
+    const front = render(createElement(FeaturedLineup, { banner: held, banners: [held] }));
+    assert.ok(front.includes(PENDING_NOTE) && !front.includes('front-featured-op '), front);
   }
-  assert.match(render(createElement(FeaturedOperatorsPanel, { banner: banner({}) })), /No featured operators listed/);
+  assert.match(render(createElement(FeaturedLineup, { banner: banner({}), banners: [] })), /No featured operators listed/);
   // An official CN announcement's rate-ups, in its Chinese, while their operators have no record yet.
   const announced = banner({ lineupSource: 'pending', announcedLineup: { six: ['克莱门莎'], five: ['德·托莱多', '火哨'], rateUpSix: [] } });
   assert.equal(lineupPendingNote(announced), 'Announced rate-up: 克莱门莎 (6★) · 德·托莱多, 火哨 (5★). Lineup to be confirmed.');
-  assert.ok(render(createElement(FeaturedOperatorsPanel, { banner: announced })).includes('克莱门莎 (6★)'));
+  assert.ok(render(createElement(FeaturedLineup, { banner: announced, banners: [announced] })).includes('克莱门莎 (6★)'));
 
   const page = (over: Partial<Parameters<typeof EventDetailPage>[0]>) => render(createElement(EventDetailPage, {
     name: 'Test Event', poster: null, images: [], artAspect: '1024 / 328', dateRange: '2026/09/25–2026/10/09', isPredicted: false,

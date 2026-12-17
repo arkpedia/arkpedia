@@ -141,6 +141,9 @@ isolate loads all of it before it answers. On 2026-10-23 it was 36.6 MB (6.5 MB 
   Event rewards use this path in every environment (1.67 MB on 2026-11-17), preserving
   the full CN/Global offers table for prerendering and request-time fallbacks without
   compiling it into each Worker cold start.
+  `data/free-rewards.json` (read through `lib/pulls/freeRewardCatalogue.ts`) and
+  `data/dps-enemy-presets.json` moved here on 2026-12-15, when `handler.mjs` was 10 KB under its
+  budget: 0.79 MB and 0.45 MB of it.
 
 `npm run cf:build` ends with `scripts/audits/check-worker-bundle.mjs`. It fails over a size
 budget, or when a browser-only package is in the bundle, and lists the largest parts.

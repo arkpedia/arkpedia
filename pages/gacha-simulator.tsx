@@ -12,7 +12,7 @@ import BannerArtworkFallback, { BannerArtworkThumbnail } from '@/components/gach
 import type { BannerArtworkOperator } from '@/lib/gacha/bannerArtwork';
 import { buildBannerArtwork, readBannerShopRows } from '@/lib/gacha/bannerArtworkServer';
 import { useContentUrl } from '@/lib/content/context';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { GachaIconPools } from '@/lib/gacha/gachaIconPools';
 import type { HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
 import { bundledSimulatorCatalogue } from '@/lib/gacha/catalogueServer';
@@ -115,21 +115,27 @@ function getSparkCost(operatorName: string, bannerDate: Date | null, releaseLook
   return bannerDate >= threshold ? 200 : 300;
 }
 
+/* The portrait sits in a face of its own, so the latest pull's reveal (styles/core/motion.css,
+   "gacha headhunt") cuts and lights the face, never the <img> that the shared arrival fade
+   (lib/ui/imageArrival.ts) runs on. */
 function PullIcon({ item }: { item: PulledItem }) {
-  if (item.icon) {
-    return <Image src={item.icon} alt="" className="gacha-pull-icon" width={80} height={80} />;
-  }
-  return <div className="gacha-pull-icon gacha-pull-icon-placeholder">{item.rarity}★</div>;
+  return (
+    <span className="gacha-pull-face">
+      {item.icon
+        ? <Image src={item.icon} alt="" className="gacha-pull-icon" width={80} height={80} />
+        : <div className="gacha-pull-icon gacha-pull-icon-placeholder">{item.rarity}★</div>}
+    </span>
+  );
 }
 
-function PullTile({ item, onSelect, className = '', label }: { item: PulledItem; onSelect: (item: PulledItem) => void; className?: string; label?: string }) {
+function PullTile({ item, onSelect, className = '', label, order }: { item: PulledItem; onSelect: (item: PulledItem) => void; className?: string; label?: string; /** Its place in the latest pull, which times its reveal. */ order?: number }) {
   const say = useSiteText(GACHA_TEXT);
   const values = { label: label ?? '', operator: item.name, rarity: item.rarity };
   const accessibleName = label
     ? say(item.isBonus ? 'pull.tileLabelledBonus' : 'pull.tileLabelled', values)
     : say(item.isBonus ? 'pull.tileBonus' : 'pull.tile', values);
   return (
-    <button type="button" data-rarity={item.rarity} className={`gacha-pull-tile rarity-frame ${rarityClass(item.rarity)} ${className}`} onClick={() => onSelect(item)} aria-label={accessibleName} title={accessibleName}>
+    <button type="button" data-rarity={item.rarity} className={`gacha-pull-tile rarity-frame ${rarityClass(item.rarity)} ${className}`} style={order === undefined ? undefined : { '--i': order } as CSSProperties} onClick={() => onSelect(item)} aria-label={accessibleName} title={accessibleName}>
       <PullIcon item={item} />
     </button>
   );
@@ -628,7 +634,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
         />
 
         <div className="gacha-layout">
-          <div className="panel gacha-banner-sidebar" ref={bannerWindow.scrollerRef} role="region" aria-label={say('banners.label')} tabIndex={0}>
+          <div className="gacha-banner-sidebar" ref={bannerWindow.scrollerRef} role="region" aria-label={say('banners.label')} tabIndex={0}>
             {categoryBanners.length === 0 ? (
               <p className="hint">{say('banners.none')}</p>
             ) : (
@@ -907,15 +913,15 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                     <div className="panel gacha-pity-row">
                       <div className="gacha-pity-stat">
                         <span className="gacha-pity-label">{say('pity.total')}</span>
-                        <span className="gacha-pity-value">{state.pullCount}</span>
+                        <span className={`gacha-pity-value${state.pullCount ? '' : ' is-muted'}`}>{state.pullCount}</span>
                       </div>
                       <div className="gacha-pity-stat">
                         <span className="gacha-pity-label">{say('pity.sinceSix')}</span>
-                        <span className="gacha-pity-value">{state.softPitySince6}</span>
+                        <span className={`gacha-pity-value${state.softPitySince6 >= 50 ? ' is-warn' : state.softPitySince6 ? '' : ' is-muted'}`}>{state.softPitySince6}</span>
                       </div>
                       <div className="gacha-pity-stat">
                         <span className="gacha-pity-label">{say('pity.firstTen')}</span>
-                        <span className="gacha-pity-value">
+                        <span className={`gacha-pity-value${state.firstTenGuaranteeUsed || state.pullCount >= 10 ? ' is-muted' : ''}`}>
                           {state.firstTenGuaranteeUsed
                             ? say('pity.used')
                             : state.pullCount < 10
@@ -926,13 +932,13 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                       {banner.sixStarGuarantee === 'selection' && banner.sixStarFeatured.length === 2 && (
                         <div className="gacha-pity-stat">
                           <span className="gacha-pity-label">{banner.type === 'kernel' ? say('pity.kernelSelection') : say('pity.standardSelection')}</span>
-                          <span className="gacha-pity-value">{selectionStatus(say, banner, state)}</span>
+                          <span className={`gacha-pity-value${state.secondSelectionUsed ? ' is-muted' : state.pullCount >= (state.firstSelection ? 300 : 150) ? ' is-active' : ''}`}>{selectionStatus(say, banner, state)}</span>
                         </div>
                       )}
                       {banner.sixStarGuarantee === 'focused' && (
                         <div className="gacha-pity-stat">
                           <span className="gacha-pity-label">{say('pity.featured')}</span>
-                          <span className="gacha-pity-value">
+                          <span className={`gacha-pity-value${state.featuredGuaranteeUsed ? ' is-muted' : state.pullsSinceFeatured6Star >= 150 ? ' is-active' : ''}`}>
                             {state.featuredGuaranteeUsed
                               ? say('pity.used')
                               : state.pullsSinceFeatured6Star >= 150
@@ -944,7 +950,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                       {banner.sixStarGuarantee === 'limitedBonus' && (
                         <div className="gacha-pity-stat">
                           <span className="gacha-pity-label">{say('pity.limited')}</span>
-                          <span className="gacha-pity-value">
+                          <span className={`gacha-pity-value${state.limitedGuaranteeGranted ? ' is-active' : ''}`}>
                             {state.limitedGuaranteeGranted ? say('pity.granted') : say('pity.left', { count: Math.max(0, 300 - state.pullCount) })}
                           </span>
                         </div>
@@ -952,7 +958,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                       {banner.type === 'crossover' && (
                         <div className="gacha-pity-stat">
                           <span className="gacha-pity-label">{say('pity.crossover')}</span>
-                          <span className="gacha-pity-value">
+                          <span className={`gacha-pity-value${banner.sixStarGuarantee === 'first120' && state.obtainedCounts[banner.sixStarFeatured[0]?.name] ? ' is-muted' : state.pullsSinceCrossover6Star >= 120 ? ' is-active' : ''}`}>
                             {banner.sixStarGuarantee === 'first120' && state.obtainedCounts[banner.sixStarFeatured[0]?.name] ? say('pity.used')
                               : state.pullsSinceCrossover6Star >= 120
                               ? say('pity.active')
@@ -1001,10 +1007,9 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                   <h2>{say('pull.latest')}</h2>
                   <div className="gacha-pull-grid">
                     {lastPulls.length > 0
-                      ? lastPulls.map((item, i) => {
-                        const slideDirection = lastPulls.length === 1 || i % 2 === 0 ? 'gacha-pull-slide-bottom' : 'gacha-pull-slide-top';
-                        return <PullTile key={`${state.pullCount}-${i}`} item={item} onSelect={setPreviewedPull} className={slideDirection} />;
-                      })
+                      // Keyed by the pull, so each press mounts the ten afresh and their reveal
+                      // starts over from the first, however fast the presses come.
+                      ? lastPulls.map((item, i) => <PullTile key={`${state.pullCount}-${i}`} item={item} onSelect={setPreviewedPull} className="lift" order={i} />)
                       : Array.from({ length: 10 }, (_, i) => <span key={i} className="gacha-pull-tile rarity-frame gacha-pull-tile-empty" aria-hidden="true" />)}
                   </div>
                   {lastPulls.length === 0 && <p className="visually-hidden">{say('pull.none')}</p>}
@@ -1099,7 +1104,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                       disabled={state.history.length === 0}
                       onClick={() => setShowHistory((v) => !v)}
                     >
-                      {showHistory && state.history.length > 0 ? '▾' : '▸'} {state.history.length > 0 ? say('history.titleCount', { count: state.history.length }) : say('history.title')}
+                      <span className="gacha-history-arrow" aria-hidden="true">▸</span> {state.history.length > 0 ? say('history.titleCount', { count: state.history.length }) : say('history.title')}
                     </button>
                     {/* For the reader's own charts: one row per pull, a spreadsheet's columns. */}
                     <button type="button" className="ghost btn-sm" disabled={state.history.length === 0} onClick={exportHistory} title={say('history.exportTitle')}>

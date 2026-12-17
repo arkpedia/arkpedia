@@ -75,10 +75,6 @@
   letter-spacing: 0.08em;
   color: var(--text);
 }
-.site-brand-beta {
-  margin-left: 2px;
-  align-self: flex-end;
-}
 .site-nav-links {
   display: flex;
   align-items: center;
@@ -93,12 +89,12 @@
   max-width: 200px;
   opacity: 1;
   overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: 12px;
+  /* The line height is the box's, whichever face draws it: 32px with the padding and edge. */
+  font: 500 13px/16px var(--font-body);
   color: var(--text-dim);
   text-decoration: none;
   padding: 7px 12px;
-  border-radius: 20px;
+  border-radius: var(--radius-control);
   border: 1px solid transparent;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
@@ -119,13 +115,14 @@
      and right once a second. */
   font-variant-numeric: tabular-nums;
 }
-/* 0.05em rather than the 0.1em the other small caps on this site use. "SERVER TIME" is
-   eleven characters and it alone sets the width of the bar's whole label column, so the
-   tracking is worth about 6px of the ~135px the bar has to give. See
-   .site-nav-clock-bar. */
+/* 0.02em rather than the 0.04em the other small labels use. "SERVER TIME" is
+   eleven characters and it alone sets the width of the bar's whole label column, and the
+   bar has about 135px to give. See .site-nav-clock-bar. */
 .site-nav-clock-label {
-  font-size: 10px;
-  letter-spacing: 0.05em;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--text-faint);
 }
@@ -205,6 +202,10 @@
 .site-nav-clock-bar .site-nav-clock-label { line-height: 13px; }
 .site-nav-clock-bar .site-nav-clock-time,
 .site-nav-clock-bar .site-nav-clock-reset { line-height: 16px; }
+/* A 24px target without moving anything: the label keeps its box and an invisible layer
+   around it takes the press. */
+.site-nav-clock-server { position: relative; }
+.site-nav-clock-server::before { content: ''; position: absolute; inset: -6px -4px; }
 /* The rule the two rows already draw for themselves. */
 .site-nav-clock-bar .site-nav-clock-sep { display: none; }
 
@@ -213,7 +214,7 @@
 /* In the phone's own bar, at the end of the row: the desktop bar's two-row grid on a
    tighter budget still. Measured at 375px, which is the narrowest phone worth
    designing for: 32px of padding, ~138px of brand, a 34px theme toggle and a 44px
-   menu button leave about 105. This comes to ~83 -- a 9px "SERVER" over "RESET" in
+   menu button leave about 105. This comes to ~83 -- an 11px "SERVER" over "RESET" in
    the label column, and the values beside them at 11px. The separator is display:none
    like the desktop bar's, which is also what turns five grid children into four and
    gives the two clean rows. */
@@ -232,7 +233,7 @@
   height: 30px;
   align-content: center;
 }
-.site-nav-clock-mobile .site-nav-clock-label { font-size: 9px; line-height: 12px; }
+.site-nav-clock-mobile .site-nav-clock-label { font-size: 11px; line-height: 12px; }
 .site-nav-clock-mobile .site-nav-clock-time,
 .site-nav-clock-mobile .site-nav-clock-reset { font-size: 11px; line-height: 15px; }
 .site-nav-clock-mobile .site-nav-clock-reset { min-width: 6.4ch; }
@@ -257,23 +258,27 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 16px;
   /* The trigger is a <button>, so it inherited the button primitive's uppercase,
      0.09em tracking and weight 600 -- "DATABASE ⌄ GUIDES ⌄" beside sentence-case
      links in the same bar. A menu trigger is a nav item, not an action. */
-  font-weight: 400;
+  font-weight: 500;
   text-transform: none;
   letter-spacing: normal;
   color: var(--text-dim);
   background: none;
   padding: 7px 12px;
-  border-radius: 20px;
+  border-radius: var(--radius-control);
   border: 1px solid transparent;
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
+/* Translated menu names run longer than the English ones (Russian's need 50px more than the
+   bar has at 1440), so there the items give up part of their side padding. */
+:root:not(:lang(en)) .site-nav-links :is(.site-nav-link, .site-nav-trigger) { padding-inline: 8px; }
 .site-nav-trigger:hover { color: var(--text); background: var(--panel-2); }
 .site-nav-menu-label { max-width: 12ch; overflow: hidden; text-overflow: ellipsis; }
 /* Lit while the page being read lives in this menu, so the bar still answers "where am
@@ -304,33 +309,30 @@
   padding: 6px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-frame);
   box-shadow: 0 12px 28px rgb(0 0 0 / 0.38);
-  animation: site-nav-pop-in 0.14s ease;
 }
 :root[data-theme="light"] .site-nav-pop { box-shadow: 0 12px 28px rgb(15 25 35 / 0.13); }
-@keyframes site-nav-pop-in {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: none; }
-}
 .site-nav-popitem {
   text-transform: none;
   letter-spacing: normal;
-  font-weight: 400;
+  font-weight: 500;
   display: flex;
   align-items: center;
   gap: 11px;
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-body);
+  font-size: 13px;
   color: var(--text-dim);
   text-decoration: none;
   padding: 8px 10px;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   white-space: nowrap;
   transition: background-color 0.12s ease, color 0.12s ease;
 }
+/* A setting's words wrap in a language that needs two lines, rather than run off the menu. */
+.site-nav-popitem.check { white-space: normal; }
 /* The reader's languages, in Settings: a few chips that wrap inside the menu's width. */
-.site-language-options, .site-server-options { display: flex; flex-wrap: wrap; gap: 6px; max-width: 17rem; padding: 4px 10px 8px; }
+.site-language-options, .site-server-options { display: flex; flex-wrap: wrap; gap: 6px; max-width: 17rem; padding: 4px 10px 6px; }
 .site-nav-popitem:hover { background: var(--panel-2); color: var(--text); }
 .site-nav-popitem.active { color: var(--teal); background: var(--teal-dim); }
 /* Larger than the 15px the bar uses. A panel is a list read one line at a time and it
@@ -406,6 +408,26 @@
   border-bottom: 1px solid var(--line-soft);
   backdrop-filter: blur(6px);
 }
+/* A page that is slow to come (a Worker's cold start) draws a line along the bar's lower
+   edge until it arrives (lib/nav/routeMotion.ts sets html[data-route] 150ms into a
+   navigation, so a quick hop shows nothing). Neutral ink, not teal: loading is not the
+   current thing. Still under reduced motion, a full-width rule; with motion a segment of
+   it runs along the bar (styles/core/motion.css, the "Motion sweep 2026-12: U1" block).
+   Both bars are fixed, so they hold it; it takes no room. */
+.site-nav::after,
+.mobile-nav-bar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--text);
+  opacity: 0;
+  transform-origin: left;
+  pointer-events: none;
+}
+html[data-route="pending"] :is(.site-nav, .mobile-nav-bar)::after { opacity: 0.35; }
 /* --nav-h is the bar as MobileNavDrawer's ResizeObserver measures it, so the spacer
    follows the bar wherever it goes. The fallback is only what the first paint uses,
    before the effect has run -- keep it equal to the bar's height above. */
@@ -421,21 +443,22 @@
    companion's pieces sit at 4. */
 ::view-transition-group(mobile-nav) { z-index: 60; }
 
-/* Fades in on the drawer's own curve. It used to appear at full strength the
-   instant the drawer began sliding, so the page went dark before the menu
-   arrived. Mounted only while open, so it animates from the .open class rather
-   than needing the drawer's visibility-delay trick. */
+/* Mounted always and drawn only while the drawer is open (.open), so it can fade
+   out with the drawer's slide as well as in (motion.css); closed, it is clear and
+   takes no press. It used to be mounted only while open and vanished the instant
+   the drawer began to slide away. */
 .mobile-nav-overlay {
   display: none;
   position: fixed;
   inset: 0;
   background: rgb(0 0 0 / 0.55);
   z-index: 65;
-  animation: mobile-nav-overlay-in 0.25s ease;
+  opacity: 0;
+  pointer-events: none;
 }
-@keyframes mobile-nav-overlay-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+.mobile-nav-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .mobile-nav-drawer {
@@ -541,8 +564,9 @@
   gap: 14px;
   min-height: 44px;
   padding: 14px;
-  border-radius: 8px;
-  font-family: var(--font-mono);
+  border-radius: var(--radius-control);
+  font-family: var(--font-body);
+  font-weight: 500;
   font-size: 13px;
   color: var(--text-dim);
   text-decoration: none;
@@ -557,7 +581,7 @@
   min-height: 44px;
   padding: 12px 14px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: none;
   color: var(--text);
   font-family: var(--font-display);
@@ -571,6 +595,8 @@
 .mobile-nav-group-head:active { background: var(--panel-2); }
 .mobile-nav-group-head.current { color: var(--teal); }
 .mobile-nav-group-chev { flex: none; color: var(--text-dim); }
+/* One path, turned when the fold is open, as the bar's .site-nav-chev is. */
+.mobile-nav-group-head[aria-expanded="true"] .mobile-nav-group-chev { transform: rotate(180deg); }
 .mobile-nav-group-links { display: flex; flex-direction: column; gap: 2px; padding: 0 0 6px 10px; }
 .mobile-nav-group-links[hidden] { display: none; }
 .mobile-nav-loose { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
@@ -613,7 +639,7 @@
   text-transform: none;
   cursor: pointer;
 }
-/* The Support link with its label kept for screen readers only: the same pill, square. The
+/* The Support link with its label kept for screen readers only: the same link, square. The
    heart is the one word in the row whose icon already says it, and the search button needed
    the room. */
 .site-nav-link.site-nav-link-icon-only {
@@ -686,13 +712,10 @@
    audit:styles motionScope). */
 @media (prefers-reduced-motion: reduce) {
   .site-nav-link,
-  .site-nav-trigger,
-  .site-nav-pop {
+  .site-nav-trigger {
     transition: none;
-    animation: none;
   }
   .mobile-nav-drawer { transition: none; }
-  .mobile-nav-overlay { animation: none; }
 }
 
 /* Header utilities share the wider page frame. */
@@ -703,6 +726,7 @@
   .site-nav-inner { gap: 8px; }
   .site-nav-links { gap: 2px; }
   .site-nav-trigger { padding-inline: 8px; }
+  :root:not(:lang(en)) .site-nav-links :is(.site-nav-link, .site-nav-trigger) { padding-inline: 4px; }
 }
 /* Keep the seventh menu readable just above the drawer breakpoint. The logo
    remains labelled Arkpedia while the wordmark yields its space. */
@@ -716,6 +740,59 @@
 .header-utility-actions .site-search-trigger:hover { color: var(--teal); background: var(--teal-dim); border-color: transparent; }
 
 .header-utility-actions .site-search-trigger svg { width: 20px; height: 20px; }
+/* The "/" key that opens the search, beside its magnifier on a wide bar with a pointer. The hint
+   has only the room the menus leave: the utilities give way before a menu does, the button
+   shrinks to the plain magnifier's width, and the key wraps onto a second line it clips. */
+.site-search-trigger > kbd { display: none; }
+@media (min-width: 1280px) and (pointer: fine) {
+  .site-nav .header-utilities { flex: 0 1000 auto; }
+  .site-nav .header-utility-actions { flex: 0 1 auto; }
+  .site-nav .header-utility-actions > * { flex: none; }
+  .site-nav .header-utility-actions > .site-search-trigger {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 0 8px;
+    width: auto;
+    min-width: var(--control-h);
+    padding-inline: 7px;
+    overflow: hidden;
+    border-color: var(--line);
+  }
+  .site-nav .site-search-trigger > :is(svg, kbd) { flex: none; margin-block: 7px; }
+  .site-nav .site-search-trigger > kbd {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 18px;
+    height: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--well);
+    color: var(--text-dim);
+    font: 500 12px/1 var(--font-mono);
+  }
+  .site-nav .header-utility-actions > .site-search-trigger:is(:hover, [aria-expanded="true"]) { border-color: var(--teal); }
+}
 
 .nav-menu-indicator { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 11px; height: 14px; }
 .mobile-nav-group-head .nav-menu-indicator { width: 14px; }
+
+/* Settings' game server (ServerSetting.tsx, and the Endfield site's Server.tsx): each choice
+   names its server over its UTC offset, and the chosen server's times follow as a short list. */
+.site-server-option { display: grid; justify-items: center; gap: 2px; }
+.site-server-zone { display: block; font: 500 11px/1.1 var(--font-mono); letter-spacing: normal; text-transform: none; }
+.site-server-options .filter-chip:has(.site-server-option) { height: auto; padding-block: 4px; }
+.site-server-times {
+  display: grid;
+  /* The label gives way (it wraps); a time never breaks across lines. */
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 3px 8px;
+  margin: 0 10px 4px;
+  color: var(--text-dim);
+  font: 400 12px/1.4 var(--font-body);
+}
+.site-server-times dt { margin: 0; }
+.site-server-times dt { text-wrap: balance; }
+.site-server-times dd { margin: 0; min-height: 1.4em; text-align: right; white-space: nowrap; color: var(--text); font: 500 12px/1.4 var(--font-mono); font-variant-numeric: tabular-nums; }
+.theme-toggle-menu > svg { flex: none; margin-inline: 2px; }

@@ -162,7 +162,7 @@ export const SKINS_TEXT = defineText('skins', 'Skins', {
   'planner.orderBy': 'Order shops by',
   'planner.noShops': 'No shop that sells outfits for Originite Prime is open or listed ahead.',
   'planner.outfits': 'Outfits',
-  'planner.shopPlanned': ' · {count} planned, {op} OP',
+  'planner.shopPlanned': '{count} planned, {op} OP',
   'planner.ownedOutfits': 'Owned outfits',
   'planner.noMatch': 'No outfits match these filters.',
   'planner.summary': 'Your skin plan',

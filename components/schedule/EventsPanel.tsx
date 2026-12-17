@@ -15,6 +15,8 @@ import type { GameServer } from '@/lib/time/servers.mjs';
 import EventStartTimesDialog from './EventStartTimesDialog';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { HOME_TEXT } from '@/components/home/strings';
+import CarouselTimer from '@/components/home/CarouselTimer';
+import { carouselKeys } from '@/lib/ui/carouselKeys';
 import { SCHEDULE_TEXT } from './strings';
 import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
 
@@ -33,9 +35,12 @@ interface Props {
    *  because a panel that read the clock itself rendered the reader's answer over the
    *  server's and failed hydration once an event closed in between. */
   now: number;
+  /** The small link to /schedule beside the heading; the home page passes whether the page is
+   *  disclosed (pageIsDisclosed). */
+  showHeaderLink?: boolean;
 }
 
-export default function EventsPanel({ ongoing, upcoming, now, server = 'en', regionalEvents }: Props) {
+export default function EventsPanel({ ongoing, upcoming, now, server = 'en', regionalEvents, showHeaderLink = true }: Props) {
   const t = useSiteText(HOME_TEXT);
   // An event's official name and key art in the reader's language, where the game has them
   // (lib/i18n/officialMaterial.ts). The link and the slide's key stay the English name.
@@ -51,23 +56,47 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
   ];
 
   const [activeKey, setActiveKey] = useState<string | null>(null);
+  // Set on the first real turn: the first slide is the page's hero and must not fade in.
+  const [turned, setTurned] = useState(false);
   const slideKeys = JSON.stringify(slides.map(slide=>slide.key));
   const activeIndex = Math.max(0,slides.findIndex(slide=>slide.key===activeKey));
   const [paused, setPaused] = useState(false);
+  // Held while the pointer or keyboard focus is in the panel (as Community does: a turn would
+  // make the focused slide inert and drop keyboard focus), and while it is off screen, where
+  // nobody is watching it turn.
+  // Two holds, not one: the pointer leaving must not release a panel that still holds focus.
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [offscreen, setOffscreen] = useState(false);
   const [startCard, setStartCard] = useState<EventStartCard | null>(null);
   const panelRef = useRef<HTMLElement>(null);
   const resumeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showingStartCard = startCard !== null;
+  const canTurn = slides.length > 1;
+  const held = paused || hovered || focused || offscreen || showingStartCard;
+  // Counts each start of the turn's timer, so the timer bar starts over with it.
+  const [cycle, setCycle] = useState(0);
 
   useEffect(() => {
-    if (paused || showingStartCard || slides.length <= 1) return;
-    const interval = setInterval(() => {
-      if (panelRef.current?.querySelector('.front-event-start-trigger:focus')) return;
+    const panel = panelRef.current;
+    if (!panel || typeof IntersectionObserver === 'undefined') return;
+    const watch = new IntersectionObserver(([entry]) => setOffscreen(!entry.isIntersecting));
+    watch.observe(panel);
+    return () => watch.disconnect();
+  }, []);
+
+  // One timeout per slide, started again on every turn and every release, so the timer bar
+  // (which restarts from empty with it) always says how long is left.
+  useEffect(() => {
+    if (held || !canTurn) return;
+    setCycle(c => c + 1);
+    const timer = setTimeout(() => {
       const keys = JSON.parse(slideKeys) as string[];
+      setTurned(true);
       setActiveKey(key => keys[(Math.max(0,keys.indexOf(key??''))+1)%keys.length]);
     }, SLIDE_INTERVAL_MS);
-    return () => clearInterval(interval);
-  }, [paused, showingStartCard, slides.length, slideKeys]);
+    return () => clearTimeout(timer);
+  }, [held, canTurn, activeKey, slideKeys]);
 
   useEffect(() => {
     return () => {
@@ -76,6 +105,7 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
   }, []);
 
   function selectSlide(i: number) {
+    if (i !== activeIndex) setTurned(true);
     setActiveKey(slides[i].key);
     setPaused(true);
     if (resumeTimeoutRef.current) clearTimeout(resumeTimeoutRef.current);
@@ -83,12 +113,17 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
   }
 
   return (
-    <section ref={panelRef} className="front-panel front-home-panel front-events-panel">
-      <h2 className="section-title">{t('events.title')}</h2>
+    <section ref={panelRef} className="front-panel front-home-panel front-events-panel"
+      onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false); }}>
+      <div className="front-panel-head">
+        <h2 className="section-title">{t('events.title')}</h2>
+        {showHeaderLink && <Link prefetch={false} href="/schedule" className="front-panel-link">{t('events.schedule')}</Link>}
+      </div>
       {slides.length === 0 && <p className="hint">{t('events.none')}</p>}
       {/* Overlap the slides in one grid cell so the tallest caption reserves the space
           for every selection, including broadcasts with regional links. */}
-      <div className="front-events-slides">
+      <div className="front-events-slides" data-turned={turned ? '' : undefined}>
         {slides.map((slide, index) => {
           const current = index === activeIndex;
           const shopEnd = slide.event ? eventShopEnd(slide.event) : null;
@@ -123,22 +158,41 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
             </div>}
           </div>;
         })}
+        {/* From the first start of the timer, so the line never runs ahead of it before hydration. */}
+        {canTurn && cycle > 0 && <CarouselTimer key={cycle} ms={SLIDE_INTERVAL_MS} held={held} />}
       </div>
 
+      {/* The slides' index: a text tile per slide, its name over its status and dates, under
+          the poster at every width. The tiles choose a slide; the poster is the link. */}
       {slides.length > 1 && (
-        <div className="front-events-dots">
-          {slides.map((s, i) => (
-            <button
-              type="button"
-              key={s.key}
-              className={`front-events-dot${i === activeIndex ? ' active' : ''}`}
-              onClick={() => selectSlide(i)}
-              /* Stage availability remains in the name; colour marks only the selected slide. */
-              title={s.broadcast ? s.broadcast.primary.title : t(s.isUpcoming ? 'events.tip.upcoming' : clock >= s.event.end.getTime() ? 'events.tip.closed' : 'events.tip.open', { event: shownName(s.event) })}
-              aria-label={s.broadcast ? s.broadcast.primary.title : t(s.isUpcoming ? 'events.name.upcoming' : clock >= s.event.end.getTime() ? 'events.name.closed' : 'events.name.open', { event: shownName(s.event) })}
-              aria-current={i === activeIndex}
-            />
-          ))}
+        <div className="front-events-dots" onKeyDown={event => carouselKeys(event, selectSlide)}>
+          {slides.map((s, i) => {
+            const own = s.event ? official.event(s.event.name) : null;
+            const status = t(s.broadcast
+              ? (s.broadcast.primary.status === 'live' ? 'events.dot.onAir' : 'events.dot.broadcast')
+              : s.isUpcoming
+                ? 'events.dot.upcoming'
+                : clock >= s.event.end.getTime()
+                  ? 'events.dot.shopOnly'
+                  : 'events.dot.live');
+            return (
+              <button
+                type="button"
+                key={s.key}
+                className={`btn-bare front-events-dot${i === activeIndex ? ' active' : ''}`}
+                onClick={() => selectSlide(i)}
+                /* Availability is in the name and the status word, never the colour: teal marks only the selected slide. */
+                title={s.broadcast ? s.broadcast.primary.title : t(s.isUpcoming ? 'events.tip.upcoming' : clock >= s.event.end.getTime() ? 'events.tip.closed' : 'events.tip.open', { event: shownName(s.event) })}
+                aria-label={s.broadcast ? s.broadcast.primary.title : t(s.isUpcoming ? 'events.name.upcoming' : clock >= s.event.end.getTime() ? 'events.name.closed' : 'events.name.open', { event: shownName(s.event) })}
+                aria-current={i === activeIndex}
+              >
+                <span className="front-events-dot-body">
+                  <span className="front-events-dot-title" lang={own?.name ? official.lang : undefined}>{s.broadcast ? s.broadcast.primary.title : shownName(s.event)}</span>
+                  <span className="front-events-dot-meta">{s.broadcast ? status : `${status} · ${s.event.dateRange}`}</span>
+                </span>
+              </button>
+            );
+          })}
         </div>
       )}
       {startCard && <EventStartTimesDialog card={startCard} onClose={() => setStartCard(null)} />}

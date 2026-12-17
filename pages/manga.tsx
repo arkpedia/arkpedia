@@ -46,7 +46,7 @@ export default function MangaPage({ manga }: Props) {
       <main>
         <section className="op-section" aria-labelledby="manga-list">
           <h2 id="manga-list">{t('manga.list')} <span className="hint">{manga.length}</span></h2>
-          <ul className="directory-grid directory-grid-wide manga-grid">
+          <ul className="directory-grid manga-grid">
             {manga.map((comic) => {
               const title = record(comic.id, 'title', comic.title);
               const blurb = comic.description ? record(comic.id, 'description', comic.description) : null;

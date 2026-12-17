@@ -15,7 +15,7 @@ const DataDialog = dynamic(() => import('./DataDialog'), { ssr: false });
 const AvatarPicker = dynamic(() => import('./AvatarPicker'), { ssr: false });
 const CloudAccountPanel = dynamic(() => import('./CloudAccountPanel'), { ssr: false });
 type Action = 'import' | 'settings';
-const Context = createContext<{ open: (action: Action) => void; close:(extraQueryKeys?:readonly string[])=>Promise<boolean> }>({ open: () => {}, close:async()=>true });
+const Context = createContext<{ open: (action: Action) => void; close:(extraQueryKeys?:readonly string[])=>Promise<boolean>; /** Which overlay is open, if any. */ active: Action | null }>({ open: () => {}, close:async()=>true, active: null });
 export const useAccountActions = () => useContext(Context);
 
 /** Overlays keep their caller mounted, including its scroll, filters and music. */
@@ -87,7 +87,7 @@ export default function AccountActions({ children }: { children: ReactNode }) {
     const active = document.activeElement as HTMLElement | null;
     const menu = active?.closest('.action-popover');
     opener.current = menu ? [...document.querySelectorAll<HTMLElement>('[aria-controls]')].find(element => element.getAttribute('aria-controls') === menu.id) ?? active : active;
-    setError(null); setSettingsTab(onboarding ? 'saving' : 'profile'); setAction(value); }, close }}>
+    setError(null); setSettingsTab(onboarding ? 'saving' : 'profile'); setAction(value); }, close, active: action }}>
     {children}
     {!onboarding && action === 'import' && (localTables || loaded ? <ContentContext.Provider value={localTables ? release : loaded!.release}><ContentTablesContext.Provider value={localTables ? tables : loaded!.tables}><DataDialog onClose={close} /></ContentTablesContext.Provider></ContentContext.Provider> : <ImportDialog title={text('data.open')} onClose={close}><p role={error ? 'alert' : 'status'}>{notice(error) || text('actions.loading')}</p>{error && <button type="button" onClick={() => setAttempt(value => value + 1)}>{text('actions.retry')}</button>}</ImportDialog>)}
     {(onboarding || action === 'settings') && (sync.status === 'unavailable'

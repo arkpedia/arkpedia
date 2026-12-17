@@ -28,8 +28,9 @@ async function addToQueue(page: Page, scope: ReturnType<Page['locator']>, title:
 }
 
 test.beforeEach(async ({ page }) => {
-  // Endfield music on, its phone pop-up already seen: this is about queueing, not the setting.
-  await page.addInitScript(() => { localStorage.setItem('musicIncludeEndfield', 'true'); localStorage.setItem('musicEndfieldNoticeDismissed', 'true'); });
+  // Both games (the game choice's default), the Endfield phone pop-up already seen: this is about
+  // queueing, not the choice.
+  await page.addInitScript(() => { localStorage.setItem('musicEndfieldNoticeDismissed', 'true'); });
   await stubYouTube(page);
 });
 

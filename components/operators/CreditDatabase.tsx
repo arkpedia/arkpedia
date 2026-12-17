@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import CatalogueLink from '@/components/ui/CatalogueLink';
@@ -150,6 +150,8 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
   const credited = list.reduce((n, p) => n + p.entries.length, 0);
   const filtered = (Object.keys(QUERY) as (keyof typeof QUERY)[]).some(key => key !== 'sort' && query[key] !== QUERY[key]);
   const reset = () => change({ q: '', lang: 'all', credit: 'all', rarity: 'all', class: 'all', faction: 'all', server: 'all', letter: 'all' });
+  // The empty state's Reset goes with the press, so the keyboard goes on from the summary.
+  const summaryRef = useRef<HTMLParagraphElement>(null);
   const allShown = limit >= list.length;
 
   // The phone's Filters sheet (components/ui/FilterSheet): one chip per filter that is on.
@@ -253,26 +255,32 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
       />
       <main>
         <div ref={hold.ref} style={hold.style}>
-          <p className="hint credit-summary" aria-live="polite">
-            {list.length
-              ? text(filtered ? 'credits.summaryMatch' : 'credits.summary', { people: people$(list.length), credits: text('credits.operatorCredits', { count: credited }) })
-              : text(unnamed.length ? `credits.noneMatch.${role}` : `credits.noneMatchFilters.${role}`)}
-          </p>
+          <div className="credit-summary-bar">
+            <p ref={summaryRef} tabIndex={-1} className="hint credit-summary" aria-live="polite">
+              {list.length
+                ? text(filtered ? 'credits.summaryMatch' : 'credits.summary', { people: people$(list.length), credits: text('credits.operatorCredits', { count: credited }) })
+                : text(unnamed.length ? `credits.noneMatch.${role}` : `credits.noneMatchFilters.${role}`)}
+            </p>
+            {filtered && <span className="credit-chip">{text('credits.filteredView')}</span>}
+          </div>
+          {!list.length && !unnamed.length && filtered && <button type="button" className="ghost btn-sm" onClick={() => { reset(); summaryRef.current?.focus({ preventScroll: true }); }}>{text('credits.resetFilters')}</button>}
           {groups.map(group => (
             <section key={group.key} className="op-section credit-group" id={`credits-${group.key}`} aria-labelledby={`credits-${group.key}-h`}>
               <div className="credit-group-head">
                 <h2 id={`credits-${group.key}-h`}>{sort === 'count' ? text(`credits.band.${group.key as '20' | '10' | '5' | '2' | '1'}`) : groupLabel(group.key)}</h2>
-                <span className="hint">{people$(group.size)}</span>
+                <span className="credit-chip">{people$(group.size)}</span>
               </div>
               <ul className="directory-grid credit-people">
                 {group.people.map(person => (
-                  <li key={person.name} className="panel directory-card credit-person">
+                  <li key={person.name} className="credit-person">
                     <div className="credit-person-head">
                       <h3 className="entity-title entity-title-sm entity-title-name">{person.name}</h3>
                       <p className="hint credit-person-meta">
                         {person.entries.length === person.total ? operators$(person.total) : text('credits.someOf', { shown: person.entries.length, total: operators$(person.total) })}
-                        {voices ? ` · ${[...new Set(person.entries.flatMap(e => e.credits))].map(languageName).join(', ')}` : ''}
                       </p>
+                      {voices && <ul className="credit-person-langs" aria-label={text('credits.language')}>
+                        {[...new Set(person.entries.flatMap(e => e.credits))].map(language => <li key={language} className="credit-chip">{languageName(language)}</li>)}
+                      </ul>}
                     </div>
                     <ul className="credit-ops">{person.entries.map(tile)}</ul>
                   </li>
@@ -285,7 +293,7 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
             <section className="op-section credit-group credit-uncredited" id="credits-uncredited" aria-labelledby="credits-uncredited-h">
               <div className="credit-group-head">
                 <h2 id="credits-uncredited-h">{text('credits.uncredited')}</h2>
-                <span className="hint">{operators$(unnamed.length)}</span>
+                <span className="credit-chip">{operators$(unnamed.length)}</span>
               </div>
               <p className="hint credit-uncredited-note">{text(`credits.uncreditedNote.${role}`)}</p>
               <ul className="credit-ops">{unnamed.map(tile)}</ul>

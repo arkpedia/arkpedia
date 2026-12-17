@@ -8,6 +8,7 @@ import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import GameLinks, { GamesEyebrow } from '@/components/minigames/GameLinks';
+import GamePreview from '@/components/minigames/GamePreview';
 import PageHeader from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import SearchInput from '@/components/ui/SearchInput';
@@ -20,6 +21,7 @@ import common from '@/styles/games/minigames.module.css';
 import styles from '@/styles/games/stage-guesser.module.css';
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { useRecordEditorialText } from '@/lib/i18n/useRecordEditorialText';
 import { GAMES_TEXT } from '@/components/minigames/strings';
 
@@ -60,6 +62,17 @@ export default function StageGuesser({ catalogueUrl, groups, counts }: Props) {
   const visibleGroups = groups.filter((g) => normalizeAnswer(g.label).includes(normalizeAnswer(groupSearch)));
   const bySlug = useMemo(() => new Map(answers.map((answer) => [answer.slug, answer])), [answers]);
   const playing = round.status === 'playing';
+  /* The guess the reader just got wrong, whose entry flashes (motion.css, U7). Off once that
+     has played: on a phone the list is hidden while the keyboard is up, and showing it again
+     would flash every entry. */
+  const [freshWrong, setFreshWrong] = useState<string | null>(null);
+  useEffect(() => {
+    if (!freshWrong) return;
+    const timer = window.setTimeout(() => setFreshWrong(null), 450);
+    return () => window.clearTimeout(timer);
+  }, [freshWrong]);
+  /* The round's verdict once it is over, for its motion (styles/core/motion.css, U7). */
+  const verdict = playing ? undefined : round.status === 'won' ? 'won' : round.status === 'lost' ? 'lost' : 'revealed';
   const reason = !playing && target?.reason ? copy(target.slug, 'reason', target.reason) : null;
   const hintsShown = playing ? round.hints : STAGE_HINTS;
 
@@ -113,6 +126,8 @@ export default function StageGuesser({ catalogueUrl, groups, counts }: Props) {
     if (!target) return;
     const equivalent = bySlug.get(slug)?.mapKey === target.mapKey;
     const next = guessStage(round, equivalent ? target.slug : slug, target.slug);
+    const wrong = next.wrong.find((code) => !round.wrong.includes(code));
+    if (wrong && !reducedMotion()) setFreshWrong(wrong);
     if (next.status !== 'playing') setTyping(false);
     setRound(next);
     if ((next.hints > round.hints && round.hints === 0) || next.status !== 'playing') setMapView('image');
@@ -147,6 +162,7 @@ export default function StageGuesser({ catalogueUrl, groups, counts }: Props) {
             {loadError && <p role="alert">{text('stage.loadError')}</p>}
           </div>
           <aside className={styles.instructions} aria-labelledby="stage-rules-title">
+            <GamePreview game="stage" />
             <h3 id="stage-rules-title">{text('stage.howToPlay')}</h3>
             <p>{text('stage.rule1')}</p>
             <p>{text('stage.rule2')}</p>
@@ -155,14 +171,14 @@ export default function StageGuesser({ catalogueUrl, groups, counts }: Props) {
         </div>
       </section> : <section className={`${common.round} ${styles.round} ${typing && playing ? styles.typing : ''}`} ref={roundRef} tabIndex={-1} aria-label={text('stage.challenge')}>
         {typing && playing && <div className={styles.typingBar}><span>{text('stage.guessesLeft', { count: STAGE_MISTAKES - round.wrong.length })}</span><button type="button" className="ghost btn-sm" onMouseDown={(e) => e.preventDefault()} onClick={() => { document.getElementById('stage-answer')?.blur(); setTyping(false); }}>{text('stage.doneTyping')}</button></div>}
-        <div className={common.roundTop}><h2>{text(playing ? 'stage.which' : round.status === 'won' ? 'stage.identified' : 'stage.theAnswer')}</h2><span>{text('stage.round', { number: roundNumber, collection: collectionLabel(collection) })}</span></div>
+        <div className={common.roundTop}><h2 data-title-state={verdict ?? 'playing'}>{verdict === 'won' ? <span data-verdict-stamp="">{text('stage.identified')}</span> : text(playing ? 'stage.which' : 'stage.theAnswer')}</h2><span>{text('stage.round', { number: roundNumber, collection: collectionLabel(collection) })}</span></div>
         <div className={styles.layout}>
           <div className={styles.mapColumn}>
             <SegmentedControl className={styles.mapViews} label={text('stage.mapView')} value={mapView === 'image' && !mapFailed ? 'image' : 'layout'}
               options={[{ value: 'layout', label: text('stage.layout') }, { value: 'image', label: text('stage.hint.image'), disabled: mapFailed || hintsShown < 1 }]}
               onChange={setMapView} />
             <figure className={styles.mapFigure}>
-              <div className={`${styles.mapFrame} ${mapView === 'layout' || mapFailed ? styles.layoutFrame : ''}`}>
+              <div className={`${styles.mapFrame} ${mapView === 'layout' || mapFailed ? styles.layoutFrame : ''}`} data-verdict-glint={verdict}>
                 {mapView === 'image' && hintsShown >= 1 && !mapFailed
                   ? <Image key={target.slug} src={target.image} alt={playing ? text('stage.mapToIdentify') : text('stage.mapOf', { code: target.code, name: target.name })} fill sizes="(max-width: 800px) 100vw, 650px" onError={() => { setMapFailed(true); setMapView('layout'); }} />
                   : <StageLayoutMap layout={target.layout} selectedTile={selectedTile} onSelect={(index) => setSelectedTile(selectedTile === index ? null : index)} />}
@@ -180,12 +196,12 @@ export default function StageGuesser({ catalogueUrl, groups, counts }: Props) {
               </div>
               <StageAnswer key={roundNumber} stages={answers} onGuess={guess} onTypingChange={setTyping} mode={searchMode} onModeChange={setSearchMode} />
               <p className={styles.notice} role="status">{noticeText || text('stage.anyStage')}</p>
-              {round.wrong.length > 0 && <ul className={common.wrong} aria-label={text('feedback.incorrect')}>{round.wrong.map((slug) => <li key={slug}>{bySlug.get(slug)?.code}</li>)}</ul>}
+              {round.wrong.length > 0 && <ul className={common.wrong} aria-label={text('feedback.incorrect')}>{round.wrong.map((slug) => <li key={slug} data-wrong={slug === freshWrong || undefined}>{bySlug.get(slug)?.code}</li>)}</ul>}
               <div className={styles.hintControl}>
                 <button type="button" disabled={round.hints >= STAGE_HINTS} onClick={() => { setRound(revealStageHint(round)); if (round.hints === 0) setMapView('image'); setNotice({ key: 'stage.hintRevealed', hint: round.hints }); }}>{round.hints < STAGE_HINTS ? text('stage.revealHint', { hint: text(HINT_NAMES[round.hints]) }) : text('stage.allHints')}</button>
                 <small>{round.hints < STAGE_HINTS ? text('stage.unlocksAfter', { hint: text(HINT_NAMES[round.hints]), count: STAGE_HINT_AT[round.hints] }) : text('stage.bothHints')}</small>
               </div>
-            </> : <div className={styles.answer} role="status">
+            </> : <div className={styles.answer} role="status" data-round-verdict={verdict}>
               {notice?.key === 'stage.accepted' && <p>{noticeText}</p>}<strong className={styles.code}>{target.code}</strong><h3>{target.name}</h3>
               <p>{round.status === 'won' ? text('stage.found', { wrong: round.wrong.length, hints: round.hints }) : text(round.status === 'lost' ? 'stage.lost' : 'stage.revealed')}</p>
               <Link href={`/stages/browse?s=${encodeURIComponent(target.slug)}`} prefetch={false} className="btn">{text('stage.explore')}</Link>

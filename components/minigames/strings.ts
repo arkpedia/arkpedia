@@ -18,6 +18,8 @@ export const GAMES_TEXT = defineText('games', 'Games', {
   'hub.sub': 'Choose a game to get started.',
   'hub.choose': 'Choose a game',
   'hub.play': 'Play',
+  // A clip length in the Music Guesser's drawing on its hub card.
+  'hub.seconds': '{seconds}s',
   // Every game's eyebrow: {games} is the link back to the hub.
   'eyebrow': 'Rhodes Island // {games}',
   'eyebrow.games': 'Games',

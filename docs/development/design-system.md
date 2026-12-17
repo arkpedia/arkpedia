@@ -24,6 +24,24 @@ Consistency means that the same task has the same presentation and interaction. 
 not mean turning a chronological schedule, a stage map and a music queue into identical
 cards. Choose the pattern below first, then use its established primitives.
 
+### The game's own pictures first
+
+Whenever a game thing is named and its picture helps the reader find or tell it apart, show
+the game's own asset beside or instead of the words (maintainer rule, 2026-12-16): the
+portrait of an operator or outfit, the icon of a currency, item, class, faction or skill,
+an event's or banner's art. The skin plan's summary is the model: each shop's line shows the
+portraits of the outfits it is for, and every price carries the Originite Prime icon.
+
+- Use an asset we already publish, or add the game's file to its asset repository. Never
+  draw a stand-in, use an emoji or borrow a generic icon for something the game has drawn.
+- Prefer the small asset made for the size (a 180px portrait, not full artwork scaled down).
+- The words stay where they carry the fact: an amount keeps its unit, and a picture whose
+  name is not beside it is a control or has a title and an accessible name.
+- A picture that has not been published yet falls back to related art or leaves its place
+  empty; a broken-image mark never shows.
+- Leave it out where it adds nothing: one icon repeated down a column that already says
+  what it counts, or decoration that pushes the facts apart.
+
 ## Navigation and continuity
 
 Verified event entrances may use the original game animation fullscreen after an
@@ -96,7 +114,7 @@ across navigation and track changes until reopened, without pausing audio. The e
 and minimize tiles share one bottom-right position and square shape on every device.
 On phones the bottom row is Favourite, Block, volume and Stream-safe; secondary action icons change color only on hover and when active, with no frames or background fills; keyboard focus stays visible. The speaker toggles mute and restores the last audible volume. Volume has a speaker icon, with
 a brief, translucent percentage and speaker in the screen center, clear of playback controls and the touch point.
-More contains Add to playlist, Open on YouTube and the Data saver/Endfield settings; it omits controls already in the transport. Setting help floats without changing menu layout.
+More contains Add to playlist, Open on YouTube, the Data saver setting and the game choice (All · Arknights · Endfield); it omits controls already in the transport. Setting help floats without changing menu layout.
 Now Playing keeps artwork and track details in one stable column and reserves the lyrics area even for instrumental tracks, anchoring the visualizer at the same position.
 Now Playing stays in normal page flow: dragging the artwork does not slide a layer over Library. Use the explicit Back to Library control to change views. Track details grow with their content and scroll with the page.
 On phones the lyrics icon toggles a taller lyrics view between the site header and
@@ -133,8 +151,8 @@ background and stays below menus and dialogs. It also reserves anchor scroll cle
 | --- | --- | --- |
 | Page frame | 1040px maximum; 24px gutters; header and content share a left edge | `styles/core/shared.css` |
 | Page introduction | One h1, mono eyebrow, optional concise description, page controls below | `PageHeader` |
-| Type | Rajdhani for display and buttons; Inter for prose; JetBrains Mono for facts and labels | `_app.tsx` and shared tokens |
-| Hierarchy | Page title 30px desktop/24px phone; section 18px; card name normally 18px; metadata 10–13px | Global heading rules and `.entity-title` modifiers |
+| Type | Rajdhani for display and buttons; Inter for prose, labels and menus; JetBrains Mono for figures, dates, timers and codes. No text under 11px | `_app.tsx` and shared tokens |
+| Hierarchy | Page title fluid 30–36px, 26px on a phone; section 18px; card name normally 18px; metadata 11–13px | Global heading rules and `.entity-title` modifiers |
 | Spacing | Section gap 36px; heading-to-content 14px; card inset 12px; grid gap 12px | `--section-gap`, `--heading-gap`, `--card-inset` |
 | Shape | 2–4px radii, from tokens | `--radius`, `--radius-frame`, `--radius-control` |
 | Controls | One row height: 36px desktop, 40px at ≤720px; use the token rather than a literal | `--control-h`, shared primitives |
@@ -185,16 +203,19 @@ project or its game models rather than a generic site logo used as placeholder a
 Use `.directory-grid` and `.directory-card` from `styles/core/arkpedia-theme.css`.
 The grid fits three cards into the normal desktop frame and collapses as space requires;
 its minimum column width is capped by the available width, so narrow phones cannot overflow.
-Use `.directory-grid-wide` when the content genuinely needs a wider composition, as manga
-covers with their chapter links do. Features own the content layout inside each card.
+A page whose cards need more width sets its own column minimum after it, as `.manga-grid` does
+for a cover over its facts and chapter links. Features own the content layout inside each card.
 
 - Lead with the entity name; keep counts and language/category labels secondary.
 - Card names use `.entity-title.entity-title-sm.entity-title-name` (18px, original case).
 - Use the same surface, inset, radius and grid rhythm across directory families.
-- Show useful operator links immediately on artist and voice-actor cards. Retain alphabetic
+- Show useful operator links immediately on artist and voice-actor rows. Retain alphabetic
   grouping, search, filters and the complete credits; do not hide everything behind accordions.
 - A card that opens a record is one real button (`.btn-bare`) with `aria-haspopup="dialog"`,
   or a real link when it navigates. It may use `.lift`.
+- The Artists and Voice actors lists are open rows, not cards: `.directory-grid` in one column,
+  one creator to a row, the name and counts beside the operators, a `--line` rule between two
+  creators (`styles/operators/credits.css`).
 - A card containing independent operator links is a static grouping. Do not make the whole
   card another button or link, and do not lift it as if it could be pressed.
 - Picture/content cards have a transparent resting border. Interactive cards gain a teal edge
@@ -385,8 +406,13 @@ verification limits. Update these references when a new pattern is accepted.
 The desktop header and mobile drawer use `lib/nav/navLinks.ts`. Keep Database,
 Guides, Tools, Community, Extras, Schedule and About in the same order on both.
 Tools contains the planners, Reward Tracker, Gacha Simulator and Game Modes.
-About includes the Intro, which visitors can start or skip after their first homepage
-privacy choices. The guided steps cover Database, Tools, Guides and Schedule.
+There is no first-visit walkthrough: the Intro was removed on 2026-12-15, and a
+first-visit setup will replace it.
+
+Every page with the site's chrome ends in the shared footer
+(`components/layout/SiteFooter.tsx`): the fan-site note and links to About, Credits,
+Privacy, Cookies and the Endfield site. The Endfield site uses the same component
+with its own links.
 
 Site updates are written and previewed as drafts in Admin. Published updates appear
 on What's new. Select the major-update option for changes readers should see in a
@@ -404,6 +430,10 @@ below 960px to keep every menu readable. The mobile bar hides its clock and word
 still available in the navigation drawer. Settings owns Import / export and the
 Suzuran appearance toggle. The profile disclosure owns Profile, Pull history,
 Operators, Skins and Friends. Profile opens `/account`; Friends opens `/account?panel=friends` and currently supports manual exported-file imports only. Login appears only when this deployment supports providers.
+
+From 1280px with a fine pointer the search button shows the `/` key beside its magnifier. The key
+has only the room the menus leave: in a language whose menus fill the bar the button stays the
+plain 36px magnifier.
 
 `ActionPopover` is a non-modal disclosure of native links/buttons, with Tab,
 Escape, outside dismissal and route-change dismissal. It mounts inside a containing
@@ -435,7 +465,7 @@ Menu notification dots replace the chevron inside its reserved slot; reading upd
 must not change the About trigger width or shift neighbouring navigation.
 
 Header Settings and Profile reuse the main navigation's menu surface and item styles,
-including mono labels, 19px icons and active/hover states. They remain disclosures,
+including Inter 13px labels, 19px icons and active/hover states. They remain disclosures,
 not ARIA menus. Browser privacy choices live under About and Settings; optional
 analytics and external playback default to off. See privacy-review.md before release.
 

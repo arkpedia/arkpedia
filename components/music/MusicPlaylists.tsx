@@ -1,3 +1,4 @@
+import { useEditionHref } from '@/lib/edition/pageEdition';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -7,7 +8,7 @@ import StyledSelect from '@/components/ui/StyledSelect';
 import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
 import { downloadBlob } from '@/lib/ui/downloadBlob';
 import { MUSIC_FAVORITES_EVENT, MUSIC_FAVORITES_KEY } from '@/lib/music/musicFavorites';
-import { formatPlaylistFile, MAX_PLAYLIST_BYTES, mergePlaylists, MUSIC_PLAYLISTS_EVENT, MUSIC_PLAYLISTS_KEY, readPlaylists, validatePlaylists, writePlaylists, initializeFavoritesPlaylist, FAVORITES_PLAYLIST_ID, isFavoritesPlaylistName, playlistHref, type MusicPlaylist } from '@/lib/music/musicPlaylists';
+import { formatPlaylistFile, MAX_PLAYLIST_BYTES, MUSIC_PLAYLISTS_EVENT, MUSIC_PLAYLISTS_KEY, planPlaylistImport, readPlaylists, savePlaylists, validatePlaylists, initializeFavoritesPlaylist, FAVORITES_PLAYLIST_ID, isFavoritesPlaylistName, playlistHref, type MusicPlaylist } from '@/lib/music/musicPlaylists';
 import { parseMusicData } from '@/lib/music/musicData';
 import SongRow from './SongRow';
 import TransportIcon from './TransportIcons';
@@ -20,6 +21,7 @@ import { MUSIC_TEXT } from '@/components/music/strings';
 
 export default function MusicPlaylists({ songs, onClose }: { songs: { videoId: string; title: string }[]; onClose?: () => void }) {
   const text = useSiteText(MUSIC_TEXT);
+  const pageHref = useEditionHref();
   /** Favourites is kept under its English name; the reader's own playlists keep theirs. */
   const playlistName = (playlist: MusicPlaylist) => (playlist.id === FAVORITES_PLAYLIST_ID ? text('nav.favourites') : playlist.name);
   const player = useMusicPlayer();
@@ -56,10 +58,8 @@ export default function MusicPlaylists({ songs, onClose }: { songs: { videoId: s
       return false;
     }
     try {
-      writePlaylists(window.localStorage, next);
-      window.dispatchEvent(new Event(MUSIC_FAVORITES_EVENT));
+      savePlaylists(window.localStorage, next);
       setUndo(playlists);
-      window.dispatchEvent(new Event(MUSIC_PLAYLISTS_EVENT));
       setNote(message);
       return true;
     } catch {
@@ -76,7 +76,7 @@ export default function MusicPlaylists({ songs, onClose }: { songs: { videoId: s
     const next = { id: crypto.randomUUID(), name: title, tracks };
     if (store([...playlists, next], { key: 'playlists.savedNamed', params: { name: title } })) { setSelected(next.id); setName(''); }
   }
-  function close() { setOpen(false); trigger.current?.focus(); onClose?.(); }
+  function close() { setOpen(false); trigger.current?.focus({ preventScroll: true }); onClose?.(); }
   async function importFile(input: File | undefined) {
     if (!input) return;
     setBusy(true);
@@ -84,11 +84,7 @@ export default function MusicPlaylists({ songs, onClose }: { songs: { videoId: s
       if (input.size > MAX_PLAYLIST_BYTES) throw new SaidError('tooLarge', 'Choose a playlist file smaller than 2 MB.');
       const imported = parseMusicData(await input.text());
       // Read again after the asynchronous file read so an import cannot overwrite a newer tab's save.
-      const latest = readPlaylists(window.localStorage);
-      if (imported.favorites) {
-        latest[0] = { ...latest[0], tracks: [...new Set([...latest[0].tracks, ...imported.favorites])] };
-      }
-      const merged = mergePlaylists(latest, imported.playlists, () => crypto.randomUUID());
+      const merged = planPlaylistImport(readPlaylists(window.localStorage), imported.playlists, imported.favorites ?? undefined, () => crypto.randomUUID());
       validatePlaylists(merged.playlists);
       if (!merged.added && !imported.favorites) setNote({ key: 'playlists.alreadySaved' });
       else store(merged.playlists, merged.added ? { key: 'playlists.imported', params: { count: merged.added } } : { key: 'playlists.importedFavourites' });
@@ -100,8 +96,8 @@ export default function MusicPlaylists({ songs, onClose }: { songs: { videoId: s
     setBusy(true);
     try {
       const count = await player.playPlaylist(all ? null : chosen.tracks, all ? undefined : { name: chosen.name, ...(chosen.id === FAVORITES_PLAYLIST_ID ? { kind: 'favourites' as const } : {}), href: playlistHref(chosen.id), playlistId: chosen.id }, selectedId);
-      setNote(!count ? { key: 'playlists.nothingPlayable' } : all ? { key: 'playlists.playingAll' }
-        : { key: count < chosen.tracks.length ? 'playlists.playingSkipped' : 'playlists.playing', params: { name: playlistName(chosen) } });
+      setNote(!count ? { key: 'playlists.noneToPlay' } : all ? { key: 'playlists.playingAll' }
+        : { key: count < chosen.tracks.length ? 'playlists.skippedSongs' : 'playlists.playing', params: { name: playlistName(chosen) } });
     } catch { setNote({ key: 'playlists.catalogueFailed' }); }
     finally { setBusy(false); }
   }
@@ -115,7 +111,7 @@ export default function MusicPlaylists({ songs, onClose }: { songs: { videoId: s
     <button ref={trigger} type="button" className="music-workspace-link" onClick={() => setOpen(true)}><TransportIcon name="list" />{text('playlists.open')}</button>
     <div className="music-playlist-shortcuts">
       {playlists.filter(playlist => playlist.id !== FAVORITES_PLAYLIST_ID).slice(0, 6).map(playlist => (
-        <Link key={playlist.id} className="music-workspace-link" title={playlist.name} href={playlistHref(playlist.id)} scroll={false}>
+        <Link key={playlist.id} className="music-workspace-link" title={playlist.name} href={pageHref(playlistHref(playlist.id))} scroll={false}>
           <TransportIcon name="note" /><span>{playlist.name}</span>
         </Link>
       ))}

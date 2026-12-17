@@ -45,3 +45,38 @@
 .disclosure > summary:hover { border-color: var(--teal); color: var(--teal); }
 @media (max-width: 480px) { .panel { padding: 18px; } }
 @media (prefers-reduced-motion: reduce) { .page * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+/* A won round's marks, at rest (styles/core/motion.css, U7). The answer's art carries a
+   shutter (::after, the panel's ground lit along the edge that uncovers) and an answer card a glint
+   (::before, over the host's own pictures), both parked out of sight so only their
+   animations show them, inside a host that clips them and keeps its box. The verdict's words, and a wrong guess's mark, are
+   inline blocks so they can be stamped. */
+.page [data-verdict-art],
+.page [data-verdict-glint] { position: relative; overflow: hidden; isolation: isolate; }
+:global(:root[data-theme="light"]) .page [data-verdict-glint] { --verdict-glint: color-mix(in srgb, var(--teal) 28%, transparent); }
+.page [data-verdict-art] { display: block; }
+.page [data-verdict-art]::after {
+  content: '';
+  position: absolute;
+  inset: 0 -20%;
+  pointer-events: none;
+  background: var(--panel-grad);
+  box-shadow: -2px 0 0 color-mix(in srgb, var(--text-bright) 60%, transparent);
+  transform: translateX(115%) skewX(-12deg);
+  opacity: 0;
+}
+.page [data-verdict-glint]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  /* Near-white on the dark panel; on the light theme's white panel a dark band read as a
+     shadow, so it is a teal sheen there, the won verdict's own colour. */
+  background: linear-gradient(100deg, transparent 30%, var(--verdict-glint, color-mix(in srgb, var(--text-bright) 16%, transparent)) 50%, transparent 70%);
+  transform: translateX(-120%);
+  opacity: 0;
+}
+.page :is([data-verdict-stamp], [data-wrong-mark]) { display: inline-block; }
+/* A wrong guess's mark grows from its right, so it never reaches past the end of its row
+   (the Operator Guesser's list scrolls, and would show a scrollbar). */
+.page [data-wrong-mark] { transform-origin: right center; }

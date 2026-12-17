@@ -6,9 +6,11 @@ import { PULL_PLAN_KEY, parsePullPlan } from '@/lib/pulls/plan';
 import { PAST_PROGRESS_KEY, parsePastProgress } from '@/lib/pulls/pastProgress';
 import { SETTINGS_KEY, parseSettings } from '@/lib/settings/siteSettings';
 import { CLOUD_RESTORED_EVENT } from './events';
-import { THEME_COLOR } from '@/lib/nav/themeColor';
+import { EDITION_COLOR } from '@/lib/edition/pageDocument';
 import { PULL_ARCHIVE_KEY } from '@/lib/account/pullArchive';
 import { SaidError } from '@/lib/i18n/said';
+import { MUSIC_GAMES_KEY, parseMusicGames } from '@/lib/music/songFilter';
+import { forgetHandoversTaken, replacesHandoverLists } from '@/lib/music/musicHandover';
 
 /** Why a save could not be read or sent, by kind (the account page words each: components/account). */
 export type CloudDataKind = 'save.nested' | 'save.credentials' | 'save.invalidReward' | 'save.invalid' | 'save.tooLarge' | 'save.unsupportedField' | 'save.gamePermission' | 'save.personalPermission' | 'save.invalidSection' | 'save.unreadable';
@@ -26,10 +28,15 @@ const preferences: Record<string, (v: unknown) => boolean> = {
   arkpediaMusicAutoplay: v => typeof v === 'boolean',
   musicVolume: v => typeof v === 'number' && v >= 0 && v <= 100,
   arkpediaMusicDataSaver: v => typeof v === 'boolean',
+  // Read by nothing since the game choice replaced it (2026-12-15); kept so snapshots that hold
+  // it still validate, here and on the server, which re-validates a stored save on every update.
   musicIncludeEndfield: v => typeof v === 'boolean',
+  [MUSIC_GAMES_KEY]: v => parseMusicGames(v) !== null,
   musicExcludeCopyrighted: v => typeof v === 'boolean',
 };
 export const CLOUD_KEYS = [...new Set([...BACKUP_STORES.map(s => s.key).filter(key => key !== PULL_ARCHIVE_KEY), ...Object.keys(preferences)])];
+/** Preferences the site stores as a bare string, not JSON: read and written as they are. */
+const PLAIN_STRINGS = new Set(['theme', 'arkpedia-site-server', MUSIC_GAMES_KEY]);
 const starting = ['startingElite', 'startingLevel', 'startingSkillLevel', 'startingMasteryLevels', 'startingModuleStages'];
 
 function object(value: unknown): value is Record<string, unknown> {
@@ -123,7 +130,7 @@ export function collectCloudData(storage: Pick<Storage, 'getItem'>, gameSync: bo
     }
     catch {
       // Several existing preferences use plain localStorage strings.
-      if (key === 'theme' || key === 'arkpedia-site-server') data[key] = raw;
+      if (PLAIN_STRINGS.has(key)) data[key] = raw;
       else throw new CloudDataError('save.unreadable', 'A browser save could not be read. Export your data before syncing.');
     }
   }
@@ -146,7 +153,7 @@ export function restoreCloudData(data: CloudData, gameSync: boolean, storage: St
   for (const key of keys) {
     if (!Object.hasOwn(valid, key)) continue;
     const store = BACKUP_STORES.find(s => s.key === key);
-    backup.stores.push({ key, label: key, raw: key === 'theme' || key === 'arkpedia-site-server' ? String(valid[key]) : JSON.stringify(valid[key]), event: store?.event ?? null });
+    backup.stores.push({ key, label: key, raw: PLAIN_STRINGS.has(key) ? String(valid[key]) : JSON.stringify(valid[key]), event: store?.event ?? null });
   }
   try {
     for (const key of keys) storage.removeItem(key);
@@ -155,6 +162,9 @@ export function restoreCloudData(data: CloudData, gameSync: boolean, storage: St
     for (const [key, raw] of previous) { if (raw === null) storage.removeItem(key); else storage.setItem(key, raw); }
     throw error;
   }
+  // The music lists were replaced, or removed when the copy has none: the Endfield hand-over's
+  // taken payloads no longer stand for what is here (applyBackup does this only for stores written).
+  if (replacesHandoverLists(keys)) forgetHandoversTaken(storage);
   if (typeof window !== 'undefined' && storage === window.localStorage) {
     // Include deleted sections: consumers must read the new empty/default value too.
     for (const key of keys) window.dispatchEvent(new StorageEvent('storage', { key, storageArea: window.localStorage }));
@@ -162,7 +172,7 @@ export function restoreCloudData(data: CloudData, gameSync: boolean, storage: St
     const theme = storage.getItem('theme') === 'light' ? 'light' : 'dark';
     if (theme === 'light') document.documentElement.setAttribute('data-theme', theme);
     else document.documentElement.removeAttribute('data-theme');
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[theme]);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', EDITION_COLOR[document.documentElement.dataset.edition === 'endfield' ? 'endfield' : 'arknights'][theme]);
     window.dispatchEvent(new Event(CLOUD_RESTORED_EVENT));
   }
 }

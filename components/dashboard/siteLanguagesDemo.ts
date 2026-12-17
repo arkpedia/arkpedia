@@ -78,8 +78,10 @@ export function createSiteLanguagesDemo(load: (code: string) => Promise<Record<s
     store('ko', await starter('ko'));
     create('fr', 'French', 'Français', 'hidden');
     const french = await starter('fr');
-    store('fr', french.filter((_, index) => index % 6 !== 5).map((edit, index) => ({ ...edit, reviewed: index % 4 === 0 })));
-    text.set('fr', (text.get('fr') ?? []).map(row => (row.key === 'chrome:home' || row.key === 'chrome:account.mine' ? { ...row, sourceHash: 'earlier' } : row)));
+    // Every sixth string is missing, but never the two outdated ones: their place in the list moves as text is added.
+    const changed = new Set(['chrome:home', 'chrome:account.mine']);
+    store('fr', french.filter((edit, index) => index % 6 !== 5 || changed.has(edit.key)).map((edit, index) => ({ ...edit, reviewed: index % 4 === 0 })));
+    text.set('fr', (text.get('fr') ?? []).map(row => (changed.has(row.key) ? { ...row, sourceHash: 'earlier' } : row)));
   })();
 
   const refuse = (error: string, status: number) => Response.json({ error }, { status });

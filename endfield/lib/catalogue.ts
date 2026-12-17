@@ -1,7 +1,8 @@
 import data from '@/data/endfield-tier-list.json';
 import { encodeAssetPath } from '@/lib/assets/assetUrl';
 import { isEndfieldDetails } from '@/lib/tier-list/endfieldPreview';
-import { operatorSlug, type Operator } from './operators';
+import type { Face } from './calendar';
+import { operatorPath, operatorSlug, type Operator } from './operators';
 
 // Build input only. Share the combat contract with both of Arkpedia's existing makers.
 export function readOperators(): Operator[] {
@@ -15,6 +16,12 @@ export function readOperators(): Operator[] {
     used.add(slug);
     return { id, name, rarity, image: encodeAssetPath(image), details };
   });
+}
+
+/** The operators by id, as a banner or the calendar draws one. */
+export function readFaces(): Record<string, Face> {
+  return Object.fromEntries(readOperators().map(({ id, name, rarity, image, details }) =>
+    [id, { name, href: operatorPath(name), image, rarity, profession: details.profession, element: details.element }]));
 }
 
 export function storyPath(id: string) {

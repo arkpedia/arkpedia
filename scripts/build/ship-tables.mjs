@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const SHIPPED = ['event-rewards.json','event-stores.json','event-videos.json','regional-schedules.json','community-operator-catalogue.json','community-stage-catalogue.json','community-poll-catalogue.json','account-catalogue.json','tier-list-catalogue.json','pull-sources.json','pull-first-clears.json','headhunting_banners.json','operator-translations.json','combat-keywords.json','combat-keyword-supplement.json','base-skill-glossary.json','color-palettes.json','game-terms.json','permanent-rewards.json'];
+export const SHIPPED = ['event-rewards.json','event-stores.json','event-videos.json','regional-schedules.json','community-operator-catalogue.json','community-stage-catalogue.json','community-poll-catalogue.json','account-catalogue.json','tier-list-catalogue.json','pull-sources.json','pull-first-clears.json','headhunting_banners.json','operator-translations.json','combat-keywords.json','combat-keyword-supplement.json','base-skill-glossary.json','color-palettes.json','game-terms.json','permanent-rewards.json','free-rewards.json','dps-enemy-presets.json'];
 
 /** Tables a data pin may predate: shipped when data/ holds them. */
 export const OPTIONAL = new Set(['game-terms.json']);

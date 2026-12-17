@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { clearUpcoming, currentPosition, displayOrder, placeSong, queuedRun, restoreAround, type QueueState } from '../../lib/music/queueOps';
+import { clearUpcoming, currentPosition, displayOrder, nextQueueStep, placeSong, queuedRun, restoreAround, type QueueState } from '../../lib/music/queueOps';
 
 type Song = { id: string };
 const songs = (...ids: string[]): Song[] => ids.map(id => ({ id }));
@@ -90,4 +90,29 @@ test('Clear queue keeps only the playing song, and Undo plays on from it in the 
   assert.deepEqual(ids(outside), ['a', 'x', 'b', 'c']);
   assert.equal(current(outside), 'x');
   assert.equal(outside.queued.has('x'), false);
+});
+
+test('Next: the next song in play order, a queued song while autoplay plays, the first under Repeat all', () => {
+  const queue = songs('a', 'b', 'c');
+  const none = { autoplaying: false, queued: new Set<string>(), repeatAll: false };
+  assert.deepEqual(nextQueueStep(queue, null, 'a', none), { index: 1, position: 1 });
+  assert.deepEqual(nextQueueStep(queue, [2, 0, 1], 'c', none), { index: 0, position: 1 });
+  assert.equal(nextQueueStep(queue, null, 'c', none), undefined);
+  assert.deepEqual(nextQueueStep(queue, null, 'c', { ...none, repeatAll: true }), { index: 0, position: 0 });
+  // An autoplay song is not in the queue: only what the reader queued comes next.
+  assert.deepEqual(nextQueueStep(queue, [2, 0, 1], 'zz', { ...none, autoplaying: true, queued: new Set(['b']) }), { index: 1, position: 2 });
+  assert.equal(nextQueueStep(queue, [2, 0, 1], 'zz', { ...none, autoplaying: true }), undefined);
+});
+
+// A game choice that left nothing in a shuffled queue while autoplay played once kept the longer
+// queue's shuffle order, and reading its first index's song threw while rendering: the whole site
+// went blank (2026-12-15). The provider now empties the order with the queue; Next never reads a
+// song the queue does not have.
+test('Next never reads past the queue: an order kept from a longer queue finds nothing', () => {
+  const stale = [3, 0, 2, 1];
+  for (const repeatAll of [false, true]) {
+    assert.equal(nextQueueStep([], stale, 'zz', { autoplaying: true, queued: new Set(['a']), repeatAll }), undefined);
+    assert.equal(nextQueueStep([], stale, 'zz', { autoplaying: false, queued: new Set(), repeatAll }), undefined);
+  }
+  assert.deepEqual(nextQueueStep(songs('a'), stale, 'zz', { autoplaying: true, queued: new Set(['a']), repeatAll: false }), { index: 0, position: 1 });
 });

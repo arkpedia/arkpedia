@@ -152,3 +152,15 @@ test('a row\'s icon actions show their name on hover and on keyboard focus', asy
   await expect(playNext).toBeFocused();
   expect(await tip(playNext)).toEqual({ text: 'Play next', visible: true });
 });
+
+test('library arrow navigation moves focus without starting playback', async ({ page }) => {
+  await stubYouTube(page);
+  await page.goto('/music?view=library');
+  const tracks = page.locator('.music-workspace-content .music-song-row-main:enabled');
+  await expect(tracks.nth(1)).toBeVisible();
+  await tracks.first().press('ArrowDown');
+  await expect(tracks.nth(1)).toBeFocused();
+  await tracks.nth(1).press('ArrowUp');
+  await expect(tracks.first()).toBeFocused();
+  await expect(page.locator('.music-song-row.active')).toHaveCount(0);
+});

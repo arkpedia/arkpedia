@@ -14,6 +14,8 @@ import path from 'node:path';
 // with every release. Prefer moving growing tables to static files. The maintainer
 // approved a 20.00 MB budget on 2026-12-07 (raised from 18.25 MB);
 // keep the guard and browser-only dependency exclusions in place.
+// 19.99 MB on 2026-12-15; free-rewards.json (0.79 MB) and dps-enemy-presets.json (0.45 MB) then
+// moved to the static files too.
 const BUDGET_BYTES = 20_000_000;
 /** Browser-only packages: next.config.js keeps them out of the server build. */
 const BROWSER_ONLY = [/\/node_modules\/libcurl\.js\//];

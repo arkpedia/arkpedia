@@ -335,7 +335,6 @@ export const STAGES_TEXT = defineText('stages', 'Stages', {
   'content.search': 'Search these stages',
   'content.searchPlaceholder': 'Search this event by stage code or name...',
   'content.matched': '{count} of {total}',
-  'content.available': '{forms} available',
   // How many fights sit behind an Integrated Strategies node's card.
   'content.setups': '{count} setups',
   'content.none': 'No stage in this one matches that.',
@@ -349,6 +348,8 @@ export const STAGES_TEXT = defineText('stages', 'Stages', {
   'count.season': '{count} {count, plural, one {season} other {seasons}}',
   'count.week': '{count} {count, plural, one {week} other {weeks}}',
   'count.operation': '{count} {count, plural, one {operation} other {operations}}',
+  // The code the game files a content under, leading a card's facts line ("CF · 22 stages").
+  'meta.code': '{code} · ',
 
   // Long-Term Exploration.
   'explore.title': 'Long-Term Exploration',
@@ -356,7 +357,6 @@ export const STAGES_TEXT = defineText('stages', 'Stages', {
   'explore.eyebrow': 'Rhodes Island // Permanent modes',
   'explore.heading': 'Long-Term Exploration',
   'explore.sub': 'The two modes that are always open: every Integrated Strategies theme, and every season of Reclamation Algorithm.',
-  'explore.current': 'Current',
 
   // Regular Tasks.
   'regular.title': 'Regular Tasks',
@@ -365,15 +365,14 @@ export const STAGES_TEXT = defineText('stages', 'Stages', {
   'regular.heading': 'Regular Tasks',
   'regular.sub': 'The two modes that never close and never stay the same: Annihilation rotates its map, Stationary Security Service runs seasons.',
   'regular.annihilation': 'Annihilation Operation',
-  'regular.rotatingNow': 'Rotating now',
-  'regular.lastRotation': 'Last rotation',
   'regular.until': 'until {date} · {weeks} left',
   'regular.ranUntil': 'ran until {date}',
   'regular.openMap': 'Open the map',
   'regular.everyZone': 'Every zone',
   'regular.sss': 'Stationary Security Service',
-  'regular.seasonNow': 'Season now · #{number}',
-  'regular.lastSeason': 'Last season · #{number}',
+  'regular.seasonNumber': '#{number} · ',
+  // A tower card's facts: new or brought back, then its size.
+  'regular.towerMeta': '{tag} · {stages}',
   'regular.rerun': 'Re-run',
   'regular.new': 'New',
   'regular.everyTower': 'Every tower',
@@ -402,7 +401,6 @@ export const STAGES_TEXT = defineText('stages', 'Stages', {
   'seasonal.listJoin': ', ',
   'seasonal.listLast': '{rest} and {last}',
   'seasonal.cc': 'Contingency Contract',
-  'seasonal.latest': 'Latest',
 
   // Supplies.
   'supplies.title': 'Supplies',
@@ -417,7 +415,8 @@ export const STAGES_TEXT = defineText('stages', 'Stages', {
   'supplies.alwaysOpen': 'Always open.',
   'supplies.openOn': 'Open on {days}',
   'supplies.daysJoin': '/',
-  'supplies.sanity': ' · {min}-{max} sanity',
+  // A no-break hyphen and space keep "10-30 sanity" in one piece when the facts line wraps.
+  'supplies.sanity': ' · {min}\u2011{max}\u00a0sanity',
   'weekdayShort.Monday': 'Mon',
   'weekdayShort.Tuesday': 'Tue',
   'weekdayShort.Wednesday': 'Wed',
@@ -438,6 +437,7 @@ export const STAGES_TEXT = defineText('stages', 'Stages', {
   'home.description': 'The Arknights Terminal: the main story, events, permanent modes and what is open right now.',
   'home.eyebrow': 'Rhodes Island // Operations board',
   'home.heading': 'Terminal',
+  'home.openOperation': 'Open operation',
   'home.nowOpen': 'Now Open',
   'home.mostRecent': 'Most Recent',
   'home.noWindow': 'No event in the dataset carries a run window.',
@@ -445,11 +445,8 @@ export const STAGES_TEXT = defineText('stages', 'Stages', {
   'home.daysShort': '{count}d',
   'home.exploration': 'Long-Term Exploration',
   'home.allThemes': 'All themes and seasons',
-  'home.leadOpen': 'Open now',
-  'home.leadRecent': 'Most recent',
-  'home.leadOpenCoded': '{code} · Open now',
-  'home.leadRecentCoded': '{code} · Most recent',
   'home.daysLeft': ' · {count} days left',
   'home.ranUntil': ' · ran until {date}',
-  'home.modeMeta': '{count} · {stages}',
+  // The space before each dot does not break, so a wrapped line never opens on one.
+  'home.modeMeta': '{mode}\u00a0· {count}\u00a0· {stages}',
 });

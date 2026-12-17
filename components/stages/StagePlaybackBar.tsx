@@ -20,6 +20,7 @@ export default function StagePlaybackBar({
   playing,
   rate,
   markers,
+  hit,
   onTogglePlay,
   onScrub,
   onRate,
@@ -29,6 +30,8 @@ export default function StagePlaybackBar({
   playing: boolean;
   rate: number;
   markers: readonly TimelineMarker[];
+  /** The boss tick to flash, at its marker's time, while a boss arrives in play (motion.css, U7). */
+  hit?: { at: number; turn: 'a' | 'b' } | null;
   onTogglePlay: () => void;
   onScrub: (next: number) => void;
   onRate: (next: number) => void;
@@ -81,6 +84,7 @@ export default function StagePlaybackBar({
                 key={`${marker.at}-${marker.kind}`}
                 className={styles.waveTick}
                 data-kind={marker.kind}
+                data-hit={hit && marker.kind === 'boss' && marker.at === hit.at ? hit.turn : undefined}
                 style={{ left: `${pct}%` }}
               />
             );

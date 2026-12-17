@@ -36,6 +36,7 @@ import { SKIN_PLAN_EVENT, SKIN_PLAN_KEY, parseSkinPlan } from '@/lib/skins/skinP
 import { MUSIC_FAVORITES_EVENT, MUSIC_FAVORITES_KEY } from '@/lib/music/musicFavorites';
 
 import { MUSIC_PLAYLISTS_KEY, MUSIC_PLAYLISTS_EVENT, validatePlaylists } from '@/lib/music/musicPlaylists';
+import { forgetHandoversTaken, replacesHandoverLists } from '@/lib/music/musicHandover';
 import { STORY_PROGRESS_EVENT, STORY_PROGRESS_KEY, parseStoryProgress } from '@/lib/story/storyProgress';
 import { PULL_ARCHIVE_KEY, PULL_ARCHIVE_EVENT, parsePullArchives } from './pullArchive';
 
@@ -151,7 +152,8 @@ export function parseBackup(text: string): ParsedBackup | null | 'invalid' {
 }
 
 /** Write a parsed backup into this browser, store by store, then tell this tab's listeners,
- *  each event once. */
+ *  each event once. Music lists written this way replace the ones the Endfield site's hand-over
+ *  added, so the hand-over forgets it took them (lib/music/musicHandover.ts). */
 export function applyBackup(backup: ParsedBackup, storage: Pick<Storage, 'setItem'> & Partial<Pick<Storage, 'getItem' | 'removeItem'>> = window.localStorage,
   target: Pick<EventTarget, 'dispatchEvent'> | null = typeof window === 'undefined' ? null : window): void {
   const previous = storage.getItem && storage.removeItem ? backup.stores.map(store => ({ key: store.key, raw: storage.getItem!(store.key) })) : null;
@@ -164,5 +166,6 @@ export function applyBackup(backup: ParsedBackup, storage: Pick<Storage, 'setIte
     }
     throw error;
   }
+  if (replacesHandoverLists(backup.stores.map(store => store.key))) forgetHandoversTaken(storage);
   for (const event of new Set(backup.stores.flatMap((store) => (store.event ? [store.event] : [])))) target?.dispatchEvent(new Event(event));
 }

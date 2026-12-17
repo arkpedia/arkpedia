@@ -28,7 +28,7 @@ export default function ImportDialog({ title, titleLang, publishedTranslation, c
        picked (a dialog with no header controls) keeps its focus. */
     if (dialog?.querySelector('header')?.contains(document.activeElement)) dialog.focus({ preventScroll: true });
     document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = overflow; previous?.focus(); };
+    return () => { document.body.style.overflow = overflow; previous?.focus({ preventScroll: true }); };
   }, []);
   return (
     <dialog ref={ref} tabIndex={-1} data-published-translation={publishedTranslation || undefined} className={`account-dialog${className ? ` ${className}` : ''}`} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); event.stopPropagation(); if (dismissible) onClose(); }} onClick={(event) => {

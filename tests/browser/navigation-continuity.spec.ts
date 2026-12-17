@@ -10,8 +10,10 @@ test('browsing the roster only loads the operator the reader activates', async (
   });
   await page.goto('/operators');
   const cards = page.locator('a.roster-card');
-  const chosen = cards.nth(2);
-  const href = await chosen.getAttribute('href');
+  const href = await cards.nth(2).getAttribute('href');
+  // That card itself, not "the third card": an operator whose release the reader's clock
+  // reaches can join the roster after load and move which card is third.
+  const chosen = page.locator(`a.roster-card[href="${href}"]`);
   await cards.first().hover();
   await cards.nth(1).dispatchEvent('touchstart');
   await chosen.focus();

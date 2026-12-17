@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { GetStaticProps } from 'next';
+import { usePageEdition, useEditionHref } from '@/lib/edition/pageEdition';
 import PageMeta from '@/components/layout/PageMeta';
 import PageHeader from '@/components/ui/PageHeader';
 import TierListMaker from '@/components/community/TierListMaker';
@@ -11,13 +12,16 @@ interface Props { catalogue: TierCatalogue }
 
 export default function TierListPage({ catalogue }: Props) {
   const T = useTierListStrings();
-  const [game, setGame] = useState<TierGame>('arknights');
-  const endfield = game === 'endfield';
+  const edition = usePageEdition(), pageHref = useEditionHref();
+  const [game, setGame] = useState<TierGame>(edition);
+  // Arkpedia Endfield's own page is in its colours already.
+  const endfield = edition === 'arknights' && game === 'endfield';
+  const { sub, description } = edition === 'endfield' ? { ...T, ...T.endfield } : T;
   return <>
-    <PageMeta title={T.title} description={T.description} path="/polls/tier-list" />
-    <PageHeader slim className={endfield ? 'endfield-poll' : undefined} eyebrow={makerEyebrow(T.eyebrow, game)} title={T.title} sub={T.sub} />
+    <PageMeta title={T.title} description={description} path={pageHref('/polls/tier-list')} />
+    <PageHeader slim className={endfield ? 'endfield-poll' : undefined} eyebrow={makerEyebrow(T.eyebrow, game)} title={T.title} sub={sub} />
     <main className={endfield ? 'endfield-poll' : undefined} data-maker-theme="">
-      <TierListMaker catalogue={catalogue} onGameChange={setGame} />
+      <TierListMaker catalogue={catalogue} edition={edition} onGameChange={setGame} />
     </main>
   </>;
 }

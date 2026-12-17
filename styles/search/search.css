@@ -83,8 +83,8 @@
   margin-top: 10px;
   padding-top: 8px;
   border-top: 1px solid var(--line-soft);
-  font: 500 10px/1 var(--font-mono);
-  letter-spacing: 0.08em;
+  font: 600 11px/1 var(--font-body);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-faint);
 }
@@ -114,9 +114,16 @@
   border-radius: 6px;
   object-fit: cover;
 }
+/* No picture: the kind's two letters on the same 32px tile. */
 .site-search-art-blank {
-  display: block;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 1px solid var(--line-soft);
   background: var(--panel-2);
+  font: 600 11px/1 var(--font-body);
+  letter-spacing: 0.06em;
+  color: var(--text-faint);
 }
 .site-search-text {
   display: flex;
@@ -130,17 +137,35 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.site-search-title { font-size: 13px; line-height: 17px; }
+.site-search-title { font-size: 13px; font-weight: 500; line-height: 17px; }
 .site-search-sub { font-size: 11px; line-height: 15px; color: var(--text-faint); }
 .site-search-kind {
   flex-shrink: 0;
-  font: 500 10px/1 var(--font-mono);
-  letter-spacing: 0.1em;
+  padding: 3px 7px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  font: 600 11px/1 var(--font-body);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-faint);
+  white-space: nowrap;
+  color: var(--text-dim);
+}
+/* On a phone the chip leaves a name too little room for one line: the name takes a second, and
+   a two-word kind folds ("Voice actor"; Endfield holds "story art" together, so its longest is
+   two lines as well). */
+@media (max-width: 720px) {
+  :is(.site-search-title, .site-search-sub) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .site-search-kind { width: min-content; line-height: 1.2; text-align: center; white-space: normal; overflow-wrap: normal; }
 }
 .site-search-more {
-  font: 500 12px/1.3 var(--font-mono);
+  font: 500 12px/1.3 var(--font-body);
   color: var(--teal);
 }
 
@@ -149,7 +174,8 @@
 .site-search-page .site-search-page-field { max-width: 560px; }
 .site-search-page-count {
   margin: 14px 0 8px;
-  font: 400 12px/1.4 var(--font-mono);
+  font: 400 12px/1.4 var(--font-body);
+  font-variant-numeric: tabular-nums;
   color: var(--text-dim);
 }
 .site-search-page-list {
@@ -157,20 +183,29 @@
   margin: 0;
   padding: 0;
   max-width: 720px;
+  overflow: hidden;
 }
+.site-search-page-list > li + li { border-top: 1px solid var(--line-soft); }
 .site-search-page-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 48px;
-  padding: 6px 10px;
-  border-radius: var(--radius-control);
+  box-sizing: border-box;
+  min-height: 58px;
+  padding: 10px 14px;
   color: var(--text);
   text-decoration: none;
 }
-.site-search-page-row:hover,
-.site-search-page-row:focus-visible { background: var(--panel-2); }
-.site-search-page-row:hover .site-search-title { color: var(--teal); }
+/* The arrow keys walk these rows: the one they reach stops clear of the fixed bar. */
+.site-search-page-row { scroll-margin-block: calc(var(--nav-h, 60px) + 12px) 12px; }
+/* Inside the row: the list clips its corners. */
+.site-search-page-row:focus-visible { outline-offset: -2px; }
+.site-search-page-row:is(:hover, :focus-visible) { background: var(--panel-2); }
+.site-search-page-row:is(:hover, :focus-visible) .site-search-title { color: var(--teal); }
+.site-search-page-row:focus-visible .site-search-kind { border-color: var(--teal); color: var(--teal); }
+@media (hover: hover) {
+  .site-search-page-row:hover .site-search-kind { border-color: var(--teal); color: var(--teal); }
+}
 
 /* The empty state: with no query this page was a field and 700px of ground, so a
    reader who did not already know a record's exact name had no way in. */
@@ -181,6 +216,8 @@
   margin-top: 18px;
 }
 .site-search-empty-note { margin: 0; }
+/* The pages to browse, a section of the landing under the examples. */
+.site-search-browse { margin-top: calc(var(--section-gap) - 10px); }
 .site-search-empty-list {
   display: flex;
   flex-wrap: wrap;

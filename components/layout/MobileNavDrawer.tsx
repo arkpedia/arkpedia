@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import ArkpediaEditionSwitch from '@/components/edition/ArkpediaEditionSwitch';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import Image from '@/components/content/ContentImage';
 import { useRouter } from 'next/router';
@@ -47,7 +48,7 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const menuBtnRef = useRef<HTMLButtonElement | null>(null);
-  const barRef = useRef<HTMLDivElement | null>(null);
+  const barRef = useRef<HTMLElement | null>(null);
   /* Which of the drawer's sections is unfolded: one at a time. Each time the drawer opens, the section
      holding the current page is the one open, so the reader sees where they are and the rest of the
      menu is five headings, not twenty-odd links; opening another folds the open one away. */
@@ -210,8 +211,9 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
           run rather than the name of the website. Same element either way: barRef, the
           ResizeObserver behind --nav-h, the spacer and the view-transition layer all
           hang off it, and a second bar would need a second copy of every one. */}
-      <div
+      <nav
         ref={barRef}
+        aria-label={t('bar.label')}
         className={`mobile-nav-bar${mobileNav ? ' mobile-nav-bar-override' : ''}`}
         onClick={(e) => {
           const target = e.target as HTMLElement;
@@ -253,13 +255,14 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
             not the time -- true, and not worth having one page's clock be a different
             clock. It fits: the back label ellipsises long before the strip has to. */}
         <HeaderUtilities search={search} mobile />
-      </div>
+      </nav>
       {/* Holds the fixed bar's place. Its height is --nav-h, measured off the bar by
           the effect above rather than the 52 it used to hardcode on the grounds that
           the bar's height never changes. It changed twice in one day. */}
       <div className="mobile-nav-spacer" aria-hidden="true" />
 
-      {open && <div className="mobile-nav-overlay" onClick={() => setOpen(false)} />}
+      {/* Always there, drawn by .open, so the scrim fades out with the drawer as well as in. */}
+      <div className={`mobile-nav-overlay${open ? ' open' : ''}`} aria-hidden="true" onClick={() => setOpen(false)} />
 
       <div
         ref={drawerRef}
@@ -269,14 +272,16 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
         aria-label={t('menu.dialog')}
       >
         <div className="mobile-nav-drawer-header">
-          <Link prefetch={false} href="/" className="site-brand" onClick={() => setOpen(false)}>
-            {logoPath ? (
-              <Image src={logoPath} alt="Arkpedia" width={24} height={24} className="site-brand-mark-img" />
-            ) : (
-              <span className="site-brand-mark">A</span>
-            )}
-            <span className="site-brand-text">ARKPEDIA</span>
-          </Link>
+          <ArkpediaEditionSwitch place="drawer">
+            <Link prefetch={false} href="/" className="site-brand" onClick={() => setOpen(false)}>
+              {logoPath ? (
+                <Image src={logoPath} alt="Arkpedia" width={24} height={24} className="site-brand-mark-img" />
+              ) : (
+                <span className="site-brand-mark">A</span>
+              )}
+              <span className="site-brand-text">ARKPEDIA</span>
+            </Link>
+          </ArkpediaEditionSwitch>
           {/* In the drawer's header rather than the 52px bar above it. That bar is
               already brand, menu button and theme toggle across a phone's width, while
               the header is a column with room for the strip on one line. */}
@@ -302,7 +307,7 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
                   <span>{navLabel(navGroupKey(group.id), group.label)}</span>
                   <span className="nav-menu-indicator" aria-hidden="true">
                   {changelogUnseen && group.items.some((link) => link.href === "/whats-new") ? <span className="nav-new-dot" /> : <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true" className="mobile-nav-group-chev">
-                    <path d={isOpen ? 'M5 12.5 10 7.5 15 12.5' : 'M5 7.5 10 12.5 15 7.5'} strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M5 7.5 10 12.5 15 7.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>}
                   </span>
                 </button>

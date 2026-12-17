@@ -1,7 +1,7 @@
 import { defineText } from '@/lib/i18n/siteText';
 
 /**
- * The site's own pages about itself and its edges: /about, /credits, /search, /intro and the
+ * The site's own pages about itself and its edges: /about, /credits, /search and the
  * 404 and 500 pages. A credited project's name, a link's address, a licence's own text and a
  * font's copyright line are record text; the people's handles and addresses on /about are
  * placeholders the page fills.
@@ -69,27 +69,8 @@ export const INFO_TEXT = defineText('info', 'About, credits, search and errors',
   'search.none': 'Nothing found for “{query}”.',
   'search.capped': 'The first {shown} of {count} results for “{query}”.',
   'search.count': '{count} {count, plural, one {result} other {results}} for “{query}”.',
-
-  // /intro.
-  'intro.title': 'Intro',
-  'intro.description': 'A quick guide to finding your way around Arkpedia.',
-  'intro.heading': 'Intro',
-  'intro.step1.title': 'Find operators and stages',
-  'intro.step1.description': 'Open Database to look up operators, enemies, stages, and skins. Use the search button in the header when you know the name.',
-  'intro.step1.action': 'Browse operators',
-  'intro.step2.title': 'Plan pulls and try game modes',
-  'intro.step2.description': 'Tools brings the planners, Reward Tracker, Gacha Simulator, and Game Modes together. Guides covers farming, recruitment, and other reference pages.',
-  'intro.step2.action': 'Open Game Modes',
-  'intro.step2.desktopAlt': 'The desktop Tools menu lists Gacha Simulator and Game Modes.',
-  'intro.step2.mobileAlt': 'In the mobile menu, expand Tools to find Gacha Simulator and Game Modes.',
-  'intro.step3.title': 'See what is happening next',
-  'intro.step3.description': 'Open Schedule to see active events and upcoming releases. The Calendar view shows their dates for your selected server.',
-  'intro.step3.action': 'Open Schedule',
-  'intro.step': 'Step {step} of {total}',
-  'intro.skip': 'Skip for now',
-  'intro.back': 'Back',
-  'intro.finish': 'Finish Intro',
-  'intro.next': 'Next',
+  // The places under the examples, before a query.
+  'search.browse': 'Or browse',
 
   // The error pages.
   'error.404.title': 'Page not found',
@@ -103,8 +84,21 @@ export const INFO_TEXT = defineText('info', 'About, credits, search and errors',
   'error.500.heading': 'Something went wrong',
   'error.500.sub': 'This page failed to load. Try again in a moment; if it keeps happening, the page is broken on our side.',
   'error.instead': 'Where to go instead',
+  'error.quickNav': 'Quick navigation',
+  'error.404.lead': 'Check the address for a typo, or carry on from one of the pages below.',
+  'error.500.lead': 'Reload to try again, or carry on from one of the pages below. If it keeps happening, tell us through the form on the Support page.',
   'error.home': 'Home',
-  'error.operators': 'Operators',
-  'error.schedule': 'Schedule',
-  'error.stages': 'Stages',
+  'error.tryAgain': 'Try again',
+  'error.searchFor': 'Search for “{query}”',
+
+  // Places to carry on from (components/info/usePlaces.ts): what each page holds, under its
+  // name in the menus.
+  'place./operators': 'Stats, skills, modules and voice lines.',
+  'place./stages': 'Maps, enemies, drops and side stories.',
+  'place./enemies': 'Handbook entries, resistances and combat traits.',
+  'place./schedule': 'Live events, banners, rewards and the CN forecast.',
+  'place./skins': 'Collections, rerun windows and store prices.',
+  'place./music': 'Monster Siren albums, tracks and event themes.',
+  'place./search': 'Every operator, event, stage, enemy, song and page.',
+  'place./support': 'The feedback form, and how to reach the people behind Arkpedia.',
 });

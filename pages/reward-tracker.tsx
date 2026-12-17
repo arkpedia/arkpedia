@@ -33,7 +33,6 @@ import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import { useQueryState } from '@/lib/hooks/useQueryState';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { PULLS_TEXT } from '@/components/pulls/strings';
-import { slot, withSlots } from '@/components/pulls/withSlots';
 
 /*
  * The Reward Tracker (the Planner menu): every first-clear reward the game still owes the
@@ -65,12 +64,14 @@ interface Props {
   backlogSources: BacklogSources;
   freeRewards?: FreeReward[];
   rewardIcons?: Record<string, string>;
+  /** Each Paradox Simulation's operator portrait by operator id (lib/pulls/rewardIcons.ts). */
+  paradoxIcons?: Record<string, string>;
   now: number;
   __contentRelease?: ContentRelease;
   __contentTables?: { 'regional-schedules'?: RegionalSchedules };
 }
 
-export default function FreeOpPage({ backlogSources, freeRewards: globalFreeRewards = [], rewardIcons = {}, now }: Props) {
+export default function FreeOpPage({ backlogSources, freeRewards: globalFreeRewards = [], rewardIcons = {}, paradoxIcons, now }: Props) {
   const text = useSiteText(PULLS_TEXT);
   const { server, schedule } = useRegionalTime();
   const freeRewards = regionalFreeRewards(globalFreeRewards, schedule, server);
@@ -166,7 +167,16 @@ export default function FreeOpPage({ backlogSources, freeRewards: globalFreeRewa
             <div className="free-op-pull-total"><Image src="/material-icons/Headhunting%20Permit.webp" alt="" width={48} height={48} /><dt>{text('tracker.pullsUnconverted')}</dt><dd>{formatOneDecimal(pullsUnconverted)}</dd></div>
             <div className="free-op-pull-total"><Image src="/material-icons/Headhunting%20Permit.webp" alt="" width={48} height={48} /><dt>{text('tracker.pullsConverted')}</dt><dd>{formatOneDecimal(pulls)}</dd></div>
           </dl>
-          <p className="hint">{withSlots(text('tracker.sanity', { sanity: slot('sanity') }), { sanity: <strong>{sanity === null ? text('tracker.sanityUnavailable') : formatNumber(sanity)}</strong> })}</p>
+          {/* A strip of its own under the totals: the sanity they take, with the game's icon, then
+              what it counts. */}
+          <div className="free-op-sanity">
+            <span className="free-op-sanity-lead">
+              <Image src="/stat-icons/sanity.webp" alt="" width={20} height={20} />
+              <span>{text('tracker.sanityLabel')}</span>
+              <strong>{sanity === null ? text('tracker.sanityUnavailable') : formatNumber(sanity)}</strong>
+            </span>
+            <p>{text('tracker.sanityNote')}</p>
+          </div>
           {/* Always the same lines, whatever is on, each short enough for one line on a phone: a
               toggle changes numbers, never the height. */}
           <fieldset className="free-op-filters">
@@ -182,7 +192,7 @@ export default function FreeOpPage({ backlogSources, freeRewards: globalFreeRewa
           </fieldset>
           <p className="hint free-op-excluded" aria-live="polite">{excludedSummary}</p>
           <div ref={welfareRef} className="free-op-welfare">
-            <div className="free-op-heading"><div><h3>{text('group.welfare')}</h3><a className="free-op-welfare-guide" href={WELFARE_GUIDE} target="_blank" rel="noopener noreferrer">{text('tracker.welfareGuide')}</a></div>
+            <div className="free-op-heading"><div><h3>{text('group.welfare')}</h3><a className="free-op-welfare-guide" href={WELFARE_GUIDE} target="_blank" rel="noopener noreferrer">{text('tracker.welfareGuide')} <span aria-hidden="true">↗</span></a></div>
               <SegmentedControl label={text('tracker.welfareOrder')} value={welfareOrder} onChange={setWelfareOrder} options={[{ value: 'recommended', label: text('tracker.orderRecommended') }, { value: 'availability', label: text('tracker.orderAvailability') }]} /></div>
             {welfareOrder === 'availability' && <p className="support-copy">{text('tracker.availabilityNote')}</p>}
             {operators.length
@@ -195,7 +205,7 @@ export default function FreeOpPage({ backlogSources, freeRewards: globalFreeRewa
         <StickyControls><Tabs label={text('tracker.rewardType')} id="free-reward-type" value={view} onChange={value => { viewHold.capture(); setView(value); }} options={[{ value: 'stages', label: text('tracker.stageRewards') }, { value: 'free', label: text('free.title') }]} /></StickyControls>
         <div ref={viewHold.ref} style={viewHold.style}>
         {view === 'stages' ? <div {...tabPanelProps('free-reward-type', 'stages')}><PastRewards backlog={presentation ? demo.backlog : past.counting} dropped={presentation ? demo.dropped : past.dropped} doneKeys={presentation ? demoKeys : past.doneKeys} doneEvents={presentation ? demoEvents : past.doneEvents} annihilationDone={presentation ? demoAnnihilation : past.annihilationDone}
-          onKeys={presentation ? setDemoKeys : past.onKeys} onEvents={presentation ? setDemoEvents : past.onEvents} onAnnihilation={presentation ? setDemoAnnihilation : past.onAnnihilation} imported={presentation ? null : past.imported} cleared={presentation ? null : past.cleared} operatorBuilds={presentation ? undefined : past.account?.operatorBuilds} layout="page" />
+          onKeys={presentation ? setDemoKeys : past.onKeys} onEvents={presentation ? setDemoEvents : past.onEvents} onAnnihilation={presentation ? setDemoAnnihilation : past.onAnnihilation} imported={presentation ? null : past.imported} cleared={presentation ? null : past.cleared} operatorBuilds={presentation ? undefined : past.account?.operatorBuilds} operatorIcons={paradoxIcons ?? {}} layout="page" />
         </div> : <div {...tabPanelProps('free-reward-type', 'free')}><FreeRewards icons={rewardIcons} rewards={eligible} done={keys} locked={presentation ? NO_ROWS : locked} onKeys={onFreeKeys} now={clock} server={server} /></div>}
         </div>
       </main>
@@ -209,7 +219,7 @@ export default function FreeOpPage({ backlogSources, freeRewards: globalFreeRewa
    table shipped as a static asset. finalize fills what an older release lacks, as /pulls does. */
 export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/free-op', async () => {
   const { readBundledBacklogSources } = await import('@/lib/pulls/sources');
-  const { default: free } = await import('@/data/free-rewards.json');
+  const free = await (await import('@/lib/pulls/freeRewardCatalogue')).readFreeRewardCatalogue();
   const { freeRewardIcons } = await import('@/lib/pulls/rewardIcons');
   const rewards = allFreeRewards(free);
   return { props: { backlogSources: await readBundledBacklogSources(), freeRewards: rewards, rewardIcons: freeRewardIcons(rewards) } };
@@ -217,11 +227,12 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/fr
   bundledWhenUnpublished: true,
   finalize: async (props) => {
     const { readBundledBacklogSources } = await import('@/lib/pulls/sources');
-    const { default: free } = await import('@/data/free-rewards.json');
-    const { rewardTrackerArt } = await import('@/lib/pulls/rewardIcons');
+    const { readFreeRewardCatalogue } = await import('@/lib/pulls/freeRewardCatalogue');
+    const { rewardTrackerArt, paradoxPortraits } = await import('@/lib/pulls/rewardIcons');
     const { withWelfareEventLinks } = await import('@/lib/pulls/freeRewards');
     const { loadAllEventYears } = await import('@/lib/events/loadEventsData');
-    const freeRewards = withWelfareEventLinks(currentRegionalFreeRewards(props.freeRewards ?? allFreeRewards(free), props.__contentTables?.['regional-schedules'], props.now), loadAllEventYears() as { name: string }[]);
-    return { ...props, freeRewards, ...rewardTrackerArt(freeRewards, props.rewardIcons, props.__contentRelease), backlogSources: fillFromDeployment(props.backlogSources, await readBundledBacklogSources()) };
+    const freeRewards = withWelfareEventLinks(currentRegionalFreeRewards(props.freeRewards ?? allFreeRewards(await readFreeRewardCatalogue()), props.__contentTables?.['regional-schedules'], props.now), loadAllEventYears() as { name: string }[]);
+    const backlogSources = fillFromDeployment(props.backlogSources, await readBundledBacklogSources());
+    return { ...props, freeRewards, ...rewardTrackerArt(freeRewards, props.rewardIcons, props.__contentRelease), backlogSources, paradoxIcons: await paradoxPortraits(backlogSources.paradox) };
   },
 });

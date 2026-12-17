@@ -16,6 +16,10 @@ export const statNames = {
   hp: 'HP', atk: 'ATK', strength: 'Strength', agility: 'Agility', intellect: 'Intellect', will: 'Will',
 };
 export const stats = Object.keys(statNames) as (keyof typeof statNames)[];
+export const operatorSorts = [
+  { value: 'rarity', label: 'Rarity' }, { value: 'name', label: 'Name' },
+  ...stats.map(value => ({ value, label: statNames[value] })),
+];
 export const formatStat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format;
 
 export function operatorSlug(name: string) {

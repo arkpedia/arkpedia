@@ -6,6 +6,8 @@ export const HOME_TEXT = defineText('home', 'Home page', {
   'title': 'Arkpedia — Arknights community hub',
 
   'events.title': 'Events',
+  // The small link beside each panel's heading, to the page the panel summarises.
+  'events.schedule': 'Schedule',
   'events.none': 'No events to show right now.',
   'events.shopOnly': 'Stages closed · Shop closes in',
   'events.timezones': 'Show Timezones',
@@ -16,6 +18,11 @@ export const HOME_TEXT = defineText('home', 'Home page', {
   'events.name.upcoming': '{event}, upcoming',
   'events.name.closed': '{event}, stages closed',
   'events.name.open': '{event}, stages open',
+  'events.dot.live': 'Live',
+  'events.dot.broadcast': 'Broadcast',
+  'events.dot.upcoming': 'Upcoming',
+  'events.dot.shopOnly': 'Shop only',
+  'events.dot.onAir': 'On air',
   'broadcast.live': 'Live now',
   'broadcast.soon': 'Starting soon',
   'broadcast.upcoming': 'Upcoming broadcast',
@@ -25,6 +32,7 @@ export const HOME_TEXT = defineText('home', 'Home page', {
   'broadcast.regionLive': '{region} · Live now',
 
   'banners.title': 'Gacha Banners',
+  'banners.simulator': 'Simulator',
   'banners.none': 'No banners to show right now.',
   'banners.noArtYet': 'No art yet',
   'banners.noArt': 'No art',
@@ -35,11 +43,11 @@ export const HOME_TEXT = defineText('home', 'Home page', {
   'banners.name.starts': '{banner}, starts in {time}',
 
   'farmable.title': 'Currently Farmable',
+  'farmable.guide': 'Farming guide',
   'farmable.noneShop': 'No event-boosted materials right now. Farm stages that drop event currency to clear out the event shop.',
   'farmable.none': 'No event-boosted materials right now, play any stage you would like.',
 
   'featured.title': 'Featured Operators',
-  'featured.noBanner': 'No ongoing banner right now.',
   'featured.none': 'No featured operators listed for this banner.',
   'featured.returning': 'Returning limited operators',
   'featured.returningNote': 'Increased chance within the off-banner 6★ pool.',
@@ -48,6 +56,7 @@ export const HOME_TEXT = defineText('home', 'Home page', {
   'featured.pending': 'Lineup to be confirmed.',
 
   'community.title': 'Community',
+  'community.world': 'World',
   'community.none': 'Nothing to feature right now.',
   'community.live': 'LIVE',
   'community.onTwitch': '{channel} on Twitch',
@@ -56,13 +65,22 @@ export const HOME_TEXT = defineText('home', 'Home page', {
   'community.archive': 'Archive',
   'community.startsAt': 'Starts at {time}',
   'community.moreVideos': 'More videos',
-  'community.slide': 'Show slide {slide} of {total}',
+  // The pips under the panel, each named by what its slide shows.
+  'community.dot.stream': 'Show Twitch stream',
+  'community.dot.video': 'Show YouTube video',
+  'community.dot.event': 'Show community event',
+  // What an offline event is, in the frame it has instead of a picture.
+  'community.eventKind.official': 'Offline event',
+  'community.eventKind.collab': 'Offline event · Collab',
+  'community.eventKind.guest': 'Offline event · Guest',
+  'community.eventKind.fan': 'Offline event · Fan',
 
   'community.relevant.event': 'Current event · {name}',
   'community.relevant.outfit': 'Outfit available · {name}',
   'community.relevant.operator': 'Available now · {name}',
 
   'skins.title': 'Skins',
+  'skins.all': 'All outfits',
   'skins.onSale': 'Skins on sale',
   'skins.none': 'No ongoing skins right now.',
   'skins.gallery': 'View in outfit gallery',

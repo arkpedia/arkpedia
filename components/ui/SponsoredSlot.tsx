@@ -6,6 +6,7 @@ import { ContentTablesContext, useContentUrl } from '@/lib/content/context';
 import { sitePath, sponsorCampaignsFor, type SponsorCampaign, type SponsorCampaignTable, type SponsorSlot } from '@/lib/sponsors/campaigns';
 import { defaultTurnSeconds, isRotationSlot } from '@/lib/sponsors/rotation';
 import { useRecordEditorialText } from '@/lib/i18n/useRecordEditorialText';
+import { usePageEdition } from '@/lib/edition/pageEdition';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { CHROME_TEXT } from '@/components/layout/strings';
 
@@ -17,11 +18,12 @@ const DRAFTS = process.env.NODE_ENV !== 'production' || process.env.ARKPEDIA_PRE
 const MAX_TIMER_MS = 2_147_483_647;
 
 function useSponsorCampaigns(placement: SponsorSlot): SponsorCampaign[] {
+  const edition = usePageEdition();
   const table = useContext(ContentTablesContext)['sponsor-campaigns'] as SponsorCampaignTable | undefined;
   const [readerClock, setReaderClock] = useState<{ table: SponsorCampaignTable; now: number } | null>(null);
   useEffect(() => {
     if (!table) return;
-    const boundaries = sponsorCampaignsFor(table, placement, null, DRAFTS)
+    const boundaries = sponsorCampaignsFor(table, placement, null, DRAFTS, edition)
       .filter(campaign => campaign.status === 'active')
       .flatMap(({ startAt, endAt }) => [startAt, endAt].flatMap(date => date === null ? [] : [Date.parse(date)]))
       .sort((left, right) => left - right);
@@ -43,11 +45,11 @@ function useSponsorCampaigns(placement: SponsorSlot): SponsorCampaign[] {
       window.removeEventListener('focus', update);
       document.removeEventListener('visibilitychange', update);
     };
-  }, [table, placement]);
+  }, [table, placement, edition]);
 
   // Match the server through hydration, then update at the campaign boundaries.
   const now = readerClock && readerClock.table === table ? readerClock.now : table?.now ?? null;
-  return useMemo(() => table ? sponsorCampaignsFor(table, placement, now, DRAFTS) : [], [table, placement, now]);
+  return useMemo(() => table ? sponsorCampaignsFor(table, placement, now, DRAFTS, edition) : [], [table, placement, now, edition]);
 }
 /** The first available campaign, if any. */
 export function useSponsorCampaign(placement: SponsorSlot): SponsorCampaign | null {
@@ -68,7 +70,7 @@ function useTurn(ref: React.RefObject<HTMLElement | null>, campaigns: SponsorCam
   const current = campaigns[turn % count];
   const seconds = (isRotationSlot(placement) && table?.rotations?.[placement]?.find(entry => entry.id === current?.id)?.seconds) || defaultTurnSeconds;
   const nextImage = campaigns[(turn + 1) % count]?.image;
-  const nextUrl = nextImage && (nextImage.startsWith('https://') ? nextImage : contentUrl(nextImage));
+  const nextUrl = nextImage && (/^https?:\/\//.test(nextImage) ? nextImage : contentUrl(nextImage));
   useEffect(() => {
     const slot = ref.current;
     if (count < 2 || !slot || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -118,7 +120,7 @@ export default function SponsoredSlot({ placement, className = '' }: { placement
   const alt = copy(campaign.id, 'alt', campaign.alt);
   const art = failed === campaign.image
     ? <span className="sponsored-slot-fallback">{t('sponsor.fallback', { sponsor: campaign.sponsor })}</span>
-    : <ContentImg alreadyPinned={campaign.image.startsWith('https://')} src={campaign.image} alt={alt.text} lang={alt.lang} width={campaign.width} height={campaign.height} referrerPolicy="no-referrer" onError={() => setFailed(campaign.image)} />;
+    : <ContentImg alreadyPinned={/^https?:\/\//.test(campaign.image)} src={campaign.image} alt={alt.text} lang={alt.lang} width={campaign.width} height={campaign.height} referrerPolicy="no-referrer" onError={() => setFailed(campaign.image)} />;
   // Arkpedia's own banner is not an advertisement: no "Ad" tag, and it opens in this tab.
   const tag = own ? null : <span className="sponsored-slot-tag">{t('sponsor.tag')}</span>;
   return (

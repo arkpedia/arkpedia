@@ -72,7 +72,7 @@
   border: 1px solid var(--control-border);
   background: var(--panel-2);
   color: var(--text);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   font-family: var(--font-mono);
   display: flex;
@@ -86,7 +86,7 @@
 .op-synergy-icons .technique-entry-badge-talent {
   min-width: 16px;
   height: 16px;
-  font-size: 10px;
+  font-size: 11px;
 }
 .op-sticky-meta {
   display: flex;
@@ -140,15 +140,17 @@
 .op-cost-item {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+  font-family: var(--font-mono);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-dim);
-  background: var(--panel-2);
-  border: 1px solid var(--line-soft);
+  background: var(--panel);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 4px 8px;
+  padding: 4px 9px;
 }
-.op-cost-item b { color: var(--amber); }
+.op-cost-item b { color: var(--amber); font-weight: 700; }
 
 /* The module picker is .filter-chip toggles (pages/operators/[name].tsx). */
 .op-module-detail {
@@ -227,34 +229,36 @@
   display: inline-block;
   padding: 3px 8px;
   border-radius: var(--radius);
-  background: var(--panel-2);
+  background: var(--panel);
   border: 1px solid var(--line);
   color: var(--text-dim);
-  font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 500;
 }
-.op-tag-pill-position { color: var(--text); }
+.op-tag-pill-position { color: var(--text-bright); font-weight: 600; }
 .op-sticky-tag-row { gap: 6px; }
 
 .op-carousel-main-img {
   position: absolute;
   inset: 0;
 }
-.op-carousel-img-enter {
-  animation: op-img-fade-in 0.45s ease forwards;
-}
+/* The outgoing outfit, kept for its turn (pages/operators/[name].tsx): unseen unless a turn
+   animates it out (motion.css, the U4 block), so with reduced motion the picture just
+   changes, and never under the pointer. */
 .op-carousel-img-exit {
-  animation: op-img-fade-out 0.45s ease forwards;
+  visibility: hidden;
   pointer-events: none;
 }
-@keyframes op-img-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@keyframes op-img-fade-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
+/* The glint that rides the edge of the reader's own outfit turn (motion.css): a 3px line
+   with a soft falloff, centred, unseen at rest. */
+.op-carousel-glint {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: linear-gradient(90deg, transparent calc(50% - 40px), rgb(255 255 255 / 0.3) calc(50% - 1.5px),
+    rgb(255 255 255) calc(50% - 1.5px), rgb(255 255 255) calc(50% + 1.5px), rgb(255 255 255 / 0.3) calc(50% + 1.5px), transparent calc(50% + 40px));
 }
 .op-potential-row {
   display: flex;
@@ -426,7 +430,7 @@
   color: var(--teal);
 }
 .op-skill-technique-related-more span {
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.02em;
   color: var(--text-dim);
@@ -571,7 +575,7 @@
 }
 .op-skill-range-label {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -587,7 +591,7 @@
 }
 .op-skill-range-note {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-faint);
 }
 

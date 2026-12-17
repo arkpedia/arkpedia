@@ -1,38 +1,35 @@
 import Head from 'next/head';
-import { ContentImg } from '@/components/content/ContentImage';
-import GameIcon from '../../components/GameIcon';
+import { useRef } from 'react';
+import OperatorGrid from '../../components/OperatorGrid';
 import RecordFilters from '../../components/RecordFilters';
-import CatalogueLink from '@/components/ui/CatalogueLink';
 import PageHeader from '@/components/ui/PageHeader';
-import Rarity, { rarityLevel } from '@/components/ui/Rarity';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import { useQueryRecord } from '@/lib/hooks/useQueryState';
+import { useGridFlip } from '@/lib/ui/useGridFlip';
 import { readOperators } from '../../lib/catalogue';
 import { readReference } from '../../lib/reference';
 import {
-  defaults, formatStat, matchedSkill, operatorPath, roster, statNames, stats, summary, type OperatorSummary,
+  defaults, operatorSorts, roster, summary, type OperatorSummary,
 } from '../../lib/operators';
-import styles from '../../components/Operators.module.css';
 
 export function getStaticProps() {
   const reference = readReference();
   return { props: { operators: readOperators().map(op => summary(op, reference?.operators[op.id])) } };
 }
 
-const sorts = [
-  { value: 'rarity', label: 'Rarity' }, { value: 'name', label: 'Name' },
-  ...stats.map(value => ({ value, label: statNames[value] })),
-];
-
 export default function Operators({ operators }: { operators: OperatorSummary[] }) {
   const [filters, update] = useQueryRecord(defaults);
   const hold = useSwitchHold('endfield-roster');
   const filtered = roster(operators, filters);
-  const sortStat = stats.find(key => key === filters.sort);
+  /* A filter or sort the reader picks slides the cards that stay on screen to their new places
+     (lib/ui/useGridFlip): the roster is short enough that most stay. Not the search, which
+     reorders on every key. */
+  const grid = useRef<HTMLDivElement>(null);
+  useGridFlip(grid, JSON.stringify({ ...filters, q: '' }));
   return <>
     <Head><title>Operators | Endfield | Arkpedia</title></Head>
     <PageHeader slim eyebrow="Endfield Industries // Personnel" title="Operators" stickyActions actions={
-      <RecordFilters subject="Operator" hold={hold} filters={filters} update={update} sorts={sorts} groups={[
+      <RecordFilters subject="Operator" hold={hold} filters={filters} update={update} sorts={operatorSorts} groups={[
         { key: 'rarity', label: 'Rarity', values: [...new Set(operators.map(op => String(op.rarity)))].sort().reverse() },
         { key: 'class', label: 'Class', values: [...new Set(operators.map(op => op.profession))].sort() },
         { key: 'element', label: 'Element', values: [...new Set(operators.map(op => op.element))].sort() },
@@ -46,24 +43,7 @@ export default function Operators({ operators }: { operators: OperatorSummary[] 
         {!filtered.length ? <div className="waiting-box">
           <h2>No matching operators</h2>
           <button className="ghost" type="button" onClick={() => update(defaults)}>Clear search and filters</button>
-        </div> : <div className="grid roster-grid">
-          {filtered.map(op => {
-            const match = matchedSkill(op, filters.q);
-            const href = operatorPath(op.name) + (match ? `?skill=${match.kind}` : '');
-            return <CatalogueLink key={op.id} href={href} className={`card roster-card ${styles.tile}`}>
-              <div className={`avatar tier-${op.rarity}`}>
-                <ContentImg alreadyPinned src={op.image} alt="" width={200} height={200} />
-              </div>
-              <p className={`op-name ${styles.title}`}>{op.name}<Rarity n={rarityLevel(op.rarity)} /></p>
-              <p className={`hint ${styles.facts}`}>
-                <span className={styles.fact}><GameIcon kind="profession" value={op.profession} />{op.profession}</span>
-                <span className={styles.fact}><GameIcon kind="element" value={op.element} />{op.element}</span>
-              </p>
-              {sortStat && <p className="hint">{statNames[sortStat]} {formatStat(op.stats[sortStat])}</p>}
-              {match && <p className="hint">{match.name}</p>}
-            </CatalogueLink>;
-          })}
-        </div>}
+        </div> : <OperatorGrid operators={filtered} q={filters.q} sort={filters.sort} grid={grid} />}
       </div>
     </main>
   </>;

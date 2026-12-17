@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { GetStaticProps } from 'next';
+import { usePageEdition, useEditionHref } from '@/lib/edition/pageEdition';
 import PageMeta from '@/components/layout/PageMeta';
 import PageHeader from '@/components/ui/PageHeader';
 import ChartMaker from '@/components/community/ChartMaker';
@@ -11,13 +12,16 @@ interface Props { catalogue: TierCatalogue }
 
 export default function ChartMakerPage({ catalogue }: Props) {
   const C = useChartStrings();
-  const [game, setGame] = useState<TierGame>('arknights');
-  const endfield = game === 'endfield';
+  const edition = usePageEdition(), pageHref = useEditionHref();
+  const [game, setGame] = useState<TierGame>(edition);
+  // Arkpedia Endfield's own page is in its colours already.
+  const endfield = edition === 'arknights' && game === 'endfield';
+  const { sub, description } = edition === 'endfield' ? { ...C, ...C.endfield } : C;
   return <>
-    <PageMeta title={C.title} description={C.description} path="/polls/chart-maker" />
-    <PageHeader slim className={endfield ? 'endfield-poll' : undefined} eyebrow={makerEyebrow(C.eyebrow, game)} title={C.title} sub={C.sub} />
+    <PageMeta title={C.title} description={description} path={pageHref('/polls/chart-maker')} />
+    <PageHeader slim className={endfield ? 'endfield-poll' : undefined} eyebrow={makerEyebrow(C.eyebrow, game)} title={C.title} sub={sub} />
     <main className={endfield ? 'endfield-poll' : undefined} data-maker-theme="">
-      <ChartMaker catalogue={catalogue} onGameChange={setGame} />
+      <ChartMaker catalogue={catalogue} edition={edition} onGameChange={setGame} />
     </main>
   </>;
 }

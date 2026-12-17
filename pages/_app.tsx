@@ -55,6 +55,7 @@ import '@/styles/gacha/gacha-tutorial.css';
 import '@/styles/skins/skins.css';
 import '@/styles/skins/skin-planner.css';
 import '@/styles/operators/roster.css';
+import '@/styles/operators/card.css';
 import '@/styles/operators/credits.css';
 import '@/styles/operators/operator-detail.css';
 import '@/styles/planner/planner.css';
@@ -84,12 +85,19 @@ import '@/styles/account/account.css';
    prefers-reduced-motion: no-preference. At equal specificity it beats the transitions
    the primitives and cards above already declare, which it restates with its own. */
 import '@/styles/core/motion.css';
+/* Arkpedia Endfield's colours, for the pages under /endfield: every rule is under data-edition. */
+import '@/endfield/theme.css';
+import dynamic from 'next/dynamic';
+import { usePageDocument } from '@/lib/edition/pageDocument';
+import { PageEditionContext } from '@/lib/edition/pageEdition';
+import { musicPage, pageEdition } from '@/lib/edition/routes';
 import SiteNav from '@/components/layout/Sitenav';
 import AccountActions from '@/components/account/AccountActions';
 import EventEntranceProvider from '@/components/events/EventEntranceProvider';
 import SharingProvider from '@/lib/community/SharingProvider';
 import MusicPlayer from '@/components/music/MusicPlayer';
 import PageContent from '@/components/layout/PageContent';
+import ArkpediaFooter from '@/components/layout/ArkpediaFooter';
 import RoamingChibiProvider from '@/components/operators/RoamingChibiProvider';
 import { MusicPlayerProvider } from '@/lib/music/musicPlayerContext';
 import { getEssentialIconPath } from '@/lib/operators/operatorIconPaths';
@@ -100,11 +108,10 @@ import { flushSync } from 'react-dom';
 import { watchBrowserDataReset } from '@/lib/account/resetData';
 import { useRouter } from 'next/router';
 import { recordPage } from '@/lib/nav/pageTrail';
+import { watchRouteMotion } from '@/lib/nav/routeMotion';
 import { watchScrollRestoration } from '@/lib/nav/scrollRestoration';
 import { watchPrivacyWithdrawal } from '@/lib/privacy/preferences';
 import MajorUpdateNotice from '@/components/site-updates/MajorUpdateNotice';
-import IntroInvitation from '@/components/site-updates/IntroInvitation';
-import { introPreviewEnabled } from '@/lib/site-updates/introVisibility';
 import ExternalMediaPrompt from '@/components/privacy/ExternalMediaPrompt';
 import StatisticsPrompt from '@/components/privacy/StatisticsPrompt';
 import SiteAnalytics from '@/components/layout/SiteAnalytics';
@@ -117,14 +124,25 @@ import SiteLanguageProvider from '@/lib/i18n/SiteLanguageProvider';
 import { OfficialRecordNamesProvider } from '@/lib/i18n/useOfficialRecordNames';
 import { CHROME_TEXT } from '@/components/layout/strings';
 
+/* Arkpedia Endfield's header and footer, only where they are drawn. */
+const EndfieldNavigation = dynamic(() => import('@/endfield/components/Navigation'), {
+  // Stepping over from an Arknights page: the header's room is held while it arrives.
+  loading: () => <><div className="site-nav-spacer" aria-hidden="true" /><div className="mobile-nav-spacer" aria-hidden="true" /></>,
+});
+const EndfieldFooter = dynamic(() => import('@/endfield/components/Navigation').then(module => module.Footer));
+
 /** The site under the reader's language: the frame below reads its own text through it. */
 export default function App(props: AppProps) {
   return <SiteLanguageProvider><SiteApp {...props} /></SiteLanguageProvider>;
 }
 
 function SiteApp({ Component, pageProps }: AppProps) {
+  const router = useRouter();
+  const edition = pageEdition(router.pathname);
+  usePageDocument(edition);
   useEffect(() => watchPrivacyWithdrawal(), []);
-  const liveSponsors = useLiveCampaigns(!!pageProps.__contentTables?.['sponsor-campaigns']);
+  const liveSponsors = useLiveCampaigns(!!pageProps.__contentTables?.['sponsor-campaigns'],
+    edition === 'endfield' ? '/api/sponsor-campaigns?edition=endfield' : undefined);
   const [cloudRestoreVersion, setCloudRestoreVersion] = useState(0);
   const onCloudRestore = useCallback(() => setCloudRestoreVersion(version => version + 1), []);
   const [resetting, setResetting] = useState(false);
@@ -136,7 +154,7 @@ function SiteApp({ Component, pageProps }: AppProps) {
      left as /essential-icons/..., which 307s to the asset commit of the last deploy.
      App renders the content provider, so it resolves with the page's release directly.
      The result is already absolute, which is what a link preview needs. */
-  const logoPath = getEssentialIconPath('Arkpedia');
+  const logoPath = edition === 'endfield' ? '/endfield/icon/brand-endfield.webp' : getEssentialIconPath('Arkpedia');
   const logoUrl = logoPath ? contentUrl(logoPath, pageProps.__contentRelease ?? null) : null;
   // Images that arrive from here on fade in (lib/ui/imageArrival.ts); an effect, so only
   // once the app has hydrated: what was already loaded, or already drawing, is simply shown.
@@ -147,11 +165,13 @@ function SiteApp({ Component, pageProps }: AppProps) {
     return watchImageArrivals(document);
   }, []);
   // The pages this tab has shown, for a detail page's Back (lib/nav/pageTrail.ts).
-  const router = useRouter();
   const isDashboardRoute = router.pathname.startsWith('/dashboard/');
   // Keep the watcher across page transitions; it tracks its current URL internally.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => watchScrollRestoration(router), [router.events]);
+  // The nav's loading line for a page slow to come (lib/nav/routeMotion.ts).
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => watchRouteMotion(router), [router.events]);
   useEffect(() => {
     recordPage(router.asPath);
     router.events.on('routeChangeComplete', recordPage);
@@ -165,6 +185,7 @@ function SiteApp({ Component, pageProps }: AppProps) {
   );
   if (resetting) return <p role="status">{t('clearing')}</p>;
   return (
+    <PageEditionContext.Provider value={edition}>
     <ContentContext.Provider value={pageProps.__contentRelease ?? null}>
     <ContentTablesContext.Provider value={contentTablesValue}>
     <PageDiscoveryProvider enabled={!hideSiteChrome}>
@@ -231,14 +252,17 @@ function SiteApp({ Component, pageProps }: AppProps) {
           rendered output. It is part of the server render, so the bar is right on the
           first paint; a body class set from an effect would have flashed the wrong one.
           Pages that set nothing get undefined and the bar they always had. */}
-      {!hideSiteChrome && <SiteNav mobileNav={(Component as PageWithMobileNav).mobileNav} />}
+      {!hideSiteChrome && (edition === 'endfield' ? <EndfieldNavigation /> : <SiteNav mobileNav={(Component as PageWithMobileNav).mobileNav} />)}
       {!hideSiteChrome && <ReplayDownloadBar />}
       <PageContent siteChrome={!hideSiteChrome}>
-        <Component key={cloudRestoreVersion} {...pageProps} />
+        {/* Both editions' addresses of a shared page are one component, so the key parts them: what
+            it read on opening (a saved board, a view) is the edition's own. */}
+        <Component key={`${edition}:${cloudRestoreVersion}`} {...pageProps} />
       </PageContent>
+      {/* The full player pages end at the player; every other page ends in the footer. */}
+      {!hideSiteChrome && !isDashboardRoute && musicPage(router.pathname) === null && (edition === 'endfield' ? <EndfieldFooter /> : <ArkpediaFooter />)}
       {!hideSiteChrome && <MusicPlayer />}
-      {!hideSiteChrome && !isDashboardRoute && <MajorUpdateNotice pathname={router.pathname} />}
-      {!hideSiteChrome && !isDashboardRoute && introPreviewEnabled && <IntroInvitation pathname={router.pathname} />}
+      {!hideSiteChrome && !isDashboardRoute && edition === 'arknights' && <MajorUpdateNotice pathname={router.pathname} />}
       {!hideSiteChrome && !isDashboardRoute && <TranslationTools path={router.pathname} />}
       {!isDashboardRoute && <ExternalMediaPrompt />}
       {!isDashboardRoute && <StatisticsPrompt />}
@@ -254,5 +278,6 @@ function SiteApp({ Component, pageProps }: AppProps) {
     </PageDiscoveryProvider>
     </ContentTablesContext.Provider>
     </ContentContext.Provider>
+    </PageEditionContext.Provider>
   );
 }

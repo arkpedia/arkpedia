@@ -42,6 +42,46 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     at: LATEST_CHANGE,
+    added: [{
+      title: 'Endfield music, tier lists and charts',
+      detail: 'The music player and both makers now have Endfield pages of their own, with your song still playing as you move.',
+      href: '/endfield/music',
+    }, {
+      title: 'Endfield banners and event calendar',
+      detail: 'The Endfield site shows the open banners with their rate-up operators, and a timeline of every version.',
+    }, {
+      title: 'Hop over to Arkpedia Endfield',
+      detail: 'Press Beta beside the Arkpedia name and the Endministrator pops out; press them to switch sites.',
+    }, {
+      title: 'Search from a missing page',
+      detail: 'A page that is not found now offers to search for the name in its address.',
+    }, {
+      title: 'Livelier switches and reveals',
+      detail: 'The theme sweeps across the page, a picked outfit wipes in, ten-pulls turn over in order and a won guess stamps its verdict.',
+    }, {
+      title: 'A footer on every page',
+      detail: 'Links to About, Credits, Privacy, Cookies and Arkpedia Endfield now sit at the bottom of each page.',
+    }, {
+      title: 'One Sound Archive for both games',
+      detail: 'Arknights and Endfield music play here together: pick All, Arknights or Endfield, and bring your Endfield playlists along.',
+      href: '/music',
+    }],
+    changed: [{
+      title: 'Outfits show when they turn',
+      detail: 'While outfits play on their own, a line under the pause button counts down to the next, which now wipes in like a picked one.',
+      href: '/operators',
+    }, {
+      title: 'Banners and operators in one panel',
+      detail: 'Pick a banner on the home page and its operators stand right under it, on cards like the game\'s.',
+      href: '/',
+    }, {
+      title: 'An operator roster like the game\'s',
+      detail: 'Tall portraits with the class, stars, subclass icon and name, over a line that glows in the rarity colour.',
+      href: '/operators',
+    }, {
+      title: 'A tidier Settings menu',
+      detail: 'Settings now matches Arkpedia Endfield, with the server clock, daily reset and your local reset time up top.',
+    }],
     fixed: [{
       title: 'Every event opening soon on the home page',
       detail: 'Events now lists all that open within a week, so two starting together both show, not just the first.',
@@ -66,6 +106,20 @@ export const CHANGELOG: ChangelogEntry[] = [
       title: 'Steadier cert shop estimates',
       detail: 'A plan near a 258-certificate purchase no longer flips in and out of it as you change a banner\'s pulls by one.',
       href: '/pull-planner',
+    }, {
+      title: 'The home Events panel waits for you',
+      detail: 'Its slides no longer turn while your pointer or keyboard focus is on them.',
+      href: '/',
+    }, {
+      title: 'Reset on Operators clears Owned too',
+      detail: 'Reset now clears the Owned filter as well, and stays off while nothing is filtered.',
+      href: '/operators',
+    }, {
+      title: 'Smoother buttons and menus',
+      detail: 'Arrows turn, fills fade and buttons press across the site instead of snapping between states.',
+    }, {
+      title: 'Pages hold still as the player opens',
+      detail: 'On a wide screen, opening or minimising the music player no longer nudges the bottom edge of the page.',
     }],
   },
   {

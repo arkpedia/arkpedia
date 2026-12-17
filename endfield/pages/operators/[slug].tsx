@@ -93,9 +93,9 @@ function Workspace({ operator, story, profile, record, operatorReturn, directory
   const options = [
     { value: 'artwork', label: 'Artwork' },
     { value: 'overview', label: 'Overview' },
+    { value: 'stats', label: 'Stats', group: 'Combat' },
     { value: 'skills', label: 'Skills', group: 'Combat' },
     ...SKILL_KINDS.map(value => ({ value, label: skillLabels[value], group: 'Combat' })),
-    { value: 'stats', label: 'Stats', group: 'Combat' },
     ...(record?.talents.length ? [{ value: 'talents', label: 'Talents', group: 'Combat' }] : []),
     ...(record?.potentials.length ? [{ value: 'potential', label: 'Potential', group: 'Combat' }] : []),
     ...(record?.files.length ? [{ value: 'files', label: 'Files', group: 'Records' }] : []),
@@ -175,8 +175,8 @@ function Workspace({ operator, story, profile, record, operatorReturn, directory
               <OperatorCredits artwork={{ illustrator: null, originalDesigner: null }} variants={[]} voicePacks={voices.data.packs}
                 onVoiceLines={record?.lines.length ? voiceLines : undefined} />
             </section>
-            <section {...section('skills')}><OperatorSkills operator={operator} record={record} /></section>
             <section {...section('stats')}><Stats operator={operator} profile={profile} /></section>
+            <section {...section('skills')}><OperatorSkills operator={operator} record={record} /></section>
             {!!record?.talents.length && <section {...section('talents')}><h2>Talents</h2><Traits items={record.talents} /></section>}
             {!!record?.potentials.length && <section {...section('potential')}><h2>Potential</h2><Traits items={record.potentials} /></section>}
             {!!record?.files.length && <div {...section('files')}><Files files={record.files} /></div>}

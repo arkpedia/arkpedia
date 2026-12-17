@@ -5,7 +5,7 @@ import PageMeta from '@/components/layout/PageMeta';
 import Link from 'next/link';
 import PageHeader from '@/components/ui/PageHeader';
 import InfoPopover from '@/components/ui/InfoPopover';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import StoryDataDialog from '@/components/story/StoryDataDialog';
 import { chapterProgress, chapterRead, useStoryProgress } from '@/lib/story/storyProgress';
 import ChapterDialog from '@/components/story/ChapterDialog';
@@ -18,6 +18,8 @@ import type { StoryLibraryEntry } from '@/lib/story/storyLibrary';
 import { OfficialStoryTitlesProvider } from '@/lib/story/useOfficialStoryTitles';
 import { STORY_TEXT } from '@/components/story/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { reducedMotion } from '@/lib/ui/reducedMotion';
+import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { slot, withSlots } from '@/components/pulls/withSlots';
 
 /*
@@ -59,9 +61,33 @@ export default function StoryPage({ map, chapters = {}, library: publishedLibrar
       // Its box on the board has the picture's own shape: the dialog shows the cover whole at it.
       image: element.image && element.width > 0 && element.height > 0 ? { src: `/${element.image}`, ratio: element.width / element.height } : null }] as const] : [])), [map]);
   const links = useMemo(() => new Map(library.map(entry => [entry.id, entry])), [library]);
+  /* A chapter the reader marked read in its dialog shows its mark come on once the dialog
+     closes (styles/core/motion.css, U7): the map behind the dialog changed unseen. Whether it
+     was read is taken at the reader's first press, when their progress has surely loaded,
+     not when the dialog opened (a ?chapter= link opens it before the stored progress is
+     read). Off once it has played, so switching to the list and back plays nothing. */
+  const markedFrom = useRef<{ story: string; wasRead: boolean } | null>(null);
+  const [justRead, setJustRead] = useState<string | null>(null);
+  const onMark = useCallback(() => {
+    if (markedFrom.current?.story === chapter) return;
+    markedFrom.current = { story: chapter, wasRead: chapterRead(progress, chapter, chapters[chapter] ?? []) };
+  }, [chapter, progress, chapters]);
+  // Before paint, so the picture's first frame after the dialog closes is already the start.
+  useClientLayoutEffect(() => {
+    const from = markedFrom.current;
+    if (!from || from.story === chapter) return;
+    markedFrom.current = null;
+    if (!from.wasRead && chapterRead(progress, from.story, chapters[from.story] ?? []) && !reducedMotion()) setJustRead(from.story);
+  }, [chapter, progress, chapters]);
+  useEffect(() => {
+    if (!justRead) return;
+    const timer = window.setTimeout(() => setJustRead(null), 700);
+    return () => window.clearTimeout(timer);
+  }, [justRead]);
   const opener = useMemo<ChapterOpener>(() => ({ has: (story) => !!story && !!chapters[story]?.length && (links.has(story) || pictures.has(story)), open: setChapter,
     isRead: (story) => !!story && chapterRead(progress, story, chapters[story] ?? []),
-    progress: (story) => story && chapters[story]?.length ? chapterProgress(progress, story, chapters[story]).status : undefined }), [chapters, links, pictures, setChapter, progress]);
+    justRead: (story) => !!story && story === justRead,
+    progress: (story) => story && chapters[story]?.length ? chapterProgress(progress, story, chapters[story]).status : undefined }), [chapters, links, pictures, setChapter, progress, justRead]);
   const entry = links.get(chapter);
   const shown = opener.has(chapter) ? { link: entry ? { title: entry.title, url: entry.url, story: entry.id } : pictures.get(chapter)!.link,
     image: pictures.get(chapter)?.image ?? (entry?.image && entry.imageKind === 'art' ? { src: entry.image, ratio: 1 } : null) } : null;
@@ -105,7 +131,7 @@ export default function StoryPage({ map, chapters = {}, library: publishedLibrar
       {guide === '1' && <ImportDialog title={t('page.guide')} className="story-guide-dialog" onClose={() => setGuide('')}>
         <EventVideos className="story-guide-videos" run="launch" videos={[{ videoId: 'ew2htOBEyO0', title: t('page.guideVideo'), kind: 'video', published: '' }]} />
       </ImportDialog>}
-      {shown && guide !== '1' && <ChapterDialog link={shown.link} image={shown.image} sections={chapters[chapter]} onClose={() => setChapter('')} />}
+      {shown && guide !== '1' && <ChapterDialog link={shown.link} image={shown.image} sections={chapters[chapter]} onClose={() => setChapter('')} onMark={onMark} />}
       {transfer && <StoryDataDialog onClose={() => setTransfer(false)} />}
     </OfficialStoryTitlesProvider>
   );

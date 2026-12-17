@@ -44,12 +44,11 @@
 .community-event-name > :first-child { grid-column: 1; align-self: start; margin-top: calc((1lh - 8px) / 2); }
 .community-event-item > :not(.community-event-name), .community-event-name > :not(:first-child) { grid-column: 2; }
 .community-event-item:hover .community-event-name { color: var(--teal); }
-/* The event's real window, under its status. Quieter than the status line
-   above it: that says whether to care, this says when. */
+/* The event's real window, under its status. Its small mono face is
+   quieter than the status line above it: that says whether to care, this says when. */
 .event-list-range {
   font-family: var(--font-mono);
-  font-size: 10px;
-  opacity: 0.8;
+  font-size: 11px;
 }
 
 /* --- streams and videos --------------------------------------------------------- */
@@ -98,7 +97,7 @@
   background: rgba(0, 0, 0, 0.75);
   color: white;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 @media (max-width: 640px) {

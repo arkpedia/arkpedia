@@ -3,6 +3,11 @@ export function splashUrl(id: string) {
   return `/endfield/splash/${encodeURIComponent(id)}.webp`;
 }
 
+/** The tall card of the game's headhunting results. */
+export function gachaUrl(id: string) {
+  return `/endfield/gacha/${encodeURIComponent(id)}.webp`;
+}
+
 /** The same operator link that Studio's character selector generates. */
 export function studioUrl(id: string) {
   return `https://studio.warfarin.wiki/char?id=${encodeURIComponent(id)}`;

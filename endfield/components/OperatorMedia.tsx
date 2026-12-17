@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import ImportDialog from '@/components/account/ImportDialog';
 import { ContentImg } from '@/components/content/ContentImage';
+import { cssUrl } from '@/lib/content/urls';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import { artworkList, splashUrl, stepArtwork, studioUrl, type PotentialArt } from '../lib/media';
 import { useImageViewport } from '@/lib/ui/useImageViewport';
 import ArtworkPicker, { type ArtworkChoice } from './ArtworkPicker';
 import { useArtworkSwipe } from './useArtworkSwipe';
+import { useArtworkTurn } from './useArtworkTurn';
 import styles from './OperatorMedia.module.css';
 
 type MediaProps = { id: string; name: string; portrait: string; potential?: PotentialArt[] };
@@ -17,7 +19,14 @@ export default function OperatorMedia({ id, name, portrait, potential = [] }: Me
   const [failed, setFailed] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [rotation, setRotation] = useState<'auto' | 'play' | 'pause'>('pause');
+  /** Set from matchMedia after hydration: the server never knows the reader's preference. */
+  const [motion, setMotion] = useState(false);
+  /** Bumped when the countdown ran out but the turn was declined, so the bar refills. */
+  const [restart, setRestart] = useState(0);
   const gallery = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const turn = useArtworkTurn(motion);
+  const beginTurn = turn.begin;
   const items = artworkList(name, base, portrait, potential);
   const count = items.length;
   const active = items[index];
@@ -28,39 +37,60 @@ export default function OperatorMedia({ id, name, portrait, potential = [] }: Me
     if (!multiple) return;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    const update = () => setRotation(reduced.matches || connection?.saveData ? 'pause' : 'auto');
+    const update = () => {
+      setMotion(!reduced.matches);
+      setRotation(reduced.matches || connection?.saveData ? 'pause' : 'auto');
+    };
     update();
     reduced.addEventListener('change', update);
     return () => reduced.removeEventListener('change', update);
   }, [multiple]);
 
   // Like the outfit gallery, advance every eight seconds. Never load full artwork
-  // behind the reader's back when the panel or browser tab isn't visible.
+  // behind the reader's back when the panel or browser tab isn't visible. One decision
+  // for both clocks: the countdown bar's end with motion on, the interval without.
+  const tryAdvance = useCallback(() => {
+    const panel = gallery.current;
+    if (!panel || document.hidden || (rotation === 'auto' && panel.matches(':hover, :focus-within'))) return false;
+    const rect = panel.getBoundingClientRect();
+    const image = panel.querySelector<HTMLImageElement>('#operator-artwork img');
+    if (rect.bottom <= 0 || rect.top >= window.innerHeight || !image?.naturalWidth) return false;
+    // The rotation's turn is cut like the reader's own, going forward.
+    beginTurn(1, stage.current);
+    setIndex(i => stepArtwork(i, 1, count));
+    return true;
+  }, [rotation, count, beginTurn]);
+  const rotating = multiple && rotation !== 'pause' && !expanded && !unavailable;
   useEffect(() => {
-    if (!multiple || rotation === 'pause' || expanded || unavailable) return;
-    const timer = window.setInterval(() => {
-      const panel = gallery.current;
-      if (!panel || document.hidden || (rotation === 'auto' && panel.matches(':hover, :focus-within'))) return;
-      const rect = panel.getBoundingClientRect();
-      const image = panel.querySelector<HTMLImageElement>('#operator-artwork img');
-      if (rect.bottom <= 0 || rect.top >= window.innerHeight || !image?.naturalWidth) return;
-      setIndex(i => stepArtwork(i, 1, count));
-    }, 8000);
+    if (!rotating || motion) return;
+    const timer = window.setInterval(tryAdvance, 8000);
     return () => window.clearInterval(timer);
-  }, [multiple, count, rotation, expanded, unavailable]);
+  }, [rotating, motion, tryAdvance]);
+  // The bar pauses offscreen, as the turn does (motion.css reads data-ef-offscreen).
+  useEffect(() => {
+    const panel = gallery.current;
+    if (!rotating || !motion || !panel || typeof IntersectionObserver !== 'function') return;
+    const watch = new IntersectionObserver(([entry]) => panel.toggleAttribute('data-ef-offscreen', !entry.isIntersecting));
+    watch.observe(panel);
+    return () => { watch.disconnect(); panel.removeAttribute('data-ef-offscreen'); };
+  }, [rotating, motion]);
 
-  function select(next: number) {
+  // No shutter behind the open dialog, or over the unavailable message, which has no picture.
+  function select(next: number, direction: number) {
+    if (!expanded && !unavailable) turn.begin(direction, stage.current);
     setRotation('pause');
     setFailed(null);
     setIndex(next);
   }
   function step(direction: number) {
+    if (!expanded && !unavailable) turn.begin(direction, stage.current);
     setRotation('pause');
     setFailed(null);
     setIndex(i => stepArtwork(i, direction, count));
   }
   const swipe = useArtworkSwipe(multiple, step);
   function artworkFailed() {
+    turn.end();
     // Ref attachment and the error event can both report the same failed URL.
     if (active.url === splash && portrait !== splash) setBase(portrait);
     else {
@@ -74,8 +104,9 @@ export default function OperatorMedia({ id, name, portrait, potential = [] }: Me
     if (image?.complete && !image.naturalWidth) artworkFailed();
   }
   const choice = { items, index, select };
+  const shutter = turn.turn;
   return (
-    <section className={styles.media} aria-label={`${name} artwork`} ref={gallery} onKeyDown={event => {
+    <section className={styles.media} aria-label={`${name} artwork`} ref={gallery} data-rotation={rotation} onKeyDown={event => {
       if (!multiple || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
       if ((event.target as HTMLElement).closest('a')) return;
@@ -89,7 +120,7 @@ export default function OperatorMedia({ id, name, portrait, potential = [] }: Me
           3D model <span className={styles.provider}>Warfarin Studio</span> <ExternalLinkIcon />
         </a>
       </div>
-      <div className={styles.stage} id="operator-artwork">
+      <div className={styles.stage} id="operator-artwork" ref={stage}>
         {unavailable ? (
           <div role="status" className={styles.message}>
             <span className="hint">Artwork unavailable</span>
@@ -100,9 +131,17 @@ export default function OperatorMedia({ id, name, portrait, potential = [] }: Me
           </div>
         ) : (
           <button className={`btn-bare ${styles.artwork}`} type="button" aria-label={`Enlarge ${active.alt}`}
-            {...swipe} aria-haspopup="dialog" onClick={() => { setRotation('pause'); setExpanded(true); }}>
-            <ContentImg key={active.url} src={active.url} alreadyPinned alt={active.alt} draggable={false}
-              ref={checkArtwork} onError={artworkFailed} />
+            {...swipe} aria-haspopup="dialog" onClick={() => { setRotation('pause'); setExpanded(true); }}
+            style={shutter ? { '--ef-lean': `${shutter.lean.toFixed(1)}px` } as CSSProperties : undefined}>
+            {/* The incoming picture is cut in from its wrapper, never the <img>, whose arrival
+                fade imageArrival owns. */}
+            <span key={active.url} className={styles.picture} data-ef-turn-in={shutter ? (shutter.go ? shutter.dir : 'hold') : undefined}>
+              <ContentImg src={active.url} alreadyPinned alt={active.alt} draggable={false}
+                ref={image => { checkArtwork(image); turn.picture(image); }} onError={artworkFailed} />
+            </span>
+            {shutter && <span key={shutter.id} className={styles.turn} aria-hidden="true"
+              data-ef-turn={shutter.go ? shutter.dir : 'hold'} style={{ backgroundImage: cssUrl(shutter.from) }}
+              onAnimationEnd={turn.end} />}
             <span className={styles.expand} aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" /></svg>
             </span>
@@ -110,7 +149,8 @@ export default function OperatorMedia({ id, name, portrait, potential = [] }: Me
         )}
       </div>
       <ArtworkPicker {...choice} target="operator-artwork" rotating={rotation !== 'pause'}
-        toggle={() => setRotation(value => value === 'pause' ? 'play' : 'pause')} />
+        toggle={() => setRotation(value => value === 'pause' ? 'play' : 'pause')}
+        countdown={rotating && motion ? { key: `${index}:${restart}`, end: () => { if (!tryAdvance()) setRestart(value => value + 1); } } : undefined} />
       {expanded && <ArtworkDialog {...choice} name={name} step={step} onError={artworkFailed} onClose={() => setExpanded(false)} />}
     </section>
   );

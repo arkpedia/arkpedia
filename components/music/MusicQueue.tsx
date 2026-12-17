@@ -1,3 +1,4 @@
+import { useEditionHref } from '@/lib/edition/pageEdition';
 import { clearNoAutoplay } from '@/lib/music/noAutoplay';
 import Link from 'next/link';
 import { Fragment, type ReactNode, useMemo, useState } from 'react';
@@ -23,8 +24,9 @@ const PAGE_SIZE = 50;
 
 export default function MusicQueue({ shown, close }: { shown: boolean; close?: ReactNode }) {
   const text = useSiteText(MUSIC_PLAYER_TEXT);
+  const pageHref = useEditionHref();
   const {
-    queue, queueIndex, queueLoading, excludeCopyrighted, streamSafe, includeEndfield, shuffle, shuffleOrder, shufflePosition, videoId, favorites, queued, queueSource, queueView, history, playHistory, libraryTracks, repeatMode,
+    queue, queueIndex, queueLoading, excludeCopyrighted, streamSafe, games, shuffle, shuffleOrder, shufflePosition, videoId, favorites, queued, queueSource, queueView, history, playHistory, libraryTracks, repeatMode,
     canUndoClear, playQueueIndex, reorderQueue, reorderShuffleOrder, moveQueueItemToTop, removeFromQueue, toggleFavorite, noAutoplay, toggleNoAutoplay, clearQueue,
     undoClearQueue, autoplay, autoplayTracks, autoplayVideoId, currentTrack, setAutoplay, queueSong, playNow,
   } = useMusicPlayer();
@@ -65,7 +67,7 @@ export default function MusicQueue({ shown, close }: { shown: boolean; close?: R
 
   const tracksById = useMemo(() => new Map(libraryTracks.map(track => [track.id, track])), [libraryTracks]);
   const heard = history.tracks.map((id, position) => ({ track: tracksById.get(id), position }));
-  const forward = heard.slice(history.position + 1).filter(entry => entry.track && songAllowed({ excludeCopyrighted, includeEndfield, streamSafe }, entry.track));
+  const forward = heard.slice(history.position + 1).filter(entry => entry.track && songAllowed({ excludeCopyrighted, games, streamSafe }, entry.track));
   const lastForward = forward.at(-1)?.track;
   const frontier = lastForward ? displayList.findIndex(entry => entry.song.id === lastForward.id) : playingBoundary;
   const boundary = lastForward && frontier < 0 ? displayList.length - 1 : frontier;
@@ -127,10 +129,10 @@ export default function MusicQueue({ shown, close }: { shown: boolean; close?: R
           {close}
         </div>
       </div>
-      {queueSource && <p className="hint music-view-hint">{withSlots(text('source.playingFrom', { source: slot('source') }), { source: <Link prefetch={false} href={queueSource.href}>{sourceName(queueSource, text)}</Link> })}</p>}
+      {queueSource && <p className="hint music-view-hint">{withSlots(text('source.playingFrom', { source: slot('source') }), { source: <Link prefetch={false} href={pageHref(queueSource.href)}>{sourceName(queueSource, text)}</Link> })}</p>}
       {history.position > 0 && <button type="button" className="ghost btn-sm music-queue-history-toggle" aria-expanded={showHistory} onClick={() => setShowHistory(!showHistory)}>{text('queue.historyCount', { count: history.position })}</button>}
       {repeatMode === 'one' && currentTrack && <p className="hint">{text('queue.repeatOne', { title: songTitle(currentTrack.title, currentTrack.altTitle) })}</p>}
-      {autoplayVideoId && currentTrack && <Link prefetch={false} href={MUSIC_VIEW_HREF.player} shallow scroll={false} className="music-queue-now">
+      {autoplayVideoId && currentTrack && <Link prefetch={false} href={pageHref(MUSIC_VIEW_HREF.player)} shallow scroll={false} className="music-queue-now">
         <span className="music-queue-now-art"><AlbumCover coverPath={currentTrack.cover ?? null} size={48} className="music-queue-now-cover" /></span>
         <span className="music-queue-now-copy"><span className="label-tag">{text(forward.length ? 'queue.nowPlaying' : 'queue.autoplayNow')}</span><b>{songTitle(currentTrack.title, currentTrack.altTitle)}</b><span>{currentTrack.artist || currentTrack.album}</span></span>
         <TransportIcon name="nowPlaying" size={22} />
@@ -138,7 +140,7 @@ export default function MusicQueue({ shown, close }: { shown: boolean; close?: R
       {(queue.length > (close ? 12 : 0) || search) && <SearchInput label={text('queue.search')} name="queue-search" placeholder={text('queue.searchPlaceholder')} value={search} onChange={setSearch} />}
       <div ref={list} onScroll={event => { queueView.current.scrollTop = event.currentTarget.scrollTop; }} className={`music-queue-list${drag.nativeDragging ? ' music-queue-native-drag' : ''}`} data-song-list data-reorder-list>
         {queueLoading && !displayList.length && <p className="hint" role="status">{text('queue.loading')}</p>}
-        {!queueLoading && !displayList.length && !autoplayVideoId && <div className="music-queue-empty-state"><TransportIcon name="queue" size={32} /><h3>{text('queue.empty')}</h3><div className="music-queue-tools"><Link href={MUSIC_VIEW_HREF.library} shallow scroll={false} prefetch={false} className="ghost btn-sm">{text('queue.browseLibrary')}</Link><Link href={MUSIC_VIEW_HREF.discover} scroll={false} prefetch={false} className="ghost btn-sm">{text('queue.discover')}</Link></div></div>}
+        {!queueLoading && !displayList.length && !autoplayVideoId && <div className="music-queue-empty-state"><TransportIcon name="queue" size={32} /><h3>{text('queue.empty')}</h3><div className="music-queue-tools"><Link href={pageHref(MUSIC_VIEW_HREF.library)} shallow scroll={false} prefetch={false} className="ghost btn-sm">{text('queue.browseLibrary')}</Link><Link href={pageHref(MUSIC_VIEW_HREF.discover)} scroll={false} prefetch={false} className="ghost btn-sm">{text('queue.discover')}</Link></div></div>}
         {showHistory && <section aria-label={text('queue.history')}><h3>{text('queue.recentlyPlayed')}</h3>{previous.map(({ track, position }) => track && <SongRow key={position} song={track} onPlay={() => playHistory(position)} actions={{ playlist: true }} />)}</section>}
         {sections.map(section => (section.rows.length > 0 || (section.key === 'now' && forward.length > 0)) && (
           <Fragment key={section.key}>
@@ -152,7 +154,7 @@ export default function MusicQueue({ shown, close }: { shown: boolean; close?: R
           <div className="music-queue-empty-next">
             <p className="hint music-queue-empty-next-text">{repeatMode === 'all' ? text('queue.repeatsFrom', { title: songTitle(displayList[0].song.title, displayList[0].song.altTitle) }) : text(repeatMode === 'one' ? 'queue.repeatsSong' : 'queue.nothingAfter')}</p>
             <div className="music-queue-tools">
-              <Link href={MUSIC_VIEW_HREF.library} shallow scroll={false} prefetch={false} className="ghost btn-sm">{text('queue.addFromLibrary')}</Link>
+              <Link href={pageHref(MUSIC_VIEW_HREF.library)} shallow scroll={false} prefetch={false} className="ghost btn-sm">{text('queue.addFromLibrary')}</Link>
 
             </div>
           </div>

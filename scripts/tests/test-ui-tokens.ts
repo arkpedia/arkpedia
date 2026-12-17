@@ -175,7 +175,7 @@ for (const [name, theme] of Object.entries(themes)) {
   test(`${name}: the selected state (teal text on --teal-dim) clears 4.5:1`, () => {
     const teal = colour(theme, '--teal');
     const dim = colour(theme, '--teal-dim');
-    for (const surface of ['--panel', '--panel-2', '--bg']) {
+    for (const surface of ['--panel', '--panel-2', '--bg', '--well']) {
       const ground = blend(dim, colour(theme, surface));
       const ratio = contrast(teal, ground);
       assert.ok(ratio >= 4.5, `--teal on --teal-dim over ${surface} is ${ratio.toFixed(2)}:1`);
@@ -205,6 +205,30 @@ for (const [name, theme] of Object.entries(themes)) {
   });
 }
 
+// The light retune (2026-12-16): --text-faint was 4.25:1 on --well, where the /recruitment
+// slots, the /support intro and the /games chips set it, and --teal on --teal-dim was 4.37:1
+// there. Both inks read as text on every surface they sit on, and --text-dim stays the
+// stronger of the two. Light only: the dark --text-faint sits at the AA floor by design
+// (its own note in shared.css) and reads 4.18:1 on the dark --row-grad-hi hover ground.
+for (const [name, theme] of Object.entries({ light: themes.light })) {
+  test(`${name}: --text-dim and --text-faint read as text on every surface`, () => {
+    for (const ink of ['--text-dim', '--text-faint']) {
+      for (const [surface, bg] of surfaces(theme)) {
+        const ratio = contrast(colour(theme, ink), bg);
+        assert.ok(ratio >= 4.5, `${ink} on ${surface} is ${ratio.toFixed(2)}:1`);
+      }
+    }
+    for (const [surface, bg] of surfaces(theme)) {
+      assert.ok(contrast(colour(theme, '--text-dim'), bg) >= contrast(colour(theme, '--text-faint'), bg), `--text-dim is weaker than --text-faint on ${surface}`);
+    }
+  });
+}
+
+test('the light theme\'s Arknights accent (.arknights-accent on Endfield) is the light --teal', () => {
+  const accent = declarations(block(css, ':root[data-theme="light"] .arknights-accent'));
+  assert.equal(accent.tokens.get('--teal')?.toLowerCase(), themes.light.get('--teal')?.toLowerCase());
+});
+
 test('rarity fills are one set for both themes (dark ink sits on them)', () => {
   for (let n = 1; n <= 6; n += 1) {
     assert.ok(dark.tokens.has(`--rarity-fill-${n}`), `--rarity-fill-${n} missing`);
@@ -215,9 +239,10 @@ test('rarity fills are one set for both themes (dark ink sits on them)', () => {
 // r11: ink on a fixed dark scrim over art is one value for both themes, and reads on the
 // lightest its scrim gets, over white art: --scrim-ink on a 72% black badge (the /enemies
 // tiles' codes) and the stage HUD's 72% chips, --scrim-ink-dim on an 86% plate (the
-// Terminal cards' tags), and --scrim-amber on the HUD's 82% DP plate (r11 verify).
+// Terminal cards' tags), and --scrim-amber on the HUD's 82% DP plate (r11 verify). The stage
+// cards' badges: --scrim-danger and --scrim-amber on 86% of --scrim-ground (2026-12-15).
 test('scrim inks are one value for both themes and read on their scrims over white', () => {
-  for (const [name, scrim] of [['--scrim-ink', { r: 0, g: 0, b: 0, a: 0.72 }], ['--scrim-ink', { r: 8, g: 12, b: 16, a: 0.72 }], ['--scrim-ink-dim', { r: 10, g: 14, b: 18, a: 0.86 }], ['--scrim-amber', { r: 11, g: 14, b: 19, a: 0.82 }]] as const) {
+  for (const [name, scrim] of [['--scrim-ink', { r: 0, g: 0, b: 0, a: 0.72 }], ['--scrim-ink', { r: 8, g: 12, b: 16, a: 0.72 }], ['--scrim-ink-dim', { r: 10, g: 14, b: 18, a: 0.86 }], ['--scrim-amber', { r: 11, g: 14, b: 19, a: 0.82 }], ['--scrim-amber', { r: 15, g: 21, b: 27, a: 0.86 }], ['--scrim-danger', { r: 15, g: 21, b: 27, a: 0.86 }]] as const) {
     assert.ok(dark.tokens.has(name), `${name} missing`);
     assert.ok(!lightOnly.tokens.has(name), `${name} must not be restated in the light block`);
     const ratio = contrast(colour(themes.dark, name), blend(scrim, { r: 255, g: 255, b: 255, a: 1 }));

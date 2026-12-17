@@ -5,15 +5,11 @@ import { defineText } from '@/lib/i18n/siteText';
  * The rest of the feature's text is MUSIC_TEXT in ./strings.ts, which joins this part in.
  */
 export const MUSIC_PLAYER_TEXT = defineText('music', 'Music player', {
-  // The settings (MusicSetting, DataSaverSetting, MusicGameSetting, AudioSettings).
+  // The settings (MusicSetting, DataSaverSetting, AudioSettings).
   'setting.dataSaver': 'Data saver',
   'setting.dataSaver.about': 'Songs play from the official Arknights music player, which allows background play, but the files are large. Data saver plays songs from YouTube instead, where background play may not work properly.',
   'setting.dataSaver.aboutName': 'About data saver',
   'setting.dataSaver.close': 'Close about data saver',
-  'setting.endfield': 'Endfield music',
-  'setting.endfield.about': 'Endfield songs play from YouTube, so background play on phones may not work properly with them.',
-  'setting.endfield.aboutName': 'About Endfield music',
-  'setting.endfield.close': 'Close about Endfield music',
   'setting.mediaAllowed': 'External media is allowed. {link}.',
   'setting.mediaRequired': 'External media permission required for autoplay. {link}.',
   'setting.manageMedia': 'Manage media permission',
@@ -22,7 +18,18 @@ export const MUSIC_PLAYER_TEXT = defineText('music', 'Music player', {
   'setting.eventMusic.about1': 'Original entrance sound effects play during the animation. The event’s lobby music begins when the animation ends, when a recording is available.',
   'setting.eventMusic.about2': 'Your personal music pauses during the event and resumes from the same position when you leave. A player that was already paused stays paused. You can choose to play your own music instead.',
   'setting.eventMusic.about3': 'If autoplay is blocked, choose Play event music in the mini-player or Settings. Music outside events is controlled by the music player.',
-  // The pop-up a touch screen shows when Endfield music is turned on (EndfieldNoticeDialog).
+  // The game choice (MusicGameChoice): both games' songs, or one game's, everywhere the player
+  // offers songs. Arknights and Endfield are the games' short names.
+  'games.label': 'Games',
+  'games.all': 'All',
+  'games.arknights': 'Arknights',
+  'games.endfield': 'Endfield',
+  // A search, album or playlist whose songs the choice hides (MusicGameHiddenNote), in place of
+  // "No songs match", with a button that switches to both games.
+  'games.hiddenEndfield': '{count, plural, one {# Endfield song matches} other {# Endfield songs match}}, but your game choice shows Arknights only.',
+  'games.hiddenArknights': '{count, plural, one {# Arknights song matches} other {# Arknights songs match}}, but your game choice shows Endfield only.',
+  'games.showAll': 'Show both games',
+  // The pop-up a touch screen shows when the first Endfield song starts playing (EndfieldNoticeDialog).
   'endfieldNotice.title': 'Endfield music on phones',
   'endfieldNotice.text': 'Endfield songs play from YouTube, so background play on phones may not work properly with them. Arknights songs keep playing in the background.',
   'endfieldNotice.hide': 'Don’t show again',
@@ -126,8 +133,6 @@ export const MUSIC_PLAYER_TEXT = defineText('music', 'Music player', {
   'more.dialog': 'Player actions',
   'more.player': 'Player',
   'more.close': 'Close player actions',
-  'more.hideVideo': 'Pause and hide video',
-  'more.disableYouTube': 'Disable YouTube playback',
   'more.youtube': 'Open on YouTube',
   // Queue sources: the list a queue was played from, when it is a site word rather than a record.
   'source.library': 'Library',
@@ -179,7 +184,7 @@ export const MUSIC_PLAYER_TEXT = defineText('music', 'Music player', {
   'notice.selectionUnavailable': 'This selection is unavailable with your music settings.',
   'notice.playingNow': '{title} is playing now.',
   'notice.unqueuable': '{title} can’t be queued.',
-  'notice.unqueuableEndfield': '{title} can’t be queued while Endfield music is off.',
+  'notice.unqueuableGame': '{title} can’t be queued with the current game choice.',
   'notice.unqueuableStreamSafe': '{title} can’t be queued while stream-safe is on.',
   'notice.playingNext': 'Playing next: {title}',
   'notice.addedToQueue': 'Added to queue: {title}',

@@ -105,6 +105,13 @@
  *                  a sub-section the global h3, a name .entity-title, a micro-label
  *                  .label-tag, all in core; the 2026-09-26 census found 18 h2s and 18 h3s
  *                  restated per page. An .entity-title larger than 22px fails too
+ *   sideStripe     a bar down one side of a box: a border-left/right or
+ *                  border-inline-start/end 2px or wider, or an inset box-shadow offset
+ *                  sideways. A coloured state is a full 1px border in that colour (or an
+ *                  inset 0 0 0 1px ring where nothing may move, or a 7px status dot on a
+ *                  picture card with no resting frame); SIDE_STRIPE_OK names the few that
+ *                  are not boxes (a legend's line sample, a tick's strokes). It reads
+ *                  Endfield's sheets too (endfield/components, endfield/styles, theme.css)
  *
  * It is a RATCHET. Today's accepted cases are counted in style-audit-baseline.json
  * next to this script. The run fails when anything is NEW (more occurrences of an
@@ -129,7 +136,7 @@
  * ui-reference rig measure the rendered page.
  */
 import { fontShorthandPx } from './font-shorthand.mjs';
-import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join, dirname, basename, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { collectChoicesAndBadges, CHOICE_BADGE_LABELS } from './audit-choices-badges.mjs';
@@ -264,6 +271,32 @@ const CHECKBOX_INPUT = /<input\b(?:=>|[^>])*?\btype=(?:"checkbox"|'checkbox'|\{\
 /** A <label> opening tag whose class list names .check: a quoted class list, or a
  *  template literal, that has `check` as a whole class name. */
 const CHECK_LABEL = /^<label\b(?:=>|[^>])*?\bclassName=\{?\s*(['"`])(?:(?!\1)[\s\S])*?(?<![\w-])check(?![\w-])/;
+/** A side stripe that is not a stripe on a box, and why: path + ' ' + selector. An entry
+ *  that matches no rule fails as stale. */
+const SIDE_STRIPE_OK = {
+  'styles/core/arkpedia-theme.css .check > input[type="checkbox"]::before': 'the tick: two strokes of a box turned 45 degrees',
+  'styles/core/shared.css .chibi-window-resize-se::after': "a resize grip: a corner's two strokes",
+  'components/dps/Dps.module.css .targetResults span': "a legend key: a sample of the plot's line, its colour and dash set inline",
+};
+const SIDE_PROP = /^border-(?:left|right|inline-start|inline-end)(?:-width)?$/;
+const sideStripeHits = new Set();
+function sideStripes(path, selector, decls) {
+  const key = `${path} ${selector}`;
+  if (SIDE_STRIPE_OK[key]) { sideStripeHits.add(key); return []; }
+  const out = [];
+  for (const d of decls) {
+    const wide = SIDE_PROP.test(d.prop) && /(?:^|\s)(?:[2-9]|\d{2,})(?:\.\d+)?px\b/.test(d.value);
+    const inset = d.prop === 'box-shadow' && /\binset\s+-?(?:[1-9]\d*)(?:\.\d+)?px\s+0(?:px)?\s/.test(d.value);
+    if (wide || inset) out.push(`${path}: ${selector} { ${d.prop}: ${d.value} }`);
+  }
+  return out;
+}
+/** Endfield's own sheets: the shared ones under styles/ are read above. */
+const endfieldSheets = () => ['endfield/components', 'endfield/pages', 'endfield/styles']
+  .filter((dir) => existsSync(join(root, dir)))
+  .flatMap((dir) => walk(dir, ['.css']))
+  .concat(existsSync(join(root, 'endfield/theme.css')) ? ['endfield/theme.css'] : []);
+
 /* cardShading: a card is flat and matte (docs/development/ui-primitives.md, "Cards are flat and
    matte"). A rule whose subject is a card-like class (a card, tile, portrait, avatar, thumb,
    cover or dossier) may not paint a gradient of its own, a bevel or inset shadow, a resting
@@ -603,7 +636,7 @@ function collect() {
     collisions: [], fontSizes: [], rawHex: [], literalHex: [], literalRadius: [], rarityLiteral: [], oldTeal: [],
     pills: [], h1Rules: [], fontWeights: [], nativeControls: [], scrollbarThumb: [], primaryToggle: [],
     tealDecoration: [], checkboxPrimitive: [], tglOutsideToolbar: [],
-    headingRules: [], cardShading: [],
+    headingRules: [], cardShading: [], sideStripe: [],
   };
   const tsxFiles = [...walk('pages', ['.tsx']), ...walk('components', ['.tsx'])];
   const hClasses = headingClasses(tsxFiles);
@@ -683,6 +716,7 @@ function collect() {
           out.tealDecoration.push(`${path}: ${resting.join(', ')} { ${d.prop} }`);
         }
       }
+      out.sideStripe.push(...sideStripes(path, selector, decls));
       for (const d of decls) {
         if (d.prop.includes('radius') && /\b9{3,}px\b/.test(d.value)) out.pills.push(`${path}: ${selector}`);
         if (d.prop.includes('radius') && /(?:^|\s)50%/.test(d.value)) {
@@ -786,6 +820,14 @@ function collect() {
   out.controlHeight = controlHeights(cssFiles, controlClasses(tsxFiles), boxedClasses(cssFiles, bareButtonClasses(tsxFiles)), textareaClasses(tsxFiles));
   out.primitiveLayout = primitiveLayouts(cssFiles);
   out.deadResponsiveOverride = collectDeadResponsiveOverrides(root);
+  for (const path of endfieldSheets()) {
+    for (const { selector, body } of rules(stripComments(readFileSync(join(root, path), 'utf8')))) {
+      out.sideStripe.push(...sideStripes(path, selector, declarations(body)));
+    }
+  }
+  for (const key of Object.keys(SIDE_STRIPE_OK)) {
+    if (!sideStripeHits.has(key)) out.sideStripe.push(`${key}: SIDE_STRIPE_OK names a rule that no longer exists; remove the entry`);
+  }
 
   out.collisions = [...owners.entries()]
     .filter(([, fs]) => fs.size > 1)
@@ -813,11 +855,12 @@ const LABELS = {
   tglOutsideToolbar: `a .tgl outside a toolbar (TGL_SCOPE: ${TGL_SCOPE.length ? TGL_SCOPE.join(', ') : 'none'}) -- a setting or an option is a .check checkbox, a pick-one is SegmentedControl, an independent filter is a .filter-chip with aria-pressed`,
   headingRules: 'heading paint (size, colour, tracking, case) on an h2/h3 outside styles/core/shared.css -- a section heading is .op-section h2 or .section-title, a sub-section the global h3, a name .entity-title (22px at most), a micro-label .label-tag (docs/development/ui-primitives.md rule 16)',
   tealDecoration: `teal on a selector that names no state, in ${TEAL_DECORATION_SCOPE.join(', ')} -- teal means "on" or "current"; recolour it (--text-dim, --heading for a heading) or qualify the selector with the state it marks`,
+  sideStripe: 'a bar down one side of a box (a border-left/right or inline-start/end 2px or wider, or a sideways inset shadow) -- a coloured state is a full 1px border in that colour (usually mixed 45-60% toward transparent), an inset 0 0 0 1px ring where nothing may move, or a 7px status dot on a picture card with no resting frame (docs/development/ui-primitives.md, Don\'ts); SIDE_STRIPE_OK lists the few that are not boxes',
   cardShading: 'a gradient, bevel or inset shadow, resting drop shadow or drop-shadow() filter on a card-like class -- a card is flat and matte: the card ground var(--panel-grad) (an art ground var(--row-grad)), a transparent or --line-soft edge, and the hover lift as its only shadow (docs/development/ui-primitives.md, "Cards are flat and matte"); a scrim over art is accepted here with its reason',
   ...CHOICE_BADGE_LABELS,
 };
 
-const STRICT = ['rawHex', 'rarityLiteral', 'oldTeal', 'pills', 'h1Rules', 'fontWeights', 'nativeControls', 'scrollbarThumb', 'primaryToggle', 'tealDecoration', 'checkboxPrimitive', 'tglOutsideToolbar', 'headingRules', 'deadResponsiveOverride',
+const STRICT = ['sideStripe', 'rawHex', 'rarityLiteral', 'oldTeal', 'pills', 'h1Rules', 'fontWeights', 'nativeControls', 'scrollbarThumb', 'primaryToggle', 'tealDecoration', 'checkboxPrimitive', 'tglOutsideToolbar', 'headingRules', 'deadResponsiveOverride',
   ...Object.keys(CHOICE_BADGE_LABELS)];
 // controlHeight (r9 controls)
 LABELS.controlHeight = 'a literal height or min-height on a control outside styles/core, or on a primitive inside it -- controls take var(--control-h) from the primitives (.btn-sm for a base or primary button in a row, .btn-icon for a square icon button); a control that is not a row control goes in CONTROL_HEIGHT_EXEMPT with its reason';

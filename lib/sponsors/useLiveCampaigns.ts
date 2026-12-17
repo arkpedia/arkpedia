@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import type { SponsorCampaignTable } from './campaigns';
 
 /** One check for the entire page, including an open drawer. Keep the last
- * successful snapshot during a temporary network or storage failure. */
-export function useLiveCampaigns(enabled: boolean) {
-  const [table, setTable] = useState<SponsorCampaignTable>();
+ * successful snapshot during a temporary network or storage failure. The Endfield site
+ * passes www's address: its campaigns are kept here. */
+export function useLiveCampaigns(enabled: boolean, endpoint = '/api/sponsor-campaigns') {
+  const [kept, setKept] = useState<{ endpoint: string; table: SponsorCampaignTable }>();
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
@@ -20,7 +21,7 @@ export function useLiveCampaigns(enabled: boolean) {
       window.clearTimeout(timer);
       pending = true;
       try {
-        const response = await fetch('/api/sponsor-campaigns', { signal: controller.signal });
+        const response = await fetch(endpoint, { signal: controller.signal });
         if (!response.ok) return;
         const next: SponsorCampaignTable = await response.json();
         if (controller.signal.aborted) return;
@@ -30,7 +31,7 @@ export function useLiveCampaigns(enabled: boolean) {
         const content = JSON.stringify({ ...next, now: undefined });
         if (signature !== content) {
           signature = content;
-          setTable(next);
+          setKept({ endpoint, table: next });
         }
       } catch { /* Keep the campaign already on screen. */ }
       finally {
@@ -45,6 +46,7 @@ export function useLiveCampaigns(enabled: boolean) {
       window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, [enabled]);
-  return enabled ? table : undefined;
+  }, [enabled, endpoint]);
+  // The other edition's table stands for nothing here, until this page's own arrives.
+  return enabled && kept?.endpoint === endpoint ? kept.table : undefined;
 }

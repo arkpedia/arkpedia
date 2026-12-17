@@ -15,13 +15,12 @@ import { stubMonsterSiren } from './monster-siren-stub';
 interface BrowseAlbum { albumId: string; albumName: string; albumAltName: string; songCount: number; game?: string }
 interface RecentAlbum { albumId: string; game?: string }
 
-/** The page's props as the page draws them with Endfield music off, the default: its albums and
- *  songs are in the props, marked, and hidden (lib/music/discoverFilter.ts, music-endfield.spec). */
+/** The page's props as the page draws them under the game choice's default, All: both games'
+ *  albums and songs (lib/music/discoverFilter.ts, music-endfield.spec). */
 const pageProps = (page: Page) => page.evaluate(() => {
   const props = (window as unknown as { __NEXT_DATA__: { props: { pageProps: { albums: BrowseAlbum[]; recentAlbums: RecentAlbum[]; songs: { albumId: string; game?: string }[] } } } })
     .__NEXT_DATA__.props.pageProps;
-  const arknights = <T extends { game?: string }>(list: T[]) => list.filter((item) => item.game !== 'endfield');
-  return { albums: arknights(props.albums), recentAlbums: arknights(props.recentAlbums).slice(0, 12), songs: arknights(props.songs) };
+  return { albums: props.albums, recentAlbums: props.recentAlbums.slice(0, 12), songs: props.songs };
 });
 
 const tileNames = (page: Page, scope: string) => page.locator(`${scope} .music-discover-album-tile-name`).allTextContents();
@@ -83,6 +82,8 @@ test('Show all lists every album, newest first or A–Z, with a filter on both i
 
 test('an album opens its songs, which play, queue and favourite in one press', async ({ page }) => {
   await stubYouTube(page);
+  // The album may be Endfield's (both games are listed by default): its phone pop-up already seen.
+  await page.addInitScript(() => localStorage.setItem('musicEndfieldNoticeDismissed', 'true'));
   await page.goto('/music/discover?browse=albums');
   const { albums, songs } = await pageProps(page);
   // An album of a few songs, all on YouTube (the stub plays them), its name its own, so one can

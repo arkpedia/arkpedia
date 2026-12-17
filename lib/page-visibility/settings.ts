@@ -34,7 +34,7 @@ export const managedPages = {
 
 export type ManagedPage = keyof typeof managedPages;
 export const publicNavigationPages = new Set(pageCatalogue.flatMap(page =>
-  page.route !== '/intro' && page.nav?.some(entry => !['hidden', 'profile'].includes(entry.group)) ? [page.route] : []));
+  page.nav?.some(entry => !['hidden', 'profile'].includes(entry.group)) ? [page.route] : []));
 export type VisibilityPage = ManagedPage | `/${string}`;
 export type VisibilityMode = 'unlisted' | 'listed' | 'scheduled';
 export interface PageVisibilitySetting {

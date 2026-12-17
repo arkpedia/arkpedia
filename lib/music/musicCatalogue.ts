@@ -1,4 +1,3 @@
-import { endfieldOnly } from './edition';
 import { vocalVersion } from './vocalVersions';
 import { withCrossoverPageMusic } from './crossoverPageMusic';
 import { BUILT_IN_RULES_ONLY, hasMusicClaimRisk } from './claimRisk';
@@ -41,7 +40,7 @@ export interface PublishedCatalogueSong {
   /** Present, and true, only for the few copyrighted songs stream-safe mode leaves out. */
   copyright?: true;
   /** Present only for a song from another game than Arknights: 'endfield', which the player
-   *  leaves out until the reader turns Endfield music on (lib/music/songFilter.ts). A player from
+   *  leaves out when the reader's game choice is Arknights (lib/music/songFilter.ts). A player from
    *  before the field reads only the rows it can draw: an Endfield row's YouTube cover fails its
    *  isSong, so it never queued Endfield songs it could not tell apart. */
   game?: Exclude<MusicGame, 'arknights'>;
@@ -141,10 +140,6 @@ export async function loadMusicCatalogue(
   signal?: AbortSignal,
   fetcher: FetchCatalogue = fetch,
 ): Promise<MusicCatalogueSong[]> {
-  if (endfieldOnly) {
-    const songs = await fetchMusicCatalogue(releaseUrl, signal, fetcher);
-    return songs.filter(song => song.game === 'endfield');
-  }
   try {
     return withCrossoverPageMusic(await fetchMusicCatalogue(releaseUrl, signal, fetcher));
   } catch (error) {

@@ -91,6 +91,8 @@
 .pool[data-detached][data-moved] { left:var(--pool-x); top:var(--pool-y); right:auto; bottom:auto; }
 .pool[data-detached] .poolHead { flex:none; margin:0 -10px 8px; padding:4px 4px 4px 12px; border-bottom:1px solid var(--line-soft); cursor:move; touch-action:none; user-select:none; -webkit-user-select:none; }
 .pool[data-detached] .status { flex:none; }
+/* Under the board the hint has the page's width to wrap in; on a phone one line cut it off mid-sentence. */
+.pool:not([data-detached]) .status { white-space:normal; }
 .pool[data-detached] .poolItems { flex:1 1 auto; height:auto; min-height:0; }
 
 /* The chart maker's boards (components/community/ChartMaker.tsx). */
@@ -181,7 +183,9 @@
 .plane::after { top:calc(50% - 1px); left:0; right:0; height:2px; }
 /* A hidden axis takes its line with it (its labels are not rendered). */
 .plane[data-no-vertical]::before, .plane[data-no-horizontal]::after { display:none; }
-.plane .tile { position:absolute; transform:translate(-50%,-50%); z-index:1; }
+/* Scaled from its corner, which the translate puts on its point, so a tile settling in after a
+   drop (motion.css) grows about where it sits rather than from above and left of it. */
+.plane .tile { position:absolute; transform:translate(-50%,-50%); transform-origin:0 0; z-index:1; }
 .plane .tile:hover { z-index:3; }
 .planeGuide { display:none; position:absolute; inset:0; z-index:2; pointer-events:none; }
 .plane[data-drop] .planeGuide { display:block; }
@@ -248,32 +252,6 @@
 .shareLink { display:block; box-sizing:border-box; width:100%; margin-top:8px; font-family:var(--font-mono); font-size:12px; }
 .dialogActions { display:flex; flex-wrap:wrap; gap:8px; }
 .done { margin-left:auto; }
-
-/* Signature Arknights <-> Endfield game-switch overlay: static paint & layout only;
-   its GPU-composited transform/opacity keyframes live in styles/core/motion.css. */
-.gameSweep { position:fixed; inset:0; z-index:90; display:grid; place-items:center; pointer-events:none; overflow:hidden; contain:strict; }
-.gameSweepBeam { position:absolute; inset:0; pointer-events:none; will-change:transform, opacity; }
-.gameSweep[data-game-sweep="endfield"] .gameSweepBeam {
-  width:56vw; min-width:260px; max-width:680px; inset:-10% auto -10% 0;
-  background:
-    linear-gradient(90deg, transparent 0%, var(--teal-dim) 42%, color-mix(in srgb, var(--teal) 32%, transparent) 84%, var(--teal) 96%, transparent 100%),
-    repeating-linear-gradient(-45deg, transparent 0 12px, color-mix(in srgb, var(--teal) 14%, transparent) 12px 24px);
-}
-.gameSweep[data-game-sweep="arknights"] .gameSweepBeam {
-  width:56vw; min-width:260px; max-width:680px; inset:-10% 0 -10% auto;
-  background:
-    linear-gradient(270deg, transparent 0%, var(--teal-dim) 45%, color-mix(in srgb, var(--teal) 28%, transparent) 86%, var(--teal) 97%, transparent 100%),
-    repeating-linear-gradient(0deg, transparent 0 3px, color-mix(in srgb, var(--teal) 12%, transparent) 3px 4px);
-}
-.gameSweepStamp {
-  position:relative; padding:7px 14px; border:1px solid var(--teal); border-radius:var(--radius);
-  background:var(--teal-fill); color:var(--teal-ink);
-  font-family:var(--font-mono); font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
-  white-space:nowrap; will-change:transform, opacity;
-}
-@media (prefers-reduced-motion: reduce) {
-  .gameSweep { display:none; }
-}
 
 @media (max-width:720px) {
   .maker { --tile-base: 52px; --sheet: min(48vh, 400px); }

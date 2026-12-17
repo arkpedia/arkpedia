@@ -83,7 +83,7 @@ export default function PaletteGame({ operators: catalogue, now }: Props) {
         <p className={styles.muted}>{text('palette.released')}</p>
         <div className={styles.start}><span className={styles.muted}>{text('palette.operators', { count: eligible.length })}</span><button type="button" className="primary" disabled={!eligible.length} onClick={startRound}>{text('palette.start')}</button></div>
       </section> : artwork && <section className={`op-section ${styles.round}`} ref={roundRef} tabIndex={-1} aria-label={text('palette.challenge')}>
-        <div className={styles.roundTop}><h2 className={styles.roundTitle}>{ROUND_TITLES.map((status) => <span key={status} data-off={status !== (playing || progress.status === 'won' ? progress.status : 'revealed') || undefined}>{text(`palette.title.${status}`)}</span>)}</h2><span>{text('palette.round', { mode: modeLabel, number: roundNumber })}</span></div>
+        <div className={styles.roundTop}><h2 className={styles.roundTitle}>{ROUND_TITLES.map((status) => <span key={status} data-title-state={status} data-off={status !== (playing || progress.status === 'won' ? progress.status : 'revealed') || undefined}>{status === 'won' ? <span data-verdict-stamp="">{text(`palette.title.${status}`)}</span> : text(`palette.title.${status}`)}</span>)}</h2><span>{text('palette.round', { mode: modeLabel, number: roundNumber })}</span></div>
         <figure className={styles.paletteClues}>
           <div className={styles.palette} role="img" aria-label={text('palette.paletteLabel', { colors: artwork.colors.map((color, i) => text('palette.colorEntry', { label: text(`palette.color.${COLOR_LABELS[i]}`), color })).join('; ') })}>
             {artwork.colors.map((color, i) => <span key={i} className={styles.swatch} aria-hidden="true" style={{ '--swatch-color': color } as CSSProperties} />)}
@@ -107,8 +107,8 @@ export default function PaletteGame({ operators: catalogue, now }: Props) {
           <RoundFeedback progress={progress} notice={noticeText} />
           <div className={styles.actions}><button type="button" className="ghost" onClick={() => { setProgress({ ...progress, status: 'revealed' }); setNotice({ key: 'round.answerRevealed' }); }}>{text('round.revealAnswer')}</button><button type="button" className="ghost" onClick={changeMode}>{text('round.changeMode')}</button></div>
         </> : <>
-          <div className={styles.reveal}>
-            <Image className={styles.artwork} src={encodeURI(artwork.image)} alt={text('palette.artworkAlt', { name: target.name, mode: modeLabel })} width={500} height={500} sizes="(max-width: 600px) 90vw, 440px" />
+          <div className={styles.reveal} data-round-verdict={progress.status}>
+            <span data-verdict-art={progress.status} data-verdict-glint={progress.status}><Image className={styles.artwork} src={encodeURI(artwork.image)} alt={text('palette.artworkAlt', { name: target.name, mode: modeLabel })} width={500} height={500} sizes="(max-width: 600px) 90vw, 440px" /></span>
             <div className={styles.revealText}><h2>{target.name}</h2><p className={styles.muted}>{text('palette.result', { outcome: progress.status === 'won' ? text('palette.found', { count: progress.wrong.length + 1 }) : text(progress.status === 'lost' ? 'palette.lost' : 'palette.compare'), hints: hintsUsed ? text('palette.hintsUsed', { count: hintsUsed }) : text('palette.noHints') })}</p><Link href={operatorHref(target.name, null)} prefetch={false} className="btn">{text('palette.viewOperator')}</Link></div>
           </div>
           <div className={styles.actions}><button type="button" className="primary" onClick={startRound}>{text('palette.next')}</button><button type="button" className="ghost" onClick={changeMode}>{text('round.changeMode')}</button></div>

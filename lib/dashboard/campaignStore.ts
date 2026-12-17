@@ -36,6 +36,7 @@ function revisionChanges(current: SponsorCampaign | null, previous: SponsorCampa
   if (current.status !== previous.status) changes.push('Status');
   if (timingChanged || current.startAt !== previous.startAt || current.endAt !== previous.endAt ||
       current.eventActivityId !== previous.eventActivityId || current.replacesCampaignId !== previous.replacesCampaignId) changes.push('Timing');
+  if (current.edition !== previous.edition) changes.push('Site');
   if (current.sponsor !== previous.sponsor) changes.push('Sponsor name');
   if (current.placements.join() !== previous.placements.join()) changes.push('Placements');
   return changes;

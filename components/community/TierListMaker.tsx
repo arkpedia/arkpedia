@@ -6,12 +6,13 @@ import { matchesSearch } from '@/lib/search/searchNormalize';
 import { catalogueItems, defaultKindsForGame, ensureGameRarities, type TierCatalogue, type TierGame } from '@/lib/tier-list/catalogue';
 import { quizPool, scoreQuiz, type QuizScore } from '@/lib/tier-list/quiz';
 import { decodeTierList, encodeTierList, SHARE_PARAM, sharePayload, type SharedTierList, type ShareMode } from '@/lib/tier-list/share';
-import { addRow, clearRows, defaultTierList, deleteRow, labelInk, moveRow, placeItems, poolItems, returnToPool, ROW_COLORS, setZoom, toggleKind, toggleRarity, updateRow, MAX_LABEL, MAX_TITLE, type TierListState, type TierRow } from '@/lib/tier-list/state';
-import { useTierList, writeTierList } from '@/lib/tier-list/store';
+import { addRow, clearRows, deleteRow, labelInk, moveRow, placeItems, poolItems, returnToPool, ROW_COLORS, setZoom, toggleKind, toggleRarity, updateRow, MAX_LABEL, MAX_TITLE, type TierListState, type TierRow } from '@/lib/tier-list/state';
+import type { Edition } from '@/lib/edition/editions';
+import { newTierList, tierListStores } from '@/lib/tier-list/store';
 import { useTierListStrings } from '@/lib/tier-list/useMakerStrings';
 import ShareLinkDialog from './ShareLinkDialog';
 import TierListShareImage from './TierListShareImage';
-import { GameSwitchOverlay, KindFilters, PoolWindow, Tile, TileControls, useMakerGame } from './makerParts';
+import { GameSwitchOverlay, KindFilters, PoolWindow, Tile, TileControls, useLanded, useMakerGame } from './makerParts';
 import { useTierDrag, type TierDrop } from './useTierDrag';
 import MakerViewer from './MakerViewer';
 import styles from './TierList.module.css';
@@ -59,8 +60,9 @@ function RowDialog({ row, index, count, onChange, onMove, onAddBelow, onDelete, 
  * memory: while it is shown every change goes to it and none to the store, so looking at
  * someone's list can never overwrite the reader's own. "Keep as mine" is the only way in.
  */
-function useShownTierList() {
-  const [saved, save] = useTierList();
+function useShownTierList(edition: Edition) {
+  const store = tierListStores[edition];
+  const [saved, save] = store.use();
   const [shared, setShared] = useState<SharedTierList | null>(null);
   const [broken, setBroken] = useState(false);
   const sharedRef = useRef(shared);
@@ -84,18 +86,18 @@ function useShownTierList() {
   }, [save]);
   const leave = useCallback((keep: boolean) => {
     // A quiz is never kept: its rows are someone's answer sheet, not a list of the reader's.
-    if (keep && sharedRef.current && sharedRef.current.mode !== 'quiz') writeTierList(sharedRef.current.state);
+    if (keep && sharedRef.current && sharedRef.current.mode !== 'quiz') store.write(sharedRef.current.state);
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
     setShared(null);
-  }, []);
+  }, [store]);
   return { state: shared?.state ?? saved, update, shared, broken, dismissBroken: () => setBroken(false), leave };
 }
 
-export default function TierListMaker({ catalogue, onGameChange }: { catalogue: TierCatalogue; onGameChange?: (game: TierGame) => void }) {
+export default function TierListMaker({ catalogue, edition, onGameChange }: { catalogue: TierCatalogue; edition: Edition; onGameChange?: (game: TierGame) => void }) {
   const T = useTierListStrings();
   const items = useMemo(() => catalogueItems(catalogue), [catalogue]);
   const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
-  const { state, update, shared, broken, dismissBroken, leave } = useShownTierList();
+  const { state, update, shared, broken, dismissBroken, leave } = useShownTierList(edition);
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
   // Popped out when the page opens, so the reader sees that the pool can float; Collapse pins it.
@@ -108,14 +110,17 @@ export default function TierListMaker({ catalogue, onGameChange }: { catalogue: 
   const ghost = useRef<HTMLDivElement>(null);
   const mark = useRef<HTMLDivElement>(null);
   const floor = useHeightFloor('tier-list');
+  const landed = useLanded();
+  const { land } = landed;
 
   const { wasDrag } = useTierDrag({
     root, ghost, mark,
     carried: useCallback((id: string) => [id], []),
     onDrop: useCallback((ids: string[], drop: TierDrop) => {
       update((current) => ('row' in drop ? placeItems(current, ids, drop.row, drop.index) : returnToPool(current, ids)));
+      if ('row' in drop) land(ids);
       setScore(null); // a quiz's marks are for the placements they were worked out from
-    }, [update]),
+    }, [update, land]),
   });
 
   const handleGameSwitch = useCallback((next: TierGame) => {
@@ -125,13 +130,14 @@ export default function TierListMaker({ catalogue, onGameChange }: { catalogue: 
       rarities: ensureGameRarities(next, current.rarities),
     }));
   }, [update]);
-  const { game, sweep, switchGame, clearSweep } = useMakerGame(state.kinds, onGameChange, handleGameSwitch);
+  const { game, sweep, switchGame, clearSweep } = useMakerGame(edition, state.kinds, onGameChange, handleGameSwitch);
 
   const quiz = shared?.mode === 'quiz' ? shared.solution ?? null : null;
   const pool = useMemo(() => (quiz ? quizPool(items, state, quiz) : poolItems(items, state)), [items, state, quiz]);
   const shown = useMemo(() => (query.trim() ? pool.filter((item) => matchesSearch(item.name, query)) : pool), [pool, query]);
   const placed = useMemo(() => state.rows.flatMap(row => row.items), [state.rows]);
   const placedCount = placed.length;
+  const placedOrder = useMemo(() => new Map(placed.map((id, index) => [id, index])), [placed]);
   const editingIndex = state.rows.findIndex((row) => row.id === editing);
   const empty = query.trim() && pool.length ? T.poolEmptySearch : quiz ? T.poolEmptyQuiz : !state.kinds.length ? T.poolEmptyFilters : T.poolEmptyDone;
   const markOf = (id: string) => (score?.right.has(id) ? 'right' as const : score?.wrong.has(id) ? 'wrong' as const : undefined);
@@ -153,7 +159,7 @@ export default function TierListMaker({ catalogue, onGameChange }: { catalogue: 
       )}
 
       {/* A quiz sets its own pool. */}
-      {!quiz && <KindFilters game={game} rarities={state.rarities} kinds={state.kinds}
+      {!quiz && <KindFilters edition={edition} game={game} rarities={state.rarities} kinds={state.kinds}
         onGame={switchGame}
         onRarity={(rarity, on) => update((current) => toggleRarity(current, rarity, on))}
         onKind={(kind, on) => update((current) => toggleKind(current, kind, on))} />}
@@ -177,7 +183,7 @@ export default function TierListMaker({ catalogue, onGameChange }: { catalogue: 
                       <textarea rows={1} value={row.label} maxLength={MAX_LABEL} readOnly={!!quiz} aria-label={T.rowLabel(index + 1)} placeholder={T.rowLabelPlaceholder} onChange={(event) => update((current) => updateRow(current, row.id, { label: event.target.value.replace(/\n/g, ' ') }))} />
                     </div>
                     <div className={styles.items} data-row={row.id} role="group" aria-label={T.rowItems(row.label, place)}>
-                      {row.items.map((id) => { const item = byId.get(id); return item ? <Tile key={id} item={item} mark={markOf(id)} /> : null; })}
+                      {row.items.map((id) => { const item = byId.get(id); return item ? <Tile key={id} item={item} mark={markOf(id)} markOrder={markOf(id) && placedOrder.get(id)} landed={landed.of(id)} /> : null; })}
                     </div>
                     {!quiz && <div className={styles.rowActions}>
                       <button type="button" className="ghost btn-icon" aria-label={T.editRow(row.label, place)} title={T.editRow(row.label, place)} onClick={() => setEditing(row.id)}>
@@ -201,7 +207,7 @@ export default function TierListMaker({ catalogue, onGameChange }: { catalogue: 
               <button type="button" className="ghost" onClick={() => setSharing(true)}>{T.share}</button>
               <button type="button" className="ghost" disabled={!placedCount} title={placedCount ? undefined : T.linkEmpty} onClick={() => setImaging(true)}>{T.makeImage}</button>
               <button type="button" className="ghost" disabled={!placedCount} title={placedCount ? undefined : T.emptyRowsNothing} onClick={() => update(clearRows)}>{T.emptyRows}</button>
-              <button type="button" className="danger" onClick={() => { if (window.confirm(T.startOverConfirm)) { update(() => defaultTierList()); setQuery(''); } }}>{T.startOver}</button>
+              <button type="button" className="danger" onClick={() => { if (window.confirm(T.startOverConfirm)) { update(() => newTierList(edition)); setQuery(''); } }}>{T.startOver}</button>
             </div>
           )}
           {quiz ? (

@@ -1,0 +1,43 @@
+/* A weapon beside the operators who can use it (pages/weapons/operators.tsx). The weapon takes
+   a third of the width and the operators the rest. */
+.split { display: grid; grid-template-columns: calc((100% - 70px) / 3 + 14px) minmax(0, 1fr); gap: 14px; align-items: start; align-content: start; }
+/* Room for what the address brings, so the footer does not start under the filters. */
+.split[data-waiting] { min-height: 70vh; }
+.weapon { min-width: 0; padding-right: 18px; font-size: 14px; line-height: 1.6; }
+
+/* The picture is the way to another weapon, and says so under it. */
+.swap { display: block; width: 100%; color: var(--text-dim); cursor: pointer; }
+.art { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--radius-control); background: var(--page-plate); }
+/* The art is 254px wide: no larger than itself. */
+.art img { width: min(84%, 254px); height: auto; object-fit: contain; }
+.swapLabel { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--control-h); font: 600 13px/1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
+.swap:focus-visible .swapLabel { color: var(--teal); }
+@media (hover: hover) { .swap:hover .swapLabel { color: var(--teal); } }
+
+.facts h2 { margin: 0 0 8px; overflow-wrap: anywhere; }
+.facts { min-width: 0; margin-top: 10px; }
+/* Long, and not what the page is for: behind its button at every width. */
+.skills { display: none; margin-top: 18px; }
+.skills > h3:first-child { margin-top: 0; }
+.weapon[data-open] .skills { display: block; }
+.more { margin-top: 14px; }
+
+@media (max-width: 900px) {
+  .split { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .weapon { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); gap: 0 16px; align-items: start; padding: 0 0 16px; border-bottom: 1px solid var(--line-soft); }
+  .facts { margin: 0; }
+  .art { aspect-ratio: 1; }
+  .more { grid-column: 2; justify-self: start; align-self: end; margin-top: 10px; }
+  .swap { grid-row: 1 / span 2; }
+  .skills { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .weapon { grid-template-columns: 132px minmax(0, 1fr); }
+  .facts h2 { font-size: 20px; line-height: 1.2; }
+}
+
+.picker { --dialog-w: 980px; }
+.pickerFilters { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 16px; }
+.pickerSearch { flex: 1 1 220px; min-width: 0; }
+/* One height whatever the search leaves, so the dialog does not shrink under the pointer. */
+.pickerResults { min-height: 60dvh; }

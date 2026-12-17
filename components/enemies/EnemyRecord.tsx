@@ -49,7 +49,7 @@ export default function EnemyRecord({ slug, name, intro, fieldedLevel = null, on
   }, [slug, contentUrl]);
 
   return (
-    <RecordDialog label={label} onClose={onClose}>
+    <RecordDialog label={label} onClose={onClose} originFromFocus>
       {/* Before the fetch resolves, not after: the page's own numbers are already here
           and there is no reason to make them wait on a network round trip. */}
       {intro}

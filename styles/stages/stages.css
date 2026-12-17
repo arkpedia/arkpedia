@@ -27,6 +27,8 @@
   display: flex;
   flex-direction: column;
 }
+/* The rail scrolls by itself, under no bar, so a row reached by key needs only a little air. */
+.stage-row:focus-visible { scroll-margin-block: 8px; }
 .stage-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, auto);
@@ -36,12 +38,14 @@
   border-bottom: 1px solid var(--line-soft);
   color: var(--text);
   text-decoration: none;
-  border-left: 2px solid transparent;
 }
-.stage-row:hover {
-  background: var(--panel-2);
-  border-left-color: var(--teal);
-  color: var(--text);
+/* The whole row is ringed, inside its own box so nothing moves. */
+@media (hover: hover) {
+  .stage-row:hover {
+    background: var(--panel-2);
+    box-shadow: inset 0 0 0 1px var(--teal);
+    color: var(--text);
+  }
 }
 /* Inside the rail's scroller the site's 2px ring, offset outward, was clipped to a
    line along the bottom: drawn inside the row instead. */
@@ -69,7 +73,7 @@
 
 .stage-variant-badge, .stage-boss-badge, .stage-kind-badge {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   padding: 2px 5px;
@@ -117,7 +121,7 @@
 }
 .stage-stat-label {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-faint);
@@ -253,7 +257,7 @@
 }
 .stage-drop-sub {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-faint);
   white-space: nowrap;
   overflow: hidden;
@@ -286,6 +290,21 @@
    while still being in the DOM. Sizing both the wrap and the svg explicitly is
    what gives the viewBox something to scale into. */
 .stage-map-area > * { max-width: 100%; max-height: 100%; }
+/* The shutter a stage switch sweeps off the new map (styles/core/motion.css, U7): the page's
+   ground, lit along the edge that uncovers the map, leaning like the game's panels. Parked
+   past the map's right edge and unseen, so only its animation ever shows it; absolutely
+   placed, so it is no flex item and moves no box. */
+.stage-map-area::after {
+  content: '';
+  position: absolute;
+  inset: 0 -20%;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--bg);
+  box-shadow: -2px 0 0 color-mix(in srgb, var(--text-bright) 55%, transparent);
+  transform: translateX(115%) skewX(-12deg);
+  opacity: 0;
+}
 .stage-map-area > .stage-mapwrap { width: 100%; height: 100%; }
 .stage-map-area .stage-mapwrap svg { width: 100%; height: 100%; object-fit: contain; }
 
@@ -432,7 +451,7 @@
 .stage-enemy-kv-label {
   color: var(--text-faint);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -547,13 +566,13 @@
 }
 .stage-list-col .stage-row-name { font-size: 12px; color: var(--text-dim); }
 .stage-list-col .stage-row-code { font-size: 13px; }
-.stage-list-col .stage-row-zone { font-size: 10px; color: var(--text-faint); }
+.stage-list-col .stage-row-zone { font-size: 11px; color: var(--text-faint); }
 /* One column, now that nothing sits to the right of the name. */
 .stage-list-col .stage-row { grid-template-columns: minmax(0, 1fr); }
-/* Selection is colour only -- the transparent left border is already there in
-   the resting state, so nothing moves when a row becomes the open one. */
+/* Selection is colour only, the hover's ring kept, so nothing moves when a row becomes the
+   open one. */
 .stage-list-col .stage-row.selected {
-  border-left-color: var(--teal);
+  box-shadow: inset 0 0 0 1px var(--teal);
   background: var(--panel-2);
 }
 .stage-row.selected .stage-row-code { color: var(--teal); }
@@ -657,7 +676,7 @@
    glyph beside it, and drawn in SVG user units, which the map scales with. */
 .stage-wait-label {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   paint-order: stroke;
   stroke: #0b0f14;
@@ -674,9 +693,11 @@
   gap: 5px;
 }
 .stage-brief-desc .sub { margin: 0; }
+/* A rule line of the brief, quoted under a hairline: a neutral mark, not a state, so it
+   is 1px, and the pixel the old 2px bar took goes back to the padding. */
 .stage-desc-rule {
-  padding-left: 10px;
-  border-left: 2px solid var(--line);
+  padding-left: 11px;
+  border-left: 1px solid var(--line);
 }
 .stage-desc-tag {
   font-family: var(--font-mono);
@@ -824,7 +845,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-faint);
   overflow: hidden;
   white-space: normal;
@@ -839,7 +860,7 @@
    the game's own stage select reads. */
 .stage-card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(228px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 268px), 1fr));
   gap: 12px;
 }
 /* The render's own 512x286. */
@@ -867,7 +888,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgb(0 0 0 / 0.42) 0%, rgb(0 0 0 / 0.12) 45%, rgb(0 0 0 / 0.72) 100%);
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0.46) 0%, rgb(0 0 0 / 0.12) 42%, rgb(0 0 0 / 0.78) 100%);
 }
 .stage-card-art-none {
   position: absolute;
@@ -906,9 +927,9 @@
   font-weight: 700;
   font-size: 22px;
   line-height: 1;
-  /* Over a darkened photograph in either theme, so this one colour is not a token
-     (the light theme's --text-bright is dark ink, which would vanish here). */
-  color: white;
+  /* Over a darkened photograph in either theme, so scrim ink (rule 24): the light theme's
+     --text-bright is dark ink, which would vanish here. */
+  color: var(--scrim-ink-bright);
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.85);
 }
 .stage-card-code .stage-boss-badge,
@@ -916,56 +937,62 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   align-self: flex-start;
-  background: rgb(0 0 0 / 0.4);
+  /* 86%, the plate the scrim inks are held to: on a 40% black one the theme's own red and
+     amber were near unreadable over a bright map, and darker still in the light theme. */
+  background: color-mix(in srgb, var(--scrim-ground) 86%, transparent);
 }
+.stage-card-code .stage-boss-badge { color: var(--scrim-danger); border-color: var(--scrim-danger); }
+.stage-card-code .stage-variant-badge { color: var(--scrim-amber); border-color: var(--scrim-amber); }
 /* The node an Integrated Strategies card is, beside the code the game gives it.
    400 of the 525 nodes are coded ISW-NO, so the code alone cannot tell two of them
    apart; this is smaller and dimmer than the code because it is the game's level
    path talking, not the game's own label. */
 .stage-card-node {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 400;
   color: rgb(255 255 255 / 0.72);
   align-self: center;
 }
-/* The name and the forms label share one line, and the NAME is the one that keeps its
-   room. The label used to be `flex: 0 0 auto` and never shrank, so on a phone
-   "Story · Adverse Env. available" took the whole foot, squeezed 18 of 28 names on
-   /stages/content/main_14 to 0px and ran 13px off the card, cut mid-word. Now the
-   name holds at least 40% and the label ellipsises; on a phone the label takes a line
-   of its own under the name (tests/browser/terminal-pages.spec.ts). */
+/* The name, then the stage's other forms on a line of their own, each ellipsised inside the
+   card. They shared one line once: the forms label never shrank and squeezed 18 of 28 names
+   on /stages/content/main_14 to 0px on a phone, and at 1440 it still cut a third of
+   them (tests/browser/terminal-pages.spec.ts). */
 .stage-card-foot {
   position: absolute;
   bottom: 7px;
   left: 9px;
   right: 9px;
   display: flex;
-  align-items: baseline;
-  gap: 1px 7px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
 }
 .stage-card-name {
-  flex: 1 1 auto;
-  min-width: 40%;
+  max-width: 100%;
   font-size: 12px;
-  line-height: 1.2;
-  color: white;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--scrim-ink-bright);
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .stage-card-forms {
-  flex: 0 1 auto;
-  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--amber);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--scrim-amber);
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
 }
 
@@ -976,11 +1003,11 @@
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 9px;
   }
-  .stage-card-code { font-size: 18px; }
+  .stage-card-code { font-size: 18px; right: 6px; }
+  /* "Adverse Environment" whole on a card half a phone wide, down to 360
+     (tests/browser/terminal-pages.spec.ts). */
+  .stage-card-code :is(.stage-boss-badge, .stage-variant-badge) { padding-inline: 4px; font-size: 11px; letter-spacing: 0; }
   .stage-card-name { font-size: 11px; }
-  .stage-card-foot { flex-wrap: wrap; }
-  .stage-card-name,
-  .stage-card-forms { flex: 1 1 100%; }
 }
 
 /* --- The map's HUD -------------------------------------------------------
@@ -1098,7 +1125,7 @@
   border-radius: var(--radius-frame);
   background: rgb(11 14 19 / 0.82);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.04em;
   color: rgb(255 255 255 / 0.72);
 }
@@ -1120,7 +1147,7 @@
 }
 .stage-hud-label {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.07em;
   /* A 55% white read 3.74:1 on the chip's 72% plate over light art; --scrim-ink 4.8:1. */
@@ -1241,7 +1268,7 @@
   .stage-hud-dp { gap: 5px; padding: 1px 7px 1px 6px; }
   .stage-hud-dp-value { font-size: 18px; }
   .stage-hud-dp .stage-stat-glyph { width: 15px; height: 15px; }
-  .stage-hud-limit { padding: 1px 6px; font-size: 10px; }
+  .stage-hud-limit { padding: 1px 6px; font-size: 11px; }
 
 }
 
@@ -1342,7 +1369,7 @@ button.stage-tile-pop-close:hover { color: white; }
 .stage-tile-pop-at,
 .stage-tile-pop-facts {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 400;
   color: rgb(255 255 255 / 0.62);
 }
@@ -1382,7 +1409,7 @@ button.stage-tile-pop-close:hover { color: white; }
 .stage-legend-count {
   margin-left: 6px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   /* The legend's ground follows the theme, so its ink does: a fixed white at 62%, from
      when the ground was a dark scrim, read 1.06:1 in the light theme. */
   color: var(--text-dim);
@@ -1527,7 +1554,7 @@ button.stage-tile-pop-close:hover { color: white; }
   bottom: 0;
   padding: 2px 3px;
   background: color-mix(in srgb, var(--bg) 92%, transparent);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.2;
   letter-spacing: 0.01em;
   color: var(--text-bright);
@@ -1561,6 +1588,13 @@ button.stage-tile-pop-close:hover { color: white; }
 /* The game's deployed marker: the operator in a pale ring with an amber arrowhead on
    the side it faces. */
 .stage-deployed-ring { fill: none; stroke: rgb(233 238 242 / 0.92); stroke-width: 1.6; }
+/* The landing's shock ring (motion.css, U7), unseen at rest. The landing ring, the pulse,
+   an arriving enemy and the aim picker's diamond scale about their own centres. */
+.stage-deployed-pulse { fill: none; stroke: rgb(233 238 242 / 0.8); stroke-width: 1.6; pointer-events: none; opacity: 0; }
+.stage-deployed-ring,
+.stage-deployed-pulse,
+.stage-unit-spawned,
+.stage-aim-face { transform-box: fill-box; transform-origin: center; }
 .stage-deployed-arrow { fill: var(--amber); }
 .stage-deployed:hover .stage-deployed-ring { stroke: white; }
 .stage-deployed-hit { fill: transparent; cursor: pointer; }

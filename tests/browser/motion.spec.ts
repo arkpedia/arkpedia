@@ -48,7 +48,8 @@ async function settle(page: Page) {
   await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
   await fontsSettled(page);
   await page.evaluate(() => Promise.race([
-    Promise.all(document.getAnimations().filter((a) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime))).map((a) => a.finished.catch(() => null))),
+    // Autoplay's countdown bar is a clock, not a settle: its end turns the artwork.
+    Promise.all(document.getAnimations().filter((a) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime)) && !/-countdown$/.test((a as CSSAnimation).animationName ?? '')).map((a) => a.finished.catch(() => null))),
     new Promise((resolve) => { setTimeout(resolve, 3000); }),
   ]));
   await page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); }));
@@ -109,7 +110,10 @@ const layoutOf = (page: Page) => page.evaluate(() => {
         // is the loop the owner chose (2026-12-11); the copies exist only with motion and
         // are not compared, and the track's width is left out. Everything else is.
         const width = child.classList.contains('skin-shelf-track') ? 0 : child.offsetWidth;
-        boxes[key] = `${x},${y},${width},${child.offsetHeight} ${child.className && typeof child.className === 'string' ? child.className.split(/\s+/)[0] : child.tagName.toLowerCase()}`;
+        // The home Community panel turns on a timer, with motion on and off, and its head's link
+        // names the slide on show: its words, so its left edge and width, are the load's luck.
+        const named = child.matches('.front-community-panel .front-panel-link');
+        boxes[key] = `${named ? 0 : x},${y},${named ? 0 : width},${child.offsetHeight} ${child.className && typeof child.className === 'string' ? child.className.split(/\s+/)[0] : child.tagName.toLowerCase()}`;
         opacity[key] = Number(getComputedStyle(child).opacity);
         if (child.getAnimations().length) animating.push(key);
         if (holding && child instanceof HTMLImageElement && !child.hasAttribute('data-shown')) held[key] = child.complete;
@@ -518,8 +522,12 @@ test.describe('cards lift, and only by paint', () => {
         const lifted = await el.evaluate((e) => ({ box: `${(e as HTMLElement).offsetLeft},${(e as HTMLElement).offsetTop},${(e as HTMLElement).offsetWidth},${(e as HTMLElement).offsetHeight}`, shadow: getComputedStyle(e).boxShadow, height: document.documentElement.scrollHeight }));
         expect(lifted.box, `${card.kind}'s layout box does not move when it lifts`).toBe(rest.box);
         expect(lifted.height, 'nor does the document').toBe(rest.height);
-        expect(lifted.shadow, `${card.kind} casts a shadow while lifted`).not.toBe('none');
-        expect(lifted.shadow, `${card.kind}'s shadow is the lift's, not its resting one`).not.toBe(rest.shadow);
+        // The in-game operator card has two cut corners, which a box's shadow would square off.
+        if (await el.locator('.op-card').count()) expect(lifted.shadow, `${card.kind} casts no square shadow round its cut corners`).toBe('none');
+        else {
+          expect(lifted.shadow, `${card.kind} casts a shadow while lifted`).not.toBe('none');
+          expect(lifted.shadow, `${card.kind}'s shadow is the lift's, not its resting one`).not.toBe(rest.shadow);
+        }
         await page.waitForTimeout(200); // the shadow's own transition, to its full reach
         expect(await clipCuts(el, restRect), `${card.kind}, lifted, is not cut by a box that clips it`).toEqual([]);
         // Pressed, a card stays its size: it is lifted, not pushed in like a button.
@@ -568,6 +576,74 @@ test.describe('cards lift, and only by paint', () => {
       expect(found, `${route} shows its content cards`).toBeGreaterThan(0);
     });
   }
+  test('/games: each drawing plays a beat of its game once on hover, moves no box, and keeps still under reduced motion', async ({ browser }, info) => {
+    test.skip(!!info.project.use.isMobile, 'Hover belongs to the desktop project.');
+    for (const motion of ['no-preference', 'reduce'] as const) {
+      const context = await contextFor(browser, info, motion);
+      const page = await context.newPage();
+      await readOnly(page);
+      await page.goto('/games');
+      await settle(page);
+      const cards = page.locator('a.lift:has([data-game-preview])');
+      await expect(cards).toHaveCount(5);
+      const boxes = () => page.evaluate(() => [document.documentElement.scrollHeight, ...Array.from(document.querySelectorAll<HTMLElement>('main :not(svg, svg *)'), (e) => `${e.offsetWidth}x${e.offsetHeight}`)]);
+      const rest = await boxes();
+      const beats = () => page.evaluate(() => document.getAnimations().filter((a) => ((a.effect as KeyframeEffect).target as Element).matches('[data-game-preview] *')).length);
+      for (const card of await cards.all()) {
+        const game = await card.locator('[data-game-preview]').getAttribute('data-game-preview');
+        await card.scrollIntoViewIfNeeded();
+        await card.hover();
+        if (motion === 'reduce') expect(await running(page), `${game} keeps still under reduced motion`).toEqual([]);
+        else {
+          expect(await beats(), `${game} plays`).toBeGreaterThan(0);
+          expect(await boxes(), `${game} moves no box`).toEqual(rest);
+          await expect.poll(beats, { message: `${game} stops with the pointer still on it`, timeout: 5000 }).toBe(0);
+        }
+      }
+      await context.close();
+    }
+  });
+  /* The art comes forward inside its crop (rule 23): its layout box and the page stay put. */
+  const ZOOM_ART: [route: string, card: string, art: string][] = [
+    ['/stages', 'a.terminal-lead', '.terminal-lead-art img'],
+    ['/stages/exploration', 'a.explore-hero', '.explore-hero-art img'],
+    ['/stages/content/act51side', 'a.stage-card', '.stage-card-art img'],
+    ['/skin-planner', '.skin-plan-card', '.skin-plan-art img'],
+  ];
+  for (const [route, card, art] of ZOOM_ART) {
+    test(`${route}: ${card}'s art comes forward inside its crop on hover, and stays still under reduced motion`, async ({ browser }, info) => {
+      test.skip(!!info.project.use.isMobile, 'Hover belongs to the desktop project.');
+      for (const motion of ['no-preference', 'reduce'] as const) {
+        const context = await contextFor(browser, info, motion);
+        const page = await context.newPage();
+        await readOnly(page);
+        await page.goto(route);
+        await settle(page);
+        const el = page.locator(card).first();
+        if (route === '/stages' && !(await el.count())) { await context.close(); continue; } // Between events nothing leads.
+        await el.scrollIntoViewIfNeeded();
+        const img = el.locator(art);
+        await expect(img, 'the card has its art').toHaveCount(1);
+        const read = () => img.evaluate((e: HTMLElement) => {
+          let crop = e.parentElement;
+          while (crop && getComputedStyle(crop).overflow === 'visible') crop = crop.parentElement;
+          const a = e.getBoundingClientRect(), c = crop!.getBoundingClientRect();
+          return { size: [e.offsetWidth, e.offsetHeight, document.documentElement.scrollHeight], under: a.width - c.width, crop: crop!.className };
+        });
+        const rest = await read();
+        await el.hover();
+        await expect.poll(() => img.evaluate((e) => getComputedStyle(e).scale)).toBe(motion === 'reduce' ? 'none' : '1.045');
+        const over = await read();
+        expect(over.size, 'no layout box moves').toEqual(rest.size);
+        if (motion === 'no-preference') {
+          // Its own crop, not some scroller far above: the art reaches past it and is cut there.
+          await expect.poll(async () => (await read()).under, `${over.crop} crops the art`).toBeGreaterThan(0);
+          expect((await read()).under).toBeLessThan(80);
+        }
+        await context.close();
+      }
+    });
+  }
   test('buttons, chips and tabs give when pressed; a text link does not', async ({ page }) => {
     await readOnly(page);
     await page.goto('/operators');
@@ -609,7 +685,8 @@ const FLAT_BOXES: Record<string, string> = {
 };
 test.describe('boxed panels sit on a soft shadow', () => {
   test.skip(({ isMobile }) => !!isMobile, 'the same stylesheet at every width; measured at 1440');
-  for (const route of ['/', "/gacha-simulator", '/operators/Amiya', "/pull-planner", '/recruitment', '/stages', '/stages/browse', '/support', "/game-modes/stronghold-protocol", "/operator-planner"]) {
+  // Not /gacha-simulator: its banner list, the one box there of a panel's size, has no frame.
+  for (const route of ['/', '/operators/Amiya', "/pull-planner", '/recruitment', '/stages', '/stages/browse', '/support', "/game-modes/stronghold-protocol", "/operator-planner"]) {
     test(`${route}: every boxed panel on the page ground carries --shadow-panel`, async ({ page }) => {
       await readOnly(page);
       await page.goto(route);
@@ -1005,6 +1082,47 @@ test('the operator artwork cross-fades: the outgoing picture is not faded in aga
     expect(arrive.filter((a) => a === 'outgoing'), 'the picture going out is not faded in from nothing').toEqual([]);
     expect(arrive.filter((a) => a === 'incoming').length, 'the one coming in fades at most once, as it arrives').toBeLessThanOrEqual(1);
   });
+/* Outfit autoplay (pages/operators/[name].tsx, motion.css U4): with motion on, a bar drains
+   under the play button and its end turns to the next outfit with the forward wipe, as a
+   pick does. Under reduced motion there is no bar, and no wipe. The bar is finished here
+   rather than waited out. */
+test.describe('outfit autoplay', () => {
+  for (const motion of ['no-preference', 'reduce'] as const) {
+    test(motion === 'reduce' ? 'no countdown bar under reduced motion' : 'the countdown bar\'s end wipes in the next outfit', async ({ browser }, info) => {
+      const context = await contextFor(browser, info, motion);
+      const page = await context.newPage();
+      try {
+        await readOnly(page);
+        await page.addInitScript(() => {
+          const w = window as unknown as { __played: string[] };
+          w.__played = [];
+          document.addEventListener('animationstart', (e) => w.__played.push(e.animationName), true);
+        });
+        await page.goto('/operators/Amiya');
+        await settle(page);
+        const bar = page.locator('[data-op-countdown]');
+        if (motion === 'reduce') {
+          await expect(page.getByRole('button', { name: 'Pause outfit autoplay' })).toBeVisible();
+          await expect(bar).toHaveCount(0);
+          expect(await page.evaluate(() => (window as unknown as { __played: string[] }).__played.filter((n) => n.startsWith('op-') || n.startsWith('art-'))), 'nothing of it plays').toEqual([]);
+          return;
+        }
+        await expect(bar).toHaveCount(1);
+        expect(await bar.evaluate((node) => node.getAnimations().map((a) => [(a as CSSAnimation).animationName, a.playState]))).toEqual([['op-countdown', 'running']]);
+        const picture = page.locator('.op-carousel-img-enter img');
+        const first = await picture.getAttribute('alt');
+        await bar.evaluate((node) => node.getAnimations().forEach((a) => a.finish()));
+        await expect(picture).not.toHaveAttribute('alt', first ?? '');
+        await expect.poll(() => page.evaluate(() => (window as unknown as { __played: string[] }).__played), { message: 'the forward wipe plays' })
+          .toEqual(expect.arrayContaining(['art-wipe-in-next', 'art-wipe-out-next']));
+        await expect(bar, 'the bar starts again for the next turn').toHaveCount(1);
+      } finally {
+        await context.close();
+      }
+    });
+  }
+});
+
 test('an image already loaded when the page hydrates is not faded, and a page without scripts shows every image', async ({ browser, page }, info) => {
     // The images load before the app can hydrate: the art is answered at once, and the app's
     // chunk is held back 1.5s and marks its own arrival. An image loaded before that mark
@@ -1048,4 +1166,316 @@ test('an image already loaded when the page hydrates is not faded, and a page wi
     expect(hidden, 'without scripts no image is faded or hidden').toEqual([]);
     await context.close();
   });
+});
+
+/* The chrome's own moves (the motion sweep's U1): the theme wipe (lib/ui/themeSwitch.ts)
+   and the clock's re-sync blink (lib/ui/clockSync.ts) play only on the reader's press,
+   leave no attribute behind, keep focus and Settings where they were, and under reduced
+   motion do not run at all. Chrome sends a press during the wipe to <html>, so a second
+   press on the toggle mid-wipe is the one case that once closed Settings instead. */
+test.describe('the theme wipe and the clock re-sync', () => {
+  for (const motion of ['no-preference', 'reduce'] as const) {
+    test(motion === 'reduce' ? 'neither runs under reduced motion' : 'both run on the press only, and a second press mid-wipe lands', async ({ browser }, info) => {
+      test.skip(info.project.name !== 'desktop', 'the chrome is the same at both widths');
+      const context = await contextFor(browser, info, motion);
+      const page = await context.newPage();
+      await readOnly(page);
+      await page.goto('/schedule');
+      await settle(page);
+      // Every frame from here: what ran, and which hooks were ever set.
+      const sampled = new Set<string>();
+      await page.exposeFunction('motionU1Seen', (name: string) => { sampled.add(name); });
+      await page.evaluate(() => {
+        const report = (window as unknown as { motionU1Seen: (name: string) => void }).motionU1Seen;
+        const sent = new Set<string>();
+        const note = (name: string) => { if (!sent.has(name)) { sent.add(name); report(name); } };
+        const frame = () => {
+          for (const a of document.getAnimations()) {
+            const name = (a as CSSAnimation).animationName;
+            if (name === 'theme-wipe-in' || name === 'hcm-blink-on') note(name);
+          }
+          if (document.documentElement.hasAttribute('data-theme-wipe')) note('data-theme-wipe');
+          if (document.querySelector('[data-clock-sync]')) note('data-clock-sync');
+          requestAnimationFrame(frame);
+        };
+        frame();
+      });
+      const seen = async () => { await page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); })); return [...sampled].sort(); };
+      const left = () => page.evaluate(() => ({
+        wipe: document.documentElement.hasAttribute('data-theme-wipe'),
+        sync: document.querySelectorAll('[data-clock-sync]').length,
+        moving: document.getAnimations().filter((a) => ['theme-wipe-in', 'hcm-blink-on'].includes((a as CSSAnimation).animationName) || (a.effect as KeyframeEffect | null)?.pseudoElement?.startsWith('::view-transition')).length,
+      }));
+      expect(await seen(), 'nothing plays on load').toEqual([]);
+
+      const bar = page.locator('.site-nav');
+      await bar.getByRole('button', { name: 'Settings', exact: true }).click();
+      const settings = page.getByRole('region', { name: 'Settings', exact: true });
+      const toggle = settings.getByRole('button', { name: /Switch to (light|dark) mode/ });
+      const box = (await toggle.boundingBox())!;
+      // The mouse itself: a locator's click waits out the wipe, which is not what a reader does.
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+      if (motion === 'no-preference') await page.waitForFunction(() => document.getAnimations().some((a) => (a as CSSAnimation).animationName === 'theme-wipe-in'), null, { polling: 'raf', timeout: 2000 });
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'light');
+      await expect(settings, 'a second press during the wipe keeps Settings open').toBeVisible();
+      await expect(toggle).toHaveText('Switch to light mode');
+      await expect.poll(left).toEqual({ wipe: false, sync: 0, moving: 0 });
+
+      const japan = settings.getByRole('group', { name: 'Game server' }).getByRole('button', { name: /^Japan/ });
+      await japan.click();
+      await expect(japan).toBeFocused();
+      await page.keyboard.press('Escape');
+      const server = bar.locator('.site-nav-clock-server');
+      await server.focus();
+      await page.keyboard.press('Enter');
+      await expect(server, 'the clock is not remounted to replay its blink').toBeFocused();
+      await expect.poll(left).toEqual({ wipe: false, sync: 0, moving: 0 });
+      if (motion === 'reduce') {
+        expect(await seen()).toEqual([]);
+        expect(await page.evaluate(() => document.getAnimations().length), 'nothing runs under reduced motion').toBe(0);
+      } else {
+        // The wipe's own run was waited for above (it can start and be skipped between two samples).
+        expect(await seen()).toEqual(expect.arrayContaining(['data-clock-sync', 'data-theme-wipe', 'hcm-blink-on']));
+      }
+      await context.close();
+    });
+  }
+});
+
+/* The tools' motion (styles/core/motion.css, "Motion sweep 2026-12: U6 tools"): each plays on
+   the reader's own press and nothing at load, stops under reduced motion, and leaves every box
+   and the document's height as they are without it. One press per tool, sampled every frame
+   from before the press: the names its keyframes play are seen with motion on, and none of
+   them (nor anything else) with it off. The base's room panel and the planner's Build dialog
+   are reached through longer flows and are held to the same rules by audit:styles alone. */
+interface ToolPress { route: string; plays: string; region: string; open?: (page: Page) => Promise<void>; press: (page: Page) => Promise<boolean> }
+const TOOL_PRESSES: ToolPress[] = [
+  {
+    route: '/gacha-simulator', plays: 'gacha-face-in', region: '.gacha-pull-grid',
+    open: openPullableSimulator,
+    press: async (page) => { await page.getByRole('button', { name: 'Pull ten operators' }).click(); return true; },
+  },
+  {
+    route: '/farming', plays: 'farming-reveal', region: '.farming-accordion',
+    press: async (page) => { await page.getByRole('button', { name: 'Tier 2', exact: true }).click(); return true; },
+  },
+  {
+    route: '/recruitment', plays: 'recruit-rare-flare', region: '.recruit-workspace',
+    press: async (page) => {
+      const top = page.locator('.recruit-tag-picker .filter-chip', { hasText: /^\s*Top Operator\s*$/ });
+      if (!(await top.count())) return false;
+      await top.first().click();
+      return true;
+    },
+  },
+  {
+    route: '/pull-planner', plays: 'readout-tick-a', region: 'main',
+    press: async (page) => {
+      const orundum = page.getByRole('textbox', { name: 'Orundum', exact: true }).first();
+      if (!(await orundum.count()) || !(await orundum.isEditable())) return false;
+      await orundum.fill(String(Number((await orundum.inputValue()) || 0) + 6000));
+      return true;
+    },
+  },
+  {
+    route: '/dps-calculator', plays: 'dps-bar-in-a', region: 'main',
+    press: async (page) => {
+      const add = page.getByRole('combobox', { name: 'Add operator', exact: true });
+      if (!(await add.count())) return false;
+      await add.fill('Ulpianus');
+      await page.getByRole('option', { name: 'Ulpianus', exact: true }).click();
+      const bars = page.getByRole('button', { name: 'At target', exact: true });
+      if (!(await bars.count())) return false;
+      await bars.click();
+      return true;
+    },
+  },
+  {
+    route: '/polls/tier-list', plays: 'maker-land-a', region: 'main',
+    press: async (page) => {
+      const tile = page.locator('[data-pool-list] [data-item]').first();
+      const row = page.locator('[data-row]').first();
+      if (!(await tile.count()) || !(await row.count())) return false;
+      // The row near the top of the screen, clear of the pool floating in the corner.
+      await row.evaluate((element) => window.scrollTo(0, element.getBoundingClientRect().top + window.scrollY - 170));
+      const from = (await tile.boundingBox())!;
+      const to = (await row.boundingBox())!;
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(from.x + from.width / 2 + 8, from.y + from.height / 2 - 8, { steps: 2 });
+      await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+      await page.mouse.up();
+      return true;
+    },
+  },
+  // "Motion sweep 2026-12: U3 home and schedule": the calendar draws the month the reader turns
+  // to (the month before, which always has events), and the offline map's tooltip rises from
+  // the pin pointed at.
+  {
+    route: '/schedule?view=calendar', plays: 'bar-draw-a', region: '.timeline-week-stack',
+    press: async (page) => {
+      await page.getByRole('button', { name: 'Previous month', exact: true }).click();
+      return (await page.locator('.timeline-bar').count()) > 0;
+    },
+  },
+  {
+    route: '/world', plays: 'map-tip-in-a', region: '.world-map-wrap',
+    press: async (page) => {
+      const pin = page.locator('.map-pin').first();
+      if (!(await pin.count())) return false;
+      // Forced: a neighbour's touch disc can lie over the first pin, and any pin's tooltip
+      // plays the same rise.
+      await pin.hover({ force: true });
+      return true;
+    },
+  },
+];
+/** The layout boxes inside a region (offsets, as layoutOf reads them: a transform does not
+ *  count), and the document's height. */
+const regionLayout = (page: Page, selector: string) => page.evaluate((sel) => {
+  const root = document.querySelector(sel);
+  const boxes: string[] = [];
+  const abs = (el: HTMLElement): [number, number] => {
+    let x = 0; let y = 0; let at: Element | null = el;
+    while (at instanceof HTMLElement) { x += at.offsetLeft + at.clientLeft; y += at.offsetTop + at.clientTop; at = at.offsetParent; }
+    return [x, y];
+  };
+  for (const el of root ? Array.from(root.querySelectorAll('*')) : []) {
+    if (!(el instanceof HTMLElement) || el.offsetParent === null) continue;
+    const [x, y] = abs(el);
+    boxes.push(`${x},${y},${el.offsetWidth},${el.offsetHeight} ${el.tagName.toLowerCase()}.${el.classList[0] ?? ''}`);
+  }
+  return { height: document.documentElement.scrollHeight, boxes };
+}, selector);
+test.describe('the tools move on the reader\'s press only, and only in paint', () => {
+  test.describe.configure({ timeout: 90_000 });
+  for (const tool of TOOL_PRESSES) {
+    test(`${tool.route}: ${tool.plays} plays on the press, nothing at load or under reduced motion, and no box moves`, async ({ browser }, info) => {
+      test.skip(info.project.name !== 'desktop', 'one width is enough: the motion is the same at both');
+      const result: Partial<Record<'no-preference' | 'reduce', { seen: string[]; atLoad: string[]; layout: Awaited<ReturnType<typeof regionLayout>> }>> = {};
+      const instant = Date.now();
+      for (const motion of ['no-preference', 'reduce'] as const) {
+        const context = await contextFor(browser, info, motion);
+        await context.addInitScript(SEEDED_RANDOM);
+        const page = await context.newPage();
+        await page.clock.setFixedTime(instant);
+        await readOnly(page);
+        if (tool.open) await tool.open(page); else await page.goto(tool.route);
+        await settle(page);
+        const atLoad = await running(page);
+        const sampled = new Set<string>();
+        await page.exposeFunction('motionU6Seen', (name: string) => { sampled.add(name); });
+        await page.evaluate(() => {
+          const report = (window as unknown as { motionU6Seen: (name: string) => void }).motionU6Seen;
+          const sent = new Set<string>();
+          const frame = () => {
+            for (const a of document.getAnimations()) {
+              const name = (a as CSSAnimation).animationName ?? (a as CSSTransition).transitionProperty;
+              if (name && !sent.has(name)) { sent.add(name); report(name); }
+            }
+            requestAnimationFrame(frame);
+          };
+          frame();
+        });
+        const pressed = await tool.press(page);
+        test.skip(!pressed, `${tool.route} has nothing to press here`);
+        // What the press brings can come a render or a worker later (recruitment's results
+        // are deferred): with motion, wait for it to start before waiting for it to end.
+        if (motion === 'no-preference') await expect.poll(() => sampled.has(tool.plays), { message: `${tool.plays} starts after the press`, timeout: 5000 }).toBe(true);
+        else await page.waitForTimeout(500);
+        await settle(page);
+        await page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); }));
+        result[motion] = { seen: [...sampled].sort(), atLoad, layout: await regionLayout(page, tool.region) };
+        if (motion === 'reduce') {
+          expect(await running(page), 'nothing runs after the press under reduced motion').toEqual([]);
+        }
+        await context.close();
+      }
+      const on = result['no-preference']!;
+      const off = result.reduce!;
+      expect(on.atLoad.filter((name) => name.startsWith(tool.plays)), 'nothing of it plays at load').toEqual([]);
+      expect(on.seen, `${tool.plays} plays on the press`).toContain(tool.plays);
+      expect(off.seen, 'nothing plays under reduced motion').toEqual([]);
+      expect(on.layout.height, 'the document is as tall with motion as without').toBe(off.layout.height);
+      const moved = on.layout.boxes.filter((box, i) => box !== off.layout.boxes[i]);
+      expect(moved.slice(0, 12), 'no box in the pressed region differs with motion on').toEqual([]);
+    });
+  }
+});
+
+/* The overlays, menus and tabs (styles/core/motion.css, "Motion sweep 2026-12: U2 overlays,
+   menus, tabs"): each plays on the reader's own open or switch and nothing at load, and under
+   reduced motion nothing plays at all: document.getAnimations() stays empty after the press. */
+interface OverlayPress { route: string; plays: string; press: (page: Page) => Promise<boolean> }
+const OVERLAY_PRESSES: OverlayPress[] = [
+  {
+    route: '/pull-planner', plays: 'dialog-content-in',
+    press: async (page) => {
+      const past = page.locator('#tab-past');
+      if (!(await past.count())) return false;
+      await past.click();
+      await expect(page.getByRole('dialog', { name: 'Past events' })).toBeVisible();
+      return true;
+    },
+  },
+  {
+    route: '/world', plays: 'popover-in',
+    press: async (page) => {
+      const trigger = page.locator('.site-nav-trigger:visible').first();
+      if (!(await trigger.count())) return false;
+      await trigger.click();
+      return true;
+    },
+  },
+  {
+    route: '/world', plays: 'tab-panel-next',
+    press: async (page) => {
+      const next = page.locator('[role="tablist"]:visible').first().locator('[role="tab"][aria-selected="true"] ~ [role="tab"]:not([disabled])').first();
+      if (!(await next.count())) return false;
+      await next.click();
+      return true;
+    },
+  },
+];
+test.describe('the overlays, menus and tabs move on the reader\'s open only', () => {
+  for (const item of OVERLAY_PRESSES) {
+    test(`${item.route}: ${item.plays} plays on the press, nothing at load or under reduced motion`, async ({ browser }, info) => {
+      test.skip(info.project.name !== 'desktop', 'one width is enough: the motion is the same at both');
+      for (const motion of ['no-preference', 'reduce'] as const) {
+        const context = await contextFor(browser, info, motion);
+        const page = await context.newPage();
+        await readOnly(page);
+        await page.goto(item.route);
+        await settle(page);
+        const atLoad = await running(page);
+        expect(atLoad.filter((name) => name.startsWith(item.plays)), 'nothing of it plays at load').toEqual([]);
+        const sampled = new Set<string>();
+        await page.exposeFunction('motionU2Seen', (name: string) => { sampled.add(name); });
+        await page.evaluate(() => {
+          const report = (window as unknown as { motionU2Seen: (name: string) => void }).motionU2Seen;
+          const sent = new Set<string>();
+          const frame = () => {
+            for (const a of document.getAnimations()) {
+              const name = (a as CSSAnimation).animationName ?? (a as CSSTransition).transitionProperty;
+              if (name && !sent.has(name)) { sent.add(name); report(name); }
+            }
+            requestAnimationFrame(frame);
+          };
+          frame();
+        });
+        const pressed = await item.press(page);
+        test.skip(!pressed, `${item.route} has nothing to press here`);
+        if (motion === 'no-preference') {
+          await expect.poll(() => sampled.has(item.plays), { message: `${item.plays} starts after the press`, timeout: 5000 }).toBe(true);
+        } else {
+          await page.waitForTimeout(500);
+          expect([...sampled], 'nothing plays under reduced motion').toEqual([]);
+          expect(await running(page), 'nothing runs after the press under reduced motion').toEqual([]);
+        }
+        await context.close();
+      }
+    });
+  }
 });

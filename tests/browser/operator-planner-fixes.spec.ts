@@ -200,3 +200,18 @@ for (const theme of ['dark', 'light']) {
     await expect(catalysts.locator('.need-card-count b')).toHaveText('4');
   });
 }
+
+test('the empty planner offers six operators, and one picked by key hands focus to the form and back', async ({ page }) => {
+  await page.goto('/operator-planner');
+  const starters = page.getByRole('group', { name: 'Who are you building?', exact: true }).getByRole('button');
+  await expect(starters).toHaveCount(6);
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  await starters.filter({ hasText: 'Exusiai' }).press('Enter');
+  const form = page.getByRole('dialog', { name: /^Exusiai/ });
+  await expect(form).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThanOrEqual(height);
+  await page.keyboard.press('Escape');
+  await expect(form).toHaveCount(0);
+  await expect(page.locator('#planner-search')).toBeFocused();
+  await expect(page.getByRole('tab', { name: 'Exusiai', exact: true })).toBeVisible();
+});

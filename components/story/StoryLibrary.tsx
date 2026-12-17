@@ -62,20 +62,21 @@ function StoryResults({ groups: source, count, images, chapters }: {
             const title = entry.category === 'manga' ? undefined : officialStories.group(entry.id);
             const popup = entry.category !== 'manga' && chapters.has(entry.id);
             // The chapter dialog and map already use this small cover. Prefer
-            // it over a full promotional banner in the 44px list slot only.
+            // it over a full promotional banner in the 62px list slot only.
             const cover = images.get(entry.id);
             const image = cover && (!entry.image || entry.image.startsWith('/event-poster/')) ? `/${cover}` : entry.image;
             const read = popup && chapters.isRead?.(entry.id);
             const progress = popup ? chapters.progress?.(entry.id) : undefined;
             return <li key={entry.id}><a className={`story-list-card${entry.category === 'manga' ? ' is-manga' : ''}${read ? ' is-read' : ''}${entry.imageKind === 'portrait' ? ' has-portrait' : ''}`}
               data-read-state={progress?.kind}
+              data-just-read={(read && chapters.justRead?.(entry.id)) || undefined}
               href={popup ? `/story?chapter=${encodeURIComponent(entry.id)}` : entry.url}
               target={popup ? undefined : '_blank'} rel={popup ? undefined : 'noopener noreferrer'}
               onClick={event => {
                 if (!popup || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                 event.preventDefault(); chapters.open(entry.id);
               }}>
-              {image && <ListThumbnail src={image} width={44} height={54}
+              {image && <ListThumbnail src={image} width={62} height={76}
                 initial={entry.category === 'main' || group.offset + index < 5} />}
               <span className="story-list-title"><span lang={title ? officialStories.lang : undefined}>{title ?? (entry.category === 'manga' ? entry.title : officialNames.eventName(entry.title))}</span>{!popup && <span aria-label={words.t('library.newTab')}>↗</span>}</span>
               {popup && <span className="story-list-progress">{progress && words.progress(progress)}</span>}

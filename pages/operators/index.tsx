@@ -5,9 +5,10 @@ import { sortClasses } from '@/lib/operators/classOrder';
 import { GetStaticProps } from 'next';
 import path from 'path';
 import CatalogueLink from '@/components/ui/CatalogueLink';
-import Image from '@/components/content/ContentImage';
 import { useRouter } from 'next/router';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { gridArrows } from '@/lib/ui/gridArrows';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { DAY_MS, serverCalendarTime } from '@/lib/time/servers.mjs';
 import { useSiteServer } from '@/lib/time/siteServer';
@@ -31,7 +32,7 @@ import { publicFiles } from '@/lib/assets/publicAssets';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import PageHeader from '@/components/ui/PageHeader';
 import OperatorGameIcon from '@/components/operators/OperatorGameIcon';
-import Rarity, { rarityLevel } from '@/components/ui/Rarity';
+import OperatorCard from '@/components/operators/OperatorCard';
 import SearchInput from '@/components/ui/SearchInput';
 import StyledSelect from '@/components/ui/StyledSelect';
 import InfoPopover from '@/components/ui/InfoPopover';
@@ -41,6 +42,7 @@ import { ownedFilter, useAccount } from '@/lib/account/accountStore';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import FilterSheet, { INLINE_RESET, type ActiveFilter } from '@/components/ui/FilterSheet';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
+import { useGridFlip } from '@/lib/ui/useGridFlip';
 import { operatorHref } from '@/lib/operators/operatorHref';
 import { useSiteLocale, useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
 import { OPERATOR_TEXT } from '@/components/operators/strings';
@@ -59,6 +61,8 @@ interface Props {
    *  filter's Limited notes (days until a rerun), worked out at render from the clock. */
   limitedBannerInfo?: Record<string, LimitedOperatorInfo>;
   celebrationBannerDates?: string[];
+  /** Each operator's tall portrait, by name (lib/operators/rosterPortraits.ts), added on the server. */
+  portraits?: Record<string, string>;
   /** The build's clock, in unix milliseconds, rounded to the minute. */
   now: number;
 }
@@ -119,7 +123,7 @@ function rosterStatText(operator: RosterOperator, stat: typeof ROSTER_STAT_SORTS
   return `${label} ${STAT_FORMAT.format(base)}${unit}${bonuses.length ? ` (${bonuses.join(', ')})` : ''}`;
 }
 
-export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMITED, celebrationBannerDates = NO_DATES, now }: Props) {
+export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMITED, celebrationBannerDates = NO_DATES, portraits, now }: Props) {
   /* A release exported before the Obtain filter carries no `obtain` on any operator: the filter
      is not drawn until one does (the nightly content run re-exports every page after a deploy). */
   const hasObtain = useMemo(() => operators.some((op) => op.obtain), [operators]);
@@ -129,6 +133,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
   // doesn't carry -- an explicit query string always wins over whatever
   // this browser happened to have saved last time.
   const [search, setSearch] = useQueryState('q');
+  const searchInput = useRef<HTMLInputElement>(null);
   const { aliases, loading: searchLoading } = useOperatorSearchCatalogue(!!search.trim());
   const searchRank = useMemo(() => operatorSearchMatcher(search, aliases), [search, aliases]);
   const [rarityFilter, setRarityFilter] = useQueryState('rarity', 'all');
@@ -186,7 +191,8 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
   const [showUnreleasedRaw, setShowUnreleasedRaw] = useQueryState('cn');
   const showUnreleased = showUnreleasedRaw === '1';
   const setShowUnreleased = (v: boolean) => setShowUnreleasedRaw(v ? '1' : '');
-  const PAGE_SIZE = 30;
+  // Whole rows at eight, six, four and three to a row.
+  const PAGE_SIZE = 48;
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   // "Days until release" is judged against the READER's clock, not the
@@ -368,6 +374,12 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
   /* A filter chip's press paints before the roster is refiltered: the chips read the filters,
      the grid this deferred copy (360 ms per press in the field, 2026-10-27). */
   const shown = useDeferredValue(filtered);
+  /* A chip filter the reader presses slides the cards that stay on screen to their new places
+     (lib/ui/useGridFlip). Not the search, which reorders on every key, nor the sort, which
+     reshuffles the whole roster so almost nothing stays on screen. Deferred with the list,
+     so it changes in the render that draws the new grid. */
+  const rosterGrid = useRef<HTMLDivElement>(null);
+  useGridFlip(rosterGrid, useDeferredValue(JSON.stringify([rarityFilter, classFilter, branchFilter, factionFilter, genderFilter, obtainRaw, obtainTypeRaw, showUnreleased, ownedRaw])));
 
   // The phone's Filters sheet (components/ui/FilterSheet): one chip per filter that is on,
   // and a hold over the list so a filter pressed in the sheet cannot clamp the reader.
@@ -399,6 +411,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
     setObtainRaw('');
     setObtainType('all');
     setShowUnreleased(false);
+    setOwned('all');
   }
 
   // Loads saved filter/sort preferences once the router is ready --
@@ -483,7 +496,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
       <PageHeader stickyActions eyebrow={text('roster.eyebrow')} title={text('roster.title')}
 
         actions={<div className="roster-controls operator-roster-controls">
-          <SearchInput className="roster-search" label={text('roster.search')} name="operator-search" placeholder={text('roster.searchPlaceholder')} value={search} onChange={setSearch} />
+          <SearchInput inputRef={searchInput} className="roster-search" label={text('roster.search')} name="operator-search" placeholder={text('roster.searchPlaceholder')} value={search} onChange={setSearch} />
 
           {/* On a phone everything but the search folds into the Filters sheet. */}
           <FilterSheet controlsClassName="roster-controls" active={activeFilters} onReset={resetSheet} hold={hold} controls={<>
@@ -569,14 +582,14 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
             <button
               type="button"
               className="ghost roster-sort-direction"
-              aria-pressed={sortDir === 'asc'}
+              data-dir={sortDir}
               onClick={() => setSortDir(sortDir === 'desc' ? 'asc' : 'desc')}
               aria-label={sortDir === 'desc' ? text('roster.sortDesc') : text('roster.sortAsc')}
               title={sortDir === 'desc' ? text('roster.sortDesc') : text('roster.sortAsc')}
             >
-              {sortDir === 'desc' ? '↓' : '↑'}
+              <span aria-hidden="true">↓</span>
             </button>
-            <button type="button" className={`ghost ${INLINE_RESET}`} onClick={resetFilters}>
+            <button type="button" className={`ghost ${INLINE_RESET}`} disabled={!search && activeFilters.length === 0} onClick={resetFilters}>
               {text('roster.reset')}
             </button>
             <span className="roster-sort-help">
@@ -609,82 +622,73 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
         {shown.length === 0 ? (
           <div className="waiting-box">
             <h2>{searchLoading ? text('roster.loading') : text('roster.noMatch')}</h2>
-            {!searchLoading && <p className="hint">{text('roster.noMatchHint')}</p>}
+            {!searchLoading && <>
+              <p className="hint">{text('roster.noMatchHint')}</p>
+              {/* One press back to a list: the search when there is one (it hides the most),
+                  else the filters; then the search field, to type again. */}
+              <button type="button" className="primary btn-sm" onClick={() => {
+                if (search) setSearch('');
+                else resetSheet();
+                searchInput.current?.focus();
+              }}>{search ? text('roster.clearSearch') : text('roster.reset')}</button>
+            </>}
           </div>
         ) : (
           <>
-            <div className="grid roster-grid">
-              {shown.slice(0, visibleCount).map((op) => (
+            <div className="grid roster-grid op-card-grid" ref={rosterGrid}>
+              {shown.slice(0, visibleCount).map((op, index) => (
                 <CatalogueLink
                   key={op.name}
                   href={operatorHref(op.name, null)}
                   className="card roster-card rise-in"
+                  /* Arrow keys walk the grid (lib/ui/gridArrows); past the rendered batch they
+                     render the next one first, so a held key never stops at a batch edge. */
+                  onKeyDown={event => gridArrows(event, index, {
+                    total: shown.length,
+                    ensureRendered: next => flushSync(() => setVisibleCount(count => Math.max(count, Math.ceil((next + 1) / PAGE_SIZE) * PAGE_SIZE))),
+                  })}
                 >
-                  <div className={`avatar${op.rarity ? ` tier-${rarityLevel(op.rarity)}` : ''}`}>
-                    <Image src={getOperatorIconPath(op)} alt={official.operator(op.name) ?? op.name} fill sizes="(max-width: 600px) 33vw, 160px" />
-                  </div>
-                  <p className="op-name" lang={official.operator(op.name) ? official.lang : undefined}>{official.operator(op.name) ?? op.name}</p>
-                  {birthdayToday !== undefined && <p className="hint roster-class-branch">{rosterBirthdayLabel(sortValue?.(op), birthdayToday, birthdayWords, locale)}</p>}
-                  {statSort && <p className="hint roster-class-branch">{rosterStatText(op, statSort, text)}</p>}
-                  {profileSort && <p className="hint roster-class-branch">{op.bio?.[profileSort]?.label ?? text('roster.unknown')}</p>}
-                  {communitySort && rankings?.roster && <p className="hint roster-class-branch">
-                    {(() => { const value = sortValue?.(op); return value === undefined ? '—' : `${value.toFixed(1)}%`; })()} {text(`sort.${selectedSort.value}`).replace(/ ?%$/, '')}
-                  </p>}
                   {(() => {
-                    const days = daysUntilRelease(op, clock);
-                    const comingSoon = isComingSoon(days);
-                    const recentlyReleased = isDebutAvailable(op, clock);
-                    // Genuinely far-future operators (outside the
-                    // coming-soon window) have no confirmed rarity/class
-                    // yet in practice -- keep the existing text-only
-                    // display for them, unchanged.
-                    if ((days === null ? op.isFuture : days > COMING_SOON_WINDOW_DAYS)) {
-                      return <p className="hint roster-class-branch">{text('roster.upcoming')}</p>;
-                    }
-                    return (
-                      <>
-                        <p className="hint roster-class-branch">
-                          {op.rarity ? <Rarity n={rarityLevel(op.rarity)} /> : null}
-                          {/* The class and branch glyphs are white art: drawn as masks in
-                              the line's own ink (OperatorGameIcon), not as images, or the
-                              light theme shows them white on white. */}
-                          {op.class && getClassIconPath(op.class) && (
-                            <OperatorGameIcon src={getClassIconPath(op.class)!} label={op.class} size={16} />
-                          )}
-                          {op.branch && getBranchIconPath(op.branch) && (
-                            <OperatorGameIcon src={getBranchIconPath(op.branch)!} label={official.branchName(op.branch)} size={16} />
-                          )}
-                          {official.branch(op.branch) ? <span lang={official.lang}>{official.branch(op.branch)}</span> : op.branch}
-                        </p>
-                        {factionFilter !== 'all' && (
-                          <p className="hint roster-faction-match-tag">
-                            <b>
-                              {(() => {
-                                const equivalents = factionValues.flatMap(expandFactionAliases);
-                                if (op.faction && equivalents.includes(op.faction)) return 'Main Faction';
-                                if ((op.umbrellaFactions || []).some((f) => equivalents.includes(f))) return 'Umbrella Faction';
-                                if ((op.connectedFactions || []).some((f) => equivalents.includes(f))) return 'Connected Faction';
-                                return null;
-                              })()}
-                            </b>
-                          </p>
-                        )}
+                  const days = daysUntilRelease(op, clock);
+                  // Genuinely far-future operators (outside the coming-soon window) have no
+                  // confirmed rarity or class yet in practice: they say "Upcoming" alone.
+                  const upcoming = days === null ? op.isFuture : days > COMING_SOON_WINDOW_DAYS;
+                  const comingSoon = !upcoming && isComingSoon(days);
+                  const recentlyReleased = !upcoming && isDebutAvailable(op, clock);
+                  const sorted = birthdayToday !== undefined ? rosterBirthdayLabel(sortValue?.(op), birthdayToday, birthdayWords, locale)
+                    : statSort ? rosterStatText(op, statSort, text)
+                    : profileSort ? op.bio?.[profileSort]?.label ?? text('roster.unknown')
+                    : communitySort && rankings?.roster ? (() => {
+                      const value = sortValue?.(op);
+                      return `${value === undefined ? '—' : `${value.toFixed(1)}%`} ${text(`sort.${selectedSort.value}`).replace(/ ?%$/, '')}`;
+                    })() : null;
+                                    // Under a Limited or Welfare pick, where the operator comes from and
+                  // when a Limited one may return; no other method has a line.
+                  const limited = obtain === 'limited' ? limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, clock) : null;
+                  const obtainNote = limited ? limitedNoteText(limited)
+                    : obtain === 'welfare' ? op.obtain?.welfare?.note ?? null : null;
+                    return <OperatorCard
+                      name={official.operator(op.name) ?? op.name} lang={official.operator(op.name) ? official.lang : undefined}
+                      rarity={upcoming ? null : op.rarity} portrait={portraits?.[op.name]} icon={getOperatorIconPath(op)}
+                      classIcon={op.class && getClassIconPath(op.class)} className={op.class && !upcoming ? classWord(op.class) : undefined}
+                      branchIcon={op.branch && getBranchIconPath(op.branch)}
+                      branch={upcoming ? text('roster.upcoming') : official.branch(op.branch) ?? op.branch}
+                      branchLang={!upcoming && official.branch(op.branch) ? official.lang : undefined}
+                      tag={comingSoon ? <p className="hint roster-release-tag"><span className="roster-release-days">{operatorReleaseLabel(op, clock)}</span></p>
+                        : recentlyReleased ? <p className="hint roster-release-tag roster-release-tag-available">{text('roster.nowAvailable')}</p> : null}
+                    >
+                      {sorted && <p className="hint">{sorted}</p>}
+                      {factionFilter !== 'all' && !upcoming && <p className="hint roster-faction-match-tag"><b>
                         {(() => {
-                          // Under a Limited or Welfare pick, where the operator comes from and
-                          // when a Limited one may return; no other method has a line.
-                          const limited = obtain === 'limited' ? limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, clock) : null;
-                          const note = limited ? limitedNoteText(limited)
-                            : obtain === 'welfare' ? op.obtain?.welfare?.note ?? null : null;
-                          return note ? <p className="hint roster-obtain-note">{note.replace(/ \u2014 /g, '\u00a0\u2014 ')}</p> : null;
+                          const equivalents = factionValues.flatMap(expandFactionAliases);
+                          if (op.faction && equivalents.includes(op.faction)) return 'Main Faction';
+                          if ((op.umbrellaFactions || []).some((f) => equivalents.includes(f))) return 'Umbrella Faction';
+                          if ((op.connectedFactions || []).some((f) => equivalents.includes(f))) return 'Connected Faction';
+                          return null;
                         })()}
-                        {comingSoon && (
-                          <p className="hint roster-release-tag">
-                            <span className="roster-release-days">{operatorReleaseLabel(op, clock)}</span>
-                          </p>
-                        )}
-                        {recentlyReleased && <p className="hint roster-release-tag roster-release-tag-available">{text('roster.nowAvailable')}</p>}
-                      </>
-                    );
+                      </b></p>}
+                      {obtainNote && !upcoming && <p className="hint roster-obtain-note">{obtainNote.replace(/ \u2014 /g, '\u00a0\u2014 ')}</p>}
+                    </OperatorCard>;
                   })()}
                 </CatalogueLink>
               ))}
@@ -788,6 +792,8 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/op
       return metadata ? { ...metadata, ...op } : op;
     }) };
   }
+  const { rosterPortraits } = await import('@/lib/operators/rosterPortraits');
+  props = { ...props, portraits: await rosterPortraits() };
   // Older content releases lack the calendar provenance marker. Resolve those
   // records once on the server; newly compiled releases already carry it.
   if (props.releaseScheduleResolved) return props;

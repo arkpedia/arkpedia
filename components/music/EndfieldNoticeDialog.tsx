@@ -9,11 +9,10 @@ function localStore(): Storage | null {
 }
 
 /**
- * The pop-up a touch screen shows when Endfield music is turned on, from any control that turns
- * it on: a checkbox beside Playlists or in the ⋯ menu, or Discover's or the Library's "Include
- * Endfield music" (lib/music/musicPlayerContext.tsx opens it). It only informs: closing it any
- * way leaves Endfield music on. "Don't show again" is kept in this browser as soon as it is
- * ticked (lib/music/endfieldNotice.ts), so it holds however the pop-up is then closed.
+ * The pop-up a touch screen shows when the first Endfield song (YouTube only) starts in a page
+ * load, however it was started (lib/music/musicPlayerContext.tsx opens it). It only informs:
+ * closing it any way leaves the song playing. "Don't show again" is kept in this browser as soon
+ * as it is ticked (lib/music/endfieldNotice.ts), so it holds however the pop-up is then closed.
  */
 export default function EndfieldNoticeDialog({ onClose }: { onClose: () => void }) {
   const text = useSiteText(MUSIC_PLAYER_TEXT);

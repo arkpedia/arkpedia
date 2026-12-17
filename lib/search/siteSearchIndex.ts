@@ -155,8 +155,8 @@ export function buildSiteSearchEntries(sources: SiteSearchSources): SiteSearchEn
     }));
   }
 
-  // Endfield's music as a whole: Discover searched for it, which lists its songs, or offers to
-  // include Endfield music while that is off (pages/music/discover.tsx). With the game's names
+  // Endfield's music as a whole: Discover searched for it, which lists its songs under the reader's
+  // game choice (lib/music/songFilter.ts; both games by default). With the game's names
   // below, "endfield" finds this row first and then the albums (a kind before the songs).
   if (sources.albums.some((album) => album.game === 'endfield')) {
     entries.push(row({ kind: 'page', title: 'Endfield music', href: '/music/discover?q=endfield', sub: 'Arknights: Endfield’s soundtrack', terms: [...ENDFIELD_SEARCH_NAMES] }));
@@ -168,7 +168,7 @@ export function buildSiteSearchEntries(sources: SiteSearchSources): SiteSearchEn
       kind: 'album',
       title,
       href: `/music/discover?facet=${encodeURIComponent(`album:${album.albumId}`)}`,
-      // Discover offers to include Endfield music when it is off, so the row says whose it is.
+      // Both games' albums are in one Sound Archive, so the row says whose it is.
       sub: album.game === 'endfield' ? ENDFIELD_LABEL : undefined,
       // The game's names too: another name ranks under a title, so an album or song whose own
       // title holds the word still leads.

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import StyledSelect from '@/components/ui/StyledSelect';
@@ -20,6 +20,7 @@ import styles from './BaseAccountOptimizer.module.css';
 import { BASE_TEXT } from './strings';
 import { useBaseNote, useFacilityName } from './useBaseText';
 import { useLayoutName } from './useLayoutName';
+import { useFresh } from '@/lib/ui/useFresh';
 
 /** What stopped a search: the optimizer's own note, its other error's text, or the page's own message. */
 type OptimizerError = { line: BaseNote } | { text: string } | { key: 'optimizer.timeLimit' | 'optimizer.failed' | 'optimizer.stopped' | 'optimizer.cantStart' | 'optimizer.saveFailed' };
@@ -63,6 +64,10 @@ export default function BaseAccountOptimizer({ account, base, loginInterval, onI
   const recommendation = current?.recommendations.find(r => r.id === selected) ?? current?.recommendations[0];
   const facilities = recommendation ? getFacilities(recommendation.spots, recommendation.levels) : [];
   const shiftStaff = recommendation?.plan.shifts[selectedShift].assignments ?? {};
+  /* Who each room gains, as a search's result lands or the shift or layout changes: only they
+     deploy (styles/core/motion.css), and their mark comes off once it has played, so the
+     support teams' fold opened again later plays nothing. */
+  const deploying = useFresh(Object.fromEntries(Object.entries(shiftStaff).flatMap(([room, slots]) => slots.flatMap(slot => slot ? [[`${room}:${slot.operatorName}`, 1]] : []))), true, 700);
   const resting = facilities.filter(f => f.kind === 'dormitory').reduce((n, f) => n + (shiftStaff[f.id]?.filter(Boolean).length ?? 0), 0);
   const placed = new Set(Object.values(shiftStaff).flatMap(slots => slots.flatMap(slot => slot ? [slot.operatorName] : []))).size;
   const buildingCounts: Record<string, number> = {};
@@ -101,16 +106,19 @@ export default function BaseAccountOptimizer({ account, base, loginInterval, onI
     } catch { worker.current?.terminate(); worker.current = null; if (deadline.current) clearTimeout(deadline.current); setRunning(false); setError({ key: 'optimizer.cantStart' }); }
   }
 
-  function roomTile(room: FacilityDef) {
+  /* Each operator a room gains deploys (deploying, above): every portrait as a search's result
+     lands, room after room (--room-i); on a shift switch only those new to a room, while the
+     ones who stay hold still. */
+  function roomTile(room: FacilityDef, index: number) {
     const staff = recommendation!.plan.shifts[selectedShift].assignments[room.id]?.filter(s => !!s) ?? [];
     const product = recommendation!.products[room.id];
-    return <section key={room.id} className={`base-room-surface base-overview-${room.kind} ${styles.room}${staff.length > 3 ? ` ${styles.wideRoom}` : ''}`} aria-label={t('optimizer.roomLabel', { room: names[room.id], level: room.level })}>
+    return <section key={room.id} className={`base-room-surface base-overview-${room.kind} ${styles.room}${staff.length > 3 ? ` ${styles.wideRoom}` : ''}`} style={{ '--room-i': index } as CSSProperties} aria-label={t('optimizer.roomLabel', { room: names[room.id], level: room.level })}>
       <div className={styles.roomHeading}><strong className="base-room-surface-label">{names[room.id]}</strong><span>{t('overview.level', { level: room.level })}</span></div>
       <span className={styles.roomProduct}>{t(product === 'Precious Metals' ? 'optimizer.output.gold' : product === 'Battle Records' ? 'optimizer.output.exp' : room.kind === 'tradingPost' ? 'optimizer.output.lmd' : room.kind === 'dormitory' ? 'optimizer.output.resting' : room.kind === 'powerPlant' ? 'optimizer.output.power' : 'optimizer.output.support')}</span>
       {staff.length ? <ul className={styles.portraits} style={{ gridTemplateColumns: `repeat(${staff.length}, minmax(0, 1fr))` }}>{staff.map(slot => {
         const op = byName.get(slot.operatorName);
         const progress = t('optimizer.progress', { elite: slot.eliteLevel === 'Elite 2' ? 'E2' : slot.eliteLevel === 'Elite 1' ? 'E1' : 'E0', level: slot.level ?? '' });
-        return <li key={slot.operatorName} title={t('optimizer.operatorTitle', { name: slot.operatorName, progress })}>
+        return <li key={slot.operatorName} data-base-deploy={deploying.mark(`${room.id}:${slot.operatorName}`)} title={t('optimizer.operatorTitle', { name: slot.operatorName, progress })}>
           {op && <Image src={getOperatorIconPath(op)} alt="" width={44} height={44} sizes="44px" decoding="async" />}
           <span className={styles.operatorName}>{slot.operatorName}</span><span className={styles.operatorLevel}>{progress}</span>
         </li>;

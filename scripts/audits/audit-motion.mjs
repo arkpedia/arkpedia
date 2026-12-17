@@ -45,11 +45,9 @@ const HOVER_FADE = 'a hover, focus or state fade of colour, border or fill, writ
 const PRIMITIVE_FADE = 'a primitive\'s own hover and state fade (arkpedia-theme.css); motion.css restates it with the press, and it is instant under reduced motion';
 const DRAWER = 'a drawer, overlay or menu sliding or fading in and out as it opens and closes; instant under reduced motion';
 const DISCLOSURE = 'a disclosure opening (a row growing, an arrow turning); instant under reduced motion';
-const ENTRANCE = 'a list or card entrance animation, switched off by its own prefers-reduced-motion: reduce override';
 const LOOP = 'a looping indicator (a pulse, a marquee, a map route, a visualiser), switched off by its own prefers-reduced-motion: reduce override';
 const TUTORIAL = 'a step of the /gacha tutorial\'s animated explainer; the step still happens under reduced motion, still';
-const FEEDBACK = 'a one-off feedback animation (a shake, a flash, a halo on a pull), switched off by its own prefers-reduced-motion: reduce override';
-const CROSSFADE = 'a cross-fade between two contents (a title and its translation, the operator artwork, a carousel page); instant under reduced motion';
+const CROSSFADE = 'a cross-fade between two contents (a title and its translation, a carousel page); instant under reduced motion';
 const VIEW_TRANSITION = 'the Stronghold companion\'s view-transition timing; the helper that starts a view transition skips it under reduced motion';
 const GLIDE = 'the Stronghold companion\'s hint spotlight gliding to the button it points at next; instant under reduced motion';
 const ZOOM = 'the skin viewer\'s zoom following the pointer (50ms), so the image does not jitter; instant under reduced motion';
@@ -71,20 +69,13 @@ export const MOTION_LEGACY = new Map([
   ['styles/core/nav.css: .site-nav-link { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/core/nav.css: .site-nav-trigger { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/core/nav.css: .site-nav-chev { transition }', { count: 1, reason: DISCLOSURE }],
-  ['styles/core/nav.css: .site-nav-pop { animation }', { count: 1, reason: DRAWER }],
-  ['styles/core/nav.css: @keyframes site-nav-pop-in', { count: 1, reason: DRAWER }],
   ['styles/core/nav.css: .site-nav-popitem { transition }', { count: 1, reason: HOVER_FADE }],
-  ['styles/core/nav.css: .mobile-nav-overlay { animation }', { count: 1, reason: DRAWER }],
-  ['styles/core/nav.css: @keyframes mobile-nav-overlay-in', { count: 1, reason: DRAWER }],
   ['styles/core/nav.css: .mobile-nav-drawer { transition }', { count: 1, reason: DRAWER }],
   ['styles/core/nav.css: .mobile-nav-drawer.open { transition }', { count: 1, reason: DRAWER }],
   ['styles/enemies/enemies.css: .enemy-status-trigger > svg { transition }', { count: 1, reason: DISCLOSURE }],
   ['styles/enemies/enemies.css: .enemy-flavour-drop > summary { transition }', { count: 1, reason: DISCLOSURE }],
   ['styles/enemies/enemies.css: .enemy-flavour-drop > summary::before { transition }', { count: 1, reason: DISCLOSURE }],
-  ['styles/farming/farming.css: @keyframes farmingTableFlowIn', { count: 1, reason: ENTRANCE }],
-  ['styles/farming/farming.css: .farming-table-enter { animation }', { count: 1, reason: ENTRANCE }],
   ['styles/farming/farming.css: .farming-accordion-header { transition }', { count: 1, reason: HOVER_FADE }],
-  ['styles/farming/farming.css: .farming-accordion-body-wrap.open { transition }', { count: 1, reason: DISCLOSURE }],
   ['styles/gacha/gacha-tutorial.css: .gacha-tutorial-ramp-pull.ramping { animation }', { count: 1, reason: TUTORIAL }],
   ['styles/gacha/gacha-tutorial.css: @keyframes gachaRampPulse', { count: 1, reason: TUTORIAL }],
   ['styles/gacha/gacha-tutorial.css: .gacha-tutorial-reset { transition }', { count: 1, reason: TUTORIAL }],
@@ -97,14 +88,7 @@ export const MOTION_LEGACY = new Map([
   ['styles/gacha/gacha-tutorial.css: @keyframes pityChipFizzle', { count: 1, reason: TUTORIAL }],
   ['styles/gacha/gacha-tutorial.css: .gacha-tutorial-pick-slot { transition }', { count: 1, reason: TUTORIAL }],
   ['styles/gacha/gacha-tutorial.css: .gacha-tutorial-rateup-bar { transition }', { count: 1, reason: TUTORIAL }],
-  ['styles/gacha/gacha.css: .gacha-action { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/gacha/gacha.css: .gacha-pull-tile { transition }', { count: 1, reason: HOVER_FADE }],
-  ['styles/gacha/gacha.css: .gacha-pull-grid .gacha-pull-tile:is(.pull-six, .pull-five)::before { animation }', { count: 1, reason: FEEDBACK }],
-  ['styles/gacha/gacha.css: @keyframes gachaHaloReveal', { count: 1, reason: FEEDBACK }],
-  ['styles/gacha/gacha.css: @keyframes gachaPullSlideFromBottom', { count: 1, reason: FEEDBACK }],
-  ['styles/gacha/gacha.css: @keyframes gachaPullSlideFromTop', { count: 1, reason: FEEDBACK }],
-  ['styles/gacha/gacha.css: .gacha-pull-slide-bottom { animation }', { count: 1, reason: FEEDBACK }],
-  ['styles/gacha/gacha.css: .gacha-pull-slide-top { animation }', { count: 1, reason: FEEDBACK }],
   ['styles/gacha/gacha.css: .gacha-spark-store-btn { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/gamemodes/gamemodes.css: .gm-row { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/gamemodes/gamemodes.css: ::view-transition-group(*) { animation-duration }', { count: 1, reason: VIEW_TRANSITION }],
@@ -115,17 +99,12 @@ export const MOTION_LEGACY = new Map([
   ['styles/home/front.css: .front-events-main { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/home/front.css: .front-events-dot::before { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/home/front.css: .front-gacha-poster-wrap { transition }', { count: 1, reason: HOVER_FADE }],
-  ['styles/home/front.css: .front-featured-op { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/home/front.css: .front-community-item { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/music/music.css: .music-crossfade-text { transition }', { count: 1, reason: CROSSFADE }],
   ['styles/music/music.css: .music-play-btn.loading { animation }', { count: 1, reason: LOOP }],
   ['styles/music/music.css: @keyframes music-play-loading-pulse', { count: 1, reason: LOOP }],
   ['styles/music/music.css: .music-discover-album-tile-cover { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/music/music.css: .music-discover-character-portrait { transition }', { count: 1, reason: HOVER_FADE }],
-  ['styles/operators/operator-detail.css: .op-carousel-img-enter { animation }', { count: 1, reason: CROSSFADE }],
-  ['styles/operators/operator-detail.css: .op-carousel-img-exit { animation }', { count: 1, reason: CROSSFADE }],
-  ['styles/operators/operator-detail.css: @keyframes op-img-fade-in', { count: 1, reason: CROSSFADE }],
-  ['styles/operators/operator-detail.css: @keyframes op-img-fade-out', { count: 1, reason: CROSSFADE }],
   ['styles/operators/operator-detail.css: .op-synergy-operator { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/operators/operator-detail.css: .op-skill-technique-branch-op-icon { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/operators/operator-detail.css: .op-skill-technique-related-op { transition }', { count: 1, reason: HOVER_FADE }],
@@ -137,14 +116,10 @@ export const MOTION_LEGACY = new Map([
   ['styles/recruitment/recruitment.css: .recruit-sheet-pairing { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/schedule/events.css: .events-row { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/schedule/events.css: .events-row-name { transition }', { count: 1, reason: HOVER_FADE }],
-  ['styles/schedule/events.css: .event-detail-skin-item { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/schedule/timeline.css: .timeline-bar { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/schedule/timeline.css: .map-pin-pulse { animation }', { count: 1, reason: LOOP }],
   ['styles/schedule/timeline.css: @keyframes pin-pulse', { count: 1, reason: LOOP }],
-  ['styles/schedule/timeline.css: .schedule-fullscreen-panel { transition }', { count: 1, reason: DRAWER }],
-  ['styles/schedule/timeline.css: .schedule-fullscreen-panel.open { transition }', { count: 1, reason: DRAWER }],
   ['styles/schedule/timeline.css: .schedule-panel-skin img { transition }', { count: 1, reason: HOVER_FADE }],
-  ['styles/skins/skins.css: .skin-card { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/skins/skins.css: .skin-zoom-image { transition }', { count: 1, reason: ZOOM }],
   ['styles/stages/stages-terminal.css: .terminal-tab { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/stages/stages-terminal.css: .score-node-pin { transition }', { count: 1, reason: HOVER_FADE }],
@@ -167,6 +142,10 @@ export const MOTION_LEGACY = new Map([
 /** Every declaration that adds motion, in the order the audit finds them. */
 const MOTION_PROP = /^(?:transition|animation)(?:-[a-z-]+)?$/;
 const OFF = /^(?:none|0m?s?|initial|unset|inherit)?\s*(?:!important)?$/i;
+
+/** The Endfield edition's own source (its build output and modules excluded): its motion
+ *  belongs in motion.css too, which its _app imports, so the same scope applies there. */
+const ENDFIELD = ['endfield/components', 'endfield/pages', 'endfield/lib'];
 
 function walk(root, dir, exts) {
   const out = [];
@@ -313,7 +292,7 @@ function importOrder(root) {
  *  each of its selectors; plus whether the site-wide transition stop is there. */
 export function reducedMotionStops(root) {
   const order = importOrder(root);
-  const css = [...walk(root, 'styles', ['.css']), ...walk(root, 'components', ['.css'])].sort();
+  const css = [...walk(root, 'styles', ['.css']), ...walk(root, 'components', ['.css']), ...ENDFIELD.flatMap((dir) => walk(root, dir, ['.css']))].sort();
   const starts = [];
   const stops = [];
   let transitionStop = false;
@@ -345,7 +324,10 @@ export function reducedMotionStops(root) {
  *  (as `path: selector { prop }`, `path: @keyframes name`, `path: style.prop`), and what
  *  in motion.css breaks its two rules. */
 /* The properties motion.css may animate: paint only, never a box's size or place. */
-const PAINT_ONLY = /^(transform|translate|scale|rotate|opacity|box-shadow|filter|color|background-color|border(-(top|right|bottom|left))?-color|outline-color|fill|stroke|text-decoration-color)$/;
+// clip-path and background-position repaint inside a box that keeps its size, so a reveal cut
+// on a slant (the operator artwork, the gacha tiles) moves nothing either. visibility is only
+// ever a discrete step (a drawer hidden once its slide out ends), which no box follows.
+const PAINT_ONLY = /^(transform|translate|scale|rotate|opacity|box-shadow|filter|clip-path|background-position|visibility|color|background-color|border(-(top|right|bottom|left))?-color|outline-color|fill|stroke|text-decoration-color)$/;
 
 /* The motion that does move a box, by motion.css rule and property, each with who asked and
  * why. Nothing else may: an entry here is a decision, not a ratchet, and one that no longer
@@ -358,7 +340,9 @@ export const LAYOUT_MOTION = new Map([
 /** What a motion.css block animates: the properties a transition names, or that a
  *  @keyframes block sets. */
 function animatedProps(b) {
-  if (b.kind === 'keyframes') return [...new Set([...b.body.matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]))];
+  // A keyframe's animation-timing-function is the easing into the next step, not a value
+  // the animation moves through.
+  if (b.kind === 'keyframes') return [...new Set([...b.body.matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]))].filter((prop) => prop !== 'animation-timing-function');
   const out = [];
   for (const d of declarations(b.body)) {
     if (d.prop === 'transition-property') out.push(...d.value.split(',').map((v) => v.trim()));
@@ -371,7 +355,7 @@ export function motionFindings(root) {
   const found = [];
   const motionFile = [];
   const layoutSeen = new Set();
-  const css = [...walk(root, 'styles', ['.css']), ...walk(root, 'components', ['.css'])].sort();
+  const css = [...walk(root, 'styles', ['.css']), ...walk(root, 'components', ['.css']), ...ENDFIELD.flatMap((dir) => walk(root, dir, ['.css']))].sort();
   for (const path of css) {
     const isMotion = path === MOTION_FILE;
     for (const b of blocks(readFileSync(join(root, path), 'utf8'))) {
@@ -382,9 +366,18 @@ export function motionFindings(root) {
         // Motion never moves the layout: it may animate paint (transform, opacity, shadow,
         // colour) and nothing that sizes or places a box, so the browser checks can sample
         // one page per kind of motion instead of loading every page twice each way.
+        // visibility is accepted as a step only: a transition that spreads it over time
+        // leaves a box shown but unreachable, or hidden but painted, for that long.
+        if (b.kind === 'rule') for (const d of declarations(b.body)) {
+          if (d.prop !== 'transition') continue;
+          for (const item of d.value.split(/,(?![^(]*\))/)) {
+            const [prop, duration = '0s'] = item.trim().split(/\s+/);
+            if (prop === 'visibility' && !/^0m?s$/.test(duration)) motionFile.push(`${path}: ${where} spreads visibility over ${duration}, which is only ever a 0s step`);
+          }
+        }
         for (const prop of animatedProps(b)) {
           if (LAYOUT_MOTION.has(`${where}|${prop}`)) { layoutSeen.add(`${where}|${prop}`); continue; }
-          if (!PAINT_ONLY.test(prop)) motionFile.push(`${path}: ${where} animates ${prop}, which moves the layout (only transform, translate, scale, rotate, opacity, box-shadow, filter and colours)`);
+          if (!PAINT_ONLY.test(prop)) motionFile.push(`${path}: ${where} animates ${prop}, which moves the layout (only transform, translate, scale, rotate, opacity, box-shadow, filter, clip-path, background-position, a visibility step and colours)`);
         }
         continue;
       }
@@ -395,7 +388,7 @@ export function motionFindings(root) {
       }
     }
   }
-  const tsx = [...walk(root, 'pages', ['.tsx', '.ts']), ...walk(root, 'components', ['.tsx', '.ts']), ...walk(root, 'lib', ['.tsx', '.ts'])].sort();
+  const tsx = [...walk(root, 'pages', ['.tsx', '.ts']), ...walk(root, 'components', ['.tsx', '.ts']), ...walk(root, 'lib', ['.tsx', '.ts']), ...ENDFIELD.flatMap((dir) => walk(root, dir, ['.tsx', '.ts']))].sort();
   for (const path of tsx) {
     const code = readFileSync(join(root, path), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
     // An inline style: { transition: ..., animationDelay: ... }

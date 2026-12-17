@@ -4,7 +4,19 @@ import { chromium, expect } from '@playwright/test';
 
 const baseURL = process.env.ENDFIELD_URL || 'http://127.0.0.1:3396';
 let browser;
-before(async () => { browser = await chromium.launch(); });
+// What every page asks www for (endfield/lib/live.ts). Unanswered unless a test answers it, so the
+// tests read the export's own records and never the live site.
+const live = /\/api\/(?:endfield\/|sponsor-campaigns)/;
+const answer = { headers: { 'access-control-allow-origin': '*' } };
+before(async () => {
+  browser = await chromium.launch();
+  const open = browser.newPage.bind(browser);
+  browser.newPage = async options => {
+    const page = await open(options);
+    await page.route(live, route => route.fulfill({ ...answer, status: 503 }));
+    return page;
+  };
+});
 after(async () => { await browser?.close(); });
 
 async function fits(page) {
@@ -24,7 +36,7 @@ for (const width of [1440, 390]) {
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       page.on('request', request => {
-        if (!request.url().startsWith('https://') || new URL(request.url()).origin === new URL(baseURL).origin) return;
+        if (!request.url().startsWith('https://') || new URL(request.url()).origin === new URL(baseURL).origin || live.test(request.url())) return;
         if (new URL(page.url()).pathname === '/' && request.resourceType() === 'image' &&
           request.url().startsWith('https://web-static.hg-cdn.com/') && !request.headers().referer) return;
         errors.push(request.url());
@@ -127,7 +139,7 @@ for (const width of [1440, 390]) {
         await page.reload();
         await expect(dialog).toContainText('Skills · Rank 1');
         await page.getByRole('link', { name: 'Compatible operators' }).click();
-        await expect(page).toHaveURL(/operators\?type=Arts(?:%20|\+)Unit/);
+        await expect(page).toHaveURL(/weapons\/operators\?weapon=wpn_/);
         await expect(page.locator('.roster-card').filter({ hasText: 'Perlica' })).toHaveCount(1);
       }
       assert.deepEqual(errors, []);
@@ -307,6 +319,213 @@ for (const width of [320, 390, 1360]) {
   });
 }
 
+/* The artwork's shutter, the rotation countdown and the rank tick (styles/core/motion.css, U5)
+   paint only: every box on the page, and its height, are the same with motion on and off, and
+   under reduced motion nothing animates at all. */
+async function driveArtworkMotion(page, reducedMotion) {
+  const played = [];
+  await page.exposeFunction('motionPlayed', name => played.push(name));
+  await page.addInitScript(() => document.addEventListener('animationstart', event => window.motionPlayed(event.animationName)));
+  await page.goto('/operators/perlica');
+  const next = page.getByRole('button', { name: 'Next artwork' });
+  await expect(page.locator('#operator-artwork img')).toBeVisible();
+  if (!await next.count()) return null;
+  // The shutter cuts away the picture last fully in, so let the first one arrive.
+  await expect.poll(() => page.locator('#operator-artwork img').evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+  if (reducedMotion === 'no-preference') {
+    // Rotating with motion on: the countdown bar is the clock, and it is running.
+    const bar = page.locator('[data-ef-countdown]');
+    await expect(bar).toHaveCount(1);
+    assert.deepEqual(await bar.evaluate(node => node.getAnimations().map(animation => [animation.animationName, animation.playState])), [['ef-countdown', 'running']]);
+  } else {
+    await expect(page.locator('[data-ef-countdown]')).toHaveCount(0);
+  }
+  await next.click();
+  await expect(page.locator('#operator-artwork img')).toHaveAttribute('alt', /Potential 1/);
+  await expect.poll(() => page.locator('#operator-artwork img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.locator('[data-ef-turn]')).toHaveCount(0);
+  const rank = page.getByRole('slider', { name: 'Battle Skill rank' });
+  if (await rank.count()) await rank.press('End');
+  await page.waitForTimeout(700);
+  if (reducedMotion === 'reduce') assert.deepEqual(await page.evaluate(() => document.getAnimations().length), 0);
+  return {
+    played,
+    ranked: await rank.count() > 0,
+    layout: await page.evaluate(() => ({
+      height: document.documentElement.scrollHeight,
+      boxes: [...document.querySelectorAll('main *')].filter(node => !node.closest('[data-ef-countdown]')).map(node => {
+        const { x, y, width, height } = node.getBoundingClientRect();
+        return [node.tagName, Math.round(x), Math.round(y), Math.round(width), Math.round(height), node instanceof HTMLImageElement || node.closest('[aria-hidden="true"]') ? '' : getComputedStyle(node).opacity];
+      }),
+    })),
+  };
+}
+
+test('Endfield artwork motion is paint only and absent under reduced motion', async t => {
+  const runs = {};
+  for (const reducedMotion of ['reduce', 'no-preference']) {
+    const page = await browser.newPage({ baseURL, viewport: { width: 1360, height: 844 }, reducedMotion });
+    t.after(() => page.close());
+    page.setDefaultTimeout(6000);
+    runs[reducedMotion] = await driveArtworkMotion(page, reducedMotion);
+    if (!runs[reducedMotion]) return t.skip('No staged potential artwork in this snapshot');
+  }
+  const { reduce, 'no-preference': motion } = runs;
+  assert.deepEqual(reduce.played, []);
+  assert.ok(motion.played.includes('ef-shutter-out-next') && motion.played.includes('ef-shutter-in-next'), motion.played.join());
+  if (motion.ranked) assert.ok(motion.played.includes('ef-tick'), motion.played.join());
+  assert.deepEqual(motion.layout, reduce.layout);
+});
+
+/* The eight-second rotation cuts the artwork like the reader's own step, going forward: the
+   countdown bar's end (finished here rather than waited for) turns to the next picture with
+   the shutter, not a bare swap. */
+test('Endfield artwork rotation turns with the shutter', async t => {
+  const page = await browser.newPage({ baseURL, viewport: { width: 1360, height: 844 }, reducedMotion: 'no-preference' });
+  t.after(() => page.close());
+  page.setDefaultTimeout(6000);
+  const played = [];
+  await page.exposeFunction('rotationPlayed', name => played.push(name));
+  await page.addInitScript(() => document.addEventListener('animationstart', event => window.rotationPlayed(event.animationName)));
+  await page.goto('/operators/perlica');
+  await expect(page.locator('#operator-artwork img')).toBeVisible(); // The button comes with the page's own script.
+  if (!await page.getByRole('button', { name: 'Next artwork' }).count()) return t.skip('No staged potential artwork in this snapshot');
+  await expect.poll(() => page.locator('#operator-artwork img').evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+  const first = await page.locator('#operator-artwork img').getAttribute('alt');
+  await page.mouse.move(0, 0);
+  await page.locator('[data-ef-countdown]').evaluate(bar => bar.getAnimations().forEach(animation => animation.finish()));
+  await expect(page.locator('#operator-artwork img')).not.toHaveAttribute('alt', first);
+  await expect.poll(() => played.includes('ef-shutter-out-next') && played.includes('ef-shutter-in-next'), { message: played.join() }).toBe(true);
+  await expect(page.locator('[data-ef-turn]')).toHaveCount(0);
+});
+
+/* The overlays (styles/core/motion.css, U2): the record dialog unfolds and the phone drawer
+   unrolls on the reader's press, and under reduced motion neither plays, nothing is left in
+   document.getAnimations() after either, and nothing plays at load. */
+test('Endfield overlays unfold on the press only, and not at all under reduced motion', async t => {
+  for (const reducedMotion of ['reduce', 'no-preference']) {
+    const page = await browser.newPage({ baseURL, viewport: { width: 390, height: 844 }, reducedMotion });
+    t.after(() => page.close());
+    page.setDefaultTimeout(6000);
+    const played = [];
+    await page.exposeFunction('overlayPlayed', name => played.push(name));
+    await page.addInitScript(() => document.addEventListener('animationstart', event => window.overlayPlayed(event.animationName)));
+    await page.goto('/operators/perlica');
+    await expect(page.locator('#operator-artwork img')).toBeVisible();
+    assert.ok(!played.some(name => name === 'ef-panel-unfold' || name === 'ef-drawer-unroll'), played.join());
+    await page.getByRole('button', { name: /^Enlarge / }).first().click();
+    await expect(page.locator('dialog.account-dialog[open]')).toHaveCount(1);
+    await page.waitForTimeout(500);
+    if (reducedMotion === 'reduce') assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog.account-dialog')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    await expect(page.locator('dialog.ef-nav-drawer[open]')).toHaveCount(1);
+    await page.waitForTimeout(500);
+    if (reducedMotion === 'reduce') {
+      assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+      assert.deepEqual(played, []);
+    } else {
+      assert.ok(played.includes('ef-panel-unfold') && played.includes('ef-drawer-unroll'), played.join());
+    }
+  }
+});
+
+test('Endfield Archive art comes forward inside its crop under the pointer, and not under reduced motion', async t => {
+  for (const reducedMotion of ['reduce', 'no-preference']) {
+    const page = await browser.newPage({ baseURL, viewport: { width: 1360, height: 844 }, reducedMotion });
+    t.after(() => page.close());
+    await page.goto('/archive');
+    const card = page.locator('#archive-records a').first();
+    const art = card.locator('img[data-ef-zoom]');
+    await expect(art).toBeVisible();
+    const box = () => art.evaluate(image => [image.offsetWidth, image.offsetHeight, document.documentElement.scrollHeight]);
+    await page.evaluate(() => document.fonts.ready); // A late webfont rewraps the header.
+    const rest = await box();
+    await card.hover();
+    await expect(art).toHaveCSS('scale', reducedMotion === 'reduce' ? 'none' : '1.045');
+    if (reducedMotion === 'reduce') assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+    assert.deepEqual(await box(), rest);
+    assert.equal(await art.evaluate(image => getComputedStyle(image.parentElement).overflow), 'hidden');
+    // The home's Versions poster is never animated (the art of an open banner is).
+    await page.goto('/');
+    await expect(page.locator('img[width="1200"]')).toHaveCount(1);
+    await expect(page.locator('img[width="1200"][data-ef-zoom]')).toHaveCount(0);
+  }
+});
+
+test('Endfield news and Archive pictures stand apart from the page, and alone take the hover edge', async t => {
+  for (const theme of ['dark', 'light']) {
+    const page = await browser.newPage({ baseURL, viewport: { width: 1360, height: 844 }, reducedMotion: 'reduce' });
+    t.after(() => page.close());
+    await page.addInitScript(value => localStorage.setItem('theme', value), theme);
+    for (const [route, cards] of [['/news', 'main a.card'], ['/archive?section=bosses', '[data-section="bosses"] > a']]) {
+      await page.goto(route);
+      const card = page.locator(cards).first();
+      await expect(card).toBeVisible();
+      // /news brings its next batch in near the foot of the page (LoadOnScroll), which this window
+      // reaches at once: the height is compared only once it has held for half a second.
+      await page.evaluate(async () => {
+        for (let height = -1, held = 0; held < 5; await new Promise(done => setTimeout(done, 100))) {
+          const now = document.documentElement.scrollHeight;
+          held = now === height ? held + 1 : 0;
+          height = now;
+        }
+      });
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.theme === 'light'), theme === 'light');
+      const read = () => card.evaluate(el => {
+        const light = value => {
+          const [r, g, b] = value.match(/[\d.]+/g).map(n => n / 255).map(n => n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4);
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
+        };
+        const art = getComputedStyle(el.firstElementChild), ink = getComputedStyle(el.querySelector('[data-ef-rule-ink]'));
+        const plate = light(art.backgroundColor), ground = light(getComputedStyle(document.body).backgroundColor);
+        return { contrast: Math.max(plate, ground) / Math.min(plate, ground), box: getComputedStyle(el).borderTopWidth, edge: art.borderTopColor, ink: ink.color, height: document.documentElement.scrollHeight };
+      });
+      const rest = await read();
+      // The light --panel-2 was 1.03:1 of the page, so a plate with no cover was blank space.
+      assert.ok(rest.contrast > 1.1, `${theme} ${route}: the plate is ${rest.contrast.toFixed(2)}:1 of the page`);
+      // An edge round the whole card touched the first letter of every line under the picture.
+      assert.equal(rest.box, '0px');
+      assert.equal(rest.edge, 'rgba(0, 0, 0, 0)');
+      await card.hover();
+      const lit = await read();
+      assert.equal(lit.edge, lit.ink, `${theme} ${route}: the picture's edge and the name take the same yellow`);
+      assert.notEqual(lit.ink, rest.ink);
+      assert.equal(lit.height, rest.height);
+    }
+  }
+});
+
+/* The version step (styles/core/motion.css, U3): the number types on and the title comes in
+   from the pressed side on the press only (the picture's cut waits for its load, so it is not
+   asserted here), nothing of it plays at load, and under reduced motion nothing plays and
+   nothing is left in document.getAnimations(). */
+test('Endfield version step moves on the press only, and not at all under reduced motion', async t => {
+  for (const reducedMotion of ['reduce', 'no-preference']) {
+    const page = await browser.newPage({ baseURL, viewport: { width: 1360, height: 844 }, reducedMotion });
+    t.after(() => page.close());
+    page.setDefaultTimeout(6000);
+    const played = [];
+    await page.exposeFunction('versionPlayed', name => played.push(name));
+    await page.addInitScript(() => document.addEventListener('animationstart', event => window.versionPlayed(event.animationName)));
+    await page.goto('/');
+    const previous = page.getByRole('button', { name: 'Previous version', exact: true });
+    const next = page.getByRole('button', { name: 'Next version', exact: true });
+    await expect(previous).toBeVisible();
+    const step = name => /^ef-(type|step-|reveal-)/.test(name);
+    assert.deepEqual(played.filter(step), []);
+    await (await previous.isEnabled() ? previous : next).click();
+    await page.waitForTimeout(800);
+    if (reducedMotion === 'reduce') {
+      assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+      assert.deepEqual(played.filter(step), []);
+    } else {
+      assert.ok(played.includes('ef-type') && played.some(name => name.startsWith('ef-step-')), played.join());
+    }
+  }
+});
+
 for (const width of [1440, 390]) {
   test(`Operator files, language jumps, optional clips and keyboard search at ${width}`, async t => {
     const page = await browser.newPage({ baseURL, viewport: { width, height: 844 }, reducedMotion: 'reduce' });
@@ -336,6 +555,13 @@ for (const width of [1440, 390]) {
     await expect(page.locator('#operator-battle dl')).toContainText('DMG Multiplier');
     await expect(page.locator('#operator-talents')).toContainText('Friendly Presence');
     await expect(page.locator('#operator-potential')).toContainText('Potential 5');
+    // Painted, not only in the document: toContainText passes on hidden words.
+    for (const section of ['#operator-talents', '#operator-potential']) {
+      const names = page.locator(section).locator('h3');
+      assert.ok(await names.count() > 0, `${section} lists its entries`);
+      for (const name of await names.all()) await expect(name).toBeVisible();
+      for (const tag of await page.locator(section).locator('.label-tag').all()) await expect(tag).toBeVisible();
+    }
     await jump.click();
     await page.getByRole('option', { name: 'Files', exact: true }).click();
     await expect(page).toHaveURL(/#files$/);
@@ -388,6 +614,37 @@ for (const width of [1440, 390]) {
   });
 }
 
+test('The search button shows its "/" key on a wide bar, and the key opens the search', async t => {
+  const page = await browser.newPage({ baseURL, viewport: { width: 1280, height: 844 } });
+  t.after(() => page.close());
+  await page.goto('/operators');
+  const key = page.locator('.site-nav .site-search-trigger kbd');
+  await expect(key).toBeInViewport({ ratio: 1 });
+  await fits(page);
+  await expect(async () => {
+    await page.keyboard.press('/');
+    await expect(page.getByRole('combobox', { name: 'Search Endfield' })).toBeFocused({ timeout: 1000 });
+  }).toPass();
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 1279, height: 844 });
+  await expect(key).toBeHidden();
+});
+
+for (const width of [1440, 390]) {
+  test(`A missing address lists where to carry on at ${width}`, async t => {
+    const page = await browser.newPage({ baseURL, viewport: { width, height: 844 }, reducedMotion: 'reduce' });
+    t.after(() => page.close());
+    const response = await page.goto('/operators/nobody/here');
+    assert.equal(response.status(), 404);
+    await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+    await expect(page.locator('[data-error-frame] svg')).toHaveCSS('color', 'rgb(255, 237, 19)');
+    assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+    await fits(page);
+    await page.getByRole('navigation', { name: 'Where to go instead' }).getByRole('link', { name: /^Archive/ }).click();
+    await expect(page).toHaveURL(/\/archive$/);
+  });
+}
+
 test('An expanded information panel retains usable Perlica thumbnails on narrow desktops', async t => {
   const page = await browser.newPage({ baseURL, viewport: { width: 901, height: 640 }, reducedMotion: 'reduce' });
   t.after(() => page.close());
@@ -401,4 +658,185 @@ test('An expanded information panel retains usable Perlica thumbnails on narrow 
     await expect(button).toBeInViewport({ ratio: 1 });
   }
   await fits(page);
+});
+
+const both = instant => ({ asia: instant, americas: instant });
+const banner = (id, kind, name, start, end, operators, more = {}) => ({
+  id, group: 'headhunting', kind, name, start: both(start), end: both(end), operators, ...more,
+});
+const earlier = [{ name: 'Ardelia', id: 'chr_0025_ardelia' }, { name: 'Forerunner', id: 'chr_9998_new' }];
+const perlica = { name: 'Perlica', id: 'chr_0004_pelica' };
+const calendar = {
+  versions: [{
+    version: '9.1', title: 'A Test Version', start: '2030-03-01T04:00:00Z', end: '2030-04-12T22:00:00Z', endExpected: true,
+    notice: 'https://endfield.gryphline.com/en-us/news/1', cover: '',
+    entries: [
+      banner('rerun', 'RE-Factor Headhunting', 'Second Banner', '2030-03-01T04:00:00Z', '2030-04-12T22:00:00Z',
+        [{ name: 'Newcomer', id: 'chr_9999_new' }], { endExpected: true }),
+      banner('first', 'Chartered Headhunting', 'First Banner', '2030-03-01T04:00:00Z', '2030-03-20T16:59:00Z', [perlica], { earlier }),
+      banner('later', 'Chartered Headhunting', 'Later Banner', '2030-03-20T17:00:00Z', '2030-04-12T22:00:00Z', [perlica]),
+      { id: 'event', group: 'event', kind: 'Challenge Event', name: 'A Long Event', start: both('2030-03-05T04:00:00Z'), end: both('2030-03-12T04:00:00Z') },
+    ],
+  }, { version: '9.0', title: 'The One Before', start: '2030-01-18T04:00:00Z', end: '2030-02-28T22:00:00Z', notice: '', cover: '', entries: [
+    banner('old', 'Chartered Headhunting', 'Old Banner', '2030-01-18T04:00:00Z', '2030-02-28T22:00:00Z', [perlica]),
+  ] }],
+};
+
+for (const width of [1440, 390]) {
+  test(`The home page and calendar show what www says is open at ${width}`, async t => {
+    const page = await browser.newPage({ baseURL, viewport: { width, height: 844 }, reducedMotion: 'reduce' });
+    t.after(() => page.close());
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.clock.setFixedTime(new Date('2030-03-10T12:00:00Z'));
+    await page.route(/\/api\/endfield\/events/, route => route.fulfill({ ...answer, json: calendar }));
+    await page.route(/\/api\/endfield\/news/, route => route.fulfill({ ...answer, json: { posts: [
+      { id: '9001', title: 'A post newer than this build', category: 'news', date: '2030-03-09', cover: '', url: 'https://endfield.gryphline.com/en-us/news/9001', sticky: false },
+      { id: '9002', title: 'Not an official link', category: 'news', date: '2030-03-09', cover: '', url: 'https://example.com/', sticky: false },
+    ] } }));
+    await page.goto('/');
+    const names = page.locator('main h3');
+    // The new operator's banner first; neither one over nor one to come.
+    await expect(names).toHaveText(['First Banner', 'Second Banner']);
+    await expect(page.getByRole('list', { name: 'Rate-up operators' }).first().getByRole('link', { name: /Perlica/ })).toHaveAttribute('href', '/operators/perlica');
+    // The art shows the name; with no art, the placeholder does.
+    await expect(page.locator('main a[aria-label^="First Banner"]').getByText('First Banner')).toBeVisible();
+    // The last two rate-ups, still in the Chartered banner: named and linked, and smaller than the new one.
+    const still = page.getByRole('list', { name: 'Earlier rate-up operators still available' });
+    await expect(still).toHaveCount(1);
+    await expect(still.getByRole('listitem')).toHaveText([/Ardelia/, /^Forerunner$/]);
+    await expect(still.getByRole('link', { name: /Ardelia/ })).toHaveAttribute('href', '/operators/ardelia');
+    const size = async list => (await list.locator('[data-ef-card]').first().boundingBox()).width;
+    assert.ok(await size(page.getByRole('list', { name: 'Rate-up operators' }).first()) >= 1.5 * await size(still));
+    // The game's card, tall: named at rest, its class opening on hover; the roster portrait stands in for a missing one.
+    const card = page.getByRole('link', { name: /Perlica/ }).first();
+    const box = await card.boundingBox();
+    assert.ok(box.height >= 1.7 * box.width, `A tall card, not ${box.width} by ${box.height}`);
+    await expect.poll(() => card.locator('img').evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
+    await expect(card.locator('.op-name')).toBeVisible();
+    const word = card.locator('[data-ef-card-word]').first();
+    await expect(word).not.toHaveCSS('clip-path', 'inset(0px)');
+    await card.hover();
+    await expect(word).toHaveCSS('clip-path', 'inset(0px)');
+    // An operator this build has no record of is named, with no dead link.
+    await expect(page.getByText('Newcomer')).toBeVisible();
+    await expect(page.getByRole('link', { name: /Newcomer/ })).toHaveCount(0);
+    await expect(page.locator('[data-ef-card]', { hasText: 'Newcomer' })).toHaveCount(0); // Nor a card's hover.
+    await expect(page.getByText('Ends in 10 days')).toBeVisible();
+    await expect(page.getByText('Ends in about 33 days')).toBeVisible();
+    await expect(page.getByRole('link', { name: /A post newer than this build/ })).toBeVisible();
+    await expect(page.getByText('Not an official link')).toHaveCount(0);
+    await fits(page);
+
+    await page.getByRole('link', { name: 'First Banner: dates and details' }).click();
+    const dialog = page.getByRole('dialog', { name: 'First Banner' });
+    await expect(dialog).toContainText('Mar 20, 11:59 server time');
+    await expect(dialog.getByRole('list', { name: 'Earlier rate-up operators still available' }).getByRole('listitem')).toHaveCount(2);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(/\/calendar$/);
+    const board = page.getByRole('region', { name: 'Version 9.1 timeline' });
+    await expect(board.getByRole('button')).toHaveCount(4);
+    await expect(board.getByText('Now', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Coming up' }).locator('..').getByRole('button')).toHaveText([/Later Banner/]);
+    await fits(page);
+    await page.getByRole('combobox', { name: 'Version' }).click();
+    await page.getByRole('option', { name: /The One Before/ }).click();
+    await expect(page.getByRole('region', { name: 'Version 9.0 timeline' }).getByRole('button')).toHaveText([/Old Banner/]);
+    await expect(page.getByRole('heading', { name: 'Open now' })).toHaveCount(0);
+    assert.deepEqual(errors, []);
+  });
+}
+
+test('An Endfield ad shows in its own places, marked as one, and none is drawn without a campaign', async t => {
+  const page = await browser.newPage({ baseURL, viewport: { width: 1440, height: 844 }, reducedMotion: 'reduce' });
+  t.after(() => page.close());
+  await page.goto('/weapons');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.locator('.sponsored-slot')).toHaveCount(0);
+  const art = { image: new URL('/essential-icons/Arkpedia.webp', baseURL).href, width: 900, height: 200, alt: 'A test banner' };
+  const campaign = { id: 'test', sponsor: 'Sponsor', status: 'active', url: 'https://example.com/', placements: ['home', 'header'], startAt: null, endAt: null, ...art, mainArtwork: art };
+  const asked = [];
+  await page.route(/\/api\/sponsor-campaigns/, route => {
+    asked.push(new URL(route.request().url()).search);
+    return route.fulfill({ ...answer, json: { version: 1, campaigns: [{ ...campaign, edition: 'endfield' }, { ...campaign, id: 'arknights' }] } });
+  });
+  await page.reload();
+  const link = page.getByRole('link', { name: /A test banner \(sponsored link to Sponsor/ });
+  await expect(link).toHaveAttribute('rel', /sponsored/);
+  await expect(page.locator('[data-sponsor-campaign="arknights"]')).toHaveCount(0);
+  await page.goto('/');
+  await expect(page.locator('main .sponsored-slot--home')).toBeVisible();
+  assert.ok(asked.length && asked.every(search => search === '?edition=endfield'));
+});
+
+test('A weapon stands beside the operators who can use it, and can be changed there', async t => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 360, height: 780 }]) {
+    const page = await browser.newPage({ baseURL, viewport, reducedMotion: 'reduce' });
+    t.after(() => page.close());
+    await page.goto('/weapons?rarity=6');
+    // The filter is read from the address after the first paint.
+    await expect(page.locator('#main .roster-card').first()).toHaveAttribute('href', /rarity=6/);
+    await page.locator('#main .roster-card').first().click();
+    const name = await page.getByRole('dialog').locator('h2 span').first().innerText();
+    await page.getByRole('link', { name: 'Compatible operators' }).click();
+    await expect(page).toHaveURL(/\/weapons\/operators\?weapon=/);
+    const weapon = page.locator('main section').first(), tiles = page.locator('main .roster-card');
+    await expect(weapon.locator('h2').first()).toContainText(name, { ignoreCase: true });
+    await expect(tiles.first()).toBeVisible();
+    const [left, right] = [await weapon.boundingBox(), await tiles.first().boundingBox()];
+    if (viewport.width > 900) assert.ok(left.x + left.width <= right.x && Math.abs(left.y - right.y) < 6);
+    else assert.ok(left.y + left.height <= right.y);
+    assert.equal(await weapon.locator('h2').first().evaluate(h => h.scrollWidth > h.clientWidth), false);
+
+    // The skills are long and not what the page is for: one press away, at every width.
+    await expect(weapon.getByText('Skills · Rank 1')).toBeHidden();
+    await page.getByRole('button', { name: 'Show skills' }).click();
+    await expect(weapon.getByText('Skills · Rank 1')).toBeVisible();
+    await page.getByRole('button', { name: 'Hide skills' }).click();
+
+    // A filter keeps the weapon in the address, across a reload too.
+    const field = page.getByRole('searchbox'), all = await tiles.count();
+    await field.fill('zzz');
+    await expect(page).toHaveURL(/weapon=wpn_.*q=zzz/);
+    await page.reload();
+    await expect(weapon.locator('h2').first()).toContainText(name, { ignoreCase: true });
+    await page.getByRole('button', { name: 'Clear search and filters' }).click();
+    await expect(tiles).toHaveCount(all);
+    // One that fits nobody with the next weapon is dropped by the change below.
+    await field.fill(await tiles.first().locator('.op-name').evaluate(el => el.firstChild.textContent));
+    await expect(page).toHaveURL(/q=/);
+
+    await page.getByRole('button', { name: /^Change weapon/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Choose a weapon' });
+    await dialog.getByRole('button', { name: 'Handcannon' }).click();
+    const other = dialog.getByRole('link').first(), picked = await other.locator('.op-name').innerText();
+    await other.click();
+    await expect(dialog).toHaveCount(0);
+    await expect(weapon.locator('h2').first()).toContainText(picked, { ignoreCase: true });
+    await expect(tiles.first()).toBeVisible();
+    await expect(page).not.toHaveURL(/q=/);
+    await tiles.first().click();
+    await expect(page).toHaveURL(/\/operators\/[a-z]/);
+    await page.locator('.back-btn').click();
+    await expect(weapon.locator('h2').first()).toContainText(picked, { ignoreCase: true });
+    // Back from here is the list as it was left, not each weapon tried.
+    await page.locator('.back-btn').click();
+    await expect(page).toHaveURL(/\/weapons\?(?=.*rarity=6)/);
+  }
+});
+
+test('The weapon page without a weapon offers the picker, and keeps the keyboard on what was picked', async t => {
+  const page = await browser.newPage({ baseURL, viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  t.after(() => page.close());
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  for (const path of ['/weapons/operators', '/weapons/operators?weapon=nope']) {
+    await page.goto(path);
+    await page.getByRole('button', { name: 'Choose a weapon' }).press('Enter');
+    await page.getByRole('dialog').getByRole('link').first().press('Enter');
+    await expect(page.getByRole('button', { name: /^Change weapon/ })).toBeFocused();
+    await expect(page.locator('main .roster-card').first()).toBeVisible();
+  }
+  assert.deepEqual(errors, []);
 });

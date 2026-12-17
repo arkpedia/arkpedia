@@ -24,6 +24,8 @@ import XButton from '@/components/ui/XButton';
 import EnemyRecord from '@/components/enemies/EnemyRecord';
 import { RewardName } from '@/components/content/ItemName';
 import { fetchAsset, useAssetUrl } from '@/lib/assets/assetRetry';
+import { reducedMotion } from '@/lib/ui/reducedMotion';
+import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 
 /**
  * The operator catalogue, fetched once per session and shared.
@@ -255,6 +257,12 @@ export interface StageDetailData {
 }
 
 const CELL = 34;
+/* How long the motion marks below stay on (styles/core/motion.css, U7): each a little
+   longer than what it plays, then off, so nothing replays when the map remounts. */
+const SPAWN_MS = 250;
+const LANDED_MS = 450;
+const BOSS_HIT_MS = 400;
+const OUTLINE_MS = 200;
 const GAP = 2;
 const PAD = 16;
 const PAD_TOP = 38;
@@ -442,6 +450,15 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
    * placement.
    */
   const [selected, setSelected] = useState<string | null>(null);
+  /* The operator the reader's last aim put down, for its landing (motion.css, U7): the ring
+     drops, one shock ring runs out and the tiles it newly covers light outward from it. Off
+     once that has played. The letters alternate, so a re-aim on the same tile plays again. */
+  const [landed, setLanded] = useState<{ key: string; turn: 'a' | 'b' } | null>(null);
+  useEffect(() => {
+    if (!landed) return;
+    const timer = window.setTimeout(() => setLanded(null), LANDED_MS);
+    return () => window.clearTimeout(timer);
+  }, [landed]);
   const undeploy = useCallback((key: string) => {
     const unit = placed.find((p) => p.key === key);
     if (unit) setDpEvents((list) => [...list, { at: dpRef.current.time, delta: unit.cost }]);
@@ -461,6 +478,20 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
     }
     return out;
   }, [placed, selected, deployData]);
+
+  /* The selected operator whose range outline just came on, fading in (motion.css, U7). Off
+     once that has played, so the map remounting (the Briefing toggle) leaves it drawn. Set
+     before paint: the outline is keyed on the operator, so its first frame is the start. */
+  const [outlineIn, setOutlineIn] = useState<string | null>(null);
+  useClientLayoutEffect(() => {
+    if (!selected || reducedMotion()) return;
+    setOutlineIn(selected);
+    const timer = window.setTimeout(() => setOutlineIn(null), OUTLINE_MS);
+    return () => { window.clearTimeout(timer); setOutlineIn(null); };
+  }, [selected]);
+
+  /** The operator just put down, whose newly covered tiles light outward from it. */
+  const landedUnit = landed ? placed.find((unit) => unit.key === landed.key) ?? null : null;
 
   /** Every tile any placed operator covers, and who covers it. */
   const covered = useMemo(() => {
@@ -495,6 +526,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
         return state.pos
           ? {
               key: `${i}-${sp.enemy}`,
+              at: sp.at,
               enemy: sp.enemy,
               pos: state.pos,
               routeIndex: sp.routeIndex,
@@ -503,10 +535,36 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
           : null;
       })
       .filter(
-        (x): x is { key: string; enemy: string; pos: [number, number]; routeIndex: number; waitRemaining: number | null } =>
+        (x): x is { key: string; at: number; enemy: string; pos: [number, number]; routeIndex: number; waitRemaining: number | null } =>
           x !== null
       );
   }, [playback, time]);
+
+  /* Enemies the clock brings on while it plays materialise (styles/core/motion.css, the
+     "Motion sweep 2026-12: U7" block): a key not on the field last render, first seen while
+     playing. A scrub or a paused jump puts enemies down with no mark (scrub stops the clock
+     in the same render), and Play, a resume or a rewind marks nothing already there. The
+     mark lasts about as long as its animation, on the fight's clock, so the map remounting
+     (the Briefing toggle) plays nothing again. Worked out while rendering: an effect would
+     draw the enemy at rest for a frame first. */
+  const liveSeen = useRef<Set<string>>(new Set());
+  const spawnedAt = useRef<Map<string, number>>(new Map());
+  const liveKeys = new Set(live.map((unit) => unit.key));
+  const spawnWindow = (SPAWN_MS / 1000) * rate;
+  // A mark goes for good once played, or once the clock is moved off it (a scrub, a rewind),
+  // so a jump back to just after an arrival does not play it again.
+  for (const [key, at] of [...spawnedAt.current]) if (!liveKeys.has(key) || time < at || time - at >= spawnWindow) spawnedAt.current.delete(key);
+  if (playing) for (const key of liveKeys) if (!liveSeen.current.has(key)) spawnedAt.current.set(key, time);
+  liveSeen.current = liveKeys;
+  const spawning = (key: string) => spawnedAt.current.has(key);
+  /* A pause stops the fight's clock, and with it the pruning above, so a mark set just before
+     it would stay and play again when the Briefing toggle remounts the map. Once nothing has
+     rendered for as long as a mark lasts (paused, or the fight over), every mark is spent. */
+  useEffect(() => {
+    if (!spawnedAt.current.size) return;
+    const timer = window.setTimeout(() => spawnedAt.current.clear(), SPAWN_MS);
+    return () => window.clearTimeout(timer);
+  });
 
   // The enemy whose handbook record is open over the page, with what this stage says
   // about it: the record opens from the faces under Enemies.
@@ -654,6 +712,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
     const p = pending;
     if (!p) return;
     setPending(null);
+    if (!reducedMotion()) setLanded((was) => ({ key: `${p.op.id}@${p.col},${p.row}`, turn: was?.turn === 'a' ? 'b' : 'a' }));
     // One operator to a tile: dropping onto an occupied tile replaces what was
     // there, which is what the game does too. Its cost is refunded as a retreat's is.
     const replaced = placed.find((u) => u.col === p.col && u.row === p.row);
@@ -1048,6 +1107,29 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
     }
     return clusters;
   }, [playback, detailByName]);
+
+  /* A boss the clock brings on while it plays flashes its tick on the scrubber, the one
+     nearest its arrival (motion.css, U7), so the eye finds where in the fight it came. Not
+     for a scrub or a paused jump; the letters alternate so a replayed fight flashes again. */
+  const [bossHit, setBossHit] = useState<{ at: number; turn: 'a' | 'b' } | null>(null);
+  const bossSeen = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const seen = bossSeen.current;
+    bossSeen.current = new Set(live.map((unit) => unit.key));
+    if (!playing || reducedMotion()) return;
+    const boss = live.find((unit) => !seen.has(unit.key) && (detailByName[unit.enemy]?.rank ?? '').toUpperCase().includes('BOSS'));
+    if (!boss) return;
+    let nearest: TimelineMarker | null = null;
+    for (const marker of timelineMarkers) {
+      if (marker.kind === 'boss' && (!nearest || Math.abs(marker.at - boss.at) < Math.abs(nearest.at - boss.at))) nearest = marker;
+    }
+    if (nearest) { const at = nearest.at; setBossHit((was) => ({ at, turn: was?.turn === 'a' ? 'b' : 'a' })); }
+  }, [live, playing, detailByName, timelineMarkers]);
+  useEffect(() => {
+    if (!bossHit) return;
+    const timer = window.setTimeout(() => setBossHit(null), BOSS_HIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [bossHit]);
 
   const stats = [
     { key: 'sanity', label: t('stat.sanity'), value: hud.sanity || '--', icon: 'sanity' as const },
@@ -1620,7 +1702,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                           (point[0] !== all[at - 1][0] || point[1] !== all[at - 1][1])
                       );
                       return (
-                        <g key={i} pointerEvents="none">
+                        <g key={i} pointerEvents="none" data-stage-route="">
                           {/* One polyline per stretch the enemy actually walks. A
                               tunnel (appear_at_pos) is a break, and drawing across
                               it laid a straight line over whatever stands between
@@ -1675,7 +1757,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                     const cy = map.y(unit.pos[1]) + CELL / 2;
                     const colour = ROUTE_COLORS[unit.routeIndex % ROUTE_COLORS.length];
                     return (
-                      <g key={unit.key} pointerEvents="none">
+                      <g key={unit.key} pointerEvents="none" className={spawning(unit.key) ? 'stage-unit-spawned' : undefined}>
                         <circle cx={cx} cy={cy} r={11} fill="#0b0f14" stroke={colour} strokeWidth={1.6} />
                         {detail?.icon ? (
                           /* An SVG <image> gets none of ContentImg's rewriting, and the
@@ -1760,10 +1842,15 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                       {[...covered.entries()].map(([at, who]) => {
                         const [c, r] = at.split(',').map(Number);
                         if (c < 0 || r < 0 || c >= map.cols || r >= map.rows) return null;
+                        /* A tile only the operator just put down covers lights outward
+                           from it, a ring of tiles a beat (motion.css, U7). */
+                        const fresh = landed && who.length === 1 && who[0] === landed.key ? landedUnit : null;
                         return (
                           <rect
                             key={at}
                             className="stage-covered"
+                            data-cover-in={fresh && landed ? landed.turn : undefined}
+                            style={fresh ? { ['--ring' as string]: Math.min(4, Math.max(Math.abs(c - fresh.col), Math.abs(r - fresh.row))) } : undefined}
                             x={map.x(c) + 1}
                             y={map.y(r) + 1}
                             width={CELL - 2}
@@ -1778,8 +1865,9 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                       {/* The selected operator's range, bordered as one region. After
                           the fills so it reads over them, before the operators so they
                           stay on top. */}
+                      {/* Keyed on the operator, so selecting another draws its outline in. */}
                       {selectedCells.size > 0 && (
-                        <path className="stage-range-border"
+                        <path key={selected} className="stage-range-border" data-outline-in={outlineIn === selected || undefined}
                           d={rangeOutline(selectedCells, map, CELL, GAP)} />
                       )}
 
@@ -1788,7 +1876,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                         const cy = map.y(unit.row) + CELL / 2;
                         const R = CELL * 0.42;
                         return (
-                          <g key={unit.key} className="stage-deployed">
+                          <g key={unit.key} className="stage-deployed" data-landed={landed?.key === unit.key ? landed.turn : undefined}>
                             {/* The game's deployed marker: the operator in a pale ring
                                 with an amber arrowhead on the side it faces. */}
                             <clipPath id={`clip-${unit.key}`}>
@@ -1806,6 +1894,8 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                               />
                             )}
                             <circle className="stage-deployed-ring" cx={cx} cy={cy} r={R} />
+                            {/* The landing's shock ring, unseen at rest (motion.css, U7). */}
+                            <circle className="stage-deployed-pulse" cx={cx} cy={cy} r={R} />
                             <path className="stage-deployed-arrow" d={arrowMark(cx, cy, R, unit.facing)} />
                             {/* Selecting is the whole marker. It is the only thing a
                                 click on an operator does -- removing is the mark that
@@ -1876,19 +1966,23 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                                     past the diamond still counts as that direction. */}
                                 <rect className="stage-aim-out" x={0} y={0}
                                   width={map.width} height={map.height} />
-                                <path className="stage-aim-frame"
-                                  d={`M${cx} ${cy - R} L${cx + R} ${cy} L${cx} ${cy + R} L${cx - R} ${cy} Z`} />
-                                {([0, 1, 2, 3] as Facing[]).map((facing) => (
-                                  <g key={facing} className={`stage-aim-cone${aim === facing ? ' live' : ''}`}>
-                                    <path className="stage-aim-lit" d={cone(cx, cy, R, facing)} />
-                                    <path className="stage-aim-chevron" d={chevron(cx, cy, R * 0.62, facing)} />
-                                  </g>
-                                ))}
-                                {/* The middle, which cancels. */}
-                                <circle className={`stage-aim-cancel${aim === null ? ' live' : ''}`}
-                                  cx={cx} cy={cy} r={CELL * 0.55} />
-                                <path className="stage-aim-cancel-mark"
-                                  d={`M${cx - 4} ${cy - 4} l8 8 M${cx + 4} ${cy - 4} l-8 8`} />
+                                {/* The diamond, apart from the catch-all, so it opens from
+                                    the tile's centre rather than the map's (motion.css, U7). */}
+                                <g className="stage-aim-face">
+                                  <path className="stage-aim-frame"
+                                    d={`M${cx} ${cy - R} L${cx + R} ${cy} L${cx} ${cy + R} L${cx - R} ${cy} Z`} />
+                                  {([0, 1, 2, 3] as Facing[]).map((facing) => (
+                                    <g key={facing} className={`stage-aim-cone${aim === facing ? ' live' : ''}`}>
+                                      <path className="stage-aim-lit" d={cone(cx, cy, R, facing)} />
+                                      <path className="stage-aim-chevron" d={chevron(cx, cy, R * 0.62, facing)} />
+                                    </g>
+                                  ))}
+                                  {/* The middle, which cancels. */}
+                                  <circle className={`stage-aim-cancel${aim === null ? ' live' : ''}`}
+                                    cx={cx} cy={cy} r={CELL * 0.55} />
+                                  <path className="stage-aim-cancel-mark"
+                                    d={`M${cx - 4} ${cy - 4} l8 8 M${cx + 4} ${cy - 4} l-8 8`} />
+                                </g>
                               </>
                             );
                           })()}
@@ -2161,6 +2255,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                 duration={playback.duration}
                 time={time}
                 playing={playing}
+                hit={bossHit}
                 rate={rate}
                 markers={timelineMarkers}
                 onTogglePlay={() => setPlaying((v) => !v)}

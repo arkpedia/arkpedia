@@ -396,6 +396,7 @@ test('a plan saved with an account\'s thousands of reward ticks loads again, and
 
 test('the planner rechecks closing windows on focus and retains the manual goal and wallet', async ({ page }) => {
   await page.goto("/pull-planner");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('arkpedia.pull-plan.v1') !== null), 'the page saved a plan').toBe(true);
   const data = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!);
   const choices = data.props.pageProps.scheduledBanners as { name: string; end: string; endAt?: string }[];
   const banner = choices.find(value => value.endAt && Date.parse(value.endAt) > Date.now() + 86_400_000);
@@ -408,7 +409,14 @@ test('the planner rechecks closing windows on focus and retains the manual goal 
     doneEvents: [], doneKeys: [], clearedReruns: [], future: {},
     goals: [{ banner: banner.name, spendOn: banner.end, bannerEndAt: banner.endAt, pulls: 80, ticketUsed: true }],
   };
-  await page.evaluate(plan => localStorage.setItem('arkpedia.pull-plan.v1', JSON.stringify(plan)), plan);
+  /* Announced as another tab's write would be, so the open page takes the plan. Left unaware, it
+     moves its own default date when the clock jumps and saves its empty plan over this one, if
+     the reload is slower than its one-second tick. */
+  await page.evaluate(plan => {
+    localStorage.setItem('arkpedia.pull-plan.v1', JSON.stringify(plan));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'arkpedia.pull-plan.v1' }));
+  }, plan);
+  await expect(page.getByRole('textbox', { name: 'Orundum' })).toHaveValue('12345');
   await page.clock.setFixedTime(new Date(close - 60_000));
   await page.reload();
   await expect(page.getByRole('spinbutton', { name: `Pull budget for ${banner.name}`, exact: true })).toHaveValue('80');

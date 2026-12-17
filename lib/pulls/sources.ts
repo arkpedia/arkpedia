@@ -1,7 +1,7 @@
 import { readShippedTable } from '@/lib/content/shippedTable';
-import freeRewards from '@/data/free-rewards.json';
 import sources from '@/data/pull-sources.json';
 import { allFreeRewards } from './freeRewards';
+import { readFreeRewardCatalogue, type FreeRewardCatalogue } from './freeRewardCatalogue';
 import { ORUNDUM_PER_ORIGINITE, type BacklogSources, type Chapter, type PastEvent, type UpcomingBanner } from './pulls';
 
 /**
@@ -88,13 +88,18 @@ export async function readBundledBacklogSources(): Promise<BacklogSources> {
   // Node ISR can regenerate an unpublished route with no data directory or
   // ASSETS binding. The build-time Worker flag removes this Node-only import
   // from the Worker; its deployment carries the identical table as an asset.
-  const table = process.env.ARKPEDIA_WORKER === '1'
-    ? await readShippedTable<FirstClearTable>('pull-first-clears.json')
-    : (await import('../../data/pull-first-clears.json')).default;
-  return bundledBacklogSources(table);
+  const [table, freeRewards] = await Promise.all([
+    process.env.ARKPEDIA_WORKER === '1'
+      ? readShippedTable<FirstClearTable>('pull-first-clears.json')
+      : import('../../data/pull-first-clears.json').then(module => module.default),
+    readFreeRewardCatalogue(),
+  ]);
+  return bundledBacklogSources(table, freeRewards);
 }
 
-export function bundledBacklogSources(firstClears: FirstClearTable): BacklogSources {
+/** `freeRewards` is data/free-rewards.json, read through readFreeRewardCatalogue: imported here,
+ *  it compiled the whole catalogue into the Worker's handler.mjs. */
+export function bundledBacklogSources(firstClears: FirstClearTable, freeRewards: FreeRewardCatalogue): BacklogSources {
   const beginnerRewards = allFreeRewards(freeRewards).filter(reward => reward.beginner && !reward.beginner.current);
   return {
     stageSanity: firstClears.stageSanity,

@@ -55,7 +55,12 @@ async function openRisks(page: Page) {
 
 async function closeRisks(page: Page) {
   if (await riskDialog(page).isVisible()) await page.keyboard.press('Escape');
-  else if (await riskCanvas(page).isVisible()) await riskCanvas(page).getByRole('button', { name: '« Back to map', exact: true }).click();
+  else if (await riskCanvas(page).isVisible()) {
+    await riskCanvas(page).getByRole('button', { name: '« Back to map', exact: true }).click();
+    // Back hands focus to the category's View button a frame later (BattleplanWorkspace,
+    // onBack); typing into the search before that frame lost the search's suggestions.
+    await page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); }));
+  }
 }
 
 async function activeRisksSurface(page: Page) {
@@ -630,6 +635,25 @@ test('operator suggestions stay visible when the search is at the bottom of the 
   await expect(teamTable(page).getByRole('button', { name: 'Edit Thorns build' })).toBeVisible();
 });
 
+for (const route of ['/game-modes/ccb', '/game-modes/hcm']) {
+  test(`the map player arrives without moving the operator search on ${route}`, async ({ page }, testInfo) => {
+    let release = () => {};
+    const held = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/stage-detail/*.json', async request => { await held; await request.continue(); });
+    await page.goto(route);
+    const search = page.getByRole('combobox', { name: 'Search operators' });
+    await expect(page.locator('[data-stage-loading]')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const top = () => search.evaluate(input => input.getBoundingClientRect().top + window.scrollY);
+    const before = await top();
+    release();
+    await expect(page.locator('.stage-embedded')).toBeVisible();
+    await expect(page.locator('[data-stage-loading]')).toHaveCount(0);
+    // A phone's map is as tall as its battlefield is, so its room is close rather than exact.
+    expect(Math.abs(await top() - before)).toBeLessThanOrEqual(testInfo.project.name === 'mobile' ? 60 : 2);
+  });
+}
+
 test('switching Matrix indicators on does not resize the board beside its readout', async ({ page }, testInfo) => {
   // One column on a phone: the readout is in the flow there and grows downward under the rows.
   test.skip(testInfo.project.name === 'mobile', 'the readout sits beside the rows only at desktop width');
@@ -713,3 +737,17 @@ test('the 2D replayer steps waves and desktop RiskCanvas jumps between categorie
   await expect(canvas).toHaveCount(0);
   await expect(stage).toBeVisible();
 });
+
+for (const route of ['/game-modes/ccb', '/game-modes/hcm']) {
+  test(`battlefield arrow keys move focus before selection on ${route}`, async ({ page }) => {
+    await page.goto(route);
+    const buttons = page.locator('#ccb-battlefields > :first-child button');
+    await expect(buttons.nth(1)).toBeVisible();
+    const before = await buttons.evaluateAll(rows => rows.map(row => row.getAttribute('aria-pressed')));
+    await buttons.first().press('ArrowRight');
+    await expect(buttons.nth(1)).toBeFocused();
+    expect(await buttons.evaluateAll(rows => rows.map(row => row.getAttribute('aria-pressed')))).toEqual(before);
+    await page.keyboard.press('ArrowLeft');
+    await expect(buttons.first()).toBeFocused();
+  });
+}

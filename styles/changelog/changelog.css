@@ -3,19 +3,39 @@
 .changelog-entry > h2 { margin:0; }
 .changelog-title { display:block; margin-top:8px; font-family: var(--font-body); text-transform: none; letter-spacing: 0; }
 .changelog-groups { display:grid; gap:24px; min-width:0; }
-.changelog-group h3 { margin: 0 0 12px; }
+.changelog-group h3 { margin: 0; }
 /* Read each update in order, with a comfortable line length on wide screens. */
 .changelog-group ul { display: grid; gap:18px; margin: 0; padding: 0; list-style: none; }
-/* The mark is drawn flush with the section's edge, as every first line on the site is (ui-primitives
-   rule 17), the title and its line hanging beside it: + added, • changed, ✓ fixed. */
-.changelog-group li { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-content: start; }
-.changelog-group li::before { grid-row: span 2; content: '+'; color: var(--teal); font-weight: 700; line-height: 1.4; }
-.changelog-group.is-changed li::before { content: '•'; color: var(--amber); }
+/* The mark is a small box flush with the section's edge, as every first line on the site is
+   (ui-primitives rule 17), in its kind's colour, the title and its line hanging beside it:
+   + added, • changed, ✓ fixed. */
+.changelog-group { --kind: var(--status-positive); }
+.changelog-group.is-changed { --kind: var(--amber); }
+.changelog-group.is-fixed { --kind: var(--cat-blue); }
+.changelog-group li { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 10px; align-content: start; }
+.changelog-group li::before {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  margin-top: 3.5px;
+  border: 1px solid color-mix(in srgb, var(--kind) 35%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--kind) 12%, transparent);
+  content: '+';
+  color: var(--kind);
+  font: 700 12px/1 var(--font-body);
+}
+.changelog-group.is-changed li::before { content: '•'; }
 .changelog-group.is-fixed li::before { content: '✓'; }
+.changelog-group-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.changelog-group-count { padding: 1px 6px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--panel-2); color: var(--text-dim); font: 500 11px/1.4 var(--font-mono); font-variant-numeric: tabular-nums; }
 .changelog-item-title { grid-column: 2; color: var(--text-bright); font-size: 18px; font-weight: 600; line-height: 1.5; text-decoration: none; }
-a.changelog-item-title:hover { color: var(--teal); }
+a.changelog-item-title:is(:hover, :focus-visible) { color: var(--teal); }
 .changelog-go { color: var(--teal); white-space: nowrap; }
-.changelog-item-detail { grid-column: 2; margin-top: 4px; color: var(--text); font-size: 15px; line-height: 1.65; white-space: pre-line; overflow-wrap: anywhere; }
+.changelog-item-detail { grid-column: 2; margin-top: 4px; color: var(--text); font-size: 15px; line-height: 1.65; white-space: pre-line; text-wrap: pretty; overflow-wrap: anywhere; }
 @media(max-width:720px) {
   .changelog-entry { grid-template-columns:minmax(0,1fr); row-gap:20px; }
 }

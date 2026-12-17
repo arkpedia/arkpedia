@@ -45,6 +45,10 @@
      #E7EEF3 text was the harshness people reported; this spans about a third
      of that distance. */
   --bg: #0f151b;
+  /* Each edition's ground, kept apart from --bg because the Endfield document redefines --bg:
+     the edition switch's sweep covers the page in the destination's ground (GameSweep). */
+  --edition-ground-arknights: #0f151b;
+  --edition-ground-endfield: #17181a;
   --panel: #18212a;
   --panel-2: #1b242d;
   /* Inset fields, meter tracks, value boxes -- the one surface DARKER than the
@@ -174,6 +178,10 @@
      theme's --amber and read 1.96:1 in the light theme's dark #8F5808 on its 82% plate.
      The dark theme's --amber, 5.5:1 there over white art. One value, like the two above. */
   --scrim-amber: #e0aa4e;
+  /* The red a warning word takes on a scrim: a stage card's "Boss", which took the theme's
+     --danger over a photograph. Lighter than the dark theme's --danger, for 4.5:1 on an 86%
+     plate over white art. One value, like the ones above. */
+  --scrim-danger: #ff8a7d;
   /* A control on a scrim: the focused artwork view's chips and Reset (Still / Animated, the
      animation buttons) on its 95% near-black ground, which is that dark in both themes. They took
      the theme's inks there, and in the light theme --text-dim read 3.17:1 and --teal 2.6:1
@@ -208,6 +216,12 @@
      pages stop lining up with the nav on phones. */
   --frame-max: 1320px;
   --page-gutter: 24px;
+  /* The room every page keeps under itself for the floating music player
+     (styles/music/music.css): the minimised tile's 76px, and from 1000px the open
+     bar's own 87px, so opening or minimising the bar there resizes no page (the
+     operator and enemy pages are sized to the window). Narrower, the open bar is
+     taller (187-203px) and adds its measured height while it is open. */
+  --music-room: calc(76px + env(safe-area-inset-bottom, 0px));
 
   /* ONE CONTROL HEIGHT (ui-primitives rule 4). Every control in a row -- a chip, a
      .tgl, a ghost, danger or .btn-sm button, a square .btn-icon, the search field,
@@ -276,6 +290,8 @@
        --ease   a soft ease-out: quick to start, slow to land
        --dur-1  small feedback: a hover's lift, a press
        --dur-2  a move the eye follows: the tab underline sliding, an image fading in
+       --ease-land  a long landing for art and its frame: most of the way at once, then
+                a slow settle (the home carousels' artwork reveal)
      And two shadows, restated for the light theme below, lighter there:
        --shadow-panel  a boxed panel's soft depth off the ground. Quiet: a panel is a
                        big container, so it is shadowed less than a lifted card.
@@ -290,6 +306,7 @@
                        where the full one was cut into a grey band with a hard edge
                        (tests/browser/motion.spec.ts measures every lifted card). */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-land: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-1: 0.15s;
   --dur-2: 0.3s;
   --shadow-panel: inset 0 1px 0 rgb(255 255 255 / 0.03), 0 1px 2px rgb(0 0 0 / 0.22), 0 10px 24px -14px rgb(0 0 0 / 0.6);
@@ -300,6 +317,8 @@
 :root[data-theme="light"] {
   color-scheme: light;
   --bg: #F1F3F5;
+  --edition-ground-arknights: #F1F3F5;
+  --edition-ground-endfield: #eeeee9;
   --panel: #FBFCFD;
   --panel-2: #E7ECEF;
   --well: #DEE4E8;
@@ -309,25 +328,27 @@
      under this theme's dark ink. */
   --panel-dim: #E9EEF1;
 
-  --line: rgba(0, 0, 0, 0.12);
-  --line-soft: rgba(0, 0, 0, 0.07);
+  /* Hairlines in the ink's own blue-grey, not black: black read warm on these cool grounds. */
+  --line: rgba(18, 32, 44, 0.14);
+  --line-soft: rgba(18, 32, 44, 0.09);
   /* Solid, not a black alpha, so one value reads the same on white and grey
      grounds. Softened from #727f89 (4.0:1 on --panel, the same hard outline as the
      dark theme's .38): 2.5:1 on --panel, 2.16 on --panel-2, 2.01 on --well. */
   --control-border: #98a3ab;
-  --card-border: #bac2c8;
+  --card-border: #aeb9c2;
 
-  /* The accent has to be dark enough to be TEXT here (5.0:1 on --panel-2),
+  /* The accent has to be dark enough to be TEXT here (6.0:1 on --panel-2),
      which is why it is not the dark theme's hue value. Darkened from #0C9C86 /
      #C67A0A / #7C8FA0: as 12px text -- active nav links, tags, hints -- those
      measured 2.9-3.4:1 on light grounds, under AA.
      --teal-ink flips to white, matching the .primary:not(button) fix below. */
-  --teal: #07695a;
+  --teal: #066455;
   --heading: var(--teal);
-  --teal-dim: rgba(7, 105, 90, 0.12);
+  --teal-dim: rgba(6, 100, 85, 0.12);
   --teal-ink: #FFFFFF;
   /* Taken down from #097565 so the selected state -- teal text on --teal-dim --
-     clears 4.5:1 on --panel-2 (4.74, was 4.02) and on --panel (5.44). That pairing
+     clears 4.5:1 on --panel-2 (5.00), --panel (5.74) and --well (4.66; #07695a, the
+     value until 2026-12-16, was 4.37 there). That pairing
      is the one active style for chips, segments, tabs and picked cards, so it has
      to pass on the surfaces they sit on. The top fill stop likewise went from
      #0b8b77 (4.22:1 under white ink) to #0a7f6c (4.92). */
@@ -367,8 +388,10 @@
   --cat-grey: #5A6770;
 
   --text: #26333c;
-  --text-dim: #51677A;
-  --text-faint: #566C7F;
+  /* Both read as text on every surface: --text-faint is 4.73:1 on --well, the darkest
+     (#566C7F, until 2026-12-16, was 4.25 there), and --text-dim 5.33. */
+  --text-dim: #485D6F;
+  --text-faint: #4F6577;
   /* Same idea the other way up the scale: the light still comes from above, so the top
      stop is the lighter one. A wider absolute step than the dark pair needs, because a
      few points of difference near white is a smaller proportion of the eye's range
@@ -389,7 +412,7 @@
 
   /* r11 quiet polish: the same two shadows on a white ground, lighter (a dark shadow
      that reads as depth on the dark ground reads as dirt on this one). */
-  --shadow-panel: 0 1px 2px rgb(16 28 38 / 0.05), 0 8px 22px -14px rgb(16 28 38 / 0.2);
+  --shadow-panel: 0 1px 2px rgb(16 28 38 / 0.08), 0 8px 20px -12px rgb(16 28 38 / 0.18);
   --shadow-lift: 0 8px 14px -6px rgb(16 28 38 / 0.28);
   --shadow-lift-tight: 0 3px 5px -4px rgb(16 28 38 / 0.4);
 
@@ -397,6 +420,10 @@
 /* Phones: the control height plus 4px for the thumb, from the one base value above. */
 @media (max-width: 720px) {
   :root { --control-h: calc(var(--control-h-base) + 4px); }
+}
+/* The open music bar's height from 1000px (MusicTransportBar's wide layout). */
+@media (min-width: 1000px) {
+  :root { --music-room: calc(87px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* --- site-wide interaction & a11y primitives --------------------------------------- */
@@ -426,6 +453,9 @@ p, li, dd, dt, td, th, caption, blockquote, pre, code, figcaption,
   user-select: text;
   -webkit-user-select: text;
 }
+
+/* Prose never ends on one word alone. */
+p, dd, figcaption, blockquote { text-wrap: pretty; }
 
 /* Off again where that text is a control's own label: a paragraph inside a card that
    is really a link, a list item inside a button. */
@@ -459,10 +489,33 @@ input, textarea, [contenteditable="true"] {
   --teal: #6d5700;
   --teal-dim: rgb(115 91 0 / 11%);
 }
+/* The reverse, for the Endfield site, whose document turns every accent token yellow: what
+   points back to Arknights (the header's edition switch, its sweep) keeps Arkpedia's teal. */
+.arknights-accent {
+  --teal: #5fd9c6;
+  --heading: var(--teal);
+  --teal-dim: rgb(95 217 198 / 14%);
+  --teal-fill: #69e0cd;
+  --teal-ink: #0a2621;
+}
+:root[data-theme="light"] .arknights-accent {
+  --teal: #066455;
+  --teal-dim: rgb(6 100 85 / 11%);
+}
 /* The one keyboard focus indicator. :focus-visible only, so mouse clicks stay
    quiet; individual inputs may add their own border/halo treatment on top,
    but nothing may remove this without replacing it. */
 :focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+/* A control reached by key clears the fixed bar and a pinned filter bar, as an anchored
+   heading does; inside a menu or a dialog, which scrolls by itself, it needs only a little air. */
+:where(main, .page-header) :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  scroll-margin-block: calc(var(--nav-h, 60px) + var(--sticky-controls-h, 0px) + 12px) 16px;
+}
+:where(dialog, [role="dialog"], [role="menu"], .sticky-controls) :focus-visible { scroll-margin-block: 8px; }
+/* A disclosure's marker: quiet when folded, the accent when open. */
+:where(main, .page-header) details > summary { cursor: pointer; }
+:where(main) summary::marker { color: var(--text-dim); }
+:where(main) details[open] > summary::marker { color: var(--teal); }
 
 /* Native checkboxes, radios, ranges and progress bars take the accent instead of
    the browser's blue. Inherited, so a control that means something else (the
@@ -566,7 +619,16 @@ header,
    less air around them. */
 .page-header.page-header-slim { padding-top: 16px; padding-bottom: 12px; }
 .page-header.page-header-slim h1 { margin-bottom: 4px; }
-.page-header > .sub { margin: 0; }
+.page-header > .sub { margin: 0; line-height: 1.5; text-wrap: pretty; }
+/* The page's title: fluid up to 36px, its line height a share of its size so the fallback
+   face and the webfont draw it at one height. The gap under it is the h1's own margin, so a
+   title with a lede and one without stand alike. */
+.page-header > h1 { margin-bottom: 6px; font-size: clamp(1.875rem, 2.6vw, 2.25rem); line-height: 1.12; letter-spacing: 0.01em; text-wrap: balance; overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  .page-header > h1 { font-size: 26px; line-height: 30px; }
+}
+/* One part of a dotted meta line, kept whole where it fits (components/ui/MetaParts.tsx). */
+.meta-part { display: inline-block; }
 .page-header-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 /* Controls that belong to the page as a whole (search, filters, a primary action)
    sit under the title, inside the header's frame. */
@@ -584,7 +646,7 @@ div.page-header-sticky-actions { box-sizing: border-box; max-width: var(--frame-
 @media (max-width: 640px) {
 }
 /* The page header's two lines carry a line height of their own, the one the webfont's
-   "normal" gives (JetBrains Mono 11px: 14px; Rajdhani 30px: 38px, 24px: 30px). At
+   "normal" gives (JetBrains Mono 11px: 14px; a bare h1 in Rajdhani 30px: 38px, 24px: 30px). At
    "normal" each line was as tall as the face drawing it: the fallback's 13px and 35px
    (28px on a phone) until the webfonts arrived (display=swap), and then everything under
    the header moved down 4px (3px on a phone), on every page. tests/browser/row-alignment
@@ -764,7 +826,7 @@ main {
   margin: 0 auto;
   padding: 24px var(--page-gutter);
 }
-/* pages/404.tsx and 500.tsx: where to go instead, as a row of buttons. */
+/* Where to go instead, as a row of buttons (Endfield's MusicHandoverPage.tsx). */
 .error-page-links { display: flex; flex-wrap: wrap; gap: 10px; }
 .banner {
   display: flex;
@@ -894,13 +956,15 @@ a.primary:where(:has(~ :is(button, a).ghost)),
   margin-top: -6px;
   margin-bottom: 4px;
 }
-/* .hint is a VOICE (mono 11px, faint), not a block: it has no outer margin, so a hint
+/* .hint is a VOICE (body 12px, faint: a sentence, so the prose face; monospace is for
+   figures, dates, timers and codes), not a block: it has no outer margin, so a hint
    placed in a flex row (the /skins "518 of 518 outfits" beside Reset filters) sits on
    the row's centre line instead of riding 9px high on its own bottom margin. A hint
    paragraph or block keeps the 18px gap below it; an inline span never had one. */
 .hint {
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
 :where(p, div).hint { margin-bottom: 18px; }
@@ -988,8 +1052,10 @@ a.primary:where(:has(~ :is(button, a).ghost)),
   border-radius: 4px;
 }
 .info-row-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   color: var(--text-faint);
   text-transform: uppercase;
 }
@@ -997,9 +1063,6 @@ a.primary:where(:has(~ :is(button, a).ghost)),
 
 @media (max-width: 700px) {
   .farming-accordion-header { font-size: 15px; }
-  .farming-tile-grid-open.farming-tile-grid-t3 {
-    gap: 8px;
-  }
 }
 
 /* --- Gacha simulator --- */
@@ -1010,9 +1073,6 @@ a.primary:where(:has(~ :is(button, a).ghost)),
   margin-bottom: 10px;
 }
 
-@media (max-width: 640px) {
-  .timeline-pill { font-size: 8px; }
-}
 @media (max-width: 720px) {
   .series-filter-row {
     flex-wrap: nowrap;
@@ -1212,7 +1272,7 @@ dialog.modal-overlay::backdrop {
 }
 @media (max-width: 800px) {
   .gacha-layout { flex-direction: column; }
-  .gacha-banner-sidebar { width: 100%; max-height: 220px; }
+  .gacha-banner-sidebar { width: calc(100% + 10px); max-height: 230px; }
 
   .submit-row {
     flex-direction: column;
@@ -1403,7 +1463,7 @@ dialog.modal-overlay::backdrop {
   border-radius: 0;
   background: var(--panel);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   cursor: pointer;
 }
 .enemy-face img { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
@@ -1420,7 +1480,7 @@ dialog.modal-overlay::backdrop {
   /* The 72% badge --scrim-ink is measured on: the ground is dark in both themes. */
   background: rgb(0 0 0 / 0.72);
   color: var(--scrim-ink);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 14px;
 }
 /* No picture upstream: the space it would take, so the codes stay in one line. */
@@ -1458,6 +1518,24 @@ dialog.modal-overlay::backdrop {
 .record-dialog-wait { padding: 40px 0; text-align: center; }
 @media (max-width: 700px) {
   .record-dialog { width: calc(100vw - 12px); max-height: calc(100dvh - 12px); padding: 12px; }
+}
+
+/* --- a number that ticks when it changes (components/ui/Readout.tsx) ------------------
+   Its box, drawn the same with motion on or off: inline-block so motion.css can move it
+   (a transform does not apply to an inline box), tabular figures so a new value keeps its
+   digits' places, and the hairline under it, unseen at rest. */
+[data-readout] { position: relative; display: inline-block; font-variant-numeric: tabular-nums; }
+[data-readout]::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--text-dim);
+  opacity: 0;
+  transform-origin: left;
+  pointer-events: none;
 }
 
 /* --- lists that grow as they are read (components/ui/LoadOnScroll.tsx) -----------
@@ -1651,7 +1729,7 @@ dialog.modal-overlay::backdrop {
   font-family: var(--font-body);
   font-style: italic;
   font-weight: 400;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-faint);
   text-transform: none;
   letter-spacing: normal;
@@ -1665,7 +1743,7 @@ dialog.modal-overlay::backdrop {
 .image-viewport img { pointer-events: none; transform-origin: center; }
 .release-status-panel[data-release-status] {
   --release-status-colour: var(--cat-grey);
-  border-inline-start: 3px solid var(--release-status-colour);
+  border-color: color-mix(in srgb, var(--release-status-colour) 60%, transparent);
   background: color-mix(in srgb, var(--release-status-colour) 8%, var(--panel));
 }
 .release-status-panel[data-release-status='published'] { --release-status-colour: var(--cat-green); }

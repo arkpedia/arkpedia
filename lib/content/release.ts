@@ -42,6 +42,25 @@ export async function readPageProps(loaded: Loaded, route: string): Promise<Reco
   return resolved === route || operatorPageAcceptsName(props, route) ? props : null;
 }
 
+const sourceCache = new Map<string, { hash: string; value: unknown }>();
+
+/** One of the records the published release was built from, checked against its digest: what an API
+ *  serves to a page that is not in the release. Null when the release has no such record. */
+export async function readReleaseSource(name: string, maxBytes: number): Promise<unknown> {
+  if (!/^[a-z0-9-]+\.json$/.test(name)) throw new Error('Invalid release record');
+  const loaded = await loadRelease();
+  const path = `data/${name}`;
+  const hash = loaded?.manifest.sourceHashes?.[path];
+  if (!loaded || !hash) return null;
+  const kept = sourceCache.get(path);
+  if (kept?.hash === hash) return kept.value;
+  const bytes = await read(`${origin()}/${loaded.revision}/source/${path}`, maxBytes);
+  if (digest(bytes) !== hash) throw new Error('Release record checksum mismatch');
+  const value: unknown = JSON.parse(bytes.toString());
+  sourceCache.set(path, { hash, value });
+  return value;
+}
+
 let sponsorSource: { hash: string; value: unknown } | undefined;
 
 /** The admin editor also needs the records omitted from public pages while their

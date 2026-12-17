@@ -3,6 +3,7 @@ import { formatCountdown } from '@/lib/schedule/opsSchedules';
 import { applySiteServerAttribute, cycleSiteServer, nextServer, useSiteServer } from '@/lib/time/siteServer';
 import { serverClockAt, serverOffsetLabel, SERVER_TIME } from '@/lib/time/servers.mjs';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { replayClockSync } from '@/lib/ui/clockSync';
 import { COMMON_TEXT } from '@/components/ui/strings';
 import { CHROME_TEXT } from './strings';
 
@@ -10,7 +11,8 @@ import { CHROME_TEXT } from './strings';
  * The server's wall clock and the time left until the daily reset.
  *
  * Both follow the site's server (lib/time/siteServer.ts) through lib/time/servers.mjs. The
- * reset's label is the switch: clicking it steps the whole site to the next server.
+ * reset's label is the switch: clicking it steps the whole site to the next server, and
+ * the strip blinks back on (lib/ui/clockSync.ts) to say its times are the new server's.
  * Regional resets use fixed offsets rather than the reader's device timezone.
  *
  * Nothing renders a real time on the server. A clock is by definition different on
@@ -112,7 +114,7 @@ export default function ServerClock({ variant }: { variant: ServerClockVariant }
       <button
         type="button"
         className="btn-bare site-nav-clock-label site-nav-clock-server"
-        onClick={() => cycleSiteServer()}
+        onClick={() => { cycleSiteServer(); replayClockSync(); }}
         aria-label={t('clock.switch', { server: common(`server.${server}`), next: common(`server.${nextServer(server)}`) })}
         title={t('clock.switchTitle', { server: common(`server.${server}`), next: common(`server.${nextServer(server)}`) })}
       >

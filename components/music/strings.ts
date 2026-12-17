@@ -1,5 +1,6 @@
 import { defineText, joinText } from '@/lib/i18n/siteText';
 import { MUSIC_PLAYER_TEXT } from './playerStrings';
+import { MUSIC_HANDOVER_TEXT } from './handoverStrings';
 
 /**
  * The music player and its pages (/music: Library, Now playing, Queue, Playlists, an album),
@@ -9,22 +10,11 @@ import { MUSIC_PLAYER_TEXT } from './playerStrings';
  * lyrics, and a reader's own playlist names. "Monster Siren Records", "YouTube" and
  * "Arknights: Endfield" are names. Counts are handed in as numbers ({count}).
  */
-export const MUSIC_TEXT = joinText(MUSIC_PLAYER_TEXT, defineText('music', 'Music player', {
-
-  // The pop-up a touch screen shows when Endfield music is turned on (EndfieldNoticeDialog).
-  // What a search found that the Endfield setting hides (HiddenEndfieldHint), by what it found.
-  'hiddenEndfield.song': '{count, plural, one {# Arknights: Endfield song matches} other {# Arknights: Endfield songs match}}, hidden while Endfield music is off.',
-  'hiddenEndfield.album': '{count, plural, one {# Arknights: Endfield album matches} other {# Arknights: Endfield albums match}}, hidden while Endfield music is off.',
-  'hiddenEndfield.artist': '{count, plural, one {# Arknights: Endfield artist matches} other {# Arknights: Endfield artists match}}, hidden while Endfield music is off.',
-  'hiddenEndfield.include': 'Include Endfield music',
+export const MUSIC_TEXT = joinText(joinText(MUSIC_PLAYER_TEXT, MUSIC_HANDOVER_TEXT), defineText('music', 'Music player', {
 
   // The header and the sidebar (MusicHeader, MusicNav).
-  'nav.endfieldEyebrow': 'Endfield // Sound Archive',
-  'page.endfieldDescription': 'Play Arknights: Endfield music and manage your queue, favourites and playlists.',
-  'page.youTube': 'YouTube',
-  'discover.endfieldDescription': 'Discover Arknights: Endfield albums and artists.',
-  'discover.playlist': 'YouTube playlist',
   'nav.eyebrow': 'Rhodes Island // Sound Archive',
+  'nav.eyebrowEndfield': 'Endfield Industries // Sound Archive',
   'nav.backToLibrary': 'Back to Library',
   'nav.menu': 'Music menu',
 
@@ -73,8 +63,8 @@ export const MUSIC_TEXT = joinText(MUSIC_PLAYER_TEXT, defineText('music', 'Music
   'playlists.unreadable': 'This file could not be read.',
   'playlists.playingAll': 'Playing all songs.',
   'playlists.playing': 'Playing {name}.',
-  'playlists.playingSkipped': 'Playing {name}. Songs that are unavailable, or hidden by Stream-safe or the Endfield music setting, were skipped.',
-  'playlists.nothingPlayable': 'No playable songs in this playlist with the current settings (Stream-safe, Endfield music).',
+  'playlists.skippedSongs': 'Playing {name}. Songs that are unavailable, or hidden by Stream-safe or the game choice, were skipped.',
+  'playlists.noneToPlay': 'No playable songs in this playlist with the current settings (Stream-safe, game choice).',
   'playlists.catalogueFailed': 'The music catalogue could not be loaded. Try again.',
   'playlists.exportedAll': 'Exported all playlists.',
   'playlists.exported': 'Exported {name}.',
@@ -100,6 +90,7 @@ export const MUSIC_TEXT = joinText(MUSIC_PLAYER_TEXT, defineText('music', 'Music
   // The music page (pages/music/index.tsx): Now playing and its details.
   'page.title': '{view} · Music',
   'page.description': 'The Arknights music player: Monster Siren Records albums, lyrics, playlists and a queue.',
+  'page.descriptionEndfield': 'The Arknights: Endfield music player: soundtrack albums, playlists and a queue.',
   'page.watchOnYouTube': 'Watch on YouTube',
   'page.album': 'Album · {album}',
   'page.noCredits': 'No credit information available.',
@@ -112,6 +103,7 @@ export const MUSIC_TEXT = joinText(MUSIC_PLAYER_TEXT, defineText('music', 'Music
   // Discover (pages/music/discover.tsx). {shown} is the count as written ("1,234").
   'discover.title': 'Discover',
   'discover.description': 'Discover Arknights music: songs, albums and artists from Monster Siren Records.',
+  'discover.descriptionEndfield': 'Discover Arknights: Endfield music: songs, albums and artists.',
   'discover.songs': '{count, plural, one {# song} other {# songs}}',
   'discover.albums': '{count, plural, one {# album} other {# albums}}',
   'discover.likes': '{count, plural, one {{shown} like} other {{shown} likes}}',

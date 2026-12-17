@@ -5,7 +5,7 @@ import { songAllowed, refilterQueue } from '../../lib/music/songFilter';
 import { loadMusicCatalogue, projectMusicCatalogue } from '../../lib/music/musicCatalogue';
 import { getAllSongsFull, getMonsterSirenOnlySongs } from '../../lib/music/albumsData';
 
-const safe = { excludeCopyrighted: true, includeEndfield: true, streamSafe: BUILT_IN_RULES_ONLY };
+const safe = { excludeCopyrighted: true, games: 'all' as const, streamSafe: BUILT_IN_RULES_ONLY };
 
 test('artist exclusions recognize credited aliases without matching other artists', () => {
   for (const artist of ['Yuki Hayashi', ' YUKI\u00a0HAYASHI ', 'Hayashi Yūki', '林 ゆうき', 'MSR, Yuki Hayashi', 'MSR & Yuki Hayashi']) {

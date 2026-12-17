@@ -1,3 +1,4 @@
+import StatePanel from '@/components/ui/StatePanel';
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import Image from '@/components/content/ContentImage';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
@@ -38,7 +39,7 @@ const day = (seconds: number, locale: string) => DAY(locale).format(new Date(sec
 const percent = (part: number, total: number) => (total ? `${((part / total) * 100).toFixed(1)}%` : '0%');
 const SESSIONS_PAGE = 20;
 
-export default function PullHistory({ account, map }: { account: AccountRecord | null; map: GameAccountMap }) {
+export default function PullHistory({ account, map, importAction }: { account: AccountRecord | null; map: GameAccountMap; importAction: ReactNode }) {
   const archives = usePullArchives(), sync = useCloudSync(), text = useSiteText(ACCOUNT_TEXT);
   const locale = useSiteLocale();
   const [selected, setSelected] = useState('');
@@ -72,14 +73,14 @@ export default function PullHistory({ account, map }: { account: AccountRecord |
         <p>{text('pulls.importRegularly')}</p></InfoPopover></span> })}</p>
       </>}
     </div>
-    <PullHistoryDetails key={archive ? archiveKey(archive) : account?.server ?? 'empty'} imported={!!account} history={archive?.history ?? null} read={read} map={map} />
+    <PullHistoryDetails key={archive ? archiveKey(archive) : account?.server ?? 'empty'} imported={!!account} history={archive?.history ?? null} read={read} map={map} importAction={importAction} />
   </>;
 }
 
 /** `history`: the archive entry shown, the same object while the archive is unchanged (the
  *  summaries are memoised on it); `read`: what the last import said of it; `imported`: whether
- *  any account is. */
-function PullHistoryDetails({ imported, history, read, map }: { imported: boolean; history: History | null; read: PullReadStatus | null; map: GameAccountMap }) {
+ *  any account is, and `importAction` the way to one. */
+function PullHistoryDetails({ imported, history, read, map, importAction }: { imported: boolean; history: History | null; read: PullReadStatus | null; map: GameAccountMap; importAction: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState<OperatorPreviewItem | null>(null);
   const closePreview = useCallback(() => setPreview(null), []);
@@ -91,7 +92,7 @@ function PullHistoryDetails({ imported, history, read, map }: { imported: boolea
     return { ...labels, counts: rarityCounts(history.rows, labels.rarity), banners: bannerPulls(history.rows, labels.rarity) };
   }, [history, map]);
 
-  if (!imported && !history) return <p className="hint">{text('pulls.noAccount')}</p>;
+  if (!imported && !history) return <StatePanel title={text('page.emptyTitle')} actions={importAction}>{text('pulls.noAccount')}</StatePanel>;
   if (!history && !read) return <p className="hint">{text('pulls.importAgain')}</p>;
   const note = read?.error ? <p className="hint">{text(history?.rows.length ? 'pulls.readFailedKept' : 'pulls.readFailed', { error: read.error })}</p> : null;
   if (!view || !history) return <>{note ?? <p className="hint">{text('pulls.none')}</p>}</>;

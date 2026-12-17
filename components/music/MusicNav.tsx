@@ -1,3 +1,4 @@
+import { useEditionHref } from '@/lib/edition/pageEdition';
 import { isQueuePanelOpen, queuePanelHref } from '@/lib/music/queuePanelHref';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -32,6 +33,7 @@ export const MUSIC_VIEW_HREF: Record<MusicView, string> = {
 export default function MusicNav({ current, children, open, onOpenChange }: { current: MusicView; children?: ReactNode | ((returnFocus: () => void) => ReactNode); open: boolean; onOpenChange: (open: boolean) => void }) {
   const text = useSiteText(MUSIC_PLAYER_TEXT);
   const router = useRouter();
+  const pageHref = useEditionHref();
   const mobile = useMediaQuery('(max-width: 999px)');
   const trigger = useRef<HTMLButtonElement | null>(null);
   useEffect(() => { trigger.current = document.querySelector<HTMLButtonElement>('[data-music-menu]'); });
@@ -55,14 +57,14 @@ export default function MusicNav({ current, children, open, onOpenChange }: { cu
       <span className="music-workspace-label">{text('nav.soundArchive')}</span>
       <nav className="music-nav" aria-label={text('nav.music')} onClick={event => { if ((event.target as HTMLElement).closest('a')) onOpenChange(false); }}>
         {items.map(({ view, label, count }) => (
-          <Link key={view} href={view === 'queue' ? queuePanelHref(router) : MUSIC_VIEW_HREF[view]} prefetch={false} shallow={view === 'queue' || (view !== 'discover' && current !== 'discover')} scroll={false}
+          <Link key={view} href={view === 'queue' ? queuePanelHref(router) : pageHref(MUSIC_VIEW_HREF[view])} prefetch={false} shallow={view === 'queue' || (view !== 'discover' && current !== 'discover')} scroll={false}
             className="music-workspace-link" aria-current={(panelOpen ? view === 'queue' : view === current && !favouritesSelected) ? 'page' : undefined}>
             <TransportIcon name={view === 'discover' ? 'note' : view === 'library' ? 'library' : view === 'queue' ? 'queue' : 'nowPlaying'} />
             <span>{label}</span>
             {count !== undefined && <span className="music-workspace-count"><span className="visually-hidden">, </span><span aria-hidden="true">{count}</span><span className="visually-hidden">{text('nav.chosenNext', { count })}</span></span>}
           </Link>
         ))}
-        <Link href="/music?view=library&scope=favorites" prefetch={false} shallow={current !== 'discover'} scroll={false}
+        <Link href={pageHref('/music?view=library&scope=favorites')} prefetch={false} shallow={current !== 'discover'} scroll={false}
           className="music-workspace-link" aria-current={favouritesSelected && !panelOpen ? 'page' : undefined}>
           <TransportIcon name="heart" /><span>{text('nav.favourites')}</span>
           <span className="music-workspace-count" aria-hidden="true">{favorites.size || ''}</span>

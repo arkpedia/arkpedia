@@ -215,3 +215,31 @@ test('regional reward labels use the server calendar and manual claims survive c
   const after = await page.evaluate(() => JSON.parse(localStorage.getItem('arkpedia.past-rewards.v1')!));
   for (const key of ['doneKeys', 'doneEvents', 'annihilationDone']) expect(after[key]).toEqual(progress[key as keyof typeof progress]);
 });
+
+test('a row that is live only on the reader\'s saved server keeps its height', async ({ page }) => {
+  // A live event is a poster tile, and JP and KR start hours before Global: drawn from the saved
+  // server, which arrives after the HTML's first paint, the row grew by 173px under the reader.
+  let html = '', name = '';
+  await page.addInitScript(() => localStorage.setItem('arkpedia-site-server', 'jp'));
+  await page.route(url => url.pathname === '/schedule', async route => {
+    html = await (await route.fetch()).text();
+    const body = html.replace(/(<script id="__NEXT_DATA__" type="application\/json"[^>]*>)([\s\S]*?)(<\/script>)/, (_, open: string, json: string, close: string) => {
+      const data = JSON.parse(json), props = data.props.pageProps;
+      const next = props.eventRows.find((row: { bannerName?: string; modeId?: string; isPredicted?: boolean; start?: number }) =>
+        !row.bannerName && !row.modeId && !row.isPredicted && (row.start ?? 0) > props.now + 60_000);
+      if (next) {
+        name = next.name;
+        const at = (ms: number) => new Date(props.now + ms).toISOString();
+        props.__contentTables['regional-schedules'].servers.jp.events[name] = { startAt: at(-3_600_000), endAt: at(10 * 86_400_000), status: 'announced' };
+      }
+      return open + JSON.stringify(data).replace(/</g, '\\u003c') + close;
+    });
+    await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body });
+  });
+  await page.goto('/schedule');
+  test.skip(!name, 'this build lists no confirmed event ahead');
+  const row = page.locator('.events-row').filter({ has: page.locator(`a[href="/events/${encodeURIComponent(name)}"]`) });
+  await expect(row.locator('.badge-live')).toBeVisible();
+  await expect(row).not.toHaveClass(/is-live/);
+  await expect(page.locator('.events-row.is-live')).toHaveCount(html.split('class="events-row is-live"').length - 1);
+});

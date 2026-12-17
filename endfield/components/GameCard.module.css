@@ -1,0 +1,97 @@
+/* The game's list card (GameCard.tsx). Its colours are its own (--ef-card-*, endfield/theme.css):
+   the game's pale card in the light theme, the same card in charcoal in the dark one. */
+.card {
+  --rarity: var(--ef-card-3);
+  container: ef-card / inline-size;
+  display: block;
+  position: relative;
+  width: 100%;
+  color: var(--ef-card-ink);
+}
+.card[data-rarity="4"] { --rarity: var(--ef-card-4); }
+.card[data-rarity="5"] { --rarity: var(--ef-card-5); }
+.card[data-rarity="6"] { --rarity: var(--ef-card-6); }
+.card[data-shape="roster"] { aspect-ratio: 189 / 272; }
+.card[data-shape="weapon"] { aspect-ratio: 1 / 1.1; }
+.card[data-shape="fill"] { height: 100%; }
+.face { position: absolute; inset: 0; overflow: hidden; border-radius: 4px; background: linear-gradient(to bottom, var(--ef-card-ground), var(--ef-card-ground-2)); }
+/* The band's low part is 17px with the rarity's bar; the picture runs behind its raised part. */
+.art { position: absolute; inset: 0 0 17px; overflow: hidden; }
+.art > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.card[data-shape="weapon"] .art { inset: 0 0 24px; }
+.card[data-shape="weapon"] .art > img { padding: 6%; object-fit: contain; object-position: 50% 50%; }
+
+/* Low on the left, where the game prints a bar code, and raised on the right under the name. */
+.band { position: absolute; inset: auto 0 0; display: flex; justify-content: flex-end; border-bottom: 5px solid var(--rarity); background: linear-gradient(var(--ef-card-paper), var(--ef-card-paper)) bottom / 100% 12px no-repeat; }
+.band::before { content: ''; position: absolute; left: 36px; bottom: 3px; width: 40px; height: 5px; background: repeating-linear-gradient(to right, var(--ef-card-faint) 0 1px, transparent 1px 2px, var(--ef-card-faint) 2px 5px, transparent 5px 6px); }
+.card .name { position: relative; min-width: 40%; max-width: calc(100% - 32px); min-height: 0; margin: 0; padding: 4px 8px 3px; border-radius: 5px 0 0 0; background: var(--ef-card-paper); font-size: 15px; line-height: 1.12; text-align: right; overflow-wrap: anywhere; hyphens: none; text-wrap: balance; }
+
+/* The ink stays on the paper: the frame says which card it is, where a roster's name takes the accent. */
+.card[data-ef-card] .band .name { color: var(--ef-card-ink); }
+.card[data-shape="weapon"] .name { max-width: 100%; }
+
+.element { position: absolute; left: 4px; bottom: 3px; display: flex; align-items: center; min-width: 24px; height: 24px; border-radius: 4px; color: white; }
+.element::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 24px; border-radius: 4px; background: var(--element, var(--ef-physical)); }
+.element > [data-glyph] { position: relative; z-index: 1; width: 18px; height: 18px; margin: 0 3px; }
+.element[data-element="heat"] { --element: var(--ef-heat); }
+.element[data-element="electric"] { --element: var(--ef-electric); }
+.element[data-element="cryo"] { --element: var(--ef-cryo); }
+.element[data-element="nature"] { --element: var(--ef-nature); }
+.mark { --mark: 28px; position: absolute; left: 3px; top: 3px; display: flex; align-items: center; height: var(--mark); color: var(--scrim-ink-bright); }
+.mark::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--mark); border-radius: 4px; background: var(--ef-card-mark); }
+.mark > [data-glyph] { position: relative; z-index: 1; width: calc(var(--mark) - 6px); height: calc(var(--mark) - 6px); margin: 0 3px; }
+
+/* The words: on their glyph's colour, shut until the card is pointed at. */
+.word { clip-path: inset(0 100% 0 0); display: grid; align-items: center; height: 100%; margin-left: -4px; padding: 0 8px 0 5px; border-radius: 0 4px 4px 0; background: var(--ef-card-mark); color: var(--scrim-ink-bright); font: 600 11px/1 var(--font-display); letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; }
+.element { z-index: 1; }
+.fact { position: absolute; left: 4px; bottom: 34px; height: 22px; margin: 0; padding-inline: 7px; border-radius: 4px; text-transform: none; letter-spacing: 0; }
+
+/* The game's selection frame: four corners just outside the card. */
+.card::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border: 3px solid var(--ef-card-frame);
+  border-radius: 8px;
+  opacity: 0;
+  scale: 1.04;
+  pointer-events: none;
+  --c: 20px;
+  mask: conic-gradient(black 0 0) 0 0 / var(--c) var(--c) no-repeat, conic-gradient(black 0 0) 100% 0 / var(--c) var(--c) no-repeat, conic-gradient(black 0 0) 0 100% / var(--c) var(--c) no-repeat, conic-gradient(black 0 0) 100% 100% / var(--c) var(--c) no-repeat;
+}
+a:focus-visible > .card::after { opacity: 1; scale: 1; }
+a:focus-visible > .card .word { clip-path: inset(0); }
+@media (hover: hover) {
+  a:hover > .card::after { opacity: 1; scale: 1; }
+  a:hover > .card .word { clip-path: inset(0); }
+}
+/* Cards a few pixels apart: a finer frame, inside the gap. */
+.card[data-shape="fill"]::after { inset: -3px; border-width: 2px; border-radius: 6px; --c: 14px; }
+/* A touch has no hover, so the attack stands, in the corner the weapon leaves clear. */
+@media not (hover: hover) {
+  .card[data-shape="weapon"] .art { top: 18px; }
+  .face > .fact { inset: 3px 3px auto auto; height: 20px; padding-inline: 5px; clip-path: none; background: none; color: var(--ef-card-ink); }
+}
+/* The weapon a picker has chosen keeps the frame. */
+a[aria-current="true"] > .card::after { opacity: 1; scale: 1; }
+
+/* Two lines of name under it. */
+@container ef-card (max-width: 150px) {
+  .fact { bottom: 48px; }
+}
+@container ef-card (max-width: 132px) {
+  .card .name { max-width: calc(100% - 23px); padding-inline: 3px 4px; font-size: 12px; hyphens: manual; text-wrap: wrap; }
+  .element { left: 3px; min-width: 20px; height: 20px; }
+  .element::before { width: 20px; }
+  .element > [data-glyph] { width: 16px; height: 16px; margin: 0 2px; }
+  .band::before { display: none; }
+  .word { font-size: 10px; letter-spacing: 0; padding-right: 5px; }
+}
+/* The same card, smaller: the name still stands beside its element. */
+@container ef-card (max-width: 105px) {
+  .card .name { max-width: calc(100% - 20px); padding-inline: 2px 3px; font-size: 11px; letter-spacing: -0.02em; }
+  .element { left: 2px; min-width: 18px; height: 18px; }
+  .element::before { width: 18px; }
+  .element > [data-glyph] { width: 14px; height: 14px; }
+  .mark { --mark: 24px; }
+}

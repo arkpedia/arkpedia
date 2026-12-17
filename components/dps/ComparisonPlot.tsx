@@ -3,6 +3,7 @@ import ImportDialog from '@/components/account/ImportDialog';
 import InfoPopover from '@/components/ui/InfoPopover';
 import NumberInput from '@/components/ui/NumberInput';
 import { downloadBlob } from '@/lib/ui/downloadBlob';
+import { useFresh } from '@/lib/ui/useFresh';
 import { ContentImg } from '@/components/content/ContentImage';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import StyledSelect from '@/components/ui/StyledSelect';
@@ -139,6 +140,12 @@ export default function ComparisonPlot({
   const [chosenView, setView] = useState<View>('curve');
   const [chosenAxis, setAxis] = useState<DefenseAxis>();
   const [chosenMetric, setMetric] = useState<Metric>();
+  /* When the reader changes what the chart shows (its view, axis or measure), the curves draw
+     in left to right and the bars grow in (styles/core/motion.css); a build or target recomputed
+     redraws in place, its bars gliding to their new lengths. Keyed on the reader's own choices,
+     never on what the page derives from builds arriving, so nothing draws on load. */
+  // 700ms: past the ninth bar's growth (8 x 40ms, then --dur-2).
+  const drawn = useFresh({ shown: `${chosenView}|${chosenAxis}|${chosenMetric}` }, true, 700).mark('shown');
   const results = useMemo(() => builds.map((b) => calculate(b, target)), [builds, target]);
   const basis = word(sharedDamageBasis(results.filter(result => result.available && (!result.healing || result.damage > 0))));
   const metrics: Record<Metric, string> = {
@@ -662,6 +669,7 @@ export default function ComparisonPlot({
               {axisLabel(axis)}
             </text>
             <line className={css.cursor} x1={X(probe)} x2={X(probe)} y1="34" y2="218" />
+            <g data-dps-series={drawn}>
             {series.map(({ b, ys, selected }, index) => {
               let path = '';
               ys.forEach((y, i) => {
@@ -687,6 +695,7 @@ export default function ComparisonPlot({
                 </g>
               );
             })}
+            </g>
           </svg>
           <label className={css.probe}>
             <input
@@ -731,13 +740,19 @@ export default function ComparisonPlot({
                 <line x1={start} x2={start + span} y1={y} y2={y} />
                 {view === 'bars' ? (
                   <>
+                    {/* Drawn full length and scaled from its left end to its value, so a new
+                        value glides there (motion.css) rather than cutting. The scale is all
+                        inline, so the saved picture (lib/dps/comparisonImage) draws it too. */}
                     {row.selected !== null && (
                       <rect
                         x={start}
                         y={y - 5}
                         height="10"
-                        width={(span * row.selected) / highest}
+                        width={span}
                         fill={color(i)}
+                        data-dps-bar=""
+                        data-dps-bar-in={drawn}
+                        style={{ transform: `scaleX(${row.selected / highest})`, transformBox: 'fill-box', transformOrigin: 'left', '--bar-i': i } as CSSProperties}
                       />
                     )}
                     <text x="391" y={y + 4} textAnchor="end">

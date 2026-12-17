@@ -64,29 +64,6 @@ async function openMenu(page: Page, name: string) {
 }
 
 for (const theme of ['dark', 'light'] as const) {
-  test(`the Intro explains the new navigation on Preview (${theme})`, async ({ page }) => {
-    test.skip(process.env.ARKPEDIA_DEPLOYMENT_ROLE !== 'staging', 'Requires a Preview build');
-    await page.goto('/intro');
-    await setTheme(page, theme);
-    await page.getByRole('button', { name: 'Next', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Plan pulls and try game modes' })).toBeFocused();
-    await expect(page.getByRole('img', { name: /Tools menu|expand Tools/ })).toBeVisible();
-    const next = page.getByRole('button', { name: 'Next', exact: true });
-    const player = page.getByRole('button', { name: 'Expand player', exact: true });
-    if (await player.isVisible()) {
-      const [action, playerToggle] = await Promise.all([next.boundingBox(), player.boundingBox()]);
-      expect(action && playerToggle && action.x < playerToggle.x + playerToggle.width &&
-        action.x + action.width > playerToggle.x && action.y < playerToggle.y + playerToggle.height &&
-        action.y + action.height > playerToggle.y).toBe(false);
-    }
-    await next.click();
-    await expect(page.getByRole('link', { name: 'Finish Intro', exact: true })).toHaveAttribute('href', '/');
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Plan pulls and try game modes' })).toBeVisible();
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
-  });
-
   test(`Guides and Tools list the right destinations (${theme})`, async ({ page }) => {
     await page.goto('/whats-new');
     await setTheme(page, theme);
@@ -149,8 +126,8 @@ for (const theme of ['dark', 'light'] as const) {
 test.describe('first visit', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test('the first visit keeps the unfinished Intro hidden', async ({ page, request }) => {
-    test.skip(process.env.ARKPEDIA_DEPLOYMENT_ROLE === 'staging', 'Requires a production build');
+  // The first walkthrough was removed (2026-12-15); a first-visit setup will replace it.
+  test('the first visit offers no Intro', async ({ page, request }) => {
     await page.goto('/');
     await page.getByRole('region', { name: 'Music playback choice' }).getByRole('button', { name: 'No thanks', exact: true }).click();
     await page.getByRole('region', { name: 'Usage statistics choice' }).getByRole('button', { name: 'No thanks', exact: true }).click();

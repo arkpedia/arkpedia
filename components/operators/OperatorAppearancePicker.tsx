@@ -25,6 +25,11 @@ interface Props {
   onWarm: (index: number) => void;
   rotating: boolean;
   onRotationChange: (rotating: boolean) => void;
+  /** While autoplay runs with motion on: the bar under the play button drains over the
+   *  eight seconds to the next turn, and its end takes that turn (motion.css, U4), so bar
+   *  and turn keep one clock. Null when paused, or under reduced motion, where the page's
+   *  interval turns with no bar. */
+  countdown: { key: string; end: () => void } | null;
 }
 
 /** A thumbnail is its outfit's artwork at the smallest rendition the asset repository
@@ -40,7 +45,7 @@ function Thumbnail({ appearance }: { appearance: Appearance }) {
   return src ? <Image src={src} alt="" width={68} height={50} draggable={false} /> : <span className={styles.fallback}>{appearance.label[0]}</span>;
 }
 
-export default function OperatorAppearancePicker({ operator, appearances, activeIndex, onSelect, onWarm, rotating, onRotationChange }: Props) {
+export default function OperatorAppearancePicker({ operator, appearances, activeIndex, onSelect, onWarm, rotating, onRotationChange, countdown }: Props) {
   const appearanceName = useAppearanceName();
   const shownName = (appearance: Appearance) => appearanceName(appearance.label, operator);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -53,6 +58,7 @@ export default function OperatorAppearancePicker({ operator, appearances, active
   const columns = layout?.columns ?? appearances.length;
   const desktop = layout?.desktop ?? true;
   const positionedRef = useRef(false);
+  const placedStrideRef = useRef(0);
   const activeRef = useRef(activeIndex);
   const dragRef = useRef<{ startX: number; lastX: number; moved: boolean } | null>(null);
   const suppressClickRef = useRef(false);
@@ -122,11 +128,15 @@ export default function OperatorAppearancePicker({ operator, appearances, active
     if (!layout?.width) return;
     const { track, stride, cycle } = geometry();
     if (!track || !stride) return;
-    if (!positionedRef.current) {
+    if (!positionedRef.current || Math.abs(stride - placedStrideRef.current) > 0.5) {
       // Wait for measured card sizing before placing the initial selection at
       // the left edge. Later selections only reveal offscreen thumbnails.
+      // A new card width (a phone turned on its side) places it again: the old
+      // offset was counted in the old width and left part of a card at the strip's
+      // edge. Desktop cards keep one width, so a resize there only reveals.
       track.scrollLeft = (looping ? cycle : 0) + activeIndex * stride;
       positionedRef.current = true;
+      placedStrideRef.current = stride;
     } else align(activeIndex);
   }, [activeIndex, layout, geometry, looping, align]);
 
@@ -221,7 +231,7 @@ export default function OperatorAppearancePicker({ operator, appearances, active
       </button>}
       <div ref={dotsRef} className={styles.dots} role="group" aria-label={text('outfits.choose')}>
         {appearances.map((appearance, index) => <button key={appearance.label} type="button"
-          className={`front-events-dot${index === activeIndex ? ' active' : ''}`} aria-controls={trackId}
+          className={`btn-bare ${styles.dot}`} data-outfit-dot aria-controls={trackId}
           aria-label={text('outfits.dot', { outfit: shownName(appearance), index: index + 1, count })} title={shownName(appearance)}
           aria-current={index === activeIndex ? 'true' : undefined} tabIndex={index === activeIndex ? 0 : -1}
           {...warmOn(index)} onClick={() => choose(index)} onKeyDown={event => handleKey(event, index, true)} />)}
@@ -238,6 +248,8 @@ export default function OperatorAppearancePicker({ operator, appearances, active
         <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="currentColor">
           {rotating ? <path d="M3 2h4v12H3zm6 0h4v12H9z" /> : <path d="m4 2 10 6-10 6z" />}
         </svg>
+        {countdown && <span key={countdown.key} className={styles.countdown} data-op-countdown="" aria-hidden="true"
+          onAnimationEnd={countdown.end} />}
       </button>
     </div>}
   </div>;

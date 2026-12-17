@@ -1,11 +1,10 @@
-import { musicKey } from './edition';
-import { MUSIC_FAVORITES_KEY, readMusicFavorites } from './musicFavorites';
+import { MUSIC_FAVORITES_EVENT, MUSIC_FAVORITES_KEY, readMusicFavorites } from './musicFavorites';
 import { isStoredTrackId } from './trackId';
 import { SaidError } from '@/lib/i18n/said';
 
 /** Portable Arkpedia playlists: stable track ids (YouTube video ids, or msr:<cid> for a song that
  *  plays from Monster Siren, lib/music/trackId.ts) in the reader's chosen order. */
-export const MUSIC_PLAYLISTS_KEY = musicKey('arkpedia.music-playlists.v1');
+export const MUSIC_PLAYLISTS_KEY = 'arkpedia.music-playlists.v1';
 export const MUSIC_PLAYLISTS_EVENT = 'arkpediaMusicPlaylistsChanged';
 export const FAVORITES_PLAYLIST_ID = 'arkpedia-favourites';
 export const FAVORITES_PLAYLIST_NAME = 'Favourites';
@@ -110,4 +109,32 @@ export function mergePlaylists(existing: MusicPlaylist[], incoming: MusicPlaylis
   return { playlists, added: playlists.length - existing.length + favoritesUpdated };
 }
 
-export const playlistHref = (id: string) => `/music?view=library&playlist=${encodeURIComponent(id)}`;
+/** What adding lists to the stored ones makes, without saving it: the playlist dialog's import
+ *  (components/music/MusicPlaylists.tsx) and the Endfield hand-over (lib/music/musicHandover.ts)
+ *  both merge this way. `favorites` are hearts a file carries apart from its lists (a backup's). */
+export interface PlaylistImport {
+  playlists: MusicPlaylist[];
+  /** mergePlaylists' count: the new lists, plus one if Favourites gained songs. */
+  added: number;
+  newPlaylists: number;
+  newFavourites: number;
+}
+export function planPlaylistImport(latest: MusicPlaylist[], incoming: MusicPlaylist[], favorites: readonly string[] | undefined,
+  newId: () => string): PlaylistImport {
+  const before = latest[0]?.id === FAVORITES_PLAYLIST_ID ? latest[0].tracks.length : 0;
+  const start = favorites && latest[0]?.id === FAVORITES_PLAYLIST_ID
+    ? [{ ...latest[0], tracks: [...new Set([...latest[0].tracks, ...favorites])] }, ...latest.slice(1)] : latest;
+  const merged = mergePlaylists(start, incoming, newId);
+  const after = merged.playlists.find(p => p.id === FAVORITES_PLAYLIST_ID)?.tracks.length ?? 0;
+  return { playlists: merged.playlists, added: merged.added, newPlaylists: merged.playlists.length - latest.length, newFavourites: after - before };
+}
+/** Store the lists and tell the player (its hearts) and every list on the page: without the
+ *  favourites event the player's next ♥ would write its older set back over them. */
+export function savePlaylists(storage: Pick<Storage, 'getItem' | 'setItem'>, next: MusicPlaylist[]): MusicPlaylist[] {
+  const saved = writePlaylists(storage, next);
+  window.dispatchEvent(new Event(MUSIC_FAVORITES_EVENT));
+  window.dispatchEvent(new Event(MUSIC_PLAYLISTS_EVENT));
+  return saved;
+}
+
+export const playlistHref =(id: string) => `/music?view=library&playlist=${encodeURIComponent(id)}`;

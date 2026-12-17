@@ -55,7 +55,7 @@
   border-bottom-color: var(--teal);
   background: color-mix(in srgb, var(--teal) 8%, transparent);
 }
-.gm-pick-n { font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); }
+.gm-pick-n { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); }
 
 /* --- alliance badges ------------------------------------------------------- */
 
@@ -77,7 +77,7 @@
 .gm-pick:hover .gm-badge img, .gm-pick.current .gm-badge img { opacity: 1; }
 .gm-badge-mono {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1;
   color: var(--text-faint);
 }
@@ -92,7 +92,7 @@
   align-items: center;
   gap: 3px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   color: var(--amber);
 }
@@ -109,7 +109,7 @@
   flex: none;
   width: 58px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--teal);
@@ -128,7 +128,7 @@
 /* --- small labels ---------------------------------------------------------- */
 
 /* The roles under an operator's name -- one mono word doing the work of a heading. */
-.gm-oproles { font-family: var(--font-mono); font-size: 10px; color: var(--text-faint); }
+.gm-oproles { font-family: var(--font-mono); font-size: 11px; color: var(--text-faint); }
 
 /* --- collapsed rows ------------------------------------------------------- */
 
@@ -239,7 +239,7 @@
   width: 68px;
   padding-top: 2px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--teal);
@@ -255,17 +255,17 @@
   padding: 1px 5px;
   border: 1px solid var(--line-soft);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-dim);
 }
-.gm-spoiler { margin-top: 6px; font-size: 10px; padding: 5px 10px; align-self: flex-start; }
+.gm-spoiler { margin-top: 6px; font-size: 11px; padding: 5px 10px; align-self: flex-start; }
 .gm-hp {
   flex: none;
   white-space: nowrap;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--amber);
   font-variant-numeric: tabular-nums;
 }
@@ -278,7 +278,7 @@
   padding: 1px 6px;
   border: 1px solid var(--line);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--amber);
 }
 .gm-effect { margin: 0 0 8px; font-size: 12px; line-height: 1.6; color: var(--text-dim); white-space: pre-line; }
@@ -304,11 +304,29 @@
 .gm-mode .gm-row { --gm-badge: 46px; min-height: 58px; }
 .gm-mode .gm-opwho { --gm-badge: 52px; gap: 11px; }
 .gm-mode .gm-sheethead { --gm-badge: 60px; }
-.gm-mode .gm-opname b { font-size: 15px; }
-.gm-mode .gm-rowname { font-size: 13px; }
+.gm-mode .gm-opname b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 15px;
+  line-height: 1.25;
+  white-space: normal;
+}
+/* A 58px row holds two lines of name beside its portrait, so a long boss name wraps
+   instead of ending at "'Samivilinn,' the R...". Two at most: the row never grows. */
+.gm-mode .gm-rowname {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: normal;
+}
 .gm-mode .gm-optier { min-width: 28px; font-size: 12px; }
-.gm-mode .gm-feed { font-size: 10px; padding: 2px 7px; }
-.gm-mode .gm-tag { font-size: 10px; }
+.gm-mode .gm-feed { font-size: 11px; padding: 2px 7px; }
+.gm-mode .gm-tag { font-size: 11px; }
 .gm-mode .gm-effect { font-size: 12px; }
 .gm-mode .gm-opwhat .gm-effect { font-size: 12px; }
 
@@ -379,6 +397,16 @@
 /* The count rides the corner rather than sitting beside the glyph, which would put
    the tile back to being a row with a picture on it. */
 .gm-pool .gm-tag { position: absolute; right: 3px; bottom: 3px; }
+/* The pool glyphs are the game's white marks with a pale halo, drawn for a dark ground: on
+   the light theme's white tile they were a grey blur. Inverted, as the site does for its
+   other white game marks (.score-act-mark, .build-lead.emblem), and turned back round the
+   hue wheel so the halo keeps its own cool tint instead of going brown. The boss's tile in the
+   same row holds full-colour art, so it is left alone. */
+:root[data-theme="light"] .gm-pool img,
+:root[data-theme="light"] .gm-co-threat:not(.gm-co-bosstile) .gm-badge img { filter: invert(1) hue-rotate(180deg); }
+/* The alliance badges are the same white marks with no halo, and were white on white there:
+   named by their folder, since the same box also draws portraits and item art. */
+:root[data-theme="light"] .gm-badge img[src*="/alliance-icons/"] { filter: invert(1); }
 
 /* --- the Isomorph's pairings ------------------------------------------------------ */
 
@@ -441,14 +469,21 @@
 
 .gm-modemark {
   flex: none;
+  /* Level with the name's first line, not the middle of a row a wrapped blurb has made
+     tall: the emblem leads the name it belongs to. */
+  align-self: flex-start;
   width: 26px;
   height: 26px;
   margin-right: 4px;
-  color: var(--teal);
+  color: var(--text-dim);
 }
+a.terminal-row:is(:hover, :focus-visible) .gm-modemark { color: var(--teal); }
 /* A mode with no page yet. Reads as listed-but-not-ready without changing a metric,
-   so the rows stay the same height as the one that does have a page. */
-.gm-nopage { cursor: default; opacity: 0.55; }
+   so the rows stay the same height as the one that does have a page.
+   The row itself keeps full opacity so its faint blurb and pill stay at AA contrast;
+   only the name (which inherits the row's ink) steps down and the emblem fades. */
+.terminal-row.gm-nopage { cursor: default; color: var(--text-dim); }
+.gm-nopage .gm-modemark { opacity: .55; }
 .gm-nopage .terminal-pill { color: var(--text-faint); }
 
 /* The way in, from the reference page to a run in progress. A band the width of the
@@ -472,11 +507,10 @@
   display: block;
   margin: 14px 0 0;
   text-align: left;
-  padding: 13px 14px;
-  border: 1px solid var(--teal-dim);
-  /* One teal edge down the side: how this site marks a block that DOES something
-     rather than reports something. */
-  border-left: 3px solid var(--teal);
+  padding: 13px 16px;
+  /* A teal frame: how this site marks a block that DOES something rather than reports
+     something. The pixels the old 3px side bar took go to the padding. */
+  border: 1px solid color-mix(in srgb, var(--teal) 55%, transparent);
   background: linear-gradient(100deg, color-mix(in srgb, var(--teal) 6%, transparent), transparent 55%);
   font-family: var(--font-mono);
   font-size: 11px;
@@ -485,7 +519,6 @@
 }
 .gm-toplanner:hover {
   border-color: var(--teal);
-  border-left-color: var(--teal);
   background: linear-gradient(100deg, color-mix(in srgb, var(--teal) 13%, transparent), transparent 55%);
 }
 /* The launcher is a panel holding two choices, not a button, so it does not light up
@@ -498,21 +531,19 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 14px 22px;
-  padding: 14px 18px;
+  padding: 14px 18px 14px 20px;
   /* The parent centres its one short label, which is right for a link and wrong here:
      this variant is a heading over a sentence, and centred prose reads as a poster
      rather than as something to read. */
   text-align: left;
-  /* One teal edge down the side, which is how this site marks a block that is doing
-     something rather than reporting something -- the tips on this very screen wear it.
-     It replaces the corner brackets, which were the wrong amount of ceremony for a
-     band that sits between a title and a row of tabs. */
-  border-left: 3px solid var(--teal);
+  /* The teal frame it shares with .gm-toplanner marks a block that is doing something
+     rather than reporting something. It replaces the corner brackets, which were the
+     wrong amount of ceremony for a band between a title and a row of tabs. */
   background: linear-gradient(100deg, color-mix(in srgb, var(--teal) 6%, transparent), transparent 55%);
 }
 /* A panel holding two choices, not a button, so it does not light up as one under the
    cursor. Its own buttons do. */
-.gm-co-launch:hover { border-color: var(--teal-dim); border-left-color: var(--teal); background: linear-gradient(100deg, color-mix(in srgb, var(--teal) 6%, transparent), transparent 55%); }
+.gm-co-launch:hover { border-color: color-mix(in srgb, var(--teal) 55%, transparent); background: linear-gradient(100deg, color-mix(in srgb, var(--teal) 6%, transparent), transparent 55%); }
 .gm-co-launch.current { border-color: var(--teal); }
 /* Takes the width the buttons do not, so the sentence sets the band's height and the
    buttons sit centred against it however long it runs. */
@@ -537,8 +568,8 @@
   flex: 0 0 auto;
   font-family: var(--font-mono);
   font-weight: 400;
-  font-size: 9px;
-  letter-spacing: 0.14em;
+  font-size: 11px;
+  letter-spacing: 0.08em;
   color: var(--text-faint);
 }
 .gm-co-launchrow {
@@ -642,7 +673,10 @@
    a 13.6k page (2026-09-25 review, GM-12). Only on the page (.gm-mode): the companion
    draws the same rows at 390px. */
 @media (min-width: 1100px) {
-  .gm-mode .gm-oplist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; align-items: start; }
+  .gm-mode .gm-oplist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; align-items: stretch; }
+  /* The two cards of a pair share one height (stretch), and the taller one's extra
+     space goes under the text rather than between the head and the text. */
+  .gm-mode .gm-oprow { align-content: start; }
 }
 .gm-oprow {
   display: grid;
@@ -654,6 +688,12 @@
   background: var(--panel-2);
   border-radius: var(--radius-control);
 }
+/* A list with nothing in the third column (alliances, strategies, decisions) gives its
+   width to the name: "Multi-Round Bounties/OpFor: Quagmire" was cut at "Quagmi..." beside
+   2fr of empty column. The cost badge moves to the row's end. Page only (.gm-mode): the
+   companion keeps its own 390px rows. */
+.gm-mode .gm-oprow:has(> .gm-opfeeds:empty) { grid-template-columns: minmax(0, 1fr) auto; }
+.gm-mode .gm-opfeeds:empty { display: none; }
 /* An alliance the reader has switched on in the filter bar. Border and tint only:
    nothing may change size, or filtering would reflow the list under the cursor. */
 .gm-oprow.lit { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 5%, transparent); }
@@ -725,7 +765,7 @@ button.gm-opwho-rec:focus-visible .gm-opname b { color: var(--teal); }
   padding: 1px 6px;
   border: 1px solid var(--line-soft);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-dim);
   white-space: nowrap;
 }
@@ -736,11 +776,14 @@ button.gm-opwho-rec:focus-visible .gm-opname b { color: var(--teal); }
 .gm-opwhat { grid-column: 1 / -1; }
 .gm-opwhat .gm-effect { margin: 0 0 3px; font-size: 11px; line-height: 1.5; }
 .gm-opwhat .gm-effect:last-child { margin-bottom: 0; }
+/* The warning is one more line of the same text block, so it takes the effect's 3px. */
+.gm-opwhat .gm-warn { margin: 0 0 3px; }
+.gm-opwhat .gm-warn:last-child { margin-bottom: 0; }
 /* The promoted form is the same operator later, not a second one, so it is quieter. */
 .gm-opwhat .gm-effect.promoted { color: var(--text-faint); }
 .gm-gainlabel {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   /* NOT --teal-dim. That token is a BORDER colour: #1C4E45 on the panel is 1.9:1, and
@@ -2433,13 +2476,15 @@ body.gm-companionpage:not(.gm-popout) .gm-co-topbar { background: var(--panel); 
    whichever theme the reader was in. */
 .gm-co-allyeffect-all em { color: var(--teal); }
 
-/* The tip, between the alliances and the operators. Amber and bordered on one edge
-   only: it is guidance the player can act on -- the same amber the needs lines use --
-   and a full box would make a paragraph of advice look like a warning. */
+/* The tip, between the alliances and the operators. A soft amber frame: it is guidance
+   the player can act on -- the same amber the needs lines use -- held at 40% so a
+   paragraph of advice does not read as a warning. The frame comes off the padding, so
+   the tip keeps its height and its words their edge. */
 .gm-co-tip {
   margin: 0;
-  padding: 7px 9px;
-  border-left: 2px solid var(--amber);
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent);
+  border-radius: var(--radius);
   background: rgb(245 166 35 / 0.06);
   font-size: 11px;
   line-height: 1.55;
@@ -2448,7 +2493,7 @@ body.gm-companionpage:not(.gm-popout) .gm-co-topbar { background: var(--panel); 
 /* The "2 Committed operators, remove one" tip -- a conflict to resolve
    rather than routine advice, so it wears --danger instead of the amber
    every other tip shares. */
-.gm-co-tip-danger { border-left-color: var(--danger); color: var(--danger); }
+.gm-co-tip-danger { border-color: color-mix(in srgb, var(--danger) 60%, transparent); color: var(--danger); }
 /* New Player mode's overflow note, under the capped roster. */
 .gm-co-newplayer-overflow {
   margin: 4px 0 0;
@@ -2566,6 +2611,10 @@ body.gm-companionpage:not(.gm-popout) .gm-co-topbar { background: var(--panel); 
    row itself used to carry as a child of .gm-co-corewrap. */
 .gm-co-corewrap > .gm-co-railwrap { flex: 1 1 auto; min-width: 0; }
 .gm-co-corewrap > .gm-co-railwrap > .gm-co-corerow { flex: 1 1 auto; }
+/* And the same for the add-on row. Without a zero minimum the wrapper was as wide as its
+   fifteen chips, so the row never scrolled: on a 390px phone it ran out to 672px and the
+   whole companion page scrolled sideways. */
+.gm-co-allys > .gm-co-railwrap { flex: 1 1 auto; min-width: 0; }
 
 /* --- the soft bevel ----------------------------------------------------------------
    Every one of these was `background: none` -- an outline on the page's own ground,
@@ -2708,12 +2757,17 @@ body.gm-companionpage:not(.gm-popout) .gm-co-topbar { background: var(--panel); 
 /* Beside the step count, dimmer than it: a build number is for a bug report, not
    something the reader needs while working through setup. */
 .gm-co-version {
-  margin-left: 7px;
   font-weight: 400;
   color: var(--text-faint);
   opacity: 0.75;
 }
+/* Two pieces, the count and the build, as flex items: when the row is short of room the build
+   drops under the count instead of the line breaking inside the count. */
 .gm-co-stepof {
+  display: inline-flex;
+  flex-wrap: wrap;
+  column-gap: 7px;
+  min-width: 0;
   font-family: var(--font-mono);
   font-size: 9px;
   letter-spacing: 0.14em;

@@ -3,10 +3,13 @@
 .information-sidebar { position: sticky; top: 88px; display: grid; gap: 28px; }
 .information-pages { display: grid; padding: 6px; }
 .information-pages a[aria-current="page"] { color: var(--teal); background: var(--teal-dim); }
-.information-contents { display: grid; gap: 12px; }
-.information-contents p { margin: 0 0 4px; }
-.information-contents a { color: var(--text-dim); text-decoration: none; line-height: 1.5; }
-.information-contents a:hover { color: var(--teal); }
+/* The links touch, so the pointer never falls between two. The section being read is lit in
+   colour and underline alone: a heavier weight could re-wrap its line. */
+.information-contents { display: grid; gap: 0; }
+.information-contents p { margin: 0 0 8px; }
+.information-contents a { padding-block: 6px; color: var(--text-dim); text-decoration: none; line-height: 1.5; }
+.information-contents a:is(:hover, :focus-visible, [aria-current]) { color: var(--teal); }
+.information-contents a[aria-current] { text-decoration: underline; text-underline-offset: 4px; }
 .information-content { min-width: 0; max-width: 74ch; }
 .information-name { white-space: nowrap; }
 .information-section { padding-block: 32px; border-bottom: 1px solid var(--line-soft); scroll-margin-top: 96px; }
@@ -25,12 +28,14 @@
 .privacy-choice { padding: 20px; }
 .privacy-choice p { margin: 12px 0 0; color: var(--text-dim); }
 .privacy-choice-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.statistics-prompt { position: fixed; z-index: 110; left: 24px; bottom: 24px; width: min(440px, calc(100vw - 48px)); max-height: calc(100dvh - 96px); overflow-y: auto; box-sizing: border-box; padding: 20px; box-shadow: var(--shadow-panel); }
-.statistics-prompt-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.statistics-prompt { position: fixed; z-index: 110; left: 16px; bottom: 16px; width: min(380px, calc(100vw - 32px)); max-height: calc(100dvh - 88px); overflow-y: auto; box-sizing: border-box; padding: 14px 16px; border-color: var(--card-border); box-shadow: var(--shadow-panel); }
+.statistics-prompt-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .statistics-prompt-heading h2 { margin: 0; }
-.statistics-prompt p { margin: 14px 0; line-height: 1.6; }
-.statistics-prompt-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
-.statistics-prompt-actions button { white-space: normal; }
+.statistics-prompt-heading > button { margin: -6px -8px -6px 0; }
+.statistics-prompt p { margin: 8px 0 12px; font-size: 13px; line-height: 1.5; color: var(--text-dim); }
+.statistics-prompt > a { font-size: 12px; }
+.statistics-prompt-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+.statistics-prompt-actions button { white-space: normal; padding-inline: 8px; }
 body:has(dialog[open], .action-popover, .record-popover) .statistics-prompt { display: none; }
 @media (max-width: 900px) {
   .information-layout { grid-template-columns: 1fr; gap: 32px; }
@@ -42,8 +47,9 @@ body:has(dialog[open], .action-popover, .record-popover) .statistics-prompt { di
      than the 8px line gap, which read as five confusing pairs rather than a list. */
   .information-pages { display: grid; grid-template-columns: 1fr; }
   .information-pages a { justify-content: center; text-align: center; }
-  .information-contents { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; padding: 0; }
+  .information-contents { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; padding: 0; }
   .information-contents p { grid-column: 1 / -1; }
+  .information-contents a { display: flex; align-items: center; min-height: 44px; padding-block: 4px; box-sizing: border-box; line-height: 1.3; border-bottom: 1px solid var(--line-soft); }
 }
 /* A prompt's own help must remain anchored while open; other overlays still hide it. */
 body:has(.action-popover):not(:has(dialog[open], .record-popover)) .media-choice-prompt:has(.info-popover-trigger[aria-expanded="true"]) { display: block; z-index: 99; }

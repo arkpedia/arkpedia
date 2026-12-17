@@ -34,7 +34,7 @@ test('all ticket pools show signed, colored ratings and preserve the nested oper
   );
   const shown = (payload.props.pageProps.cards as { eventEndAt?: string | null }[]).filter(card => isSelectorCardVisible(card, Date.now()));
   expect(shown.length).toBeGreaterThanOrEqual(5);
-  await expect(page.locator('.selector-card img')).toHaveCount(shown.length);
+  await expect(page.locator('.selector-card-art img')).toHaveCount(shown.length);
   // The tickets, their pools and the ratings are the data's (selector-tickets.json "changes
   // every event"): open the Global tickets the page shows and hold each to its own pool.
   const props = payload.props.pageProps as { cards: { name: string; displayName?: string; region?: string; eventEndAt?: string | null }[]; tickets: Record<string, { operators: { name: string }[] }> };

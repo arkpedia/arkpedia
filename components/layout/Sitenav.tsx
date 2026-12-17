@@ -1,6 +1,5 @@
-import BetaLabel from '@/components/ui/BetaLabel';
+import ArkpediaEditionSwitch from '@/components/edition/ArkpediaEditionSwitch';
 import { ICONS } from './NavIcons';
-export { ICONS } from './NavIcons';
 import Link from 'next/link';
 import Image from '@/components/content/ContentImage';
 import { useRouter } from 'next/router';
@@ -119,15 +118,16 @@ export default function SiteNav({ mobileNav }: { mobileNav?: MobileNavOverride }
     <>
       <nav ref={navRef} className="site-nav">
         <div className="site-nav-inner">
-          <Link prefetch={false} href="/" className="site-brand">
-            {getEssentialIconPath('Arkpedia') ? (
-              <Image src={getEssentialIconPath('Arkpedia')!} alt="Arkpedia" width={26} height={26} className="site-brand-mark-img" />
-            ) : (
-              <span className="site-brand-mark">A</span>
-            )}
-            <span className="site-brand-text">ARKPEDIA</span>
-            <BetaLabel className="site-brand-beta" />
-          </Link>
+          <ArkpediaEditionSwitch>
+            <Link prefetch={false} href="/" className="site-brand">
+              {getEssentialIconPath('Arkpedia') ? (
+                <Image src={getEssentialIconPath('Arkpedia')!} alt="Arkpedia" width={26} height={26} className="site-brand-mark-img" />
+              ) : (
+                <span className="site-brand-mark">A</span>
+              )}
+              <span className="site-brand-text">ARKPEDIA</span>
+            </Link>
+          </ArkpediaEditionSwitch>
 
           <div className="site-nav-links">
             {groups.map((group) => {

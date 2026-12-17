@@ -57,7 +57,7 @@
 .pulls-field-unit {
   padding: 0 11px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.1em;
   color: var(--text-faint);
 }
@@ -153,20 +153,41 @@
 .free-op-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .free-op-page > * { min-width: 0; }
 .free-op-page .pulls-eventlist-acts { flex-wrap: wrap; }
-.free-op-overview.op-section { margin-bottom: 0; padding: 20px; }
+.free-op-overview.op-section { margin-bottom: 0; padding: 20px 22px; }
+/* The overview's title row, ruled off from the totals under it. */
+.free-op-overview > .free-op-heading { margin-bottom: var(--heading-gap); padding-bottom: 12px; border-bottom: 1px solid var(--line-soft); }
 .free-op-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 16px; }
 .free-op-heading h2 { margin: 0; }
 .free-op-heading > label { color: var(--text-dim); font-size: 12px; }
 .free-op-demo-note { margin: -4px 0 12px; }
-.free-op-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
-.free-op-summary > div { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-content: center; align-items: center; column-gap: 12px; row-gap: 4px; min-width: 0; padding: 16px 12px; background: var(--panel-2); border-radius: var(--radius-frame); }
-.free-op-summary > div > img { grid-row: 1 / 3; width: 48px; height: 48px; object-fit: contain; }
-.free-op-summary .free-op-pull-total { background: var(--teal-dim); }
-.free-op-summary .free-op-pull-total dd { color: var(--teal); }
-.free-op-summary dt { color: var(--text-dim); font: 12px var(--font-body); }
-.free-op-summary dd { grid-column: 2; margin: 0; color: var(--text-bright); font: 600 26px var(--font-display); font-variant-numeric: tabular-nums; }
+/* One ledger: six figures on hairlines, always in full rows (3x2 or 2x3), the pulls they come to
+   tinted and set larger. */
+.free-op-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-frame); background: var(--line); }
+.free-op-summary > div { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-content: center; align-items: center; column-gap: 12px; row-gap: 4px; min-width: 0; padding: 14px 16px; background: var(--panel); }
+.free-op-summary > div > img { grid-row: 1 / 3; width: 44px; height: 44px; object-fit: contain; }
+.free-op-summary .free-op-pull-total { background: color-mix(in srgb, var(--teal) 8%, var(--panel)); }
+.free-op-summary dt { color: var(--text-dim); font: 11px/1.3 var(--font-body); letter-spacing: 0.02em; }
+.free-op-summary dd { grid-column: 2; margin: 0; color: var(--text-bright); font: 700 26px/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+.free-op-summary .free-op-pull-total dd { font-size: 30px; }
 @media (max-width: 1100px) { .free-op-summary { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 640px) { .free-op-summary { grid-template-columns: 1fr 1fr; } .free-op-overview.op-section { padding: 14px; } .free-op-heading { gap: 4px 12px; margin-bottom: 12px; } }
+/* On a phone each figure keeps its icon beside it, smaller, so the six stay three short rows. */
+@media (max-width: 640px) {
+  .free-op-summary { grid-template-columns: 1fr 1fr; }
+  .free-op-summary > div { grid-template-columns: 32px minmax(0, 1fr); column-gap: 8px; row-gap: 1px; padding: 10px; }
+  .free-op-summary > div > img { width: 32px; height: 32px; }
+  .free-op-summary dd, .free-op-summary .free-op-pull-total dd { font-size: 22px; }
+  .free-op-overview.op-section { padding: 14px; }
+  .free-op-heading { gap: 4px 12px; margin-bottom: 12px; }
+}
+/* The sanity the totals take, as a strip of its own: the game's icon and the figure, then what it
+   counts, beside them where there is room and under them where there is not. */
+.free-op-sanity { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 12px 0 0; padding: 10px 14px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--well); }
+/* The figure stays whole; a long label or "Unavailable for some stages" wraps rather than run out. */
+.free-op-sanity-lead { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; min-width: 0; color: var(--text); font-size: 12px; }
+.free-op-sanity-lead img { flex: none; width: 20px; height: 20px; object-fit: contain; }
+.free-op-sanity-lead strong { color: var(--text-bright); font: 700 12px var(--font-mono); font-variant-numeric: tabular-nums; }
+.free-op-sanity p { flex: 1 1 320px; margin: 0; color: var(--text-dim); font-size: 12px; line-height: 1.45; }
+@media (max-width: 640px) { .free-op-sanity { padding: 10px 12px; } }
 .pulls-past-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .pulls-past-row {
   display: grid;
@@ -186,6 +207,9 @@ button.pulls-past-name:hover, button.pulls-past-name[aria-expanded="true"] { col
 .pulls-past-amount { color: var(--text-faint); font: 11px var(--font-mono); font-variant-numeric: tabular-nums; }
 .pulls-past-detail { grid-column: 2 / -1; margin: 2px 0 6px; overflow-wrap: anywhere; }
 .pulls-past-empty { margin: 0; }
+/* Room for the stamp's tilt (.done-stamp), between the buttons and the end of the list. */
+.pulls-past-claimed { padding-block: 10px; }
+.pulls-past-list:empty { display: none; }
 
 .pulls-plan-warning { color: var(--amber); }
 .pulls-plan-funded { color: var(--text-bright); }
@@ -264,7 +288,7 @@ button.pulls-past-name:hover, button.pulls-past-name[aria-expanded="true"] { col
 .pulls-copy-row > b { font-size: 12px; }
 .pulls-copy-row dl { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin: 6px 0; }
 .pulls-copy-row dl > div { text-align: center; padding: 7px 2px; background: var(--panel); border-radius: var(--radius); }
-.pulls-copy-row dt { font-size: 10px; color: var(--text-dim); }
+.pulls-copy-row dt { font-size: 11px; color: var(--text-dim); }
 .pulls-copy-row dd { margin: 4px 0 0; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 @media (max-width: 1000px) {
   .pulls-goals-layout { grid-template-columns: minmax(0, 1fr); gap: 18px; }
@@ -386,8 +410,9 @@ button.pulls-past-name:hover, button.pulls-past-name[aria-expanded="true"] { col
 .pulls-select-caption { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; margin-top:3px; color:var(--text-dim); font-size:11px; }
 .pulls-select-meta { white-space:nowrap; font-variant-numeric:tabular-nums; }
 
-.free-rewards-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
-.free-rewards-filters > input { flex: 1; min-width: min(240px, 100%); }
+.free-rewards-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-bottom: 14px; }
+.free-rewards-search { flex: 1 1 220px; min-width: 0; max-width: 320px; }
+@media (max-width: 640px) { .free-rewards-search { flex-basis: 100%; max-width: none; } }
 /* A quiet list frame keeps the claim label and its item tray together. */
 .free-reward-list, .pulls-past-page .pulls-past-list { gap: 0; border: 1px solid var(--card-border); border-radius: var(--radius); overflow: hidden; }
 .free-reward-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 12px; padding: 10px 12px; background: var(--panel-2); }
@@ -409,22 +434,31 @@ button.pulls-past-name:hover, button.pulls-past-name[aria-expanded="true"] { col
 .free-reward-tooltip { position: fixed; z-index: 1200; padding: 10px 12px; border: 1px solid var(--card-border); border-radius: var(--radius); background: var(--panel); color: var(--text); box-shadow: var(--shadow-panel); font-size: 13px; overflow: auto; pointer-events: none; }
 .pulls-past-page .pulls-past-row { border: 0; border-radius: 0; padding: 8px 12px; }
 .pulls-past-page .pulls-past-amount .pulls-reward-amount { gap: 4px; }
+/* A phone gives the name about half the row: it wraps there rather than being cut. */
+@media (max-width: 640px) { .pulls-past-page .pulls-past-name { overflow-wrap: anywhere; white-space: normal; } }
 @media (max-width: 640px) { .free-reward-row { grid-template-columns: minmax(0, 1fr) minmax(44px, 38%); gap: 8px; } }
 
 /* Reward Tracker: the stage toggles and the welfare operators still to claim (pages/reward-tracker.tsx). */
-.free-op-filters { min-width: 0; margin: 20px 0 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--line-soft); }
-.free-op-stage-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.free-op-filters legend { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; padding: 0; color: var(--text); font-weight: 600; }
-.free-op-stage-choice { align-items: center; min-height: var(--control-h); margin: 0; padding: 8px 12px; background: var(--well); border-radius: var(--radius-control); }
-.free-op-stage-choice:has(:checked) { background: var(--teal-dim); color: var(--teal); }
-/* One tile: the box, and inside it which simulations it leaves out (always drawn, disabled while off). */
-.free-op-paradox-choice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 8px; }
+.free-op-filters { min-width: 0; margin: 18px 0 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--line-soft); }
+.free-op-stage-choices { clear: both; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+/* A quiet label over its tiles, in the voice of the page's other group labels. Floated out of
+   the fieldset's edge, so the rule runs whole above it rather than through it. */
+.free-op-filters legend { float: left; display: flex; align-items: center; gap: 6px; width: 100%; margin-bottom: 10px; padding: 0; color: var(--text-dim); font: 600 11px/1.3 var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; }
+/* Outlined tiles: teal edged when on, and under the pointer. */
+.free-op-stage-choice { align-items: center; min-height: var(--control-h); margin: 0; padding: 6px 12px; border: 1px solid var(--card-border); background: var(--well); border-radius: var(--radius-control); }
+@media (hover: hover) { .free-op-stage-choice:hover { border-color: var(--teal); } }
+.free-op-stage-choice:has(:checked) { border-color: var(--teal); background: var(--teal-dim); color: var(--teal); }
+/* One tile: the box, and beside it which simulations it leaves out (always drawn, disabled while off). */
+.free-op-paradox-choice { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 10px 18px; margin-top: 8px; padding: 8px 12px; }
 .free-op-paradox-toggle { margin: 0; }
 .pulls-past-tools { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 @media (max-width: 1000px) { .free-op-stage-choices { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 420px) { .free-op-summary > div { grid-template-columns: 1fr; padding: 12px; } .free-op-summary > div > img { grid-row: auto; } .free-op-summary dd { grid-column: 1; } .free-op-stage-choices { grid-template-columns: 1fr; } }
-.free-op-excluded { margin: 8px 0 0; }
-.free-op-welfare { margin-top: 16px; }
+@media (max-width: 420px) { .free-op-stage-choices { grid-template-columns: 1fr; } }
+.hint.free-op-excluded { margin: 10px 0 0; color: var(--text-dim); font-family: var(--font-body); }
+/* Ruled off from the toggles: the welfare operators are a part of the overview of their own. */
+.free-op-welfare { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line-soft); }
+.free-op-welfare > .free-op-heading { margin-bottom: var(--heading-gap); }
+.free-op-welfare > .free-op-heading > div:first-child { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 /* The global h3 (styles/core/shared.css) as the sub-section heading; only its spacing here. */
 .free-op-welfare h3 { margin: 0 0 8px; }
 .free-op-welfare-empty { margin: 0; }
@@ -438,17 +472,24 @@ button.pulls-past-name:hover, button.pulls-past-name[aria-expanded="true"] { col
    whose names truncated, while the overview's narrower panel gave the same cards four. The
    two grids lay out the same now (2026-10-28). */
 .free-op-welfare-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-.free-op-welfare-card { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 18px; align-content: start; min-width: 0; padding: 16px 12px 12px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--panel); }
+/* Two rows, the second taking what a taller neighbour leaves: the Event page links of one row of
+   cards sit on one line, at the cards' feet, however many lines each source runs to. */
+.free-op-welfare-card { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 18px; align-content: start; min-width: 0; padding: 16px 12px 12px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--panel); }
 .free-op-welfare-card:hover, .free-op-welfare-card:focus-within { border-color: var(--teal); }
-.btn-bare.free-op-welfare-open { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; grid-template-rows: auto auto auto; align-items: center; row-gap: 2px; min-width: 0; padding: 0; text-align: left; cursor: pointer; }
+.btn-bare.free-op-welfare-open { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; grid-template-rows: auto auto 1fr; align-items: center; row-gap: 2px; min-width: 0; padding: 0; text-align: left; cursor: pointer; }
 .btn-bare.free-op-welfare-open:focus-visible { outline: none; }
+/* The open button fills the card, so the card draws its keyboard ring: the teal edge alone is
+   the hover's, and a keyboard reader could not tell focus from a resting pointer. */
+.free-op-welfare-card:has(.free-op-welfare-open:focus-visible) { outline: 2px solid var(--teal); outline-offset: 2px; }
 .free-op-welfare-portrait { grid-row: 1 / span 3; align-self: start; }
 .free-op-welfare-open img, .free-op-welfare-blank { display: block; width: 64px; height: 64px; object-fit: contain; box-sizing: border-box; }
-.free-op-welfare-name { grid-column: 2; align-self: end; overflow: hidden; color: var(--text-bright); font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.free-op-welfare-task { grid-column: 2; align-self: start; color: var(--text-bright); font-size: 12px; line-height: 1.35; }
-.free-op-welfare-source { grid-column: 2; align-self: start; color: var(--text-dim); font-size: 12px; line-height: 1.35; }
+.free-op-welfare-name { grid-column: 2; align-self: end; overflow: hidden; color: var(--text-bright); font: 700 15px/1.25 var(--font-display); letter-spacing: 0.01em; text-overflow: ellipsis; white-space: nowrap; }
+.free-op-welfare-task { grid-column: 2; align-self: start; color: var(--text); font-size: 12px; line-height: 1.35; }
+.free-op-welfare-source { grid-column: 2; align-self: start; color: var(--text-dim); font-size: 11px; line-height: 1.35; }
 .free-op-welfare-until { white-space: nowrap; }
-.free-op-welfare-link { grid-column: 1 / -1; margin-top: 12px; }
+/* Teal, as the card's one link (the shared .selector-howto is quiet in the selector dialog). */
+.free-op-welfare-link { grid-column: 1 / -1; align-self: end; margin-top: 12px; }
+.selector-howto.free-op-welfare-link, .selector-howto.free-op-welfare-link:visited { color: var(--teal); }
 /* A row closed for good, or settled by the import ("In your roster"): a quiet line of its own. */
 .free-op-welfare-note { grid-column: 2; align-self: start; color: var(--text-faint); font-size: 12px; line-height: 1.35; }
 /* The Free rewards tab's card carries its row's tick (FreeRewards.tsx): a third column in the
@@ -467,5 +508,19 @@ button.pulls-past-name:hover, button.pulls-past-name[aria-expanded="true"] { col
 .pulls-past-row.is-locked .pulls-past-name, .pulls-past-row.is-locked .pulls-past-amount { opacity: .55; }
 
 .pulls-past-page .pulls-past-amount { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 12px; }
+/* A Paradox Simulation's operator by the game's portrait, beside its name and what it needs. */
+.pulls-past-name.pulls-past-paradox { display: flex; align-items: center; gap: 10px; white-space: normal; }
+.pulls-past-paradox > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pulls-past-portrait { flex: none; width: 32px; height: 32px; overflow: hidden; border-radius: var(--radius); background: var(--well); }
+.pulls-past-portrait img { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* On a phone the Reward Tracker's rows give the name a second line rather than cutting it
+   ("Episode 2 · Separated He…" beside both rewards' amounts). */
+@media (max-width: 640px) {
+  .pulls-past-page .pulls-past-name { white-space: normal; overflow-wrap: anywhere; }
+}
 
-.free-op-welfare-guide, .free-op-welfare-guide:visited { color: var(--teal); font-size: 12px; }
+/* The welfare list's credit: a quiet line under the heading, teal to the pointer and the keyboard.
+   Inline, so the arrow follows the last word when the line wraps. */
+.free-op-welfare-guide, .free-op-welfare-guide:visited { color: var(--text-dim); font-size: 11px; text-decoration: none; }
+.free-op-welfare-guide:focus-visible { color: var(--teal); text-decoration: underline; }
+@media (hover: hover) { .free-op-welfare-guide:hover { color: var(--teal); text-decoration: underline; } }

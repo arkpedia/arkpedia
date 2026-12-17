@@ -75,7 +75,7 @@
   gap: 2px;
 }
 .boxplot-zoom-stat-label {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-dim);
   text-transform: uppercase;
 }

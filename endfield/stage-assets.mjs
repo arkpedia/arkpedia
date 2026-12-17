@@ -1,4 +1,4 @@
-import { writeFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync } from 'node:fs';
+import { writeFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, unlinkSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -8,7 +8,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const source = process.env.ENDFIELD_ASSET_ROOT || resolve(here, '../../arkpedia-image-assets');
 const read = name => JSON.parse(readFileSync(resolve(here, '../data', name), 'utf8'));
 const catalogue = read('endfield-tier-list.json');
-const { endfieldAlbums: albums, musicCatalogue } = await tsImport('./lib/music.ts', import.meta.url);
+const { endfieldAlbums: albums } = await tsImport('./lib/music.ts', import.meta.url);
 const reference = existsSync(resolve(here, '../data/endfield-reference.json')) ? read('endfield-reference.json') : null;
 const output = resolve(here, 'public');
 const { searchIndex } = await tsImport('./lib/search.ts', import.meta.url);
@@ -31,11 +31,13 @@ if (missing.length) {
   throw new Error(`Missing ${missing.length} required Endfield images in ${source}. Set ENDFIELD_ASSET_ROOT to the image checkout. First missing file: ${missing[0]}`);
 }
 
-// Artwork may lag new records. The media panel already has a portrait fallback.
+// Artwork may lag new records. The media panel and the banners fall back to the portrait.
 for (const { id } of catalogue.operators) {
   if (!/^chr_[a-z0-9_]+$/.test(id)) throw new Error(`Invalid operator id ${id}`);
-  const path = `/endfield/splash/${id}.webp`;
-  if (existsSync(resolve(source, path.slice(1)))) files.add(path);
+  for (const folder of ['splash', 'gacha']) {
+    const path = `/endfield/${folder}/${id}.webp`;
+    if (existsSync(resolve(source, path.slice(1)))) files.add(path);
+  }
 }
 for (const { id } of catalogue.operators.flatMap(operator => operator.details.skills)) {
   if (!/^[A-Za-z0-9_]+$/.test(id)) throw new Error(`Invalid skill id ${id}`);
@@ -84,7 +86,9 @@ for (const path of files) {
   copyFileSync(resolve(source, path.slice(1)), target);
 }
 copyFileSync(resolve(here, '_headers'), resolve(output, '_headers'));
-writeFileSync(resolve(output, 'music-catalogue.json'), JSON.stringify(musicCatalogue));
+// No music catalogue: the songs play in the one Sound Archive on www since 2026-12-15 (pages/music.tsx
+// hands over). A copy an earlier build staged is removed, so the site stops serving it.
+rmSync(resolve(output, 'music-catalogue.json'), { force: true });
 writeFileSync(resolve(output, 'endfield-search.json'), JSON.stringify(searchIndex()));
 
 // Optional transcripts are read only when their language pack is selected.
@@ -106,3 +110,5 @@ for (const name of readdirSync(captions)) {
   if (/^chr_[a-z0-9_]+-(cn|jp|kr)\.json$/.test(name) && !locales.has(name)) unlinkSync(resolve(captions, name));
 }
 console.log(`Staged ${files.size} Endfield site images.`);
+const short = catalogue.operators.filter(({ id }) => !files.has(`/endfield/gacha/${id}.webp`)).length;
+if (short) console.warn(`${short} of ${catalogue.operators.length} operators have no tall portrait in this image checkout; their cards show the roster portrait. The images pin in endfield/inputs.json may be older than the art.`);

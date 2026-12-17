@@ -7,6 +7,8 @@
 .collections { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .collections legend { padding: 0; margin-bottom: 10px; color: var(--text-dim); font: 500 11px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; }
 .instructions { display: grid; gap: 10px; margin: 0; padding: 16px 18px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--well); color: var(--text-dim); font-size: 13px; line-height: 1.6; }
+/* The hub card's drawing of the game (components/minigames/GamePreview.tsx), on the aside's own ground. */
+.instructions [data-game-preview] { height: 116px; background: transparent; }
 .instructions h3 { margin: 0; }
 .instructions p { margin: 0; }
 .custom { display: grid; gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
@@ -107,6 +109,8 @@
   .typing .notice { min-height: 0; font-size: 11px; flex-shrink: 0; }
 }
 @media (max-width: 480px) {
+  /* On a phone the drawing made the setup taller than the round it gives way to, so Start shortened the page. */
+  .instructions [data-game-preview] { display: none; }
   .tileTypes { grid-template-columns: 1fr; }
   .footer > button { flex: 1; }
 }

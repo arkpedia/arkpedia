@@ -1,0 +1,76 @@
+/* The banners open now: each its official picture with its operators as tall cards beside it, all
+   one height whatever each banner holds, and the words under them. The width is shared out by what
+   stands in a row: the 16:9 art, 0.46 of its height for a rate-up, 0.29 for an earlier one. The
+   factors are tenfold, because a lone flex factor under 1 fills only that share of its line. */
+.panel { grid-column: 1 / -1; container-type: inline-size; }
+/* A line midway between two banners, beside or above. Every banner draws both; the list cuts off
+   the ones with no banner on their other side, its padding keeping a card's lift whole. */
+.banners { --apart: 24px; display: flex; gap: calc(2 * var(--apart)); overflow: clip; margin: -8px; padding: 8px; list-style: none; }
+.banner::before { content: ''; position: absolute; inset: calc(-1 * var(--apart)) 0 0 calc(-1 * var(--apart)); border: solid var(--line); border-width: 1px 0 0 1px; pointer-events: none; }
+.banner, .operators {
+  --cards: calc(4.6 * var(--raised) + 2.9 * var(--earlier));
+  --gaps: calc(6px * (var(--raised) + var(--earlier) - 1) + 2px * min(1, var(--earlier)));
+  /* The cards' width where no art beside them sets it. */
+  --stand: calc(11px * 2.4 * var(--cards) + var(--gaps));
+}
+.banner { position: relative; flex: calc(160 / 9 + var(--cards)) 1 calc(var(--gaps) + 8px); display: flex; flex-wrap: wrap; align-content: start; gap: 8px; min-width: 0; }
+.poster { flex: calc(160 / 9) 1 0; display: block; min-width: 0; text-decoration: none; border-radius: var(--radius); }
+.operators { flex: var(--cards) 1 var(--gaps); display: flex; gap: 8px; min-width: 0; }
+/* In a dialog. */
+.standing { flex: none; width: min(100%, var(--stand)); height: 240px; }
+.operators > ul { flex: calc(4.6 * var(--raised)) 1 calc(6px * (var(--raised) - 1)); }
+/* The rate-ups of the last two banners, still in this one. */
+.also { flex: calc(2.9 * var(--earlier)) 1 calc(6px * (var(--earlier) - 1)); display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 4px; min-width: 0; }
+.also > :global(.hint) { margin: 0; line-height: 16px; }
+.cover { display: grid; place-items: center; overflow: hidden; width: 100%; aspect-ratio: 16 / 9; border: 1px solid transparent; border-radius: var(--radius); background: var(--panel-2); background-clip: padding-box; }
+.cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cover [data-glyph] { color: var(--teal); width: 32px; height: 32px; }
+.noArt { display: grid; justify-items: center; gap: 8px; padding: 12px; text-align: center; overflow-wrap: anywhere; }
+.poster:focus-visible .cover { border-color: var(--teal); }
+@media (hover: hover) { .poster:hover .cover { border-color: var(--teal); } }
+.when { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-width: 0; margin: 0; font-size: 13px; line-height: 20px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.when > :global(.label-tag) { flex-basis: 100%; }
+.when strong { font-size: 15px; font-weight: 600; color: var(--text-bright); }
+.waiting { min-height: 42px; }
+.none { margin: 0; padding-block: 14px; }
+/* One banner alone: not the whole panel's width of art; the words stand beside it. */
+.banners[data-count="1"] .banner { flex: 0 1 auto; flex-wrap: nowrap; width: 100%; }
+.banners[data-count="1"] .poster { flex: 0 1 500px; }
+.banners[data-count="1"] .operators { flex: 0 0 calc(var(--cards) * 28.1px + var(--gaps)); }
+.banners[data-count="1"] .when { flex: 1 1 160px; flex-direction: column; justify-content: center; padding-left: 12px; }
+.banners[data-count="1"] .when > :global(.label-tag) { flex-basis: auto; }
+/* Three banners, or less room: the art over the cards, and the words beside them where they fit,
+   the end date always on a line of its own so that the loading height is known. */
+.banners[data-count="3"] .banner { flex: 1 1 0; }
+.banners[data-count="3"] .poster { flex: 1 0 100%; }
+.banners[data-count="3"] .operators { flex: 0 1 var(--stand); height: 240px; }
+.banners[data-count="3"] .when { flex: 1 1 168px; align-content: center; }
+.banners[data-count="3"] .when > span:last-child { flex-basis: 100%; }
+@container (max-width: 1100px) {
+  .banners[data-count="2"] .banner { flex: 1 1 0; }
+  .banners[data-count="2"] .poster { flex: 1 0 100%; }
+  .banners[data-count="2"] .operators { flex: 0 1 var(--stand); height: 240px; }
+  .banners[data-count="2"] .when { flex: 1 1 168px; align-content: center; }
+  .banners[data-count="2"] .when > span:last-child { flex-basis: 100%; }
+  .banners[data-count="2"] .waiting { min-height: 64px; }
+}
+@container (max-width: 1160px) {
+  .banners[data-count="1"] .banner { flex-wrap: wrap; }
+  .banners[data-count="1"] .poster { flex: 1 1 440px; }
+  .banners[data-count="1"] .operators { flex: 0 1 calc(var(--cards) * 22px + var(--gaps)); min-height: 200px; }
+  .banners[data-count="1"] .when { flex-basis: 200px; }
+}
+@container (max-width: 900px) {
+  .banners[data-count="1"] .poster { flex: 1 1 340px; }
+  .banners[data-count="1"] .when { padding-left: 0; }
+}
+@container (max-width: 760px) {
+  .banners[data-count="3"] { flex-wrap: wrap; }
+  .banners[data-count="3"] .banner { flex-basis: 300px; }
+}
+@container (max-width: 560px) {
+  .banners { --apart: 16px; }
+  .banners, .banners[data-count="3"] { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .banners[data-count] .banner { flex: none; }
+  .banners[data-count="1"] .operators { height: 240px; flex-basis: var(--stand); }
+}

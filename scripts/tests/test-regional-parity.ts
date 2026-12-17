@@ -14,6 +14,7 @@ import * as regional from '../../lib/time/regional';
 import type { RegionalSchedule, RegionalSchedules } from '../../lib/time/regional';
 import regionalTable from '../../data/regional-schedules.json';
 import freeCatalogue from '../../data/free-rewards.json';
+import type { FreeRewardCatalogue } from '../../lib/pulls/freeRewardCatalogue';
 import confirmed from '../../data/skin-availability-windows.json';
 import rotations from '../../data/skin-shop-rotations.json';
 import { getAllEvents } from '../../lib/schedule/schedule';
@@ -51,7 +52,7 @@ const LISTS: Record<string, (schedule: RegionalSchedule | undefined, server: 'en
   regionalEvents: (schedule, server) => regional.regionalEvents([...events, ...bannerScheduleEvents(banners)], schedule, server),
   regionalBanners: (schedule, server) => regional.regionalBanners(banners, schedule, server),
   regionalPullBanners: (schedule, server) => regional.regionalPullBanners(getPullSchedule(), schedule, server),
-  regionalPullEvents: (schedule, server) => regional.regionalPullEvents(getPullEventSchedule(bundledBacklogSources(firstClears)), schedule, server),
+  regionalPullEvents: (schedule, server) => regional.regionalPullEvents(getPullEventSchedule(bundledBacklogSources(firstClears, freeCatalogue as unknown as FreeRewardCatalogue)), schedule, server),
   regionalCards: (schedule, server) => regional.regionalCards(Object.keys(table.servers.en?.contents ?? {}).concat('no-window').map(id => ({ id, start: 1, end: 2 })), schedule, server),
   regionalSkinWindows: (schedule, server) => regional.regionalSkinWindows(getSkinWindows(skins, events, { confirmed, rotations }), server === 'en' ? undefined : schedule, server),
   regionalSkinCollections: (schedule, server) => regional.regionalSkinCollections(pullSkinCollections(events, skins, catalogue, predicted), schedule, server),

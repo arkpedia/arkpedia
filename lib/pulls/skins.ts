@@ -20,6 +20,11 @@ export function pullSkinCatalogue(skins: readonly Skin[], releaseDates: Readonly
     }];
   }).sort((a, b) => b.releaseDate.localeCompare(a.releaseDate) || a.operator.localeCompare(b.operator) || a.name.localeCompare(b.name));
 }
+/** An outfit's square portrait in the game's own icon set, beside its artwork under the same
+ * name. Artwork pinned to its own address has no such neighbour: the artwork itself stands in. */
+export function skinIcon(image: string | null): string | null {
+  return image?.startsWith('/') ? image.replace('-star-skins/', '-star-icons/') : image;
+}
 export function skinReservation(ids: readonly string[], catalogue: readonly PlannedSkin[], extra: number) {
   const chosen = new Set(ids);
   const skins = catalogue.filter(skin => chosen.has(skin.id));
@@ -31,13 +36,14 @@ export function skinReservation(ids: readonly string[], catalogue: readonly Plan
 /** Reserve unknown-date purchases up front; check dated selections cumulatively
  * at their earliest known shop closing date, never counting the same skin twice. */
 export function skinPurchasePlan(skins: PlannedSkin[], collections: import('./skinCollections').SkinCollection[], extra: number) {
-  const windows = new Map<string, { collection: import('./skinCollections').SkinCollection; end: string; cost: number; reserved: number }>();
+  const windows = new Map<string, { collection: import('./skinCollections').SkinCollection; end: string; cost: number; reserved: number; skins: PlannedSkin[] }>();
   const unscheduled: PlannedSkin[] = [];
   for (const skin of skins) {
     const collection = collections.filter(value => value.skinIds.includes(skin.id)).sort((a, b) => a.end.localeCompare(b.end))[0];
     if (!collection) { unscheduled.push(skin); continue; }
-    const row = windows.get(collection.id) ?? { collection, end: collection.end, cost: 0, reserved: 0 };
+    const row = windows.get(collection.id) ?? { collection, end: collection.end, cost: 0, reserved: 0, skins: [] };
     row.cost += skin.op;
+    row.skins.push(skin);
     windows.set(collection.id, row);
   }
   let reserved = extra + unscheduled.reduce((sum, skin) => sum + skin.op, 0);

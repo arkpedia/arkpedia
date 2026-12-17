@@ -1,10 +1,9 @@
-import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
-import { youtubeWatchUrl } from '@/lib/music/trackId';
-import { endfieldOnly } from '@/lib/music/edition';
+import { useEditionHref } from '@/lib/edition/pageEdition';
+import { musicPage } from '@/lib/edition/routes';
 import { useRouter } from 'next/router';
 import { isQueuePanelOpen, queuePanelHref } from '@/lib/music/queuePanelHref';
 import Link from 'next/link';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
 import { useCrossFadeTitle } from '@/lib/music/useCrossFadeTitle';
 import AlbumCover from './AlbumCover';
@@ -43,13 +42,14 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
 }) {
   const text = useSiteText(MUSIC_PLAYER_TEXT);
   const {
-    ready, starting, buffering, pausePlayback, queue, queueIndex, isPlaying, title, videoId, volume, shuffle, repeatMode, favorites,
+    ready, starting, buffering, isPlaying, title, videoId, volume, shuffle, repeatMode, favorites,
     currentTrack, upcomingTrack, nowPlayingCover, nowPlayingArtist, excludeCopyrighted, notice, togglePlay, nextTrack, prevTrack, toggleShuffle, cycleRepeat, setVolumeLevel, toggleMute,
     noAutoplay, toggleNoAutoplay, toggleFavorite, setExcludeCopyrighted, dismissNotice, undoClearQueue,
   } = useMusicPlayer();
   const wide = useMediaQuery('(min-width: 1000px)');
   const router = useRouter();
-  const onMusicPage = router.pathname === '/music' || router.pathname === '/music/discover';
+  const pageHref = useEditionHref();
+  const onMusicPage = musicPage(router.pathname) !== null;
   const visible = playerIsVisible(usePlayerVisibility(), onMusicPage, Boolean(videoId) && (isPlaying || starting || buffering));
   const panelOpen = isQueuePanelOpen(router);
   const queueHref = queuePanelHref(router, !panelOpen);
@@ -69,7 +69,7 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
     };
     measure();
     const observer = new ResizeObserver(measure);
-    if (bar) observer.observe(bar, endfieldOnly ? { box: 'border-box' } : undefined);
+    if (bar) observer.observe(bar);
     const header = main.previousElementSibling;
     if (header) observer.observe(header);
     const nav = main.querySelector('.music-nav');
@@ -86,6 +86,8 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
   const catalogTitle = currentTrack?.title || title || '';
   const { displayName, fading } = useCrossFadeTitle(catalogTitle, currentTrack?.altTitle);
   const isFav = Boolean(videoId) && favorites.has(videoId);
+  // The heart pops once when turned on (motion.css [data-heart-pop]).
+  const [favPop, setFavPop] = useState(false);
   // The page's cover for the song where it has one, else the player's fallback (lib/music/songArt.ts).
   const cover = videoId ? coverPath || nowPlayingCover || null : coverPath;
   const artist = nowPlayingArtist ?? currentTrack?.artist ?? null;
@@ -101,7 +103,7 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
 
   const song = (
     <div className="music-transport-song">
-      <Link href={wide && !videoId ? MUSIC_VIEW_HREF.library : MUSIC_VIEW_HREF.player} shallow={onFullPlayer} scroll={false} prefetch={false}
+      <Link href={pageHref(wide && !videoId ? MUSIC_VIEW_HREF.library : MUSIC_VIEW_HREF.player)} shallow={onFullPlayer} scroll={false} prefetch={false}
         className="btn-bare music-transport-song-link" aria-current={view === 'player' ? 'page' : undefined}
         aria-label={videoId ? (artist ? text('transport.nowPlayingBy', { title: catalogTitle, artist }) : text('transport.nowPlaying', { title: catalogTitle })) : text(wide ? 'transport.chooseInLibrary' : 'transport.openNowPlaying')}>
         <span className="music-transport-cover" aria-hidden="true">
@@ -112,7 +114,7 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
             {videoId ? displayName : text(ready || !starting ? 'transport.nothingPlaying' : 'transport.loading')}
           </span>
           <span className="music-transport-song-sub">
-            {videoId ? (artist ?? (endfieldOnly ? currentTrack?.album : MSR_LABEL)) : text(wide ? 'transport.chooseInLibrary' : 'transport.pickSong')}
+            {videoId ? (artist ?? (currentTrack?.game === 'endfield' ? currentTrack.album : MSR_LABEL)) : text(wide ? 'transport.chooseInLibrary' : 'transport.pickSong')}
           </span>
         </span>
       </Link>
@@ -122,7 +124,6 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
   // Loading (the player starting, or a song not yet heard) shows the loading look and never
   // Pause; the player's own start-up cannot be pressed, a loading song can, to stop it.
   const busy = starting || buffering;
-  const fallback = endfieldOnly && notice?.playback ? youtubeWatchUrl(videoId || queue[queueIndex]?.id) : null;
   const nextTip = upcomingTrack ? text('transport.nextTitle', { title: songTitle(upcomingTrack.title, upcomingTrack.altTitle) }) : text('transport.nextShort');
   const play = (
     <button type="button" className={busy ? 'primary music-play-btn loading' : 'primary music-play-btn'} onClick={togglePlay}
@@ -132,7 +133,8 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
   );
   const favorite = (
     <button type="button" className="filter-chip btn-icon music-fav-btn music-song-favorite music-transport-fav-phone" disabled={!videoId} aria-pressed={isFav}
-      aria-label={text('action.favourite')} title={text(isFav ? 'action.unfavourite' : 'action.favourite')} onClick={() => videoId && toggleFavorite(videoId)}><TransportIcon name="heart" /></button>
+      data-heart-pop={favPop || undefined} onAnimationEnd={() => setFavPop(false)}
+      aria-label={text('action.favourite')} title={text(isFav ? 'action.unfavourite' : 'action.favourite')} onClick={() => { if (!videoId) return; if (!isFav) setFavPop(true); toggleFavorite(videoId); }}><TransportIcon name="heart" /></button>
   );
   const queueLink = (
     <Link id="music-transport-queue" aria-haspopup="dialog"
@@ -157,12 +159,15 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
     <div ref={barRef} className="music-player-bottombar" role="region" aria-label={text('transport.region')} data-minimizable={!onMusicPage || undefined} data-empty={!videoId || undefined}
       onKeyDown={event => {
         if (onMusicPage || event.key !== 'Escape' || event.defaultPrevented || panelOpen || (event.target as Element).closest('[role="dialog"]')) return;
-        event.stopPropagation(); if (endfieldOnly) pausePlayback(); minimizeMusicPlayer();
+        event.stopPropagation(); minimizeMusicPlayer();
       }}>
-      <div className="music-transport-notice" role="status">
+      {/* data-notice turns a/b with each new notice, so its entrance and the drain line of one that
+          times out (--notice-ms, this timer's length) start over without remounting its buttons. */}
+      <div className="music-transport-notice" role="status" data-notice={notice ? (notice.id % 2 ? 'a' : 'b') : undefined}
+        data-expires={notice && !notice.playback ? '' : undefined}
+        style={notice && !notice.playback ? { '--notice-ms': `${notice.undo ? UNDO_NOTICE_MS : NOTICE_MS}ms` } as CSSProperties : undefined}>
         {notice && <>
           <span>{text(`notice.${notice.key}`, { ...notice.params, title: notice.params?.title ?? text('player.thisSong') })}</span>
-          {fallback && <a className="ghost btn-sm" href={fallback} target="_blank" rel="noreferrer">{text('more.youtube')} <ExternalLinkIcon /></a>}
           {notice.playback ? null : notice.undo
             ? <button type="button" className="ghost btn-sm" onClick={() => { undoClearQueue(); }}>{text('notice.undo')}</button>
             : !panelOpen && <Link href={queuePanelHref(router)} shallow scroll={false} prefetch={false} className="ghost btn-sm" onClick={dismissNotice}>{text('notice.viewQueue')}</Link>}
@@ -176,7 +181,7 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
           className="ghost filter-chip music-list-btn music-lyrics-link" aria-label={text('lyrics.label')}
           title={text(lyricsExpanded ? 'transport.collapseLyrics' : 'transport.expandLyrics')} aria-pressed={Boolean(lyricsExpanded)}
           aria-expanded={Boolean(lyricsExpanded)} aria-controls="music-lyrics" onClick={onToggleLyrics}><TransportIcon name="lyrics" /></button>
-          : <Link href="/music?view=player#music-lyrics" shallow={onFullPlayer}
+          : <Link href={pageHref('/music?view=player#music-lyrics')} shallow={onFullPlayer}
           onClick={event => {
             if (view !== 'player' || panelOpen || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             const lyrics = document.getElementById('music-lyrics');
@@ -201,12 +206,12 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
           {wide && queueLink}
           {wide && <VolumeControl volume={volume} onChange={setVolumeLevel} onToggleMute={toggleMute} />}
           {wide && <>
-            {!endfieldOnly && safeButton}
+            {safeButton}
             <PlayerMoreMenu />
           </>}
         </div>
       </div>
-      {!wide && <div className="music-transport-volume-row">{favorite}{blockButton}<VolumeControl volume={volume} onChange={setVolumeLevel} onToggleMute={toggleMute} />{!endfieldOnly && safeButton}</div>}
+      {!wide && <div className="music-transport-volume-row">{favorite}{blockButton}<VolumeControl volume={volume} onChange={setVolumeLevel} onToggleMute={toggleMute} />{safeButton}</div>}
     </div>
   );
 }

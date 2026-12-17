@@ -1406,8 +1406,10 @@ export default function Dorm3DStage({ themeId, scene, title, chibis, onUnavailab
   return (
     <div className="event-dorm-preview">
       <div className="event-dorm-toolbar">
-        <span className="hint event-dorm-status" aria-live="polite">
-          {hoverLabel ?? statusNote ?? ''}
+        {/* The resting words are outside the live region, so leaving a spot is not read out. */}
+        <span className="hint event-dorm-status">
+          <span aria-live="polite">{hoverLabel ?? statusNote}</span>
+          {!hoverLabel && !statusNote && text('dorm.preview')}
         </span>
         {visibleChibis.length > 0 && (
           <div className="event-dorm-controls">
@@ -1417,13 +1419,15 @@ export default function Dorm3DStage({ themeId, scene, title, chibis, onUnavailab
               aria-pressed={showChibis}
               onClick={() => setShowChibis((v) => !v)}
             >
-              {showChibis ? text('dorm.hide') : text('dorm.show')}
+              {/* Both words, one hidden: the button keeps the wider one's width when pressed. */}
+              <span className="event-dorm-toggle">
+                <span className={showChibis ? 'is-off' : undefined}>{text('dorm.show')}</span>
+                <span className={showChibis ? undefined : 'is-off'}>{text('dorm.hide')}</span>
+              </span>
             </button>
-            {showChibis && (
-              <button type="button" className="ghost btn-sm" onClick={handleReset}>
-                {text('dorm.reset')}
-              </button>
-            )}
+            <button type="button" className="ghost btn-sm" disabled={!showChibis} onClick={handleReset}>
+              {text('dorm.reset')}
+            </button>
           </div>
         )}
       </div>

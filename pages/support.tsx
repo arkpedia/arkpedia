@@ -167,7 +167,7 @@ export default function SupportPage() {
         ref={dialogRef}
         className="modal-box support-dialog"
         aria-labelledby="join-team-title"
-        onClose={() => { setShowJoinModal(false); joinButtonRef.current?.focus(); }}
+        onClose={() => { setShowJoinModal(false); joinButtonRef.current?.focus({ preventScroll: true }); }}
         onClick={(event) => {
           if (event.target !== event.currentTarget) return;
           const rect = event.currentTarget.getBoundingClientRect();

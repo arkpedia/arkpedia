@@ -28,3 +28,11 @@ test('legacy full-page queue links open the popup over a normal Music view', () 
   assert.deepEqual(queuePanelHref(legacy), { pathname: '/music', query: { view: 'player', panel: 'queue' } });
   assert.deepEqual(queuePanelHref(router('/music', { view: 'queue', playlist: 'mine' })), { pathname: '/music', query: { view: 'library', playlist: 'mine', panel: 'queue' } });
 });
+
+test('a live hash given by the caller wins over asPath\'s, empty included', () => {
+  // The Sound Archive takes a hand-over fragment out with replaceState, which asPath does not see.
+  const stale = router('/music', { view: 'queue' }, '/music?view=queue#music-handover=abc');
+  assert.deepEqual(queuePanelHref(stale), { pathname: '/music', query: { view: 'player', panel: 'queue' }, hash: 'music-handover=abc' });
+  assert.deepEqual(queuePanelHref(stale, true, ''), { pathname: '/music', query: { view: 'player', panel: 'queue' } });
+  assert.deepEqual(queuePanelHref(stale, true, 'music-lyrics'), { pathname: '/music', query: { view: 'player', panel: 'queue' }, hash: 'music-lyrics' });
+});

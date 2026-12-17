@@ -1,16 +1,10 @@
 import { defineText } from '@/lib/i18n/siteText';
 
 /**
- * The site's own news: the first-visit invitation to the Intro, the notice of a major update and
- * the What's new page. What an update or a changelog entry says is the owner's writing, shown as
+ * The site's own news: the notice of a major update and the What's new page. What an update or a changelog entry says is the owner's writing, shown as
  * it was published.
  */
 export const SITE_UPDATES_TEXT = defineText('site-updates', 'Site updates', {
-  'invite.title': 'Welcome to Arkpedia',
-  'invite.body': 'Take a quick tour of the database, planning tools, and event schedule. You can open Intro again from the About menu.',
-  'invite.skip': 'Skip for now',
-  'invite.start': 'Start Intro',
-
   'notice.all': 'All updates',
   'notice.gotIt': 'Got it',
   // An update's picture: {alt} is the picture's own description.

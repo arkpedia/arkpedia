@@ -1,5 +1,6 @@
 import { summarySentences } from '@/lib/account/summarySpacing';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import StatePanel from '@/components/ui/StatePanel';
 import PageMeta from '@/components/layout/PageMeta';
 import type { GetStaticProps } from 'next';
 import dynamic from 'next/dynamic';
@@ -94,6 +95,29 @@ export default function AccountPage({ skins, operators }: Props) {
   // The assistant's art and icon names, as scripts/audits/check-icon-coverage.ts checks them.
   const { outfitArt, outfitNames } = useMemo(() => assistantCatalogue(map, skins), [map, skins]);
   const profile = account?.profile;
+  /* An import the reader ran from here lands on the card: when Import / export closes having
+     changed the account's import, a band of light runs down the card (ProfileCard, motion.css).
+     Not on load, a server switch or a tab coming back: only that close, and the mark is off
+     again once the band has run. */
+  const [synced, setSynced] = useState<'a' | 'b' | null>(null);
+  const importOpenedAt = useRef<{ at: string | null } | null>(null);
+  useEffect(() => {
+    if (actions.active === 'import') {
+      importOpenedAt.current ??= { at: account?.importedAt ?? null };
+      return;
+    }
+    const opened = importOpenedAt.current;
+    importOpenedAt.current = null;
+    if (!opened || !account || account.importedAt === opened.at || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    setSynced((current) => (current === 'a' ? 'b' : 'a'));
+  }, [actions.active, account]);
+  useEffect(() => {
+    if (!synced) return;
+    const timer = setTimeout(() => setSynced(null), 700);
+    return () => clearTimeout(timer);
+  }, [synced]);
+
+  const importAction = <button type="button" className="btn-sm" aria-haspopup="dialog" onClick={() => actions.open('import')}>{text('page.emptyAction')}</button>;
 
   return (
     <>
@@ -110,8 +134,8 @@ export default function AccountPage({ skins, operators }: Props) {
         ]} />
         <div ref={floor.ref} {...tabPanelProps('account-content', tab)} className="account-tab-content">
         {tab === 'following' && <ImportedFriends operators={collectionOperators} skins={collectionSkins} />}
-        {tab === 'pulls' && <PullHistory key={account ? `${account.server}:${account.importedAt}` : 'empty'} account={account} map={map} />}
-        {view && (account ? <FriendCollection key={view} inline own friend={makeFriendFile(account, shareableRoster(account, Object.values(others), readRoster()))} operators={collectionOperators} skins={collectionSkins} view={view} onClose={closePanel} /> : <p className="hint">{text(`page.noAccount.${view}`)}</p>)}
+        {tab === 'pulls' && <PullHistory key={account ? `${account.server}:${account.importedAt}` : 'empty'} account={account} map={map} importAction={importAction} />}
+        {view && (account ? <FriendCollection key={view} inline own friend={makeFriendFile(account, shareableRoster(account, Object.values(others), readRoster()))} operators={collectionOperators} skins={collectionSkins} view={view} onClose={closePanel} /> : <StatePanel title={text('page.emptyTitle')} actions={importAction}>{text(`page.noAccount.${view}`)}</StatePanel>)}
         {tab === 'profile' && !settingUp && <>
         {/* Drawn the same with or without an account, so the record arriving after
             hydration fills it in rather than moving everything below. */}
@@ -125,7 +149,7 @@ export default function AccountPage({ skins, operators }: Props) {
           {account && latest && latest.server !== account.server && (
             <p className="hint">{text('page.latest', { server: common(`server.${latest.server}`) })}</p>
           )}
-          {account ? <ProfileCard account={account} map={map} outfits={ownedSkins ?? account.skins.length} outfitArt={outfitArt} outfitNames={outfitNames} collectionOwner="self" onOperators={() => openPanel('operators')} onSkins={() => openPanel('skins')} /> : (
+          {account ? <ProfileCard account={account} map={map} outfits={ownedSkins ?? account.skins.length} outfitArt={outfitArt} outfitNames={outfitNames} collectionOwner="self" synced={synced} onOperators={() => openPanel('operators')} onSkins={() => openPanel('skins')} /> : (
             /* The empty state is the same height as the profile card it replaces
                (Anti-Page-Jump), but not the same frame: a namecard without art is a
                grey wash, and the instruction on it read as a failed load. */
@@ -133,7 +157,10 @@ export default function AccountPage({ skins, operators }: Props) {
               <div className="account-empty">
                 <h2 className="entity-title entity-title-sm">{text('page.emptyTitle')}</h2>
                 <p className="hint account-empty-note">{text('page.empty')}</p>
-                <button type="button" className="ghost btn-sm account-empty-action" aria-haspopup="dialog" onClick={() => actions.open('import')}>{text('page.emptyAction')}</button>
+                {importAction}
+                <dl className="account-empty-holds">
+                  {(['profile', 'pulls', 'operators', 'skins'] as const).map((tab) => <div key={tab}><dt>{text(`page.tab.${tab}`)}</dt><dd>{text(`page.holds.${tab}`)}</dd></div>)}
+                </dl>
               </div>
             </div>
           )}

@@ -661,7 +661,7 @@ test('the Spine Runtimes License ships beside the runtime and on /credits, word 
   assert.match(SPINE_RUNTIMES_LICENSE, /Copyright \(c\) 2013-2019, Esoteric Software LLC/);
   const credits = fs.readFileSync('pages/credits.tsx', 'utf8');
   // The disclosure's name is on the text layer (INFO_TEXT credits.spineLicence); the licence itself is not.
-  assert.match(credits, /<summary>\{t\('credits\.spineLicence'\)\}<\/summary>/);
+  assert.match(credits, /<summary[^>]*>\{t\('credits\.spineLicence'\)\}<\/summary>/);
   assert.equal(INFO_TEXT.messages['credits.spineLicence'], 'Spine Runtimes License');
   assert.match(credits, /<pre className="credits-licence">\{SPINE_RUNTIMES_LICENSE\}<\/pre>/);
   // Reachable from every page: the nav links it.

@@ -125,17 +125,17 @@ export default function Archive({ sections }: Props) {
     <main id="main">
       {map ? <EndfieldMap /> : <div id="archive-records" ref={hold.ref} style={hold.style}>
         <span className="visually-hidden" role="status">{filtered.length} matching records</span>
-        {router.query.item && !selected && <p className="notice">Artwork unavailable. <button className="ghost" type="button" onClick={close}>Dismiss</button></p>}
+        {router.query.item && !selected && <p className="notice notice-action"><span>Artwork unavailable.</span><button className="ghost" type="button" onClick={close}>Dismiss</button></p>}
         {!filtered.length ? <div className="waiting-box">
           <h2>No matching records</h2>
           <button className="ghost" type="button" onClick={() => search('')}>Clear search</button>
         </div> : <div className={styles.gallery} data-section={section}>
-          {filtered.map(item => <Link key={item.id} className="card roster-card" shallow prefetch={false} scroll={false}
+          {filtered.map(item => <Link key={item.id} className="card roster-card rise-in" shallow prefetch={false} scroll={false}
             href={{ pathname: '/archive', query: { ...query, item: item.id } }} aria-haspopup="dialog"
             onNavigate={() => { openedHere.current = true; }}>
-            <ContentImg alreadyPinned src={item.image} className={styles.art} alt="" />
+            <span className={styles.art} data-ef-rule=""><ContentImg alreadyPinned src={item.image} alt="" data-ef-zoom="" /></span>
             <span className={styles.caption}>
-              <span className="entity-title entity-title-sm entity-title-name">{item.name}</span>
+              <span className="entity-title entity-title-sm entity-title-name" data-ef-rule-ink="">{item.name}</span>
               {item.inGameName && <span className="hint">{item.inGameName}</span>}
             </span>
           </Link>)}

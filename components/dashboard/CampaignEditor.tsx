@@ -3,8 +3,10 @@ import { ContentContext } from '@/lib/content/context';
 import type { ContentRelease } from '@/lib/content/types';
 import type { CampaignEdit } from '@/lib/dashboard/campaignStore';
 import { samePlacements, type CampaignEvent } from '@/lib/sponsors/campaignSchedule';
-import { SPONSOR_PLACEMENTS, type SponsorArtwork, type SponsorCampaign } from '@/lib/sponsors/campaigns';
-import { campaignLabel } from './campaignLabel';
+import type { Edition } from '@/lib/edition/editions';
+import SegmentedControl from '@/components/ui/SegmentedControl';
+import { campaignEdition, SPONSOR_PLACEMENTS, type SponsorArtwork, type SponsorCampaign } from '@/lib/sponsors/campaigns';
+import { campaignLabel, SITE_LABEL, SITE_OPTIONS } from './campaignLabel';
 import CampaignHistory from './CampaignHistory';
 import { dashboardErrorMessage, formatLocalTimePreview, readDashboardJson, useDashboardRequest, useUnsavedChangesGuard } from './DashboardRequest';
 import ArtworkPreview from './ArtworkPreview';
@@ -20,9 +22,12 @@ export interface Catalog { release?: ContentRelease | null; base: SponsorCampaig
 type SaveAction = 'save' | 'restore' | 'remove';
 const blankArt: SponsorArtwork = { image: '', width: 0, height: 0, alt: '' };
 const blank: SponsorCampaign = { ...blankArt, id: '', sponsor: '', status: 'draft', url: '', placements: [...SPONSOR_PLACEMENTS], mainArtwork: null, startAt: null, endAt: null };
+/** Endfield has a homepage and page headers, no Support page. */
+const blankFor = (site: Edition): SponsorCampaign => site === 'endfield' ? { ...blank, edition: site, placements: ['header', 'home'] } : blank;
 
 const TEXT = {
-  intro: 'Sponsor banners on the homepage, the page banner, the mobile menu and the Support page. A saved change reaches open pages within about two minutes.',
+  intro: 'Sponsor banners on the homepage, the page banner, the mobile menu and the Support page, for Arkpedia and the Endfield site apart. A saved change reaches open pages within about two minutes.',
+  noneHere: 'No campaigns on this site yet. Fill in the draft to add the first.',
   campaigns: 'Campaigns',
   newDraft: 'New draft',
   refresh: 'Refresh',
@@ -136,7 +141,7 @@ function ArtworkField({ title, art, fallback, shape, change, upload, clear, clea
       {preview?.image && <ArtworkPreview art={preview} shape={shape} />}
       {!preview?.image && empty && <p className="sub">{empty}</p>}
       {!art.image && fallback?.image && <small>Using page artwork</small>}
-      <label>Image (600 KiB max)<input className={styles.fileInput} type="file" accept="image/png,image/jpeg,image/webp"
+      <label>Image (600 KiB max)<input type="file" accept="image/png,image/jpeg,image/webp"
         onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void upload(file); }} /></label>
       {art.image && <label>Image description<input type="text" required value={art.alt} onChange={e => change(e.target.value)} /></label>}
       {clear && art.image && <button className="btn btn-sm" type="button" onClick={clear}>{clearLabel ?? 'Use page artwork on mobile'}</button>}
@@ -159,9 +164,12 @@ export default function CampaignEditor({ initial, historyId, historyTarget }: {
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState('');
   const ids = campaignIds(catalog);
-  const records = railRecords(catalog);
   const source = catalog.base.find(c => c.id === selected);
   const edit = catalog.edits.find(e => e.id === selected);
+  // The site on show is the open campaign's own, so a link to a campaign's history lands on its site.
+  const site = campaignEdition(selected ? edit?.campaign ?? source ?? {} : draft);
+  const all = railRecords(catalog);
+  const records = all.filter(c => campaignEdition(c) === site);
   const [message, setMessage] = useState('');
   const [historyOpen, setHistoryOpen] = useState(!!(historyTarget?.id ?? historyId));
   const removed = !!edit && !edit.campaign && !source;
@@ -205,7 +213,13 @@ export default function CampaignEditor({ initial, historyId, historyTarget }: {
     })();
   }, [historyTarget, formDirty, confirm]);
 
-  async function startDraft(copy?: SponsorCampaign, skipConfirm = false) {
+  async function showSite(next: Edition) {
+    if (next === site) return;
+    const first = all.find(c => campaignEdition(c) === next);
+    if (first) await pick(first.id); else await startDraft(undefined, false, next);
+  }
+
+  async function startDraft(copy?: SponsorCampaign, skipConfirm = false, forSite = site) {
     if (!skipConfirm && !await confirmDiscard()) return;
     setHistoryOpen(false);
     let id = '';
@@ -215,7 +229,7 @@ export default function CampaignEditor({ initial, historyId, historyTarget }: {
       let suffix = 2;
       while (ids.includes(id) || catalog.edits.some(e => e.id === id)) id = prefix + '-' + suffix++;
     }
-    setDraft(copy ? { ...copy, id, status: 'draft', startAt: null, endAt: null, eventActivityId: undefined, replacesCampaignId: copy.status === 'active' ? copy.id : copy.replacesCampaignId } : blank);
+    setDraft(copy ? { ...copy, id, status: 'draft', startAt: null, endAt: null, eventActivityId: undefined, replacesCampaignId: copy.status === 'active' ? copy.id : copy.replacesCampaignId } : blankFor(forSite));
     setDraftKey(n => n + 1);
     select('');
     setMessage('');
@@ -256,7 +270,9 @@ export default function CampaignEditor({ initial, historyId, historyTarget }: {
         <span className="label-tag">{TEXT.campaigns}</span>
         <IconAction label={TEXT.refresh} tip={refreshing ? TEXT.refreshing : TEXT.refresh} icon={ADMIN_ICON.refresh} disabled={refreshing} onClick={() => void refreshCatalog()} />
       </div>
+      <SegmentedControl label={SITE_LABEL} options={SITE_OPTIONS} value={site} onChange={next => void showSite(next)} />
       <button type="button" className="btn-sm" onClick={() => void startDraft()}>{TEXT.newDraft}</button>
+      {!records.length && <p className="sub">{TEXT.noneHere}</p>}
       <ul className={styles.railList}>
         {!selected && <li><button type="button" className="pick-card btn-bare" data-admin-pick aria-pressed="true">
           {thumb()}<span className={styles.railName}>{TEXT.newDraft}</span>
@@ -320,9 +336,11 @@ function CampaignForm({ source, edit, selected, draft, events, records, statusGr
   const confirm = useConfirm();
   const initialCampaign = useMemo(() => edit?.campaign ?? source ?? draft, [edit, source, draft]);
   const initialTiming = useMemo(() => (edit?.campaign ? edit.followsRelease : !!source) ? 'published'
-    : initialCampaign.eventActivityId || !selected ? 'event' : 'fixed', [edit, source, initialCampaign.eventActivityId, selected]);
+    : initialCampaign.eventActivityId || (!selected && !initialCampaign.edition) ? 'event' : 'fixed', [edit, source, initialCampaign.eventActivityId, initialCampaign.edition, selected]);
   const [c, set] = useState<SponsorCampaign>(initialCampaign);
   const [timing, setTiming] = useState(initialTiming);
+  // Endfield's ads run on their own dates: the event schedule here is Arknights Global's.
+  const endfield = c.edition === 'endfield';
   const onlyHome = c.placements.length === 1 && c.placements[0] === 'home';
   const separateMain = c.placements.includes('home') && (!onlyHome || c.mainArtwork !== undefined);
   const mainArt = c.mainArtwork === undefined ? c : c.mainArtwork ?? blankArt;
@@ -435,10 +453,10 @@ function CampaignForm({ source, edit, selected, draft, events, records, statusGr
       {edit?.campaign && <span className={styles.formHeaderEnd}><IconAction edge label={source ? TEXT.restore : TEXT.remove} danger={!source}
         icon={source ? ADMIN_ICON.restore : ADMIN_ICON.remove} onClick={() => void save(true)} /></span>}
     </div>
-    <StepTrack label={TEXT.stands} steps={lifeSteps(selected ? statusGroup : undefined)} />
+    <StepTrack label={TEXT.stands} steps={lifeSteps(selected ? statusGroup : undefined)} subject={selected} />
     <section className={'panel ' + styles.block} aria-label={TEXT.where}>
       <h3 className="section-title">{TEXT.where}</h3>
-      <fieldset className={styles.placements}><legend className="visually-hidden">{TEXT.placements}</legend>{SPONSOR_PLACEMENTS.map(placement => {
+      <fieldset className={styles.placements}><legend className="visually-hidden">{TEXT.placements}</legend>{SPONSOR_PLACEMENTS.filter(placement => !endfield || placement !== 'support').map(placement => {
         const on = c.placements.includes(placement);
         return <div key={placement} className={styles.placement} data-on={on || undefined}>
           <label className="check"><input type="checkbox"
@@ -467,7 +485,7 @@ function CampaignForm({ source, edit, selected, draft, events, records, statusGr
     <section className={'panel ' + styles.block + ' ' + styles.fields} aria-label={TEXT.when}>
       <h3 className="section-title">{TEXT.when}</h3>
       <label>Timing<StyledSelect label="Timing" value={timing} onChange={setTiming} options={[
-        { value: 'event', label: 'Follow a Global event' }, { value: 'fixed', label: 'Set dates or run continuously' },
+        ...(endfield ? [] : [{ value: 'event', label: 'Follow a Global event' }]), { value: 'fixed', label: 'Set dates or run continuously' },
         ...(source ? [{ value: 'published', label: 'Follow published campaign schedule' }] : []),
       ]} /></label>
       {timing === 'published' && source?.eventActivityId && <p className="notice">

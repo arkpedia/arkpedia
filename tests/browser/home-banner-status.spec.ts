@@ -167,8 +167,78 @@ test.describe('home page banners', () => {
       return { width: e.offsetWidth, height: e.offsetHeight, inside };
     }));
     expect(thumbs[0].width).toBeGreaterThan(56);
-    expect(thumbs[0].width).toBeLessThanOrEqual(104);
-    expect(thumbs).toEqual([0, 1, 2].map(() => ({ width: thumbs[0].width, height: 64, inside: true })));
+    expect(thumbs[0].width).toBeLessThanOrEqual(112);
+    expect(thumbs[0].height).toBe(64);
+    expect(thumbs).toEqual([0, 1, 2].map(() => ({ width: thumbs[0].width, height: thumbs[0].height, inside: true })));
+  });
+
+  test('a pick moves no panel, however long the banner\'s name or lineup, and nothing plays before it', async ({ page }) => {
+    const six = (count: number) => Array.from({ length: count }, (_, i) => `Test Operator ${i + 1}`);
+    await page.addInitScript(() => {
+      const seen: string[] = [];
+      (window as unknown as { reveals: string[] }).reveals = seen;
+      addEventListener('animationstart', (event) => {
+        if (event.animationName.startsWith('front-') && (event.target as Element).closest('.front-gacha-panel')) seen.push(event.animationName);
+      }, true);
+    });
+    expect(await openHome(page, (real) => {
+      const art = [...new Set(real.map((b) => b.banner_image).filter((image) => image !== null))];
+      return [
+        { ...banner('Short', NOW - 2 * DAY, NOW + 5 * DAY, art[0] ?? null), six_stars: six(2) },
+        { ...banner('A Banner Name Long Enough To Take A Second Line In Any Of The Panel\'s Widths', NOW - 2 * DAY, NOW + 5 * DAY, art[1] ?? null), six_stars: six(12) },
+        { ...banner('Limited', NOW - 2 * DAY, NOW + 5 * DAY, null), pull_type: 'limited', six_stars: six(3), rate_up_six_stars: ['Returning One', 'Returning Two'] },
+        banner('Nobody Listed', NOW - 2 * DAY, NOW + 5 * DAY, null),
+      ];
+    })).toBe(true);
+    await settled(page);
+    const layout = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.front-home-panel, .front-gacha-thumb, .front-gacha-info')]
+      .map((el) => `${el.className.replace(' active', '')} ${el.offsetTop} ${el.offsetHeight}`));
+    const before = await layout();
+    const reveals = () => page.evaluate(() => (window as unknown as { reveals: string[] }).reveals);
+    expect(await reveals(), 'the first banner is a phone\'s largest picture: nothing plays at load').toEqual([]);
+    for (const i of [1, 2, 3, 0]) {
+      await panel(page).locator('.front-gacha-thumb').nth(i).click();
+      await expect(panel(page).locator('.front-gacha-thumb').nth(i)).toHaveAttribute('aria-current', 'true');
+      expect(await layout(), `banner ${i + 1} moved a panel`).toEqual(before);
+    }
+    // The operators are in the banner's own panel, under its name, and follow the pick.
+    const tiles = panel(page).getByRole('group', { name: 'Featured Operators' }).locator('.front-featured-op');
+    await expect(tiles).toHaveCount(2);
+    await panel(page).locator('.front-gacha-thumb').nth(1).click();
+    await expect(tiles).toHaveCount(12);
+    await expect.poll(reveals, 'the caption settles on the reader\'s pick').toContain('front-caption-in');
+  });
+
+  test('up to six operators stand in one row of tall portraits, the 6★ ones first and wider', async ({ page }) => {
+    const names = (star: number, count: number) => Array.from({ length: count }, (_, i) => `Test ${star} ${i + 1}`);
+    const banners = () => [
+      { ...banner('Standard', NOW - 2 * DAY, NOW + 5 * DAY, null), six_stars: names(6, 2), five_stars: names(5, 3) },
+      { ...banner('Limited', NOW - 2 * DAY, NOW + 5 * DAY, null), six_stars: names(6, 1), five_stars: names(5, 2) },
+    ];
+    const boxes = (tier: number) => panel(page).locator(`.front-featured-op.tier-${tier}`).evaluateAll((els) => els.map((el) => {
+      const { left, top, bottom, width, height } = el.getBoundingClientRect();
+      return { left, top, bottom, width, height };
+    }));
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    expect(await openHome(page, banners)).toBe(true);
+    for (const [pick, count] of [[0, 5], [1, 3]]) {
+      await panel(page).locator('.front-gacha-thumb').nth(pick).click();
+      await expect(panel(page).locator('.front-featured-op')).toHaveCount(count);
+      const [six, five] = [await boxes(6), await boxes(5)];
+      for (const tile of [...six, ...five]) {
+        expect(Math.abs(tile.top - six[0].top)).toBeLessThan(1);
+        expect(tile.height, 'a tall portrait').toBeGreaterThan(tile.width * 1.5);
+      }
+      expect(six[0].left).toBeLessThan(five[0].left);
+      expect(six[0].width).toBeGreaterThan(five[0].width * 1.2);
+    }
+    // A phone has no width for five: the 6★ ones take a row of their own, larger.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await panel(page).locator('.front-gacha-thumb').nth(0).click();
+    await expect(panel(page).locator('.front-featured-op')).toHaveCount(5);
+    const [six, five] = [await boxes(6), await boxes(5)];
+    expect(Math.max(...six.map(b => b.bottom))).toBeLessThan(Math.min(...five.map(b => b.top)));
+    expect(six[0].height).toBeGreaterThan(five[0].height * 1.3);
   });
 
   test('once every banner is over, and with no banners at all, no badge shows', async ({ page }) => {

@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
+import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { XGlyph } from './XButton';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { COMMON_TEXT } from '@/components/ui/strings';
@@ -139,6 +140,9 @@ export default function Tabs<V extends string | number>({
 }: TabsProps<V>) {
   const t = useSiteText(COMMON_TEXT);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  /** The value the reader's own press or key asked for, until it arrives: only that switch
+   *  moves the panel in (below), not a value the page sets from the address or storage. */
+  const asked = useRef<{ value: V } | null>(null);
   const list = useRef<HTMLDivElement | null>(null);
   const bar = useRef<HTMLSpanElement | null>(null);
   const enabled = options.map((o, i) => (o.disabled ? -1 : i)).filter((i) => i >= 0);
@@ -156,7 +160,7 @@ export default function Tabs<V extends string | number>({
     const option = options[index];
     if (!option || option.disabled) return;
     if (fromKeyboard) refs.current[index]?.focus();
-    if (option.value !== value) onChange(option.value);
+    if (option.value !== value) { asked.current = { value: option.value }; onChange(option.value); }
   };
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (!enabled.length) return;
@@ -245,6 +249,47 @@ export default function Tabs<V extends string | number>({
     for (const tab of Array.from(strip.children)) if (tab !== indicator) observer?.observe(tab);
     return () => { live = false; observer?.disconnect(); window.removeEventListener('resize', resized); indicator.removeEventListener('transitionend', settle); strip.removeEventListener('scroll', scrolled); };
   }, [value, optionKeys]);
+
+  /* The panel a switch shows comes in from the side of the tab chosen (motion.css, after the
+     underline it follows). Only on the switch the reader pressed for, and only from a tab
+     still in the strip: never the first panel, nor one the page picks itself (a deep link, a
+     restore, a removed tab handing over). Set again from nothing (remove, reflow, set) so a
+     quick switch back restarts it, and cleared when it ends or stops, or at once where
+     motion.css gives the panel none; never set under reduced motion. The options are read
+     only for where the last value sat: a change of value is what drives it. */
+  const shown = useRef<{ value: V } | null>(null);
+  useClientLayoutEffect(() => {
+    const before = shown.current;
+    shown.current = { value };
+    if (!before || before.value === value) return;
+    const pressed = asked.current?.value === value;
+    asked.current = null;
+    if (!pressed) return;
+    const from = options.findIndex((o) => o.value === before.value);
+    if (from < 0 || current < 0) return;
+    if (reducedMotion()) return;
+    const panel = document.getElementById(panelId(id, value));
+    if (!panel) return;
+    const entering = (a: Animation) => (a as CSSAnimation).animationName?.startsWith('tab-panel-');
+    panel.removeAttribute('data-tab-enter');
+    void panel.offsetWidth;
+    panel.setAttribute('data-tab-enter', current > from ? 'next' : 'prev');
+    if (!panel.getAnimations().some(entering)) { panel.removeAttribute('data-tab-enter'); return; }
+    const done = (event: AnimationEvent) => {
+      if (event.target !== panel || !event.animationName.startsWith('tab-panel-')) return;
+      off();
+    };
+    // Ended, cancelled (the panel hidden mid-run) or cut short by the next switch or the strip
+    // going: no mark is left to replay when the panel shows again.
+    const off = () => {
+      panel.removeAttribute('data-tab-enter');
+      panel.removeEventListener('animationend', done);
+      panel.removeEventListener('animationcancel', done);
+    };
+    panel.addEventListener('animationend', done);
+    panel.addEventListener('animationcancel', done);
+    return off;
+  }, [value, id]);
 
   return (
     <>

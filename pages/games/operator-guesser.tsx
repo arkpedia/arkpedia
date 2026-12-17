@@ -10,7 +10,7 @@ import { useHeightFloor } from '@/components/ui/useHeightFloor';
 import { GetStaticProps } from 'next';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { getAllOperators } from '@/lib/operators/operators';
 import { isOperatorReleased, operatorRelease } from '@/lib/operators/operatorAvailability';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
@@ -277,6 +277,16 @@ export default function GuesserPage({ operators, skins }: Props) {
     ? [...vasebreakerRevealOrder].reverse()
     : Array.from({ length: revealedCount }, (_, i) => i);
   if (!vasebreakerMode && hintMode !== 'themed') shownIndices.reverse();
+  /* The won, lost or revealed verdict, for its motion (styles/core/motion.css, U7). */
+  const verdict = status === 'won' ? 'won' : status === 'lost' ? 'lost' : 'revealed';
+  /* A clue card's place in the batch it arrived with, top first, so a batch decrypts down
+     the column a beat apart (motion.css, U7). Fixed for the card: older cards never move. */
+  const batchOrder = (index: number) => {
+    if (vasebreakerMode) return 0;
+    if (hintMode === 'themed') return index;
+    const start = index - (index % hintsPerGuess);
+    return Math.min(start + hintsPerGuess, hintPool.length) - 1 - index;
+  };
 
   return (
     <>
@@ -383,14 +393,14 @@ export default function GuesserPage({ operators, skins }: Props) {
                   const revealed = vasebreakerRevealOrder.includes(index);
                   return <button key={index} type="button" className={`btn-bare ${styles.clueTile}`}
                     aria-label={text(revealed ? 'operator.clueRevealed' : 'operator.clueReveal', { hint: text(`hint.${hint.type}`), number: index + 1 })}
-                    aria-disabled={revealed || isOver} data-revealed={revealed}
+                    aria-disabled={revealed || isOver} data-revealed={revealed} data-clue-tile=""
                     onClick={() => { if (!revealed && !isOver) revealHintManually(index); }}>
                     <span>{text(`hint.${hint.type}`)}</span><span aria-hidden="true">{revealed ? '✓' : '+'}</span>
                   </button>;
                 })}
               </div>}
               <div className={styles.hints} aria-live={vasebreakerMode ? 'polite' : undefined} aria-relevant="additions">
-                {shownIndices.map((index) => <HintCard key={index} hint={hintPool[index]} onZoom={setZoomedHintImage} text={text} />)}
+                {shownIndices.map((index) => <HintCard key={`${target.name}-${index}`} hint={hintPool[index]} order={batchOrder(index)} onZoom={setZoomedHintImage} text={text} />)}
               </div>
               {!vasebreakerMode && shownCount < hintPool.length && !isOver && (
                 <p className={styles.moreHints}>{text('operator.stillHidden', { hidden: hintPool.length - shownCount, count: hintsPerGuess })}</p>
@@ -418,10 +428,10 @@ export default function GuesserPage({ operators, skins }: Props) {
               )}
               <div role="status">
                 {isOver && (
-                  <div className={styles.result} data-outcome={status}>
-                    <p className={styles.resultHeading}>{text(status === 'won' ? 'operator.identified' : status === 'lost' ? 'operator.outOfGuesses' : 'operator.answerRevealed')}</p>
-                    <Link prefetch={false} href={operatorHref(target.name, null)} className={styles.answerCard}>
-                      <Image className={target.rarity ? `tier-${rarityLevel(target.rarity)}` : undefined} src={getOperatorIconPath(target)} alt="" width={88} height={88} />
+                  <div className={styles.result} data-outcome={status} data-round-verdict={verdict}>
+                    <p className={styles.resultHeading}>{status === 'won' ? <span data-verdict-stamp="">{text('operator.identified')}</span> : text(status === 'lost' ? 'operator.outOfGuesses' : 'operator.answerRevealed')}</p>
+                    <Link prefetch={false} href={operatorHref(target.name, null)} className={styles.answerCard} data-verdict-glint={verdict}>
+                      <span className={styles.answerArt} data-verdict-art={verdict}><Image className={target.rarity ? `tier-${rarityLevel(target.rarity)}` : undefined} src={getOperatorIconPath(target)} alt="" width={88} height={88} /></span>
                       <span><strong>{target.name}</strong><span className={styles.answerMeta}>{target.rarity ? <><Rarity n={rarityLevel(target.rarity)} /> · </> : null}{target.class}</span><small>{text('operator.viewProfile')}</small></span>
                     </Link>
                     <p>{status === 'won' ? text('operator.found', { guesses: wrongCount + 1, clues: shownCount }) : text('operator.tryAnother')}</p>
@@ -432,7 +442,7 @@ export default function GuesserPage({ operators, skins }: Props) {
               <div className={styles.history} data-empty={wrongCount === 0}>
                 <h3>{text('operator.previous')}{wrongCount > 0 && <span>{wrongCount}</span>}</h3>
                 <div role="status">
-                  {wrongGuesses.length > 0 ? <ol>{wrongGuesses.map((name, i) => <li key={`${i}-${name}`}><span>{name}</span><span aria-label={text('operator.incorrect')}>×</span></li>)}</ol> : <p>{text('operator.noGuesses')}</p>}
+                  {wrongGuesses.length > 0 ? <ol>{wrongGuesses.map((name, i) => <li key={`${i}-${name}`} data-wrong=""><span>{name}</span><span aria-label={text('operator.incorrect')} data-wrong-mark="">×</span></li>)}</ol> : <p>{text('operator.noGuesses')}</p>}
                 </div>
               </div>
               {!isOver && <button type="button" className={`ghost ${styles.giveUp}`} onClick={giveUp}>{text('operator.giveUp')}</button>}
@@ -460,15 +470,17 @@ function UnknownOperator() {
   return <div className={styles.unknownPortrait} aria-hidden="true"><svg viewBox="0 0 80 96" fill="none"><path d="M5 18V5h13M62 5h13v13M5 78v13h13M62 91h13V78" stroke="currentColor" /><circle cx="40" cy="33" r="14" fill="currentColor" opacity=".16" /><path d="M14 77c0-18 10-29 26-29s26 11 26 29" fill="currentColor" opacity=".16" /><text x="40" y="70" textAnchor="middle" fill="currentColor" fontSize="40" fontFamily="var(--font-display)">?</text></svg></div>;
 }
 
-function HintCard({ hint, onZoom, text }: { hint: Hint; onZoom: (image: { src: string; type: HintType }) => void; text: SiteText<typeof GAMES_TEXT.messages> }) {
+function HintCard({ hint, order, onZoom, text }: { hint: Hint; order: number; onZoom: (image: { src: string; type: HintType }) => void; text: SiteText<typeof GAMES_TEXT.messages> }) {
   const label = text(`hint.${hint.type}`);
   // A hint's value is the record's own text; what the code says about it is worded here.
   const value = hint.value === NOT_AVAILABLE ? text('hint.notAvailable')
     : hint.obtain ? hint.obtain.map((method) => (method.kind === 'welfare' ? text('obtain.welfare', { unlock: method.unlock }) : text(`obtain.${method.kind}`))).join(', ')
     : hint.value;
-  return <article className={styles.hintCard}>
+  /* Decrypted as it arrives (motion.css, U7): a stepped wipe over the laid-out text, a beat
+     after the card above it in its batch (--i). */
+  return <article className={styles.hintCard} data-hint-card="" style={{ '--i': order } as CSSProperties}>
     <h3>{label}</h3>
-    {hint.isImage ? <button type="button" className={`btn-bare ${styles.imageHint}`} onClick={() => onZoom({ src: hint.value, type: hint.type })} aria-label={text('operator.enlarge', { hint: label })}><Image src={hint.value} alt={label} width={56} height={56} /><span>{text('operator.enlargeIcon')}</span></button> : <p>{value}</p>}
+    {hint.isImage ? <button type="button" className={`btn-bare ${styles.imageHint}`} data-hint-image="" onClick={() => onZoom({ src: hint.value, type: hint.type })} aria-label={text('operator.enlarge', { hint: label })}><Image src={hint.value} alt={label} width={56} height={56} /><span>{text('operator.enlargeIcon')}</span></button> : <p>{value}</p>}
   </article>;
 }
 

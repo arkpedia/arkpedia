@@ -18,13 +18,13 @@ import { fetchAsset } from '@/lib/assets/assetRetry';
 type Status = 'loading' | 'playing' | 'paused' | 'blocked' | 'error';
 /** A separate page-owned engine: never borrows the main player's queue, song or clock. */
 type AudioPreference = 'eventMusic';
-export default function PageAudio({ musicId, pageKey, preference, entranceFolder, allowEndfield = false, suspended = false }: { musicId: string | null; pageKey: string; preference: AudioPreference; entranceFolder?: string; allowEndfield?: boolean; suspended?: boolean }) {
+export default function PageAudio({ musicId, pageKey, preference, entranceFolder, suspended = false }: { musicId: string | null; pageKey: string; preference: AudioPreference; entranceFolder?: string; suspended?: boolean }) {
   // Each page owns its engine; the enabled setting persists across navigation.
-  return <PageAudioSession key={`${pageKey}:${musicId}`} musicId={musicId} preference={preference} entranceFolder={entranceFolder} allowEndfield={allowEndfield} suspended={suspended} />;
+  return <PageAudioSession key={`${pageKey}:${musicId}`} musicId={musicId} preference={preference} entranceFolder={entranceFolder} suspended={suspended} />;
 }
-function PageAudioSession({ musicId, preference, entranceFolder, allowEndfield, suspended }: { musicId: string | null; preference: AudioPreference; entranceFolder?: string; allowEndfield: boolean; suspended: boolean }) {
+function PageAudioSession({ musicId, preference, entranceFolder, suspended }: { musicId: string | null; preference: AudioPreference; entranceFolder?: string; suspended: boolean }) {
   const enabled = useSiteSetting(preference), consent = usePrivacyChoice('externalMedia');
-  const { isPlaying, starting, buffering, volume, excludeCopyrighted, streamSafe, includeEndfield, dataSaver } = useMusicPlayer();
+  const { isPlaying, starting, buffering, volume, excludeCopyrighted, streamSafe, games, dataSaver } = useMusicPlayer();
   const [song, setSong] = useState<MusicCatalogueSong | null>(null), [status, setStatus] = useState<Status>('loading');
   const officialCid = song?.cid && (!song.videoId || !dataSaver) ? song.cid : undefined;
   const { hold: entranceHold, lobbyCid } = useEventEntranceAudio(entranceFolder, officialCid);
@@ -57,7 +57,7 @@ function PageAudioSession({ musicId, preference, entranceFolder, allowEndfield, 
     const onPageHide = () => { engine.current?.pauseVideo(); };
     window.addEventListener('pagehide', onPageHide);
     void loadMusicCatalogue(catalogueUrl, abort.signal).then(async songs => {
-      const track = songs.find(item => (item.id === musicId || item.cid === musicId) && songAllowed({ excludeCopyrighted, includeEndfield: includeEndfield || allowEndfield, streamSafe }, item));
+      const track = songs.find(item => (item.id === musicId || item.cid === musicId) && songAllowed({ excludeCopyrighted, games, streamSafe }, item));
       if (disposed || !track) return;
       setSong(track);
       // Follow the main player's source choice: official audio by default,
@@ -125,7 +125,7 @@ function PageAudioSession({ musicId, preference, entranceFolder, allowEndfield, 
       window.removeEventListener(MAIN_AUDIO_START, suspend); window.removeEventListener('pagehide', onPageHide);
       container?.replaceChildren();
     };
-  }, [enabled, consent, musicId, catalogueUrl, excludeCopyrighted, streamSafe, includeEndfield, allowEndfield, dataSaver]);
+  }, [enabled, consent, musicId, catalogueUrl, excludeCopyrighted, streamSafe, games, dataSaver]);
   useEffect(() => {
     busy.current = mainBusy;
     if (mainBusy) engine.current?.pauseVideo();

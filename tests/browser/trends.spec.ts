@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 test('offers base and community axes and recovers from unavailable rankings', async ({ page }) => {
   let response = 0;
@@ -737,6 +737,10 @@ test('plots enemy stats on a log scale by default and switches to linear', async
   await expect(page.getByRole('group', { name: 'Stat scale' }).getByRole('button', { name: 'Log', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
+/** A pick from the finder hands a phone's focus to the chart a frame later (EnemyTrends,
+ *  selectFromList); typing the next name before that frame lost its suggestions. */
+const afterPick = (page: Page) => page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); }));
+
 test('offers attack interval and move speed only when the enemy index carries them', async ({ page }) => {
   // The published index has neither field yet: the axes are absent and a link naming one falls back.
   await page.goto('/tools/trends?view=enemies&ey=attack_interval', { waitUntil: 'domcontentloaded' });
@@ -759,11 +763,13 @@ test('offers attack interval and move speed only when the enemy index carries th
   const finder = page.getByRole('combobox', { name: 'Find enemy', exact: true });
   await finder.fill('Patriot');
   await page.getByRole('option', { name: /Patriot/ }).first().click();
+  await afterPick(page);
   const detail = page.getByRole('complementary', { name: 'Selected enemy' });
   await expect(detail.locator('dd').first()).toHaveText('0.4');
   await expect(detail.locator('dd').last()).toHaveText('4 s');
   await finder.fill('Big Bob');
   await page.getByRole('option', { name: /Big Bob/ }).first().click();
+  await afterPick(page);
   await expect(detail.locator('dd').first()).toHaveText('0.5');
   await expect(detail.locator('dd').last()).toHaveText('6 s');
   await yAxis.click();

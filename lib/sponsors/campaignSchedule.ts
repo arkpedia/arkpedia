@@ -1,5 +1,5 @@
 import { eventReleaseTiming, type ReleaseTiming, type TimingEvidence } from '../time/releaseTiming';
-import { isSponsorInstant, type SponsorCampaign } from './campaigns';
+import { campaignEdition, isSponsorInstant, type SponsorCampaign } from './campaigns';
 
 export interface CampaignEvent {
   id: string;
@@ -25,7 +25,7 @@ export function campaignEventOptions(events: SponsorEvent[]): CampaignEvent[] {
 }
 
 export function samePlacements(a: SponsorCampaign, b: SponsorCampaign) {
-  return a.placements.length === b.placements.length && a.placements.every(p => b.placements.includes(p));
+  return campaignEdition(a) === campaignEdition(b) && a.placements.length === b.placements.length && a.placements.every(p => b.placements.includes(p));
 }
 
 /** Resolve the incoming window and outgoing close from the same published schedule.

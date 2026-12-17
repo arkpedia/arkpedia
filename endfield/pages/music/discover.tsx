@@ -1,13 +1,6 @@
-import type { GetStaticProps } from 'next';
-import type { Props } from '@/components/music/MusicDiscover';
-import { discoverPageData } from '@/lib/music/albumsDataServer';
-import { endfieldAlbums } from '../../lib/music';
+// The Endfield site's Discover hands over to the one Sound Archive on www (2026-12-15).
+import MusicHandoverPage from '../../components/MusicHandoverPage';
 
-export { default } from '@/components/music/MusicDiscover';
-
-export const getStaticProps: GetStaticProps<Props> = () => ({
-  props: {
-    ...discoverPageData(endfieldAlbums),
-    albumPlaylists: Object.fromEntries(endfieldAlbums.filter(album => album.youtubePlaylistId).map(album => [album.albumId, album.youtubePlaylistId!])),
-  },
-});
+export default function MusicDiscoverPage() {
+  return <MusicHandoverPage path="/music/discover" />;
+}

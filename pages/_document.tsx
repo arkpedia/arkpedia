@@ -1,14 +1,18 @@
-import { Html, Head, Main, NextScript } from 'next/document';
+import { Html, Head, Main, NextScript, type DocumentProps } from 'next/document';
 import { COMPANION_PAGE } from '@/lib/gamemodes/companionRoute';
-import { THEME_COLOR } from '@/lib/nav/themeColor';
+import { EDITION_COLOR } from '@/lib/edition/pageDocument';
+import { pageEdition } from '@/lib/edition/routes';
 import { assetRetryScript } from '@/lib/assets/assetRetry';
 import { pageAssetRecoveryScript } from '@/lib/assets/pageAssetRecovery';
 import { ACCOUNT_STORAGE_KEY } from '@/lib/account/accountStore';
 import { SITE_SERVER_KEY } from '@/lib/time/siteServer';
+import { arrivalScript } from '@/lib/edition/editions';
 
-export default function Document() {
+export default function Document({ __NEXT_DATA__ }: DocumentProps) {
+  const edition = pageEdition(__NEXT_DATA__.page);
+  const color = EDITION_COLOR[edition];
   return (
-    <Html lang="en">
+    <Html lang="en" data-edition={edition === 'endfield' ? edition : undefined}>
       <Head>
         <script dangerouslySetInnerHTML={{ __html: pageAssetRecoveryScript() }} />
         {/* The webfonts are not linked here: pages/_app.tsx imports them, self-hosted. */}
@@ -16,7 +20,7 @@ export default function Document() {
             title bar) continues the page instead of drawing a band of a colour no
             token names. THEME_COLOR in lib/nav/themeColor.ts is the one source;
             ThemeToggle and the boot script below keep it in step with the theme. */}
-        <meta name="theme-color" content={THEME_COLOR.dark} />
+        <meta name="theme-color" content={color.dark} />
         {/* "Add Arkpedia as a search engine": public/opensearch.xml points the browser at
             /search?s=, the site search's own query URL (pages/search.tsx). */}
         {/* Every page's art comes from the asset host (config/asset-delivery.json); the hero
@@ -29,9 +33,12 @@ export default function Document() {
         <script dangerouslySetInnerHTML={{ __html: assetRetryScript() }} />
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var s=localStorage.getItem(${JSON.stringify(SITE_SERVER_KEY)});if(!s){var a=JSON.parse(localStorage.getItem(${JSON.stringify(ACCOUNT_STORAGE_KEY)})||'null');s=a&&a.server;}if(s==='jp'||s==='kr'){document.documentElement.setAttribute('data-site-server',s);}}catch(e){}try{var t=localStorage.getItem('theme');if(t==='light'){document.documentElement.setAttribute('data-theme','light');var m=document.querySelector('meta[name="theme-color"]');if(m){m.setAttribute('content',${JSON.stringify(THEME_COLOR.light)});}}}catch(e){}})();`,
+            __html: `(function(){try{var s=localStorage.getItem(${JSON.stringify(SITE_SERVER_KEY)});if(!s){var a=JSON.parse(localStorage.getItem(${JSON.stringify(ACCOUNT_STORAGE_KEY)})||'null');s=a&&a.server;}if(s==='jp'||s==='kr'){document.documentElement.setAttribute('data-site-server',s);}}catch(e){}try{var t=localStorage.getItem('theme');if(t==='light'){document.documentElement.setAttribute('data-theme','light');var m=document.querySelector('meta[name="theme-color"]');if(m){m.setAttribute('content',${JSON.stringify(color.light)});}}}catch(e){}})();`,
           }}
         />
+        {/* Arriving from the other edition's switch: the second half of its sweep, decided
+            before the first paint (lib/edition/editions.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: arrivalScript(edition) }} />
       </Head>
       <body>
         {/* The pop-out flag, decided before the first paint.
@@ -58,7 +65,7 @@ export default function Document() {
             links to other views. If startup fails, restore native image loading and the Polls maker links. */}
         <script dangerouslySetInnerHTML={{ __html: `(function(){
           var path=location.pathname, body=document.body;
-          if(!['/story','/schedule','/polls','/polls/tier-list','/polls/chart-maker','/tools/trends'].includes(path))return;
+          if(!['/story','/schedule','/polls','/polls/tier-list','/polls/chart-maker','/endfield/tier-list','/endfield/chart-maker','/tools/trends'].includes(path))return;
           var query=new URLSearchParams(location.search), view=query.get('view');
           if(path=='/story'&&view!='list')return;
           if(path=='/story'||(path=='/schedule'&&(view=='calendar'||query.get('past')=='1')))body.dataset.openingView=path.slice(1);

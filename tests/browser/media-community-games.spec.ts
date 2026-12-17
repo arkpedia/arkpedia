@@ -297,7 +297,7 @@ test('every guesser that prints a rarity prints it in --rarity-N, in both themes
     await page.addInitScript((t) => { try { localStorage.setItem('theme', t); } catch { /* private mode */ } }, theme);
     const rounds: { name: string; path: string; play: () => Promise<void>; frames?: string }[] = [
       {
-        name: 'operator guesser', path: '/games/operator-guesser', frames: '[class*="answerCard"] > img',
+        name: 'operator guesser', path: '/games/operator-guesser', frames: '[class*="answerCard"] [data-verdict-art] > img',
         play: async () => {
           await page.getByRole('button', { name: 'Start round' }).click();
           await page.getByRole('button', { name: 'Give up and reveal answer' }).click();

@@ -18,6 +18,17 @@ import { FOLDER_MODES, folderDriftByKind, folderMode, folderVerdict, manifestFol
  */
 const require = createRequire(import.meta.url);
 const config = require('../../next.config.js')('test') as { redirects: () => Promise<{ source: string; destination: string }[]>; images: { remotePatterns: { hostname: string }[] } };
+const { PAGE_SECTION_FOLDERS, folderSource } = require('../build/asset-redirect-source.cjs') as { PAGE_SECTION_FOLDERS: Set<string>; folderSource: (folder: string) => string };
+const { mediaRedirects } = require('../build/media-redirects.cjs') as { mediaRedirects: (maps: unknown, pins: Record<string, string>, folders: Record<string, string[]>, template: string) => { source: string; destination: string }[] };
+const { getPathMatch } = require('next/dist/shared/lib/router/utils/path-match') as { getPathMatch: (source: string, options: { removeUnnamedParams: boolean; strict: boolean; regexModifier?: (regex: string) => string }) => (path: string) => Record<string, string | string[]> | false };
+const { prepareDestination } = require('next/dist/shared/lib/router/utils/prepare-destination') as { prepareDestination: (args: { appendParamsToQuery: boolean; destination: string; params: Record<string, string | string[]>; query: Record<string, string> }) => { newUrl: string } };
+const { modifyRouteRegex } = require('next/dist/lib/redirect-status') as { modifyRouteRegex: (regex: string, restricted?: string[]) => string };
+/** Where Next sends `path` by this redirect, with the matcher its router builds for one
+ *  (router-utils/filesystem.js, as test-asset-cache-headers.ts uses); null when it does not match. */
+const follow = (rule: { source: string; destination: string }, path: string) => {
+  const params = getPathMatch(rule.source, { removeUnnamedParams: true, strict: true, regexModifier: regex => modifyRouteRegex(regex, ['/_next']) } as Parameters<typeof getPathMatch>[1])(path);
+  return params ? prepareDestination({ appendParamsToQuery: false, destination: rule.destination, params, query: {} }).newUrl : null;
+};
 const REPOSITORIES = ['arkpedia-skin-assets', 'arkpedia-image-assets'] as const;
 const mediaMaps = fs.existsSync('.cache/native-media-delivery.json')
   ? JSON.parse(fs.readFileSync('.cache/native-media-delivery.json', 'utf8')) : {};
@@ -28,7 +39,7 @@ test('the site and the deploy redirects map every folder to the repository the c
   for (const repository of REPOSITORIES) {
     for (const folder of assetFolders[repository]) {
       assert.match(contentUrl(`/${folder}/x.webp`, release), new RegExp(`/${repository}/${release.assets[repository]}/${folder}/x\\.webp$`), folder);
-      const rule = redirects.find(r => r.source === `/${folder}/:path*`);
+      const rule = redirects.find(r => r.source === folderSource(folder));
       // Unchanged files reuse the published base snapshot; per-file overrides precede this fallback.
       const deliveryRevision = mediaMaps[repository]?.[bundledRevisions[repository]]?.baseRevision || bundledRevisions[repository];
       assert.ok(rule?.destination.includes(`/${repository}/${deliveryRevision}/${folder}/`), `${folder}: ${rule?.destination}`);
@@ -40,6 +51,69 @@ test('the site and the deploy redirects map every folder to the repository the c
     assert.match(text, /config\/asset-folders\.json/, file);
     assert.doesNotMatch(text, /'stronghold-stratagems'/, `${file} still types out a folder list`);
   }
+});
+
+/* /endfield is both an art folder and the section Arkpedia Endfield's pages move to. Its
+   redirect takes only files, so the pages can have every other path. */
+test('a folder that is also a page section redirects its files, as before, and none of its pages', async () => {
+  const redirects = await config.redirects();
+  const index = JSON.parse(fs.readFileSync('data/assets/external-asset-index.json', 'utf8')) as { files: string[] };
+  assert.ok(PAGE_SECTION_FOLDERS.has('endfield'));
+  for (const folder of PAGE_SECTION_FOLDERS) {
+    const rule = redirects.find(r => r.source === folderSource(folder));
+    assert.ok(rule, folder);
+    // The whole-folder redirect this replaced, to compare destinations with.
+    const whole = { source: `/${folder}/:path*`, destination: rule!.destination.replace(/:path$/, ':path*') };
+    const files = index.files.filter(file => file.startsWith(`${folder}/`));
+    assert.ok(files.length > 0, `${folder} publishes files`);
+    for (const file of files) {
+      const path = `/${file.split('/').map(encodeURIComponent).join('/')}`;
+      assert.ok(follow(rule!, path), `${path} is no longer redirected: every file in ${folder}/ needs an extension`);
+      assert.equal(follow(rule!, path), follow(whole, path), path);
+    }
+    // No redirect at all, the per-directory overrides included (they come first), takes a page.
+    const external = redirects.filter(({ destination }) => /^https:\/\//.test(destination));
+    for (const page of [`/${folder}`, `/${folder}/`, `/${folder}/operators`, `/${folder}/operators/akekuri`, `/${folder}/music/discover`, `/${folder}/a.b/c`]) {
+      assert.deepEqual(external.filter(r => follow(r, page)).map(r => r.source), [], `${page} is left for a page`);
+    }
+  }
+  // A directory override inside such a folder (media-redirects.cjs, from the native media
+  // map, which only some builds have) takes that directory's files and none of its pages.
+  const pin = 'c'.repeat(40);
+  const overrides = mediaRedirects({ 'arkpedia-image-assets': { [pin]: { overrides: { 'endfield/operators': 'd'.repeat(40), 'material-icons': 'e'.repeat(40) } } } },
+    { 'arkpedia-image-assets': pin }, assetFolders as unknown as Record<string, string[]>, 'https://assets.example/{repository}/{revision}/{path}');
+  const endfieldOperators = overrides.find(r => r.destination.includes('/endfield/operators/'))!;
+  // (Next gives back the destination's path; its host is the rule's.)
+  assert.equal(follow(endfieldOperators, '/endfield/operators/Akekuri.webp'), `/arkpedia-image-assets/${'d'.repeat(40)}/endfield/operators/Akekuri.webp`);
+  assert.equal(follow(endfieldOperators, '/endfield/operators/akekuri'), null);
+  assert.equal(follow(endfieldOperators, '/endfield/operators/sub/a.webp'), null, 'one directory only, as before');
+  const materials = overrides.find(r => r.destination.includes('/material-icons/'))!;
+  assert.equal(materials.source, '/material-icons/:file', 'other folders keep any file name');
+  // Every other folder keeps redirecting all of its paths.
+  for (const folder of assetFolders['arkpedia-image-assets'].filter(folder => !PAGE_SECTION_FOLDERS.has(folder))) {
+    assert.equal(folderSource(folder), `/${folder}/:path*`);
+  }
+});
+
+/* Redirects run before public/ is looked at, so a file the build writes there under an art
+   folder is never served: /endfield/captions/*.json would 404 on the asset host. */
+test('no file in public/ sits where an asset redirect would hide it', async () => {
+  const rules = (await config.redirects()).filter(({ destination }) => /^https:\/\//.test(destination));
+  const hidden: string[] = [];
+  const walk = (dir: string): void => {
+    if (!fs.existsSync(dir)) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) { walk(full); continue; }
+      const path = `/${full.slice('public/'.length).split('/').map(encodeURIComponent).join('/')}`;
+      if (rules.some(rule => follow(rule, path))) hidden.push(path);
+    }
+  };
+  walk('public');
+  assert.deepEqual(hidden, []);
+  // And the check itself catches one.
+  const endfield = rules.find(rule => rule.source === folderSource('endfield'))!;
+  assert.ok(follow(endfield, '/endfield/captions/x.json'));
 });
 
 test('the folders are exactly the pinned repositories\' published tree, or an unmapped one is held', () => {

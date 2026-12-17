@@ -1,4 +1,3 @@
-import { musicKey } from './edition';
 /**
  * The music favourites (the ♥ on the player): track ids (YouTube video ids, or msr:<cid> for a
  * song that plays from Monster Siren, lib/music/trackId.ts), a JSON list in this browser's
@@ -9,7 +8,7 @@ import { musicKey } from './edition';
  * when the page loaded, and its next ♥ wrote that set back over the restored one. Its own
  * module, so the backup does not import the player.
  */
-export const MUSIC_FAVORITES_KEY = musicKey('musicFavorites');
+export const MUSIC_FAVORITES_KEY = 'musicFavorites';
 export const MUSIC_FAVORITES_EVENT = 'arkpediaMusicFavoritesChanged';
 
 /** The stored favourites; none for anything that is not a list of ids. */

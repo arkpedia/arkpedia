@@ -1,4 +1,5 @@
 import Image from '@/components/content/ContentImage';
+import Link from 'next/link';
 import { activeEventFarming } from '@/lib/farming/eventFarming';
 import type { FarmingMaterial } from '@/lib/farming/farmingTypes';
 import { useSiteText } from '@/lib/i18n/useSiteText';
@@ -10,28 +11,34 @@ function farmLocationLabel(material: FarmingMaterial): string {
   return [...new Set(material.stages.map(stage => stage.label))].join(' · ');
 }
 
-/** `now` is the homepage's request clock on first paint and reader clock after mount. */
+/** `now` is the homepage's request clock on first paint and reader clock after mount.
+ *  `showHeaderLink`: the small link to /farming beside the heading (pageIsDisclosed on the home page). */
 export default function FarmableMaterialsPanel({
-  materials: allMaterials, now, canFarmEventCurrency,
+  materials: allMaterials, now, canFarmEventCurrency, showHeaderLink = true,
 }: {
   materials: FarmingMaterial[];
   now: number;
   canFarmEventCurrency: boolean;
+  showHeaderLink?: boolean;
 }) {
   const t = useSiteText(HOME_TEXT);
+  const head = <div className="front-panel-head">
+    <h2 className="section-title">{t('farmable.title')}</h2>
+    {showHeaderLink && <Link prefetch={false} href="/farming" className="front-panel-link">{t('farmable.guide')}</Link>}
+  </div>;
   const { itemName } = useOfficialRecordNames();
   const materials = activeEventFarming(allMaterials, now);
   if (materials.length === 0) {
     return (
       <section className="front-panel front-home-panel front-farmable-panel">
-        <h2 className="section-title">{t('farmable.title')}</h2>
+        {head}
         <p className="hint">{t(canFarmEventCurrency ? 'farmable.noneShop' : 'farmable.none')}</p>
       </section>
     );
   }
   return (
     <section className="front-panel front-home-panel front-farmable-panel">
-      <h2 className="section-title">{t('farmable.title')}</h2>
+      {head}
       <div className="front-materials-grid">
         {materials.map((m) => (
           <div className="front-material-item" key={m.name} title={itemName(m.name)}>

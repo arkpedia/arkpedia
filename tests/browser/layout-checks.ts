@@ -50,8 +50,9 @@ export const HEADING_GAP = 14;
 export const SECTION_GAP = 36;
 /* --- end r9 headings and spacing ---------------------------------------------------- */
 
-/* The home page's cards: no visible border at rest, the teal edge on hover (desktop). */
-export const HOME_CARDS = ['.front-events-main', '.front-gacha-poster-wrap', '.front-featured-op', 'button.skin-shelf-card', '.front-community-item'];
+/* The home page's picture cards: no visible border at rest, the teal edge on hover (desktop). A
+   featured operator is the roster's cut-cornered card, whose name takes the teal instead. */
+export const HOME_CARDS = ['.front-events-main', '.front-gacha-poster-wrap', 'button.skin-shelf-card', '.front-community-item'];
 
 /*
  * The picture-card census. #65 took the frame off the cards it named and left seventeen
@@ -380,7 +381,6 @@ export const BOUNDS_EXCLUDED: Record<string, string> = {
   'optimizer': 'development only (404 in production)',
   'release-queue-preview': 'Preview-only release queue demo (404 in production)',
   'admin-preview': 'Preview-only Admin review (404 in production)',
-  'intro': 'Preview-only walkthrough (404 in production)',
   'bases/whole-base-optimizer': 'development only (404 in production)',
   '500': 'only rendered when a page throws; the same PageHeader markup as 404',
   'sitemap.xml': 'an XML document for crawlers, not a page (pages/sitemap.xml.tsx)',

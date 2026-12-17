@@ -70,6 +70,31 @@
   outline-offset: -2px;
 }
 
+/* The picture's wrapper fills the button exactly as the picture did, so the shutter
+   (useArtworkTurn, styles/core/motion.css) can cut it in without touching the <img>. */
+.picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* While the incoming picture loads, the outgoing layer holds the old one up and the new
+   one waits behind it unseen, so the two never show through each other's gaps. Transparent,
+   not clipped away: a lazy image clipped to nothing may count as offscreen and never load.
+   Only ever set with motion on; it comes off when the cut starts. */
+.picture[data-ef-turn-in="hold"] {
+  opacity: 0;
+}
+
+/* The outgoing layer draws the old picture where the <img> drew it (contain, centred).
+   No ground: the art is cut-out, and the gallery's own gradient shows through both. */
+.turn {
+  position: absolute;
+  inset: 0;
+  background: center / contain no-repeat;
+  pointer-events: none;
+}
+
 .artwork img {
   display: block;
   width: 100%;
@@ -119,7 +144,10 @@
 
 .media .picker, .dialog .picker { margin: 0; padding: 0; gap: 7px; min-width: 0; }
 .picker .caption { padding: 0; }
-.artist { display: block; font-weight: 400; color: var(--text-dim); }
+/* The shared caption's name is in the display face; the artist under it stays a line of body
+   text, and the counter a plain count: on Arkpedia that place is a price, in amber. */
+.artist { display: block; font: 400 13px/1.5 var(--font-body); letter-spacing: 0; color: var(--text-dim); }
+.picker .caption [data-caption-price] { color: var(--text-dim); }
 .controls .previews {
   display: flex;
   min-width: 0;
@@ -139,7 +167,18 @@
   padding: 2px;
   cursor: pointer;
 }
-.picker .controls .preview img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
+/* Whole, unlike Arkpedia's cropped outfits: a potential's picture is a wide scene. */
+.picker .controls .preview img { width: 100%; height: 100%; min-width: 0; min-height: 0; border-radius: 0; object-fit: contain; object-position: center; }
+/* The rotation's countdown bar (motion.css drains it) sits along the play button's foot. */
+.play { position: relative; overflow: hidden; }
+.countdown {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--teal);
+  transform-origin: left;
+  pointer-events: none;
+}
 .picker .controls .preview[aria-pressed="true"] { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); }
 .dialogTools { display: flex; justify-content: center; align-items: end; gap: 16px; margin-top: var(--card-inset); }
 .dialogTools .picker { width: min(570px, 100%); }

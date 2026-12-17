@@ -1,4 +1,3 @@
-import { endfieldOnly } from './edition';
 import { useEffect, useState } from 'react';
 import { validYouTubeLikes } from './youtubeLikes';
 import { validArkpediaLikes, type ArkpediaLikes } from './arkpediaLikes';
@@ -8,7 +7,6 @@ export function useLikesChart(source: 'Arkpedia' | 'YouTube') {
   const [data, setData] = useState<ArkpediaLikes | null>(null);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
-    if (endfieldOnly) return;
     const controller = new AbortController();
     async function load() {
       try {

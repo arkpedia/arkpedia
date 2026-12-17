@@ -20,6 +20,9 @@ interface ModalDialogProps {
   boxTabIndex?: number;
   /** Optional fallback invoked on unmount if the previously focused opener is no longer connected. */
   restoreFocusFallback?: () => void;
+  /** 'none' for a box that brings its own entrance (the admin side drawer slides in from its
+   *  edge): every other box rises in with the site search's motion (styles/core/motion.css). */
+  motion?: 'none';
   children: ReactNode;
 }
 
@@ -43,6 +46,7 @@ export default function ModalDialog({
   boxRef,
   boxTabIndex,
   restoreFocusFallback,
+  motion,
   children,
 }: ModalDialogProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
@@ -80,6 +84,7 @@ export default function ModalDialog({
       }}
       tabIndex={-1}
       className={`modal-overlay${overlayClassName ? ` ${overlayClassName}` : ''}`}
+      data-dialog-motion={motion}
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
       onCancel={(event) => {

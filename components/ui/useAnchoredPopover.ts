@@ -13,7 +13,12 @@ interface PopoverController {
 
 /** Place the menu beside its trigger, including inside scrolled operator panels.
  * A separate toolbar can supply its disclosure state and trigger through controller. */
-export function useAnchoredPopover(width: number, align: 'start' | 'end' = 'start', controller?: PopoverController, { consumeEscape = false }: { consumeEscape?: boolean } = {}) {
+export function useAnchoredPopover(width: number, align: 'start' | 'end' = 'start', controller?: PopoverController, { consumeEscape = false, cap = 520 }: {
+  consumeEscape?: boolean;
+  /** The tallest the menu grows before it scrolls (the space beside its trigger still bounds it).
+   *  Site Settings passes more: its rows wrap in long languages and on wider CJK fonts. */
+  cap?: number;
+} = {}) {
   const [internalOpen, setInternalOpen] = useState(false);
   const internalButtonRef = useRef<HTMLButtonElement>(null);
   const open = controller?.open ?? internalOpen;
@@ -22,7 +27,10 @@ export function useAnchoredPopover(width: number, align: 'start' | 'end' = 'star
   const controlledSetOpen = useCallback<Dispatch<SetStateAction<boolean>>>(value => { onOpenChange?.(typeof value === 'function' ? value(open) : value); }, [open, onOpenChange]);
   const setOpen = onOpenChange ? controlledSetOpen : setInternalOpen;
   const menuRef = useRef<HTMLDivElement>(null);
-  const [position, setPosition] = useState({ left: 0, top: 0, maxHeight: 520, width });
+  const [position, setPosition] = useState({ left: 0, top: 0, maxHeight: cap, width });
+  /* Which side of the trigger the menu went, for its entrance (styles/core/motion.css): kept
+     apart from menuStyle, which callers spread into style as it is. */
+  const [below, setBelow] = useState(true);
   const router = useRouter();
   const close = useCallback(() => { if (onOpenChange) onOpenChange(false); else setInternalOpen(false); }, [onOpenChange]);
   const closeOnRouteChange = controller?.closeOnRouteChange !== false;
@@ -49,9 +57,9 @@ export function useAnchoredPopover(width: number, align: 'start' | 'end' = 'star
       if (!r.width || !r.height || r.bottom < 0 || r.top > window.innerHeight) { close(); return; }
       const below = window.innerHeight - r.bottom - gap - 6;
       const above = r.top - gap - 6;
-      const desired = Math.min(menu.scrollHeight + menu.offsetHeight - menu.clientHeight, 520);
+      const desired = Math.min(menu.scrollHeight + menu.offsetHeight - menu.clientHeight, cap);
       const useBelow = below >= desired || below >= above;
-      const maxHeight = Math.max(80, Math.min(520, useBelow ? below : above));
+      const maxHeight = Math.max(80, Math.min(cap, useBelow ? below : above));
       const height = Math.min(desired, maxHeight);
       setPosition({
         left: Math.max(minLeft, Math.min(align === 'end' ? r.right - menuWidth : r.left, maxRight - menuWidth)),
@@ -59,6 +67,7 @@ export function useAnchoredPopover(width: number, align: 'start' | 'end' = 'star
         top: useBelow ? r.bottom + 6 : Math.max(gap, r.top - height - 6),
         maxHeight,
       });
+      setBelow(useBelow);
     };
     place();
     const observer = new ResizeObserver(place);
@@ -88,6 +97,6 @@ export function useAnchoredPopover(width: number, align: 'start' | 'end' = 'star
       window.removeEventListener('resize', place);
       window.removeEventListener('scroll', place, true);
     };
-  }, [open, width, align, close, buttonRef, consumeEscape]);
-  return { open, setOpen, close, buttonRef, menuRef, menuStyle: position };
+  }, [open, width, align, close, buttonRef, consumeEscape, cap]);
+  return { open, setOpen, close, buttonRef, menuRef, menuStyle: position, below };
 }

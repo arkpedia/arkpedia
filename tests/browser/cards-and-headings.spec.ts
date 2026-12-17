@@ -79,7 +79,7 @@ for (const theme of ['dark', 'light'] as const) {
       expect(await themeOf(page), `the page is in the ${theme} theme`).toBe(theme);
       const found = await page.evaluate(() => {
         const GLYPH = /\/(?:class|branch|faction)-icons\//;
-        const rgba = (c: string) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const [r, g, b, a = '1'] = m[1].split(/[\s,/]+/).filter(Boolean); return [+r, +g, +b, +a]; };
+        const rgba = (c: string) => { const s = c.match(/^color\(srgb ([^)]+)\)$/); if (s) { const [r, g, b, a = 1] = s[1].split(/[\s/]+/).filter(Boolean).map(Number); return [r * 255, g * 255, b * 255, a]; } const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const [r, g, b, a = '1'] = m[1].split(/[\s,/]+/).filter(Boolean); return [+r, +g, +b, +a]; };
         const lum = ([r, g, b]: number[]) => { const f = (v: number) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
         const over = (top: number[], under: number[]) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3]));
         const ground = (el: Element) => {

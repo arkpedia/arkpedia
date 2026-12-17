@@ -5,7 +5,12 @@ import { ContentImg } from '@/components/content/ContentImage';
 import type { SiteSearchControl } from '@/components/layout/SiteSearch';
 import SearchInput from '@/components/ui/SearchInput';
 import { foldForSearch, searchRelevance } from '@/lib/search/searchNormalize';
+import { SITE_EDITION } from '@/lib/edition/editions';
 import type { Destination } from '../lib/search';
+import { siteHref } from '../lib/siteHref';
+
+// The Endfield site stages its index as a file; the main app reads that one (pages/api/endfield/search.ts).
+const INDEX = SITE_EDITION === 'endfield' ? '/endfield-search.json' : '/api/endfield/search';
 
 let catalogue: Destination[] | null = null;
 
@@ -23,7 +28,7 @@ export function useSiteSearchControl(): SiteSearchControl {
   }
   function close() {
     setOpen(false);
-    previous.current?.focus();
+    previous.current?.focus({ preventScroll: true });
     previous.current = null;
   }
   useEffect(() => {
@@ -49,12 +54,13 @@ export function useSiteSearchControl(): SiteSearchControl {
 }
 
 export function SiteSearchTrigger({ control, variant }: { control: SiteSearchControl; variant: 'mobile' | 'bar' }) {
-  return <button type="button" aria-label="Search Endfield" aria-haspopup="dialog" title="Search Endfield (/)"
+  return <button type="button" aria-label="Search Endfield" aria-haspopup="dialog" title="Search Endfield (/)" aria-keyshortcuts="/ Control+K Meta+K"
     className={`btn-bare site-search-trigger site-search-trigger-${variant}`} aria-expanded={control.open}
     onClick={event => control.openFrom(event.currentTarget)}>
     <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" width="16" height="16" aria-hidden="true">
       <circle cx="8.5" cy="8.5" r="5.5" /><path d="M12.6 12.6 L17 17" strokeLinecap="round" />
     </svg>
+    {variant === 'bar' && <kbd aria-hidden="true">/</kbd>}
   </button>;
 }
 
@@ -66,7 +72,7 @@ export default function Search({ control }: { control: SiteSearchControl }) {
   useEffect(() => {
     if (catalogue) return;
     const abort = new AbortController();
-    fetch('/endfield-search.json', { signal: abort.signal }).then(async response => {
+    fetch(INDEX, { signal: abort.signal }).then(async response => {
       if (!response.ok) throw new Error('Search unavailable');
       const index = await response.json() as Destination[];
       if (!abort.signal.aborted) setRecords(catalogue = index);
@@ -82,7 +88,7 @@ export default function Search({ control }: { control: SiteSearchControl }) {
 
   function pick(item: Destination) {
     control.close();
-    void router.push(item.href);
+    void router.push(siteHref(item.href));
   }
   return <div className="site-search-overlay" onMouseDown={event => { if (event.target === event.currentTarget) control.close(); }}>
     <div className="site-search-dialog" role="dialog" aria-modal="true" aria-label="Search Endfield"
@@ -98,10 +104,13 @@ export default function Search({ control }: { control: SiteSearchControl }) {
             if (event.key === 'Enter' && !event.defaultPrevented && matches[0]) { event.preventDefault(); pick(matches[0]); }
           }}
           suggestLabel="Matching records" emptyText={failed ? 'Search unavailable. Reopen to try again.' : records ? 'No matching records' : 'Loading…'}
-          renderSuggestion={record => <>
-            <ContentImg className="site-search-art" alreadyPinned src={record.image} alt="" width={32} height={32} />
-            <span className="site-search-text"><span className="site-search-title">{record.name}</span></span>
-            <span className="site-search-kind">{record.type}</span>
+          renderSuggestion={({ name, image, type, owner }) => <>
+            <ContentImg className="site-search-art" alreadyPinned src={image} alt="" width={32} height={32} />
+            <span className="site-search-text">
+              <span className="site-search-title">{name}</span>
+              {owner && <span className="site-search-sub">{owner}</span>}
+            </span>
+            <span className="site-search-kind">{type.replace('story art', 'story\u00a0art')}</span>
           </>} />
         <button className="btn-bare site-search-dialog-close" type="button" onClick={control.close}>Cancel</button>
       </div>

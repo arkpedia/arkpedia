@@ -8,7 +8,7 @@ import { expect, test } from '@playwright/test';
  * the check that would see them squeezed.
  */
 
-const WIDTHS = [1600, 1440, 1100, 1099, 1000, 960, 959, 901];
+const WIDTHS = [1600, 1440, 1300, 1280, 1279, 1100, 1099, 1000, 960, 959, 901];
 
 test('the bar fits at every width it shows, without a clipped label or an overlap', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'widths are set here');
@@ -49,6 +49,42 @@ test('the clock goes below 1100px and the phone bar takes over below 901px', asy
   await expect(page.locator('.mobile-nav-bar')).toBeVisible();
 });
 
+test('the "/" key beside the search takes only the room the menus leave', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'widths are set here');
+  const trigger = page.locator('.site-nav .site-search-trigger');
+  // Is the key drawn inside the button, and what do the menus and the utilities get with it and without it?
+  const measure = () => page.evaluate(() => {
+    const button = document.querySelector('.site-nav .site-search-trigger')!;
+    const key = button.querySelector('kbd')!;
+    const box = button.getBoundingClientRect();
+    const keyBox = key.getBoundingClientRect();
+    const menus = () => [...document.querySelectorAll('.site-nav-links > *')].map((el) => Math.round(el.getBoundingClientRect().width));
+    const shown = getComputedStyle(key).display !== 'none' && keyBox.bottom <= box.bottom;
+    const withKey = menus();
+    key.style.display = 'none';
+    const without = menus();
+    key.style.display = '';
+    return { shown, height: box.height, width: Math.round(box.width), withKey, without };
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/schedule');
+  await expect(trigger).toBeVisible();
+  const english = await measure();
+  expect(english).toMatchObject({ shown: true, height: 36, withKey: english.without });
+  await page.setViewportSize({ width: 1279, height: 900 });
+  expect(await measure()).toMatchObject({ shown: false, width: 36, height: 36 });
+  // Russian menus fill the bar: the button is the plain magnifier and no menu loses a pixel.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/schedule?lang=ru');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+  await page.evaluate(() => document.fonts.ready);
+  const long = await measure();
+  // It may keep the few pixels the menus leave over, short of the key's room.
+  expect(long).toMatchObject({ shown: false, height: 36, withKey: long.without });
+  expect(long.width).toBeGreaterThanOrEqual(36);
+  expect(long.width).toBeLessThan(english.width);
+});
+
 test('About groups site information and Support', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'the desktop bar');
   await page.goto('/schedule');
@@ -69,17 +105,24 @@ test('long menus stay reachable in a short window and close before header utilit
   await page.locator('.site-nav').getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.locator('.site-nav-menu .site-nav-pop')).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Settings', exact: true })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Settings', exact: true }).getByRole('button', { name: 'Import / export', exact: true })).toBeFocused();
+  // The menu opens on the game server, its first choice (the Endfield site's Settings layout).
+  const settings = page.getByRole('region', { name: 'Settings', exact: true });
+  const servers = settings.getByRole('group', { name: 'Game server' }).getByRole('button');
+  await expect(servers).toHaveText([/^Global/, /^Japan/, /^Korea/]);
+  await expect(servers.nth(0)).toBeFocused();
   await expect(page.getByRole('checkbox', { name: 'Event Music', exact: true })).toBeDisabled();
-  await page.getByRole('button', { name: /Switch to (light|dark) mode/ }).focus();
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('checkbox', { name: 'Use original visualizer waves' })).toBeFocused();
-  // The game server's three choices close the menu's tab order.
-  const servers = page.getByRole('region', { name: 'Settings', exact: true }).getByRole('group', { name: 'Game server' }).getByRole('button');
-  await expect(servers).toHaveText(['Global', 'Japan', 'Korea']);
-  for (const index of [0, 1, 2]) {
+  for (const index of [1, 2]) {
     await page.keyboard.press('Tab');
     await expect(servers.nth(index)).toBeFocused();
+  }
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: /Switch to (light|dark) mode/ })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('checkbox', { name: 'Use original visualizer waves' })).toBeFocused();
+  // Account and data close the menu's tab order.
+  for (const name of ['Import / export', 'Account settings', 'Privacy choices']) {
+    await page.keyboard.press('Tab');
+    await expect(settings.getByRole(name === 'Privacy choices' ? 'link' : 'button', { name, exact: true })).toBeFocused();
   }
   await page.keyboard.press('Tab');
   await expect(page.locator('.site-nav .site-nav-clock button')).toBeFocused();

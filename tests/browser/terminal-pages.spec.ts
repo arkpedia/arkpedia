@@ -116,10 +116,13 @@ test('nothing on a stage card runs past its edge on a phone, and the code stays 
         range.selectNodeContents(text);
         lines = new Set(Array.from(range.getClientRects()).map((r) => Math.round(r.top))).size;
       }
-      return { code: text?.textContent?.trim() ?? '', over, lines, badge: !!card.querySelector('.stage-variant-badge') };
+      const cut = Array.from(card.querySelectorAll('.stage-boss-badge, .stage-variant-badge')).filter((el) => el.scrollWidth > el.clientWidth)
+        .map((el) => `${el.textContent} ${el.scrollWidth}/${el.clientWidth}`);
+      return { code: text?.textContent?.trim() ?? '', over, lines, cut, badge: !!card.querySelector('.stage-variant-badge') };
     }));
     badged += measured.filter((m) => m.badge).length;
     expect(measured.filter((m) => m.over.length > 0), `${id}: something past a card's right edge`).toEqual([]);
+    expect(measured.flatMap((m) => m.cut), `${id}: a badge cut short`).toEqual([]);
     expect(measured.filter((m) => m.lines > 1).map((m) => m.code), `${id}: a stage code broken over two lines`).toEqual([]);
   }
   expect(badged, 'the pages have cards with a variant badge, or this proves nothing').toBeGreaterThan(0);
@@ -631,4 +634,39 @@ test.describe('state changes near the foot of a page do not move what was presse
     const after = (await bar.boundingBox())!.y;
     expect(Math.abs(after - before)).toBeLessThan(4);
   });
+});
+
+/* The bar's keys (components/stages/TerminalNav.tsx): the arrows follow the list as it is drawn,
+   a row or the open menu's column, and Escape hands the focus back to the button that opened it. */
+test('Terminal sections follow the visible orientation and return focus on Escape', async ({ page }, info) => {
+  await page.goto('/stages');
+  await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--nav-h'));
+  const toggle = page.locator('.terminal-bar-toggle');
+  const mobile = info.project.name === 'mobile';
+  if (mobile) await toggle.press('Enter');
+  const links = page.locator('#terminal-sections a');
+  await links.first().press(mobile ? 'ArrowDown' : 'ArrowRight');
+  await expect(links.nth(1)).toBeFocused();
+  if (mobile) {
+    await page.keyboard.press('Escape');
+    await expect(toggle).toBeFocused();
+    await expect(links.first()).toBeHidden();
+  }
+});
+
+test('the stage list takes the arrow keys and marks the open stage', async ({ page }) => {
+  await page.goto('/stages/browse?s=1-7');
+  const rows = page.locator('.stage-row');
+  // The marked row is there once the list has settled on the open stage's chapter: before that
+  // it lists every stage for a moment, and a row focused then is gone with them.
+  const open = page.locator('.stage-row[aria-current="page"]');
+  await expect(open).toHaveCount(1, { timeout: 30_000 });
+  await expect(open).toHaveAttribute('href', '/stages/browse?s=1-7');
+  await expect(rows.first()).not.toHaveAttribute('href', '/stages/browse?s=0-1');
+  const url = page.url();
+  await rows.first().press('ArrowDown');
+  await expect(rows.nth(1)).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(rows.first()).toBeFocused();
+  expect(page.url()).toBe(url);
 });

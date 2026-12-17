@@ -199,6 +199,9 @@ async function fromPreviousRelease(route: string) {
 type Shape = Map<string, Set<string>>;
 const FIELD = /^[A-Za-z_$][\w$]*$/;
 const MAX_DEPTH = 4;
+/** Records the test below cannot tell from a set of fields: with only one-word operators on the
+ *  running banner, the home page's portraits have no key that looks like a name. */
+const NAME_KEYED = new Set(['.portraits']);
 function shapeOf(value: unknown, at = '', shape: Shape = new Map(), depth = 0): Shape {
   if (value === null || value === undefined) return shape;
   const kind = Array.isArray(value) ? 'array' : typeof value;
@@ -211,7 +214,7 @@ function shapeOf(value: unknown, at = '', shape: Shape = new Map(), depth = 0): 
     const entries = Object.entries(value as Record<string, unknown>);
     // A record keyed by the data (names, ids, series) rather than a set of fields: its
     // keys come and go with the data, so only the shape of its values counts.
-    const record = entries.length > 20 || entries.some(([key]) => !FIELD.test(key));
+    const record = NAME_KEYED.has(at) || entries.length > 20 || entries.some(([key]) => !FIELD.test(key));
     for (const [key, item] of entries) shapeOf(item, record ? `${at}.*` : `${at}.${key}`, shape, depth + 1);
   }
   return shape;

@@ -26,12 +26,13 @@ import { checkSssCycle, type SssCycle } from '@/lib/schedule/sssCycle';
 import EventsPanel from '@/components/schedule/EventsPanel';
 import GachaBannersPanel from '@/components/home/GachaBannersPanel';
 import FarmableMaterialsPanel from '@/components/home/FarmableMaterialsPanel';
-import FeaturedOperatorsPanel from '@/components/home/FeaturedOperatorsPanel';
 import SkinsCarousel from '@/components/skins/SkinsCarousel';
 import CommunityFader from '@/components/home/CommunityFader';
 import MaintenanceNotice from '@/components/home/MaintenanceNotice';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { HOME_TEXT } from '@/components/home/strings';
+import { pageIsDisclosed } from '@/lib/page-visibility/settings';
+import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
 import { currentRegionalMaintenance, type RegionalMaintenance } from '@/lib/home/maintenance';
 import { readMaintenanceWindows } from '@/lib/home/maintenanceServer';
 import {
@@ -42,6 +43,7 @@ import {
   getHomeGachaBanners,
   getOngoingSkins,
 } from '@/lib/home/frontPageContent';
+import { featuredPortraits, type FeaturedPortrait } from '@/lib/home/featuredPortraits';
 import { Skin } from '@/lib/skins/skinTypes';
 import { withSkinArtwork } from '@/lib/skins/dynamicArtFallback';
 import { FarmingMaterial } from '@/lib/farming/farmingTypes';
@@ -65,6 +67,8 @@ interface Props {
   ongoingEvents: SerializedGameEvent[];
   upcomingEvents: SerializedGameEvent[];
   ongoingBanners: SerializedGachaBanner[];
+  /** The featured operators' portraits by name, which finalizeHome adds for the banners shown. */
+  portraits?: Record<string, FeaturedPortrait>;
   ongoingSkins: Skin[];
   /** Per-server direct skin windows (open now or unlocking within 48h) so the carousel
    *  tracks regional clocks and mid-event unlock boundaries without waiting for ISR. */
@@ -96,6 +100,7 @@ export default function HomePage({
   ongoingEvents: globalOngoing,
   upcomingEvents: globalUpcoming,
   ongoingBanners: globalBanners,
+  portraits,
   ongoingSkins: globalSkins,
   skinSchedule,
   farmableMaterials: globalMaterials,
@@ -140,13 +145,12 @@ export default function HomePage({
     && eventHasStore(event.name, eventShopEnd(event) !== null));
   const deserializedBanners: GachaBannerWithWindow[] = ongoingBanners.map((b) => ({ ...b, start: new Date(b.start), end: new Date(b.end) }));
 
-  // Lifted here (rather than kept local to GachaBannersPanel) so
-  // FeaturedOperatorsPanel, in the right column, always shows the
-  // lineup for whichever banner is currently displayed on the left.
   const [activeBannerIndex, setActiveBannerIndex] = useState(0);
-  const activeBanner = deserializedBanners[Math.min(activeBannerIndex, deserializedBanners.length - 1)] || null;
   /* The release's SSS cycle, for the ticker's countdown (lib/content/tables.mjs). */
   const sssCycle = useReleaseTable<SssCycle>('sss-cycle');
+  /* Each panel's small head link names a page; a page the reader's navigation hides is not offered. */
+  const discovery = usePageDiscovery();
+  const disclosed = (href: string) => pageIsDisclosed(href, discovery);
 
   return (
     <>
@@ -159,23 +163,19 @@ export default function HomePage({
             the panels' h2s with nothing above them. */}
         <h1 className="visually-hidden">{t('title')}</h1>
         <MaintenanceNotice maintenance={maintenance} now={now} />
-        {/* The hero panels share one row so their bottoms meet. Below them the
-            columns stack independently; current farming stays outside the carousel. */}
-        <div className="front-hero-row">
-          <EventsPanel ongoing={deserializedEvents} upcoming={deserializedUpcoming} now={now} server={server} regionalEvents={schedule?.events} />
-          <GachaBannersPanel banners={deserializedBanners} activeIndex={activeBannerIndex} onSelect={setActiveBannerIndex} now={now} />
-        </div>
+        {/* Two columns that stack independently; current farming stays outside the carousel. */}
         <div className="front-page-left">
+          <EventsPanel ongoing={deserializedEvents} upcoming={deserializedUpcoming} now={now} server={server} regionalEvents={schedule?.events} showHeaderLink={disclosed('/schedule')} />
           {/* Directly under Events. Nothing when no campaign runs. */}
           <SponsoredSlot placement="home" className="front-panel front-home-panel front-sponsored-panel" />
-          <FarmableMaterialsPanel materials={farmableMaterials} now={now} canFarmEventCurrency={canFarmEventCurrency} />
-          <SkinsCarousel skins={ongoingSkins} />
+          <FarmableMaterialsPanel materials={farmableMaterials} now={now} canFarmEventCurrency={canFarmEventCurrency} showHeaderLink={disclosed('/farming')} />
+          <SkinsCarousel skins={ongoingSkins} showHeaderLink={disclosed('/skins')} />
           {/* A "Packs -- Coming soon" panel stood here. Placeholders stay hidden until
               they have content (decision of 2026-09-25). */}
         </div>
         <div className="front-page-right">
-          <FeaturedOperatorsPanel banner={activeBanner} />
-          <CommunityFader videos={featuredVideos ?? (featuredVideo ? [featuredVideo] : [])} context={videoContext} now={now} event={earliestCommunityEvent} />
+          <GachaBannersPanel banners={deserializedBanners} activeIndex={activeBannerIndex} onSelect={setActiveBannerIndex} portraits={portraits} now={now} showHeaderLink={disclosed('/gacha-simulator')} />
+          <CommunityFader videos={featuredVideos ?? (featuredVideo ? [featuredVideo] : [])} context={videoContext} now={now} event={earliestCommunityEvent} showHeaderLink={disclosed('/world')} />
         </div>
       </main>
     </>
@@ -237,7 +237,7 @@ async function finalizeHome(props: Props, context: GetStaticPropsContext): Promi
     ? { ...rawSkinSchedule, extraSkins: await withSkinArtwork(rawSkinSchedule.extraSkins) }
     : undefined;
   return { ...rest, ...(lightTables ? { __contentTables: lightTables } : {}),
-    ongoingEvents, upcomingEvents, ongoingBanners,
+    ongoingEvents, upcomingEvents, ongoingBanners, portraits: await featuredPortraits(ongoingBanners),
     farmableMaterials: rest.farmableMaterials.map(material => ({ ...material, stages: material.stages.filter(stage => !stage.endAt || Date.parse(stage.endAt) > props.now) })).filter(material => material.stages.length),
     // What is on sale now, as /skins' Available now tab has it. A release from before the
     // windows were stored falls back to the old match against running events.

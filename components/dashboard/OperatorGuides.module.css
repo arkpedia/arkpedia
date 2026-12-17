@@ -67,9 +67,9 @@
 .skillText { margin: 0; font-size: 0.88rem; line-height: 1.55; color: var(--text); }
 .fields { display: grid; gap: var(--heading-gap); min-width: 0; margin: 0; padding: 0; border: 0; }
 .fields > legend { margin-bottom: 4px; padding: 0; }
-.entry { position: relative; display: grid; gap: 12px; min-width: 0; margin: 0; padding: 14px 14px 14px 16px; border: 1px solid var(--line-soft); border-inline-start: 3px solid var(--line); border-radius: var(--radius-frame); }
-.entry[data-priority="main"] { border-inline-start-color: var(--teal); }
-.entry[data-priority="sub"] { border-inline-start-color: var(--amber); }
+.entry { position: relative; display: grid; gap: 12px; min-width: 0; margin: 0; padding: 14px; border: 1px solid var(--line-soft); border-radius: var(--radius-frame); }
+.entry[data-priority="main"] { border-color: color-mix(in srgb, var(--teal) 55%, transparent); }
+.entry[data-priority="sub"] { border-color: color-mix(in srgb, var(--amber) 55%, transparent); }
 .entry > legend { float: left; width: auto; margin: 0; padding: 0; line-height: var(--control-h); }
 .entryActions { display: flex; justify-content: flex-end; gap: 4px; }
 .entryControls { clear: both; display: flex; flex-wrap: wrap; align-items: end; gap: 12px 18px; }

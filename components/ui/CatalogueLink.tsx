@@ -1,5 +1,5 @@
 import Router from 'next/router';
-import type { MouseEvent, ReactNode } from 'react';
+import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 
 /**
  * Next's Pages Router prefetches on hover and touch even with prefetch={false}.
@@ -7,8 +7,10 @@ import type { MouseEvent, ReactNode } from 'react';
  * every card touched. Open the selected record in place and keep native links
  * for modified clicks, copying, and navigation before hydration.
  */
-export default function CatalogueLink({ href, children, className, title }: {
+export default function CatalogueLink({ href, children, className, title, onKeyDown }: {
   href: string; children: ReactNode; className?: string; title?: string;
+  /** A grid's arrow keys (lib/ui/gridArrows.ts); Enter stays the link's own. */
+  onKeyDown?: (event: KeyboardEvent<HTMLAnchorElement>) => void;
 }) {
   function open(event: MouseEvent<HTMLAnchorElement>) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -16,5 +18,5 @@ export default function CatalogueLink({ href, children, className, title }: {
     event.preventDefault();
     void Router.push(href);
   }
-  return <a href={href} title={title} className={className} onClick={open}>{children}</a>;
+  return <a href={href} title={title} className={className} onClick={open} onKeyDown={onKeyDown}>{children}</a>;
 }

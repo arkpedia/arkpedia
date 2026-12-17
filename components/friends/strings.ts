@@ -167,6 +167,7 @@ export const FRIENDS_TEXT = defineText('friends', 'Following and friend profiles
   'profile.title': 'Shared profile',
   'profile.titleNamed': '{tag} · Shared profile',
   'profile.retry': 'Retry',
+  'profile.openFollowing': 'Open Following',
   'profile.checking': 'Checking shared profile…',
   'page.description': 'An explicitly shared Arknights profile, collection and recorded builds.',
   'page.eyebrow': 'Rhodes Island // Following',

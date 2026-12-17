@@ -81,10 +81,12 @@
 .panel summary {
   color: var(--text-bright);
 }
+/* A build wears its plot line's colour as its whole frame (--build-colour, set inline). */
 .build {
-  padding: 12px;
+  padding: 12px 12px 12px 14px;
   background: var(--well);
-  border-left: 3px solid;
+  border: 1px solid color-mix(in srgb, var(--build-colour, var(--line)) 60%, transparent);
+  border-radius: var(--radius);
   margin-block: 8px;
 }
 .buildHeader,
@@ -287,6 +289,8 @@
   gap: 4px 12px;
   flex-wrap: wrap;
 }
+/* Not a stripe on a box: a legend key, a sample of the plot's line. Its colour and dash
+   are the plotted line's (SurvivalPlot sets them inline). */
 .targetResults span {
   border-inline-start: 3px solid;
   padding-inline-start: 8px;
@@ -333,8 +337,15 @@
   padding-top: 0;
 }
 .panel summary {
+  position: relative;
   cursor: pointer;
   font-weight: 600;
+}
+/* A 24px target without moving anything: the line keeps its size, an invisible layer
+   around it takes the press. */
+.panel summary::before { content: ''; position: absolute; inset: -3px 0; }
+.panel summary:hover {
+  color: var(--teal);
 }
 .breakdown {
   font-weight: 400;
@@ -394,7 +405,7 @@
 }
 .rowPlot text {
   fill: var(--text);
-  font: 10px var(--font-mono);
+  font: 11px var(--font-mono);
 }
 .rowPlot line {
   stroke: var(--line);

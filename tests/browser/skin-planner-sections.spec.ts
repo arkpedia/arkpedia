@@ -5,7 +5,7 @@ for (const fashion of [false, true]) {
   test(`${fashion ? 'Fashion Review' : 'Normal'} shows open sections and defers distant artwork`, async ({ page }, testInfo) => {
     await page.goto('/skin-planner');
     if (fashion) await page.getByRole('button', { name: 'Fashion Review', exact: true }).click();
-    const events = page.locator('h3.skin-plan-event');
+    const events = page.locator('h2.skin-plan-event');
     await expect(events.first()).toBeVisible();
     await expect(page.locator('button.skin-plan-event, .skin-plan-event[aria-expanded]')).toHaveCount(0);
     const cards = page.locator('.skin-plan-card');
@@ -39,3 +39,19 @@ for (const fashion of [false, true]) {
     await expect.poll(() => cards.count()).toBeGreaterThan(before);
   });
 }
+
+test('planning and unplanning an outfit holds its card where it was pressed', async ({ page }) => {
+  await page.goto('/skin-planner');
+  const foot = page.locator('button.skin-plan-card-foot:enabled').first();
+  await expect(foot).toHaveAttribute('aria-pressed', 'false');
+  await page.evaluate(() => document.fonts.ready);
+  // Mid-screen: clear of the page's ends, so the scroll that holds the card has room.
+  await foot.evaluate(node => window.scrollBy({ top: node.getBoundingClientRect().top - innerHeight / 2, behavior: 'instant' }));
+  const top = () => foot.evaluate(node => Math.round(node.getBoundingClientRect().top));
+  const before = await top();
+  for (const planned of ['true', 'false']) {
+    await foot.click();
+    await expect(foot).toHaveAttribute('aria-pressed', planned);
+    expect(Math.abs(await top() - before)).toBeLessThanOrEqual(1);
+  }
+});

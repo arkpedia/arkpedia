@@ -54,7 +54,7 @@
 .video-scroller .video-card:hover .video-card-title { color: var(--teal); }
 .video-scroller .video-card-meta {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-faint);
   margin: 0;
 }

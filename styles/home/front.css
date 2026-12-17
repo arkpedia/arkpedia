@@ -86,8 +86,7 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   min-height: calc(100vh - var(--nav-h, 150px) - 12px);
   align-items: start;
 }
-/* The hero panels share a bottom edge; the columns below stack independently.
-   Current farming has its own card so it cannot read as the selected event's drops. */
+/* Panels that share a bottom edge above two columns that stack independently (Endfield's home). */
 .front-hero-row {
   grid-column: 1 / -1;
   display: grid;
@@ -121,6 +120,57 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
 /* The panels' headings are .section-title (shared.css): the site's section heading and
    its --heading-gap. They were --teal, then a copy of the look here at a 12px gap. */
 
+/* A panel's head: its heading, and at the far end one small link to the page the panel
+   summarises (Events → Schedule). The row takes the heading's --heading-gap, so the content
+   starts where it did under a bare heading. Shared with Endfield's home (its _app loads this
+   sheet), where --teal is the signal yellow. The colour's fade is in motion.css. */
+.front-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: var(--heading-gap);
+}
+.front-panel-head > h2 { margin-bottom: 0; }
+.front-panel-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  margin: -2px 0;
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--text-dim);
+  text-decoration: none;
+  text-align: end;
+  /* One line always: where a language runs long, the heading beside it wraps instead. */
+  white-space: nowrap;
+}
+/* A drawn chevron, so it takes the link's ink in every state and theme. */
+.front-panel-link::after {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-right: 2px;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+@media (hover: hover) {
+  .front-panel-link:hover { color: var(--teal); text-decoration: underline; }
+}
+.front-panel-link:focus-visible { color: var(--teal); text-decoration: underline; }
+/* Endfield says it in its own voice: the display face in capitals, spaced like its other
+   labels (the AIC's stencilled plates). Same box, so its heading rows keep their height. */
+:root[data-edition="endfield"] .front-panel-link {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
 /* Events panel (home page's own summary panel -- see also the
    standalone /events pages, a different, fuller listing) */
 /* The event card is a link to the event's page, so it has a control's frame.
@@ -130,7 +180,7 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
    panel's padding (docs/development/ui-primitives.md rules 15 and 17; the art sat 7px in
    and up to 21px under the heading). */
 /* Reserve the tallest slide, as the Community carousel does, without loading hidden art. */
-.front-events-slides { display: grid; min-width: 0; }
+.front-events-slides { display: grid; min-width: 0; position: relative; }
 .front-events-slide { display: grid; grid-area: 1 / 1; grid-template-rows: min-content min-content 1fr; min-width: 0; }
 .front-events-slide:not([data-current]) { visibility: hidden; pointer-events: none; }
 .front-events-main {
@@ -145,18 +195,16 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   text-align: left;
   transition: border-color 0.15s ease;
 }
-.front-events-main:hover { border-color: var(--teal); }
-/* The slot matches the art's own proportion, not a generic banner ratio. Event
-   posters are 1024x328 (3.12:1); in the 16/7 slot they used to arrive through
-   `object-fit: contain`, which painted 748x240 inside a 748x327 box -- 44px of
-   --panel-2 above the poster and 44px below it, on the home page's largest
-   surface, reading as a matte around the art rather than as the art's edge.
-   16/5 (3.2:1) leaves a 9px sliver at each side instead, and the panel keeps one
-   height across slides, which is what the carousel needs. */
+@media (hover: hover) {
+  .front-events-main:hover { border-color: var(--teal); }
+}
+/* The slot is the art's own proportion: event posters are 1024x328 (3.12:1), so the
+   contained picture meets the frame on every side (16/5 left a 9px sliver of --panel-2 at
+   each end), and the panel keeps one height across slides, which the carousel needs. */
 .front-events-poster-wrap {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 5;
+  aspect-ratio: 1024 / 328;
   border-radius: var(--radius);
   overflow: hidden;
   background: var(--panel-2);
@@ -166,7 +214,41 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   place-self: end;
   margin-block-start: 8px;
 }
-.front-event-start-trigger { white-space: nowrap; }
+/* A long translation wraps inside the button instead of running out of the panel. */
+.front-event-start-trigger { max-width: 100%; height: auto; white-space: normal; overflow-wrap: anywhere; }
+/* From 600px the time-zone button sits at the caption's end, beside the name and countdown,
+   instead of on a row of its own; the caption keeps clear of it. Not while a broadcast is
+   among the slides: its regional links take the row under the caption, and every slide has
+   to keep the one height the overlapped slides reserve. */
+@media (min-width: 600px) {
+  .front-events-slides:not(:has(.badge-upcoming, .badge-live)) .front-event-actions {
+    grid-area: 1 / 1;
+    place-self: end;
+    max-width: 35%;
+    z-index: 1;
+    /* The caption's foot: .front-events-main is drawn 7px out past the cell (its 1px edge
+       and 6px padding), so the button ends where the countdown does, inside the hover edge. */
+    margin: 0 0 7px;
+  }
+  .front-events-slides:not(:has(.badge-upcoming, .badge-live)) .front-events-slide:has(.front-event-actions) .front-events-info {
+    padding-inline-end: 38%;
+  }
+}
+
+/* Narrower, the button shares the countdown's line and the name keeps the whole width above. */
+@media (max-width: 599px) {
+  .front-events-slides:not(:has(.badge-upcoming, .badge-live)) .front-event-actions {
+    grid-area: 1 / 1;
+    z-index: 1;
+    max-width: 44%;
+    margin: 0 0 7px;
+  }
+  .front-events-slides:not(:has(.badge-upcoming, .badge-live)) .front-events-slide:has(.front-event-actions) .countdown-timer {
+    align-content: center;
+    min-height: var(--control-h);
+    padding-inline-end: 46%;
+  }
+}
 
 .event-start-dialog { --dialog-w: 1040px; --dialog-top: 16px; margin: auto; }
 .event-start-content { display: flex; flex-direction: column; min-height: 0; gap: 12px; }
@@ -199,63 +281,95 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   flex-direction: column;
   align-items: flex-start;
   margin-top: 8px;
-  gap: 6px;
-}
-.front-events-name {
-  font-weight: 600;
-  font-size: 13px;
-  line-height: 1.4;
-}
-/* On a phone a long name takes three lines ("[Celebration] Critical Phase Transition") where a
-   short one takes one, and a closed event's countdown ("Stages closed · Shop closes in: 6d 23h")
-   two where "Starts in 18d" takes one, so the panel changed height as the carousel turned again
-   (2026-10-28): every slide's name gets exactly two lines, a longer one cut with an ellipsis,
-   and the countdown keeps two lines' room, so the dots keep their place. */
-@media (max-width: 480px) {
-  .front-events-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 2lh; }
-  .front-events-info .countdown-timer { min-height: 2lh; }
-}
-.front-events-dots {
-  display: flex;
-  margin-top: 10px;
-  justify-content: center;
   gap: 4px;
 }
-/* The button is the target and draws nothing; the ::before is the pip. Putting
-   the padding on the button itself wrapped its BORDER around the whole 28px,
-   which is what turned the upcoming state's amber into a big ring. */
-.front-events-dot {
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: none;
+/* The slide's caption is a name in the display face, at the home section heading's 18px
+   (docs/development/ui-primitives.md, "Four heading roles, one voice each": a name never
+   outranks the heading above it). */
+.front-events-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+/* A broadcast's start time: a set line, not the font's own (line-height: normal was 19px in
+   the fallback face and 20px in Inter, so the slides' reserved height, and the tiles under
+   them, moved 1px when the font arrived). */
+.front-events-info > time { line-height: 20px; }
+/* On a phone a long name takes three lines ("[Celebration] Critical Phase Transition"): two at
+   most, a longer one cut with an ellipsis. The slides share one cell as tall as the tallest of
+   them, so the dots keep their place as the carousel turns, and no line is held that none uses. */
+@media (max-width: 480px) {
+  .front-events-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+}
+/* The slides' index (components/schedule/EventsPanel.tsx): a compact row per slide under the
+   poster, at every width -- the slide's name in the display face, its status and dates beside
+   it. They were 75px tiles, which left the banner panel beside them 80px short (2026-12-16).
+   A tile chooses the slide; the poster is the link to the event. Every tile has the same box
+   whether it is chosen or not (the chosen one only changes its border colour, ground and
+   ink), so a pick moves nothing. 12px above leaves the carousel's timer line (4px under the
+   slides) its own gap. */
+.front-events-dots {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  margin-top: 12px;
+  /* Drawn out by the tiles' inset (a 1px edge and 6px of padding), as the poster above is
+     (.front-events-main), so each tile's pip and name start on the panel's content edge under
+     the heading, and the tile's teal edge draws in the panel's padding beside the poster's
+     (docs/development/ui-primitives.md rule 17; the census flagged them 13px in). */
+  margin-inline: -7px;
+}
+button.front-events-dot {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 6px;
+  border: 1px solid transparent;
+  border-top-color: var(--line);
   background: none;
-  display: inline-flex;
+  color: var(--text);
+  display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 12px;
+  text-align: left;
   cursor: pointer;
 }
-/* Like the Community carousel: neutral until selected. Event availability belongs to the
-   countdown and accessible name, so it cannot make an unselected dot look selected. */
+/* Like the Community carousel: a neutral pip until selected. Availability belongs to the
+   status word and the accessible name, so it cannot make an unselected tile look selected.
+   Its fade is MOTION_LEGACY (scripts/audits/audit-motion.mjs). */
 .front-events-dot::before {
   content: '';
+  flex: none;
   box-sizing: border-box;
-  width: 14px;
-  height: 14px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  border: 2px solid transparent;
+  border: 1px solid transparent;
   background: var(--text-dim);
   transition: transform 120ms ease, background-color 120ms ease, border-color 120ms ease;
 }
-.front-events-dot:hover::before,
+@media (hover: hover) {
+  .front-events-dot:hover { border-color: var(--teal); }
+  .front-events-dot:hover::before { background: var(--text); transform: scale(1.15); }
+}
 .front-events-dot.active::before { transform: scale(1.15); }
+.front-events-dot[aria-current="true"] { border-color: var(--teal); background: var(--teal-dim); }
 .front-events-dot[aria-current="true"]::before { background: var(--teal); }
-.front-events-dot:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; border-radius: 50%; }
+.front-events-dot[aria-current="true"] .front-events-dot-title { color: var(--teal); }
+.front-events-dot:focus-visible { border-color: var(--teal); outline: 2px solid var(--teal); outline-offset: 1px; border-radius: var(--radius); }
+/* The name, and its status and dates at the row's end; under the name where they do not fit. */
+.front-events-dot-body { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; min-width: 0; overflow-wrap: anywhere; }
+.front-events-dot-title { font: 700 15px/1.2 var(--font-display); color: var(--text); }
+.front-events-dot-meta { font: 12px/1.35 var(--font-body); font-variant-numeric: tabular-nums; color: var(--text-dim); }
 @media (prefers-reduced-motion: reduce) {
   .front-events-dot::before { transition: none; }
 }
 
 /* Gacha panel */
+/* One panel for a banner whole: its art, the previews that switch it, then its name, its time and
+   its operators. The container is the lineup's, which takes fewer tiles to a row in a narrow one. */
+.front-gacha-panel { container: featured / inline-size; }
 .front-gacha-main {
   display: flex;
   flex-direction: column;
@@ -263,15 +377,12 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
 }
 /* Poster is a <Link>, not a <div> -- needs explicit block display
    since anchors are inline by default. */
-/* Same correction as the events slot: a headhunting banner is 1024x559 (1.83:1),
-   and the 16/7 box painted 366x200 of it inside 458x200 -- 46px of --panel-2 on
-   each side of the home page's second-largest image. 16/9 is the banners' own
-   proportion to within 3%, so the art meets the frame instead of floating in it. */
+/* The banners' own proportion, as the events slot's: a headhunting banner is 1024x559. */
 .front-gacha-poster-wrap {
   display: block;
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 1024 / 559;
   border: 1px solid transparent;
   border-radius: var(--radius);
   overflow: hidden;
@@ -279,7 +390,12 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   background-clip: padding-box; /* the resting border shows nothing (ui-primitives rule 2) */
   transition: border-color 0.15s ease;
 }
-.front-gacha-poster-wrap:hover { border-color: var(--teal); }
+@media (hover: hover) {
+  .front-gacha-poster-wrap:hover { border-color: var(--teal); }
+}
+/* CN's art is wider than the slot (1000x320): the same picture, blurred, fills the bands above
+   and below it. Under Global's art, which fills the slot, it is never seen. */
+.front-gacha-backdrop { position: absolute; inset: -6%; background: center / cover; filter: blur(14px) brightness(0.55); }
 /* No art yet: .art-placeholder (arkpedia-theme.css) over the whole poster box. */
 .front-gacha-art-placeholder { position: absolute; inset: 0; }
 /* The banner's state: .badge-live and .badge-upcoming (arkpedia-theme.css) draw it; this
@@ -301,20 +417,34 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: 4px;
+  margin-top: 12px;
 }
-.front-gacha-name { font-weight: 600; font-size: 13px; }
+/* The banner's name in the Events caption's voice (.front-events-name). The other banners'
+   names share its cell unseen (generated from data-name, so they are in no one's text), and
+   the caption is always as tall as the longest of them. */
+.front-gacha-caption { display: grid; min-width: 0; }
+.front-gacha-name,
+.front-gacha-name-room {
+  grid-area: 1 / 1;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.front-gacha-name-room { visibility: hidden; }
+.front-gacha-name-room::before { content: attr(data-name); }
 .front-gacha-thumbs {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 10px;
+  margin-top: 8px;
 }
 .front-gacha-thumb {
   position: relative;
-  /* Four previews fit even in the narrow desktop column; wider art needs less
-     cropping than the old squares without adding another thumbnail row. */
-  width: min(104px, calc((100% - 18px) / 4));
+  /* Four previews fill a row, the desktop column's too. */
+  width: min(112px, calc((100% - 18px) / 4));
   height: 64px;
   border-radius: var(--radius-control);
   overflow: hidden;
@@ -324,7 +454,12 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   cursor: pointer;
   padding: 0;
 }
-.front-gacha-thumb:hover { border-color: var(--teal); }
+/* Five to a row from five banners, so that rotation stays on one, down to a 390px phone; never
+   under 56px, where the "in 14d" badge would be cut. */
+.front-gacha-thumbs:has(> :nth-child(5)) > .front-gacha-thumb { width: clamp(min(56px, 100%), calc((100% - 24px) / 5), 112px); }
+@media (hover: hover) {
+  .front-gacha-thumb:hover { border-color: var(--teal); }
+}
 .front-gacha-thumb.active { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); }
 /* The thumbnail's state, placed as the poster's is but in its bottom left corner:
    the artwork keeps its size as the state changes. */
@@ -345,13 +480,22 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  width: 60px;
-  font-size: 11px;
+  min-width: 68px;
+  max-width: 88px;
+  /* A quiet chip on the panel: it is not a control, so its edge is --line-soft. */
+  padding: 8px 6px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--panel-2);
   text-align: center;
 }
 .front-material-item span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--text-dim);
 }
 
 /* Live content panel (generic pattern, reused by Community fader
@@ -363,57 +507,104 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   left: 6px;
 }
 
-/* Featured Operators panel -- the selected banner's rate-up operators, at a fixed
-   68px tile, wrapping. The count is the banner's, not a design constant: Standard
-   Pool #178 features five, Orienteering #7 twelve, and an upcoming banner shows
-   whatever was datamined. So the strip must wrap; a single row that shrank every
-   tile to fit turned those twelve into 47px portraits with one-letter names.
-   The last row can therefore be a short one -- that is the cost of a count this
-   variable, not a broken layout. */
-.front-featured-ops-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: -5px -3px 0;
-}
-/* An operator preview button, framed like any control; the portrait's bottom edge is its
-   rarity (.tier-N). */
-.front-featured-op {
-  background: none;
-  font-family: inherit;
-  cursor: pointer;
+/* The selected banner's rate-up operators, as portrait tiles at the foot of its panel. The
+   count is the banner's, not a design constant (an upcoming pool lists three, Joint Operation
+   ten, Orienteering twelve), so the lineup has one height and every lineup fills it with tall
+   portraits, the 6★ ones first and larger: up to six in one row, more with each rarity in rows
+   of its own. A pick moves nothing. */
+.front-featured-lineup { display: flex; flex-direction: column; margin-top: 10px; }
+/* A line between the banner and who is in it. */
+.front-gacha-info:has(+ .front-featured-lineup) { padding-bottom: 10px; border-bottom: 1px solid var(--line-soft); }
+.front-featured-lineup[data-listed] { height: 332px; }
+.front-featured-lineup[data-returning] { height: 428px; }
+/* The note that stands in for a lineup, in the middle of the room the lineups take. */
+.front-featured-note { margin: auto; text-align: center; }
+.front-featured-ops {
+  --gap: 6px;
+  flex: 1;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  width: 68px;
-  padding: 4px 2px 5px;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  font-size: 11px;
-  text-align: center;
-  text-decoration: none;
-  color: var(--text);
-  transition: border-color 0.15s ease, color 0.15s ease;
+  gap: var(--gap);
+  min-height: 0;
 }
-.front-featured-op img {
-  border-radius: var(--radius);
-  background: var(--panel-2);
+/* One rarity's rows. The first rarity's are half as tall again as the others'. */
+.front-featured-rarity {
+  flex: calc(var(--rows) * var(--big)) 1 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: stretch;
+  gap: var(--gap);
+  min-width: 0;
+  min-height: 0;
 }
-.front-featured-op:hover { color: var(--teal); border-color: var(--teal); }
-.front-featured-op-name {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 100%;
+/* A tile's share of its row (--row, from the component); the half pixel keeps rounding from
+   sending the last one to a row of its own. The roster's card (styles/operators/card.css) fills
+   it, and is its own frame. */
+.front-featured-op {
+  --share: var(--row);
+  container: op-tile / size;
+  position: relative;
+  flex: 1 0 calc((100% - (var(--share) - 1) * var(--gap)) / var(--share) - 0.5px);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
-.front-featured-op-rarity { font-size: 10px; }
-
+:root .front-featured-op:is(:hover, :focus-visible) { box-shadow: none; }
+/* A pool past TILE_LINEUP_MAX: plain square icons, the rarity their bottom edge. */
+[data-icons] .front-featured-op { overflow: hidden; border-bottom: 3px solid transparent; border-radius: var(--radius); background: var(--panel-2); background-clip: padding-box; }
+[data-icons] .front-featured-op.tier-6 { border-bottom-color: var(--rarity-6); }
+[data-icons] .front-featured-op.tier-5 { border-bottom-color: var(--rarity-5); }
+[data-icons] .front-featured-op.tier-4 { border-bottom-color: var(--rarity-4); }
+[data-icons] .front-featured-op > img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+/* Fewer to a row in a narrow panel: a phone's, and the desktop column's under about 1250px. */
+@container featured (max-width: 420px) {
+  .front-featured-op { --share: var(--row-narrow); }
+  .front-featured-rarity { flex-grow: calc(var(--rows-narrow) * var(--big)); }
+}
+/* Up to six stand in one row, the first rarity's a third wider: two or three to a row would
+   be squares. A narrow panel has no width for five, so there each rarity keeps its own rows,
+   in a taller lineup. */
+.front-featured-ops:not([data-rows]) { flex-direction: row; justify-content: center; }
+.front-featured-ops:not([data-rows]) > .front-featured-rarity { flex: calc(var(--count) * (1 + (var(--big) - 1) * 0.7)) 1 0; max-width: calc(var(--count) * 200px); }
+@container featured (max-width: 420px) {
+  .front-featured-lineup[data-listed] { height: 470px; }
+  .front-featured-lineup[data-returning] { height: 566px; }
+  .front-featured-ops:not([data-rows], [data-short]) { flex-direction: column; }
+  .front-featured-ops:not([data-rows], [data-short]) > .front-featured-rarity { flex: calc(var(--rows-narrow) * var(--big)) 1 0; max-width: none; }
+}
+/* A tablet's whole width: taller with it, or two rows of wide tiles would be squares. */
+@container featured (min-width: 600px) {
+  .front-featured-lineup[data-listed] { height: 440px; }
+  .front-featured-lineup[data-returning] { height: 536px; }
+}
 /* Community fader panel (right column, under Featured Operators) */
 .front-community-fade-wrap {
+  position: relative;
   margin: -7px -7px 0;
   display: grid;
+}
+/* The timer line of both carousels (components/home/CarouselTimer.tsx): a hairline in the gap
+   between the slides and their dots, as wide as the art, that fills over the time to the next
+   turn. Neutral ink, since teal is for the current thing. Only the fill's motion is in
+   motion.css; at rest it is empty, so under reduced motion nothing is drawn, and a hold hides
+   it in both. Out of the flow, so it takes no room. */
+.front-carousel-timer {
+  position: absolute;
+  inset: calc(100% + 4px) 0 auto;
+  height: 2px;
+  pointer-events: none;
+}
+.front-community-fade-wrap > .front-carousel-timer { inset-inline: 7px; }
+.front-carousel-timer[data-held] { opacity: 0; }
+.front-carousel-timer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--text-bright) 45%, transparent);
+  transform: scaleX(0);
+  transform-origin: left;
 }
 /* All slides share one cell; the hidden ones still hold the panel to the tallest's height. */
 .front-community-slide { grid-area: 1 / 1; min-width: 0; visibility: hidden; }
@@ -430,29 +621,9 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   color: inherit;
   transition: border-color 0.15s ease;
 }
-.front-community-item:hover { border-color: var(--teal); }
-/* Under each card: the way from the home page into the World section that
-   collects the rest. The card itself still opens the stream or the video; this
-   is the second, quieter action, right-aligned so it does not read as a caption
-   of the card's title. Teal because the site's text links are teal. */
-.front-community-more-row {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 4px;
-  padding: 0 8px;
+@media (hover: hover) {
+  .front-community-item:hover { border-color: var(--teal); }
 }
-.front-community-more {
-  /* A standalone link, not prose inside a sentence, so it owes the 24px target
-     floor even at 12px of text. */
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-  font-size: 12px;
-  color: var(--teal);
-  text-decoration: none;
-}
-.front-community-more:hover,
-.front-community-more:focus-visible { text-decoration: underline; }
 .front-community-thumb-wrap {
   position: relative;
   width: 100%;
@@ -461,12 +632,18 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   overflow: hidden;
   background: var(--panel-2);
 }
+/* An offline event has no picture: its frame carries a hairline, so it reads as a card rather
+   than art that failed, with a map pin, the country and what sort of event it is. */
 .front-community-event-thumb {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: var(--panel-2);
+  gap: 6px;
+  border: 1px solid var(--line);
 }
+.front-community-event-pin { color: var(--teal); }
+.front-community-event-kind { font-family: var(--font-body); font-size: 12px; color: var(--text-dim); }
 .front-community-event-country {
   font-family: var(--font-display);
   font-weight: 700;
@@ -475,36 +652,52 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   color: var(--text-bright);
   text-transform: uppercase;
 }
+/* The slide's caption, as the Events and Gacha Banners captions are (.front-events-name). */
 .front-community-title {
-  font-weight: 600;
-  font-size: 13px;
-  margin: 8px 0 2px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  margin: 8px 0 4px;
 }
 .front-community-dots {
   display: flex;
   flex-wrap: wrap;
+  gap: 4px;
   margin-top: 10px;
   justify-content: center;
 }
+/* The Events pip (above), so the page's two carousels share one dot: the button is a
+   28px target that draws nothing; ::before is the dot. */
 .front-community-dot {
-  width: 6px;
-  height: 6px;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.front-community-dot::before {
+  content: '';
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   /* --text-dim, like the events pips: --line measured 1.31:1 on the panel. */
   background: var(--text-dim);
-  /* The dot is a button now (tap to jump to a slide). content-box + padding
-     keeps the visible dot at 6px while growing the tap target to 24px, which
-     is also why the container above no longer needs its own gap. */
-  appearance: none;
-  border: 0;
-  padding: 9px;
-  box-sizing: content-box;
-  background-clip: content-box;
-  cursor: pointer;
 }
-/* Longhand on purpose: the background shorthand would reset background-clip
-   and flood the whole 24px tap pad with teal. */
-.front-community-dot.active { background-color: var(--teal); }
+/* Before the current pip's rule: hovering the current one leaves it teal. */
+@media (hover: hover) {
+  .front-community-dot:hover::before { background: var(--text); }
+}
+.front-community-dot.active::before { transform: scale(1.15); }
+.front-community-dot[aria-current="true"]::before { background: var(--teal); }
+.front-community-dot:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
 
 /* Mobile: one full-page scroller in a specific order, instead of two
    independently-scrolling columns. display: contents removes the
@@ -546,7 +739,6 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   .front-sponsored-panel { order: 2; }
   .front-farmable-panel { order: 3; }
   .front-gacha-panel { order: 4; }
-  .front-featured-ops-panel { order: 5; }
   .front-skins-panel { order: 6; }
   .front-community-panel { order: 7; }
 }
@@ -559,16 +751,18 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   color: inherit;
 }
 /* Secondary rate-ups remain visually separate from the featured lineup. */
-.front-returning-ops { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line-soft); }
-.front-returning-ops h3 { margin: 0 0 4px; }
-.front-returning-note { margin: 0 0 8px; font-size: 11px; line-height: 1.4; }
+.front-returning-ops { display: flex; flex-direction: column; flex: none; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
+.front-returning-ops h3 { margin: 0 0 2px; }
+.front-returning-note { margin: 0 0 6px; font-size: 11px; line-height: 1.4; }
+/* Tall enough for a whole face over a name of two lines. */
+.front-returning-ops .front-featured-ops { flex: none; height: 140px; }
 
 /* Picture cards carry no resting frame: the art already says they can be clicked
    (maintainer, 2026-09-26). Hover draws the teal edge above; keyboard focus does too. */
 .front-events-main:focus-visible, .front-events-main:focus-within,
 .front-gacha-poster-wrap:focus-visible, .front-gacha-poster-wrap:focus-within,
 .front-gacha-thumb:focus-visible,
-.front-featured-op:focus-visible, .front-community-item:focus-visible { border-color: var(--teal); }
+.front-community-item:focus-visible { border-color: var(--teal); }
 
 .front-broadcast-regions {
   grid-area: 2 / 1;

@@ -1,4 +1,4 @@
-import { endfieldOnly } from '@/lib/music/edition';
+import { useEditionHref, usePageEdition } from '@/lib/edition/pageEdition';
 import PageMeta from '@/components/layout/PageMeta';
 import Image, { ContentImg } from '@/components/content/ContentImage';
 import Link from 'next/link';
@@ -15,7 +15,8 @@ import { instrumentalLyricLines } from '@/lib/music/versionTiming';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import { lyricsPath, youtubeWatchUrl } from '@/lib/music/trackId';
 import MusicPlaylists from '@/components/music/MusicPlaylists';
-import MusicGameSetting from '@/components/music/MusicGameSetting';
+import MusicGameChoice from '@/components/music/MusicGameChoice';
+import MusicArrival from '@/components/music/MusicArrival';
 import MusicLibrary from '@/components/music/MusicLibrary';
 import MusicLyrics from '@/components/music/MusicLyrics';
 import MusicNav from '@/components/music/MusicNav';
@@ -93,7 +94,7 @@ export default function MusicPage({ songLookup }: Props) {
   const text = useSiteText(MUSIC_TEXT);
   const contentUrl = useContentUrl();
   const {
-    ready, starting,
+    ready,
     title,
     videoId,
     isPlaying, engineKind, buffering, volume,
@@ -103,6 +104,8 @@ export default function MusicPage({ songLookup }: Props) {
     nowPlayingArtist,
   } = useMusicPlayer();
   const router = useRouter();
+  const edition = usePageEdition();
+  const pageHref = useEditionHref();
   const [musicMenuOpen, setMusicMenuOpen] = useState(false);
 
   // The YouTube player otherwise only starts initializing on an
@@ -126,8 +129,13 @@ export default function MusicPage({ songLookup }: Props) {
   const view: 'player' | 'library' = viewParam === 'queue'
     ? router.query.scope || router.query.playlist ? 'library' : 'player'
     : viewParam === 'player' || viewParam === 'library' ? viewParam : initialView;
+  // An arrival with ?game= is MusicArrival's to rewrite, view=queue included: two replaces in one
+  // commit would race, and the later one, from the address before, would put ?game= back. The
+  // live hash, not asPath's: MusicArrival takes a hand-over fragment out with replaceState.
   useEffect(() => {
-    if (router.isReady && router.query.view === 'queue') void router.replace(queuePanelHref(router), undefined, { shallow: true, scroll: false });
+    if (router.isReady && router.query.view === 'queue' && router.query.game === undefined) {
+      void router.replace(queuePanelHref(router, true, window.location.hash.slice(1)), undefined, { shallow: true, scroll: false });
+    }
   }, [router]);
   const [loadedLyrics, setLoadedLyrics] = useState<{ url: string; lines: LyricLine[] } | null>(null);
 
@@ -198,7 +206,7 @@ export default function MusicPage({ songLookup }: Props) {
     const artists = role.toLowerCase() === 'artist' ? creditedArtists(credits.join(', ')) : [];
     const names = artists.length ? artists : credits;
     return names.map((name, i) => <span key={name}>{i > 0 && ', '}{artistNames.has(artistKey(name))
-      ? <Link href={{ pathname: '/music/discover', query: { facet: 'artist:' + name, from: 'player' } }}>{name}</Link> : name}</span>);
+      ? <Link href={{ pathname: pageHref('/music/discover'), query: { facet: 'artist:' + name, from: 'player' } }}>{name}</Link> : name}</span>);
   }
   const lyricTrackId = lyricDetail?.lyricTrackId ?? lyricDetail?.videoId ?? videoId;
   const lyricUrl = hasLyrics ? contentUrl(lyricsPath(lyricTrackId)) : '';
@@ -242,13 +250,14 @@ export default function MusicPage({ songLookup }: Props) {
 
   return (
     <>
-      <PageMeta title={text('page.title', { view: text(view === 'library' ? 'source.library' : 'queue.nowPlaying') })} fullTitle={endfieldOnly ? 'Music | Endfield | Arkpedia' : undefined}
-        description={text(endfieldOnly ? 'page.endfieldDescription' : 'page.description')}
-        path={endfieldOnly ? undefined : '/music'} />
+      <PageMeta title={text('page.title', { view: text(view === 'library' ? 'source.library' : 'queue.nowPlaying') })}
+        description={text(edition === 'endfield' ? 'page.descriptionEndfield' : 'page.description')}
+        path={pageHref('/music')} />
 
+      <MusicArrival />
       <MusicHeader current={view} favourites={router.query.scope === 'favorites'} open={musicMenuOpen} onOpen={() => setMusicMenuOpen(value => !value)} />
-      <main id={endfieldOnly ? "main" : undefined} className="music-player-page" data-lyrics-expanded={lyricsExpanded || undefined}>
-        <MusicNav current={view} open={musicMenuOpen} onOpenChange={setMusicMenuOpen}>{returnFocus => <><MusicPlaylists songs={songLookup} onClose={returnFocus} />{!endfieldOnly && <div className="music-nav-settings" onChange={() => setMusicMenuOpen(false)}><MusicGameSetting /></div>}</>}</MusicNav>
+      <main className="music-player-page" data-lyrics-expanded={lyricsExpanded || undefined}>
+        <MusicNav current={view} open={musicMenuOpen} onOpenChange={setMusicMenuOpen}>{returnFocus => <><MusicPlaylists songs={songLookup} onClose={returnFocus} /><div className="music-nav-settings"><MusicGameChoice caption onChosen={() => setMusicMenuOpen(false)} /></div></>}</MusicNav>
         <div className="music-workspace-content">
         {view === 'player' && <h2 className="section-title music-workspace-title">{text('queue.nowPlaying')}</h2>}
         <div className="visually-hidden" aria-live="polite">
@@ -266,15 +275,15 @@ export default function MusicPage({ songLookup }: Props) {
             <div className="music-now-playing-details">
             <div className="music-now-playing-cover-col">
               <div className="music-now-playing-cover">
-                {nowPlayingCover && (endfieldOnly || isDirectImage(nowPlayingCover)) ? (
-                  <ContentImg alreadyPinned={endfieldOnly} src={nowPlayingCover} alt={currentDetail?.albumName || currentTrack?.album || title} className="music-now-playing-cover-img" />
+                {nowPlayingCover && isDirectImage(nowPlayingCover) ? (
+                  <ContentImg src={nowPlayingCover} alt={currentDetail?.albumName || currentTrack?.album || title} className="music-now-playing-cover-img" />
                 ) : nowPlayingCover ? (
                   <Image src={nowPlayingCover} alt={currentDetail?.albumName || currentTrack?.album || title} fill sizes="280px" style={{ objectFit: 'cover' }} />
                 ) : (
                   <span className="music-now-playing-cover-fallback">♪</span>
                 )}
               </div>
-              {watchUrl && <a className="music-watch-link" href={watchUrl} target="_blank" rel="noreferrer">{text(endfieldOnly ? 'page.youTube' : 'page.watchOnYouTube')} <ExternalLinkIcon /></a>}
+              {watchUrl && <a className="music-watch-link" href={watchUrl} target="_blank" rel="noreferrer">{text('page.watchOnYouTube')} <ExternalLinkIcon /></a>}
 
             </div>
 
@@ -282,12 +291,12 @@ export default function MusicPage({ songLookup }: Props) {
               <div className="music-now-playing-title-row">
                 <h2>
                   <span className={titleFading ? 'music-crossfade-text fading' : 'music-crossfade-text'}>
-                    {ready || (endfieldOnly && !starting) ? nowPlayingName : text('transport.loading')}
+                    {ready ? nowPlayingName : text('transport.loading')}
                   </span>
                 </h2>
               </div>
-              {albumName && <div className="music-detail-reference">{withSlots(text('page.album', { album: slot('album') }), { album: <Link href={fromNowPlaying(albumHref)}>{albumName}</Link> })}</div>}
-              {queueSource && queueSource.href !== albumHref && <div className="music-detail-reference">{withSlots(text('source.playingFrom', { source: slot('source') }), { source: <Link href={fromNowPlaying(queueSource.href)}>{sourceName(queueSource, text)}</Link> })}</div>}
+              {albumName && <div className="music-detail-reference">{withSlots(text('page.album', { album: slot('album') }), { album: <Link href={pageHref(fromNowPlaying(albumHref))}>{albumName}</Link> })}</div>}
+              {queueSource && queueSource.href !== albumHref && <div className="music-detail-reference">{withSlots(text('source.playingFrom', { source: slot('source') }), { source: <Link href={pageHref(fromNowPlaying(queueSource.href))}>{sourceName(queueSource, text)}</Link> })}</div>}
               <div className="music-now-playing-credits">
                 {currentDetail?.credits && currentDetail.credits.length > 0 ? (
                   currentDetail.credits.map((c) => (
@@ -315,7 +324,7 @@ export default function MusicPage({ songLookup }: Props) {
 
             </div>
 
-            {videoId && (!endfieldOnly || hasLyrics) && <div ref={lyricsAndWaveRef} className="music-lyrics-and-wave">
+            {videoId && <div ref={lyricsAndWaveRef} className="music-lyrics-and-wave">
               <div className="music-lyrics-space" aria-hidden={!hasLyrics || undefined}>
                 {hasLyrics && <MusicLyrics lyrics={lyrics} loading={!rawLyrics} shown={view === 'player'} expanded={lyricsExpanded} playing={isPlaying && !buffering} />}
               </div>

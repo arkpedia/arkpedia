@@ -1,12 +1,7 @@
-// Build-time only. Publish exactly the same rows the Arkpedia player reads.
+// Build-time only: the Endfield albums the home page's Music panel and the search show
+// (lib/search.ts), and whose covers stage-assets.mjs bundles. Their songs play in the one Sound
+// Archive on www since 2026-12-15; this site publishes no music catalogue of its own.
 import albums from '@/data/endfield-albums.json';
-import { catalogueAlbums, songsFromAlbums } from '@/lib/music/albumsData';
-import type { SongModalLookupEntry } from '@/lib/music/albumsDataServer';
-import { projectMusicCatalogue } from '@/lib/music/musicCatalogue';
+import { catalogueAlbums } from '@/lib/music/albumsData';
 
 export const endfieldAlbums = catalogueAlbums([], albums);
-const songs = songsFromAlbums(endfieldAlbums);
-export const musicCatalogue = projectMusicCatalogue(songs);
-export const songLookup: SongModalLookupEntry[] = songs.map(({ videoId, title, albumId, albumName, coverPath, credits }) => ({
-  videoId, title, albumId, albumName, coverPath, credits, hasLyrics: false,
-}));

@@ -28,6 +28,7 @@ import { SiteTextContext, useSiteText } from '@/lib/i18n/useSiteText';
 import { MatrixBoard, MatrixHub } from '@/components/matrix/MatrixWorkspace';
 import { MATRIX_TEXT } from '@/components/matrix/strings';
 import styles from './Battleplan.module.css';
+import { holdInView } from '@/lib/nav/holdInView';
 
 const RISK_CATEGORIES = 'ccb-risk-categories';
 const riskSection = (id: string) => `ccb-risk-${id}`;
@@ -60,9 +61,12 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
     setTeamOperators(next);
   }, []);
   useEffect(() => {
-    if (window.location.hash !== '#ccb-squad') return;
-    squad.current?.scrollIntoView();
-    squad.current?.focus({ preventScroll: true });
+    const target = squad.current;
+    if (window.location.hash !== '#ccb-squad' || !target) return;
+    target.scrollIntoView();
+    target.focus({ preventScroll: true });
+    // The stage's map player and the enemies' art arrive above the squad after this jump.
+    return holdInView(target);
   }, []);
   useEffect(() => {
     const ids = matrixMode

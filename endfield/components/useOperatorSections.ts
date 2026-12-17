@@ -1,5 +1,6 @@
 import { useRouter } from 'next/router';
 import { useCallback, useRef, useState } from 'react';
+import { markLanded } from '@/lib/ui/landed';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { operatorPath } from '../lib/operators';
 import { isOperatorSection } from '@/lib/operators/operatorHref';
@@ -17,6 +18,13 @@ function requestedSection(path: string) {
   return url.hash.slice(1) || url.searchParams.get('skill');
 }
 
+/** The landing ring (lib/ui/landed.ts) on the section the reader asked for: for an ability,
+ *  the section holding it (the article has no border or padding, so a ring on it would sit
+ *  on its text); none for the artwork. */
+function land(target: HTMLElement | null) {
+  markLanded(target?.closest<HTMLElement>('[data-operator-section]') ?? null);
+}
+
 // Keep Arkpedia’s #section URLs, plus the roster's existing ?skill= links to individual abilities.
 export function useOperatorSections(name: string) {
   const router = useRouter();
@@ -26,7 +34,7 @@ export function useOperatorSections(name: string) {
   const show = useCallback((key: string, focus: boolean) => {
     const area = reading.current, bar = header.current;
     const target = document.getElementById(key === 'artwork' ? 'operator-art' : 'operator-' + key);
-    if (!area || !bar || !target || !(key === 'artwork' || area.contains(target))) return;
+    if (!area || !bar || !target || !(key === 'artwork' || area.contains(target))) return null;
     if (focus) target.focus({ preventScroll: true });
     if (key === 'artwork') {
       area.scrollTop = 0;
@@ -37,20 +45,34 @@ export function useOperatorSections(name: string) {
       window.scrollBy(0, target.getBoundingClientRect().top - mobileInset(bar) - 12);
     }
     setActive(key);
+    return target;
   }, []);
+  /* The landing ring once per operator for a #section or ?skill= arrival (the page is not
+     remounted when the search swaps operators), then only from jump(): its own
+     router.replace re-runs the arrival effect, which must not ring the box twice. This
+     names the operator whose arrival is done. */
+  const arrived = useRef<string | null>(null);
 
   useClientLayoutEffect(() => {
     if (!router.isReady) return;
     const key = requestedSection(router.asPath);
-    if (!key) return;
+    if (!key) {
+      arrived.current = name;
+      return;
+    }
     // The skill descriptions above the target can reflow when the local font loads.
     // Align once the type is measured, including on a direct mobile visit.
     let cancelled = false;
     const frame = requestAnimationFrame(() => {
-      void document.fonts.ready.then(() => { if (!cancelled) show(key, false); });
+      void document.fonts.ready.then(() => {
+        if (cancelled) return;
+        const target = show(key, false);
+        if (arrived.current !== name) land(target);
+        arrived.current = name;
+      });
     });
     return () => { cancelled = true; cancelAnimationFrame(frame); };
-  }, [router.isReady, router.asPath, show]);
+  }, [router.isReady, router.asPath, show, name]);
 
   useClientLayoutEffect(() => {
     const area = reading.current, bar = header.current;
@@ -63,8 +85,16 @@ export function useOperatorSections(name: string) {
       const desktop = getComputedStyle(area).overflowY === 'auto';
       const top = desktop ? area.getBoundingClientRect().top : mobileInset(bar);
       let current = desktop ? 'overview' : 'artwork';
+      // Scrolled to the very end, the last sections can never reach the top line: a short one
+      // there (voice lines searched down to one) would leave the one above it current, and the
+      // search's operator pick would then open that one. At the end, the last section begun in
+      // view is current.
+      const scrolled = desktop ? area.scrollTop : window.scrollY;
+      const end = scrolled > 0 && (desktop ? area.scrollTop + area.clientHeight >= area.scrollHeight - 2
+        : window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2);
+      const line = end ? (desktop ? area.getBoundingClientRect().bottom : window.innerHeight) - 30 : top + 30;
       for (const section of sections) {
-        if (section.getBoundingClientRect().top > top + 30) break;
+        if (section.getBoundingClientRect().top > line) break;
         current = section.dataset.operatorSection ?? section.dataset.skill ?? current;
       }
       setActive(current);
@@ -89,7 +119,8 @@ export function useOperatorSections(name: string) {
   }, [name]);
 
   function jump(key: string) {
-    show(key, true);
+    arrived.current = name;
+    land(show(key, true));
     const path = operatorPath(name);
     const suffix = SKILL_KINDS.some(kind => kind === key) ? `?skill=${key}` : `#${key}`;
     if (router.asPath !== path + suffix) void router.replace(path + suffix, undefined, { shallow: true, scroll: false });

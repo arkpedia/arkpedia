@@ -66,7 +66,7 @@
   justify-items: start;
   margin-bottom: 2px;
   color: var(--scrim-ink-dim);
-  font: 10px/1.35 var(--font-mono);
+  font: 11px/1.35 var(--font-body);
 }
 .gacha-composite-support { display: grid; grid-auto-rows: 1fr; border-inline-start: 1px solid var(--line-soft); }
 .gacha-composite-support-item {
@@ -79,7 +79,7 @@
 }
 .gacha-composite-support-item + .gacha-composite-support-item { border-top: 1px solid var(--line-soft); }
 .gacha-composite-support-art { position: relative; align-self: stretch; min-height: 44px; }
-.gacha-composite-shop { color: var(--amber); font: 10px/1.35 var(--font-mono); }
+.gacha-composite-shop { color: var(--amber); font: 11px/1.35 var(--font-body); }
 .gacha-composite-thumb { position: absolute; inset: 0; display: flex; justify-content: center; }
 .gacha-composite-thumb > span { position: relative; flex: 1 1 0; }
 .gacha-composite-thumb img { object-fit: cover; object-position: center 24%; }
@@ -103,11 +103,13 @@
 .gacha-pity-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
-  gap: 10px 16px;
+  gap: 10px 29px;
   margin-bottom: 12px;
   padding: 10px 14px;
+  overflow: clip;
 }
 .gacha-pity-stat {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -115,20 +117,36 @@
   min-height: 42px;
   gap: 2px;
 }
+/* A hairline in the middle of the gap before each stat; before the first of a row it falls on
+   the panel's clipped edge, so the line needs no count of what fits on a row. */
+.gacha-pity-stat::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -15px;
+  border-inline-start: 1px solid var(--line-soft);
+}
 .gacha-pity-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--text-faint);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  /* A set height, so a label with a ★ from another font stands level with its neighbours. */
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  color: var(--text-dim);
   text-transform: uppercase;
 }
 .gacha-pity-value {
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 18px;
-  color: var(--teal);
+  color: var(--text-bright);
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
+/* A guarantee in force, pulls into the soft pity, and a count not begun or already spent. */
+.gacha-pity-value.is-active { color: var(--teal); }
+.gacha-pity-value.is-warn { color: var(--amber); }
+.gacha-pity-value.is-muted { color: var(--text-dim); }
 
 .gacha-stats-rates {
   display: grid;
@@ -161,6 +179,7 @@
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
+.gacha-rarity-stat + .gacha-rarity-stat { padding-inline-start: 10px; border-inline-start: 1px solid var(--line-soft); }
 .gacha-rarity-label { color: var(--text-dim); font-size: 11px; }
 .gacha-rarity-label small { font-size: 11px; }
 .gacha-rarity-count { color: var(--text); font-size: 18px; line-height: 1; }
@@ -175,19 +194,24 @@
   font: 700 15px var(--font-display);
   letter-spacing: 0.05em;
   cursor: pointer;
-  transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
-/* Reset throws the session away: the site's destructive colour, not amber. */
-.gacha-action-reset { border-color: var(--danger); background: var(--danger-dim); color: var(--danger); }
+/* Reset throws the session away: the site's destructive colour, not amber. Its words take a
+   fifth of the bright ink, as every word on its own tint does, to stay 4.5:1 against it. */
+.gacha-action-reset { border-color: var(--danger); background: var(--danger-dim); color: color-mix(in srgb, var(--danger) 80%, var(--text-bright)); }
 .gacha-action-ten { background: var(--teal); color: var(--bg); }
 .gacha-action-ten:is(:hover, :focus-visible, :active) { color: var(--bg); }
-.gacha-action:hover { box-shadow: 0 0 0 2px var(--teal); transform: translateY(-1px); }
-.gacha-action-reset:hover { box-shadow: 0 0 0 2px var(--danger); }
+/* Hover only where a pointer hovers: a tap on a phone left x10 raised and ringed. */
+@media (hover: hover) {
+  .gacha-action:hover { box-shadow: 0 0 0 2px var(--teal); transform: translateY(-1px); }
+  .gacha-action-reset:hover { box-shadow: 0 0 0 2px var(--danger); }
+}
 .gacha-action:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 /* A banner the simulator cannot pull yet (its lineup is pending): the buttons keep
    their place and size, so choosing it moves nothing on the page. */
 .gacha-action:disabled { opacity: 0.45; cursor: not-allowed; }
-.gacha-action:disabled:hover { box-shadow: none; transform: none; }
+@media (hover: hover) {
+  .gacha-action:disabled:hover { box-shadow: none; transform: none; }
+}
 @media (max-width: 760px) {
   .gacha-stats-rates { grid-template-columns: minmax(0, 1fr); }
   .gacha-pull-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -195,7 +219,9 @@
 }
 @media (max-width: 600px) {
   .gacha-pity-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 10px; }
-  .gacha-pity-stat { min-height: 44px; }
+  /* Two to a row: the figures share a line even where one label wraps. */
+  .gacha-pity-stat { min-height: 44px; justify-content: space-between; }
+  .gacha-pity-stat::before { content: none; }
 }
 
 .gacha-pull-grid {
@@ -215,7 +241,9 @@
   overflow: hidden;
   transition: filter 0.15s ease, transform 0.15s ease;
 }
-.gacha-pull-tile:hover { filter: brightness(1.2); transform: translateY(-2px); }
+@media (hover: hover) {
+  .gacha-pull-tile:hover { filter: brightness(1.2); transform: translateY(-2px); }
+}
 .gacha-pull-tile:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
 /* Rarity from the --rarity-N tokens, which carry their own light values: this was a
    palette of its own (amber, #F5D547, #8A7EF8, white) with light overrides. */
@@ -223,7 +251,9 @@
 /* Before the first pull, Latest pull holds ten empty frames of the same size, so a
    Reset never takes the section away from under the reader. */
 .gacha-pull-tile.gacha-pull-tile-empty { border-style: dashed; border-color: var(--line); background: transparent; cursor: default; }
-.gacha-pull-tile.gacha-pull-tile-empty:hover { filter: none; transform: none; }
+@media (hover: hover) {
+  .gacha-pull-tile.gacha-pull-tile-empty:hover { filter: none; transform: none; }
+}
 /* The rarity halo follows the portrait frame and only appears on the latest pull. */
 .gacha-pull-grid .gacha-pull-tile:is(.pull-six, .pull-five) {
   position: relative;
@@ -251,43 +281,29 @@
     0 0 5px 1px var(--halo-core),
     0 0 15px 4px var(--halo-glow);
   pointer-events: none;
-  animation: gachaHaloReveal 1.5s ease-out 0.3s both;
+  /* At rest, and the whole time under reduced motion; motion.css's reveal ends here. */
+  opacity: 0.7;
 }
-@keyframes gachaHaloReveal {
-  0% { opacity: 0; transform: scale(0.94); }
-  35% { opacity: 1; transform: scale(1.02); }
-  100% { opacity: 0.7; transform: scale(1); }
+/* The portrait's face (PullIcon): its own box, the tile's content box, so the latest pull's
+   reveal (motion.css, "gacha headhunt") can cut it on a slant and run a glint across it
+   without touching the <img> or the tile's halo. */
+.gacha-pull-face {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius);
 }
-@keyframes gachaPullSlideFromBottom {
-  from {
-    transform: translateY(18px);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-@keyframes gachaPullSlideFromTop {
-  from {
-    transform: translateY(-18px);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-.gacha-pull-slide-bottom {
-  animation: gachaPullSlideFromBottom 0.4s ease-out both;
-}
-.gacha-pull-slide-top {
-  animation: gachaPullSlideFromTop 0.4s ease-out both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .gacha-pull-grid .gacha-pull-tile { animation: none; }
-  /* The tutorial's pull cards take the same slides (pages/gacha-simulator.tsx TutorialPullCard).
-     Their stop was in shared.css, which loads first, so they slid in anyway (r11 quiet
-     polish; audit:styles motionScope). */
-  .gacha-pull-slide-bottom,
-  .gacha-pull-slide-top { animation: none; }
-  .gacha-pull-grid .gacha-pull-tile:is(.pull-six, .pull-five)::before { animation: none; opacity: 0.7; }
+/* A 5- or 6-star's glint, a slanted strip of its rarity's colour; unseen at rest. */
+.gacha-pull-grid .gacha-pull-tile:is(.pull-six, .pull-five) .gacha-pull-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent 30%, color-mix(in srgb, var(--halo-edge) 55%, transparent) 50%, transparent 70%);
+  transform: translateX(-120%) skewX(-18deg);
 }
 .gacha-pull-icon {
   width: 100%;
@@ -315,6 +331,9 @@
   font-family: var(--font-display);
   text-transform: uppercase;
 }
+/* One ▸ that turns to point down when the history is open, like .enemy-flavour-drop. */
+.gacha-history-arrow { display: inline-block; }
+.gacha-history-toggle[aria-expanded="true"] .gacha-history-arrow { transform: rotate(90deg); }
 .gacha-history-list {
   max-height: 360px;
   overflow-y: auto;
@@ -384,9 +403,9 @@
 .gacha-preview-ability-section .gacha-preview-meta { line-height: 1.45; }
 .gacha-preview-skill-facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
 .gacha-preview-skill-fact { display: inline-flex; align-items: center; min-height: 24px; padding: 3px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--text-dim); font: 11px var(--font-mono); line-height: 1.3; }
-.gacha-preview-skill-fact.auto { border-color: color-mix(in srgb, var(--teal) 55%, transparent); background: var(--teal-dim); color: var(--teal); }
-.gacha-preview-skill-fact.amber { border-color: color-mix(in srgb, var(--amber) 60%, transparent); background: color-mix(in srgb, var(--amber) 15%, transparent); color: var(--amber); }
-.gacha-preview-skill-fact.sp { border-color: color-mix(in srgb, var(--cat-blue) 55%, transparent); background: color-mix(in srgb, var(--cat-blue) 12%, transparent); color: var(--cat-blue); }
+.gacha-preview-skill-fact.auto { border-color: color-mix(in srgb, var(--teal) 55%, transparent); background: var(--teal-dim); color: color-mix(in srgb, var(--teal) 80%, var(--text-bright)); }
+.gacha-preview-skill-fact.amber { border-color: color-mix(in srgb, var(--amber) 60%, transparent); background: color-mix(in srgb, var(--amber) 15%, transparent); color: color-mix(in srgb, var(--amber) 80%, var(--text-bright)); }
+.gacha-preview-skill-fact.sp { border-color: color-mix(in srgb, var(--cat-blue) 55%, transparent); background: color-mix(in srgb, var(--cat-blue) 12%, transparent); color: color-mix(in srgb, var(--cat-blue) 80%, var(--text-bright)); }
 .gacha-preview-base-skills { display: grid; }
 .gacha-preview-base-skill { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; }
 .gacha-preview-base-skill + .gacha-preview-base-skill { border-top: 1px solid var(--line); }
@@ -457,10 +476,14 @@
   align-items: flex-start;
 }
 .gacha-banner-sidebar {
-  flex: 0 0 260px;
+  flex: 0 0 270px;
+  box-sizing: border-box;
   height: min(64vh, 650px);
   overflow-y: auto;
-  padding: 10px;
+  /* No frame: the cards stand on the column's own edge. The 5px is room for a card's lift and
+     its shadow (motion.spec.ts). */
+  padding: 5px;
+  margin: -5px;
   scrollbar-width: thin;
 }
 .gacha-banner-sidebar:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
@@ -491,6 +514,8 @@
   text-align: left;
 }
 .gacha-banner-sidebar-item:hover, .gacha-banner-sidebar-item:focus-visible { border-color: var(--teal); }
+/* Inside the card: the column clips what is drawn past it. */
+.gacha-banner-sidebar-item:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
 /* .badge-live (arkpedia-theme.css) draws it; this only places it. */
 .gacha-banner-sidebar-live-badge {
   position: absolute;
@@ -551,8 +576,9 @@
    so the first pair never applied at any point. */
 .gacha-banner-sidebar-name {
   font-family: var(--font-display);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   line-height: 1.25;
   white-space: normal;
   display: -webkit-box;
@@ -562,13 +588,15 @@
 }
 .gacha-banner-sidebar-date {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  letter-spacing: 0;
   color: var(--text-dim);
 }
 .gacha-banner-sidebar-item.active {
   border-color: var(--teal);
   background: var(--teal-dim);
 }
+.gacha-banner-sidebar-item.active .gacha-banner-sidebar-name { color: var(--teal); }
 
 .gacha-main-col {
   flex: 1;
@@ -631,7 +659,7 @@
 /* The rate in the chip's rarity colour: it was teal on every chip, 5-star included. */
 .gacha-featured-percent {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-dim);
 }
 .gacha-featured-chip-6 .gacha-featured-percent { color: var(--rarity-6); }
@@ -641,7 +669,7 @@
    subject is the rate above it. */
 .gacha-featured-count {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-dim);
 }
 
@@ -671,7 +699,7 @@
   opacity: 0.7;
 }
 .gacha-owned-tag {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--danger);
 }
@@ -699,7 +727,7 @@
   padding: 8px 16px;
   border-radius: var(--radius-control);
   border: 1px solid var(--amber);
-  background: linear-gradient(135deg, rgba(245, 166, 35, 0.16), transparent);
+  background: color-mix(in srgb, var(--amber) 14%, transparent);
   color: var(--amber);
   font-family: var(--font-display);
   font-weight: 700;
@@ -710,8 +738,7 @@
   transition: box-shadow 0.2s ease, background 0.2s ease;
 }
 .gacha-spark-store-btn:hover {
-  background: linear-gradient(135deg, rgba(245, 166, 35, 0.28), rgba(245, 166, 35, 0.05));
-  box-shadow: 0 0 14px rgba(245, 166, 35, 0.35);
+  background: color-mix(in srgb, var(--amber) 24%, transparent);
 }
 .gacha-spark-store-modal {
   max-width: 560px;

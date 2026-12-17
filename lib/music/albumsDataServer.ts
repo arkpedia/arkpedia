@@ -277,7 +277,7 @@ export function writeLyricsFilesToPublic(): void {
 // artist browse lists.
 export interface DiscoverSong {
   videoId: string;
-  /** Present only for an Endfield song: the page hides it while Endfield music is off. */
+  /** Present only for an Endfield song: the page hides it when the reader's game choice is Arknights. */
   game?: 'endfield';
   title: string;
   altTitle: string | null;

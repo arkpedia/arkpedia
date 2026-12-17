@@ -1,4 +1,5 @@
-/* The Endfield document owns its palette, including menus and dialogs in portals.
+/* Read by both sites: the Endfield export, and the main app for its pages under /endfield.
+   The Endfield document owns its palette, including menus and dialogs in portals.
    The shared controls consume the existing action tokens in both editions. */
 :root[data-edition="endfield"] {
   --ef-yellow: #ffed13;
@@ -8,6 +9,9 @@
   --panel-2: #2b2c2f;
   --well: #17181a;
   --panel-dim: #1e1f21;
+  /* A picture's plate where the card stands on the page itself, apart from --bg in each theme
+     (the light --panel-2 is within 1.03:1 of it). */
+  --page-plate: var(--panel-2);
   --line: rgb(255 255 250 / 17%);
   --line-soft: rgb(255 255 250 / 9%);
   --card-border: rgb(255 255 250 / 24%);
@@ -28,6 +32,23 @@
   --scrim-ink-bright: #fcfcf8;
   --scrim-teal: var(--ef-yellow);
   --scrim-teal-dim: color-mix(in srgb, var(--ef-yellow) 14%, transparent);
+  /* The game's list card (components/GameCard.tsx); the light theme has the game's own pale one. */
+  --ef-card-paper: #242529;
+  --ef-card-ground: #4a4b50;
+  --ef-card-ground-2: #303136;
+  --ef-card-ink: #f4f4f0;
+  --ef-card-faint: #5d5e64;
+  --ef-card-mark: #141517;
+  --ef-card-frame: #fdf3b4;
+  --ef-card-6: #ff7203;
+  --ef-card-5: #fcb90a;
+  --ef-card-4: #a06be0;
+  --ef-card-3: #3fa9dd;
+  --ef-physical: #85857f;
+  --ef-heat: #ee5a35;
+  --ef-electric: #eab000;
+  --ef-cryo: #1fb9b8;
+  --ef-nature: #86a92c;
   --panel-grad: var(--panel);
   --row-grad: var(--panel-2);
   --row-grad-hi: #35363a;
@@ -41,10 +62,13 @@
   --panel-2: #ebebe6;
   --well: #e7e7e1;
   --panel-dim: #e4e4df;
+  --page-plate: var(--panel);
   --line: rgb(25 25 18 / 19%);
   --line-soft: rgb(25 25 18 / 11%);
   --card-border: rgb(25 25 18 / 24%);
   --control-border: rgb(25 25 18 / 44%);
+  /* Panels are flat plates here: Arkpedia's light shadow was deepened (2026-12-16), this one was not. */
+  --shadow-panel: 0 1px 2px rgb(16 28 38 / 5%), 0 8px 22px -14px rgb(16 28 38 / 20%);
   --text: #272823;
   --text-bright: #151611;
   --text-dim: #51524b;
@@ -52,6 +76,13 @@
   --teal: #685200;
   --teal-dim: color-mix(in srgb, var(--ef-yellow) 34%, transparent);
   --row-grad-hi: #fffff9;
+  --ef-card-paper: #fbfbf9;
+  --ef-card-ground: #ebebe8;
+  --ef-card-ground-2: #c9c9c5;
+  --ef-card-ink: #2c2c2a;
+  --ef-card-faint: #b9b9b4;
+  --ef-card-mark: #2c2c2a;
+  --ef-card-frame: #d8ae00;
   --rarity-6: #a54005;
   --rarity-5: #7b5700;
   --rarity-4: #764084;
@@ -59,3 +90,32 @@
 }
 
 :root[data-edition="endfield"] ::selection { color: var(--ef-ink); background: var(--ef-yellow); }
+
+[data-edition="endfield"] .page-header h1 { color: var(--text-bright); }
+[data-edition="endfield"] .page-header .eyebrow { color: var(--teal); }
+
+[data-edition="endfield"] .filter-chip:is([aria-pressed="true"], [aria-checked="true"], .active) {
+  color: var(--ef-ink);
+  background: var(--ef-yellow);
+  border-color: var(--ef-ink);
+}
+[data-edition="endfield"] .primary { border-color: var(--ef-ink); }
+:root[data-edition="endfield"] .hint a:hover { color: var(--text-bright); }
+
+@media (max-width: 375px) {
+  [data-edition="endfield"] .page-header-trail { gap: 6px; }
+  [data-edition="endfield"] .page-header-trail .eyebrow { letter-spacing: .05em; }
+}
+
+/* A list's card is its own frame, with its selection frame outside it (components/GameCard.tsx). */
+:root[data-edition="endfield"] .roster-card:has(> [data-ef-card]) { overflow: visible; border: 0; background: none; box-shadow: none; }
+:root[data-edition="endfield"] .roster-card > [data-ef-card] ~ .hint { margin: 6px 2px 0; }
+/* About the pictures' own size, so they stay sharp; a phone takes three across, as the game does. */
+:root[data-edition="endfield"] .roster-grid:has(> .roster-card > [data-ef-card]) { grid-template-columns: repeat(auto-fill, minmax(134px, 1fr)); gap: 16px 14px; }
+@media (max-width: 640px) {
+  :root[data-edition="endfield"] .roster-grid:has(> .roster-card > [data-ef-card]) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; }
+}
+/* Three across would leave no line for "Endministrator". */
+@media (max-width: 370px) {
+  :root[data-edition="endfield"] .roster-grid:has(> .roster-card > [data-ef-card]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

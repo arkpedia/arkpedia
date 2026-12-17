@@ -1,12 +1,18 @@
-import { useEffect, useId, type ReactNode } from 'react';
+import { useEffect, useId, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useAnchoredPopover } from './useAnchoredPopover';
 
+/** Site Settings, on Arkpedia and Endfield: its rows wrap in long languages (French, Russian) and on
+ *  wider CJK fonts, and every choice should show without a scroll where the screen has the room. */
+export const SETTINGS_MENU_CAP = 640;
+
 /** A non-modal disclosure: ordinary links/buttons keep their native Tab behavior. */
-export default function ActionPopover({ label, trigger, children, className = '', width = 260, align = 'start', onOpen, navigation = false, textTrigger = false }: {
+export default function ActionPopover({ label, trigger, children, className = '', width = 260, align = 'start', onOpen, navigation = false, textTrigger = false, cap }: {
   label: string; trigger: ReactNode; children: ReactNode; className?: string; width?: number; align?: 'start' | 'end'; onOpen?: () => void; navigation?: boolean; textTrigger?: boolean;
+  /** How tall the menu grows before it scrolls; useAnchoredPopover's default when unset. */
+  cap?: number;
 }) {
-  const { open, setOpen, close, buttonRef, menuRef, menuStyle } = useAnchoredPopover(width, align);
+  const { open, setOpen, close, buttonRef, menuRef, menuStyle, below } = useAnchoredPopover(width, align, undefined, { cap });
   const id = useId();
   useEffect(() => {
     if (open) menuRef.current?.querySelector<HTMLElement>('a, button:not(:disabled), input, [tabindex="0"]')?.focus({ preventScroll: true });
@@ -26,7 +32,8 @@ export default function ActionPopover({ label, trigger, children, className = ''
     <button type="button" ref={buttonRef} className={`action-popover-trigger${textTrigger ? ' action-popover-text' : ''} ${className}`} aria-label={label} title={label}
       aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => { if (!open) onOpen?.(); setOpen(!open); }}>{trigger}</button>
     {open && createPortal(<div id={id} ref={menuRef} className={`action-popover${navigation ? ' header-action-menu site-nav-pop' : ''}`} role="region" aria-label={label}
-      style={{ ...menuStyle, position: 'fixed' }} onKeyDown={event => {
+      /* data-popover: the menus' one entrance (motion.css), which rises from below when the menu opened above. */
+      data-popover="" style={{ ...menuStyle, position: 'fixed', ...(below ? null : { '--pop-from': '4px' }) } as CSSProperties} onKeyDown={event => {
         if (event.key !== 'Tab') return;
         const selector = 'a[href], button:not(:disabled), input:not(:disabled), [tabindex="0"]';
         const visible = (element: HTMLElement) => element.getClientRects().length && getComputedStyle(element).visibility !== 'hidden' && !element.closest('[inert]');

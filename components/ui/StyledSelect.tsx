@@ -300,14 +300,16 @@ export default function StyledSelect<T extends SelectOption>(props: Props<T>) {
     </button>
     {menuRoot && createPortal(<div id={listId} ref={listRef} role={multiple ? "dialog" : "listbox"} aria-label={label}
       onKeyDown={multiple ? event => {
-        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setOpen(false); triggerRef.current?.focus(); }
+        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setOpen(false); triggerRef.current?.focus({ preventScroll: true }); }
         if (event.key === 'Tab') {
           const inputs = [...(listRef.current?.querySelectorAll<HTMLInputElement>('input:not(:disabled)') ?? [])];
-          if (event.target === inputs[event.shiftKey ? 0 : inputs.length - 1]) { event.preventDefault(); setOpen(false); triggerRef.current?.focus(); }
+          if (event.target === inputs[event.shiftKey ? 0 : inputs.length - 1]) { event.preventDefault(); setOpen(false); triggerRef.current?.focus({ preventScroll: true }); }
         }
       } : undefined}
       onBlur={multiple ? event => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node) && event.relatedTarget !== triggerRef.current) setOpen(false); } : undefined}
-      className={styles.menu} style={position ?? { visibility: 'hidden' }}>
+      /* data-popover once it is placed (the menus' one entrance, motion.css), rising from below when it opened upward. */
+      className={styles.menu} data-popover={position ? '' : undefined}
+      style={position ? { ...position, ...(position.bottom === undefined ? null : { '--pop-from': '4px' }) } as CSSProperties : { visibility: 'hidden' }}>
       {runs.map((run, r) => run.group
         ? <div key={`${run.group}-${r}`} role="group" aria-labelledby={`${listId}-g${r}`} className={styles.groupRun}>
             <div id={`${listId}-g${r}`} role="presentation" className={styles.group}>{run.group}</div>

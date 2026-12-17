@@ -227,3 +227,19 @@ test('credit filters stay one control high and bounded faction lists remain keyb
     await expect(faction).toContainText(last);
   }
 });
+
+for (const path of ['/artists', '/voice-actors'] as const) {
+  test(`${path}: the list keeps its place under the summary as a filter goes on, and the empty state's Reset hands focus on`, async ({ page }) => {
+    const top = () => page.evaluate(async () => {
+      await document.fonts.ready;
+      return document.querySelector('main .credit-group')!.getBoundingClientRect().top + window.scrollY;
+    });
+    await open(page, path);
+    const unfiltered = await top();
+    await open(page, `${path}?rarity=6`);
+    expect(await top()).toBeCloseTo(unfiltered, 0);
+    await open(page, `${path}?q=zzzzzz`);
+    await page.locator('main').getByRole('button', { name: 'Reset filters' }).press('Enter');
+    await expect(page.locator('main .credit-summary')).toBeFocused();
+  });
+}

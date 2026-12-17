@@ -22,6 +22,8 @@ import { readShippedTable } from '@/lib/content/shippedTable';
 import { withContentPage } from '@/lib/content/server';
 import { readPublishedContentPageProps } from '@/lib/content/release';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { reducedMotion } from '@/lib/ui/reducedMotion';
+import { carouselKeys } from '@/lib/ui/carouselKeys';
 import { GetStaticPaths, GetStaticProps } from 'next';
 import Image from '@/components/content/ContentImage';
 import ResponsiveSkinArtwork from '@/components/skins/ResponsiveSkinArtwork';
@@ -54,6 +56,7 @@ import { withMaterialOrder } from '@/lib/content/materialOrderFallback';
 import SkinDetailDialog from '@/components/skins/SkinDetailDialog';
 import { withSkinArtwork } from '@/lib/skins/dynamicArtFallback';
 import PageHeader from '@/components/ui/PageHeader';
+import MetaParts from '@/components/ui/MetaParts';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import SearchInput from '@/components/ui/SearchInput';
 import { matchesSearch } from '@/lib/search/searchNormalize';
@@ -417,6 +420,37 @@ export default function EventDetailPage({
 
   useEffect(() => clearJumpLock, [clearJumpLock, name]);
 
+  /* Where a finished jump landed: targeting brackets close in on the section's corners and
+     fade (styles/core/motion.css, U3). Only for a jump the reader made and saw through: one
+     they broke off, the page's own jump to the link it opened with, or one under the entrance
+     player marks nothing. a and b take turns so a second jump to the same section starts
+     over, and the mark comes off on a timer, which a section hidden at this width still keeps. */
+  const sectionLockRef = useRef<{ el: HTMLElement; timer: number } | null>(null);
+  const markSectionLanded = useCallback((next: SectionKey) => {
+    if (reducedMotion() || document.querySelector('.event-entrance[open]')) return;
+    const section = document.getElementById(`event-section-panel-${next}`);
+    const target = section?.querySelector<HTMLElement>(':scope > .event-section-card') ?? section;
+    if (!target) return;
+    const last = sectionLockRef.current;
+    if (last) {
+      window.clearTimeout(last.timer);
+      if (last.el !== target) delete last.el.dataset.sectionLock;
+    }
+    target.dataset.sectionLock = target.dataset.sectionLock === 'a' ? 'b' : 'a';
+    sectionLockRef.current = { el: target, timer: window.setTimeout(() => {
+      delete target.dataset.sectionLock;
+      sectionLockRef.current = null;
+    }, 700) };
+  }, []);
+  useEffect(() => () => {
+    const last = sectionLockRef.current;
+    if (last) {
+      window.clearTimeout(last.timer);
+      delete last.el.dataset.sectionLock;
+    }
+    sectionLockRef.current = null;
+  }, [name]);
+
   useEffect(() => {
     const sentinel = navSentinelRef.current;
     if (!sentinel || typeof IntersectionObserver === 'undefined') return;
@@ -454,10 +488,17 @@ export default function EventDetailPage({
     const maxTop = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     if (Math.abs(window.scrollY - Math.min(top, maxTop)) <= 1) {
       clearJumpLock();
+      if (behavior === 'smooth') markSectionLanded(next);
       return;
     }
 
+    // An interruption ends the jump where the reader took over; only the scroll's own end (or
+    // the timer standing in for it) is a landing.
     const onDone = () => clearJumpLock();
+    const completed = () => {
+      clearJumpLock();
+      if (behavior === 'smooth') markSectionLanded(next);
+    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (isScrollInterruptionKey(event.key)) clearJumpLock();
     };
@@ -472,8 +513,8 @@ export default function EventDetailPage({
       const header = document.querySelector('.page-header');
       if (header) settle.observe(header);
     }
-    const timer = window.setTimeout(onDone, settle || behavior === 'smooth' ? 1500 : 200);
-    if (!settle) window.addEventListener('scrollend', onDone, { once: true });
+    const timer = window.setTimeout(completed, settle || behavior === 'smooth' ? 1500 : 200);
+    if (!settle) window.addEventListener('scrollend', completed, { once: true });
     window.addEventListener('pointerdown', onDone, { passive: true });
     window.addEventListener('wheel', onDone, { passive: true });
     window.addEventListener('touchstart', onDone, { passive: true });
@@ -483,14 +524,14 @@ export default function EventDetailPage({
       settle?.disconnect();
       window.clearTimeout(timer);
       window.removeEventListener('pointerdown', onDone);
-      window.removeEventListener('scrollend', onDone);
+      window.removeEventListener('scrollend', completed);
       window.removeEventListener('wheel', onDone);
       window.removeEventListener('touchstart', onDone);
       window.removeEventListener('keydown', onKeyDown);
     };
 
     window.scrollTo({ top, behavior });
-  }, [clearJumpLock]);
+  }, [clearJumpLock, markSectionLanded]);
 
   const activeImage = shownImages[0];
   const displayTitle = eventName ?? eventTitle(name).replace(/\s+Rerun$/i, '');
@@ -672,14 +713,16 @@ export default function EventDetailPage({
                   />
                 )}
               </div>
-              <span className="event-detail-skin-name" lang={officialNames.outfit(skin.skinId) ?? officialNames.outfitByName(skin.model, skin.name) ? officialNames.lang : undefined}>{skin.model ? `${officialNames.operatorName(skin.model)} — ${officialNames.outfitName(skin)}` : officialNames.outfitName(skin)}</span>
-              {prices.length > 0 ? (
-                <span className="hint">
-                  <PriceDisplay prices={prices} />
-                </span>
-              ) : skin.howToObtain ? (
-                <span className="hint">{acquisitionText(skin.howToObtain, officialNames)}</span>
-              ) : null}
+              <span className="event-detail-skin-copy">
+                <span className="event-detail-skin-name" lang={officialNames.outfit(skin.skinId) ?? officialNames.outfitByName(skin.model, skin.name) ? officialNames.lang : undefined}>{skin.model ? `${officialNames.operatorName(skin.model)} — ${officialNames.outfitName(skin)}` : officialNames.outfitName(skin)}</span>
+                {prices.length > 0 ? (
+                  <span className="hint">
+                    <PriceDisplay prices={prices} />
+                  </span>
+                ) : skin.howToObtain ? (
+                  <span className="hint">{acquisitionText(skin.howToObtain, officialNames)}</span>
+                ) : null}
+              </span>
             </button>
           );
         })}
@@ -697,6 +740,9 @@ export default function EventDetailPage({
     setWideBanner(Boolean(shownBannerImage && (releaseTiming === 'estimated' || /[-_]cn\./i.test(shownBannerImage))));
   }, [shownBannerImage, releaseTiming]);
   const usePanoramicLayout = wideBanner && Boolean(shownBannerImage);
+  // A rate-up or returning portrait: up to 128px beside the banner's art, 88 elsewhere
+  // (events.css sizes it). The welfare and free operators keep 88.
+  const lineupTile = bannerName && !usePanoramicLayout ? 128 : 88;
   const [isSemiSquashed, setIsSemiSquashed] = useState(false);
   const [inlineChibiHint, setInlineChibiHint] = useState<string | null>(null);
   useEffect(() => {
@@ -787,7 +833,7 @@ export default function EventDetailPage({
   const welfareAndFreeLineups = (
     <>
       {welfareOperators.length > 0 && (
-        <div className="event-detail-lineup">
+        <div className="event-detail-lineup is-given">
           <h4>
             {text('lineup.welfare', { count: welfareOperators.length })}
             {!pairRewardChibis && !hasRateUpHeader && semiSquashedHintEl}
@@ -796,7 +842,7 @@ export default function EventDetailPage({
         </div>
       )}
       {rewardOperators.length > 0 && (
-        <div className="event-detail-lineup">
+        <div className="event-detail-lineup is-given">
           <h4>{text('lineup.free', { count: rewardOperators.length })}</h4>
           {renderRewardOperators(rewardOperators)}
         </div>
@@ -841,6 +887,9 @@ export default function EventDetailPage({
 
   const metaPath = `/events/${encodeURIComponent(name)}`;
   const metaDescription = `${name}, an Arknights event${dateRange ? ` (${dateRange})` : ''}: its banner, rewards, outfits and news.`;
+  // An event with no banner card opens on its rewards: its own poster leads them, whole, where the
+  // page's backdrop only shows it cropped and dimmed.
+  const rewardPoster = sections[0]?.key === 'rewards' ? eventArt ?? poster : null;
   const metaImage = menuArt ?? images[0] ?? poster ?? bannerImage ?? null;
   const metaPicture = metaImage ? (/^https?:\/\//.test(metaImage) ? metaImage : contentUrl(metaImage)) : null;
 
@@ -859,7 +908,7 @@ export default function EventDetailPage({
         back={{ href: '/schedule', label: text('page.events') }}
         eyebrow={<><Link prefetch={false} href="/schedule">{text('page.events')}</Link>{activeImage && eventKind ? ` // ${eventKind}` : ''}</>}
         title={eventName ? <span lang={eventLang}>{eventName}</span> : activeImage ? displayTitle : name}
-        sub={[text(mode ? 'page.launch' : 'page.release', { date: dateRange }), qualifier(releaseTiming), mode ? text('page.permanentMode') : null].filter(Boolean).join(' · ')}
+        sub={<MetaParts parts={[text(mode ? 'page.launch' : 'page.release', { date: dateRange }), qualifier(releaseTiming), mode ? text('page.permanentMode') : null]} />}
       />
 
       <main className="event-detail-layout">
@@ -871,7 +920,7 @@ export default function EventDetailPage({
               <div ref={stickyNavRef} className="event-detail-sticky-nav" data-stuck={navStuck ? 'true' : undefined}>
                 <div className="event-detail-nav">
                   {sections.length > 1 && activeSection && (
-                    <nav className="event-jump-nav" aria-label={text('page.sections')}>
+                    <nav className="event-jump-nav" aria-label={text('page.sections')} onKeyDown={event => carouselKeys(event)}>
                       {sections.map((section) => (
                         <button
                           key={section.key}
@@ -955,7 +1004,7 @@ export default function EventDetailPage({
                             </h4>
                             {renderLineupBody(
                               <div className="event-detail-featured-ops">
-                                {operators.map(op => <OperatorTile key={`${op.rarity}-${op.name}`} name={op.name} rarity={op.rarity} size={88} onPreview={setPreview}>
+                                {operators.map(op => <OperatorTile key={`${op.rarity}-${op.name}`} name={op.name} rarity={op.rarity} size={lineupTile} onPreview={setPreview}>
                                   <span className="event-detail-featured-meta">
                                     <Rarity n={op.rarity} />
                                     {op.percent !== null && <><span aria-hidden="true">·</span><span className="event-detail-featured-pct">{+op.percent.toFixed(1)}%</span></>}
@@ -1018,6 +1067,7 @@ export default function EventDetailPage({
             <section id="event-section-panel-rewards" data-event-section="rewards" className="op-section">
               <div className="panel event-section-card artwork-glass" ref={hold.ref} style={hold.style}>
                 <div className="event-section-head"><h3 className="entity-title entity-title-name">{text('section.rewards')}</h3></div>
+                {rewardPoster && <Image className="event-rewards-poster" src={rewardPoster} alt="" width={1024} height={328} sizes="(max-width: 1280px) 100vw, 1224px" />}
                 {rewardNoteText && <p className="hint event-reward-note">{rewardNoteText}</p>}
                 <Tabs
                   label={text('rewards.tabs')}
@@ -1304,8 +1354,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
 
   const banner = getBannerForEvent(event.name, event.isPredicted ? null : event.dateRange, getAllHeadhuntingBanners().map(banner => ({ ...banner, linked_event: linkedBannerEvent(banner) })));
   const featuredOperators = banner ? getFeaturedOperatorRates(banner) : [];
-  const free = (await import('@/data/free-rewards.json')).default as unknown as { rewards: FreeReward[]; beginnerRewards?: FreeReward[] };
-  const freeRewards = allFreeRewards(free);
+  const freeRewards = allFreeRewards(await (await import('@/lib/pulls/freeRewardCatalogue')).readFreeRewardCatalogue());
   const welfareOperators = canonicalEventWelfare(eventWelfareOperators(withWelfareEventLinks(freeRewards, listings), `/events/${encodeURIComponent(event.name)}`), freeRewards, await communityOperators());
 
   const allSkins = getAllSkins();

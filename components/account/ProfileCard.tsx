@@ -127,7 +127,7 @@ function CollectionLink({ onClick, href, className, title, children }: { onClick
     : <Link prefetch={false} href={href} className={className} title={title}>{children}</Link>;
 }
 
-export default function ProfileCard({ account, map, outfits, outfitArt, outfitNames, onOperators, onSkins, collectionOwner = 'friend' }: {
+export default function ProfileCard({ account, map, outfits, outfitArt, outfitNames, onOperators, onSkins, collectionOwner = 'friend', synced }: {
   account: AccountRecord; map: GameAccountMap; outfits: number;
   /** Each outfit's art by its game id, for the assistant on a theme without one of its own. */
   outfitArt: ReadonlyMap<string, string>;
@@ -136,6 +136,9 @@ export default function ProfileCard({ account, map, outfits, outfitArt, outfitNa
   onOperators?: () => void;
   onSkins?: () => void;
   collectionOwner?: 'self' | 'friend';
+  /** The reader's own card (pages/account.tsx): 'a' or 'b' as an import they just ran lands
+   *  on it, null at rest. Given at all, the card carries the band that shows it. */
+  synced?: 'a' | 'b' | null;
 }) {
   const profile = account.profile ?? { level: null, registeredAt: null, secretary: null, bio: null };
   // Keep the existing game-day convention, using this card's own account server.
@@ -253,6 +256,9 @@ export default function ProfileCard({ account, map, outfits, outfitArt, outfitNa
       {assistant && <ContentImg className="account-card-assistant" src={assistant} alt="" />}
       {/* Over the assistant and under the side's text, which would sit on the bright art. */}
       {assistant && <span className="account-card-assistant-scrim" aria-hidden="true" />}
+      {/* A band of light down the card once an import the reader ran lands on it, seen as its
+          dialog closes (styles/core/motion.css). Its own clipped box over the art. */}
+      {synced !== undefined && <span className="account-card-sync" data-sync={synced ?? undefined} aria-hidden="true" />}
       <div className="account-card-side">
         {hired && <p className="account-card-tag"><span>{text('card.hired')}</span><b>{hired.getUTCFullYear()}-{hired.getUTCMonth() + 1}-{hired.getUTCDate()}</b></p>}
         <div className="account-card-marks" aria-hidden="true"><ContentArt className="account-card-mark-dots" src={UI('no_use_icon_circle')} /><ContentArt className="account-card-mark-x" src={UI('no_use_icon_x')} /></div>

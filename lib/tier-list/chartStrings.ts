@@ -17,6 +17,8 @@ export const CHART_TEXT = defineText('chart-maker', 'Chart maker', {
   eyebrow: 'Rhodes Island // Community',
   sub: 'Place operators on a labelled grid, a bingo board, or anywhere between two axes.',
   description: 'Make an Arknights chart, a bingo board, or a chart with two axes of your own.',
+  // The same page in Arkpedia Endfield (pages/endfield/chart-maker.tsx). Its sub line names no game.
+  'endfield.description': 'Make an Arknights: Endfield chart, a bingo board, or a chart with two axes of your own.',
 
   boardHeading: 'Your chart',
   titleLabel: 'Chart name',
@@ -118,6 +120,7 @@ export function chartStrings(text: Say, name: string) {
     eyebrow: text('eyebrow'),
     sub: text('sub'),
     description: text('description'),
+    endfield: { description: text('endfield.description') },
 
     boardHeading: text('boardHeading'),
     titleLabel: text('titleLabel'),
@@ -183,7 +186,6 @@ export function chartStrings(text: Say, name: string) {
     imageFree: (marked: boolean) => (marked ? text('imageFreeMarked') : text('bingoFree')),
     imageFile: 'arkpedia-chart.png',
     imageAlt: (title: string) => (title.trim() ? text('imageAltTitled', { title: title.trim() }) : text('imageAlt')),
-    imageSource: 'arkpedia.net/polls/chart-maker',
   };
 }
 

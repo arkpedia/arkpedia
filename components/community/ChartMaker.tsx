@@ -8,20 +8,21 @@ import { matchesSearch } from '@/lib/search/searchNormalize';
 import { catalogueItems, defaultKindsForGame, ensureGameRarities, TIER_KINDS, TIER_RARITIES, type TierCatalogue, type TierGame } from '@/lib/tier-list/catalogue';
 import {
   AXIS_ENDS, AXIS_LINES, AXIS_OF, BINGO_MARK_COLOR, BINGO_SIZE, CHART_KINDS, CHART_SIDE, MAX_CHART_LABEL, MAX_CHART_TITLE,
-  bingoResizeRemovesContent, cellLabelColor, chartGrid, chartPlaced, chartPool, chartTitle, clearChart, defaultChart, filledBingoIndexes,
+  bingoResizeRemovesContent, cellLabelColor, chartGrid, chartPlaced, chartPool, chartTitle, clearChart, filledBingoIndexes,
   isBingoFreeCell, placeInCell, placePoint, removeGridLine, resizeBingo, resizeGrid, setAxis, setAxisLine, setBingoFree,
   setBingoMarkColor, setCellColor, setCellLabel, setChartKind, setChartTitle, setGridLabel, shuffleBingo, toggleBingoMark, unplace,
   type ChartKind, type ChartState,
 } from '@/lib/tier-list/chart';
 import { CHART_PARAM, decodeChart, encodeChart, type ChartShareMode, type SharedChart } from '@/lib/tier-list/chartShare';
 import { chartQuizPool, scoreChartQuiz, type QuizScore } from '@/lib/tier-list/quiz';
-import { useChart, writeChart } from '@/lib/tier-list/chartStore';
+import type { Edition } from '@/lib/edition/editions';
+import { chartStores, newChart } from '@/lib/tier-list/chartStore';
 import { CHART_STRINGS } from '@/lib/tier-list/chartStrings';
 import { useChartStrings, useTierListStrings } from '@/lib/tier-list/useMakerStrings';
 import { sharePayload } from '@/lib/tier-list/share';
 import { clampZoom, labelInk } from '@/lib/tier-list/state';
 import ChartShareImage from './ChartShareImage';
-import { GameSwitchOverlay, KindFilters, PoolWindow, Tile, TileControls, useMakerGame } from './makerParts';
+import { GameSwitchOverlay, KindFilters, PoolWindow, Tile, TileControls, useLanded, useMakerGame } from './makerParts';
 import ShareLinkDialog from './ShareLinkDialog';
 import { isModeMark, isSvgMark, isWideTile, tileImage } from './tierTile';
 import { useTierDrag, type TierDrop } from './useTierDrag';
@@ -38,8 +39,9 @@ const BINGO_SIZES = Array.from({ length: BINGO_SIZE.max - BINGO_SIZE.min + 1 }, 
 /** The chart on screen and the one way to change it: the reader's saved chart, or one opened
  *  from a link (`#chart=`), which is held in memory so it can never overwrite theirs unless
  *  they keep it (the Tier List maker's rule, components/community/TierListMaker.tsx). */
-function useShownChart() {
-  const [saved, save] = useChart();
+function useShownChart(edition: Edition) {
+  const store = chartStores[edition];
+  const [saved, save] = store.use();
   const [shared, setShared] = useState<SharedChart | null>(null);
   const [broken, setBroken] = useState(false);
   const sharedRef = useRef(shared);
@@ -61,19 +63,19 @@ function useShownChart() {
   }, [save]);
   const leave = useCallback((keep: boolean) => {
     // A quiz is never kept: its grid is someone's answer sheet, not a chart of the reader's.
-    if (keep && sharedRef.current && sharedRef.current.mode !== 'quiz') writeChart(sharedRef.current.state);
+    if (keep && sharedRef.current && sharedRef.current.mode !== 'quiz') store.write(sharedRef.current.state);
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
     setShared(null);
-  }, []);
+  }, [store]);
   return { state: shared?.state ?? saved, update, shared, broken, dismissBroken: () => setBroken(false), leave };
 }
 
-export default function ChartMaker({ catalogue, onGameChange }: { catalogue: TierCatalogue; onGameChange?: (game: TierGame) => void }) {
+export default function ChartMaker({ catalogue, edition, onGameChange }: { catalogue: TierCatalogue; edition: Edition; onGameChange?: (game: TierGame) => void }) {
   const T = useTierListStrings(), C = useChartStrings();
   const cellVerdicts = useMemo(() => ({ right: C.quizRight, wrong: C.quizWrong }), [C]);
   const items = useMemo(() => catalogueItems(catalogue), [catalogue]);
   const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
-  const { state, update, shared, broken, dismissBroken, leave } = useShownChart();
+  const { state, update, shared, broken, dismissBroken, leave } = useShownChart(edition);
   const [query, setQuery] = useState('');
   // The pool sits under the chart until opened as a floating tool.
   const [detached, setDetached] = useState(false);
@@ -88,6 +90,8 @@ export default function ChartMaker({ catalogue, onGameChange }: { catalogue: Tie
   const ghost = useRef<HTMLDivElement>(null);
   const mark = useRef<HTMLDivElement>(null);
   const floor = useHeightFloor('chart-maker');
+  const landed = useLanded();
+  const { land } = landed;
 
   const { wasDrag } = useTierDrag({
     root, ghost, mark,
@@ -99,8 +103,10 @@ export default function ChartMaker({ catalogue, onGameChange }: { catalogue: Tie
         if ('plane' in drop && current.kind === 'axes') return ids.reduce((next, id) => placePoint(next, id, drop.x, drop.y), current);
         return unplace(current, ids);
       });
+      // Settles where it went; one put back in the pool does not.
+      if (('row' in drop && drop.row.startsWith(CELL)) || 'plane' in drop) land(ids);
       setScore(null); // a quiz's marks are for the placements they were worked out from
-    }, [playing, update]),
+    }, [playing, update, land]),
   });
 
   const handleGameSwitch = useCallback((next: TierGame) => {
@@ -110,7 +116,7 @@ export default function ChartMaker({ catalogue, onGameChange }: { catalogue: Tie
       rarities: ensureGameRarities(next, current.rarities),
     }));
   }, [update]);
-  const { game, sweep, switchGame, clearSweep } = useMakerGame(state.kinds, onGameChange, handleGameSwitch);
+  const { game, sweep, switchGame, clearSweep } = useMakerGame(edition, state.kinds, onGameChange, handleGameSwitch);
 
   const quiz = shared?.mode === 'quiz' ? shared.solution ?? null : null;
   const pool = useMemo(() => (quiz ? chartQuizPool(items, state, quiz) : chartPool(items, state)), [items, state, quiz]);
@@ -120,6 +126,7 @@ export default function ChartMaker({ catalogue, onGameChange }: { catalogue: Tie
   const shown = useMemo(() => (query.trim() ? pool.filter((item) => matchesSearch(item.name, query)) : pool), [pool, query]);
   const placed = useMemo(() => chartPlaced(state), [state]);
   const placedCount = placed.length;
+  const placedOrder = useMemo(() => new Map(placed.map((id, index) => [id, index])), [placed]);
   const resize = !quiz && state.kind === 'grid';
   const { cols, rows, cells } = chartGrid(state);
   const wideBingo = bingo && cols > BINGO_SIZE.default;
@@ -165,7 +172,7 @@ export default function ChartMaker({ catalogue, onGameChange }: { catalogue: Tie
       )}
 
       {/* A quiz sets its own pool, and its grid is locked: the cells are the question. */}
-      {!quiz && !playing && <KindFilters game={game} rarities={state.rarities} kinds={state.kinds}
+      {!quiz && !playing && <KindFilters edition={edition} game={game} rarities={state.rarities} kinds={state.kinds}
         onGame={switchGame}
         onRarity={(rarity, on) => update((current) => ({ ...current, rarities: TIER_RARITIES.filter((r) => (r === rarity ? on : current.rarities.includes(r))) }))}
         onKind={(kind, on) => update((current) => ({ ...current, kinds: TIER_KINDS.filter((k) => (k === kind ? on : current.kinds.includes(k))) }))} />}
@@ -278,7 +285,7 @@ export default function ChartMaker({ catalogue, onGameChange }: { catalogue: Tie
                         data-ink={labelInk(color)} data-text-only={textOnly ? '' : undefined} data-custom-color={cell.color ? '' : undefined}
                         data-row={textOnly ? rowTarget : undefined}>
                         {!textOnly && <div className={styles.cellItems} data-row={rowTarget} role="group" aria-label={C.cellItems(label, row, col)}>
-                          {placedItems.map(item => <Tile key={item.id} item={item} mark={markOf(item.id)} verdicts={cellVerdicts} />)}
+                          {placedItems.map(item => <Tile key={item.id} item={item} mark={markOf(item.id)} markOrder={markOf(item.id) && placedOrder.get(item.id)} landed={landed.of(item.id)} verdicts={cellVerdicts} />)}
                         </div>}
                         {showLabels && <div className={textOnly ? styles.bingoPrompt : styles.cellBar}>
                           {bingo
@@ -311,7 +318,7 @@ export default function ChartMaker({ catalogue, onGameChange }: { catalogue: Tie
                 <input key={end} type="text" className={styles.axisLabel} data-end={end} value={state.axes[end]} maxLength={MAX_CHART_LABEL} aria-label={C.axisLabel[end]} placeholder={C.axisPlaceholder[end]} onChange={(event) => update((current) => setAxis(current, end, event.target.value))} />
               ))}
               <div className={styles.plane} data-plane="" data-no-horizontal={state.lines.horizontal ? undefined : ''} data-no-vertical={state.lines.vertical ? undefined : ''} role="group" aria-label={C.plane}>
-                {state.points.map((point) => { const item = byId.get(point.id); return item ? <Tile key={point.id} item={item} style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }} /> : null; })}
+                {state.points.map((point) => { const item = byId.get(point.id); return item ? <Tile key={point.id} item={item} landed={landed.of(point.id)} style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }} /> : null; })}
                 {/* Where a dragged item will land: lines to both axes, drawn while one is over the plane. */}
                 <span className={styles.planeGuide} aria-hidden="true" />
               </div>
@@ -335,7 +342,7 @@ export default function ChartMaker({ catalogue, onGameChange }: { catalogue: Tie
               <button type="button" className="ghost" disabled={!canMakeImage} title={canMakeImage ? undefined : C.emptyNothing} onClick={() => setImaging(true)}>{T.makeImage}</button>
               {!playing && <>
                 <button type="button" className="ghost" disabled={!placedCount} title={placedCount ? undefined : C.emptyNothing} onClick={() => update(clearChart)}>{C.empty}</button>
-                <button type="button" className="danger" onClick={() => { if (window.confirm(C.startOverConfirm)) { update(() => defaultChart()); setQuery(''); setBingoMode('edit'); } }}>{C.startOver}</button>
+                <button type="button" className="danger" onClick={() => { if (window.confirm(C.startOverConfirm)) { update(() => newChart(edition)); setQuery(''); setBingoMode('edit'); } }}>{C.startOver}</button>
               </>}
             </div>
             <p className={`hint ${styles.notice}`} role="status">{shared ? C.notSaved : C.saved}</p>

@@ -119,7 +119,7 @@
   .event-dorm-reaction { animation: dormReactionFloat 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
   .btn-bare.skin-nav-stepper-btn { transition: color 0.15s ease, background-color 0.15s ease; }
   .btn-bare.skin-nav-arrow,
-  .btn-bare.skin-zoom-nav { transition: color 0.18s ease, filter 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
+  .btn-bare.skin-zoom-nav { transition: color 0.18s ease, filter 0.18s ease; }
   @keyframes skinSlideInNext {
     from { opacity: 0; transform: translateX(18px); }
     to { opacity: 1; transform: translateX(0); }
@@ -187,10 +187,13 @@
   .filter-chip {
     transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease, color var(--dur-1) ease, scale var(--dur-1) var(--ease);
   }
+  input[type="file"]::file-selector-button {
+    transition: border-color var(--dur-1) ease, color var(--dur-1) ease;
+  }
   .tab {
     transition: color var(--dur-1) ease, scale var(--dur-1) var(--ease);
   }
-  :is(button:not(.btn-bare), a.ghost, a.primary, a.danger, .btn, .filter-chip, .tab):active:not(:disabled, [aria-disabled="true"], .op-carousel-main-btn, .gacha-banner-sidebar-item, .front-gacha-thumb, .results-chip) {
+  :is(button:not(.btn-bare), a.ghost, a.primary, a.danger, .btn, .filter-chip, .tab):active:not(:disabled, [aria-disabled="true"], .op-carousel-main-btn, .gacha-banner-sidebar-item, .front-gacha-thumb, .results-chip, .gacha-pull-tile) {
     scale: 0.97;
   }
 
@@ -334,6 +337,8 @@
     transition: translate var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease);
   }
   .event-video-play::after { transition: border-color var(--dur-1) ease; }
+  /* An outfit card's teal edge is its art's (styles/schedule/events.css). */
+  .event-detail-skin-art { transition: border-color var(--dur-1) ease; }
   .event-video-play-icon { transition: background-color var(--dur-1) ease; }
   .event-video-frame:has(> .event-video-play:focus-visible) {
     translate: 0 -3px;
@@ -447,6 +452,82 @@
   @keyframes ticker-band-out { to { transform: translateX(-100%); } }
 }
 
+/* --- Quiet-polish sweep (2026-12): state changes that snapped now ease ------------------
+   Paint, opacity and scale only; nothing here moves layout. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Home: the Community dots are the Events pip, with its scale and colour fade. */
+  .front-community-dot::before { transition: transform var(--dur-1) var(--ease), background-color var(--dur-1) ease; }
+  @media (hover: hover) {
+    .front-community-dot:hover::before { transform: scale(1.15); }
+  }
+
+  /* Search field (SearchInput): taking it up tilts the magnifier and eases in the halo and the
+     ground. Endfield cuts between the same states. */
+  .search-input-wrap .search-input { transition: border-color var(--dur-1) ease, background-color var(--dur-1) ease, box-shadow var(--dur-1) ease; }
+  .search-input-icon { transition: color var(--dur-1) ease, transform var(--dur-1) var(--ease); }
+  .search-input-wrap:focus-within .search-input-icon { transform: rotate(-12deg) scale(1.08); }
+  :root[data-edition="endfield"] .search-input-wrap :is(.search-input, .search-input-icon) { transition-timing-function: linear; }
+
+  /* Nav: the bar's search icon is btn-bare, but sits beside the gear and the avatar, so it
+     fades and gives as they do. */
+  .site-search-trigger { transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease, color var(--dur-1) ease, scale var(--dur-1) var(--ease); }
+  .site-search-trigger:active { scale: 0.97; }
+  /* Phone drawer: a fold turns its chevron, and the opened links fade in (opacity only).
+     Own keyframes, not img-arrive, which imageArrival.ts listens for. */
+  .mobile-nav-group-chev { transition: transform var(--dur-1) var(--ease); }
+  .mobile-nav-group-links:not([hidden]) { animation: nav-fold-in var(--dur-2) var(--ease); }
+  @keyframes nav-fold-in { from { opacity: 0; } }
+
+  /* Links and summaries drawn as controls: the chip's fade and press. */
+  .site-search-example,
+  .credits-disclosure > summary { transition: border-color var(--dur-1) ease, color var(--dur-1) ease, scale var(--dur-1) var(--ease); }
+  :is(.site-search-example, .credits-disclosure > summary):active { scale: 0.97; }
+  .site-search-page-row { transition: background-color var(--dur-1) ease; }
+  .site-search-page-row .site-search-title { transition: color var(--dur-1) ease; }
+  .site-search-page-row .site-search-kind { transition: color var(--dur-1) ease, border-color var(--dur-1) ease; }
+
+  /* Skins: the dialog and zoom arrows nudge and press their svg, not the absolutely
+     centred button. */
+  .btn-bare:is(.skin-nav-arrow, .skin-zoom-nav) svg { transition: translate var(--dur-1) var(--ease), scale var(--dur-1) var(--ease); }
+  .btn-bare:is(.skin-nav-arrow, .skin-zoom-nav):active:not(:disabled) svg { scale: 0.94; }
+  @media (hover: hover) {
+    .btn-bare.skin-nav-prev:hover:not(:disabled) svg { translate: -3px 0; }
+    .btn-bare.skin-nav-next:hover:not(:disabled) svg { translate: 3px 0; }
+    .btn-bare.skin-zoom-prev:hover svg { translate: -4px 0; }
+    .btn-bare.skin-zoom-next:hover svg { translate: 4px 0; }
+  }
+  /* Skins: a card's name eases to teal with its edge. Operators: the sort arrow turns over
+     when the order flips. */
+  .skin-card-name { transition: color var(--dur-1) ease; }
+  .skin-card-picture { transition: border-color var(--dur-1) ease; }
+  .roster-sort-direction > span { transition: rotate var(--dur-2) var(--ease); }
+
+  /* /stages and /game-modes link rows: the teal edge and fill fade in, with the emblem. */
+  a.terminal-row { transition: border-color var(--dur-1) ease, background-color var(--dur-1) ease; }
+  a.terminal-row .gm-modemark { transition: color var(--dur-1) ease; }
+  /* /games cards: the operator frame and PLAY ink fade to teal with the card's edge. */
+  .lift-ink { transition: color var(--dur-1) ease; }
+
+  /* /gacha-simulator pull buttons: the press eases back, with their own ring and 1px rise. */
+  .gacha-action { transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease, color var(--dur-1) ease, box-shadow var(--dur-1) ease, transform var(--dur-1) ease, scale var(--dur-1) var(--ease); }
+  /* Disclosure chevrons (/farming tiers, Pull history): one arrow turns instead of swapping glyphs. */
+  .farming-accordion-arrow,
+  .gacha-history-arrow { transition: transform var(--dur-1) var(--ease); }
+
+  /* Music rail links ease their hover and current fills (anchors only: the Playlists
+     button keeps the shared press). */
+  a.music-workspace-link { transition: background-color var(--dur-1) ease, color var(--dur-1) ease; }
+  /* Favourite heart: one pop when a heart is turned on, keyed on the press. */
+  [data-heart-pop] svg { animation: music-heart-pop 360ms var(--ease); }
+  @keyframes music-heart-pop { 0% { scale: 0.6; } 55% { scale: 1.18; } 100% { scale: 1; } }
+
+  /* Tier List and Chart Maker: drop targets and tiles ease their fill, border and drag fade. */
+  [data-maker-theme] [data-row],
+  [data-maker-theme] [data-plane] { transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease); }
+  [data-maker-theme] [data-item] { transition: border-color var(--dur-1) ease, opacity var(--dur-1) var(--ease); }
+}
+
+
 @media (prefers-reduced-motion: no-preference) {
   .music-lyric-line { transition: color 0.5s ease, transform 0.5s ease; }
 }
@@ -520,6 +601,9 @@
 @media (prefers-reduced-motion: no-preference) {
   .poll-stamp { animation:poll-stamp-arrive var(--dur-2) var(--ease) both; }
   @keyframes poll-stamp-arrive { from { scale:1.5; opacity:0; } to { scale:1; opacity:1; } }
+  /* A finished plan or list (components/ui/DoneStamp): the same landing, once, when the
+     reader's own edit finished it. */
+  [data-stamp-arrive] { animation:poll-stamp-arrive var(--dur-2) var(--ease) both; }
 }
 
 /* Holographic Combat Matrix: choosing a stage re-projects its board as a hologram that fails to hold at first
@@ -626,11 +710,11 @@
 
   /* Admin (components/dashboard/admin, OperatorGuides): its classes are CSS modules', so
      each moving part carries a data-admin-* hook. A view fades in when its sidebar link
-     is picked and the link's marker grows; a toast drops in under the header and its
+     is picked and the link's ring fades in; a toast drops in under the header and its
      tick pops in; the save bar's edge changes with its state and a landed save washes it
      green once; pickable faces and cards ease their edge; a row action's tip fades in. */
   [data-admin-link] { transition: background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease); }
-  [data-admin-link]::before { transition: transform var(--dur-2) var(--ease); }
+  [data-admin-link]::before { transition: opacity var(--dur-2) var(--ease); }
   [data-translation-sent] { animation: admin-fade-in var(--dur-1) var(--ease); }
   [data-admin-view]:not([hidden]), [data-admin-reveal], [data-admin-entry] { animation: admin-fade-in var(--dur-2) var(--ease); }
   [data-admin-drawer] { animation: admin-drawer-in var(--dur-2) var(--ease); }
@@ -644,12 +728,19 @@
   [data-admin-pick] { transition: outline-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease); }
   [data-admin-entry] { transition: border-color var(--dur-2) var(--ease); }
   [data-admin-tip]::after { transition: opacity var(--dur-1) var(--ease); }
+  /* A step newly done (AdminKit StepTrack): its mark turns green, the tick lands at once (the
+     number has already gone, so a delay would leave the mark empty), and the line on to the
+     next step draws in green over the grey one. */
+  [data-admin-step-mark] { transition: border-color var(--dur-2) var(--ease), background-color var(--dur-2) var(--ease), color var(--dur-2) var(--ease); }
+  [data-admin-step-land] [data-admin-check] { transform-box: fill-box; transform-origin: center; animation: admin-check-in var(--dur-2) var(--ease) backwards; }
+  [data-admin-step-draw]::after { animation: admin-step-draw var(--dur-2) var(--ease) backwards; }
   @keyframes admin-fade-in { from { opacity: 0; } }
   @keyframes admin-drawer-in { from { opacity: 0; transform: translateX(-24px); } }
   @keyframes admin-toast-in { from { opacity: 0; transform: translateY(-10px); } }
   @keyframes admin-popover-in { from { opacity: 0; transform: translateY(-4px); } }
   @keyframes admin-dot-in { from { transform: scale(0); } }
   @keyframes admin-check-in { from { opacity: 0; transform: scale(0.3); } }
+  @keyframes admin-step-draw { from { transform: scaleX(0); } }
   @keyframes admin-skeleton-pulse { 50% { opacity: 0.55; } }
   @keyframes admin-saved-wash { 30% { opacity: 1; } }
 
@@ -710,5 +801,1116 @@
     16% { opacity: 1; transform: translateX(0) scale(1); }
     72% { opacity: 1; transform: translateX(-4px) scale(1); }
     100% { opacity: 0; transform: translateX(-24px) scale(0.98); }
+  }
+
+  /* The edition switch (components/edition/EditionSwitch.tsx). Pressing the brand's Beta
+     (Alpha on the Endfield site) brings the other game's lead out from behind the bar: a
+     quick rise past its mark, a lean round the wordmark's edge, and a settle. The bubble
+     follows, its line draining over the ten seconds the character stays (held, like the
+     timeout itself, while the reader points at it or has focus on it). It ducks back faster
+     than it came. Followed, it hops once while the game-switch sweep covers the page. */
+  [data-edition-label] { transition: opacity 160ms var(--ease), color var(--dur-1) var(--ease); }
+  /* Linear overall, eased per step in the keyframes: one deceleration for the rise, soft lean and settle. */
+  [data-edition-switch="out"] [data-edition-mascot] { animation: edition-peek-in 680ms linear both; }
+  [data-edition-switch="out"] [data-edition-bubble] { animation: edition-bubble-in 360ms 240ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  [data-edition-switch="out"] [data-edition-timer] { animation: edition-timer 10s 240ms linear both; }
+  [data-edition-peek][data-held] [data-edition-timer] { animation-play-state: paused; }
+  [data-edition-switch="hiding"] [data-edition-mascot] { animation: edition-peek-out 220ms cubic-bezier(0.5, 0, 0.75, 0) both; }
+  [data-edition-switch="hiding"] [data-edition-bubble] { animation: edition-bubble-out 140ms ease-in both; }
+  [data-edition-switch="leaving"] [data-edition-mascot] { animation: edition-peek-hop 380ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  [data-edition-switch="leaving"] [data-edition-bubble] { animation: edition-bubble-out 200ms 120ms ease-in both; }
+  [data-edition-peek] [data-edition-mascot] img { transition: translate var(--dur-1) var(--ease); }
+  @media (hover: hover) {
+    [data-edition-switch="out"] [data-edition-peek]:hover [data-edition-mascot] img { translate: 0 -2px; }
+  }
+  @keyframes edition-peek-in {
+    0% { transform: translateY(104%) rotate(0deg); animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+    46% { transform: translateY(-5%) rotate(0deg); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+    64% { transform: translateY(0) rotate(-5deg); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+    82% { transform: translateY(0) rotate(1.5deg); animation-timing-function: ease-out; }
+    100% { transform: translateY(0) rotate(0deg); }
+  }
+  @keyframes edition-peek-out {
+    from { transform: translateY(0); }
+    to { transform: translateY(104%); }
+  }
+  @keyframes edition-peek-hop {
+    0% { transform: translateY(0) scale(1); }
+    40% { transform: translateY(-9%) scale(1.04); }
+    100% { transform: translateY(0) scale(1); }
+  }
+  @keyframes edition-bubble-in {
+    from { opacity: 0; transform: translateY(-6px) scale(0.9); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes edition-bubble-out { to { opacity: 0; transform: translateY(-4px) scale(0.96); } }
+  @keyframes edition-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+  /* Leaving for the other site: the same beam, but the stamp stays and the destination's
+     ground rises behind it, so the page is covered when the browser changes documents. */
+  [data-game-sweep][data-game-sweep-leave] { animation: edition-leave-shell 160ms var(--ease) both; }
+  [data-game-sweep="endfield"][data-game-sweep-leave] [data-game-sweep-stamp] { animation: edition-stamp-hold-endfield 520ms var(--ease) both; }
+  [data-game-sweep="arknights"][data-game-sweep-leave] [data-game-sweep-stamp] { animation: edition-stamp-hold-arknights 520ms var(--ease) both; }
+  [data-game-sweep-leave] [data-game-sweep-veil] { animation: edition-veil-in 520ms 260ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+  @keyframes edition-leave-shell { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes edition-stamp-hold-endfield {
+    from { opacity: 0; transform: translateX(-28px) scale(0.96); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes edition-stamp-hold-arknights {
+    from { opacity: 0; transform: translateX(28px) scale(0.96); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes edition-veil-in { from { opacity: 0; } to { opacity: 1; } }
+
+  /* Arriving through the other site's switch (lib/edition/editions.ts arrivalScript sets the
+     attribute before the first paint): the ground the departing page ended on lifts off this
+     one, and the stamp carries on out the way the beam was going. */
+  :root[data-edition-arrival]::before,
+  :root[data-edition-arrival]::after {
+    position: fixed;
+    pointer-events: none;
+    z-index: 2147483000;
+  }
+  :root[data-edition-arrival]::before {
+    content: '';
+    inset: 0;
+    background: var(--bg);
+    animation: edition-arrive-veil 520ms 80ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  :root[data-edition-arrival]::after {
+    content: attr(data-edition-arrival-stamp);
+    top: 50%;
+    left: 50%;
+    padding: 7px 14px;
+    border: 1px solid var(--teal);
+    border-radius: var(--radius);
+    background: var(--teal-fill);
+    color: var(--teal-ink);
+    font: 700 12px/1.4 var(--font-mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    animation: edition-arrive-stamp-endfield 560ms var(--ease) both;
+  }
+  :root[data-edition-arrival="arknights"]::after { animation-name: edition-arrive-stamp-arknights; }
+  @keyframes edition-arrive-veil { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes edition-arrive-stamp-endfield {
+    0% { opacity: 1; transform: translate(-50%, -50%); }
+    40% { opacity: 1; transform: translate(calc(-50% + 4px), -50%); }
+    100% { opacity: 0; transform: translate(calc(-50% + 24px), -50%) scale(0.98); }
+  }
+  @keyframes edition-arrive-stamp-arknights {
+    0% { opacity: 1; transform: translate(-50%, -50%); }
+    40% { opacity: 1; transform: translate(calc(-50% - 4px), -50%); }
+    100% { opacity: 0; transform: translate(calc(-50% - 24px), -50%) scale(0.98); }
+  }
+}
+
+/* --- Motion sweep 2026-12: U1 theme switch, route pending, server clock -----------------
+   Chrome on both sites; Endfield loads this file too (endfield/pages/_app.tsx). */
+@media (prefers-reduced-motion: no-preference) {
+  /* Theme switch (lib/ui/themeSwitch.ts). The new theme is uncovered from the right edge,
+     where Settings sits, to past the left, behind an edge slanted 12deg: its foot trails its
+     head by 21.3vh (tan 12deg of the full height), and both ends travel the same distance,
+     so the slant holds the whole way. The old theme's picture stays still underneath. While
+     it runs nothing else is named, so the nav bars and the Stronghold companion's rows ride
+     in the one picture instead of cross-fading on gamemodes.css's 200ms groups, and no
+     transition runs, since the new picture is the live page and a 150ms colour fade would
+     play inside it half in the old theme. Not the root itself: it is the picture being
+     wiped. The overlay lets presses through where the browser allows it; Chrome sends them
+     to <html> anyway, and themeSwitch.ts takes those. */
+  :root[data-theme-wipe] *,
+  :root[data-theme-wipe] *::before,
+  :root[data-theme-wipe] *::after { view-transition-name: none !important; transition: none !important; }
+  :root[data-theme-wipe]::view-transition { pointer-events: none; }
+  :root[data-theme-wipe]::view-transition-old(root) { animation: none; }
+  :root[data-theme-wipe]::view-transition-new(root) {
+    animation: theme-wipe-in 520ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    mix-blend-mode: normal;
+  }
+  @keyframes theme-wipe-in {
+    from { clip-path: polygon(100% 0, calc(100% + 22vh) 0, calc(100% + 22vh) 100%, calc(100% + 21.3vh) 100%); }
+    to { clip-path: polygon(-21.3vh 0, calc(100% + 22vh) 0, calc(100% + 22vh) 100%, 0 100%); }
+  }
+
+  /* Route pending (lib/nav/routeMotion.ts): the still rule nav.css draws becomes a third of
+     itself running along the bar, gone past the right edge before it comes round again. It
+     runs only while html[data-route] is set, and keeps running through the 120ms
+     "settling" fade, so it never jumps back to its start as it goes. */
+  html[data-route] :is(.site-nav, .mobile-nav-bar)::after {
+    scale: 0.3 1;
+    animation: route-pending 1.1s linear infinite;
+  }
+  html[data-route="pending"] :is(.site-nav, .mobile-nav-bar)::after { opacity: 0.5; }
+  :is(.site-nav, .mobile-nav-bar)::after { transition: opacity 120ms ease; }
+  @keyframes route-pending {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(334%); }
+  }
+
+  /* Server clock re-sync (lib/ui/clockSync.ts, set by the reader's own switch only): every
+     clock strip and Settings' times blink back on as the Holographic Combat Matrix's
+     readouts do (hcm-blink-on, above), left to right a beat apart: label, then the time
+     and the reset's label, then the countdown. Fill backwards only, so each part ends as
+     it rests. */
+  .site-nav-clock[data-clock-sync] :is(.site-nav-clock-label, .site-nav-clock-time, .site-nav-clock-reset),
+  .site-server-times[data-clock-sync] dd { animation: hcm-blink-on 0.3s steps(1, end) backwards; }
+  .site-nav-clock[data-clock-sync] .site-nav-clock-time,
+  .site-nav-clock[data-clock-sync] .site-nav-clock-sep ~ .site-nav-clock-label,
+  .site-server-times[data-clock-sync] dd:nth-of-type(2) { animation-delay: 40ms; }
+  .site-nav-clock[data-clock-sync] .site-nav-clock-reset,
+  .site-server-times[data-clock-sync] dd:nth-of-type(3) { animation-delay: 80ms; }
+}
+
+/* --- Motion sweep 2026-12: U4 operators -------------------------------------------------
+   The operator pages and both rosters, on both sites (Endfield loads this file, and its
+   --teal is the signal yellow). Each one plays after the reader's own press, never at load. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Outfit turn (pages/operators/[name].tsx). The reader's own pick, once its picture is in,
+     is cut in along an edge that leans 12deg (--art-lean: the lean's run over the pane's
+     height, set on the pick) and travels the way the turn went, while the old picture is
+     cut away ahead of it and dims. Cut rather than covered: the art is cut-out, and an old
+     figure left whole underneath would show through the new one's gaps, then pop when its
+     layer goes at 450ms. A glint rides the edge. Autoplay's turn cuts the same way, going
+     forward; a pick shown before its picture came keeps the quiet cross-fade. The incoming
+     layer fills backwards only, so the picture at rest has no clip; the outgoing one holds its end until it unmounts, or it
+     would stand whole under the new picture for the last frames. */
+  .op-carousel-img-exit[data-art-turn] { visibility: visible; }
+  .op-carousel-img-enter[data-art-turn="fade"] { animation: art-fade-in 0.45s ease backwards; }
+  .op-carousel-img-exit[data-art-turn="fade"] { animation: art-fade-out 0.45s ease forwards; }
+  .op-carousel-img-enter[data-art-turn="next"] { animation: art-wipe-in-next 420ms cubic-bezier(0.65, 0, 0.35, 1) backwards; }
+  .op-carousel-img-exit[data-art-turn="next"] { animation: art-wipe-out-next 420ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+  .op-carousel-img-enter[data-art-turn="prev"] { animation: art-wipe-in-prev 420ms cubic-bezier(0.65, 0, 0.35, 1) backwards; }
+  .op-carousel-img-exit[data-art-turn="prev"] { animation: art-wipe-out-prev 420ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+  .op-carousel-glint[data-art-glint="next"] { animation: art-glint-next 420ms cubic-bezier(0.65, 0, 0.35, 1) backwards; }
+  .op-carousel-glint[data-art-glint="prev"] { animation: art-glint-prev 420ms cubic-bezier(0.65, 0, 0.35, 1) backwards; }
+  /* Autoplay's countdown (OperatorAppearancePicker.tsx): a line under the play button drains
+     over the eight seconds to the next turn, and its end takes that turn. It runs only while
+     autoplay does with motion on; under reduced motion it is not drawn and a plain interval
+     turns the outfits. */
+  [data-op-countdown] { animation: op-countdown 8s linear both; }
+  @keyframes op-countdown {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+  }
+  @keyframes art-fade-in { from { opacity: 0; } }
+  @keyframes art-fade-out { to { opacity: 0; } }
+  /* Next: the edge runs from past the right edge to past the left, its head (the top) ahead. */
+  @keyframes art-wipe-in-next {
+    from { clip-path: polygon(100% 0, calc(100% + var(--art-lean, 0px)) 0, calc(100% + var(--art-lean, 0px)) 100%, calc(100% + var(--art-lean, 0px)) 100%); }
+    to { clip-path: polygon(calc(0px - var(--art-lean, 0px)) 0, calc(100% + var(--art-lean, 0px)) 0, calc(100% + var(--art-lean, 0px)) 100%, 0 100%); }
+  }
+  @keyframes art-wipe-out-next {
+    from { clip-path: polygon(calc(0px - var(--art-lean, 0px)) 0, 100% 0, calc(100% + var(--art-lean, 0px)) 100%, calc(0px - var(--art-lean, 0px)) 100%); filter: brightness(1); }
+    to { clip-path: polygon(calc(0px - var(--art-lean, 0px)) 0, calc(0px - var(--art-lean, 0px)) 0, 0 100%, calc(0px - var(--art-lean, 0px)) 100%); filter: brightness(0.6); }
+  }
+  /* Previous mirrors it, left to right. */
+  @keyframes art-wipe-in-prev {
+    from { clip-path: polygon(calc(0px - var(--art-lean, 0px)) 0, 0 0, calc(0px - var(--art-lean, 0px)) 100%, calc(0px - var(--art-lean, 0px)) 100%); }
+    to { clip-path: polygon(calc(0px - var(--art-lean, 0px)) 0, calc(100% + var(--art-lean, 0px)) 0, 100% 100%, calc(0px - var(--art-lean, 0px)) 100%); }
+  }
+  @keyframes art-wipe-out-prev {
+    from { clip-path: polygon(0 0, calc(100% + var(--art-lean, 0px)) 0, calc(100% + var(--art-lean, 0px)) 100%, calc(0px - var(--art-lean, 0px)) 100%); filter: brightness(1); }
+    to { clip-path: polygon(calc(100% + var(--art-lean, 0px)) 0, calc(100% + var(--art-lean, 0px)) 0, calc(100% + var(--art-lean, 0px)) 100%, 100% 100%); filter: brightness(0.6); }
+  }
+  /* The glint's line is the layer's centre, skewed 12deg like the edge and moved with it:
+     the edge's midpoint is half a lean behind its head. */
+  @keyframes art-glint-next {
+    0% { opacity: 0; transform: translateX(calc(50% + var(--art-lean, 0px) / 2)) skewX(12deg); }
+    50% { opacity: 0.85; }
+    100% { opacity: 0; transform: translateX(calc(-50% - var(--art-lean, 0px) / 2)) skewX(12deg); }
+  }
+  @keyframes art-glint-prev {
+    0% { opacity: 0; transform: translateX(calc(-50% - var(--art-lean, 0px) / 2)) skewX(-12deg); }
+    50% { opacity: 0.85; }
+    100% { opacity: 0; transform: translateX(calc(50% + var(--art-lean, 0px) / 2)) skewX(-12deg); }
+  }
+
+  /* Captions and skill titles hand off the way the turn went (useCaptionHandoff; a skill tab
+     to the left is a turn back). The leaving one is shown over the CSS module's hidden
+     variant, which loads after this file: hence [data-current], which every variant has. */
+  [data-artwork-caption="exit"][data-current],
+  [data-skill-title="exit"][data-current] { visibility: visible; pointer-events: none; }
+  [data-artwork-caption="exit"][data-dir="prev"] > :is([data-caption-name], [data-caption-price]) { animation-name: outfit-caption-out-prev; }
+  [data-artwork-caption="enter"][data-dir="prev"] > :is([data-caption-name], [data-caption-price]) { animation-name: outfit-caption-in-prev; }
+  [data-skill-title="exit"] { animation: outfit-caption-out 200ms ease-in both; }
+  [data-skill-title="enter"] { animation: outfit-caption-in 360ms cubic-bezier(0.16, 1, 0.3, 1) 40ms backwards; }
+  [data-skill-title="exit"][data-dir="prev"] { animation-name: outfit-caption-out-prev; }
+  [data-skill-title="enter"][data-dir="prev"] { animation-name: outfit-caption-in-prev; }
+  @keyframes outfit-caption-out-prev {
+    from { transform: translateX(0); opacity: 1; }
+    to { transform: translateX(24px); opacity: 0; }
+  }
+  @keyframes outfit-caption-in-prev {
+    from { transform: translateX(-32px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+  /* The skill's details under the title only brighten from a dim, in place: a reader flips
+     between tabs to compare them, and a slide or a blank would take the text away each time. */
+  .op-skill-step-detail[data-skill-turn="a"] { animation: skill-detail-a 150ms var(--ease); }
+  .op-skill-step-detail[data-skill-turn="b"] { animation: skill-detail-b 150ms var(--ease); }
+  @keyframes skill-detail-a { from { opacity: 0.4; } }
+  @keyframes skill-detail-b { from { opacity: 0.4; } }
+
+  /* Section landed (lib/ui/landed.ts): the section an explicit jump lands on draws a ring
+     inside its border that fades to rest. Inset only, so the scrolling area never clips it
+     and it never reaches the next section. Teal (Endfield's yellow): it is the current one. */
+  [data-operator-section][data-landed="a"] { animation: section-landed-a 450ms var(--ease); }
+  [data-operator-section][data-landed="b"] { animation: section-landed-b 450ms var(--ease); }
+  @keyframes section-landed-a { from { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal), inset 0 0 0 4px var(--teal-dim); } }
+  @keyframes section-landed-b { from { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal), inset 0 0 0 4px var(--teal-dim); } }
+
+  /* Attack range (components/operators/OperatorAttackRange.tsx): the tiles an Elite chip
+     adds flash filled and settle to their outline, nearest the operator first (--d, the
+     tile's steps from it). Tiles that go just go. */
+  .op-range-cell[data-fresh="a"] { animation: range-cell-in-a 240ms var(--ease) backwards; animation-delay: calc(min(var(--d, 0), 6) * 30ms); }
+  .op-range-cell[data-fresh="b"] { animation: range-cell-in-b 240ms var(--ease) backwards; animation-delay: calc(min(var(--d, 0), 6) * 30ms); }
+  @keyframes range-cell-in-a {
+    0% { scale: 0.4; opacity: 0; background-color: var(--cat-blue); }
+    45% { scale: 1; opacity: 1; background-color: var(--cat-blue); }
+  }
+  @keyframes range-cell-in-b {
+    0% { scale: 0.4; opacity: 0; background-color: var(--cat-blue); }
+    45% { scale: 1; opacity: 1; background-color: var(--cat-blue); }
+  }
+
+  /* Stat readouts (components/operators/OperatorStatsPanel.tsx): after a press, the values it
+     changed re-read in reading order (--i); a module's bonus line stamps in. Not under a
+     slider or a typed number, where the values track the hand. */
+  [data-fresh-value="a"] { animation: stat-reread-a 180ms var(--ease) backwards; animation-delay: calc(min(var(--i, 0), 8) * 25ms); }
+  [data-fresh-value="b"] { animation: stat-reread-b 180ms var(--ease) backwards; animation-delay: calc(min(var(--i, 0), 8) * 25ms); }
+  [data-stat-bonus][data-fresh-value="a"] { animation-name: stat-bonus-a; }
+  [data-stat-bonus][data-fresh-value="b"] { animation-name: stat-bonus-b; }
+  @keyframes stat-reread-a { from { opacity: 0.3; translate: 0 0.25em; } }
+  @keyframes stat-reread-b { from { opacity: 0.3; translate: 0 0.25em; } }
+  @keyframes stat-bonus-a { from { opacity: 0; scale: 1.2; } }
+  @keyframes stat-bonus-b { from { opacity: 0; scale: 1.2; } }
+
+  /* Roster glide (lib/ui/useGridFlip.ts): a card a filter moved starts drawn at its old place
+     and slides to its new one. It replaces the card's entrance (.rise-in) rather than joining
+     it, since React re-inserting a moved card would play that entrance again. */
+  .roster-card[data-flip="a"] { animation: grid-flip-a var(--dur-2) var(--ease) backwards; }
+  .roster-card[data-flip="b"] { animation: grid-flip-b var(--dur-2) var(--ease) backwards; }
+  @keyframes grid-flip-a { from { transform: translate(var(--flip-x, 0px), var(--flip-y, 0px)); } }
+  @keyframes grid-flip-b { from { transform: translate(var(--flip-x, 0px), var(--flip-y, 0px)); } }
+}
+
+/* --- Motion sweep 2026-12: U6 tools -----------------------------------------------------
+   The tools: the gacha simulator, the planners, recruitment, farming, the base, the DPS
+   calculator, the polls' makers (both games; Endfield's poll pages load this file too) and the
+   account import. Each plays on the reader's own press, never at load or on a restore: the
+   pages set the marks these read only then, and take them off once they have played. Paint
+   only, and every entrance ends drawn in full. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Gacha headhunt (pages/gacha-simulator.tsx): the latest pull turns over in pull order, each
+     face cut in on a slant from a white flash, a beat apart (--i). A 5- or 6-star, as it lands,
+     runs a glint of its rarity across the face and its halo flares to rest. The tiles' frames
+     stay drawn throughout, as card backs, but in the plain line colour until their own face
+     turns: a frame in its rarity's colour from the first frame gave the pull away before the
+     reveal (motion review, 2026-12-15). A new pull remounts the ten, so it starts over. The
+     /gacha tutorial's pull cards show the same reveal. */
+  .gacha-pull-grid .gacha-pull-tile[data-rarity] { animation: gacha-frame-in 200ms linear calc(var(--i, 0) * 35ms) backwards; }
+  @keyframes gacha-frame-in { from { border-color: var(--line); box-shadow: none; } }
+  .gacha-pull-grid .gacha-pull-face,
+  .gacha-tutorial-pull-grid > .gacha-tutorial-pull-card { animation: gacha-face-in 200ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 35ms) backwards; }
+  .gacha-pull-grid .gacha-pull-tile:is(.pull-six, .pull-five) .gacha-pull-face::after { animation: gacha-face-glint 340ms cubic-bezier(0.45, 0, 0.3, 1) calc(var(--i, 0) * 35ms + 200ms) backwards; }
+  .gacha-pull-grid .gacha-pull-tile:is(.pull-six, .pull-five)::before { animation: gacha-halo-in 300ms var(--ease) calc(var(--i, 0) * 35ms + 200ms) backwards; }
+  @keyframes gacha-face-in {
+    from { clip-path: polygon(0 0, 0 0, -12% 100%, -12% 100%); filter: brightness(2.2) saturate(0); }
+    to { clip-path: polygon(0 0, 112% 0, 100% 100%, -12% 100%); filter: none; }
+  }
+  @keyframes gacha-face-glint {
+    0% { opacity: 1; transform: translateX(-120%) skewX(-18deg); }
+    70% { opacity: 1; }
+    100% { opacity: 0; transform: translateX(140%) skewX(-18deg); }
+  }
+  @keyframes gacha-halo-in {
+    0% { opacity: 0; transform: scale(0.94); }
+    40% { opacity: 1; transform: scale(1.02); }
+    100% { opacity: 0.7; transform: scale(1); }
+  }
+
+  /* Farming (pages/farming.tsx): the tier the reader opens takes its height at once, and its
+     body is uncovered top to bottom while its first tiles rise in, a beat apart. Closing is
+     instant. */
+  .farming-accordion-body-wrap.open[data-opened] > .farming-accordion-body { animation: farming-reveal 260ms var(--ease); }
+  .farming-accordion-body-wrap.open[data-opened] .farming-tile-grid > :nth-child(-n + 8) { animation: farming-tile-in 200ms var(--ease) backwards; }
+  .farming-accordion-body-wrap.open[data-opened] .farming-tile-grid > :nth-child(2) { animation-delay: 25ms; }
+  .farming-accordion-body-wrap.open[data-opened] .farming-tile-grid > :nth-child(3) { animation-delay: 50ms; }
+  .farming-accordion-body-wrap.open[data-opened] .farming-tile-grid > :nth-child(4) { animation-delay: 75ms; }
+  .farming-accordion-body-wrap.open[data-opened] .farming-tile-grid > :nth-child(5) { animation-delay: 100ms; }
+  .farming-accordion-body-wrap.open[data-opened] .farming-tile-grid > :nth-child(6) { animation-delay: 125ms; }
+  .farming-accordion-body-wrap.open[data-opened] .farming-tile-grid > :nth-child(7) { animation-delay: 150ms; }
+  .farming-accordion-body-wrap.open[data-opened] .farming-tile-grid > :nth-child(8) { animation-delay: 175ms; }
+  @keyframes farming-reveal {
+    from { clip-path: inset(0 0 100% 0); }
+    to { clip-path: inset(0); }
+  }
+  @keyframes farming-tile-in { from { opacity: 0; translate: 0 6px; } }
+
+  /* Operator planner, Build (components/planner/BuildDialog.tsx): a build that lands stamps the
+     operator's new "from" and runs a band of light across the head; an undo runs it back the
+     other way. Every new note fades in. */
+  .build-head .planner-buildfromto b[data-build-stamp="a"] { animation: build-stamp-a 240ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .build-head .planner-buildfromto b[data-build-stamp="b"] { animation: build-stamp-b 240ms cubic-bezier(0.16, 1, 0.3, 1); }
+  @keyframes build-stamp-a { from { scale: 1.45; opacity: 0; filter: blur(1px); } }
+  @keyframes build-stamp-b { from { scale: 1.45; opacity: 0; filter: blur(1px); } }
+  .build-band::before { animation: build-band 450ms var(--ease); }
+  .build-band[data-dir="back"]::before { animation-name: build-band-back; }
+  @keyframes build-band {
+    from { opacity: 1; transform: translateX(-120%) skewX(-18deg); }
+    to { opacity: 0; transform: translateX(140%) skewX(-18deg); }
+  }
+  @keyframes build-band-back {
+    from { opacity: 1; transform: translateX(140%) skewX(-18deg); }
+    to { opacity: 0; transform: translateX(-120%) skewX(-18deg); }
+  }
+  .build-note > [data-build-note] { animation: build-note-in 150ms var(--ease); }
+  @keyframes build-note-in { from { opacity: 0; } }
+
+  /* Recruitment (components/recruitment/RecruitmentTool.tsx), the game's rare-tag moment: a
+     guaranteed 6★ or 5★ the reader's tag press brings in arrives with a ring of its rarity
+     lit inside its border, a glint across it and its range stamped, up to three a beat apart
+     (--combo-i). The tag's slot locks in. Removing a tag is instant. */
+  .recruit-combo-row[data-combo-in]:is(.recruit-rarity-6, .recruit-rarity-5) { animation: recruit-rare-flare 480ms var(--ease) calc(min(var(--combo-i, 0), 2) * 60ms) backwards; }
+  .recruit-combo-row[data-combo-in]:is(.recruit-rarity-6, .recruit-rarity-5)::after { animation: recruit-rare-glint 480ms var(--ease) calc(min(var(--combo-i, 0), 2) * 60ms) backwards; }
+  .recruit-combo-row[data-combo-in]:is(.recruit-rarity-6, .recruit-rarity-5) .recruit-combo-range { animation: recruit-range-stamp 200ms var(--ease) calc(min(var(--combo-i, 0), 2) * 60ms + 120ms) backwards; }
+  .recruit-selection > button[data-slot-in] { animation: recruit-slot-in 150ms var(--ease); }
+  @keyframes recruit-rare-flare { from { box-shadow: inset 0 0 0 1px var(--recruit-rarity), inset 0 0 22px color-mix(in srgb, var(--recruit-rarity) 40%, transparent); } }
+  @keyframes recruit-rare-glint {
+    0% { opacity: 1; background-position: 100% 0; }
+    70% { opacity: 1; }
+    100% { opacity: 0; background-position: 0 0; }
+  }
+  @keyframes recruit-range-stamp { from { scale: 1.4; opacity: 0; } }
+  @keyframes recruit-slot-in { from { scale: 0.92; filter: brightness(1.4); } }
+
+  /* Readout tick (components/ui/Readout.tsx), the pull planner's figures: a value the reader's
+     edit changed lands from a little above and brighter, a hairline drawn under it, down the
+     plan's rows in order (--tick-i), so the change is seen flowing from row to row. */
+  [data-readout][data-tick="a"] { animation: readout-tick-a 240ms var(--ease) calc(min(var(--tick-i, 0), 8) * 40ms) backwards; }
+  [data-readout][data-tick="b"] { animation: readout-tick-b 240ms var(--ease) calc(min(var(--tick-i, 0), 8) * 40ms) backwards; }
+  [data-readout][data-tick="a"]::after { animation: readout-line-a 240ms var(--ease) calc(min(var(--tick-i, 0), 8) * 40ms) backwards; }
+  [data-readout][data-tick="b"]::after { animation: readout-line-b 240ms var(--ease) calc(min(var(--tick-i, 0), 8) * 40ms) backwards; }
+  @keyframes readout-tick-a { from { translate: 0 -3px; opacity: 0.4; filter: brightness(1.5); } }
+  @keyframes readout-tick-b { from { translate: 0 -3px; opacity: 0.4; filter: brightness(1.5); } }
+  @keyframes readout-line-a {
+    0% { opacity: 1; transform: scaleX(0); }
+    60% { opacity: 1; transform: scaleX(1); }
+    100% { opacity: 0; transform: scaleX(1); }
+  }
+  @keyframes readout-line-b {
+    0% { opacity: 1; transform: scaleX(0); }
+    60% { opacity: 1; transform: scaleX(1); }
+    100% { opacity: 0; transform: scaleX(1); }
+  }
+
+  /* Base deploy (pages/base.tsx, components/base/BaseAccountOptimizer.tsx): an operator put in
+     a room is cut in on a slant from a flash, the gacha's gesture at a working pace, and their
+     name follows. In the optimizer, a result deploys room after room (--room-i), and a shift
+     switch deploys only the operators new to each room. Taking one out is instant. */
+  .base-room-team-slot[data-base-deploy] .base-room-team-face-frame { animation: base-deploy 200ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  .base-room-team-slot[data-base-deploy] .base-room-team-name { animation: base-name-in 150ms var(--ease) 60ms backwards; }
+  li[data-base-deploy] { animation: base-deploy 200ms cubic-bezier(0.16, 1, 0.3, 1) calc(min(var(--room-i, 0), 8) * 40ms) backwards; }
+  @keyframes base-deploy {
+    from { clip-path: polygon(0 0, 0 0, -12% 100%, -12% 100%); filter: brightness(1.6); }
+    to { clip-path: polygon(0 0, 112% 0, 100% 100%, -12% 100%); filter: none; }
+  }
+  @keyframes base-name-in { from { opacity: 0; } }
+
+  /* DPS calculator (components/dps/ComparisonPlot.tsx): when the reader changes what the chart
+     shows, the curves draw in left to right (a clip, not a dash, since every other series is
+     dashed) and the bars grow from their left ends a beat apart (--bar-i); a build or target
+     changed glides each bar to its new length. */
+  [data-dps-series="a"] { animation: dps-draw-a 450ms var(--ease); }
+  [data-dps-series="b"] { animation: dps-draw-b 450ms var(--ease); }
+  @keyframes dps-draw-a {
+    from { clip-path: inset(0 100% 0 0) view-box; }
+    to { clip-path: inset(0) view-box; }
+  }
+  @keyframes dps-draw-b {
+    from { clip-path: inset(0 100% 0 0) view-box; }
+    to { clip-path: inset(0) view-box; }
+  }
+  [data-dps-bar] { transition: transform var(--dur-2) var(--ease); }
+  [data-dps-bar-in="a"] { animation: dps-bar-in-a var(--dur-2) var(--ease) calc(min(var(--bar-i, 0), 8) * 40ms) backwards; }
+  [data-dps-bar-in="b"] { animation: dps-bar-in-b var(--dur-2) var(--ease) calc(min(var(--bar-i, 0), 8) * 40ms) backwards; }
+  @keyframes dps-bar-in-a { from { transform: scaleX(0); } }
+  @keyframes dps-bar-in-b { from { transform: scaleX(0); } }
+
+  /* Tier List and Chart Maker (components/community/makerParts.tsx): a tile the reader drops
+     settles into its place from a touch larger and brighter, so the eye finds where it went.
+     `scale`, not transform, which centres a chart's plane tiles. Check stamps each tile's mark
+     in placement order (--mark-i), then the score as the poll stamp does. Colours stay the
+     marks' own and the maker theme's (Endfield's too). */
+  [data-maker-theme] [data-item][data-landed="a"] { animation: maker-land-a 200ms var(--ease); }
+  [data-maker-theme] [data-item][data-landed="b"] { animation: maker-land-b 200ms var(--ease); }
+  @keyframes maker-land-a { from { scale: 1.12; filter: brightness(1.35); } }
+  @keyframes maker-land-b { from { scale: 1.12; filter: brightness(1.35); } }
+  [data-maker-theme] [data-item][data-mark] { animation: maker-mark 240ms var(--ease) calc(min(var(--mark-i, 0), 12) * 30ms) backwards; }
+  [data-maker-theme] [data-score] > strong { animation: maker-score var(--dur-2) var(--ease) 360ms backwards; }
+  @keyframes maker-mark { from { outline-color: transparent; scale: 1.15; } }
+  @keyframes maker-score { from { scale: 1.5; opacity: 0; } }
+
+  /* Account import (components/account-import/GameSignIn.tsx), read as a terminal log while it
+     runs: a step that starts prints its label, its mark blinks while it runs and stops with
+     it, a finished one stamps its tick, a failed one flashes its cross twice. Then, once the
+     dialog closes, a band of light runs down the reader's card (ProfileCard), which now holds
+     what was imported. */
+  [data-import-live] .import-step-running[data-import-turn] [data-import-label] { animation: import-type 240ms steps(14, end); }
+  [data-import-live] .import-step-running .import-step-mark { animation: import-cursor 1s steps(1, end) infinite; }
+  [data-import-live] .import-step-done[data-import-turn] .import-step-mark { animation: import-tick 180ms var(--ease); }
+  [data-import-live] .import-step-failed[data-import-turn] .import-step-mark { animation: import-fail 240ms steps(1, end); }
+  @keyframes import-type {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0); }
+  }
+  @keyframes import-cursor { 50% { opacity: 0; } }
+  @keyframes import-tick { from { scale: 1.6; opacity: 0; } }
+  @keyframes import-fail {
+    25% { opacity: 0; }
+    50% { opacity: 1; }
+    75% { opacity: 0; }
+  }
+  .account-card-sync[data-sync="a"]::before { animation: account-sync-a 600ms linear; }
+  .account-card-sync[data-sync="b"]::before { animation: account-sync-b 600ms linear; }
+  @keyframes account-sync-a {
+    from { transform: translateY(-500%); }
+    to { transform: translateY(500%); }
+  }
+  @keyframes account-sync-b {
+    from { transform: translateY(-500%); }
+    to { transform: translateY(500%); }
+  }
+}
+
+/* --- Motion sweep 2026-12: U7 stages, games, story ----------------------------------------
+   The stage map and its playback, the Terminal's sections, the Stronghold Protocol sheet, the
+   guessers and the Story's read marks. Each plays on the reader's own press, never at load, on
+   a deep link or on a restore: the pages set the marks these read only then, and most take
+   them off once they have played. Paint only, and every entrance ends drawn in full. Glints
+   and edges are white or --text-bright, never teal (Endfield's yellow). */
+@media (prefers-reduced-motion: no-preference) {
+  /* Stage switch (pages/stages/browse.tsx): a stage picked in place of another is projected
+     in. The shutter (static in stages.css) sweeps off the new map along a leaning edge, quick,
+     since readers flip stages dozens of times, and the enemy routes come online after the
+     terrain. The route lines' own march is left alone. */
+  .stage-detail-slot[data-stage-switched] .stage-map-area::after { animation: stage-map-project 260ms var(--ease); }
+  .stage-detail-slot[data-stage-switched] [data-stage-route] { animation: stage-routes-in 180ms var(--ease) 140ms backwards; }
+  @keyframes stage-map-project {
+    0% { opacity: 1; transform: translateX(0) skewX(-12deg); }
+    80% { opacity: 1; transform: translateX(115%) skewX(-12deg); }
+    100% { opacity: 0; transform: translateX(115%) skewX(-12deg); }
+  }
+  @keyframes stage-routes-in { from { opacity: 0; } }
+
+  /* Deploying (components/stages/StageDetailPanel.tsx): a dropped operator's aim diamond opens
+     from its tile; the aimed operator lands, its ring dropping in as one shock ring runs out,
+     and the tiles it newly covers light outward from it a ring at a time (--ring). Selecting
+     a deployed operator draws its range's outline in. Retreating is instant. */
+  .stage-aim-face { animation: stage-aim-in 140ms var(--ease); }
+  @keyframes stage-aim-in { from { opacity: 0; transform: scale(0.8); } }
+  .stage-deployed[data-landed="a"] .stage-deployed-ring { animation: stage-ring-drop-a 200ms var(--ease); }
+  .stage-deployed[data-landed="b"] .stage-deployed-ring { animation: stage-ring-drop-b 200ms var(--ease); }
+  .stage-deployed[data-landed="a"] .stage-deployed-pulse { animation: stage-pulse-a 360ms ease-out; }
+  .stage-deployed[data-landed="b"] .stage-deployed-pulse { animation: stage-pulse-b 360ms ease-out; }
+  @keyframes stage-ring-drop-a { from { opacity: 0; transform: scale(1.5); } }
+  @keyframes stage-ring-drop-b { from { opacity: 0; transform: scale(1.5); } }
+  @keyframes stage-pulse-a {
+    from { opacity: 0.7; transform: scale(1); }
+    to { opacity: 0; transform: scale(1.9); }
+  }
+  @keyframes stage-pulse-b {
+    from { opacity: 0.7; transform: scale(1); }
+    to { opacity: 0; transform: scale(1.9); }
+  }
+  /* From-only, so each tile ends on its own opacity and overlapping ranges stay darker. */
+  .stage-covered[data-cover-in="a"] { animation: stage-cover-in-a 160ms var(--ease) calc(var(--ring, 0) * 30ms) backwards; }
+  .stage-covered[data-cover-in="b"] { animation: stage-cover-in-b 160ms var(--ease) calc(var(--ring, 0) * 30ms) backwards; }
+  @keyframes stage-cover-in-a { from { opacity: 0; } }
+  @keyframes stage-cover-in-b { from { opacity: 0; } }
+  .stage-range-border[data-outline-in] { animation: stage-border-in 140ms var(--ease); }
+  @keyframes stage-border-in { from { opacity: 0; } }
+
+  /* Playback: an enemy the running clock brings on materialises where it spawns (a scrub or a
+     paused jump puts enemies down as they are), and a boss arriving flashes its tick on the
+     scrubber. `scale`, since the tick's transform centres it. */
+  .stage-unit-spawned { animation: stage-unit-in 200ms var(--ease); }
+  @keyframes stage-unit-in { from { opacity: 0; transform: scale(1.6); filter: brightness(2); } }
+  .stage-playback [data-hit="a"] { animation: stage-tick-hit-a 300ms var(--ease); }
+  .stage-playback [data-hit="b"] { animation: stage-tick-hit-b 300ms var(--ease); }
+  @keyframes stage-tick-hit-a { 40% { scale: 1.6; } }
+  @keyframes stage-tick-hit-b { 40% { scale: 1.6; } }
+
+  /* Terminal sections (components/stages/TerminalNav.tsx): a press on the bar slides the
+     underline over from the tab left (--terminal-from-x, --terminal-from-w) and the new scene
+     fades up from part way; no slide of the scene, which would widen the page for a moment.
+     On a phone, where the bar is a menu and has no underline, the menu drops in when opened. */
+  html[data-terminal-shift] .terminal-tabs > .tab[aria-current="page"]::after {
+    transform-origin: left;
+    animation: terminal-underline 300ms var(--ease);
+  }
+  html[data-terminal-shift] main.terminal-scene { animation: terminal-scene-in 220ms var(--ease); }
+  @keyframes terminal-underline { from { transform: translateX(var(--terminal-from-x, 0px)) scaleX(var(--terminal-from-w, 1)); } }
+  @keyframes terminal-scene-in { from { opacity: 0.4; } }
+  @media (max-width: 1039px) {
+    .terminal-tabs.open { animation: terminal-menu-in 160ms var(--ease); }
+    @keyframes terminal-menu-in { from { opacity: 0; transform: translateY(-6px); } }
+  }
+
+  /* Stronghold Protocol (pages/game-modes/stronghold-protocol.tsx): the sheet unfurls down from
+     the row it hangs off, then its contents ink in (not its ×, which is there to be pressed
+     from the first frame). The clip reaches past the sheet's sides and bottom, so its shadow
+     unfurls with it rather than popping on at the end. Closing is instant. */
+  [data-gm-sheet] { animation: gm-sheet-unfurl 200ms var(--ease); }
+  [data-gm-sheet] > :not(.gm-sheetclose) { animation: gm-sheet-ink 140ms var(--ease) 60ms backwards; }
+  @keyframes gm-sheet-unfurl {
+    from { clip-path: inset(-2px -40px 100% -40px); }
+    to { clip-path: inset(-2px -40px -48px -40px); }
+  }
+  @keyframes gm-sheet-ink { from { opacity: 0; } }
+
+  /* Guessers (pages/games/*), the family's one authored moment: a won round. The answer's art
+     is uncovered by a leaning shutter, the verdict stamps down, then a glint crosses the
+     answer, about 700ms in all. Earned, so only a win stamps: a lost or revealed answer only
+     fades in, and its heading rises into place. A wrong guess flashes red and stamps its mark,
+     with no shake. A found recruit settles into its slot. Play again remounts it all. The
+     stamp scales from its centre and no further than its panel's padding allows, so a
+     heading that fills a phone's line never widens the page. */
+  [data-verdict-art="won"]::after { animation: verdict-shutter 300ms var(--ease); }
+  [data-verdict-stamp]:not([data-off] > *) { animation: verdict-stamp 300ms cubic-bezier(0.2, 0.7, 0.2, 1) 120ms backwards; }
+  /* An even pace, not --ease: front-loaded, the glint crossed the whole card in ~50ms of its 320
+     and read as nothing (motion review, 2026-12-15). */
+  [data-verdict-glint="won"]::before { animation: verdict-glint 460ms cubic-bezier(0.45, 0, 0.3, 1) 380ms backwards; }
+  :is([data-round-verdict="lost"], [data-round-verdict="revealed"]) { animation: verdict-fade 200ms var(--ease); }
+  :is([data-title-state="lost"], [data-title-state="revealed"]):not([data-off]) { animation: verdict-title-in 200ms var(--ease); }
+  @keyframes verdict-shutter {
+    from { opacity: 1; transform: translateX(0) skewX(-12deg); }
+    to { opacity: 1; transform: translateX(115%) skewX(-12deg); }
+  }
+  @keyframes verdict-stamp { from { opacity: 0; transform: scale(1.2) rotate(-3deg); } }
+  @keyframes verdict-glint {
+    from { opacity: 1; transform: translateX(-120%); }
+    to { opacity: 1; transform: translateX(120%); }
+  }
+  @keyframes verdict-fade { from { opacity: 0; } }
+  @keyframes verdict-title-in { from { opacity: 0; transform: translateY(4px); } }
+  [data-wrong] { animation: wrong-flash 400ms var(--ease); }
+  [data-wrong] > [data-wrong-mark] { animation: wrong-stamp 150ms var(--ease); }
+  @keyframes wrong-flash { from { background-color: color-mix(in srgb, var(--cat-red) 22%, transparent); } }
+  @keyframes wrong-stamp { from { opacity: 0; scale: 1.6; } }
+  [data-found-in] { animation: found-settle 200ms var(--ease); }
+  @keyframes found-settle { from { opacity: 0; scale: 0.9; } }
+
+  /* Operator Guesser's clues: a new card decrypts, a stepped wipe over its laid-out text like
+     a terminal typing it, a batch a beat apart down the column (--i), and an image clue
+     flashes. Older cards are not moved. In Vasebreaker a tile's + turns to a stamped tick,
+     and the tile's ground eases over. */
+  [data-hint-card]::after { animation: hint-decrypt 260ms steps(8, end) calc(min(var(--i, 0), 4) * 50ms) backwards; }
+  [data-hint-card] [data-hint-image] { animation: hint-image-flash 260ms var(--ease) calc(min(var(--i, 0), 4) * 50ms) backwards; }
+  @keyframes hint-decrypt {
+    from { opacity: 1; transform: translateX(0); }
+    to { opacity: 1; transform: translateX(101%); }
+  }
+  @keyframes hint-image-flash { from { filter: brightness(1.6); } }
+  [data-clue-tile] { transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease, color var(--dur-1) ease; }
+  [data-clue-tile][data-revealed="true"] > span:last-child { animation: clue-glyph 160ms var(--ease); }
+  @keyframes clue-glyph { from { rotate: -90deg; scale: 1.4; } }
+
+  /* Story read marks (components/story/ChapterDialog.tsx, pages/story.tsx): a part the reader
+     marks read stamps its check as the box fills and the row's name dims; Mark all read runs
+     the stamps down the rows (--row-i). A chapter that became read while its dialog was open
+     shows it once the dialog closes: its picture dims from full and its tick grows on, its
+     list card's title dims and its progress stamps. Only on the reader's press, so the marks
+     restored from storage on load, and the checks a dialog opens on, are simply drawn. */
+  .story-read-check[data-just-marked][aria-pressed="true"] span { animation: story-check-stamp 160ms var(--ease); }
+  .story-read-check[data-just-marked="all"][aria-pressed="true"] span { animation-delay: calc(min(var(--row-i, 0), 8) * 25ms); animation-fill-mode: backwards; }
+  .story-read-check[data-just-marked] span { transition: background-color var(--dur-1) ease, color var(--dur-1) ease; }
+  .story-chapter-row[data-just-marked] .story-chapter-name { transition: color 200ms ease; }
+  @keyframes story-check-stamp { from { opacity: 0; scale: 1.5; } }
+  .story-map-picture[data-just-read] { animation: story-picture-dim 300ms var(--ease); }
+  .story-map-picture[data-just-read] .story-map-read-mark { animation: story-mark-in 240ms var(--ease) 120ms backwards; }
+  @keyframes story-picture-dim { from { filter: brightness(2.2); } }
+  @keyframes story-mark-in { from { opacity: 0; scale: 0.6; } }
+  .story-list-card[data-just-read] .story-list-title { animation: story-title-dim 300ms var(--ease); }
+  .story-list-card[data-just-read] .story-list-progress { animation: story-check-stamp 160ms var(--ease) 80ms backwards; }
+  @keyframes story-title-dim { from { color: var(--text-bright); } }
+}
+
+/* --- Motion sweep 2026-12: U5 Endfield artwork -------------------------------------------
+   The Endfield operator page (endfield/components): the artwork's shutter, the rotation's
+   countdown and the skill rank's changed values. Endfield's module classes are hashed, so
+   each part carries a data-ef-* hook, scoped to the edition. Hard cuts, no rises: the AIC's
+   hardware, not Arkpedia's soft lifts. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Artwork shutter (useArtworkTurn.ts). On the reader's own step, once the incoming picture
+     is in, the old picture's layer is cut away along an edge leaning 12deg (--ef-lean, the
+     lean's run over the stage's height), travelling the way the turn went, and the incoming
+     picture's wrapper is cut in behind the same edge. Cut, not covered: the art is cut-out,
+     so a whole picture under the other would show through its gaps. Top and bottom of the
+     edge travel the same distance, so the lean never swings. The layer holds its end until
+     it is removed on animationend; the wrapper fills backwards only, so at rest it has no
+     clip. The eight-second rotation cuts the same way, going forward. */
+  :root[data-edition="endfield"] [data-ef-turn="next"] { animation: ef-shutter-out-next 320ms cubic-bezier(0.5, 0, 0.2, 1) forwards; }
+  :root[data-edition="endfield"] [data-ef-turn="prev"] { animation: ef-shutter-out-prev 320ms cubic-bezier(0.5, 0, 0.2, 1) forwards; }
+  :root[data-edition="endfield"] [data-ef-turn-in="next"] { animation: ef-shutter-in-next 320ms cubic-bezier(0.5, 0, 0.2, 1) backwards; }
+  :root[data-edition="endfield"] [data-ef-turn-in="prev"] { animation: ef-shutter-in-prev 320ms cubic-bezier(0.5, 0, 0.2, 1) backwards; }
+  /* Next: the edge runs from the right edge to past the left, its top ahead. */
+  @keyframes ef-shutter-out-next {
+    from { clip-path: polygon(calc(0px - var(--ef-lean, 0px)) 0, 100% 0, calc(100% + var(--ef-lean, 0px)) 100%, calc(0px - var(--ef-lean, 0px)) 100%); }
+    to { clip-path: polygon(calc(0px - var(--ef-lean, 0px)) 0, calc(0px - var(--ef-lean, 0px)) 0, 0 100%, calc(0px - var(--ef-lean, 0px)) 100%); }
+  }
+  @keyframes ef-shutter-in-next {
+    from { clip-path: polygon(100% 0, calc(100% + var(--ef-lean, 0px)) 0, calc(100% + var(--ef-lean, 0px)) 100%, calc(100% + var(--ef-lean, 0px)) 100%); }
+    to { clip-path: polygon(calc(0px - var(--ef-lean, 0px)) 0, calc(100% + var(--ef-lean, 0px)) 0, calc(100% + var(--ef-lean, 0px)) 100%, 0 100%); }
+  }
+  /* Previous mirrors it, left to right. */
+  @keyframes ef-shutter-out-prev {
+    from { clip-path: polygon(0 0, calc(100% + var(--ef-lean, 0px)) 0, calc(100% + var(--ef-lean, 0px)) 100%, calc(0px - var(--ef-lean, 0px)) 100%); }
+    to { clip-path: polygon(calc(100% + var(--ef-lean, 0px)) 0, calc(100% + var(--ef-lean, 0px)) 0, calc(100% + var(--ef-lean, 0px)) 100%, 100% 100%); }
+  }
+  @keyframes ef-shutter-in-prev {
+    from { clip-path: polygon(calc(0px - var(--ef-lean, 0px)) 0, 0 0, calc(0px - var(--ef-lean, 0px)) 100%, calc(0px - var(--ef-lean, 0px)) 100%); }
+    to { clip-path: polygon(calc(0px - var(--ef-lean, 0px)) 0, calc(100% + var(--ef-lean, 0px)) 0, 100% 100%, calc(0px - var(--ef-lean, 0px)) 100%); }
+  }
+
+  /* Rotation countdown (ArtworkPicker.tsx): while the artwork rotates, a yellow line under
+     the play button drains over the eight seconds to the next turn, and its end asks for
+     that turn, so bar and turn keep one clock. It holds where the turn would hold: offscreen,
+     and under the pointer or focus while rotation is automatic (a reader who pressed play
+     keeps focus on the button, and that must not freeze it). 8s matches OperatorMedia's
+     interval, which runs instead under reduced motion. */
+  :root[data-edition="endfield"] [data-ef-countdown] { animation: ef-countdown 8s linear both; }
+  :root[data-edition="endfield"] :is([data-rotation="auto"]:focus-within, [data-ef-offscreen]) [data-ef-countdown] { animation-play-state: paused; }
+  @media (hover: hover) {
+    :root[data-edition="endfield"] [data-rotation="auto"]:hover [data-ef-countdown] { animation-play-state: paused; }
+  }
+  @keyframes ef-countdown {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+  }
+
+  /* Skill rank (OperatorSkills.tsx): after the reader moves the Rank slider, each metric whose
+     value changed, and the rank readout, flash yellow (the value now current) and settle.
+     Ink and the tile's border only; the dt keeps its own dim colour, so only the value flashes. */
+  :root[data-edition="endfield"] :is([data-ef-metric], [data-ef-rank-readout])[data-ef-tick] { animation: ef-tick 420ms ease-out; }
+  @keyframes ef-tick {
+    from { color: var(--teal); border-color: color-mix(in srgb, var(--teal) 60%, transparent); }
+  }
+}
+
+/* --- Motion sweep 2026-12: U2 overlays, menus, tabs -------------------------------------
+   Every overlay arrives one way, and a menu, a tab's panel, a record and the artwork viewer
+   come from where the reader pressed. Each plays on the reader's own open or switch. Exits
+   stay instant (the parts unmount on close), so every exit is the faster. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Dialogs (components/account/ImportDialog.tsx, components/ui/ModalDialog.tsx): every box
+     rises into place over a fading ground, as the site search and the filter sheet do. A
+     ModalDialog's box moves, never the <dialog>, which carries the glass's blur. Boxes with
+     an entrance of their own stay out: the filter sheet (the same one, above), an event's
+     scene and entrance, a drawer passing motion="none" (the admin's slides in, from its
+     own hook) and Endfield's drawer (below).
+     An .account-dialog IS the <dialog>, and the menus opened in it (data-popover: StyledSelect,
+     ActionPopover, SuggestMenu) are portalled into it, position: fixed. A transform on the
+     <dialog> makes it their containing block while it runs, so a menu opened in its first
+     moments landed a dialog's offset away (440px at 1440: community-sharing.spec). So the
+     <dialog> only fades, which captures nothing, and what it holds rises, menus left out. */
+  dialog.modal-overlay[open]:not([data-dialog-motion="none"], .ef-nav-drawer) > .modal-box { animation: site-search-in 0.18s var(--ease); }
+  .account-dialog[open]:not(.filter-sheet, .event-scene-dialog, .event-entrance) { animation: site-search-ground-in 0.18s var(--ease); }
+  /* :where(), so a child with an entrance of its own keeps it. */
+  :where(:root:not([data-edition="endfield"]) .account-dialog[open]:not(.filter-sheet, .event-scene-dialog, .event-entrance) > :not([data-popover])) { animation: dialog-content-in 0.18s var(--ease); }
+  @keyframes dialog-content-in { from { translate: 0 -8px; } }
+  .account-dialog[open]:not(.filter-sheet, .event-scene-dialog, .event-entrance)::backdrop,
+  dialog.modal-overlay[open]:not([data-dialog-motion="none"], .ef-nav-drawer)::backdrop { animation: site-search-ground-in 0.16s ease; }
+  /* Endfield (endfield/): a record's panel unfolds downward like a hardware shutter instead.
+     It ends on an inset wider than its 70px shadow at a 20px drop, so the shadow is never cut
+     at the end and nothing pops when the clip comes off. The ground fades as above. */
+  :root[data-edition="endfield"] dialog.account-dialog[open]:not(.filter-sheet, .event-scene-dialog, .event-entrance) { animation: ef-panel-unfold 300ms cubic-bezier(0.16, 1, 0.3, 1); }
+  @keyframes ef-panel-unfold {
+    from { clip-path: inset(0 0 100% 0); }
+    to { clip-path: inset(-60px -80px -100px -80px); }
+  }
+  /* Endfield's phone drawer (endfield/components/Navigation.tsx) unrolls from the edge the
+     hamburger is on. Its box has no shadow, so the clip cuts nothing it should show. */
+  :root[data-edition="endfield"] dialog.ef-nav-drawer[open] > .modal-box { animation: ef-drawer-unroll 260ms cubic-bezier(0.16, 1, 0.3, 1); }
+  :root[data-edition="endfield"] dialog.ef-nav-drawer[open]::backdrop { animation: site-search-ground-in 180ms ease; }
+  @keyframes ef-drawer-unroll {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0); }
+  }
+
+  /* Menus (StyledSelect, ActionPopover and SuggestMenu carry data-popover; the header's menus
+     are .site-nav-pop): one entrance, from the trigger's side. --pop-from is 4px on a menu
+     placed above its trigger: a custom property and not a second animation, so a menu that
+     changes sides while open (its placement runs again on scroll and resize) never starts
+     over. Individual translate, so nothing a menu places with transform is touched. */
+  [data-popover],
+  .site-nav-pop { animation: popover-in 140ms var(--ease); }
+  @keyframes popover-in { from { opacity: 0; translate: 0 var(--pop-from, -4px); } }
+
+  /* The phone drawer's scrim (components/layout/MobileNavDrawer.tsx) stays mounted, so it
+     fades out with the drawer's 0.25s slide as well as in, a little faster out. */
+  .mobile-nav-overlay { transition: opacity 200ms ease-in; }
+  .mobile-nav-overlay.open { transition: opacity 250ms ease; }
+
+  /* Music notices (components/music/MusicTransportBar.tsx): a notice's words rise in, and one
+     that times out draws a hairline along the row's foot that drains over exactly the time it
+     stays up (--notice-ms, the bar's own timer, which never pauses), so the reader sees how
+     long Undo is there. Neutral ink: a clock, not the current thing. a and b take turns with
+     each new notice, so the next one starts both over; edition-timer is the edition switch's
+     drain, notice-drain its twin. Drawn here only: under reduced motion there is no line. */
+  .music-transport-notice[data-notice="a"] > * { animation: notice-in-a 180ms var(--ease); }
+  .music-transport-notice[data-notice="b"] > * { animation: notice-in-b 180ms var(--ease); }
+  .music-transport-notice[data-expires]::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 1px;
+    background: var(--text-dim);
+    transform-origin: left;
+    pointer-events: none;
+  }
+  .music-transport-notice[data-expires][data-notice="a"]::after { animation: edition-timer var(--notice-ms, 5s) linear both; }
+  .music-transport-notice[data-expires][data-notice="b"]::after { animation: notice-drain var(--notice-ms, 5s) linear both; }
+  @keyframes notice-in-a { from { opacity: 0; translate: 0 6px; } }
+  @keyframes notice-in-b { from { opacity: 0; translate: 0 6px; } }
+  @keyframes notice-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+  /* Tab panels (components/ui/Tabs.tsx): the panel a switch shows comes in from the side of
+     the tab chosen, after the underline. Not the operator's skill panel, whose title hands
+     off and whose details only brighten (a reader flips its tabs to compare), nor an event
+     page's panels, which reveal with its artwork, nor on Endfield, whose moves are cuts. */
+  :root:not([data-edition="endfield"]) [role="tabpanel"][data-tab-enter="next"]:not(.artwork-page *, :has(.op-skill-step-detail)) { animation: tab-panel-next 240ms var(--ease); }
+  :root:not([data-edition="endfield"]) [role="tabpanel"][data-tab-enter="prev"]:not(.artwork-page *, :has(.op-skill-step-detail)) { animation: tab-panel-prev 240ms var(--ease); }
+  @keyframes tab-panel-next { from { opacity: 0; translate: 16px 0; } }
+  @keyframes tab-panel-prev { from { opacity: 0; translate: -16px 0; } }
+
+  /* Records opened from a card (components/ui/RecordDialog.tsx, originFromFocus): the record
+     grows out of the card that was pressed. The origin is put at the card's centre before the
+     first paint; scale is its own property, so the box keeps its centring translate. Without
+     a card to come from (a deep link, a Safari click) nothing is set and nothing plays. */
+  .record-dialog[data-from-card] { animation: record-open 240ms var(--ease) backwards; }
+  .record-dialog-wrap:has(> [data-from-card]) > .record-dialog-back { animation: site-search-ground-in 0.16s ease; }
+  @keyframes record-open { from { opacity: 0; scale: 0.94; } }
+
+  /* The artwork viewer (components/skins/SkinZoomOverlay.tsx) opens out of the picture that
+     was pressed: its aperture widens from that picture's box (--zoom-from, set before the
+     first paint) to the whole screen, scrim and art together, and the controls follow. With
+     no picture to come from it opens from just inside the screen. Closing plays it backwards
+     (--zoom-now: where an opening cut short had got to; --zoom-to: the picture's box now), and
+     the last of it fades into the picture. The view takes no presses while it goes. */
+  .skin-zoom-overlay[data-zoom-from] { animation: zoom-aperture-in 320ms var(--ease) backwards; }
+  .skin-zoom-overlay[data-zoom-fallback] { animation: zoom-aperture-fallback 220ms var(--ease) backwards; }
+  .skin-zoom-overlay:is([data-zoom-from], [data-zoom-fallback]) .skin-zoom-controls { animation: zoom-controls-in 180ms var(--ease) 80ms backwards; }
+  @keyframes zoom-aperture-in {
+    from { clip-path: var(--zoom-from); }
+    to { clip-path: inset(0 round 0); }
+  }
+  @keyframes zoom-aperture-fallback {
+    from { clip-path: inset(6%); opacity: 0; }
+    to { clip-path: inset(0); opacity: 1; }
+  }
+  @keyframes zoom-controls-in { from { opacity: 0; } }
+  .skin-zoom-overlay[data-zoom-closing] { pointer-events: none; animation: zoom-aperture-fallback-out 180ms var(--ease) forwards; }
+  .skin-zoom-overlay[data-zoom-closing="picture"] { animation: zoom-aperture-out 260ms var(--ease) forwards; }
+  .skin-zoom-overlay[data-zoom-closing] :is(.skin-zoom-controls, .skin-zoom-animations, .skin-zoom-details, .skin-zoom-versions) { animation: zoom-controls-out 100ms var(--ease) forwards; }
+  @keyframes zoom-aperture-out {
+    from { clip-path: var(--zoom-now); opacity: var(--zoom-now-opacity); }
+    65% { opacity: 1; }
+    to { clip-path: var(--zoom-to); opacity: 0; }
+  }
+  @keyframes zoom-aperture-fallback-out {
+    from { clip-path: var(--zoom-now); opacity: var(--zoom-now-opacity); }
+    to { clip-path: inset(6%); opacity: 0; }
+  }
+  @keyframes zoom-controls-out { to { opacity: 0; } }
+}
+
+/* --- Motion sweep 2026-12: U3 home and schedule -----------------------------------------
+   The home carousels' timer, the calendar's month draw and drawer, an event page's landing
+   brackets, the offline map's tooltip, and on Endfield the version step and the news batches
+   (which use .rise-in above). Paint only; every resting state is in the feature sheets. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Home carousels (components/home/CarouselTimer.tsx): the hairline fills over the time to
+     the next turn. The panel keys it by each start of its timer, so it starts from empty on
+     every turn, press and release; a hold fades it out (the count starts over on release)
+     and stops its fill, as being off screen does. */
+  .front-carousel-timer { transition: opacity var(--dur-1) ease; }
+  .front-carousel-timer::after { animation: carousel-timer var(--turn-ms, 8s) linear both; }
+  .front-carousel-timer[data-held]::after { animation-play-state: paused; }
+  @keyframes carousel-timer {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+
+  /* Calendar month (pages/schedule.tsx, drawMonth): after the reader turns the month, each
+     event run is drawn along its week in time's direction, down the weeks and across the
+     lanes (--bar-delay, 120ms at most). No fill at the end, so every bar ends uncut. */
+  .timeline-week-stack[data-drawn="a"] .timeline-bar { animation: bar-draw-a 240ms var(--ease) var(--bar-delay, 0ms) backwards; }
+  .timeline-week-stack[data-drawn="b"] .timeline-bar { animation: bar-draw-b 240ms var(--ease) var(--bar-delay, 0ms) backwards; }
+  @keyframes bar-draw-a {
+    from { clip-path: inset(0 100% 0 0 round var(--radius)); }
+    to { clip-path: inset(0 round var(--radius)); }
+  }
+  @keyframes bar-draw-b {
+    from { clip-path: inset(0 100% 0 0 round var(--radius)); }
+    to { clip-path: inset(0 round var(--radius)); }
+  }
+
+  /* Calendar event drawer (timeline.css): it slides in, and leaves faster, hidden only once
+     its slide out ends; the scrim keeps its timing. A close during the open turns back from
+     where it is. When a bar swaps the event in an open drawer, its details rise in after the
+     artwork's reveal (data-switched, a and b in turn); a first open slides in alone. */
+  .schedule-fullscreen-panel { transition: transform 200ms cubic-bezier(0.4, 0, 1, 1), visibility 0s linear 200ms; }
+  .schedule-fullscreen-panel.open { transition: transform 320ms var(--ease), visibility 0s; }
+  .schedule-panel-scrim { transition: opacity 200ms ease-in; }
+  .schedule-panel-scrim.open { transition: opacity 320ms var(--ease); }
+  .schedule-fullscreen-panel.open .schedule-panel-content[data-switched="a"] > * { animation: panel-rise-a 220ms var(--ease) backwards; }
+  .schedule-fullscreen-panel.open .schedule-panel-content[data-switched="b"] > * { animation: panel-rise-b 220ms var(--ease) backwards; }
+  .schedule-fullscreen-panel.open .schedule-panel-content[data-switched] > :nth-child(2) { animation-delay: 40ms; }
+  .schedule-fullscreen-panel.open .schedule-panel-content[data-switched] > :nth-child(3) { animation-delay: 80ms; }
+  .schedule-fullscreen-panel.open .schedule-panel-content[data-switched] > :nth-child(n + 4) { animation-delay: 120ms; }
+  @keyframes panel-rise-a { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes panel-rise-b { from { opacity: 0; transform: translateY(8px); } }
+
+  /* An event page's landing (pages/events/[slug].tsx, markSectionLanded; the brackets are
+     drawn in events.css): the corner marks close in 6px on the section the reader's jump
+     reached, hold, and fade. Only the pseudo-element moves, so the glass card is untouched. */
+  :is(.event-section-card, [data-event-section])[data-section-lock="a"]::after { animation: section-lock-a 640ms var(--ease); }
+  :is(.event-section-card, [data-event-section])[data-section-lock="b"]::after { animation: section-lock-b 640ms var(--ease); }
+  @keyframes section-lock-a {
+    0% {
+      opacity: 0;
+      background-position: left 0px top 0px, left 0px top 0px, right 0px top 0px, right 0px top 0px,
+        left 0px bottom 0px, left 0px bottom 0px, right 0px bottom 0px, right 0px bottom 0px;
+    }
+    20% {
+      opacity: 1;
+      background-position: left 6px top 6px, left 6px top 6px, right 6px top 6px, right 6px top 6px,
+        left 6px bottom 6px, left 6px bottom 6px, right 6px bottom 6px, right 6px bottom 6px;
+    }
+    60% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @keyframes section-lock-b {
+    0% {
+      opacity: 0;
+      background-position: left 0px top 0px, left 0px top 0px, right 0px top 0px, right 0px top 0px,
+        left 0px bottom 0px, left 0px bottom 0px, right 0px bottom 0px, right 0px bottom 0px;
+    }
+    20% {
+      opacity: 1;
+      background-position: left 6px top 6px, left 6px top 6px, right 6px top 6px, right 6px top 6px,
+        left 6px bottom 6px, left 6px bottom 6px, right 6px bottom 6px, right 6px bottom 6px;
+    }
+    60% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* Offline map (components/schedule/WorldMapEvents.tsx): the tooltip rises out of its pin,
+     which is always under its bottom centre; moving to another pin turns data-tip-turn, so the new
+     one rises too. Closing stays instant. The live pins' pulse stops off screen. */
+  .map-tooltip[data-tip-turn="a"] { transform-origin: 50% 100%; animation: map-tip-in-a 140ms var(--ease); }
+  .map-tooltip[data-tip-turn="b"] { transform-origin: 50% 100%; animation: map-tip-in-b 140ms var(--ease); }
+  @keyframes map-tip-in-a { from { opacity: 0; transform: translateY(4px) scale(0.96); } }
+  @keyframes map-tip-in-b { from { opacity: 0; transform: translateY(4px) scale(0.96); } }
+  .world-map-svg[data-offscreen] .map-pin-pulse { animation-play-state: paused; }
+
+  /* Endfield version step (endfield/pages/index.tsx, Versions): the number types on, the
+     title comes in from the side of the button pressed, and once the new picture is in its
+     frame is cut open from that side (the <img> itself never animates). */
+  :root[data-edition="endfield"] [data-ef-type] { animation: ef-type 220ms steps(5, end) backwards; }
+  :root[data-edition="endfield"] [data-ef-step="next"] { animation: ef-step-next 220ms var(--ease) backwards; }
+  :root[data-edition="endfield"] [data-ef-step="prev"] { animation: ef-step-prev 220ms var(--ease) backwards; }
+  :root[data-edition="endfield"] [data-ef-reveal="next"] { animation: ef-reveal-next 260ms var(--ease); }
+  :root[data-edition="endfield"] [data-ef-reveal="prev"] { animation: ef-reveal-prev 260ms var(--ease); }
+  @keyframes ef-type {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0); }
+  }
+  @keyframes ef-step-next { from { opacity: 0; translate: 8px 0; } }
+  @keyframes ef-step-prev { from { opacity: 0; translate: -8px 0; } }
+  @keyframes ef-reveal-next {
+    from { clip-path: inset(0 0 0 100% round var(--radius)); }
+    to { clip-path: inset(0 round var(--radius)); }
+  }
+  @keyframes ef-reveal-prev {
+    from { clip-path: inset(0 100% 0 0 round var(--radius)); }
+    to { clip-path: inset(0 round var(--radius)); }
+  }
+}
+
+/* --- Element port 2026-12 (from #304's element redesigns) ------------------------------
+   Paint only: colour and the art's scale inside its own crop. Both sites load this file;
+   Arkpedia settles on --ease, Endfield cuts on a short linear --dur-1 (its hardware, no
+   rises), each scoped by :root[data-edition]. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Home panel heads (styles/home/front.css): the small link to the panel's page eases its ink
+     on Arkpedia and cuts to it on Endfield. */
+  :root:not([data-edition="endfield"]) .front-panel-link { transition: color var(--dur-1) ease; }
+  :root[data-edition="endfield"] .front-panel-link { transition: color var(--dur-1) linear; }
+  /* Home Events tiles (components/schedule/EventsPanel.tsx): the chosen or hovered tile's edge
+     and ground fade in, and its title's ink with them (the title sets its own colour). The
+     pip's fade stays with its rule in front.css (MOTION_LEGACY). */
+  .front-events-dot { transition: border-color var(--dur-1) ease, background-color var(--dur-1) ease; }
+  .front-events-dot-title { transition: color var(--dur-1) ease; }
+  /* Home carousels: the new artwork unveils inside its fixed frame, then its caption settles.
+     Events only once it has turned ([data-turned]: the first slide is the page's hero, painted
+     at once); Gacha Banners only on the reader's own pick, once the new picture is in
+     (components/home/GachaBannersPanel.tsx). Not on an image still arriving, whose own fade
+     (img-arrive) must reach its end. The links, their edges and focus rings stay still. */
+  .front-events-slides[data-turned] > .front-events-slide[data-current] .front-events-poster-wrap,
+  .front-gacha-poster-wrap[data-front-reveal] img:not([data-arrived]) { animation: front-art-reveal var(--dur-2) var(--ease-land); }
+  .front-events-slides[data-turned] > .front-events-slide[data-current] .front-events-info,
+  .front-gacha-name[data-picked] { animation: front-caption-in var(--dur-2) var(--ease) 45ms backwards; }
+  @keyframes front-art-reveal {
+    from { clip-path: inset(0 12% 0 0); opacity: .65; }
+    to { clip-path: inset(0); opacity: 1; }
+  }
+  @keyframes front-caption-in {
+    from { transform: translateY(5px); opacity: .55; }
+  }
+  /* The operator page's outfit pips (OperatorAppearancePicker): the pip grows and takes the
+     teal as its outfit shows, as it did while it borrowed the home pip's rule. */
+  [data-outfit-dot]::before { transition: transform var(--dur-1) ease, background-color var(--dur-1) ease; }
+
+  /* Portrait zoom: the square portrait comes forward inside its fixed crop (.avatar and the
+     enemy tile clip it) as its card lifts or takes focus. Text and focus rings stay put, and
+     the card's own translate and grid-flip transform are on the card, not the picture. */
+  :root:not([data-edition="endfield"]) :is(.roster-card .avatar > img, .enemy-tile-art) {
+    transform-origin: 50% 40%;
+    transition: scale var(--dur-2) var(--ease);
+  }
+  :root[data-edition="endfield"] :is(.roster-card .avatar > img, .enemy-tile-art) {
+    transform-origin: 50% 40%;
+    transition: scale var(--dur-1) linear;
+  }
+  .roster-card:focus-visible .avatar > img,
+  :is(.roster-card, .front-featured-op):focus-visible .op-card-art > img,
+  .enemy-tile:focus-visible .enemy-tile-art { scale: 1.055; }
+
+  /* Wide art comes forward the same way, a little less: the Terminal's lead, the Exploration
+     heroes, stage cards and skin plan cards, each inside art that clips it. A card with no
+     map behind it (.mapless, a span) is not pressable, so its art stays still. Endfield has
+     none of these; its news covers and Archive art carry data-ef-zoom on the picture. Never
+     the home's Versions poster, whose picture keeps still. */
+  :is(.terminal-lead-art, .explore-hero-art, .stage-card-art, .skin-plan-art) img {
+    transform-origin: 50% 40%;
+    transition: scale var(--dur-2) var(--ease);
+  }
+  :root[data-edition="endfield"] [data-ef-zoom] {
+    transform-origin: 50% 40%;
+    transition: scale var(--dur-1) linear;
+  }
+  :is(.terminal-lead, .explore-hero, .stage-card):not(.mapless):focus-visible :is(.terminal-lead-art, .explore-hero-art, .stage-card-art) img,
+  .skin-plan-card:has(:focus-visible) .skin-plan-art img,
+  :root[data-edition="endfield"] a:focus-visible [data-ef-zoom] { scale: 1.045; }
+
+  /* /schedule (styles/schedule/events.css): an event that is on now is a poster tile, so its
+     poster rises as a card's picture does, as a PV's frame does above; the row's rule and name
+     take the teal. The other rows are a ruled list and stay where they are. Endfield's ruled
+     row (its compact news, components/NewsCard.tsx) cuts to yellow, as the picture's edge and
+     the name on its news and Archive cards do; there the lift's shadow is the picture's too,
+     since the words under it stand on the page with no box to cast one. */
+  .events-row.is-live .events-row-poster-wrap { transition: translate var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease); }
+  .events-row.is-live .events-row-main:focus-visible .events-row-poster-wrap {
+    translate: 0 -3px;
+    box-shadow: var(--shadow-lift);
+  }
+  :root[data-edition="endfield"] [data-ef-rule] { transition: border-color var(--dur-1) linear, box-shadow var(--dur-1) linear; }
+  :root[data-edition="endfield"] a:has(> [data-ef-rule]):focus-visible { box-shadow: none; }
+  :root[data-edition="endfield"] a:focus-visible > [data-ef-rule] { box-shadow: var(--shadow-lift); }
+  :root[data-edition="endfield"] [data-ef-rule-ink] { transition: color var(--dur-1) linear; }
+
+  /* Roster tiles (styles/operators/roster.css): the class plate opens from its glyph cell to
+     the class word, and the name takes the tile's teal. Arkpedia eases both; Endfield cuts,
+     the plate's yellow top edge with it. The opened state is roster.css's, so under reduced
+     motion it is there at once. */
+  :root:not([data-edition="endfield"]) .roster-class-mark { transition: clip-path var(--dur-2) var(--ease); }
+  :root[data-edition="endfield"] .roster-class-mark { transition: clip-path var(--dur-1) linear, box-shadow var(--dur-1) linear; }
+  /* Endfield's card (endfield/components/GameCard.tsx): the picture comes forward, the class
+     opens to its word, and the frame closes in on the card, all in its quick cut. */
+  [data-ef-card-art] > img { transform-origin: 50% 30%; transition: scale var(--dur-1) linear; }
+  [data-ef-card-word] { transition: clip-path var(--dur-1) linear; }
+  [data-ef-card]::after { transition: opacity var(--dur-1) linear, scale var(--dur-1) linear; }
+  a:focus-visible > [data-ef-card] [data-ef-card-art] > img { scale: 1.04; }
+  /* The operator card (styles/operators/card.css): the picture comes forward, the class word
+     opens, the foot slides up as the branch's name fades in, and a glint runs once down the glowing line. */
+  .op-card-art > img { transform-origin: 50% 25%; transition: scale var(--dur-2) var(--ease); }
+  .op-card-class-word { transition: clip-path var(--dur-2) var(--ease); }
+  .op-card-foot { transition: translate var(--dur-2) var(--ease); }
+  .op-card-branch { transition: opacity var(--dur-2) ease; }
+  :is(.roster-card, .front-featured-op):focus-visible .op-card-foot::after { animation: op-card-glint 0.7s var(--ease); }
+  @keyframes op-card-glint {
+    from { translate: -100% -38%; opacity: 1; }
+    to { translate: 100% 38%; opacity: 1; }
+  }
+  :root:not([data-edition="endfield"]) :is(.roster-card, .front-featured-op) .op-name { transition: color var(--dur-1) ease; }
+  :root[data-edition="endfield"] .roster-card .op-name { transition: color var(--dur-1) linear; }
+  @media (hover: hover) {
+    :is(.roster-card, .front-featured-op):hover .op-card-foot::after { animation: op-card-glint 0.7s var(--ease); }
+    .events-row.is-live .events-row-main:hover .events-row-poster-wrap {
+      translate: 0 -3px;
+      box-shadow: var(--shadow-lift);
+    }
+    a:hover > [data-ef-card] [data-ef-card-art] > img { scale: 1.04; }
+    .roster-card:hover .avatar > img,
+    :is(.roster-card, .front-featured-op):hover .op-card-art > img,
+    .enemy-tile:hover .enemy-tile-art { scale: 1.055; }
+    :is(.terminal-lead, .explore-hero, .stage-card, .skin-plan-card):not(.mapless):hover :is(.terminal-lead-art, .explore-hero-art, .stage-card-art, .skin-plan-art) img,
+    :root[data-edition="endfield"] a:hover [data-ef-zoom] { scale: 1.045; }
+    :root[data-edition="endfield"] a:has(> [data-ef-rule]):hover { box-shadow: none; }
+    :root[data-edition="endfield"] a:hover > [data-ef-rule] { box-shadow: var(--shadow-lift); }
+  }
+}
+
+/* --- Error pages and place rows ------------------------------------------------------------
+   components/errors/ErrorScreen.tsx frames its status number in corner brackets. On arrival,
+   once, they close in on the number from a little wider: Arkpedia's land slowly on
+   --ease-land, Endfield's cut in. The number and the panel keep still. The place rows
+   (components/ui/PlaceRows.tsx) fade their ink to the teal, and cut to it on Endfield. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-edition="endfield"]) [data-error-frame] svg { animation: error-frame-in 0.7s var(--ease-land) 0.1s backwards; }
+  :root[data-edition="endfield"] [data-error-frame] svg { animation: error-frame-in var(--dur-1) linear backwards; }
+  @keyframes error-frame-in { from { opacity: 0; scale: 1.25 1.35; } }
+  :root:not([data-edition="endfield"]) [data-place-row] > span { transition: color var(--dur-1) ease; }
+  :root[data-edition="endfield"] [data-place-row] > span { transition: color var(--dur-1) linear; }
+}
+
+/* --- Games hub: each card's drawing plays a beat of its game -------------------------------
+   components/minigames/GamePreview.tsx. Under the pointer or on keyboard focus: the clues
+   are read one by one, the clip plays on, the five colours fan out, the enemies' path
+   lights up from the red box to the blue, the tags are dealt. The card itself still lifts
+   (.lift); only the drawing inside it moves, by paint, so no box does. The Stage Guesser's
+   setup shows its drawing outside a card, where it keeps still. */
+@media (prefers-reduced-motion: no-preference) {
+  /* At rest, and on the way back: quick and all at once, so leaving a card puts its
+     drawing back without replaying the beat in reverse. */
+  [data-game-preview] :is([data-frame], [data-redaction], [data-playhead]),
+  [data-game-preview="palette"] > span,
+  [data-game-preview="recruitment"] > span { transition: transform var(--dur-1) var(--ease), translate var(--dur-1) var(--ease), scale var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease); }
+  [data-game-preview] { transition: border-color var(--dur-1) ease; }
+  [data-game-preview] [data-frame] { transform-box: fill-box; transform-origin: center; }
+  [data-game-preview] [data-redaction] { transform-origin: left center; }
+  /* Under the pointer or on keyboard focus: the beat, once. The loops (the waveform, the
+     path) run a set number of times and stop at rest, so a pointer left on a card while
+     its sentence is read does not keep it pulsing. */
+  @media (hover: hover) {
+    :is(a:hover, a:focus-visible) > [data-game-preview] [data-frame] { transform: scale(0.9); transition: transform 0.4s var(--ease-land); }
+    :is(a:hover, a:focus-visible) > [data-game-preview] [data-redaction] { transform: scaleX(0.4); background-color: var(--teal); transition: transform 0.36s var(--ease-land), background-color 0.36s ease; }
+    :is(a:hover, a:focus-visible) > [data-game-preview="operator"] li:nth-child(2) [data-redaction] { transition-delay: 0.12s; }
+    :is(a:hover, a:focus-visible) > [data-game-preview="operator"] li:nth-child(3) [data-redaction] { transition-delay: 0.24s; }
+    :is(a:hover, a:focus-visible) > [data-game-preview="music"] [data-playhead] { transform: scaleX(1); transition: transform 1.4s linear; }
+    :is(a:hover, a:focus-visible) > [data-game-preview="music"] > div:first-child > span { animation: hub-wave 0.35s ease-in-out 4 alternate; animation-delay: calc(var(--bar) * 0.03s); }
+    :is(a:hover, a:focus-visible) > [data-game-preview="palette"] > span { translate: calc((var(--i) - 2) * 7px) calc((var(--i) - 2) * (var(--i) - 2) * -2px); scale: 1 1.08; transition: translate 0.42s var(--ease-land), scale 0.42s var(--ease-land); transition-delay: calc(var(--i) * 35ms); }
+    :is(a:hover, a:focus-visible) > [data-game-preview="stage"] [data-step]:not([data-tile="r"], [data-tile="b"]) { animation: hub-path 1.6s ease-out; animation-delay: calc(var(--step) * 90ms); }
+    :is(a:hover, a:focus-visible) > [data-game-preview="recruitment"] > span { translate: 0 -4px; transition: translate 0.34s var(--ease-land), border-color 0.2s ease, color 0.2s ease; transition-delay: calc(var(--i, 3) * 60ms); }
+    :is(a:hover, a:focus-visible) > [data-game-preview="recruitment"] > span:last-child { border-color: var(--teal); color: var(--teal); }
+  }
+  @keyframes hub-wave { to { scale: 1 0.55; } }
+  @keyframes hub-path {
+    0%, 100% { background-color: color-mix(in srgb, var(--danger) 14%, var(--line-soft)); }
+    20% { background-color: var(--danger); }
   }
 }

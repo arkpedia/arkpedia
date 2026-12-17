@@ -105,7 +105,7 @@ test('a folder moved onto the text layer keeps no inline text, and the committed
     'pages/cookies.tsx', 'pages/support.tsx', 'pages/skins.tsx', 'pages/whats-new.tsx',
     'pages/about.tsx', 'pages/stages/content/[id].tsx', 'pages/game-modes/stronghold-protocol/stronghold-companion.tsx', 'pages/techniques.tsx',
     'pages/synergies.tsx', 'pages/story.tsx', 'pages/story/read.tsx', 'pages/manga.tsx',
-    'pages/world.tsx', 'pages/credits.tsx', 'pages/search.tsx', 'pages/intro.tsx',
+    'pages/world.tsx', 'pages/credits.tsx', 'pages/search.tsx',
     'pages/404.tsx', 'pages/500.tsx', 'pages/obtain-method.tsx',
     ...['statistics', 'support-units', 'projects'].map(page => `pages/community/${page}.tsx`),
     ...['index', 'pull-or-skip', 'endfield-pull-or-skip', 'favourite-skins', 'power-scale', 'tier-list', 'chart-maker'].map(page => `pages/polls/${page}.tsx`),

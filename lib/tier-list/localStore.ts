@@ -11,7 +11,24 @@ export interface LocalStore<T> {
   use: () => [T, (change: (value: T) => T) => void];
 }
 
-export function createLocalStore<T>(key: string, event: string, parse: (raw: string | null) => T | null, fallback: T): LocalStore<T> {
+/** Another key's value as a seed (createLocalStore): `adapt` gives the value to show, or null for none. */
+export function seedFrom<T>(key: string, parse: (raw: string | null) => T | null, adapt: (value: T) => T | null): () => string | null {
+  let from: string | null = null, seed: string | null = null;
+  return () => {
+    let raw: string | null = null;
+    try { raw = window.localStorage?.getItem(key) ?? null; } catch { /* storage unavailable */ }
+    if (raw !== from) {
+      from = raw;
+      const value = parse(raw), shown = value && adapt(value);
+      seed = shown ? JSON.stringify(shown) : null;
+    }
+    return seed;
+  };
+}
+
+export function createLocalStore<T>(key: string, event: string, parse: (raw: string | null) => T | null, fallback: T,
+  /** What stands in while nothing is saved: raw, as a save is, and the same string until it changes. */
+  seed: () => string | null = () => null): LocalStore<T> {
   // useSyncExternalStore wants the same object back while nothing changed. `memory` holds
   // the value for this visit when storage refuses the write (private mode, a full quota).
   let cachedRaw: string | null | undefined;
@@ -21,6 +38,7 @@ export function createLocalStore<T>(key: string, event: string, parse: (raw: str
   const snapshot = (): T => {
     let raw: string | null = memory;
     try { raw = window.localStorage?.getItem(key) ?? memory; } catch { /* storage unavailable */ }
+    raw ??= seed();
     if (raw !== cachedRaw) {
       cachedRaw = raw;
       cached = parse(raw) ?? fallback;
