@@ -766,7 +766,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   if (operator.guides?.length) availableSections.push({ key: 'guides', label: text('section.guides') });
   if (priorityGuideGroups.length) availableSections.push({ key: 'mastery', label: text('section.mastery') });
   if (operator.promotion?.length) availableSections.push({ key: 'promotion', label: text('section.promotion') });
-  const sectionOrder: SectionKey[] = ['skills', 'stats', 'talents', 'community', 'mastery', 'modules', 'promotion', 'potential', 'baseSkills', 'synergy', 'characterInfo', 'files', 'voiceLines', 'guides'];
+  const sectionOrder: SectionKey[] = ['stats', 'skills', 'talents', 'community', 'mastery', 'modules', 'promotion', 'potential', 'baseSkills', 'synergy', 'characterInfo', 'files', 'voiceLines', 'guides'];
   availableSections.sort((a, b) => sectionOrder.indexOf(a.key) - sectionOrder.indexOf(b.key));
   const [activeSection, setActiveSection] = useState<OperatorSection>('overview');
   const [nearSynergy, setNearSynergy] = useState<string | null>(null);
@@ -821,7 +821,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   }
 
   const sectionGroups = [
-    { label: text('group.abilities'), keys: ['overview', 'skills', 'stats', 'talents', 'community'] },
+    { label: text('group.abilities'), keys: ['overview', 'stats', 'skills', 'talents', 'community'] },
     { label: text('group.upgrades'), keys: ['mastery', 'modules', 'promotion', 'potential'] },
     { label: text('group.more'), keys: ['baseSkills', 'synergy', 'characterInfo', 'files', 'voiceLines', 'guides'] },
   ] as const;
@@ -1274,6 +1274,22 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                 </div>
               </section>
             )}
+            {operator.stats?.phases.length ? (
+              <div id="operator-stats" data-operator-section="stats" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
+                <OperatorStatsPanel key={`stats-${operator.name}`} stats={operator.stats} modules={operator.modules} />
+                {summons.length > 0 && (
+                  /* Folded by default: the operator's own numbers are what the tab opens on; the
+                     summon's wait a click away, in the same stat block (OperatorSummons). */
+                  <section className="op-section" aria-label={text('summons.title')}>
+                    <details className={pageStyles.mechanics}>
+                      <summary>{text('summons.title')}</summary>
+                      <OperatorSummons key={operator.name} summons={summons} recordText={recordText} />
+                    </details>
+                  </section>
+                )}
+              </div>
+            ) : null}
+
             {sectionVisible('skills') && (
               <section id="operator-skills" data-operator-section="skills" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
                 <div className={pageStyles.skillHeading}>
@@ -1396,22 +1412,6 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                 )}
               </section>
             )}
-
-            {operator.stats?.phases.length ? (
-              <div id="operator-stats" data-operator-section="stats" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
-                <OperatorStatsPanel key={`stats-${operator.name}`} stats={operator.stats} modules={operator.modules} />
-                {summons.length > 0 && (
-                  /* Folded by default: the operator's own numbers are what the tab opens on; the
-                     summon's wait a click away, in the same stat block (OperatorSummons). */
-                  <section className="op-section" aria-label={text('summons.title')}>
-                    <details className={pageStyles.mechanics}>
-                      <summary>{text('summons.title')}</summary>
-                      <OperatorSummons key={operator.name} summons={summons} recordText={recordText} />
-                    </details>
-                  </section>
-                )}
-              </div>
-            ) : null}
 
             {sectionVisible('talents') && operator.talents && (
               <section id="operator-talents" data-operator-section="talents" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
