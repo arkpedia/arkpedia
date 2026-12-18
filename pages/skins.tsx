@@ -19,6 +19,8 @@ import { withSlots, slot } from '@/components/pulls/withSlots';
 import { gridArrows } from '@/lib/ui/gridArrows';
 import { assertSkinMatching } from '@/lib/schedule/scheduleSkinMatch';
 import { seriesKey, skinSeriesOptions } from '@/lib/skins/skinSeriesConfig';
+import { SKIN_SOURCES, skinAcquisition, skinSource } from '@/lib/skins/skinSource';
+import { acquisitionText } from '@/lib/skins/acquisitionText';
 import { parsePrices, formatPrices } from '@/lib/skins/skinPrice';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import PageHeader from '@/components/ui/PageHeader';
@@ -66,6 +68,10 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
   const qualifier = useTimingQualifier();
   const locale = useSiteLocale();
   const availabilityOptions = AVAILABILITY_VALUES.map(value => ({ value, label: t(`gallery.availability.${value || 'all'}`) }));
+  const sourceOptions = [
+    { value: '', label: t('gallery.source.all') },
+    ...SKIN_SOURCES.map(value => ({ value, group: t('gallery.source'), label: value === 'shop' ? t('acquisition.shop') : t(`gallery.source.${value}`) })),
+  ];
   const sortOptions = [{ value: '', label: t('gallery.sort.catalogue') }, { value: 'available', label: t('gallery.sort.available') }];
   // The open skin lives in the URL, addressed by name (the same key the
   // wishlist already treats as a skin's identity) -- so a specific
@@ -89,6 +95,9 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
     return server === 'en' ? global : regionalSkinWindows(global, schedule, server);
   }, [availabilityWindows, globalSchedule, schedule, server]);
   const availability = useMemo(() => computeSkinCountdowns(new Date(clock), windows), [clock, windows]);
+  const sourceFilter = sourceOptions.find(option => option.value && option.value === query.source);
+  const sourceValue = sourceFilter?.value ?? '';
+  const setSourceFilter = (value: string) => setQuery('source', value);
   const availabilityFilter = query.availability === 'draw' ? '' : query.availability;
   const setAvailabilityFilter = (value: string) => setQuery('availability', value);
   useEffect(() => {
@@ -106,7 +115,7 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
     const debut = dataminedSkinDebut(skin, window, clock);
     if (debut) return t('gallery.datamined', { date: shortDate(debut) });
     if (!window) return null;
-    return window.live ? t('gallery.until', { how: acquisition(window.kind), date: shortDate(window.endAt) })
+    return window.live ? t('gallery.until', { how: acquisition(window, skin), date: shortDate(window.endAt) })
       : [qualifier(skinWindowTiming(window)), shortDate(window.startAt)].filter(Boolean).join(' · ');
   }
 
@@ -145,6 +154,7 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
     return skins.filter(skin => {
       if ((wishlistOnly === '1' || selectedSeries === 'WISHLIST') && !isWished(skin)) return false;
       if (selectedSeries && selectedSeries !== 'WISHLIST' && seriesKey(skin.series) !== seriesKey(selectedSeries)) return false;
+      if (sourceValue && skinSource(skinAcquisition(skin)) !== sourceValue) return false;
       const window = availability.get(skinKey(skin));
       if (availabilityFilter === 'now') return isAvailableNow(window);
       if (availabilityFilter === 'fashion') return !!skin.fashionReviewDate || windows.some(window => /Fashion Review/i.test(window.label) && window.skinIds.includes(skinKey(skin)));
@@ -152,7 +162,7 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
       if (['shop', 'reward'].includes(availabilityFilter)) return !!window?.live && window.kind === availabilityFilter;
       return true;
     });
-  }, [skins, selectedSeries, isWished, wishlistOnly, availability, availabilityFilter, clock, windows]);
+  }, [skins, selectedSeries, sourceValue, isWished, wishlistOnly, availability, availabilityFilter, clock, windows]);
   /* Every filter but Owned, so the Owned filter can count what each of its options would show
      (components/account/OwnedFilter). */
   const matchingSkins = useMemo(() => (!search.trim()
@@ -196,14 +206,29 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
 
   useEffect(() => {
     setVisibleSkinCount(SKIN_PAGE_SIZE);
-  }, [search, selectedSeries, wishlistOnly, availabilityFilter, sortByAvailableDate]);
+  }, [search, selectedSeries, sourceValue, wishlistOnly, availabilityFilter, sortByAvailableDate]);
 
+  // When there's no price, use the same space for the catalogue method.
+  // A live window always takes priority, including draws.
+  function methodLabel(skin: Skin) {
+    const method = skinAcquisition(skin);
+    switch (method) {
+      case 'login': return t('window.login');
+      case 'restoration':
+      case 'code': return acquisitionText(skin.howToObtain, official);
+      case 'other': return acquisitionText(skin.howToObtain, official) ? t('gallery.source.other') : t('detail.notRecorded');
+      case 'shop': return t('acquisition.shop');
+      case 'reward': return t('acquisition.reward');
+      default: return t(`gallery.source.${method}`);
+    }
+  }
   function renderSkinCards(list: Skin[], keyPrefix: string) {
     return list.map((skin, i) => {
       const prices = parsePrices(skin.howToObtain);
       const window = availability.get(skinKey(skin));
       const available = isAvailableNow(window);
       const price = window?.live && window.kind === 'draw' ? '' : formatPrices(prices);
+      const meta = price || (!window?.live && methodLabel(skin));
       return (
         <button
           key={`${keyPrefix}${skin.series}-${skin.name}-${i}`}
@@ -224,7 +249,7 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
                 row stay level whether it says anything or not. */}
             <div className="art-meta-strip skin-card-art-meta">
               {available && <strong className="skin-card-available">{t('gallery.nowAvailable')}</strong>}
-              {price && <span className="skin-card-price">{price}</span>}
+              {meta && <span className="skin-card-price">{meta}</span>}
             </div>
           </div>
           <div className="skin-card-info">
@@ -243,6 +268,7 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
   const wishlistOn = wishlistOnly === '1' || selectedSeries === 'WISHLIST';
   const activeFilters: ActiveFilter[] = [
     ...(selectedSeries && selectedSeries !== 'WISHLIST' ? [{ key: 'series', label: ownText.series(selectedSeries) ?? selectedSeries, lang: ownText.series(selectedSeries) ? ownText.lang : undefined, remove: () => setSelectedSeries(null) }] : []),
+    ...(sourceFilter ? [{ key: 'source', label: sourceFilter.label, remove: () => setSourceFilter('') }] : []),
     ...(availabilityFilter ? [{ key: 'availability', label: availabilityOptions.find(o => o.value === availabilityFilter)?.label ?? availabilityFilter, remove: () => setAvailabilityFilter('') }] : []),
     ...(account && owned !== 'all' ? [{ key: 'owned', label: owned === 'owned' ? t('gallery.chip.owned') : t('gallery.chip.notOwned'), remove: () => setOwned('all') }] : []),
     ...(wishlistOn ? [{ key: 'wishlist', label: t('gallery.chip.wishlist'), remove: () => { if (selectedSeries === 'WISHLIST') setSelectedSeries(null); setWishlistOnly(''); } }] : []),
@@ -251,6 +277,7 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
   function resetFilters() {
     setSelectedSeries(null);
     setAvailabilityFilter('');
+    setSourceFilter('');
     setWishlistOnly('');
     setOwned('all');
   }
@@ -276,6 +303,8 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
             <SearchInput className="skins-search" label={t('gallery.search')} name="skin-search" placeholder={t('gallery.searchPlaceholder')} value={search} onChange={setSearch} />
             {/* On a phone everything but the search folds into the Filters sheet. */}
             <FilterSheet controlsClassName="skins-controls" active={activeFilters} onReset={resetFilters} hold={hold} controls={<>
+            <StyledSelect className="skins-source" label={t('gallery.source')} options={sourceOptions} value={sourceValue}
+              onChange={value => { hold.capture(); setSourceFilter(value); }} />
             <StyledSelect label={t('gallery.series')} placeholder={t('gallery.allSeries')}
               value={selectedSeries === 'WISHLIST' ? '' : seriesOptions.find(series => seriesKey(series) === seriesKey(selectedSeries)) ?? selectedSeries ?? ''}
               options={[{ value: '', label: t('gallery.allSeries') }, ...seriesOptions.map(series => ({ value: series, label: ownText.series(series) ?? series }))]}
@@ -304,7 +333,7 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
       <main className="skins-results" id="skin-results" tabIndex={-1} aria-label={t('gallery.label')}>
         <div ref={hold.ref} style={hold.style}>
         <div className="skins-result-summary"><span className="hint" role="status">{t('gallery.shown', { shown: filteredSkins.length, total: skins.length })}</span>
-          <button type="button" className="ghost btn-sm" disabled={!search && !selectedSeries && !availabilityFilter && !wishlistOnly && !(account && owned !== 'all')} onClick={() => { hold.capture(); setSearch(''); resetFilters(); }}>{t('gallery.reset')}</button>
+          <button type="button" className="ghost btn-sm" disabled={!search && !selectedSeries && !sourceFilter && !availabilityFilter && !wishlistOnly && !(account && owned !== 'all')} onClick={() => { hold.capture(); setSearch(''); resetFilters(); }}>{t('gallery.reset')}</button>
         </div>
         {availabilityFilter === 'fashion' && <p className="skins-acquisition-note">{t('gallery.fashionNote')}</p>}
         {filteredSkins.length === 0 ? (

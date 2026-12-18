@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const SHIPPED = ['event-rewards.json','event-stores.json','event-videos.json','regional-schedules.json','community-operator-catalogue.json','community-stage-catalogue.json','community-poll-catalogue.json','account-catalogue.json','tier-list-catalogue.json','pull-sources.json','pull-first-clears.json','headhunting_banners.json','operator-translations.json','combat-keywords.json','combat-keyword-supplement.json','base-skill-glossary.json','color-palettes.json','game-terms.json','permanent-rewards.json','free-rewards.json','dps-enemy-presets.json'];
+export const SHIPPED = ['event-rewards.json','event-stores.json','event-videos.json','regional-schedules.json','community-operator-catalogue.json','community-stage-catalogue.json','community-poll-catalogue.json','account-catalogue.json','tier-list-catalogue.json','pull-sources.json','pull-first-clears.json','headhunting_banners.json','operator-translations.json','combat-keywords.json','combat-keyword-supplement.json','base-skill-glossary.json','color-palettes.json','game-terms.json','permanent-rewards.json','free-rewards.json','dps-enemy-presets.json','story-map.json','story-chapters.json','story-library.json'];
 
 /** Tables a data pin may predate: shipped when data/ holds them. */
 export const OPTIONAL = new Set(['game-terms.json']);
@@ -46,6 +46,23 @@ export function shipTables(root = process.cwd()) {
       JSON.parse(bytes);
       fs.writeFileSync(path.join(target, file), bytes);
       shipped.push(`public/${served}/${file}`);
+    }
+  }
+  // The hidden IS planner loads one season at a time. Keep the paired snapshots out
+  // of the Worker bundle and do not carry old files across a change of data pin.
+  const planner = 'is-planner';
+  const target = path.join(out, planner);
+  fs.rmSync(target, { recursive: true, force: true });
+  for (let season = 2; season <= 6; season++) {
+    const files = [`stages-${season}.json`, `runs-${season}.json`];
+    const folder = path.join(root, 'data', planner);
+    if (!files.every(file => fs.existsSync(path.join(folder, file)))) continue;
+    fs.mkdirSync(target, { recursive: true });
+    for (const file of files) {
+      const bytes = fs.readFileSync(path.join(folder, file));
+      if (JSON.parse(bytes).season !== season) throw new Error(`Wrong season for ${file}`);
+      fs.writeFileSync(path.join(target, file), bytes);
+      shipped.push(`public/_tables/${planner}/${file}`);
     }
   }
   return shipped;

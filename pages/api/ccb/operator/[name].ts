@@ -29,6 +29,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     potential: operator.potential,
     modules: operator.modules ?? [],
     bothTiles: canDeployOnBothTiles(operator.trait, operator.modules),
+    innateBothTiles: canDeployOnBothTiles(operator.trait, []),
   };
   res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=60');
   return res.status(200).json(data);

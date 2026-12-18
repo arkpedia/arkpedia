@@ -10,7 +10,7 @@ import { openMusicMenu } from './music-navigation-helpers';
 
 const PAGES = ['/endfield/music', '/endfield/music/discover', '/endfield/tier-list', '/endfield/chart-maker', '/endfield/gacha-simulator'];
 /** The pages only Endfield has here: each a view the Endfield site shows too (endfield/views). */
-const OWN = ['/endfield', '/endfield/news', '/endfield/calendar', '/endfield/archive', '/endfield/operators', '/endfield/operators/ardelia', '/endfield/weapons', '/endfield/weapons/operators'];
+const OWN = ['/endfield', '/endfield/news', '/endfield/versions/1-0', '/endfield/calendar', '/endfield/archive', '/endfield/operators', '/endfield/operators/ardelia', '/endfield/weapons', '/endfield/weapons/operators'];
 const edition = (page: Page) => page.locator('html');
 const push = (page: Page, href: string) => page.evaluate(to => (window as unknown as { next: { router: { push(href: string): Promise<boolean> } } }).next.router.push(to), href);
 
@@ -65,7 +65,8 @@ test('an Endfield song started under "Arknights" plays, and goes on as the reade
   // The header's own switch, both ways: one document, so one player.
   for (const here of ['arknights', 'endfield']) {
     if (test.info().project.name === 'mobile') await page.locator('.mobile-nav-menu-btn:visible').first().click();
-    await page.locator('[data-edition-label]').filter({ visible: true }).first().click();
+    const header = test.info().project.name === 'mobile' ? page.getByRole('dialog') : page.locator('.site-nav');
+    await header.getByRole('button', { name: here === 'endfield' ? 'Arknights' : 'Endfield', exact: true }).click();
     await page.locator('[data-edition-peek]').click();
     await expect(page).toHaveURL(here === 'endfield' ? /\/endfield$/ : /\/$/);
     if (here === 'endfield') await expect(edition(page)).toHaveAttribute('data-edition', 'endfield');

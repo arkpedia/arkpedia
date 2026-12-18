@@ -1,12 +1,35 @@
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
+import { leavesPage } from '@/lib/hooks/useQueryState';
 import SearchInput from '@/components/ui/SearchInput';
 import SiteSearchRow from '@/components/search/SiteSearchRow';
 import { searchSite, siteSearchHref, siteSearchJump, siteSearchOffSite, type SiteSearchEntry } from '@/lib/search/siteSearch';
 import { useSiteSearch } from '@/lib/search/useSiteSearch';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useSiteLabel, useSiteText } from '@/lib/i18n/useSiteText';
+import SearchShortcuts, { searchDialogKey } from '@/components/search/SearchShortcuts';
+import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
+import { pageIsDisclosed } from '@/lib/page-visibility/settings';
+import { resolveNavigation } from '@/lib/nav/navigationSettings';
+import { navGroupKey, navItemKey } from '@/lib/nav/strings';
+import { ICONS } from './NavIcons';
 import { CHROME_TEXT } from './strings';
+
+function ArknightsShortcuts({ hint }: { hint: string }) {
+  const discovery = usePageDiscovery();
+  const label = useSiteLabel('nav');
+  const { groups } = resolveNavigation(discovery.navigation);
+  const items = groups.flatMap(group => group.items);
+  const links = ['/operators', '/skins', '/schedule', '/pull-planner'].flatMap(href => {
+    if (!pageIsDisclosed(href, discovery)) return [];
+    // Schedule is the whole menu. Its first destination is labelled Events.
+    const schedule = href === '/schedule' && groups.find(group => group.id === 'schedule');
+    if (schedule) return [{ href, label: label(navGroupKey(schedule.id), schedule.label), icon: ICONS.timeline }];
+    const item = items.find(link => link.href === href);
+    return item ? [{ href, label: label(navItemKey(href), item.label), icon: ICONS[item.icon] }] : [];
+  });
+  return <SearchShortcuts links={links} hint={hint} />;
+}
 
 /** How many rows the pop-up lists; the rest are on /search. */
 const SUGGESTIONS = 10;
@@ -57,6 +80,7 @@ export function useSiteSearchControl(): SiteSearchControl {
     returnTo.current = from;
     flushSync(() => setOpen(true));
     inputRef.current?.focus();
+    if (inputRef.current?.value) inputRef.current.select();
   }, []);
   const close = useCallback(() => {
     setOpen(false);
@@ -79,10 +103,15 @@ export function useSiteSearchControl(): SiteSearchControl {
   }, [open, openFrom]);
 
   useEffect(() => {
-    const onRoute = () => { setOpen(false); returnTo.current = null; };
+    const onRoute = (url: string, options?: { shallow?: boolean }) => {
+      // A debounced filter edit on the page behind the dialog can still reach the URL.
+      if (options?.shallow && !leavesPage(router.asPath, url)) return;
+      setOpen(false);
+      returnTo.current = null;
+    };
     router.events.on('routeChangeStart', onRoute);
     return () => router.events.off('routeChangeStart', onRoute);
-  }, [router.events]);
+  }, [router.events, router.asPath]);
 
   return { open, inputRef, openFrom, close };
 }
@@ -140,8 +169,12 @@ export default function SiteSearchDialog({ control }: { control: SiteSearchContr
   const { entries, loading, failed } = useSiteSearch(wanted, control.open);
   const results = useMemo(() => searchSite(entries, query), [entries, query]);
   const q = query.trim();
-  const suggestions: Row[] = results.slice(0, SUGGESTIONS).map((r) => r.entry);
-  if (results.length > SUGGESTIONS) suggestions.push({ kind: 'more', count: results.length });
+  const suggestions = useMemo(() => {
+    // A fresh list resets the highlighted row. Keep it while the nav re-renders.
+    const rows: Row[] = results.slice(0, SUGGESTIONS).map((r) => r.entry);
+    if (results.length > SUGGESTIONS) rows.push({ kind: 'more', count: results.length });
+    return rows;
+  }, [results]);
 
   function go(href: string) {
     setQuery('');
@@ -161,7 +194,7 @@ export default function SiteSearchDialog({ control }: { control: SiteSearchContr
   return (
     <div className="site-search-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) control.close(); }}>
       <div className="site-search-dialog" role="dialog" aria-modal="true" aria-label={t('search.title')}
-        onKeyDown={(event) => { if (event.key === 'Tab') event.preventDefault(); }}>
+        onKeyDownCapture={event => searchDialogKey(event, control.close)}>
         {/* The field, and on a phone Cancel beside it: there the pop-up is the whole screen, with
             no Esc key and nothing outside it to tap, so this is its way out. Words, not a second
             ×: the field's own × beside it clears the text. */}
@@ -184,8 +217,7 @@ export default function SiteSearchDialog({ control }: { control: SiteSearchContr
             emptyText={failed ? t('search.unavailable') : loading ? t('search.loading') : t('search.empty')}
             onKeyDown={(event) => {
               if (event.defaultPrevented) return;
-              if (event.key === 'Escape') { event.preventDefault(); control.close(); }
-              else if (event.key === 'Enter' && q) {
+              if (event.key === 'Enter' && q) {
                 event.preventDefault();
                 go(siteSearchJump(results)?.href ?? siteSearchHref(q));
               }
@@ -193,7 +225,7 @@ export default function SiteSearchDialog({ control }: { control: SiteSearchContr
           />
           <button type="button" className="btn-bare site-search-dialog-close" aria-label={t('search.close')} onClick={() => control.close()}>{t('search.cancel')}</button>
         </div>
-        {!q && <p className="site-search-dialog-hint">{t('search.hint')}</p>}
+        {!q && <ArknightsShortcuts hint={t('search.hint')} />}
         <div className="site-search-dialog-keys" aria-hidden="true">
           <span><kbd>↑</kbd><kbd>↓</kbd> {t('search.keyMove')}</span>
           <span><kbd>Enter</kbd> {t('search.keyOpen')}</span>

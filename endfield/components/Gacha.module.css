@@ -7,7 +7,11 @@
 /* As tall as its banners: there are never more than a few. */
 .side:global(.gacha-banner-sidebar) { height: auto; }
 .art { display: block; border-radius: var(--radius-frame); cursor: zoom-in; }
-.cover { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-frame); background: var(--panel-2); }
+.cover { display: block; width: 100%; height: auto; border-radius: var(--radius-frame); background: var(--panel-2); }
+/* Combined notices place the weapon in the right third of a very wide issue strip. */
+.cover[data-strip] { object-fit: contain; }
+.list img[data-strip] { object-position: 75% center; }
+.list img[data-item] { object-fit: contain; height: 66%; }
 .when { margin: 0; }
 .when strong { color: var(--text-bright); font-weight: 600; }
 /* Their portraits are tall: the face is at the top. */

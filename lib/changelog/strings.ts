@@ -1,3 +1,5 @@
+import type { Edition } from '@/lib/edition/editions';
+import { appliesToEdition } from '@/lib/site-updates/types';
 import type { TranslationIndex } from '@/lib/i18n/review/index';
 import { defineText, SOURCE_LANGUAGE, sourceHash, textKey, type Messages } from '@/lib/i18n/siteText';
 import { CHANGELOG, type ChangelogEntry } from './entries';
@@ -26,10 +28,24 @@ function collectChangelogText(): Messages {
 /** The site's built-in changelog is static copy, translated in Admin Languages like page text. */
 export const CHANGELOG_TEXT = defineText(FEATURE, 'Changelog', collectChangelogText());
 
-export function localizedChangelog(lang: string, pack: Readonly<Record<string, string>> | null, index?: TranslationIndex): readonly ChangelogEntry[] {
-  if (lang === SOURCE_LANGUAGE || !pack) return CHANGELOG;
+// Filter before translating, grouping by day or registering strings for inline review.
+export function editionChangelog(edition: Edition): ChangelogEntry[] {
+  const entries: ChangelogEntry[] = [];
+  for (const entry of CHANGELOG) {
+    const scoped = { ...entry };
+    for (const kind of CHANGELOG_KINDS) {
+      scoped[kind] = entry[kind]?.filter(item => appliesToEdition(item.edition, edition));
+    }
+    if (CHANGELOG_KINDS.some(kind => scoped[kind]?.length)) entries.push(scoped);
+  }
+  return entries;
+}
 
-  return CHANGELOG.map(entry => {
+export function localizedChangelog(edition: Edition, lang: string, pack: Readonly<Record<string, string>> | null, index?: TranslationIndex): readonly ChangelogEntry[] {
+  const entries = editionChangelog(edition);
+  if (lang === SOURCE_LANGUAGE || !pack) return entries;
+
+  return entries.map(entry => {
     function translation(field: string, source?: string) {
       const value = source && pack?.[textKey(FEATURE, changelogTextKey(entry.at, field, source))];
       if (source) index?.record('site', textKey(FEATURE, changelogTextKey(entry.at, field, source)), source, value ?? '', value ?? source);

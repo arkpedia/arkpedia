@@ -8,20 +8,20 @@ import { expect, test } from '@playwright/test';
  * the check that would see them squeezed.
  */
 
-const WIDTHS = [1600, 1440, 1300, 1280, 1279, 1100, 1099, 1000, 960, 959, 901];
+const WIDTHS = [1600, 1440, 1300, 1280, 1279, 1261, 1260, 1151, 1100, 1099, 1000, 960, 959, 901];
 
 test('the bar fits at every width it shows, without a clipped label or an overlap', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'widths are set here');
   await page.goto('/schedule');
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
-    await expect(page.locator('.site-nav')).toBeVisible();
+    await expect(page.locator('.site-nav .site-brand-text')).toBeVisible();
     const measured = await page.evaluate(() => {
       const items = [...document.querySelector('.site-nav-inner')!.children]
         .filter((el) => getComputedStyle(el).display !== 'none')
         .map((el) => { const box = el.getBoundingClientRect(); return { name: el.className.split(' ')[0], left: box.left, right: box.right }; });
       const overlaps = items.slice(1).filter((item, i) => item.left < items[i].right - 0.5).map((item) => item.name);
-      const clipped = [...document.querySelectorAll('.site-nav-links > *, .site-nav-link')]
+      const clipped = [...document.querySelectorAll('.site-nav-links > *, .site-nav-link, .site-nav-menu-label')]
         .filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent?.trim());
       const links = document.querySelector('.site-nav-links')!;
       const inner = document.querySelector('.site-nav-inner')!;
@@ -30,6 +30,37 @@ test('the bar fits at every width it shows, without a clipped label or an overla
     });
     expect(measured, `${width}px`).toMatchObject({ overlaps: [], clipped: [], overflow: false });
     expect(measured.right, `${width}px: the controls end inside the frame`).toBeLessThanOrEqual(measured.end + 0.5);
+  }
+});
+
+test('the Arknights home wordmark and game switch share the phone bar with four touch targets', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'phone navigation');
+  await page.goto('/credits');
+  await page.evaluate(() => document.fonts.ready);
+  const bar = page.locator('.mobile-nav-bar');
+  for (const width of [320, 360, 390, 416, 600, 601]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(bar.locator('a.site-brand .site-brand-text')).toBeVisible();
+    await expect(bar.getByRole('button', { name: 'Arknights', exact: true })).toBeVisible();
+    const targets = await bar.locator('.mobile-nav-menu-btn, .header-utility-actions button:visible').evaluateAll(buttons =>
+      buttons.map(el => el.getBoundingClientRect()).filter(rect => rect.width >= 44 && rect.right <= innerWidth).length);
+    expect(targets, width + 'px').toBe(4);
+  }
+});
+
+test('translated menus keep short labels intact beside the game subtitle', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop navigation');
+  for (const language of ['ru', 'es']) {
+    await page.goto('/credits?lang=' + language);
+    await expect(page.locator('html')).toHaveAttribute('lang', language);
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [1440, 1280, 1100, 901]) {
+      await page.setViewportSize({ width, height: 900 });
+      const clipped = await page.locator('.site-nav-menu-label').evaluateAll(labels =>
+        labels.filter(el => el.textContent!.length <= 8 && el.scrollWidth > el.clientWidth + 1).map(el => el.textContent));
+      expect(clipped, `${language} at ${width}px`).toEqual([]);
+      expect(await page.locator('.site-nav-links').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    }
   }
 });
 
@@ -73,8 +104,8 @@ test('the "/" key beside the search takes only the room the menus leave', async 
   expect(english).toMatchObject({ shown: true, height: 36, withKey: english.without });
   await page.setViewportSize({ width: 1279, height: 900 });
   expect(await measure()).toMatchObject({ shown: false, width: 36, height: 36 });
-  // Russian menus fill the bar: the button is the plain magnifier and no menu loses a pixel.
-  await page.setViewportSize({ width: 1440, height: 900 });
+  // At 1300px translated menus regain their chevrons, leaving room for only the magnifier.
+  await page.setViewportSize({ width: 1300, height: 900 });
   await page.goto('/schedule?lang=ru');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   await page.evaluate(() => document.fonts.ready);
@@ -141,6 +172,8 @@ test('Schedule is a menu of Events and Calendar, lit by the view showing', async
   await page.goto('/schedule');
   await expect(page.getByRole('tablist', { name: 'Schedule view' })).toHaveCount(0);
   const trigger = page.locator('[data-menu="schedule"]');
+  await expect(trigger.locator('.site-nav-icon')).toHaveCount(0);
+  await expect(trigger.locator('.site-nav-chev')).toBeVisible();
   await expect(trigger).toHaveClass(/\bactive\b/);
   await trigger.click();
   const menu = page.locator('#site-nav-schedule');

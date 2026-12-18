@@ -92,6 +92,8 @@ export default function GamemodesPage({ modes }: { modes: Mode[] }) {
           <ul className="terminal-list">
             {[...modes, ...(listed.includes('ccb') ? [BATTLEPLAN] : []), ...(listed.includes('matrix') ? [MATRIX] : [])].map((m) => {
               const said = words(m);
+              const planner = (m.id === 'integrated_strategies' || m.mark === 'integrated-strategies.svg') && listed.includes('is');
+              const href = planner ? managedPages.is.href : m.href;
               const inside = (
                 <>
                   <ModeMark name={m.mark} className="gm-modemark" />
@@ -99,13 +101,13 @@ export default function GamemodesPage({ modes }: { modes: Mode[] }) {
                     <span className="terminal-row-name">{said.name}</span>
                     <span className="terminal-row-meta">{said.blurb}</span>
                   </span>
-                  <span className="terminal-pill">{said.holds}</span>
+                  <span className="terminal-pill">{planner ? t('holds.is') : said.holds}</span>
                 </>
               );
               return (
                 <li key={m.name}>
-                  {m.href ? (
-                    <Link prefetch={false} href={m.href} scroll={false} className="terminal-row">{inside}</Link>
+                  {href ? (
+                    <Link prefetch={false} href={href} scroll={false} className="terminal-row">{inside}</Link>
                   ) : (
                     /* Not a link and not a button: there is nowhere to go yet, and a
                        control that does nothing when clicked is worse than a plain row. */

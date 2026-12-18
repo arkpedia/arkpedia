@@ -1,7 +1,8 @@
 import type { GetStaticProps } from 'next';
-import { ARCHIVES, operatorSlugs, type PageBuilder, type PageRecords } from '@/endfield/lib/pageData';
+import { ARCHIVES, operatorSlugs, versionSlugs, type PageBuilder, type PageRecords } from '@/endfield/lib/pageData';
 import { loadRelease } from '@/lib/content/release';
 import { withSiteTables } from '@/lib/content/server';
+import { versionPath } from '@/endfield/lib/versions';
 import { operatorHref } from '@/lib/operators/operatorHref';
 import { findEndfieldRecord } from './endfieldRecords';
 
@@ -28,16 +29,24 @@ export const releaseRecords: PageRecords = {
   },
 };
 
-/** Every operator's page of the live release. */
-export const endfieldOperatorRoutes = async () => (await operatorSlugs(releaseRecords)).map(slug => `/endfield${operatorHref(slug, null)}`);
+/** Pages with slugs are built on demand and have no individual entry in the manifest. */
+export const endfieldDetailRoutes = async () => [
+  ...(await operatorSlugs(releaseRecords)).map(slug => `/endfield${operatorHref(slug, null)}`),
+  ...(await versionSlugs(releaseRecords)).map(slug => `/endfield${versionPath(slug)}`),
+];
 
-/** getStaticProps of one of those pages. A page with a [slug] is given it. */
-export const endfieldPage = <P extends object>(build: PageBuilder<P, string>): GetStaticProps<P> => async ({ params }) => {
-  const props = await build(releaseRecords, String(params?.slug ?? ''));
-  // Asked again soon: an operator a release is about to bring has an address before they have a page.
-  if (!props) return { notFound: true, revalidate: 300 };
+export async function endfieldProps<P extends object>(build: PageBuilder<P, string>, slug = '') {
+  const props = await build(releaseRecords, slug);
+  if (!props) return null;
   // The pictures are the same release's, whatever became of the sponsor table: a new operator's are
   // in no earlier one.
   const release = (await loadRelease())?.context;
-  return { props: { ...await withSiteTables(props), ...(release && { __contentRelease: release }) }, revalidate: 900 };
+  return { ...await withSiteTables(props), ...(release && { __contentRelease: release }) };
+}
+
+/** getStaticProps of one of those pages. A page with a [slug] is given it. */
+export const endfieldPage = <P extends object>(build: PageBuilder<P, string>): GetStaticProps<P> => async ({ params }) => {
+  const props = await endfieldProps(build, String(params?.slug ?? ''));
+  // Asked again soon: an operator a release is about to bring has an address before they have a page.
+  return props ? { props, revalidate: 900 } : { notFound: true, revalidate: 300 };
 };

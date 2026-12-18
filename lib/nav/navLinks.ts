@@ -20,7 +20,6 @@ export interface NavLink {
 export interface NavGroup {
   id: string;
   label: string;
-  icon?: string;
   items: NavLink[];
   dividersAfter?: string[];
 }
@@ -31,7 +30,7 @@ const MENUS = [
   { id: 'own', label: 'Tools' },
   { id: 'community', label: 'Community' },
   { id: 'extras', label: 'Extras' },
-  { id: 'schedule', label: 'Schedule', icon: 'timeline' },
+  { id: 'schedule', label: 'Schedule' },
   { id: 'about', label: 'About' },
 ];
 

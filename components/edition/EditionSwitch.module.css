@@ -1,7 +1,6 @@
 /* The brand's edition label and the character it brings out (EditionSwitch.tsx).
    Static paint and layout only; every movement is in styles/core/motion.css under
-   [data-edition-*], inside the reduced-motion gate. Nothing here is in flow beyond the
-   label itself, which keeps the size and place the old Beta label had. */
+   [data-edition-*], inside the reduced-motion gate. The character never moves its neighbours. */
 .switch {
   display: flex;
   align-items: center;
@@ -14,34 +13,54 @@
 .switch > :first-child { order: 0; position: relative; z-index: 3; }
 .drawer { --peek-stage: 52px; }
 
-/* The label keeps the old Beta's look and place (.beta-label, .site-brand-beta), with a
-   24px target drawn around it by padding the margin takes back. */
-/* Two classes deep: .btn-bare resets font and colour, and module order is not guaranteed. */
+/* The game name is the switch. The maturity label is quiet, ordinary text. */
 .switch .label {
-  font: italic 400 11px/1 var(--font-body);
-  color: var(--text-faint);
+  order: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--control-h);
+  margin-left: 9px;
+  color: var(--teal);
+  font: 600 15px/1 var(--font-display);
   letter-spacing: normal;
   text-transform: none;
   white-space: nowrap;
-  background: none;
-  border: 0;
-  min-height: 0;
-  height: auto;
-  order: 2;
-  align-self: flex-end;
-  /* The bottom margin takes back 5 of the 7px: Beta sits 2px off the bar's floor so the
-     brand's text reads on the nav's centre line (row-alignment.spec "the site nav is on
-     one line": at -7px it hung to 2.3px off, past the 2px tolerance). */
-  margin: -7px -6px -5px 5px;
-  padding: 7px 6px;
   border-radius: var(--radius);
   cursor: pointer;
-  line-height: 1;
 }
-.switch .label:hover { color: var(--teal); }
-/* While the character is out it stands where the label was. */
-.switch[data-edition-switch="out"] .label,
-.switch[data-edition-switch="leaving"] .label { opacity: 0; pointer-events: none; }
+.label [data-glyph] { width: 19px; height: 19px; }
+.switch .label:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 4px; }
+.status {
+  order: 3;
+  margin-left: 11px;
+  line-height: 1;
+  position: relative;
+  top: 5px;
+}
+/* The character replaces the game name on mobile and in drawers. */
+.switch:is([data-edition-switch="out"], [data-edition-switch="leaving"]) :is(.label, .status) {
+  opacity: 0;
+  pointer-events: none;
+}
+:global(.mobile-nav-bar) .switch { --peek-stage: 52px; }
+:global(.mobile-nav-bar) .status { display: none; }
+:global(.mobile-nav-bar) .label { min-height: 44px; }
+@media (max-width: 445px) {
+  :global(.mobile-nav-bar) .label [data-glyph] { display: none; }
+}
+@media (max-width: 359px) {
+  :global(.mobile-nav-bar) .label { font-size: 13px; margin-left: 5px; }
+  .drawer :global(.site-brand-text) { display: none; }
+}
+/* Keep the home link and the edition switch distinct, even on small phones. */
+:global(.mobile-nav-bar) .switch[data-game="arknights"] :global(.site-brand) { min-height: 44px; }
+@media (max-width: 385px) {
+  :global(.mobile-nav-bar) .switch[data-game="arknights"] .label { font-size: 13px; margin-left: 5px; }
+}
+@media (min-width: 901px) and (max-width: 959px) {
+  .switch .status { display: none; }
+}
 
 .anchor {
   order: 1;
@@ -49,10 +68,24 @@
   align-self: stretch;
   width: 0;
 }
+/* With room for the full brand, the character leans out beside the game name.
+   The button stays available to dismiss it. */
+@media (min-width: 960px) {
+  /* The status gives way to the mascot. Reserve its width while closed, too,
+     so even the narrow desktop bar keeps the next menu clear. */
+  :global(.site-nav) .switch .status { min-width: 35px; }
+  :global(.site-nav) .switch .label {
+    order: 0;
+    position: relative;
+    z-index: 3;
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
 .peek {
   position: absolute;
   top: 50%;
-  left: -6px;
+  left: 3px;
   translate: 0 -50%;
   z-index: 2;
   display: block;
@@ -66,7 +99,7 @@
 .stage {
   display: block;
   position: relative;
-  width: 58px;
+  width: 48px;
   height: 100%;
   overflow: hidden;
   border-radius: 0 0 var(--radius) 0;
@@ -108,7 +141,6 @@
   letter-spacing: 0.04em;
   white-space: nowrap;
   box-shadow: 0 6px 18px rgb(0 0 0 / 28%);
-  overflow: hidden;
   transform-origin: 14px -6px;
 }
 .bubble::before {
@@ -120,7 +152,7 @@
   height: 8px;
   border-top: 1px solid var(--teal);
   border-left: 1px solid var(--teal);
-  background: var(--panel);
+  background: inherit;
   rotate: 45deg;
 }
 .bubble svg { color: var(--teal); flex: none; }
@@ -132,6 +164,8 @@
   bottom: 0;
   height: 2px;
   background: var(--teal);
+  border-bottom-left-radius: var(--radius);
+  border-bottom-right-radius: var(--radius);
   transform-origin: left center;
   opacity: 0.7;
 }
@@ -144,10 +178,9 @@
 
 :root[data-theme="light"] .bubble { box-shadow: 0 6px 16px rgb(20 30 40 / 14%); }
 
-/* The phone menu's header: the character stands on the brand row (the server clock is right
-   under it), and the bubble speaks beside it where the row is empty (`side`), or under it
-   when the brand leaves no room (the Endfield site's longer wordmark). */
+/* The phone drawer's speech bubble uses the room vacated by the subtitle,
+   leaving the server clock below it free. */
 .drawer .peek { top: auto; bottom: -3px; translate: none; height: 46px; }
-.drawer .stage { width: 48px; border-radius: 0; }
-.side .bubble { top: 50%; left: calc(100% + 8px); translate: 0 -50%; transform-origin: -6px 50%; }
-.side .bubble::before { top: calc(50% - 4px); left: -5px; border-top: 0; border-left: 1px solid var(--teal); border-bottom: 1px solid var(--teal); }
+.drawer .stage { border-radius: 0; }
+.drawer .bubble { top: 50%; left: 100%; translate: 0 -50%; transform-origin: -6px 50%; }
+.drawer .bubble::before { top: calc(50% - 4px); left: -5px; border-top: 0; border-left: 1px solid var(--teal); border-bottom: 1px solid var(--teal); }

@@ -308,6 +308,79 @@ test('a signed-in voter can update a legacy skip with roster ownership',async({p
   await expect(page.getByRole('button',{name:'Confirm update',exact:true})).toBeDisabled();
 });
 
+async function returningLimitedBanner(page:Page){
+  await pinClock(page);
+  await page.goto('/polls/pull-or-skip',{waitUntil:'domcontentloaded'});
+  return page.evaluate(()=>(JSON.parse(document.getElementById('__NEXT_DATA__')!.textContent!).props.pageProps.banners as PollBanner[])
+    .find(b=>(b.returningOperators?.length??0)>=2&&Date.parse(b.end)>Date.now())!);
+}
+
+test('a roster restored during sign-in cannot add unreviewed returning ownership',async({page})=>{
+  const state=await setup(page,'dark');
+  const entry=await returningLimitedBanner(page);
+  const [selected,restored]=entry.returningOperators!;
+  await page.route('**/api/auth/sign-in/social',async route=>{
+    const url=new URL(route.request().postDataJSON().callbackURL,route.request().url()).href;
+    await page.addInitScript(name=>{
+      localStorage.setItem('arkpediaAccount',JSON.stringify({version:1,server:'en',importedAt:new Date().toISOString(),doctor:null,operators:[name],skins:[],cleared:[]}));
+    },restored);
+    state.signedIn=true;
+    await route.fulfill({json:{url,redirect:true}});
+  });
+  const banner=page.getByRole('article',{name:entry.name,exact:true});
+  await banner.getByRole('button',{name:'Pull',exact:true}).click();
+  await page.getByRole('button',{name:'Send it',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Submit your pull plan'});
+  await dialog.getByRole('checkbox',{name:selected,exact:true}).check();
+  await dialog.getByRole('button',{name:'Continue with Google',exact:true}).click();
+  await dismissSubmissionSuccess(page);
+  await expect(banner.locator('.poll-potential[data-want=owned]')).toHaveText('P1');
+  expect(state.owners).toEqual(['poll-user']);
+  expect(state.ownedOperators).toEqual({[entry.id]:[selected]});
+});
+
+for(const theme of ['dark','light'])test(`returning limiteds can be marked Owned on a Pull without changing the banner (${theme})`,async({page})=>{
+  const state=await setup(page,theme);
+  const entry=await returningLimitedBanner(page);
+  const [imported,manual]=entry.returningOperators!;
+  await page.evaluate(name=>{
+    const operatorBuilds={[name]:{elite:0,level:1,skillLevel:1,masteries:{},potential:3}};
+    localStorage.setItem('arkpediaAccount',JSON.stringify({version:1,server:'en',importedAt:new Date().toISOString(),doctor:null,operators:[name],skins:[],cleared:[],operatorBuilds}));
+    window.dispatchEvent(new Event('arkpediaAccountChanged'));
+  },imported);
+  const banner=page.getByRole('article',{name:entry.name,exact:true});
+  await expect(banner.locator('.poll-potential[data-want=owned]')).toHaveText('P3');
+  await banner.getByRole('button',{name:'Pull',exact:true}).click();
+  await page.getByRole('button',{name:'Send it',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Submit your pull plan'});
+  await expect(dialog.getByRole('checkbox',{name:imported,exact:true})).toBeChecked();
+  const check=dialog.getByRole('checkbox',{name:manual,exact:true});
+  await check.focus();
+  await page.keyboard.press('Space');
+  await expect(check).toBeChecked();
+  expect(state.writes).toHaveLength(0);
+  expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  if(process.env.ARKPEDIA_QA_CAPTURE)await page.screenshot({animations:'disabled',path:`${process.env.ARKPEDIA_QA_CAPTURE}/poll-returning-${theme}-${page.viewportSize()?.width}.png`});
+  await dialog.getByRole('button',{name:'Submit anonymously'}).click();
+  await dismissSubmissionSuccess(page);
+  expect(state.ownedOperators).toEqual({[entry.id]:[imported,manual]});
+  expect(state.ownedBanners).toEqual([]);
+  expect(state.choices).toEqual(setBannerChoice({},entry,'pull'));
+  await page.reload({waitUntil:'domcontentloaded'});
+  await expect(banner).toHaveAttribute('data-verdict','pull');
+  await expect(banner.getByText('Owned',{exact:true})).toHaveCount(2);
+  await page.getByRole('button',{name:'Update entry',exact:true}).click();
+  await expect(check).toBeChecked();
+  await page.keyboard.press('Escape');
+  await banner.getByRole('button',{name:/^Potentials for/}).click();
+  await banner.getByRole('button',{name:`Potential 1 for ${manual}`,exact:true}).click();
+  await page.getByRole('button',{name:'Update entry',exact:true}).click();
+  await expect(check).toHaveCount(0);
+  await dialog.getByRole('button',{name:'Submit anonymously'}).click();
+  await dismissSubmissionSuccess(page);
+  expect(state.ownedOperators).toEqual({[entry.id]:[imported]});
+});
+
 for(const theme of ['dark','light'])test(`anonymous voters can mark a skipped operator as owned (${theme})`,async({page})=>{
   const state=await setup(page,theme);
   await page.goto('/polls/pull-or-skip',{waitUntil:'domcontentloaded'});

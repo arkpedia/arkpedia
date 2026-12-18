@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { usePageEdition } from '@/lib/edition/pageEdition';
 import { useAccount } from '@/lib/account/accountStore';
 import { normalizeUsername, type AccountProfile } from '@/lib/cloud-account/profile';
 import { COMMON_TEXT } from '@/components/ui/strings';
@@ -13,7 +14,9 @@ import { accountNotice, type AccountNotice } from './accountNotice';
 export default function AccountProfileForm({ owner, profile, onSaved, onCancel, gameSync = false, paused = false, id = 'setup', onboarding = false, onSwitchAccount, busy = false }: {
   owner: string; profile: AccountProfile | null; onSaved: () => Promise<void>; onCancel?: () => void; gameSync?: boolean; paused?: boolean; id?: string; onboarding?: boolean; onSwitchAccount?: () => void; busy?: boolean;
 }) {
-  const imported = useAccount();
+  const account = useAccount();
+  const arknights = usePageEdition() === 'arknights';
+  const imported = arknights ? account : null;
   const text = useSiteText(ACCOUNT_TEXT), common = useSiteText(COMMON_TEXT), notice = useNoticeText(ACCOUNT_TEXT);
   const friendTag = imported?.doctor ?? profile?.friendTag ?? '';
   const friendServer = imported?.doctor ? imported.server : profile?.friendServer ?? null;
@@ -67,7 +70,7 @@ export default function AccountProfileForm({ owner, profile, onSaved, onCancel, 
     {imported?.doctor && username !== imported.doctor && <div className={styles.suggestion}>
       <button type="button" className="ghost btn-sm" disabled={saving || busy} onClick={() => setUsername(imported.doctor!)}>{text('profile.useGameName', { name: imported.doctor })}</button>
     </div>}
-    {!onboarding && <div className={styles.welcome}>
+    {arknights && !onboarding && <div className={styles.welcome}>
       <div className={styles.choiceHeading}><span>{text('profile.friendTag')}</span><InfoPopover label={text('profile.friendTagLabel')}><p>{text('profile.friendTag1')}</p><p>{text('profile.friendTag2')}</p></InfoPopover></div>
       <p>{friendTag && friendServer ? withSlots(text('profile.friendTagValue', { tag: slot('tag'), server: common(`server.${friendServer}`) }), { tag: <strong>{friendTag}</strong> }) : text('profile.noFriendTag')}</p>
     </div>}

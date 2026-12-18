@@ -3,13 +3,13 @@
    .btn-bare button (the base button voice made skin names uppercase faux bold). */
 
 /* --- header controls ------------------------------------------------------------ */
-/* Search, series and sort on the first line; the filters (and the wishlist's total) are
+/* Search, source, series and sort on the first line; the filters (and the wishlist's total) are
    the lines below. One grid rather than a row inside a stack, so that on a phone the
    series, sort and filter rows can move into the Filters sheet (components/ui/FilterSheet)
    as one block, and lay out there as they do here. */
 .skins-controls {
   display: grid;
-  grid-template-columns: minmax(180px, 1fr) minmax(150px, 220px) minmax(150px, 200px);
+  grid-template-columns: minmax(160px, 1fr) minmax(130px, 200px) minmax(130px, 220px) minmax(130px, 200px);
   align-items: center;
   gap: 10px 8px;
 }
@@ -307,7 +307,7 @@ body:has(.skin-zoom-overlay[data-gallery]) { overflow: hidden; }
 }
 @media (max-width: 720px) {
   .skins-controls { grid-template-columns: 1fr 1fr; width: 100%; }
-  .skins-search { grid-column: 1 / -1; }
+  .skins-search, .skins-source { grid-column: 1 / -1; }
   .skin-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 12px; }
 }
 @media (max-width: 480px) {

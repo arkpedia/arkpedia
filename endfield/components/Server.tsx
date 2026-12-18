@@ -1,4 +1,10 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
+import Link from 'next/link';
+import { ICONS } from '@/components/layout/NavIcons';
+import MusicVisualizerSetting from '@/components/music/MusicVisualizerSetting';
+import { SITE_EDITION } from '@/lib/edition/editions';
+import GameArt from './GameArt';
+import { siteHref } from '../lib/siteHref';
 import ActionPopover, { SETTINGS_MENU_CAP } from '@/components/ui/ActionPopover';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { createLocalStore } from '@/lib/tier-list/localStore';
@@ -62,7 +68,7 @@ export const serverOptions = (Object.keys(servers) as Server[]).map(value => ({
   label: <span className="site-server-option">{servers[value].name}<span className="site-server-zone">{serverZone(value)}</span></span>,
 }));
 
-function Preferences() {
+function Preferences({ accountSettings }: { accountSettings?: ReactNode }) {
   const { server, time } = useContext(Clock);
   const [light, setLight] = useState(() => document.documentElement.dataset.theme === 'light');
   const next = light ? 'dark' : 'light';
@@ -78,22 +84,30 @@ function Preferences() {
     </dl>
     <p className="label-tag">Appearance</p>
     <button type="button" className="theme-toggle theme-toggle-menu btn-bare site-nav-popitem" onClick={toggleTheme}>
-      <svg className="theme-toggle-disc" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-        <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M10 2a8 8 0 0 0 0 16Z" fill="currentColor" />
-      </svg>
+      <GameArt src="/endfield/operators/Zhuang%20Fangyi.webp" alt="" width={22} height={22} />
       Switch to {next} theme
     </button>
+    {SITE_EDITION !== 'endfield' && <>
+      <p className="label-tag">Audio</p>
+      <MusicVisualizerSetting menu />
+    </>}
+    <p className="label-tag">Account and data</p>
+    {accountSettings ?? <Link className="site-nav-popitem" prefetch={false} href={siteHref('/account?settings=profile')}>
+      <span className="site-nav-icon" aria-hidden="true">{ICONS.profile}</span>Account settings
+    </Link>}
+    <Link className="site-nav-popitem" prefetch={false} href={siteHref('/cookies')}>
+      <span className="site-nav-icon" aria-hidden="true">{ICONS.privacy}</span>Privacy choices
+    </Link>
   </>;
 }
 
-export function Settings() {
+export function Settings({ accountSettings }: { accountSettings?: ReactNode }) {
   return <ActionPopover navigation label="Settings" width={288} cap={SETTINGS_MENU_CAP} align="end" trigger={
     <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6">
       <path strokeLinejoin="round" d="m9 2-.7 2.4-2 1.2-2.4-.6-3 5.2L3 12l-2.1 1.8 3 5.2 2.4-.6 2 1.2L9 22h6l.7-2.4 2-1.2 2.4.6 3-5.2L21 12l2.1-1.8-3-5.2-2.4.6-2-1.2L15 2Z" />
       <circle cx="12" cy="12" r="3" />
     </svg>
   }>
-    <Preferences />
+    <Preferences accountSettings={accountSettings} />
   </ActionPopover>;
 }

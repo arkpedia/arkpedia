@@ -72,6 +72,9 @@ test('review existing pages, save an optional major note, and approve a release'
   await expect(step).toHaveAttribute('data-release-step', 'next');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await details.getByRole('checkbox', { name: 'Include an update note' }).check();
+  const editions = details.getByRole('group', { name: 'What’s new edition' });
+  await expect(editions.getByRole('button', { name: 'Arknights' })).toHaveAttribute('aria-pressed', 'true');
+  await editions.getByRole('button', { name: 'Endfield' }).click();
   await details.getByRole('textbox', { name: 'Note title' }).fill('The new planner');
   await details.getByRole('textbox', { name: 'Update notes' }).fill('Easier to plan pulls and look up dates.');
   await details.getByRole('checkbox', { name: 'Show as a major-update pop-up' }).check();
@@ -81,6 +84,7 @@ test('review existing pages, save an optional major note, and approve a release'
   await page.keyboard.press('Escape');
   await details.getByRole('button', { name: 'Save note' }).click();
   await expect(details.getByRole('button', { name: 'Publish release' })).toBeEnabled();
+  expect(entry.note?.edition).toBe('endfield');
   expect(confirmed).toBe(0);
   await details.getByRole('button', { name: 'Publish release' }).click();
   const confirmation = page.getByRole('dialog', { name: 'Publish this release?' });

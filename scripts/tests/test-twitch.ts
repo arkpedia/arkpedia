@@ -78,6 +78,18 @@ test('Twitch category metadata expires, stays scoped to its name, and retries fa
   }
 });
 
+async function requestEdition(edition?: string | string[]) {
+  let status = 0;
+  let body!: { available: boolean; streams: { userLogin: string }[] };
+  const response = {
+    setHeader: (key: string, value: string) => { assert.equal(key, 'Cache-Control'); assert.equal(value, 'no-store'); },
+    status: (value: number) => { status = value; return response; },
+    json: (value: typeof body) => { body = value; },
+  };
+  await handler({ method: 'GET', query: { edition } } as unknown as Parameters<typeof handler>[0], response as unknown as Parameters<typeof handler>[1]);
+  return { status, body };
+}
+
 test('live endpoint shares requests for 15 seconds and never serves stale CDN data', async () => {
   const originalFetch = globalThis.fetch;
   const originalNow = Date.now;
@@ -96,16 +108,7 @@ test('live endpoint shares requests for 15 seconds and never serves stale CDN da
     return Response.json({ data:[] });
   };
   const request = async () => {
-    const headers: Record<string, string> = {};
-    let body: unknown;
-    let status = 0;
-    const response = {
-      setHeader: (key: string, value: string) => { headers[key] = value; },
-      status: (value: number) => { status = value; return response; },
-      json: (value: unknown) => { body = value; },
-    };
-    await handler({ method:'GET' } as Parameters<typeof handler>[0], response as unknown as Parameters<typeof handler>[1]);
-    assert.equal(headers['Cache-Control'], 'no-store');
+    const { status, body } = await requestEdition();
     assert.equal(status, 200);
     return body;
   };
@@ -120,6 +123,66 @@ test('live endpoint shares requests for 15 seconds and never serves stale CDN da
     assert.equal(streamRequests, 2);
     delete process.env.TWITCH_CLIENT_ID;
     assert.deepEqual(await request(), { streams:[], available:false });
+  } finally {
+    globalThis.fetch = originalFetch;
+    Date.now = originalNow;
+    if (originalId === undefined) delete process.env.TWITCH_CLIENT_ID;
+    else process.env.TWITCH_CLIENT_ID = originalId;
+    if (originalSecret === undefined) delete process.env.TWITCH_CLIENT_SECRET;
+    else process.env.TWITCH_CLIENT_SECRET = originalSecret;
+  }
+});
+
+test('Endfield and Arknights live checks stay separate, reject unknown editions and clear failed feeds', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalNow = Date.now;
+  const originalId = process.env.TWITCH_CLIENT_ID;
+  const originalSecret = process.env.TWITCH_CLIENT_SECRET;
+  process.env.TWITCH_CLIENT_ID = 'fixture';
+  process.env.TWITCH_CLIENT_SECRET = 'fixture';
+  // Advance past all preceding tests' caches.
+  let now = originalNow() + 48 * 60 * 60 * 1000;
+  Date.now = () => now;
+  const games: string[] = [], checks: string[] = [];
+  let result: 'live' | 'failed' | 'empty' = 'live';
+  globalThis.fetch = async input => {
+    const url = new URL(String(input));
+    if (url.pathname.includes('oauth2')) return Response.json({ access_token: 'fixture', expires_in: 3600 });
+    if (url.pathname === '/helix/games') {
+      const name = url.searchParams.get('name')!;
+      games.push(name);
+      return Response.json({ data: [{ name: name.toUpperCase(), id: name === 'Arknights: Endfield' ? 'ef' : 'ak' }] });
+    }
+    const gameId = url.searchParams.get('game_id')!;
+    checks.push(gameId);
+    if (result === 'failed') return new Response(null, { status: 503 });
+    const stream = (id: string) => ({
+      user_login: id, user_name: id, title: id, game_id: id, game_name: id, type: 'live',
+      thumbnail_url: 'https://static-cdn.jtvnw.net/{width}x{height}.jpg', started_at: '2026-12-17', viewer_count: 7,
+    });
+    return Response.json({ data: result === 'empty' ? [] : [stream('ef'), stream('ak')] });
+  };
+  try {
+    for (const invalid of ['other', '__proto__', '', ['endfield', 'arknights']]) assert.equal((await requestEdition(invalid)).status, 400);
+    assert.deepEqual(games, []);
+    const responses = await Promise.all([requestEdition(), requestEdition('endfield'), requestEdition('arknights'), requestEdition('endfield')]);
+    assert.deepEqual(responses.map(({ body }) => body.streams.map(s => s.userLogin)), [['ak'], ['ef'], ['ak'], ['ef']]);
+    assert.deepEqual(games.sort(), ['Arknights', 'Arknights: Endfield']);
+    assert.deepEqual(checks.sort(), ['ak', 'ef']);
+    now += 15000;
+    result = 'failed';
+    assert.deepEqual(await requestEdition('endfield'), { status: 503, body: { available: false, streams: [] } });
+    result = 'live';
+    assert.equal((await requestEdition()).body.streams[0]?.userLogin, 'ak');
+    assert.equal((await requestEdition('endfield')).status, 503);
+    now += 15000;
+    result = 'empty';
+    const empty = await requestEdition('endfield');
+    assert.equal(empty.status, 200);
+    assert.equal(empty.body.available, true);
+    assert.deepEqual(empty.body.streams, []);
+    assert.equal(games.length, 2);
+    assert.equal(checks.length, 5);
   } finally {
     globalThis.fetch = originalFetch;
     Date.now = originalNow;

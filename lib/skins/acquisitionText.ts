@@ -1,10 +1,11 @@
 import type { OfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { isEventExchange } from './skinSource';
 import translations from './acquisitionLocales.json';
 
 /** Display only. Prices, availability and filters always read the original record.
  * Keep event/track and currency names when the game has no regional name for them. */
 export function acquisitionText(raw: string | null, names: Pick<OfficialRecordNames, 'lang' | 'item' | 'event'>, compact = false): string {
-  if (!raw) return '';
+  if (!raw || raw === 'See links above') return '';
   const source = compact ? raw.replace(/\s*\([^)]*(?:Originite Prime|\bOP\b|Certificate|\bDC\b|\bUC\b)[^)]*\)/gi, '').trim() : raw;
   if (!Object.hasOwn(translations, names.lang)) return source;
   const t = translations[names.lang as keyof typeof translations];
@@ -20,7 +21,6 @@ export function acquisitionText(raw: string | null, names: Pick<OfficialRecordNa
     case 'Certificate Store': return t.cert;
     case 'Record Restoration': return t.restoration;
     case 'Code redemption': return t.redeem;
-    case 'See links above': return t.links;
     case 'Crystal Showroom': return t.showroom;
     case 'Reach Doctor level 80 and have a cumulative sign-in amount of 1000 days': return t.doctor;
     case 'Arknights 2026 Footprints Web Event': return part('Arknights 2026', part(t.footprints, t.web));
@@ -67,7 +67,7 @@ export function acquisitionText(raw: string | null, names: Pick<OfficialRecordNa
       ['Crystallization Sanctuary', t.crystal], ['Secret Sanctuary', t.secret],
       ['Competition Rewards', t.competition], ['Milestone reward', t.milestone],
     ]).get(title) ?? (stage ? part(t.extra, number(t.stage, stage[1])) : event(title));
-    const exchange = ['Red Wine Championship Committee', 'Node Furnace', 'Unoccupied Canoe Port', 'A School for Item Spirits'].includes(title);
+    const exchange = isEventExchange(title);
     const unit = names.item(item) ?? (item === 'Crystal Contract Bounty' ? t.bounty : item === 'Contract Bounty' ? t.contract : item);
     return `${threshold ? part(label, t.milestone) : exchange ? part(label, t.exchange) : label} (${amount} ${unit})`;
   }

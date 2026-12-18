@@ -1,0 +1,134 @@
+import { parseTeamMember, type TeamPresetMember } from '@/lib/ccb/teamPreset';
+import { boundedInt } from '@/lib/planner/untrusted';
+import type { StageBook } from './stageTypes';
+import type { RunData, RunState } from './runTypes';
+import { allowedSquads, selectedOptions } from './runs';
+import { stagesForFloor, hasOpeningBonus, hasEmergency, minDifficulty } from './stages';
+
+// A tab remembers each expedition independently. No account snapshot or generated stats.
+const prefix = 'arkpedia:is-planner:v1:';
+const key = (season: number) => prefix + season;
+const active = prefix + 'active';
+export const lateFloor = (name: string) => ['Dust of Eternity', 'Endless Rest', 'Laiqu Point'].includes(name);
+export const initialOperation = { index: 0, emergency: false, opening: false };
+
+// A browser link identifies a specific layout, including DLC replacements.
+// Prefer the existing run's context on a return from Stage details.
+export function stageDestination(book: StageBook, slug: unknown,
+  current: Pick<Expedition, 'difficulty' | 'floor' | 'depth' | 'selected' | 'operation'>) {
+  if (typeof slug !== 'string' || !slug) return;
+  const stage = book.stages.find(row => row.variants.some(variant => variant.slug === slug));
+  if (!stage) return;
+  const index = stage.variants.findIndex(variant => variant.slug === slug);
+  if (current.selected === stage.id && current.operation.index === index) return current;
+  const floor = stage.floors[0];
+  return {
+    selected: stage.id,
+    floor,
+    depth: Number(floor) || (lateFloor(floor) ? 6 : Math.min(current.depth, 6)),
+    difficulty: Math.max(current.difficulty, minDifficulty(stage) ?? -1),
+    operation: { ...initialOperation, index },
+  };
+}
+
+export type GuideProgress = Record<string, { open: boolean; checked: string[] }>;
+
+interface Expedition {
+  progress: GuideProgress;
+  difficulty: number;
+  floor: string;
+  depth: number;
+  selected: string;
+  operation: typeof initialOperation;
+  state: RunState;
+  members: (Partial<TeamPresetMember> & { name: string })[];
+}
+
+function read(name: string) {
+  try { return sessionStorage.getItem(name); }
+  catch { return null; }
+}
+
+export function preferredSeason(query: unknown) {
+  const valid = (value: unknown): value is string => typeof value === 'string' && /^[2-6]$/.test(value);
+  if (valid(query)) return Number(query);
+  const saved = read(active);
+  return valid(saved) ? Number(saved) : 6;
+}
+
+export function rememberSeason(season: number) {
+  try { sessionStorage.setItem(active, String(season)); }
+  catch { /* Private browsing may disallow session storage. */ }
+}
+
+function restoreTeam(raw: unknown, operators: string[]) {
+  const members: Expedition['members'] = [];
+  const available = new Set(operators);
+  if (Array.isArray(raw)) {
+    for (const row of raw) {
+      if (!available.delete(row?.name)) continue;
+      members.push(parseTeamMember(row) ?? { name: row.name });
+      // Bound automatic stat requests even for a manually edited save.
+      if (members.length === 32) break;
+    }
+  }
+  return members;
+}
+
+export function restoreRun(book: StageBook, run: RunData, operators: string[]): Expedition {
+  const raw = read(key(book.season));
+  let saved: Partial<Expedition> & { variant?: string } = {};
+  if (raw && raw.length <= 65536) {
+    try { saved = JSON.parse(raw) ?? {}; } catch { /* Local edits are optional. */ }
+  }
+  const difficulty = book.difficulties.find(tier => tier.level === saved.difficulty)?.level ?? 0;
+  const floor = book.floors.find(name => name === saved.floor) ?? book.floors[0];
+  const depth = Number(floor) || (lateFloor(floor) ? boundedInt(saved.depth, 6, 7) ?? 6 : boundedInt(saved.depth, 1, 6) ?? 1);
+  const stage = stagesForFloor(book, floor, depth, difficulty).find(row => row.id === saved.selected);
+  // Resolve by stable slug. A reordered or retired variant must never silently
+  // turn on another version's Emergency rules.
+  const index = stage?.variants.findIndex(v => v.slug === saved.variant) ?? -1;
+  const variant = stage?.variants[index];
+  const operation = {
+    index: Math.max(0, index),
+    emergency: saved.operation?.emergency === true && !!variant && hasEmergency(variant),
+    opening: saved.operation?.opening === true && !!variant && hasOpeningBonus(book, difficulty),
+  };
+  const data = saved.state;
+  const owned = new Set(Array.isArray(data?.artifacts) ? data.artifacts : []);
+  const state: RunState = {
+    artifacts: run.artifacts.filter(item => owned.has(item.id)).map(item => item.id),
+    ingots: boundedInt(data?.ingots, 0, 9999) ?? undefined,
+    squad: allowedSquads(run, difficulty).find(row => row.id === data?.squad)?.id ?? '',
+    choices: Object.fromEntries(run.mechanics.map(control => {
+      const ids = data?.choices?.[control.id];
+      return [control.id, selectedOptions(control, Array.isArray(ids) ? ids : [], difficulty).map(item => item.id)];
+    })),
+  };
+  // Match checked steps by their content, so inserting a new step doesn't mark it complete.
+  const progress: GuideProgress = {};
+  for (const { id, steps } of run.endings) {
+    const entry = saved.progress?.[id];
+    const open = entry?.open === true;
+    const checked = Array.isArray(entry?.checked) ? steps.filter(step => entry.checked.includes(step)) : [];
+    if (open || checked.length) progress[id] = { open, checked };
+  }
+  return { progress, difficulty, floor, depth, selected: stage?.id ?? '', operation, state, members: restoreTeam(saved.members, operators) };
+}
+
+export function rememberRun(book: StageBook, expedition: Expedition) {
+  const { difficulty, floor, depth, selected, state, operation, members, progress } = expedition;
+  const { emergency, opening, index } = operation;
+  const variant = book.stages.find(entry => entry.id === selected)?.variants[index]?.slug;
+  try {
+    if (!selected && !difficulty && floor === book.floors[0] && !members.length && !state.artifacts.length &&
+        !Object.values(progress).some(route => route.open || route.checked.length) &&
+        !state.squad && !state.ingots && !Object.values(state.choices).some(ids => ids.length)) {
+      sessionStorage.removeItem(key(book.season));
+      return;
+    }
+    sessionStorage.setItem(key(book.season), JSON.stringify({
+      difficulty, floor, depth, selected, variant, operation: { emergency, opening }, state, members, progress,
+    }));
+  } catch { /* Keep the in-memory run usable if storage is denied or full. */ }
+}

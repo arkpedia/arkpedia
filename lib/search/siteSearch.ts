@@ -1,6 +1,7 @@
 import { foldForSearch, lookalikeForSearch, normalizeForSearch, withinEdits } from './searchNormalize';
 import { canonicalPublicHref } from '@/lib/nav/publicRoutes';
 import { hasOperatorFormNumber, loadOperatorSearch, OPERATOR_NAME_ALIASES_VERSION, OPERATOR_SEARCH_PATH } from '@/lib/operators/operatorSearch';
+import { operatorReadingMatcher } from '@/lib/operators/operatorNameReadings';
 
 /*
  * The site-wide search: the nav's search box and /search?s=<query>.
@@ -299,19 +300,28 @@ function folded(entry: SiteSearchEntry): Names<Folded> {
 }
 
 /** What the loose tiers compare a query as, worked out once per search. */
-interface LooseQuery { folded: string; lookalike: string; typos: number }
+interface LooseQuery {
+  folded: string;
+  lookalike: string;
+  typos: number;
+  operatorReading: ReturnType<typeof operatorReadingMatcher>;
+}
 
 function looseQuery(query: string): LooseQuery | null {
   const f = foldForSearch(query);
   if (!f) return null;
   // One typo from five characters, two from nine: shorter, and a typo is another word.
-  return { folded: f, lookalike: lookalikeForSearch(f), typos: f.length >= 9 ? 2 : f.length >= 5 ? 1 : 0 };
+  return {
+    folded: f, lookalike: lookalikeForSearch(f), typos: f.length >= 9 ? 2 : f.length >= 5 ? 1 : 0,
+    operatorReading: operatorReadingMatcher(query),
+  };
 }
 
-function looseScore(name: Folded, q: LooseQuery): number | null {
+function looseScore(name: Folded, q: LooseQuery, operator: boolean): number | null {
   const { whole, look } = name;
   if (!whole) return null;
   if (whole === q.folded || (q.folded.length >= 3 && whole.startsWith(q.folded))) return FOLDED;
+  if (operator && q.operatorReading?.(whole)) return FOLDED;
   if (look === q.lookalike || (q.lookalike.length >= 3 && look.startsWith(q.lookalike))) return LOOKALIKE;
   if (!q.typos) return null;
   if (withinEdits(look, q.lookalike, q.typos)) return TYPO;
@@ -333,10 +343,11 @@ function scoreEntry(entry: SiteSearchEntry, query: string, words: string[], keep
   let onTitle = best(titles.map((title) => termScore(title, query, words)));
   let onTerm = best(terms.map((term) => termScore(term, query, words)));
   if (onTitle === null && onTerm === null && loose && LOOSE_KINDS(entry.kind)) {
-    const looseName = entry.kind === 'operator' && hasOperatorFormNumber(loose.folded) ? { ...loose, typos: 0 } : loose;
+    const operator = entry.kind === 'operator';
+    const looseName = operator && hasOperatorFormNumber(loose.folded) ? { ...loose, typos: 0 } : loose;
     const names = folded(entry);
-    onTitle = best(names.titles.map((title) => (title ? looseScore(title, looseName) : null)));
-    onTerm = best(names.terms.map((term) => (term ? looseScore(term, looseName) : null)));
+    onTitle = best(names.titles.map((title) => (title ? looseScore(title, looseName, operator) : null)));
+    onTerm = best(names.terms.map((term) => (term ? looseScore(term, looseName, operator) : null)));
   }
   if (onTitle === null && onTerm === null) return null;
   const termTier = onTerm === null ? Infinity : onTerm + 1;

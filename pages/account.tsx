@@ -6,6 +6,7 @@ import type { GetStaticProps } from 'next';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import PageHeader from '@/components/ui/PageHeader';
+import AccountBoards from '@/components/account/AccountBoards';
 import ProfileCard from '@/components/account/ProfileCard';
 import PullHistory from '@/components/account/PullHistory';
 import CloudAccountPanel from '@/components/account/CloudAccountPanel';
@@ -173,7 +174,7 @@ export default function AccountPage({ skins, operators }: Props) {
             </p>
           )}
         </section>
-
+        <AccountBoards />
         </>}
         {floor.spacer}</div>
       </main>

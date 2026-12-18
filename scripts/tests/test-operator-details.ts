@@ -561,6 +561,10 @@ test('operator aliases come from localized records and support new Cyrillic name
     ['dong he', 'Тоска'], ['dōnghé', 'Тоска'], ['Тоска', 'Тоска'],
     ['Olga', 'Ольга'], ['Territoriya', 'Территория'], ['Territoria', 'Территория'],
     ['阿米娅', 'Amiya'], ['アーミヤ', 'Amiya'], ['아미야', 'Amiya'],
+    ['あーみや', 'Amiya'], ['ふぁんとむ', 'Phantom'], ['Амия', 'Amiya'],
+    ['Зима', 'Zima'], ['Млынар', 'Młynar'], ['Вишадель', "Wiš'adel"],
+    ['Позёмка', 'Pozëmka'], ['Кальцит', "Kal'tsit"], ['Техас', 'Texas'],
+    ['Тексас2', 'Texas the Omertosa'], ['Tоска', 'Тоска'], ['олга', 'Ольга'],
     ['wi sha del', "Wiš'adel"], ['mlyanr', 'Młynar'],
   ]) {
     assert.equal(getOperatorSearchResults(rows, query)[0]?.name, name, query);
@@ -573,6 +577,9 @@ test('operator aliases come from localized records and support new Cyrillic name
   for (const alias of ['sever', 'Old name', '青雪', '북극', 'bukgeuk', '北方', 'beifang']) assert.ok(generated.includes(alias), alias);
   assert.ok(!generated.includes('qingxue'), 'do not read Japanese kanji as Mandarin');
   assert.equal(operatorSearchMatcher('fyodor', table)({ name: 'Amiya' }), Infinity);
+  assert.equal(operatorSearchMatcher('ам', table)({ name: 'Amiya' }), Infinity);
+  assert.equal(operatorSearchMatcher('あ', table)({ name: 'Amiya' }), Infinity);
+  assert.deepEqual(getOperatorSearchResults(rows, 'Зима3'), []);
   assert.deepEqual(getOperatorSearchResults(rows, 'Zima the Raging Tide').map(row => row.name), ['Zima the Raging Tide']);
 });
 

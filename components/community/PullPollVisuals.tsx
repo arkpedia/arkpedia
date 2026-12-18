@@ -5,15 +5,17 @@ import styles from './PullPoll.module.css';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { POLLS_TEXT } from './strings';
-export function OperatorTile({name,want,portraits,small=false,owned=0}:{name:string;want?:Want;portraits:Record<string,PollPortrait>;small?:boolean;owned?:number}){
+export function OperatorTile({name,want,portraits,small=false,owned=0,reportedOwned=false}:{name:string;want?:Want;portraits:Record<string,PollPortrait>;small?:boolean;owned?:number;reportedOwned?:boolean}){
   const officialNames = useOfficialRecordNames(),text=useSiteText(POLLS_TEXT);
-  const portrait=portraits[name],planned=(want??0)>owned,label=want===-1?text('want.niceToHave'):want===0?text('want.dontWant'):want?text('want.potential',{level:want}):text('want.unanswered');
+  // A manual declaration carries no potential and must not imply P1.
+  const manual=reportedOwned&&!owned&&want===0;
+  const portrait=portraits[name],planned=(want??0)>owned,label=manual?text('tile.owned'):want===-1?text('want.niceToHave'):want===0?text('want.dontWant'):want?text('want.potential',{level:want}):text('want.unanswered');
   return <span className={styles.operatorTile}>
     <span className={`poll-portrait tier-${portrait?.rarity??6} ${small?styles.smallPortrait:''}`} role="img" aria-label={owned?text('tile.labelOwned',{name:officialNames.operatorName(name),choice:label,owned}):text('tile.label',{name:officialNames.operatorName(name),choice:label})} title={text('tile.title',{name:officialNames.operatorName(name),choice:label})}>
       <span aria-hidden="true">{name.slice(0,2)}</span>{portrait?.icon&&<ContentImg src={portrait.icon} alt="" width="52" height="52" onError={e=>{e.currentTarget.style.visibility='hidden';}} onLoad={e=>{e.currentTarget.style.visibility='visible';}}/>}
-      {(want!==undefined||owned>0)&&<span className="poll-potential" data-want={planned?'pull':owned?'owned':want===-1?'maybe':'skip'} aria-hidden="true">{planned?`P${want}`:owned?`P${owned}`:want===-1?'?':'×'}</span>}
+      {!manual&&(want!==undefined||owned>0)&&<span className="poll-potential" data-want={planned?'pull':owned?'owned':want===-1?'maybe':'skip'} aria-hidden="true">{planned?`P${want}`:owned?`P${owned}`:want===-1?'?':'×'}</span>}
     </span>
-    {owned>0&&<span className="poll-owned">{text('tile.owned')}</span>}
+    {(owned>0||manual)&&<span className="poll-owned">{text('tile.owned')}</span>}
   </span>;
 }
 export function VerdictStamp({value,label}:{value:Stamp;label?:string}){

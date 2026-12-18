@@ -344,3 +344,37 @@ test('authored sounds share one gain and clock, keep their tail and both stop wh
   assert.equal(audio.sources.size, 0);
   assert.equal(suspensions, 2);
 });
+
+test('each additional native opening has its own menu, full timeline, source and reachable dependencies', () => {
+  for (const [name, cid, clips] of [
+    ["[Side Story – Celebration] Vremya, v Put'!", '232216', ['act55side_entry_kv2']],
+    ['[Rerun] Lone Trail Rerun', '125074', ['act25sre_entry_02']],
+    ['Dissociative Recombination', '048788', ['act2mainss_entry_2', 'act2mainss_entry_3']],
+    ['Abnormal Spectrum', '514511', ['act3mainss_entry_2', 'act3mainss_entry_3']],
+    ['Critical Phase Transition', '779451', ['act4mainss_entry_02', 'act4mainss_entry_03', 'act4mainss_entry_04']],
+  ] as const) {
+    const definition = eventEntranceDefinition(name, 'en')!;
+    const first = resolveEntrance(definition, 'en', 0)!;
+    assert.equal(first.musicCid, cid);
+    let current = first;
+    for (const clip of clips) {
+      current = resolveEntrance(definition, 'en', 0, current.variant)!;
+      assert.equal(current.musicCid, clip === 'act55side_entry_kv2' ? '125025' : cid);
+      const root = join('public', current.folder);
+      const scene: EntranceScene = JSON.parse(readFileSync(join(root, 'scene.json'), 'utf8'));
+      assert.equal(scene.clip, clip);
+      assert.ok(scene.duration > 2);
+      if (clip === 'act55side_entry_kv2') assert.equal(entranceCues(scene)[0].offset.toFixed(5), '0.01667');
+      if (clip === 'act4mainss_entry_03') {
+        assert.equal(scene.renderTexture?.resolution, 1024);
+        assert.equal(scene.nodes[scene.renderTexture!.imageNode].name, 'raw_image');
+        assert.equal(scene.nodes[scene.renderTexture!.firstNode].name, 'panel_kv3');
+      }
+      for (const file of ['menu.webp', ...scene.textures.map(t => t.file), ...entranceCues(scene).map(c => c.file),
+        ...(scene.spineGraphics ?? []).flatMap(g => [g.atlasFile, g.skeletonFile])]) {
+        assert.ok(statSync(join(root, file)).size > 0, file);
+      }
+    }
+    assert.equal(resolveEntrance(definition, 'en', 0, current.variant)?.folder, first.folder);
+  }
+});

@@ -1,17 +1,21 @@
+import { usePageVisibility } from '@/lib/page-visibility/usePageVisibility';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import SponsoredSlot from '@/components/ui/SponsoredSlot';
 import XButton from '@/components/ui/XButton';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import SiteFooter from '@/components/layout/SiteFooter';
 import GameArt from './GameArt';
 import { ServerClock, ServerProvider, Settings } from './Server';
-import GameIcon, { hasEmblem } from './GameIcon';
+import GameIcon from './GameIcon';
 import styles from './Navigation.module.css';
 import EndfieldEditionSwitch from './EndfieldEditionSwitch';
 
-import { EDITION_HOME } from '@/lib/edition/editions';
+import { useChangelogUnseen } from '@/lib/changelog/seen';
+import { ICONS } from '@/components/layout/NavIcons';
+import { aboutItems, footerLinks } from '../lib/about';
+import { SITE_EDITION } from '@/lib/edition/editions';
 import { sharedPage } from '@/lib/edition/routes';
 import { ownPath, siteHref } from '../lib/siteHref';
 import ModalDialog from '@/components/ui/ModalDialog';
@@ -21,25 +25,23 @@ export function Footer() {
   const { pathname } = useRouter();
   const operator = ownPath(pathname) === '/operators/[slug]';
   return <SiteFooter note="Unofficial fan reference. Game content belongs to its respective owners."
-    links={credits.map(({ href, label }) => ({ href, label, external: href.startsWith('https://') }))} className={operator ? styles.operator : undefined} />;
+    links={footerLinks} className={operator ? styles.operator : undefined} />;
 }
 
-interface Item { href: string; label: string; icon?: string; /** Not one of this edition's own addresses. */ other?: true }
-
-const credits: Item[] = [
-  { href: 'https://github.com/rmxlinux/EndfieldData', label: 'Game data' },
-  { href: 'https://github.com/555me/EndfieldAssets', label: 'Artwork' },
-  { href: 'https://endfield.wiki.gg/', label: 'Endfield Wiki' },
-  { href: EDITION_HOME.arknights, label: 'Arknights on Arkpedia', other: true },
-];
+interface Item { href: string; label: string; icon?: string; sharedIcon?: string; /** Not one of this edition's own addresses. */ other?: true }
 
 const groups: { label: string; items: Item[] }[] = [
   { label: 'Database', items: [
     { href: '/operators', label: 'Operators', icon: 'operators' },
     ...(process.env.NEXT_PUBLIC_ENDFIELD_REFERENCE ? [{ href: '/weapons', label: 'Weapons', icon: 'weapons' }] : []),
+    ...(SITE_EDITION !== 'endfield' || process.env.NEXT_PUBLIC_ENDFIELD_GEAR
+      ? [{ href: '/gear', label: 'Gear', sharedIcon: 'planner' }] : []),
     { href: '/archive', label: 'Archive', icon: 'archive' },
+    { href: 'https://wiki.skport.com/endfield', label: 'SKPORT Wiki', sharedIcon: 'story' },
   ] },
   { label: 'Tools', items: [
+    { href: '/operator-build', label: 'Operator build simulator', icon: 'operators' },
+    { href: '/skport', label: 'SKPORT tools', sharedIcon: 'planner' },
     { href: '/archive?section=maps', label: 'Interactive map', icon: 'maps' },
     { href: '/gacha-simulator', label: 'Gacha simulator' },
     { href: '/polls/tier-list', label: 'Tier list maker' },
@@ -51,24 +53,30 @@ const quickLinks: Item[] = [
   { href: '/calendar', label: 'Calendar', icon: 'versions' },
   { href: '/music', label: 'Music', icon: 'music' },
   { href: '/news', label: 'News', icon: 'news' },
+  { href: '/world', label: 'Community', sharedIcon: 'community' },
 ];
-const about = { label: 'About', items: credits };
+const about = { label: 'About', items: aboutItems };
 
 function Brand() {
   return <Link href={siteHref('/')} className="site-brand" aria-label="Arkpedia Endfield home" prefetch={false}>
     <GameArt src="/essential-icons/Arkpedia.webp" width={26} height={26} alt="" className="site-brand-mark-img" />
     <span className="site-brand-text">ARKPEDIA</span>
-    <span className={styles.edition}>{hasEmblem && <GameIcon kind="brand" value="endfield" />} Endfield</span>
   </Link>;
 }
 
-export default function Navigation() {
+// Only the main app hosts the account providers. The static site links there from Settings.
+export default function Navigation({ profileMenu, accountSettings }: {
+  profileMenu?: ReactNode;
+  accountSettings?: ReactNode;
+}) {
   const router = useRouter();
   const nav = useRef<HTMLElement>(null);
+  const buildListed = usePageVisibility().includes('endfield-operator-build');
   const bar = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState('');
   const [drawer, setDrawer] = useState(false);
   const search = useSiteSearchControl();
+  const unseen = useChangelogUnseen('endfield') && SITE_EDITION !== 'endfield';
 
   useEffect(() => {
     const desktop = nav.current, mobile = bar.current;
@@ -125,9 +133,12 @@ export default function Navigation() {
     return !item.other && (pathname === item.href || pathname.startsWith(item.href + '/'));
   }
   function entry(item: Item, style: string) {
-    const { href, label, icon, other } = item;
-    const body = <>{icon && <span className="site-nav-icon"><GameIcon kind="nav" value={icon} /></span>}{label}</>;
-    if (href.startsWith('https://')) return <a key={href} className={style} href={href} target="_blank" rel="noreferrer">
+    const { href, label, icon, sharedIcon, other } = item;
+    if (href === '/operator-build' && !buildListed) return null;
+    const glyph = sharedIcon ? ICONS[sharedIcon] : icon && <GameIcon kind="nav" value={icon} />;
+    const body = <>{glyph && <span className="site-nav-icon" aria-hidden="true">{glyph}</span>}{label}
+      {href === '/whats-new' && unseen && <span className="nav-new-dot" aria-label="New" />}</>;
+    if (href.startsWith('https://')) return <a key={href} className={style} href={href} target="_blank" rel="noopener noreferrer">
       {body} <ExternalLinkIcon />
     </a>;
     return <Link key={href} prefetch={false} className={style + (active(item) ? ' active' : '')} href={other ? href : siteHref(href)}
@@ -140,9 +151,11 @@ export default function Navigation() {
       <button type="button" data-menu={label} className={`site-nav-trigger${items.some(active) ? ' active' : ''}${open ? ' open' : ''}`}
         aria-controls={open ? id : undefined} aria-expanded={open} onClick={() => setMenu(open ? '' : label)}>
         <span className="site-nav-menu-label">{label}</span>
-        <svg className="site-nav-chev" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" width="11" height="11">
-          <path d="M5 8 L10 13 L15 8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <span className="nav-menu-indicator" aria-hidden="true">
+          {unseen && items === about.items ? <span className="nav-new-dot" /> : <svg className="site-nav-chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" width="11" height="11">
+            <path d="M5 8 L10 13 L15 8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>}
+        </span>
       </button>
       {open && <div className="site-nav-pop" id={id}>{items.map(item => entry(item, 'site-nav-popitem'))}</div>}
     </div>;
@@ -158,8 +171,9 @@ export default function Navigation() {
         </div>
         <div className={`header-utility-actions ${styles.utilities}`}>
           <SiteSearchTrigger control={search} variant="bar" />
-          <Settings />
+          <Settings accountSettings={accountSettings} />
           <ServerClock variant="bar" />
+          {profileMenu}
         </div>
       </div>
     </nav>
@@ -170,11 +184,12 @@ export default function Navigation() {
           <path d="M3 5h14M3 10h14M3 15h14" />
         </svg>
       </button>
-      <Brand />
+      <EndfieldEditionSwitch><Brand /></EndfieldEditionSwitch>
       <div className={`header-utility-actions ${styles.utilities}`}>
         <ServerClock variant="mobile" />
         <SiteSearchTrigger control={search} variant="mobile" />
-        <Settings />
+        <Settings accountSettings={accountSettings} />
+        {profileMenu}
       </div>
     </div>
     <div className="mobile-nav-spacer" aria-hidden="true" />

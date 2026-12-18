@@ -1,3 +1,5 @@
+import { usePageVisibility } from '@/lib/page-visibility/usePageVisibility';
+import { stageHref } from '@/lib/stages/stageLinks';
 import { withContentPage } from '@/lib/content/server';
 import PageMeta from '@/components/layout/PageMeta';
 import { GetStaticPaths, GetStaticProps } from 'next';
@@ -88,6 +90,7 @@ interface Props {
 }
 
 export default function StageContentPage({ id, label, name, kind, release, groups, poster, ra, scene }: Props) {
+  const isListed = usePageVisibility().includes('is');
   const words = useStageText();
   const { t } = words;
   /* The game's own names for this content and its stages, in the reader's language: display
@@ -232,7 +235,7 @@ export default function StageContentPage({ id, label, name, kind, release, group
           )}
           <div className="stage-card-grid">
             {group.cards.map((card) => (
-          <Link prefetch={false} key={card.slug} href={`/stages/browse?s=${encodeURIComponent(card.slug)}`} className="stage-card">
+          <Link prefetch={false} key={card.slug} href={stageHref(card.slug, isListed)} className="stage-card">
             <span className="stage-card-art">
               {card.art ? (
                 <Image

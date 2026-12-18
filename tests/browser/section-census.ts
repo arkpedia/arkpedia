@@ -236,6 +236,9 @@ export function sectionCensus(options: { stacks: boolean }): SectionCensus {
     let first: Element | null = null;
     const walk = (el: Element) => {
       for (const k of Array.from(el.children)) {
+        // A display: contents wrapper has no box. Its children still participate in
+        // layout, so measure their own visibility and geometry at this level.
+        if (cs(k).display === 'contents') { walk(k); continue; }
         if (!visible(k)) continue;
         // A picture laid over its box (next/image's fill, the operator artwork) is content
         // at its own top, though it is out of flow: its frame paints nothing of its own (a

@@ -1,9 +1,10 @@
-import { defineText } from '@/lib/i18n/siteText';
+import { ENTRANCE_TEXT } from './entranceStrings';
+import { defineText, joinText } from '@/lib/i18n/siteText';
 
 /** An event page's own text: its sections, banner and lineups, rewards, outfits, packs,
  *  furniture, news and videos. Event, banner, operator and outfit names are records
  *  (useOfficialRecordNames), and so are store names, announcement lines and dates. */
-export const EVENT_TEXT = defineText('events', 'Events', {
+export const EVENT_TEXT = joinText(ENTRANCE_TEXT, defineText('events', 'Events', {
   // The page head and its section menu.
   'page.events': 'Events',
   'kind.sideStory': 'Side Story',
@@ -22,6 +23,10 @@ export const EVENT_TEXT = defineText('events', 'Events', {
   'section.furniture': 'Furniture',
   'section.stages': 'Stages',
   'section.rewards': 'Rewards',
+  'section.medals': 'Medals',
+  'medals.requirements': 'Medal requirements',
+  'medals.trim': 'Trim',
+  'medals.cn': 'CN server',
   'section.skins': 'Skins',
   'section.packs': 'Packs',
   'section.news': 'News',
@@ -243,7 +248,18 @@ export const EVENT_TEXT = defineText('events', 'Events', {
   'home.sanity': 'Sanity',
   'home.menu': 'Main menu',
   'home.shortcuts': 'Shortcuts',
-  'entrance.opening': 'Opening {event}',
-  'entrance.label': 'Event entrance',
-  'entrance.skip': 'Skip intro',
-});
+  'entrance.watch': 'Watch intro',
+  'entrance.number': 'Intro {number}',
+  'entrance.failed': 'Intro unavailable. Try again.',
+  'entrance.music': 'Music',
+  'entrance.day': 'Day',
+  'entrance.night': 'Night',
+  'entrance.fire': 'Fire',
+  'entrance.snow': 'Snow',
+  'entrance.black': 'Black',
+  'entrance.red': 'Red',
+  'entrance.highway': 'Highway',
+  'entrance.southern': 'Southern Reach',
+  'entrance.vocal': 'Vocal',
+  'entrance.instrumental': 'Instrumental',
+}));

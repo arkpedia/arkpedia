@@ -25,6 +25,7 @@ export const GAME_MODES_TEXT = defineText('game-modes', 'Game modes', {
   'blurb.sss': 'Fixed squads against escalating waves, scored on how long you hold.',
   'blurb.ccb': 'Compare squads under archived contracts.',
   'blurb.matrix': 'Pick indicators on archived stages and see the score, map and enemies.',
+  'holds.is': 'IS',
   'holds.none': 'no page yet',
   'holds.version': 'Version {version}',
   'holds.short': 'v{version}',

@@ -1,4 +1,5 @@
 import { clearReplays } from '@/lib/replays/store';
+import { usePageEdition } from '@/lib/edition/pageEdition';
 import { useState } from 'react';
 import GameSignIn from '@/components/account-import/GameSignIn';
 import SegmentedControl from '@/components/ui/SegmentedControl';
@@ -62,13 +63,23 @@ function pullsSummary(read: PullRead, text: Say): string {
  * page and the shared on-demand AccountActions overlay. From the game
  * (components/account-import/GameSignIn); from a file or pasted text, whatever
  * lib/account/importFile reads; an export of all of it (lib/account/backup); and Forget everything.
- * A file is written to storage, which its page reads when it next loads. The page must carry
- * the three tables it reads (lib/content/tables.mjs), supplied by the account props.
+ * Only Arknights needs the account tables for the game and planner importers.
  */
-export default function DataDialog({ onClose, initialView = 'game' }: { onClose: () => void; initialView?: 'game' | 'backups' | 'browser' }) {
+type DialogProps = { onClose: () => void; initialView?: 'game' | 'backups' | 'browser' };
+type GameTables = { map: GameAccountMap; aliases: ImportAliases; catalogue: MaterialCatalogue };
+
+export default function DataDialog(props: DialogProps) {
+  return usePageEdition() === 'endfield' ? <TransferDialog {...props} game={null} /> : <ArknightsDialog {...props} />;
+}
+
+function ArknightsDialog(props: DialogProps) {
   const map = useReleaseTable<GameAccountMap>('game-account-map');
   const aliases = useReleaseTable<ImportAliases>('import-aliases');
   const catalogue = useReleaseTable<MaterialCatalogue>('material-catalogue');
+  return <TransferDialog {...props} game={{ map, aliases, catalogue }} />;
+}
+
+function TransferDialog({ onClose, initialView = 'game', game }: DialogProps & { game: GameTables | null }) {
   const [result, setResult] = useState<{ imported: ImportResult; pulls: PullRead } | null>(null);
   const [note, setNote] = useState<AccountNotice | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -84,15 +95,18 @@ export default function DataDialog({ onClose, initialView = 'game' }: { onClose:
   };
   /** A store a backup holds, by its key; one this build has no message for keeps its own label. */
   const storeLabel = (store: { key: string; label: string }) => Object.hasOwn(ACCOUNT_TEXT.messages, `store.${store.key}`) ? text(`store.${store.key}` as AccountKey) : store.label;
-  const [view, setView] = useState(initialView);
+  // The shared backup is site-wide. Only Arknights supports a direct game sign-in.
+  const gameImport = !!game;
+  const [view, setView] = useState(!gameImport && initialView === 'game' ? 'backups' : initialView);
   const [confirmClear, setConfirmClear] = useState(false), [clearing, setClearing] = useState(false);
   const sync = useCloudSync();
   // The dialog opens on a click, after hydration, so storage can be read for its first render:
   // the remembered sign-in's server, else the site's (the nav's choice, else the account's).
-  const [server, setServer] = useState<ServerId>(() => readSavedLogin()?.server ?? siteServerNow());
+  const [server, setServer] = useState<ServerId>(() => gameImport ? readSavedLogin()?.server ?? siteServerNow() : 'en');
 
   function onAccount(user: Record<string, any>, pulls: PullRead, from: ServerId) {
-    if (isResettingBrowserData()) return;
+    if (!game || isResettingBrowserData()) return;
+    const { map, aliases, catalogue } = game;
     setResult({ imported: importGameAccount(user, { map, aliases, depotNames: depotNames(catalogue) }, pulls, from), pulls });
   }
 
@@ -135,12 +149,13 @@ export default function DataDialog({ onClose, initialView = 'game' }: { onClose:
   }
   function applyText(input: string, source: string) {
     if (isResettingBrowserData()) return;
-    const file = readImportFile(input, aliases);
+    const file = readImportFile(input, game?.aliases ?? null);
     if (file.kind === 'refused') {
       const reason = 'text' in file.reason ? file.reason.text : text(`refused.${file.reason.kind}`, 'megabytes' in file.reason ? { megabytes: file.reason.megabytes } : {});
       setNote({ key: 'note.refused', params: { reason, source } }); return;
     }
     if (file.kind === 'backup') { restore(file.backup); return; }
+    if (!game) return;
     if (file.kind === 'pull-plan') {
       /* The file's resources and ticks stand over the current account import's: marked as
          already filled from it (walletFrom, ticksFrom), and the ticks go to their own store
@@ -153,7 +168,7 @@ export default function DataDialog({ onClose, initialView = 'game' }: { onClose:
       setNote({ key: 'note.planLoaded', params: { source } });
       return;
     }
-    setNote({ text: storePlannerTransfer(file.parsed, depotNames(catalogue), transfer, unheld) });
+    setNote({ text: storePlannerTransfer(file.parsed, depotNames(game.catalogue), transfer, unheld) });
   }
 
   async function exportAll(): Promise<void> {
@@ -178,10 +193,10 @@ export default function DataDialog({ onClose, initialView = 'game' }: { onClose:
         {note && <p role="alert">{notice(note)}</p>}
       </div> : <>
       <Tabs label={text('dataDialog.tabs')} id="data-management" value={view} onChange={setView} options={[
-        { value: 'game', label: text('dataDialog.tab.game') }, { value: 'backups', label: text('dataDialog.tab.backups') }, { value: 'browser', label: text('dataDialog.tab.browser') },
+        ...(gameImport ? [{ value: 'game' as const, label: text('dataDialog.tab.game') }] : []), { value: 'backups', label: text('dataDialog.tab.backups') }, { value: 'browser', label: text('dataDialog.tab.browser') },
       ]} />
       <div className="data-dialog-body">
-      <section {...tabPanelProps('data-management', 'game')} hidden={view !== 'game'} className="data-dialog-part">
+      {gameImport && <section {...tabPanelProps('data-management', 'game')} hidden={view !== 'game'} className="data-dialog-part">
         <div className="account-shortcuts import-copy">
           <span>{text('dataDialog.signInStays')}</span>
           <InfoPopover label={text('dataDialog.aboutLabel')}>
@@ -201,7 +216,7 @@ export default function DataDialog({ onClose, initialView = 'game' }: { onClose:
               pullsSummary(result.pulls, text), unheldSummary(result.imported.unknown, unheld))}
           </p>
         )}
-      </section>
+      </section>}
 
       <div {...tabPanelProps('data-management', 'backups')} hidden={view !== 'backups'}>
       <section className="data-dialog-part" aria-labelledby="data-file">
@@ -218,7 +233,7 @@ export default function DataDialog({ onClose, initialView = 'game' }: { onClose:
           }}>{text('dataDialog.importFile')}</button>
         </div>
         <p className="hint">
-          {text('dataDialog.fileHint')}
+          {text(gameImport ? 'dataDialog.fileHint' : 'endfield.fileHint')}
         </p>
         <details className="data-dialog-paste">
           <summary>{text('dataDialog.paste')}</summary>

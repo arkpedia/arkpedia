@@ -26,6 +26,8 @@ import { GameSwitchOverlay, KindFilters, PoolWindow, Tile, TileControls, useLand
 import ShareLinkDialog from './ShareLinkDialog';
 import { isModeMark, isSvgMark, isWideTile, tileImage } from './tierTile';
 import { useTierDrag, type TierDrop } from './useTierDrag';
+import { BoardSaveButton } from '@/components/account/BoardLibrary';
+import MakerSaveNotice from './MakerSaveNotice';
 import MakerViewer from './MakerViewer';
 import styles from './TierList.module.css';
 
@@ -44,11 +46,13 @@ function useShownChart(edition: Edition) {
   const [saved, save] = store.use();
   const [shared, setShared] = useState<SharedChart | null>(null);
   const [broken, setBroken] = useState(false);
+  const [keepFailed, setKeepFailed] = useState(false);
   const sharedRef = useRef(shared);
   useEffect(() => { sharedRef.current = shared; }, [shared]);
   useEffect(() => {
     let current = 0;
     const read = () => {
+      setKeepFailed(false);
       const turn = ++current;
       const payload = sharePayload(window.location.hash, CHART_PARAM);
       if (!payload) { setShared(null); return; }
@@ -63,11 +67,15 @@ function useShownChart(edition: Edition) {
   }, [save]);
   const leave = useCallback((keep: boolean) => {
     // A quiz is never kept: its grid is someone's answer sheet, not a chart of the reader's.
-    if (keep && sharedRef.current && sharedRef.current.mode !== 'quiz') store.write(sharedRef.current.state);
+    if (keep && sharedRef.current && sharedRef.current.mode !== 'quiz' && !store.write(sharedRef.current.state)) {
+      setKeepFailed(true);
+      return;
+    }
+    setKeepFailed(false);
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
     setShared(null);
   }, [store]);
-  return { state: shared?.state ?? saved, update, shared, broken, dismissBroken: () => setBroken(false), leave };
+  return { state: shared?.state ?? saved, update, shared, broken, keepFailed, dismissBroken: () => setBroken(false), leave };
 }
 
 export default function ChartMaker({ catalogue, edition, onGameChange }: { catalogue: TierCatalogue; edition: Edition; onGameChange?: (game: TierGame) => void }) {
@@ -75,7 +83,7 @@ export default function ChartMaker({ catalogue, edition, onGameChange }: { catal
   const cellVerdicts = useMemo(() => ({ right: C.quizRight, wrong: C.quizWrong }), [C]);
   const items = useMemo(() => catalogueItems(catalogue), [catalogue]);
   const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
-  const { state, update, shared, broken, dismissBroken, leave } = useShownChart(edition);
+  const { state, update, shared, broken, keepFailed, dismissBroken, leave } = useShownChart(edition);
   const [query, setQuery] = useState('');
   // The pool sits under the chart until opened as a floating tool.
   const [detached, setDetached] = useState(false);
@@ -164,6 +172,7 @@ export default function ChartMaker({ catalogue, edition, onGameChange }: { catal
       {(shared || broken) && (
         <div className={`panel ${styles.shared}`} role="status">
           <span>{shared ? C.sharedNotice[shared.mode] : C.sharedBroken}</span>
+          {keepFailed && <span role="alert">{T.keepFailed}</span>}
           {shared ? <>
             {!quiz && <button type="button" className="primary btn-sm" onClick={() => { if (window.confirm(C.keepSharedConfirm)) leave(true); }}>{T.keepShared}</button>}
             <button type="button" className="ghost" onClick={() => leave(false)}>{T.backToMine}</button>
@@ -181,9 +190,12 @@ export default function ChartMaker({ catalogue, edition, onGameChange }: { catal
         <h2 id="chart-board">{C.boardHeading}</h2>
         <div ref={floor.ref}>
           {!playing && <div className={styles.boardHead}>
-            <input type="text" className={styles.name} value={chartTitle(state)} maxLength={MAX_CHART_TITLE} readOnly={!!quiz}
-              aria-label={bingo ? C.bingoTitle : C.titleLabel} placeholder={bingo ? C.bingoTitle : C.titlePlaceholder}
-              onChange={(event) => update((current) => setChartTitle(current, event.target.value))} />
+            <div className={styles.titleTools}>
+              <input type="text" className={styles.name} value={chartTitle(state)} maxLength={MAX_CHART_TITLE} readOnly={!!quiz}
+                aria-label={bingo ? C.bingoTitle : C.titleLabel} placeholder={bingo ? C.bingoTitle : C.titlePlaceholder}
+                onChange={(event) => update((current) => setChartTitle(current, event.target.value))} />
+              {!shared && <BoardSaveButton draft={{ kind: 'chart', state }} onOpened={() => { setQuery(''); setBingoMode('edit'); }} />}
+            </div>
             <TileControls names={state.names} zoom={state.zoom} onNames={(names) => update((current) => ({ ...current, names }))} onZoom={(zoom) => update((current) => ({ ...current, zoom: clampZoom(zoom) }))} />
           </div>}
           {!quiz && <div className={styles.chartBar}>
@@ -345,7 +357,7 @@ export default function ChartMaker({ catalogue, edition, onGameChange }: { catal
                 <button type="button" className="danger" onClick={() => { if (window.confirm(C.startOverConfirm)) { update(() => newChart(edition)); setQuery(''); setBingoMode('edit'); } }}>{C.startOver}</button>
               </>}
             </div>
-            <p className={`hint ${styles.notice}`} role="status">{shared ? C.notSaved : C.saved}</p>
+            <MakerSaveNotice shared={!!shared} labels={C} />
           </>}
           {floor.spacer}
         </div>

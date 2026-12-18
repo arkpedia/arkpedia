@@ -1,6 +1,6 @@
 /**
- * The reader's tier list, as pure data and the changes it allows. The page keeps one of
- * these and lib/tier-list/store.ts is the only place it is saved.
+ * The reader's tier list, as pure data and the changes it allows. store.ts keeps
+ * the current draft. library.ts saves named copies.
  *
  * An item is in a row or it is not; one that is not is in the pool when the filters let it
  * through. The filters choose the pool only: unticking a rarity never takes a placed item

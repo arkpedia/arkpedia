@@ -3,7 +3,6 @@ import dynamic from 'next/dynamic';
 import Image from '@/components/content/ContentImage';
 import { useContentUrl } from '@/lib/content/context';
 import { fetchAsset } from '@/lib/assets/assetRetry';
-import dormScenesConfig from '@/config/dorm-scenes.json';
 import type { FurniturePiece } from '@/lib/events/tableRewards';
 import type { DormOperatorChibi } from '@/lib/events/dormTypes';
 export type { DormOperatorChibi } from '@/lib/events/dormTypes';
@@ -17,12 +16,10 @@ import {
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { EVENT_TEXT } from './strings';
 import type { DormSceneData } from './Dorm3DStage';
-import DormPreviewBox from './DormPreviewBox';
+import DormPreviewBox, { DormBackdrop, dormSceneBase } from './DormPreviewBox';
 
 const ChibiCanvas = dynamic(() => import('@/components/operators/ChibiCanvas'), { ssr: false });
 const Dorm3DStage = dynamic(() => import('./Dorm3DStage'), { ssr: false, loading: () => <DormPreviewBox /> });
-const DORM_THEMES = new Set<string>(dormScenesConfig.themes);
-
 type HotspotAction = 'sit' | 'sleep' | 'inspect';
 
 interface DormHotspot {
@@ -191,27 +188,30 @@ export default function EventDormPreview({
   // Once this browser could not draw the 3D room, keep the flat preview: loading the
   // scene again would swap the room in and out under the reader.
   const [scene3dUnavailable, setScene3dUnavailable] = useState(false);
-  const [showChibis, setShowChibis] = useState(true);
+  // Shop art is a small item thumbnail, without room coordinates. Keep the
+  // simulated pins opt-in and let the actual 3D room start with chibis enabled.
+  const [showChibis, setShowChibis] = useState(!imagePath);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [activeNote, setActiveNote] = useState<string | null>(null);
   const [failedChibis, setFailedChibis] = useState<Record<string, boolean>>({});
 
+  const sceneBase = dormSceneBase(themeId);
   // When a 3D dorm scene has been extracted for this themeId, load it from R2 once scrolled near.
   useEffect(() => {
     setScene3d(null);
-    if (!themeId || !inView || scene3dUnavailable || !DORM_THEMES.has(themeId)) return;
+    if (!sceneBase || !inView || scene3dUnavailable) return;
     const abort = new AbortController();
-    const url = contentUrl(`${dormScenesConfig.baseUrl}dorm-scenes/${encodeURIComponent(themeId)}/scene.json`);
+    const url = contentUrl(`${sceneBase}/scene.json`);
     fetchAsset(url, { signal: abort.signal })
       .then((res) => (res.ok ? (res.json() as Promise<DormSceneData>) : null))
       .then((data) => {
-        if (data && Array.isArray(data.roomDraws) && Array.isArray(data.placements) && !abort.signal.aborted) {
+        if (data && data.themeId === themeId && Array.isArray(data.roomDraws) && Array.isArray(data.placements) && !abort.signal.aborted) {
           setScene3d(data);
         }
       })
       .catch(() => { /* Fall back cleanly to shop-art preview when no 3D scene exists. */ });
     return () => abort.abort();
-  }, [themeId, inView, scene3dUnavailable, contentUrl]);
+  }, [sceneBase, themeId, inView, scene3dUnavailable, contentUrl]);
 
   const visibleChibis = useMemo(() => chibis.slice(0, MAX_DORM_CHIBIS), [chibis]);
   const hotspots = useMemo(() => buildDormHotspots(pieces), [pieces]);
@@ -408,10 +408,10 @@ export default function EventDormPreview({
     }));
   }, []);
 
-  if (scene3d && themeId) {
+  if (scene3d && scene3d.themeId === themeId && sceneBase) {
     return (
       <div ref={containerRef}>
-        <Dorm3DStage themeId={themeId} scene={scene3d} title={title} chibis={visibleChibis} onUnavailable={handleSceneUnavailable} />
+        <Dorm3DStage baseUrl={sceneBase} pieces={pieces} scene={scene3d} title={title} chibis={visibleChibis} onUnavailable={handleSceneUnavailable} />
       </div>
     );
   }
@@ -422,9 +422,9 @@ export default function EventDormPreview({
     <div ref={containerRef} className="event-dorm-preview">
       <div className="event-dorm-toolbar">
         <span className="hint event-dorm-status" aria-live="polite">
-          {activeNote ?? (visibleChibis.length > 0
-            ? text('dorm.hint')
-            : text('dorm.preview'))}
+          {showChibis && visibleChibis.length > 0
+            ? activeNote ?? text('dorm.hint')
+            : text('dorm.preview')}
         </span>
         {visibleChibis.length > 0 && (
           <div className="event-dorm-controls">
@@ -448,20 +448,8 @@ export default function EventDormPreview({
       </div>
 
       <div className="event-dorm-stage" role="region" aria-label={text('dorm.room', { title })}>
-        {imagePath ? (
-          <Image
-            className="event-dorm-backdrop"
-            src={imagePath}
-            alt={text('dorm.shopArt', { title })}
-            fill
-            sizes="(max-width: 720px) 100vw, 960px"
-            style={{ objectFit: 'cover' }}
-          />
-        ) : (
-          <div className="event-dorm-backdrop-fallback" aria-hidden="true" />
-        )}
-
-        <div className="event-dorm-floor-tint" aria-hidden="true" />
+        <DormBackdrop themeId={themeId} imagePath={imagePath} title={title} />
+        {showChibis && <div className="event-dorm-floor-tint" aria-hidden="true" />}
 
         {showChibis && visibleChibis.length > 0 && hotspots.map((spot) => {
           const isActive = actors.some((a) => a.hotspotId === spot.id && !a.moving);

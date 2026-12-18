@@ -1,4 +1,5 @@
 import { foldForSearch, lookalikeForSearch, normalizeForSearch, withinEdits } from '../search/searchNormalize';
+import { operatorReadingMatcher } from './operatorNameReadings';
 
 export const OPERATOR_SEARCH_PATH = '/operator-search.json';
 export const OPERATOR_NAME_ALIASES_VERSION = 2;
@@ -61,13 +62,14 @@ export type OperatorAliasLookup = ReadonlyMap<string, readonly string[]>;
 const compactName = (normalized: string) => normalized.replace(/[^\p{L}\p{N}]+/gu, '');
 
 /** A trailing number selects a form, so treat it as intentional. */
-export const hasOperatorFormNumber = (folded: string): boolean => /[a-z]\d+$/.test(folded);
+export const hasOperatorFormNumber = (folded: string): boolean => /[a-zа-яё]\d+$/.test(folded);
 
 /** Work out each operator's rank once per query for both filtering and sorting. */
 export function operatorSearchMatcher(query: string, catalogueAliases?: OperatorAliasLookup) {
   const normal = normalizeForSearch(query.trim().normalize('NFKC')).replace(/\s+/g, ' ');
   const folded = compactName(normal);
   const look = lookalikeForSearch(folded);
+  const matchesReading = operatorReadingMatcher(query);
   const typos = /^[a-z0-9]{5,}$/.test(folded) && !hasOperatorFormNumber(folded) ? (folded.length >= 9 ? 2 : 1) : 0;
   const scores = new WeakMap<OperatorNames, number>();
 
@@ -86,7 +88,7 @@ export function operatorSearchMatcher(query: string, catalogueAliases?: Operator
     if (names.some(name => name.includes(normal))) return 6;
     const compactMatches = (compact: string) => {
       const similar = lookalikeForSearch(compact);
-      return compact === folded || (folded.length >= 3 && similar.startsWith(look));
+      return compact === folded || (folded.length >= 3 && similar.startsWith(look)) || matchesReading?.(compact);
     };
     if (compactMatches(compactTitle) || names.some(name => compactMatches(compactName(name)))) return 7;
     const typoMatches = (name: string) => {

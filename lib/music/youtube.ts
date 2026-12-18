@@ -94,7 +94,8 @@ export function parseChannelFeed(xml: string, channelLabel: string): YouTubeVide
 // regular (non-live) videos rather than failing the whole page.
 export async function enrichWithLiveStatus(
   videos: YouTubeVideo[],
-  apiKey: string | undefined
+  apiKey: string | undefined,
+  signal?: AbortSignal,
 ): Promise<YouTubeVideo[]> {
   if (!apiKey || videos.length === 0) return videos;
 
@@ -107,7 +108,7 @@ export async function enrichWithLiveStatus(
       const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet,liveStreamingDetails&id=${batch.join(
         ','
       )}`;
-      const res = await fetch(url, { headers: { 'X-Goog-Api-Key': apiKey } });
+      const res = await fetch(url, { headers: { 'X-Goog-Api-Key': apiKey }, signal });
       if (!res.ok) continue;
       const data = await res.json();
       for (const item of data.items || []) {

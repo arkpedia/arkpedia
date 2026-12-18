@@ -368,6 +368,7 @@ export const BOUNDS_SAMPLES: Record<string, string> = {
   'events/[slug]': '/events/Duel%20Channel%3A%20Ivy%20Vine',
   'stages/content/[id]': '/stages/content/act49side',
   'endfield/operators/[slug]': '/endfield/operators/ardelia',
+  'endfield/versions/[slug]': '/endfield/versions/1-0',
 };
 
 /** Page files that are not measured, and why. */

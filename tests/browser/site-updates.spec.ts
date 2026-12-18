@@ -184,6 +184,8 @@ test('the draft queue publishes only the update confirmed by the editor', async 
   await expect(queue.getByRole('button', { name: original.title })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Update notes' })).toHaveCount(0);
   await queue.getByRole('button', { name: 'New draft', exact: true }).click();
+  const editions = page.getByRole('group', { name: 'What’s new edition' });
+  await editions.getByRole('button', { name: 'Both' }).click();
   await page.getByRole('textbox', { name: 'Title' }).fill(title);
   const notes = page.getByRole('textbox', { name: 'Update notes' });
   await expect(notes).toHaveAccessibleDescription(/\[label\]\(https:\/\/example\.com\)/);
@@ -225,6 +227,7 @@ test('the draft queue publishes only the update confirmed by the editor', async 
   await saved.focus();
   await saved.press('Enter');
   await expect(saved).toHaveAttribute('aria-pressed', 'true');
+  await expect(editions.getByRole('button', { name: 'Both' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Publish update', exact: true }).click();
   const confirm = page.getByRole('dialog', { name: 'Publish this update?' });
   await confirm.getByRole('button', { name: 'Cancel' }).click();

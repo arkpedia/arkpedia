@@ -167,3 +167,39 @@ test('event store fallbacks read the same shipped records instead of bundling th
   assert.doesNotMatch(page, /import\(['"]@\/data\/event-stores\.json/);
   assert.match(page, /readShippedTable<EventStoresFile>\('event-stores.json'\)/);
 });
+
+test('IS ships matched season pairs only and drops obsolete snapshots on rebuild', async () => {
+  const root = tempRoot({
+    ...Object.fromEntries(SHIPPED.map(file => [`data/${file}`, '[]'])),
+    [`${GUIDE_DRAFTS}/sources.json`]: '{}', [`${STARTER_PACKS}/ja.json`]: '{}', [`${RECORD_DRAFTS}/ja.json`]: '{}',
+    'data/is-planner/stages-2.json': '{"season":2}',
+    'data/is-planner/stages-6.json': '{"season":6}',
+    'data/is-planner/runs-6.json': '{"season":6}',
+    'public/_tables/is-planner/runs-2.json': '{"season":2}',
+  });
+  shipTables(root);
+  assert.deepEqual(fs.readdirSync(path.join(root, 'public/_tables/is-planner')).sort(), ['runs-6.json', 'stages-6.json']);
+  fs.writeFileSync(path.join(root, 'data/is-planner/runs-2.json'), '{"season":4}');
+  assert.throws(() => shipTables(root), /Wrong season/);
+  const result = await build({ entryPoints: ['pages/api/is-planner/[season].ts'], bundle: true, write: false,
+    platform: 'node', format: 'esm', packages: 'external', metafile: true, define: { 'process.env.ARKPEDIA_WORKER': '"1"' } });
+  assert.equal(Object.keys(result.metafile!.inputs).some(file => file.includes('data/is-planner/')), false);
+});
+
+test('Worker code leaves the story fallback and profile avatar catalogue in static files', async () => {
+  const result = await build({
+    entryPoints: ['lib/story/storyMapData.ts', 'lib/cloud-account/profile-api.ts'],
+    bundle: true, write: false, outdir: '.cache/shipped-story-profile-test', platform: 'node',
+    format: 'esm', packages: 'external', metafile: true, define: { 'process.env.ARKPEDIA_WORKER': '"1"' },
+  });
+  const embedded = Object.keys(result.metafile!.inputs).filter(file =>
+    /data\/(story-map|story-chapters|story-library|profile-avatars)\.json$/.test(file));
+  assert.deepEqual(embedded, []);
+  const { bundledStoryMap, bundledStoryLibrary, shippedStoryMap, shippedStoryLibrary, shippedStoryChapters } =
+    await import('../../lib/story/storyMapData');
+  const { storyLibraryArt } = await import('../../lib/story/storyLibraryArt');
+  const map = await shippedStoryMap();
+  assert.deepEqual(map, bundledStoryMap());
+  assert.deepEqual(storyLibraryArt(await shippedStoryLibrary(), map), bundledStoryLibrary());
+  assert.deepEqual(await shippedStoryChapters(), JSON.parse(fs.readFileSync('data/story-chapters.json', 'utf8')));
+});

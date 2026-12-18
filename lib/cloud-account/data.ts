@@ -1,4 +1,9 @@
+import { fitsMaterials, legacyMaterialKeys, materialKey, materialSnapshot } from '@/lib/account/endfieldMaterials';
+import { compactLoadouts, expandLoadouts, fitsLoadouts, loadoutKey, validCloudLoadouts } from '@/lib/account/endfieldLoadouts';
 import { BACKUP_STORES, applyBackup, type ParsedBackup } from '@/lib/account/backup';
+import { TIER_LIST_KEY, CHART_KEY, ENDFIELD_TIER_KEY, ENDFIELD_CHART_KEY } from '@/lib/tier-list/boardKeys';
+import { parseTierList } from '@/lib/tier-list/state';
+import { parseChart } from '@/lib/tier-list/chart';
 import { parseAccount, parseOtherAccounts, ACCOUNT_STORAGE_KEY, OTHER_ACCOUNTS_KEY } from '@/lib/account/accountStore';
 import { ROSTER_STORAGE_KEY, parseRosterExport } from '@/lib/planner/roster';
 import { DEPOT_STORAGE_KEY } from '@/lib/planner/depot';
@@ -13,7 +18,7 @@ import { MUSIC_GAMES_KEY, parseMusicGames } from '@/lib/music/songFilter';
 import { forgetHandoversTaken, replacesHandoverLists } from '@/lib/music/musicHandover';
 
 /** Why a save could not be read or sent, by kind (the account page words each: components/account). */
-export type CloudDataKind = 'save.nested' | 'save.credentials' | 'save.invalidReward' | 'save.invalid' | 'save.tooLarge' | 'save.unsupportedField' | 'save.gamePermission' | 'save.personalPermission' | 'save.invalidSection' | 'save.unreadable';
+export type CloudDataKind = 'save.nested' | 'save.credentials' | 'save.invalidReward' | 'save.invalidLoadouts' | 'save.loadoutLimit' | 'save.materialLimit' | 'save.invalid' | 'save.tooLarge' | 'save.unsupportedField' | 'save.gamePermission' | 'save.personalPermission' | 'save.invalidSection' | 'save.unreadable';
 /** Thrown with one of the kinds above; its text stays the English, which the API sends back. */
 export class CloudDataError extends SaidError<CloudDataKind> {}
 
@@ -89,6 +94,12 @@ export function validateCloudData(input: unknown, gameSync: boolean, personalSyn
     if (!CLOUD_KEYS.includes(key)) throw new CloudDataError('save.unsupportedField', 'Unsupported cloud-save field.');
     if (GAME_KEYS.has(key) && !gameSync) throw new CloudDataError('save.gamePermission', 'Saving imported game data requires your permission.');
     if (!GAME_KEYS.has(key) && !personalSync) throw new CloudDataError('save.personalPermission', 'Saving personal data requires your permission.');
+    if (key === loadoutKey) {
+      if (!validCloudLoadouts(value)) throw new CloudDataError('save.invalidLoadouts', 'Invalid Endfield loadouts.');
+      output[key] = value;
+      continue;
+    }
+    if (key === materialKey && !fitsMaterials(value)) throw new CloudDataError('save.materialLimit', 'Export a backup and reset unused Endfield material plans to get back under 48 KB and resume sync.');
     const store = BACKUP_STORES.find(s => s.key === key);
     if (store ? !store.valid(JSON.stringify(value), value) : !preferences[key]?.(value)) throw new CloudDataError('save.invalidSection', 'A saved section is invalid. Export your browser data and check it before syncing.');
     let clean = value;
@@ -97,6 +108,10 @@ export function validateCloudData(input: unknown, gameSync: boolean, personalSyn
     else if (key === ROSTER_STORAGE_KEY) clean = parseRosterExport(JSON.stringify(value));
     else if (key === PULL_PLAN_KEY) clean = parsePullPlan(JSON.stringify(value));
     else if (key === SETTINGS_KEY) clean = parseSettings(value);
+    // Rebuild only the editor state (text, settings and item IDs) on both sides of the API.
+    // The editors tolerate older fields, but arbitrary attachments must never travel with them.
+    else if (key === TIER_LIST_KEY || key === ENDFIELD_TIER_KEY) clean = parseTierList(JSON.stringify(value));
+    else if (key === CHART_KEY || key === ENDFIELD_CHART_KEY) clean = parseChart(JSON.stringify(value));
     // History has its own consent and append-only archive, never a replaceable snapshot. The
     // record's own `pulls` is only its read status now; a snapshot an older build uploaded still
     // carries rows there, and the API moves those into the archive (api.ts) before projecting.
@@ -119,7 +134,7 @@ export function collectCloudData(storage: Pick<Storage, 'getItem'>, gameSync: bo
   for (const key of CLOUD_KEYS) {
     if (!gameSync && GAME_KEYS.has(key)) continue;
     if (!personalSync && !GAME_KEYS.has(key)) continue;
-    const raw = storage.getItem(key);
+    const raw = key === materialKey ? materialSnapshot(storage) : storage.getItem(key);
     if (raw === null) continue;
     try {
       data[key] = JSON.parse(raw);
@@ -132,6 +147,13 @@ export function collectCloudData(storage: Pick<Storage, 'getItem'>, gameSync: bo
       // Several existing preferences use plain localStorage strings.
       if (PLAIN_STRINGS.has(key)) data[key] = raw;
       else throw new CloudDataError('save.unreadable', 'A browser save could not be read. Export your data before syncing.');
+    }
+    if (key === loadoutKey) {
+      const rows = compactLoadouts(data[key]);
+      if (!rows) throw new CloudDataError('save.invalidLoadouts', 'Invalid Endfield loadouts.');
+      if (!fitsLoadouts(rows)) throw new CloudDataError('save.loadoutLimit', 'Export a backup and reduce your Endfield loadouts to 100 builds or fewer within 48 KB to resume sync.');
+      if (rows.length) data[key] = rows;
+      else delete data[key];
     }
   }
   return validateCloudData(data, gameSync, personalSync);
@@ -148,15 +170,18 @@ export function fingerprint(data: CloudData): string {
 export function restoreCloudData(data: CloudData, gameSync: boolean, storage: Storage = window.localStorage, personalSync = true): void {
   const valid = validateCloudData(data, gameSync, personalSync);
   const keys = CLOUD_KEYS.filter(key => GAME_KEYS.has(key) ? gameSync : personalSync);
-  const previous = keys.map(key => [key, storage.getItem(key)] as const);
+  // Also retire unconverted local plans on explicit replacement or deletion.
+  const replace = personalSync ? [...keys, ...legacyMaterialKeys] : keys;
+  const previous = replace.map(key => [key, storage.getItem(key)] as const);
   const backup: ParsedBackup = { savedAt: null, stores: [] };
   for (const key of keys) {
     if (!Object.hasOwn(valid, key)) continue;
     const store = BACKUP_STORES.find(s => s.key === key);
-    backup.stores.push({ key, label: key, raw: PLAIN_STRINGS.has(key) ? String(valid[key]) : JSON.stringify(valid[key]), event: store?.event ?? null });
+    const value = key === loadoutKey ? expandLoadouts(valid[key]) : valid[key];
+    backup.stores.push({ key, label: key, raw: PLAIN_STRINGS.has(key) ? String(value) : JSON.stringify(value), event: store?.event ?? null });
   }
   try {
-    for (const key of keys) storage.removeItem(key);
+    for (const key of replace) storage.removeItem(key);
     applyBackup(backup, storage, null);
   } catch (error) {
     for (const [key, raw] of previous) { if (raw === null) storage.removeItem(key); else storage.setItem(key, raw); }

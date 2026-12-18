@@ -4,7 +4,7 @@ import { publicPageOrigin, revalidatePublicPath } from '@/lib/dashboard/pageMain
 import { isManagedPage, managedPages, validPageVisibility } from '@/lib/page-visibility/settings';
 import { readPageVisibility, savePageVisibility } from '@/lib/page-visibility/store';
 
-const SSR_MANAGED_PAGES = new Set(['ccb', 'matrix']);
+const SSR_MANAGED_PAGES = new Set(['ccb', 'matrix', 'is', 'endfield-operator-build']);
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const session = await dashboardRequest(req, res);

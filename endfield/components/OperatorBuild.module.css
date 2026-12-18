@@ -1,0 +1,151 @@
+.stats .toggle { display: block; text-align: start; color: var(--text-dim); font-weight: 600; min-height: var(--control-h); width: 100%; border-top: 1px solid var(--line-soft); font-size: 14px; }
+.stats .toggle:is(:hover,:focus-visible,[aria-expanded="true"]) { color: var(--teal); }
+.layout { display: grid; align-content: start; grid-template-columns: minmax(360px, 1fr) minmax(0, 1.8fr); gap: clamp(20px, 3vw, 46px); align-items: start; }
+.summary, .equipment, .person { display: grid; grid-template-columns: minmax(0,1fr); gap: 20px; min-width: 0; }
+.summary { position: sticky; top: calc(var(--nav-h, 60px) + 14px); max-height: calc(100dvh - var(--nav-h, 60px) - 26px); overflow: auto; margin-inline-start: -3px; padding: 3px 8px 3px 3px; }
+.person { gap: 10px; }
+.actions, .heading, .heading h2, .hero, .facts, .weaponPanel, .weapon, .unset, .progression, .level, .level label { display: flex; align-items: center; gap: 10px; }
+.actions { flex-wrap: wrap; gap: 6px; }
+.heading { justify-content: space-between; margin-bottom: 10px; }
+.heading h2 { margin: 0; }
+.heading h2:has([data-glyph])::before { display: none; }
+.heading [data-glyph] { width: 22px; height: 22px; }
+.layout small { color: var(--text-dim); font-size: 13px; }
+.layout .hero, .layout .weapon, .slot > button { width: 100%; justify-content: flex-start; text-align: start; padding: 0; gap: 14px; color: var(--text-bright); border-radius: var(--radius); }
+.layout .hero { position: relative; isolation: isolate; padding-right: 12px; background: var(--panel); }
+.hero::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 110px; z-index: -1; background: var(--teal-fill); clip-path: polygon(0 0,100% 0,75% 100%,0 100%); }
+.hero > img { width: 98px; height: 118px; object-fit: cover; object-position: top; }
+.hero strong, .weapon strong { display: block; line-height: 1.1; margin-block: 3px; overflow-wrap: anywhere; }
+.facts { gap: 5px; font-size: 13px; flex-wrap: wrap; color: var(--text-dim); }
+.facts > span { display: inline-flex; gap: 4px; align-items: center; }
+.swap { margin-inline-start: auto; color: var(--teal); font-size: 22px; }
+.hero .swap { font: 600 14px var(--font-display); white-space: nowrap; }
+.layout :is(.hero,.weapon,.slot > button):is(:hover,:focus-visible) strong { color: var(--teal); }
+.progression > :last-child { flex: none; width: 140px; }
+.progression [role="combobox"] { padding-inline: 8px; gap: 4px; }
+.potentialLabel { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.potentialIcon { flex: none; object-fit: contain; }
+:global([data-theme="light"]) img.potentialIcon { filter: brightness(.3); }
+.layout .potentialEffect { position: relative; padding-inline-start: 30px; }
+.potentialEffect .potentialIcon { position: absolute; inset-inline-start: 0; top: -2px; }
+.layout summary :is([data-glyph], .potentialIcon, img) { flex: none; width: 20px; height: 20px; }
+.layout [data-glyph="build"] { flex: none; }
+.level { flex: 1; min-width: 0; }
+.level label { font-size: 14px; gap: 8px; }
+.level input[type="number"] { width: 58px; font-variant-numeric: tabular-nums; }
+.level input[type="range"] { min-width: 36px; flex: 1; height: 28px; margin: 0; padding: 0; cursor: pointer; }
+.layout details { border-top: 1px solid var(--line-soft); }
+.layout summary { display: flex; gap: 8px; align-items: center; min-height: var(--control-h); list-style: none; cursor: pointer; color: var(--text-bright); font-size: 14px; font-weight: 600; }
+.layout summary::-webkit-details-marker { display: none; }
+.layout summary::after { content: '⌄'; font-size: 16px; line-height: 1; color: var(--teal); }
+.layout details[open] > summary::after { transform: rotate(180deg); }
+.layout summary > span:not([data-glyph]) { margin-inline-start: auto; color: var(--text-dim); font: 500 13px var(--font-mono); }
+.layout [data-active="true"] { color: var(--teal); }
+.layout p { font-size: 14px; margin: 5px 0 12px; }
+.layout p strong { display: block; color: var(--text-bright); margin-bottom: 4px; }
+.training button { flex: 1; }
+.stats dl { margin: 0; }
+.primary, .attributes { display: grid; gap: 6px; grid-template-columns: repeat(3, minmax(0,1fr)); }
+.primary .stat { background: var(--panel); padding: 10px; }
+.stat dt { display: flex; gap: 5px; align-items: center; font-size: 14px; }
+.stat dd { margin: 0; color: var(--text-bright); font: 600 14px var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stat dd b { font-weight: inherit; }
+.stat dd span { color: var(--cat-green); font-size: 12px; }
+.stat [data-negative="true"] { color: var(--cat-red); }
+.primary dd { font-size: 18px; margin-top: 4px; }
+.primary dd span { display: block; margin-top: 2px; }
+.stats .attributes { grid-template-columns: repeat(2, minmax(0,1fr)); margin-block: 10px; gap: 4px 6px; }
+.attributes .stat { padding: 6px 8px; }
+@media (min-width: 791px) { .attributes .stat:nth-child(odd) { padding-inline-start: 0; } }
+.attributes .stat[data-affinity] { background: var(--teal-dim); }
+.attributes dt b { margin-left: auto; font: 700 12px var(--font-display); text-transform: uppercase; color: var(--teal); }
+.attributes dd { display: grid; grid-template-columns: 1fr 1fr; margin-top: 3px; font-size: 16px; align-items: baseline; }
+.attributes dd span { text-align: end; }
+.stats .stat[data-source] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--teal) 55%, transparent); }
+.stats .stat[data-source] dt { color: var(--teal); }
+.bonuses .stat { padding: 8px; border-top: 1px solid var(--line-soft); display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; align-items: center; }
+.bonuses dd { display: grid; grid-template-columns: auto 64px; gap: 6px; text-align: end; align-items: baseline; }
+@media (max-width: 360px) {
+  .stats .attributes .stat, .bonuses .stat { padding-inline: 4px; }
+  .attributes dt { gap: 3px; }
+  .pageHeader .actions button { padding-inline: 6px; }
+  .progression { display: grid; grid-template-columns: 1fr auto; }
+  .progression .level { display: contents; }
+  .progression .level input[type="range"] { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+}
+.breakdown > small { display: block; margin-top: 8px; }
+.weaponPanel, .slot { background: var(--panel); padding: 12px; border-radius: var(--radius); }
+.weaponPanel { flex-wrap: wrap; margin-bottom: 8px; }
+.weaponPanel .weapon { flex: 1 1 280px; }
+.weaponPanel .progression { flex: 1 1 306px; }
+.weapon > img { flex: none; }
+.unset { color: var(--text-dim); }
+.unset img, .essence summary img, .types img { object-fit: contain; }
+.essenceLine { display: grid; grid-template-columns: minmax(0,1fr) minmax(122px, 34%); gap: 8px; align-items: center; margin: 8px 0; }
+.essenceLine > span { font-size: 13px; color: var(--text-dim); }
+.essence .actions { margin-top: 6px; }
+.slots { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin-bottom: 12px; }
+.slot { min-width: 0; }
+.slot > button { display: flex; align-items: center; min-height: 82px; }
+.slot .forge, .slot > button + span { margin-top: 10px; }
+.slot .warning { color: var(--amber); margin-bottom: 0; }
+.picker { --dialog-w: 1000px; }
+.picker :global(.account-dialog-body) { padding-top: 0; }
+.lookup { position: sticky; top: -1px; z-index: 1; background: var(--panel); padding-block: 10px; }
+.choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(115px, 29%),1fr)); gap: 12px; }
+.choices > button { min-width: 0; display: block; border: 1px solid transparent; }
+.choices > button:is([aria-pressed="true"], :hover, :focus-visible) { border-color: var(--teal); }
+@media (max-width: 1040px) {
+  .slots { grid-template-columns: minmax(0,1fr); }
+  .slot > button { min-height: 62px; }
+}
+@media (max-width: 790px) {
+  .layout { grid-template-columns: minmax(0,1fr); gap: 14px; }
+  .summary, .stats { display: contents; }
+  .stats .heading { margin-bottom: -6px; }
+  .stats .primary { position: sticky; top: var(--nav-h,52px); z-index: 4; padding-block: 4px; background: var(--bg); }
+  .weaponPanel .weapon { min-width: 0; }
+  .equipment { gap: 14px; }
+  .layout .hero { gap: 8px; }
+  .hero > img { height: 96px; width: 78px; }
+  .hero::before { width: 86px; }
+  .hero strong { font-size: 18px; }
+  .level input[type="number"] { width: 48px; padding-inline: 5px; }
+  .progression > :last-child { width: 132px; }
+  .progression, .level, .level label { gap: 5px; }
+  .weaponPanel .progression { min-width: 0; }
+  .stats .attributes { margin: 0; }
+  .stats .toggle { margin-block: -10px; }
+  .stats .bonuses[data-expanded="false"] { display: none; }
+  .choices { gap: 8px; }
+}
+@media (max-width: 390px) {
+  .actions button { padding-inline: 8px; }
+  .stat dt, .stat dd { font-size: 13px; }
+  .primary .stat { padding: 8px; }
+  .primary dd { font-size: 16px; }
+  .slot > button { gap: 5px; }
+  .picker :global(.account-dialog-body) { padding-inline: 10px; }
+}
+@media (max-width: 620px) {
+  .pageHeader:global(.page-header-compact) { display: block; }
+  .pageHeader > :global(.page-header-actions) { margin-top: 10px; }
+  .layout .hero .swap > span { display: none; }
+}
+.equipment > section, .equipment details, .equipment .progression { min-width: 0; }
+.essenceLine > span:not(:empty) { grid-column: 1 / -1; color: var(--amber); }
+:global([data-theme="light"]) :is(.unset, .essence summary) img { filter: brightness(.25); }
+@media (min-width: 620px) and (max-width: 790px) { .slots { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 790px) {
+  .layout .weaponPanel .weapon { flex-basis: 100%; }
+  .layout .weaponPanel .progression { flex-basis: 100%; }
+  .layout .slots { gap: 8px; }
+  .layout .slot { padding-block: 8px; }
+  .layout .workspace :is(button, summary, input) { scroll-margin-top: calc(var(--nav-h, 52px) + 98px); }
+}
+.workspace { min-width: 0; }
+.workspace > [role="tablist"] { margin-bottom: 14px; }
+.workspace > [hidden] { display: none; }
+.comparison { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 14px; background: var(--teal-dim); padding: 6px 12px; margin-bottom: 10px; }
+.comparison strong { margin-right: auto; overflow-wrap: anywhere; }
+.comparison button { color: var(--teal); min-height: var(--control-h); }

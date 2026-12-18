@@ -1,3 +1,4 @@
+import { usePageVisibility } from '@/lib/page-visibility/usePageVisibility';
 import { useContentUrl } from '@/lib/content/context';
 import PageMeta from '@/components/layout/PageMeta';
 import { withContentPage } from '@/lib/content/server';
@@ -6,6 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
+import { stageHref } from '@/lib/stages/stageLinks';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import GameLinks, { GamesEyebrow } from '@/components/minigames/GameLinks';
 import GamePreview from '@/components/minigames/GamePreview';
@@ -36,6 +38,7 @@ type StageNotice = { key: 'stage.alreadyTried' | 'stage.accepted' | 'stage.ident
 const KINDS = new Set(['annihilation', 'event', 'reclamation', 'sss', 'story', 'supply']);
 
 export default function StageGuesser({ catalogueUrl, groups, counts }: Props) {
+  const isListed = usePageVisibility().includes('is');
   const text = useSiteText(GAMES_TEXT);
   const copy = useRecordEditorialText('record-stage-guesser');
   const contentUrl = useContentUrl();
@@ -204,7 +207,7 @@ export default function StageGuesser({ catalogueUrl, groups, counts }: Props) {
             </> : <div className={styles.answer} role="status" data-round-verdict={verdict}>
               {notice?.key === 'stage.accepted' && <p>{noticeText}</p>}<strong className={styles.code}>{target.code}</strong><h3>{target.name}</h3>
               <p>{round.status === 'won' ? text('stage.found', { wrong: round.wrong.length, hints: round.hints }) : text(round.status === 'lost' ? 'stage.lost' : 'stage.revealed')}</p>
-              <Link href={`/stages/browse?s=${encodeURIComponent(target.slug)}`} prefetch={false} className="btn">{text('stage.explore')}</Link>
+              <Link href={stageHref(target.slug, isListed)} prefetch={false} className="btn">{text('stage.explore')}</Link>
             </div>}
             <div className={styles.hints} aria-label={text('stage.hints')} aria-live="polite">
               {hintsShown >= 2 && <section><h3>{text('stage.hint.source')}</h3><p>{target.source}</p></section>}

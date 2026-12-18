@@ -4,7 +4,7 @@ import type { OperatorModule, Potential } from '@/lib/operators/operatorTypes';
 
 export interface RuneEffect {
   key: string;
-  selector: { professionMask?: number; buildableMask?: number; heightTypeMask?: number; enemyIdFilter?: string[] | null; [key: string]: unknown };
+  selector: { professionMask?: number; buildableMask?: number; deploymentType?: 'melee' | 'ranged'; heightTypeMask?: number; enemyIdFilter?: string[] | null; [key: string]: unknown };
   blackboard: { key: string; value?: number; valueStr?: string | null }[];
 }
 export interface Contract {
@@ -39,7 +39,7 @@ export interface BattleplanMap {
   groups: ContractGroup[];
 }
 export interface BattleplanSeason { id: string; name: string; names?: LocalizedNames; number: number; maps: BattleplanMap[] }
-export interface OperatorBuildData { name: string; rarity: number | null; className: string | null; position: string | null; stats: OperatorStats | null; potential: Potential; modules: OperatorModule[]; /** Trait or module lets it deploy on both tile types. */ bothTiles?: boolean }
+export interface OperatorBuildData { name: string; rarity: number | null; className: string | null; position: string | null; stats: OperatorStats | null; potential: Potential; modules: OperatorModule[]; /** Trait or module lets it deploy on both tile types. */ bothTiles?: boolean; /** Base trait only, before equipping modules. */ innateBothTiles?: boolean }
 export type CombatStats = Record<string, number | null>;
 export interface BattleplanEnemy { id: string; slug: string; name: string; names?: LocalizedNames; icon: string | null; stats: CombatStats; conditional: boolean; hiddenGroups: string[] }
 export type BattleplanLayout = Pick<StageGeometry, 'rows' | 'cols' | 'tileGrid' | 'tileLegend'> & {

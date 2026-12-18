@@ -2,6 +2,7 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { readOnly } from './census-routes';
 import { markDocument, sameDocument, startMusic, stubYouTube, youtube } from './youtube-stub';
 import { mergePullArchives, type PullArchive } from '@/lib/account/pullArchive';
+import { readRecord } from '../../endfield/lib/files';
 
 const profile = { username: 'Doctor#1234', friendTag: null as string | null, friendServer: null as string | null, avatarId: null as string | null };
 async function mockAccount(page: Page, firstTime = false, data: Record<string, unknown> = {}) {
@@ -828,4 +829,321 @@ for (const provider of ['google', 'discord'] as const) test(`native ${provider} 
   await expect(page).toHaveURL('https://www.arkpedia.net/music?view=library&account=welcome#collection');
   await sameDocument(page);
   await page.screenshot({ path: info.outputPath('native-sign-in-return.png') });
+});
+
+test('Endfield keeps the Arkpedia profile and account controls in its edition', async ({ page }, info) => {
+  const state = await mockAccount(page);
+  state.remote.profile!.avatarId = 'six-star-icons/Suzuran - Base.webp';
+  await seed(page, info.project.name === 'mobile' ? 'light' : 'dark');
+  let fetchedImportTables = false;
+  page.on('request', request => {
+    if (new URL(request.url()).pathname.endsWith('/account.json') && !request.url().includes('/endfield/')) fetchedImportTables = true;
+  });
+  await page.goto('/endfield');
+  await markDocument(page);
+  const bar = page.locator(info.project.name === 'mobile' ? '.mobile-nav-bar' : '.site-nav');
+  const avatar = bar.getByRole('button', { name: 'My account', exact: true });
+  await expect(avatar.locator('img')).toHaveAttribute('src', /Suzuran/);
+  await avatar.click();
+  const menu = page.locator('.action-popover');
+  await expect(menu).toContainText(profile.username);
+  await expect(menu).not.toContainText(state.remote.user.name);
+  await expect(menu).not.toContainText('Pull history');
+  if (process.env.ARKPEDIA_QA_CAPTURE) await menu.screenshot({ path: `${process.env.ARKPEDIA_QA_CAPTURE}/endfield-account-menu-${info.project.name}.png` });
+  await menu.getByRole('link', { name: 'Profile' }).click();
+  await expect(page).toHaveURL(/\/endfield\/account$/);
+  await expect(page.locator('main')).toContainText(profile.username);
+  await expect(page.locator('main')).not.toContainText('Import your Arknights account');
+  await expect(page.locator('main a[href="/endfield/tier-list"]')).toBeVisible();
+  if (info.project.name === 'mobile') {
+    const viewport = page.viewportSize()!;
+    for (const width of [320, 390, 600]) {
+      await page.setViewportSize({ width, height: viewport.height });
+      const heading = page.getByRole('heading', { level: 1 });
+      expect(await heading.evaluate(h => h.clientHeight <= parseFloat(getComputedStyle(h).lineHeight) + 1)).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+    await page.setViewportSize(viewport);
+  }
+  await capture(page, 'endfield-profile', info);
+  const settings = bar.getByRole('button', { name: 'Settings', exact: true });
+  await settings.click();
+  await menu.getByRole('button', { name: 'Account settings' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('textbox').first()).toHaveValue(profile.username);
+  await expect(dialog).not.toContainText('Arknights friend tag');
+  await capture(page, 'endfield-account-settings', info);
+  await dialog.getByRole('tab', { name: 'Logins' }).click();
+  let linkReturn: string | undefined;
+  await page.route('**/api/auth/link-social', route => {
+    linkReturn = route.request().postDataJSON().callbackURL;
+    return route.fulfill({ status: 403, json: { code: 'SESSION_NOT_FRESH' } });
+  });
+  await dialog.getByRole('button', { name: 'Link Discord' }).click();
+  await expect.poll(() => linkReturn).toBe('/endfield/account?settings=logins');
+  await expect(dialog.getByRole('button', { name: 'Confirm with Google' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(settings).toBeFocused();
+  await settings.click();
+  await menu.getByRole('button', { name: 'Import / export' }).click();
+  await expect(dialog.getByRole('tab', { name: 'Backups' })).toHaveAttribute('aria-selected', 'true');
+  await expect(dialog.getByRole('tab', { name: 'Game import' })).toHaveCount(0);
+  await dialog.getByText('Paste / copy as text').click();
+  await dialog.getByRole('button', { name: 'Get backup text' }).click();
+  await expect(dialog.getByRole('textbox')).toHaveValue(/arkpedia-backup/);
+  await dialog.getByRole('button', { name: 'Import text' }).click();
+  await expect(dialog.getByRole('status')).toContainText(/restored/i);
+  expect(fetchedImportTables).toBe(false);
+  await page.keyboard.press('Escape');
+  await expect(settings).toBeFocused();
+  expect(await sameDocument(page)).toBe(true);
+});
+
+test('Endfield login links to its privacy page and returns to the current view', async ({ page }, info) => {
+  const state = await mockAccount(page);
+  state.signedIn = false;
+  let request: { callbackURL: string; errorCallbackURL: string } | undefined;
+  await page.route('**/api/auth/sign-in/social', route => {
+    request = route.request().postDataJSON();
+    return route.fulfill({ json: { redirect: false } });
+  });
+  await page.goto('/endfield/account');
+  const bar = page.locator(info.project.name === 'mobile' ? '.mobile-nav-bar' : '.site-nav');
+  await bar.getByRole('button', { name: 'Log in', exact: true }).click();
+  await page.locator('.action-popover').getByRole('button', { name: 'Log in', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('a[href="/endfield/privacy"]')).toBeVisible();
+  await dialog.getByRole('button', { name: /Google/ }).click();
+  await expect.poll(() => request).toMatchObject({
+    callbackURL: '/endfield/account?account=welcome',
+    errorCallbackURL: '/endfield/account?account=welcome&signin=failed',
+  });
+});
+
+test('Endfield boards follow the account across devices and stay local after opting out', async ({ page, browser, baseURL }, info) => {
+  test.slow();
+  const tier = 'arkpedia:tier-list:v1:endfield', chart = 'arkpedia:chart-maker:v1:endfield';
+  const first = await mockAccount(page);
+  const clean = await page.context().storageState();
+  const focus = (tab: Page) => tab.evaluate(() => { window.dispatchEvent(new Event('focus')); });
+  first.signedIn = false;
+  await seed(page, info.project.name === 'mobile' ? 'light' : 'dark');
+  await page.goto('/polls/tier-list');
+  await page.getByPlaceholder('Name your tier list').fill('Arknights only');
+  await page.getByRole('button', { name: 'Save / open' }).click();
+  await page.getByRole('button', { name: 'Save copy' }).click();
+  await expect(page.getByRole('button', { name: 'Open Arknights only' })).toBeVisible();
+  await page.goto('/endfield/tier-list');
+  await page.getByPlaceholder('Name your tier list').fill('Talos ranks');
+  await page.getByRole('textbox', { name: 'Row 1 label', exact: true }).fill('Favourite');
+  await expect(page.getByText('Saved in this browser.', { exact: true })).toBeVisible();
+  first.signedIn = true;
+  await page.goto('/endfield/chart-maker');
+  await expect(page.getByText('Edits sync to your Arkpedia account.')).toBeVisible();
+  await expect.poll(() => first.remote.data[tier]).toMatchObject({ title: 'Talos ranks' });
+  await page.getByPlaceholder('Name your chart').fill('Talos grid');
+  await page.getByRole('button', { name: 'Bingo', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Bingo title', exact: true }).fill('Predictions');
+  await focus(page);
+  await expect.poll(() => first.remote.data[chart]).toMatchObject({ title: 'Talos grid', bingo: { title: 'Predictions' } });
+  expect(first.remote.data['arkpedia:tier-list:v1']).toMatchObject({ title: 'Arknights only' });
+  await page.getByRole('button', { name: 'Save / open' }).click();
+  await page.getByRole('textbox', { name: 'Copy name' }).fill('Round one');
+  await page.getByRole('button', { name: 'Save copy' }).click();
+  await expect.poll(() => JSON.stringify(first.remote.data['arkpedia:boards:v1'])).toContain('Round one');
+  await expect(page.getByText('Saved “Round one” to your Arkpedia account.')).toBeVisible();
+  await page.keyboard.press('Escape');
+  expect(first.uploads.join('')).not.toContain('PRIVATE-YOSTAR-TOKEN');
+  expect(JSON.parse(first.uploads.at(-1)!)).toMatchObject({ endfieldBoards: true, boardLibrary: true });
+
+  const other = await browser.newPage({ baseURL, storageState: clean, viewport: page.viewportSize() });
+  try {
+    const second = await mockAccount(other);
+    second.remote = first.remote;
+    await other.goto('/endfield/tier-list');
+    await expect(other.getByPlaceholder('Name your tier list')).toHaveValue('Talos ranks');
+    await expect(other.getByRole('textbox', { name: 'Row 1 label', exact: true })).toHaveValue('Favourite');
+    await other.goto('/account');
+    await expect(other.getByRole('heading', { name: 'My Arknights boards' })).toBeVisible();
+    await expect(other.getByRole('button', { name: 'Open Arknights only' })).toBeVisible();
+    await expect(other.getByRole('button', { name: 'Open Round one' })).toHaveCount(0);
+    await other.goto('/endfield/account');
+    await expect(other.getByRole('button', { name: 'Open Arknights only' })).toHaveCount(0);
+    await other.getByRole('button', { name: 'Open Round one' }).click();
+    await other.getByRole('dialog').getByRole('button', { name: 'Open', exact: true }).click();
+    await expect(other).toHaveURL(/endfield\/chart-maker/);
+    const title = other.getByRole('textbox', { name: 'Bingo title', exact: true });
+    await expect(title).toHaveValue('Predictions');
+    await title.fill('New predictions');
+    await focus(other);
+    await expect.poll(() => first.remote.data[chart]).toMatchObject({ bingo: { title: 'New predictions' } });
+  } finally { await other.close(); }
+
+  await page.bringToFront();
+  await focus(page);
+  await expect(page.getByRole('textbox', { name: 'Bingo title', exact: true })).toHaveValue('New predictions');
+  await page.goto('/endfield/account');
+  await expect(page.locator('main a[href="/endfield/tier-list"]')).toContainText('Talos ranks');
+  await expect(page.locator('main a[href="/endfield/chart-maker"]')).toContainText('New predictions');
+  await page.getByRole('button', { name: 'Account settings', exact: true }).click();
+  const settings = page.getByRole('dialog', { name: 'Account settings' });
+  await settings.getByRole('tab', { name: 'Saving & sharing', exact: true }).click();
+  await settings.getByRole('checkbox', { name: 'Save settings and plans' }).click();
+  await page.getByRole('dialog', { name: 'Stop saving personal data?', exact: true }).getByRole('button', { name: 'Stop saving personal data', exact: true }).click();
+  await expect.poll(() => first.remote.data).toEqual({});
+  await page.goto('/endfield/tier-list');
+  await expect(page.getByPlaceholder('Name your tier list')).toHaveValue('Talos ranks');
+  await page.getByPlaceholder('Name your tier list').fill('Local draft');
+  await expect(page.getByText('Saved in this browser.', { exact: true })).toBeVisible();
+  await page.goto('/endfield/chart-maker');
+  await expect(page.getByRole('textbox', { name: 'Bingo title', exact: true })).toHaveValue('New predictions');
+  expect(await page.evaluate(() => localStorage.getItem('arkpedia:tier-list:v1'))).toContain('Arknights only');
+  await page.getByRole('button', { name: 'Save / open' }).click();
+  await expect(page.getByRole('button', { name: 'Open Round one' })).toBeVisible();
+  await page.getByRole('link', { name: 'Save settings and plans' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Save settings and plans' })).not.toBeChecked();
+  expect(first.remote.data).toEqual({});
+});
+
+test('Endfield loadouts follow personal saving across browsers and delete without storing drafts', async ({ page, browser, baseURL }, info) => {
+  const key = 'arkpedia:endfield:loadouts:v1';
+  const first = await mockAccount(page);
+  const clean = await page.context().storageState();
+  await seed(page, info.project.name === 'mobile' ? 'light' : 'dark');
+  first.signedIn = false;
+  const button = (tab: Page, name: string) => tab.getByRole('button', { name, exact: true });
+  const gear = ['body_03', 'hand_03', 'edc_03', 'edc_03'].map(slot => 'item_equip_t4_suit_criti01_' + slot + '~3~2~1').join(',');
+  const path = '/endfield/operator-build?operator=chr_0040_sweetpie&weapon=wpn_lance_0017~90~5&gear=' + gear
+    + '&skills=12,10,11,12&skill=battle&potential=3&nodes=4&essence=attr_str~6,attr_naturaldam~5,tacafter~3';
+  await page.goto(path);
+  await button(page, 'Loadouts').click();
+  await expect(page.getByRole('link', { name: 'Log in to sync' })).toHaveAttribute('href', '/endfield/account?settings=saving');
+  await page.getByLabel('Loadout name').fill('Kay build');
+  await button(page, 'Save current').click();
+  await expect(button(page, 'Compare')).toBeVisible();
+  expect(first.uploads).toHaveLength(0);
+  first.signedIn = true;
+  await page.reload();
+  const row = ['Kay build', 'chr_0040_sweetpie', '90', '3', '4', '12,10,11,12', 'wpn_lance_0017~90~5', gear, 'attr_str~6,attr_naturaldam~5,tacafter~3'];
+  await expect.poll(() => first.remote.data[key]).toEqual([row]);
+  expect(JSON.parse(first.uploads.at(-1)!)).toMatchObject({ endfieldLoadouts: true });
+  const rank = page.getByRole('slider', { name: 'Battle Skill rank' });
+  await rank.press('End');
+  await button(page, 'Loadouts').click();
+  await expect(page.getByRole('dialog')).toContainText('Saved to your Arkpedia account.');
+  expect(first.remote.data[key]).toEqual([row]);
+  await button(page, 'Update').click();
+  await button(page, 'Replace with current build').click();
+  row[5] = '12,12,11,12';
+  await expect.poll(() => first.remote.data[key]).toEqual([row]);
+  await expect(page.getByRole('dialog')).toContainText('Saved to your Arkpedia account.');
+  await capture(page, 'loadout-synced', info);
+  await page.keyboard.press('Escape');
+
+  const other = await browser.newPage({ baseURL, storageState: clean, viewport: page.viewportSize() });
+  try {
+    const second = await mockAccount(other);
+    second.remote = first.remote;
+    await other.goto('/endfield/operator-build?operator=chr_0040_sweetpie&skill=battle');
+    await expect.poll(() => other.evaluate(k => localStorage.getItem(k), key)).toContain('Kay build');
+    await button(other, 'Loadouts').click();
+    await button(other, 'Load').click();
+    await expect(other.getByRole('slider', { name: 'Battle Skill rank' })).toHaveValue('12');
+    await expect(other).toHaveURL(/weapon=wpn_lance_0017/);
+    await expect(other).toHaveURL(/gear=item_equip_t4_suit_criti01_body_03/);
+    await button(other, 'Loadouts').click();
+    await button(other, 'Delete').click();
+    await button(other, 'Confirm delete').click();
+    await expect.poll(() => first.remote.data[key]).toBeUndefined();
+  } finally { await other.close(); }
+  await page.bringToFront();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect.poll(() => page.evaluate(k => localStorage.getItem(k), key)).toBeNull();
+});
+
+const materialKey = 'arkpedia:endfield:materials:v2';
+const kayOperator = 'chr_0040_sweetpie';
+const planPath = '/endfield/operator-build?operator=' + kayOperator + '&level=90&weapon=wpn_lance_0017~20~0';
+
+async function openPlan(page: Page) {
+  await page.getByRole('button', { name: 'Level-up materials' }).click();
+  const dialog = page.getByRole('dialog');
+  const edit = dialog.getByRole('button', { name: 'Edit targets', exact: true });
+  if (await edit.isVisible()) await edit.click();
+  return { dialog, field: (name: string) => dialog.getByRole('spinbutton', { name, exact: true }) };
+}
+
+test('Endfield material plans migrate, sync across devices and propagate reset', async ({ page, browser, baseURL }, info) => {
+  test.skip(!readRecord<{ upgrades?: { talents?: unknown } }>('endfield-builds.json')?.upgrades?.talents, 'Snapshot predates talent costs');
+  const first = await mockAccount(page);
+  const clean = await page.context().storageState();
+  await seed(page, info.project.name === 'mobile' ? 'light' : 'dark');
+  const old = 'arkpedia:endfield:materials:v1:' + kayOperator;
+  await page.addInitScript(old => {
+    if (localStorage.getItem('seeded-materials')) return;
+    localStorage.setItem('seeded-materials', '1');
+    localStorage.setItem(old, JSON.stringify({ level: [30, 82], 'weapon:wpn_lance_0017': [12, 40] }));
+  }, old);
+  // The first sync may run before the operator planner has ever opened.
+  await page.goto(planPath);
+  await expect.poll(() => first.remote.data[materialKey]).toEqual({ [kayOperator]: { l: 3082, wpn_lance_0017: 1240 } });
+  const { dialog, field } = await openPlan(page);
+  await expect(field('Current level')).toHaveValue('30');
+  await expect(dialog).toContainText('Ranges saved to your Arkpedia account');
+  expect(await page.evaluate(k => localStorage.getItem(k), old)).toBeNull();
+  const initial = first.uploads.length;
+  await field('Target level').fill('84');
+  await field('Target Bottomless Arsenal').fill('3');
+  await field('Current Bottomless Arsenal').fill('2');
+  await field('Target Honey Waffle Break').fill('1');
+  await field('Target Battle Skill').fill('9');
+  await expect(dialog).toContainText('Sync pending');
+  await page.keyboard.press('Escape');
+  const packed = { [kayOperator]: { l: 3084, wpn_lance_0017: 1240, t: 203, e: 1, b: 109 } };
+  await expect.poll(() => first.remote.data[materialKey]).toEqual(packed);
+  expect(first.uploads).toHaveLength(initial + 1);
+  expect(JSON.parse(first.uploads.at(-1)!)).toMatchObject({ endfieldMaterials: true });
+  const other = await browser.newPage({ baseURL, storageState: clean, viewport: page.viewportSize() });
+  try {
+    const second = await mockAccount(other);
+    second.remote = first.remote;
+    await other.goto(planPath);
+    await expect.poll(() => other.evaluate(k => localStorage.getItem(k), materialKey)).toContain(kayOperator);
+    const restored = await openPlan(other);
+    await expect(restored.field('Target level')).toHaveValue('84');
+    await expect(restored.field('Current Weapon level')).toHaveValue('12');
+    await expect(restored.field('Target Weapon level')).toHaveValue('40');
+    await expect(restored.field('Current Bottomless Arsenal')).toHaveValue('2');
+    await expect(restored.field('Target Bottomless Arsenal')).toHaveValue('3');
+    await expect(restored.field('Target Honey Waffle Break')).toHaveValue('1');
+    await expect(restored.field('Target Battle Skill')).toHaveValue('9');
+    await restored.dialog.getByRole('button', { name: 'Reset', exact: true }).scrollIntoViewIfNeeded();
+    await capture(other, 'material-ranges-restored', info);
+    await restored.dialog.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect.poll(() => first.remote.data[materialKey]).toBeUndefined();
+  } finally { await other.close(); }
+  await page.bringToFront();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect.poll(() => page.evaluate(k => localStorage.getItem(k), materialKey)).toBeNull();
+  await openPlan(page);
+  await expect(field('Current level')).toHaveValue('1');
+  await expect(field('Target level')).toHaveValue('90');
+});
+
+test('Endfield material plans remain local with personal saves disabled', async ({ page }) => {
+  const state = await mockAccount(page);
+  state.remote.personalSync = false;
+  await page.goto(planPath);
+  const { field, dialog } = await openPlan(page);
+  await field('Current level').fill('20');
+  const enable = dialog.getByRole('link', { name: 'Enable sync' });
+  await expect(enable).toHaveAttribute('href', '/endfield/account?settings=saving');
+  await enable.click();
+  await page.waitForURL('**/endfield/account?settings=saving');
+  await expect(page.getByRole('checkbox', { name: 'Save settings and plans' })).not.toBeChecked();
+  await page.goto(planPath);
+  await openPlan(page);
+  await expect(field('Current level')).toHaveValue('20');
+  expect(state.remote.data).not.toHaveProperty(materialKey);
+  expect(state.uploads).toHaveLength(0);
 });

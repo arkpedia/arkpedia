@@ -1,8 +1,9 @@
+import { useEditionHref, usePageEdition } from '@/lib/edition/pageEdition';
 import { useState, type MouseEvent, type SyntheticEvent } from 'react';
 import { siteTablesStaticProps } from '@/lib/content/server';
 import PageHeader from '@/components/ui/PageHeader';
 import PageMeta from '@/components/layout/PageMeta';
-import { CREDIT_GROUPS, OWN_REPOSITORIES, linkLabel } from '@/lib/credits/sources';
+import { CREDIT_GROUPS, ENDFIELD_CREDIT_GROUPS, OWN_REPOSITORIES, linkLabel } from '@/lib/credits/sources';
 import { SPINE_RUNTIMES_LICENSE } from '@/lib/credits/spineLicense';
 import { SIL_OPEN_FONT_LICENSE, WEBFONTS } from '@/lib/credits/fonts';
 import { INFO_TEXT } from '@/components/info/strings';
@@ -22,6 +23,8 @@ function Links({ links }: { links: string[] }) {
 }
 
 export default function CreditsPage() {
+  const endfield = usePageEdition() === 'endfield';
+  const link = useEditionHref();
   const t = useSiteText(INFO_TEXT);
   // The licences fold at the foot of the page: closing one while reading it must not shorten the
   // page under the reader (ui-primitives rule 12), so each fold is a React commit the floor sees.
@@ -43,15 +46,15 @@ export default function CreditsPage() {
     : families.join('');
   return (
     <>
-      <PageMeta title={t('credits.title')} description={t('credits.description')} path="/credits" />
-      <PageHeader eyebrow={t('credits.eyebrow')} title={t('credits.heading')}
+      <PageMeta title={t('credits.title')} description={t('credits.description')} path={link('/credits')} />
+      <PageHeader eyebrow={t(endfield ? 'endfield.credits.eyebrow' : 'credits.eyebrow')} title={t('credits.heading')}
         sub={t('credits.sub')} />
       <main>
         <section className="op-section">
-          <p className="credits-intro">{t('credits.intro')}</p>
+          <p className="credits-intro">{t(endfield ? 'endfield.credits.intro' : 'credits.intro')}</p>
         </section>
 
-        {CREDIT_GROUPS.map((group) => (
+        {(endfield ? ENDFIELD_CREDIT_GROUPS : CREDIT_GROUPS).map((group) => (
           <section key={group.id} className="op-section" aria-labelledby={`credits-${group.id}`}>
             <h2 id={`credits-${group.id}`}>{Object.hasOwn(INFO_TEXT.messages, `credits.group.${group.id}`) ? t(`credits.group.${group.id}` as 'credits.group.game') : group.title}</h2>
             <ul className="credits-list">

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CloudDataError, collectCloudData, fingerprint, restoreCloudData, type CloudData, type CloudDataKind } from './data';
+import { BOARD_SAVE_EVENT } from '@/lib/tier-list/boardKeys';
 import { isResettingBrowserData } from '@/lib/account/resetData';
 import { syncDecision, type SyncMarker } from './sync-policy';
 import type { AccountProfile } from './profile';
@@ -91,7 +92,7 @@ function EnabledCloudSyncProvider({ children, onRestore }: { children: ReactNode
     show(remote, 'ready', said('sync.upToDate')); onRestore();
   }, [onRestore, show]);
   const upload = useCallback(async (remote: Remote, local: CloudData) => {
-    const sent = await request('PUT', { owner: remote.user.id, revision: remote.revision, data: local });
+    const sent = await request('PUT', { owner: remote.user.id, revision: remote.revision, endfieldBoards: true, boardLibrary: true, endfieldLoadouts: true, endfieldMaterials: true, data: local });
     if (isResettingBrowserData() || paused.current) return;
     if (sent.response.status === 409) { show(remote, 'choice', said('sync.changed')); return; }
     if (!sent.response.ok) throw new Error(sent.data.error);
@@ -162,8 +163,25 @@ function EnabledCloudSyncProvider({ children, onRestore }: { children: ReactNode
     void refresh();
     const tick = () => { if (document.visibilityState === 'visible' && ['ready', 'error', 'paused'].includes(stateRef.current.status)) void refresh(); };
     const timer = setInterval(tick, 15000);
+    // A named save asks for one sync even when the reader closes the editor.
+    // Normal edits continue to use the existing cadence. Never start another
+    // sync while an earlier request is in progress or saving is disabled.
+    let pending: number | undefined;
+    const saveLibrary = () => {
+      window.clearTimeout(pending);
+      const { status, remote } = stateRef.current;
+      if (status !== 'ready' || !remote?.personalSync || paused.current) return;
+      if (busy.current) pending = window.setTimeout(saveLibrary, 500);
+      else void refresh();
+    };
+    window.addEventListener(BOARD_SAVE_EVENT, saveLibrary);
     window.addEventListener('focus', tick);
-    return () => { clearInterval(timer); window.removeEventListener('focus', tick); };
+    return () => {
+      clearInterval(timer);
+      window.clearTimeout(pending);
+      window.removeEventListener(BOARD_SAVE_EVENT, saveLibrary);
+      window.removeEventListener('focus', tick);
+    };
   }, [refresh]);
 
   async function choose(source: 'browser' | 'cloud') {

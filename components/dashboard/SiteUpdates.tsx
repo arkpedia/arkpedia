@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import ImportDialog from '@/components/account/ImportDialog';
 import ContentImg from '@/components/content/ContentImage';
+import UpdateEdition from './UpdateEdition';
 import SiteUpdateContent from '@/components/site-updates/SiteUpdateContent';
 import StyledSelect from '@/components/ui/StyledSelect';
 import XButton from '@/components/ui/XButton';
@@ -128,7 +129,7 @@ function fileSource(file: File): Promise<string> {
 }
 
 function contentOf(update: UpdateDraft): UpdateContent {
-  return { title: update.title, body: update.body, major: update.major, images: update.images };
+  return { title: update.title, body: update.body, major: update.major, images: update.images, edition: update.edition };
 }
 
 /** Write, save, publish: where the open announcement stands. */
@@ -267,7 +268,7 @@ export default function SiteUpdates({ active, sample = false }: { active: boolea
         notify({
           tone: 'success', title: TEXT.notice.published,
           detail: [next.title, next.major && TEXT.notice.majorDetail, sample && TEXT.notice.sampleDetail].filter(Boolean).join(' · '),
-          link: sample ? undefined : { href: '/whats-new', label: TEXT.notice.open },
+          link: sample ? undefined : { href: next.edition === 'endfield' ? '/endfield/whats-new' : '/whats-new', label: TEXT.notice.open },
         });
       } else {
         setMessage(TEXT.status.saved);
@@ -408,6 +409,7 @@ export default function SiteUpdates({ active, sample = false }: { active: boolea
           </div>
           <StepTrack label={TEXT.track} steps={standSteps(missing, kept, saved?.publishedAt ?? null)} subject={session} />
           <fieldset className={styles.fields} disabled={busy || locked}>
+            <UpdateEdition value={content.edition} onChange={edition => change({ edition })} />
             <label><span className={styles.fieldLabel}>{TEXT.title}<small className="hint">{content.title.length} / {UPDATE_TITLE_LENGTH}</small></span>
               <input type="text" value={content.title} onChange={event => change({ title: event.target.value })} maxLength={UPDATE_TITLE_LENGTH} required /></label>
             <label><span className={styles.fieldLabel}>{TEXT.notes}<small className="hint">{content.body.length} / {UPDATE_BODY_LENGTH}</small></span>

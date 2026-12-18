@@ -16,7 +16,7 @@ import { withNodes } from '@/lib/i18n/messageNodes';
 import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { EVENT_TEXT } from './strings';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
-import DormPreviewBox from './DormPreviewBox';
+import DormPreviewBox, { DormBackdrop } from './DormPreviewBox';
 import { useRewardLabel } from './useRewardLabel';
 export { packDay } from '@/lib/events/packDay';
 const PackArtViewer = dynamic(() => import('@/components/skins/SkinZoomOverlay'), { ssr: false });
@@ -124,17 +124,7 @@ export function EventFurniture({ sets, chibis = [] }: { sets: EventExtras['furni
                 />
               ) : (
                 <DormPreviewBox>
-                  {set.imagePath ? (
-                    <Image
-                      src={set.imagePath}
-                      alt={text('dorm.shopArt', { title: set.title })}
-                      fill
-                      sizes="(max-width: 960px) 100vw, 900px"
-                      style={{ objectFit: 'cover' }}
-                    />
-                  ) : (
-                    <div className="event-dorm-backdrop-fallback" />
-                  )}
+                  <DormBackdrop themeId={set.themeId} imagePath={set.imagePath} title={set.title} />
                 </DormPreviewBox>
               )
             )}

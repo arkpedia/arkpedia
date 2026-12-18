@@ -33,6 +33,9 @@ export interface Entry {
   weapons?: { name: string; id?: string }[];
   notice?: string;
   cover?: string;
+  /** The issue strip in a combined notice can be much wider than a regular poster. */
+  coverWidth?: number;
+  coverHeight?: number;
 }
 export interface Version {
   version: string;
@@ -58,10 +61,31 @@ export function bannerFaces({ operators = [], earlier = [] }: Entry) {
 }
 
 const officialPage = (url: unknown) => typeof url === 'string' && url.startsWith('https://endfield.gryphline.com/') ? url : '';
-export const officialArt = (url: unknown) => typeof url === 'string' && url.startsWith('https://web-static.hg-cdn.com/') ? url : '';
+const imageHost = 'https://web-static.hg-cdn.com/';
+export const officialArt = (url: unknown) => typeof url === 'string' &&
+  (url.startsWith(imageHost) || /^\/endfield\/(?:events|gamemodes)\/[a-zA-Z0-9_ !'-]+\.webp$/.test(url)) ? url : '';
 
 /** Gryphline's image host scales a picture on request: its 2.7 MB banner is 52 KB at 640 wide. */
-export const artAt = (url: string, width: number) => url && `${url}?x-oss-process=image/resize,w_${width}/format,webp`;
+export const artAt = (url: string, width: number) => url.startsWith(imageHost)
+  ? `${url}?x-oss-process=image/resize,w_${width}/format,webp` : url;
+
+export const wideCover = ({ coverWidth, coverHeight }: Entry) =>
+  !!coverWidth && !!coverHeight && coverWidth > 3 * coverHeight;
+
+/** A live refresh can have newer dates but older artwork. Keep a staged picture for the
+ *  exact same event if the live record has none. Home and Calendar share the live cache
+ *  but only Calendar has a complete set of staged pictures. */
+export function retainCovers(live: Calendar | null, built: Calendar | null): Calendar | null {
+  if (!live || !built || live === built) return live;
+  const staged = new Map(built.versions.flatMap(v => v.entries.map(entry => [entry.id, entry] as const)));
+  return { ...live, versions: live.versions.map(version => ({
+    ...version, entries: version.entries.map(entry => {
+      const old = staged.get(entry.id);
+      if (entry.cover || !old?.cover || old.group !== entry.group) return entry;
+      return { ...entry, cover: old.cover, coverWidth: old.coverWidth, coverHeight: old.coverHeight };
+    }),
+  })) };
+}
 
 const isInstant = (value: unknown) => typeof value === 'string' && Number.isFinite(Date.parse(value));
 const isMoments = (value: unknown): value is Moments => !!value && typeof value === 'object'
@@ -78,7 +102,12 @@ export function readCalendar(value: unknown): Calendar | null {
     ...version, notice: officialPage(version.notice), cover: officialArt(version.cover),
     entries: version.entries.filter(entry => entry?.id && entry.name && Object.hasOwn(groupNames, entry.group)
       && isMoments(entry.start) && (entry.end === null || isMoments(entry.end)))
-      .map(entry => ({ ...entry, notice: officialPage(entry.notice), cover: officialArt(entry.cover) })),
+      .map(entry => {
+        // Older releases repeated the operator poster on both parts of a combined notice.
+        const repeated = entry.group === 'issue' && entry.cover &&
+          version.entries.some(other => other?.group === 'headhunting' && other.cover === entry.cover);
+        return { ...entry, notice: officialPage(entry.notice), cover: repeated ? '' : officialArt(entry.cover) };
+      }),
   }]);
   return read.length ? { versions: read, ...(next && isInstant(next.start) && { next }) } : null;
 }
@@ -184,6 +213,7 @@ function serverLabel(ms: number, server: Server, options: Intl.DateTimeFormatOpt
 }
 /** "Dec 23", as the server's calendar has it. */
 export const dayLabel = (ms: number, server: Server) => serverLabel(ms, server, { month: 'short', day: 'numeric' });
+export const dateLabel = (ms: number, server: Server) => serverLabel(ms, server, { month: 'short', day: 'numeric', year: 'numeric' });
 /** "Dec 23, 11:59", in server time. */
 export const timeLabel = (ms: number, server: Server) =>
   serverLabel(ms, server, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });

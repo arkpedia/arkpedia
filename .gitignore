@@ -90,6 +90,7 @@ public/**/*.avif
 public/**/*.ico
 
 # Bundled event entrances and home previews use the app's own public assets.
+!/public/event-preview/entrances/**/*.webp
 !/public/event-preview/ato-red/**/*.webp
 !/public/event-preview/orange-southern-reach/*.webp
 !/public/event-preview/velvet-room.webp

@@ -30,12 +30,27 @@ export const managedPages = {
     title: 'DPS Calculator',
     terms: ['DPS', 'Damage', 'HPS', 'Survival'],
   },
+  is: {
+    href: '/game-modes/is',
+    title: 'Integrated Strategies',
+    terms: ['IS', 'IS planner', 'Roguelike'],
+  },
+  'endfield-operator-build': {
+    href: '/endfield/operator-build',
+    title: 'Operator Build Simulator',
+    terms: ['Endfield', 'Operator planner', 'Gear', 'Level-up materials'],
+  },
 } as const;
 
 export type ManagedPage = keyof typeof managedPages;
 export const publicNavigationPages = new Set(pageCatalogue.flatMap(page =>
   page.nav?.some(entry => !['hidden', 'profile'].includes(entry.group)) ? [page.route] : []));
 export type VisibilityPage = ManagedPage | `/${string}`;
+/** These planners also close their public pages when unlisted. */
+export function isGatedPage(id: VisibilityPage): boolean {
+  return id === 'is' || id === 'endfield-operator-build';
+}
+
 export type VisibilityMode = 'unlisted' | 'listed' | 'scheduled';
 export interface PageVisibilitySetting {
   id: VisibilityPage;

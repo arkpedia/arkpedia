@@ -74,13 +74,14 @@ function PlannedSkinDetails({ skin, t }: { skin: PlannedSkin; t: Text }) {
   const name = names.outfit(skin.skinId) ?? names.outfitByName(skin.operator, skin.name);
   const operator = names.operator(skin.operator);
   const series = text.series(skin.series);
+  const how = acquisitionText(skin.howToObtain ?? null, names);
   const description = skin.description ? text.description(skin.skinId) : null;
   return <div>
     <h2 lang={name ? names.lang : undefined}>{name ?? skin.name}</h2>
     <p><span lang={operator ? names.lang : undefined}>{operator ?? skin.operator}</span> · <span lang={series ? text.lang : undefined}>{series ?? skin.series}</span> · {t('planner.op', { op: skin.op })}</p>
     {skin.illustrator && <p>{t('planner.illustrator', { name: skin.illustrator })}</p>}
     {skin.description && <p lang={description ? text.lang : undefined}>{description ?? skin.description}</p>}
-    {skin.howToObtain && <p>{acquisitionText(skin.howToObtain, names)}</p>}
+    {how && <p>{how}</p>}
   </div>;
 }
 

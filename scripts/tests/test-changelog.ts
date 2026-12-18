@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import React, { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { CHANGELOG, LATEST_CHANGE, type ChangelogEntry } from '../../lib/changelog/entries';
+import { LATEST_CHANGE } from '../../lib/changelog/latest';
+import { editionHref } from '../../lib/edition/routes';
+import { CHANGELOG, type ChangelogEntry } from '../../lib/changelog/entries';
 import { groupChangelogDays } from '../../lib/changelog/group';
-import { CHANGELOG_KINDS, CHANGELOG_TEXT, localizedChangelog } from '../../lib/changelog/strings';
+import { CHANGELOG_KINDS, CHANGELOG_TEXT, editionChangelog, localizedChangelog } from '../../lib/changelog/strings';
 import { textKey } from '../../lib/i18n/siteText';
 
 // tsx compiles the components' JSX to React.createElement (tsconfig keeps JSX for Next).
@@ -15,7 +17,6 @@ import { textKey } from '../../lib/i18n/siteText';
    instant, and every item saying something, with any link pointing at a page the site has. */
 test('the changelog is newest first, each entry at a real UTC instant, and every entry says something', () => {
   assert.ok(CHANGELOG.length > 0);
-  assert.equal(LATEST_CHANGE, CHANGELOG[0].at);
   for (const [index, entry] of CHANGELOG.entries()) {
     // One instant for every reader, in UTC: the page shows it in each reader's own zone.
     assert.match(entry.at, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/, `${entry.at}: a UTC instant, YYYY-MM-DDTHH:MM:SSZ`);
@@ -76,13 +77,14 @@ test('daily groups follow the displayed timezone and calendar midnight, includin
 });
 
 test('each displayed day is unique and later releases still update the unread timestamp', () => {
-  for (const zone of ['UTC', 'Asia/Seoul', 'America/Los_Angeles']) {
-    const days = groupChangelogDays(CHANGELOG, zone);
+  for (const edition of ['arknights', 'endfield'] as const) for (const zone of ['UTC', 'Asia/Seoul', 'America/Los_Angeles']) {
+    const entries = editionChangelog(edition);
+    const days = groupChangelogDays(entries, zone);
     assert.equal(new Set(days.map(({ day }) => day)).size, days.length);
-    assert.equal(days[0].at, LATEST_CHANGE);
+    assert.equal(days[0].at, LATEST_CHANGE[edition]);
     for (const kind of ['added', 'changed', 'fixed'] as const) {
       assert.equal(days.reduce((total, day) => total + (day[kind]?.length ?? 0), 0),
-        CHANGELOG.reduce((total, entry) => total + (entry[kind]?.length ?? 0), 0));
+        entries.reduce((total, entry) => total + (entry[kind]?.length ?? 0), 0));
     }
   }
 });
@@ -123,15 +125,34 @@ test('changelog copy is in the language catalogue and translates without changin
     if (item.detail) assert.ok(strings.has(item.detail), item.detail);
   }
   for (const entry of CHANGELOG) if (entry.title) assert.ok(strings.has(entry.title), entry.title);
-  const fixedEntry = CHANGELOG.findIndex(entry => entry.fixed?.length);
+  const entries = editionChangelog('arknights');
+  const fixedEntry = entries.findIndex(entry => entry.fixed?.length);
   assert.ok(fixedEntry >= 0);
-  const first = CHANGELOG[fixedEntry].fixed![0];
+  const first = entries[fixedEntry].fixed![0];
   const title = Object.entries(CHANGELOG_TEXT.messages).find(([, source]) => source === first.title);
   assert.ok(title);
   const japanese = { [textKey(CHANGELOG_TEXT.feature, title[0])]: 'Sample localized title' };
-  const shown = localizedChangelog('ja', japanese);
-  assert.deepEqual(shown.map(entry => entry.at), CHANGELOG.map(entry => entry.at));
+  const shown = localizedChangelog('arknights', 'ja', japanese);
+  assert.deepEqual(shown.map(entry => entry.at), entries.map(entry => entry.at));
   assert.deepEqual(shown[fixedEntry].fixed?.[0], { ...first, title: 'Sample localized title', titleLang: 'ja', detailLang: 'en' });
-  assert.equal(localizedChangelog('ja', { [textKey(CHANGELOG_TEXT.feature, `${title[0]}.old`)]: 'Earlier text' })[fixedEntry].fixed?.[0].title, first.title);
-  assert.equal(localizedChangelog('en', japanese), CHANGELOG);
+  assert.equal(localizedChangelog('arknights', 'ja', { [textKey(CHANGELOG_TEXT.feature, `${title[0]}.old`)]: 'Earlier text' })[fixedEntry].fixed?.[0].title, first.title);
+  assert.deepEqual(localizedChangelog('arknights', 'en', japanese), entries);
+});
+
+test('mixed releases split by item, with a valid destination for every Endfield link', () => {
+  const items = (edition: 'arknights' | 'endfield') =>
+    editionChangelog(edition).flatMap(entry => CHANGELOG_KINDS.flatMap(kind => entry[kind] ?? []));
+  const arknights = items('arknights');
+  const endfield = items('endfield');
+  for (const item of endfield) {
+    if (!item.href) continue;
+    const href = editionHref('endfield', item.href);
+    assert.match(href, /^\/endfield(?:\/|$)/);
+    assert.ok(pageSource(href), href);
+  }
+  for (const item of CHANGELOG.flatMap(entry => CHANGELOG_KINDS.flatMap(kind => entry[kind] ?? []))) {
+    assert.equal(arknights.includes(item), item.edition !== 'endfield');
+    assert.equal(endfield.includes(item), item.edition === 'endfield' || item.edition === 'both');
+    if (item.href?.startsWith('/endfield')) assert.equal(item.edition, 'endfield');
+  }
 });

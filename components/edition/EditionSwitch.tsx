@@ -15,7 +15,7 @@ const HIDE_MS = 240;
 
 export interface EditionSwitchText {
   /** The edition's maturity label: Beta, Alpha. */
-  label: string;
+  status: string;
   /** Tooltip and accessible description on the label. */
   labelTitle: string;
   /** The character's speech bubble. */
@@ -27,26 +27,26 @@ export interface EditionSwitchText {
 type State = 'idle' | 'out' | 'hiding' | 'leaving';
 
 /**
- * The brand's edition label (Beta on Arkpedia, Alpha on the Endfield site), and the character
+ * The current game name beside the brand, and the character
  * that peeks out from behind the wordmark when it is pressed: Endministrator on Arkpedia,
  * the Doctor on the Endfield site. The character is a link to the other edition. Followed with
  * a plain click it plays the game-switch sweep first (components/ui/GameSweep) and the arriving
  * page finishes it (lib/edition/editions.ts); a modified click opens the link the browser's way.
  * Where both editions are in this app the router changes the page, so a playing song goes on.
  *
- * Wraps the brand link it sits beside (`children`), so the character can stand on the
- * wordmark's edge. Everything it adds is out of flow: the bar's width budget and its measured
+ * Wraps the brand link it sits beside (`children`). The character and speech bubble
+ * are out of flow: the bar's width budget and its measured
  * height (Sitenav --nav-h) do not change while it is out.
  */
-export default function EditionSwitch({ edition, text, mascot, mascotAlt, place = 'bar', bubble = place === 'drawer' ? 'side' : 'below', children }: {
+export default function EditionSwitch({ edition, text, mascot, mascotAlt, place = 'bar', emblem, children }: {
   edition: Edition;
   text: EditionSwitchText;
   mascot: ComponentProps<typeof ContentImage>['src'];
   mascotAlt: string;
   /** 'bar' is the desktop header; 'drawer' the phone menu's header, a shorter stage. */
   place?: 'bar' | 'drawer';
-  /** Where the bubble speaks from: under the character, or beside it where the row has room. */
-  bubble?: 'below' | 'side';
+  /** Optional mark from this edition's game assets. */
+  emblem?: ReactNode;
   children: ReactNode;
 }) {
   const [state, setState] = useState<State>('idle');
@@ -97,10 +97,23 @@ export default function EditionSwitch({ edition, text, mascot, mascotAlt, place 
     }
     if (state !== 'out') return;
     const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') hide(!!linkRef.current?.matches(':focus-within, :focus'));
+      if (event.key !== 'Escape') return;
+      // The first Escape dismisses the character, the next can close its parent drawer.
+      event.preventDefault();
+      event.stopPropagation();
+      hide(document.activeElement === linkRef.current);
     };
-    document.addEventListener('keydown', escape);
-    return () => document.removeEventListener('keydown', escape);
+    const outside = (event: Event) => {
+      if (!labelRef.current?.parentElement?.contains(event.target as Node)) hide();
+    };
+    document.addEventListener('keydown', escape, true);
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    return () => {
+      document.removeEventListener('keydown', escape, true);
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+    };
   }, [state, hide]);
   useEffect(() => stop, []);
   /* Back from the other site through the browser's page cache: the page comes back exactly
@@ -144,21 +157,22 @@ export default function EditionSwitch({ edition, text, mascot, mascotAlt, place 
 
   const shown = state !== 'idle';
   return (
-    <div className={`${styles.switch}${place === 'drawer' ? ` ${styles.drawer}` : ''}${bubble === 'side' ? ` ${styles.side}` : ''}`} data-edition-switch={state}>
+    <div className={`${styles.switch}${place === 'drawer' ? ` ${styles.drawer}` : ''}`} data-edition-switch={state} data-game={edition}>
       {children}
       <button
         ref={labelRef}
         type="button"
-        className={`btn-bare beta-label ${styles.label}`}
+        className={`btn-bare ${styles.label}`}
         data-edition-label=""
         aria-expanded={state === 'out'}
         aria-controls={shown ? id : undefined}
         title={text.labelTitle}
         onClick={toggle}
       >
-        {text.label}
+        {emblem}{EDITION_NAME[edition]}
       </button>
-      {/* Zero-width, drawn at the wordmark's end (CSS order) but after the label in the
+      <span className={`beta-label ${styles.status}`} data-edition-status="">{text.status}</span>
+      {/* Zero-width, positioned at the wordmark or game name by CSS but after the label in the
           tab order: the label is pressed first, then what it brought out. */}
       <span className={styles.anchor}>
         {shown && (
@@ -170,6 +184,15 @@ export default function EditionSwitch({ edition, text, mascot, mascotAlt, place 
             data-edition-peek=""
             aria-label={text.go}
             onClick={leave}
+            tabIndex={state === 'out' ? 0 : -1}
+            onKeyDown={event => {
+              // In compact headers the character covers the game name. Reveal it
+              // again when tabbing back, without treating pointer focus as a toggle.
+              if (event.key === 'Tab' && event.shiftKey) {
+                event.preventDefault();
+                hide(true);
+              }
+            }}
             data-held={paused || undefined}
             /* A mouse that moves over it, only: the character rises under the pointer that just
                pressed the label, and a resting pointer would hold the countdown from the start.

@@ -1,3 +1,4 @@
+import { useEditionHref, usePageEdition } from '@/lib/edition/pageEdition';
 import { siteTablesStaticProps } from '@/lib/content/server';
 import Link from 'next/link';
 import PageMeta from '@/components/layout/PageMeta';
@@ -11,11 +12,11 @@ import { groupChangelogDays } from '@/lib/changelog/group';
 import { canonicalPublicHref } from '@/lib/nav/publicRoutes';
 import { pageIsDisclosed } from '@/lib/page-visibility/settings';
 import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
-import type { SiteUpdate } from '@/lib/site-updates/types';
+import { appliesToEdition, type SiteUpdate } from '@/lib/site-updates/types';
 import SiteUpdateText from '@/components/site-updates/SiteUpdateText';
 import { SITE_UPDATES_TEXT } from '@/components/site-updates/strings';
 import { SiteTextContext, useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
-import { announcementLanguageQuery, registerAnnouncement } from '@/lib/site-updates/translations';
+import { announcementQuery, registerAnnouncement } from '@/lib/site-updates/translations';
 
 /* What's new on the site, newest first (lib/changelog/entries.ts): each day's Added /
    Changed / Fixed as short bold titles to skim, each with one quieter line, the title linking to
@@ -25,7 +26,7 @@ function Item({ item }: { item: ChangeItem }) {
   return (
     <li>
       {item.href
-        ? <Link prefetch={false} href={canonicalPublicHref(item.href)} className="changelog-item-title" lang={item.titleLang}>{item.title}<span className="changelog-go" aria-hidden="true"> →</span></Link>
+        ? <Link prefetch={false} href={item.href} className="changelog-item-title" lang={item.titleLang}>{item.title}<span className="changelog-go" aria-hidden="true"> →</span></Link>
         : <span className="changelog-item-title" lang={item.titleLang}>{item.title}</span>}
       {item.detail && <span className="changelog-item-detail reading-copy" lang={item.detailLang}><SiteUpdateText text={item.detail} /></span>}
     </li>
@@ -33,18 +34,21 @@ function Item({ item }: { item: ChangeItem }) {
 }
 
 export default function ChangelogPage() {
+  const edition = usePageEdition();
+  const endfield = edition === 'endfield';
+  const link = useEditionHref();
   // UTC on the server and first client render, then group and label in the same local zone.
   const t = useSiteText(SITE_UPDATES_TEXT);
   const locale = useSiteLocale();
   const [timeZone, setTimeZone] = useState('UTC');
   const { lang, preview, pack, index, version } = useContext(SiteTextContext);
-  const query = announcementLanguageQuery(lang, preview);
+  const query = announcementQuery(edition, lang, preview);
   const [updates, setUpdates] = useState<{ query: string; rows: SiteUpdate[] } | null>(null);
   const discovery = usePageDiscovery();
   useEffect(() => {
     setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
-    markChangelogSeen();
-  }, []);
+    markChangelogSeen(edition);
+  }, [edition]);
   useEffect(() => {
     const controller = new AbortController();
     const options = { signal: controller.signal };
@@ -52,32 +56,36 @@ export default function ChangelogPage() {
     void response.then(async response => {
       if (!response.ok) return;
       const published: unknown = await response.json();
-      if (!controller.signal.aborted && Array.isArray(published)) setUpdates({ query, rows: published });
+      if (!controller.signal.aborted && Array.isArray(published)) setUpdates({ query, rows: published.filter(row => appliesToEdition(row.edition, edition)) });
     }).catch(() => { /* The built-in changelog stays available. */ });
     return () => controller.abort();
-  }, [query, version]);
+  }, [edition, query, version]);
   const days = useMemo(() => {
-    function isListed(item: ChangeItem) {
-      return !item.href || pageIsDisclosed(item.href, discovery);
+    function listed(items?: ChangeItem[]) {
+      return items?.flatMap(item => {
+        if (!item.href) return [item];
+        const href = link(canonicalPublicHref(item.href));
+        return pageIsDisclosed(href, discovery) ? [{ ...item, href }] : [];
+      });
     }
     if (updates?.query === query) for (const entry of updates.rows) registerAnnouncement(index, entry);
-    const entries = localizedChangelog(lang, pack, index).map(entry => ({
+    const entries = localizedChangelog(edition, lang, pack, index).map(entry => ({
       ...entry,
-      added: entry.added?.filter(isListed),
-      changed: entry.changed?.filter(isListed),
-      fixed: entry.fixed?.filter(isListed),
+      added: listed(entry.added),
+      changed: listed(entry.changed),
+      fixed: listed(entry.fixed),
     })).filter(entry => entry.added?.length || entry.changed?.length || entry.fixed?.length);
     const announcements = (updates?.query === query ? updates.rows : []).map((update): ChangelogEntry => ({
       at: new Date(update.publishedAt).toISOString(),
       changed: [{ title: update.title, detail: update.body, titleLang: update.titleLang, detailLang: update.bodyLang }],
     }));
     return groupChangelogDays([...entries, ...announcements], timeZone);
-  }, [discovery, lang, pack, query, timeZone, updates, index]);
+  }, [discovery, edition, link, lang, pack, query, timeZone, updates, index]);
   return (
     <>
-      <PageMeta title={t('page.title')} description={t('page.description')} path="/changelog" />
-      <PageHeader eyebrow={t('page.eyebrow')} title={t('page.heading')}
-        sub={t('page.sub')} />
+      <PageMeta title={t('page.title')} description={t(endfield ? 'page.endfieldDescription' : 'page.description')} path={link('/whats-new')} />
+      <PageHeader eyebrow={t(endfield ? 'page.endfieldEyebrow' : 'page.eyebrow')} title={t('page.heading')}
+        sub={t(endfield ? 'page.endfieldSub' : 'page.sub')} />
       <main>
         {days.map((entry) => (
           <section key={entry.day} className="op-section changelog-entry" aria-labelledby={`changes-${entry.day}`}>

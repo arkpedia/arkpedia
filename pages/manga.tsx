@@ -81,11 +81,9 @@ export default function MangaPage({ manga }: Props) {
   );
 }
 
-/* bundledWhenUnpublished: no release before this has /manga, and on Vercel there is no data/ to
-   build it from. The builder reads only the map compiled into the bundle (a JSON import); once a
-   release carries the page, the list comes from the release, so a new comic needs no deployment. */
+// A release predating this page uses the map shipped alongside the Worker.
 export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/manga', async () => {
-  const { bundledStoryMap } = await import('@/lib/story/storyMapData');
-  const manga = [...(bundledStoryMap().manga ?? [])].sort((a, b) => (b.updated ?? '').localeCompare(a.updated ?? ''));
+  const { shippedStoryMap } = await import('@/lib/story/storyMapData');
+  const manga = [...((await shippedStoryMap()).manga ?? [])].sort((a, b) => (b.updated ?? '').localeCompare(a.updated ?? ''));
   return { props: { manga } };
 }, { bundledWhenUnpublished: true });

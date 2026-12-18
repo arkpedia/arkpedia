@@ -34,6 +34,7 @@ const SAMPLES: Record<string, string> = {
   'events/[slug]': '/events/Duel%20Channel%3A%20Ivy%20Vine',
   'stages/content/[id]': '/stages/content/act49side',
   'endfield/operators/[slug]': '/endfield/operators/ardelia',
+  'endfield/versions/[slug]': '/endfield/versions/1-0',
 };
 /** Page files not measured, and why. */
 const EXCLUDED: Record<string, string> = {

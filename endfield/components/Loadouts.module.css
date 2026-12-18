@@ -1,0 +1,26 @@
+.dialog { --dialog-w: 640px; }
+.dialog small { display: block; color: var(--text-dim); font-size: 13px; }
+.entry { margin-top: 14px; border-top: 1px solid var(--line-soft); padding-top: 14px; }
+.head, .actions, .gear, .save { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.head > img { object-fit: cover; object-position: top; }
+.head > div:first-of-type { flex: 1 1 170px; overflow-wrap: anywhere; }
+.head strong { color: var(--text-bright); }
+.gear { gap: 4px; }
+.gear img { object-fit: contain; }
+.actions button:global(.btn-bare) { font-size: 14px; padding-inline: 4px; min-height: var(--control-h); }
+.actions button:global(.ghost) + button:global(.btn-bare), .actions button:global(.filter-chip) + button:global(.btn-bare) { margin-left: auto; }
+.values { margin-block: 8px; font-size: 13px; color: var(--text-dim); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 18px; }
+.values b { color: var(--text-bright); font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.save { margin-bottom: 8px; }
+.save input { flex: 1 1 126px; min-width: 0; }
+.others { margin-top: 16px; }
+.others summary { color: var(--teal); cursor: pointer; }
+.values span { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; overflow-wrap: anywhere; }
+.values span:nth-child(4) { grid-column: 1 / -1; }
+.values span:nth-child(4) b { color: var(--teal); }
+@media (max-width: 380px) {
+  .actions button { padding-inline: 6px; }
+  .save button { width: 100%; }
+  .values { column-gap: 10px; }
+  .values span:nth-child(4) { flex-wrap: wrap; }
+}

@@ -1,3 +1,5 @@
+import { usePageVisibility } from '@/lib/page-visibility/usePageVisibility';
+import { stageBrowserLink, stageHref } from '@/lib/stages/stageLinks';
 import { useContentUrl, useReleaseTable } from '@/lib/content/context';
 import { cssUrl } from '@/lib/content/urls';
 import { ContentImg } from '@/components/content/ContentImage';
@@ -275,6 +277,7 @@ const PAD_TOP = 38;
 const ROUTE_LINE_LIMIT = 20;
 
 export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom, enemyDetails, dropIcons, previewFile, fullPreviewFile, emergency, devices, playbackPaths, family, rules, embedded = false }: StageDetailData & { now: number; rules?: StageRules; embedded?: boolean }) {
+  const isListed = usePageVisibility().includes('is');
   /* The spawn schedule, built here rather than shipped.
    *
    * Every field of it -- the times, the enemy, the route, the speed -- is a function
@@ -1311,8 +1314,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                    offset lands on the same thing in the new form. */
                 <Link prefetch={false}
                   key={f.slug}
-                  href={`/stages/browse?s=${encodeURIComponent(f.slug)}`}
-                  scroll={false}
+                  {...stageBrowserLink(f.slug, isListed)}
                   className="tab"
                   aria-current={f.slug === stage.slug ? 'page' : undefined}
                 >
@@ -2273,7 +2275,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
             {borrowedGeometryFrom && stage.variant && !stage.variant.shares_parent_level_file && (
               <p className="hint stage-provenance">
                 {withSlots(t(stage.variant.kind === 'story_environment' ? 'source.storyEnvironment' : 'source.borrowed', { stage: slot('stage') }), {
-                  stage: <Link prefetch={false} href={`/stages/browse?s=${encodeURIComponent(borrowedGeometryFrom)}`}>
+                  stage: <Link prefetch={false} href={stageHref(borrowedGeometryFrom, isListed)}>
                     {stage.variant.of_stage_code || borrowedGeometryFrom}
                   </Link>,
                 })}

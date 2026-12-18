@@ -1,3 +1,4 @@
+import { cyrillicReadings } from '../../lib/operators/operatorNameReadings';
 import type { Operator } from '../../lib/operators/operatorTypes';
 import { buildAliasMap } from '../../lib/operators/operatorAliases';
 import { normalizeForSearch } from '../../lib/search/searchNormalize';
@@ -33,19 +34,8 @@ const BIOGRAPHICAL_NAMES: Readonly<Record<string, readonly string[]>> = {
   char_4244_tocka: ['Fyodor Vladimirovich'], // Profile
 };
 
-const RUSSIAN_LETTERS: Readonly<Record<string, string>> = {
-  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'zh', з: 'z',
-  и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r',
-  с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch',
-  ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya',
-};
-
 function readings(name: string, language: string): string[] {
-  if (/\p{Script=Cyrillic}/u.test(name)) {
-    const lower = name.normalize('NFC').toLowerCase();
-    const transliterate = (text: string) => text.replace(/[а-яё]/g, letter => RUSSIAN_LETTERS[letter]);
-    return [transliterate(lower), transliterate(lower.replace(/([ие])я(?=$|[^\p{L}])/gu, '$1a'))];
-  }
+  if (/\p{Script=Cyrillic}/u.test(name)) return cyrillicReadings(name);
   // Use the language of the record to disambiguate Hanzi from Japanese kanji.
   if (language.includes('Chinese') && /\p{Script=Han}/u.test(name)) return hanReadings(name);
   if (/\p{Script=Hangul}/u.test(name)) return [romanizeHangul(name.normalize('NFKC'))];

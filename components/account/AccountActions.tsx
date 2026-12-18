@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, useRef, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
+import { usePageEdition } from '@/lib/edition/pageEdition';
 import { useRouter } from 'next/router';
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import { ContentContext, ContentTablesContext } from '@/lib/content/context';
@@ -66,7 +67,7 @@ export default function AccountActions({ children }: { children: ReactNode }) {
     const dismiss = (_url: string, { shallow }: { shallow: boolean }) => { if (!shallow) setAction(null); };
     router.events.on('routeChangeStart', dismiss); return () => router.events.off('routeChangeStart', dismiss);
   }, [router.events]);
-  const localTables = ['game-account-map', 'import-aliases', 'material-catalogue'].every(name => tables[name] != null);
+  const localTables = usePageEdition() === 'endfield' || ['game-account-map', 'import-aliases', 'material-catalogue'].every(name => tables[name] != null);
   useEffect(() => {
     if (action !== 'import' || localTables || loaded) return;
     const controller = new AbortController();

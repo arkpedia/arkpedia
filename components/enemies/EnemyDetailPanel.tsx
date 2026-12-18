@@ -1,4 +1,6 @@
+import { usePageVisibility } from '@/lib/page-visibility/usePageVisibility';
 import Link from 'next/link';
+import { stageHref } from '@/lib/stages/stageLinks';
 import Image from '@/components/content/ContentImage';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { STAT_ICONS } from '@/components/enemies/EnemyStatIcons';
@@ -285,6 +287,7 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
    *  not what the reader meets there. Matched by gamedata's level number. */
   fieldedLevel?: number | null;
 }) {
+  const isListed = usePageVisibility().includes('is');
   const fieldedIndex = fieldedLevel == null ? -1 : enemy.levels.findIndex((lv) => lv.level === fieldedLevel);
   const fixedLevel = fieldedIndex >= 0;
   const t = useSiteText(ENEMIES_TEXT);
@@ -834,10 +837,7 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
               <ul className="enemy-appear-stages">
                 {selected.stages.map((stage) => (
                   <li key={stage.slug}>
-                    {/* The stages page is a separate branch, so these resolve once
-                        it merges. The slug is the one that page builds its route
-                        from, and only stages that get a page are in this data. */}
-                    <Link prefetch={false} href={`/stages/browse?s=${encodeURIComponent(stage.slug)}`} className="enemy-appear-stage-code">
+                    <Link prefetch={false} href={stageHref(stage.slug, isListed)} className="enemy-appear-stage-code">
                       {stage.code}
                     </Link>
                     {stage.name && <span className="enemy-appear-stage-name" lang={names.stage(stage.slug) ? names.lang : undefined}>{names.stage(stage.slug) ?? stage.name}</span>}

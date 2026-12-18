@@ -100,6 +100,7 @@ const NAMED_AS_ADDRESSES: Record<string, string> = {
   'pages/api/sponsor-campaigns.ts': 'lib/sponsors/useLiveCampaigns.ts',
   'pages/api/endfield/[record].ts': 'endfield/lib/live.ts',
   'pages/api/endfield/captions.ts': 'endfield/components/OperatorRecords.tsx',
+  'pages/api/endfield/community-videos.ts': 'pages/endfield/community.tsx',
   'pages/api/endfield/gacha.ts': 'pages/endfield/gacha-simulator.tsx',
   'pages/api/endfield/search.ts': 'endfield/components/Search.tsx',
   // Calendar clients subscribe to the address; the browser also downloads its snapshot.

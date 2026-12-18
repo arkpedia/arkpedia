@@ -10,7 +10,7 @@ import { useHeightFloor } from '@/components/ui/useHeightFloor';
 import { useVirtualRows, type VirtualRowLayout } from '@/components/ui/useVirtualRows';
 import { useServer } from '@/endfield/components/Server';
 import styles from '@/endfield/components/Gacha.module.css';
-import { artAt, countdown, endOf, endText, startOf, statusOf, timeLabel, type Entry } from '@/endfield/lib/calendar';
+import { artAt, countdown, endOf, endText, startOf, statusOf, timeLabel, wideCover, type Entry } from '@/endfield/lib/calendar';
 import { bannersOn, COST, headhunt, historyCsv, issueReward, newSession, openIssue, nextRates, readSimulator, shareOf, TICKETS, urgentRecruitment, type Banner, type Item, type Pull, type Session, type Simulator, type Stars } from '@/endfield/lib/gacha';
 import { operatorPath } from '@/endfield/lib/operators';
 import { type Server } from '@/endfield/lib/server';
@@ -312,7 +312,8 @@ export default function EndfieldGachaSimulator() {
               ...list.map(({ entry, up }) => {
                 const status = statusOf(entry, server, now), live = status === 'live', current = entry === banner.entry;
                 return <button key={entry.id} type="button" className={`gacha-banner-sidebar-item${current ? ' active' : ''}`} aria-pressed={current} title={entry.name} onClick={() => setSelected(entry.id)}>
-                  {entry.cover && <ContentImg alreadyPinned src={artAt(entry.cover, 640)} alt="" width={640} height={360} className="gacha-banner-sidebar-bg" />}
+                  <ContentImg alreadyPinned src={entry.cover ? artAt(entry.cover, 640) : items[up].image} alt="" width={640} height={360}
+                    className="gacha-banner-sidebar-bg" data-strip={wideCover(entry) || undefined} data-item={!entry.cover || undefined} />
                   <span className={`${live ? 'badge-live ' : 'label-tag '}gacha-banner-sidebar-live-badge`}>{live ? TEXT.live : status === 'ended' ? TEXT.over : TEXT.soon}</span>
                   <span className="gacha-banner-sidebar-text">
                     <span className="gacha-banner-sidebar-name">{items[up].name}</span>
@@ -329,7 +330,9 @@ export default function EndfieldGachaSimulator() {
           <section className="op-section gacha-featured-section">
             <h2>{banner.entry.name} <span className="gacha-banner-date">({banner.entry.kind})</span></h2>
             {banner.entry.cover && <a className={`lift ${styles.art}`} href={banner.entry.cover} target="_blank" rel="noreferrer" aria-label={TEXT.openArt(banner.entry.name)}>
-              <ContentImg key={banner.entry.id} alreadyPinned src={artAt(banner.entry.cover, 1600)} alt="" width={1600} height={900} className={styles.cover} />
+              <ContentImg key={banner.entry.id} alreadyPinned src={artAt(banner.entry.cover, 1600)} alt=""
+                width={banner.entry.coverWidth || 1600} height={banner.entry.coverHeight || 900}
+                data-strip={wideCover(banner.entry) || undefined} className={styles.cover} />
             </a>}
             <p className={`sub ${styles.when}`}><strong>{ending(banner.entry, server, now)}</strong>{dated(banner.entry, server, now) && ` · ${when(banner.entry, server, now)}`}</p>
             <div className="gacha-banner-actions">

@@ -1,3 +1,4 @@
+import { versionPath } from '../lib/versions';
 import { siteHref } from '../lib/siteHref';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
@@ -63,7 +64,7 @@ function Versions({ patches, version }: Pick<HomeProps, 'patches' | 'version'>) 
           onClick={() => go(index - 1, 'next')}>›</button>
       </div>
     </div>
-    <Link className="front-events-main" prefetch={false} href={siteHref(`/archive?section=patches&item=${encodeURIComponent(patch.id)}`)}>
+    <Link className="front-events-main" aria-label={`${patch.title} · Version ${patch.version} at a glance`} prefetch={false} href={siteHref(versionPath(patch.version))}>
       <span className={styles.posterFrame} ref={frame}>
         <GameArt className={styles.poster} width={1200} height={675} src={patch.image} alt="" onLoad={arrived} onError={() => { pending.current = null; }} />
       </span>

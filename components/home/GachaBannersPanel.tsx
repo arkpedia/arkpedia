@@ -1,6 +1,6 @@
 import { useRef, useState, type SyntheticEvent } from 'react';
 import { bannerDisplayName } from '@/lib/gacha/bannerDisplayName';
-import Image, { ContentArt } from '@/components/content/ContentImage';
+import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import CountdownTimer from '../ui/CountdownTimer';
 import { GachaBannerWithWindow } from '@/lib/home/frontPageContent';
@@ -12,7 +12,9 @@ import { useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
 import { HOME_TEXT } from './strings';
 import FeaturedLineup from './FeaturedLineup';
 import type { FeaturedPortrait } from '@/lib/home/featuredPortraits';
-import { carouselKeys } from '@/lib/ui/carouselKeys';
+import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
+import { useSwitchHold } from '@/components/ui/useSwitchHold';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { ARRIVED } from '@/lib/ui/imageArrival';
 import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
 
@@ -22,8 +24,8 @@ interface Props {
   onSelect: (index: number) => void;
   /** The featured operators' portraits by name (lib/home/featuredPortraits.ts). */
   portraits?: Record<string, FeaturedPortrait>;
-  /** The request's clock (epoch ms), from the page's contentPageClock `now`. Required: the
-   *  LIVE and "Starts in" badges render from it on the server and in the first client paint,
+  /** The request's clock (epoch ms), from the page's contentPageClock `now`.
+   *  Timing labels render from it on the server and in the first client paint,
    *  which must agree, and from the reader's clock once mounted (lib/time/readerClock.ts). */
   now: number;
   /** The small link to the simulator beside the heading (pageIsDisclosed on the home page). */
@@ -43,18 +45,16 @@ function bannerState(banner: GachaBannerWithWindow, clock: number, countdown: Re
   return { kind: 'upcoming', startsIn: countdown(start, clock, 'full'), startsInShort: countdown(start, clock, 'largest') };
 }
 
-/** The site's one live badge (.badge-live) and its amber "Starts in" twin (.badge-upcoming),
- *  both drawn in arkpedia-theme.css; front.css only places them over the art. On a compact
- *  thumbnail the countdown is its largest unit ("in 20d"): the whole of it is the poster's. */
-function StateBadge({ state, compact = false }: { state: BannerState; compact?: boolean }) {
-  const t = useSiteText(HOME_TEXT);
-  if (!state) return null;
-  if (state.kind === 'live') return <span className="badge-live">{t('banners.live')}</span>;
-  return <span className="badge-upcoming">{compact ? t('banners.in', { time: state.startsInShort }) : t('banners.startsIn', { time: state.startsIn })}</span>;
+/** Keep pool numbers when shortening recurring names. A solo banner is easier
+ * to find by its operator, with the official banner name on the panel and tab tooltip. */
+function choiceName(banner: GachaBannerWithWindow, name: string, operatorName: (operator: string) => string) {
+  const pool = name.replace(/^Standard Pool #(?=\d)/, 'Standard ').replace(/^Joint Operation (?=\d)/, 'Joint Op. ').replace(/^Kernel #(?=\d)/, 'Kernel ');
+  if (pool !== name) return pool;
+  return banner.six_stars?.length === 1 && !banner.globalLineupPending && banner.lineupSource !== 'pending'
+    ? operatorName(banner.six_stars[0]) : name;
 }
 
-/** The thumbnail's accessible name: the banner, and whether it is live or when it opens. */
-function thumbLabel(name: string, state: BannerState, t: SiteText<typeof HOME_TEXT.messages>): string {
+function choiceTitle(name: string, state: BannerState, t: SiteText<typeof HOME_TEXT.messages>): string {
   if (!state) return name;
   return state.kind === 'live' ? t('banners.name.live', { banner: name }) : t('banners.name.starts', { banner: name, time: state.startsIn });
 }
@@ -70,6 +70,8 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, port
   // every server (lib/i18n/officialMaterial.ts): a Standard, Kernel or Joint Operation pool keeps
   // Global's. The link and the key stay the English name.
   const official = useOfficialMaterial();
+  const names = useOfficialRecordNames();
+  const hold = useSwitchHold('home-banners');
   const shownName = (banner: GachaBannerWithWindow) => official.banner(banner.name)?.name ?? bannerDisplayName(banner.name);
   const shownArt = (banner: GachaBannerWithWindow) => official.banner(banner.name)?.art ?? banner.banner_image;
   // The artwork reveal (styles/core/motion.css) answers the reader's own pick, never the load:
@@ -81,6 +83,7 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, port
   const awaitingArt = useRef(false);
   const pick = (index: number) => {
     if (index !== activeIndex) {
+      hold.capture();
       awaitingArt.current = true;
       setPicked(true);
       setRevealing(false);
@@ -107,66 +110,52 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, port
     );
   }
 
-  const active = banners[Math.min(activeIndex, banners.length - 1)];
+  const selected = Math.min(activeIndex, banners.length - 1);
+  const active = banners[selected];
+  const art = shownArt(active);
+  const state = bannerState(active, clock, countdown);
+  const options = banners.map((b, value) => {
+    const status = bannerState(b, clock, countdown);
+    const full = shownName(b);
+    const preview = shownArt(b);
+    const short = choiceName(b, full, names.operatorName);
+    const narrow = short.replace(/^Standard (?=\d)/, 'Std. ').replace(/^Joint Op\. (?=\d)/, 'JO ');
+    const title = choiceTitle(full, status, t);
+    return {
+      value, title, ariaLabel: short === full ? title : `${short} · ${title}`,
+      label: <>
+        <span className="front-gacha-preview">
+          {preview
+            ? <Image src={preview} alt={full} width={256} height={82} />
+            : <span className="art-placeholder front-gacha-empty">{t('banners.noArt')}</span>}
+          {status?.kind === 'upcoming' && <span className="front-gacha-soon">{t('banners.in', { time: status.startsInShort })}</span>}
+        </span>
+        <span className="front-gacha-choice">
+          {narrow === short ? short : <><span className="front-gacha-wide">{short}</span><span className="front-gacha-narrow">{narrow}</span></>}
+        </span>
+      </>,
+    };
+  });
 
   return (
     <section className="front-panel front-home-panel front-gacha-panel">
       {head}
-      <div className="front-gacha-main">
+      {banners.length > 1 && <Tabs className="front-gacha-tabs" label={t('banners.title')} id="home-banners" options={options} value={selected} onChange={pick} />}
+      <div ref={hold.ref} style={hold.style} {...(banners.length > 1 ? tabPanelProps('home-banners', selected) : {})}>
         <Link prefetch={false} href={`/gacha-simulator?banner=${encodeURIComponent(active.name)}`} className="front-gacha-poster-wrap"
+          aria-label={shownName(active)}
           data-front-reveal={revealing ? '' : undefined} onAnimationEnd={event => { if (event.animationName === 'front-art-reveal') setRevealing(false); }}>
-          {/* The home page's hero on a phone (its LCP at 390): the first banner is fetched
-              at once and first, and a banner picked later comes in on screen. Without art
-              yet (null until the image repository publishes it), /gacha's placeholder. */}
-          {shownArt(active)
-            ? <>
-              <ContentArt className="front-gacha-backdrop" aria-hidden="true" ownColors src={shownArt(active)!} />
-              <Image src={shownArt(active)!} alt={shownName(active)} fill sizes="600px" style={{ objectFit: 'contain' }} priority={activeIndex === 0} onLoad={artLoaded} />
-            </>
+          {art
+            ? <Image src={art} alt={shownName(active)} width={1024} height={328} sizes="600px" priority={activeIndex === 0} onLoad={artLoaded} />
             : <span className="art-placeholder front-gacha-art-placeholder">{t('banners.noArtYet')}</span>}
-          <StateBadge state={bannerState(active, clock, countdown)} />
         </Link>
-      </div>
-
-      {banners.length > 1 && (
-        <div className="front-gacha-thumbs" onKeyDown={event => carouselKeys(event, pick)}>
-          {banners.map((b, i) => {
-            const state = bannerState(b, clock, countdown);
-            return (
-              <button
-                type="button"
-                key={b.name}
-                className={`front-gacha-thumb${i === activeIndex ? ' active' : ''}`}
-                onClick={() => pick(i)}
-                title={thumbLabel(shownName(b), state, t)}
-                aria-label={thumbLabel(shownName(b), state, t)}
-                aria-current={i === activeIndex ? 'true' : undefined}
-              >
-                {shownArt(b) ? (
-                  /* Request enough source width for the landscape preview's cover
-                     crop; a tiny rendition becomes blurry when scaled to its height. */
-                  <Image src={shownArt(b)!} alt="" width={192} height={61} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                ) : (
-                  <span className="art-placeholder" aria-hidden="true">{t('banners.noArt')}</span>
-                )}
-                <StateBadge state={state} compact />
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* The banner shown, after the pictures that switch it: its name, its time and who is in it. */}
-      <div className="front-gacha-info">
-        {/* Every banner's name holds its room in one cell, as the carousels' slides do, so a
-            pick whose name takes a line more or less moves nothing under it. */}
-        <span className="front-gacha-caption">
+        <div className="front-gacha-info">
           <span key={active.name} className="front-gacha-name" data-picked={picked ? '' : undefined} lang={official.banner(active.name)?.name ? official.lang : undefined}>{shownName(active)}</span>
-          {banners.filter(b => b !== active).map(b => <span key={b.name} className="front-gacha-name-room" data-name={shownName(b)} lang={official.banner(b.name)?.name ? official.lang : undefined} aria-hidden="true" />)}
-        </span>
-        <CountdownTimer start={active.start} target={active.end} />
+          {state?.kind === 'live' && <span className="badge-live">{t('banners.live')}</span>}
+          <span className="front-gacha-time"><CountdownTimer start={active.start} target={active.end} /></span>
+        </div>
+        <FeaturedLineup banner={active} portraits={portraits} />
       </div>
-      <FeaturedLineup banner={active} banners={banners} portraits={portraits} />
     </section>
   );
 }

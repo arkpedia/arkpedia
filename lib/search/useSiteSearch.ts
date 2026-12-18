@@ -1,3 +1,4 @@
+import { stageToolHref } from '@/lib/stages/stageLinks';
 import { useEffect, useMemo, useState } from 'react';
 import { useContentUrl } from '@/lib/content/context';
 import { managedPageForHref, managedPages, pageIsDisclosed } from '@/lib/page-visibility/settings';
@@ -78,10 +79,19 @@ export function useSiteSearch(enabled: boolean, open: boolean): { entries: SiteS
   const discovery = usePageDiscovery(enabled && open);
   const entries = useMemo(() => {
     if (!current || current.failed) return [];
-    const active: SiteSearchEntry[] = discovery.listed.map(id => ({
+    const active: SiteSearchEntry[] = discovery.listed.filter(id => !managedPages[id].href.startsWith('/endfield/')).map(id => ({
       kind: 'page', title: managedPages[id].title, href: managedPages[id].href, terms: [...managedPages[id].terms],
     }));
-    return [...indexed.filter(entry => managedPageForHref(entry.href) === undefined && pageIsDisclosed(entry.href, discovery)), ...active, ...feeds];
+    // Resolve the destination after official-name lookup and visibility filtering.
+    // Both need the original stage link, including in already shipped indexes.
+    const rows = indexed.filter(entry => managedPageForHref(entry.href) === undefined && pageIsDisclosed(entry.href, discovery));
+    const prefix = '/stages/browse?s=';
+    for (const [i, entry] of rows.entries()) {
+      if (entry.kind !== 'stage' || !entry.href.startsWith(prefix)) continue;
+      const href = stageToolHref(entry.href.slice(prefix.length), discovery.listed.includes('is'));
+      if (href) rows[i] = { ...entry, href };
+    }
+    return [...rows, ...active, ...feeds];
   }, [current, indexed, feeds, discovery]);
   // A reader of an official language waits for its names too, so /search?s= with an exact
   // official name opens that row as an exact English name does, and not a list a moment early.

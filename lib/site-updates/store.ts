@@ -1,3 +1,4 @@
+import type { Edition } from '@/lib/edition/editions';
 import type { D1Database } from '@cloudflare/workers-types';
 import {
   UPDATE_BODY_LENGTH, UPDATE_IMAGE_COUNT, UPDATE_IMAGE_LIMIT, UPDATE_TITLE_LENGTH,
@@ -41,11 +42,12 @@ function parseImage(value: unknown): UpdateImage {
 
 export function parseUpdate(value: unknown): UpdateContent {
   if (!value || typeof value !== 'object') throw new Error('Enter an update.');
-  const { title, body, major, images } = value as Partial<UpdateContent>;
+  const { title, body, major, images, edition } = value as Partial<UpdateContent>;
   if (typeof title !== 'string' || !title.trim() || title.length > UPDATE_TITLE_LENGTH) throw new Error('Enter a title of 1–100 characters.');
   if (typeof body !== 'string' || !body.trim() || body.length > UPDATE_BODY_LENGTH) throw new Error('Enter update notes of 1–2,400 characters.');
   if (typeof major !== 'boolean' || !Array.isArray(images) || images.length > UPDATE_IMAGE_COUNT) throw new Error('Check the update options and images.');
-  return { title: title.trim(), body: body.trim(), major, images: images.map(parseImage) };
+  if (edition !== undefined && edition !== 'arknights' && edition !== 'endfield' && edition !== 'both') throw new Error('Choose an edition.');
+  return { title: title.trim(), body: body.trim(), major, images: images.map(parseImage), ...(edition && { edition }) };
 }
 
 function draft(row: Row): UpdateDraft {
@@ -97,8 +99,9 @@ export async function deleteDraft(db: D1Database, id: string, revision: number) 
     .bind(id, revision).first<{ id: string }>();
 }
 
-export async function readPublishedUpdates(db: D1Database, latestMajor: boolean): Promise<SiteUpdate[]> {
-  const { results } = await db.prepare(`SELECT id, published_at AS publishedAt,
+// Admin translation review reads both feeds. Public callers filter before selecting the latest major note.
+export async function readPublishedUpdates(db: D1Database, latestMajor: boolean, edition?: Edition): Promise<SiteUpdate[]> {
+  const statement = db.prepare(`SELECT id, published_at AS publishedAt,
     json_remove(payload, '$.images') AS details,
     (SELECT json_group_array(json_object(
       'src', CASE WHEN json_extract(value, '$.src') LIKE 'data:%'
@@ -106,7 +109,9 @@ export async function readPublishedUpdates(db: D1Database, latestMajor: boolean)
       'alt', json_extract(value, '$.alt'), 'device', json_extract(value, '$.device')
     )) FROM json_each(payload, '$.images')) AS images
     FROM site_updates AS updates WHERE published_at IS NOT NULL ${latestMajor ? 'AND major = 1' : ''}
-    ORDER BY published_at DESC, id DESC ${latestMajor ? 'LIMIT 1' : ''}`)
+    ${edition ? "AND COALESCE(json_extract(payload, '$.edition'), 'arknights') IN (?, 'both')" : ''}
+    ORDER BY published_at DESC, id DESC ${latestMajor ? 'LIMIT 1' : ''}`);
+  const { results } = await (edition ? statement.bind(edition) : statement)
     .all<{ id: string; publishedAt: number; details: string; images: string }>();
   return results.map(({ id, publishedAt, details, images }) => ({
     ...JSON.parse(details) as Omit<UpdateContent, 'images'>, id, publishedAt,

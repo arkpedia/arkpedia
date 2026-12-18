@@ -13,7 +13,7 @@ import { rewardSummary } from '../../lib/events/rewardSummary';
 import { RewardSummaryCard } from '../../components/events/RewardSummary';
 import { EventVideos, visibleEventVideos } from '../../components/events/EventVideos';
 import { buildDormHotspots, classifyFurnitureHotspot } from '../../components/events/EventDormPreview';
-import { buildWalkGrid, findWalkPath } from '../../components/events/Dorm3DStage';
+import { buildWalkGrid, findWalkPath, orientDormWallpaper } from '../../components/events/Dorm3DStage';
 import SkinZoomOverlay from '../../components/skins/SkinZoomOverlay';
 import type { EventVideo } from '../../lib/events/eventVideos';
 
@@ -109,6 +109,15 @@ test('Item 6: Dorm furniture hotspots classify English and CN sit, sleep, and in
     { id: '3', name: 'Daybed', obtain: null, comfort: 120 },
   ]);
   assert.deepEqual(spots.map((s) => s.action), ['sit', 'sleep', 'inspect']);
+});
+
+test('Dorm wallpaper reads left to right without shifting side walls or a corrected scene', () => {
+  const positions = new Float32Array([34, 0, 0, 0, 0, 0, 34, 0, 10]);
+  const normals = new Float32Array([0, 0, -1, 0, 0, -1, 1, 0, 0]);
+  const source = new Float32Array([0.025, 0.2, 0.95, 0.2, 0.1, 0.9]);
+  const corrected = orientDormWallpaper(positions, normals, source);
+  assert.deepEqual(corrected, new Float32Array([0.95, 0.2, 0.025, 0.2, 0.1, 0.9]));
+  assert.equal(orientDormWallpaper(positions, normals, corrected), corrected);
 });
 
 test('Item 6: 34x10 Dorm walkability grid blocks FLOOR furniture, keeps CARPET walkable, and BFS routes around obstacles', () => {

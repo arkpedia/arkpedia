@@ -30,7 +30,7 @@ import { formatDayMonthYear } from '@/lib/pulls/format';
 import { parsePullPlan, PULL_PLAN_KEY, MAX_PLAN_FILE_SIZE } from '@/lib/pulls/plan';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { bannerChoice, decodeBallot, importGoals, currentBallot, constrainOwned, activePollBanners, PULL_POLL_DRAFT, pullIntent, pullWant, setBannerChoice, walletMood, type PollPortrait, type Ballot, type PollBanner, type Want } from '@/lib/polls/pull-poll';
-import {ownedBannerIds,selectedOwnedOperators,skippedOperators,type OwnedOperatorChoices} from '@/lib/polls/pull-poll-owned';
+import {ownedBannerIds,selectedOwnedOperators,skippedFeaturedOperators,skippedOperators,type OwnedOperatorChoices} from '@/lib/polls/pull-poll-owned';
 import styles from '@/components/community/PullPoll.module.css';
 import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { withNodes } from '@/lib/i18n/messageNodes';
@@ -139,7 +139,7 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
       if (result.owner !== owner) throw new NoticeError<PollsKey>({key:'error.accountChanged'});
       setRevision(result.revision); setReady(true); setSubmitted(JSON.stringify(result.choices));
       setSubmittedOwned(result.ownedOperators??Object.fromEntries(banners.filter(b=>result.ownedBanners?.includes(b.id))
-        .map(b=>[b.id,skippedOperators(b,result.choices[b.id])])));
+        .map(b=>[b.id,skippedFeaturedOperators(b,result.choices[b.id])])));
       if (!edited.current && !hadDraft.current && Object.keys(result.choices).length) setBallot(currentBallot(result.choices,banners));
     }).catch(e => { if (!abort.signal.aborted) setError(noticeOf<PollsKey>(e,'error.loadEntry')); });
     return () => abort.abort();
@@ -193,7 +193,8 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
     request.current = true; setSuccess(false);setContinuation(null);clearSubmissionIntent(submissionKey);setWorking(true); setError(null);
     const active = activePollBanners(banners), roster = readPollOwnedPotentials(portraits);
     const sent = constrainOwned(currentBallot(choices,active),roster);
-    const ownedOperators=endfield?{}:selectedOwnedOperators(active,sent,roster,selection);
+    // The selection already includes roster matches. A restore during login must not add unreviewed ownership.
+    const ownedOperators=endfield?{}:selectedOwnedOperators(active,sent,{},selection);
     ballotRef.current=sent;setBallot(sent);
     try {
       const response = await requestBallot(edition,{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({owner,revision,choices:sent,ownedBanners:ownedBannerIds(active,sent,ownedOperators),...(!endfield&&{ownedOperators})})});
@@ -273,14 +274,14 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
           {visible.map((banner,index)=>{const choices=ballot[banner.id],verdict=bannerChoice(choices,banner,owned),pullSelected=pullIntent(choices)==='pull',open=!!expanded[banner.id];return <article key={banner.id} className={`${styles.banner} poll-banner-surface`} data-artwork-only={banner.artwork ? true : undefined} data-verdict={verdict} aria-label={officialNames.bannerName(banner.name)}>
             <BannerArt banner={banner} choices={choices} portraits={portraits} owned={owned}/>
             {!banner.artwork && <div className={styles.identity}><div><h2 className="entity-title entity-title-sm entity-title-name">{bannerTitle(banner)}</h2><div className="hint"><time dateTime={banner.start}>{formatDayMonthYear(banner.start, locale)}</time> – <time dateTime={banner.end}>{formatDayMonthYear(banner.end, locale)}</time>{banner.estimated?text('banner.estimated'):''}</div></div>
-              <div className={styles.portraits}>{banner.operators.map(name=><OperatorTile key={name} name={name} want={ballot[banner.id]?.[name]} portraits={portraits} owned={owned[name]??0}/>)}{!banner.operators.length&&<span className="hint">{text('banner.classified')}</span>}</div>
+              <div className={styles.portraits}>{banner.operators.map(name=><OperatorTile key={name} name={name} want={ballot[banner.id]?.[name]} portraits={portraits} owned={owned[name]} reportedOwned={currentOwnership[banner.id]?.includes(name)}/>)}{!banner.operators.length&&<span className="hint">{text('banner.classified')}</span>}</div>
             </div>}
             <div className={styles.bannerActions}>
               <div className="poll-choice-group" role="group" aria-label={text('banner.plan',{banner:officialNames.bannerName(banner.name)})}>{(['pull','maybe','skip'] as const).map(choice=><button key={choice} type="button" data-choice={choice} aria-pressed={choice==='pull'?pullSelected:verdict===choice} disabled={choice==='pull'&&banner.operators.length>0&&banner.operators.every(name=>pullWant(banner,name)<=0||(owned[name]??0)>=6)} onClick={()=>chooseBanner(banner,choice)}>{choice==='pull'&&<PollItemIcon endfield={endfield} item="permit"/>}{text(`choice.${choice}`)}</button>)}</div>
               {!!banner.operators.length&&<button className={`ghost ${styles.expand}`} aria-label={text('banner.potentialsFor',{banner:bannerTitle(banner)})} aria-expanded={open} aria-controls={`pull-banner-detail-${index}`} onClick={()=>{hold.capture();setExpanded(prev=>({...prev,[banner.id]:!open}));}}>{text('banner.potentials')} <span aria-hidden="true">{open?'▴':'▾'}</span></button>}
             </div>
             {open&&<div id={`pull-banner-detail-${index}`} className={styles.details}>{banner.operators.map(name=>{
-              const want=ballot[banner.id]?.[name];return <div key={name} className={styles.operator}><OperatorTile name={name} want={ballot[banner.id]?.[name]} portraits={portraits} small owned={owned[name]??0}/><strong className={styles.operatorName}>{operatorName(name)}</strong><div className={styles.pips}>
+              const want=ballot[banner.id]?.[name];return <div key={name} className={styles.operator}><OperatorTile name={name} want={ballot[banner.id]?.[name]} portraits={portraits} small owned={owned[name]} reportedOwned={currentOwnership[banner.id]?.includes(name)}/><strong className={styles.operatorName}>{operatorName(name)}</strong><div className={styles.pips}>
                 <div className="poll-choice-group" role="group" aria-label={text('banner.interest',{name:operatorName(name),banner:bannerTitle(banner)})}><button data-choice="skip" aria-pressed={want===0} onClick={()=>chooseOperator(banner,name,0)}>{text('want.dontWant')}</button><button data-choice="maybe" aria-pressed={want===-1} onClick={()=>chooseOperator(banner,name,-1)}>{text('want.niceToHave')}</button></div>
                 <div className="poll-choice-group" role="group" aria-label={text('banner.potentialFor',{name:operatorName(name),banner:bannerTitle(banner)})}>{([1,2,3,4,5,6] as Want[]).map(p=><button key={p} aria-pressed={want===p} aria-label={text('banner.potentialLevel',{level:p,name:operatorName(name)})} title={text('want.potential',{level:p})} disabled={p<=(owned[name]??0)} onClick={()=>chooseOperator(banner,name,p)}><OperatorGameIcon essential={`Potential ${p}`} label={text('want.potential',{level:p})} size={16}/>{`P${p}`}</button>)}</div>
               </div></div>;

@@ -86,7 +86,7 @@ const eventName = (page: Page) => page.locator('.front-events-panel .front-event
 const eventLink = (page: Page) => page.locator('a.front-events-main').first();
 const bannerName = (page: Page) => page.locator('.front-gacha-name');
 const bannerPoster = (page: Page) => page.locator('.front-gacha-poster-wrap');
-const thumbs = (page: Page) => page.locator('.front-gacha-thumb');
+const thumbs = (page: Page) => page.locator('.front-gacha-tabs [role="tab"]');
 
 test('in English the home page prints Global\'s names and art, on any server', async ({ page }) => {
   for (const server of [undefined, 'jp'] as const) {
@@ -113,6 +113,8 @@ test('in Japanese an event and its banner read their official names and JP\'s ar
   await expect(bannerName(page)).toHaveText('試しのスカウト');
   await expect(bannerPoster(page)).toHaveAttribute('href', `/gacha-simulator?banner=${encodeURIComponent(BANNER)}`);
   await expect(bannerPoster(page).locator('img')).toHaveAttribute('src', JP_BANNER_ART);
+  await expect(thumbs(page).first().locator('img')).toHaveAttribute('src', JP_BANNER_ART);
+  await expect(thumbs(page).first().locator('img')).toHaveAttribute('alt', '試しのスカウト');
   // The pictures are drawn, not only named: nothing on the page refuses the official hosts.
   for (const picture of [eventLink(page).locator('img'), bannerPoster(page).locator('img')])
     await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth)).toBeGreaterThan(0);
@@ -135,6 +137,8 @@ test('Korean reads KR\'s, with Global\'s art where KR has none; a language with 
   if (seen.eventArt) await expect(eventLink(page).locator('img')).not.toHaveAttribute('src', /yo-star\.com/);
   await expect(bannerName(page)).toHaveText('시험의 헤드헌팅');
   await expect(bannerPoster(page).locator('img')).toHaveAttribute('src', KR_BANNER_ART);
+  await expect(thumbs(page).first().locator('img')).toHaveAttribute('src', KR_BANNER_ART);
+  await expect(thumbs(page).first().locator('img')).toHaveAttribute('alt', '시험의 헤드헌팅');
 
   await openHome(page, { lang: 'fr' });
   await expect(eventName(page)).toHaveText(EVENT);

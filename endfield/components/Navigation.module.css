@@ -2,28 +2,39 @@
 @media (min-width: 901px) and (min-height: 601px) {
   .operator:global(.hint) { display: none; }
 }
-.edition { display: inline-flex; align-items: center; gap: 4px; color: var(--teal); font: 600 15px/1 var(--font-display); }
-.edition [data-glyph] { width: 19px; height: 19px; }
 .utilities { margin-inline-start: auto; }
 .utilities :global(.site-nav-clock-bar) { margin-inline-start: 14px; }
 .clock { padding: 0 14px; }
 .clock button { width: 100%; justify-content: space-between; }
 .desktop .utilities :global(.site-nav-clock-bar),
 .mobile .utilities :global(.site-nav-clock-mobile) { display: grid; }
+/* Keep the game switch, clock and all four shortcuts on the same line. */
 @media (min-width: 901px) and (max-width: 1099px) {
+  .desktop :global(.site-brand-text) { display: none; }
+}
+@media (min-width: 901px) and (max-width: 1289px) {
   .desktop :global(.site-nav-inner) { gap: 10px; }
   .desktop :global(.site-nav-trigger), .desktop :global(.site-nav-link) { padding-inline: 8px; }
   .desktop :global(.site-nav-link .site-nav-icon) { display: none; }
 }
+/* Keep the clock in the drawer and Settings on phones where the account button
+   fills the bar. The standalone site still has room for its clock. */
+@media (max-width: 465px) {
+  .mobile .utilities:has(:global(.profile-avatar-trigger)) :global(.site-nav-clock-mobile) { display: none; }
+}
+@media (min-width: 901px) and (max-width: 1039px) {
+  .desktop .utilities :global(.site-nav-clock-bar) { margin-inline-start: 4px; }
+  .desktop :global(.site-nav-trigger), .desktop :global(.site-nav-link) { padding-inline: 5px; }
+}
+@media (min-width: 901px) and (max-width: 974px) {
+  .desktop :global(.site-nav-inner) { padding-inline: 14px; gap: 6px; }
+  .desktop :global(.site-nav-trigger) { gap: 4px; }
+}
 @media (max-width: 445px) {
-  .mobile .edition [data-glyph] { display: none; }
   .mobile .utilities :global(.site-nav-clock-mobile) { margin-inline-end: 4px; }
 }
 @media (max-width: 390px) {
   .mobile:global(.mobile-nav-bar) { padding-inline: 10px; }
-}
-@media (max-width: 359px) {
-  .mobile .edition { font-size: 13px; }
 }
 .overlay:global(.modal-overlay) { padding: 0; justify-content: flex-start; align-items: stretch; }
 .drawer:global(.modal-box) {

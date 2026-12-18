@@ -14,6 +14,8 @@ import ShareLinkDialog from './ShareLinkDialog';
 import TierListShareImage from './TierListShareImage';
 import { GameSwitchOverlay, KindFilters, PoolWindow, Tile, TileControls, useLanded, useMakerGame } from './makerParts';
 import { useTierDrag, type TierDrop } from './useTierDrag';
+import { BoardSaveButton } from '@/components/account/BoardLibrary';
+import MakerSaveNotice from './MakerSaveNotice';
 import MakerViewer from './MakerViewer';
 import styles from './TierList.module.css';
 
@@ -65,12 +67,14 @@ function useShownTierList(edition: Edition) {
   const [saved, save] = store.use();
   const [shared, setShared] = useState<SharedTierList | null>(null);
   const [broken, setBroken] = useState(false);
+  const [keepFailed, setKeepFailed] = useState(false);
   const sharedRef = useRef(shared);
   useEffect(() => { sharedRef.current = shared; }, [shared]);
 
   useEffect(() => {
     let current = 0;
     const read = () => {
+      setKeepFailed(false);
       const turn = ++current;
       const payload = sharePayload(window.location.hash);
       if (!payload) { setShared(null); return; }
@@ -86,18 +90,22 @@ function useShownTierList(edition: Edition) {
   }, [save]);
   const leave = useCallback((keep: boolean) => {
     // A quiz is never kept: its rows are someone's answer sheet, not a list of the reader's.
-    if (keep && sharedRef.current && sharedRef.current.mode !== 'quiz') store.write(sharedRef.current.state);
+    if (keep && sharedRef.current && sharedRef.current.mode !== 'quiz' && !store.write(sharedRef.current.state)) {
+      setKeepFailed(true);
+      return;
+    }
+    setKeepFailed(false);
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
     setShared(null);
   }, [store]);
-  return { state: shared?.state ?? saved, update, shared, broken, dismissBroken: () => setBroken(false), leave };
+  return { state: shared?.state ?? saved, update, shared, broken, keepFailed, dismissBroken: () => setBroken(false), leave };
 }
 
 export default function TierListMaker({ catalogue, edition, onGameChange }: { catalogue: TierCatalogue; edition: Edition; onGameChange?: (game: TierGame) => void }) {
   const T = useTierListStrings();
   const items = useMemo(() => catalogueItems(catalogue), [catalogue]);
   const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
-  const { state, update, shared, broken, dismissBroken, leave } = useShownTierList(edition);
+  const { state, update, shared, broken, keepFailed, dismissBroken, leave } = useShownTierList(edition);
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
   // Popped out when the page opens, so the reader sees that the pool can float; Collapse pins it.
@@ -151,6 +159,7 @@ export default function TierListMaker({ catalogue, edition, onGameChange }: { ca
       {(shared || broken) && (
         <div className={`panel ${styles.shared}`} role="status">
           <span>{shared ? T.sharedNotice[shared.mode] : T.sharedBroken}</span>
+          {keepFailed && <span role="alert">{T.keepFailed}</span>}
           {shared ? <>
             {!quiz && <button type="button" className="primary btn-sm" onClick={() => { if (window.confirm(T.keepSharedConfirm)) leave(true); }}>{T.keepShared}</button>}
             <button type="button" className="ghost" onClick={() => leave(false)}>{T.backToMine}</button>
@@ -169,7 +178,10 @@ export default function TierListMaker({ catalogue, edition, onGameChange }: { ca
         <div ref={floor.ref}>
           {/* The list's name, and how its tiles are drawn: beside the tiles they change. */}
           <div className={styles.boardHead}>
-            <input type="text" className={styles.name} value={state.title} maxLength={MAX_TITLE} readOnly={!!quiz} aria-label={T.titleLabel} placeholder={T.titlePlaceholder} onChange={(event) => update((current) => ({ ...current, title: event.target.value }))} />
+            <div className={styles.titleTools}>
+              <input type="text" className={styles.name} value={state.title} maxLength={MAX_TITLE} readOnly={!!quiz} aria-label={T.titleLabel} placeholder={T.titlePlaceholder} onChange={(event) => update((current) => ({ ...current, title: event.target.value }))} />
+              {!shared && <BoardSaveButton draft={{ kind: 'tier', state }} onOpened={() => { setQuery(''); setEditing(null); }} />}
+            </div>
             <TileControls names={state.names} zoom={state.zoom} onNames={(names) => update((current) => ({ ...current, names }))} onZoom={(zoom) => update((current) => setZoom(current, zoom))} />
           </div>
           {state.rows.length ? (
@@ -217,7 +229,7 @@ export default function TierListMaker({ catalogue, edition, onGameChange }: { ca
               <strong>{score ? T.quizPercent(score.percent) : T.quizUnchecked}</strong>
               <span className="hint">{score ? T.quizDetail(score.correct, score.total) : T.quizHint}</span>
             </p>
-          ) : <p className={`hint ${styles.notice}`} role="status">{shared ? T.notSaved : T.saved}</p>}
+          ) : <MakerSaveNotice shared={!!shared} labels={T} />}
           {floor.spacer}
         </div>
       </section>

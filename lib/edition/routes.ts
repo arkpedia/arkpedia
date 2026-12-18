@@ -6,6 +6,14 @@ import { SITE_EDITION, type Edition } from './editions';
  * (a queue's source, the music views); the second is the same page in Arkpedia Endfield.
  */
 export const SHARED_PAGES = {
+  '/about': '/endfield/about',
+  '/whats-new': '/endfield/whats-new',
+  '/credits': '/endfield/credits',
+  '/support': '/endfield/support',
+  '/privacy': '/endfield/privacy',
+  '/cookies': '/endfield/cookies',
+  '/account': '/endfield/account',
+  '/world': '/endfield/community',
   '/music': '/endfield/music',
   '/music/discover': '/endfield/music/discover',
   '/polls/tier-list': '/endfield/tier-list',

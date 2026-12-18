@@ -56,6 +56,19 @@ const POTENTIAL_STATS: Record<string, keyof StatValues | 'aspd'> = {
   aspd: 'aspd',
 };
 
+// Only unconditional operator deployment changes. Some modules mention a
+// different unit, or require a previous deployment (e.g. Violet Mizutsune Orchid).
+// See https://prts.wiki/w/作战机制#部署类型与合法部署行为 and the four module traits.
+const BOTH_DEPLOYMENT_MODULES = new Set([
+  'uniequip_002_ela', 'uniequip_002_doberm', 'uniequip_002_rdoc', 'uniequip_003_pallas',
+]);
+
+function deploymentType(operator: OperatorBuildData, activeModule?: OperatorModule) {
+  if (operator.innateBothTiles || (activeModule?.moduleId && BOTH_DEPLOYMENT_MODULES.has(activeModule.moduleId))) return 'both';
+  if (operator.position === 'Melee') return 'melee';
+  if (operator.position === 'Ranged') return 'ranged';
+}
+
 export function calculateOperatorBuild(operator: OperatorBuildData, build: TeamBuild, contracts: Contract[]) {
   const stats = operator.stats;
   const phase = stats?.phases.find(row => row.elite === build.elite) ?? stats?.phases[0];
@@ -87,6 +100,9 @@ export function calculateOperatorBuild(operator: OperatorBuildData, build: TeamB
   const original = { ...applyModuleStatBonuses(base, { ...moduleBonuses, aspd }), aspd: 100 + aspd };
   const home = operator.position === 'Ranged' ? 'high' : 'ground';
   const tile = operator.bothTiles ? build.tile ?? home : home;
-  const modified = modifiedStats(original, contracts, { side: 'operator', className: operator.className, tile, elapsed: build.elapsed });
+  const modified = modifiedStats(original, contracts, {
+    side: 'operator', className: operator.className, tile, elapsed: build.elapsed,
+    deploymentType: deploymentType(operator, activeModule),
+  });
   return { phase, level, moduleMinLevel, moduleAvailable, activeModule, moduleStage, tile, original, modified };
 }

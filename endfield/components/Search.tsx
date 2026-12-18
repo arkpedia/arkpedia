@@ -1,7 +1,11 @@
+import { usePageVisibility } from '@/lib/page-visibility/usePageVisibility';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useRouter } from 'next/router';
 import GameArt from './GameArt';
+import GameIcon from './GameIcon';
+import SearchShortcuts, { searchDialogKey } from '@/components/search/SearchShortcuts';
+import { ICONS } from '@/components/layout/NavIcons';
 import type { SiteSearchControl } from '@/components/layout/SiteSearch';
 import SearchInput from '@/components/ui/SearchInput';
 import { foldForSearch, searchRelevance } from '@/lib/search/searchNormalize';
@@ -11,6 +15,15 @@ import { siteHref } from '../lib/siteHref';
 
 // The Endfield site stages its index as a file; the main app makes it from the live release (pages/api/endfield/search.ts).
 const INDEX = SITE_EDITION === 'endfield' ? '/endfield-search.json' : '/api/endfield/search';
+
+const shortcuts = [
+  { href: siteHref('/operators'), label: 'Operators', icon: <GameIcon kind="nav" value="operators" /> },
+  process.env.NEXT_PUBLIC_ENDFIELD_REFERENCE
+    ? { href: siteHref('/weapons'), label: 'Weapons', icon: <GameIcon kind="nav" value="weapons" /> }
+    : { href: siteHref('/archive'), label: 'Archive', icon: <GameIcon kind="nav" value="archive" /> },
+  { href: siteHref('/calendar'), label: 'Calendar', icon: <GameIcon kind="nav" value="versions" /> },
+  { href: siteHref('/gacha-simulator'), label: 'Gacha simulator', icon: ICONS.gacha },
+];
 
 let catalogue: Destination[] | null = null;
 
@@ -34,7 +47,7 @@ export function useSiteSearchControl(): SiteSearchControl {
   useEffect(() => {
     function reset() { setOpen(false); previous.current = null; }
     function shortcut(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.isComposing || event.altKey || document.querySelector('dialog[open]')) return;
+      if (event.defaultPrevented || event.isComposing || event.altKey || document.querySelector('dialog:modal')) return;
       const target = event.target instanceof HTMLElement ? event.target : null;
       if (event.key === '/') {
         if (event.ctrlKey || event.metaKey || target?.matches('input, select, textarea, [contenteditable]')) return;
@@ -68,6 +81,7 @@ export default function Search({ control }: { control: SiteSearchControl }) {
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [records, setRecords] = useState(catalogue);
+  const buildListed = usePageVisibility().includes('endfield-operator-build');
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (catalogue) return;
@@ -82,9 +96,13 @@ export default function Search({ control }: { control: SiteSearchControl }) {
   const matches = useMemo(() => {
     const term = foldForSearch(query);
     if (!term || !records) return [];
-    return records.filter(record => foldForSearch(record.name).includes(term))
+    // A cached index must never pin the visibility of a scheduled tool.
+    const rows = records.filter(record => record.href !== '/operator-build');
+    if (buildListed) rows.push({ name: 'Operator build simulator', href: '/operator-build', type: 'Tool',
+      owner: 'Gear, weapons and materials', image: records.find(record => record.type === 'Operator')?.image ?? '/essential-icons/Arkpedia.webp' });
+    return rows.filter(record => foldForSearch(record.type === 'Tool' ? record.name + ' ' + record.owner : record.name).includes(term))
       .sort((a, b) => searchRelevance(a.name, query) - searchRelevance(b.name, query));
-  }, [query, records]);
+  }, [query, records, buildListed]);
 
   function pick(item: Destination) {
     control.close();
@@ -92,10 +110,7 @@ export default function Search({ control }: { control: SiteSearchControl }) {
   }
   return <div className="site-search-overlay" onMouseDown={event => { if (event.target === event.currentTarget) control.close(); }}>
     <div className="site-search-dialog" role="dialog" aria-modal="true" aria-label="Search Endfield"
-      onKeyDown={event => {
-        if (event.key === 'Tab') event.preventDefault();
-        if (event.key === 'Escape') { event.preventDefault(); control.close(); }
-      }}>
+      onKeyDownCapture={event => searchDialogKey(event, control.close)}>
       <div className="site-search-dialog-row">
         <SearchInput className="site-search-dialog-field" label="Search Endfield" placeholder="Search Endfield"
           inputRef={control.inputRef} value={query} onChange={setQuery} suggestions={matches}
@@ -105,7 +120,7 @@ export default function Search({ control }: { control: SiteSearchControl }) {
           }}
           suggestLabel="Matching records" emptyText={failed ? 'Search unavailable. Reopen to try again.' : records ? 'No matching records' : 'Loading…'}
           renderSuggestion={({ name, image, type, owner }) => <>
-            <GameArt className="site-search-art" src={image} alt="" width={32} height={32} />
+            <GameArt className="site-search-art" src={process.env.NODE_ENV === 'development' && SITE_EDITION !== 'endfield' && image.startsWith('/endfield/gear/') ? '/.cache' + image : image} alt="" width={32} height={32} />
             <span className="site-search-text">
               <span className="site-search-title">{name}</span>
               {owner && <span className="site-search-sub">{owner}</span>}
@@ -114,7 +129,7 @@ export default function Search({ control }: { control: SiteSearchControl }) {
           </>} />
         <button className="btn-bare site-search-dialog-close" type="button" onClick={control.close}>Cancel</button>
       </div>
-      {!query && <p className="site-search-dialog-hint">Search operators, skills, voice actors, weapons, albums and the archive.</p>}
+      {!query.trim() && <SearchShortcuts links={shortcuts} hint="Search operators, skills, voice actors, weapons, albums and the archive." />}
       <div className="site-search-dialog-keys" aria-hidden="true">
         <span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span><span><kbd>Enter</kbd> Open</span><span><kbd>Esc</kbd> Close</span>
       </div>

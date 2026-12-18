@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import data from '../../data/endfield-tier-list.json';
+import { selectedTool } from '../../endfield/lib/skport';
 import { operatorsOf } from '../../endfield/lib/catalogue';
 import { readRecord, snapshotRecords } from '../../endfield/lib/files';
 import { defaults, matchedSkill, operatorPath, roster, stats, statNames, summary } from '../../endfield/lib/operators';
 import { operatorPageRecord, voiceCatalogue, type OperatorRecord } from '../../endfield/lib/records';
-import { homeData, operatorData, operatorSlugs, searchIndex } from '../../endfield/lib/pageData';
+import { versionPath, type Patch } from '../../endfield/lib/versions';
+import { homeData, operatorData, operatorSlugs, searchIndex, versionData, versionSlugs } from '../../endfield/lib/pageData';
 import type { Reference } from '../../endfield/lib/reference';
 
 const operators = operatorsOf(data);
@@ -134,4 +136,52 @@ test('Endfield search retains the combat type, selected actor pack and album des
   if (reference) assert.equal(href('Kanemoto Hisako'), '/operators/ardelia?voice=jp#voiceLines');
   assert.ok(index.some(row => row.type === 'Music' && row.href.startsWith('/music/discover?facet=album%3A')));
   assert.equal(href('Interactive map'), '/archive?section=maps');
+  assert.equal(href('SKPORT operator guides'), '/skport');
+  assert.equal(href('SKPORT tools · Builds & teams'), '/skport?tool=builds');
+  assert.equal(href('SKPORT version calendar'), '/skport?tool=calendar');
+  assert.equal(href('SKPORT Wiki'), '/skport?tool=wiki');
+});
+
+test('SKPORT selects a fixed official page, never an arbitrary frame URL', () => {
+  for (const value of [undefined, 'https://example.org/', '__proto__', ['wiki', 'calendar']]) {
+    assert.equal(selectedTool(value).url, 'https://wiki.skport.com/endfield/catalog?mainTypeId=2&subTypeId=10&header=0');
+  }
+  assert.equal(selectedTool('builds').url, 'https://game.skport.com/tools/endfield/smart-build-guide?header=0&routeId=1');
+  assert.equal(selectedTool('calendar').url, 'https://www.skport.com/game/endfield/calendar?header=0');
+  assert.equal(selectedTool('wiki').url, 'https://wiki.skport.com/endfield?header=0');
+});
+
+test('each version has one page, ordered neighbors and the exact additions from its guide', async () => {
+  const guides = readRecord<{ versions: Patch[] }>('endfield-patches.json');
+  const slugs = await versionSlugs(snapshotRecords);
+  const search = await searchIndex(snapshotRecords);
+  assert.equal(slugs.length, new Set(slugs).size);
+  for (const [i, patch] of data.patches.entries()) {
+    const page = await versionData(snapshotRecords, slugs[i]);
+    assert.equal(page?.patch.version, patch.version);
+    assert.equal(page?.previous, data.patches[i - 1]?.version ?? null);
+    assert.equal(page?.next, data.patches[i + 1]?.version ?? null);
+    assert.match(slugs[i], /^[0-9]+(?:-[0-9]+)+$/);
+    assert.equal(search.find(x => x.name === patch.name)?.href, versionPath(patch.version));
+    assert.equal(page?.calendar?.versions[0].version ?? patch.version, patch.version);
+    const guide = guides?.versions.find(x => x.version === patch.version);
+    if (!guide) continue;
+    assert.deepEqual(page?.operators.map(x => x.id), guide.operators);
+    if (reference) assert.deepEqual(page?.weapons.map(x => x.id), guide.weapons);
+    assert.deepEqual(page?.areas.map(x => x.id), guide.areas);
+    assert.deepEqual(page?.bosses.map(x => x.id), guide.bosses ?? []);
+    assert.deepEqual(page?.stories.map(x => x.art?.id), guide.stories.map(x => x.imageId));
+  }
+  assert.equal(await versionData(snapshotRecords, 'nobody'), null);
+});
+
+test('a new version with art alone has a page without treating rate-ups as new releases', async () => {
+  const slug = (await versionSlugs(snapshotRecords)).at(-1)!;
+  const page = await versionData({ ...snapshotRecords, read: async <T>(file: string) =>
+    file === 'endfield-tier-list.json' ? data as T : null }, slug);
+  assert.equal(page?.patch.title, data.patches.at(-1)?.title);
+  assert.deepEqual(page?.operators, []);
+  assert.deepEqual(page?.weapons, []);
+  assert.equal(page?.calendar, null);
+  assert.equal(page?.start, null);
 });

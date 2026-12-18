@@ -1,3 +1,4 @@
+import { useEditionHref } from '@/lib/edition/pageEdition';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/router';
@@ -15,6 +16,7 @@ interface Anchor { ref: TranslationRef; offset: number; box: DOMRect; owner: Ele
 type Failure = 'changed' | 'invalid' | 'wait' | 'failed';
 
 function ReportDialog({ target, preview, close }: { target: Passage; preview: boolean; close: () => void }) {
+  const link = useEditionHref();
   const t = useSiteText(REPORT_TEXT);
   const [suggestion, setSuggestion] = useState('');
   const [status, setStatus] = useState<'ready' | 'busy' | 'sent' | Failure>('ready');
@@ -60,7 +62,7 @@ function ReportDialog({ target, preview, close }: { target: Passage; preview: bo
           <textarea rows={4} maxLength={1000} value={suggestion} dir="auto" lang={target.ref.language} disabled={pending}
             onChange={event => { setSuggestion(event.target.value); if (status === 'invalid') setStatus('ready'); }} />
         </label>
-        <p className="sub">{t('privacy')} <a href="/privacy#translation-reports" target="_blank" rel="noreferrer">{t('more')}</a></p>
+        <p className="sub">{t('privacy')} <a href={link('/privacy#translation-reports')} target="_blank" rel="noreferrer">{t('more')}</a></p>
         {status !== 'ready' && status !== 'busy' && <p role="alert">{t(status)}</p>}
         <button type="submit" className="primary btn-sm" disabled={pending || status === 'changed'}>{t(pending ? 'sending' : 'send')}</button>
       </form>}

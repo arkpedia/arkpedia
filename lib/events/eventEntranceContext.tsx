@@ -5,6 +5,11 @@ import type { GameServer } from '@/lib/time/servers.mjs';
 export const EventEntranceContext = createContext<{ holding: boolean; lobby: EventEntrance | null; lobbyReleased: boolean }>({
   holding: false, lobby: null, lobbyReleased: false,
 });
+export const EventReplayContext = createContext<{
+  replay: (entry: EventEntrance, trigger: HTMLElement) => void;
+  warm: (entry: EventEntrance) => void;
+  failed: string | null;
+} | null>(null);
 export const EventEntranceLandingContext = createContext<EventEntrance | null>(null);
 
 /** Only the reviewed recording for the active entrance can prepare and start early. */

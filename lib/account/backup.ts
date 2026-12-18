@@ -3,11 +3,9 @@
  * account import (the record keeps only when its history was last read; a file an older build
  * wrote carries the rows on the record too, and they move into the archive once restored), the
  * Operator Planner (its operators, depot, goals and crafting), the Pull Planner's plan and the claimed
- * first-clear rewards (the OP Tracker's ticks), the skin
- * wishlist, the base setups and the music favourites. All of it lives only in this browser's
- * localStorage, so this file is the only way to take it to another browser or keep it past
- * clearing site data. The Import / export dialog (components/account/DataDialog) writes and
- * reads it.
+ * first-clear rewards (the OP Tracker's ticks), the skin wishlist, base setups, music,
+ * story progress and both games’ boards, Endfield loadouts and material plans. The same list supplies the permitted stores for
+ * cloud saving, subject to each reader's saving choices (lib/cloud-account/data.ts).
  *
  * Not in it: what is a preference of this browser rather than the reader's data (the theme,
  * volumes, filters, the stages page's mode) -- and never a login.
@@ -37,6 +35,15 @@ import { MUSIC_FAVORITES_EVENT, MUSIC_FAVORITES_KEY } from '@/lib/music/musicFav
 
 import { MUSIC_PLAYLISTS_KEY, MUSIC_PLAYLISTS_EVENT, validatePlaylists } from '@/lib/music/musicPlaylists';
 import { forgetHandoversTaken, replacesHandoverLists } from '@/lib/music/musicHandover';
+import {
+  BOARD_LIBRARY_EVENT, BOARD_LIBRARY_KEY, TIER_LIST_KEY, TIER_LIST_EVENT, CHART_KEY, CHART_EVENT,
+  ENDFIELD_TIER_KEY, ENDFIELD_TIER_EVENT, ENDFIELD_CHART_KEY, ENDFIELD_CHART_EVENT,
+} from '@/lib/tier-list/boardKeys';
+import { materialKey, legacyMaterialKeys, materialSnapshot, validMaterials, MATERIAL_RESTORED_EVENT } from './endfieldMaterials';
+import { loadoutKey, compactLoadouts } from './endfieldLoadouts';
+import { parseBoardLibrary } from '@/lib/tier-list/savedBoards';
+import { parseTierList } from '@/lib/tier-list/state';
+import { parseChart } from '@/lib/tier-list/chart';
 import { STORY_PROGRESS_EVENT, STORY_PROGRESS_KEY, parseStoryProgress } from '@/lib/story/storyProgress';
 import { PULL_ARCHIVE_KEY, PULL_ARCHIVE_EVENT, parsePullArchives } from './pullArchive';
 
@@ -99,6 +106,13 @@ export const BACKUP_STORES: readonly Store[] = [
   // The music player holds them on every page, the Account page included.
   { key: MUSIC_PLAYLISTS_KEY, label: 'music playlists', valid: (_, value) => { try { validatePlaylists(value); return true; } catch { return false; } }, event: MUSIC_PLAYLISTS_EVENT },
   { key: MUSIC_FAVORITES_KEY, label: 'music favourites', valid: (_, value) => isStringList(value), event: MUSIC_FAVORITES_EVENT },
+  { key: TIER_LIST_KEY, label: 'Arknights tier list', valid: raw => parseTierList(raw) !== null, event: TIER_LIST_EVENT },
+  { key: CHART_KEY, label: 'Arknights chart', valid: raw => parseChart(raw) !== null, event: CHART_EVENT },
+  { key: materialKey, label: 'Endfield material plans', valid: (_, value) => validMaterials(value), event: MATERIAL_RESTORED_EVENT },
+  { key: loadoutKey, label: 'Endfield loadouts', valid: (_, value) => compactLoadouts(value) !== null, event: null },
+  { key: BOARD_LIBRARY_KEY, label: 'saved boards', valid: (_, value) => parseBoardLibrary(value) !== null, event: BOARD_LIBRARY_EVENT },
+  { key: ENDFIELD_TIER_KEY, label: 'Endfield tier list', valid: raw => parseTierList(raw) !== null, event: ENDFIELD_TIER_EVENT },
+  { key: ENDFIELD_CHART_KEY, label: 'Endfield chart', valid: raw => parseChart(raw) !== null, event: ENDFIELD_CHART_EVENT },
   { key: STORY_PROGRESS_KEY, label: 'story progress', valid: (raw) => parseStoryProgress(raw) !== null, event: STORY_PROGRESS_EVENT },
 ];
 
@@ -109,7 +123,7 @@ export function formatBackup(storage: ReadStorage, now = new Date(), keys?: read
   const stores: Record<string, unknown> = {};
   for (const store of BACKUP_STORES) {
     if (keys && !keys.includes(store.key)) continue;
-    const raw = storage.getItem(store.key);
+    const raw = store.key === materialKey ? materialSnapshot(storage) : storage.getItem(store.key);
     if (raw === null) continue;
     try {
       const value = JSON.parse(raw);
@@ -157,13 +171,17 @@ export function parseBackup(text: string): ParsedBackup | null | 'invalid' {
 export function applyBackup(backup: ParsedBackup, storage: Pick<Storage, 'setItem'> & Partial<Pick<Storage, 'getItem' | 'removeItem'>> = window.localStorage,
   target: Pick<EventTarget, 'dispatchEvent'> | null = typeof window === 'undefined' ? null : window): void {
   const previous = storage.getItem && storage.removeItem ? backup.stores.map(store => ({ key: store.key, raw: storage.getItem!(store.key) })) : null;
+  const retired = previous && backup.stores.some(store => store.key === materialKey)
+    ? legacyMaterialKeys.map(key => ({ key, raw: storage.getItem!(key) })).filter(item => item.raw !== null) : [];
   let written = 0;
   try {
+    for (const { key } of retired) storage.removeItem!(key);
     for (const store of backup.stores) { storage.setItem(store.key, store.raw); written++; }
   } catch (error) {
     if (previous) for (const store of previous.slice(0, written).reverse()) {
       if (store.raw === null) storage.removeItem!(store.key); else storage.setItem(store.key, store.raw);
     }
+    for (const { key, raw } of retired) storage.setItem(key, raw!);
     throw error;
   }
   if (replacesHandoverLists(backup.stores.map(store => store.key))) forgetHandoversTaken(storage);

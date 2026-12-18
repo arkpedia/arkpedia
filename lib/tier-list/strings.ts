@@ -85,6 +85,7 @@ export const TIER_LIST_TEXT = defineText('tier-list', 'Tier list maker', {
   titleLabel: 'Tier list name',
   titlePlaceholder: 'Name your tier list',
   saved: 'Saved in this browser.',
+  syncEnabled: 'Edits sync to your Arkpedia account.',
   rowLabel: 'Row {n} label',
   rowLabelPlaceholder: 'Label',
   // A tile placed in a quiz, and whether it went where its maker put it ("right tier").
@@ -161,6 +162,7 @@ export const TIER_LIST_TEXT = defineText('tier-list', 'Tier list maker', {
   'sharedNotice.quiz': 'Quiz: drag every item into the tier you think its maker chose, then check your answers. Your own list is untouched.',
   sharedBroken: 'That link does not hold a tier list. Showing your own.',
   keepShared: 'Keep as mine',
+  keepFailed: 'Could not save this copy. Check your browser storage and try again.',
   keepSharedConfirm: 'Replace your own saved tier list with this one?',
   backToMine: 'Back to mine',
   notSaved: 'Not saved: a shared list.',
@@ -301,6 +303,7 @@ export function tierListStrings(text: Say) {
     sharedNotice: { full: text('sharedNotice.full'), template: text('sharedNotice.template'), quiz: text('sharedNotice.quiz') },
     sharedBroken: text('sharedBroken'),
     keepShared: text('keepShared'),
+    keepFailed: text('keepFailed'),
     keepSharedConfirm: text('keepSharedConfirm'),
     backToMine: text('backToMine'),
     notSaved: text('notSaved'),
