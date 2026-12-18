@@ -38,7 +38,8 @@
 .avatar-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
 .avatar-choice { display: flex; justify-content: center; align-items: center; padding: 8px; border: 1px solid transparent; background: var(--panel-2); border-radius: var(--radius-control); }
 .avatar-choice[aria-pressed="true"] { border-color: var(--teal); color: var(--teal); background: var(--teal-dim); }
-.avatar-choice img { object-fit: contain; }
+/* Endfield operator artwork is taller than the square avatar. Keep the face in the circle. */
+.profile-avatar-portrait { object-fit: cover; object-position: center 30%; }
 .account-history-dialog { --dialog-w: 1100px; }
 .reading-copy { max-width: 70ch; }
 @media (max-width: 900px) {
@@ -52,7 +53,7 @@
   .avatar-picker-controls input { grid-column: 1 / -1; grid-row: 2; }
   .avatar-picker-controls > button { grid-column: 2; grid-row: 1; }
   .mobile-nav-bar .header-utilities { gap: 4px; }
-  .mobile-nav-bar .site-brand-text { display: none; }
+  :root[data-edition="endfield"] .mobile-nav-bar .site-brand-text { display: none; }
   .mobile-nav-bar .site-nav-clock-mobile { display: none; }
 }
 

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { automaticPageMusic, pageMusicTable } from '../../lib/music/pageMusicServer';
-import { eventMusicId } from '../../lib/music/pageMusic';
+import { eventMusic, eventMusicId } from '../../lib/music/pageMusic';
 import { pageTables } from '../../lib/content/tables.mjs';
 import { readPageMusicSource, withReviewedPageRecordings } from '../../lib/music/pageRecordingsServer';
 import { loadMusicCatalogue } from '../../lib/music/musicCatalogue';
@@ -52,4 +52,21 @@ test('content releases carry event lobby associations without turning on any aud
   assert.equal(eventMusicId('[Side Story] 昨日海', table), '306864');
   assert.equal(eventMusicId('PV only', table), null);
   assert.equal(eventMusicId('Unknown event', table), null);
+});
+
+test('current and single-CID page tables keep reviewed music-only choices, including reruns', () => {
+  const table = pageMusicTable();
+  for (const [name, ids] of [
+    ['Near Light', ['125091', '697642', '953900', '048729']],
+    ['Heart of Surging Flame', ['461192', '953920', '125019']],
+    ['People, A People', ['953948', '779452']],
+    ['So Long, Adele', ['048708', '306816']],
+  ] as const) {
+    for (const source of [table, [{ names: [name], cid: ids[0] }]]) {
+      const lobby = eventMusic('[Rerun] ' + name + ' Rerun', source);
+      assert.equal(lobby?.cid, ids[0]);
+      assert.deepEqual(lobby?.choices?.map(choice => choice.cid), ids);
+    }
+  }
+  assert.equal(eventMusic('Children of Ursus', table)?.choices, undefined);
 });

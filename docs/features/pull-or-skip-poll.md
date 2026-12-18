@@ -35,8 +35,11 @@ limits apply. Conflicts refresh in place without reloading the application.
 
 Results contain aggregates only. A banner with any wanted operator counts as Pull;
 otherwise Good to have counts as Maybe. Signed-in and anonymous voters can mark skipped
-featured operators as Owned in the submission dialog. An imported roster prefills
-matches. A fully skipped banner counts as Owned when every featured operator is
+operators as Owned in the submission dialog, including returning limiteds on a
+banner they plan to pull. An imported roster prefills matches. Signing in sends
+only the reviewed marks, even if another roster loads during sign-in. Manual marks
+show on skipped portraits without assigning a potential or adding a planner goal.
+A fully skipped banner counts as Owned when every featured operator is
 marked Owned. Off-banner returning limited answers keep their individual choices.
 Skip and Owned are separate percentages of all answers for each banner or operator.
 Voters can update earlier entries during open voting. Once voting closes, readers can still open the **Your picks** view (from the poll tabs or `/polls` directory cards) to view or edit local choices and export their answers as an image while submission remains disabled. The image toggle changes
@@ -47,7 +50,8 @@ Potential averages include positive copy goals only. Visible results refresh eve
 Migration `0021_pull_poll.sql` is additive and uses the deployment’s accounts DB.
 Native Preview’s existing recovery/migration workflow applies it only to isolated
 Preview. Migration `0037_pull_poll_owned.sql` stores ownership with the ballot.
-Submitted ownership is checked against the choices and the featured lineup.
+Submitted operator ownership is checked against skipped choices in that banner's lineup.
+Legacy banner-only ownership applies to featured operators only.
 Worker fallbacks read shipped static catalogues, preserving bundle limits.
 Migration `0038_pull_poll_owned_backfill.sql` supports the one-time correction for
 legacy signed-in skips with a complete, opted-in Global roster from before the

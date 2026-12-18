@@ -79,7 +79,7 @@ async function announcementSource(db: D1Database, language: string, id: string):
   const lines: ReviewEntry[] = announcementLines(update, []).map(({ key, label, source, maxLength }) => ({
     key, section: label, english: source, value: '', reviewed: false, origin: 'source', maxLength,
   }));
-  return { language, document: announcementDocument(id), title: update.title, lines, href: '/whats-new' };
+  return { language, document: announcementDocument(id), title: update.title, lines, href: update.edition === 'endfield' ? '/endfield/whats-new' : '/whats-new' };
 }
 
 /** Adapters stop at the source. Reading saved words, filtering, review,

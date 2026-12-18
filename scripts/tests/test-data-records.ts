@@ -56,6 +56,7 @@ const READ_BY_PEOPLE: Record<string, string> = {
 const READ_ELSEWHERE: Record<string, string> = {
   'simulator': "the stage simulator's raw enemy tables and their receipt, which arkpedia-stage-simulator reads from arkpedia-data",
   // Read by arkpedia-data's import (its importer/), the next night's run, and by no site code.
+  'medal-set-layouts-cn.json': "the CN layout reference used by arkpedia-data's medal set importer",
   'client-art-shadow.json': "shadow-client-art.py's comparison of the client's sprites with the published icons, which it reads back",
   'official-tables-shadow.json': "shadow-official-tables.py's comparison of the official servers' tables with the mirrors', which it reads back",
   'excluded-contents.json': 'the modes the stage build leaves out (build-mode-exclusions.mjs), for the stage index, renders and coverage',

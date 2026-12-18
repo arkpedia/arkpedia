@@ -57,7 +57,7 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
   useEffect(() => {
     if (open) setUnfolded(currentGroup);
   }, [open, currentGroup, router.pathname]);
-  const changelogUnseen = useChangelogUnseen();
+  const changelogUnseen = useChangelogUnseen('arknights');
   /* Folding the open section away moves the heading the reader just pressed up the drawer, under
      their finger (the Anti-Page Jump rule): the heading's place on screen is taken in the handler and
      the drawer scrolled back to it before the browser paints. */
@@ -241,14 +241,16 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
             {mobileNav.back.label}
           </Link>
         ) : (
-          <Link prefetch={false} href="/" className="site-brand" aria-label={t('home')}>
-            {logoPath ? (
-              <Image src={logoPath} alt="Arkpedia" width={24} height={24} className="site-brand-mark-img" />
-            ) : (
-              <span className="site-brand-mark">A</span>
-            )}
-            <span className="site-brand-text">ARKPEDIA</span>
-          </Link>
+          <ArkpediaEditionSwitch>
+            <Link prefetch={false} href="/" className="site-brand" aria-label={t('home')}>
+              {logoPath ? (
+                <Image src={logoPath} alt="Arkpedia" width={24} height={24} className="site-brand-mark-img" />
+              ) : (
+                <span className="site-brand-mark">A</span>
+              )}
+              <span className="site-brand-text">ARKPEDIA</span>
+            </Link>
+          </ArkpediaEditionSwitch>
         )}
         {/* The same clock either way. The override bar carried the countdown alone
             for a while, on the grounds that a reader mid-run wants the time left and
@@ -273,7 +275,7 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
       >
         <div className="mobile-nav-drawer-header">
           <ArkpediaEditionSwitch place="drawer">
-            <Link prefetch={false} href="/" className="site-brand" onClick={() => setOpen(false)}>
+            <Link prefetch={false} href="/" className="site-brand" aria-label={t('home')} onClick={() => setOpen(false)}>
               {logoPath ? (
                 <Image src={logoPath} alt="Arkpedia" width={24} height={24} className="site-brand-mark-img" />
               ) : (

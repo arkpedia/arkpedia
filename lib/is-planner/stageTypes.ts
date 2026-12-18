@@ -1,0 +1,67 @@
+export interface EnemyStats {
+  hp: number | null;
+  atk: number | null;
+  def: number | null;
+  res: number | null;
+  attack_interval: number | null;
+  move_speed: number | null;
+  weight: number | null;
+  aspd: number | null;
+  physicalTaken: number;
+  artsTaken: number;
+}
+
+export interface StageEnemy {
+  id: string;
+  name: string;
+  slug?: string;
+  icon?: string;
+  rank: string;
+  count: number;
+  /** A conditional count describes one option, never a guaranteed contribution. */
+  condition?: string;
+  gate?: string;
+  base: EnemyStats;
+  level: number;
+  form?: 'normal' | 'emergency';
+}
+
+export interface StageRune {
+  mode: 'all' | 'emergency' | 'normal';
+  type: 'mul' | 'add';
+  targets?: string[];
+  values: Partial<Record<keyof EnemyStats, number>>;
+}
+export interface Variant {
+  slug: string;
+  label: string;
+  render?: string;
+  description?: string;
+  emergency?: string;
+  emergencyRender?: string;
+  enemies: StageEnemy[];
+  runes?: StageRune[];
+  replacements?: Partial<Record<'normal' | 'emergency', Record<string, string>>>;
+  enabledGroups?: Partial<Record<'normal' | 'emergency', string[]>>;
+}
+
+export interface Stage {
+  id: string;
+  name: string;
+  kind: string;
+  floors: string[];
+  variants: Variant[];
+}
+export interface Difficulty {
+  level: number;
+  name: string;
+  effects: string[];
+  hpPerFloor: number;
+  atkPerFloor: number;
+}
+export interface StageBook {
+  season: number;
+  stages: Stage[];
+  difficulties: Difficulty[];
+  floors: string[];
+}

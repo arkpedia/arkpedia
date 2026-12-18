@@ -1,3 +1,5 @@
+import { usePageVisibility } from '@/lib/page-visibility/usePageVisibility';
+import { stageHref } from '@/lib/stages/stageLinks';
 import { useContentUrl } from '@/lib/content/context';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
@@ -57,6 +59,7 @@ function year(release: string | null): string {
  * arrived, lists the stages that match underneath.
  */
 export default function StageModeBrowser({ cards, counts, now }: Props) {
+  const isListed = usePageVisibility().includes('is');
   const contentName = useOfficialContentNames();
   const words = useStageText();
   const { t } = words;
@@ -234,7 +237,7 @@ export default function StageModeBrowser({ cards, counts, now }: Props) {
           </div>
           <div className="stage-rows">
             {stageHits.slice(0, STAGE_HITS).map((s) => (
-              <Link prefetch={false} key={s.slug} href={`/stages/browse?s=${encodeURIComponent(s.slug)}`} className="stage-row">
+              <Link prefetch={false} key={s.slug} href={stageHref(s.slug, isListed)} className="stage-row">
                 <span className="stage-row-ident">
                   <span className="stage-row-code">
                     {s.code || s.slug}

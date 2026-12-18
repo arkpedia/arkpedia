@@ -4,12 +4,13 @@ export type OwnedOperatorChoices=Record<string,string[]>;
 type StoredOwnership=Record<string,string[]|{operators:string[];bannerOwned:boolean}>;
 
 export function skippedOperators(banner:PollBanner,choices:Record<string,Want>|undefined):string[]{
-  return banner.artwork?[]:banner.operators.filter(name=>choices?.[name]===0&&!banner.returningOperators?.includes(name));
+  return banner.artwork?[]:banner.operators.filter(name=>choices?.[name]===0);
 }
 
-function skippedFeaturedOperators(banner:PollBanner,choices:Record<string,Want>|undefined):string[]{
+/** Returning limiteds have their own answers, but never determine ownership of a whole banner. */
+export function skippedFeaturedOperators(banner:PollBanner,choices:Record<string,Want>|undefined):string[]{
   if(banner.artwork||bannerChoice(choices,banner)!=='skip')return [];
-  return skippedOperators(banner,choices);
+  return skippedOperators(banner,choices).filter(name=>!banner.returningOperators?.includes(name));
 }
 
 export function ownedSkipIds(banners:readonly PollBanner[],ballot:Ballot,owned:OwnedPotentials,savedIds:readonly string[]=[]):string[]{
@@ -52,7 +53,7 @@ export function parseOperatorOwnership(value:unknown,banners:readonly PollBanner
   return Object.fromEntries(Object.entries(value).flatMap(([id,raw])=>{
     const banner=catalogue.get(id);
     const eligible=banner?skippedOperators(banner,ballot[id]):[];
-    if(!banner||!Array.isArray(raw)||raw.length>eligible.length||raw.some(name=>typeof name!=='string'||!eligible.includes(name)))throw Error('Only skipped featured operators can be marked Owned.');
+    if(!banner||!Array.isArray(raw)||raw.length>eligible.length||raw.some(name=>typeof name!=='string'||!eligible.includes(name)))throw Error('Only skipped operators can be marked Owned.');
     const operators=eligible.filter(name=>raw.includes(name));
     return operators.length?[[id,{operators,bannerOwned:ownedBannerIds([banner],ballot,{[id]:operators}).length>0}]]:[];
   }));

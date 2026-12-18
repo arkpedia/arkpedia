@@ -39,7 +39,14 @@ export function resolveEntrance(definition: EntranceDefinition | null, server: s
     const hour = serverCalendarTime(new Date(now), server).getUTCHours();
     index = hour >= dayNight.dayStart && hour < dayNight.nightStart ? 0 : 1;
   }
-  const { suffix, musicCid } = variants[index];
+  return entranceChoice(definition, index);
+}
+
+/** Manual playback selects one exact pair and never advances through other choices. */
+export function entranceChoice(definition: EntranceDefinition, index: number): EventEntrance {
+  const selected = definition.variants?.[index];
+  if (!selected) return definition;
+  const { suffix, musicCid } = selected;
   const folder = suffix.startsWith('/') ? suffix : [definition.folder, suffix].filter(Boolean).join('/');
   return { ...definition, folder, variant: suffix, musicCid };
 }

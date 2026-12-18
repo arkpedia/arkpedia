@@ -171,7 +171,11 @@
         "时间啊，向前！"
       ],
       "rerun": false,
-      "folder": "event-transitions/players/cn/act55side/247e46c2cbd0"
+      "folder": "event-transitions/players/cn/act55side/247e46c2cbd0",
+      "variants": [
+        { "suffix": "", "musicCid": "232216" },
+        { "suffix": "/event-preview/entrances/act55side-kv2", "musicCid": "125025" }
+      ]
     },
     {
       "id": "act56side",
@@ -350,6 +354,7 @@
       "id": "act1mainss",
       "server": "en",
       "title": "Absolved Will Be the Seekers",
+      "musicCid": "306805",
       "rerun": false,
       "folder": "event-transitions/players/cn/act1mainss/bfefa9abcbc7"
     },
@@ -407,14 +412,23 @@
       "server": "en",
       "title": "Dissociative Recombination",
       "rerun": false,
-      "folder": "event-transitions/players/en/act2mainss/9b246f9a171f"
+      "folder": "event-transitions/players/en/act2mainss/9b246f9a171f",
+      "variants": [
+        { "suffix": "", "musicCid": "048788" },
+        { "suffix": "/event-preview/entrances/act2mainss-2", "musicCid": "048788" },
+        { "suffix": "/event-preview/entrances/act2mainss-3", "musicCid": "048788" }
+      ]
     },
     {
       "id": "act25sre",
       "server": "en",
       "title": "Lone Trail",
       "rerun": true,
-      "folder": "event-transitions/players/cn/act25sre/6898bb67cef1"
+      "folder": "event-transitions/players/cn/act25sre/6898bb67cef1",
+      "variants": [
+        { "suffix": "", "musicCid": "125074" },
+        { "suffix": "/event-preview/entrances/act25sre-02", "musicCid": "125074" }
+      ]
     },
     {
       "id": "act27sre",
@@ -470,7 +484,12 @@
       "server": "en",
       "title": "Abnormal Spectrum",
       "rerun": false,
-      "folder": "event-transitions/players/en/act3mainss/3a8a20333988"
+      "folder": "event-transitions/players/en/act3mainss/3a8a20333988",
+      "variants": [
+        { "suffix": "", "musicCid": "514511" },
+        { "suffix": "/event-preview/entrances/act3mainss-2", "musicCid": "514511" },
+        { "suffix": "/event-preview/entrances/act3mainss-3", "musicCid": "514511" }
+      ]
     },
     {
       "id": "act4mainss",
@@ -478,7 +497,13 @@
       "title": "Critical Phase Transition",
       "rerun": false,
       "lobbyMusicDuringEntrance": { "cid": "779451", "offset": 1.1 },
-      "folder": "event-transitions/players/en/act4mainss/ca4e7d5efc43"
+      "folder": "event-transitions/players/en/act4mainss/ca4e7d5efc43",
+      "variants": [
+        { "suffix": "", "musicCid": "779451" },
+        { "suffix": "/event-preview/entrances/act4mainss-02", "musicCid": "779451" },
+        { "suffix": "/event-preview/entrances/act4mainss-03", "musicCid": "779451" },
+        { "suffix": "/event-preview/entrances/act4mainss-04", "musicCid": "779451" }
+      ]
     }
   ]
 }

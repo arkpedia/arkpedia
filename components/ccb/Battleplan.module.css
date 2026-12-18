@@ -325,9 +325,9 @@
     border-top: 1px solid var(--line-soft);
     padding-top: 2px;
   }
+  .squadAnchor, .sectionAnchor, .stageBand, .stageAnchor { scroll-margin-top: calc(var(--nav-h, 60px) + var(--control-h) * 2 + 48px); }
 }
 @media (max-width: 720px) {
-  .squadAnchor, .sectionAnchor, .stageBand, .stageAnchor { scroll-margin-top: calc(var(--nav-h, 60px) + var(--control-h) * 2 + 28px); }
   .workspaceBar { padding-inline: 8px; }
   .sectionLink { padding: 0 8px; font-size: 12px; }
   .workspaceActions { gap: 4px; }

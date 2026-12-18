@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { managedPages, publicPageVisibility, type PageVisibilitySetting } from '../../lib/page-visibility/settings';
+import { defaultPageVisibility, managedPages, publicPageVisibility, type PageVisibilitySetting } from '../../lib/page-visibility/settings';
 import { defaultNavigation, type NavigationSettings } from '../../lib/nav/navigationSettings';
-import { adminNotices } from './admin-shell';
+import { adminNotices, pushAdmin } from './admin-shell';
 import { setTheme } from './overlay-checks';
 
 const { href, title } = managedPages.ccb;
@@ -210,4 +210,57 @@ for (const theme of ['dark', 'light'] as const) test(`Admin navigation updates t
   const guides = page.getByRole('button', { name: 'Guides', exact: true });
   if (await guides.getAttribute('aria-expanded') !== 'true') await guides.click();
   await expect(page.getByRole('link', { name: 'Operator index', exact: true })).toHaveAttribute('href', '/operators');
+});
+
+for (const theme of ['dark', 'light'] as const) test(`Admin can activate and hide each game’s planner independently (${theme})`, async ({ page }) => {
+  const settings = new Map<string, PageVisibilitySetting>([
+    ['is', defaultPageVisibility('is')],
+    ['endfield-operator-build', defaultPageVisibility('endfield-operator-build')],
+  ]);
+  await page.route('**/_next/data/**/dashboard/campaigns.json*', route => route.fulfill({ json: { pageProps: { catalog: null }, __N_SSP: true } }));
+  await page.route('**/api/dashboard/page-visibility', route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: [...settings.values()] });
+    const draft: PageVisibilitySetting = route.request().postDataJSON();
+    expect(draft.revision).toBe(settings.get(draft.id)?.revision);
+    const saved = { ...draft, revision: draft.revision + 1 };
+    settings.set(draft.id, saved);
+    return route.fulfill({ json: saved });
+  });
+  await page.addInitScript(value => localStorage.setItem('theme', value), theme);
+  const openVisibility = async () => {
+    // The client router must finish hydrating the starting page before it can navigate.
+    const discovery = page.waitForResponse('**/api/page-visibility');
+    await page.goto('/game-modes');
+    await discovery;
+    await pushAdmin(page, '?tab=visibility');
+  };
+  await openVisibility();
+  const games = page.getByRole('group', { name: 'Game', exact: true });
+  const is = page.getByRole('form', { name: managedPages.is.title });
+  const build = page.getByRole('form', { name: managedPages['endfield-operator-build'].title });
+  await expect(is.getByText('Unlisted now')).toBeVisible();
+  await expect(is.getByRole('link')).toHaveCount(0);
+  await is.getByRole('combobox', { name: 'Listing' }).click();
+  await page.getByRole('option', { name: 'Listed', exact: true }).click();
+  await games.getByRole('button', { name: 'Endfield' }).click();
+  await expect(is).toHaveCount(0);
+  await expect(build.getByText('Unlisted now')).toBeVisible();
+  await expect(build.getByRole('link')).toHaveCount(0);
+  await build.getByRole('combobox', { name: 'Listing' }).click();
+  await page.getByRole('option', { name: 'Listed', exact: true }).click();
+  await build.getByRole('button', { name: 'Save visibility' }).click();
+  await expect(build.getByRole('link')).toHaveAttribute('href', 'https://www.arkpedia.net/endfield/operator-build');
+  expect(settings.get('is')?.mode).toBe('unlisted');
+  await games.getByRole('button', { name: 'Arknights' }).click();
+  await is.getByRole('button', { name: 'Save visibility' }).click();
+  await expect(is.getByRole('link')).toHaveAttribute('href', 'https://www.arkpedia.net/game-modes/is');
+  await openVisibility();
+  await games.getByRole('button', { name: 'Endfield' }).click();
+  await expect(build.getByText('Listed now')).toBeVisible();
+  await build.getByRole('combobox', { name: 'Listing' }).click();
+  await page.getByRole('option', { name: 'Unlisted', exact: true }).click();
+  await build.getByRole('button', { name: 'Save visibility' }).click();
+  await expect(build.getByText('Unlisted now')).toBeVisible();
+  expect(settings.get('is')?.mode).toBe('listed');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });

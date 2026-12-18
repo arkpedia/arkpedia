@@ -1,5 +1,4 @@
-import { LATEST_CHANGE } from './latest';
-export { LATEST_CHANGE };
+import type { UpdateAudience } from '@/lib/site-updates/types';
 
 /*
  * What's new on the site (pages/whats-new.tsx), newest first, in the reader's words: what
@@ -16,6 +15,9 @@ export { LATEST_CHANGE };
  *  under it. The page shows the title bold, the detail quieter; scripts/tests/test-changelog.ts
  *  holds both to a length, so the page stays a list to skim, not a wall of text. */
 export interface ChangeItem {
+  /** Historical items default to Arknights. Set 'endfield' or 'both' on individual
+   * items, even when several games shipped in the same release. */
+  edition?: UpdateAudience;
   /** The point in a few words: "Pull History", "Every event reward, not just the store". */
   title: string;
   /** One short sentence of what it means for the reader, when the title needs it. */
@@ -38,11 +40,40 @@ export interface ChangelogEntry {
   fixed?: ChangeItem[];
 }
 
-// When adding a release, move the previous timestamp here and update latest.ts.
+// When adding a release, update only the affected editions in latest.ts.
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    at: LATEST_CHANGE,
+    at: '2026-12-18T11:20:00Z',
     added: [{
+      edition: 'both',
+      title: 'Save tier lists and charts to your profile',
+      detail: 'Name your boards and turn on account sync to open them on another device.',
+      href: '/account',
+    }, {
+      title: 'Event intros and medal sets',
+      detail: 'Replay available intros and see complete medal sets on their in-game backgrounds.',
+      href: '/schedule',
+    }, {
+      edition: 'endfield',
+      title: 'Endfield streams and videos',
+      detail: 'Find live Twitch streams and recent YouTube videos in Community.',
+      href: '/endfield/community',
+    }, {
+      edition: 'endfield',
+      title: 'Each version at a glance',
+      detail: 'Open the version banner to browse new operators, weapons and events.',
+      href: '/endfield',
+    }],
+    changed: [{
+      title: 'More room for banner art',
+      detail: 'Switch banners with thumbnail previews and compare rate-up operators in a compact lineup.',
+      href: '/',
+    }],
+  },
+  {
+    at: '2026-12-17T21:30:00Z',
+    added: [{
+      edition: 'endfield',
       title: 'Arkpedia Endfield is here',
       detail: 'Its operators, weapons, calendar, news and archive now open on this site, with your song still playing.',
       href: '/endfield',
@@ -51,6 +82,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     at: '2026-12-17T19:22:50Z',
     added: [{
+      edition: 'both',
       title: 'Music overlays and controls for OBS',
       detail: 'Open Stream overlay in the player’s ⋯ menu to choose a layout or play music directly in OBS with a control dock.',
       href: '/music',
@@ -59,6 +91,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     at: '2026-12-17T16:00:00Z',
     added: [{
+      edition: 'endfield',
       title: 'Endfield gacha simulator',
       detail: 'Pull on the open Endfield banners and weapon issues with the real rates, guarantees, free tens and rewards.',
       href: '/endfield/gacha-simulator',
@@ -67,15 +100,19 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     at: '2026-12-16T11:25:00Z',
     added: [{
+      edition: 'endfield',
       title: 'Endfield music, tier lists and charts',
       detail: 'The music player and both makers now have Endfield pages of their own, with your song still playing as you move.',
       href: '/endfield/music',
     }, {
+      edition: 'endfield',
       title: 'Endfield banners and event calendar',
       detail: 'The Endfield site shows the open banners with their rate-up operators, and a timeline of every version.',
+      href: '/endfield/calendar',
     }, {
-      title: 'Hop over to Arkpedia Endfield',
-      detail: 'Press Beta beside the Arkpedia name and the Endministrator pops out; press them to switch sites.',
+      edition: 'both',
+      title: 'Switch games from the header',
+      detail: 'Select the game name beside Arkpedia, then follow the Doctor or the Endministrator to switch games.',
     }, {
       title: 'Search from a missing page',
       detail: 'A page that is not found now offers to search for the name in its address.',
@@ -86,6 +123,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       title: 'A footer on every page',
       detail: 'Links to About, Credits, Privacy, Cookies and Arkpedia Endfield now sit at the bottom of each page.',
     }, {
+      edition: 'both',
       title: 'One Sound Archive for both games',
       detail: 'Arknights and Endfield music play here together: pick All, Arknights or Endfield, and bring your Endfield playlists along.',
       href: '/music',
@@ -549,7 +587,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     at: '2026-11-18T12:45:00Z',
     added: [{ title: 'Sponsor banners', detail: 'Banners marked "Ad" help pay for hosting and never cover a page\'s content.', href: '/support' }],
-    changed: [{ title: 'Endfield music setting moved', detail: 'It is now in the Music sidebar, under Playlists.', href: '/music' }],
+    changed: [{ edition: 'endfield', title: 'Endfield music setting moved', detail: 'It is now in the Music sidebar, under Playlists.', href: '/music' }],
   },
   {
     at: '2026-11-18T10:54:00Z',
@@ -1058,8 +1096,8 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     at: '2026-10-22T20:30:00Z',
     added: [
-      { title: 'Arknights: Endfield music', detail: 'Tick Endfield music beside Playlists to add Endfield\'s soundtrack to the player, Library and Discover.', href: '/music/discover' },
-      { title: 'Search "endfield" for its music', detail: 'The site search, Discover and the Library find Endfield\'s albums and songs by the game\'s name.', href: '/search' },
+      { edition: 'endfield', title: 'Arknights: Endfield music', detail: 'Tick Endfield music beside Playlists to add Endfield\'s soundtrack to the player, Library and Discover.', href: '/music/discover' },
+      { edition: 'endfield', title: 'Search "endfield" for its music', detail: 'The site search, Discover and the Library find Endfield\'s albums and songs by the game\'s name.', href: '/music/discover' },
     ],
     fixed: [
       { title: 'Monthly Card and Look Back days tick', detail: 'Recommended Monthly Card and To Look Back on Terra days you claimed in game are ticked after an import.', href: '/free-op' },
@@ -1073,7 +1111,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       { title: 'Welfare operator cards', detail: 'The welfare operators you can still get, from Record Restoration and open events, as picture cards.', href: '/free-op' },
       { title: 'Artists and voice actors, filterable', detail: 'Search, language, rarity, class, faction and Global or CN only, with A–Z groups; one card per person.', href: '/voice-actors' },
       { title: 'Arknights at conventions', detail: 'Global conventions presenting an Arknights guest, such as Namie at AFA Singapore, and fan gatherings.', href: '/community' },
-      { title: 'Endfield offline events', detail: 'Pop-ups, the gamescom asia booth, Round1 and the first-anniversary festivals in Japan and Korea.', href: '/community' },
+      { edition: 'endfield', title: 'Endfield offline events', detail: 'Pop-ups, the gamescom asia booth, Round1 and the first-anniversary festivals in Japan and Korea.' },
       { title: 'Korean collabs and fan contests', detail: 'Banolim Pizza, animate cafe and the official fan contests and social events in Korea.', href: '/community' },
     ],
     fixed: [

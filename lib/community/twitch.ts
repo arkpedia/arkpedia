@@ -17,7 +17,7 @@ let cachedToken: { token: string; expiresAt: number } | null = null;
 
 // Category IDs change rarely; cache this metadata separately from live results.
 const CATEGORY_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
-let cachedCategory: { name: string; id: string; expiresAt: number } | null = null;
+const categories = new Map<string, { id: string; expiresAt: number }>();
 
 async function getAppAccessToken(clientId: string, clientSecret: string): Promise<string | null> {
   if (cachedToken && cachedToken.expiresAt > Date.now()) {
@@ -37,6 +37,7 @@ async function getAppAccessToken(clientId: string, clientSecret: string): Promis
     });
     if (!res.ok) return null;
     const data = await res.json();
+    if (!data.access_token) return null;
     cachedToken = {
       token: data.access_token,
       expiresAt: Date.now() + (data.expires_in - 60) * 1000, // refresh a minute early
@@ -53,10 +54,21 @@ export async function getLiveTwitchStreams(
   clientId: string | undefined,
   clientSecret: string | undefined
 ): Promise<TwitchStream[]> {
-  if (!clientId || !clientSecret || !categoryName) return [];
+  // Search can still show videos if Twitch is unavailable.
+  return await readLiveTwitchStreams(categoryName, limit, clientId, clientSecret) ?? [];
+}
+
+/** null means the category could not be checked. An empty array is a successful check. */
+export async function readLiveTwitchStreams(
+  categoryName: string,
+  limit: number,
+  clientId: string | undefined,
+  clientSecret: string | undefined
+): Promise<TwitchStream[] | null> {
+  if (!clientId || !clientSecret || !categoryName) return null;
 
   const token = await getAppAccessToken(clientId, clientSecret);
-  if (!token) return [];
+  if (!token) return null;
 
   const headers = {
     'Client-Id': clientId,
@@ -64,7 +76,8 @@ export async function getLiveTwitchStreams(
   };
 
   // Resolve the category/game name only when its cached metadata has expired.
-  let gameId = cachedCategory?.name === categoryName && cachedCategory.expiresAt > Date.now()
+  const cachedCategory = categories.get(categoryName);
+  let gameId = cachedCategory && cachedCategory.expiresAt > Date.now()
     ? cachedCategory.id : null;
   if (!gameId) {
     try {
@@ -74,16 +87,18 @@ export async function getLiveTwitchStreams(
       );
       if (!gameRes.ok) {
         if (gameRes.status === 401) cachedToken = null;
-        return [];
+        return null;
       }
       const gameData = await gameRes.json();
-      gameId = gameData.data?.[0]?.id || null;
-      if (gameId) cachedCategory = { name: categoryName, id: gameId, expiresAt: Date.now() + CATEGORY_CACHE_TTL_MS };
+      const game = gameData.data?.[0];
+      if (game?.name && game.name.toLowerCase() !== categoryName.toLowerCase()) return null;
+      gameId = game?.id || null;
+      if (gameId) categories.set(categoryName, { id: gameId, expiresAt: Date.now() + CATEGORY_CACHE_TTL_MS });
     } catch {
-      return [];
+      return null;
     }
   }
-  if (!gameId) return [];
+  if (!gameId) return null;
 
   const streams: TwitchStream[] = [];
   try {
@@ -93,11 +108,12 @@ export async function getLiveTwitchStreams(
     );
     if (!res.ok) {
       if (res.status === 401) cachedToken = null;
-      return [];
+      return null;
     }
     const data = await res.json();
-    for (const item of data.data || []) {
-      // Never label a different category or a non-live entry as an Arknights stream.
+    if (!Array.isArray(data.data)) return null;
+    for (const item of data.data) {
+      // Never label a different category or a non-live entry as live in this edition.
       if (item.type !== 'live' || item.game_id !== gameId) continue;
       streams.push({
         userLogin: item.user_login,
@@ -111,7 +127,7 @@ export async function getLiveTwitchStreams(
       });
     }
   } catch {
-    /* return whatever we have, likely empty */
+    return null;
   }
 
   return streams;

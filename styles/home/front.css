@@ -367,106 +367,94 @@ button.front-events-dot {
 }
 
 /* Gacha panel */
-/* One panel for a banner whole: its art, the previews that switch it, then its name, its time and
-   its operators. The container is the lineup's, which takes fewer tiles to a row in a narrow one. */
+/* The selector stays above every changing element. The poster takes its own
+   proportions, including the wide Global event banners. */
 .front-gacha-panel { container: featured / inline-size; }
-.front-gacha-main {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.front-gacha-panel:has(.front-gacha-tabs) .front-panel-head { margin-bottom: 10px; }
+/* The preview and its caption form one tab. Keep the five-banner rotation
+   on one row even on a phone. Extra pools wrap above the full-size poster. */
+.front-gacha-panel .front-gacha-tabs[role="tablist"] {
+  --preview-gap: clamp(6px, 1.8cqi, 10px);
+  flex-wrap: wrap;
+  overflow: visible;
+  gap: var(--preview-gap);
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line-soft);
 }
-/* Poster is a <Link>, not a <div> -- needs explicit block display
-   since anchors are inline by default. */
-/* The banners' own proportion, as the events slot's: a headhunting banner is 1024x559. */
+.front-gacha-tabs:has(> [role="tab"]:nth-child(5)) { --columns: 5; }
+.front-gacha-tabs > [role="tab"] {
+  width: min(112px, calc((100% + var(--preview-gap)) / var(--columns, 4) - var(--preview-gap)));
+  flex-direction: column;
+  gap: 5px;
+  padding: 0 0 7px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.front-gacha-preview {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--panel-2);
+}
+.front-gacha-preview > *:first-child { width: 100%; height: 100%; }
+.front-gacha-preview:has(.front-gacha-soon) .front-gacha-empty { padding: 0 2px 16px; }
+.front-gacha-panel .front-gacha-tabs > [role="tab"]:focus-visible { outline-offset: 2px; }
+.front-gacha-preview img { display: block; object-fit: cover; }
+.front-gacha-tabs [aria-selected="true"] .front-gacha-preview { outline: 1px solid var(--teal); outline-offset: 1px; }
+@media (hover: hover) {
+  .front-gacha-tabs [role="tab"]:hover .front-gacha-preview { outline: 1px solid var(--teal); outline-offset: 1px; }
+}
+.front-gacha-choice { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.front-gacha-soon {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 2px 4px;
+  background: var(--scrim-ground);
+  color: var(--scrim-amber);
+  font: 500 10px var(--font-mono);
+}
 .front-gacha-poster-wrap {
   display: block;
   position: relative;
-  width: 100%;
-  aspect-ratio: 1024 / 559;
   border: 1px solid transparent;
   border-radius: var(--radius);
   overflow: hidden;
   background: var(--panel-2);
-  background-clip: padding-box; /* the resting border shows nothing (ui-primitives rule 2) */
+  background-clip: padding-box;
   transition: border-color 0.15s ease;
 }
+.front-gacha-poster-wrap img { display: block; width: 100%; height: auto; }
 @media (hover: hover) {
   .front-gacha-poster-wrap:hover { border-color: var(--teal); }
 }
-/* CN's art is wider than the slot (1000x320): the same picture, blurred, fills the bands above
-   and below it. Under Global's art, which fills the slot, it is never seen. */
-.front-gacha-backdrop { position: absolute; inset: -6%; background: center / cover; filter: blur(14px) brightness(0.55); }
-/* No art yet: .art-placeholder (arkpedia-theme.css) over the whole poster box. */
-.front-gacha-art-placeholder { position: absolute; inset: 0; }
-/* The banner's state: .badge-live and .badge-upcoming (arkpedia-theme.css) draw it; this
-   only places it, over the art's top left corner, as /gacha's sidebar places its LIVE NOW.
-   Out of flow, so the poster is the same box with a badge, without one, and as it changes. */
-.front-gacha-poster-wrap > :is(.badge-live, .badge-upcoming) {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  z-index: 1;
-}
-/* Stacked, always. This was a wrapping space-between row, so where the
-   banner's name fit the countdown sat beside it hard right, and where it did
-   not the countdown dropped to its own line and went left -- the same panel
-   laying out two different ways depending on how long a name happened to be.
-   Column beats truncating the name: this is a narrow sidebar and banner
-   names run long. */
+.front-gacha-art-placeholder { width: 100%; aspect-ratio: 1024 / 328; }
 .front-gacha-info {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
   margin-top: 12px;
 }
-/* The banner's name in the Events caption's voice (.front-events-name). The other banners'
-   names share its cell unseen (generated from data-name, so they are in no one's text), and
-   the caption is always as tall as the longest of them. */
-.front-gacha-caption { display: grid; min-width: 0; }
-.front-gacha-name,
-.front-gacha-name-room {
-  grid-area: 1 / 1;
+.front-gacha-name {
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 18px;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
-.front-gacha-name-room { visibility: hidden; }
-.front-gacha-name-room::before { content: attr(data-name); }
-.front-gacha-thumbs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
+.front-gacha-time { margin-left: auto; }
+.front-gacha-narrow { display: none; }
+@container featured (max-width: 450px) {
+  .front-gacha-preview { aspect-ratio: 3 / 2; }
+  .front-gacha-wide { display: none; }
+  .front-gacha-narrow { display: inline; }
 }
-.front-gacha-thumb {
-  position: relative;
-  /* Four previews fill a row, the desktop column's too. */
-  width: min(112px, calc((100% - 18px) / 4));
-  height: 64px;
-  border-radius: var(--radius-control);
-  overflow: hidden;
-  border: 1px solid transparent;
-  background: var(--panel-2);
-  background-clip: padding-box; /* the resting border shows nothing (ui-primitives rule 2) */
-  cursor: pointer;
-  padding: 0;
-}
-/* Five to a row from five banners, so that rotation stays on one, down to a 390px phone; never
-   under 56px, where the "in 14d" badge would be cut. */
-.front-gacha-thumbs:has(> :nth-child(5)) > .front-gacha-thumb { width: clamp(min(56px, 100%), calc((100% - 24px) / 5), 112px); }
-@media (hover: hover) {
-  .front-gacha-thumb:hover { border-color: var(--teal); }
-}
-.front-gacha-thumb.active { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); }
-/* The thumbnail's state, placed as the poster's is but in its bottom left corner:
-   the artwork keeps its size as the state changes. */
-.front-gacha-thumb > :is(.badge-live, .badge-upcoming) {
-  position: absolute;
-  left: 3px;
-  bottom: 3px;
+@container featured (max-width: 370px) {
+  .front-gacha-time { width: 100%; margin-left: 0; }
 }
 
 /* Materials panel (generic, reused elsewhere) */
@@ -507,18 +495,11 @@ button.front-events-dot {
   left: 6px;
 }
 
-/* The selected banner's rate-up operators, as portrait tiles at the foot of its panel. The
-   count is the banner's, not a design constant (an upcoming pool lists three, Joint Operation
-   ten, Orienteering twelve), so the lineup has one height and every lineup fills it with tall
-   portraits, the 6★ ones first and larger: up to six in one row, more with each rarity in rows
-   of its own. A pick moves nothing. */
-.front-featured-lineup { display: flex; flex-direction: column; margin-top: 10px; }
-/* A line between the banner and who is in it. */
-.front-gacha-info:has(+ .front-featured-lineup) { padding-bottom: 10px; border-bottom: 1px solid var(--line-soft); }
-.front-featured-lineup[data-listed] { height: 332px; }
-.front-featured-lineup[data-returning] { height: 428px; }
-/* The note that stands in for a lineup, in the middle of the room the lineups take. */
-.front-featured-note { margin: auto; text-align: center; }
+.front-featured-lineup {
+  --portrait-width: clamp(100px, 24cqi, 110px);
+  margin: 14px 0 4px;
+}
+.front-featured-note { margin: 0; }
 .front-featured-ops {
   --gap: 6px;
   flex: 1;
@@ -533,6 +514,7 @@ button.front-events-dot {
   display: flex;
   flex-wrap: wrap;
   align-content: stretch;
+  justify-content: center;
   gap: var(--gap);
   min-width: 0;
   min-height: 0;
@@ -563,21 +545,36 @@ button.front-events-dot {
   .front-featured-op { --share: var(--row-narrow); }
   .front-featured-rarity { flex-grow: calc(var(--rows-narrow) * var(--big)); }
 }
-/* Up to six stand in one row, the first rarity's a third wider: two or three to a row would
-   be squares. A narrow panel has no width for five, so there each rarity keeps its own rows,
-   in a taller lineup. */
-.front-featured-ops:not([data-rows]) { flex-direction: row; justify-content: center; }
-.front-featured-ops:not([data-rows]) > .front-featured-rarity { flex: calc(var(--count) * (1 + (var(--big) - 1) * 0.7)) 1 0; max-width: calc(var(--count) * 200px); }
-@container featured (max-width: 420px) {
-  .front-featured-lineup[data-listed] { height: 470px; }
-  .front-featured-lineup[data-returning] { height: 566px; }
-  .front-featured-ops:not([data-rows], [data-short]) { flex-direction: column; }
-  .front-featured-ops:not([data-rows], [data-short]) > .front-featured-rarity { flex: calc(var(--rows-narrow) * var(--big)) 1 0; max-width: none; }
+/* At the usual column width Joint Operation has four 110×196 portraits
+   above six 71×130 ones. Keep that shape even with a single rate-up. */
+.front-featured-ops:not([data-rows]) {
+  flex: none;
+  flex-direction: row;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 10px;
 }
-/* A tablet's whole width: taller with it, or two rows of wide tiles would be squares. */
-@container featured (min-width: 600px) {
-  .front-featured-lineup[data-listed] { height: 440px; }
-  .front-featured-lineup[data-returning] { height: 536px; }
+.front-featured-ops:not([data-rows]) > .front-featured-rarity {
+  --tile: max(var(--secondary, 74px), calc(var(--portrait-width) * var(--big) / 1.5));
+  flex: calc(var(--count) * (1 + (var(--big) - 1) * 0.7)) 1 0;
+  max-width: calc(var(--count) * var(--tile) + (var(--count) - 1) * var(--gap));
+}
+.front-featured-ops:not([data-rows]) .front-featured-op { aspect-ratio: 5 / 9; }
+.front-featured-ops[data-short] { --secondary: 82px; --gap: clamp(8px, 5cqi, 24px); gap: var(--gap); }
+.front-returning-ops .front-featured-ops { --portrait-width: 78px; --secondary: 78px; }
+.front-featured-ops[data-rows] { max-width: 460px; margin: auto; height: 332px; }
+@container featured (max-width: 420px) {
+  .front-featured-ops[data-rows] { height: 364px; }
+  /* Five or six: keep the first rarity together. A third tier can share the second row. */
+  .front-featured-ops:not([data-rows], [data-short]) { flex-wrap: wrap; gap: 8px; }
+  .front-featured-ops:not([data-rows], [data-short]) > .front-featured-rarity:first-child { flex: 0 0 100%; max-width: none; }
+  .front-featured-ops:not([data-rows], [data-short]) .front-featured-op { max-width: var(--tile); }
+  .front-featured-ops[data-rows]:not([data-icons]) { max-width: 330px; }
+  /* Cap whole groups, so a six-card row stays three plus three. */
+  .front-featured-ops[data-rows]:not([data-icons]) .front-featured-rarity {
+    align-self: center;
+    width: min(100%, calc(76px * var(--count) / var(--rows-narrow)));
+  }
 }
 /* Community fader panel (right column, under Featured Operators) */
 .front-community-fade-wrap {
@@ -754,14 +751,11 @@ button.front-events-dot {
 .front-returning-ops { display: flex; flex-direction: column; flex: none; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
 .front-returning-ops h3 { margin: 0 0 2px; }
 .front-returning-note { margin: 0 0 6px; font-size: 11px; line-height: 1.4; }
-/* Tall enough for a whole face over a name of two lines. */
-.front-returning-ops .front-featured-ops { flex: none; height: 140px; }
 
 /* Picture cards carry no resting frame: the art already says they can be clicked
    (maintainer, 2026-09-26). Hover draws the teal edge above; keyboard focus does too. */
 .front-events-main:focus-visible, .front-events-main:focus-within,
 .front-gacha-poster-wrap:focus-visible, .front-gacha-poster-wrap:focus-within,
-.front-gacha-thumb:focus-visible,
 .front-community-item:focus-visible { border-color: var(--teal); }
 
 .front-broadcast-regions {

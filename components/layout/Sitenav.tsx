@@ -98,7 +98,7 @@ export default function SiteNav({ mobileNav }: { mobileNav?: MobileNavOverride }
   }, [router.events]);
 
   // A dot on What's new, and on the menu holding it, until the latest entry has been read.
-  const changelogUnseen = useChangelogUnseen();
+  const changelogUnseen = useChangelogUnseen('arknights');
   const search = useSiteSearchControl();
   const renderLink = (link: NavLink, className: string, iconOnly = false) => (
     <Link
@@ -119,7 +119,7 @@ export default function SiteNav({ mobileNav }: { mobileNav?: MobileNavOverride }
       <nav ref={navRef} className="site-nav">
         <div className="site-nav-inner">
           <ArkpediaEditionSwitch>
-            <Link prefetch={false} href="/" className="site-brand">
+            <Link prefetch={false} href="/" className="site-brand" aria-label={t('home')}>
               {getEssentialIconPath('Arkpedia') ? (
                 <Image src={getEssentialIconPath('Arkpedia')!} alt="Arkpedia" width={26} height={26} className="site-brand-mark-img" />
               ) : (
@@ -145,7 +145,6 @@ export default function SiteNav({ mobileNav }: { mobileNav?: MobileNavOverride }
                     aria-expanded={open}
                     onClick={() => setOpenMenu(open ? null : group.id)}
                   >
-                    {group.icon && <span className="site-nav-icon" aria-hidden="true">{ICONS[group.icon]}</span>}
                     <span className="site-nav-menu-label" title={label}>{label}</span>
                     <span className="nav-menu-indicator" aria-hidden="true">
                     {changelogUnseen && group.items.some((l) => l.href === "/whats-new") ? <span className="nav-new-dot" /> : <svg className="site-nav-chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" width="11" height="11" aria-hidden="true">

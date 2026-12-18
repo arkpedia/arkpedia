@@ -57,6 +57,20 @@ export const WORLD_TEXT = defineText('world', 'World', {
   'live.unavailable': 'Live feed unavailable',
   'twitchPage.browse': 'Browse Arknights on Twitch',
 
+  // Endfield community.
+  'endfield.title': 'Community',
+  'endfield.eyebrow': 'Endfield // Creators',
+  'endfield.description': 'Watch live Arknights: Endfield streams on Twitch and find recent YouTube videos from Endfield creators.',
+  'endfield.twitch': 'Browse Twitch',
+  'endfield.videos': 'YouTube videos',
+  'endfield.creator': 'Creator',
+  'endfield.all': 'All creators',
+  'endfield.browse': 'Search YouTube',
+  'endfield.loading': 'Checking for new videos…',
+  'endfield.unavailable': 'YouTube videos are unavailable right now.',
+  'endfield.empty': 'No recent Endfield videos.',
+  'endfield.noResults': 'No matching videos or creators.',
+
   // /world/youtube-live.
   'youtubeLive.title': 'Live on YouTube',
   'youtubeLive.description': 'Arknights streams live on YouTube right now.',

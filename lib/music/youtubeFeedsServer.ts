@@ -1,5 +1,5 @@
 // Server-only: it reads the filesystem when ARKPEDIA_YOUTUBE_FEED_FIXTURE is set. Import it
-// from getStaticProps and finalize only (the community pages and the home page), never from
+// from page builders, server feeds or the discovery archive refresh, never from
 // anything mounted client-side: lib/music/youtube.ts is the module the browser shares.
 import { readFileSync } from 'fs';
 import { parseChannelFeed, type YouTubeVideo } from './youtube';
@@ -31,30 +31,35 @@ function fixtureFeed(document: string, channelId: string): string {
 
 const fetchChannelFeed = createChannelFeedReader();
 
-export async function getLatestVideos(
-  channels: { id: string; label: string }[],
-  perChannelLimit: number,
-  context?: Pick<GetStaticPropsContext, 'revalidateReason'>,
-): Promise<YouTubeVideo[]> {
+/** Keep results paired with their channel IDs for consumers that archive by creator. */
+export async function channelUploads(channels: { id: string; label: string }[], perChannelLimit: number) {
   const fixturePath = process.env[FIXTURE_ENV];
   // Read outside the per-channel catch below: a fixture that is set and cannot be read is a
   // broken test build, and must not quietly render "No videos found" like a dead feed.
   const fixture = fixturePath ? readFileSync(fixturePath, 'utf8') : null;
   const bucket = fixture === null ? workerContext()?.bucket ?? null : null;
-  const results = await Promise.all(
+  return Promise.all(
     channels.map((c) =>
       (fixture !== null ? Promise.resolve(parseChannelFeed(fixtureFeed(fixture, c.id), c.label)) : fetchChannelFeed(c.id, c.label, bucket))
         .then((videos) => videos.slice(0, perChannelLimit))
         .catch(() => [])
     )
   );
-  const merged = results.flat();
-  if (fixture !== null && merged.length === 0) {
+}
+
+export async function getLatestVideos(
+  channels: { id: string; label: string }[],
+  perChannelLimit: number,
+  context?: Pick<GetStaticPropsContext, 'revalidateReason'>,
+): Promise<YouTubeVideo[]> {
+  const fixturePath = process.env[FIXTURE_ENV];
+  const merged = (await channelUploads(channels, perChannelLimit)).flat();
+  if (fixturePath && merged.length === 0) {
     throw new Error(`${FIXTURE_ENV}=${fixturePath} holds no entry for any channel in lib/music/youtubeConfig.ts`);
   }
   // ISR keeps the previous valid page on a total outage, rather than publishing
   // "No videos" over it. Warm/cold Worker instances also have the R2 fallback above.
-  if (fixture === null && channels.length && !merged.length) {
+  if (!fixturePath && channels.length && !merged.length) {
     // A clean build has neither the previous ISR page nor the Worker's R2 feed
     // snapshots. The upload pages already merge the verified published archive;
     // let them build from it, without treating archived uploads as live streams.

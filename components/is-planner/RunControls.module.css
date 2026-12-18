@@ -1,0 +1,56 @@
+/* Only the option list scrolls. The search and current selection stay within
+   reach even after a long query leaves one match. */
+.picker > div {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: min(76dvh, 740px);
+  min-height: 0;
+  padding-block: 8px var(--card-inset);
+}
+.picker .tabs[role=tablist] {
+  flex: none;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  overflow: visible;
+  border-block-end: 1px solid var(--line);
+}
+.picker .tabs > button { min-height: var(--control-h); }
+.panel:not([hidden]) { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.panel { flex: 1; }
+.help { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text); }
+.tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tools :global(.search-input-wrap) { flex: 1 0 min(250px, 100%); }
+.tools :global(.btn)[aria-pressed=true] { color: var(--teal); background: var(--teal-dim); border-color: var(--teal); }
+.results {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  align-content: start;
+  min-height: 0;
+  padding: 3px;
+  margin: -3px;
+}
+.results .choice { background-clip: padding-box; }
+.heading { display: flex; gap: 4px 10px; align-items: baseline; flex-wrap: wrap; }
+.heading .status { margin-inline-start: auto; font-size: 11px; font-weight: 500; color: var(--text-dim); }
+.locked:disabled, .locked:disabled:hover {
+  background: var(--well);
+  border-color: transparent;
+  color: var(--text-dim);
+  cursor: not-allowed;
+  opacity: 1;
+}
+.locked > small { color: var(--amber); font-size: 12px; }
+@media (max-width: 720px) {
+  .picker > div { height: 80dvh; }
+  .picker .tabs[role=tablist] { column-gap: 12px; row-gap: 0; }
+  .picker .tabs > button { letter-spacing: .03em; font-size: 12px; gap: 4px; }
+  .tools :global(.btn) { padding-inline: 8px; font-size: 12px; }
+}
+@media (max-height: 570px) {
+  .panel:not([hidden]) { flex: none; }
+  .results { overflow: visible; }
+}
+
+.results .choice > span > span { flex: 1; }

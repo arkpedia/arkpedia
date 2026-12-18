@@ -1,5 +1,5 @@
 import { useLiveCampaigns } from '@/lib/sponsors/useLiveCampaigns';
-import { PageDiscoveryProvider } from '@/lib/page-visibility/usePageVisibility';
+import { PageDiscoveryProvider } from '@/lib/page-visibility/PageDiscoveryProvider';
 import { ContentContext, ContentTablesContext } from '@/lib/content/context';
 import { SITE_DESCRIPTION, SITE_NAME } from '@/lib/seo/site';
 import { contentUrl } from '@/lib/content/urls';
@@ -93,6 +93,7 @@ import { PageEditionContext } from '@/lib/edition/pageEdition';
 import { musicPage, pageEdition } from '@/lib/edition/routes';
 import SiteNav from '@/components/layout/Sitenav';
 import AccountActions from '@/components/account/AccountActions';
+import ProfileMenu, { AccountSettingsItems } from '@/components/layout/ProfileMenu';
 import EventEntranceProvider from '@/components/events/EventEntranceProvider';
 import SharingProvider from '@/lib/community/SharingProvider';
 import MusicOverlayProvider from '@/components/music/MusicOverlayProvider';
@@ -262,7 +263,7 @@ function SiteApp({ Component, pageProps }: AppProps) {
           rendered output. It is part of the server render, so the bar is right on the
           first paint; a body class set from an effect would have flashed the wrong one.
           Pages that set nothing get undefined and the bar they always had. */}
-      {!hideSiteChrome && (edition === 'endfield' ? <EndfieldNavigation /> : <SiteNav mobileNav={(Component as PageWithMobileNav).mobileNav} />)}
+      {!hideSiteChrome && (edition === 'endfield' ? <EndfieldNavigation profileMenu={<ProfileMenu />} accountSettings={<AccountSettingsItems />} /> : <SiteNav mobileNav={(Component as PageWithMobileNav).mobileNav} />)}
       {!hideSiteChrome && <ReplayDownloadBar />}
       <PageContent siteChrome={!hideSiteChrome}>
         {/* Both editions' addresses of a shared page are one component, so the key parts them: what
@@ -272,7 +273,7 @@ function SiteApp({ Component, pageProps }: AppProps) {
       {/* The full player pages end at the player; every other page ends in the footer. */}
       {!hideSiteChrome && !isDashboardRoute && musicPage(router.pathname) === null && (edition === 'endfield' ? <EndfieldFooter /> : <ArkpediaFooter />)}
       {!hideSiteChrome && <MusicPlayer />}
-      {!hideSiteChrome && !isDashboardRoute && edition === 'arknights' && <MajorUpdateNotice pathname={router.pathname} />}
+      {!hideSiteChrome && !isDashboardRoute && <MajorUpdateNotice key={edition} pathname={router.pathname} />}
       {!hideSiteChrome && !isDashboardRoute && <TranslationTools path={router.pathname} />}
       {!isDashboardRoute && <ExternalMediaPrompt />}
       {!isDashboardRoute && <StatisticsPrompt />}

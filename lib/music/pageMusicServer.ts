@@ -12,8 +12,10 @@ export function automaticPageMusic(file?: string): EventMusic[] {
 
 export function pageMusicTable(records: EventMusic[] = [...EVENT_MUSIC, ...EVENT_EXPANSION, ...automaticPageMusic()], recordings: PageRecording[] = readPageMusicSource().recordings ?? []): PageMusicTable {
   const events = records.flatMap(event => {
-    const lobby = event.tracks.find(track => track.role === 'lobby');
-    return lobby ? [{ names: event.names, cid: lobby.id }] : [];
+    const lobbies = event.tracks.filter(track => track.role === 'lobby');
+    if (!lobbies.length) return [];
+    const choices = lobbies.map(track => ({ cid: track.id, variant: track.variant ?? '' }));
+    return [{ names: event.names, cid: lobbies[0].id, ...(choices.length > 1 ? { choices } : {}) }];
   });
   return [...events,
     ...CC_MUSIC.map(cc => ({

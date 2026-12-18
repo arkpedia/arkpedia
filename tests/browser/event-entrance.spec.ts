@@ -663,3 +663,31 @@ test('Ato uses a single intro and lobby pair per visit, including after skipping
     await expect(page).toHaveURL(/\/schedule\?past=1$/);
   }
 });
+
+test('Vremya manual replay changes the lobby and artwork in place and restores focus', async ({ page, isMobile }) => {
+  test.setTimeout(60_000);
+  await stubYouTube(page, 'allow', { dataSaver: false });
+  const siren = await stubMonsterSiren(page);
+  await page.addInitScript(() => localStorage.setItem('arkpedia:settings', JSON.stringify({ version: 3, values: { eventMusic: true } })));
+  await media(page);
+  await page.route('**/event-preview/entrances/act55side-kv2/scene.json', route => route.fulfill({ json: { ...scene, sound: null } }));
+  await page.route('**/music-catalogue.json', route => route.fulfill({ json: { songs: [
+    { cid: '232216', title: 'Fire' }, { cid: '125025', title: 'Snow' },
+  ] } }));
+  await page.goto('/events/' + encodeURIComponent("[Side Story – Celebration] Vremya, v Put'!"));
+  const initialUrl = page.url();
+  const trigger = page.locator('.event-detail-nav').getByRole('button', { name: 'Watch intro' });
+  await trigger.click();
+  await expect(page.getByRole('button', { name: 'Fire', exact: true })).toHaveAttribute('aria-current', 'true');
+  const setting = page.locator('.event-intro-list input[type=checkbox]');
+  await expect(setting).toBeChecked();
+  const choice = page.getByRole('button', { name: 'Snow', exact: true });
+  if (isMobile) await choice.tap(); else await choice.press('Enter');
+  await expect(page.locator('dialog.event-entrance[open]')).toHaveAttribute('data-phase', 'playing');
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await expect(page.locator('[data-event-entrance-art="act55side"] img')).toHaveAttribute('src', /act55side-kv2\/menu\.webp$/);
+  await expect.poll(() => siren.files.at(-1)).toContain('/125025');
+  await expect(page).toHaveURL(initialUrl);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

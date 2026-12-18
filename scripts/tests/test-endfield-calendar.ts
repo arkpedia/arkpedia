@@ -1,6 +1,7 @@
+import { activities } from '../../endfield/lib/versions';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bannerFaces, countdown, currentVersion, dayLabel, duringVersion, endText, nextBanner, openBanners, readCalendar, serverDay, span, timeLabel, timeline, type Calendar, type Entry } from '../../endfield/lib/calendar';
+import { artAt, bannerFaces, countdown, currentVersion, dayLabel, duringVersion, endText, nextBanner, officialArt, openBanners, readCalendar, retainCovers, serverDay, span, timeLabel, timeline, wideCover, type Calendar, type Entry } from '../../endfield/lib/calendar';
 import { cleanNews } from '../../endfield/lib/news';
 import { readRecord } from '../../endfield/lib/files';
 import { samePlacements } from '../../lib/sponsors/campaignSchedule';
@@ -90,6 +91,41 @@ test('a record from www is checked before it is drawn', () => {
   assert.deepEqual(cleanNews([post, { ...post, id: '2', url: 'https://example.com/' }, { ...post, id: '3', category: 'x' }, null]).map(p => p.id), ['1']);
 });
 
+test('a shared notice keeps its weapon strip but never repeats the operator poster on an issue', () => {
+  const notice = 'https://endfield.gryphline.com/en-us/news/0733';
+  const cover = 'https://web-static.hg-cdn.com/operator.png';
+  const strip = 'https://web-static.hg-cdn.com/weapon.png';
+  const entries = [
+    entry('operator', '2030-02-12', null, { notice, cover }),
+    entry('duplicate', '2030-02-12', null, { group: 'issue', notice, cover }),
+    entry('weapon', '2030-02-12', null, { group: 'issue', notice, cover: strip, coverWidth: 1650, coverHeight: 300 }),
+  ];
+  const read = readCalendar({ versions: [{ ...two, entries }] })!.versions[0].entries;
+  assert.deepEqual(read.map(e => e.cover), [cover, '', strip]);
+  assert.deepEqual([read[2].coverWidth, read[2].coverHeight, read[2].notice], [1650, 300, notice]);
+  assert.ok(wideCover(read[2]));
+});
+
+test('event and mode covers use their own paths without the Gryphline image resizing query', () => {
+  for (const path of ['/endfield/events/sanity-supply.webp', "/endfield/gamemodes/Carly's Verdant Anthology.webp"]) {
+    assert.equal(artAt(officialArt(path), 640), path);
+  }
+  for (const path of ['/endfield/events/../other.webp', '/endfield/operators/operator.webp', '/endfield/events/other.svg', '//example.com/file.webp']) {
+    assert.equal(officialArt(path), '');
+  }
+});
+
+test('live dates supersede the build, preserving missing pictures only for matching entries', () => {
+  const cover = '/endfield/events/example.webp';
+  const built = { versions: [{ ...two, entries: [{ ...two.entries[0], cover, coverWidth: 1650, coverHeight: 300 }] }] };
+  const live = { versions: [{ ...two, entries: [{ ...two.entries[0], end: null }, two.entries[1]] }] };
+  const [refreshed, another] = retainCovers(live, built)!.versions[0].entries;
+  assert.ok(wideCover(refreshed));
+  assert.deepEqual([refreshed.end, refreshed.cover, another.cover], [null, cover, undefined]);
+  assert.equal(live.versions[0].entries[0].cover, undefined);
+  assert.equal(retainCovers(built, calendar)!.versions[0].entries[0].cover, cover);
+});
+
 const published = readCalendar(readRecord('endfield-events.json'));
 test('every published entry can be placed on its version\'s timeline', { skip: !published && 'Earlier content snapshot' }, () => {
   const ids = published!.versions.flatMap(version => version.entries.map(e => e.id));
@@ -109,4 +145,16 @@ test('an ad is for one site, and Endfield\'s keeps to the places and dates that 
   for (const wrong of [{ edition: 'arknights' }, { placements: ['support'] }, { eventActivityId: 'act1' }]) {
     assert.throws(() => checkSponsorCampaigns({ version: 1, campaigns: [{ ...endfield, ...wrong }] }));
   }
+});
+
+test('version overview prioritizes the server’s upcoming activities and keeps past versions chronological', () => {
+  const schedule = { ...two, entries: [
+    entry('current', '2030-02-10', '2030-02-17', { group: 'event' }),
+    entry('new', '2030-02-13', '2030-02-18', { group: 'gameplay' }),
+    ...two.entries,
+  ] };
+  const atNoon = at('2030-02-13T05:00:00Z');
+  assert.deepEqual(activities(schedule, 'americas', atNoon).map(e => e.id), ['new', 'mode', 'current']);
+  assert.deepEqual(activities(schedule, 'asia', atNoon).map(e => e.id), ['mode', 'current', 'new']);
+  assert.deepEqual(activities(schedule, 'asia', at('2030-04-13T05:00:00Z')).map(e => e.id), ['current', 'new', 'mode']);
 });

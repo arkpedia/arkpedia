@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/router';
 import { ContentImg } from '@/components/content/ContentImage';
 import EnemyRecord from '@/components/enemies/EnemyRecord';
 import BattleplanDialog, { jumpToDialogSection } from './BattleplanDialog';
@@ -56,34 +57,63 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
   const [handbook, setHandbook] = useState<BattleplanEnemy | null>(null);
   const [teamOperators, setTeamOperators] = useState<ReadonlyMap<string, TeamDeployOverride>>(() => new Map());
   const [activeSection, setActiveSection] = useState<string>('ccb-stage');
+  const { asPath } = useRouter();
+  const stage = useRef<HTMLDivElement>(null);
   const squad = useRef<HTMLDivElement>(null);
   const handleTeamDeployChange = useCallback((next: ReadonlyMap<string, TeamDeployOverride>) => {
     setTeamOperators(next);
   }, []);
   useEffect(() => {
-    const target = squad.current;
-    if (window.location.hash !== '#ccb-squad' || !target) return;
+    const hash = window.location.hash;
+    const target = hash === '#ccb-stage' ? stage.current : hash === '#ccb-squad' ? squad.current : null;
+    // A second search on this page reuses the workspace. Keep the squad and each
+    // map's risks while selecting the destination, just as the season picker does.
+    if (!matrixMode) {
+      const next = parseBattleplanUrl(window.location.search, seasons, false, []);
+      setSeason(next.seasonId);
+      setMap(next.mapId);
+      setEnemy(null);
+      setRiskCanvasOpen(false);
+    }
+    if (!target) return;
     target.scrollIntoView();
     target.focus({ preventScroll: true });
     // The stage's map player and the enemies' art arrive above the squad after this jump.
     return holdInView(target);
-  }, []);
+  }, [asPath, seasons, matrixMode]);
   useEffect(() => {
     const ids = matrixMode
       ? ['ccb-battlefields', 'ccb-indicators', 'ccb-stage', 'ccb-enemies', 'ccb-squad', 'ccb-guides']
       : ['ccb-battlefields', 'ccb-stage', 'ccb-enemies', 'ccb-squad', 'ccb-guides'];
     function syncActive() {
-      const offset = 150;
+      // The jump bar wraps on small screens. Follow the anchor's responsive
+      // scroll margin, with one pixel of tolerance for fractional scroll positions.
+      const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
       let current = ids[0];
       for (const id of ids) {
         const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top <= offset) current = id;
+        if (!el) continue;
+        const offset = parseFloat(getComputedStyle(el).scrollMarginTop) + 1;
+        const top = el.getBoundingClientRect().top;
+        if (top <= offset) current = id;
+        // Short sections can share the final scroll position. Honour the link
+        // when the page ends before its visible target reaches the jump bar.
+        if (atEnd && top > offset && top < window.innerHeight && window.location.hash === `#${id}`) {
+          current = id;
+          break;
+        }
       }
       setActiveSection(current);
     }
     syncActive();
     window.addEventListener('scroll', syncActive, { passive: true });
-    return () => window.removeEventListener('scroll', syncActive);
+    window.addEventListener('resize', syncActive);
+    window.addEventListener('hashchange', syncActive);
+    return () => {
+      window.removeEventListener('scroll', syncActive);
+      window.removeEventListener('resize', syncActive);
+      window.removeEventListener('hashchange', syncActive);
+    };
   }, [matrixMode]);
 
   const map = season?.maps.find(row => row.id === mapId) ?? defaultSeasonMap(season);
@@ -299,7 +329,7 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
         onClear={() => updateSelection(() => initial)} />
     </div>}
 
-    <div id="ccb-stage" className={`${styles.stageBand} ${matrixMode || riskCanvasOpen ? styles.fullWidth : ''}`}>
+    <div id="ccb-stage" ref={stage} tabIndex={-1} className={`${styles.stageBand} ${matrixMode || riskCanvasOpen ? styles.fullWidth : ''}`}>
       {!matrixMode && riskCanvasOpen ? (
         <RiskCanvas
           key={identity}

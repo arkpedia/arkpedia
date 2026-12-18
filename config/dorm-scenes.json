@@ -1,6 +1,7 @@
 {
   "note": "Code-owned 3D base dormitory scenes extracted from official game bundles and mirrored via arkpedia-l2d-assets -> R2.",
-  "baseUrl": "https://assets.arkpedia.net/arkpedia/arkpedia-l2d-assets/ffad94f13cd186b925de6c0ce5f35eddfa21df4c/",
+  "baseUrl": "https://assets.arkpedia.net/arkpedia/arkpedia-l2d-assets/848aef4c91ec7e3ec951f34db54062935d2b9a9e/",
+  "stillPreviews": ["furni_set_aphrissaRoom"],
   "themes": [
     "furni_set_Airship",
     "furni_set_Azuredream",
@@ -13,6 +14,7 @@
     "furni_set_TianshiMansion",
     "furni_set_abyssal",
     "furni_set_amuselounge",
+    "furni_set_aphrissaRoom",
     "furni_set_artmuseum",
     "furni_set_bauhaus",
     "furni_set_beach",
@@ -33,6 +35,7 @@
     "furni_set_dreamCastle",
     "furni_set_durin",
     "furni_set_eastern",
+    "furni_set_elite",
     "furni_set_eliteLounge",
     "furni_set_fNearl",
     "furni_set_goldBoat",
@@ -53,6 +56,7 @@
     "furni_set_msVillage",
     "furni_set_nightView",
     "furni_set_odenShop",
+    "furni_set_office",
     "furni_set_penguin",
     "furni_set_perfumer",
     "furni_set_photoStudio",

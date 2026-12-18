@@ -126,6 +126,53 @@ test('Escape closes the panel and returns focus to the button', async ({ page })
   await expect(button).toBeFocused();
 });
 
+test('Escape closes a populated search once, except while composing, and reopens ready to replace', async ({ page }) => {
+  await page.goto('/schedule');
+  const button = page.getByRole('button', { name: 'Search Arkpedia' });
+  const field = page.getByRole('combobox', { name: 'Search Arkpedia' });
+  await button.click();
+  await field.fill('Amiya');
+  await expect(page.getByRole('option').first()).toContainText('Amiya');
+  await field.press('ArrowDown');
+  await expect(field).toHaveAttribute('aria-activedescendant', /-opt-0$/);
+  await field.dispatchEvent('keydown', { key: 'Escape', isComposing: true });
+  await expect(field).toHaveAttribute('aria-expanded', 'true');
+  await field.press('Escape');
+  await expect(button).toBeFocused();
+  await expect(field).toHaveCount(0);
+  await button.click();
+  await expect(field).toHaveValue('Amiya');
+  await page.keyboard.type('Zima');
+  await expect(field).toHaveValue('Zima');
+});
+
+test('Tab cycles through the visible search controls in both directions', async ({ page, isMobile }) => {
+  await page.goto('/schedule');
+  const button = page.getByRole('button', { name: 'Search Arkpedia' });
+  const field = page.getByRole('combobox', { name: 'Search Arkpedia' });
+  const clear = page.getByRole('button', { name: 'Clear search arkpedia' });
+  const cancel = page.getByRole('button', { name: 'Close search' });
+  await button.click();
+  await field.fill('Amiya');
+  const cycle = isMobile ? [field, clear, cancel, field] : [field, clear, field];
+  for (const control of cycle.slice(1)) {
+    await page.keyboard.press('Tab');
+    await expect(control).toBeFocused();
+  }
+  for (const control of cycle.reverse().slice(1)) {
+    await page.keyboard.press('Shift+Tab');
+    await expect(control).toBeFocused();
+  }
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(field).toHaveValue('');
+  await expect(field).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('dialog', { name: 'Search Arkpedia' }).getByRole('link', { name: 'Pull Planner' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(button).toBeFocused();
+});
+
 test('on the phone, the search button opens search and not the menu drawer', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'the phone bar');
   await page.goto('/schedule');
@@ -292,4 +339,26 @@ test('/search offers pages to browse before a query, and a search that finds not
   await expect(page.locator('.site-search-page-count')).toContainText('Nothing found');
   await expect(browse).toHaveCount(0);
   expect(Math.abs(await top() - before)).toBeLessThan(1);
+});
+
+test('operator readings work in the roster and nav search with the catalogue loaded', async ({ page }) => {
+  await page.goto('/operators');
+  const roster = page.locator('input[name="operator-search"]');
+  await expect(roster).toBeVisible();
+  await page.waitForFunction(() => (window as unknown as { next?: { router?: { isReady?: boolean } } }).next?.router?.isReady);
+  await roster.fill('Тексас2');
+  const cards = page.locator('.roster-card');
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toContainText('Texas the Omertosa');
+  await roster.fill('あーみや');
+  await expect(cards.first()).toContainText('Amiya');
+  await page.getByRole('button', { name: 'Search Arkpedia' }).click();
+  const field = page.getByRole('combobox', { name: 'Search Arkpedia' });
+  await field.fill('Млынар');
+  // The roster's debounced URL update must not close the newly opened search.
+  await expect(page).toHaveURL(url => url.searchParams.get('q') === 'あーみや');
+  await expect(page.getByRole('option').first()).toContainText('Młynar');
+  await field.press('ArrowDown');
+  await field.press('Enter');
+  await expect(page).toHaveURL(/\/operators\/M%C5%82ynar(\?|#|$)/);
 });

@@ -28,10 +28,10 @@ export function formatStatValue(value: number | null) {
   return value == null ? '—' : numberFormat.format(value);
 }
 
-export function statChange(original: number | null, modified: number | null) {
+export function statChange(original: number | null, modified: number | null, format = formatStatValue) {
   const difference = modified == null || original == null ? 0 : modified - original;
   if (Math.abs(difference) < 0.00001) return null;
-  return { text: `${difference > 0 ? '+' : ''}${formatStatValue(difference)}`, direction: difference > 0 ? styles.higher : styles.lower };
+  return { text: `${difference > 0 ? '+' : ''}${format(difference)}`, direction: difference > 0 ? styles.higher : styles.lower };
 }
 
 export function StatGlyph({ stat }: { stat: string }) {
@@ -39,18 +39,20 @@ export function StatGlyph({ stat }: { stat: string }) {
   return icon ? <ContentArt src={`/stat-icons/${icon}.webp`} className={`mode-mark ${styles.statIcon}`} aria-hidden="true" /> : null;
 }
 
-export default function StatComparison({ original, modified, label }: { original: CombatStats; modified: CombatStats; label: string }) {
+export default function StatComparison({ original, modified, label, format = formatStatValue }: {
+  original: CombatStats; modified: CombatStats; label: string; format?: typeof formatStatValue;
+}) {
   const t = useSiteText(CCB_TEXT);
   return <table className={styles.stats} aria-label={label}>
     <thead><tr><th scope="col">{t('stats.stat')}</th><th scope="col">{t('stats.original')}</th><th scope="col">{t('stats.modified')}</th><th scope="col">{t('stats.change')}</th></tr></thead>
     <tbody>{Object.entries(original).filter(([key]) => key !== 'aspd').map(([key, value]) => {
       const next = modified[key] ?? null;
-      const change = statChange(value, next);
+      const change = statChange(value, next, format);
       const labelKey = STAT_LABEL_KEYS[key];
       return <tr key={key}>
         <th scope="row"><span className={styles.statLabel}><StatGlyph stat={key} />{labelKey ? t(labelKey) : STAT_LABELS[key] ?? key}</span></th>
-        <td>{formatStatValue(value)}</td>
-        <td className={change?.direction}>{formatStatValue(next)}</td>
+        <td>{format(value)}</td>
+        <td className={change?.direction}>{format(next)}</td>
         <td className={change?.direction}>{change?.text ?? '—'}</td>
       </tr>;
     })}</tbody>

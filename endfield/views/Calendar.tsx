@@ -1,3 +1,4 @@
+import Picture from '../components/CalendarPicture';
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import ImportDialog from '@/components/account/ImportDialog';
 import GameArt from '../components/GameArt';
@@ -9,10 +10,10 @@ import StyledSelect from '@/components/ui/StyledSelect';
 import { useQueryRecord } from '@/lib/hooks/useQueryState';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { DAY_MS } from '@/lib/time/servers.mjs';
-import { BannerOperators, Cover } from '../components/Banners';
+import { BannerOperators } from '../components/Banners';
 import { NewsSource } from '../components/NewsCard';
 import { choose, serverOptions, useServer } from '../components/Server';
-import { artAt, countdown, currentVersion, dayLabel, duringVersion, endOf, endText, groupNames, startOf, statusOf, timeLabel, timeline, type Calendar as CalendarData, type Entry, type Version } from '../lib/calendar';
+import { countdown, currentVersion, dayLabel, duringVersion, endOf, endText, groupNames, startOf, statusOf, timeLabel, timeline, type Calendar as CalendarData, type Entry, type Version } from '../lib/calendar';
 import { useLiveCalendar } from '../lib/live';
 import type { CalendarProps } from '../lib/pageData';
 import { type Server } from '../lib/server';
@@ -53,7 +54,7 @@ function Details({ entry, faces, weapons, server, now, close }: { entry: Entry; 
   const end = endOf(entry, server);
   return <ImportDialog title={entry.name} onClose={close}>
     <div className={styles.details}>
-      {entry.cover && <Cover src={entry.cover} width={1200} />}
+      {entry.cover && <Picture entry={entry} />}
       <p className={styles.kind}><span className="label-tag">{entry.kind}{entry.part && ` · ${entry.part}`}</span><strong>{countdown(entry, server, now)}</strong></p>
       <dl>
         <dt>{TEXT.starts}</dt><dd><When ms={startOf(entry, server)} server={server} /></dd>
@@ -69,7 +70,7 @@ function Details({ entry, faces, weapons, server, now, close }: { entry: Entry; 
 }
 
 /** One version, a column a day: the official calendar's picture of it, drawn from the notes. */
-function Board({ calendar, version, server, now, open }: { calendar: CalendarData; version: Version; server: Server; now: number; open: (entry: Entry) => void }) {
+function Board({ calendar, version, server, now, open, faces, weapons }: { calendar: CalendarData; version: Version; server: Server; now: number; open: (entry: Entry) => void } & Pick<CalendarProps, 'faces' | 'weapons'>) {
   const { days, first, rows } = useMemo(() => timeline(calendar, version, server), [calendar, version, server]);
   const scroller = useRef<HTMLDivElement>(null);
   const today = now ? (now - first) / DAY_MS : -1;
@@ -103,9 +104,9 @@ function Board({ calendar, version, server, now, open }: { calendar: CalendarDat
         <ul style={{ '--lanes': lanes } as CSSProperties}>
           {bars.map(({ entry, from, to, lane, cutStart, open: runsOn }) => <li key={entry.id} style={{ left: at(from), width: at(to - from), '--lane': lane } as CSSProperties}>
             <button type="button" className={`btn-bare ${styles.bar}`} data-status={now ? statusOf(entry, server, now) : undefined}
-              data-cut={cutStart || undefined} data-open={runsOn || undefined} data-art={entry.cover ? '' : undefined}
+              data-cut={cutStart || undefined} data-open={runsOn || undefined}
               title={`${entry.name} · ${dayLabel(startOf(entry, server), server)} to ${endText(entry, server)}`} onClick={() => open(entry)}>
-              {entry.cover && <GameArt src={artAt(entry.cover, 640)} alt="" width={640} height={360} />}
+              <Picture entry={entry} board={{ faces, weapons }} />
               <span className={styles.barText} style={past(from, to)}><strong>{entry.name}</strong><small>{entry.kind}{entry.part && ` · ${entry.part}`}</small></span>
             </button>
           </li>)}
@@ -152,7 +153,7 @@ export default function Calendar({ calendar: built, faces, weapons }: CalendarPr
           <h2 className="section-title">{TEXT.version(version.version)}</h2>
           <p className="sub">{version.title} · {dayLabel(Date.parse(version.start), server)} to {version.endExpected ? 'about ' : ''}{dayLabel(Date.parse(version.end), server)}</p>
         </section>
-        <Board calendar={calendar} version={version} server={server} now={now} open={open} />
+        <Board calendar={calendar} version={version} server={server} now={now} open={open} faces={faces} weapons={weapons} />
         {version === current && <div className={styles.lists}>
           <List title={TEXT.open} empty={now ? TEXT.noOpen : ''} server={server} now={now} open={open}
             entries={listed('live').sort((a, b) => (endOf(a, server) ?? Infinity) - (endOf(b, server) ?? Infinity) || 0)} />

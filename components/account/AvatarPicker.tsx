@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useCloudSync } from '@/lib/cloud-account/SyncProvider';
 import styles from './AvatarPicker.module.css';
 import InfoPopover from '@/components/ui/InfoPopover';
-import ProfileIcon from './ProfileIcon';
+import ProfileIcon, { isEndfieldOperator } from './ProfileIcon';
+import { EDITION_NAME } from '@/lib/edition/editions';
+import { usePageEdition } from '@/lib/edition/pageEdition';
 import StyledSelect from '@/components/ui/StyledSelect';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import { AVATAR_CATALOGUE, avatarCatalogue, saveProfileAvatar, useProfileAvatar } from '@/lib/account/profileAvatar';
@@ -12,9 +14,10 @@ import { useSiteText } from '@/lib/i18n/useSiteText';
 import { ACCOUNT_TEXT } from './strings';
 import { accountNotice, type AccountNotice } from './accountNotice';
 
-const GROUPS = ['operators', 'enemies', 'factions', 'baseSkill', 'items', 'others', 'all'] as const;
+const GROUPS = ['operators', 'endfield', 'enemies', 'factions', 'baseSkill', 'items', 'others', 'all'] as const;
 type Group = typeof GROUPS[number];
 const group = (id: string): Group => /^(one|two|three|four|five|six)-star-icons\//.test(id) ? 'operators'
+  : isEndfieldOperator(id) ? 'endfield'
   : id.startsWith('enemies-icons/') ? 'enemies' : /^(faction-icons|alliance-icons|nation-marks)\//.test(id) ? 'factions'
   : id.startsWith('base-skill-icons/') ? 'baseSkill' : /^(item-icons|material-icons)\//.test(id) ? 'items' : 'others';
 /** The base facilities in the game's order, by the name the icon catalogue gives each (a record
@@ -28,13 +31,19 @@ const OTHER_FACILITY = 'Other base skills';
 const facilityOrder: string[] = Object.keys(FACILITIES);
 /** `head`: what heads the picker (the current picture and its title), kept on screen with the controls. */
 export default function AvatarPicker({ head }: { head?: ReactNode }) {
+  const edition = usePageEdition();
   const selected = useProfileAvatar();
   const sync = useCloudSync();
   const account = !!sync.remote;
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const disabled = saving || sync.status === 'loading' || (account && !sync.remote?.profile);
-  const [icons, setIcons] = useState<string[]>([]), [search, setSearch] = useState(''), [category, setCategory] = useState<Group>('operators');
+  const [icons, setIcons] = useState<string[]>([]), [search, setSearch] = useState('');
+  const [chosenCategory, setCategory] = useState<Group>();
+  // The live catalogue can predate the first release with Endfield operators.
+  const hasEndfield = useMemo(() => icons.some(isEndfieldOperator), [icons]);
+  const category = chosenCategory ?? (edition === 'endfield' && hasEndfield ? 'endfield' : 'operators');
+  const groups = GROUPS.filter(value => value !== 'endfield' || hasEndfield);
   const [limit, setLimit] = useState(60), [message, setMessage] = useState<AccountNotice | null>(null);
   const text = useSiteText(ACCOUNT_TEXT), notice = useNoticeText(ACCOUNT_TEXT);
   const [facilities, setFacilities] = useState<Record<string, string>>({});
@@ -64,7 +73,9 @@ export default function AvatarPicker({ head }: { head?: ReactNode }) {
     {head}
     <div className={styles.description}><p role={failed ? 'alert' : 'status'}>{notice(message) || text(account ? 'avatar.chooseAccount' : 'avatar.chooseBrowser')}</p><InfoPopover label={text('avatar.aboutLabel')}><p>{text(account ? 'avatar.aboutAccount' : 'avatar.aboutBrowser')}</p></InfoPopover></div>
     <div className="avatar-picker-controls">
-      <StyledSelect label={text('avatar.category')} value={category} onChange={value => { setCategory(value as Group); setLimit(60); }} options={GROUPS.map(value => ({ value, label: text(`avatar.category.${value}`) }))} />
+      <StyledSelect label={text('avatar.category')} value={category} onChange={value => { setCategory(value as Group); setLimit(60); }} options={groups.map(value => ({
+        value, label: value === 'endfield' ? EDITION_NAME.endfield : text(`avatar.category.${value}`),
+      }))} />
       <input aria-label={text('avatar.search')} placeholder={text('avatar.searchPlaceholder')} type="search" value={search} onChange={event => { setSearch(event.target.value); setLimit(60); }} />
       <button type="button" className="ghost btn-sm" disabled={disabled} onClick={() => void choose(null)}>{text('avatar.default')}</button>
     </div>
@@ -72,7 +83,10 @@ export default function AvatarPicker({ head }: { head?: ReactNode }) {
     <p className="hint">{icons.length ? text('avatar.count', { count: matches.length, shown: matches.length.toLocaleString() }) : text('avatar.loading')}</p>
     {sections.map(section => <section className="avatar-picker-facility" key={section.facility} aria-label={section.label || undefined}>
       {section.label && <h4>{section.label}</h4>}
-      <div className="avatar-picker-grid">{section.icons.map(id => <button type="button" className="avatar-choice" disabled={disabled} key={id} aria-pressed={selected === id} aria-label={id.split('/').pop()!.replace(/\.(webp|png)$/, '')} title={id.split('/').pop()} onClick={() => void choose(id)}><ProfileIcon id={id} size={48} /></button>)}</div>
+      <div className="avatar-picker-grid">{section.icons.map(id => {
+        const name = id.split('/').pop()!.replace(/\.(webp|png)$/, '');
+        return <button type="button" className="avatar-choice" disabled={disabled} key={id} aria-pressed={selected === id} aria-label={name} title={name} onClick={() => void choose(id)}><ProfileIcon id={id} size={48} /></button>;
+      })}</div>
     </section>)}
     <LoadOnScroll shown={Math.min(limit, matches.length)} total={matches.length} onMore={() => setLimit(value => value + 60)} />
   </section>;

@@ -6,12 +6,12 @@ import { usePrivacyChoice } from '@/lib/privacy/preferences';
 import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import { MAIN_AUDIO_START } from '@/lib/music/pageMusic';
-import { EventEntranceContext, EventEntranceLandingContext } from '@/lib/events/eventEntranceContext';
+import { EventEntranceContext, EventEntranceLandingContext, EventReplayContext } from '@/lib/events/eventEntranceContext';
 import { entranceAsset, entranceForUrl, type EventEntrance } from '@/lib/events/eventEntrance';
 import { entranceCues, fetchEntranceSound, playEntranceSound, stopEntranceSound, type EntranceAudio, type EntranceScene, type EntranceSound } from '@/lib/events/entranceSound';
 import type { GameUiPlayer } from '@/lib/events/gameUiPlayer';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { EVENT_TEXT } from './strings';
+import { ENTRANCE_TEXT } from './entranceStrings';
 import { fetchGameUiSpineAssets, type GameUiSpineText } from '@/lib/events/gameUiSpineAssets';
 
 type Prepared = {
@@ -22,7 +22,7 @@ type Prepared = {
   spine?: GameUiSpineText[];
   url: string;
 };
-type Session = { id: number; entry: EventEntrance; pathname: string };
+type Session = { id: number; entry: EventEntrance; pathname: string; trigger?: HTMLElement };
 type Phase = 'black' | 'playing' | 'docking' | 'fading';
 const BLACK_MS = 160, DOCK_MS = 560, FADE_MS = 180, LOAD_BUDGET_MS = 1800;
 // How long a press on an event link stays tied to the route it asked for. The route's own
@@ -33,7 +33,7 @@ const BLACK_MS = 160, DOCK_MS = 560, FADE_MS = 180, LOAD_BUDGET_MS = 1800;
 const INTENT_MS = 4000;
 
 export default function EventEntranceProvider({ children }: { children: ReactNode }) {
-  const text = useSiteText(EVENT_TEXT);
+  const text = useSiteText(ENTRANCE_TEXT);
   const router = useRouter();
   const enabled = useSiteSetting('eventMusic'), consent = usePrivacyChoice('externalMedia');
   const { isPlaying, starting, buffering, volume, pauseForEvent } = useMusicPlayer();
@@ -42,6 +42,7 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
   const [session, setSession] = useState<Session | null>(null), [phase, setPhase] = useState<Phase>('black'), [holding, setHolding] = useState(false);
   const [lobbySessionId, setLobbySessionId] = useState<number | null>(null);
   const [landing, setLanding] = useState<EventEntrance | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
   const lastVisit = useRef('');
   const lastVariants = useRef(new Map<string, string>());
   const pending = useRef<{ pathname: string; entry: EventEntrance } | null>(null);
@@ -96,6 +97,54 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
   }, [audioAllowed, volume, stopSound]);
 
   useEffect(() => {
+    if (!failed) return;
+    const timeout = setTimeout(() => setFailed(null), 5000);
+    return () => clearTimeout(timeout);
+  }, [failed]);
+
+  const activateAudio = useCallback(() => {
+    if (preferences.current.eventAudioEnabled) {
+      pauseForEvent();
+      try {
+        stopSound();
+        if (!sound.current || sound.current.context.state === 'closed') {
+          const context = new AudioContext(), gain = context.createGain(); gain.connect(context.destination);
+          sound.current = { context, gain, sources: new Set() };
+        }
+        // Resume inside the real click/keyboard activation, before async routing.
+        void sound.current.context.resume().catch(() => {});
+      } catch { /* Silent animation when native audio is unavailable. */ }
+    }
+  }, [pauseForEvent, stopSound]);
+  const land = useCallback((entry: EventEntrance | null) => {
+    setFailed(null);
+    setLanding(entry);
+    if (entry?.variant !== undefined) {
+      lastVariants.current.set(entry.id, entry.variant);
+      try { sessionStorage.setItem('arkpedia:event-entrance:' + entry.id, entry.variant); }
+      catch { /* In-memory rotation when storage is unavailable. */ }
+    }
+  }, []);
+  const open = useCallback((entry: EventEntrance, pathname: string, trigger?: HTMLElement) => {
+    finish(false); setTarget({}); setPhase('black'); setHolding(true);
+    const nextSession = { id: ++serial.current, entry, pathname, trigger };
+    active.current = nextSession; setSession(nextSession);
+  }, [finish]);
+  const replayControls = useMemo(() => ({
+    failed,
+    warm(entry: EventEntrance) {
+      if (!active.current) void prepare(entry).catch(() => {});
+    },
+    replay(entry: EventEntrance, trigger: HTMLElement) {
+      if (active.current) return;
+      // The user requested playback, including when automatic entrances are disabled.
+      activateAudio();
+      land(entry);
+      open(entry, location.pathname, trigger);
+    },
+  }), [activateAudio, failed, land, open, prepare]);
+
+  useEffect(() => {
     let warmTimer: ReturnType<typeof setTimeout> | undefined;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     const pick = (href: string) => entranceForUrl(href, location.origin, siteServerNow(), Date.now(), id => {
@@ -108,12 +157,7 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
       lastVisit.current = pathname;
       const entry = pending.current?.pathname === pathname ? pending.current.entry : pick(href);
       pending.current = null;
-      setLanding(entry);
-      if (entry?.variant !== undefined) {
-        lastVariants.current.set(entry.id, entry.variant);
-        try { sessionStorage.setItem('arkpedia:event-entrance:' + entry.id, entry.variant); }
-        catch { /* In-memory rotation when storage is unavailable. */ }
-      }
+      land(entry);
     };
     if (router.isReady) arrive(location.href);
     const anchor = (event: Event) => event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
@@ -139,18 +183,7 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
       clearTimeout(warmTimer);
       intent.current = { pathname: url.pathname, at: performance.now(), entry };
       void prepare(entry).catch(() => {});
-      if (preferences.current.eventAudioEnabled) {
-        pauseForEvent();
-        try {
-          stopSound();
-          if (!sound.current || sound.current.context.state === 'closed') {
-            const context = new AudioContext(), gain = context.createGain(); gain.connect(context.destination);
-            sound.current = { context, gain, sources: new Set() };
-          }
-          // Resume inside the real click/keyboard activation, before async routing.
-          void sound.current.context.resume().catch(() => {});
-        } catch { /* Silent animation when native audio is unavailable. */ }
-      }
+      activateAudio();
     };
     const start = (href: string, options: { shallow: boolean }) => {
       const next = new URL(href, window.location.origin), armed = intent.current;
@@ -159,9 +192,7 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
       pending.current = null;
       if (!armed || armed.pathname !== next.pathname || performance.now() - armed.at > INTENT_MS || reduced.matches) { finish(); return; }
       pending.current = armed;
-      finish(false); setTarget({}); setPhase('black'); setHolding(true);
-      const nextSession = { id: ++serial.current, entry: armed.entry, pathname: next.pathname };
-      active.current = nextSession; setSession(nextSession);
+      open(armed.entry, next.pathname);
     };
     // Next marks an error `cancelled` when something else took over: a newer navigation (its own
     // start, or Back's popstate, decides about the entrance) or a newer render. A render can
@@ -187,7 +218,7 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
       reduced.removeEventListener('change', motion); window.removeEventListener(MAIN_AUDIO_START, stopSound);
       router.events.off('routeChangeStart', start); router.events.off('routeChangeError', cancel); router.events.off('routeChangeComplete', arrive);
     };
-  }, [router.isReady, router.events, finish, prepare, stopSound, pauseForEvent]);
+  }, [router.isReady, router.events, activateAudio, finish, land, open, prepare, stopSound]);
 
   useEffect(() => {
     if (!session || !dialog.current || !canvas.current) return;
@@ -230,8 +261,13 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
     };
     const resize = () => { frame(); if (docked) updateTarget(); };
     window.addEventListener('resize', resize);
-    const contextLost = () => finish();
-    element.addEventListener('webglcontextlost', contextLost);
+    const budget = session.trigger ? 8000 : LOAD_BUDGET_MS;
+    const unavailable = () => {
+      if (disposed) return;
+      if (session.trigger) setFailed(session.entry.id);
+      finish();
+    };
+    element.addEventListener('webglcontextlost', unavailable);
     const load = (async () => {
       const [prepared, module] = await Promise.all([prepare(session.entry), import('@/lib/events/gameUiPlayer')]);
       if (disposed) return;
@@ -249,7 +285,7 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
         const soundBytes = prepared.sound ?? fetchEntranceSound(prepared.cues, new URL('.', prepared.url), abort.signal);
         // Cold taps have no hover prewarm. Give their SFX the remaining load
         // budget instead of silently dropping it after only 120 ms.
-        const soundBudget = Math.max(0, LOAD_BUDGET_MS - (performance.now() - entered) - 100);
+        const soundBudget = Math.max(0, budget - (performance.now() - entered) - 100);
         const bytes = await Promise.race([soundBytes, new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), soundBudget); })]);
         clearTimeout(timer);
         if (bytes && !disposed) {
@@ -271,7 +307,7 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
         const frame = (now: number) => {
           if (disposed || !player) return;
           const elapsed = (now - began) / 1000;
-          try { player.draw(Math.min(elapsed, prepared.scene.duration)); } catch { finish(); return; }
+          try { player.draw(Math.min(elapsed, prepared.scene.duration)); } catch { unavailable(); return; }
           if (!lobbyReleased && lobbyOffset !== undefined && elapsed >= lobbyOffset && elapsed < prepared.scene.duration) {
             lobbyReleased = true;
             setLobbySessionId(session.id);
@@ -294,15 +330,16 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
       };
       timer = setTimeout(begin, Math.max(0, BLACK_MS - (performance.now() - entered)));
     })();
-    watchdog = setTimeout(() => finish(), LOAD_BUDGET_MS);
-    void load.catch(() => { if (!disposed) finish(); });
+    watchdog = setTimeout(unavailable, budget);
+    void load.catch(unavailable);
     return () => {
       disposed = true; abort.abort(); cancelAnimationFrame(raf); clearTimeout(timer); clearTimeout(watchdog);
-      player?.dispose(); window.removeEventListener('resize', resize); element.removeEventListener('webglcontextlost', contextLost);
+      player?.dispose(); window.removeEventListener('resize', resize); element.removeEventListener('webglcontextlost', unavailable);
       delete element.dataset.portraitFit; element.style.removeProperty('--entrance-aspect');
       box.style.removeProperty('--entrance-frame'); box.style.removeProperty('--entrance-bar');
       box.close(); document.documentElement.style.overflow = overflow; document.documentElement.style.scrollbarGutter = gutter;
-      document.getElementById('page-content')?.focus({ preventScroll: true });
+      const restore = session.trigger?.isConnected ? session.trigger : document.getElementById('page-content');
+      restore?.focus({ preventScroll: true });
     };
   }, [session, prepare, finish]);
 
@@ -311,7 +348,9 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
   const lobbyReleased = phase === 'playing' && session?.id === lobbySessionId;
   const value = useMemo(() => ({ holding, lobby, lobbyReleased }), [holding, lobby, lobbyReleased]);
   return <EventEntranceContext.Provider value={value}>
-    <EventEntranceLandingContext.Provider value={session?.entry ?? landing}>{children}</EventEntranceLandingContext.Provider>
+    <EventReplayContext.Provider value={replayControls}>
+      <EventEntranceLandingContext.Provider value={session?.entry ?? landing}>{children}</EventEntranceLandingContext.Provider>
+    </EventReplayContext.Provider>
     <dialog ref={dialog} className="event-entrance" data-phase={phase} aria-label={session ? text('entrance.opening', { event: session.entry.title }) : text('entrance.label')} tabIndex={-1}
       onCancel={e => { e.preventDefault(); e.stopPropagation(); finish(); }}>
       <button type="button" className="btn-bare event-entrance-skip" aria-label={text('entrance.skip')} onClick={e => { e.stopPropagation(); finish(); }}>

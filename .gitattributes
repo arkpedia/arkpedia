@@ -1,0 +1,2 @@
+# Unity exports these as original Spine text assets. Keep their CRLF bytes intact.
+public/event-preview/entrances/*/spine-*.skel.json -text whitespace=cr-at-eol

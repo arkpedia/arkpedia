@@ -36,3 +36,11 @@
 .choiceHeading > label { min-width: 0; }
 
 .availability { min-height: 1.5em; }
+
+/* The Endfield profile places an avatar beside the identity. Keep the
+   status and its help button together when the username takes a row. */
+@media (max-width: 600px) {
+  :global([data-edition="endfield"]) .identity { gap: 2px 6px; }
+  :global([data-edition="endfield"]) .identity > strong { flex-basis: 100%; }
+  :global([data-edition="endfield"]) .identity > [role="status"] { margin: 0; min-width: 0; flex-shrink: 1; max-width: calc(100% - 48px); }
+}

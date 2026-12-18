@@ -39,10 +39,9 @@ function rowShares(count: number, max: number): number[] {
 /** How many of `count` tiles a narrow panel puts in a row at most. */
 const narrowMax = (count: number) => count <= 6 && count !== 4 ? 3 : 4;
 
-/** A lineup as the roster's own cards (OperatorCard), which fill the box they are given, however many there are. Up
+/** A lineup as the roster's own cards (OperatorCard), scaled to the panel. Up
  *  to six stand in one row, the highest rarity first and wider; more (or five and six in a narrow
- *  panel) give each rarity rows of its own, the highest first and taller. Fewer to a row would
- *  make squares of them. Past TILE_LINEUP_MAX they are plain square icons, all in one run. */
+ *  panel) give each rarity rows of its own, the highest first and taller. Past TILE_LINEUP_MAX they are plain square icons, all in one run. */
 function OperatorTiles({ operators, portraits, onSelect }: { operators: BannerOperator[]; portraits: Record<string, FeaturedPortrait>; onSelect: (operator: BannerOperator) => void }) {
   const officialNames = useOfficialRecordNames();
   const classWord = useClassWord();
@@ -78,15 +77,8 @@ function OperatorTiles({ operators, portraits, onSelect }: { operators: BannerOp
   </div>;
 }
 
-/** What a banner puts under its name: its lineup, or the note that stands in for one. */
-type Lineup = { note: string } | { note: null; featured: BannerOperator[]; returning: BannerOperator[] };
-
-/** The rate-up operators of the banner the Gacha Banners panel shows, under its name.
- *  `banners`: every banner the reader can pick there. Their lineups run from a note to a dozen
- *  operators, so this has one height for all of them and each fills it: a pick never moves the
- *  panels below. Required, so no caller can forget it.
- *  `portraits`: the featured operators' portraits and classes (lib/home/featuredPortraits.ts). */
-export default function FeaturedLineup({ banner, banners, portraits = NO_PORTRAITS }: { banner: GachaBannerWithWindow; banners: GachaBannerWithWindow[]; portraits?: Record<string, FeaturedPortrait> }) {
+/** Rate-ups below the selected banner, followed by any returning limited operators. */
+export default function FeaturedLineup({ banner, portraits = NO_PORTRAITS }: { banner: GachaBannerWithWindow; portraits?: Record<string, FeaturedPortrait> }) {
   const t = useSiteText(HOME_TEXT);
   const [preview, setPreview] = useState<OperatorPreviewItem | null>(null);
   const closePreview = useCallback(() => setPreview(null), []);
@@ -97,19 +89,11 @@ export default function FeaturedLineup({ banner, banners, portraits = NO_PORTRAI
   const pendingNote = (pending: GachaBannerWithWindow) => pending.globalLineupPending ? t('featured.awaitingGlobal')
     : pending.announcedLineup ? lineupPendingNote(pending) : t('featured.pending');
 
-  const lineupOf = (of: GachaBannerWithWindow): Lineup => {
-    // A banner out before its lineup is known says so, rather than "none listed".
-    if (isLineupPending(of)) return { note: pendingNote(of) };
-    const { featured, returning } = getBannerLineup(of);
-    return featured.length ? { note: null, featured, returning } : { note: t('featured.none') };
-  };
-  const lineup = lineupOf(banner);
-  const lineups = banners.map(lineupOf);
-  const listed = lineups.some(of => of.note === null);
-
+  const lineup = getBannerLineup(banner);
+  const note = isLineupPending(banner) ? pendingNote(banner) : lineup.featured.length ? null : t('featured.none');
   return (
-    <div role="group" aria-label={t('featured.title')} className="front-featured-lineup" data-listed={listed ? '' : undefined} data-returning={lineups.some(of => of.note === null && of.returning.length) ? '' : undefined}>
-      {lineup.note !== null ? <p className={`hint${listed ? ' front-featured-note' : ''}`}>{lineup.note}</p> : <>
+    <div role="group" aria-label={t('featured.title')} className="front-featured-lineup">
+      {note !== null ? <p className="hint front-featured-note">{note}</p> : <>
         <OperatorTiles operators={lineup.featured} portraits={portraits} onSelect={openPreview} />
         {lineup.returning.length > 0 && <div className="front-returning-ops">
           <h3>{t('featured.returning')}</h3>

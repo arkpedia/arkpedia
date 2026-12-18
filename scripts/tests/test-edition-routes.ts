@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { editionHref, musicPage, pageEdition, sharedPage, SHARED_PAGES } from '@/lib/edition/routes';
+import { aboutItems, footerLinks } from '@/endfield/lib/about';
 import { ownPath, siteHref } from '@/endfield/lib/siteHref';
 import { autoplayGames } from '@/lib/music/songFilter';
 import { endfieldBoard, gameFromKinds } from '@/lib/tier-list/catalogue';
@@ -21,6 +22,14 @@ for (const [page, endfield] of Object.entries(SHARED_PAGES)) {
   assert.equal(editionHref('endfield', endfield), endfield);
 }
 assert.equal(editionHref('endfield', '/music?view=queue#music-lyrics'), '/endfield/music?view=queue#music-lyrics');
+assert.equal(editionHref('endfield', '/account?settings=1#profile'), '/endfield/account?settings=1#profile');
+assert.equal(editionHref('endfield', '/privacy#translation-reports'), '/endfield/privacy#translation-reports');
+for (const path of ['/about', '/privacy', '/cookies', '/support', '/credits', '/whats-new']) {
+  const href = siteHref(path);
+  assert.equal(sharedPage(href), path);
+  assert.ok(aboutItems.some(item => item.href === path));
+  if (!['/support', '/whats-new'].includes(path)) assert.ok(footerLinks.some(item => item.href === href));
+}
 assert.equal(editionHref('endfield', '/operators'), '/operators');
 assert.equal(musicPage('/endfield/music/discover'), '/music/discover');
 assert.equal(musicPage('/endfield/tier-list'), null);
@@ -59,6 +68,7 @@ assert.equal(siteHref('/'), '/endfield');
 assert.equal(siteHref('/operators/ardelia?skill=battle'), '/endfield/operators/ardelia?skill=battle');
 assert.equal(siteHref('/music/discover?facet=album%3A1'), '/endfield/music/discover?facet=album%3A1');
 assert.equal(siteHref('/polls/tier-list'), '/endfield/tier-list');
+assert.equal(siteHref('/world'), '/endfield/community');
 assert.equal(ownPath('/endfield'), '/');
 assert.equal(ownPath('/endfield/operators/[slug]'), '/operators/[slug]');
 assert.equal(ownPath('/endfields'), '/endfields');

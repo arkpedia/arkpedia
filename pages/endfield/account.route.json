@@ -1,0 +1,4 @@
+{
+  "sitemap": "omit",
+  "outsideRelease": "Uses the shared Arkpedia session and browser stores, with no game catalogue on the page."
+}

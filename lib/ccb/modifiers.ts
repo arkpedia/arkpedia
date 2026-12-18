@@ -11,7 +11,7 @@ const EXTRA_SUMMARY_ATTRS: Record<string, string> = {
 const LOCALIZED_CONTRACTS: Record<string, string> = (ccbLocalization as { contracts?: Record<string, string> }).contracts ?? {};
 export const STAT_LABELS: Record<string, string> = { hp: 'HP', atk: 'ATK', def: 'DEF', res: 'RES', dp: 'DP cost', block: 'Block count', interval: 'Attack interval (s)', redeploy: 'Redeploy time (s)', moveSpeed: 'Movement speed', weight: 'Weight', aspd: 'Attack speed', physicalTaken: 'Physical damage taken (%)', artsTaken: 'Arts damage taken (%)' };
 const CLASSES: Record<string, number> = { Guard: 1, Sniper: 2, Defender: 4, Medic: 8, Supporter: 16, Caster: 32, Specialist: 64, Vanguard: 512 };
-export interface Subject { side: 'operator' | 'enemy'; id?: string; className?: string | null; tile?: 'ground' | 'high'; elapsed?: number }
+export interface Subject { side: 'operator' | 'enemy'; id?: string; className?: string | null; tile?: 'ground' | 'high'; deploymentType?: 'melee' | 'ranged' | 'both'; elapsed?: number }
 export const board = (effect: RuneEffect) => Object.fromEntries(effect.blackboard.map(row => [row.key, row.valueStr ?? row.value]));
 const number = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 const signed = (value: number, percent = false) => `${value > 0 ? '+' : ''}${Math.round(value * (percent ? 100 : 1) * 1000) / 1000}${percent ? '%' : ''}`;
@@ -201,6 +201,9 @@ export function applies(effect: RuneEffect, subject: Subject): boolean {
   if (Array.isArray(excluded) && subject.id && excluded.includes(subject.id)) return false;
   const mask = effect.selector.professionMask;
   if (subject.side === 'operator' && mask && mask !== 1023 && !(mask & (CLASSES[subject.className ?? ''] ?? 0))) return false;
+  // IS selector.buildable concerns the unit. CCB's height mask concerns its tile.
+  const required = effect.selector.deploymentType;
+  if (required && subject.deploymentType !== 'both' && subject.deploymentType !== required) return false;
   const height = effect.selector.heightTypeMask;
   if (height && !(height & (subject.tile === 'high' ? 2 : 1))) return false;
   if (typeof bb.duration === 'number' && (subject.elapsed ?? 0) >= bb.duration) return false;
@@ -303,7 +306,7 @@ export function effectSummary(effect: RuneEffect, names: Record<string, string> 
           : 'All units';
   const target = key.startsWith('enemy_') || String(bb.key).includes('enemy_damage_scale')
     ? ids.length ? [...new Set(ids.map(id => names[id] ?? id))].join(' / ') : 'All enemies'
-    : allyTarget;
+    : effect.selector.deploymentType ? allyTarget + ' (' + effect.selector.deploymentType + ')' : allyTarget;
   const tile = effect.selector.heightTypeMask === 1 ? ' on ground tiles' : effect.selector.heightTypeMask === 2 ? ' on high tiles' : '';
   const duration = typeof bb.duration === 'number' ? ` for ${bb.duration}s after deployment` : '';
   if (/^(enemy|char)_attribute_(additive_mul|mul|add)$/.test(key) || key.startsWith('env_gbuff') && String(bb.key).startsWith('attr_common_global_buff[all_ally]')) {

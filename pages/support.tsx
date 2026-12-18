@@ -1,3 +1,4 @@
+import { useEditionHref, usePageEdition } from '@/lib/edition/pageEdition';
 import { useEffect, useRef, useState } from 'react';
 import PageMeta from '@/components/layout/PageMeta';
 import PageHeader from '@/components/ui/PageHeader';
@@ -15,6 +16,8 @@ import { validSupporterSnapshot, type SupporterList, type SupporterSnapshot } fr
 const HANDLE = '@kukkikaze';
 
 export default function SupportPage() {
+  const endfield = usePageEdition() === 'endfield';
+  const link = useEditionHref();
   const text = useSiteText(SUPPORT_TEXT);
   const fallbackSupporters = useReleaseTable<SupporterList>('patreon-supporters');
   const tierRecord = useRecordEditorialText('record-support');
@@ -65,9 +68,9 @@ export default function SupportPage() {
 
   return (
     <>
-      <PageMeta title={text('metaTitle')} description={text('metaDescription')} path="/support" />
+      <PageMeta title={text('metaTitle')} description={text('metaDescription')} path={link('/support')} />
 
-      <PageHeader eyebrow={text('eyebrow')} title={text('title')} />
+      <PageHeader eyebrow={text(endfield ? 'endfieldEyebrow' : 'eyebrow')} title={text('title')} />
 
       <main>
         <section className="op-section">

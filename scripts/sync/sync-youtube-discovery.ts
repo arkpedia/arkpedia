@@ -11,6 +11,8 @@ import { getWelfareInfo } from '../../lib/operators/operatorTypes';
 import { filterDiscoveryVideos } from '../../lib/music/youtubeDiscovery';
 import { normalizeVideoText } from '../../lib/music/youtubeRelevance';
 import type { YouTubeVideo } from '../../lib/music/youtube';
+import { endfieldChannels } from '../../lib/music/youtubeConfig';
+import { endfieldUploads, type EndfieldUpload } from '../../lib/music/endfieldVideos';
 
 interface ListingEntry { id?: string; title?: string; channel_id?: string; timestamp?: number; upload_date?: string; live_status?: string; is_live?: boolean; was_live?: boolean }
 export function archiveListing(entries: ListingEntry[], channels: Map<string, string>): YouTubeVideo[] {
@@ -28,7 +30,7 @@ export function archiveListing(entries: ListingEntry[], channels: Map<string, st
 
 export async function refreshDiscoveryArchive(now: number) {
   const file = path.resolve(YOUTUBE_ARCHIVE_FILE);
-  let previous: { videos: YouTubeVideo[]; queries: Record<string, string> } = { videos: readLocalVideoArchive(), queries: {} };
+  let previous: { videos: YouTubeVideo[]; endfieldVideos?: EndfieldUpload[]; queries: Record<string, string> } = { videos: readLocalVideoArchive(), queries: {} };
   try { previous = { ...previous, ...JSON.parse(fs.readFileSync(file, 'utf8')) }; } catch { /* First preparation. */ }
   const context = await loadVideoDiscoveryContext(now, true);
   const registry = JSON.parse(fs.readFileSync('data/youtube-creators.json', 'utf8')) as { channels: { id: string; label: string }[] };
@@ -82,12 +84,15 @@ export async function refreshDiscoveryArchive(now: number) {
     }));
   }
   const kept = [...videos.values()].sort((a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0)).slice(0, 2000);
+  // The two editions share reviewed creators, not discovery rules. Keep a small
+  // Endfield fallback from their public feeds with the other release metadata.
+  const { uploads: endfieldVideos } = await endfieldUploads(endfieldChannels(registry), previous.endfieldVideos ?? [], now);
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify({ videos: kept, queries: previous.queries, checkedAt: new Date(now).toISOString() }) + '\n');
+  fs.writeFileSync(file, JSON.stringify({ videos: kept, endfieldVideos, queries: previous.queries, checkedAt: new Date(now).toISOString() }) + '\n');
   // A reader-visible archive belongs in the release input hash. Query bookkeeping
   // stays in the cache so an unchanged lookup does not churn public releases.
-  fs.writeFileSync(path.resolve(YOUTUBE_ARCHIVE_RECORD), JSON.stringify({ videos: kept }) + '\n');
-  console.log(`YouTube archive: ${kept.length} public videos retained`);
+  fs.writeFileSync(path.resolve(YOUTUBE_ARCHIVE_RECORD), JSON.stringify({ videos: kept, endfieldVideos }) + '\n');
+  console.log(`YouTube archive: ${kept.length} Arknights and ${endfieldVideos.length} Endfield videos retained`);
 }
 
 if (process.argv[1]?.endsWith('/sync-youtube-discovery.ts')) void refreshDiscoveryArchive(Date.now()).catch(error => { console.error(error); process.exitCode = 1; });

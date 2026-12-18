@@ -48,6 +48,23 @@ export function shipTables(root = process.cwd()) {
       shipped.push(`public/${served}/${file}`);
     }
   }
+  // The hidden IS planner loads one season at a time. Keep the paired snapshots out
+  // of the Worker bundle and do not carry old files across a change of data pin.
+  const planner = 'is-planner';
+  const target = path.join(out, planner);
+  fs.rmSync(target, { recursive: true, force: true });
+  for (let season = 2; season <= 6; season++) {
+    const files = [`stages-${season}.json`, `runs-${season}.json`];
+    const folder = path.join(root, 'data', planner);
+    if (!files.every(file => fs.existsSync(path.join(folder, file)))) continue;
+    fs.mkdirSync(target, { recursive: true });
+    for (const file of files) {
+      const bytes = fs.readFileSync(path.join(folder, file));
+      if (JSON.parse(bytes).season !== season) throw new Error(`Wrong season for ${file}`);
+      fs.writeFileSync(path.join(target, file), bytes);
+      shipped.push(`public/_tables/${planner}/${file}`);
+    }
+  }
   return shipped;
 }
 

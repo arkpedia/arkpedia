@@ -72,13 +72,14 @@ test('a banner without published art keeps its frame on the front page, with the
   const html = render(createElement(GachaBannersPanel, {
     banners: [banner({}), banner({ name: 'Other Pool', banner_image: `/${publishedBanner}` })], activeIndex: 0, onSelect: () => {}, now: start.getTime(),
   }));
-  const main = html.slice(html.indexOf('front-gacha-poster-wrap'), html.indexOf('front-gacha-thumbs'));
+  const main = html.slice(html.indexOf('front-gacha-poster-wrap'), html.indexOf('front-gacha-info'));
   assert.ok(main.length > 0 && !main.includes('<img'), main);
   // /gacha's placeholder (.art-placeholder), not a bare initial ("K" for Kernel Locating #13).
   assert.match(main, /class="art-placeholder[^"]*">No art yet</);
-  assert.match(html, /class="art-placeholder" aria-hidden="true">No art</);
+  assert.match(html, /role="tab"[^>]*title="Other Pool/);
   assert.doesNotMatch(html, />T</);
-  assert.equal((html.match(/<img/g) ?? []).length, 1, 'only the banner with art draws an image');
+  assert.equal((html.match(/<img/g) ?? []).length, 1, 'only the published preview has art');
+  assert.match(html, /<img[^>]*alt="Other Pool"/);
 });
 
 test('the front page\'s banners say LIVE, "Starts in" or nothing, at the request\'s clock', () => {
@@ -87,13 +88,11 @@ test('the front page\'s banners say LIVE, "Starts in" or nothing, at the request
   const next = banner({ name: 'Next Pool', global_date: '2026/10/09–2026/10/23', start: new Date('2026-10-09T11:00:00Z'), end: new Date('2026-10-23T11:00:00Z') });
   const open = start.getTime() + 3_600_000;
   const html = at(open, [banner({}), next]);
-  // Live is /gacha's own test (isBannerLive), on the poster and its thumbnail.
-  assert.equal((html.match(/front-gacha-poster-wrap"[^>]*>(?:(?!<\/a>).)*class="badge-live">LIVE</g) ?? []).length, 1, html);
-  assert.equal((html.match(/<button[^>]*class="front-gacha-thumb[ "][^>]*>(?:(?!<\/button>).)*class="badge-live">LIVE</g) ?? []).length, 1, html);
-  // Not open yet: the amber twin with the time to its start, the largest unit on a thumbnail.
-  assert.match(html, /class="badge-upcoming">in 13d</);
+  // The selected banner has the only LIVE badge. The tabs give timing in their accessible names.
+  assert.equal((html.match(/class="badge-live">LIVE</g) ?? []).length, 1, html);
+  assert.match(html, /class="front-gacha-soon">in 13d</);
   assert.match(html, /aria-label="Next Pool, starts in 13d 23h"/);
-  assert.match(at(open, [next]), /class="badge-upcoming">Starts in 13d 23h</);
+  assert.doesNotMatch(at(open, [next]), /badge-live/);
   // Over (a tab left open past its end), and nothing given: neither.
   assert.doesNotMatch(at(end.getTime(), [banner({})]), /badge-live|badge-upcoming/);
   assert.doesNotMatch(at(open, []), /badge-live|badge-upcoming/);
@@ -112,14 +111,14 @@ test('a banner whose lineup is pending says so instead of listing no one', () =>
   assert.ok(!isLineupPending(banner({})) && !isLineupPending(banner({ lineupSource: 'client' })));
   // Pending wins over whatever the arrays hold: a lineup left from before is not the banner's.
   for (const held of [pending, banner({ lineupSource: 'pending', six_stars: ['Someone'] })]) {
-    const front = render(createElement(FeaturedLineup, { banner: held, banners: [held] }));
+    const front = render(createElement(FeaturedLineup, { banner: held }));
     assert.ok(front.includes(PENDING_NOTE) && !front.includes('front-featured-op '), front);
   }
-  assert.match(render(createElement(FeaturedLineup, { banner: banner({}), banners: [] })), /No featured operators listed/);
+  assert.match(render(createElement(FeaturedLineup, { banner: banner({}) })), /No featured operators listed/);
   // An official CN announcement's rate-ups, in its Chinese, while their operators have no record yet.
   const announced = banner({ lineupSource: 'pending', announcedLineup: { six: ['克莱门莎'], five: ['德·托莱多', '火哨'], rateUpSix: [] } });
   assert.equal(lineupPendingNote(announced), 'Announced rate-up: 克莱门莎 (6★) · 德·托莱多, 火哨 (5★). Lineup to be confirmed.');
-  assert.ok(render(createElement(FeaturedLineup, { banner: announced, banners: [announced] })).includes('克莱门莎 (6★)'));
+  assert.ok(render(createElement(FeaturedLineup, { banner: announced })).includes('克莱门莎 (6★)'));
 
   const page = (over: Partial<Parameters<typeof EventDetailPage>[0]>) => render(createElement(EventDetailPage, {
     name: 'Test Event', poster: null, images: [], artAspect: '1024 / 328', dateRange: '2026/09/25–2026/10/09', isPredicted: false,

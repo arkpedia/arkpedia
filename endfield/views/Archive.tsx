@@ -8,7 +8,8 @@ import PageMeta from '@/components/layout/PageMeta';
 import PageHeader from '@/components/ui/PageHeader';
 import SearchInput from '@/components/ui/SearchInput';
 import SegmentedControl from '@/components/ui/SegmentedControl';
-import EndfieldMap from '../components/EndfieldMap';
+import SkportViewer from '../components/SkportViewer';
+import { skportMap } from '../lib/skport';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import { archiveSections, filterArt, interactiveMap, sectionKeys, type Artwork, type Section } from '../lib/archive';
 import { operatorPath } from '../lib/operators';
@@ -109,7 +110,7 @@ export default function Archive({ sections }: ArchiveProps) {
       </div>
     } />
     <main id="main">
-      {map ? <EndfieldMap /> : <div id="archive-records" ref={hold.ref} style={hold.style}>
+      {map ? <SkportViewer source={skportMap} /> : <div id="archive-records" ref={hold.ref} style={hold.style}>
         {router.query.item && !selected && <p className="notice notice-action"><span>Artwork unavailable.</span><button className="ghost" type="button" onClick={close}>Dismiss</button></p>}
         <span className="visually-hidden" role="status">{filtered.length} matching records</span>
         {!filtered.length ? <div className="waiting-box">

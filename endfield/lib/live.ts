@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { EDITION_URL, SITE_EDITION } from '@/lib/edition/editions';
-import { readCalendar, type Calendar } from './calendar';
+import { readCalendar, retainCovers, type Calendar } from './calendar';
 import { cleanNews, type NewsPost } from './news';
 
 /** The main app's API, where the published data is served from and the ads are kept
@@ -51,5 +51,7 @@ const readPosts = (value: unknown) => {
   return clean.length ? clean : null;
 };
 export const useLiveNews = (built: NewsPost[]) => useLive('news', built, readPosts, posts => posts[0]?.date ?? '').value;
-export const useLiveCalendar = (built: Calendar | null) =>
-  useLive<Calendar | null>('events', built, readCalendar, calendar => calendar?.versions[0].start ?? '');
+export function useLiveCalendar(built: Calendar | null) {
+  const { value, asking } = useLive<Calendar | null>('events', built, readCalendar, calendar => calendar?.versions[0].start ?? '');
+  return { value: useMemo(() => retainCovers(value, built), [value, built]), asking };
+}

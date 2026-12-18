@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useId, Fragment, type ReactNode } from 're
 import AudioSettings from '@/components/music/AudioSettings';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { useEditionHref } from '@/lib/edition/pageEdition';
 import { accountReturnPath } from '@/lib/cloud-account/navigation';
 import { accountClient } from '@/lib/cloud-account/client';
 import { nativeAccountAuth, nativeSignIn } from '@/lib/cloud-account/native-client';
@@ -79,6 +80,7 @@ export default function CloudAccountPanel({ onOpenData, hideSettingsButton = fal
     catch (error) { setMessage(accountNotice(error, 'notice.requestFailed')); }
     finally { setWorking(false); }
   }
+  const pageHref = useEditionHref();
   async function login(provider: 'google' | 'discord', mode: 'sign-in' | 'link' | 'delete' | 'confirm' = 'sign-in') {
     const native = nativeAccountAuth();
     if (native) {
@@ -87,14 +89,14 @@ export default function CloudAccountPanel({ onOpenData, hideSettingsButton = fal
         sync.pause();
         try { returnPath = await nativeSignIn(native, provider, mode, router.asPath); }
         finally { await sync.resume(); }
-        await router.replace(returnPath, undefined, { scroll: false });
+        await router.replace(pageHref(returnPath), undefined, { scroll: false });
       } catch (error) {
         if (error instanceof Error && error.message === 'SESSION_NOT_FRESH') { setReauth(true); throw own('notice.confirmLogin'); }
         throw error;
       }
       return;
     }
-    const body = { provider, callbackURL: mode === 'delete' ? '/account?confirm=delete' : mode === 'link' || mode === 'confirm' ? '/account?settings=logins' : accountReturnPath(router.asPath), errorCallbackURL: accountReturnPath(router.asPath, true) };
+    const body = { provider, callbackURL: mode === 'delete' ? pageHref('/account?confirm=delete') : mode === 'link' || mode === 'confirm' ? pageHref('/account?settings=logins') : accountReturnPath(router.asPath), errorCallbackURL: accountReturnPath(router.asPath, true) };
     const result = mode === 'link' ? await accountClient.linkSocial(body) : await accountClient.signIn.social(body);
     if (result.error?.code === 'SESSION_NOT_FRESH') { setReauth(true); throw own('notice.confirmLogin'); }
     if (result.error) throw own('notice.signInFailed');
@@ -146,7 +148,7 @@ export default function CloudAccountPanel({ onOpenData, hideSettingsButton = fal
       <p>{text('cloud.keepMusic')}</p>
       <div className={styles.actions}>{(['google', 'discord'] as const).map(provider => sync.providers.includes(provider) &&
         <button type="button" key={provider} disabled={working} onClick={() => void act(() => login(provider))}><ProviderIcon provider={provider} />{working ? text('cloud.connecting') : text('cloud.continueWith', { provider: label(provider) })}</button>)}</div>
-      <p className="hint">{withSlots(text('cloud.oneLogin', { privacy: slot('privacy') }), { privacy: <Link href="/privacy">{text('cloud.privacy')}</Link> })}</p>
+      <p className="hint">{withSlots(text('cloud.oneLogin', { privacy: slot('privacy') }), { privacy: <Link href={pageHref('/privacy')}>{text('cloud.privacy')}</Link> })}</p>
     </div>}
     {remote && !remote.profile && <>
       <AccountProfileForm owner={remote.user.id} profile={null} gameSync={remote.gameSync} paused={remote.paused} onSaved={sync.refresh} onboarding onCancel={closeSettings} busy={working} onSwitchAccount={() => void act(() => signOut(true))} />

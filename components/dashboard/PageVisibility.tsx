@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
+import SegmentedControl from '@/components/ui/SegmentedControl';
+import { EDITION_NAME, type Edition } from '@/lib/edition/editions';
+import { pageEdition } from '@/lib/edition/routes';
 import StyledSelect from '@/components/ui/StyledSelect';
-import { defaultPageVisibility, isManagedPage, managedPages, pageIsListed, validPageVisibility, visibilityId, type PageVisibilitySetting, type VisibilityMode } from '@/lib/page-visibility/settings';
+import { defaultPageVisibility, isGatedPage, isManagedPage, managedPages, pageIsListed, validPageVisibility, visibilityId, type PageVisibilitySetting, type VisibilityMode } from '@/lib/page-visibility/settings';
 import { defaultNavigation } from '@/lib/nav/navigationSettings';
 import {
   dashboardErrorMessage,
@@ -20,7 +23,9 @@ const TEXT = {
   listedNow: 'Listed now',
   unlistedNow: 'Unlisted now',
   listedMeans: 'In the menus, the search and the sitemap.',
-  unlistedMeans: 'Opens by direct link only: kept out of the menus, the search and the sitemap.',
+  unlistedMeans: 'Opens by direct link only.',
+  gatedMeans: 'Unavailable to readers, including by direct link. Choose Listed to open this planner.',
+  edition: 'Game',
   open: 'Open page',
   listing: 'Listing',
   showAt: 'Show at (UTC)',
@@ -46,7 +51,7 @@ const TEXT = {
   reloaded: 'Reloaded latest settings.',
   reloadFailed: 'Could not reload this page’s visibility settings.',
   heading: 'Unlisted pages',
-  intro: 'Unlisted pages are available by direct link. To unlist a listed page, select it in Menu layout.',
+  intro: 'Manage planner access and unlisted pages by game.',
   loading: 'Loading page visibility…',
   unavailable: 'Page visibility is unavailable.',
   retry: 'Retry',
@@ -76,6 +81,11 @@ function scheduleSteps(setting: PageVisibilitySetting, now: number): TrackStep[]
 }
 
 export const PAGE_VISIBILITY_SAVED_EVENT = 'arkpedia:page-visibility-saved';
+
+const editions = [
+  { value: 'arknights', label: EDITION_NAME.arknights },
+  { value: 'endfield', label: EDITION_NAME.endfield },
+] as const;
 
 const modes: { value: VisibilityMode; label: string }[] = [
   { value: 'unlisted', label: 'Unlisted' },
@@ -215,7 +225,8 @@ function PageVisibilityRow({
         title: nextSaved.mode === 'scheduled' ? TEXT.noticeScheduled(page.title)
           : pageIsListed(nextSaved, at) ? TEXT.noticeListed(page.title) : TEXT.noticeUnlisted(page.title),
         detail: result.refreshed === false ? TEXT.noticeUnconfirmed : undefined,
-        link: { href: publicSiteOrigin(sample) + page.href, label: TEXT.open },
+        link: isGatedPage(id) && !pageIsListed(nextSaved, at) ? undefined
+          : { href: publicSiteOrigin(sample) + page.href, label: TEXT.open },
       });
       window.dispatchEvent(new CustomEvent<PageVisibilitySetting>(PAGE_VISIBILITY_SAVED_EVENT, { detail: nextSaved }));
       window.dispatchEvent(new Event('arkpedia:navigation-saved'));
@@ -232,6 +243,7 @@ function PageVisibilityRow({
   const hidePreview = hide ? formatLocalTimePreview(hide) : null;
 
   const listed = pageIsListed(saved, now);
+  const closed = !listed && isGatedPage(id);
   const change = () => { setLanded(false); setNotice(''); };
 
   return <form aria-label={page.title} className={embedded ? styles.inline : `panel ${styles.card}`} data-admin-entry={embedded ? undefined : ''} onSubmit={event => {
@@ -245,10 +257,10 @@ function PageVisibilityRow({
         <code>{page.href}</code>
       </div>
       <StatusPill tone={listed ? 'live' : 'muted'}>{listed ? TEXT.listedNow : TEXT.unlistedNow}</StatusPill>
-      <a className="ghost btn-sm" href={publicSiteOrigin(sample) + page.href} target="_blank" rel="noreferrer"
-        aria-label={`Open ${page.title}`}>{TEXT.open} <ExternalLinkIcon /></a>
+      {!closed && <a className="ghost btn-sm" href={publicSiteOrigin(sample) + page.href} target="_blank" rel="noreferrer"
+        aria-label={`Open ${page.title}`}>{TEXT.open} <ExternalLinkIcon /></a>}
     </div>
-    <p className={`sub ${styles.means}`}>{listed ? TEXT.listedMeans : TEXT.unlistedMeans}</p>
+    <p className={`sub ${styles.means}`}>{listed ? TEXT.listedMeans : closed ? TEXT.gatedMeans : TEXT.unlistedMeans}</p>
     {saved.mode === 'scheduled' && <StepTrack label={TEXT.schedule} steps={scheduleSteps(saved, now)} subject={page.href} />}
     <fieldset disabled={busy} className={styles.fields}>
       <label className={styles.listing}>{TEXT.listing}<StyledSelect label={TEXT.listing} value={mode} options={modes}
@@ -289,6 +301,7 @@ export default function PageVisibility({
 }) {
   const request = useDashboardRequest();
   const [settings, setSettings] = useState<PageVisibilitySetting[] | null>(null);
+  const [edition, setEdition] = useState<Edition>('arknights');
   const [unlistedIds, setUnlistedIds] = useState<PageVisibilitySetting['id'][]>([]);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -333,8 +346,9 @@ export default function PageVisibility({
   }, [attempt, request]);
 
   const updateSetting = useCallback((setting: PageVisibilitySetting) => {
-    setSettings(current => current && [...current.filter(row => row.id !== setting.id), setting]
-      .sort((a, b) => a.id.localeCompare(b.id)));
+    setSettings(current => current && (current.some(row => row.id === setting.id)
+      ? current.map(row => row.id === setting.id ? setting : row)
+      : [...current, setting]));
     if (setting.mode !== 'listed') {
       setUnlistedIds(current => current.includes(setting.id) ? current : [...current, setting.id]);
     }
@@ -365,25 +379,35 @@ export default function PageVisibility({
     }
   }, [request, updateSetting]);
 
-  const rows = settings === null ? null : href ? [settings.find(row => row.id === visibilityId(href)) ?? defaultPageVisibility(visibilityId(href))]
-    : settings.filter(row => unlistedIds.includes(row.id));
+  const renderRow = (setting: PageVisibilitySetting) => <PageVisibilityRow
+    key={setting.id}
+    initial={setting}
+    reloadRow={reloadRow}
+    sample={sample}
+    embedded={!!href}
+    onSaved={updateSetting}
+    onDirtyChange={handleRowDirty}
+  />;
 
   return <section aria-label="Page visibility" className={href ? undefined : styles.list}>
     {!href && <div className={styles.heading}>
       <h2 className="section-title">{TEXT.heading}</h2>
       <p className="sub">{TEXT.intro}</p>
+      <SegmentedControl label={TEXT.edition} options={editions} value={edition} onChange={setEdition} />
     </div>}
     {error ? <p role="alert">{error} <button type="button" className="ghost btn-sm" onClick={reload}>{TEXT.retry}</button></p>
-      : rows === null ? <><p role="status" className="visually-hidden">{TEXT.loading}</p><Skeleton height={href ? 150 : 190} /></>
-      : !rows.length ? <div className="panel"><EmptyState title={TEXT.emptyTitle}>{TEXT.emptyBody}</EmptyState></div>
-      : <div className={href ? undefined : styles.cards}>{rows.map(setting => <PageVisibilityRow
-          key={setting.id}
-          initial={setting}
-          reloadRow={reloadRow}
-          sample={sample}
-          embedded={!!href}
-          onSaved={updateSetting}
-          onDirtyChange={handleRowDirty}
-        />)}</div>}
+      : settings === null ? <><p role="status" className="visually-hidden">{TEXT.loading}</p><Skeleton height={href ? 150 : 190} /></>
+      : href ? renderRow(settings.find(row => row.id === visibilityId(href)) ?? defaultPageVisibility(visibilityId(href)))
+      : editions.map(({ value }) => {
+        // Keep active planners editable here, including after a reload. They have no Menu layout entry.
+        // Both panels stay mounted so switching games preserves unsaved schedule edits.
+        const rows = settings.filter(({ id }) => (isGatedPage(id) || unlistedIds.includes(id))
+          && pageEdition(isManagedPage(id) ? managedPages[id].href : id) === value)
+          .sort((a, b) => Number(isGatedPage(b.id)) - Number(isGatedPage(a.id)));
+        return <div key={value} hidden={edition !== value}>
+          {rows.length ? <div className={styles.cards}>{rows.map(renderRow)}</div>
+            : <div className="panel"><EmptyState title={TEXT.emptyTitle}>{TEXT.emptyBody}</EmptyState></div>}
+        </div>;
+      })}
   </section>;
 }

@@ -193,7 +193,7 @@
   .tab {
     transition: color var(--dur-1) ease, scale var(--dur-1) var(--ease);
   }
-  :is(button:not(.btn-bare), a.ghost, a.primary, a.danger, .btn, .filter-chip, .tab):active:not(:disabled, [aria-disabled="true"], .op-carousel-main-btn, .gacha-banner-sidebar-item, .front-gacha-thumb, .results-chip, .gacha-pull-tile) {
+  :is(button:not(.btn-bare), a.ghost, a.primary, a.danger, .btn, .filter-chip, .tab):active:not(:disabled, [aria-disabled="true"], .op-carousel-main-btn, .gacha-banner-sidebar-item, .front-gacha-tabs > .tab, .results-chip, .gacha-pull-tile) {
     scale: 0.97;
   }
 
@@ -211,7 +211,7 @@
     .enemy-tile,
     .front-events-main,
     .front-gacha-poster-wrap,
-    .front-gacha-thumb,
+    .front-gacha-tabs > [role="tab"],
     .front-featured-op,
     button.skin-shelf-card,
     .front-community-item,
@@ -246,7 +246,7 @@
     .enemy-tile,
     .front-events-main,
     .front-gacha-poster-wrap,
-    .front-gacha-thumb,
+    .front-gacha-tabs > [role="tab"],
     .front-featured-op,
     button.skin-shelf-card,
     .front-community-item,
@@ -283,7 +283,7 @@
       .enemy-tile,
       .front-events-main,
       .front-gacha-poster-wrap,
-      .front-gacha-thumb,
+      .front-gacha-tabs > [role="tab"],
       .front-featured-op,
       button.skin-shelf-card,
       .front-community-item,
@@ -314,9 +314,6 @@
       translate: 0 -3px;
       box-shadow: var(--shadow-lift);
     }
-    /* The home banner strip's current thumbnail draws its teal edge as an inset shadow:
-       it keeps it while lifted. */
-    .front-gacha-thumb.active:hover { box-shadow: inset 0 0 0 1px var(--teal), var(--shadow-lift); }
     /* In a scroller that leaves a card no room around it, the contact shadow that fits
        (--shadow-lift-tight, shared.css): the full one was cut flat at the scroller's
        edge. A scroller clips at its padding box, so the room is its padding. */
@@ -324,9 +321,16 @@
       box-shadow: var(--shadow-lift-tight);
     }
   }
-  .front-gacha-thumb.active:focus-visible { box-shadow: inset 0 0 0 1px var(--teal), var(--shadow-lift); }
   :is(.scroll-row, .score-rail, .enemy-grid-pane) :is(.lift, .roster-card, .enemy-tile, button.skin-shelf-card, .skin-card, .skins-current-item, .video-card, .music-discover-album-tile, .music-discover-character-tile, .music-discover-artist-card, .score-node):focus-visible {
     box-shadow: var(--shadow-lift-tight);
+  }
+
+  /* Both ends of the home shelf loop lift at the same pace. */
+  .front-skins-panel .skin-shelf-card {
+    transition: translate var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease), border-color var(--dur-1) ease;
+  }
+  @media (hover: hover) {
+    .front-skins-panel .skin-shelf-copy:hover { translate: 0 -3px; box-shadow: var(--shadow-lift-tight); }
   }
 
   /* --- the event page's PVs (components/events/EventVideos.tsx) ----------------------
@@ -803,13 +807,13 @@
     100% { opacity: 0; transform: translateX(-24px) scale(0.98); }
   }
 
-  /* The edition switch (components/edition/EditionSwitch.tsx). Pressing the brand's Beta
-     (Alpha on the Endfield site) brings the other game's lead out from behind the bar: a
+  /* The edition switch (components/edition/EditionSwitch.tsx). Pressing the current
+     game's name brings the other game's lead out from behind the bar: a
      quick rise past its mark, a lean round the wordmark's edge, and a settle. The bubble
      follows, its line draining over the ten seconds the character stays (held, like the
      timeout itself, while the reader points at it or has focus on it). It ducks back faster
      than it came. Followed, it hops once while the game-switch sweep covers the page. */
-  [data-edition-label] { transition: opacity 160ms var(--ease), color var(--dur-1) var(--ease); }
+  [data-edition-label], [data-edition-status] { transition: opacity 160ms var(--ease), color var(--dur-1) var(--ease); }
   /* Linear overall, eased per step in the keyframes: one deceleration for the rise, soft lean and settle. */
   [data-edition-switch="out"] [data-edition-mascot] { animation: edition-peek-in 680ms linear both; }
   [data-edition-switch="out"] [data-edition-bubble] { animation: edition-bubble-in 360ms 240ms cubic-bezier(0.16, 1, 0.3, 1) both; }
@@ -1625,6 +1629,15 @@
     to { clip-path: inset(6%); opacity: 0; }
   }
   @keyframes zoom-controls-out { to { opacity: 0; } }
+
+  /* The home shelf opens an already large detail picture. Crossfade to the full
+     artwork in place, starting an interrupted close at its current opacity. */
+  .front-skins-panel .skin-zoom-overlay:is([data-zoom-from], [data-zoom-fallback]) { animation: site-search-ground-in var(--dur-2) var(--ease); }
+  .front-skins-panel .skin-zoom-overlay[data-zoom-closing] { animation: home-art-out var(--dur-1) var(--ease) forwards; }
+  @keyframes home-art-out {
+    from { opacity: var(--zoom-now-opacity); }
+    to { opacity: 0; }
+  }
 }
 
 /* --- Motion sweep 2026-12: U3 home and schedule -----------------------------------------
@@ -1913,4 +1926,12 @@
     0%, 100% { background-color: color-mix(in srgb, var(--danger) 14%, var(--line-soft)); }
     20% { background-color: var(--danger); }
   }
+}
+
+/* The IS themes share one fixed-height strip. Only the divisions inside it move. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-is-slice] { transition: transform .36s var(--ease), clip-path .36s var(--ease); }
+  [data-is-theme] img { transition: transform .36s var(--ease), opacity var(--dur-2) var(--ease); }
+  [data-is-operation] { animation: open-is-stage .2s ease-out; transform-origin: top; }
+  @keyframes open-is-stage { from { opacity: .25; transform: translateY(-4px) scale(.99); } }
 }

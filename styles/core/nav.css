@@ -248,13 +248,14 @@
 /* --- grouped menus ---------------------------------------------------------------- */
 
 /* The positioning context for the panel below it. */
-.site-nav-menu { position: relative; }
+.site-nav-menu { position: relative; min-width: 0; }
 /* No clipping on the bar: a fixed child still escapes a scroll container but NOT a
    clip, so hiding the overflow here hid the menu itself. The panel is fixed instead,
    which keeps it out of the document's scroll height without anything having to be
    clipped. Verified on the roster: 1879 before opening and 1879 after. */
 
 .site-nav-trigger {
+  max-width: 100%;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -276,9 +277,7 @@
   white-space: nowrap;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
-/* Translated menu names run longer than the English ones (Russian's need 50px more than the
-   bar has at 1440), so there the items give up part of their side padding. */
-:root:not(:lang(en)) .site-nav-links :is(.site-nav-link, .site-nav-trigger) { padding-inline: 8px; }
+:root:not(:lang(en)) .site-nav-links .site-nav-link { padding-inline: 8px; }
 .site-nav-trigger:hover { color: var(--text); background: var(--panel-2); }
 .site-nav-menu-label { max-width: 12ch; overflow: hidden; text-overflow: ellipsis; }
 /* Lit while the page being read lives in this menu, so the bar still answers "where am
@@ -662,10 +661,17 @@ html[data-route="pending"] :is(.site-nav, .mobile-nav-bar)::after { opacity: 0.3
 .mobile-nav-bar .site-search-trigger svg { width: 19px; height: 19px; }
 .mobile-nav-bar .site-search-trigger:hover { border-color: transparent; color: var(--teal); }
 .mobile-nav-bar .site-search-trigger:active { background: var(--panel-2); }
-/* The search tile took the room the wordmark had on a narrow phone: there the logo alone
-   says whose site this is, and the clock keeps its place. */
-@media (max-width: 400px) {
-  .mobile-nav-bar .site-brand-text { display: none; }
+/* Make space for the wordmark without squeezing the four mobile controls. */
+@media (max-width: 415px) {
+  .mobile-nav-bar:has([data-game="arknights"]) { padding-inline: 8px; }
+  .mobile-nav-bar [data-game="arknights"] .site-brand { gap: 4px; }
+}
+@media (max-width: 385px) {
+  .mobile-nav-bar [data-game="arknights"] .site-brand-text { font-size: 13px; letter-spacing: .04em; }
+}
+@media (max-width: 359px) {
+  .mobile-nav-bar:has([data-game="arknights"]) { padding-inline: 4px; }
+  .mobile-nav-bar [data-game="arknights"] :is(.site-brand-mark-img, .site-brand-mark) { display: none; }
 }
 
 /* The bar's inner is capped at 1040px, so every viewport at or above that gets the same
@@ -725,13 +731,23 @@ html[data-route="pending"] :is(.site-nav, .mobile-nav-bar)::after { opacity: 0.3
 @media (min-width: 901px) and (max-width: 1150px) {
   .site-nav-inner { gap: 8px; }
   .site-nav-links { gap: 2px; }
-  .site-nav-trigger { padding-inline: 8px; }
-  :root:not(:lang(en)) .site-nav-links :is(.site-nav-link, .site-nav-trigger) { padding-inline: 4px; }
+  :root:not(:lang(en)) .site-nav-links .site-nav-link { padding-inline: 4px; }
 }
-/* Keep the seventh menu readable just above the drawer breakpoint. The logo
-   remains labelled Arkpedia while the wordmark yields its space. */
-@media (min-width: 901px) and (max-width: 959px) {
-  .site-nav .site-brand-text { display:none; }
+/* Keep the full Arknights wordmark beside all seven menus. */
+@media (min-width: 901px) and (max-width: 1260px) {
+  [data-game="arknights"] + .site-nav-links .site-nav-trigger { padding-inline: 6px; gap: 4px; }
+}
+@media (min-width: 901px) and (max-width: 1150px) {
+  [data-game="arknights"] + .site-nav-links .site-nav-trigger { padding-inline: 4px; }
+}
+/* Share a width budget across translated menus, capping each at its natural
+   width. Short names stay whole and only the longest yield to the ellipsis.
+   In the narrow bar, drop decorative icons first and keep unread dots. */
+:root:not(:lang(en)) .site-nav-links { gap: 2px; }
+:root:not(:lang(en)) .site-nav-menu { flex: 0 1 17ch; max-width: max-content; }
+:root:not(:lang(en)) .site-nav-trigger { gap: 4px; padding-inline: 4px; }
+@media (max-width: 1299px) {
+  :root:not(:lang(en)) .site-nav-menu .nav-menu-indicator:has(.site-nav-chev) { display: none; }
 }
 
 .site-nav-popitem.nav-group-end, .mobile-nav-drawer-link.nav-group-end { border-bottom: 1px solid var(--line-soft); margin-bottom: 6px; padding-bottom: 12px; }

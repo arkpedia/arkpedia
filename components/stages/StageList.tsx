@@ -1,5 +1,7 @@
+import { usePageVisibility } from '@/lib/page-visibility/usePageVisibility';
 const EMPTY_WINDOWS: Record<string, number[]> = {};
 
+import { stageBrowserLink } from '@/lib/stages/stageLinks';
 import { useRegionalTime } from '@/lib/time/useRegionalTime';
 import { useContentUrl, useReleaseTable } from '@/lib/content/context';
 import Link from 'next/link';
@@ -166,6 +168,7 @@ function openingContent(groups: StageGroup[], nowSeconds: number): string {
  * two rows were above the fold. Every height here is part of that chain.
  */
 export default function StageList({ typeCounts, now, selectedSlug }: Props) {
+  const isListed = usePageVisibility().includes('is');
   const words = useStageText();
   const { t } = words;
   /* The game's own stage, chapter and storyline names in the reader's language: display only,
@@ -486,7 +489,7 @@ export default function StageList({ typeCounts, now, selectedSlug }: Props) {
         ],
       },
     ],
-    [total, typeCounts, words]
+    [t, total, typeCounts, words]
   );
 
   const contentOptions: PickerGroup[] = useMemo(() => {
@@ -574,9 +577,7 @@ export default function StageList({ typeCounts, now, selectedSlug }: Props) {
                different stage in it. */
             <Link prefetch={false}
               key={s.slug}
-              href={`/stages/browse?s=${encodeURIComponent(s.slug)}`}
-              shallow
-              scroll={false}
+              {...stageBrowserLink(s.slug, isListed, true)}
               aria-current={s.slug === selectedRow ? 'page' : undefined}
               /* Up and Down walk the list; Enter opens the stage. */
               onKeyDown={(event) => {

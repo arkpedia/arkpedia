@@ -65,3 +65,19 @@ test('the dorm room keeps its box when the browser refuses WebGL, so the page be
   await page.waitForTimeout(1000);
   expect(await page.evaluate(() => (window as unknown as { dormRefused?: number }).dormRefused)).toBe(1);
 });
+
+test("Aphrissa's lab requests the full scene and keeps a room-sized still if unavailable", async ({ page }) => {
+  const scene = '**/dorm-scenes/furni_set_aphrissaRoom/scene.json';
+  await page.route(scene, route => route.fulfill({ status: 404 }));
+  const requested = page.waitForRequest(scene);
+  await page.goto(`/events/${encodeURIComponent('[Story Collection] Bolívar Diagnosed')}#furniture`);
+  const panel = page.locator('#event-section-panel-furniture');
+  await panel.scrollIntoViewIfNeeded();
+  await requested;
+  const still = panel.locator('.event-dorm-backdrop');
+  await expect(still).toHaveAttribute('src', /furni_set_aphrissaRoom\/preview\.webp/);
+  await expect(still).toHaveCSS('object-fit', 'contain');
+  await expect.poll(() => still.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(1000);
+  await expect(panel.locator('.event-dorm-hotspot')).toHaveCount(0);
+  await expect(panel.locator('.event-furniture-piece-row')).toHaveCount(21);
+});

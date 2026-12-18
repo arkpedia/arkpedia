@@ -33,7 +33,7 @@ export type Refusal =
   | { kind: 'damagedBackup' | 'unreadable' | 'planUnreadable' | 'unknown' }
   | { text: string };
 
-export function readImportFile(text: string, aliases: ImportAliases): ImportedFile {
+export function readImportFile(text: string, aliases: ImportAliases | null): ImportedFile {
   if (text.length > MAX_IMPORT_BYTES) return { kind: 'refused', reason: { kind: 'tooLarge', megabytes: (text.length / 1048576).toFixed(1) } };
   const backup = parseBackup(text);
   if (backup === 'invalid') return { kind: 'refused', reason: { kind: 'damagedBackup' } };
@@ -50,6 +50,9 @@ export function readImportFile(text: string, aliases: ImportAliases): ImportedFi
       ] } };
     }
   } catch (error) { return { kind: 'refused', reason: error instanceof Error ? { text: error.message } : { kind: 'unreadable' } }; }
+  // Endfield accepts site backups and music/story files without fetching
+  // the Arknights planner or game-import tables.
+  if (!aliases) return { kind: 'refused', reason: { kind: 'unknown' } };
   if (text.length <= MAX_PLAN_FILE_SIZE && looksLikePullPlan(text)) {
     try {
       return { kind: 'pull-plan', plan: parsePullPlan(text) };

@@ -4,7 +4,8 @@ import test from 'node:test';
 // @ts-expect-error Available in the supported Node runtime.
 import { DatabaseSync } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
-import { managedPageForHref, pageIsDisclosed, pageIsListed, publicPageVisibility, validPageVisibility, type PageVisibilitySetting } from '../../lib/page-visibility/settings';
+import { sitemapRoutes } from '../../lib/seo/sitemap';
+import { defaultPageVisibility, isGatedPage, managedPages, managedPageForHref, pageIsDisclosed, pageIsListed, publicPageVisibility, validPageVisibility, type PageVisibilitySetting } from '../../lib/page-visibility/settings';
 import { readPageVisibility, savePageVisibility } from '../../lib/page-visibility/store';
 import { defaultNavigation, resolveNavigation, validNavigation } from '../../lib/nav/navigationSettings';
 import { readNavigation, saveNavigation } from '../../lib/nav/navigationStore';
@@ -15,6 +16,28 @@ const unlistedMatrix: PageVisibilitySetting = { ...unlisted, id: 'matrix' };
 const unlistedComparison: PageVisibilitySetting = { ...unlisted, id: 'operator-comparison' };
 const unlistedTrends: PageVisibilitySetting = { ...unlisted, id: 'operator-trends' };
 const unlistedDps: PageVisibilitySetting = { ...unlisted, id: 'dps' };
+
+const unlistedIs = defaultPageVisibility('is');
+const unlistedBuild = defaultPageVisibility('endfield-operator-build');
+
+test('the two planners are independently gated and never appear in the sitemap before activation', () => {
+  const planners = ['is', 'endfield-operator-build'] as const;
+  for (const id of planners) {
+    const { href } = managedPages[id];
+    assert.equal(managedPageForHref(href + '?operator=Kay#build'), id);
+    assert.equal(defaultPageVisibility(id).mode, 'unlisted');
+    assert.ok(isGatedPage(id));
+    assert.ok(!pageIsDisclosed(href, publicPageVisibility([], day)));
+    assert.ok(!sitemapRoutes([href]).includes(href));
+    const listed = publicPageVisibility([{ ...defaultPageVisibility(id), mode: 'listed' }], day);
+    const routes = sitemapRoutes(null, listed.listed);
+    for (const other of planners) {
+      assert.equal(pageIsDisclosed(managedPages[other].href, listed), id === other);
+      assert.equal(routes.includes(managedPages[other].href), id === other);
+    }
+  }
+  assert.ok(!isGatedPage('ccb'));
+});
 
 test('managed page lookups include older direct links, queries and fragments', () => {
   assert.equal(managedPageForHref('/ccb#ccb-squad'), 'ccb');
@@ -77,7 +100,7 @@ test('managed pages start unlisted and saves reject stale revisions', async () =
       first: async () => sqlite.prepare(sql).get() ?? null,
       bind: (...values: (string | number | null)[]) => ({ first: async () => sqlite.prepare(sql).get(...values) ?? null }),
     }) } as unknown as D1Database;
-    assert.deepEqual((await readPageVisibility(db)).map(row => ({ ...row })), [unlisted, unlistedMatrix, unlistedComparison, unlistedTrends, unlistedDps]);
+    assert.deepEqual((await readPageVisibility(db)).map(row => ({ ...row })), [unlisted, unlistedMatrix, unlistedComparison, unlistedTrends, unlistedDps, unlistedIs, unlistedBuild]);
     const schedule = { ...unlisted, mode: 'scheduled', showAt: day, hideAt: day + 1_000 } as const;
     const saved = await savePageVisibility(db, schedule, 'test@example.org');
     assert.deepEqual({ ...saved }, { ...schedule, revision: 1 });
@@ -88,6 +111,13 @@ test('managed pages start unlisted and saves reject stale revisions', async () =
     assert.deepEqual({ ...await savePageVisibility(db, listedDps, 'test@example.org') }, { ...listedDps, revision: 1 });
     assert.equal(await savePageVisibility(db, unlistedDps, 'other@example.org'), null);
     assert.deepEqual(publicPageVisibility(await readPageVisibility(db), day).listed, ['ccb', 'dps']);
+    for (const planner of [unlistedIs, unlistedBuild]) {
+      const savedPlanner = await savePageVisibility(db, { ...planner, mode: 'listed' }, 'test@example.org');
+      assert.ok(savedPlanner);
+      assert.deepEqual(publicPageVisibility(await readPageVisibility(db), day).listed, ['ccb', 'dps', planner.id]);
+      assert.ok(await savePageVisibility(db, { ...savedPlanner, mode: 'unlisted' }, 'test@example.org'));
+      assert.deepEqual(publicPageVisibility(await readPageVisibility(db), day).listed, ['ccb', 'dps']);
+    }
     const operators = { ...unlisted, id: '/operators' } as const;
     assert.ok(await savePageVisibility(db, operators, 'test@example.org'));
     assert.deepEqual(publicPageVisibility(await readPageVisibility(db), day).unlisted, ['/operators']);

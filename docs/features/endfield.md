@@ -50,7 +50,9 @@ archive, operators, weapons and a weapon's operators.
 - **Pictures** go through `GameArt`: the staged file on the Endfield site, the release's own in the main app.
 - **Search and captions** are `/api/endfield/search` and `/api/endfield/captions` in the main app, and staged
   files in the export.
-- **The edition switch** in the header changes the page through the router, so a playing song goes on; the
+- **The edition switch** opens from the current game name beside the Arkpedia home link in
+  both headers and phone menus. Alpha and Beta are status labels. Following the character's
+  link changes the page through the router, so a playing song goes on. The
   sweep's second half is played by `playArrival()` (`lib/edition/editions.ts`). From the export it is still
   a new document.
 - **Back** goes to the page before, as everywhere in the main app; the export keeps its own list to return to.
@@ -79,6 +81,10 @@ address, drawn in the edition its route says (`lib/edition/routes.ts`, the one l
 - **Makers.** The Endfield makers offer Endfield only and keep their own saved board
   (`lib/tier-list/store.ts`, `chartStore.ts`). Until they have one they open with an Endfield board
   made in the Arknights maker, and never write over it.
+- **Community.** The Community link opens `/endfield/community` in the main app from both
+  sites. The page loads the Endfield Twitch category from `/api/twitch-streams?edition=endfield`
+  and recent Endfield uploads from `/api/endfield/community-videos`. Each feed has its own
+  availability state. The cards link out to the provider without embedding a player.
 - **Deploy order.** The www release with these pages first, then this site: its links and its music
   hand-over lead to them.
 
@@ -151,7 +157,15 @@ rules: those are in `endfield/lib/gacha.ts`, with the sources of what the tables
 - Open site search from the header with the search button, `/`, Ctrl+K or Command+K.
   The standalone index `endfield-search.json` loads on demand and covers operators,
   skills, voice actors, equipment, albums and archive records. The home version
-  carousel starts with the catalogue version.
+  carousel starts with the catalogue version. Its poster and title open that update’s
+  overview at `/versions/1-7` (main app `/endfield/versions/1-7`). The slug uses hyphens
+  because a dotted filename under `/endfield/` goes to the media host.
+- Version pages use the catalogue’s ordered patch list for routes and navigation.
+  `endfield-patches.json` identifies the new operators, weapons, areas, bosses and story
+  images by ID and supplies the highlights. The calendar supplies server dates and
+  activities. Rate-ups can be reruns, so they never determine who is new. An earlier
+  release without the patch guide still has artwork and available calendar entries.
+  The overview poster opens the original archive item.
 - Desktop navigation uses the Arkpedia menu groups. On phones the menu opens
   in a left drawer. Settings retains the local theme and server choice. The
   server clock toggles between Americas / Europe (UTC−5) and Asia (UTC+8).
@@ -174,6 +188,14 @@ rules: those are in `endfield/lib/gacha.ts`, with the sources of what the tables
   only when opened. The map's own marker selection persists in full screen.
   A direct link remains available when the embedded map is unavailable. Location
   artwork is separate at `/archive?section=maps&view=art`.
+- **Tools → SKPORT tools** opens `/skport` (`/endfield/skport` on www) with the public
+  operator guides. `?tool=calendar` and `?tool=wiki` open the official calendar and
+  wiki. `?tool=builds` links directly to the Smart Build Guide, Team Picks and
+  Progression Calculator. The build guide may stay on Loading when the browser
+  isolates SKPORT sign-in, or offer the app on phones, so embedding it is opt-in.
+  `endfield/lib/skport.ts` fixes the destinations. The shared map and tool viewer
+  loads only the selected frame and keeps it mounted when expanding. Arkpedia
+  neither reads the frame nor handles SKPORT logins.
 - `data/endfield-tier-list.json` supplies operators, level 90 base stats and rank 1
   skill text, plus the visual archive. The records include both Endministrator forms.
   Stats exclude equipment, potential and team bonuses.

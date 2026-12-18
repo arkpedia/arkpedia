@@ -1,27 +1,29 @@
 import { useEffect, useState } from 'react';
+import type { Edition } from '@/lib/edition/editions';
 import type { TwitchStream } from './twitch';
 
 /** Live status is verified separately from the page's static content release. */
-export function useLiveTwitchStreams() {
-  const [state, setState] = useState<{ streams: TwitchStream[]; available: boolean; loading: boolean }>({ streams: [], available: true, loading: true });
+export function useLiveTwitchStreams(edition: Edition = 'arknights') {
+  const [state, setState] = useState<{ edition: Edition; streams: TwitchStream[]; available: boolean } | null>(null);
   useEffect(() => {
     let disposed = false;
     let request: AbortController | null = null;
     let expires: ReturnType<typeof setTimeout> | undefined;
-    const clear = () => setState({ streams: [], available: false, loading: false });
+    const clear = () => setState({ edition, streams: [], available: false });
     const refresh = async () => {
       if (document.visibilityState === 'hidden' || request) return;
       const controller = new AbortController();
       request = controller;
       const timeout = setTimeout(() => controller.abort(), 12000);
       try {
-        const response = await fetch('/api/twitch-streams', { cache: 'no-store', signal: controller.signal });
+        const url = edition === 'endfield' ? '/api/twitch-streams?edition=endfield' : '/api/twitch-streams';
+        const response = await fetch(url, { cache: 'no-store', signal: controller.signal });
         if (!response.ok) throw new Error('Live feed unavailable');
         const data = await response.json();
-        if (!Array.isArray(data.streams)) throw new Error('Invalid live feed');
+        if (data.available !== true || !Array.isArray(data.streams)) throw new Error('Invalid live feed');
         if (!disposed && request === controller && !controller.signal.aborted) {
           clearTimeout(expires);
-          setState({ streams: data.streams, available: data.available === true, loading: false });
+          setState({ edition, streams: data.streams, available: true });
           // A stalled or sleeping tab must not retain a LIVE badge indefinitely.
           expires = setTimeout(clear, 60000);
         }
@@ -52,6 +54,9 @@ export function useLiveTwitchStreams() {
       document.removeEventListener('visibilitychange', visibility);
       window.removeEventListener('focus', refresh);
     };
-  }, []);
-  return state;
+  }, [edition]);
+  // Never flash the last edition's live cards while the new request is in flight.
+  return state?.edition === edition
+    ? { streams: state.streams, available: state.available, loading: false }
+    : { streams: [], available: true, loading: true };
 }

@@ -160,3 +160,22 @@ test('announcement reader uses only public languages or opted-in preview and fal
     assert.deepEqual(await readAnnouncementTranslations(db, [record], 'ja', true), [record]);
   } finally { sqlite.close(); }
 });
+
+test('public announcements select the edition before the latest major, including shared and legacy notes', async () => {
+  const sqlite = new DatabaseSync(':memory:');
+  const db = testDatabase(sqlite);
+  try {
+    sqlite.exec(readFileSync('migrations/accounts/0033_site_updates.sql', 'utf8'));
+    assert.throws(() => parseUpdate({ ...update, edition: 'unknown' }), /edition/);
+    for (const [index, edition] of ['both', undefined, 'endfield'].entries()) {
+      const content = parseUpdate({ ...update, edition, images: [] });
+      const saved = await saveDraft(db, null, 0, content, 'editor@example.com');
+      sqlite.prepare('UPDATE site_updates SET published_at = ? WHERE id = ?').run(index + 1, saved!.id);
+    }
+    assert.deepEqual((await readPublishedUpdates(db, false, 'arknights')).map(note => note.edition), [undefined, 'both']);
+    assert.deepEqual((await readPublishedUpdates(db, false, 'endfield')).map(note => note.edition), ['endfield', 'both']);
+    assert.deepEqual((await readPublishedUpdates(db, true, 'arknights')).map(note => note.edition), [undefined]);
+    assert.deepEqual((await readPublishedUpdates(db, true, 'endfield')).map(note => note.edition), ['endfield']);
+    assert.equal((await readPublishedUpdates(db, false)).length, 3);
+  } finally { sqlite.close(); }
+});

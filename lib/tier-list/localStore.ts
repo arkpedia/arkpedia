@@ -5,7 +5,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
 export interface LocalStore<T> {
-  write: (value: T) => void;
+  write: (value: T) => boolean;
   /** The saved value and a reducer-style setter. The default on the server and in the
    *  first paint, so the markup matches; the saved one arrives right after. */
   use: () => [T, (change: (value: T) => T) => void];
@@ -45,11 +45,18 @@ export function createLocalStore<T>(key: string, event: string, parse: (raw: str
     }
     return cached;
   };
-  const write = (value: T): void => {
+  const write = (value: T, allowMemory = false): boolean => {
     const raw = JSON.stringify(value);
-    memory = raw;
-    try { window.localStorage?.setItem(key, raw); memory = null; } catch { /* kept in memory for this visit */ }
+    try {
+      window.localStorage.setItem(key, raw);
+      memory = null;
+    } catch {
+      // A failed explicit load must leave the open draft alone.
+      if (!allowMemory) return false;
+      memory = raw;
+    }
     window.dispatchEvent(new Event(event));
+    return true;
   };
   const subscribe = (onChange: () => void) => {
     window.addEventListener('storage', onChange);
@@ -65,7 +72,7 @@ export function createLocalStore<T>(key: string, event: string, parse: (raw: str
     const update = useCallback((change: (current: T) => T) => {
       const current = snapshot();
       const next = change(current);
-      if (next !== current) write(next);
+      if (next !== current) write(next, true);
     }, []);
     return [value, update];
   }

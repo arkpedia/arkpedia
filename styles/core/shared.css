@@ -445,6 +445,9 @@ a, button, input, select, textarea, summary, [role="button"] { touch-action: man
    content on, then content that is really a control's label back off. */
 body { user-select: none; -webkit-user-select: none; }
 
+/* Pair the edition's selection colour with its matching, theme-aware ink. */
+::selection { color: var(--teal-ink); background: var(--teal-fill); }
+
 /* On: the text that is the point rather than the label of a control. An operator's
    trait and description, skill text, enemy stats, lyrics, tables. .selectable is the
    escape hatch for a block a page wants copyable whatever else applies. */

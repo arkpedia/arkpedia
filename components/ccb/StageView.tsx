@@ -37,7 +37,10 @@ function loadStageDetail(url: string): Promise<StageDetailData> {
 
 /** The stage page's view of this battlefield, rendered inline in the Stage panel or in the wide dialog,
  *  under the ticked contracts' tile bans and enemy changes (`rules`). */
-export default function StageView({ slug, tileLegend, rules, note, embedded = false }: { slug: string; tileLegend: unknown; rules?: StageRules; note?: string; embedded?: boolean }) {
+export default function StageView({ slug, tileLegend, rules, note, embedded = false, prepare }: {
+  slug: string; tileLegend: unknown; rules?: StageRules; note?: string; embedded?: boolean;
+  prepare?: (detail: StageDetailData) => { data: StageDetailData; note?: string };
+}) {
   const t = useSiteText(CCB_TEXT);
   const stageText = useSiteText(STAGES_TEXT);
   const contentUrl = useContentUrl();
@@ -67,14 +70,17 @@ export default function StageView({ slug, tileLegend, rules, note, embedded = fa
       .catch((error: unknown) => { if (active) setFailed(error instanceof Error && error.message === '404' ? 'missing' : 'error'); });
     return () => { active = false; };
   }, [url, attempt]);
+  // Callers can adapt the cached, immutable stage to their current run.
+  const view = useMemo(() => detail && prepare?.(detail), [detail, prepare]);
   return <>
     {note && <p className="hint">{note}</p>}
-    {detail ? <ContentTablesContext.Provider value={tables}><StageDetailPanel key={detail.stage.slug} {...detail} now={now} rules={rules} embedded={embedded} /></ContentTablesContext.Provider>
+    {detail ? <ContentTablesContext.Provider value={tables}><StageDetailPanel key={detail.stage.slug} {...(view?.data ?? detail)} now={now} rules={rules} embedded={embedded} /></ContentTablesContext.Provider>
       : failed === 'error'
         ? <div className="notice notice-danger stage-load-error" role="alert">
             <p>{stageText('browse.failed')}</p>
             <button type="button" className="ghost btn-sm" onClick={() => setAttempt(n => n + 1)}>{t('retry')}</button>
           </div>
         : failed === 'missing' ? <p className="hint">{t('stage.viewFailed')}</p> : <StageLoadingHint />}
+    {view?.note && <p className="hint">{view.note}</p>}
   </>;
 }

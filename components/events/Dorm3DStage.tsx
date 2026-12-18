@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useContentUrl } from '@/lib/content/context';
 import { fetchAsset, loadAssetImage } from '@/lib/assets/assetRetry';
-import dormScenesConfig from '@/config/dorm-scenes.json';
+import type { FurniturePiece } from '@/lib/events/tableRewards';
 import type { DormOperatorChibi } from '@/lib/events/dormTypes';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { EVENT_TEXT } from './strings';
@@ -15,7 +15,6 @@ import {
 } from '@/lib/operators/chibiRoutine';
 
 const ChibiCanvas = dynamic(() => import('@/components/operators/ChibiCanvas'), { ssr: false });
-const DORM_THEMES = new Set<string>(dormScenesConfig.themes);
 
 async function decodeGzipBase64(b64: string): Promise<ArrayBuffer> {
   const raw = atob(b64);
@@ -24,6 +23,24 @@ async function decodeGzipBase64(b64: string): Promise<ArrayBuffer> {
   const ds = new DecompressionStream('gzip');
   const stream = new Blob([bytes]).stream().pipeThrough(ds);
   return new Response(stream).arrayBuffer();
+}
+
+/** The room shell is reflected in Z to face the browser camera. Its back wall
+ * then reads right-to-left. Reverse just that rectangle inside the wallpaper
+ * atlas, leaving the ceiling and side walls on their own texture coordinates. */
+export function orientDormWallpaper(positions: Float32Array, normals: Float32Array, uv: Float32Array<ArrayBuffer>) {
+  const back: number[] = [];
+  for (let i = 0; i < normals.length / 3; i++) {
+    if (Math.abs(normals[i * 3 + 2]) > 0.99) back.push(i);
+  }
+  if (!back.length) return uv;
+  back.sort((a, b) => positions[a * 3] - positions[b * 3]);
+  const left = uv[back[0] * 2];
+  const right = uv[back[back.length - 1] * 2];
+  if (left <= right) return uv;
+  const result = uv.slice();
+  for (const i of back) result[i * 2] = left + right - uv[i * 2];
+  return result;
 }
 
 export interface DormBufferSlice {
@@ -83,7 +100,8 @@ export interface DormSceneData {
 }
 
 interface Dorm3DStageProps {
-  themeId: string;
+  baseUrl: string;
+  pieces: FurniturePiece[];
   scene: DormSceneData;
   title: string;
   chibis: DormOperatorChibi[];
@@ -354,7 +372,9 @@ function ReactionIcon({ kind }: { kind: 'heart' | 'sparkle' }) {
   );
 }
 
-function buildInteractiveSpots(scene: DormSceneData): InteractiveSpot[] {
+function buildInteractiveSpots(scene: DormSceneData, pieces: FurniturePiece[]): InteractiveSpot[] {
+  // Geometry comes from the CN client. Prefer the event checklist's labels.
+  const names = new Map(pieces.map(piece => [piece.id, piece.name]));
   const spots: InteractiveSpot[] = [];
   scene.placements.forEach((p, idx) => {
     if (p.location === 'CEILING' || p.location === 'CARPET') return;
@@ -373,7 +393,7 @@ function buildInteractiveSpots(scene: DormSceneData): InteractiveSpot[] {
         spots.push({
           key: `${p.furnitureId}-${idx}-ap${apIdx}`,
           placementIndex: idx,
-          name: p.name,
+          name: names.get(p.furnitureId) ?? p.name,
           action: p.action === 'sleep' ? 'sleep' : 'sit',
           wx: p.x + ap.x,
           wy: p.y + ap.y,
@@ -387,7 +407,7 @@ function buildInteractiveSpots(scene: DormSceneData): InteractiveSpot[] {
       spots.push({
         key: `${p.furnitureId}-${idx}`,
         placementIndex: idx,
-        name: p.name,
+        name: names.get(p.furnitureId) ?? p.name,
         action: p.action,
         wx: Math.min(31.5, Math.max(2.5, (minX + maxX) / 2)),
         wy: 0,
@@ -635,7 +655,7 @@ function pickClip(animations: readonly ChibiAnimation[], action: 'sit' | 'sleep'
 /** A furniture spot's action, as its message names it. */
 const ACTION_KEY = { sit: 'dorm.sit', sleep: 'dorm.sleep', inspect: 'dorm.admire' } as const;
 
-export default function Dorm3DStage({ themeId, scene, title, chibis, onUnavailable }: Dorm3DStageProps) {
+export default function Dorm3DStage({ baseUrl, pieces, scene, title, chibis, onUnavailable }: Dorm3DStageProps) {
   const contentUrl = useContentUrl();
   const text = useSiteText(EVENT_TEXT);
   const onUnavailableRef = useRef(onUnavailable);
@@ -656,7 +676,7 @@ export default function Dorm3DStage({ themeId, scene, title, chibis, onUnavailab
 
   const visibleChibis = useMemo(() => chibis.slice(0, MAX_CHIBIS), [chibis]);
   const walkGrid = useMemo(() => buildWalkGrid(scene), [scene]);
-  const spots = useMemo(() => buildInteractiveSpots(scene), [scene]);
+  const spots = useMemo(() => buildInteractiveSpots(scene, pieces), [scene, pieces]);
   const [actors, setActors] = useState<Chibi3DActor[]>(() => initial3DActors(visibleChibis, walkGrid));
   const actorsRef = useRef<Chibi3DActor[]>(actors);
   actorsRef.current = actors;
@@ -931,13 +951,6 @@ export default function Dorm3DStage({ themeId, scene, title, chibis, onUnavailab
       return false;
     };
 
-    if (!DORM_THEMES.has(themeId)) {
-      onUnavailableRef.current?.();
-      return;
-    }
-
-    const baseUrl = `${dormScenesConfig.baseUrl}dorm-scenes/${encodeURIComponent(themeId)}`;
-
     const createBuffer = (target: number, data: BufferSource) => {
       const buf = gl.createBuffer()!;
       gl.bindBuffer(target, buf);
@@ -965,7 +978,8 @@ export default function Dorm3DStage({ themeId, scene, title, chibis, onUnavailab
       const indices = new Uint16Array(bin, draw.indices.byteOffset, draw.indices.count);
 
       const posBuf = createBuffer(gl.ARRAY_BUFFER, pos);
-      const uvBuf = createBuffer(gl.ARRAY_BUFFER, uvs);
+      const uvBuf = createBuffer(gl.ARRAY_BUFFER, isRoom && draw.name === 'room'
+        ? orientDormWallpaper(pos, norm, uvs) : uvs);
       const normBuf = createBuffer(gl.ARRAY_BUFFER, norm);
       const idxBuf = createBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
 
@@ -1362,7 +1376,7 @@ export default function Dorm3DStage({ themeId, scene, title, chibis, onUnavailab
       for (const t of chibiTextures.values()) gl.deleteTexture(t);
       if (program) gl.deleteProgram(program);
     };
-  }, [themeId, scene, contentUrl]);
+  }, [baseUrl, scene, contentUrl]);
 
   const handleReset = useCallback(() => {
     for (const id of Object.values(timersRef.current)) window.clearTimeout(id);

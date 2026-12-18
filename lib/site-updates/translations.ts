@@ -1,3 +1,4 @@
+import type { Edition } from '@/lib/edition/editions';
 import type { TranslationIndex } from '@/lib/i18n/review/index';
 import type { ContentEdit } from '@/lib/i18n/guideTextStore';
 import type { ContentTranslation } from '@/lib/i18n/guideText';
@@ -13,6 +14,11 @@ export const isAnnouncementLanguage = (value: unknown): value is string =>
 export function announcementLanguageQuery(lang: string, preview?: boolean): string {
   if (!isAnnouncementLanguage(lang)) return '';
   return `lang=${encodeURIComponent(lang)}${preview ? '&preview=1' : ''}`;
+}
+
+// Keep the original addresses for Arknights, including cached language variants.
+export function announcementQuery(edition: Edition, lang: string, preview?: boolean): string {
+  return [edition === 'endfield' && 'edition=endfield', announcementLanguageQuery(lang, preview)].filter(Boolean).join('&');
 }
 
 function announcementFields(update: UpdateContent) {

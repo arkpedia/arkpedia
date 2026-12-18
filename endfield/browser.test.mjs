@@ -72,6 +72,11 @@ for (const width of [1440, 390]) {
       await expect(page.locator('iframe')).toHaveCount(0);
       const menu = page.getByRole('button', { name: width < 900 ? 'Open menu' : 'Database' });
       await menu.click();
+      const wiki = page.getByRole('link', { name: 'SKPORT Wiki' });
+      await expect(wiki).toHaveAttribute('href', 'https://wiki.skport.com/endfield');
+      await expect(wiki).toHaveAttribute('target', '_blank');
+      await wiki.focus();
+      await expect(wiki).toBeFocused();
       await page.keyboard.press('Escape');
       await expect(menu).toBeFocused();
       await menu.click();

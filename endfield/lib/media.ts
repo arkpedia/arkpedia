@@ -48,3 +48,6 @@ export function artworkList(name: string, base: string, portrait: string, potent
 export function stepArtwork(current: number, direction: number, count: number) {
   return (current + direction + count) % count;
 }
+
+/** Attribute nodes in the build controls and the printed material plan. */
+export const nodeGlyph = 'M12 1 8 5l4 4 4-4ZM5 12l-4 4 4 4 4-4Zm14 0-4 4 4 4 4-4ZM12 9v3m-5 2 5-2 5 2';

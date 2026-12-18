@@ -150,3 +150,55 @@ about 0.4 seconds while preserving the original 5.167-second timeline and SFX.
 The same channel-mask support restores Sur le lac lune vivante without painting
 its mask circles over character faces. A GPU regression checks invisible mask
 writes, inside/outside comparisons and clearing masks between frames.
+
+## Manual replay and alternate entrance audit (2026-12-17)
+
+**Watch intro** sits beside Launch Time. A single opening plays in place, and multiple
+openings show their actual menu thumbnails. Replay uses the navigation player's
+existing skip, sound, consent and page-music handoff. It keeps the current URL and
+scroll position and restores focus to the trigger. Reduced motion suppresses automatic
+entrances. Explicit playback remains available on request. The automatic load budget
+remains 1.8 seconds. A requested replay allows up to 8 seconds and reports failure.
+Settings and the player's external-media consent still govern audio.
+
+The 61 configured event records were compared with their archived clip inventories in
+[the source archive at 9ceee90](https://github.com/arkpedia/arkpedia-l2d-assets/tree/9ceee909ced7ee0f5b54e18260c10493e4224d87/event-transitions).
+Nine records now have multiple entry choices, giving 74 playable openings. This
+counts originals and reruns separately. It excludes menu loops, tab transitions,
+stage introductions, the Southern Reach skip override and unreviewed source-only
+events. The nine additional packs are stored under `public/event-preview/entrances`,
+alongside the earlier bundled Ato and Southern Reach pattern. Each scene's `source`
+identifies the archived event, regional bundle hash and dependencies. Shared textures
+are byte-identical WebPs, named by SHA-256 prefix. Original Spine text keeps its
+line endings. Menu frames are 1280×720 captures from the app's WebGL renderer at the
+end of each timeline. The audit reviewed intermediate and landing frames. These
+are UI reconstructions with the same game-control and particle omissions described
+above.
+
+| Archive and native entry | Additional playback | Menu recording |
+| --- | --- | --- |
+| CN act55side 247e46c2cbd0, controller -3346767270759640159 | `act55side_entry_kv2` (4 s), freezing/snow. `ON_ACT55SIDE_LOAD2` at 1/60 s, `act55side_g_ui_load2` from bank 27d038c8c27f672ced403eb0eee8f870 | [Fire 232216](https://prts.wiki/id/20965#sys1_act55side), [Snow 125025](https://prts.wiki/id/20965#sys2_act55side) |
+| CN act25sre 6898bb67cef1, controller 3702846048112900959 | `act25sre_entry_02` (3 s), `ON_ACT25SIDE_LOADRH` at 5/60 s, `act25side_g_ui_loadrh` from bank 86954bbe3e91e0b9f1c219ba09b0da57 | [Ad astra 125074](https://prts.wiki/id/20965#sys_act25side) |
+| EN act2mainss 9b246f9a171f | `entry_2`, `entry_3` with their matching `_bg_change` tracks at zero | [048788](https://prts.wiki/id/20965#sys_act15main) |
+| EN act3mainss 3a8a20333988 | `entry_2` with `_2_bg_loop` at zero, `entry_3` with `_3_bg_entry` at 5.5 s. Version-matched fxcommon bundle 08872b6462ec4c20afd8d3491fd7d511 | [514511](https://prts.wiki/id/20965#sys_act16main) |
+| EN act4mainss ca4e7d5efc43 | `entry_02` with `kv_02_loop` at 4.5 s, `entry_03` with the render texture below, `entry_04` with `kv_04` at 3.75 s. Original Spine foregrounds on 02 and 04 | [779451](https://prts.wiki/id/20965#sys_act4mainss) |
+
+Conversion used the archive's `build_event_player.py` and each original pack's
+`omittedPaths`. The chapter exports also use the controller's event-free, one-shot
+background channels (animType 1, native wrap 0), clamping the last authored sample.
+The only coincident binding is the alpha of an omitted particle emitter in Episode 15.
+Episode 17's 02 uses the same loop named by its autoplay component and controller.
+The third opening requires `rt_holder.prefab` (-5461034468368989229). Its
+`panel_kv3` and `root_qr_code` loops run in a separate 1708-unit canvas. The player
+draws that node range into the original 1024×1024 camera target before sampling it
+in `group_bkg/raw_image` through the source fisheye program. A white field in the
+second half of the opening means that pass is missing. No game callbacks run.
+
+The page music table preserves all reviewed lobby choices. Near Light also offers
+its three [Sound of Alley stage tracks](https://prts.wiki/id/20965#bat_kazimierz2_1).
+Heart of Surging Flame, So Long, Adele and People, A People have independent music
+choices where there is no paired alternate art. Audio-only choices also work with
+the older single-CID tables. Ato and its rerun, the Adele rerun, Till the Lands
+Become an Orange and Vremya pair music with the selected scene. Children of Ursus
+retains the single complete 048741 recording shared by its phases. Episode 14
+uses [Merciful Broken Sun 306805](https://prts.wiki/id/20965#sys_act1mainss).

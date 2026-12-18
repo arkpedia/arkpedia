@@ -8,6 +8,13 @@ import { defineText } from '@/lib/i18n/siteText';
  */
 export const INFO_TEXT = defineText('info', 'About, credits, search and errors', {
   // /about.
+  'endfield.about.title': 'About Arkpedia Endfield',
+  'endfield.about.description': 'Who makes Arkpedia Endfield, how to contact the team and where our data comes from.',
+  'endfield.about.eyebrow': 'Endfield Industries // About',
+  'endfield.about.sub': 'An independent community reference for Arknights: Endfield.',
+  'endfield.about.fan': 'Arkpedia Endfield is an unofficial fan project. The names, characters, artwork, music and game data from Arknights: Endfield belong to their respective owners.',
+  'endfield.credits.eyebrow': 'Endfield Industries // Credits',
+  'endfield.credits.intro': 'Thank you to the community projects that make this reference possible. The game data and artwork from Arknights: Endfield belong to their respective owners.',
   'about.title': 'About Arkpedia',
   'about.description': 'What Arkpedia is, who makes it and where its data comes from.',
   'about.eyebrow': 'Rhodes Island // About',

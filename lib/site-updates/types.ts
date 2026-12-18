@@ -1,3 +1,5 @@
+import type { Edition } from '@/lib/edition/editions';
+
 export const UPDATE_IMAGE_LIMIT = 300 * 1024;
 export const UPDATE_IMAGE_COUNT = 2;
 export const UPDATE_TITLE_LENGTH = 100;
@@ -10,7 +12,15 @@ export interface UpdateImage {
   device: 'all' | 'desktop' | 'mobile';
 }
 
+export type UpdateAudience = Edition | 'both';
+
+/** Older notes predate the Endfield section and belong to the original site. */
+export function appliesToEdition(audience: UpdateAudience | undefined, edition: Edition) {
+  return audience === 'both' || (audience ?? 'arknights') === edition;
+}
+
 export interface UpdateContent {
+  edition?: UpdateAudience;
   title: string;
   body: string;
   bodyLang?: string;

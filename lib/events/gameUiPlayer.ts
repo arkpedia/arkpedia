@@ -23,6 +23,8 @@ type Shader = { name: string; vertex: string; fragment: string; defaults: Record
 type Material = { name: string; shader: number; values: Record<string, number | Vec>; textures: Record<string, number | null> };
 export type GameUiScene = { schemaVersion: 1; width: number; height: number; duration: number; clip: string;
   transparent?: boolean; continuous?: boolean;
+  /** A separate Canvas drawn into a square camera target, sampled by a RawImage in the main UI. */
+  renderTexture?: { firstNode: number; imageNode: number; resolution: number; reference: number };
   nodes: Node[]; textures: { file: string; width: number; height: number; wrapU: number; wrapV: number }[]; shaders: Shader[]; materials: Material[];
   curves: { node: number; property: string; keys: Key[]; duration?: number }[];
   sound?: { file: string; offset: number; duration: number }; spineGraphics?: GameUiSpineSource[] };
@@ -180,6 +182,7 @@ export class GameUiPlayer {
   private programs: Program[] = [];
   private textures: WebGLTexture[] = [];
   private white: WebGLTexture;
+  private camera?: { target: WebGLFramebuffer; texture: WebGLTexture };
   private defaults = new Map<string, WebGLTexture>();
   private buffer: WebGLBuffer;
   private nodes: Node[];
@@ -221,6 +224,24 @@ export class GameUiPlayer {
   }
   async load(base: URL, signal: AbortSignal, blobs?: Blob[], spine?: GameUiSpineText[]): Promise<void> {
     const gl = this.gl;
+    const camera = this.scene.renderTexture;
+    if (camera) {
+      const { resolution } = camera;
+      const target = gl.createFramebuffer(), texture = gl.createTexture();
+      if (!target || !texture) throw new Error('Event camera unavailable');
+      this.camera = { target, texture };
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, resolution, resolution, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+      const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      if (status !== gl.FRAMEBUFFER_COMPLETE) throw new Error('Incomplete event camera');
+    }
     const textures = Promise.all(this.scene.textures.map(async (t, index) => {
       let blob = blobs?.[index];
       if (!blob) {
@@ -295,18 +316,32 @@ ${output}.a*=coverage; ${output}.rgb*=mix(1.0,coverage,arkPremultiplied); }`;
     // frame's aspect without stretching the artwork rendered inside it.
     const width = Math.max(1, Math.round(bounds.width * dpr)), height = Math.max(1, Math.round(bounds.height * dpr));
     if (this.canvas.width !== width || this.canvas.height !== height) { this.canvas.width = width; this.canvas.height = height; }
+    for (const c of this.assignments) c.target[c.key] = curveValue(c.keys, c.duration ? time % c.duration : Math.min(scene.duration, time));
+    const camera = scene.renderTexture;
+    if (camera && this.camera) {
+      // Episode 17's third entrance projects its animated panel through the original
+      // fisheye shader. Keep both passes on one GPU context and one timeline.
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.camera.target);
+      try {
+        this.drawPanel(time, camera.resolution, camera.resolution, camera.reference, camera.reference, camera.firstNode, nodes.length);
+      } finally { gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
+    }
+    this.drawPanel(time, width, height, scene.width, scene.height, 0, camera?.firstNode ?? nodes.length);
+  }
+  private drawPanel(time: number, width: number, height: number, referenceWidth: number, referenceHeight: number, start: number, end: number) {
+    const gl = this.gl, scene = this.scene;
     gl.viewport(0, 0, width, height); gl.disable(gl.SCISSOR_TEST); gl.colorMask(true, true, true, true); gl.stencilMask(255);
     gl.clearColor(0, 0, 0, scene.transparent ? 0 : 1); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
-    for (const c of this.assignments) c.target[c.key] = curveValue(c.keys, c.duration ? time % c.duration : Math.min(scene.duration, time));
     // Full-bleed artwork: crop the native scene at unusual viewport aspects,
     // never stretch the character art. Docking naturally reveals the full 16:9 frame.
     // `frameShare` is the part of the canvas width the scene is fitted to; the rest is spill.
-    const fit = Math.max(width * this.frameShare / scene.width, height / scene.height);
+    const fit = Math.max(width * (start ? 1 : this.frameShare) / referenceWidth, height / referenceHeight);
     const vp = [2 * fit / width, 0, 0, 0, 0, 2 * fit / height, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1];
     const poses: { world: Vec; size: Vec; pivot: Vec; alpha: number; active: boolean; clip: Vec | null; masks: { rect: Vec; widths: Vec }[] }[] = [];
-    for (const [index, node] of nodes.entries()) {
+    for (let index = start; index < end; index++) {
+      const node = this.nodes[index];
       for (const n of particleInstances(node, time)) {
-        const parent = n.parent === null ? { world: IDENTITY, size: [scene.width, scene.height], pivot: [.5, .5], alpha: 1, active: true, clip: null, masks: [] } : poses[n.parent];
+        const parent = n.parent === null ? { world: IDENTITY, size: [referenceWidth, referenceHeight], pivot: [.5, .5], alpha: 1, active: true, clip: null, masks: [] } : poses[n.parent];
         const size = n.size.map((v, i) => v + parent.size[i] * (n.anchorMax[i] - n.anchorMin[i]));
         const position = n.position.map((v, i) => v + parent.size[i] * (n.anchorMin[i] + (n.anchorMax[i] - n.anchorMin[i]) * n.pivot[i] - parent.pivot[i]));
         const pose = { world: multiply(parent.world, matrix(n.localPosition ?? [...position, n.z], n.euler ? eulerQuaternion(n.euler) : n.rotation, n.scale)), size, pivot: n.pivot, alpha: (n.ignoreParentAlpha ? 1 : parent.alpha) * n.alpha, active: parent.active && !!n.active, clip: parent.clip, masks: parent.masks };
@@ -345,8 +380,9 @@ ${output}.a*=coverage; ${output}.rgb*=mix(1.0,coverage,arkPremultiplied); }`;
         let unit = 0;
         for (const u of program.uniforms) {
           if (u.type === gl.SAMPLER_2D) {
-            const index = u.name === '_MainTex' ? im.texture : mat?.textures[u.name];
-            const texture = index == null ? this.solid(shader?.samplers[u.name] ?? 'white') : this.textures[index];
+            const slot = u.name === '_MainTex' ? im.texture : mat?.textures[u.name];
+            const texture = u.name === '_MainTex' && index === scene.renderTexture?.imageNode ? this.camera?.texture
+              : slot == null ? this.solid(shader?.samplers[u.name] ?? 'white') : this.textures[slot];
             gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, texture ?? this.white); gl.uniform1i(u.location, unit++); continue;
           }
           const value = u.name === 'hlslcc_mtx4x4unity_ObjectToWorld' ? pose.world : u.name === 'hlslcc_mtx4x4unity_MatrixVP' ? vp
@@ -389,6 +425,7 @@ ${output}.a*=coverage; ${output}.rgb*=mix(1.0,coverage,arkPremultiplied); }`;
     const gl = this.gl; for (const p of this.programs) gl.deleteProgram(p.handle);
     for (const t of [...this.textures, ...this.defaults.values()]) if (t) gl.deleteTexture(t);
     gl.deleteBuffer(this.buffer);
+    if (this.camera) { gl.deleteTexture(this.camera.texture); gl.deleteFramebuffer(this.camera.target); }
     this.spineGraphics.clear();
   }
 }

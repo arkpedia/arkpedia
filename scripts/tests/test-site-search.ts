@@ -34,6 +34,22 @@ const ENTRIES: SiteSearchEntry[] = [
 ];
 const titles = (query: string) => searchSite(ENTRIES, query).map((r) => `${r.entry.kind}:${r.entry.title}`);
 
+test('alternate scripts find operators without adding other kinds or triggering exact-match navigation', () => {
+  const rows: SiteSearchEntry[] = [
+    op('Amiya', ['アーミヤ']), op('Texas'), op('Texas the Omertosa', ['Texas2']),
+    { kind: 'song', title: 'Amiya', href: '/music' },
+  ];
+  for (const query of ['Амия', 'Ами', 'あーみや']) {
+    const results = searchSite(rows, query);
+    assert.deepEqual(results.map(result => result.entry), [rows[0]]);
+    assert.equal(siteSearchJump(results), null);
+  }
+  assert.deepEqual(searchSite(rows, 'Техас 2').map(result => result.entry), [rows[2]]);
+  assert.deepEqual(searchSite(rows, 'Ам'), []);
+  assert.equal(siteSearchJump(searchSite(rows, 'アーミヤ')), rows[0]);
+  assert.equal(siteSearchJump(searchSite([...rows, op('Амия')], 'Амия'))?.title, 'Амия');
+});
+
 test('an exact name outranks a prefix, a prefix outranks the middle of a name, and a title outranks another name', () => {
   // The song is exactly "Amiya" only by its English title, so it ranks under a title that
   // merely starts with the query.

@@ -26,6 +26,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     ]);
     const calendar = readCalendar(events);
     if (!calendar) throw new Error('The calendar is unreadable');
+    for (const version of calendar.versions) {
+      for (const entry of version.entries) {
+        if (entry.cover?.startsWith('/')) entry.cover = contentUrl(entry.cover, release?.context);
+      }
+    }
     // The pictures of the same release: a new operator's are there before the app is deployed again.
     const items = Object.fromEntries([
       // A new operator is listed by name before the game's tables give their class and element.

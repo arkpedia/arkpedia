@@ -23,7 +23,7 @@ test('the gallery leads with what is available now, and the tabs still narrow it
   await expect(results.locator('.skin-card').first()).toBeVisible();
   const now = await operators();
   expect(all.slice(0, now.length), 'All opens on the outfits available now, in their order').toEqual(now);
-  await page.getByRole('button', { name: 'Rewards', exact: true }).click();
+  await page.getByRole('button', { name: 'Rewards now', exact: true }).click();
   await expect.poll(async () => (await operators()).join('|')).not.toBe(now.join('|'));
   await expect(results.locator('.skin-card').first()).toBeVisible();
   await page.getByRole('button', { name: 'All', exact: true }).click();
@@ -48,4 +48,33 @@ test('gallery keyboard navigation keeps the detail trigger in focus on return', 
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(cards.first()).toBeFocused();
+});
+
+test('catalogue source spans dates and survives a shared link, live filter and reset', async ({ page, isMobile }) => {
+  await page.clock.setFixedTime(new Date('2026-09-22T12:00:00Z'));
+  await page.goto('/skins');
+  const results = page.getByRole('main', { name: 'Skin gallery' });
+  await page.waitForFunction(() => document.documentElement.hasAttribute('data-image-arrivals'));
+  const source = page.getByRole('combobox', { name: 'Acquisition · all dates' });
+  if (isMobile) await page.getByRole('button', { name: /^Filters/ }).click();
+  await source.click();
+  await page.getByRole('option', { name: 'Earned rewards' }).click();
+  await closeFilters(page);
+  await expect(page).toHaveURL(/source=reward/);
+  await expect(results.locator('.skin-card')).toHaveCount(30);
+  await expect(results.getByText('No scheduled availability').first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Earned rewards', { exact: true }).filter({ visible: true })).toBeVisible();
+  if (isMobile) await page.getByRole('button', { name: /^Filters/ }).click();
+  await expect(source).toHaveText('Earned rewards');
+  await page.getByRole('button', { name: 'Available now', exact: true }).click();
+  await closeFilters(page);
+  await expect(page).toHaveURL(/availability=now/);
+  await expect(page).toHaveURL(/source=reward/);
+  await expect(results.getByText('No scheduled availability')).toHaveCount(0);
+  await page.getByRole('searchbox', { name: 'Search skins' }).fill('no-such-outfit');
+  await expect(results.getByText('No skins match')).toBeVisible();
+  await results.getByRole('button', { name: 'Reset filters' }).click();
+  await expect(page).toHaveURL(/\/skins$/);
+  await expect(results.locator('.skin-card')).toHaveCount(30);
 });

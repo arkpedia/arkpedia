@@ -62,6 +62,20 @@ export const CREDIT_GROUPS: CreditGroup[] = [
   },
 ];
 
+// Endfield's sources were formerly linked directly from its About menu.
+export const ENDFIELD_CREDIT_GROUPS: CreditGroup[] = [
+  {
+    id: 'game',
+    title: 'Game data and art',
+    sources: [
+      { name: 'EndfieldData', links: ['https://github.com/rmxlinux/EndfieldData'] },
+      { name: 'EndfieldAssets', links: ['https://github.com/555me/EndfieldAssets'] },
+      { name: 'Endfield Wiki', links: ['https://endfield.wiki.gg/'] },
+      { name: 'Monster Siren Records', links: ['https://monster-siren.hypergryph.com'] },
+    ],
+  },
+];
+
 /** Arkpedia's own public repositories. */
 export const OWN_REPOSITORIES = [
   'arkpedia-data', 'arkpedia-image-assets', 'arkpedia-skin-assets', 'arkpedia-l2d-assets', 'arkpedia-sd-assets',

@@ -1399,6 +1399,43 @@ html[data-site-server="kr"] .event-news[data-own-kr] .event-news-server[data-ser
   align-items: center;
   gap: 8px 16px;
 }
+.event-media-actions { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; flex: none; }
+.event-media-actions:empty { display: none; }
+.event-intro-actions { position: relative; display: inline-flex; }
+.event-intro-button.btn-sm { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.event-intro-button svg:first-child { color: var(--teal); }
+.event-intro-list { display: grid; gap: 4px; }
+.event-intro-list .event-intro-option {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 7px;
+  padding: 5px;
+  border-radius: var(--radius-control);
+  color: var(--text);
+  font-weight: 600;
+}
+.event-intro-option img { flex: none; border-radius: var(--radius-control); object-fit: cover; }
+.event-intro-option svg { flex: none; }
+.event-intro-list .event-intro-option:is(:hover, :focus-visible, [aria-current="true"]),
+.event-intro-list .site-nav-popitem[aria-pressed="true"] { color: var(--teal); background: var(--teal-dim); }
+.event-intro-audio { border-top: 1px solid var(--line); }
+.event-intro-error {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  width: max-content;
+  max-width: 175px;
+  padding: 8px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+@media (max-width: 720px) {
+  .event-intro-button > span { display: none; }
+  .event-media-actions { gap: 5px; }
+}
+.event-detail-sticky-nav .event-intro-button,
 .event-detail-sticky-nav .event-launch-time {
   padding: 0 10px;
   font-size: 11px;
@@ -2064,3 +2101,19 @@ html[data-site-server="kr"] .event-news[data-own-kr] .event-news-server[data-ser
   .event-dorm-hotspot-label { display: none; }
   .event-dorm-hotspot { padding: 5px; }
 }
+
+.event-medal-requirements { margin-top: 12px; border-top: 1px solid var(--line-soft); }
+.event-medal-requirements summary { padding-block: 10px; cursor: pointer; font-weight: 600; }
+.event-medal-requirements summary:is(:hover, :focus-visible) { color: var(--teal); }
+.event-medal-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 12px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.event-medal-list li { display: flex; align-items: center; gap: 12px; min-width: 0; overflow-wrap: anywhere; }
+.event-medal-list img { flex: none; object-fit: contain; }
+.event-medal-list p { margin: 4px 0 0; }
+.event-medal-requirements[open] .event-medal-list { margin-top: 8px; }

@@ -33,7 +33,7 @@ import {
   getStageDevices,
 } from '@/lib/stages/stages';
 import { getDropIcons } from '@/lib/stages/dropIcon';
-import { buildPlaybackPaths } from '@/lib/stages/stagePlayback';
+import { buildPlaybackPaths, buildPlaybackPathsFor } from '@/lib/stages/stagePlayback';
 import { VARIANT_ORDER } from '@/lib/stages/stageTypes';
 import enemyIndex from '@/public/enemies-index.json';
 import matrixArchive from '@/config/ccb-matrix.json';
@@ -108,6 +108,26 @@ function familyOf(slug: string) {
 fs.rmSync(OUT_DIR, { recursive: true, force: true });
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
+// The IS planner knows which hidden wave groups a difficulty or Emergency
+// activates. Keep those paths separate so the ordinary stage viewer continues
+// to draw only the unconditional routes. A branch or a random pack is never a
+// guaranteed timed wave, even when its parent group is enabled.
+function expeditionWaves(geometry: NonNullable<ReturnType<typeof getStageGeometryFor>['geometry']>) {
+  const file = path.join(process.cwd(), 'data/stage-conditional', geometry.slug + '.json');
+  if (!fs.existsSync(file)) return;
+  const records: {
+    enemy: string; enemy_id: string; route: number; source: string; wave: number;
+    time: number; count: number; interval?: number;
+    condition?: { hidden_group?: string; random_group?: string; random_group_pack?: string };
+  }[] = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const rows = records.flatMap(({ source, condition, enemy, enemy_id, route, wave, time, count, interval }) => {
+    if (source !== 'wave' || !condition?.hidden_group || condition.random_group || condition.random_group_pack
+      || !geometry.routes[route] || !geometry.waves[wave]) return [];
+    return [{ group: condition.hidden_group, enemy, enemy_id, route, wave, time, count, interval }];
+  });
+  if (rows.length) return { rows, paths: buildPlaybackPathsFor(geometry, rows.map(row => row.route)) };
+}
+
 let written = 0;
 let bytes = 0;
 let skipped = 0;
@@ -171,6 +191,8 @@ for (const slug of [...listed, ...matrixSlugs.filter((id) => !listed.includes(id
     emergency: getStageEmergency(stage),
     devices: getStageDevices(geometryKey),
     playbackPaths: buildPlaybackPaths(geometry),
+    expedition: stage.stage_type === 'integrated_strategies' && geometry?.hasConditionalSpawns
+      ? expeditionWaves(geometry) : undefined,
     // Just this stage's own forms -- Normal, Challenge Mode, Adverse
     // Environment, Story, 6-star -- which the panel offers as a toggle. Shipping
     // the whole content group instead cost 62 MB across the set, because every

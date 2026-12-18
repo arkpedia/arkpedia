@@ -1,11 +1,15 @@
 import { publishedEventShopInventory } from '@/lib/events/eventShopInventory';
 import type { SkinCollection } from '@/lib/pulls/skinCollections';
 import { skinKey } from '@/lib/skins/skinAvailability';
+import EventMedals from '@/components/events/EventMedals';
+import type { EventMedals as EventMedalData } from '@/lib/events/eventMedals';
+import { eventMedals } from '@/lib/events/eventMedalsServer';
 import { loadAllEventYears } from '@/lib/events/loadEventsData';
 import { communityOperators } from '@/lib/community/catalogues';
+import EventIntroActions from '@/components/events/EventIntroActions';
 import PageAudio from '@/components/music/PageAudio';
 import { useContentUrl, useReleaseTable } from '@/lib/content/context';
-import { eventMusicId, type PageMusicTable } from '@/lib/music/pageMusic';
+import { eventMusic, type PageMusicTable } from '@/lib/music/pageMusic';
 import PageMeta from '@/components/layout/PageMeta';
 import { eventJsonLd } from '@/lib/seo/structuredData';
 import { scheduleModeRelease } from '@/lib/schedule/modeReleases';
@@ -119,6 +123,7 @@ import { useRewardLabel } from '@/components/events/useRewardLabel';
 interface Props {
   name: string;
   farming?: FarmingEvent | null;
+  medals?: EventMedalData | null;
   mode?: ModeDetails | null;
   /** null while the image repository has not published it (see publishedArt). */
   poster: string | null;
@@ -280,6 +285,7 @@ export default function EventDetailPage({
   poster,
   name,
   farming,
+  medals,
   mode = null,
   images,
   artAspect,
@@ -346,6 +352,10 @@ export default function EventDetailPage({
   // The regional key art replaces only a poster. Event entrance scenes and CG sets stay intact.
   const modeImages = mode?.poster ? [mode.poster] : images;
   const entrance = useEventEntranceArt(name, server);
+  const lobby = eventMusic(name, pageMusic);
+  const [pickedMusic, setPickedMusic] = useState<{ event: string; cid: string } | null>(null);
+  const chosenCid = pickedMusic?.event === name && lobby?.choices?.some(choice => choice.cid === pickedMusic.cid) ? pickedMusic.cid : null;
+  const musicId = entrance?.musicCid ?? chosenCid ?? lobby?.videoId ?? lobby?.cid ?? null;
   const [failedMenu, setFailedMenu] = useState<string | null>(null);
   const menuUrl = entrance ? entranceAsset(entrance, 'menu.webp') : null;
   const menuArt = menuUrl !== failedMenu ? menuUrl : null;
@@ -373,6 +383,7 @@ export default function EventDetailPage({
     banner: !!bannerName || welfareOperators.length + rewardOperators.length > 0,
     stages: !!stageWindow?.stages.length,
     rewards: rewardStores.length > 0 || extras.notices.length > 0,
+    medals: !!medals,
     skins: skins.length > 0,
     furniture: extras.furniture.length > 0,
     packs: hasPacks,
@@ -895,7 +906,7 @@ export default function EventDetailPage({
 
   return (
     <RewardDetailsProvider tickets={tickets} onPreviewOpenChange={setPreviewSceneOpen}>
-      <PageAudio musicId={entrance?.musicCid ?? eventMusicId(name, pageMusic)} pageKey={`event:${name}`} preference="eventMusic" entranceFolder={entrance?.folder} suspended={previewSceneOpen} />
+      <PageAudio musicId={musicId} pageKey={`event:${name}`} preference="eventMusic" entranceFolder={entrance?.folder} suspended={previewSceneOpen} />
       <PageMeta title={name} description={metaDescription} path={metaPath} image={metaImage}
         jsonLd={eventJsonLd({ name, description: metaDescription, path: metaPath, image: metaPicture })} />
       <div className={activeImage ? 'event-page artwork-page' : 'event-page'}>
@@ -914,7 +925,7 @@ export default function EventDetailPage({
       <main className="event-detail-layout">
         {/* Scrollable page with a sticky jump-point navbar; all available sections render sequentially. */}
         <div className="event-detail-right" ref={contentRef}>
-          {((sections.length > 1 && activeSection) || launchCard || isObliteration) && (
+          {((sections.length > 1 && activeSection) || launchCard || entrance || lobby?.choices || isObliteration) && (
             <>
               <div ref={navSentinelRef} className="event-nav-sentinel" aria-hidden="true" />
               <div ref={stickyNavRef} className="event-detail-sticky-nav" data-stuck={navStuck ? 'true' : undefined}>
@@ -935,7 +946,11 @@ export default function EventDetailPage({
                       ))}
                     </nav>
                   )}
-                  {isObliteration ? <ObliterationActions>{launchAction}</ObliterationActions> : launchAction}
+                  {isObliteration ? <ObliterationActions>{launchAction}</ObliterationActions> : <div className="event-media-actions">
+                    <EventIntroActions name={name} server={server} entrance={entrance} choices={lobby?.choices}
+                      musicId={musicId} onMusic={cid => setPickedMusic({ event: name, cid })} />
+                    {launchAction}
+                  </div>}
                 </div>
               </div>
             </>
@@ -1115,6 +1130,8 @@ export default function EventDetailPage({
               </div>
             </section>
           )}
+
+          {medals && <EventMedals key={name} data={medals} />}
 
           {availableSections.skins && (
             <section id="event-section-panel-skins" data-event-section="skins" className="op-section">
@@ -1498,6 +1515,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
     props: {
       name: event.name,
       mode: modeDetails(event.name),
+      medals: await eventMedals(event.name, eventRewards),
       poster: event.poster,
       images,
       artAspect,
@@ -1673,6 +1691,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
       : undefined);
     return withRegionalSlice(withLegacyLaunchTiming(withNewsArt({
       ...withIcons,
+      medals: withIcons.medals === undefined ? await eventMedals(withIcons.name) : withIcons.medals,
       farming: await (await import('@/lib/farming/eventStageDrops')).eventFarmingWindow(
         props.name, (props as { __contentRelease?: { release: string } }).__contentRelease?.release,
       ),

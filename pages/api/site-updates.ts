@@ -10,7 +10,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).end();
   }
   const db = dashboardEnv().ARKPEDIA_ACCOUNTS_DB;
-  const { id, image, latest, lang, preview } = req.query;
+  const { id, image, latest, lang, preview, edition = 'arknights' } = req.query;
   try {
     if (id !== undefined || image !== undefined) {
       if (!db || !validUpdateId(id) || (image !== '0' && image !== '1')) return res.status(404).end();
@@ -21,10 +21,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
       return res.send(data.bytes);
     }
+    if (edition !== 'arknights' && edition !== 'endfield') return res.status(400).end();
     const localized = isAnnouncementLanguage(lang);
     res.setHeader('Cache-Control', localized ? 'private, no-store' : 'public, max-age=0, s-maxage=60');
     if (!db) return res.json([]);
-    const updates = await readPublishedUpdates(db, latest === '1');
+    const updates = await readPublishedUpdates(db, latest === '1', edition);
     return res.json(localized ? await readAnnouncementTranslations(db, updates, lang, preview === '1') : updates);
   } catch {
     return res.status(503).end();

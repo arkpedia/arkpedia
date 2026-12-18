@@ -2,6 +2,9 @@ import { allowAccountRequest, accountLimited, archiveQuotaError } from './limits
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { fromNodeHeaders } from 'better-auth/node';
 import { accountAuth, accountsEnv, type AccountsEnv } from './server';
+import { materialKey } from '@/lib/account/endfieldMaterials';
+import { loadoutKey } from '@/lib/account/endfieldLoadouts';
+import { BOARD_LIBRARY_KEY, TIER_LIST_KEY, CHART_KEY, ENDFIELD_TIER_KEY, ENDFIELD_CHART_KEY } from '@/lib/tier-list/boardKeys';
 import { assertNoCredentials, GAME_KEYS, validateCloudData, type CloudData } from './data';
 import { archiveStatements, readArchives } from './archive';
 import type { AccountProfile } from './profile';
@@ -90,6 +93,20 @@ return async function handler(req: NextApiRequest, res: NextApiResponse) {
       data = validateCloudData(Object.fromEntries(Object.entries(data).filter(([key]) => GAME_KEYS.has(key) ? gameSync : personalSync)), gameSync, personalSync);
     } else if (req.method === 'DELETE') { data = {}; gameSync = false; historySync = false; }
     else if (req.method === 'PUT') {
+      // PUT replaces the whole snapshot. Only a client that knows about each
+      // generation of personal stores may delete them by omission.
+      if (req.body.endfieldMaterials !== true && materialKey in data && !Object.hasOwn(req.body.data ?? {}, materialKey)) {
+        return res.status(428).json({ error: 'Reload Arkpedia to sync your Endfield material plans.' });
+      }
+      if (req.body.endfieldLoadouts !== true && loadoutKey in data && !Object.hasOwn(req.body.data ?? {}, loadoutKey)) {
+        return res.status(428).json({ error: 'Reload Arkpedia to sync your Endfield loadouts.' });
+      }
+      if (req.body.boardLibrary !== true && [BOARD_LIBRARY_KEY, TIER_LIST_KEY, CHART_KEY].some(key => key in data && !Object.hasOwn(req.body.data ?? {}, key))) {
+        return res.status(428).json({ error: 'Reload Arkpedia to sync your saved boards.' });
+      }
+      if (req.body.endfieldBoards !== true && [ENDFIELD_TIER_KEY, ENDFIELD_CHART_KEY].some(key => key in data && !Object.hasOwn(req.body.data ?? {}, key))) {
+        return res.status(428).json({ error: 'Reload Arkpedia to sync your Endfield tier list and chart.' });
+      }
       try { data = validateCloudData(req.body.data, gameSync, personalSync); }
       catch (error) { return res.status(400).json({ error: (error as Error).message }); }
     }

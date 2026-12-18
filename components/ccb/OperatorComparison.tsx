@@ -28,6 +28,9 @@ interface Member {
   custom?: { build: TeamBuild; accountKey?: string; moduleId?: string };
 }
 
+// A name without an explicit build uses the current account or the base build.
+type SquadMember = { name: string } & Partial<TeamPresetMember>;
+
 type OperatorRecord = OperatorBuildData | 'loading' | 'error';
 
 const TEAM_COLUMNS = [
@@ -41,11 +44,16 @@ const TEAM_COLUMNS = [
   { key: 'interval', labelKey: 'stats.interval' },
 ] as const;
 
-export default function OperatorComparison({ operators, icons, contracts, presetBoard, onTeamDeployChange }: {
+export default function OperatorComparison({ operators, icons, contracts, presetBoard, about, emptyText, format = formatStatValue, initialTeam, onTeamChange, onTeamDeployChange }: {
   operators: string[];
   icons: Record<string, string>;
   contracts: Contract[];
   presetBoard: PresetBoard | null;
+  about?: string;
+  emptyText?: string;
+  format?: typeof formatStatValue;
+  initialTeam?: SquadMember[];
+  onTeamChange?: (members: SquadMember[]) => void;
   onTeamDeployChange?: (team: ReadonlyMap<string, TeamDeployOverride>) => void;
 }) {
   const t = useSiteText(CCB_TEXT);
@@ -54,7 +62,10 @@ export default function OperatorComparison({ operators, icons, contracts, preset
   const account = useAccount();
   const [query, setQuery] = useState('');
   const [suggestUp, setSuggestUp] = useState(false);
-  const [team, setTeam] = useState<Member[]>([]);
+  const initial = useRef(initialTeam);
+  const [team, setTeam] = useState<Member[]>(() => (initialTeam ?? []).map(({ name, build, moduleId }) => ({
+    name, custom: build ? { build, moduleId } : undefined,
+  })));
   const [active, setActive] = useState('');
   const [editing, setEditing] = useState(false);
   const [records, setRecords] = useState(new Map<string, OperatorRecord>());
@@ -65,11 +76,19 @@ export default function OperatorComparison({ operators, icons, contracts, preset
 
   useEffect(() => {
     const pending = requests.current;
+    for (const { name } of initial.current ?? []) void fetchOperator(name);
     return () => {
       for (const request of pending.values()) request.abort();
       pending.clear();
     };
   }, []);
+
+  useEffect(() => {
+    // Explicit edits only. Never send account keys or default account builds.
+    onTeamChange?.(team.map(({ name, custom }) => ({
+      name, build: custom?.build, moduleId: custom?.moduleId,
+    })));
+  }, [team, onTeamChange]);
 
   async function fetchOperator(name: string) {
     if (requests.current.has(name)) return;
@@ -123,9 +142,11 @@ export default function OperatorComparison({ operators, icons, contracts, preset
   }
 
   function changeBuild(build: TeamBuild | null) {
+    const record = records.get(active);
+    const moduleId = onTeamChange && build && typeof record === 'object' ? record.modules[build.moduleIndex]?.moduleId : undefined;
     setTeam(current => current.map(row => row.name === active ? {
       name: row.name,
-      custom: build ? { build, accountKey: row.custom && row.custom.accountKey === undefined ? undefined : accountKey } : undefined,
+      custom: build ? { build, moduleId, accountKey: row.custom && row.custom.accountKey === undefined ? undefined : accountKey } : undefined,
     } : row));
   }
 
@@ -199,7 +220,7 @@ export default function OperatorComparison({ operators, icons, contracts, preset
       <h2 id={titleId}>{t('team.title')}</h2>
       <span className={styles.count} role="status">{team.length}<span className="visually-hidden">{t('team.countSuffix')}</span></span>
       <InfoPopover label={t('team.aboutLabel')}>
-        <p>{t('team.aboutBody')}</p>
+        <p>{about ?? t('team.aboutBody')}</p>
       </InfoPopover>
     </div>
     <SearchInput
@@ -254,10 +275,10 @@ export default function OperatorComparison({ operators, icons, contracts, preset
               </div>
             </th>
             {stats ? TEAM_COLUMNS.map(({ key, labelKey }) => {
-              const change = statChange(stats.original[key], stats.modified[key]);
+              const change = statChange(stats.original[key], stats.modified[key], format);
               return <td role="cell" className={styles.metric} key={key}>
                 <span className={styles.mobileLabel} aria-hidden="true">{t(labelKey)}</span>
-                <span>{formatStatValue(stats.modified[key])}</span>
+                <span>{format(stats.modified[key])}</span>
                 <small className={change?.direction} aria-hidden={!change}>{change?.text}</small>
               </td>;
             }) : <td role="cell" className={styles.rowStatus} colSpan={TEAM_COLUMNS.length}>
@@ -275,15 +296,17 @@ export default function OperatorComparison({ operators, icons, contracts, preset
           account={account}
           build={selected.build}
           stats={selected.stats}
+          format={format}
           onChange={changeBuild}
         /> : <p className={shared.note}>{selected.record === 'error' ? t('team.statsUnavailable') : t('team.loadingStats')}</p>}
       </BattleplanDialog>}
-    </> : <p className={shared.empty}>{t('team.empty')}</p>}
+    </> : <p className={shared.empty}>{emptyText ?? t('team.empty')}</p>}
     {presetBoard && <PresetsDialog {...presetBoard} operators={operators} currentTeam={currentTeam} onLoadTeam={loadTeam} />}
   </section>;
 }
 
-function BuildEditor({ operator, displayName, icon, account, build, stats, onChange }: {
+function BuildEditor({ operator, displayName, icon, account, build, stats, format, onChange }: {
+  format: typeof formatStatValue;
   operator: OperatorBuildData;
   displayName: string;
   icon?: string;
@@ -317,7 +340,7 @@ function BuildEditor({ operator, displayName, icon, account, build, stats, onCha
           <label className={shared.inlineField}>{t('team.elapsed')}<input aria-label={t('team.elapsed')} type="number" min={0} max={9999} value={build.elapsed} onChange={event => update({ elapsed: clampInteger(event.target.valueAsNumber, 0, 9999) })} /></label>
         </div>
       </div>
-      <div className={styles.editorStats}><StatComparison label={t('stats.comparisonLabel', { name: displayName })} original={original} modified={modified} /></div>
+      <div className={styles.editorStats}><StatComparison format={format} label={t('stats.comparisonLabel', { name: displayName })} original={original} modified={modified} /></div>
     </div>
   </>;
 }

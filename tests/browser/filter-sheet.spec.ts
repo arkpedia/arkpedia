@@ -31,7 +31,7 @@ const PLACES: Place[] = [
   { route: '/operators', item: 'main .roster-card', press: (s) => s.getByRole('button', { name: '6-star', exact: true }), chip: '6★', key: 'rarity', value: '6' },
   { route: '/artists', item: 'main .credit-person', press: (s) => s.getByRole('button', { name: '6-star', exact: true }), chip: '6★', key: 'rarity', value: '6' },
   { route: '/voice-actors', item: 'main .credit-person', press: (s) => s.getByRole('button', { name: '6-star', exact: true }), chip: '6★', key: 'rarity', value: '6' },
-  { route: '/skins', item: 'main .skin-card', press: (s) => s.getByRole('group', { name: 'Skin availability' }).getByRole('button', { name: 'Shop', exact: true }), chip: 'Shop', key: 'availability', value: 'shop' },
+  { route: '/skins', item: 'main .skin-card', press: (s) => s.getByRole('group', { name: 'Skin availability' }).getByRole('button', { name: 'In shop now', exact: true }), chip: 'In shop now', key: 'availability', value: 'shop' },
   { route: '/techniques', item: 'main .technique-card', press: (s) => s.getByRole('button', { name: '6-star', exact: true }), chip: '6★', key: 'rarity', value: '6' },
   { route: '/synergies', item: 'main .technique-card', press: (s) => s.getByRole('group', { name: 'Buff' }).getByRole('button', { name: 'Ammo', exact: true }), chip: 'Ammo', key: 'buff', value: 'Ammo' },
 ];

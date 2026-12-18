@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type AnimationEvent, type FormEvent } from 'react';
 import ImportDialog from '@/components/account/ImportDialog';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
+import UpdateEdition from './UpdateEdition';
 import SiteUpdateContent from '@/components/site-updates/SiteUpdateContent';
 import { LIVE_ORIGIN, PREVIEW_ORIGIN, RELEASE_STEPS as PIPELINE, liveRelease, releaseRowStatus, releaseStanding, reviewPaths, suggestedRelease, type ReleaseCommand, type ReleaseEntry, type ReleaseQueueData, type ReleaseStandingStep } from '@/lib/release-queue/types';
 import { UPDATE_BODY_LENGTH, UPDATE_TITLE_LENGTH, type UpdateContent } from '@/lib/site-updates/types';
@@ -574,6 +575,7 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
             <label className="check"><input type="checkbox" checked={note !== null} onChange={event => updateNote(event.target.checked ? entry.note ?? emptyNote : null)} />Include an update note</label>
             <p className="hint">Optional — appears in Site Updates for visitors once this release goes live.</p>
             {note && <>
+              <UpdateEdition value={note.edition} onChange={edition => updateNote({ ...note, edition })} />
               <label><span className={styles.fieldLabel}>Note title<small className="hint">{note.title.length} / {UPDATE_TITLE_LENGTH}</small></span>
                 <input type="text" maxLength={UPDATE_TITLE_LENGTH} value={note.title} onChange={event => updateNote({ ...note, title: event.target.value })} /></label>
               <label><span className={styles.fieldLabel}>Update notes<small className="hint">{note.body.length} / {UPDATE_BODY_LENGTH}</small></span>

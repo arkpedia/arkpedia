@@ -22,6 +22,9 @@ function Glyph({ kind, path }: { kind: string; path: string }) {
 }
 
 export default function GameIcon({ kind, value }: { kind: Icon; value: string }) {
+  if (process.env.NODE_ENV === 'development' && kind === 'stat' && value === 'DEF' && !hasGameIcon(kind, value)) {
+    return <Glyph kind={kind} path="/.cache/endfield/icon/stat-def.webp" />;
+  }
   return hasGameIcon(kind, value) ? <Glyph kind={kind} path={`/endfield/icon/${iconFile(kind, value)}`} /> : null;
 }
 

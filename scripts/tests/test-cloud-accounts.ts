@@ -22,6 +22,16 @@ import { compressStoredJson, PAYLOAD_GZ_PREFIX } from '../../lib/cloud-account/p
 import { createCommunityHandler } from '../../lib/community/api';
 import { createAccountProfileHandler } from '../../lib/cloud-account/profile-api';
 import { normalizeUsername, validateProfile } from '../../lib/cloud-account/profile';
+import { applyBackup, formatBackup, parseBackup } from '../../lib/account/backup';
+import { MATERIAL_RESTORED_EVENT, materialKey, readMaterialRows, writeMaterialRows } from '../../lib/account/endfieldMaterials';
+import { loadoutKey, loadoutLimit } from '../../lib/account/endfieldLoadouts';
+import { createBuild } from '../../endfield/lib/build';
+import { packLoadouts } from '../../endfield/lib/savedLoadouts';
+import { packBoard } from '../../lib/tier-list/savedBoards';
+import { BOARD_LIBRARY_KEY, CHART_KEY, ENDFIELD_CHART_KEY, ENDFIELD_TIER_KEY, TIER_LIST_KEY } from '../../lib/tier-list/boardKeys';
+import { newTierList } from '../../lib/tier-list/store';
+import { newChart } from '../../lib/tier-list/chartStore';
+import { placeInCell, placePoint, setChartKind, toggleBingoMark } from '../../lib/tier-list/chart';
 import { syncDecision } from '../../lib/cloud-account/sync-policy';
 import { archiveUploadChunks, mergePullArchives, parsePullArchives, type PullArchive } from '../../lib/account/pullArchive';
 import { collectPullArchives, restorePullArchives } from '../../lib/account/pullArchiveStore';
@@ -41,6 +51,177 @@ test('visualizer preference survives personal cloud save and restore on a new br
   restoreCloudData(saved, false, other);
   assert.equal(JSON.parse(other.getItem(key)!).values.musicVisualizer, 'waves');
   assert.equal(key in collectCloudData(browser, false, false), false);
+});
+
+test('Endfield planner saves only edited rows and upgrades the original browser keys losslessly', () => {
+  const kay = 'chr_0040_sweetpie', other = 'chr_0039_mimino', prefix = 'arkpedia:endfield:materials:v1:';
+  const ranges = { level: [45, 82], nodes: [0, 4], basic: [1, 12], battle: [3, 8], combo: [1, 12], ultimate: [1, 12],
+    talent1: [2, 3], talent2: [0, 2], base1: [0, 2], base2: [1, 2], 'weapon:wpn_lance_0017': [12, 40], 'weapon:wpn_lance_0003': [10, 25] };
+  const previous = { [prefix + kay]: JSON.stringify(ranges), [prefix + other]: '{"level":[10,72]}' };
+  const local = storage({ ...previous });
+  const snapshot = { [materialKey]: {
+    [kay]: { l: 4582, n: 4, a: 112, b: 308, c: 112, u: 112, t: 203, s: 2, d: 2, e: 102, wpn_lance_0017: 1240, wpn_lance_0003: 1025 },
+    [other]: { l: 1072 },
+  } };
+  assert.deepEqual(collectCloudData(local, true, false), {});
+  assert.deepEqual(collectCloudData(local, false), snapshot, 'sync works before opening the planner');
+  const archive = parseBackup(formatBackup(local));
+  assert.ok(archive && archive !== 'invalid');
+  assert.deepEqual(local.entries, previous, 'read-only projections');
+  assert.ok(JSON.stringify(snapshot).length < JSON.stringify(previous).length);
+  assert.deepEqual(readMaterialRows(local, kay), ranges);
+  assert.deepEqual(Object.keys(local.entries), [materialKey]);
+  assert.deepEqual(collectCloudData(local, false), snapshot);
+  const fresh = storage();
+  restoreCloudData(snapshot, false, fresh);
+  assert.deepEqual(readMaterialRows(fresh, kay), ranges);
+  assert.deepEqual(collectCloudData(fresh, false), snapshot);
+  writeMaterialRows(fresh, kay, { 'weapon:wpn_lance_0003': [10, 25] });
+  assert.deepEqual(collectCloudData(fresh, false), { [materialKey]: { [kay]: { wpn_lance_0003: 1025 }, [other]: { l: 1072 } } });
+  writeMaterialRows(fresh, kay, {});
+  fresh.setItem(prefix + kay, previous[prefix + kay]);
+  writeMaterialRows(fresh, other, {});
+  assert.equal(fresh.getItem(materialKey), null);
+  assert.deepEqual(collectCloudData(fresh, false), {}, 'reset cannot revive a legacy copy');
+  const old = storage({ ...previous });
+  restoreCloudData({}, true, old, false);
+  assert.deepEqual(old.entries, previous);
+  restoreCloudData({}, false, old);
+  assert.deepEqual(collectCloudData(old, false), {}, 'a deleted plan does not resurface on the next sync');
+  const restored = storage({ ...previous });
+  const events: string[] = [];
+  applyBackup(archive, restored, { dispatchEvent(event) { events.push(event.type); return true; } });
+  assert.deepEqual(events, [MATERIAL_RESTORED_EVENT]);
+  assert.deepEqual(Object.keys(restored.entries), [materialKey]);
+  assert.deepEqual(readMaterialRows(restored, kay), ranges);
+  assert.deepEqual(readMaterialRows(restored, other), { level: [10, 72] });
+});
+
+test('material plans reject unknown fields, invalid ranges, unauthorized and oversize snapshots without truncation', () => {
+  const id = 'chr_0002_endminm';
+  const legacy = storage({ ['arkpedia:endfield:materials:v1:' + id]: '{"battle":[12,2],"level":[1,50],"token":"private","weapon:bad":[1,10]}' });
+  assert.deepEqual(collectCloudData(legacy, false), { [materialKey]: { [id]: { l: 150 } } });
+  assert.throws(() => validateCloudData({ [materialKey]: { [id]: { l: 150 } } }, true, false), /permission/);
+  for (const invalid of [null, [], {}, 'l', { invalid: { l: 150 } }, ...[
+    {}, { bad: 120 }, { l: 90 }, { a: 113 }, { n: 5 }, { b: 603 }, { c: '112' }, { t: 4 }, { d: -1 },
+    { l: 120.2 }, { wpn_x: 9191 }, { wpn_: 105 }, { l: [1, 20] }, { materials: ['item'] }, { token: 'private' },
+  ].map(value => ({ [id]: value }))]) {
+    assert.throws(() => validateCloudData({ [materialKey]: invalid }, false));
+  }
+  const oversized = Object.fromEntries(Array.from({ length: 2500 }, (_, i) => ['chr_older_' + i, { l: 190 }]));
+  const full = storage({ [materialKey]: JSON.stringify(oversized) });
+  assert.throws(() => collectCloudData(full, false), /48 KB/);
+  assert.deepEqual(JSON.parse(formatBackup(full)).stores[materialKey], oversized);
+  const blocked = storage({ ...legacy.entries });
+  blocked.setItem = () => { throw new Error('quota'); };
+  assert.throws(() => readMaterialRows(blocked, id), /quota/);
+  assert.deepEqual(blocked.entries, legacy.entries, 'failed migration retains the source');
+});
+
+test('a failed restore preserves unmigrated material ranges and the previous backup', () => {
+  const legacy = { 'arkpedia:endfield:materials:v1:chr_0039_mimino': '{"level":[3,45]}' };
+  const browser = storage({ ...legacy });
+  const setItem = browser.setItem;
+  browser.setItem = (key, value) => {
+    if (key === materialKey) throw new Error('quota');
+    setItem(key, value);
+  };
+  const data = { [materialKey]: { chr_0040_sweetpie: { l: 190 } } };
+  const backup = parseBackup(formatBackup(storage({ [materialKey]: JSON.stringify(data[materialKey]) })));
+  assert.ok(backup && backup !== 'invalid');
+  assert.throws(() => applyBackup(backup, browser, null), /quota/);
+  assert.deepEqual(browser.entries, legacy);
+  assert.throws(() => restoreCloudData(data, false, browser), /quota/);
+  assert.deepEqual(browser.entries, legacy);
+});
+
+test('Endfield loadouts use bounded compact personal saves, preserve retired IDs, and round-trip browser backups', () => {
+  const build = createBuild('chr_0040_sweetpie');
+  build.gear[2] = { id: 'item_equip_t4_retired', artifice: [3, 2, 1] };
+  build.weapon = 'wpn_lance_0017';
+  build.weaponPotential = 5;
+  build.essence[2] = { id: 'tacafter', etching: 3 };
+  build.skillRanks = [12, 1, 1, 4];
+  const raw = packLoadouts([{ name: 'Kay', build }]);
+  const local = storage({ [loadoutKey]: raw });
+  const row = ['Kay', build.operator, '90', '0', '0', '12,1,1,4', 'wpn_lance_0017~90~5', ',,item_equip_t4_retired~3~2~1', ',,tacafter~3'];
+  const data = { [loadoutKey]: [row] };
+  assert.deepEqual(collectCloudData(local, false), data);
+  assert.deepEqual(collectCloudData(local, true, false), {});
+  assert.throws(() => validateCloudData(data, true, false), /permission/);
+  assert.ok(JSON.stringify(data[loadoutKey]).length < raw.length);
+  const fresh = storage();
+  restoreCloudData(data, false, fresh);
+  assert.equal(fresh.getItem(loadoutKey), raw);
+  assert.deepEqual(collectCloudData(fresh, false), data);
+  restoreCloudData({}, true, fresh, false);
+  assert.equal(fresh.getItem(loadoutKey), raw, 'game-only restores leave loadouts alone');
+  restoreCloudData({}, false, fresh);
+  assert.equal(fresh.getItem(loadoutKey), null);
+  const backup = parseBackup(formatBackup(local));
+  assert.ok(backup && backup !== 'invalid');
+  applyBackup(backup, fresh, null);
+  assert.equal(fresh.getItem(loadoutKey), raw);
+  for (const invalid of [[...row, 'unrelated'], [...row.slice(0, 7), 'https://invalid/', ''], row.with(2, '91'), row.with(5, '13,1,1,1')]) {
+    assert.throws(() => validateCloudData({ [loadoutKey]: [invalid] }, false), /Invalid/);
+  }
+  const many = Array.from({ length: loadoutLimit + 1 }, (_, i) => ({ name: 'Copy ' + i, build }));
+  const over = storage({ [loadoutKey]: packLoadouts(many) });
+  assert.throws(() => collectCloudData(over, false), /reduce/);
+  assert.ok(formatBackup(over).includes('Copy ' + loadoutLimit));
+  const long = 'item_equip_' + 'a'.repeat(64) + '~3~3~3';
+  const oversized = many.slice(1).map(({ name }) => row.with(0, name + '漢'.repeat(30)).with(7, [long, long, long, long].join(',')));
+  assert.throws(() => validateCloudData({ [loadoutKey]: oversized }, false), /Invalid/);
+});
+
+test('personal saves keep Arknights and Endfield drafts and named copies together without mixing editions', () => {
+  const tier = { ...newTierList('endfield'), title: 'Talos' };
+  tier.rows[0].items.push('ef:op:one');
+  const grid = placeInCell(newChart('endfield'), ['ef:op:two'], 0);
+  const axes = placePoint(setChartKind(grid, 'axes'), 'ef:op:three', 0.3, 0.8);
+  const chart = toggleBingoMark(setChartKind(axes, 'bingo'), 4);
+  const arknights = { [TIER_LIST_KEY]: tier, [CHART_KEY]: grid };
+  const library = [packBoard({ id: 'demo', edition: 'endfield', kind: 'chart', name: 'Talos', updatedAt: 1, state: chart })];
+  const boards = { ...arknights, [ENDFIELD_TIER_KEY]: tier, [ENDFIELD_CHART_KEY]: chart, [BOARD_LIBRARY_KEY]: library };
+  const local = storage({ [TIER_LIST_KEY]: JSON.stringify(tier), [CHART_KEY]: JSON.stringify(grid) });
+  assert.deepEqual(collectCloudData(local, true), arknights, 'a fallback is not duplicated into the Endfield keys');
+  local.setItem(BOARD_LIBRARY_KEY, JSON.stringify(library));
+  local.setItem(ENDFIELD_TIER_KEY, JSON.stringify(tier));
+  local.setItem(ENDFIELD_CHART_KEY, JSON.stringify(chart));
+  assert.deepEqual(collectCloudData(local, true, false), {});
+  assert.throws(() => validateCloudData(boards, true, false), /permission/);
+  for (const key of Object.keys(boards)) assert.throws(() => validateCloudData({ [key]: { version: 1 } }, false), /invalid/);
+  const saved = collectCloudData(local, false);
+  assert.deepEqual(saved, boards);
+  assert.deepEqual(personalData(boards), boards);
+  const fresh = storage({ [TIER_LIST_KEY]: 'unrelated' });
+  restoreCloudData(saved, false, fresh);
+  assert.deepEqual(collectCloudData(fresh, false), boards);
+  assert.deepEqual(JSON.parse(fresh.getItem(TIER_LIST_KEY)!), tier);
+  restoreCloudData({}, true, fresh, false);
+  assert.deepEqual(collectCloudData(fresh, false), boards, 'opt-out preserves the local copy');
+  const backup = parseBackup(formatBackup(local));
+  assert.ok(backup && backup !== 'invalid');
+  const restored = storage();
+  applyBackup(backup, restored);
+  assert.deepEqual(collectCloudData(restored, false), boards);
+  assert.deepEqual(JSON.parse(restored.getItem(BOARD_LIBRARY_KEY)!), library);
+  local.setItem(TIER_LIST_KEY, JSON.stringify({ ...tier, attachment: 'data:image/ignored' }));
+  local.setItem(ENDFIELD_TIER_KEY, JSON.stringify({ ...tier, attachment: 'data:image/ignored' }));
+  local.setItem(ENDFIELD_CHART_KEY, JSON.stringify({ ...chart, media: 'private' }));
+  assert.deepEqual(collectCloudData(local, true), boards);
+  const old = { user: { id: 'owner' }, revision: 5, data: { theme: 'light' } };
+  assert.equal(syncDecision(old, saved, null), 'choice', 'older snapshot must not silently replace existing boards');
+  assert.equal(syncDecision(old, { ...old.data, ...saved }, { userId: 'owner', revision: 5, fingerprint: fingerprint(old.data) }), 'upload');
+  assert.equal(syncDecision({ ...old, data: saved }, {}, null), 'restore');
+
+  // A browser with a marker from before the Arknights drafts were synced has
+  // personal changes even when the user hasn't edited either board recently.
+  const marker = { userId: 'owner', revision: 5, fingerprint: fingerprint(old.data) };
+  const upgraded = { ...old.data, ...arknights };
+  assert.equal(syncDecision(old, upgraded, marker), 'upload');
+  assert.equal(syncDecision({ ...old, revision: 6 }, upgraded, marker), 'choice');
+  assert.equal(syncDecision({ ...old, user: { id: 'other' } }, upgraded, marker), 'choice');
 });
 
 test('archive union keeps old draws, repeated operators and isolated game accounts without duplicating overlap', () => {
@@ -323,6 +504,23 @@ test('authenticated API enforces isolation, origin, consent, revisions and casca
   assert.equal((await call('PUT', { revision: 4, data: { musicFavorites: ['old'] } })).status, 409);
   assert.equal((await call('PUT', { revision: 5, data: { musicFavorites: ['resumed'] } })).status, 200);
   assert.equal((await call('GET')).result.paused, false);
+  const endfield = { [ENDFIELD_TIER_KEY]: newTierList('endfield'), [ENDFIELD_CHART_KEY]: newChart('endfield') };
+  const state = newTierList('arknights');
+  const library = [packBoard({ edition: 'arknights', id: 'first', kind: 'tier', name: 'First', updatedAt: 1, state })];
+  const boards = { ...endfield, [TIER_LIST_KEY]: state, [BOARD_LIBRARY_KEY]: library,
+    [loadoutKey]: [['Kay', 'chr_0040_sweetpie', '90', '5', '4', '', '', '', '']],
+    [materialKey]: { chr_0040_sweetpie: { l: 4582, wpn_lance_0017: 1240 } } };
+  assert.equal((await call('PUT', { revision: 6, endfieldBoards: true, boardLibrary: true, data: boards })).status, 200);
+  assert.equal((await call('PUT', { revision: 7, endfieldBoards: true, endfieldMaterials: true, endfieldLoadouts: true, data: endfield })).status, 428, 'a pre-library client cannot delete Arknights or named saves');
+  assert.equal((await call('PUT', { revision: 7, data: { theme: 'light' } })).status, 428, 'an older client cannot discard boards');
+  assert.equal((await call('PUT', { revision: 7, endfieldBoards: true, boardLibrary: true, endfieldMaterials: true, data: endfield })).status, 428,
+    'a pre-loadouts client cannot delete saved builds');
+  assert.equal((await call('PUT', { revision: 7, endfieldBoards: true, boardLibrary: true, endfieldLoadouts: true, data: endfield })).status, 428,
+    'a pre-materials client cannot delete saved ranges');
+  assert.deepEqual((await call('GET')).result.data, boards);
+  assert.equal((await call('PUT', { revision: 7, endfieldBoards: true, boardLibrary: true, endfieldLoadouts: true, endfieldMaterials: true, data: { [ENDFIELD_TIER_KEY]: boards[ENDFIELD_TIER_KEY] } })).status, 200);
+  assert.deepEqual((await call('PATCH', { revision: 8, personalSync: false })).result.data, {});
+  assert.equal((await call('PUT', { revision: 9, endfieldBoards: true, data: boards })).status, 400);
   sqlite.prepare('DELETE FROM "user" WHERE id = ?').run(user.id);
   assert.equal(sqlite.prepare('SELECT count(*) AS n FROM cloud_save').get()?.n, 0);
   assert.equal((await call('GET')).status, 401);

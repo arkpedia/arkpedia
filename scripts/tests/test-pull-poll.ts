@@ -9,7 +9,7 @@ import { bannerChoice, decodeBallot, encodeBallot, importGoals, parseBallot, pol
 import type { UpcomingBanner } from '../../lib/pulls/pulls';
 import type { HeadhuntingBanner } from '../../lib/gacha/headhuntingBanners';
 import { pullPoll } from '../../lib/polls/pull-poll-api';
-import { ownedSkipIds, parseOwnedSkips } from '../../lib/polls/pull-poll-owned';
+import { ownedSkipIds, parseOwnedSkips, selectedOwnedOperators } from '../../lib/polls/pull-poll-owned';
 import { resultChoices } from '../../lib/polls/pull-poll-share';
 
 const banner:PollBanner={id:'test-pool',name:'Future banner',aliases:['Old title'],start:'2036-12-01',end:'2036-12-15',endAt:null,estimated:true,image:null,operators:['Exusiai','Texas']};
@@ -189,7 +189,7 @@ test('a guest can reclassify a legacy skip one operator at a time',async()=>{
     const body={owner:null,choices:setBannerChoice({},limited,'skip')};
     const submit=(revision:number,ownedOperators?:Record<string,string[]>)=>h.call(null,'PUT',{...body,revision,ownedOperators});
     assert.equal((await submit(0)).status,200);
-    for(const invalid of [{[limited.id]:['W']},{[limited.id]:['Unknown']},{missing:['Exusiai']}]){
+    for(const invalid of [{[limited.id]:['Unknown']},{missing:['Exusiai']}]){
       assert.equal((await submit(1,invalid as Record<string,string[]>)).status,400);
     }
     const partial={[limited.id]:['Exusiai']};
@@ -212,6 +212,47 @@ test('a guest can reclassify a legacy skip one operator at a time',async()=>{
     assert.deepEqual((await results()).banners,counts.banners);
   } finally { h.sqlite.close(); }
 });
+test('a skipped returning limited counts as Owned individually without changing the banner verdict',async()=>{
+  const limited={...banner,operators:[...banner.operators,'W'],returningOperators:['W']};
+  const h=harness([limited]);
+  try {
+    const choices=setBannerChoice({},limited,'pull');
+    const ownedOperators={[limited.id]:['W']};
+    const body={owner:null,revision:0,choices,ownedOperators};
+    for(const answer of [-1,1,undefined]){
+      const row={...choices[limited.id],W:answer};
+      if(answer===undefined)delete row.W;
+      assert.equal((await h.call(null,'PUT',{...body,choices:{[limited.id]:row}})).status,400);
+    }
+    assert.equal((await h.call(null,'PUT',body)).status,200);
+    const saved=(await h.call(null)).result;
+    assert.deepEqual(saved.ownedOperators,ownedOperators);
+    assert.deepEqual(saved.ownedBanners,[]);
+    const result=(await h.call(null,'GET',undefined,'',{view:'results'})).result;
+    assert.deepEqual({...result.banners[0]},{id:limited.id,answers:1,pull:1,maybe:0,skip:0,owned:0});
+    const w=result.operators.find((row:{name:string})=>row.name==='W');
+    assert.deepEqual([w.answers,w.no,w.owned],[1,0,1]);
+    const skipped=setBannerChoice({},limited,'skip');
+    assert.deepEqual((await h.call(null,'PUT',{...body,revision:1,choices:skipped})).result.ownedBanners,[]);
+  }finally{h.sqlite.close();}
+});
+
+test('returning ownership follows skips through a linked plan without adding a copy goal',async()=>{
+  const {pollIntoPlanner,plannerIntoPoll,emptyPullPlan}=await import('../../lib/polls/pull-poll-sync');
+  const limited={...banner,operators:[...banner.operators,'W'],returningOperators:['W']};
+  const entries=[limited],roster={W:3},ownership={[limited.id]:['W']};
+  const choices=setBannerChoice({},limited,'pull',roster);
+  assert.deepEqual(selectedOwnedOperators(entries,choices,roster,{}),ownership);
+  assert.deepEqual(selectedOwnedOperators(entries,choices,{},ownership),ownership);
+  const plan=pollIntoPlanner(emptyPullPlan(),choices,entries,roster);
+  assert.deepEqual(plan.goals[0].targets,[{name:'Exusiai',copies:1},{name:'Texas',copies:1}]);
+  const target={...plan.goals[0],targets:[{name:'W',copies:2}]};
+  const wanted=plannerIntoPoll(choices,{...plan,goals:[target]},entries,roster);
+  assert.equal(wanted[limited.id].W,5);
+  assert.deepEqual(selectedOwnedOperators(entries,wanted,roster,ownership),{});
+  assert.deepEqual(selectedOwnedOperators(entries,plannerIntoPoll(wanted,plan,entries,roster),roster,{}),ownership);
+});
+
 test('withdrawing a shared roster reverts inferred ownership and preserves explicit choices',async()=>{
   const h=harness();
   try {

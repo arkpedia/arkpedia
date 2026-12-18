@@ -13,17 +13,29 @@ const reference = existsSync(resolve(here, '../data/endfield-reference.json')) ?
 const output = resolve(here, 'public');
 const { captionLocales, captionsData, searchIndex } = await tsImport('./lib/pageData.ts', import.meta.url);
 const { snapshotRecords } = await tsImport('./lib/files.ts', import.meta.url);
+const { readCalendar } = await tsImport('./lib/calendar.ts', import.meta.url);
+const calendar = readCalendar(await snapshotRecords.read('endfield-events.json'));
 
 // Only bundle files referenced by this snapshot. Do not import the main app's public/ tree.
+const potentials = [1, 2, 3, 4, 5].map(rank => `/item-icons/endfield/potential-${rank}.webp`);
 const files = new Set([
+  ...potentials,
   '/essential-icons/Arkpedia.webp',
   ...Object.values(catalogue).filter(Array.isArray).flatMap(records => records.map(record => record.image)),
   ...(reference?.weapons ?? []).map(weapon => weapon.image),
   ...albums.map(album => `/album-covers/${album.coverFilename}`),
 ]);
+const builds = await snapshotRecords.read('endfield-builds.json');
+for (const { image } of builds?.gear ?? []) files.add(image);
+for (const { image } of Object.values(builds?.materials ?? {})) if (image) files.add(image);
+for (const field of ['baseSkills', 'talents']) {
+  for (const tracks of Object.values(builds?.upgrades?.[field] ?? {})) {
+    for (const { image } of Object.values(tracks)) files.add(image);
+  }
+}
 const missing = [];
 for (const path of files) {
-  if (!/^\/(?:essential-icons|endfield|album-covers)\/[^\\]+\.webp$/.test(path) || path.split('/').includes('..')) {
+  if (!potentials.includes(path) && (!/^\/(?:essential-icons|endfield|album-covers)\/[^\\]+\.webp$/.test(path) || path.split('/').includes('..'))) {
     throw new Error(`Invalid Endfield asset path ${path}`);
   }
   if (!existsSync(resolve(source, path.slice(1)))) missing.push(path);
@@ -33,6 +45,11 @@ if (missing.length) {
 }
 
 // Artwork may lag new records. The media panel and the banners fall back to the portrait.
+for (const { entries } of calendar?.versions ?? []) {
+  for (const { cover } of entries) {
+    if (cover?.startsWith('/endfield/events/') && existsSync(resolve(source, cover.slice(1)))) files.add(cover);
+  }
+}
 for (const { id } of catalogue.operators) {
   if (!/^chr_[a-z0-9_]+$/.test(id)) throw new Error(`Invalid operator id ${id}`);
   for (const folder of ['splash', 'gacha']) {
@@ -59,8 +76,9 @@ for (const [operator, profile] of Object.entries(reference?.operators ?? {})) {
 }
 const icons = {
   brand: ['endfield'],
+  gear: ['armor', 'gloves', 'kit', 'weapon', 'essence'],
   nav: ['operators', 'weapons', 'archive', 'music', 'news', 'maps', 'versions'],
-  stat: ['hp', 'atk', 'strength', 'agility', 'intellect', 'will'],
+  stat: ['hp', 'atk', 'def', 'strength', 'agility', 'intellect', 'will'],
   profession: catalogue.operators.map(op => op.details.profession),
   element: catalogue.operators.map(op => op.details.element),
   weapon: (reference?.weapons ?? []).map(weapon => weapon.type),

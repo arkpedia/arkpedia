@@ -1,35 +1,31 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
+import type { Edition } from '@/lib/edition/editions';
 import { LATEST_CHANGE } from './latest';
 
-/*
- * Whether this reader has seen the latest changelog entry, for the dot on the nav's What's
- * new (components/layout/Sitenav.tsx, MobileNavDrawer.tsx). Kept in this browser only: a dot
- * is a convenience, and storage that is blocked or cleared just shows it again.
- */
-const KEY = 'arkpedia.changelog.seen';
+// Keep the original key for readers of the Arknights site.
+const KEY: Record<Edition, string> = {
+  arknights: 'arkpedia.changelog.seen',
+  endfield: 'arkpedia.endfield.changelog.seen',
+};
 const EVENT = 'arkpedia:changelog-seen';
 
-function seen(): string {
-  try { return localStorage.getItem(KEY) ?? ''; } catch { return ''; }
+function subscribe(update: () => void) {
+  window.addEventListener(EVENT, update);
+  window.addEventListener('storage', update);
+  return () => { window.removeEventListener(EVENT, update); window.removeEventListener('storage', update); };
 }
 
-/** True once mounted when the latest entry is newer than what this reader last opened. A day
- *  stored before entries had times ("2026-10-03") sorts before any instant on or after it, so
- *  it reads as not seen yet: the dot shows once more, for a release that is new anyway. */
-export function useChangelogUnseen(): boolean {
-  const [unseen, setUnseen] = useState(false);
-  useEffect(() => {
-    const update = () => setUnseen(!!LATEST_CHANGE && seen() < LATEST_CHANGE);
-    update();
-    window.addEventListener(EVENT, update);
-    window.addEventListener('storage', update);
-    return () => { window.removeEventListener(EVENT, update); window.removeEventListener('storage', update); };
-  }, []);
-  return unseen;
+function seen(edition: Edition): string {
+  try { return localStorage.getItem(KEY[edition]) ?? ''; } catch { return ''; }
 }
 
-/** Called by the What's new page: the reader has now seen the latest entry. */
-export function markChangelogSeen(): void {
-  try { localStorage.setItem(KEY, LATEST_CHANGE); } catch { /* storage blocked: the dot stays */ }
+/** Day-only values from older versions sort before an instant on the same day. */
+export function useChangelogUnseen(edition: Edition): boolean {
+  return useSyncExternalStore(subscribe, () => seen(edition) < LATEST_CHANGE[edition], () => false);
+}
+
+export function markChangelogSeen(edition: Edition): void {
+  if (seen(edition) >= LATEST_CHANGE[edition]) return;
+  try { localStorage.setItem(KEY[edition], LATEST_CHANGE[edition]); } catch { /* storage blocked: the dot stays */ }
   window.dispatchEvent(new Event(EVENT));
 }
