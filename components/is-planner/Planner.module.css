@@ -87,6 +87,7 @@
 .actions .difficulty { min-width: 155px; }
 .floors { gap: 3px; border-block: 1px solid var(--line); }
 .tab { position: relative; font: 700 15px/1 var(--font-display); padding: 0 13px; min-height: var(--control-h); text-transform: uppercase; letter-spacing: .06em; color: var(--text-dim); }
+.floors .tab:first-of-type { padding-inline-start: 0; }
 .tab:hover, .tab[aria-pressed=true] { color: var(--teal); }
 .tab[aria-pressed=true]::after { content: ''; position: absolute; bottom: -1px; left: 0; right: 0; height: 2px; background: currentColor; }
 .floors .floorSelect { display: none; }
@@ -94,12 +95,12 @@
 .content:focus { outline: 0; }
 .team { margin-top: 14px; }
 .cards { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.card { min-width: 0; overflow: hidden; position: relative; border: 1px solid transparent; border-radius: var(--radius); background: var(--panel) padding-box; align-self: stretch; text-align: start; display: flex; flex-direction: column; }
+.card { min-width: 0; padding: var(--card-inset); overflow: hidden; position: relative; border: 1px solid transparent; border-radius: var(--radius); background: var(--panel) padding-box; align-self: stretch; text-align: start; display: flex; flex-direction: column; }
 .card:hover, .card:focus-visible { border-color: var(--teal); }
 .preview { position: relative; width: 100%; aspect-ratio: 16/9; display: grid; place-items: center; background: var(--well); color: var(--text-dim); font-size: 13px; }
 .preview img { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .preview small { position: absolute; bottom: 6px; right: 6px; padding: 3px 6px; background: var(--scrim-ground); color: var(--scrim-ink-bright); font: 600 11px/1.3 var(--font-body); border-radius: var(--radius); }
-.cardCaption { display: grid; gap: 3px; padding: 10px 12px; }
+.cardCaption { display: grid; gap: 3px; margin-top: 10px; }
 .cardCaption small { font: 600 11px/1.25 var(--font-display); text-transform: uppercase; letter-spacing: .08em; color: var(--text-dim); }
 .cardCaption strong { font: 700 18px/1.15 var(--font-display); color: var(--text-bright); }
 .card:hover strong, .card:focus-visible strong { color: var(--teal); }
@@ -182,7 +183,8 @@
   .floors .floorSelect { display: inline-flex; }
   .floors > * { flex: 1; }
   .cards { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
-  .cardCaption { padding: 7px; }
+  .card { padding: 7px; }
+  .cardCaption { margin-top: 7px; }
   .cardCaption strong { font-size: 15px; }
 }
 @media (max-width: 600px) {

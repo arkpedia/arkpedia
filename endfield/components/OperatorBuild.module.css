@@ -2,7 +2,7 @@
 .stats .toggle:is(:hover,:focus-visible,[aria-expanded="true"]) { color: var(--teal); }
 .layout { display: grid; align-content: start; grid-template-columns: minmax(360px, 1fr) minmax(0, 1.8fr); gap: clamp(20px, 3vw, 46px); align-items: start; }
 .summary, .equipment, .person { display: grid; grid-template-columns: minmax(0,1fr); gap: 20px; min-width: 0; }
-.summary { position: sticky; top: calc(var(--nav-h, 60px) + 14px); max-height: calc(100dvh - var(--nav-h, 60px) - 26px); overflow: auto; padding: 3px 8px 3px 3px; }
+.summary { position: sticky; top: calc(var(--nav-h, 60px) + 14px); max-height: calc(100dvh - var(--nav-h, 60px) - 26px); overflow: auto; margin-inline-start: -3px; padding: 3px 8px 3px 3px; }
 .person { gap: 10px; }
 .actions, .heading, .heading h2, .hero, .facts, .weaponPanel, .weapon, .unset, .progression, .level, .level label { display: flex; align-items: center; gap: 10px; }
 .actions { flex-wrap: wrap; gap: 6px; }
@@ -56,6 +56,7 @@
 .primary dd span { display: block; margin-top: 2px; }
 .stats .attributes { grid-template-columns: repeat(2, minmax(0,1fr)); margin-block: 10px; gap: 4px 6px; }
 .attributes .stat { padding: 6px 8px; }
+@media (min-width: 791px) { .attributes .stat:nth-child(odd) { padding-inline-start: 0; } }
 .attributes .stat[data-affinity] { background: var(--teal-dim); }
 .attributes dt b { margin-left: auto; font: 700 12px var(--font-display); text-transform: uppercase; color: var(--teal); }
 .attributes dd { display: grid; grid-template-columns: 1fr 1fr; margin-top: 3px; font-size: 16px; align-items: baseline; }
