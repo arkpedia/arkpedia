@@ -1,29 +1,27 @@
-import storyMapData from '../../data/story-map.json';
-import storyChaptersData from '../../data/story-chapters.json';
-import storyLibraryData from '../../data/story-library.json';
+import { readShippedTable } from '../content/shippedTable';
+import { readDataTable } from '../content/dataTable';
 import type { StoryLibraryEntry } from './storyLibrary';
 import type { StoryChapters } from './storyChapters';
 import { assertStoryMap, type StoryMap } from './storyMap';
 import { storyLibraryArt } from './storyLibraryArt';
 
-/** The map compiled into this deployment, checked. Server code only (the page's builder, the
- *  tests): the browser gets the map in the page's props, so a release can change it. */
-export function bundledStoryMap(): StoryMap {
-  const map: unknown = storyMapData;
+type ChapterFile = { chapters: StoryChapters; completeLibrary?: boolean };
+type LibraryFile = { entries: StoryLibraryEntry[] };
+
+/** Build scripts have the source records on disk. Worker requests use the
+ * matching deployment's static files when a release lacks this content. */
+export function bundledStoryMap(map: unknown = readDataTable('story-map.json')): StoryMap {
   assertStoryMap(map);
   return map;
 }
 
-/** Every library chapter's sections, as Timo's reader numbers them (data/story-chapters.json), compiled
- *  into this deployment like the map. */
-export function bundledStoryChapters(): StoryChapters {
-  return (storyChaptersData as unknown as { chapters: StoryChapters }).chapters;
-}
-
-export function bundledStoryChaptersComplete(): boolean {
-  return (storyChaptersData as { completeLibrary?: boolean }).completeLibrary === true;
-}
-
 export function bundledStoryLibrary(): StoryLibraryEntry[] {
-  return storyLibraryArt(storyLibraryData.entries as StoryLibraryEntry[], bundledStoryMap());
+  return storyLibraryArt(readDataTable<LibraryFile>('story-library.json').entries, bundledStoryMap());
 }
+
+export async function shippedStoryMap() {
+  return bundledStoryMap(await readShippedTable('story-map.json'));
+}
+
+export const shippedStoryChapters = () => readShippedTable<ChapterFile>('story-chapters.json');
+export const shippedStoryLibrary = async () => (await readShippedTable<LibraryFile>('story-library.json')).entries;

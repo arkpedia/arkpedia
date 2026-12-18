@@ -3,9 +3,21 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { fromNodeHeaders } from 'better-auth/node';
 import { accountAuth, accountsEnv, type AccountsEnv } from './server';
 import { normalizeUsername, validateProfile, type AccountProfile } from './profile';
-import catalogue from '@/data/profile-avatars.json';
+import { readReleaseSource } from '@/lib/content/release';
+import { readShippedFile } from '@/lib/content/shippedTable';
 
-const avatarIds = new Set<string>(catalogue.icons);
+// Validate against the same catalogue the picker shows. A content-only update
+// can add icons after this Worker was built. Older releases use its static copy.
+async function avatarAllowed(id: string): Promise<boolean> {
+  const live = process.env.ARKPEDIA_WORKER === '1'
+    ? await readReleaseSource('profile-avatars.json', 1_000_000)
+    : null;
+  const catalogue = live ?? await readShippedFile('data/profile-avatars.json', 'profile-avatars.json');
+  if (!catalogue || typeof catalogue !== 'object' || !('icons' in catalogue) || !Array.isArray(catalogue.icons)) {
+    throw new Error('Profile picture catalogue unavailable');
+  }
+  return catalogue.icons.includes(id);
+}
 
 export function createAccountProfileHandler(resolveEnv: () => AccountsEnv | null = accountsEnv) {
   return async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -36,7 +48,7 @@ export function createAccountProfileHandler(resolveEnv: () => AccountsEnv | null
       if (req.body?.owner !== owner) return res.status(409).json({ error: 'Your signed-in account changed. Reopen account settings.' });
       if (req.method === 'PATCH') {
         const avatarId = req.body.avatarId;
-        if (avatarId !== null && (typeof avatarId !== 'string' || !avatarIds.has(avatarId))) {
+        if (avatarId !== null && (typeof avatarId !== 'string' || !await avatarAllowed(avatarId))) {
           return res.status(400).json({ error: 'Choose a profile picture from the catalogue.' });
         }
         const profile = await db.prepare('UPDATE arkpedia_profile SET avatarId = ?, updatedAt = ? WHERE userId = ? RETURNING username, friendTag, friendServer, avatarId')

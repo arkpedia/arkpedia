@@ -137,17 +137,21 @@ export default function StoryPage({ map, chapters = {}, library: publishedLibrar
   );
 }
 
-/* bundledWhenUnpublished: no release before this has /story, and on Vercel there is no data/
-   to build it from. The builder reads only the map compiled into the bundle (a JSON import);
-   once a release carries the page, the map comes from the release, so a change to the board
-   reaches readers without a deployment. */
+// Only older releases need the story tables shipped alongside the Worker.
 export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/story', async () => {
-  const { bundledStoryChapters, bundledStoryChaptersComplete, bundledStoryMap, bundledStoryLibrary } = await import('@/lib/story/storyMapData');
-  return { props: { map: bundledStoryMap(), chapters: bundledStoryChapters(), chaptersComplete: bundledStoryChaptersComplete(), library: bundledStoryLibrary() } };
-}, { bundledWhenUnpublished: true, finalize: async props => {
-  // Releases exported before the library existed still get this deployment's complete list.
+  const { shippedStoryChapters, shippedStoryMap, shippedStoryLibrary } = await import('@/lib/story/storyMapData');
+  const [map, { chapters, completeLibrary }, library] = await Promise.all([
+    shippedStoryMap(), shippedStoryChapters(), shippedStoryLibrary(),
+  ]);
   const { storyLibraryArt } = await import('@/lib/story/storyLibraryArt');
-  const { bundledStoryChapters, bundledStoryLibrary } = await import('@/lib/story/storyMapData');
-  return { ...props, library: storyLibraryArt(props.library ?? bundledStoryLibrary(), props.map),
-    chapters: storyChaptersForRelease(props.chapters ?? {}, bundledStoryChapters(), props.chaptersComplete === true) };
+  return { props: { map, chapters, chaptersComplete: completeLibrary === true, library: storyLibraryArt(library, map) } };
+}, { bundledWhenUnpublished: true, finalize: async props => {
+  const { storyLibraryArt } = await import('@/lib/story/storyLibraryArt');
+  const { shippedStoryChapters, shippedStoryLibrary } = await import('@/lib/story/storyMapData');
+  const [library, fallback] = await Promise.all([
+    props.library ?? shippedStoryLibrary(),
+    props.chaptersComplete ? {} : shippedStoryChapters().then(data => data.chapters),
+  ]);
+  return { ...props, library: storyLibraryArt(library, props.map),
+    chapters: storyChaptersForRelease(props.chapters ?? {}, fallback, props.chaptersComplete === true) };
 } });
