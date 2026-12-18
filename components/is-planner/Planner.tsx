@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useRouter } from 'next/router';
+import { fetchAsset } from '@/lib/assets/assetRetry';
 import { privateReview } from '@/lib/i18n/review/privateReview';
 import { ContentImg } from '@/components/content/ContentImage';
 import type { TeamDeployOverride } from '@/components/stages/StageDeployBar';
@@ -28,7 +29,7 @@ async function loadSeason(season: number, signal: AbortSignal): Promise<SeasonDa
   };
   if (privateReview(window.location.origin)) {
     const [book, run] = await Promise.all(['stages', 'runs'].map(key =>
-      fetch(`/_tables/is-planner/${key}-${season}.json`, { signal }).then(read)));
+      fetchAsset(`/_tables/is-planner/${key}-${season}.json`, { signal }).then(read)));
     return { book, run };
   }
   return read(await fetch(`/api/is-planner/${season}`, { signal }));

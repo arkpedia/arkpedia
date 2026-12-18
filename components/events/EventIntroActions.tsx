@@ -1,5 +1,5 @@
 import { useContext, useRef } from 'react';
-import Image from 'next/image';
+import { ContentImg } from '@/components/content/ContentImage';
 import ActionPopover from '@/components/ui/ActionPopover';
 import EventMusicSetting from '@/components/music/EventMusicSetting';
 import { entranceAsset, entranceChoice, eventEntranceDefinition, type EventEntrance } from '@/lib/events/eventEntrance';
@@ -61,7 +61,7 @@ export default function EventIntroActions({ name, server, entrance, choices, mus
                 : text('entrance.number', { number: index + 1 });
               return <button key={entry.folder} type="button" className="btn-bare event-intro-option"
                 aria-current={multi && entrance?.folder === entry.folder ? 'true' : undefined} {...watch(entry)}>
-                <Image src={entranceAsset(entry, 'menu.webp')} alt="" width={84} height={47} loading="eager" unoptimized />
+                <ContentImg src={entranceAsset(entry, 'menu.webp')} alt="" width={84} height={47} alreadyPinned eager />
                 <Play />{title}
               </button>;
             })}

@@ -101,7 +101,7 @@ export default function GamemodesPage({ modes }: { modes: Mode[] }) {
                     <span className="terminal-row-name">{said.name}</span>
                     <span className="terminal-row-meta">{said.blurb}</span>
                   </span>
-                  <span className="terminal-pill">{planner ? 'IS' : said.holds}</span>
+                  <span className="terminal-pill">{planner ? t('holds.is') : said.holds}</span>
                 </>
               );
               return (
