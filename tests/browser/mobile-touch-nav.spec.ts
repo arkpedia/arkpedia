@@ -50,8 +50,12 @@ test('the menu opens one section at a time, and the pressed heading stays under 
   test.skip(target < 0, 'no closed section below the open one');
   const head = heads.nth(target);
   // Scrolled to its end, so the drawer has scroll to give back when the open section folds away.
-  await drawer.evaluate((el) => { el.scrollTop = el.scrollHeight; });
-  await page.waitForTimeout(100);
+  await drawer.evaluate(async (el) => {
+    // A partially off-screen heading makes Playwright center it before pointerdown,
+    // changing scrollTop after our baseline. Wait for the drawer's slide to finish.
+    await Promise.all(el.getAnimations().map(animation => animation.finished));
+    el.scrollTop = el.scrollHeight;
+  });
   const scrollTopBefore = await drawer.evaluate((el) => el.scrollTop);
   const top = (await head.boundingBox())!.y;
   await head.click();
