@@ -17,25 +17,19 @@ const { readCalendar } = await tsImport('./lib/calendar.ts', import.meta.url);
 const calendar = readCalendar(await snapshotRecords.read('endfield-events.json'));
 
 // Only bundle files referenced by this snapshot. Do not import the main app's public/ tree.
-const potentials = [1, 2, 3, 4, 5].map(rank => `/item-icons/endfield/potential-${rank}.webp`);
 const files = new Set([
-  ...potentials,
   '/essential-icons/Arkpedia.webp',
   ...Object.values(catalogue).filter(Array.isArray).flatMap(records => records.map(record => record.image)),
   ...(reference?.weapons ?? []).map(weapon => weapon.image),
   ...albums.map(album => `/album-covers/${album.coverFilename}`),
 ]);
+// The static edition exposes only the gear catalogue. The operator planner
+// and its potential, material and upgrade icons belong to the gated main app.
 const builds = await snapshotRecords.read('endfield-builds.json');
 for (const { image } of builds?.gear ?? []) files.add(image);
-for (const { image } of Object.values(builds?.materials ?? {})) if (image) files.add(image);
-for (const field of ['baseSkills', 'talents']) {
-  for (const tracks of Object.values(builds?.upgrades?.[field] ?? {})) {
-    for (const { image } of Object.values(tracks)) files.add(image);
-  }
-}
 const missing = [];
 for (const path of files) {
-  if (!potentials.includes(path) && (!/^\/(?:essential-icons|endfield|album-covers)\/[^\\]+\.webp$/.test(path) || path.split('/').includes('..'))) {
+  if (!/^\/(?:essential-icons|endfield|album-covers)\/[^\\]+\.webp$/.test(path) || path.split('/').includes('..')) {
     throw new Error(`Invalid Endfield asset path ${path}`);
   }
   if (!existsSync(resolve(source, path.slice(1)))) missing.push(path);

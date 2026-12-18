@@ -34,7 +34,8 @@ const groups: { label: string; items: Item[] }[] = [
   { label: 'Database', items: [
     { href: '/operators', label: 'Operators', icon: 'operators' },
     ...(process.env.NEXT_PUBLIC_ENDFIELD_REFERENCE ? [{ href: '/weapons', label: 'Weapons', icon: 'weapons' }] : []),
-    { href: '/gear', label: 'Gear', sharedIcon: 'planner' },
+    ...(SITE_EDITION !== 'endfield' || process.env.NEXT_PUBLIC_ENDFIELD_GEAR
+      ? [{ href: '/gear', label: 'Gear', sharedIcon: 'planner' }] : []),
     { href: '/archive', label: 'Archive', icon: 'archive' },
     { href: 'https://wiki.skport.com/endfield', label: 'SKPORT Wiki', sharedIcon: 'story' },
   ] },
