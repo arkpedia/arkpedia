@@ -19,9 +19,24 @@ export function bundledStoryLibrary(): StoryLibraryEntry[] {
   return storyLibraryArt(readDataTable<LibraryFile>('story-library.json').entries, bundledStoryMap());
 }
 
+// A non-Worker regeneration has neither data/ nor an ASSETS binding. Keep its
+// imports behind the build-time flag so the Worker omits all three JSON files.
 export async function shippedStoryMap() {
-  return bundledStoryMap(await readShippedTable('story-map.json'));
+  const map = process.env.ARKPEDIA_WORKER === '1'
+    ? await readShippedTable('story-map.json')
+    : (await import('@/data/story-map.json')).default;
+  return bundledStoryMap(map);
 }
 
-export const shippedStoryChapters = () => readShippedTable<ChapterFile>('story-chapters.json');
-export const shippedStoryLibrary = async () => (await readShippedTable<LibraryFile>('story-library.json')).entries;
+export async function shippedStoryChapters(): Promise<ChapterFile> {
+  return process.env.ARKPEDIA_WORKER === '1'
+    ? readShippedTable<ChapterFile>('story-chapters.json')
+    : (await import('@/data/story-chapters.json')).default as unknown as ChapterFile;
+}
+
+export async function shippedStoryLibrary() {
+  const library = process.env.ARKPEDIA_WORKER === '1'
+    ? await readShippedTable<LibraryFile>('story-library.json')
+    : (await import('@/data/story-library.json')).default as unknown as LibraryFile;
+  return library.entries;
+}
