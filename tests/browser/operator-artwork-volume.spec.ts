@@ -17,8 +17,23 @@ for (const theme of ['dark', 'light']) test(`L2D volume controls real soundtrack
   const volume = viewer.getByRole('slider', { name: 'Animation volume' });
   await expect(volume).toBeVisible({ timeout: 120000 });
   await expect(volume).toHaveValue('20');
-  await volume.focus(); await volume.press('ArrowRight');
-  await expect(page.locator('.volume-feedback')).toHaveText('21%');
+  await volume.focus();
+  // The first animation frames can delay Playwright's next round trip past
+  // the readout's 800 ms lifetime. Capture it in the page as it appears.
+  const feedback = await page.evaluateHandle(() => {
+    const seen = { text: '' };
+    const observer = new MutationObserver(() => {
+      const output = document.querySelector('.volume-feedback');
+      if (!output?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return;
+      seen.text = output.textContent?.trim() ?? '';
+      observer.disconnect();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return seen;
+  });
+  await volume.press('ArrowRight');
+  await expect.poll(() => feedback.evaluate(seen => seen.text)).toBe('21%');
+  await feedback.dispose();
   await expect(volume).toHaveAttribute('aria-valuetext', '21%');
   await page.screenshot({ path: info.outputPath('l2d-volume.png'), scale: 'css' });
   const intro = viewer.getByRole('button', { name: 'Intro', exact: true });
