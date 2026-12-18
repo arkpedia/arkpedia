@@ -16,8 +16,10 @@ export function useLiveTwitchStreams(edition: Edition = 'arknights') {
       request = controller;
       const timeout = setTimeout(() => controller.abort(), 12000);
       try {
-        const query = edition === 'endfield' ? '?edition=endfield' : '';
-        const response = await fetch(`/api/twitch-streams${query}`, { cache: 'no-store', signal: controller.signal });
+        const options: RequestInit = { cache: 'no-store', signal: controller.signal };
+        const response = edition === 'endfield'
+          ? await fetch('/api/twitch-streams?edition=endfield', options)
+          : await fetch('/api/twitch-streams', options);
         if (!response.ok) throw new Error('Live feed unavailable');
         const data = await response.json();
         if (data.available !== true || !Array.isArray(data.streams)) throw new Error('Invalid live feed');
