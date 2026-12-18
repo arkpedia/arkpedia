@@ -1,6 +1,23 @@
 import { expect, test } from '@playwright/test';
 import { readRecord } from '../../endfield/lib/files';
 
+test('unlisted planners open directly without being indexed', async ({ page }) => {
+  await page.route('**/api/page-visibility', route => route.fulfill({ json: { listed: [], refreshAfterMs: 60_000 } }));
+  const season = page.waitForResponse('**/api/is-planner/6');
+  const is = await page.goto('/game-modes/is?season=6');
+  expect(is?.status()).toBe(200);
+  await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute('content', /noindex/);
+  const response = await season;
+  expect(response.status()).toBe(200);
+  expect(response.headers()['x-robots-tag']).toContain('noindex');
+  expect(await response.json()).toMatchObject({ book: { season: 6 }, run: { season: 6 } });
+
+  const build = await page.goto('/endfield/operator-build?operator=chr_0040_sweetpie');
+  expect(build?.status()).toBe(200);
+  await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute('content', /noindex/);
+  await expect(page.locator('[data-affinity="Main"] dt')).toContainText('Strength');
+});
+
 test('hidden IS stages retain plain details until listed', async ({ page }) => {
   let listed: string[] = [];
   await page.route('**/api/page-visibility', route => route.fulfill({ json: { listed, refreshAfterMs: 60_000 } }));

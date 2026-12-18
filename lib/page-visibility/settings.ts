@@ -46,8 +46,8 @@ export type ManagedPage = keyof typeof managedPages;
 export const publicNavigationPages = new Set(pageCatalogue.flatMap(page =>
   page.nav?.some(entry => !['hidden', 'profile'].includes(entry.group)) ? [page.route] : []));
 export type VisibilityPage = ManagedPage | `/${string}`;
-/** These planners also close their public pages when unlisted. */
-export function isGatedPage(id: VisibilityPage): boolean {
+/** These planners stay editable in Admin even while listed, outside Menu layout. */
+export function isPlannerPage(id: VisibilityPage): boolean {
   return id === 'is' || id === 'endfield-operator-build';
 }
 

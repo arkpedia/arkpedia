@@ -154,7 +154,7 @@ function Armory({ data, build, change, open }: { data: BuildData; build: Build; 
   })}</div>;
 }
 
-export default function OperatorBuild(props: OperatorBuildProps & { review: boolean }) {
+export default function OperatorBuild(props: OperatorBuildProps & { listed: boolean }) {
   const { data, operators, weapons } = props;
   // A shared build first renders the default operator until the router reads its query.
   const { isReady } = useRouter();
@@ -204,7 +204,7 @@ export default function OperatorBuild(props: OperatorBuildProps & { review: bool
   };
   const setLevel = (level: number) => change({ level, nodes: Math.min(build.nodes, promotionStage(level)) });
   return <>
-    <PageMeta title={text.title} description={text.description} path="/endfield/operator-build" noindex={props.review} />
+    <PageMeta title={text.title} description={text.description} path="/endfield/operator-build" noindex={!props.listed} />
     <PageHeader className={styles.pageHeader} slim compact title={text.title} eyebrow={text.eyebrow} actions={<div className={styles.actions}>
       <button className="ghost" type="button" aria-haspopup="dialog" disabled={!isReady} onClick={() => show('loadouts')}>{text.loadouts}</button>
       <button className="ghost" type="button" aria-haspopup="dialog" disabled={!isReady} onClick={() => show('costs')}>{text.levelUp}</button>

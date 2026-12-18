@@ -1,6 +1,6 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import { dashboardEnv } from '@/lib/dashboard/access';
-import { defaultPageVisibility, managedPages, publicPageVisibility, validPageVisibility, type ManagedPage, type PageVisibilitySetting } from './settings';
+import { defaultPageVisibility, managedPages, pageIsListed, publicPageVisibility, validPageVisibility, type ManagedPage, type PageVisibilitySetting } from './settings';
 import { readNavigation } from '@/lib/nav/navigationStore';
 import { readLiveLanguages } from '@/lib/i18n/languageStore';
 
@@ -11,6 +11,13 @@ export async function readPageVisibility(db: D1Database) {
   const saved = new Map(results.map(row => [row.id, row]));
   return [...(Object.keys(managedPages) as ManagedPage[]).map(id => saved.get(id) ?? defaultPageVisibility(id)),
     ...results.filter(row => !Object.hasOwn(managedPages, row.id) && validPageVisibility(row))];
+}
+
+// Direct links always work. Only index a managed page when its listing is confirmed.
+export async function readPageListing(id: ManagedPage, env = dashboardEnv()) {
+  if (!env.ARKPEDIA_ACCOUNTS_DB || env.ARKPEDIA_DEPLOYMENT_ROLE === 'staging') return false;
+  const settings = await readPageVisibility(env.ARKPEDIA_ACCOUNTS_DB).catch(() => []);
+  return settings.some(row => row.id === id && pageIsListed(row, Date.now()));
 }
 
 export async function savePageVisibility(db: D1Database, setting: PageVisibilitySetting, actor: string) {

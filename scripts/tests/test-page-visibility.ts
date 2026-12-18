@@ -5,7 +5,7 @@ import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
 import { sitemapRoutes } from '../../lib/seo/sitemap';
-import { defaultPageVisibility, isGatedPage, managedPages, managedPageForHref, pageIsDisclosed, pageIsListed, publicPageVisibility, validPageVisibility, type PageVisibilitySetting } from '../../lib/page-visibility/settings';
+import { defaultPageVisibility, isPlannerPage, managedPages, managedPageForHref, pageIsDisclosed, pageIsListed, publicPageVisibility, validPageVisibility, type PageVisibilitySetting } from '../../lib/page-visibility/settings';
 import { readPageVisibility, savePageVisibility } from '../../lib/page-visibility/store';
 import { defaultNavigation, resolveNavigation, validNavigation } from '../../lib/nav/navigationSettings';
 import { readNavigation, saveNavigation } from '../../lib/nav/navigationStore';
@@ -20,13 +20,13 @@ const unlistedDps: PageVisibilitySetting = { ...unlisted, id: 'dps' };
 const unlistedIs = defaultPageVisibility('is');
 const unlistedBuild = defaultPageVisibility('endfield-operator-build');
 
-test('the two planners are independently gated and never appear in the sitemap before activation', () => {
+test('the two planners are independently listed and stay out of the sitemap until listed', () => {
   const planners = ['is', 'endfield-operator-build'] as const;
   for (const id of planners) {
     const { href } = managedPages[id];
     assert.equal(managedPageForHref(href + '?operator=Kay#build'), id);
     assert.equal(defaultPageVisibility(id).mode, 'unlisted');
-    assert.ok(isGatedPage(id));
+    assert.ok(isPlannerPage(id));
     assert.ok(!pageIsDisclosed(href, publicPageVisibility([], day)));
     assert.ok(!sitemapRoutes([href]).includes(href));
     const listed = publicPageVisibility([{ ...defaultPageVisibility(id), mode: 'listed' }], day);
@@ -36,7 +36,7 @@ test('the two planners are independently gated and never appear in the sitemap b
       assert.equal(routes.includes(managedPages[other].href), id === other);
     }
   }
-  assert.ok(!isGatedPage('ccb'));
+  assert.ok(!isPlannerPage('ccb'));
 });
 
 test('managed page lookups include older direct links, queries and fragments', () => {
