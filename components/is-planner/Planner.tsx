@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import { privateReview } from '@/lib/i18n/review/privateReview';
@@ -14,10 +15,13 @@ import { preferredSeason, rememberSeason, restoreRun, rememberRun, lateFloor, in
 import { stagesForFloor, hasOpeningBonus, minDifficulty } from '@/lib/is-planner/stages';
 import { defaultRunState, runBuffs, allowedSquads, selectedOptions } from '@/lib/is-planner/runs';
 import { TEXT, seasons, formatRunStat } from './strings';
-import { Guide } from './Guide';
 import { Archive, Artifacts, Settings } from './RunControls';
 import { Stages } from './Stages';
 import styles from './Planner.module.css';
+
+const Guide = dynamic(() => import('./Guide'), {
+  loading: () => <p role="status" className={styles.pending}>{TEXT.guideLoading}</p>,
+});
 
 interface SeasonData { book: StageBook; run: RunData }
 // Authenticated review builds block every API. Their signed-in readers

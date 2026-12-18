@@ -19,7 +19,7 @@ export const TEXT = {
   seasons: 'Integrated Strategies themes', loading: 'Loading expedition…',
   unavailable: 'This expedition could not be loaded.', retry: 'Try again',
   none: 'None', easy: 'Easy', difficulty: 'Difficulty', setting: 'Run settings', depth: 'Floor depth', compactDepth: 'Depth',
-  guide: 'Ending guide', archive: 'Archive', backToRun: 'Back to run',
+  guide: 'Ending guide', guideLoading: 'Loading ending guide…', archive: 'Archive', backToRun: 'Back to run',
   ingots: 'Ingots', opening: 'First 20s', perFloor: 'Each floor',
   artifacts: 'Artifacts', squad: 'Squad', reset: 'Reset', resetRun: 'Reset run', confirm: 'Reset this run?',
   resetDetail: 'Clear this theme’s operators, artifacts, run settings and ending progress.',
@@ -34,7 +34,11 @@ export const TEXT = {
   emptyTeam: 'Add operators to see how your artifacts and run settings change their stats.',
   about: 'Melee and ranged bonuses use the operator’s deployment type, including permanent changes from equipped modules. Conditional placements, skills, talents and other module combat effects are excluded.',
   note: 'Effects that depend on battle conditions are listed separately. An empty value means the stat is unknown.',
-  guideNote: 'Open an ending to reveal its route. Check off steps as you go.', partial: 'Conditional or uncalculated effects',
+  guideNote: 'Open an ending to reveal its route. Check off each step and select an item to see where to find it and what it does.',
+  howToGet: 'How to get it', itemEffect: 'Effect', avoid: 'Avoid', optional: 'Optional', routeItem: 'Route item',
+  themeArt: (theme: string) => `Theme artwork · ${theme}`,
+  viewArt: (name: string) => `View artwork · ${name}`,
+  partial: 'Conditional or uncalculated effects',
   stageSearch: 'Search all stages', emptyFloor: 'No stages for this floor and difficulty. Try a different depth or difficulty.',
 };
 
