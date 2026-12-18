@@ -8,5 +8,5 @@
   gap: 14px;
   margin-bottom: var(--section-gap);
 }
-.profile > :first-child { flex: none; }
+.profile > :first-child { flex: none; order: 1; }
 .profile > section { flex: 1; margin-bottom: 0; min-width: 0; overflow-wrap: anywhere; }

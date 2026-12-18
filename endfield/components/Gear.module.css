@@ -1,5 +1,6 @@
 .browser { min-width: 0; }
 .toolbar { position: sticky; top: var(--nav-h, 60px); z-index: 10; padding-block: 10px 14px; background: var(--bg); display: grid; gap: 10px; border-bottom: 1px solid var(--line); }
+.browser[data-picker="false"] .toolbar { margin-top: -10px; }
 .browser[data-picker="true"] .toolbar { top: -1px; padding-top: 4px; background: var(--panel); }
 .tools, .types, .meta, .identity, .artifice > div, .artifice [role="group"] { display: flex; gap: 8px; align-items: center; }
 .search { flex: 1; min-width: 0; }
@@ -32,7 +33,7 @@
 @media (max-width: 820px) {
   .tools { flex-wrap: wrap; }
   .types { order: 1; width: 100%; gap: 4px; }
-  .types button { flex: 1 1 auto; padding-inline: 5px; }
+  .types button { padding-inline: 8px; }
   .facets { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .browser .toolbar { gap: 8px; }
   .browser[data-picker="false"] .toolbar { position: static; }

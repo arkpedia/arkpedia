@@ -370,7 +370,6 @@ button.front-events-dot {
 /* The selector stays above every changing element. The poster takes its own
    proportions, including the wide Global event banners. */
 .front-gacha-panel { container: featured / inline-size; }
-.front-gacha-panel:has(.front-gacha-tabs) .front-panel-head { margin-bottom: 10px; }
 /* The preview and its caption form one tab. Keep the five-banner rotation
    on one row even on a phone. Extra pools wrap above the full-size poster. */
 .front-gacha-panel .front-gacha-tabs[role="tablist"] {

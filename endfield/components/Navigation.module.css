@@ -27,7 +27,8 @@
   .desktop :global(.site-nav-trigger), .desktop :global(.site-nav-link) { padding-inline: 5px; }
 }
 @media (min-width: 901px) and (max-width: 974px) {
-  .desktop :global(.site-nav-inner) { padding-inline: 14px; }
+  .desktop :global(.site-nav-inner) { padding-inline: 14px; gap: 6px; }
+  .desktop :global(.site-nav-trigger) { gap: 4px; }
 }
 @media (max-width: 445px) {
   .mobile .utilities :global(.site-nav-clock-mobile) { margin-inline-end: 4px; }
