@@ -733,12 +733,15 @@ html[data-route="pending"] :is(.site-nav, .mobile-nav-bar)::after { opacity: 0.3
   .site-nav-links { gap: 2px; }
   :root:not(:lang(en)) .site-nav-links .site-nav-link { padding-inline: 4px; }
 }
-/* Keep the full Arknights wordmark beside all seven menus. */
-@media (min-width: 901px) and (max-width: 1260px) {
+/* Keep the Arknights wordmark and Rhodes Island emblem beside all seven menus. */
+@media (min-width: 901px) and (max-width: 1299px) {
   [data-game="arknights"] + .site-nav-links .site-nav-trigger { padding-inline: 6px; gap: 4px; }
 }
-@media (min-width: 901px) and (max-width: 1150px) {
+@media (min-width: 901px) and (max-width: 1180px) {
   [data-game="arknights"] + .site-nav-links .site-nav-trigger { padding-inline: 4px; }
+}
+@media (min-width: 901px) and (max-width: 959px) {
+  [data-game="arknights"] + .site-nav-links .site-nav-trigger { padding-inline: 3px; }
 }
 /* Share a width budget across translated menus, capping each at its natural
    width. Short names stay whole and only the longest yield to the ellipsis.

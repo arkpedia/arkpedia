@@ -88,6 +88,14 @@ for (const game of [
     await status.click();
     await expect(peek(page)).toHaveCount(0);
     const subtitle = header.getByRole('button', { name: game.name, exact: true });
+    if (game.name === 'Arknights') {
+      const emblem = subtitle.locator('[data-glyph="brand"]');
+      await expect(emblem).toBeVisible();
+      await expect(emblem).toHaveCSS('mask-image', /Rhodes%20Island\.webp/);
+      await expect(emblem).toHaveCSS('mask-mode', 'luminance');
+      await expect(emblem).toHaveCSS('width', '19px');
+      await expect(emblem).toHaveCSS('height', '19px');
+    }
     await backToName(subtitle);
     await subtitle.press('Enter');
     await expect(peek(page)).toBeFocused();

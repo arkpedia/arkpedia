@@ -30,6 +30,15 @@
   cursor: pointer;
 }
 .label [data-glyph] { width: 19px; height: 19px; }
+/* The rook is black on a white triangle. Luminance keeps it cut out in both themes. */
+.switch[data-game="arknights"] .label [data-glyph="brand"] {
+  flex: none;
+  background-color: currentColor;
+  -webkit-mask: center / contain no-repeat;
+  mask: center / contain no-repeat;
+  -webkit-mask-source-type: luminance;
+  mask-mode: luminance;
+}
 .switch .label:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 4px; }
 .status {
   order: 3;
