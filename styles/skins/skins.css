@@ -254,7 +254,7 @@
   .btn-bare.skin-zoom-prev { left: 6px; }
   .btn-bare.skin-zoom-next { right: 6px; }
 }
-.skin-zoom-image { max-width: 90vw; max-height: 80vh; object-fit: contain; transition: transform 0.05s linear; user-select: none; }
+.skin-zoom-image { max-width: 90vw; max-height: 80vh; object-fit: contain; user-select: none; }
 .skin-zoom-actions { display: flex; align-items: center; justify-content: center; gap: 12px; }
 .skin-zoom-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; padding: 16px; }
 body:has(.skin-zoom-overlay[data-gallery]) { overflow: hidden; }

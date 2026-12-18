@@ -58,6 +58,13 @@ for (const theme of ['dark', 'light']) {
     await artwork.click();
     const zoom = page.getByRole('dialog', { name: 'The Spirit-Farer artwork', exact: true });
     await expect(zoom).toBeVisible();
+    await expect(zoom).toHaveCSS('animation-name', 'none');
+    await page.keyboard.press('ArrowRight');
+    const stage = page.locator('.skin-zoom-stage');
+    await expect(stage.locator('img')).not.toHaveAttribute('alt', 'The Spirit-Farer');
+    await expect(stage).toHaveCSS('animation-name', 'none');
+    await page.keyboard.press('ArrowLeft');
+    await expect(zoom).toBeVisible();
     const bounds = await zoom.boundingBox();
     expect(bounds!.width).toBe(await page.evaluate(() => document.documentElement.getBoundingClientRect().width));
     await page.keyboard.press('Escape');
