@@ -82,7 +82,7 @@ for (const theme of ['dark', 'light']) {
     await page.goto('/account?panel=operators');
     await expect(page.getByRole('tab', { name: 'Operators', exact: true })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('searchbox', { name: 'Search your operators' })).toBeVisible();
-    await expect(page.getByText('Keep your settings and plans across devices.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Keep your settings, plans and boards for both games across devices.', { exact: true })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
 
     const player = await expandMusicPlayer(page);

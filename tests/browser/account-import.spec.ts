@@ -370,7 +370,7 @@ test('browser clearing has a separate scoped confirmation and cancelling keeps d
   await dialog.getByRole('button', { name: 'Clear browser data', exact: true }).click();
   const confirmation = page.getByRole('dialog', { name: 'Clear this browser?', exact: true });
   await expect(confirmation).toContainText('every imported game account and saved Yostar sign-in');
-  await expect(confirmation).toContainText('planner edits, story progress, music playlists and preferences');
+  await expect(confirmation).toContainText('planner edits, tier lists, charts, Endfield loadouts, story progress, music playlists and preferences');
   await expect(confirmation).toContainText('Your Arkpedia account and cloud saves are kept.');
   await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click();
   await dialog.getByRole('tab', { name: 'Game import', exact: true }).click();

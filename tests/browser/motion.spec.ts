@@ -512,11 +512,12 @@ test.describe('cards lift, and only by paint', () => {
       const kinds = [...new Map(cards.filter((c) => !NO_LIFT[c.kind]).map((c) => [c.kind, c])).values()];
       expect(kinds.length, `${route} shows at least ${least} kinds of picture card`).toBeGreaterThanOrEqual(least);
       for (const card of kinds) {
-        // The header's sponsored banner takes turns, each in a new element without the mark
-        // (SponsoredSlot useTurn), so it is found by its class.
-        const at = card.kind === 'a.sponsored-slot-art' ? '.sponsored-slot--header a.sponsored-slot-art' : `[data-motion-card="${card.id}"]`;
+        // SponsoredSlot replaces its link on each turn, even while Playwright waits
+        // for a stable scroll target. Scroll the persistent slot and test the current link.
+        const sponsor = card.kind === 'a.sponsored-slot-art';
+        const at = sponsor ? '.sponsored-slot--header a.sponsored-slot-art' : `[data-motion-card="${card.id}"]`;
         const el = page.locator(at);
-        await el.scrollIntoViewIfNeeded();
+        await (sponsor ? page.locator('.sponsored-slot--header') : el).scrollIntoViewIfNeeded();
         await page.mouse.move(0, 0);
         const rest = await el.evaluate((e) => ({ box: `${(e as HTMLElement).offsetLeft},${(e as HTMLElement).offsetTop},${(e as HTMLElement).offsetWidth},${(e as HTMLElement).offsetHeight}`, shadow: getComputedStyle(e).boxShadow, height: document.documentElement.scrollHeight }));
         const restRect = await el.evaluate((e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; });
