@@ -50,7 +50,6 @@ const TUTORIAL = 'a step of the /gacha tutorial\'s animated explainer; the step 
 const CROSSFADE = 'a cross-fade between two contents (a title and its translation, a carousel page); instant under reduced motion';
 const VIEW_TRANSITION = 'the Stronghold companion\'s view-transition timing; the helper that starts a view transition skips it under reduced motion';
 const GLIDE = 'the Stronghold companion\'s hint spotlight gliding to the button it points at next; instant under reduced motion';
-const ZOOM = 'the skin viewer\'s zoom following the pointer (50ms), so the image does not jitter; instant under reduced motion';
 
 /** What predates motion.css, by `path: selector { property }` (or `path: @keyframes name`,
  *  `path: style.property`), with how many times it occurs and why it stays. */
@@ -120,7 +119,6 @@ export const MOTION_LEGACY = new Map([
   ['styles/schedule/timeline.css: .map-pin-pulse { animation }', { count: 1, reason: LOOP }],
   ['styles/schedule/timeline.css: @keyframes pin-pulse', { count: 1, reason: LOOP }],
   ['styles/schedule/timeline.css: .schedule-panel-skin img { transition }', { count: 1, reason: HOVER_FADE }],
-  ['styles/skins/skins.css: .skin-zoom-image { transition }', { count: 1, reason: ZOOM }],
   ['styles/stages/stages-terminal.css: .terminal-tab { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/stages/stages-terminal.css: .score-node-pin { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/stages/stages-terminal.css: .score-node-art { transition }', { count: 1, reason: HOVER_FADE }],

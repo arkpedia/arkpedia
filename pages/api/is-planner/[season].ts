@@ -1,5 +1,4 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { plannerAccess } from '@/lib/page-visibility/plannerAccess';
 import { readReleaseSource } from '@/lib/content/release';
 import { readShippedFile } from '@/lib/content/shippedTable';
 import type { StageBook } from '@/lib/is-planner/stageTypes';
@@ -31,7 +30,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
   const key = req.query.season;
   if (typeof key !== 'string' || !/^[2-6]$/.test(key)) return void res.status(404).end();
-  if (await plannerAccess('is') === 'closed') return void res.status(404).end();
   try {
     const season = Number(key);
     const { book, run } = await loadSeason(season);

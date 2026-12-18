@@ -4,7 +4,7 @@ import SegmentedControl from '@/components/ui/SegmentedControl';
 import { EDITION_NAME, type Edition } from '@/lib/edition/editions';
 import { pageEdition } from '@/lib/edition/routes';
 import StyledSelect from '@/components/ui/StyledSelect';
-import { defaultPageVisibility, isGatedPage, isManagedPage, managedPages, pageIsListed, validPageVisibility, visibilityId, type PageVisibilitySetting, type VisibilityMode } from '@/lib/page-visibility/settings';
+import { defaultPageVisibility, isPlannerPage, isManagedPage, managedPages, pageIsListed, validPageVisibility, visibilityId, type PageVisibilitySetting, type VisibilityMode } from '@/lib/page-visibility/settings';
 import { defaultNavigation } from '@/lib/nav/navigationSettings';
 import {
   dashboardErrorMessage,
@@ -24,7 +24,6 @@ const TEXT = {
   unlistedNow: 'Unlisted now',
   listedMeans: 'In the menus, the search and the sitemap.',
   unlistedMeans: 'Opens by direct link only.',
-  gatedMeans: 'Unavailable to readers, including by direct link. Choose Listed to open this planner.',
   edition: 'Game',
   open: 'Open page',
   listing: 'Listing',
@@ -51,7 +50,7 @@ const TEXT = {
   reloaded: 'Reloaded latest settings.',
   reloadFailed: 'Could not reload this page’s visibility settings.',
   heading: 'Unlisted pages',
-  intro: 'Manage planner access and unlisted pages by game.',
+  intro: 'Unlisted pages stay out of menus, search and the sitemap. Anyone with the link can open them.',
   loading: 'Loading page visibility…',
   unavailable: 'Page visibility is unavailable.',
   retry: 'Retry',
@@ -225,8 +224,7 @@ function PageVisibilityRow({
         title: nextSaved.mode === 'scheduled' ? TEXT.noticeScheduled(page.title)
           : pageIsListed(nextSaved, at) ? TEXT.noticeListed(page.title) : TEXT.noticeUnlisted(page.title),
         detail: result.refreshed === false ? TEXT.noticeUnconfirmed : undefined,
-        link: isGatedPage(id) && !pageIsListed(nextSaved, at) ? undefined
-          : { href: publicSiteOrigin(sample) + page.href, label: TEXT.open },
+        link: { href: publicSiteOrigin(sample) + page.href, label: TEXT.open },
       });
       window.dispatchEvent(new CustomEvent<PageVisibilitySetting>(PAGE_VISIBILITY_SAVED_EVENT, { detail: nextSaved }));
       window.dispatchEvent(new Event('arkpedia:navigation-saved'));
@@ -243,7 +241,6 @@ function PageVisibilityRow({
   const hidePreview = hide ? formatLocalTimePreview(hide) : null;
 
   const listed = pageIsListed(saved, now);
-  const closed = !listed && isGatedPage(id);
   const change = () => { setLanded(false); setNotice(''); };
 
   return <form aria-label={page.title} className={embedded ? styles.inline : `panel ${styles.card}`} data-admin-entry={embedded ? undefined : ''} onSubmit={event => {
@@ -257,10 +254,10 @@ function PageVisibilityRow({
         <code>{page.href}</code>
       </div>
       <StatusPill tone={listed ? 'live' : 'muted'}>{listed ? TEXT.listedNow : TEXT.unlistedNow}</StatusPill>
-      {!closed && <a className="ghost btn-sm" href={publicSiteOrigin(sample) + page.href} target="_blank" rel="noreferrer"
-        aria-label={`Open ${page.title}`}>{TEXT.open} <ExternalLinkIcon /></a>}
+      <a className="ghost btn-sm" href={publicSiteOrigin(sample) + page.href} target="_blank" rel="noreferrer"
+        aria-label={`Open ${page.title}`}>{TEXT.open} <ExternalLinkIcon /></a>
     </div>
-    <p className={`sub ${styles.means}`}>{listed ? TEXT.listedMeans : closed ? TEXT.gatedMeans : TEXT.unlistedMeans}</p>
+    <p className={`sub ${styles.means}`}>{listed ? TEXT.listedMeans : TEXT.unlistedMeans}</p>
     {saved.mode === 'scheduled' && <StepTrack label={TEXT.schedule} steps={scheduleSteps(saved, now)} subject={page.href} />}
     <fieldset disabled={busy} className={styles.fields}>
       <label className={styles.listing}>{TEXT.listing}<StyledSelect label={TEXT.listing} value={mode} options={modes}
@@ -401,9 +398,9 @@ export default function PageVisibility({
       : editions.map(({ value }) => {
         // Keep active planners editable here, including after a reload. They have no Menu layout entry.
         // Both panels stay mounted so switching games preserves unsaved schedule edits.
-        const rows = settings.filter(({ id }) => (isGatedPage(id) || unlistedIds.includes(id))
+        const rows = settings.filter(({ id }) => (isPlannerPage(id) || unlistedIds.includes(id))
           && pageEdition(isManagedPage(id) ? managedPages[id].href : id) === value)
-          .sort((a, b) => Number(isGatedPage(b.id)) - Number(isGatedPage(a.id)));
+          .sort((a, b) => Number(isPlannerPage(b.id)) - Number(isPlannerPage(a.id)));
         return <div key={value} hidden={edition !== value}>
           {rows.length ? <div className={styles.cards}>{rows.map(renderRow)}</div>
             : <div className="panel"><EmptyState title={TEXT.emptyTitle}>{TEXT.emptyBody}</EmptyState></div>}

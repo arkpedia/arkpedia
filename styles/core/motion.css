@@ -425,10 +425,6 @@
     from { opacity: 0; transform: scaleX(0.6); }
   }
 
-  /* --- the focused artwork view: the animated canvas follows the zoom and pan -------
-     as the still picture under it does (components/skins/DynamicArtwork.tsx, skins.css);
-     the picture's own transition predates this file (MOTION_LEGACY). */
-  .skin-zoom-canvas { transition: transform 0.05s linear; }
   /* An entrance comes up out of the dark as it takes the whole view (DynamicArtwork's data-full), rather than
      cutting in over the picture; the hand-over back into the picture's box is drawn by the player. */
   .skin-zoom-bleed[data-full] { animation: skin-zoom-bleed-in 0.35s var(--ease) backwards; }
@@ -1505,9 +1501,8 @@
 }
 
 /* --- Motion sweep 2026-12: U2 overlays, menus, tabs -------------------------------------
-   Every overlay arrives one way, and a menu, a tab's panel, a record and the artwork viewer
-   come from where the reader pressed. Each plays on the reader's own open or switch. Exits
-   stay instant (the parts unmount on close), so every exit is the faster. */
+   Menus, tab panels and records enter from where the reader pressed.
+   Full-screen artwork opens and closes instantly. */
 @media (prefers-reduced-motion: no-preference) {
   /* Dialogs (components/account/ImportDialog.tsx, components/ui/ModalDialog.tsx): every box
      rises into place over a fading ground, as the site search and the filter sheet do. A
@@ -1597,47 +1592,6 @@
   .record-dialog[data-from-card] { animation: record-open 240ms var(--ease) backwards; }
   .record-dialog-wrap:has(> [data-from-card]) > .record-dialog-back { animation: site-search-ground-in 0.16s ease; }
   @keyframes record-open { from { opacity: 0; scale: 0.94; } }
-
-  /* The artwork viewer (components/skins/SkinZoomOverlay.tsx) opens out of the picture that
-     was pressed: its aperture widens from that picture's box (--zoom-from, set before the
-     first paint) to the whole screen, scrim and art together, and the controls follow. With
-     no picture to come from it opens from just inside the screen. Closing plays it backwards
-     (--zoom-now: where an opening cut short had got to; --zoom-to: the picture's box now), and
-     the last of it fades into the picture. The view takes no presses while it goes. */
-  .skin-zoom-overlay[data-zoom-from] { animation: zoom-aperture-in 320ms var(--ease) backwards; }
-  .skin-zoom-overlay[data-zoom-fallback] { animation: zoom-aperture-fallback 220ms var(--ease) backwards; }
-  .skin-zoom-overlay:is([data-zoom-from], [data-zoom-fallback]) .skin-zoom-controls { animation: zoom-controls-in 180ms var(--ease) 80ms backwards; }
-  @keyframes zoom-aperture-in {
-    from { clip-path: var(--zoom-from); }
-    to { clip-path: inset(0 round 0); }
-  }
-  @keyframes zoom-aperture-fallback {
-    from { clip-path: inset(6%); opacity: 0; }
-    to { clip-path: inset(0); opacity: 1; }
-  }
-  @keyframes zoom-controls-in { from { opacity: 0; } }
-  .skin-zoom-overlay[data-zoom-closing] { pointer-events: none; animation: zoom-aperture-fallback-out 180ms var(--ease) forwards; }
-  .skin-zoom-overlay[data-zoom-closing="picture"] { animation: zoom-aperture-out 260ms var(--ease) forwards; }
-  .skin-zoom-overlay[data-zoom-closing] :is(.skin-zoom-controls, .skin-zoom-animations, .skin-zoom-details, .skin-zoom-versions) { animation: zoom-controls-out 100ms var(--ease) forwards; }
-  @keyframes zoom-aperture-out {
-    from { clip-path: var(--zoom-now); opacity: var(--zoom-now-opacity); }
-    65% { opacity: 1; }
-    to { clip-path: var(--zoom-to); opacity: 0; }
-  }
-  @keyframes zoom-aperture-fallback-out {
-    from { clip-path: var(--zoom-now); opacity: var(--zoom-now-opacity); }
-    to { clip-path: inset(6%); opacity: 0; }
-  }
-  @keyframes zoom-controls-out { to { opacity: 0; } }
-
-  /* The home shelf opens an already large detail picture. Crossfade to the full
-     artwork in place, starting an interrupted close at its current opacity. */
-  .front-skins-panel .skin-zoom-overlay:is([data-zoom-from], [data-zoom-fallback]) { animation: site-search-ground-in var(--dur-2) var(--ease); }
-  .front-skins-panel .skin-zoom-overlay[data-zoom-closing] { animation: home-art-out var(--dur-1) var(--ease) forwards; }
-  @keyframes home-art-out {
-    from { opacity: var(--zoom-now-opacity); }
-    to { opacity: 0; }
-  }
 }
 
 /* --- Motion sweep 2026-12: U3 home and schedule -----------------------------------------

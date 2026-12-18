@@ -212,7 +212,7 @@ for (const theme of ['dark', 'light'] as const) test(`Admin navigation updates t
   await expect(page.getByRole('link', { name: 'Operator index', exact: true })).toHaveAttribute('href', '/operators');
 });
 
-for (const theme of ['dark', 'light'] as const) test(`Admin can activate and hide each game’s planner independently (${theme})`, async ({ page }) => {
+for (const theme of ['dark', 'light'] as const) test(`Admin can list and unlist each game’s planner independently (${theme})`, async ({ page }) => {
   const settings = new Map<string, PageVisibilitySetting>([
     ['is', defaultPageVisibility('is')],
     ['endfield-operator-build', defaultPageVisibility('endfield-operator-build')],
@@ -239,20 +239,23 @@ for (const theme of ['dark', 'light'] as const) test(`Admin can activate and hid
   const is = page.getByRole('form', { name: managedPages.is.title });
   const build = page.getByRole('form', { name: managedPages['endfield-operator-build'].title });
   await expect(is.getByText('Unlisted now')).toBeVisible();
-  await expect(is.getByRole('link')).toHaveCount(0);
+  await expect(is.getByRole('link')).toHaveAttribute('href', 'https://www.arkpedia.net/game-modes/is');
   await is.getByRole('combobox', { name: 'Listing' }).click();
   await page.getByRole('option', { name: 'Listed', exact: true }).click();
   await games.getByRole('button', { name: 'Endfield' }).click();
   await expect(is).toHaveCount(0);
   await expect(build.getByText('Unlisted now')).toBeVisible();
-  await expect(build.getByRole('link')).toHaveCount(0);
+  await expect(build.getByText('Opens by direct link only.')).toBeVisible();
+  await expect(build.getByRole('link')).toHaveAttribute('href', 'https://www.arkpedia.net/endfield/operator-build');
   await build.getByRole('combobox', { name: 'Listing' }).click();
   await page.getByRole('option', { name: 'Listed', exact: true }).click();
   await build.getByRole('button', { name: 'Save visibility' }).click();
+  await expect(build.getByText('Listed now')).toBeVisible();
   await expect(build.getByRole('link')).toHaveAttribute('href', 'https://www.arkpedia.net/endfield/operator-build');
   expect(settings.get('is')?.mode).toBe('unlisted');
   await games.getByRole('button', { name: 'Arknights' }).click();
   await is.getByRole('button', { name: 'Save visibility' }).click();
+  await expect(is.getByText('Listed now')).toBeVisible();
   await expect(is.getByRole('link')).toHaveAttribute('href', 'https://www.arkpedia.net/game-modes/is');
   await openVisibility();
   await games.getByRole('button', { name: 'Endfield' }).click();
@@ -261,6 +264,7 @@ for (const theme of ['dark', 'light'] as const) test(`Admin can activate and hid
   await page.getByRole('option', { name: 'Unlisted', exact: true }).click();
   await build.getByRole('button', { name: 'Save visibility' }).click();
   await expect(build.getByText('Unlisted now')).toBeVisible();
+  await expect(build.getByText('Opens by direct link only.')).toBeVisible();
   expect(settings.get('is')?.mode).toBe('listed');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
