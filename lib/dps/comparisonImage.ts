@@ -1,5 +1,6 @@
 import { buildConditions, buildLabel, burstThreshold, calculate, profile, type Build, type DamageType, type Target } from './calculator';
 import { fallout, firstBurst } from './breakpoints';
+import { usesEnemyTarget } from './controls';
 import { damageBasis, dpsLabel } from './damageLabels';
 import { healingMeasures } from './healing';
 import { SaidError } from '../i18n/said';
@@ -15,7 +16,7 @@ interface ExportOptions {
   targetName: string;
   targetNote?: string;
   healingAllies?: number;
-  series: { build: Build; value: string; colorToken: string; details?: string[] }[];
+  series: { build: Build; value: string; model: string; colorToken: string; details?: string[] }[];
   timeline: HTMLTableElement | null;
   /** Words the model's messages in the reader's language. */
   format: ModelFormat;
@@ -54,8 +55,9 @@ function breakdown(b: Build, target: Target, allies: number, format: ModelFormat
   const word = (saying: ModelSaying, separator?: string) => wordModel(format, saying, separator);
   const seconds = (n: number | null) => (n === null ? '—' : format('image.seconds', { value: number(n) }));
   const r = calculate(b, target);
+  if (!r.available) return [];
   const basis = word(damageBasis(r));
-  const lines = [
+  const lines = r.friendlyFire && !r.damage ? [] : [
     [
       format('image.sourceAtk', { atk: number(r.sourceAtk) }),
       r.interval ? format('image.repeats', { seconds: seconds(r.interval) }) : '',
@@ -63,7 +65,10 @@ function breakdown(b: Build, target: Target, allies: number, format: ModelFormat
       .filter(Boolean)
       .join(' · '),
   ];
-  if (!r.healing || r.damage > 0) {
+  if (r.friendlyFire) lines.push(format('image.friendlyFire', {
+    def: number(r.friendlyFire.def), hits: r.friendlyFire.hits, perHit: number(r.friendlyFire.perHit), damage: number(r.friendlyFire.damage),
+  }));
+  if (usesEnemyTarget(r)) {
     lines.push(
       [
         format('image.damage', { damage: number(r.damage), basis }),
@@ -87,15 +92,15 @@ function breakdown(b: Build, target: Target, allies: number, format: ModelFormat
       recipients,
     ].join(' · '));
     if (cast) {
-      lines.push(format('image.heal.onCast', { amount: number(healingPerHeal) }) + ' · ' + recipients);
-      lines.push(format('image.heal.barrier', { amount: number(cast.barrier.amount) }) + ' · ' + seconds(cast.barrier.duration));
+      lines.push(format(r.healing.triggered ? 'image.heal.onTrigger' : 'image.heal.onCast', { amount: number(healingPerHeal) }) + ' · ' + recipients);
+      if (cast.barrier) lines.push(format('image.heal.barrier', { amount: number(cast.barrier.amount) }) + ' · ' + seconds(cast.barrier.duration));
     }
     if (regenerationRate) lines.push(format('image.heal.regeneration', { amount: number(regenerationRate) }));
     if (elementalPerSecond !== null) lines.push(format('image.heal.elemental', { amount: number(elementalPerSecond) }));
     if (conditional) lines.push(word(conditional.label) + ' · ' + format('image.heal.perPop', { amount: number(conditional.amount) }));
     if (hps !== null) lines.push(format('image.heal.hps', { amount: number(hps) }));
-    if (totalHealing !== null && !cast) lines.push(format('image.heal.perActivation', { amount: number(totalHealing) }));
-    if (note.length) lines.push(word(note));
+    if (totalHealing !== null && (!cast || regenerationRate > 0)) lines.push(format('image.heal.perActivation', { amount: number(totalHealing) }));
+    if (r.coverage !== 'partial' && note.length) lines.push(word(note));
   }
   if (r.splash) lines.push(format('image.splash', { amount: number(r.splash), basis }));
   if (r.periodic) lines.push(format('image.periodic', { amount: number(r.periodic) }));
@@ -129,7 +134,7 @@ function breakdown(b: Build, target: Target, allies: number, format: ModelFormat
     lines.push(format('image.effect', {
       label: word(e.label), amount: number(e.amount), type: word(say(`damageType.${e.type}`)), condition: word(e.condition),
     }));
-  if (r.note.length) lines.push(word(r.note));
+  if (!r.healing && r.coverage !== 'partial' && r.note.length) lines.push(word(r.note));
   return lines.filter(Boolean);
 }
 
@@ -161,12 +166,12 @@ export async function renderComparisonImage({
     teal: token('--teal'),
   };
   const body = token('--font-body') || 'sans-serif';
-  const rows = series.map(({ build, value, colorToken, details }, index) => ({
+  const rows = series.map(({ build, value, colorToken, details, model }, index) => ({
     name: '#' + (index + 1) + ' ' + profile(build).name,
     value,
     color: token(colorToken),
     dashed: index % 2 === 1,
-    label: word([...buildLabel(build), calculate(build, target).source, ...buildConditions(build)], ' · '),
+    label: [model, word([...buildLabel(build), calculate(build, target).source, ...buildConditions(build)], ' · ')].join(' · '),
     details: view === 'detailed' ? details ?? breakdown(build, target, healingAllies ?? 1, format) : [],
   }));
   // Capture the actual selected pair, activation delay and event rows on click.

@@ -89,9 +89,26 @@ export function ExcludedList({ items, restore, restoreAll, noun }: {
   </div>;
 }
 
-/** A named group of controls: Axes, Filters, Builds and skills. */
-export function ControlGroup({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }) {
-  return <fieldset className={css.group} data-wide={wide || undefined}>
+/** On wide screens the selection replaces this list without covering any points. */
+export function PlotHighlights({ points, pins, x, y, noun, select }: {
+  points: PlotPoint[]; pins: ReadonlySet<string>; x: PlotAxis; y: PlotAxis; noun: PlotNoun; select: (id: string) => void;
+}) {
+  const t = useSiteText(TRENDS_TEXT);
+  const pinned = points.filter(point => pins.has(point.id));
+  const shown = pinned.length ? pinned : [...points].sort((a, b) => b.y - a.y).slice(0, 6);
+  return <div className={css.highlights} data-trends-selection>
+    <h2 className="section-title">{pinned.length ? t(`rail.pins.${noun}`) :
+      t(y.kind === 'date' ? 'rail.latest' : 'rail.highest', { axis: y.label })}</h2>
+    {shown.map(point => <button key={point.id} type="button" className="btn-bare" onClick={() => select(point.id)}>
+      {point.icon && <ContentImg src={point.icon} alt="" width={40} height={40} onError={e => { e.currentTarget.hidden = true; }} />}
+      <span>{point.name}<small>{x.format(point.x)}</small></span>
+      <strong>{y.format(point.y)}</strong>
+    </button>)}
+  </div>;
+}
+
+export function ControlGroup({ label, children }: { label: string; children: ReactNode }) {
+  return <fieldset className={css.group}>
     <legend>{label}</legend>
     <div className={css.groupFields}>{children}</div>
   </fieldset>;
@@ -178,13 +195,22 @@ export function useChartFullscreen() {
 }
 
 /** The chart, its selected card and the fullscreen surface they share. */
-export function ChartFrame({ state, label, children }: {
+export function ChartFrame({ state, label, selected, children }: {
   state: { frame: RefObject<HTMLDivElement | null>; fullscreen: 'native' | 'window' | null; heldHeight?: number; toggle: () => void };
+  selected?: string;
   /** The dialog's name while the chart fills the browser window. */
   label: string;
   children: ReactNode;
 }) {
   const { frame, fullscreen, heldHeight, toggle } = state;
+  // On phones the detail follows the chart in document flow. Bring both into view
+  // on selection, including when a reader opens a shared plot with a point selected.
+  useEffect(() => {
+    const element = frame.current;
+    if (!element || !selected || fullscreen || !matchMedia('(max-width: 820px)').matches) return;
+    const id = requestAnimationFrame(() => element.scrollIntoView({ block: 'nearest' }));
+    return () => cancelAnimationFrame(id);
+  }, [selected, frame, fullscreen]);
   return <div style={{ minHeight: heldHeight }}>
     <div ref={frame} className={css.comparison} data-fullscreen-mode={fullscreen ?? undefined} tabIndex={-1}
       role={fullscreen === 'window' ? 'dialog' : undefined} aria-modal={fullscreen === 'window' || undefined}

@@ -261,11 +261,18 @@ export default function TrendChart({ points, x, y, noun, selected, fittingBuilds
     });
     const isSelectedGroup = (mark: typeof visible[number]) =>
       mark.members.length > 1 && mark.point.id === selected;
-    const requiredPositions = new Set(visible.filter(mark => mark.pinned || isSelectedGroup(mark)).map(mark => mark.name));
+    const requiredPositions = new Set(visible.filter(mark => mark.pinned || mark.point.id === selected).map(mark => mark.name));
     // Reserve room for counts before ordinary labels, starting with the selected and largest groups.
     const layout = [...visible].sort((a, b) => Number(isSelectedGroup(b)) - Number(isSelectedGroup(a))
       || b.members.length - a.members.length);
-    const labels = placePortraits(layout, dimensions.width, dimensions.height, 0, portraitSize, requiredPositions);
+    // A dense overview uses dots for individual records. Keep groups and the
+    // most prominent outliers identifiable, then reveal portraits as we zoom.
+    const candidates = visible.length <= 55 || view.span < 0.65 ? layout : [
+      ...layout.filter(mark => mark.members.length > 1 || requiredPositions.has(mark.name)),
+      ...layout.filter(mark => mark.members.length === 1 && !requiredPositions.has(mark.name))
+        .sort((a, b) => b.y - a.y).slice(0, dimensions.width < 440 ? 3 : 6),
+    ];
+    const labels = placePortraits(candidates, dimensions.width, dimensions.height, 0, portraitSize, requiredPositions);
     return {
       visible, labels,
       xTicks: ticks(horizontal, xMax, x, dimensions.width < 440 ? 3 : 5, scales.x)

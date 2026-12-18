@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { isProcAverage } from '@/lib/dps/randomProcs';
 import ImportDialog from '@/components/account/ImportDialog';
 import InfoPopover from '@/components/ui/InfoPopover';
 import NumberInput from '@/components/ui/NumberInput';
@@ -14,11 +15,13 @@ import {
   profile,
   selectedModule,
   type Build,
+  type DamageType,
   type Target,
 } from '@/lib/dps/calculator';
+import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { inEnglish, say } from '@/lib/dps/strings';
 import { firstBurst } from '@/lib/dps/breakpoints';
-import { chartControls, isHealingMetric, type ChartMetric as Metric, type DefenseAxis } from '@/lib/dps/controls';
+import { chartControls, isHealingMetric, usesEnemyTarget, type ChartMetric as Metric, type DefenseAxis } from '@/lib/dps/controls';
 import { healingMeasures, maxHealingAllies } from '@/lib/dps/healing';
 import { damageBasis, dpsLabel, sharedDamageBasis } from '@/lib/dps/damageLabels';
 import { damageAtTime, damageCasts, damagePerActivation, damageTimeline, fullFightDamageTimeline, simulateEnemyHp, type DamageEnemy } from '@/lib/dps/damageTimeline';
@@ -64,7 +67,8 @@ type View = (typeof chartViews)[number];
 type Words = ReturnType<typeof useDpsWords>;
 function resultValue(result: ReturnType<typeof calculate>, metric: Exclude<Metric, 'seconds' | 'repeat'>,
   build: Build, target: Target, allies = 1) {
-  if (!result.available || (metric === 'damage' || metric === 'damagePerHit') && result.healing && result.damage === 0) return null;
+  if (!result.available || (result.friendlyFire && !result.damage)
+    || (metric === 'damage' || metric === 'damagePerHit') && result.healing && result.damage === 0) return null;
   if (metric === 'totalSkillDamage') return build.skill ? damagePerActivation(build, target, result) : null;
   if (isHealingMetric(metric)) return result.healing ? healingMeasures(build, result.healing, allies)[metric] : null;
   return result[metric];
@@ -111,6 +115,93 @@ function targetDelta({ t }: Words, value: number, baseline: number, metric: Metr
     return t(delta < 0 ? 'delta.faster' : 'delta.slower', { value: magnitude, reference });
   return t(delta > 0 ? 'delta.more' : 'delta.less', { amount: t(`amount.${metric}`, { value: magnitude }), reference });
 }
+type Result = ReturnType<typeof calculate>;
+
+// Snapshot rates can be deterministic even when the total averages procs.
+export function procCaption(result: Result, { t }: Words, allies: number) {
+  const averages = result.note.filter(isProcAverage);
+  if (!averages.length) return '';
+  if (averages.every(note => 'key' in note && note.key === 'heal.ansel') && allies < 2) return '';
+  if (averages.every(note => 'key' in note && note.key === 'recovery.chen')) return t('coverage.averageRecovery');
+  return t(averages.every(note => 'key' in note && note.key.startsWith('timing.'))
+    ? 'coverage.averageTotal' : 'coverage.average');
+}
+
+export function activeWindow(b: Build, result: Result, { t }: Words, healing = false) {
+  if (!result.available || result.custom || !b.skill) return '';
+  const skill = b.character.skills.find(s => s.slot === b.skill);
+  const rank = skill?.ranks[b.rank - 1];
+  const plan = healing ? result.healingTiming : result.timing;
+  if (plan?.kind === 'unbounded' && b.activationIndex) return t('survival.effect.unlimited');
+  if (plan?.kind === 'ammo') return t('coverage.ammo', { count: fmt(plan.ammo) });
+  if (plan?.kind === 'attack' || plan?.kind === 'tick' || plan?.kind === 'regeneration') {
+    const span = t('coverage.active', { seconds: fmt((plan.duration - plan.delay) / framesPerSecond) });
+    if (plan.expectedCount != null) return span + ' · ' + t('coverage.expected', { count: fmt(plan.expectedCount) });
+    return !plan.count ? span : span + ' · ' + t(plan.kind === 'tick' ? 'coverage.pulses' : 'coverage.activations', { count: fmt(plan.count) });
+  }
+  if (skill?.archive?.actions[b.rank - 1]?.permanent || b.operator === 'hsgma2' && b.skill === 1 && rank?.duration === -1)
+    return t('survival.effect.unlimited');
+  return rank && rank.duration > 0 ? t('coverage.active', { seconds: fmt(rank.duration) }) : '';
+}
+
+/** Only the engine can identify a uniform hit. Mixed actions use their resolved
+ * damage instead of applying the same multiplier or defense to every component. */
+function ActionMath({ result: r }: { result: Result }) {
+  const { t, word } = useDpsWords();
+  const channels = (Object.keys(r.components) as DamageType[]).filter(type => r.components[type] > 0);
+  const mixed = channels.length > 1;
+  const hit = mixed ? undefined : r.hit;
+  const physical = hit?.type === 'Physical';
+  const floor = hit && (physical ? hit.beforeDefense - hit.def < hit.beforeDefense * .05 : hit.res > 95);
+  const repeated = !mixed && r.strikes > 1 && !r.empowered;
+  return <>
+    <dl>
+      <div><dt>{t('coverage.source')}</dt>
+        <dd>{hit && r.base > 0 && r.atk !== r.base && r.sourceAtk === r.atk &&
+          fmt(r.base) + ' × ' + fmt(r.atk / r.base) + ' = '}{fmt(r.sourceAtk)}</dd></div>
+      {hit && <>
+        <div><dt>{t(physical ? 'coverage.beforeDef' : 'coverage.beforeRes')}</dt>
+          <dd>{fmt(r.atk)} × {fmt(hit.multiplier)} = {fmt(hit.beforeDefense)}</dd></div>
+        <div><dt>{t(floor ? 'coverage.hitFloor' : physical ? 'coverage.afterDef' : 'coverage.afterRes')}</dt>
+          <dd>{fmt(hit.beforeDefense)} {floor ? '× 5%' : physical ? '− ' + fmt(hit.def) :
+            '× (1 − ' + fmt(hit.res) + '%)'} = {fmt(r.damagePerHit)}</dd></div>
+      </>}
+      <div><dt>{t('metric.damage', { basis: word(damageBasis(r)) })}</dt>
+        <dd>{mixed && channels.map(type => t('details.effect', {
+          amount: fmt(r.components[type]), type: word(say(`damageType.${type}`)),
+        })).join(' + ') + ' = '}{repeated && fmt(r.damagePerHit) + ' × ' + r.strikes + ' = '}{fmt(r.damage)}</dd></div>
+      {r.interval && r.dps !== null && <div><dt>{t('coverage.seconds')}</dt>
+        <dd>{fmt(r.damage)} ÷ {t('unit.seconds', { value: fmt(r.interval) })} = {fmt(r.dps)}</dd></div>}
+      {r.effects.map((effect, i) => <div key={i}>
+        <dt>{word(effect.label)} · {word(effect.condition)}
+          {!!r.timing?.count && ' · ' + t(effect.activation ? 'coverage.included' : 'coverage.excluded')}</dt>
+        <dd>{t('details.effect', { amount: fmt(effect.amount), type: word(say(`damageType.${effect.type}`)) })}
+          {effect.activation?.targets && effect.activation.targets > 1
+            ? ' × ' + effect.activation.targets + ' = ' + fmt(effect.amount * effect.activation.targets) : ''}</dd>
+      </div>)}
+    </dl>
+    {repeated && !hit && <small>{t('coverage.mean')}</small>}
+    {r.dps !== null && <small>{t('coverage.secondsHint')}</small>}
+    {r.coverage === 'partial' && !r.note.length && <small>{t('coverage.limits')}</small>}
+  </>;
+}
+
+function ResultNotes({ result, showMath }: { result: Result; showMath: boolean }) {
+  const { t, word } = useDpsWords();
+  // Position and actor selections are already beside the headline.
+  const [lead, ...other] = result.note.filter(note => !('key' in note) || note.key !== 'scenario.mode');
+  return <>
+    {lead && <small>{word(lead)}</small>}
+    {(showMath || other.length > 0) && <details className={css.calculation}>
+      <summary>{t(showMath ? 'coverage.explain' : 'coverage.assumptions')}</summary>
+      {showMath && <ActionMath result={result} />}
+      {other.length > 0 && <ul className={css.assumptions}>
+        {other.map((note, i) => <li key={i}>{word(note)}</li>)}
+      </ul>}
+    </details>}
+  </>;
+}
+
 export default function ComparisonPlot({
   builds,
   target,
@@ -147,7 +238,7 @@ export default function ComparisonPlot({
   // 700ms: past the ninth bar's growth (8 x 40ms, then --dur-2).
   const drawn = useFresh({ shown: `${chosenView}|${chosenAxis}|${chosenMetric}` }, true, 700).mark('shown');
   const results = useMemo(() => builds.map((b) => calculate(b, target)), [builds, target]);
-  const basis = word(sharedDamageBasis(results.filter(result => result.available && (!result.healing || result.damage > 0))));
+  const basis = word(sharedDamageBasis(results.filter(usesEnemyTarget)));
   const metrics: Record<Metric, string> = {
     seconds: t('metric.seconds'),
     repeat: t('metric.repeat'),
@@ -208,6 +299,22 @@ export default function ComparisonPlot({
   const targetValues = results.map((r, i) =>
     targetMetric === 'seconds' || targetMetric === 'repeat' ? targetBursts[i][targetMetric] : resultValue(r, targetMetric, builds[i], target, allies),
   );
+  const totalNotes = results.map((r, i) => {
+    if (showingDamageTime || targetValues[i] === null) return '';
+    if (targetMetric === 'totalSkillDamage') {
+      if (r.timing?.bombardments != null || r.timing?.expectedHits != null || r.timing?.expectedCount != null || r.timing?.overloadCount != null
+        || r.note.some(note => 'key' in note && (note.key === 'scenario.average' || note.key === 'scenario.long')))
+        return t('coverage.expectedEstimate');
+      if (r.timing?.count) return t('coverage.totalEstimate');
+      if (timelineModels[i]?.skill) return t('coverage.rateEstimate');
+    }
+    if ((targetMetric === 'totalHealing' || targetMetric === 'totalElementalRecovery') && r.healing?.direct) {
+      if (r.healingTiming?.expectedHits != null) return t('coverage.expectedEstimate');
+      if (r.healingTiming?.count) return t('coverage.totalEstimate');
+      if (!r.healing.direct.ammo) return t('coverage.healingEstimate');
+    }
+    return '';
+  });
   const baseline = Math.max(0, builds.findIndex(build => build.id === baselineId));
   const series = builds.map((b, i) => ({
     b,
@@ -349,13 +456,18 @@ export default function ComparisonPlot({
     const details = [];
     const repeats = repeatSkills && !!timeline?.recovery;
     if (repeats) {
-      const { cost, initial, automatic, kind } = timeline.recovery!;
+      const { cost, initial, kind, rate, notes } = timeline.recovery!;
       const next = casts.find(cast => cast.start > time);
       details.push(t('row.casts', { count: casts.length, initial: fmt(initial), cost: fmt(cost) }));
       if (next) details.push(t('row.nextCast', { time: fmt(next.start) }));
       if (kind === 'attack') details.push(t('row.offensive', { interval: fmt(timeline.attackInterval) }));
       if (kind === 'hit') details.push(t('row.defensive'));
-      if (!casts.length && kind === 'time') details.push(t('row.firstCast', { time: fmt(Math.max(automatic ? 0 : activation, cost - initial)) }));
+      if (rate !== undefined) details.push(word(rate ? say('sp.rate', { rate: fmt(rate) }) : say('sp.stopped')));
+      if (notes) details.push(word(notes));
+      if (!casts.length && kind === 'time') {
+        const first = damageCasts(timeline, activation, Math.max(activation, duration) + 600, true, hitInterval)[0];
+        details.push(first ? t('row.firstCast', { time: fmt(first.start) }) : word(say('sp.notReady')));
+      }
     } else if (canRepeat && repeatSkills && casts.length) {
       details.push(t('row.oneActivation'));
     }
@@ -420,6 +532,8 @@ export default function ComparisonPlot({
           colorToken: colorToken(index),
           value: damageRows[index]?.value ?? legendValue(row),
           details: damageRows[index]?.details,
+          model: [t(`coverage.${row.result.coverage}`), activeWindow(row.b, row.result, words, showingHealing), totalNotes[index],
+            word(row.result.note) || (row.result.coverage === 'partial' && t('coverage.limits'))].filter(Boolean).join(' · '),
         })),
       });
       setPreview({ view: imageView, blob });
@@ -536,6 +650,7 @@ export default function ComparisonPlot({
               <div key={row.id}>
                 <span style={{ borderColor: row.color }}>{t('compare.numbered', { number: i + 1, name: names[i] })}</span>
                 <strong>{row.value}</strong>
+                <small data-coverage={results[i].coverage}>{t(`coverage.${results[i].coverage}`)}</small>
                 {row.details.map(detail => <small key={detail}>{detail}</small>)}
               </div>
             ))}
@@ -590,25 +705,41 @@ export default function ComparisonPlot({
           </div>
         </div>
       )}
-      <div className={css.targetResults} role="group" aria-label={t('compare.targetResults')}>
-        <small>
-          {scenarioName + ' · ' + metrics[targetMetric]}
-        </small>
+      <div className={css.readings} role="group" aria-label={t('compare.targetResults')}>
+        <small>{[scenarioName, metrics[targetMetric], ...(!showingHealing ? axes.map(key =>
+          `${fmt(target[key])} ${axisLabel(key)}`) : [])].join(' · ')}</small>
         {series.map(({ b, result }, i) => (
-          <div key={b.id}>
-            <span style={{ borderColor: color(i) }}>
-              {t('compare.numbered', { number: i + 1, name: names[i] })}
-            </span>
-            <strong>
-              {targetValues[i] === null
-                ? t('compare.unavailable')
-                : metricValue(words, targetValues[i], targetMetric, result)}
-            </strong>
-            {series.length > 1 && i === baseline && <small>{t('compare.baseline')}</small>}
-            {i !== baseline && targetValues[i] !== null && targetValues[baseline] !== null
-              && (!isPerSource(targetMetric) || inEnglish(damageBasis(result)) === inEnglish(damageBasis(results[baseline]))) && (
-              <small>{targetDelta(words, targetValues[i], targetValues[baseline], targetMetric, baseline + 1)}</small>
-            )}
+          <div key={b.id} className={css.reading}>
+            <div className={css.resultLine}>
+              <ContentImg src={profile(b).icon ?? getOperatorIconPath(profile(b))} width={48} height={48} alt=""
+                onError={event => { event.currentTarget.hidden = true; }} />
+              <div>
+                <div className={css.resultName}>
+                  <i style={{ borderColor: color(i), borderStyle: i % 2 ? 'dashed' : 'solid' }} />
+                  {t('compare.numbered', { number: i + 1, name: names[i] })}
+                </div>
+                <small>
+                  <span data-coverage={result.coverage}>{t(`coverage.${result.coverage}`)}</span>
+                  {[activeWindow(b, result, words, showingHealing),
+                    !showingHealing && usesEnemyTarget(result) && (b.targetCount ?? 1) === 1 && t('coverage.targets', { count: result.targetCount }),
+                    procCaption(result, words, allies),
+                    word(buildConditions(b), ' · ')].filter(item => item && !names[i].includes(String(item))).map(item => ' · ' + item)}
+                </small>
+              </div>
+              <div className={css.answer}>
+                <strong>{targetValues[i] === null
+                  ? t(result.friendlyFire && !result.damage ? 'friendly.only' : 'compare.unavailable')
+                  : metricValue(words, targetValues[i], targetMetric, result)}</strong>
+                {series.length > 1 && i === baseline && <small>{t('compare.baseline')}</small>}
+                {i !== baseline && targetValues[i] !== null && targetValues[baseline] !== null
+                  && (!isPerSource(targetMetric) || inEnglish(damageBasis(result)) === inEnglish(damageBasis(results[baseline]))) && (
+                  <small>{targetDelta(words, targetValues[i], targetValues[baseline], targetMetric, baseline + 1)}</small>
+                )}
+              </div>
+            </div>
+            {totalNotes[i] && <small>{totalNotes[i]}</small>}
+            <ResultNotes result={result} showMath={result.available && result.damage > 0 &&
+              (targetMetric === 'dps' || targetMetric === 'damage' || targetMetric === 'damagePerHit' || targetMetric === 'totalSkillDamage')} />
           </div>
         ))}
       </div>
@@ -697,7 +828,7 @@ export default function ComparisonPlot({
             })}
             </g>
           </svg>
-          <label className={css.probe}>
+          <label className={`${css.probe} ${css.curveProbe}`}>
             <input
               type="range"
               aria-label={t('compare.inspect', { axis: axisLabel(axis) })}
@@ -706,7 +837,12 @@ export default function ComparisonPlot({
               value={probe}
               onChange={(e) => inspect(+e.target.value)}
             />
-            <output>{fmt(probe)}</output>
+            <output>{t('legend.at', { axis: axisLabel(axis), value: fmt(probe) })}
+              {series.map((row, i) => <span key={row.b.id}>
+                <i style={{ borderColor: color(i), borderStyle: i % 2 ? 'dashed' : 'solid' }} />
+                {t('compare.numbered', { number: i + 1, name: legendValue(row) })}
+              </span>)}
+            </output>
           </label>
         </div>
       ) : (
@@ -818,13 +954,8 @@ export default function ComparisonPlot({
           </div>
         </details>
       )}
-      {(view === 'timeline' || (view === 'curve' && probe !== target[axis])) && (
+      {view === 'timeline' && (
         <div className={css.legend}>
-          {view === 'curve' && (
-            <small>
-              {t('legend.at', { axis: axisLabel(axis), value: fmt(probe) })}
-            </small>
-          )}
           {series.map((row, index) => (
             <span key={row.b.id}>
               <i style={{ background: color(index) }} />{t('compare.numbered', { number: index + 1, name: names[index] })}{' '}

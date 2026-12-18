@@ -530,7 +530,7 @@ test('compares direct healing and regeneration per ally', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Target', exact: true })).toHaveCount(0);
   await expect(comparison).toContainText('One injured ally');
   await expect(comparison).toContainText('351.09 HPS');
-  await page.getByRole('button', { name: 'Edit build', exact: true }).click();
+  await page.locator('summary').filter({ hasText: 'Combat conditions' }).click();
   await page.getByRole('combobox', { name: 'Skill activation', exact: true }).click();
   await page.getByRole('option', { name: 'First activation', exact: true }).click();
   await expect(comparison).toContainText('250.78 HPS');
@@ -599,6 +599,7 @@ test('calculates Eyjafjalla healing and Elemental Injury recovery with WDM-Y', a
   await page.getByRole('button', { name: /^S3 · Volcanic Echoes$/ }).click();
   await page.getByRole('combobox', { name: 'Module', exact: true }).click();
   await page.getByRole('option', { name: 'WDM-Y · Lv 3', exact: true }).click();
+  await page.locator('summary').filter({ hasText: 'Combat conditions' }).click();
   await page.getByRole('checkbox', { name: 'Ally with Elemental Injury in range' }).check();
   const allies = page.getByRole('spinbutton', { name: 'Allies', exact: true });
   await allies.fill('4');
@@ -677,12 +678,108 @@ test('calculates damage per hit and total skill damage for a multi-hit attack', 
   await page.getByRole('combobox', { name: 'Add operator', exact: true }).fill('Exusiai');
   await page.getByRole('option', { name: 'Exusiai', exact: true }).click();
   const comparison = page.getByRole('group', { name: 'Selected target results' });
+  await expect(comparison).toContainText('Dedicated model · 15 s active · 1 target');
+  await comparison.getByText('How this was calculated').click();
+  for (const calculation of ['630 × 1.06 = 667.8', '667.8 × 1.1 = 734.58', '734.58 − 400 = 334.58',
+    '334.58 × 5 = 1,672.9', '1,672.9 ÷ 0.8 s = 2,091.13']) {
+    await expect(comparison.getByText(calculation, { exact: true })).toBeVisible();
+  }
+  await page.getByRole('slider', { name: /Inspect DEF/ }).fill('800');
+  await expect(page.locator('#damage-comparison output')).toContainText('At DEF 800');
+  await expect(comparison.locator('strong')).toContainText('2,091.13 DPS');
   const measure = page.getByRole('combobox', { name: 'Measure', exact: true });
   for (const [label, value] of [['Damage per hit', '334.58'], ['Total skill damage', '31,366.88']]) {
     await measure.click();
     await page.getByRole('option', { name: label, exact: true }).click();
     await expect(comparison.locator('strong')).toContainText(value);
   }
+  await expect(comparison.getByText(/average DPS × duration.*fractional attacks/)).toBeVisible();
+});
+
+test('keeps conditional damage separate from repeated attacks and exports the assumptions', async ({ page }) => {
+  await page.goto('/dps-calculator');
+  const add = page.getByRole('combobox', { name: 'Add operator', exact: true });
+  for (const name of ['Gnosis', 'Młynar']) {
+    await add.fill(name);
+    await page.getByRole('option', { name, exact: true }).click();
+  }
+  const comparison = page.getByRole('group', { name: 'Selected target results' });
+  await expect(comparison.locator('strong')).toHaveText(['1,089.11 DPS', '3,035.42 DPS']);
+  await expect(comparison).toContainText('Partial estimate · 13 s active');
+  await expect(comparison).toContainText('Full trait stacks at activation, before kills');
+  await comparison.getByText('How this was calculated').first().click();
+  await expect(comparison.getByText(/Once per Frozen target at skill end/)).toBeVisible();
+  // Capture the words sent to the real PNG canvas, independent of the on-page results.
+  await page.evaluate(() => {
+    const paint = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (...args) {
+      this.canvas.dataset.words = (this.canvas.dataset.words ?? '') + ' ' + args[0];
+      paint.apply(this, args);
+    };
+    const encode = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (...args) {
+      document.body.dataset.exported = this.dataset.words;
+      encode.apply(this, args);
+    };
+  });
+  for (const view of ['Condensed', 'Detailed']) {
+    await page.getByRole('button', { name: view + ' PNG', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: view + ' PNG preview' });
+    await expect(dialog.getByRole('img')).toBeVisible();
+    await expect(page.locator('body')).toHaveAttribute('data-exported', /Partial estimate · 13 s active.*Full trait stacks at activation/);
+    await dialog.getByRole('button', { name: 'Close' }).click();
+  }
+});
+
+test('changes Gnosis status without counting the finisher against immune enemies', async ({ page }) => {
+  await page.goto('/dps-calculator');
+  await page.getByRole('combobox', { name: 'Add operator', exact: true }).fill('Gnosis');
+  await page.getByRole('option', { name: 'Gnosis', exact: true }).click();
+  const conditions = page.locator('summary').filter({ hasText: 'Combat conditions' });
+  const comparison = page.getByRole('group', { name: 'Selected target results' });
+  await expect(page.getByRole('combobox', { name: 'Enemy status' })).toHaveCount(0);
+  await conditions.press('Enter');
+  await page.getByRole('combobox', { name: 'Enemy status' }).click();
+  await page.getByRole('option', { name: 'Immune to Cold' }).click();
+  await expect(comparison.locator('strong')).toHaveText('611.43 DPS');
+  await expect(comparison).not.toContainText('Once per Frozen target');
+  await conditions.press('Enter');
+  await expect(conditions).toContainText('Immune to Cold');
+  await conditions.press('Enter');
+  await page.getByRole('button', { name: 'Reset conditions' }).click();
+  await expect(conditions).toContainText('Use skill conditions');
+  await expect(comparison.locator('strong')).toHaveText('1,089.11 DPS');
+  await page.getByRole('combobox', { name: 'Enemy status' }).click();
+  await page.getByRole('option', { name: 'Frozen', exact: true }).click();
+  await expect(comparison.locator('strong')).toHaveText('1,089.11 DPS');
+  await expect(comparison).toContainText('Once per Frozen target');
+});
+
+test('shows a per-cast result on the build when there is no sustained rate', async ({ page }, testInfo) => {
+  await page.goto('/dps-calculator');
+  await page.getByRole('combobox', { name: 'Add operator', exact: true }).fill('Kroos');
+  await page.getByRole('option', { name: 'Kroos', exact: true }).click();
+  const results = page.getByRole('group', { name: 'Selected target results' });
+  await expect(results.locator('strong')).toHaveText('509 damage per cast');
+  if (testInfo.project.name === 'mobile')
+    await expect(page.getByRole('article').getByText('509 damage per cast', { exact: true })).toBeVisible();
+});
+
+test('withholds unsupported damage until the reader supplies custom values', async ({ page }) => {
+  await page.goto('/dps-calculator');
+  await page.getByRole('combobox', { name: 'Add operator', exact: true }).fill('Myrtle');
+  await page.getByRole('option', { name: 'Myrtle', exact: true }).click();
+  const build = page.getByRole('article').filter({ hasText: 'Myrtle' });
+  await build.getByRole('button', { name: /^S1/ }).click();
+  await expect(build.getByText('Not modeled', { exact: true })).toBeVisible();
+  const comparison = page.getByRole('group', { name: 'Selected target results' });
+  await expect(comparison).toHaveCount(0);
+  await build.getByText('Enter custom damage', { exact: true }).click();
+  await build.getByLabel('% of base ATK per hit').fill('150');
+  await build.getByLabel('Hits per action').fill('2');
+  await build.getByLabel('Seconds between actions').fill('3');
+  await expect(comparison).toContainText('Custom estimate');
+  await expect(comparison.locator('strong')).toHaveText(/[0-9] DPS/);
 });
 
 test('plots enemy damage and healing against an operator over time', async ({ page }) => {
@@ -851,4 +948,110 @@ test('an operator picked by key from the empty state leads to its Edit', async (
   await expect(edit).toBeFocused();
   await edit.press('Enter');
   await expect(edit).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('distinguishes permanent recasts, Ceobe Reap and continuous estimates in mixed builds', async ({ page }) => {
+  await page.goto('/dps-calculator');
+  const add = page.getByRole('combobox', { name: 'Add operator', exact: true });
+  const comparison = page.getByRole('group', { name: 'Selected target results' });
+  await add.fill('Thorns');
+  await page.getByRole('option', { name: 'Thorns', exact: true }).click();
+  await page.getByRole('button', { name: /^S3.*Destreza/ }).click();
+  await page.locator('summary').filter({ hasText: 'Combat conditions' }).click();
+  await expect(comparison).toContainText('First activation only');
+  await page.getByRole('combobox', { name: 'Skill activation', exact: true }).click();
+  await page.getByRole('option', { name: 'Second activation onward', exact: true }).click();
+  await expect(comparison).toContainText('Uses the bonuses from the second activation onward');
+  await expect(comparison).not.toContainText('First activation only');
+  await add.fill('Ceobe');
+  await page.getByRole('option', { name: 'Ceobe', exact: true }).click();
+  await page.getByRole('button', { name: /^S2.*Really Hot Knives/ }).click();
+  const card = page.getByRole('article').filter({ has: page.getByRole('button', { name: /^S2.*Really Hot Knives/ }) });
+  await card.getByRole('button', { name: 'Edit build', exact: true }).click();
+  await card.getByRole('combobox', { name: 'Module', exact: true }).click();
+  await page.getByRole('option', { name: 'CCR-X · Lv 3', exact: true }).click();
+  await add.fill('Exusiai');
+  await page.getByRole('option', { name: 'Exusiai', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Measure', exact: true }).click();
+  await page.getByRole('option', { name: 'Total skill damage', exact: true }).click();
+  await expect(comparison.locator('strong').nth(1)).toContainText('75,465');
+  await expect(comparison.getByText(/average DPS × duration.*fractional attacks/)).toHaveCount(1);
+  await expect(comparison.getByText('One activation under the selected conditions. Includes listed effects and any modeled proc averages. First-release timing is approximate.', { exact: true })).toHaveCount(1);
+});
+
+test('separates Arts barriers from HP and shows the resistance healing window', async ({ page }) => {
+  await page.goto('/dps-calculator');
+  const search = page.getByRole('combobox', { name: 'Add operator', exact: true });
+  for (const [name, slot] of [['Bassline', 2], ['Whisperain', 1]] as const) {
+    await search.fill(name);
+    await page.getByRole('option', { name, exact: true }).click();
+    await page.getByRole('article').filter({ hasText: name }).getByRole('button', { name: new RegExp('^S' + slot + '\\b') }).click();
+  }
+  const table = page.getByRole('table').filter({ has: page.getByRole('columnheader', { name: 'HPS per ally' }) });
+  await expect(table).toContainText('941.4 per heal');
+  await expect(table).toContainText('Each heal grants a 564.84 Arts barrier.');
+  await expect(table).toContainText('691.6 per ally on cast');
+  await expect(table).toContainText('Includes 5 s of regeneration');
+  await expect(table).toContainText('31.92');
+  await expect(table).toContainText('851.2');
+});
+
+test('keeps summons local to one skill and uses Cinder averages unless overridden', async ({ page }) => {
+  await page.goto('/dps-calculator');
+  const add = page.getByRole('combobox', { name: 'Add operator', exact: true });
+  const card = page.getByRole('article').last();
+  const conditions = card.locator('summary').filter({ hasText: 'Combat conditions' });
+  const result = page.getByRole('group', { name: 'Selected target results' });
+  await add.fill('Raidian');
+  await page.getByRole('option', { name: 'Raidian', exact: true }).click();
+  await card.getByRole('button', { name: /^S2/ }).click();
+  await expect(conditions).toContainText('1 summon');
+  await conditions.click();
+  await card.getByRole('combobox', { name: 'Summons hitting the target' }).click();
+  await page.getByRole('option', { name: '3', exact: true }).click();
+  await expect(result.locator('strong')).toHaveText('1,827.29 DPS');
+  await conditions.click();
+  await expect(conditions).toContainText('3 summons');
+  await card.getByRole('button', { name: /^S1/ }).click();
+  await expect(conditions).toContainText('1 summon');
+
+  await add.fill('Reed the Flame Shadow');
+  await page.getByRole('option', { name: 'Reed the Flame Shadow', exact: true }).click();
+  await card.getByRole('button', { name: /^S2/ }).click();
+  await expect(conditions).toContainText('3 fireballs · Average Cinder');
+  await expect(result.getByText(/Expected value/)).toBeVisible();
+  const expected = await result.locator('strong').last().innerText();
+  await conditions.click();
+  await card.getByRole('combobox', { name: 'Cinder', exact: true }).click();
+  await page.getByRole('option', { name: 'All hits' }).click();
+  await expect(result.locator('strong').last()).not.toHaveText(expected);
+  await card.getByRole('button', { name: 'Reset conditions' }).click();
+  await expect(result.locator('strong').last()).toHaveText(expected);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});
+
+test('reset clears hidden Vigil conditions and keeps the chosen module', async ({ page }) => {
+  await page.goto('/dps-calculator');
+  await page.getByRole('combobox', { name: 'Add operator', exact: true }).fill('Vigil');
+  await page.getByRole('option', { name: 'Vigil', exact: true }).click();
+  const card = page.getByRole('article').filter({ hasText: 'Vigil' });
+  await card.getByRole('button', { name: /^S3/ }).click();
+  await card.getByRole('button', { name: 'Edit build' }).click();
+  const modulePicker = card.getByRole('combobox', { name: 'Module', exact: true });
+  await modulePicker.click();
+  await page.getByRole('option', { name: 'TAC-Y · Lv 3', exact: true }).click();
+  const value = page.getByRole('group', { name: 'Selected target results' }).locator('strong');
+  await expect(value).toHaveText('3,115.8 DPS');
+  await card.locator('summary').filter({ hasText: 'Combat conditions' }).click();
+  const stolen = card.getByRole('checkbox', { name: 'Maximum DEF stolen' });
+  await stolen.check();
+  await expect(value).toHaveText('3,415.8 DPS');
+  await card.getByRole('combobox', { name: 'Target position' }).click();
+  await page.getByRole('option', { name: 'No reinforcement block' }).click();
+  await expect(stolen).toHaveCount(0);
+  await expect(value).toHaveText('576 DPS');
+  await card.getByRole('button', { name: 'Reset conditions' }).click();
+  await expect(stolen).not.toBeChecked();
+  await expect(value).toHaveText('3,115.8 DPS');
+  await expect(modulePicker).toContainText('TAC-Y · Lv 3');
 });

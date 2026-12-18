@@ -15,6 +15,7 @@ test('offers base and community axes and recovers from unavailable rankings', as
   await expect(page).toHaveURL('/tools/trends?x=skill-dps&y=skill-hps&class=Guard');
   const chart = page.getByRole('group', { name: 'HP by Release date scatter plot' });
   await expect(chart).toBeVisible();
+  await page.locator('summary').filter({ hasText: /^Filters/ }).click();
   await expect(page.getByRole('combobox', { name: 'Class', exact: true })).toHaveText('Guard');
   const yAxis = page.getByRole('combobox', { name: 'Y axis' });
   await yAxis.click();
@@ -459,8 +460,10 @@ test('keeps the full plot geometry while opening and closing selected operator d
   await expect.poll(chartLayout).toEqual(fitted);
 
   if (isMobile) {
-    await expect(detail).toHaveCSS('position', 'fixed');
     const card = (await detail.boundingBox())!;
+    const area = (await plot.boundingBox())!;
+    expect(card.y).toBeGreaterThanOrEqual(area.y + area.height);
+    await expect(plot).toBeInViewport({ ratio: 1 });
     const music = (await page.getByRole('button', { name: 'Expand player' }).boundingBox())!;
     // Capped at 240px (Trends.module.css): a taller card, such as one with the skill picker, scrolls inside.
     expect(card.height).toBeLessThanOrEqual(240.5);
@@ -495,6 +498,7 @@ test('forwards the former Operator Trends address with its settings', async ({ p
   await expect(page.getByRole('heading', { name: 'Trends', level: 1 })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Operators' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('group', { name: 'Attack by Release date scatter plot' })).toBeVisible();
+  await page.locator('summary').filter({ hasText: /^Filters/ }).click();
   await expect(page.getByRole('combobox', { name: 'Class', exact: true })).toHaveText('Guard');
   const detail = page.getByRole('complementary', { name: 'Selected operator' });
   await expect(detail.getByRole('button', { name: 'SilverAsh', exact: true })).toBeVisible();
@@ -506,6 +510,7 @@ test('plots a stat with each operator’s best skill and names the skill', async
   const detail = page.getByRole('complementary', { name: 'Selected operator' });
   await expect(detail).toContainText('E2 Lv 90');
   await expect(detail.locator('dd').last()).toHaveText('763');
+  await page.locator('summary').filter({ hasText: /^Filters/ }).click();
   const skills = page.getByRole('combobox', { name: 'Skill bonuses' });
   await expect(skills).toHaveText('No skill');
   await skills.click();
@@ -544,6 +549,7 @@ test('filters operators by the damage they deal and shows the empty state', asyn
   await page.goto('/tools/trends', { waitUntil: 'domcontentloaded' });
   const status = page.getByRole('status').filter({ hasText: 'operators plotted' });
   await expect(status).toContainText(/^\d{3} of \d{3} operators plotted/);
+  await page.locator('summary').filter({ hasText: /^Filters/ }).click();
   const damage = page.getByRole('combobox', { name: 'Damage type' });
   await damage.click();
   await page.getByRole('option', { name: 'True', exact: true }).click();
@@ -585,6 +591,7 @@ for (const theme of ['dark', 'light'] as const) {
     await expect(page.getByRole('link', { name: 'Import account' })).toHaveCount(0);
     await expect(page.getByRole('complementary', { name: 'Selected operator' })).toHaveCount(0);
 
+    await page.locator('summary').filter({ hasText: /^Filters/ }).click();
     const rank = page.getByRole('combobox', { name: 'Rank', exact: true });
     await rank.click();
     await page.getByRole('option', { name: 'Boss', exact: true }).click();
@@ -646,6 +653,7 @@ for (const theme of ['dark', 'light'] as const) {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('tab', { name: 'Enemies' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('group', { name: 'Defense by Introduction date scatter plot' })).toBeVisible();
+    await page.locator('summary').filter({ hasText: /^Filters/ }).click();
     await expect(rank).toHaveText('Boss');
     await expect(detail.getByRole('button', { name: /Patriot/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Pinned enemies (1)' })).toBeVisible();
@@ -668,6 +676,7 @@ test('shows the enemy empty state and recovers when the enemy index fails once',
   await expect(page.getByText('Enemies could not be loaded.')).toHaveCount(0);
   await expect(page.getByText('No enemies have values for both axes with these filters.')).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: 'enemies plotted' })).toHaveText('0 of 0 enemies plotted');
+  await page.locator('summary').filter({ hasText: /^Filters/ }).click();
   await expect(page.getByRole('combobox', { name: 'Attack type' })).toHaveText('Healing');
   const movement = page.getByRole('combobox', { name: 'Movement' });
   await movement.click();
@@ -793,6 +802,7 @@ test('offers default and highest skills, and lets the reader choose one operator
   const value = detail.locator('dd').last();
   await expect(value).toHaveText('447');
   // The skill setting names the axis it maximises, not a "best" skill.
+  await page.locator('summary').filter({ hasText: /^Filters/ }).click();
   const skills = page.getByRole('combobox', { name: 'Skill bonuses' });
   await skills.click();
   const menu = page.getByRole('listbox', { name: 'Skill bonuses' });
@@ -836,6 +846,7 @@ test('offers default and highest skills, and lets the reader choose one operator
   await expect(picker.getByRole('button', { name: 'Auto', exact: true })).toHaveAttribute('aria-pressed', 'true');
 
   // Highest picks the skill with the highest value on the named axis.
+  await page.locator('summary').filter({ hasText: /^Filters/ }).click();
   await skills.click();
   await menu.getByRole('option', { name: 'Highest Defense skill', exact: true }).click();
   await expect(value).toHaveText('894 from 447');
@@ -917,6 +928,7 @@ for (const motion of ['no-preference', 'reduce'] as const) {
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
 
     // A filter change removes points; none is left behind once the fade is over.
+    await page.locator('summary').filter({ hasText: /^Filters/ }).click();
     await page.getByRole('combobox', { name: 'Rarity' }).click();
     await page.getByRole('option', { name: '6★', exact: true }).click();
     if (motion === 'reduce') await expect(plot.locator('[data-leaving]')).toHaveCount(0);
