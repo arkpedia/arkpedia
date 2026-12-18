@@ -726,6 +726,7 @@ export type ModelSaying = ModelText | readonly ModelText[] | null | undefined;
 export type ModelFormat = (key: ModelKey, params?: Record<string, string | number>) => string;
 
 export const say = (key: ModelKey, params?: ModelParams): ModelText => (params ? { key, params } : { key });
+export const rankLabel = (n: number): ModelText => (n > 7 ? say('rank.mastery', { level: n - 7 }) : say('rank.level', { level: n }));
 /** Text from a record, such as a skill or module name, that the catalogue does not word. */
 export const named = (text: string): ModelText => ({ text });
 

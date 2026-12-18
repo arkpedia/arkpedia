@@ -1,3 +1,4 @@
+import dynamic from 'next/dynamic';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import type { Profile } from '@/lib/dps/calculator';
 import type { EnemyContent } from '@/lib/enemies/enemyTypes';
@@ -5,9 +6,20 @@ import { useQueryRecord } from '@/lib/hooks/useQueryState';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import type { TrendsOperator } from '@/lib/trends/metrics';
 import EnemyTrends from './EnemyTrends';
-import OperatorTrends from './OperatorTrends';
 import { TRENDS_TEXT } from './strings';
 import css from './Trends.module.css';
+
+function OperatorLoading({ error, retry }: { error?: Error | null; retry?: () => void }) {
+  const t = useSiteText(TRENDS_TEXT);
+  return <p role="status">{error
+    ? <button type="button" className="ghost btn-sm" onClick={retry}>{t('operators.error.retryProfiles')}</button>
+    : t('operators.status.loadingProfiles')}</p>;
+}
+
+// The operator charts use the same browser-only calculations as the DPS workspace.
+const OperatorTrends = dynamic(() => import('@/components/trends/OperatorTrends'), {
+  ssr: false, loading: OperatorLoading,
+});
 
 const views = ['operators', 'enemies'] as const;
 type View = typeof views[number];

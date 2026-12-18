@@ -18,7 +18,7 @@ import { additionalEffects, archivedEffects, type Effect } from './effects';
 import { healingExtras } from './healingExtras';
 import { healingTalentSpeed, healingAtkBonus, healingForTargets, healingOutput, usesHealingDistance } from './healing';
 import type { SkillReference, TargetRule } from './archivedSkills';
-import { named, say, type ModelKey, type ModelText } from './strings';
+import { named, rankLabel, say, type ModelKey, type ModelText } from './strings';
 import { getBaseStats, getTrustBonus, type OperatorStats } from '../operators/operatorStats';
 
 type Values = Record<string, number>;
@@ -303,7 +303,7 @@ function usableCustomDamage(build: Build) {
   if (!source || source.percent === undefined || !Number.isFinite(source.percent) || source.percent <= 0) return undefined;
   return { ...source, percent: source.percent };
 }
-export const rankLabel = (n: number): ModelText => (n > 7 ? say('rank.mastery', { level: n - 7 }) : say('rank.level', { level: n }));
+
 /** A build at a glance, in pieces the page joins with ` · `. */
 export function buildLabel(b: Build): ModelText[] {
   return [
