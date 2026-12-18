@@ -431,7 +431,8 @@
   outline-offset: 1px;
 }
 
-.marker[data-group='true']:not([data-pinned='true']) {
+/* A visible count must stay clickable above nearby unlabelled group dots. */
+.marker[data-group='true'][data-show-label='true']:not([data-pinned='true']) {
   z-index: 2;
 }
 

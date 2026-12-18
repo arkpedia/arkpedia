@@ -268,13 +268,15 @@ export default function TrendChart({ points, x, y, noun, selected, fittingBuilds
     // A dense overview uses dots for individual records. Keep groups and the
     // most prominent outliers identifiable, then reveal portraits as we zoom.
     const dense = visible.length > 55 && view.span >= 0.65;
+    const priority = layout.filter(mark => mark.members.length > 1 || requiredPositions.has(mark.name));
     const candidates = !dense ? layout : [
-      ...layout.filter(mark => mark.members.length > 1 || requiredPositions.has(mark.name)),
+      ...priority,
       ...layout.filter(mark => mark.members.length === 1 && !requiredPositions.has(mark.name))
         .sort((a, b) => b.y - a.y),
     ];
+    // Never discard a group before placement. Its count also needs room to be pressed.
     const labels = placePortraits(candidates, dimensions.width, dimensions.height, 0, portraitSize, requiredPositions,
-      dense ? (dimensions.width < 440 ? 14 : 22) : undefined);
+      dense ? priority.length + (dimensions.width < 440 ? 12 : 18) : undefined);
     return {
       visible, labels,
       xTicks: ticks(horizontal, xMax, x, dimensions.width < 440 ? 3 : 5, scales.x)
