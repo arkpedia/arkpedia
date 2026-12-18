@@ -733,15 +733,14 @@ html[data-route="pending"] :is(.site-nav, .mobile-nav-bar)::after { opacity: 0.3
   .site-nav-links { gap: 2px; }
   :root:not(:lang(en)) .site-nav-links .site-nav-link { padding-inline: 4px; }
 }
-/* Keep the Arknights wordmark and Rhodes Island emblem beside all seven menus. */
-@media (min-width: 901px) and (max-width: 1299px) {
-  [data-game="arknights"] + .site-nav-links .site-nav-trigger { padding-inline: 6px; gap: 4px; }
+/* The wordmark, edition switch, clock and menu labels all depend on the
+   platform's font metrics. Leave room for wider fallback fonts where the
+   Beta label (960px) and then the clock (1100px) rejoin the bar. */
+@media (min-width: 901px) and (max-width: 1339px) {
+  :root:lang(en) [data-game="arknights"] + .site-nav-links .site-nav-trigger { padding-inline: 6px; gap: 4px; }
 }
-@media (min-width: 901px) and (max-width: 1180px) {
-  [data-game="arknights"] + .site-nav-links .site-nav-trigger { padding-inline: 4px; }
-}
-@media (min-width: 901px) and (max-width: 959px) {
-  [data-game="arknights"] + .site-nav-links .site-nav-trigger { padding-inline: 3px; }
+@media (min-width: 901px) and (max-width: 1229px) {
+  [data-game="arknights"] + .site-nav-links .nav-menu-indicator:has(.site-nav-chev) { display: none; }
 }
 /* Share a width budget across translated menus, capping each at its natural
    width. Short names stay whole and only the longest yield to the ellipsis.
@@ -751,6 +750,9 @@ html[data-route="pending"] :is(.site-nav, .mobile-nav-bar)::after { opacity: 0.3
 :root:not(:lang(en)) .site-nav-trigger { gap: 4px; padding-inline: 4px; }
 @media (max-width: 1299px) {
   :root:not(:lang(en)) .site-nav-menu .nav-menu-indicator:has(.site-nav-chev) { display: none; }
+  /* About still has the unread dot. Reserve its natural width before the
+     longer translations divide what remains. */
+  :root:not(:lang(en)) .site-nav-menu:has(> [data-menu="about"]) { flex: none; }
 }
 
 .site-nav-popitem.nav-group-end, .mobile-nav-drawer-link.nav-group-end { border-bottom: 1px solid var(--line-soft); margin-bottom: 6px; padding-bottom: 12px; }
