@@ -25,7 +25,7 @@ for (const [season, revision] of Object.entries(stepRevisions)) {
       const guide = endingGuides[ending.id];
       assert.ok(guide, ending.id);
       assert.equal(guide.steps.length, ending.steps.length, ending.name);
-      if (!['ro3_ending_c', 'ro4_ending_5'].includes(ending.id)) assert.ok(guide.art, ending.name);
+      if (ending.id !== 'ro3_ending_c') assert.ok(guide.art, ending.name);
       for (const step of guide.steps) {
         assert.ok(step.title.trim(), ending.id);
         const items = step.items ?? [];

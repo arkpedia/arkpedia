@@ -1,5 +1,6 @@
 import dynamic from 'next/dynamic';
 import { useId, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ContentImg } from '@/components/content/ContentImage';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import { endingGuides, type GuideStep } from '@/lib/is-planner/endingGuides';
@@ -43,16 +44,23 @@ function RouteItems({ step, artifacts }: { step: GuideStep; artifacts: RunData['
 function Illustration({ art, name, season }: { art?: string; name: string; season: number }) {
   const [enlarged, setEnlarged] = useState(false);
   const theme = seasons.find(entry => entry.id === season);
-  const image = art ?? theme?.art;
+  // An older content pin may not include this ending's CG yet.
+  const [failed, setFailed] = useState<string>();
+  const useTheme = !art || failed === art;
+  const image = useTheme ? theme?.art : art;
   if (!image) return null;
-  const caption = art || !theme ? name : TEXT.themeArt(theme.name);
+  const caption = useTheme && theme ? TEXT.themeArt(theme.name) : name;
   return <>
     <button type="button" className={`btn-bare ${styles.art}`} onClick={() => setEnlarged(true)}
       aria-label={TEXT.viewArt(caption)} aria-haspopup="dialog">
-      <ContentImg eager src={image} width={640} height={360} alt="" />
+      <ContentImg key={image} eager src={image} width={640} height={360} alt=""
+        onError={useTheme ? undefined : () => setFailed(art)} />
     </button>
-    {!art && <span className="hint">{caption}</span>}
-    {enlarged && <ArtworkViewer image={image} name={caption} dynamic={null} onClose={() => setEnlarged(false)} />}
+    {useTheme && <span className="hint">{caption}</span>}
+    {enlarged && createPortal(
+      <ArtworkViewer image={image} name={caption} dynamic={null} onClose={() => setEnlarged(false)} />,
+      document.body,
+    )}
   </>;
 }
 

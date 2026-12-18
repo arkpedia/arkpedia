@@ -479,6 +479,7 @@ export const endingGuides: Record<string, EndingGuide> = {
     ],
   },
   ro4_ending_5: {
+    art: art('pic_rogue_4_48'),
     steps: [
       {
         title: 'Complete a run after Expansion II, then find Omen in the Void',

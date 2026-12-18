@@ -271,12 +271,34 @@ test('ending artwork and route items reveal their details without changing progr
   await button(page, /Avoid Cloud & Paint/i).press('Space');
   await expect(next).toBeHidden();
   await art.press('Enter');
-  await expect(page.getByRole('dialog', { name: /Orderly Placation/ })).toBeVisible();
+  const viewer = page.getByRole('dialog', { name: /Orderly Placation/ });
+  await expect(viewer).toBeVisible();
+  // The site header and sticky run controls must both be behind the overlay.
+  await expect.poll(() => viewer.evaluate(dialog =>
+    [10, 75, 350].map(y => dialog.contains(document.elementFromPoint(200, y))),
+  )).toEqual([true, true, true]);
   await page.keyboard.press('Escape');
   await expect(art).toBeFocused();
   await expect(page.locator('main details[open] input:checked')).toHaveCount(0);
   await title.click();
   await expect(scroll).toHaveCount(0);
+});
+
+test('an older asset pin falls back to labeled theme art for Impeccable Day', async ({ page }) => {
+  let requested = false;
+  await page.route(url => decodeURIComponent(url.pathname).endsWith('/pic_rogue_4_48.webp'), route => {
+    requested = true;
+    return route.fulfill({ status: 404 });
+  });
+  await page.goto(path + '?season=5');
+  await button(page, 'Ending guide').click();
+  await page.locator('main summary').filter({ hasText: 'Impeccable Day' }).click();
+  const fallback = button(page, /View artwork · Theme artwork · Sarkaz/);
+  await expect(fallback.locator('img')).toHaveAttribute('src', /pic_rogue_4_34\.webp/);
+  expect(requested).toBe(true);
+  await expect(page.getByText(/Theme artwork · Sarkaz/)).toBeVisible();
+  await fallback.click();
+  await expect(page.getByRole('dialog', { name: /Theme artwork · Sarkaz/ })).toBeVisible();
 });
 
 test('the CCB viewer plays the selected IS stage, accepts squad members and returns focus to its card', async ({ page, isMobile }) => {
