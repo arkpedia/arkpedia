@@ -41,6 +41,15 @@ earlier targeted merges. Git paths use NUL separators to preserve both sides of
 renames, whitespace and non-ASCII names. Missing history, unexpected generated
 changes or an unavailable baseline API cause a full run.
 
+When a PR mixes code and documentation, edits to existing contributor guides
+in `components/README.md`, `lib/README.md`, `styles/README.md` or
+`workers/edge/README.md` can keep the same browser coverage as the code alone.
+The planner must be able to read each guide and complete its dependency scan
+without finding a possible reader in the app, build scripts or browser tests.
+An inconclusive scan or a possible reader requires full coverage. Adding,
+copying, renaming or deleting a guide also triggers the full suite, as does
+changing other Markdown in a runtime folder.
+
 `browser-plan.mjs` traces reverse imports through TypeScript and hydrated JSON.
 `release-browser-plan.mjs` combines those readers with known feature families,
 spec names, route literals and browser helpers. It requires full coverage for
