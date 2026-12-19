@@ -44,7 +44,7 @@ Native details/summary controls keep archive text collapsed until requested and 
 npm run test:operators
 OPERATOR_STATS_CSV=/path/to/operator_stats.csv npm run test:operators
 npm run typecheck
-npm run lint -- --max-warnings 15
+npm run lint -- --max-warnings 0
 npm run build
 ```
 

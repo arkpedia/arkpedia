@@ -7,6 +7,7 @@ import { test, expect } from '@playwright/test';
  * event name once made the panel a line taller every six seconds (2026-10-21).
  */
 test('the Community panel keeps its height as its slides turn, and holds still under the pointer', async ({ page }) => {
+  await page.clock.install();
   await page.goto('/');
   const panel = page.locator('.front-community-panel');
   const dots = panel.locator('.front-community-dot');
@@ -32,6 +33,6 @@ test('the Community panel keeps its height as its slides turn, and holds still u
   if (!(await page.evaluate(() => matchMedia('(hover: hover)').matches))) test.info().annotations.push({ type: 'no hover', description: 'a touch device: the lift is checked at desktop width' });
   else expect(await item.evaluate((e) => getComputedStyle(e).boxShadow)).not.toBe(rest);
   const shown = await panel.locator('.front-community-slide[data-current]').innerText();
-  await page.waitForTimeout(6500);
+  await page.clock.runFor(6500);
   expect(await panel.locator('.front-community-slide[data-current]').innerText()).toBe(shown);
 });

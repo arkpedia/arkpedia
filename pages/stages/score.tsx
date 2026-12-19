@@ -168,5 +168,5 @@ function Line({ line, act }: { line: ScoreLine; act?: boolean }) {
 }
 
 export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/stages/score", async () => ({
-  props: { lines: getScoreLines() },
+  props: { lines: await getScoreLines() },
 }));

@@ -37,17 +37,17 @@ export interface RegionalSchedule {
 }
 export interface RegionalSchedules { version: 1; servers: Partial<Record<GameServer, RegionalSchedule>> }
 
-/**
- * The regional table cut down to one page's own events and banners, for a page about one event.
- * The route's table (regionalServer.ts) holds every server's every event and banner window, about
- * 600 kB with the boards' art (#598): shipped on each of the hundreds of event pages, it ran the
- * dev build out of memory on the NAS runner (2026-10-21) and made each event page that much
- * heavier to load. A page about one event reads only its own window and its banner's.
- */
-export function regionalScheduleSlice(table: RegionalSchedules, keep: {
-  events: readonly string[]; banners: readonly string[];
+interface RegionalSelection {
+  events?: readonly string[];
+  banners?: readonly string[];
+  rewardIds?: readonly string[];
+  skinReleases?: readonly string[];
   shops?: readonly SkinCollection[]; sales?: RegionalSchedules;
-}): RegionalSchedules {
+}
+
+/** Select the page's rows on every server. An omitted list keeps the whole field,
+ *  while an empty one drops all its rows. The shared release table stays intact. */
+export function regionalScheduleSlice(table: RegionalSchedules, keep: RegionalSelection): RegionalSchedules {
   const pick = <T,>(rows: Record<string, T> | undefined, names: readonly string[]) =>
     rows ? Object.fromEntries(names.filter(name => Object.hasOwn(rows, name)).map(name => [name, rows[name]])) : rows;
   const shopSales = (server: string, schedule: RegionalSchedule) => {
@@ -59,8 +59,10 @@ export function regionalScheduleSlice(table: RegionalSchedules, keep: {
   return { ...table, servers: Object.fromEntries(Object.entries(table.servers ?? {}).map(([server, schedule]) => [server, schedule && {
     ...schedule,
     ...shopSales(server, schedule),
-    ...(schedule.events ? { events: pick(schedule.events, keep.events) } : {}),
-    ...(schedule.banners ? { banners: pick(schedule.banners, keep.banners) } : {}),
+    ...(schedule.events && keep.events ? { events: pick(schedule.events, keep.events) } : {}),
+    ...(schedule.banners && keep.banners ? { banners: pick(schedule.banners, keep.banners) } : {}),
+    ...(schedule.rewardWindows && keep.rewardIds ? { rewardWindows: pick(schedule.rewardWindows, keep.rewardIds) } : {}),
+    ...(schedule.skinReleases && keep.skinReleases ? { skinReleases: pick(schedule.skinReleases, keep.skinReleases) } : {}),
   }])) as RegionalSchedules['servers'] };
 }
 /** The table without each window's `timingSource`: the provenance link to the game's own table,
@@ -84,10 +86,12 @@ export function stripRegionalTimingSources(table: RegionalSchedules): RegionalSc
 }
 /** A page's props with its regional table stripped (stripRegionalTimingSources), for a
  *  withContentPage finalize; props without the table pass through. */
-export function withLightRegionalTable<P extends object>(props: P): P {
+export function withLightRegionalTable<P extends object>(props: P, keep?: RegionalSelection): P {
   const tables = (props as P & { __contentTables?: Record<string, unknown> }).__contentTables;
   const table = tables?.['regional-schedules'] as RegionalSchedules | undefined;
-  return table ? { ...props, __contentTables: { ...tables, 'regional-schedules': stripRegionalTimingSources(table) } } : props;
+  if (!table) return props;
+  const selected = keep ? regionalScheduleSlice(table, keep) : table;
+  return { ...props, __contentTables: { ...tables, 'regional-schedules': stripRegionalTimingSources(selected) } };
 }
 export const regionalDate = (instant: string, server: GameServer) => serverDay(Date.parse(instant) / 1000, SERVER_TIME[server].offset).replaceAll('/', '-');
 export const regionalRange = (window: RegionalWindow, server: GameServer) => `${regionalDate(window.startAt, server).replaceAll('-', '/')}–${regionalDate(window.endAt, server).replaceAll('-', '/')}`;

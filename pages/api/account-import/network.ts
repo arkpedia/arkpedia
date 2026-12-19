@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { isServerId } from '@/lib/account-import/yostar';
+import { isServerId } from '@/lib/account-import/records';
 import { createPublicNetworkReader } from '@/lib/account-import/publicNetwork';
 
 const read = createPublicNetworkReader();

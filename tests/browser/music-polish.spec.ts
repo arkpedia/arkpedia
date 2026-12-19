@@ -213,6 +213,7 @@ test('8: all music views reserve measured safe clearance above the fixed bar', a
 });
 
 test('9: localized title stays identical across Now playing, Queue and both bars after time and navigation', async ({ page }) => {
+  await page.clock.install();
   await setup(page); await start(page);
   const title = letter.altTitle || letter.title;
   await chooseMusicView(page, 'Now playing');
@@ -223,7 +224,8 @@ test('9: localized title stays identical across Now playing, Queue and both bars
   await expect(bar(page).locator('.music-transport-song-title')).toHaveText(title);
   await chooseMusicView(page, 'Discover');
   await expect(bar(page).locator('.music-transport-song-title')).toHaveText(title);
-  await page.waitForTimeout(8500);
+  await page.clock.runFor(8500);
+  expect((await youtube(page))!.time).toBeGreaterThanOrEqual(8.5);
   await expect(bar(page).locator('.music-transport-song-title')).toHaveText(title);
 });
 

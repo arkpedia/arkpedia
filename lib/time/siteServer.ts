@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { ACCOUNT_EVENT, showAccount, storedAccount, storedOtherAccounts } from '@/lib/account/accountStore';
-import { isServerId, SERVER_IDS, type ServerId } from '@/lib/account-import/yostar';
+import { isServerId, SERVER_IDS, type ServerId } from '@/lib/account-import/records';
 
 /**
  * The server the whole site shows: its clock and reset, banner and event timings, maintenance and

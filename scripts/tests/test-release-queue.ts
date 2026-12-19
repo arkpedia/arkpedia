@@ -488,6 +488,7 @@ test('inferReviewPaths maps changed repo files to deduplicated reader-facing rou
     inferReviewPaths([
       'components/ccb/Board.tsx',
       'lib/dps/calc.ts',
+      'pages/dps-calculator.tsx',
       'components/gacha/Sim.tsx',
       'styles/skins/Card.module.css',
       'components/schedule/Timeline.tsx',
@@ -495,7 +496,7 @@ test('inferReviewPaths maps changed repo files to deduplicated reader-facing rou
       'components/music/Player.tsx',
       'lib/enemies/data.ts',
     ]),
-    ['/game-modes/ccb', '/dps', '/pulls', '/skins', '/events', '/base', '/music', '/stages'],
+    ['/game-modes/ccb', '/dps-calculator', '/pulls', '/skins', '/events', '/base', '/music', '/stages'],
   );
 
   assert.deepEqual(

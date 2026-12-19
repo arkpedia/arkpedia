@@ -370,17 +370,30 @@ export async function readOnly(page: Page) {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => (['GET', 'HEAD'].includes(route.request().method()) ? route.fallback() : route.abort()));
 }
 
-/** Opens an address, or opens a state's page and drives it, then waits for the page to
- *  settle (network quiet, fonts in). */
+/** Discover keeps a background request open even after its charts settle. The rendered
+ *  shelves signal readiness for populated, empty and unavailable charts alike. */
+export async function layoutReady(page: Page) {
+  const { pathname, search } = new URL(page.url());
+  if (!search && (pathname === '/music/discover' || pathname === '/endfield/music/discover')) {
+    await page.waitForFunction(() => {
+      const charts = document.querySelectorAll('main.music-discover-page .music-discover-likes-content');
+      return charts.length > 0 && Array.from(charts).every(chart => chart.getAttribute('aria-busy') === 'false');
+    }, undefined, { timeout: 8000 });
+    return;
+  }
+  await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
+}
+
+/** Opens an address, or opens a state's page and drives it, then waits for the layout and fonts. */
 export async function openCensus(page: Page, target: string | CensusState) {
   await readOnly(page);
   // The census needs the document and its UI, not completion of unrelated media.
   await page.goto(typeof target === 'string' ? target : target.route, { waitUntil: 'domcontentloaded' });
-  await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
+  await layoutReady(page);
   if (typeof target !== 'string') {
     await target.act(page);
     await page.waitForTimeout(600);
-    await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
+    await layoutReady(page);
   }
   await fontsSettled(page);
 }

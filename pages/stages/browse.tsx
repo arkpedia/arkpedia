@@ -295,7 +295,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/st
     // build cannot see, so the rail's rows come from /stages-index.json on mount and
     // the stage from its own file (see the page). `now` is the request's, from
     // contentPageClock (lib/content/pageClock.ts).
-    typeCounts: getStageTypeCounts(),
+    typeCounts: await getStageTypeCounts(),
   },
 }), {
   tables: {

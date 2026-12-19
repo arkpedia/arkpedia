@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import type { D1Database } from '@cloudflare/workers-types';
-import { isServerId } from '@/lib/account-import/yostar';
+import { isServerId } from '@/lib/account-import/records';
 import { assertNoCredentials } from '@/lib/cloud-account/data';
 import { type SupportPlayer } from '@/lib/community/model';
 import { isFriendLinkId, publicFriendFile, type ProfileSharingState } from './sharedProfile';

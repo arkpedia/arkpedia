@@ -8,7 +8,7 @@ import StyledSelect, { type SelectOption } from '@/components/ui/StyledSelect';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import SearchInput from '@/components/ui/SearchInput';
 import { useNavOffset } from '@/lib/hooks/useNavOffset';
-import { ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   StrongholdData,
   StrongholdOperator,
@@ -282,11 +282,11 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
      whether that was a tab, a sheet, a search or a filter. Batched with the caller's
      own setState, so it costs no extra render. */
   const [holdTick, setHoldTick] = useState(0);
-  const hold = (anchor: Anchor = 'keep') => {
+  const hold = useCallback((anchor: Anchor = 'keep') => {
     heldAt.current = { scroll: window.scrollY, anchor };
     setHoldTick((t) => t + 1);
-  };
-  const close = () => { hold(); setOpen(null); };
+  }, []);
+  const close = useCallback(() => { hold(); setOpen(null); }, [hold]);
   /* The sheet the reader just opened, which unfurls from its row (styles/core/motion.css,
      U7). Off once that has played: the sheet's tab is hidden, not unmounted, when another
      tab is picked from the keyboard, and coming back would unfurl it again. Set before
@@ -475,7 +475,7 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
       window.removeEventListener('pointerdown', onDown);
       window.removeEventListener('resize', close);
     };
-  }, [open, record]);
+  }, [open, record, close]);
 
   /** Every role in the roster. Computed over all 112 rather than over a selection:
    *  the facets are how you make a selection, so they cannot depend on having made

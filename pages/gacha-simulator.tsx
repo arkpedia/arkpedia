@@ -523,7 +523,6 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
     category,
     isCelebration,
     missingSixStars,
-    celebrationConfirmed,
     hasObtainedAnyCelebrationSix,
     isOrienteering,
     orienteeringConfirmed,

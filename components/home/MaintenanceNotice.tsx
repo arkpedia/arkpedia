@@ -1,4 +1,4 @@
-import { SERVER_IDS } from '@/lib/account-import/yostar';
+import { SERVER_IDS } from '@/lib/account-import/records';
 import { currentMaintenance, maintenanceLine, type RegionalMaintenance } from '@/lib/home/maintenance';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { COMMON_TEXT } from '@/components/ui/strings';

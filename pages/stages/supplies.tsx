@@ -133,7 +133,7 @@ export default function SuppliesPage({ cards: globalCards, buildDay, now = 0 }: 
 
 export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/stages/supplies", async () => ({
   props: {
-    cards: getSupplyCards(),
+    cards: await getSupplyCards(),
     // `buildDay` is the request's server day, from contentPageClock (lib/content/pageClock.ts).
   },
 }));

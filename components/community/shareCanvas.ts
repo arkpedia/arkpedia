@@ -1,3 +1,4 @@
+import { canvasFont } from '@/lib/ui/canvasFont';
 import { loadAssetImage } from '@/lib/assets/assetRetry';
 import { WIDE_TILE_RATIO, type TierItem } from '@/lib/tier-list/catalogue';
 import { cropsFromTop, isModeMark, isSvgMark, isWideTile, tileImage, tileWidthForHeight } from './tierTile';
@@ -61,7 +62,7 @@ export async function loadTileArt(items: readonly TierItem[], url: (path: string
 /** The faces the images draw in, asked for by name: a canvas does not wait for a webfont the
  *  page has not used yet at that weight, and draws a serif in its place. */
 export function loadCanvasFonts(): Promise<unknown> {
-  const faces = ['500 12px Inter', '600 13px Inter', '700 26px Rajdhani', '400 14px "JetBrains Mono"'];
+  const faces = [canvasFont('body', 500, 12), canvasFont('body', 600, 13), '700 26px Rajdhani', canvasFont('mono', 400, 14)];
   return Promise.race([Promise.all(faces.map((face) => document.fonts.load(face))).then(() => document.fonts.ready), new Promise((resolve) => window.setTimeout(resolve, 2500))]).catch(() => undefined);
 }
 
@@ -124,7 +125,7 @@ export function drawTile(
     }
     c.drawImage(image, sx, sy, sw, sh, x, top, w, h);
   } else {
-    c.font = '600 13px Inter'; c.textAlign = 'center'; c.fillStyle = inks.dim;
+    c.font = canvasFont('body', 600, 13); c.textAlign = 'center'; c.fillStyle = inks.dim;
     const name = wrapText(c, item.name, w - 10, 4);
     name.forEach((line, n) => c.fillText(line, x + w / 2, top + h / 2 + (n - (name.length - 1) / 2) * 16));
   }
@@ -133,7 +134,7 @@ export function drawTile(
     const lines = [item.label, ...(item.sub ? [item.sub] : [])];
     const lineHeight = 15, plate = lines.length * lineHeight + 5;
     c.fillStyle = 'rgb(0 0 0 / 74%)'; c.fillRect(x, top + h - plate, w, plate);
-    c.font = '500 12px Inter'; c.textAlign = 'center';
+    c.font = canvasFont('body', 500, 12); c.textAlign = 'center';
     lines.forEach((line, n) => { c.fillStyle = n ? inks.scrimAmber : inks.scrimInk; c.fillText(fitText(c, line, w - 6), x + w / 2, top + h - plate + 3 + lineHeight / 2 + n * lineHeight); });
   }
   c.restore();

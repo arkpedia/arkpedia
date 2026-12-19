@@ -27,7 +27,7 @@ import { DATA_DIALOG_TABLES, fillAccountMap } from '@/lib/content/dataDialogTabl
 import type { GameAccountMap } from '@/lib/planner/gameAccount';
 import { showAccount, useAccount, useOtherAccounts } from '@/lib/account/accountStore';
 import { assistantCatalogue, type CardOutfit } from '@/lib/account/portraits';
-import { SERVER_IDS } from '@/lib/account-import/yostar';
+import { SERVER_IDS } from '@/lib/account-import/records';
 import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { COMMON_TEXT } from '@/components/ui/strings';
 import { ACCOUNT_TEXT } from '@/components/account/strings';

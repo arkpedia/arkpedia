@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { isServerId } from '@/lib/account-import/yostar';
+import { isServerId } from '@/lib/account-import/records';
 import { activeEventShopRequests } from '@/lib/account-import/eventShopSchedule';
 import { readPublishedContentPageProps } from '@/lib/content/release';
 import type { PullEventReward } from '@/lib/pulls/pulls';

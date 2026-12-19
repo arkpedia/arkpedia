@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
 import { build } from 'esbuild';
 import { SHIPPED_TABLES, readShippedTable } from '../../lib/content/shippedTable';
 import { GUIDE_DRAFTS, RECORD_DRAFTS, SHIPPED, STARTER_PACKS, shipTables } from '../build/ship-tables.mjs';
@@ -93,6 +95,29 @@ test("the guides' AI drafts are read from disk where they are, from the static f
   // A page's own modules are compiled for the server too (pages router), so no code may import them.
   const importers = spawnSync('git', ['grep', '-lE', String.raw`(import\(|from ).*guide-drafts/`, '--', 'components', 'lib', 'pages'], { encoding: 'utf8' }).stdout.trim();
   assert.equal(importers, '', `read the drafts through guideDraftPacks.ts or /_guide-drafts/, never import them: ${importers}`);
+});
+
+test('Worker artwork packing restores the original file order, duplicates, paths and hashes', () => {
+  const pack = createRequire(import.meta.url)('../build/worker-asset-index.cjs') as (source: string) => string;
+  const mixed = {
+    files: ['root.ico', 'icons/a.png', 'icons/b.png', 'icons/sub/複雑.webp', 'icons/c.png', 'icons/a.png', 'end.svg'],
+    hashes: { 'root.ico': '01234567', 'icons/sub/複雑.webp': '89abcdef' },
+  };
+  for (const source of [JSON.stringify(mixed), fs.readFileSync('data/assets/public-asset-index.json', 'utf8')]) {
+    const output = { exports: {} };
+    runInNewContext(pack(source), { module: output });
+    assert.deepEqual(structuredClone(output.exports), JSON.parse(source));
+  }
+});
+
+test('stage and farming code keep the stage index out of the Worker', async () => {
+  const result = await build({
+    entryPoints: ['lib/stages/stages.ts', 'lib/stages/stageContents.ts', 'lib/farming/farmingSources.ts', 'pages/stages/content/[id].tsx'],
+    bundle: true, write: false, outdir: '.cache/shipped-table-test', platform: 'node', format: 'esm',
+    packages: 'external', metafile: true, loader: { '.css': 'empty' },
+  });
+  const inputs = Object.keys(result.metafile.inputs);
+  assert.ok(!inputs.includes('public/stages-index.json'));
 });
 
 test("the Worker's build leaves the regional table out of the server code", () => {

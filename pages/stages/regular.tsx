@@ -201,5 +201,5 @@ function ModeRail({ cards }: { cards: StageModeCard[] }) {
 
 export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/stages/regular", async () => ({
   // `now` is the request's, from contentPageClock (lib/content/pageClock.ts).
-  props: getRegularTasks(),
+  props: await getRegularTasks(),
 }));

@@ -16,8 +16,21 @@ async function transact<T>(mode: IDBTransactionMode, action: (store: IDBObjectSt
     try {action(tx.objectStore('replays'),value=>{result=value;});} catch(error){tx.abort();reject(error);}
   });
 }
-export async function readReplays(namespace: string): Promise<ReplayRecord[]> {
-  return transact('readonly',(store,done)=>{const r=store.getAll(IDBKeyRange.bound([namespace,''],[namespace,'\uffff']));r.onsuccess=()=>done(r.result);});
+const namespaceRange = (namespace: string) => IDBKeyRange.bound([namespace, ''], [namespace, '\uffff']);
+
+/** The import summary needs a count, not up to 32 MiB of replay payloads. */
+export function countReplays(namespace: string): Promise<number> {
+  return transact('readonly', (store, done) => {
+    const request = store.count(namespaceRange(namespace));
+    request.onsuccess = () => done(request.result);
+  });
+}
+
+export function readReplays(namespace: string): Promise<ReplayRecord[]> {
+  return transact('readonly', (store, done) => {
+    const request = store.getAll(namespaceRange(namespace));
+    request.onsuccess = () => done(request.result);
+  });
 }
 export async function saveReplay(record: ReplayRecord): Promise<void> {
   return transact('readwrite',(store,done)=>{

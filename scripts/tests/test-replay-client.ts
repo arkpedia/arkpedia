@@ -3,6 +3,9 @@ import { test } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import { requestReplayPermit } from '../../lib/replays/permit';
 import { replayCloud } from '../../lib/replays/cloud';
+import { createReplayImport } from '../../lib/replays/import';
+import { REPLAY_LOCK } from '../../lib/replays/queue';
+import { ReplayRequestError } from '../../lib/account-import/yostar';
 
 function browserStorage() {
   const descriptor=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
@@ -10,6 +13,39 @@ function browserStorage() {
   Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:(key:string)=>entries.get(key)??null,setItem:(key:string,value:string)=>entries.set(key,value)}});
   return ()=>{if(descriptor)Object.defineProperty(globalThis,'localStorage',descriptor);else Reflect.deleteProperty(globalThis,'localStorage');};
 }
+
+test('a game import scopes auto-deploys to its account and never reads a contested or paused session', async t => {
+  const imported = createReplayImport({ uid: '42', readReplay: async () => assert.fail('unexpected game request') }, [
+    { stageId: 'main_00-01', fingerprint: 'a', hasReplay: true },
+    { stageId: 'main_00-02', fingerprint: 'b', hasReplay: false },
+  ], 'jp');
+  assert.deepEqual(imported.info, { namespace: 'jp:42', server: 'jp', available: 1 });
+  assert.equal(imported.hasStage('main_00-01'), true);
+  assert.equal(imported.hasStage('main_00-02'), false);
+  assert.equal(imported.needsLogin(new ReplayRequestError('expired')), true);
+  assert.equal(imported.needsLogin(new Error('paused')), false);
+
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'navigator', original);
+    else Reflect.deleteProperty(globalThis, 'navigator');
+  });
+  let busy = true;
+  const request = async (name: string, options: LockOptions, callback: LockGrantedCallback<unknown>) => {
+    assert.equal(name, REPLAY_LOCK);
+    assert.deepEqual(options, { ifAvailable: true });
+    return callback(busy ? null : { name, mode: 'exclusive' });
+  };
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { locks: { request } } });
+  const controller = new AbortController();
+  const start = () => imported.run({
+    signal: controller.signal, owner: null, progress: () => {}, waiting: () => {}, check: () => {},
+  });
+  await assert.rejects(start(), /Another tab/);
+  busy = false;
+  controller.abort();
+  await assert.rejects(start(), { name: 'AbortError' });
+});
 
 test('waiting clients keep their place, follow short server delays and cancel without contacting the game',async t=>{
   t.mock.timers.enable({apis:['setTimeout','Date'],now:0});

@@ -11,7 +11,7 @@ import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import StyledSelect from '@/components/ui/StyledSelect';
 import { ContentImg } from '@/components/content/ContentImage';
 import { currentWebEvents, mergeWebEvents, webEventServer, WORLD_CATEGORIES, type WorldCategory, type WorldDirectory, type WorldWebEvent } from '@/lib/community/worldDirectory';
-import { SERVER_IDS } from '@/lib/account-import/yostar';
+import { SERVER_IDS } from '@/lib/account-import/records';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { GetStaticProps, type GetStaticPropsContext } from 'next';
 import { withContentPage } from '@/lib/content/server';

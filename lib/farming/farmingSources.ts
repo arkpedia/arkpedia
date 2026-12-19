@@ -1,4 +1,4 @@
-import stageIndex from '@/public/stages-index.json';
+import { localStageIndex, readStageIndex } from '@/lib/stages/stageIndex';
 import contents from '@/data/stages-content.json';
 import { getAllEvents } from '@/lib/schedule/schedule';
 import { getContentPoster } from '@/lib/stages/stageContents';
@@ -15,7 +15,12 @@ export interface FarmingSource { name: string; art: string | null }
 export type FarmingSources = Record<string, FarmingSource>;
 
 /** Resolve only the guide's sources on the server, including when it reads an older release. */
-export function getFarmingSources(props: { windows?: FarmingWindows; __contentTables?: Record<string, unknown> }, cards: Pick<StageModeCard, 'id' | 'name' | 'kind' | 'label' | 'art'>[] = [], releasedEvents: Pick<ScheduleEvent, 'name' | 'poster'>[] = []): FarmingSources {
+export function getFarmingSources(
+  props: { windows?: FarmingWindows; __contentTables?: Record<string, unknown> },
+  cards: Pick<StageModeCard, 'id' | 'name' | 'kind' | 'label' | 'art'>[] = [],
+  releasedEvents: Pick<ScheduleEvent, 'name' | 'poster'>[] = [],
+  stageIndex = localStageIndex(),
+): FarmingSources {
   const result: FarmingSources = {};
   const tiers = (props.__contentTables?.['farming-tiers'] ?? []) as FarmingTier[];
   const stages = new Map(stageIndex.filter(stage => !stage.variant).map(stage => [stage.code, stage]));
@@ -48,11 +53,12 @@ export function getFarmingSources(props: { windows?: FarmingWindows; __contentTa
 export async function finalizeFarmingSources<P extends { windows?: FarmingWindows; __contentRelease?: { release: string }; __contentTables?: Record<string, unknown> }>(props: P): Promise<P & { sources: FarmingSources }> {
   const release = props.__contentRelease?.release;
   const loaded = release ? await loadRelease() : undefined;
-  const [stages, calendar] = await Promise.all([
+  const [stages, calendar, stageIndex] = await Promise.all([
     loaded && loaded.context.release === release ? readPageProps(loaded, '/stages') : null,
     farmingSchedule(release, loaded),
+    props.__contentTables?.['farming-tiers'] ? readStageIndex() : [],
   ]);
   const stageEvents = (calendar?.events ?? []).flatMap(event => farmingEvent(event, calendar?.__contentTables?.event_materials ?? {}) ?? []);
   const current = props.windows ? { ...props, windows: { ...withCurrentEventStores(props.windows), stageEvents } } : props;
-  return { ...current, sources: getFarmingSources(current, (stages?.candidates ?? []) as StageModeCard[], calendar?.eventRows) };
+  return { ...current, sources: getFarmingSources(current, (stages?.candidates ?? []) as StageModeCard[], calendar?.eventRows, stageIndex) };
 }

@@ -15,6 +15,10 @@ import { CONTENT_SCHEMA, type ContentManifest, type ContentPointer } from '../..
 import App from '../../pages/_app';
 import { pageSource } from '../content/page-source.mjs';
 import { getSeasonalChallenge, seasonalFromRelease } from '../../lib/stages/terminal';
+import { currentRegionalFreeRewards, regionalFreeRewards, regionalSkinWindows, stripRegionalTimingSources, type RegionalSchedules } from '../../lib/time/regional';
+import type { GameServer } from '../../lib/time/servers.mjs';
+import type { FreeReward } from '../../lib/pulls/freeRewards';
+import type { SkinWindow } from '../../lib/skins/skinAvailability';
 import { discoverFromRelease, getDiscoverPageData, type DiscoverPageData } from '../../lib/music/albumsDataServer';
 import { releaseRoutes as CONTENT_ROUTES } from '../../lib/routes/catalogue.cjs';
 import reviewedCalculator from '../../config/dps-profiles.json';
@@ -663,6 +667,59 @@ for (const template of UNPUBLISHED) {
   });
 }
 
+const schedules = (props: Record<string, unknown>) => (props.__contentTables as Record<string, RegionalSchedules>)['regional-schedules'];
+
+test('/free-op publishes full history and sends only the retained rewards’ windows to the browser', async () => {
+  const page = await pageModule('/free-op');
+  const exported = await withEnv({ ARKPEDIA_CONTENT_DISABLED: '1', ARKPEDIA_EXPORT_CONTENT: '1' }, () => propsOf(page.getStaticProps));
+  const full = schedules(exported);
+  // An older page without its own reward catalogue gets the deployed one in finalize.
+  const legacy = { backlogSources: exported.backlogSources, __contentTables: exported.__contentTables };
+  await withRelease([], async release => {
+    const props = await propsOf(page.getStaticProps, {}, 'stale');
+    assert.equal((props.__contentRelease as { release: string }).release, release);
+    const sent = schedules(props);
+    const retained = currentRegionalFreeRewards(exported.freeRewards as FreeReward[], full, Number(props.now));
+    const retainedIds = retained.map(reward => reward.id);
+    const ids = new Set(retainedIds);
+    assert.deepEqual((props.freeRewards as FreeReward[]).map(reward => reward.id), retainedIds);
+    assert.deepEqual(Object.keys(sent.servers), Object.keys(full.servers));
+    for (const server of Object.keys(full.servers) as GameServer[]) {
+      const before = full.servers[server]!, after = sent.servers[server]!;
+      assert.deepEqual(after.releases, before.releases);
+      assert.deepEqual(Object.keys(after.rewardWindows ?? {}).sort(), Object.keys(before.rewardWindows ?? {}).filter(id => ids.has(id)).sort());
+      assert.deepEqual(regionalFreeRewards(retained, after, server), regionalFreeRewards(retained, before, server));
+    }
+    assert.ok(Buffer.byteLength(JSON.stringify(sent)) < Buffer.byteLength(JSON.stringify(full)) / 2);
+  }, {}, { '/free-op': JSON.stringify({ props: legacy }) });
+});
+
+test('/skins keeps all regional shop and reward windows, including official additions and late unlocks', async () => {
+  const page = await pageModule('/skins');
+  const exported = await withEnv({ ARKPEDIA_CONTENT_DISABLED: '1', ARKPEDIA_EXPORT_CONTENT: '1' }, () => propsOf(page.getStaticProps));
+  const full = structuredClone(schedules(exported));
+  // An official reward missing from the catalogue unlocks in the second week in Japan.
+  const event = 'Additional event', id = 'Example / Outfit', startAt = '2026-03-01T07:00:00Z', endAt = '2026-03-15T07:00:00Z';
+  const at = '2026-03-08T07:00:00Z', timingSource = 'https://example.test/announcement';
+  full.servers.en!.skinWindows!.push({ event, kind: 'reward', label: 'Login reward', startAt, endAt, skinIds: [id], newRelease: true });
+  full.servers.jp!.events![event] = { startAt, endAt, timingSource };
+  full.servers.jp!.skinReleases![id] = { at, localName: '衣装', timingSource };
+  const legacy = { skins: [], availabilityWindows: exported.availabilityWindows, __contentTables: { 'regional-schedules': full } };
+  await withRelease([], async () => {
+    const props = await propsOf(page.getStaticProps, {}, 'stale');
+    const before = stripRegionalTimingSources(full), after = schedules(props);
+    const windows = (table: RegionalSchedules, server: GameServer) => {
+      const global = regionalSkinWindows(props.availabilityWindows as SkinWindow[], table.servers.en, 'en');
+      return server === 'en' ? global : regionalSkinWindows(global, table.servers[server], server);
+    };
+    for (const server of Object.keys(before.servers) as GameServer[]) {
+      assert.deepEqual(windows(after, server), windows(before, server), server);
+    }
+    assert.equal(windows(after, 'jp').find(window => window.event === event)?.startAt, at);
+    assert.ok(Buffer.byteLength(JSON.stringify(after)) < Buffer.byteLength(JSON.stringify(before)));
+  }, {}, { '/skins': JSON.stringify({ props: legacy }) });
+});
+
 test('/dps-calculator uses the deployed healing models with older published content', async () => {
   const page = await pageModule('/dps-calculator');
   const published = { profiles: [], dataSource: 'previous release', enemies: [{ id: 'published-enemy' }] };
@@ -731,8 +788,8 @@ test('Discover uses composer credits when the older release carries a separate m
   }, {}, { '/music': JSON.stringify({ props: { songLookup } }) });
 });
 
-test('a release this code compiled passes through unchanged', () => {
-  const seasonal = getSeasonalChallenge();
+test('a release this code compiled passes through unchanged', async () => {
+  const seasonal = await getSeasonalChallenge();
   assert.equal(seasonalFromRelease(seasonal), seasonal);
   const discover: DiscoverPageData = getDiscoverPageData();
   assert.equal(discoverFromRelease(discover), discover);

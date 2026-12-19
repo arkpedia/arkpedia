@@ -448,7 +448,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
       window.removeEventListener('storage', sync);
       window.removeEventListener(ROSTER_EVENT, sync);
     };
-  }, []);
+  }, [operators]);
 
   const setOwned = (name: string, owned: Owned | null) => {
     setRoster((prev) => {

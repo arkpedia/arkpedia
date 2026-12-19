@@ -17,7 +17,7 @@ import { playerSupportUnits } from '@/lib/community/supportUnits';
 import FriendCard, { FriendSupports } from '@/components/friends/FriendCard';
 import { avatarSources, profileArtPath } from '@/lib/account/portraits';
 import { useQueryState } from '@/lib/hooks/useQueryState';
-import { SERVERS } from '@/lib/account-import/yostar';
+import { SERVERS } from '@/lib/account-import/records';
 import type { SupportPlayer } from '@/lib/community/model';
 import { withContentPage } from '@/lib/content/server';
 import { useReleaseTable } from '@/lib/content/context';

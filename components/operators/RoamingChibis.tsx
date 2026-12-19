@@ -1,60 +1,35 @@
-import type { ChibiTapVoices } from '@/lib/operators/chibiVoice';
 import { resolveChibiVoices } from '@/lib/operators/chibiVoice';
 import { useChibiVoice } from './useChibiVoice';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { OPERATOR_CHIBI_TEXT } from './chibiStrings';
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import dynamic from 'next/dynamic';
+import ChibiCanvas from './ChibiCanvas';
+import type { ChibiViewerConfig } from './ChibiViewerProvider';
 import XButton from '@/components/ui/XButton';
 import { ContentImg } from '@/components/content/ContentImage';
-import type { ChibiModel, ChibiFacings } from '@/lib/operators/chibi';
 import { resolveChibiModel, resolveChibiFacings } from '@/lib/operators/chibi';
 import { useContentUrl } from '@/lib/content/context';
 import { CHIBI_FURNITURE, chooseChibiBreak, chooseChibiTap, chibiActivities } from '@/lib/operators/chibiRoutine';
-import ChibiWindow from './ChibiWindow';
+import ChibiWindow, { type Pet } from './ChibiWindow';
 import ChibiSizeControl from './ChibiSizeControl';
 import { chibiDimensions } from '@/lib/operators/chibiSize';
 import type { ChibiAnimation, ChibiBreak } from '@/lib/operators/chibiRoutine';
 
-const ChibiCanvas = dynamic(() => import('./ChibiCanvas'), { ssr: false });
+const INITIAL_SIZE = 100;
 const PET_WIDTH = 160, PET_HEIGHT = 180;
 type Point = { x: number; y: number };
-export interface Pet { voices?: ChibiTapVoices; models: ChibiFacings; label: string; model: ChibiModel; paused: boolean; returnFocus: HTMLButtonElement | null }
-export interface ChibiViewerConfig { voices?: ChibiTapVoices; label: string; models: ChibiFacings; returnFocus: HTMLButtonElement | null }
-interface RoamingChibiContextValue {
-  viewer: ChibiViewerConfig | null;
-  viewerOpen: boolean;
-  openViewer: (viewer: ChibiViewerConfig) => void;
-  closeViewer: () => void;
-  pet: Pet | null;
-  walkOnPage: (pet: Pet, point: Point) => void;
-  startDrag: (event: ReactPointerEvent<HTMLCanvasElement>, pet: Pet) => void;
-  size: number;
-  setSize: (size: number) => void;
-  dismiss: () => void;
-  language: string;
-  setLanguage: (language: string) => void;
-  volume: number;
-  setVolume: (volume: number) => void;
-}
-const RoamingChibiContext = createContext<RoamingChibiContextValue | null>(null);
-export function useRoamingChibi() {
-  const context = useContext(RoamingChibiContext);
-  if (!context) throw new Error('Chibi viewers require RoamingChibiProvider');
-  return context;
-}
 const clampToPage = ({ x, y }: Point, size = 100): Point => {
   const bounds = chibiDimensions(size, window.innerWidth, window.innerHeight);
   return { x: Math.max(0, Math.min(window.innerWidth - bounds.width, x)), y: Math.max(0, Math.min(window.innerHeight - bounds.height, y)) };
 };
 type Drag = { pointer: number; origin: Point; offset: Point; bounds: DOMRect; detached: boolean; moved: boolean; pet: Pet };
-type Walker = { id: number; pet: Pet; point: Point; drag?: Drag; size: number };
+type Walker = { id: number; pet: Pet; point: Point; drag?: Drag };
 const ignoreAnimation = () => {};
 
 /** Each roaming canvas owns its motion and controls; opening another viewer leaves it alive. */
-export default function RoamingChibiProvider({ children }: { children: ReactNode }) {
+export default function RoamingChibis({ viewer, open, closeViewer }: { viewer: ChibiViewerConfig; open: boolean; closeViewer: () => void }) {
   const resolveUrl = useContentUrl();
   const resolvedPet = useCallback((pet: Pet): Pet => ({ ...pet, voices: resolveChibiVoices(pet.voices, resolveUrl), model: resolveChibiModel(pet.model, resolveUrl), models: resolveChibiFacings(pet.models, resolveUrl) }), [resolveUrl]);
   const [language, setLanguage] = useState('en');
@@ -72,28 +47,20 @@ export default function RoamingChibiProvider({ children }: { children: ReactNode
     if (!audioReady) return;
     try { localStorage.setItem('arkpedia.chibiLanguage', language); localStorage.setItem('arkpedia.chibiVolume', String(volume)); } catch { /* Audio controls still work without storage. */ }
   }, [audioReady, language, volume]);
-  const [viewer, setViewer] = useState<ChibiViewerConfig | null>(null), [viewerOpen, setViewerOpen] = useState(false);
   const [walkers, setWalkers] = useState<Walker[]>([]);
-  const [size, setSize] = useState(100);
   const nextId = useRef(0), drag = useRef<Drag | null>(null);
-  const viewerRef = useRef(viewer); viewerRef.current = viewer;
-  const openViewer = useCallback((next: ChibiViewerConfig) => { setViewer({ ...next, models: resolveChibiFacings(next.models, resolveUrl) }); setViewerOpen(true); }, [resolveUrl]);
-  const closeViewer = useCallback(() => {
-    setViewerOpen(false);
-    const source = viewerRef.current?.returnFocus;
-    (source?.isConnected ? source : document.getElementById('page-content'))?.focus({ preventScroll: true });
-  }, []);
   const walkOnPage = useCallback((pet: Pet, point: Point) => {
     const id = ++nextId.current;
-    setWalkers(current => [...current, { id, pet: resolvedPet(pet), point, size }]);
-  }, [size, resolvedPet]);
+    setWalkers(current => [...current, { id, pet: resolvedPet(pet), point }]);
+  }, [resolvedPet]);
   const startDrag = useCallback((event: ReactPointerEvent<HTMLCanvasElement>, pet: Pet) => {
     if (event.button !== 0 || !event.isPrimary) return;
     event.preventDefault();
-    const bounds = chibiDimensions(size, window.innerWidth, window.innerHeight);
+    const bounds = chibiDimensions(INITIAL_SIZE, window.innerWidth, window.innerHeight);
     drag.current = { pointer: event.pointerId, origin: { x: event.clientX, y: event.clientY }, offset: { x: bounds.width / 2, y: bounds.height / 2 }, bounds: event.currentTarget.getBoundingClientRect(), detached: false, moved: false, pet: resolvedPet(pet) };
-  }, [size, resolvedPet]);
+  }, [resolvedPet]);
   useEffect(() => {
+    if (!open) return;
     const move = (event: PointerEvent) => {
       const active = drag.current;
       if (!active || active.pointer !== event.pointerId) return;
@@ -101,26 +68,26 @@ export default function RoamingChibiProvider({ children }: { children: ReactNode
       if (!outside || Math.hypot(event.clientX - active.origin.x, event.clientY - active.origin.y) <= 6) return;
       event.preventDefault(); drag.current = null;
       const id = ++nextId.current;
-      setWalkers(current => [...current, { id, pet: active.pet, size, point: { x: event.clientX - active.offset.x, y: event.clientY - active.offset.y }, drag: { ...active, detached: true, moved: true } }]);
+      setWalkers(current => [...current, { id, pet: active.pet, point: { x: event.clientX - active.offset.x, y: event.clientY - active.offset.y }, drag: { ...active, detached: true, moved: true } }]);
     };
     const finish = () => { drag.current = null; };
     window.addEventListener('pointermove', move, { passive: false });
     window.addEventListener('pointerup', finish); window.addEventListener('pointercancel', finish); window.addEventListener('blur', finish);
-    return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', finish); window.removeEventListener('pointercancel', finish); window.removeEventListener('blur', finish); };
-  }, [size]);
-  const dismiss = () => setWalkers(current => current.filter(walker => walker.pet.label !== viewer?.label));
-  const pet = walkers.find(walker => walker.pet.label === viewer?.label)?.pet ?? null;
-  return <RoamingChibiContext.Provider value={{ pet, viewer, viewerOpen, openViewer, closeViewer, walkOnPage, startDrag, size, setSize, dismiss, language, setLanguage, volume, setVolume }}>
-    {children}
-    {viewer && <ChibiWindow config={viewer} open={viewerOpen} />}
-    {walkers.map(walker => <RoamingChibi key={walker.id} initial={walker} onDismiss={() => setWalkers(current => current.filter(item => item.id !== walker.id))} />)}
-  </RoamingChibiContext.Provider>;
+    return () => { finish(); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', finish); window.removeEventListener('pointercancel', finish); window.removeEventListener('blur', finish); };
+  }, [open]);
+  const dismiss = () => setWalkers(current => current.filter(walker => walker.pet.label !== viewer.label));
+  const roaming = walkers.some(walker => walker.pet.label === viewer.label);
+  return <>
+    <ChibiWindow config={viewer} open={open} roaming={roaming}
+      controls={{ closeViewer, walkOnPage, startDrag, dismiss, language, setLanguage, volume, setVolume }} />
+    {walkers.map(walker => <RoamingChibi key={walker.id} initial={walker} language={language} volume={volume}
+      onDismiss={() => setWalkers(current => current.filter(item => item.id !== walker.id))} />)}
+  </>;
 }
 
-function RoamingChibi({ initial, onDismiss }: { initial: Walker; onDismiss: () => void }) {
+function RoamingChibi({ initial, onDismiss, language, volume }: { initial: Walker; onDismiss: () => void; language: string; volume: number }) {
   const text = useSiteText(OPERATOR_CHIBI_TEXT);
-  const { language, volume } = useRoamingChibi();
-  const [size, setSize] = useState(initial.size);
+  const [size, setSize] = useState(INITIAL_SIZE);
   const sizeRef = useRef(size); sizeRef.current = size;
   const dismissRef = useRef(onDismiss); dismissRef.current = onDismiss;
   const [pet, setPet] = useState<Pet | null>(initial.pet);
@@ -148,7 +115,7 @@ function RoamingChibi({ initial, onDismiss }: { initial: Walker; onDismiss: () =
   }, [activeModel?.skeleton]);
   const endRest = useCallback(() => { resting.current = null; remaining.current = 0; cycleFinished.current = false; setRest(null); setMoving(false); }, []);
   const currentPet = useRef(pet); currentPet.current = pet;
-  const petRef = useRef<HTMLDivElement>(null), position = useRef<Point>(clampToPage(initial.point, initial.size));
+  const petRef = useRef<HTMLDivElement>(null), position = useRef<Point>(clampToPage(initial.point, INITIAL_SIZE));
   const drag = useRef<Drag | null>(initial.drag ?? null);
   const place = useCallback((point: Point) => {
     position.current = clampToPage(point, sizeRef.current);

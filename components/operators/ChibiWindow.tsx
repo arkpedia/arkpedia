@@ -5,7 +5,7 @@ import { useVoiceLanguageName } from './useVoiceLanguageName';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resizeChibiWindow, type ChibiWindowEdge, type ChibiWindowRect } from '@/lib/operators/chibiWindowSize';
 import { createPortal } from 'react-dom';
-import dynamic from 'next/dynamic';
+import ChibiCanvas from './ChibiCanvas';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import StyledSelect from '@/components/ui/StyledSelect';
 import XButton from '@/components/ui/XButton';
@@ -14,20 +14,32 @@ import VolumeIcon from '@/components/ui/VolumeIcon';
 import { loadChibiAnimations, chibiAnimationLabel } from '@/lib/operators/chibiAnimations';
 import { chooseChibiTap, chibiIdleAnimation } from '@/lib/operators/chibiRoutine';
 import type { ChibiAnimation, ChibiBreak } from '@/lib/operators/chibiRoutine';
-import { useRoamingChibi, type ChibiViewerConfig } from './RoamingChibiProvider';
+import type { ChibiViewerConfig } from './ChibiViewerProvider';
+import type { ChibiModel } from '@/lib/operators/chibi';
 
-const ChibiCanvas = dynamic(() => import('./ChibiCanvas'), { ssr: false });
 const ignoreAnimation = () => {};
 const EMPTY: ChibiAnimation[] = [];
 type Point = { x: number; y: number };
 const RESIZE_EDGES: ChibiWindowEdge[] = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];
 
-/** An app-owned, non-modal viewer; closing it leaves the roaming canvas alive. */
-export default function ChibiWindow({ config, open }: { config: ChibiViewerConfig; open: boolean }) {
+export interface Pet extends ChibiViewerConfig { model: ChibiModel; paused: boolean }
+interface Controls {
+  closeViewer: () => void;
+  walkOnPage: (pet: Pet, point: Point) => void;
+  startDrag: (event: React.PointerEvent<HTMLCanvasElement>, pet: Pet) => void;
+  dismiss: () => void;
+  language: string;
+  setLanguage: (language: string) => void;
+  volume: number;
+  setVolume: (volume: number) => void;
+}
+
+/** An app-owned, non-modal viewer. Closing it leaves the roaming canvas alive. */
+export default function ChibiWindow({ config, open, roaming, controls: chibi }: {
+  config: ChibiViewerConfig; open: boolean; roaming: boolean; controls: Controls;
+}) {
   const text = useSiteText(OPERATOR_CHIBI_TEXT);
   const languageName = useVoiceLanguageName();
-  const chibi = useRoamingChibi();
-  const roaming = chibi.pet?.label === config.label;
   const [facing, setFacing] = useState<'front' | 'back'>('front');
   const [selected, setSelected] = useState({ base: false, clip: 'Idle' });
   const [catalogue, setCatalogue] = useState<Partial<Record<'front' | 'back' | 'walk', ChibiAnimation[]>>>({});
@@ -94,6 +106,7 @@ export default function ChibiWindow({ config, open }: { config: ChibiViewerConfi
     return () => { observer.disconnect(); window.removeEventListener('resize', resize); };
   }, [open, config.label, config.returnFocus, place]);
   useEffect(() => {
+    if (!open) return;
     const move = (event: PointerEvent) => {
       const active = resizing.current;
       if (active && event.pointerId === active.pointer) {
@@ -107,8 +120,8 @@ export default function ChibiWindow({ config, open }: { config: ChibiViewerConfi
     const finish = () => { drag.current = null; resizing.current = null; };
     window.addEventListener('pointermove', move, { passive: false });
     window.addEventListener('pointerup', finish); window.addEventListener('pointercancel', finish); window.addEventListener('blur', finish);
-    return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', finish); window.removeEventListener('pointercancel', finish); window.removeEventListener('blur', finish); };
-  }, [place, resizeTo]);
+    return () => { finish(); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', finish); window.removeEventListener('pointercancel', finish); window.removeEventListener('blur', finish); };
+  }, [open, place, resizeTo]);
   const shown = config.models[facing] ? facing : config.models.front ? 'front' : 'back';
   const battleModel = config.models[shown], model = playing.base ? config.models.walk : battleModel;
   useEffect(() => { if (!reaction && (paused || completed.current || !model)) setPlaying(selected); }, [selected, paused, model, reaction]);

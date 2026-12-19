@@ -87,7 +87,12 @@ test('Next type validation stays enabled outside Check; lint remains an explicit
     assert.deepEqual(config(env), { types: false, lintOption: false });
   }
   assert.deepEqual(config({ CI: 'true', ARKPEDIA_BUILD_CHECKS_PASSED: '1' }), { types: true, lintOption: false });
-  assert.equal(staticSteps.find(step => step.name === 'Lint').run, 'npm run lint -- --max-warnings 15');
+  const lint = 'npm run lint -- --max-warnings 0';
+  for (const jobSteps of [jobs.draft.steps, staticSteps]) {
+    assert.equal(jobSteps.find(step => step.name === 'Lint').run, lint);
+  }
+  const scripts = JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts;
+  assert.ok(scripts['check:local'].split(' && ').includes(lint));
   for (const job of Object.values(workflow('production-release').jobs)) {
     for (const step of job.steps ?? []) assert.equal(step.env?.ARKPEDIA_BUILD_CHECKS_PASSED, undefined);
     assert.equal(job.env?.ARKPEDIA_BUILD_CHECKS_PASSED, undefined);

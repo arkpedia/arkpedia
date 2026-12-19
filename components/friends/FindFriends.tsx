@@ -8,7 +8,7 @@ import InfoPopover from '@/components/ui/InfoPopover';
 import { matchesSearch, searchRelevance } from '@/lib/search/searchNormalize';
 import type { FriendOperator } from '@/lib/account/friendCatalogue';
 import type { SupportPlayer } from '@/lib/community/model';
-import { SERVERS } from '@/lib/account-import/yostar';
+import { SERVERS } from '@/lib/account-import/records';
 import { useReleaseTable } from '@/lib/content/context';
 import type { GameAccountMap } from '@/lib/planner/gameAccount';
 import { friendRequest } from '@/lib/friends/useSharedFriends';

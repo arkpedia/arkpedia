@@ -2,7 +2,7 @@ import SegmentedControl from '@/components/ui/SegmentedControl';
 import PageMeta from '@/components/layout/PageMeta';
 import { welfarePriority, welfareRecommendationOrder, WELFARE_GUIDE } from '@/lib/pulls/welfarePriority';
 import { useRegionalTime } from '@/lib/time/useRegionalTime';
-import { currentRegionalFreeRewards, regionalFreeRewards, type RegionalSchedules } from '@/lib/time/regional';
+import { currentRegionalFreeRewards, regionalFreeRewards, withLightRegionalTable, type RegionalSchedules } from '@/lib/time/regional';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { remainingSanity } from '@/lib/pulls/rewardOverview';
 import { remainingBacklog } from '@/lib/pulls/pulls';
@@ -231,8 +231,15 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/fr
     const { rewardTrackerArt, paradoxPortraits } = await import('@/lib/pulls/rewardIcons');
     const { withWelfareEventLinks } = await import('@/lib/pulls/freeRewards');
     const { loadAllEventYears } = await import('@/lib/events/loadEventsData');
-    const freeRewards = withWelfareEventLinks(currentRegionalFreeRewards(props.freeRewards ?? allFreeRewards(await readFreeRewardCatalogue()), props.__contentTables?.['regional-schedules'], props.now), loadAllEventYears() as { name: string }[]);
+    // Decide availability against the complete release first. A reward closed on
+    // Global may still be open elsewhere when the reader switches servers.
+    const catalogue = props.freeRewards ?? allFreeRewards(await readFreeRewardCatalogue());
+    const current = currentRegionalFreeRewards(catalogue, props.__contentTables?.['regional-schedules'], props.now);
+    const freeRewards = withWelfareEventLinks(current, loadAllEventYears() as { name: string }[]);
     const backlogSources = fillFromDeployment(props.backlogSources, await readBundledBacklogSources());
-    return { ...props, freeRewards, ...rewardTrackerArt(freeRewards, props.rewardIcons, props.__contentRelease), backlogSources, paradoxIcons: await paradoxPortraits(backlogSources.paradox) };
+    return withLightRegionalTable({
+      ...props, freeRewards, ...rewardTrackerArt(freeRewards, props.rewardIcons, props.__contentRelease),
+      backlogSources, paradoxIcons: await paradoxPortraits(backlogSources.paradox),
+    }, { rewardIds: freeRewards.map(reward => reward.id) });
   },
 });

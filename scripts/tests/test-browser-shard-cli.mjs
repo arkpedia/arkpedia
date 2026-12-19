@@ -4,12 +4,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
+import {createHash, randomBytes} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {coveragePlan,listedCases} from '../ci/browser-coverage.mjs';
 
 const repository=fileURLToPath(new URL('../../',import.meta.url));
 const cli=path.join(repository,'node_modules/playwright/cli.js');
 const helper=path.join(repository,'scripts/ci/browser-shards.mjs');
+const timings=path.join(repository,'scripts/ci/browser-timings.mjs');
 const site=path.join(repository,'scripts/ci/browser-site.mjs');
 function fixture(t) {
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'browser-shard-cli-'));
@@ -61,21 +63,43 @@ test('real Playwright reporters survive partition, isolated execution, census co
   const merged=JSON.parse(fs.readFileSync(root+'/.cache/browser-results.json','utf8'));
   assert.equal(listedCases(merged).length,plan.coverage.selected.length);
   assert.equal(fs.readdirSync(root+'/.cache/census-stack-align').length,8);
+  const replay = () => run(timings, ['replay', '.cache/browser-shard-downloads']);
+  assert.match(replay(), /cases: 8/);
   fs.rmSync(prefix+'8',{recursive:true});
+  assert.throws(replay, /Expected a complete browser matrix/);
   assert.throws(()=>run(helper,['merge']),/Command failed/);
 });
-test('the actual site archive excludes compiler caches and refuses changed fixture pins', {timeout:60000}, t=>{
+test('the Zstandard site archive excludes caches and rejects changed inputs, unsafe paths and links', {timeout:60000}, t=>{
   const {root,run}=fixture(t);
   for(const dir of ['.next/server','.next/cache','.next/standalone','data','public'])fs.mkdirSync(root+'/'+dir,{recursive:true});
   for(const file of ['.next/server/entry.js','.next/cache/not-shared','.next/standalone/not-shared','data/table.json','public/art.json','.env'])
     fs.writeFileSync(root+'/'+file,'fixture');
   fs.linkSync(root+'/.next/server/entry.js',root+'/.next/server/copy.js');
   fs.writeFileSync(root+'/.cache/native-media-delivery.json','{}');
+  // An incompressible file exercises multiple reads and a partial final buffer.
+  fs.writeFileSync(root+'/public/large.bin', randomBytes(1024 * 1024 + 12345));
   run(site,['pack']);
-  const listing=execFileSync('tar',['-tzf','.cache/browser-site.tgz'],{cwd:root,encoding:'utf8'});
+  const archivePath = '.cache/browser-site.tar.zst';
+  const archive = fs.readFileSync(path.join(root, archivePath));
+  const manifest = JSON.parse(fs.readFileSync(root+'/.cache/browser-site-manifest.json', 'utf8'));
+  assert.ok(archive.length > 1024 * 1024);
+  assert.equal(manifest.archiveSha256, createHash('sha256').update(archive).digest('hex'));
+  const listing=execFileSync('tar',['--zstd', '-tf', archivePath],{cwd:root,encoding:'utf8'});
   assert.match(listing,/data\/table.json/);assert.ok(!/not-shared|\.env/.test(listing));
   fs.rmSync(root+'/public',{recursive:true});run(site,['restore']);
   assert.equal(fs.readFileSync(root+'/public/art.json','utf8'),'fixture');
   fs.writeFileSync(root+'/tests/browser/data-pin.json','{"changed":true}');
-  assert.throws(()=>run(site,['restore']),/Command failed/);
+  assert.throws(()=>run(site,['restore']),/identity differs: pinSha256/);
+  fs.writeFileSync(root+'/tests/browser/data-pin.json','{}');
+  fs.appendFileSync(path.join(root, archivePath), 'changed');
+  assert.throws(() => run(site, ['restore']), /archive checksum differs/);
+
+  // Bind the checksum to each malformed archive so we exercise path/type checks.
+  fs.symlinkSync('art.json', root+'/public/link.json');
+  for (const [entry, expected] of [['.env', /Unsafe browser site archive path/], ['public/link.json', /link or special file/]]) {
+    execFileSync('tar', ['--zstd', '-cf', archivePath, entry], { cwd: root });
+    manifest.archiveSha256 = createHash('sha256').update(fs.readFileSync(path.join(root, archivePath))).digest('hex');
+    fs.writeFileSync(root+'/.cache/browser-site-manifest.json', JSON.stringify(manifest));
+    assert.throws(() => run(site, ['restore']), expected);
+  }
 });

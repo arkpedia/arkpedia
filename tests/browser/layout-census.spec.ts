@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { canonicalPublicHref } from '../../lib/nav/publicRoutes';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { CENSUS_STATES, censusRoutes, fontsSettled, openCensus, readOnly, type CensusState } from './census-routes';
+import { CENSUS_STATES, censusRoutes, fontsSettled, layoutReady, openCensus, readOnly, type CensusState } from './census-routes';
 import { sectionCensus, type StackOffence } from './section-census';
 import {
   baseline, BASELINE_FILE, boundsRoutes, buttonVoiceLeaks, uncolouredLinks, census, censusWidth, CONTENT_CARDS, EAGER_ALLOWED, expectOnlyAllowed, FIRST_GAP, FIRST_GAP_OTHERS,
@@ -147,9 +147,9 @@ async function headings(page: Page, t: Target, theme: 'dark' | 'light', p: strin
   // A page that fetches its sections after it hydrates can go network-quiet before
   // the fetch starts: /stages/browse's rail comes from /stages-index.json on mount,
   // and in the Linux image the test measured "Loading the stage list..." with no
-  // heading drawn. So the headings are awaited, then the network once more.
+  // heading drawn. So the headings are awaited, then the layout once more.
   await expect.soft.poll(async () => (await page.evaluate(sectionCensus, { stacks: false })).headings.length, { message: `${p}${route} draws at least ${least} section heading(s)`, timeout: 15000 }).toBeGreaterThanOrEqual(least);
-  await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
+  await layoutReady(page);
   const found = await page.evaluate(sectionCensus, { stacks: false });
   expect.soft(found.headings.length, `${p}${route} shows at least ${least} section heading(s)`).toBeGreaterThanOrEqual(least);
   for (const h of found.headings) {
@@ -223,11 +223,11 @@ async function pictureHover(page: Page, cards: Awaited<ReturnType<typeof picture
   const kinds = [...new Map(cards.filter((card) => !card.on).map((card) => [card.name, card])).values()];
   for (const tagged of kinds) {
     let card = tagged;
-    let target = page.locator(`[data-picture-card="${card.id}"]`);
-    // A card the page has since replaced is found again by its kind: the header's sponsored
-    // banner takes turns (SponsoredSlot useTurn), and each turn puts in a new element without
-    // the tag, so the hover waited for it until the test ran out (/pull-planner, 2026-12-11).
-    // Under the pointer it waits, so once found it stays.
+    // The sponsored link can turn even between count() and hover(). As in the motion
+    // checks, follow the slot's current link so replacing the tagged one cannot stall it.
+    let target = card.name === 'a.sponsored-slot-art'
+      ? page.locator('.sponsored-slot--header a.sponsored-slot-art')
+      : page.locator(`[data-picture-card="${card.id}"]`);
     if (!(await target.count())) {
       const again = (await pictureCards(page)).find((c) => c.name === card.name && !c.on);
       if (!again) continue;
@@ -367,13 +367,12 @@ async function run(page: Page, info: TestInfo, t: Target, theme: 'dark' | 'light
     await part(p('page-bounds'), async () => { seen = await pageBounds(page, t, width, p('page-bounds')); });
     fs.mkdirSync(stackDir(info), { recursive: true });
     fs.writeFileSync(path.join(stackDir(info), `${info.project.name}-${TARGETS.indexOf(t)}.json`), JSON.stringify({ width, route: t.route, seen }));
-    // The rest waited for the network, as openCensus does.
-    await test.step('the network goes quiet', async () => {
-      await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
+    await test.step('the layout settles', async () => {
+      await layoutReady(page);
       await fontsSettled(page);
     });
   } else {
-    await test.step(t.state ? `load and drive (${t.state.id})` : 'load (the network quiet, the fonts)', () => openCensus(page, t.state ?? t.route));
+    await test.step(t.state ? `load and drive (${t.state.id})` : 'load (the layout and fonts)', () => openCensus(page, t.state ?? t.route));
     if (t.drive) await test.step('drive', () => t.drive!(page));
     if (dark && t.state) await part(p('first-gap'), () => stateFirstGap(page, t, width, p('first-gap')));
   }

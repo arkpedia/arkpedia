@@ -688,19 +688,27 @@ test('pending sync choices survive a fresh visit and failed confirmation, with a
 
 for (const theme of ['dark', 'light']) {
   test(`audio choices are available in Account settings and saved as personal preferences (${theme})`, async ({ page }, info) => {
-    // Three changes are uploaded by the real 15-second polling cycle.
     test.setTimeout(90_000);
+    await page.clock.install();
     await stubYouTube(page);
     const state = await mockAccount(page); await seed(page, theme);
     await page.goto('/account?settings=profile');
     const settings = page.getByRole('dialog', { name: 'Account settings', exact: true });
     await settings.getByRole('tab', { name: 'Audio', exact: true }).click();
     await expect(settings.getByLabel('Background Music', {exact:true})).toHaveCount(0);
-    await expect(settings.getByLabel('Event Music', {exact:true})).not.toBeChecked();
-    await settings.getByLabel('Event Music', {exact:true}).check();
-    await expect.poll(() => state.remote.data['arkpedia:settings'], { timeout: 25000 }).toEqual({ version: 3, values: { eventMusic: true } });
-    await settings.getByLabel('Event Music', {exact:true}).uncheck();
-    await expect.poll(() => state.remote.data['arkpedia:settings'], { timeout: 25000 }).toEqual({ version: 3, values: { eventMusic: false } });
+    const music = settings.getByLabel('Event Music', { exact: true });
+    await expect(music).not.toBeChecked();
+    // Let the initial sync and each real upload finish before advancing the next poll.
+    const revision = () => page.evaluate(() => JSON.parse(localStorage.getItem('arkpedia:cloud-sync-v1') ?? 'null')?.revision);
+    await expect.poll(revision).toBeDefined();
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    for (const eventMusic of [true, false]) {
+      await music.setChecked(eventMusic);
+      await page.clock.fastForward(15_000);
+      await expect.poll(() => state.remote.data['arkpedia:settings'], { timeout: 25_000 }).toEqual({ version: 3, values: { eventMusic } });
+      await expect.poll(revision).toBe(state.remote.revision);
+    }
+    await page.clock.resume();
     await capture(page, `account-audio-${theme}`, info);
     await settings.getByRole('tab', { name: 'Saving & sharing', exact: true }).click();
     await expect(settings.getByText('Private cloud saving')).toBeVisible();

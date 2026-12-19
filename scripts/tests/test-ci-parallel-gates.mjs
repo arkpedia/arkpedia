@@ -3,9 +3,23 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import yaml from 'js-yaml';
+import { SHARD_WORKERS } from '../ci/browser-shards.mjs';
 
 const workflow=name=>yaml.load(fs.readFileSync('.github/workflows/'+name+'.yml','utf8'));
 const jobs=workflow('check').jobs,guard=jobs.check.steps.find(s=>s.name==='Require parallel checks');
+test('the shard estimate uses the number of workers in Check and the scheduled audit', () => {
+  for (const workflowName of ['check', 'browser-audit']) {
+    const command = workflow(workflowName).jobs['browser-tests'].steps.find(s => s.name === 'Desktop and mobile browser regressions');
+    assert.equal(Number(command.env.PW_WORKERS), SHARD_WORKERS);
+  }
+});
+test('both browser builds store the Zstandard archive without a second compression pass', () => {
+  for (const workflowName of ['check', 'browser-audit']) {
+    const upload = workflow(workflowName).jobs['browser-build'].steps.find(s => s.with?.name === 'browser-site');
+    assert.match(upload.with.path, /browser-site\.tar\.zst/);
+    assert.equal(upload.with['compression-level'], 0);
+  }
+});
 test('approval requires all parallel checks, including failures and skipped browser matrices',()=>{
   const good={VALIDATION:'success',STATIC:'success',CONTENT:'success',WORKER:'success',BUILD:'success',BROWSERS:'success',LANE:'targeted'};
   const run=env=>spawnSync('bash',['--noprofile','--norc','-eo','pipefail','-c',guard.run],{env:{...process.env,...env},encoding:'utf8',timeout:5000}).status;

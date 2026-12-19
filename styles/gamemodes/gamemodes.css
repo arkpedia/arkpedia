@@ -1006,7 +1006,7 @@ body:not(.gm-popout) .gm-co-page .gm-co-stepfoot { padding-right: 54px; }
      default serif while every other surface used Inter. Fallback spelled out
      because this IS a fresh document: if the custom properties do not reach it,
      the same silence would come back. */
-  font-family: var(--font-body, 'Inter', sans-serif);
+  font-family: var(--font-body, 'Inter Variable', sans-serif);
   /* Fill the window. Without a height the body was only as tall as the run, so
      everything below the last alliance block was undrawn window rather than
      page -- and a bar pinned to the foot of THAT sat wherever the content

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {shardPlan,validateShard,mergeShardReports,appendCompletion} from '../ci/browser-shards.mjs';
+import {shardPlan,validateShard,mergeShardReports,appendCompletion,executionGroups,longestWorker,SHARD_WORKERS} from '../ci/browser-shards.mjs';
+import {timingProfile} from '../ci/browser-timings.mjs';
 import {validateSiteManifest,safeArchiveEntry} from '../ci/browser-site.mjs';
 import {listedCases} from '../ci/browser-coverage.mjs';
 import {parallelValidationPassed,browserShardsPassed,fullBrowserBaseline} from '../ci/full-browser-baseline.mjs';
@@ -41,6 +42,48 @@ test('eight full runners preserve serial files, distribute heavy suites and para
   assert.deepEqual(shardPlan({...p,coverage:{...p.coverage,selected:[...p.coverage.selected].reverse()}}).shards,partition.shards);
   assert.equal(shardPlan(plan('targeted')).shards.length,1);
   assert.throws(()=>shardPlan({...p,coverage:{...p.coverage,selected:[...p.coverage.selected,p.coverage.selected[0]]}}),/Duplicate/);
+});
+
+test('a long serial suite cannot hide among many short tests with the same case count', () => {
+  // A representative workload with the long, asymmetric files from recent
+  // runs and ordinary new files. Avoid pinning a particular assignment.
+  const files = [
+    ['account-import', 54, 5, 5], ['cloud-accounts', 48, 6, 5],
+    ['motion', 79, 6.5, 3], ['chibi', 32, 12, 11], ['trends', 27, 6, 4],
+    ['planning-pages', 33, 3, 0], ['page-audio', 23, 8, 6],
+    ['operator-artwork-volume', 2, 40, 36], ['dps-png', 47, 2.4, 2.4],
+    ['layout-census', 191, 3, 3],
+    ...Array.from({ length: 180 }, (_, i) => ['other' + i, 8, 3, 3]),
+  ];
+  const selected = [];
+  for (const [name, count, desktop, mobile] of files) {
+    for (const [project, seconds] of Object.entries({ desktop, mobile })) {
+      for (let i = 0; i < count; i++) selected.push({ ...entry(project, name + '.spec.ts', String(i)), seconds });
+    }
+  }
+  const work = selected.reduce((sum, item) => sum + item.seconds, 0);
+  selected.push(entry('after-census', 'layout-census-after.spec.ts', 'global completion'));
+  const { shards } = shardPlan({ coverage: { lane: 'full', selected } });
+  const lowerBound = work / (SHARD_WORKERS * shards.length);
+  for (const shard of shards) {
+    const seconds = longestWorker(executionGroups(shard.cases, item => item.seconds));
+    assert.ok(seconds <= lowerBound * 1.2, `runner ${shard.index} needs ${seconds}s vs ${lowerBound}s ideal`);
+  }
+});
+
+test('a single worker must finish each serial file, but the census can occupy all workers', () => {
+  const group = file => executionGroups([1, 2, 3].map(i => entry('desktop', file, String(i))), () => 8);
+  assert.equal(longestWorker(group('new.spec.ts')), 24);
+  assert.equal(longestWorker(group('layout-census.spec.ts')), 8);
+});
+
+test('offline timing profiles use per-run medians, count intentional skips and leave small errors at default', () => {
+  const sample = (file, project, duration) => ({ file, project, execution: { results: [{ duration }] } });
+  const runs = [60, 61, 160].map(seconds => [
+    sample('slow.spec.ts', 'desktop', seconds * 1000), sample('slow.spec.ts', 'mobile', 0),
+    sample('fast.spec.ts', 'desktop', 3000), sample('fast.spec.ts', 'mobile', 1000),
+  ]);
+  assert.deepEqual(timingProfile(runs), { 'slow.spec.ts': [61, 0.1] });
 });
 test('all shard identities merge exactly once before the full-census completion contract',()=>{
   const p=plan(),partition=shardPlan(p),parts=results(p,partition);

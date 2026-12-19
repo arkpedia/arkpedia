@@ -16,7 +16,7 @@ const api = path => JSON.parse(execFileSync('gh', ['api', path], { encoding: 'ut
 const read = path => { try { return fs.readFileSync(path, 'utf8'); } catch { return null; } };
 const PLAN = '.cache/browser-plan.json', REPORT = '.cache/browser-results.json', EVIDENCE = '.cache/browser-evidence.json';
 // The targeted job uses one runner with a 35-minute limit. A 1,520-case plan
-// timed out before finishing, while the full lane distributes cases across four runners.
+// timed out before finishing, while the full lane distributes cases across the matrix.
 const MAX_SINGLE_RUNNER_CASES = 1200;
 
 /** Content lives outside Git now, but its validated hydrated JSON still supplies

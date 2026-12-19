@@ -11,7 +11,7 @@ import { artFile, publishedArt } from '../../lib/art/publishedArt';
 import { getAllHeadhuntingBanners } from '../../lib/gacha/headhuntingBannerData';
 import { isLineupPending, lineupPendingNote } from '../../lib/gacha/bannerLineup';
 import type { GachaBannerWithWindow, GameEvent } from '../../lib/home/frontPageContent';
-import { publicFiles } from '../../lib/assets/publicAssets';
+import { publicFileExists, publicFiles, publicFileVersion } from '../../lib/assets/publicAssets';
 import GachaBannersPanel from '../../components/home/GachaBannersPanel';
 import FeaturedLineup from '../../components/home/FeaturedLineup';
 import EventsPanel from '../../components/schedule/EventsPanel';
@@ -19,6 +19,28 @@ import EventDetailPage from '../../pages/events/[slug]';
 
 /** What a pending banner with no announced rate-ups says in its lineup's place. */
 const PENDING_NOTE = lineupPendingNote({});
+
+test('the directory index preserves the published file order, nested paths and version keys', () => {
+  const index = JSON.parse(fs.readFileSync('data/assets/public-asset-index.json', 'utf8'));
+  const expected = new Map<string, string[]>();
+  for (const path of new Set<string>(index.files)) {
+    const parts = path.split('/');
+    const file = parts.pop()!;
+    const folder = parts.join('/');
+    const names = expected.get(folder) ?? [];
+    names.push(file);
+    expected.set(folder, names);
+    assert.equal(publicFileExists(`/${path}/`), true, path);
+    assert.equal(publicFileVersion(path), index.hashes[path], path);
+  }
+  for (const [folder, names] of expected) {
+    assert.deepEqual(publicFiles(`/${folder}/`), names, folder);
+    publicFiles(folder).pop();
+    assert.deepEqual(publicFiles(folder), names, 'each caller gets its own list');
+  }
+  assert.equal(publicFileExists('missing-folder/missing.webp'), false);
+  assert.deepEqual(publicFiles('missing-folder'), []);
+});
 
 // tsx compiles these components' JSX to React.createElement (tsconfig keeps JSX for Next),
 // and unlike StageLayoutMap they do not import React themselves.

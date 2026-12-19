@@ -11,6 +11,7 @@ const job = () => ({ id: 20, run_id: 10, name: 'check', status: 'completed', con
 function fixtures({ workflow = run(), jobs = [job()], artifacts = [], associated = [], mergeTree = tree } = {}) {
   const query = path => {
     if (path.includes('/workflows/check.yml/runs?')) return { workflow_runs: workflow.event === 'pull_request' ? [] : [workflow] };
+    if (path.includes('/workflows/browser-audit.yml/runs?')) return { workflow_runs: [] };
     if (path.includes('/actions/artifacts?')) return { artifacts };
     if (path.includes('/jobs?')) return { jobs, total_count: jobs.length };
     if (path.endsWith('/actions/runs/10')) return workflow;
@@ -56,15 +57,39 @@ test('ancestor lookup skips a newer partial result and preserves the older full 
   const newest = 'd'.repeat(40), newestTree = 'e'.repeat(40);
   const newerRun = { ...run(), id: 11, head_sha: newest };
   const original = fixtures().query;
+  let partialReads = 0;
   const query = path => {
+    if (path.includes('/workflows/check.yml/runs?head_sha=')) return { workflow_runs: [newerRun] };
     if (path.endsWith('/actions/artifacts?per_page=100')) return { artifacts: [] };
     if (path.endsWith('/runs?status=success&per_page=100')) return { workflow_runs: [newerRun, run()] };
-    if (path.includes('/runs/11/jobs?')) return { total_count: 1, jobs: [{ ...job(), run_id: 11, steps: [{ name: 'Selected browser regressions', status: 'completed', conclusion: 'success' }] }] };
+    if (path.includes('/runs/11/jobs?')) {
+      partialReads++;
+      return { total_count: 1, jobs: [{ ...job(), run_id: 11, steps: [{ name: 'Selected browser regressions', status: 'completed', conclusion: 'success' }] }] };
+    }
     return original(path);
   };
   const proof = fullBaselineAncestor([{ commit: newest, tree: newestTree }, { commit, tree }], repository, 'main', { query });
   assert.equal(proof.commit, commit); assert.equal(proof.tree, tree);
+  assert.equal(partialReads, 1, 'the history fallback reuses already checked jobs');
   assert.equal(fullBaselineAncestor([], repository, 'main', { query }), null);
+});
+
+test('a verified newest ancestor needs no broad history or unrelated job pages', () => {
+  const calls = [];
+  const query = path => {
+    calls.push(path);
+    if (path.includes('/runs?head_sha=' + commit)) return { workflow_runs: [run()] };
+    if (path.includes('/runs/10/jobs?')) return { total_count: 1, jobs: [job()] };
+    assert.fail(path);
+  };
+  assert.deepEqual(fullBaselineAncestor([{ commit, tree }], repository, 'main', { query }),
+    baselineForCommit(commit, repository, 'main', fixtures()));
+  assert.equal(calls.length, 2);
+  for (const missing of ['workflow_runs', 'artifacts']) {
+    const malformed = path => missing === 'artifacts' && path.includes('/workflows/') ? { workflow_runs: [] } : {};
+    assert.throws(() => fullBaselineAncestor([{ commit, tree }], repository, 'main', { query: malformed }),
+      new RegExp('Missing ' + missing));
+  }
 });
 
 test('recorded baseline is revalidated against its own source and actual tree', () => {
