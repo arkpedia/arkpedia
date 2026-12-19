@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
+import { getEventListeners } from 'node:events';
 import { test } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import { requestReplayPermit } from '../../lib/replays/permit';
 import { replayCloud } from '../../lib/replays/cloud';
 import { createReplayImport } from '../../lib/replays/import';
-import { REPLAY_LOCK } from '../../lib/replays/queue';
+import { REPLAY_LOCK, replayRetrySeconds, waitForReplay } from '../../lib/replays/queue';
 import { ReplayRequestError } from '../../lib/account-import/yostar';
 
 function browserStorage() {
@@ -85,6 +86,28 @@ test('admission failures and delayed grants fail closed, while legacy grant resp
   const stopped=assert.rejects(pending,{name:'AbortError'});
   await setImmediate();assert.equal(waiting,true);assert.equal(posts,1);
   abort.abort();await stopped;
+});
+
+test('replay waits clean up on completion and report the same pause before or during a wait', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const controller = new AbortController();
+  const { signal } = controller;
+  const completed = waitForReplay(100, signal);
+  t.mock.timers.tick(100);
+  await completed;
+  assert.equal(getEventListeners(signal, 'abort').length, 0);
+
+  const paused = { name: 'AbortError', message: 'Paused' };
+  const inFlight = waitForReplay(100, signal);
+  controller.abort('session changed');
+  await assert.rejects(inFlight, paused);
+  await assert.rejects(waitForReplay(100, signal), paused);
+  assert.equal(getEventListeners(signal, 'abort').length, 0);
+});
+
+test('the sync queue honors the cloud retry interval', async t => {
+  t.mock.method(globalThis, 'fetch', async () => Response.json({}, { status: 429, headers: { 'Retry-After': '120' } }));
+  await assert.rejects(replayCloud('owner', 'en:1').manifest(), error => replayRetrySeconds(error) === 120);
 });
 
 test('cloud reads have their own short pacing and pause cancels a pending restore',async t=>{

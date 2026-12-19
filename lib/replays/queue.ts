@@ -1,6 +1,9 @@
 import { ReplayRequestError, type ReplaySession } from '@/lib/account-import/yostar';
 import { decodeReplay, needsReplay, replayHash, validateReplay, ReplayValidationError, type ReplayManifest, type ReplayRecord, type StageMarker } from './model';
 import { ReplayCloudError, type replayCloud } from './cloud';
+import { ensureReplayActive, waitForReplay } from './pause';
+
+export { waitForReplay };
 
 export const REPLAY_LOCK = 'arkpedia-game-import-and-replays';
 export interface ReplayStore { read:(namespace:string)=>Promise<ReplayRecord[]>;save:(record:ReplayRecord)=>Promise<void>;remove:(namespace:string,stageId:string)=>Promise<void> }
@@ -14,13 +17,12 @@ export interface QueueOptions {
   wait?:(ms:number)=>Promise<void>; random?:()=>number; limit?:number;
 }
 export function cooldownKey(namespace:string){return `arkpedia:replay-cooldown:${namespace}`;}
-export async function waitForReplay(ms:number,signal:AbortSignal){
-  if(signal.aborted)throw new DOMException('Paused','AbortError');
-  await new Promise<void>((resolve,reject)=>{const abort=()=>{clearTimeout(timer);reject(new DOMException('Paused','AbortError'));};const timer=setTimeout(()=>{signal.removeEventListener('abort',abort);resolve();},ms);signal.addEventListener('abort',abort,{once:true});});
-}
 export async function syncReplays(options:QueueOptions):Promise<SyncProgress>{
   const {namespace,markers,store,session,cloud,signal,forceStage,progress,check}=options;
-  const ensure=()=>{if(signal.aborted)throw new DOMException('Paused','AbortError');check();};
+  const ensure = () => {
+    ensureReplayActive(signal);
+    check();
+  };
   ensure();
   const local=new Map((await store.read(namespace)).map(r=>[r.stageId,r]));
   const remote=new Map<string,ReplayManifest>();
