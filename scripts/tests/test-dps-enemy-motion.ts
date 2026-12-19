@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { enemyTargets } from '../../lib/dps/enemyTargets';
-import { withEnemyMotion } from '../../lib/dps/enemyMotion';
+import { selectableEnemies, withEnemyMotion } from '../../lib/dps/enemyMotion';
 
 test('DPS enemy presets preserve explicit motion values and inherit each omitted field from level zero', () => {
   const enemies = new Map(enemyTargets().map(enemy => [enemy.id, enemy.levels]));
@@ -38,4 +38,24 @@ test('older page snapshots inherit only missing combat fields by enemy and level
   assert.equal(patriot.stunImmune, false);
   assert.equal(await withEnemyMotion(enriched, load), enriched);
   assert.equal(reads, 1);
+});
+
+test('legacy enemy stubs stay intact and only usable levels require the shipped table', async () => {
+  type Presets = Parameters<typeof withEnemyMotion>[0];
+  const legacy = [{ id: 'published-enemy' }, { id: 'stub', levels: {} }, { id: 'empty', levels: [null, {}] }] as unknown as Presets;
+  assert.equal(await withEnemyMotion(legacy, async () => assert.fail('No level to enrich')), legacy);
+  const mixed = [...legacy, { id: 'known', levels: [null, { level: 0, moveSpeed: 0 }] }] as unknown as Presets;
+  const fresh = [...legacy, { id: 'known', levels: [null, { level: 0, moveSpeed: 1, stunImmune: false }] }] as unknown as Presets;
+  const result = await withEnemyMotion(mixed, async () => fresh);
+  assert.deepEqual(result.slice(0, legacy.length), legacy);
+  assert.deepEqual(result.at(-1)?.levels, [null, { level: 0, moveSpeed: 0, stunImmune: false }]);
+});
+
+test('the enemy picker skips unreadable presets and retains the usable levels of mixed snapshots', () => {
+  const valid = { level: 1, tier: 'Elite', def: 0, res: 0 };
+  const enemy = { id: 'known', name: 'Known', code: null, levels: [null, {}, valid] };
+  const source = [{ id: 'published-enemy' }, { id: 'empty', levels: [] }, null, enemy];
+  const choices = selectableEnemies(source as unknown as Parameters<typeof selectableEnemies>[0]);
+  assert.deepEqual(choices, [{ ...enemy, levels: [valid] }]);
+  assert.equal(enemy.levels.length, 3);
 });
