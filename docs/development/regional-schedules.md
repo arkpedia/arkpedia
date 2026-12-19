@@ -50,6 +50,16 @@ and expiring planner links. A live banner may close before its event.
 `scripts/tests/test-schedule-view.ts` covers these boundaries, legacy rows,
 pagination and empty states.
 
+The content export keeps the complete Schedule catalogue. At request time,
+`scheduleBannerSelection` keeps banners named by calendar entries or planner
+links, explicitly linked banners, and every featured or limited candidate for
+`getBannerForEvent`. A pair on the same day can make a match ambiguous.
+Apply the same names to every server, including local-only windows. Never
+select by the current server or today's dates. The outfit dialog retains its
+release text, Fashion Review dates, translation IDs and artwork. Gallery
+search aliases, regional release timestamps and series logos stay out of the
+Schedule response. See `scripts/tests/test-schedule-page-data.ts`.
+
 ## Calendar subscriptions
 
 The Schedule toolbar’s **Sync calendar / .ics** dialog offers a subscribable URL and a

@@ -30,6 +30,7 @@ import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { releaseMarker } from '@/lib/operators/operatorAvailability';
 import { getAllSkins } from '@/lib/skins/skins';
 import { getSkinsForEvent } from '@/lib/schedule/scheduleSkinMatch';
+import { scheduleBannerSelection, scheduleSkin } from '@/lib/schedule/schedulePageData';
 import { getEventMaterials } from '@/lib/schedule/eventMaterials';
 import { confirmedGlobalRange, getBannerForEvent } from '@/lib/gacha/headhuntingBanners';
 import { waitsForGlobal, globalBannerPreview } from '@/lib/gacha/bannerSchedule';
@@ -846,7 +847,15 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/sc
     props: { events, operators: trimmedOperators, skins: await withSkinArtwork(getAllSkins()), eventScenes: scheduleEventScenes(events), eventRows, pullBanners },
   };
 }, {
-  finalize: async (props) => withLightRegionalTable(pruneScheduleProps(fillMissingModeLaunches({ ...props, eventScenes: props.eventScenes ?? scheduleEventScenes(props.events), skins: await withSkinArtwork(props.skins) }))),
+  finalize: async (props) => {
+    const ready = fillMissingModeLaunches({
+      ...props,
+      eventScenes: props.eventScenes ?? scheduleEventScenes(props.events),
+      skins: (await withSkinArtwork(props.skins)).map(scheduleSkin),
+    });
+    const { props: page, banners } = scheduleBannerSelection(pruneScheduleProps(ready));
+    return withLightRegionalTable(page, { banners });
+  },
 
   tables: {
     event_colors: async () => (await import('@/data/event_colors.json')).default,
