@@ -1,5 +1,5 @@
 import data from '../../config/dps-base-talents.json';
-import type { Build } from './calculator';
+import type { Build } from './build';
 import type { Gear } from './moduleData';
 import { say, type ModelText } from './strings';
 

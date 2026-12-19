@@ -1,7 +1,8 @@
 import { applyBaseTalent, talentOptions } from './baseTalents';
 import { additionalTalent, talentCondition } from './moduleTalents';
 import { moduleData, type Gear } from './moduleData';
-import type { Build, Target } from './calculator';
+import type { Build } from './build';
+import type { Target } from './mitigation';
 import { say, type ModelText } from './strings';
 
 export { moduleCode, moduleData } from './moduleData';

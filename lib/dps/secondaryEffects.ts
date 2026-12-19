@@ -1,6 +1,6 @@
 import { firstArrow } from './contactSchedules';
 import { bonusAmmo, talentOptions } from './baseTalents';
-import type { Build } from './calculator';
+import type { Build } from './build';
 import { mitigate, resist, type Target } from './mitigation';
 import { sideAttack, typewriter } from './sidePackets';
 import { tokenStats } from './archiveTokens';

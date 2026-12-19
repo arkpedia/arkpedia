@@ -1,6 +1,6 @@
 import type { talentText } from './moduleText';
 import { solobladeHp, usesSolobladeHp } from './branchDamage';
-import type { Build } from './calculator';
+import type { Build } from './build';
 import type { Gear } from './moduleData';
 import { say, type ModelText } from './strings';
 

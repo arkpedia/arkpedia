@@ -1,5 +1,7 @@
 import { tokenStats } from './archiveTokens';
-import { mitigate, summonStats, type Build, type Target } from './calculator';
+import type { Build } from './build';
+import { summonStats } from './buildStats';
+import { mitigate, type Target } from './mitigation';
 import { moduleData } from './moduleData';
 import { frame, framesPerSecond } from './skillCasts';
 import type { Calculation, Ramp } from './timelineRamps';

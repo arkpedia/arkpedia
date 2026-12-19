@@ -1,4 +1,4 @@
-import type { Target } from './calculator';
+import type { Target } from './mitigation';
 import { enemyDefenseForms, type EnemyDefenseForm } from './enemyDefenseForms';
 import { enemyFightPhases, type EnemyFightPhase } from './enemyFightPhases';
 import { readDataTable } from '../content/dataTable';

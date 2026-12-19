@@ -4,7 +4,7 @@ import { moduleData } from './moduleData';
 import { actionTiming, timingFields, type ActionTiming } from './timing';
 import { framesPerSecond } from './skillCasts';
 import { getBaseStats, getTrustBonus } from '../operators/operatorStats';
-import type { Build, Profile } from './calculator';
+import type { Build, Profile } from './build';
 import { say, type ModelText } from './strings';
 
 export interface HealingOutput {

@@ -1,4 +1,4 @@
-import type { Profile } from './calculator';
+import type { Profile } from './build';
 
 /** What an operator's normal attack does, from its class and branch: the calculator's rule. */
 export function basicAttack(op: { class?: string | null; branch?: string | null }): NonNullable<Profile['basicAttack']> {

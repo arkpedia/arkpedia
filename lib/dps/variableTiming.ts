@@ -1,4 +1,4 @@
-import type { Build } from './calculator';
+import type { Build } from './build';
 import { moduleData } from './moduleData';
 import { secondaryTalent } from './secondaryData';
 import { frame, framesPerSecond } from './skillCasts';

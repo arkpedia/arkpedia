@@ -1,5 +1,5 @@
 import { talentOptions } from './baseTalents';
-import type { Build } from './calculator';
+import type { Build } from './build';
 import { mitigate, type Target } from './mitigation';
 import { moduleData } from './moduleData';
 import { secondarySkill } from './secondaryData';

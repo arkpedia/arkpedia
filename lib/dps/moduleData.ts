@@ -1,5 +1,5 @@
 import equipment from '../../config/dps-modules.json';
-import type { Build, Profile } from './calculator';
+import type { Build, Profile } from './build';
 
 type Fields = Record<string, number>;
 type Stage = {

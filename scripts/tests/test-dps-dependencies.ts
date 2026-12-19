@@ -17,8 +17,8 @@ test('DPS runtime dependencies are acyclic, including the calculator and every t
   }
 });
 
-test('target math and equipment lookup can run independently of calculation, module effects and presentation', () => {
-  for (const entry of ['lib/dps/mitigation.ts', 'lib/dps/moduleData.ts']) {
+test('build stats, target math and equipment lookup can run independently of calculation, module effects and presentation', () => {
+  for (const entry of ['lib/dps/build.ts', 'lib/dps/buildStats.ts', 'lib/dps/mitigation.ts', 'lib/dps/moduleData.ts']) {
     assert.equal(pathToTarget(entry, ['lib/dps/calculator.ts', 'lib/dps/modules.ts', 'lib/dps/strings.ts'], { clientOnly: false }), null);
   }
 });

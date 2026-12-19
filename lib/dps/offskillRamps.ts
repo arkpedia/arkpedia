@@ -1,4 +1,4 @@
-import type { Build } from './calculator';
+import type { Build } from './build';
 import { mitigate, type Target } from './mitigation';
 import { droneRamp } from './droneRamps';
 import { moduleData } from './moduleData';

@@ -1,6 +1,6 @@
 import { secondaryEffects } from './secondaryEffects';
 import { secondaryTalent } from './secondaryData';
-import type { Build } from './calculator';
+import type { Build } from './build';
 import { mitigate, resist, type DamageType, type Target } from './mitigation';
 import { say, type ModelKey, type ModelText } from './strings';
 type Values = Record<string, number>;

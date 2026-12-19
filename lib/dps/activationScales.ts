@@ -1,5 +1,5 @@
 import { talentOptions } from './baseTalents';
-import type { Build } from './calculator';
+import type { Build } from './build';
 import { moduleData } from './moduleData';
 import { framesPerSecond } from './skillCasts';
 

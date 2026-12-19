@@ -1,5 +1,5 @@
 import type { ArchivedAction } from './archivedSkills';
-import type { Build } from './calculator';
+import type { Build } from './build';
 
 type Rank = Record<string, number>;
 

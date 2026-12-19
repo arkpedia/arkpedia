@@ -3,7 +3,8 @@ import { attachRecovery, compileHealing } from './archiveHealing';
 import { damageActionForRank } from './damageActions';
 import { revisePartial } from './partialDamage';
 import type { ModelKey } from './strings';
-import type { DamageType, Profile } from './calculator';
+import type { Profile } from './build';
+import type { DamageType } from './mitigation';
 import type { Skill, SkillLevel } from '../operators/operatorTypes';
 
 export type TargetRule = number | 'area' | 'block';

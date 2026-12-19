@@ -1,6 +1,6 @@
-import { resist } from './mitigation';
 import projection from '../../config/dps-secondary.json';
-import type { Build, Target } from './calculator';
+import type { Build } from './build';
+import { resist, type Target } from './mitigation';
 import { moduleData } from './moduleData';
 import { say, type ModelText } from './strings';
 

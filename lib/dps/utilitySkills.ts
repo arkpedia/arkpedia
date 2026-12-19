@@ -1,5 +1,5 @@
 import { isPersonalUtility } from './personalUtility';
-import type { Build } from './calculator';
+import type { Build } from './build';
 import { frame } from './skillCasts';
 import type { Calculation, Ramp } from './timelineRamps';
 

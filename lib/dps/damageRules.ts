@@ -1,6 +1,6 @@
 import { directRanks } from './directRanks';
 import type { ArchivedAction, TargetRule } from './archivedSkills';
-import type { DamageType } from './calculator';
+import type { DamageType } from './mitigation';
 import type { ModelKey } from './strings';
 
 // String coefficients name pinned skill-table blackboard fields. Numbers are

@@ -4,7 +4,7 @@ import { secondarySkill } from './secondaryData';
 import { moduleData } from './moduleData';
 import { aimedRelease, variableRank, variableWindow } from './variableTiming';
 import table from '../../config/dps-timing.json';
-import type { Build } from './calculator';
+import type { Build } from './build';
 import type { HealingOutput } from './healing';
 import { frame, framesPerSecond } from './skillCasts';
 import { say, type ModelText } from './strings';

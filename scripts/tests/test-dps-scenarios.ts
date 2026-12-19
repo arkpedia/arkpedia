@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import archive from '../../config/dps-profiles.json';
-import { calculate, createBuild, initialTarget, normalize, type Build, type Profile } from '../../lib/dps/calculator';
+import { calculate, createBuild, initialTarget, normalize, weaknessType, type Build, type Profile } from '../../lib/dps/calculator';
 import { damagePerActivation } from '../../lib/dps/damageTimeline';
 import { deploymentAllies } from '../../lib/dps/deploymentAllies';
 import { scenarioOptions } from '../../lib/dps/scenarios';
@@ -154,6 +154,8 @@ test('Mr. Nothing averages per-roll rates only when equal odds are explicitly re
 test('an aged bomb repeats after DEF and Weakness compares individual strikes independently of the Arts wave', () => {
   near(result('swire2', 2, { contacts: 1 }).damage, 2 * (865 * 2 - 400));
   const target = { ...initialTarget, def: 0, res: 95 };
+  assert.equal(weaknessType(770 * 2.33, target), 'Physical');
+  assert.equal(weaknessType(770 * 2.33, initialTarget), 'Arts');
   const ch = calculate(build('chen3', 1), target);
   near(ch.components.Physical, 2 * 770 * 2.33);
   const wave = result('chen3', 3);

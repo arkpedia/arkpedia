@@ -1,4 +1,4 @@
-import type { Build } from './calculator';
+import type { Build } from './build';
 import { casterTiming } from './healing';
 import { actionTiming } from './timing';
 import { say, type ModelText } from './strings';

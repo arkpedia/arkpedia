@@ -1,7 +1,7 @@
 import { bonusAmmo, talentOptions } from './baseTalents';
 import { capacity, hunterBasic, hunterCycle } from './branchSchedules';
 import { frame, framesPerSecond } from './skillCasts';
-import type { Build } from './calculator';
+import type { Build } from './build';
 import { mitigate, type Target } from './mitigation';
 import { moduleData } from './moduleData';
 import type { Calculation, Ramp } from './timelineRamps';

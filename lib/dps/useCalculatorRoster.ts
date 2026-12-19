@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useContentUrl } from '@/lib/content/context';
-import type { Profile } from './calculator';
+import type { Profile } from './build';
 import { calculatorRosterVersion, loadDpsCatalogue, mergeCalculatorProfiles, type CalculatorRoster } from './survivalRoster';
 
 export function useCalculatorRoster(reviewed: Profile[], enabled = true) {

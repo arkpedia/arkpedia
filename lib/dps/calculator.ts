@@ -3,12 +3,12 @@ import { utilityKind } from './utilitySkills';
 import { aakChance, averageCinder, nyamuVolley, schwarzHit, uptime } from './randomProcs';
 import { priorContacts, contactWindow } from './contactSchedules';
 import { droneWindow, hunterBasic, hunterCycle, hunterDamage, hunterOpeningAttack } from './branchSchedules';
-import { applyScenario, normalizeScenarios, scenarioLabels } from './scenarios';
+import { applyScenario, scenarioLabels } from './scenarios';
 import { applyBaseTalent } from './baseTalents';
 import { aimSeconds, droneAverage, variableModes } from './variableTiming';
 import { applyModule } from './modules';
 import { moduleData } from './moduleData';
-import { actionTiming, activationOptions, laterRank, timingFields, timingNotes, type ActionTiming } from './timing';
+import { actionTiming, laterRank, timingFields, timingNotes, type ActionTiming } from './timing';
 import { frame } from './skillCasts';
 import { secondaryScale, secondaryInjury, secondarySkill, secondaryTalent } from './secondaryData';
 import { adjustToken, tokenStats } from './archiveTokens';
@@ -16,316 +16,23 @@ import { branchConditions } from './branchDamage';
 import { adjustPartial } from './partialDamage';
 import { elements, lexicalEvolution, sourceAction } from './sources';
 import { sidePackets, typewriter, writerVolley } from './sidePackets';
-import { companionCap, companionPackets } from './companionPackets';
+import { companionPackets } from './companionPackets';
 import { schedulePackets } from './packetTiming';
 import { additionalEffects, archivedEffects, type Effect } from './effects';
 import { healingExtras } from './healingExtras';
 import { healingTalentSpeed, healingAtkBonus, healingForTargets, healingOutput, usesHealingDistance } from './healing';
-import type { SkillReference, TargetRule } from './archivedSkills';
 import { named, rankLabel, say, type ModelKey, type ModelText } from './strings';
-import { getBaseStats, getTrustBonus, type OperatorStats } from '../operators/operatorStats';
+import { profile, selectedModule, type Build } from './build';
+import { boundedCount, normalize, targetLimitsFor, usableCustomDamage } from './buildLimits';
+import { buildStats, summonStats } from './buildStats';
 import { burstThreshold, hitsRequired, mitigate, resist, weaknessType, type DamageType, type Target } from './mitigation';
 
+export { createBuild, profile, selectedModule, type Build, type Profile } from './build';
+export { buildTargetLimit, normalize } from './buildLimits';
+export { summonStats } from './buildStats';
 export { burstThreshold, hitsRequired, initialTarget, mitigate, threshold, weaknessType, type DamageType, type Target } from './mitigation';
 
 type Values = Record<string, number>;
-interface Candidate {
-  elite: number;
-  level: number;
-  potential: number;
-  values: Values;
-}
-export interface Profile {
-  id: string;
-  name: string;
-  region: string;
-  branch: string;
-  rarity: number;
-  subclass?: string;
-  icon?: string;
-  aliases?: string[];
-  basicAttack?: 'Physical' | 'Arts' | 'Healing' | 'None';
-  normalTargets?: TargetRule;
-  skillTiming?: Record<number, 'manual' | 'auto'>;
-  trust: number;
-  buildStats?: OperatorStats;
-  healingTrait?: Values;
-  phases: { maxLevel: number; start: number; end: number; interval: number; block?: number }[];
-  potential: Values[];
-  talents: Candidate[][];
-  skills: {
-    manual: boolean;
-    eventRecovery?: { kind: 'attack' | 'hit'; automatic: boolean; nextAttack?: boolean };
-    token: null | { id: string; name: string; phases: Profile['phases'] };
-    slot: number;
-    name: string;
-    icon?: string;
-    elite: number;
-    ranks: Values[];
-    archive?: SkillReference;
-    useArchiveAction?: true;
-  }[];
-  alternateModule: Profile['module'];
-  thirdModule?: Profile['module'];
-  module: null | {
-    name: string;
-    level: number;
-    statsOnly?: true;
-    importIndex?: number;
-    stages: {
-      stats: Values;
-      tokenStats: Record<string, Values>;
-      trait: Values;
-      talents: Record<string, Candidate[]>;
-    }[];
-  };
-}
-
-export interface Build {
-  position?: number;
-  actors?: number;
-  contacts?: number;
-  activationIndex?: number;
-  healingAtkStacks?: number;
-  shuSquad?: number;
-  shuEnemy?: boolean;
-  includeCaster?: boolean;
-  platformLevel?: number;
-  companions?: number;
-  servantUpgrades?: number;
-  copyForm?: number;
-  copyAtk?: number;
-  copyFrames?: number;
-  copyCount?: number;
-  copySplits?: boolean;
-  copyTheft?: number;
-  highInjury?: boolean;
-  reedContacts?: number;
-  reedCinder?: boolean;
-  titiVigor?: boolean;
-  titiTarget?: 'moving' | 'stationary' | 'asleep';
-  healingAllyMaxHp?: number;
-  enemyCurrentHp?: number;
-  allyDef?: number;
-  casterDeployed?: boolean;
-  character: Profile;
-  id: number;
-  operator: string;
-  elite: number;
-  level: number;
-  potential: number;
-  trust?: number;
-  skill: number;
-  rank: number;
-  stage: number;
-  tenacity: boolean;
-  lastStand: boolean;
-  plotSummon: boolean;
-  trapInRange: boolean;
-  alternateModule: boolean;
-  thirdModule?: boolean;
-  traitActive: boolean;
-  damageCondition?: boolean;
-  spCondition?: boolean;
-  moduleActive?: boolean;
-  moduleTalentActive?: boolean;
-  talentStacks?: number;
-  talentSecondary?: boolean;
-  talentHp?: number;
-  nearbyAllies?: number;
-  variableMode?: number;
-  moduleRoll?: 'hp' | 'atk' | 'speed';
-  meleeAhead?: boolean;
-  belowVigor?: boolean;
-  strikeHp?: number;
-  initialHp?: number;
-  moveSpeed?: number;
-  tileDistance?: number;
-  targetSpacing?: number;
-  weight?: number;
-  sideTile?: boolean;
-  freezeImmune?: boolean;
-  stunImmune?: boolean;
-  noBlock?: boolean;
-  extraBlock?: boolean;
-  mercenaryCharges?: number;
-  externalBurst?: number;
-  burstLocation?: number;
-  dotStacks?: number;
-  gnosisStatus?: 'auto' | 'immune' | 'cold' | 'frozen';
-  control: 'none' | 'one' | 'both';
-  stacked: boolean;
-  penetrationStacks?: number;
-  firstHealingCast?: boolean;
-  healingTargetHasStatus?: boolean;
-  distantHealingTarget?: boolean;
-  abyssalAlly?: boolean;
-  twoAlliesInRange?: boolean;
-  lowCostHealingTarget?: boolean;
-  healingTargetBelowHalf?: boolean;
-  targetCount?: number;
-  customDamage?: {
-    type: DamageType;
-    percent?: number;
-    hits?: number;
-    interval?: number;
-  };
-}
-export function profile(b: Build) {
-  return b.character;
-}
-export function createBuild(p: Profile, id: number): Build {
-  const operator = p.id;
-  const rank = [4, 7, 10][p.phases.length - 1];
-  const recommendedSkill = p.skills.findLast(s => !s.useArchiveAction) ?? p.skills.findLast(s =>
-    s.archive?.actions[Math.min(rank, s.ranks.length) - 1]);
-  return {
-    id,
-    character: p,
-    operator,
-    elite: p.phases.length - 1,
-    level: p.phases.at(-1)!.maxLevel,
-    potential: 1,
-    skill: ['phatm2', 'phatom', 'skadi2', 'haruka', 'agoat2'].includes(operator) ? 2 : (recommendedSkill?.slot ?? 0),
-    rank,
-    stage: ['mlyss', 'ifrit', 'logos', 'ebnhlz', 'thorns', 'vvana'].includes(operator) ? 3 : 0,
-    tenacity: false,
-    lastStand: false,
-    plotSummon: false,
-    trapInRange: false,
-    alternateModule: false,
-    traitActive: false,
-    control: 'none',
-    stacked: true,
-  };
-}
-// A deployed summon inherits the owner's level, but has its own attack
-// keyframes and module stats. The same actor keeps attacking between casts.
-export function summonStats(b: Build, token: NonNullable<Profile['skills'][number]['token']>, speed = 0) {
-  const phase = token.phases[b.elite];
-  // Some modules have no inline tokenStats in the reviewed profile.
-  // The module table also contains the SUM-Y drone stat bonuses.
-  const gear = moduleData(b);
-  const mod = selectedModule(b)?.stages[b.stage - 1]?.tokenStats[token.id] ?? gear?.tokenStats?.[token.id];
-  const passive = b.operator === 'lasher' ? gear?.talents[0]?.attack_speed ?? 0 : 0;
-  const atk = Math.round(phase.start + (phase.end - phase.start) * (b.level - 1) / Math.max(1, phase.maxLevel - 1));
-  const frames = Math.round(3000 * phase.interval / (100 + speed + passive + (mod?.attack_speed ?? 0)));
-  return { atk: atk + (mod?.atk ?? 0), interval: Math.max(1, frames) / 30 };
-}
-export function selectedModule(b: Build) {
-  if (b.thirdModule) return b.character.thirdModule;
-  return (b.alternateModule && b.character.alternateModule) || b.character.module;
-}
-export function normalize(b: Build): Build {
-  const p = profile(b);
-  const level = Math.min(p.phases[b.elite].maxLevel, Math.max(1, Math.round(b.level)));
-  const sk = p.skills.find((s) => s.slot === b.skill && s.elite <= b.elite);
-  const next = {
-    ...b,
-    level,
-    skill: sk?.slot ?? 0,
-    rank: Math.min(b.rank, [4, 7, 10][b.elite], sk?.ranks.length ?? 10),
-    stage: b.elite === 2 && level >= (selectedModule(b)?.level ?? Infinity) ? b.stage : 0,
-  };
-  if (b.operator === 'siege2') next.nearbyAllies = Number.isFinite(b.nearbyAllies)
-    ? Math.min(8, Math.max(0, Math.floor(b.nearbyAllies!))) : 0;
-  if (b.enemyCurrentHp !== undefined) next.enemyCurrentHp = Number.isFinite(b.enemyCurrentHp)
-    ? Math.max(1, Math.min(9999999, Math.round(b.enemyCurrentHp))) : undefined;
-  normalizeScenarios(next);
-  if (next.companions !== undefined) {
-    const cap = companionCap(next);
-    next.companions = cap && Number.isFinite(next.companions) ? Math.max(0, Math.min(cap, Math.floor(next.companions))) : undefined;
-  }
-  if (b.operator === 'mlyss') {
-    if (next.skill < 2 || !Number.isInteger(next.copyForm) || !next.copyForm || next.copyForm < 0 || next.copyForm > 4)
-      next.copyForm = undefined;
-    if (!next.copyForm) {
-      next.copyAtk = undefined;
-      next.copyFrames = undefined;
-    } else {
-      if (next.copyAtk !== undefined) next.copyAtk = boundedCount(next.copyAtk, 9999);
-      if (next.copyFrames !== undefined) next.copyFrames = boundedCount(next.copyFrames, 600);
-    }
-    if (!next.copyForm || next.copyForm > 2) next.copyTheft = undefined;
-    if ((next.copyForm ?? 0) < 3 || next.skill !== 2 || (next.copyCount ?? 1) >= 5) next.copySplits = undefined;
-    if ((next.copyForm ?? 0) < 3) next.copyCount = undefined;
-    else if (next.copyCount !== undefined) next.copyCount = boundedCount(next.copyCount, 5);
-  }
-  if (next.variableMode !== undefined) {
-    const modes = variableModes(next);
-    if (!modes || !Number.isInteger(next.variableMode) || !modes[next.variableMode]) next.variableMode = undefined;
-  }
-  if (next.activationIndex !== undefined) {
-    const options = activationOptions(next);
-    next.activationIndex = options && Number.isFinite(next.activationIndex)
-      ? Math.max(0, Math.min(options.length - 1, Math.round(next.activationIndex))) : undefined;
-  }
-  if (next.initialHp !== undefined) next.initialHp = Number.isFinite(next.initialHp)
-    ? Math.max(1, Math.min(100, Math.round(next.initialHp))) : undefined;
-  if (next.allyDef !== undefined) next.allyDef = Number.isFinite(next.allyDef)
-    ? Math.max(0, Math.min(9999, Math.round(next.allyDef))) : 0;
-  if (next.targetCount !== undefined) next.targetCount = boundedCount(next.targetCount, limits(next).maximum);
-  return next;
-}
-
-const reviewedTargets: Record<string, TargetRule | 'rank'> = {
-  'blaze2:3': 'area', 'clemnt:3': 'rank',
-  'ling:2': 2, 'ling:3': 'area', 'mgllan:2': 'area', 'mgllan:3': 'area', 'otter:2': 'area',
-  'chen:2': 'rank', 'logos:3': 'rank', 'caledo:1': 'block', 'caledo:2': 'block',
-  'ifrit:1': 'area', 'skadi2:3': 'area', 'hsgma2:3': 'rank',
-  'doroth:2': 'area', 'doroth:3': 'area', 'warmy:2': 2, 'qiubai:3': 3,
-};
-const rankTargets = (rank: Values) => rank.max_target ?? rank['attack@max_target'];
-const areaLimit = 100;
-const maxForRule = (rule: TargetRule | undefined, block: number) => rule === 'area' ? areaLimit : rule === 'block' ? block : rule ?? 1;
-const boundedCount = (value = 1, maximum: number) =>
-  Number.isFinite(value) ? Math.max(1, Math.min(maximum, Math.floor(value))) : 1;
-
-function limits(b: Build) {
-  const skill = b.character.skills.find(s => s.slot === b.skill);
-  const action = skill?.archive?.actions[b.rank - 1];
-  const rank = skill?.ranks[b.rank - 1] ?? {};
-  const block = Math.max(1, (b.character.phases[b.elite].block ?? 1) + (rank.block ?? 0)
-    + (selectedModule(b)?.stages[b.stage - 1]?.stats.block_cnt ?? 0));
-  const branch = b.character.subclass ?? b.character.branch;
-  const normal = branch === 'Chain Caster' ? (b.elite === 2 ? 4 : 3)
-    : ['Flinger', 'Ambusher', 'Phalanx Caster'].includes(branch) ? 'area'
-    : branch === 'Push Stroker' ? 'block' : b.character.normalTargets;
-  const reviewed = reviewedTargets[b.operator + ':' + b.skill];
-  const boundArea = b.operator === 'indigo' && b.skill === 2 && b.damageCondition;
-  const rule = (b.operator === 'orchd2' && b.skill === 3 || b.operator === 'sntlla' && b.skill === 2) ? 'area'
-    : b.operator === 'nightm' && b.skill === 2 ? [3,3,3,3,3,3,3,4,4,5][b.rank - 1]
-    : b.operator === 'archet' && b.skill === 2 ? rank.hits
-    : b.operator === 'oblvns' && b.skill === 2 && b.contacts ? 1
-    : b.operator === 'halo' && skill ? (b.skill === 1 || b.elite === 2 ? 4 : 3)
-    : b.operator === 'flamtl' && b.skill === 3 && b.moduleTalentActive ? 'block'
-    : b.operator === 'takila' && b.skill === 2 && b.activationIndex ? timingFields(b)('chargedTargets')
-    : b.operator === 'slbell' && b.skill === 2 && b.elite === 2 ? 2
-    : boundArea ? 'area' : !skill || utilityKind(b) ? normal : skill.useArchiveAction
-    ? action?.targets ?? (action?.kind === 'attack' || action?.nextAttack ? normal : undefined)
-    : reviewed === 'rank' ? rankTargets(rank) : reviewed ?? (b.operator === 'ulpia' && b.skill === 3 ? normal : undefined);
-  const custom = skill?.useArchiveAction && !action && usableCustomDamage(b);
-  const upgradedTargets = b.operator === 'slbell' && b.skill === 1
-    ? moduleData(b)?.talents[1]?.['attack@max_target'] ?? 1 : 1;
-  const hit = Math.max(1, upgradedTargets, maxForRule(custom ? 'area' : rule, block));
-  // Area hits at activation or expiry can reach more enemies than the
-  // intervening strikes. Gnosis requires an explicitly pre-Frozen group.
-  const opening = ['ulpia:3', 'amiya3:2', 'texas2:2', 'texas2:3', 'qiubai:2'].includes(b.operator + ':' + b.skill)
-    || b.operator === 'gnosis' && b.skill === 3 && b.gnosisStatus === 'frozen' ? areaLimit : 1;
-  const ramp = b.operator === 'closur' && b.skill === 3 ? 1 + secondarySkill(b).max_trigger_cnt : 1;
-  return { hit, opening, maximum: Math.max(hit, opening, ramp),
-    assumptionLimit: !!custom || rule === 'area' || opening === areaLimit, clustered: !!action?.cluster };
-}
-
-export function buildTargetLimit(build: Build) {
-  return limits(normalize(build));
-}
-
-function usableCustomDamage(build: Build) {
-  const source = build.customDamage;
-  if (!source || source.percent === undefined || !Number.isFinite(source.percent) || source.percent <= 0) return undefined;
-  return { ...source, percent: source.percent };
-}
 
 /** A build at a glance, in pieces the page joins with ` · `. */
 export function buildLabel(b: Build): ModelText[] {
@@ -425,34 +132,9 @@ function calculateSource(build: Build, t: Target, priorBursts: number) {
   // Charge γ grants DP without changing Saga's attack or applying a
   // damage packet. Keep normal attacks eligible in all comparison views.
   const basicOnly = build.operator === 'saga' && build.skill === 1 && !usableCustomDamage(build);
-  const b = normalize(basicOnly ? { ...build, skill: 0 } : build),
-    p = profile(b),
-    phase = p.phases[b.elite];
-  const mod = selectedModule(b)?.stages[b.stage - 1];
-  const potential = p.potential.slice(0, b.potential - 1);
-  const potStat = (key: string) => potential.reduce((sum, x) => sum + (x[key] ?? 0), 0);
-  const archivedPhase = p.buildStats?.phases[b.elite];
-  const trust = Math.min(100, b.trust ?? 100);
-  const base =
-    (archivedPhase ? getBaseStats(archivedPhase, b.level).atk
-      : Math.round(phase.start + ((phase.end - phase.start) * (b.level - 1)) / Math.max(1, phase.maxLevel - 1))) +
-    (p.buildStats ? getTrustBonus(p.buildStats, trust).atk : Math.round(p.trust * Math.floor(trust / 2) / 50)) +
-    potStat('ATK') +
-    (mod?.stats.atk ?? 0);
-  function talent(index: number): Values {
-    const upgraded = mod?.talents[index];
-    const candidates = upgraded?.length ? upgraded : (p.talents[index] ?? []);
-    return (
-      candidates
-        .filter(
-          (c) =>
-            (c.elite < b.elite || (c.elite === b.elite && c.level <= b.level)) && c.potential <= b.potential,
-        )
-        .at(-1)?.values ?? {}
-    );
-  }
-  const first = talent(0),
-    second = talent(1);
+  const b = normalize(basicOnly ? { ...build, skill: 0 } : build);
+  const p = profile(b);
+  const { phase, mod, base, defense, baseSpeed, first, second } = buildStats(b);
   const selected = p.skills.find((s) => s.slot === b.skill);
   const archived = selected?.useArchiveAction ? selected.archive?.actions[b.rank - 1] : undefined;
   const firewhistle = p.id === 'firwhl' && b.skill === 2 && b.contacts;
@@ -467,7 +149,7 @@ function calculateSource(build: Build, t: Target, priorBursts: number) {
   const available = !noAttack && !unknownRate && (!selected?.useArchiveAction || !!archiveAction || !!custom);
   const extraNotes: ModelText[] = [];
   const original = available && !custom ? selected?.ranks[b.rank - 1] ?? {} : {};
-  const targetLimits = limits(b);
+  const targetLimits = targetLimitsFor(b);
   const targetCount = boundedCount(b.targetCount, targetLimits.hit);
   const openingTargets = boundedCount(b.targetCount, targetLimits.opening);
   const skill: Values = archiveAction ? adjustPartial(b, t, laterRank(b, original), extraNotes)
@@ -535,7 +217,7 @@ function calculateSource(build: Build, t: Target, priorBursts: number) {
   if (p.id === 'phatom' && b.skill === 2) buff += (skill.times - 1) * skill.atk;
   if (p.id === 'phatom' && b.traitActive) buff += mod?.trait.atk ?? 0;
   if (p.id === 'angel' || p.id === 'threye' || p.id === 'chen') buff += second.atk ?? 0;
-  let speed = 100 + potStat('ATTACK_SPEED') + (mod?.stats.attack_speed ?? 0) + (skill.attack_speed ?? 0);
+  let speed = baseSpeed + (skill.attack_speed ?? 0);
   speed += healingTalentSpeed(b);
   if (p.id === 'agoat2' && b.traitActive) speed += mod?.trait.attack_speed ?? 0;
   if (p.id === 'monstr' && (!b.skill || b.skill === 2)) {
@@ -747,10 +429,7 @@ function calculateSource(build: Build, t: Target, priorBursts: number) {
     const bombs = skill.bombs ? Math.min(skill.bombs, targetCount) : 1;
     if (archiveAction.kind !== 'attack' || p.basicAttack !== 'None' || ['Liberator', 'Phalanx Caster'].includes(branch) || actor) {
       const multiplier = scale * rangeScale * secondaryScale(b, interval);
-      if (skill.defense_buff && archivedPhase && p.buildStats) {
-        sourceAtk = (getBaseStats(archivedPhase, b.level).def + getTrustBonus(p.buildStats, trust).def +
-          potStat('DEF') + (mod?.stats.def ?? 0)) * (1 + skill.defense_buff);
-      }
+      if (skill.defense_buff && defense !== undefined) sourceAtk = defense * (1 + skill.defense_buff);
       const beforeDefense = skill.flat ?? sourceAtk * multiplier;
       if (skill.weakness) type = weaknessType(beforeDefense, damageTarget);
       const roll = (raw: number, target: Target) => Math.max(raw * (skill.floor_scale ?? 0), mitigate(raw, type, target));
@@ -1048,7 +727,7 @@ function calculateSource(build: Build, t: Target, priorBursts: number) {
           * (t.tier === 'Grunt' ? 1 : (mod?.trait.ep_damage_scale ?? 1)), t.injuryRes)
         : 0;
   }
-  const ownerSpeed = 100 + potStat('ATTACK_SPEED') + (mod?.stats.attack_speed ?? 0) + (skill.owner_speed ?? 0);
+  const ownerSpeed = baseSpeed + (skill.owner_speed ?? 0);
   const ownerInterval = actor ? Math.round(phase.interval * 3000 / ownerSpeed) / 30 : interval;
   if (skill.dodge_bonus) skill.opening_damage = mitigate(base * skill.dodge_bonus, 'Arts', effectTarget);
   if (p.id === 'reed2' && b.skill === 2 && skill.hits)

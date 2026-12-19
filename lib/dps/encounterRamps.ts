@@ -1,4 +1,4 @@
-import type { Build } from './calculator';
+import type { Build } from './build';
 import { burstThreshold, mitigate, resist, type Target } from './mitigation';
 import { moduleData } from './moduleData';
 import { frame, framesPerSecond as fps } from './skillCasts';
