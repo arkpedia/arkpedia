@@ -1,6 +1,7 @@
 import { firstArrow } from './contactSchedules';
 import { bonusAmmo, talentOptions } from './baseTalents';
-import { mitigate, type Build, type Target } from './calculator';
+import type { Build } from './calculator';
+import { mitigate, resist, type Target } from './mitigation';
 import { sideAttack, typewriter } from './sidePackets';
 import { tokenStats } from './archiveTokens';
 import type { Effect } from './effects';
@@ -22,7 +23,7 @@ export function secondaryEffects(b: Build, base: number, atk: number, s: Values,
   function event(name: EventName, type: Effect['type'], raw: number, params?: Values, target = effective,
     activation?: Effect['activation'], final = 1) {
     if (!(raw > 0)) return; // absent talent, locked promotion, or zero DEF
-    const amount = type === 'Injury' ? raw * Math.max(.05, 1 - target.injuryRes / 100) : mitigate(raw, type, target) * final;
+    const amount = type === 'Injury' ? resist(raw, target.injuryRes) : mitigate(raw, type, target) * final;
     rows.push({ label: say(`extra.event.${name}`), type, amount, condition: say(`extra.when.${name}`, params),
       ...(activation && { activation }) });
   }

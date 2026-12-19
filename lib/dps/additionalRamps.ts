@@ -1,6 +1,7 @@
 import { magazine } from './ammoRamps';
 import { talentOptions } from './baseTalents';
-import { mitigate, type Build, type Target } from './calculator';
+import type { Build } from './calculator';
+import { mitigate, type Target } from './mitigation';
 import { moduleData } from './modules';
 import { frame, framesPerSecond } from './skillCasts';
 import type { Ramp, Calculation } from './timelineRamps';

@@ -1,4 +1,5 @@
-import { mitigate, type Build, type Target } from './calculator';
+import type { Build } from './calculator';
+import { mitigate, type Target } from './mitigation';
 import type { Effect } from './effects';
 import { moduleData } from './modules';
 import { sideAttack } from './sidePackets';

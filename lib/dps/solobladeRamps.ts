@@ -1,4 +1,5 @@
-import { mitigate, type Build, type Target } from './calculator';
+import type { Build } from './calculator';
+import { mitigate, type Target } from './mitigation';
 import { selfHp } from './healing';
 import { moduleData } from './modules';
 import { frame, framesPerSecond } from './skillCasts';

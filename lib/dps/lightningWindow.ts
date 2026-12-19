@@ -1,4 +1,4 @@
-import { mitigate, type Target } from './calculator';
+import { mitigate, type Target } from './mitigation';
 import type { ActionTiming } from './timing';
 
 // https://prts.wiki/w/司霆惊蛰. Model fresh tiles enrolled at frame zero,

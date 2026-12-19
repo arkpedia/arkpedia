@@ -1,4 +1,5 @@
-import { mitigate, type Build, type Target } from './calculator';
+import type { Build } from './calculator';
+import { mitigate, type Target } from './mitigation';
 import { lightningProfile } from './lightningWindow';
 import { moduleData } from './modules';
 import { secondarySkill, secondaryTalent } from './secondaryData';

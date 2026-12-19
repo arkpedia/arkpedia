@@ -1,4 +1,4 @@
-import { mitigate, type DamageType, type Target } from './calculator';
+import { mitigate, resist, type DamageType, type Target } from './mitigation';
 import { say, type ModelText } from './strings';
 type Values = Record<string, number>;
 export type DamageUnit = 'attack' | 'volley' | 'tick' | 'pulse' | 'wave' | 'cast'
@@ -448,7 +448,7 @@ export function sourceAction({
     ? null
     : {
         parts,
-        injury: locked ? 0 : rawInjury * injuryAmp * Math.max(0.05, 1 - t.injuryRes / 100),
+        injury: locked ? 0 : resist(rawInjury * injuryAmp, t.injuryRes),
         cadence,
         strikes,
         ...(volley && { volley }),

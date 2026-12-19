@@ -23,6 +23,9 @@ import { healingTalentSpeed, healingAtkBonus, healingForTargets, healingOutput, 
 import type { SkillReference, TargetRule } from './archivedSkills';
 import { named, rankLabel, say, type ModelKey, type ModelText } from './strings';
 import { getBaseStats, getTrustBonus, type OperatorStats } from '../operators/operatorStats';
+import { burstThreshold, hitsRequired, mitigate, resist, weaknessType, type DamageType, type Target } from './mitigation';
+
+export { burstThreshold, hitsRequired, initialTarget, mitigate, threshold, weaknessType, type DamageType, type Target } from './mitigation';
 
 type Values = Record<string, number>;
 interface Candidate {
@@ -167,27 +170,6 @@ export interface Build {
     interval?: number;
   };
 }
-export interface Target {
-  def: number;
-  res: number;
-  elementalRes: number;
-  injuryRes: number;
-  thresholdOverride?: number;
-  moveSpeed?: number;
-  massLevel?: number;
-  frozenImmune?: boolean;
-  stunImmune?: boolean;
-  tier: 'Grunt' | 'Elite' | 'Boss';
-  burst: string;
-}
-export const initialTarget: Target = {
-  def: 400,
-  res: 20,
-  elementalRes: 0,
-  injuryRes: 0,
-  tier: 'Boss',
-  burst: 'None',
-};
 export function profile(b: Build) {
   return b.character;
 }
@@ -412,34 +394,6 @@ function otherConditions(b: Build): ModelText[] {
       return branchConditions(b);
   }
 }
-export type DamageType = 'Physical' | 'Arts' | 'True' | 'Elemental';
-function resist(amount: number, resistance: number) {
-  return amount * Math.max(0.05, 1 - resistance / 100);
-}
-// https://prts.wiki/w/赤刃明霄陈 — choose per packet, after penetration,
-// before final damage bonuses. The original Arts type wins ties.
-export function weaknessType(raw: number, target: Target) {
-  return mitigate(raw, 'Physical', target) > mitigate(raw, 'Arts', target) + 1e-9 ? 'Physical' : 'Arts';
-}
-
-export function mitigate(amount: number, type: DamageType, target: Target) {
-  switch (type) {
-    case 'Physical':
-      return Math.max(amount * 0.05, amount - target.def);
-    case 'Arts':
-      return resist(amount, target.res);
-    case 'Elemental':
-      return resist(amount, target.elementalRes);
-    case 'True':
-      return amount;
-  }
-}
-export const threshold = (tier: Target['tier']) => (tier === 'Boss' ? 2000 : 1000);
-export function burstThreshold(target: Target) {
-  return target.thresholdOverride ?? threshold(target.tier);
-}
-export const hitsRequired = (gauge: number, amount: number) =>
-  amount > 0 ? Math.ceil(gauge / amount - 1e-10) : null;
 // Dedicated profiles bypass archive timing. Count the initial magazine
 // only. A selected Burn state does not imply a new burst or ammo refund.
 // Clementia's S3 ammunition is triggered by bursts, not normal attacks.
@@ -1089,11 +1043,8 @@ function calculateSource(build: Build, t: Target, priorBursts: number) {
   if (p.id === 'cello' && (b.skill === 1 || b.skill === 2)) {
     periodic =
       t.burst === 'None'
-        ? atk *
-          (first.ep_damage_ratio ?? 0) *
-          (second.ep_damage_scale ?? 1) *
-          (t.tier === 'Grunt' ? 1 : (mod?.trait.ep_damage_scale ?? 1)) *
-          Math.max(0.05, 1 - t.injuryRes / 100)
+        ? resist(atk * (first.ep_damage_ratio ?? 0) * (second.ep_damage_scale ?? 1)
+          * (t.tier === 'Grunt' ? 1 : (mod?.trait.ep_damage_scale ?? 1)), t.injuryRes)
         : 0;
   }
   const ownerSpeed = 100 + potStat('ATTACK_SPEED') + (mod?.stats.attack_speed ?? 0) + (skill.owner_speed ?? 0);
