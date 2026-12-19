@@ -10,6 +10,7 @@ function queryRouter(pathname: string) {
     assert.deepEqual(options, { shallow: true, scroll: false });
     assert.ok(typeof href === 'object');
     assert.equal(href.pathname, pathname);
+    assert.equal(href.hash, undefined);
     changes.push(href.query);
     return false; // A superseded replace may resolve false despite the next route rendering.
   };
@@ -18,6 +19,14 @@ function queryRouter(pathname: string) {
   });
   return { at, changes };
 }
+
+test('without a live browser fragment a stale router address cannot restore a handover', () => {
+  const writes = createQueryWrites();
+  const { at, changes } = queryRouter('/music');
+  const library = at({ view: 'library' });
+  writes.submit({ ...library, asPath: library.asPath + '#music-handover=consumed' }, new Map([['q', 'song']]));
+  assert.deepEqual(changes, [{ view: 'library', q: 'song' }]);
+});
 
 test('a link with a stale query keeps unacknowledged changes once, including a reset', () => {
   for (const [before, after] of [['', 'probe'], ['before', '']]) {

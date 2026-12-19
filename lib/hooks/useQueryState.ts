@@ -72,7 +72,9 @@ export function createQueryWrites() {
     };
     // Other filters due during the merge still need these keys. Once this
     // single correction finishes, never carry it into a later navigation.
-    const result = router.replace({ pathname: router.pathname, query }, undefined, { shallow: true, scroll: false });
+    // asPath can still contain a handover fragment already removed via replaceState.
+    const hash = typeof window === 'undefined' ? '' : window.location.hash;
+    const result = router.replace({ pathname: router.pathname, query, ...(hash ? { hash } : {}) }, undefined, { shallow: true, scroll: false });
     void Promise.resolve(result).then(merged ? retire : undefined, retire);
   }
   return {

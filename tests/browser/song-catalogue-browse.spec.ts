@@ -113,7 +113,7 @@ test('catalogue failure can retry without replacing the queue or stopping playba
 test('opening Queue during the Library URL write keeps the search through close and reload', async ({ page }) => {
   await stubYouTube(page);
   await page.clock.install();
-  await page.goto('/music?view=library');
+  await page.goto('/music?view=library#songs');
   await expect(catalogueRows(page).first()).toBeVisible();
   const search = page.getByRole('searchbox', { name: 'Search all songs', exact: true });
   const term = 'library-only';
@@ -136,9 +136,9 @@ test('opening Queue during the Library URL write keeps the search through close 
   await page.clock.resume();
   const panel = page.getByRole('dialog', { name: 'Playback queue', exact: true });
   await expect(panel).toBeVisible();
-  await expect(page).toHaveURL(url => url.searchParams.get('panel') === 'queue' && url.searchParams.get('q') === term);
+  await expect(page).toHaveURL(url => url.searchParams.get('panel') === 'queue' && url.searchParams.get('q') === term && url.hash === '#songs');
   await panel.getByRole('link', { name: 'Close queue', exact: true }).click();
-  await expect(page).toHaveURL(url => !url.searchParams.has('panel') && url.searchParams.get('q') === term);
+  await expect(page).toHaveURL(url => !url.searchParams.has('panel') && url.searchParams.get('q') === term && url.hash === '#songs');
   await page.reload();
   await expect(search).toHaveValue(term);
 });
