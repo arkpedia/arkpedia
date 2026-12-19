@@ -1,10 +1,13 @@
-import { Fragment, useCallback, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { Fragment, useCallback, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import NumberInput from '@/components/ui/NumberInput';
+import { ChevronGlyph } from '@/components/ui/StyledSelect';
+import { useHeldPlace } from '@/lib/ui/useHeldPlace';
+import { useHeightFloor } from '@/components/ui/useHeightFloor';
 import ActionPopover from '@/components/ui/ActionPopover';
 import XButton from '@/components/ui/XButton';
 import Image from '@/components/content/ContentImage';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
-import ComparisonPlot, { activeWindow, color, fmt, Pick, procCaption } from '@/components/dps/ComparisonPlot';
+import ComparisonPlot, { type ChartView, activeWindow, color, fmt, Pick, procCaption } from '@/components/dps/ComparisonPlot';
 import {
   calculate,
   createBuild as buildFromProfile,
@@ -17,14 +20,12 @@ import {
   threshold,
   burstThreshold,
 } from '@/lib/dps/calculator';
+import { damageTimeline } from '@/lib/dps/damageTimeline';
 import { firstBurst, fallout } from '@/lib/dps/breakpoints';
 import { healingMeasures } from '@/lib/dps/healing';
 import OperatorShortcuts from '@/components/operators/OperatorShortcuts';
 import BuildSearch, { operatorChoice } from '@/components/dps/BuildSearch';
 import BuildEditor, { CombatConditions, CustomSkillDamage, DamageSource, TargetsHit } from '@/components/dps/BuildEditor';
-import SurvivalWorkspace from '@/components/dps/SurvivalWorkspace';
-import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
-import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import type { EnemyPreset, EnemyLevel } from '@/lib/dps/enemyTargets';
 import { useCalculatorRoster } from '@/lib/dps/useCalculatorRoster';
 import { deploymentSequence } from '@/lib/dps/deployment';
@@ -37,6 +38,19 @@ import { useRecordEditorialText } from '@/lib/i18n/useRecordEditorialText';
 import css from '@/components/dps/Dps.module.css';
 
 const range = (min: number, max: number) => Array.from({ length: max - min + 1 }, (_, i) => min + i);
+function BreakdownPanel({ fixed, children }: { fixed: boolean; children: ReactNode }) {
+  const { t } = useDpsWords();
+  return <section className={css.panel}>
+    {fixed ? <details>
+      <summary>{t('breakdown.title')} · {t('breakdown.fixed')}</summary>
+      {children}
+    </details> : <>
+      <h2 className="section-title">{t('breakdown.title')}</h2>
+      {children}
+    </>}
+  </section>;
+}
+
 function BuildDetails({ b, target }: { b: Build; target: Target }) {
   const { t, word } = useDpsWords();
   const r = calculate(b, target),
@@ -399,34 +413,15 @@ export interface CalculatorProps {
   enemies?: EnemyPreset[];
 }
 
-const modes = ['comparison', 'survival'] as const;
-const modeId = 'calculator-mode';
-
 export default function CalculatorWorkspace(props: CalculatorProps) {
   const { t } = useDpsWords();
-  const [mode, setMode] = useState<(typeof modes)[number]>('comparison');
-  const [visitedSurvival, setVisitedSurvival] = useState(false);
-  const hold = useSwitchHold(modeId);
   const { roster, profiles, error: rosterError, retry: retryRoster } = useCalculatorRoster(props.profiles);
   return (
     <main className={css.page}>
-      <Tabs id={modeId} label={t('page.modes')} options={modes.map(value => ({ value, label: t(`page.mode.${value}`) }))} value={mode} onChange={value => {
-        if (value === mode) return;
-        hold.capture();
-        if (value === 'survival') setVisitedSurvival(true);
-        setMode(value);
-      }} />
       {rosterError && <p role="status">{t('page.rosterFailed')}{' '}
         <button type="button" className="ghost btn-sm" onClick={retryRoster}>{t('page.retry')}</button>
       </p>}
-      <div ref={hold.ref} style={hold.style}>
-        <div {...tabPanelProps(modeId, 'comparison')} hidden={mode !== 'comparison'} className={css.modePanel}>
-          <DamageComparison {...props} profiles={profiles} enemyIcons={roster?.enemyIcons} enemySlugs={roster?.enemySlugs} />
-        </div>
-        <div {...tabPanelProps(modeId, 'survival')} hidden={mode !== 'survival'} className={css.modePanel}>
-          {visitedSurvival && <SurvivalWorkspace profiles={profiles} enemyIcons={roster?.enemyIcons} enemySlugs={roster?.enemySlugs} />}
-        </div>
-      </div>
+      <DamageComparison {...props} profiles={profiles} enemyIcons={roster?.enemyIcons} enemySlugs={roster?.enemySlugs} />
     </main>
   );
 }
@@ -480,6 +475,8 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
   const [baselineChoice, setBaseline] = useState<number>();
   const [allies, setAllies] = useState(1);
   const timelineRef = useRef<HTMLTableElement>(null);
+  const buildFloor = useHeightFloor('dps-builds');
+  const holdEdit = useHeldPlace();
   // A build picked by key from the empty state's six: focus goes on to its Edit, as the six leave.
   const focusEdit = useRef<number | null>(null);
   const next = useRef(1),
@@ -499,6 +496,9 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
     ? { name: enemyName, hp: enemyLevel.hp, fight: enemyLevel.fight,
       forms: enemyLevel.forms, selectedForm: enemyForm?.id } : undefined;
   const targetResults = useMemo(() => builds.map(build => calculate(build, target)), [builds, target]);
+  const [chosenView, setView] = useState<ChartView>('curve');
+  const timelineModels = useMemo(() => builds.map((b, i) => damageTimeline(b, target, targetResults[i])), [builds, target, targetResults]);
+  const showingTimeline = chosenView === 'damage-time' && timelineModels.some(Boolean);
   const hasModeledSource = targetResults.some(result => result.available && (!result.friendlyFire || result.damage > 0));
   const hasFriendlyFire = targetResults.some(result => result.friendlyFire);
   const hasDamageSource = targetResults.some(usesEnemyTarget);
@@ -531,7 +531,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
   return (
     <>
         <div className={css.workspace}>
-          <div className={css.left}>
+          <div className={css.left} ref={buildFloor.ref}>
             <section className={css.panel}>
               <div className={css.heading}>
                 <h2 className="section-title">{t('builds.title')}</h2>
@@ -566,6 +566,8 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
                     t('quick.elementalPerHeal', { value: fmt(healing.elementalPerHeal) }),
                   healing?.injuryBarrier != null && t('amount.injuryBarrier', { value: fmt(healing.injuryBarrier) }),
                 ].filter(Boolean);
+                const expanded = edit === b.id;
+                const editorId = 'dps-build-editor-' + b.id;
                 const hasArchiveAction = !!selected?.archive?.actions[b.rank - 1];
                 return (
                   <article key={b.id} className={css.build} style={{ '--build-colour': color(index) } as CSSProperties}>
@@ -587,7 +589,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
                     </div>
                     {result.available && quickResults.length > 0 && <div className={css.quickRate}>
                       <strong>{quickResults.join(' · ')}</strong>
-                      <small>{[activeWindow(b, result, words), procCaption(result, words, allies),
+                      <small>{showingTimeline && result.damage > 0 ? t('breakdown.fixed') : [activeWindow(b, result, words), procCaption(result, words, allies),
                         result.healing && !result.damage ? t('scenario.allies', { count: healing?.targets || healing?.elementalTargets || allies }) : [
                           result.components.Physical > 0 && t('target.def') + ' ' + fmt(target.def),
                           result.components.Arts > 0 && t('target.res') + ' ' + fmt(target.res),
@@ -598,15 +600,22 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
                       <NumberInput value={result.friendlyFire.def} min={0} max={9999} step={1}
                         onChange={event => update({ ...b, allyDef: Math.max(0, Math.min(9999, Math.round(event.target.valueAsNumber))) })} />
                     </label>}
+                    {!result.available && <small>{t(b.skill ? 'editor.noModel' : 'coverage.unsupported')}</small>}
+                    {selected?.useArchiveAction && !hasArchiveAction && <CustomSkillDamage b={b} update={update} />}
                     <div className={css.buildToolbar}>
                       <div>
                         <small data-coverage={result.coverage}>{t(`coverage.${result.coverage}`)}</small>
                         <TargetsHit b={b} update={update} />
                       </div>
                       <div className={css.buildActions}>
-                        <button type="button" className="ghost btn-sm" aria-expanded={edit === b.id}
+                        <button type="button" className={'ghost btn-sm ' + css.editBuild} aria-expanded={expanded} aria-controls={editorId}
                           ref={button => { if (button && focusEdit.current === b.id) { focusEdit.current = null; button.focus(); } }}
-                          onClick={() => setEdit(edit === b.id ? null : b.id)}>{t('builds.edit')}</button>
+                          onClick={event => {
+                            holdEdit(event.currentTarget);
+                            setEdit(expanded ? null : b.id);
+                          }}>
+                          {t('builds.edit')} <ChevronGlyph />
+                        </button>
                         <ActionPopover label={t('builds.more')} trigger={<span aria-hidden="true">···</span>} width={180} align="end">
                           <div className={css.buildMenu}>
                             <button type="button" className="ghost btn-sm" onClick={() => add([{ ...b, id: next.current++ }])}>{t('builds.duplicate')}</button>
@@ -616,16 +625,10 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
                         </ActionPopover>
                       </div>
                     </div>
-                    {!result.available && <small>{t(b.skill ? 'editor.noModel' : 'coverage.unsupported')}</small>}
-                    {selected?.useArchiveAction && !hasArchiveAction && <CustomSkillDamage b={b} update={update} />}
-                    {edit === b.id && (
-                      <BuildEditor
-                        b={b}
-                        update={update}
-                        hideSource
-                      />
-                    )}
-                    {result.available && !result.custom && <CombatConditions b={b} update={update} />}
+                    <div id={editorId} hidden={!expanded}>
+                      {expanded && <BuildEditor b={b} update={update} hideSource />}
+                    </div>
+                    {result.available && !result.custom && <CombatConditions b={b} update={update} timeline={showingTimeline && !!timelineModels[index]} />}
                   </article>
                 );
               })}
@@ -646,37 +649,32 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
                   }}
                 />
               )}
-              {enemy && enemyLevel && (
-                <>
-                  <div className={css.preset}>
-                    {enemy.levels.length > 1 && (
-                      <Pick
-                        label={t('target.enemyLevel')}
-                        value={level}
-                        options={enemy.levels.map((l) => l.level)}
-                        change={(v) => selectEnemy(enemy, enemy.levels.find((l) => l.level === +v)!, formId)}
-                      />
-                    )}
-                    {enemyForm && enemyLevel.forms && (
-                      <Pick
-                        label={t('target.enemyForm')}
-                        value={enemyForm.id}
-                        options={enemyLevel.forms.map(form => ({ value: form.id, label: form.name }))}
-                        change={id => {
-                          const form = enemyLevel.forms?.find(entry => entry.id === id);
-                          if (!form) return;
-                          setFormId(id);
-                          setTarget(previous => ({ ...previous, def: form.def, res: form.res }));
-                        }}
-                      />
-                    )}
-                    <button className="btn btn-sm" onClick={() => setEnemy(null)}>
-                      {t('target.customize')}
-                    </button>
-                  </div>
-                </>
+              {enemy && enemyLevel && (enemy.levels.length > 1 || enemyForm && enemyLevel.forms) && (
+                <div className={css.preset}>
+                  {enemy.levels.length > 1 && (
+                    <Pick
+                      label={t('target.enemyLevel')}
+                      value={level}
+                      options={enemy.levels.map((l) => l.level)}
+                      change={(v) => selectEnemy(enemy, enemy.levels.find((l) => l.level === +v)!, formId)}
+                    />
+                  )}
+                  {enemyForm && enemyLevel.forms && (
+                    <Pick
+                      label={t('target.enemyForm')}
+                      value={enemyForm.id}
+                      options={enemyLevel.forms.map(form => ({ value: form.id, label: form.name }))}
+                      change={id => {
+                        const form = enemyLevel.forms?.find(entry => entry.id === id);
+                        if (!form) return;
+                        setFormId(id);
+                        setTarget(previous => ({ ...previous, def: form.def, res: form.res }));
+                      }}
+                    />
+                  )}
+                </div>
               )}
-              <div className={css.controls}>
+              <div className={css.controls + ' ' + css.targetControls}>
                 {(['def', 'res', 'elementalRes', 'injuryRes'] as const).map((key, i) => capabilities.defenses.has(key) && (
                   <label key={key} className={css.field}>
                     {t(`target.${key}`)}
@@ -699,6 +697,14 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
                   <Pick label={t('target.tier')} value={target.tier}
                     options={tiers.map(tier => ({ value: tier, label: word(say(`tier.${tier}`)) }))}
                     change={value => setTarget(previous => ({ ...previous, tier: value as Target['tier'], thresholdOverride: undefined }))} />
+                )}
+                {enemy && <button className="btn btn-sm" onClick={() => setEnemy(null)}>
+                  {t('target.customize')}
+                </button>}
+                {(enemy || targetInput !== initialTarget) && (
+                  <button type="button" className="ghost btn-sm" onClick={() => { setEnemy(null); setTarget(initialTarget); }}>
+                    {t('target.reset')}
+                  </button>
                 )}
               </div>
               {defenseNote && <small lang={defenseNote.lang}>{defenseNote.text}</small>}
@@ -731,12 +737,8 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
                   </div>
                 </details>
               )}
-              {(enemy || targetInput !== initialTarget) && (
-                <button type="button" className="ghost btn-sm" onClick={() => { setEnemy(null); setTarget(initialTarget); }}>
-                  {t('target.reset')}
-                </button>
-              )}
             </section>}
+            {buildFloor.spacer}
           </div>
           <div className={css.right}>
             {!builds.length ? (
@@ -777,6 +779,10 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
                   <small>{t('friendly.note')}</small>
                 </section>}
                 {hasModeledSource ? <ComparisonPlot
+                  results={targetResults}
+                  timelineModels={timelineModels}
+                  chosenView={chosenView}
+                  setView={setView}
                   timelineRef={timelineRef}
                   targetName={targetName}
                   targetNote={defenseNote?.text}
@@ -790,8 +796,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
                 /> : !hasFriendlyFire && <section className={css.panel}><h2 className="section-title">{t('compare.title')}</h2>
                   <p>{t('compare.noModel')}</p>
                 </section>}
-                {hasDamageSource && <section className={css.panel}>
-                  <h2 className="section-title">{t('breakdown.title')}</h2>
+                {hasDamageSource && <BreakdownPanel fixed={showingTimeline}>
                   <div className={css.scroll}>
                     <table>
                       <thead>
@@ -828,10 +833,10 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
                     </table>
                   </div>
                   <small>
-                    {t(multipleTargets ? 'breakdown.note.multiple' : 'breakdown.note.single')}
+                    {t(multipleTargets ? 'breakdown.note.multiple' : 'breakdown.note.single')}{' '}
                     {t('breakdown.note.dps')}
                   </small>
-                </section>}
+                </BreakdownPanel>}
                 <HealingBreakdown builds={builds} results={targetResults} allies={allies} />
               </>
             )}

@@ -108,6 +108,14 @@ interface SkillPicker {
   auto: string;
 }
 
+// Reveal the editor inside the card without scrolling the plot or moving focus.
+function revealEditor({ currentTarget: editor }: { currentTarget: HTMLDetailsElement }) {
+  const card = editor.closest<HTMLElement>('[data-trends-card]');
+  if (!editor.open || !card || card.scrollHeight <= card.clientHeight) return;
+  const header = card.firstElementChild;
+  if (header) card.scrollTop += editor.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
+}
+
 function PointDetail({ operator, point, build, x, y, skillMode, picker, pinned, pin, excluded, exclude, module, defaultModule, changeModule,
   editBuild, resetBuild, clear, hasEdits, imported, assumed }: {
   operator: TrendsOperator; point?: TrendPoint; build?: Build; x: Axis; y: Axis;
@@ -176,33 +184,38 @@ function PointDetail({ operator, point, build, x, y, skillMode, picker, pinned, 
         {point.skill.source && <span data-skill-source={point.skill.source}> {t(`operator.source.${point.skill.source}`)}</span>}</>
         : t('operator.noSkillRaises')}
     </p>}
-    {picker && build && <div className={css.skillPicker} data-trends-reveal>
-      <SegmentedControl label={t('operator.skill')} value={picker.choice} onChange={picker.choose} options={[
-        { value: 0, label: t('operator.auto'), title: picker.auto },
-        ...unlockedSkills(build).map(skill => ({ value: skill.slot, label: t('operator.slot', { slot: skill.slot }),
-          ariaLabel: t('operator.slotNamed', { slot: skill.slot, name: skill.name }), title: skill.name })),
-      ]} />
-      <ul className={css.skillNames}>
-        {unlockedSkills(build).map(skill => <li key={skill.slot} data-current={point?.skill?.slot === skill.slot || undefined}>
-          <span className={css.skillSlot}>{t('operator.slot', { slot: skill.slot })}</span> {skill.name}
-          {skill.slot === picker.fallback.slot && <small data-default-skill> {t('operator.default', { reason: picker.pending && picker.fallback.reason === 'fallback'
-            ? t('operator.default.loading') : defaultReason(t, picker.fallback) })}</small>}
-        </li>)}
-      </ul>
-      <p className="hint">{picker.choice ? t('operator.autoReturns') : picker.auto}</p>
-    </div>}
     <div className={css.detailControls}>
       {!pinned && profile && <button type="button" className="ghost btn-sm" onClick={pin}>{t('operator.pin')}</button>}
       <button type="button" className="ghost btn-sm" onClick={exclude}>{t(excluded ? 'card.showAgain' : 'card.exclude')}</button>
-      {build && <details className={css.buildEditor}>
+    </div>
+    {build && <div className={css.editors}>
+      <details className={css.buildEditor} onToggle={revealEditor}>
         <summary>{t('operator.editBuild')}</summary>
         <div className={css.buildFields}>
           {canSetModule && <Pick label={t('operator.module')} value={module ?? ''} options={moduleOptions} change={changeModule} />}
           <BuildStatFields b={build} set={changes => editBuild(normalize({ ...build, ...changes }))} />
           {hasEdits && <button type="button" className="ghost btn-sm" onClick={resetBuild}>{t('operator.resetBuild')}</button>}
         </div>
+      </details>
+      {picker && <details className={css.buildEditor} onToggle={revealEditor}>
+        <summary>{t('operator.skillDetails')}</summary>
+        <div className={css.skillPicker} data-trends-reveal>
+          <SegmentedControl label={t('operator.skill')} value={picker.choice} onChange={picker.choose} options={[
+            { value: 0, label: t('operator.auto'), title: picker.auto },
+            ...unlockedSkills(build).map(skill => ({ value: skill.slot, label: t('operator.slot', { slot: skill.slot }),
+              ariaLabel: t('operator.slotNamed', { slot: skill.slot, name: skill.name }), title: skill.name })),
+          ]} />
+          <ul className={css.skillNames}>
+            {unlockedSkills(build).map(skill => <li key={skill.slot} data-current={point?.skill?.slot === skill.slot || undefined}>
+              <span className={css.skillSlot}>{t('operator.slot', { slot: skill.slot })}</span> {skill.name}
+              {skill.slot === picker.fallback.slot && <small data-default-skill> {t('operator.default', { reason: picker.pending && picker.fallback.reason === 'fallback'
+                ? t('operator.default.loading') : defaultReason(t, picker.fallback) })}</small>}
+            </li>)}
+          </ul>
+          <p className="hint">{picker.choice ? t('operator.autoReturns') : picker.auto}</p>
+        </div>
       </details>}
-    </div>
+    </div>}
     {previewOpen && operator.rarity && <LazyOperatorPreview nativeModal
       item={{ name: operator.name, icon, rarity: operator.rarity }} onClose={closePreview} />}
   </>;
@@ -452,9 +465,8 @@ export default function OperatorTrends({ operators, reviewed, now }: {
           {t('group.settings')}
           <span>{[className, branch && branchName(branch), rarity && `${rarity}★`,
             damage && t(`operators.damage.${damage}`),
-            hasModules && !accountBuilds && t('group.max'),
-            hasModules && !accountBuilds && modules.find(option => option.value === defaultModule)?.label,
-            hasSkillStats && skillModes.find(option => option.value === (skillMode === 'none' ? '' : skillMode))?.label].filter(Boolean).join(' · ')}</span>
+            hasModules && !accountBuilds && defaultModule !== 'none' && modules.find(option => option.value === defaultModule)?.label,
+            skillStats && skillModes.find(option => option.value === skillMode)?.label].filter(Boolean).join(' · ')}</span>
         </summary>
         <div className={css.settings}>
           <ControlGroup label={t('group.filters')}>
@@ -468,6 +480,10 @@ export default function OperatorTrends({ operators, reviewed, now }: {
             {hasSkillStats && <Pick label={t('operators.skills')} options={skillModes} value={skillMode === 'none' ? '' : skillMode} change={skills => update({ skills })} />}
           </ControlGroup>}
         </div>
+        {(!hasAccountBuilds || hasModules && !accountBuilds) && <div className={css.buildSource}>
+          {hasModules && !accountBuilds && <span className="hint">{t('group.max')}</span>}
+          {!hasAccountBuilds && <Link prefetch={false} href="/account">{t('operators.importAccount')}</Link>}
+        </div>}
       </details>
     </div>
     <section className={css.pinSection} aria-label={t(`pins.section.${noun}`)} data-trends-selection>
@@ -478,11 +494,9 @@ export default function OperatorTrends({ operators, reviewed, now }: {
           <input type="checkbox" checked={onlyPinned} onChange={event => update({ onlyPinned: event.target.checked ? '1' : '' })} />
           {t(`pins.only.${noun}`)}
         </label>}
-        {hasAccountBuilds ? <SegmentedControl label={t('operators.source')}
+        {hasAccountBuilds && <SegmentedControl label={t('operators.source')}
           options={[{ value: 'max', label: t('operators.source.max') }, { value: 'account', label: t('operators.source.account') }]}
-          value={accountBuilds ? 'account' : 'max'} onChange={value => setAccountMode(value === 'account')} /> : <>
-          <Link prefetch={false} className="ghost btn-sm" href="/account">{t('operators.importAccount')}</Link>
-        </>}
+          value={accountBuilds ? 'account' : 'max'} onChange={value => setAccountMode(value === 'account')} />}
       </div>
       <div id="trends-pins" hidden={!pinsOpen} className={css.pinEditor}>
         {pinsOpen && <div className={css.pinSearch}>

@@ -1,5 +1,5 @@
 import type { CSSProperties, RefObject } from 'react';
-import { damageAtTime, openingWindow, type DamageTargetPhase, type DamageTimeline } from '@/lib/dps/damageTimeline';
+import { damageAtTime, openingWindow, type timelineSteps, type DamageTargetPhase, type DamageTimeline } from '@/lib/dps/damageTimeline';
 import { hpAt, type HealthPoint } from '@/lib/dps/survival';
 import type { Cast } from '@/lib/dps/skillCasts';
 import { useDpsWords } from './words';
@@ -10,6 +10,7 @@ const formatHpTick = new Intl.NumberFormat('en-US', { notation: 'compact', maxim
 
 export default function DamageTimelinePlot({
   rows,
+  reading,
   duration,
   time,
   inspect,
@@ -18,7 +19,8 @@ export default function DamageTimelinePlot({
   phases,
   hp,
 }: {
-  rows: { id: number; timeline: DamageTimeline | null; casts: Cast[]; color: string }[];
+  rows: { id: number; timeline: DamageTimeline | null; casts: Cast[]; steps: ReturnType<typeof timelineSteps>; color: string }[];
+  reading: string;
   duration: number;
   time: number;
   inspect: (time: number) => void;
@@ -34,9 +36,10 @@ export default function DamageTimelinePlot({
   const top = 38;
   const bottom = 218;
   const x = (s: number) => left + (s / duration) * (right - left);
-  const plotted = rows.flatMap(({ id, timeline, casts, color }, index) => {
+  const plotted = rows.flatMap(({ id, timeline, casts, steps, color }, index) => {
     if (!timeline) return [];
     const times = new Set([0, duration]);
+    for (const step of steps ?? []) times.add(step.time);
     for (const phase of phases) {
       if (phase.start <= duration) times.add(phase.start);
     }
@@ -45,8 +48,8 @@ export default function DamageTimelinePlot({
       if (timeline.skill) times.add(Math.min(duration, cast.end));
       if (timeline.opening) times.add(Math.min(duration, cast.start + openingWindow(timeline)));
     }
-    const points = [...times].sort((a, b) => a - b).map(s => [s, damageAtTime(timeline, s, casts).dps] as const);
-    return [{ id, color, index, points, cursor: damageAtTime(timeline, time, casts).dps }];
+    const points = [...times].sort((a, b) => a - b).map(s => [s, damageAtTime(timeline, s, casts, steps).dps] as const);
+    return [{ id, color, index, points, cursor: damageAtTime(timeline, time, casts, steps).dps }];
   });
   const peak = Math.max(1, ...plotted.flatMap(row => row.points.map(([, dps]) => dps)));
   const unit = 10 ** Math.floor(Math.log10(peak));
@@ -131,6 +134,7 @@ export default function DamageTimelinePlot({
         <input type="range" aria-label={t('timeline.inspect')} aria-valuetext={[
             t('timeline.inspect.seconds', { time: formatTick.format(time) }),
             phaseName(inspectedPhase),
+            reading,
             hp && t('timeline.inspect.enemyHp', { hp: formatTick.format(hpAt(hp.points, time)) }),
           ].filter(Boolean).join(', ')}
           min={0} max={duration} step={0.1} value={time} onChange={event => inspect(event.currentTarget.valueAsNumber)} />

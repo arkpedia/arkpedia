@@ -53,6 +53,9 @@ export const TRENDS_TEXT = defineText('trends', 'Trends', {
   // {zoom} is "Scroll to zoom" or "Pinch to zoom", whichever the device uses.
   'chart.hint.operator': '{zoom}. Drag to pan. Choose a count to see the operators at that point.',
   'chart.hint.enemy': '{zoom}. Drag to pan. Choose a count to see the enemies at that point.',
+  'chart.inspect': 'Tap a point to inspect',
+  'chart.nearby.operator': 'Nearby operators',
+  'chart.nearby.enemy': 'Nearby enemies',
   'chart.wheel': 'Scroll to zoom',
   'chart.pinch': 'Pinch to zoom',
   'chart.zoomOut': 'Zoom out',
@@ -206,6 +209,7 @@ export const TRENDS_TEXT = defineText('trends', 'Trends', {
   // The skill a table row's value comes from, with what it assumes.
   'operator.skillAssuming': '{skill} ({assumes})',
   'operator.skill': 'Skill',
+  'operator.skillDetails': 'Skill details',
   'operator.auto': 'Auto',
   'operator.auto.default': 'Auto uses the default skill.',
   'operator.auto.highest': 'Auto uses the highest {axis} skill.',

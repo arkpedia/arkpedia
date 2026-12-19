@@ -58,12 +58,37 @@ export interface ActionTiming {
   cue: boolean;
   releases?: number[];
   packets?: number[];
+  droneLock?: {
+    cap: number;
+    overload?: { start: number; period: number; windup: number; packets: number[] };
+  };
   auraDamage?: number;
   /** Probability-weighted count. count keeps the reference no-proc sequence. */
   expectedCount?: number;
   overloadCount?: number;
   overloadDamage?: number;
   mainBasis?: ModelText;
+}
+
+// Sample changing speed at the start of each attack. Shared by finite
+// activation estimates and the live timeline, including interrupted attacks.
+export function speedCycle(b: Build, speed: number, duration: number) {
+  const key = b.operator + ':' + b.skill;
+  const rank = b.character.skills.find(s => s.slot === b.skill)!.ranks[b.rank - 1];
+  const field = timingFields(b);
+  const base = b.character.phases[b.elite].interval + (rank.base_attack_time ?? 0);
+  return (n: number, cursor: number) => {
+    const bonus = key === 'ines:2' ? Math.min(n * field('gain'), field('speedCap'))
+      : key === 'veen:2' ? Math.min(n, field('cap')) * field('gain')
+      : key === 'qiubai:3' ? (Math.min(n, rank.max_stack_cnt) - (b.stacked ? rank.max_stack_cnt : 0)) * rank.attack_speed
+      : -field('initialSpeed') * cursor / duration;
+    const period = Math.max(1, Math.round(base * 3000 / Math.max(10, Math.min(speed + bonus, 600)) + 1e-9));
+    const length = field('length');
+    // Qiubai's Skill_3_Loop animation does not speed up above 100 ASPD.
+    const windup = key === 'qiubai:3' ? field('release')
+      : length ? Math.min(period - 1, Math.round(period * field('release') / length)) : 0;
+    return { period, windup };
+  };
 }
 
 const perContact = new Set(['wang:1', 'hsgma2:2']);
@@ -130,14 +155,11 @@ export function actionTiming(b: Build, interval: number | null, healing?: Healin
     const releases: number[] = [];
     // Sample ASPD at attack start. Speed stolen on impact can only
     // shorten the next cycle. Viy starts with no stored shots.
-    const base = b.character.phases[b.elite].interval + (rank.base_attack_time ?? 0);
+    const cycle = speedCycle(b, speed, duration);
     let cursor = delay;
     while (cursor < duration) {
-      const n = releases.length;
-      const bonus = key === 'ines:2' ? Math.min(n * field('gain'), field('speedCap'))
-        : key === 'veen:2' ? Math.min(n, field('cap')) * field('gain') : -field('initialSpeed') * cursor / duration;
-      const length = Math.max(1, Math.round(base * 3000 / Math.max(10, Math.min(speed + bonus, 600)) + 1e-9));
-      const release = cursor + (cue ? Math.min(length - 1, Math.round(length * field('release') / field('length'))) : 0);
+      const { period: length, windup } = cycle(releases.length, cursor);
+      const release = cursor + windup;
       if (release >= duration) break;
       releases.push(release);
       cursor += length;

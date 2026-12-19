@@ -253,7 +253,7 @@ export function normalize(b: Build): Build {
 const reviewedTargets: Record<string, TargetRule | 'rank'> = {
   'chen:2': 'rank', 'logos:3': 'rank', 'caledo:1': 'block', 'caledo:2': 'block',
   'ifrit:1': 'area', 'skadi2:3': 'area', 'hsgma2:3': 'rank',
-  'doroth:2': 'area', 'doroth:3': 'area', 'warmy:2': 2,
+  'doroth:2': 'area', 'doroth:3': 'area', 'warmy:2': 2, 'qiubai:3': 3,
 };
 const rankTargets = (rank: Values) => rank.max_target ?? rank['attack@max_target'];
 const areaLimit = 100;
@@ -1236,13 +1236,14 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
     sourceAtk,
     effects,
     recoveryEffects,
-    ramp: (p.id === 'pepe' && b.skill === 3 || p.id === 'kichi' && b.skill === 1)
-      ? { attack: skill.module_scale ?? 1, damage: skill.module_damage ?? 1 } : undefined,
     periodicDamage: skill.damage_per_second ?? skill.dot_per_second ?? 0,
     interval: cadence,
     timing,
     healingTiming,
     attackInterval: interval,
+    attackSpeed: speed,
+    moduleScale: skill.module_scale ?? 1,
+    moduleDamage: skill.module_damage ?? 1,
     source: !available ? selected ? named(selected.name) : defaultSource(b) : healingOnly && healing
       ? say(healing.direct ? 'source.directHealing' : healing.cast ? 'source.groupHeal' : 'source.regenerationAura')
       : source?.name ?? (b.skill ? say('source.skillAttacks') : defaultSource(b)),

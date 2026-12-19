@@ -1,10 +1,11 @@
 import CatalogueLink from '@/components/ui/CatalogueLink';
-import { useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import BuildSearch from '@/components/dps/BuildSearch';
 import OperatorShortcuts from '@/components/operators/OperatorShortcuts';
 import OperatorGameIcon, { STAT_ICONS } from '@/components/operators/OperatorGameIcon';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
+import InfoPopover from '@/components/ui/InfoPopover';
 import ScrollRow from '@/components/ui/ScrollRow';
 import XButton from '@/components/ui/XButton';
 import { useQueryRecord } from '@/lib/hooks/useQueryState';
@@ -68,8 +69,8 @@ function OperatorHeading({ operator, baseline, remove }: {
   </th>;
 }
 
-function StatCell({ value, baseline, isBaseline, unit, preference, showDifferences, maximum, interval }: {
-  value?: number; baseline?: number; isBaseline: boolean; unit: string; preference: Preference; showDifferences: boolean; maximum: number; interval: boolean;
+function StatCell({ value, baseline, isBaseline, unit, preference, showDifferences, interval }: {
+  value?: number; baseline?: number; isBaseline: boolean; unit: string; preference: Preference; showDifferences: boolean; interval: boolean;
 }) {
   const text = useSiteText(OPERATOR_TEXT);
   const difference = value !== undefined && baseline !== undefined && !isBaseline
@@ -79,19 +80,16 @@ function StatCell({ value, baseline, isBaseline, unit, preference, showDifferenc
   const comparisonLabel = comparison === 'better' ? text('compare.better')
     : comparison === 'worse' ? text('compare.worse')
     : difference === 0 ? text('compare.equal') : text('compare.noPreference');
-  return <td data-baseline={isBaseline || undefined} data-comparison={comparison}>
+  return <td data-baseline={isBaseline || undefined} data-comparison={showDifferences ? comparison : undefined}>
     <div className={css.column}>
       <div className={css.reading}>
-        <span className={css.track} aria-hidden="true">
-          <span style={{ width: maximum > 0 && value !== undefined ? (100 * value / maximum) + '%' : 0 }} />
-        </span>
         {value === undefined ? <span className={css.unavailable}><span aria-hidden="true">—</span><span className="visually-hidden">{text('compare.unavailable')}</span></span>
           : <span className={css.readingValue}>{number.format(value)}{unit}</span>}
-        {difference !== undefined && <>
+        {showDifferences && difference !== undefined && <>
           <span className="visually-hidden">{comparisonLabel}</span>
-          {showDifferences && <span className={css.delta}>
+          {difference !== 0 && <span className={css.delta}>
             <span className="visually-hidden">{text('compare.difference')} </span>{signed.format(difference)}{unit}
-            {interval && difference !== 0 && <small> {text(difference > 0 ? 'compare.slower' : 'compare.faster')}</small>}
+            {interval && <span className="visually-hidden"> {text(difference > 0 ? 'compare.slower' : 'compare.faster')}</span>}
           </span>}
         </>}
       </div>
@@ -105,6 +103,8 @@ export default function OperatorComparison({ operators }: { operators: Compariso
   const [showDifferences, setShowDifferences] = useState(true);
   const baselinePicker = useRef<HTMLDivElement>(null);
   const peerPicker = useRef<HTMLDivElement>(null);
+  const table = useRef<HTMLTableElement>(null);
+  const addedPeer = useRef(false);
   const roster = useMemo(() => new Map(operators.map(operator => [operator.name, operator])), [operators]);
   const choices = useMemo(() => operators.map(operator => ({
     id: operator.name, name: operator.name, rarity: operator.rarity ?? undefined,
@@ -124,8 +124,19 @@ export default function OperatorComparison({ operators }: { operators: Compariso
   }
 
   function addPeer(name: string) {
-    if (roster.has(name) && !selected.has(name)) update({ compare: [...peerNames, name].join('|') });
+    if (!roster.has(name) || selected.has(name)) return;
+    addedPeer.current = true;
+    update({ compare: [...peerNames, name].join('|') });
   }
+
+  useEffect(() => {
+    // Reveal only an explicit addition. Deep links still open at the first
+    // peer, and the picker keeps focus and its vertical position.
+    if (!addedPeer.current) return;
+    addedPeer.current = false;
+    const row = table.current?.parentElement;
+    if (row) row.scrollLeft = row.scrollWidth;
+  }, [query.compare]);
 
   function removeOperator(name: string, isBaseline: boolean, event: MouseEvent<HTMLButtonElement>) {
     if (isBaseline) update({ baseline: '' });
@@ -148,19 +159,26 @@ export default function OperatorComparison({ operators }: { operators: Compariso
     </div>
     <section className={`panel ${css.panel}`} aria-labelledby="operator-comparison-stats">
       <div className={css.panelHeading}>
-        <div>
-          <h2 className="section-title" id="operator-comparison-stats">{text('compare.title')}</h2>
-          <p className="hint">{text('compare.hint')}</p>
-        </div>
-        {baseline && peers.length > 0 && <label className="check">
+        <h2 className="section-title" id="operator-comparison-stats">{text('compare.title')}</h2>
+        <span className="hint">{text('compare.level')}</span>
+        <InfoPopover label={text('compare.info')}>
+          <p>{text('compare.hint')}</p>
+          <p>{text('compare.trait')}</p>
+        </InfoPopover>
+      </div>
+      {columns.length > 1 && <button type="button" className={`ghost btn-sm ${css.reset}`} onClick={event => {
+        update(defaultQuery);
+        setShowDifferences(true);
+        if (event.detail === 0) baselinePicker.current?.querySelector('input')?.focus();
+      }}>{text('roster.reset')}</button>}
+      {columns.length ? <>
+        {baseline && peers.length > 0 && <label className={`check ${css.differences}`}>
           <input type="checkbox" checked={showDifferences} onChange={event => setShowDifferences(event.target.checked)} />
           {text('compare.showDifferences')}
         </label>}
-      </div>
-      {columns.length ? <>
-        {!baseline && <p className={`hint ${css.emptyBaseline}`}>{text('compare.chooseBaseline')}</p>}
-        <ScrollRow label={text('statsPanel.title')} className={css.scroll} controls persistentScrollbar>
-          <table className={css.table} data-deltas={!!baseline && !!peers.length && showDifferences || undefined}
+        {!baseline && <p className={`hint ${css.differences}`}>{text('compare.chooseBaseline')}</p>}
+        <ScrollRow label={text('statsPanel.title')} className={css.scroll} controls="before" persistentScrollbar>
+          <table ref={table} className={css.table}
             style={{ '--columns': columns.length } as CSSProperties}>
             <caption className="visually-hidden">{text('compare.caption')}</caption>
             <colgroup><col className={css.statColumn} />{columns.map(operator => <col key={operator.name} />)}</colgroup>
@@ -175,20 +193,18 @@ export default function OperatorComparison({ operators }: { operators: Compariso
               {stats.map(({ key, seconds, preference = 'higher' }) => {
                 const unit = seconds ? ` ${text('stat.seconds')}` : '';
                 const reference = baseline && rosterStatValue(baseline, key);
-                const maximum = Math.max(...columns.map(operator => rosterStatValue(operator, key) ?? 0));
                 return <tr key={key}>
                   <th scope="row"><span aria-hidden="true"><OperatorGameIcon src={`/stat-icons/${STAT_ICONS[key]}.webp`} label={text(`stat.${key}`)} size={16} /></span>{text(`stat.${key}`)}</th>
                   {columns.map(operator => <StatCell key={operator.name} value={rosterStatValue(operator, key)}
                     baseline={reference} isBaseline={operator === baseline} unit={unit}
-                    preference={preference} showDifferences={showDifferences} maximum={maximum} interval={key === 'interval'} />)}
+                    preference={preference} showDifferences={showDifferences} interval={key === 'interval'} />)}
                 </tr>;
               })}
             </tbody>
           </table>
         </ScrollRow>
       </> : <div className={css.empty}>
-        <p className={css.emptyTitle}>{text('compare.emptyTitle')}</p>
-        <p className={css.emptyCopy}>{text('compare.empty')}</p>
+        <p className={css.emptyTitle}>{text('compare.empty')}</p>
         <OperatorShortcuts label={text('compare.baselineOperator')}
           choices={choices.filter(choice => !roster.get(choice.id)?.portraitPending)}
           pick={(id, keyboard) => {

@@ -28,7 +28,7 @@ export const managedPages = {
   dps: {
     href: '/dps-calculator',
     title: 'DPS Calculator',
-    terms: ['DPS', 'Damage', 'HPS', 'Survival'],
+    terms: ['DPS', 'Damage', 'HPS', 'Healing'],
   },
   is: {
     href: '/game-modes/is',

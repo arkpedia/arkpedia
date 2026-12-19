@@ -126,6 +126,12 @@ const allowsMotion = () => typeof window !== 'undefined' && !window.matchMedia('
 
 const initialPlot = { width: 606, height: 310 };
 
+function PointPortrait({ icon, size }: { icon: string; size: number }) {
+  return <ContentImg src={icon} alt="" width={size} height={size} draggable={false}
+    onLoad={event => { event.currentTarget.dataset.loaded = ''; event.currentTarget.hidden = false; }}
+    onError={event => { event.currentTarget.hidden = true; }} />;
+}
+
 export default function TrendChart({ points, x, y, noun, selected, fittingBuilds, pinned: pinnedIds, onSelect, onClear, fullscreen, fullscreenControl, resetKey }: Props) {
   const officialNames = useOfficialRecordNames();
   const t = useSiteText(TRENDS_TEXT);
@@ -144,7 +150,7 @@ export default function TrendChart({ points, x, y, noun, selected, fittingBuilds
   const plot = useRef<HTMLDivElement>(null);
   const chooserTitle = useRef<HTMLHeadingElement>(null);
   const chooserTrigger = useRef<HTMLElement | null>(null);
-  const [openPosition, setOpenPosition] = useState<string>();
+  const [openPosition, setOpenPosition] = useState<string | string[]>();
   const [measured, setDimensions] = useState<typeof initialPlot>();
   const dimensions = measured ?? initialPlot;
   // Reserve the usual marker boxes. Their portraits and names depend on the
@@ -166,12 +172,14 @@ export default function TrendChart({ points, x, y, noun, selected, fittingBuilds
   const shown = useRef(new Map<string, Mark>());
   const pointers = useRef(new Map<number, Coordinates>());
   const suppressClick = useRef(false);
-  const openGroup = openPosition && groups.get(openPosition);
+  const touch = useRef(false);
+  const nearby = Array.isArray(openPosition);
+  const openGroup = nearby ? openPosition.flatMap(key => groups.get(key) ?? []) : openPosition && groups.get(openPosition);
   useEffect(() => {
     if (openPosition) chooserTitle.current?.focus();
   }, [openPosition]);
 
-  function openChooser(position: string, trigger: HTMLElement) {
+  function openChooser(position: string | string[], trigger: HTMLElement) {
     chooserTrigger.current = trigger;
     setOpenPosition(position);
   }
@@ -312,7 +320,10 @@ export default function TrendChart({ points, x, y, noun, selected, fittingBuilds
 
   function begin(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0 || pointers.current.size >= 2) return;
-    if (!pointers.current.size) suppressClick.current = false;
+    if (!pointers.current.size) {
+      suppressClick.current = false;
+      touch.current = event.pointerType === 'touch';
+    }
     pointers.current.set(event.pointerId, pointerPosition(event));
     if (pointers.current.size === 2) {
       suppressClick.current = true;
@@ -408,7 +419,7 @@ export default function TrendChart({ points, x, y, noun, selected, fittingBuilds
       <button type="button" className="ghost btn-sm" onClick={reset}>{t('chart.reset')}</button>
       {fullscreenControl}
     </div>
-    <div className={css.yTitle}>{y.label}</div>
+    <div className={css.yTitle}>{y.label}<span className={css.inspect}>{t('chart.inspect')}</span></div>
     <div className={css.plot}>
       {model.yTicks.map(({ value, label, fraction }) => <div aria-hidden="true" className={css.yTick} key={value}
         style={{ bottom: percent(fraction) }}>
@@ -424,16 +435,31 @@ export default function TrendChart({ points, x, y, noun, selected, fittingBuilds
         onLostPointerCapture={event => { if (event.target === event.currentTarget) finish(event); }}
         onPointerLeave={event => { if (!event.currentTarget.hasPointerCapture(event.pointerId)) finish(event); }}
         onClickCapture={event => {
-          if (!suppressClick.current) return;
+          if (suppressClick.current && event.detail) {
+            event.stopPropagation();
+            suppressClick.current = false;
+            return;
+          }
+          // A tap can land on several dots at this scale. Keep keyboard,
+          // portraits and exact-coordinate counts on their usual direct path.
+          if (!touch.current || !event.detail || !(event.target instanceof Element)) return;
+          const dot = event.target.closest<HTMLElement>('button[data-portrait="false"]:not([data-group])');
+          if (!dot) return;
+          const { left, bottom, width, height } = event.currentTarget.getBoundingClientRect();
+          const choices = model.visible.map(mark => ({
+            key: mark.name,
+            distance: Math.hypot(left + width * mark.x - event.clientX, bottom - height * mark.y - event.clientY),
+          })).filter(mark => mark.distance <= 10).sort((a, b) => a.distance - b.distance);
+          if (choices.length < 2) return;
           event.stopPropagation();
-          suppressClick.current = false;
+          openChooser(choices.map(mark => mark.key), dot);
         }} onClick={() => { setOpenPosition(undefined); onClear(); }}>
         {leaving.map(mark => <span key={`leaving:${mark.key}`} className={css.marker} aria-hidden="true" data-trends-marker data-leaving
           data-portrait={mark.portrait} style={{
             '--x': mark.x, '--y': mark.y, '--point-color': mark.color, '--portrait-size': `${mark.size}px`,
           } as CSSProperties}>
           <span className={css.dot} />
-          {mark.portrait && mark.icon && <ContentImg src={mark.icon} alt="" width={mark.size} height={mark.size} draggable={false} />}
+          {mark.portrait && mark.icon && <PointPortrait icon={mark.icon} size={mark.size} />}
         </span>)}
         {markerOrder.map(({ point, members, pinned, name: key, id: stable, x: horizontal, y: vertical }) => {
           const grouped = members.length > 1;
@@ -475,8 +501,7 @@ export default function TrendChart({ points, x, y, noun, selected, fittingBuilds
               '--portrait-size': `${portraitSize}px`,
             } as CSSProperties}>
             <span className={css.dot} aria-hidden="true" />
-            {portrait && <ContentImg key={id} src={icon} alt="" width={portraitSize} height={portraitSize} draggable={false}
-              onError={event => { event.currentTarget.hidden = true; }} />}
+            {portrait && <PointPortrait key={id} icon={icon} size={portraitSize} />}
             {grouped ? <span className={`${css.markerName} ${css.groupCount}`} aria-hidden="true">{members.length}</span>
               : <span className={css.markerName} aria-hidden="true">{name}</span>}
           </button>;
@@ -487,7 +512,7 @@ export default function TrendChart({ points, x, y, noun, selected, fittingBuilds
     {openGroup && openGroup.length > 1 && <section id="trends-point-chooser"
       className={css.pointChooser} aria-labelledby="trends-point-heading">
       <div className={css.pointChooserHeader}>
-        <h3 ref={chooserTitle} tabIndex={-1} id="trends-point-heading">{t(`chart.atPoint.${noun}`, { count: openGroup.length })}</h3>
+        <h3 ref={chooserTitle} tabIndex={-1} id="trends-point-heading">{nearby ? t(`chart.nearby.${noun}`) : t(`chart.atPoint.${noun}`, { count: openGroup.length })}</h3>
         <XButton label={t(`chart.closePoint.${noun}`)} onClick={closeChooser} />
       </div>
       <ul className={css.pointChoices}>
@@ -500,6 +525,7 @@ export default function TrendChart({ points, x, y, noun, selected, fittingBuilds
                 closeChooser();
               }}>
               <span>{member.name}</span>
+              {nearby && <small>{x.format(member.x)} · {y.format(member.y)}</small>}
               {pinned && <small aria-hidden="true">{t('chart.pinnedTag')}</small>}
             </button>
           </li>;

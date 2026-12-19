@@ -16,7 +16,7 @@ interface ExportOptions {
   targetName: string;
   targetNote?: string;
   healingAllies?: number;
-  series: { build: Build; value: string; model: string; colorToken: string; details?: string[] }[];
+  series: { build: Build; value: string; model: string; colorToken: string; live?: boolean; details?: string[] }[];
   timeline: HTMLTableElement | null;
   /** Words the model's messages in the reader's language. */
   format: ModelFormat;
@@ -166,12 +166,12 @@ export async function renderComparisonImage({
     teal: token('--teal'),
   };
   const body = token('--font-body') || 'sans-serif';
-  const rows = series.map(({ build, value, colorToken, details, model }, index) => ({
+  const rows = series.map(({ build, value, colorToken, details, model, live }, index) => ({
     name: '#' + (index + 1) + ' ' + profile(build).name,
     value,
     color: token(colorToken),
     dashed: index % 2 === 1,
-    label: [model, word([...buildLabel(build), calculate(build, target).source, ...buildConditions(build)], ' · ')].join(' · '),
+    label: [model, word([...buildLabel(build), calculate(build, target).source, ...(live ? [] : buildConditions(build))], ' · ')].join(' · '),
     details: view === 'detailed' ? details ?? breakdown(build, target, healingAllies ?? 1, format) : [],
   }));
   // Capture the actual selected pair, activation delay and event rows on click.
