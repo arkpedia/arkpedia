@@ -521,7 +521,16 @@ const choose = (next) => { hold.capture(); setView(next); };  // capture BEFORE 
 <div ref={hold.ref} style={hold.style}>{panels}</div>
 ```
 
-Used by `/events/[slug]` (sections and reward stores), `/schedule` (Events / Calendar: the calendar is shorter, and the switch clamped the reader 51px up at 1440) /recruitment's Calculator / Guarantee cheat sheet (the calculator is half the cheat sheet's height: 143px at 1440; the page's own copy only, since the pop-out window scrolls on its own), the planner's Simple / Experimental (98px at 1440, 88 at 390) and the planner's per-operator tabs (an operator's dossier is taller than All materials; a 249px clamp on a phone was seen in one run and did not reproduce, so the hold there is the pattern rather than a measured fix). `capture()` counts the margins that collapse through the container's top and bottom edges as part of what the switch takes away: the page counts them and the container's box does not. The planner's Experimental panel opened with a 16px margin that Simple did not have (its first `.plan-panel`'s, removed since, so that Experimental starts 24px under the header as Simple does: rule 15), and the hold for Experimental -> Simple came out 16px short on a phone (`tabs.spec.ts`); no panel on the site opens with such a margin now, and the count stays for the next one that does. A nested scrolling pane can opt in with `useSwitchHold(pageKey, ".enemy-detail-pane")`: the hold then protects that ancestor’s scroll position and releases as it scrolls up; when the ancestor flows in the document on phones, the window hold applies. Without that selector it continues to measure the document. The `/gacha` preview’s module panel uses its own tallest-height hold per operator.
+On `/schedule`, capture the hold before switching Upcoming / Past. The site
+menu links to Events and Calendar separately. Event detail sections and stores,
+Recruitment's Calculator / Guarantee cheat sheet and the planner's views and
+operator tabs use the same hook. Recruitment's pop-out window scrolls on its own.
+
+`capture()` includes margins that collapse through the container's top and bottom
+edges. A nested pane can use `useSwitchHold(pageKey, ".enemy-detail-pane")` to
+protect its own scroll position and release the hold as the reader scrolls up.
+When the pane flows in the document on phones, the window hold applies. The
+`/gacha` preview uses a separate tallest-height hold per operator.
 
 ### FilterSheet
 
@@ -704,7 +713,8 @@ icon triggers keep their square control size. Its surface can inherit
 Use `ApplicationImage` / `ApplicationArt` for code-owned profile icons and other
 application artwork that must keep its immutable deploy pin while content releases
 change. Use `ContentImage` / `ContentArt` for page data artwork. Profile icons are
-catalogue IDs, never URLs or uploads; the account icon preference is browser-only.
+catalogue IDs. Guest choices stay in the browser. Signed-in choices follow the
+[Arkpedia profile](cloud-accounts.md#profile-pictures) across devices.
 
 Use `.rarity-frame` with `data-rarity="1"` through `"6"` for fully bordered
 headhunting portraits, in both simulator and imported history. `.tier-N` is the

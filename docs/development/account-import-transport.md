@@ -1,5 +1,11 @@
 # Account import transport
 
+The importer supports Global, Japan and Korea. Imported data stays in the
+reader's browser by default. [Cloud saving](cloud-accounts.md#saving-and-privacy)
+requires separate choices for imported game data and pull history. The
+[auto-deploy saving option](#optional-auto-deploy-sync) also requires active
+game-data saving.
+
 The installation-free importer saves a successful sign-in locally by default. The reader can
 check “Don’t save this sign-in on this browser” to keep it in memory for that import only.
 Saved credentials include their server, so reopening the dialog selects the same region and
@@ -234,8 +240,8 @@ available only with `?importDiagnostics=1`. Counter changes
 may fetch an unchanged replay; canonical content hashes then avoid uploading it
 again (only its marker changes). Failed saves retain the old checkpoint.
 
-The separate cloud checkbox defaults off and also requires reviewed imported-game
-saving consent. The owner-checked `/api/cloud-account/auto-deploys` API stores records
+The separate cloud checkbox defaults off and requires reviewed, unpaused
+imported-game-data saving. The owner-checked `/api/cloud-account/auto-deploys` API stores records
 outside the normal snapshot; it never calls Yostar. Matching cloud fingerprints
 restore local copies before any game fetch. Conflicts stop for a fresh comparison;
 older counters cannot overwrite newer cloud markers. Origin, account rate limits,

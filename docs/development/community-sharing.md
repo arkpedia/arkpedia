@@ -1,22 +1,23 @@
 # Community sharing
 
-Community statistics and support listings are Preview-only while accounts remain Preview-only.
-Apply migrations `0008_community_sharing.sql` through `0010_support_skill_ranks.sql` only to the isolated Preview account database when preparing
-an approved account-enabled Preview. The API requires both `ACCOUNT_TRAFFIC_LIMIT` and
-`ACCOUNT_IP_LIMIT`; missing bindings fail closed. Production account enablement is a separate release. The front router must preserve Preview
-login cookies on the exact `/api/community/sharing` and `/api/community/availability` paths.
-Public support/statistics routes still discard credentials; the application deployment alone
-does not publish that front-router configuration.
+Community statistics and support listings are available in production.
+[Shared Preview uses separate account storage](cloud-accounts.md). Apply approved
+migrations only to the intended environment. The API requires both
+`ACCOUNT_TRAFFIC_LIMIT` and `ACCOUNT_IP_LIMIT`. Missing bindings fail closed.
 
-Account settings → Community has three initially off, server-owned choices: statistics,
-friend-tag sharing, and accepting support requests. Private cloud-save consent does not imply
-any of these. New imports refresh an existing opt-in; changing game identity requires review.
+Private cloud saves grant no public sharing permission. Community settings let
+readers opt into statistics, support listings and following separately. Public
+profile links and their automatic updates also require explicit choices.
+New imports refresh the data covered by existing choices for the same game
+identity. A change of game identity requires review.
 Revision and mutation checks prevent older tabs from replacing consent. Withdrawal works without
 a local game import and leaves a minimal tombstone so an in-flight publication cannot restore it.
 
-Statistics project only ownership, builds and outfit state. They use each opted-in game account’s latest import, regardless of age. Statistics appear
-once a server has 10 contributors; owner, E2 and equipped-outfit groups
-have no additional minimum. Module percentages use all E2 owners, including low or unknown character levels.
+[Community statistics](community-statistics-polls.md#community-statistics) cover
+ownership, builds, outfits and aggregate activity from saved auto-deploys.
+Public results exclude individual replay files. Each roster or replay group needs ten
+contributing game accounts. Roster statistics use each account’s latest import,
+regardless of age. Owner, E2 and equipped-outfit groups have no additional minimum. Module percentages use all E2 owners, including low or unknown character levels.
 The API and operator panel use exact, mutually exclusive levels. Stacked bars and legends show the same
 non-overlapping distributions without a counting-mode toggle. Each section has one icon legend and its denominator;
 hover, keyboard focus or tapping a bar opens exact percentages and counts, including zero levels.

@@ -1,6 +1,6 @@
 # Arkpedia
 
-Arknights reference pages, operator, skin and pull planners, a Global account import, recruitment, music, and guessing games. Built with Next.js (Pages Router), React and TypeScript.
+Arknights reference pages, operator, skin and pull planners, account imports for Global, Japan and Korea, recruitment, music, and guessing games. Built with Next.js (Pages Router), React and TypeScript.
 
 [www.arkpedia.net](https://www.arkpedia.net) runs on Cloudflare Workers. The apex
 redirects to www. [Shared Preview](docs/development/native-preview.md) is available
@@ -56,13 +56,19 @@ A new operator, event, banner, outfit or stage therefore needs no deployment. Pu
 
 ## Account import
 
-The Account page signs a reader in to their Arknights (Global) account and reads it entirely in their browser. The browser speaks TLS to Yostar's servers itself, through the [arkpedia-relay](https://github.com/arkpedia/arkpedia-relay) WebSocket relay, which only forwards encrypted bytes. Its address is `config/relay.json`.
+The [account importer](docs/development/account-import-transport.md) supports
+Global, Japan and Korea. Your browser signs in to Yostar over an encrypted
+connection through [arkpedia-relay](https://github.com/arkpedia/arkpedia-relay).
+Your Yostar sign-in stays in this browser. Arkpedia cloud saves exclude your
+Yostar email, codes and tokens.
 
-The imported account is kept only in the reader's browser storage. It feeds:
-- the profile card;
-- the owned filters;
-- the Operator, Skin and Pull planners;
-- the base planner.
+By default, your imported profile, operators, inventory and progress stay in
+your browser for the profile card, ownership filters and planners. To keep
+them across devices, sign in to Arkpedia and choose **Save imported game data**
+in **Account settings → Saving & sharing**. **Save pull history** is a separate
+choice. To [sync auto-deploys](docs/development/account-import-transport.md#optional-auto-deploy-sync),
+keep game-data saving active and opt in under **Import / export**.
+[Community sharing](docs/development/community-sharing.md) also has its own controls.
 
 ## Local development
 
