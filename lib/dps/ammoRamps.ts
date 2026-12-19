@@ -3,7 +3,7 @@ import { capacity, hunterBasic, hunterCycle } from './branchSchedules';
 import { frame, framesPerSecond } from './skillCasts';
 import type { Build } from './calculator';
 import { mitigate, type Target } from './mitigation';
-import { moduleData } from './modules';
+import { moduleData } from './moduleData';
 import type { Calculation, Ramp } from './timelineRamps';
 import { timingFields } from './timing';
 

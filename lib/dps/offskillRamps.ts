@@ -1,7 +1,7 @@
 import type { Build } from './calculator';
 import { mitigate, type Target } from './mitigation';
 import { droneRamp } from './droneRamps';
-import { moduleData } from './modules';
+import { moduleData } from './moduleData';
 import { secondarySkill, secondaryTalent } from './secondaryData';
 import { solobladeRamp } from './solobladeRamps';
 import type { Calculation, Ramp } from './timelineRamps';

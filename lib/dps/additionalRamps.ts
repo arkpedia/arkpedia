@@ -2,7 +2,7 @@ import { magazine } from './ammoRamps';
 import { talentOptions } from './baseTalents';
 import type { Build } from './calculator';
 import { mitigate, type Target } from './mitigation';
-import { moduleData } from './modules';
+import { moduleData } from './moduleData';
 import { frame, framesPerSecond } from './skillCasts';
 import type { Ramp, Calculation } from './timelineRamps';
 import { timingFields } from './timing';

@@ -5,7 +5,7 @@ import { mitigate, resist, type Target } from './mitigation';
 import { sideAttack, typewriter } from './sidePackets';
 import { tokenStats } from './archiveTokens';
 import type { Effect } from './effects';
-import { moduleData } from './modules';
+import { moduleData } from './moduleData';
 import { secondarySkill, secondaryTalent } from './secondaryData';
 import type { secondaryText } from './secondaryText';
 import { say } from './strings';

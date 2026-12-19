@@ -1,6 +1,6 @@
 import { resist } from './mitigation';
 import { recoverySkill, recoveryTalent } from './healingExtrasData';
-import { moduleData } from './modules';
+import { moduleData } from './moduleData';
 import { actionTiming, timingFields, type ActionTiming } from './timing';
 import { framesPerSecond } from './skillCasts';
 import { getBaseStats, getTrustBonus } from '../operators/operatorStats';

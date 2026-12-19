@@ -6,7 +6,8 @@ import { droneWindow, hunterBasic, hunterCycle, hunterDamage, hunterOpeningAttac
 import { applyScenario, normalizeScenarios, scenarioLabels } from './scenarios';
 import { applyBaseTalent } from './baseTalents';
 import { aimSeconds, droneAverage, variableModes } from './variableTiming';
-import { applyModule, moduleData } from './modules';
+import { applyModule } from './modules';
+import { moduleData } from './moduleData';
 import { actionTiming, activationOptions, laterRank, timingFields, timingNotes, type ActionTiming } from './timing';
 import { frame } from './skillCasts';
 import { secondaryScale, secondaryInjury, secondarySkill, secondaryTalent } from './secondaryData';

@@ -1,7 +1,7 @@
 import { hunterWindow, overloadWindow } from './branchSchedules';
 import { bonusAmmo, talentOptions } from './baseTalents';
 import { secondarySkill } from './secondaryData';
-import { moduleData } from './modules';
+import { moduleData } from './moduleData';
 import { aimedRelease, variableRank, variableWindow } from './variableTiming';
 import table from '../../config/dps-timing.json';
 import type { Build } from './calculator';

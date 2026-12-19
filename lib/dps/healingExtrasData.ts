@@ -1,6 +1,6 @@
 import projection from '../../config/dps-healing-extras.json';
 import type { Build } from './calculator';
-import { moduleData } from './modules';
+import { moduleData } from './moduleData';
 
 type Fields = Record<string, number>;
 type Candidate = { elite: number; level: number; potential: number; values: Fields };

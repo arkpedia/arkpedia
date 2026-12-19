@@ -2,7 +2,7 @@ import { talentOptions } from './baseTalents';
 import type { Build } from './calculator';
 import { mitigate, weaknessType, type Target } from './mitigation';
 import type { Effect } from './effects';
-import { moduleData } from './modules';
+import { moduleData } from './moduleData';
 import { secondarySkill, secondaryTalent } from './secondaryData';
 import { frame, framesPerSecond } from './skillCasts';
 import { say, type ModelText } from './strings';

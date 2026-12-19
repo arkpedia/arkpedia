@@ -1,5 +1,5 @@
 import { calculate, type Build, type Target } from './calculator';
-import { moduleData } from './modules';
+import { moduleData } from './moduleData';
 import { frame, framesPerSecond as fps } from './skillCasts';
 import type { Calculation, Ramp } from './timelineRamps';
 

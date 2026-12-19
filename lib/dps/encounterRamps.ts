@@ -1,6 +1,6 @@
 import type { Build } from './calculator';
 import { burstThreshold, mitigate, resist, type Target } from './mitigation';
-import { moduleData } from './modules';
+import { moduleData } from './moduleData';
 import { frame, framesPerSecond as fps } from './skillCasts';
 import { fallout, recoverySeconds } from './breakpoints';
 import type { Calculation, Ramp } from './timelineRamps';

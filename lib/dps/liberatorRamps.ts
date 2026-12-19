@@ -1,7 +1,7 @@
 import type { Build } from './calculator';
 import { mitigate, type Target } from './mitigation';
 import { lightningProfile } from './lightningWindow';
-import { moduleData } from './modules';
+import { moduleData } from './moduleData';
 import { secondarySkill, secondaryTalent } from './secondaryData';
 import { frame, framesPerSecond } from './skillCasts';
 import { laterRank } from './timing';

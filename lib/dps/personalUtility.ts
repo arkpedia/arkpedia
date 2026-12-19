@@ -1,7 +1,7 @@
 import type { Build } from './calculator';
 import { mitigate, type Target } from './mitigation';
 import { additionalRamp } from './additionalRamps';
-import { moduleData } from './modules';
+import { moduleData } from './moduleData';
 import { frame, framesPerSecond as fps, type DamageRecovery } from './skillCasts';
 import { say } from './strings';
 import type { Calculation, Ramp } from './timelineRamps';

@@ -3,7 +3,7 @@ import type { Effect } from './effects';
 import { healingAllyHp, recoveryStat, selfHp, type HealingOutput } from './healing';
 import { aakDrain, recoverySkill, recoveryTalent } from './healingExtrasData';
 import { aakChance } from './randomProcs';
-import { moduleData } from './modules';
+import { moduleData } from './moduleData';
 import { say, type ModelKey, type ModelText } from './strings';
 
 export type RecoveryEffect = {

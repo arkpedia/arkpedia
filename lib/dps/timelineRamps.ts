@@ -19,7 +19,7 @@ import { skillWindow } from './skillWindows';
 import { additionalRamp } from './additionalRamps';
 import { calculate, mitigate, type Build, type Target } from './calculator';
 import { arrowVolley, stealStats, theftVolley } from './contactSchedules';
-import { moduleData } from './modules';
+import { moduleData } from './moduleData';
 import { secondarySkill, secondaryTalent } from './secondaryData';
 import { frame, framesPerSecond, type Cast } from './skillCasts';
 import { speedCycle, timingFields } from './timing';

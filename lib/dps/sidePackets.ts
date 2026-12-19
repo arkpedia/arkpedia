@@ -1,7 +1,7 @@
 import type { Build } from './calculator';
 import { mitigate, type Target } from './mitigation';
 import type { Effect } from './effects';
-import { moduleData } from './modules';
+import { moduleData } from './moduleData';
 import { say, type ModelText } from './strings';
 import { frame } from './skillCasts';
 import type { ActionTiming } from './timing';

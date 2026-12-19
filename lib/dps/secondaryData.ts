@@ -1,7 +1,7 @@
 import { resist } from './mitigation';
 import projection from '../../config/dps-secondary.json';
 import type { Build, Target } from './calculator';
-import { moduleData } from './modules';
+import { moduleData } from './moduleData';
 import { say, type ModelText } from './strings';
 
 type Values = Record<string, number>;

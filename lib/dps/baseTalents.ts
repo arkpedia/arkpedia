@@ -1,9 +1,8 @@
 import data from '../../config/dps-base-talents.json';
 import type { Build } from './calculator';
-import type { moduleData } from './modules';
+import type { Gear } from './moduleData';
 import { say, type ModelText } from './strings';
 
-type Gear = ReturnType<typeof moduleData>;
 type Board = Record<string, number>;
 type Candidate = { e: number; l: number; p: number; v: Board };
 const archive = data as unknown as Record<string, { slots: Record<number, Candidate[]>; rank?: number[] }>;
@@ -19,7 +18,7 @@ function clamp(value: number | undefined, min: number, max: number, fallback = m
 
 // Slot zero can belong to both a hidden trait and a talent (SIE-X).
 // Never read stage 1 as a talent or import an unrelated module's field.
-export function talentOptions(b: Build, gear: Gear) {
+export function talentOptions(b: Build, gear: Gear | undefined) {
   const id = b.operator;
   // ASPD changes alone do not change a next-attack packet. DEC-Y's
   // full-stack ATK bonus still matters to Lightchaser's S2.
@@ -74,14 +73,14 @@ export function talentOptions(b: Build, gear: Gear) {
   return { a, z, stacks, condition, other, hp, rank, upgrade };
 }
 
-export function bonusAmmo(b: Build, gear: Gear) {
+export function bonusAmmo(b: Build, gear: Gear | undefined) {
   if (b.operator === 'inside') return b.moduleTalentActive ? talentOptions(b, gear)?.a.self_ammo ?? 0 : 0;
   if (b.operator !== 'lemuen' && b.operator !== 'excu2') return 0;
   const choice = talentOptions(b, gear);
   return (choice?.z?.add_count ?? 0) * (choice?.stacks?.count ?? Number(!!b.moduleTalentActive));
 }
 
-export function applyBaseTalent(b: Build, gear: Gear, s: Board, notes: ModelText[]) {
+export function applyBaseTalent(b: Build, gear: Gear | undefined, s: Board, notes: ModelText[]) {
   const options = talentOptions(b, gear);
   if (!options) return false;
   const { a, z, stacks, condition, other, hp, rank, upgrade } = options;
