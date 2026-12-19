@@ -4,8 +4,8 @@ import { readFile } from 'node:fs/promises';
 
 const event = '/events/' + encodeURIComponent('[Side Story – Crossover] Thunder in the Azure Dream') + '#rewards';
 
-// Keep the real canvas export and isolate label and gesture checks from CDN
-// transfer and decoding. The quantity tests exercise artwork and its fallback.
+// Keep the full canvas export but isolate label, clipboard and gesture checks
+// from artwork transfer and decoding. Quantity tests cover the art and its fallback.
 async function fixtureRewardArtwork(page: Page) {
   const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aL1cAAAAASUVORK5CYII=', 'base64');
   await page.route('**/event-transitions/players/**/menu.webp', route => route.fulfill({ contentType: 'image/png', body: pixel }));
@@ -222,13 +222,30 @@ for (const theme of ['dark', 'light']) {
 }
 
 
+// Use the same export minimums as the quantity checks. The reward list
+// determines the exact dimensions independently of the reader's viewport.
+async function fullPosterSize(page: Page) {
+  const size = await page.getByRole('dialog').locator('img').evaluate((image: HTMLImageElement) => ({
+    width: image.naturalWidth, height: image.naturalHeight,
+  }));
+  expect(size.width).toBeGreaterThanOrEqual(2880);
+  expect(size.height).toBeGreaterThan(800);
+  return size;
+}
+
 test('Copy image puts the PNG on the clipboard; image links reopen the view and Escape restores the page', async ({ page }) => {
+  await fixtureRewardArtwork(page);
   await page.addInitScript(() => {
     class FakeClipboardItem { constructor(readonly items: Record<string, Blob>) {} }
     Object.defineProperty(window, 'ClipboardItem', { value: FakeClipboardItem, configurable: true });
     Object.defineProperty(navigator, 'clipboard', { value: { write: async (items: FakeClipboardItem[]) => {
       const blob = items[0].items['image/png'];
-      Object.assign(window, { copiedReward: { types: Object.keys(items[0].items), type: blob.type, size: blob.size } });
+      // Read the PNG header without decoding the entire poster a second time.
+      const header = new DataView(await blob.slice(0, 24).arrayBuffer());
+      Object.assign(window, { copiedReward: {
+        types: Object.keys(items[0].items), type: blob.type, size: blob.size,
+        dimensions: { width: header.getUint32(16), height: header.getUint32(20) },
+      } });
     } } });
   });
   await page.goto(event);
@@ -239,7 +256,9 @@ test('Copy image puts the PNG on the clipboard; image links reopen the view and 
   await expect(dialog.locator('img')).toBeVisible();
   await dialog.getByRole('button', { name: 'Copy image', exact: true }).click();
   await expect(dialog.getByText('Image copied', { exact: true })).toBeVisible();
-  const copied = await page.evaluate(() => (window as unknown as { copiedReward: { types: string[]; type: string; size: number } }).copiedReward);
+  const copied = await page.evaluate(() => (window as unknown as {
+    copiedReward: { types: string[]; type: string; size: number; dimensions: { width: number; height: number } };
+  }).copiedReward);
   expect(copied.types).toEqual(['image/png']);
   expect(copied.type).toBe('image/png');
   expect(copied.size).toBeGreaterThan(10_000);
@@ -254,6 +273,7 @@ test('Copy image puts the PNG on the clipboard; image links reopen the view and 
   await expect(page.getByRole('dialog').locator('img')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save image', exact: true })).toBeEnabled();
   await overviewFits(page);
+  expect(copied.dimensions).toEqual(await fullPosterSize(page));
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
@@ -354,7 +374,9 @@ for (const theme of ['dark', 'light']) test(`reward image zooms, pans and resets
 
 test('reward image accepts a two-finger pinch and touch pan',async({page},info)=>{
   test.skip(info.project.name!=='mobile','touch device journey');
+  await fixtureRewardArtwork(page);
   await page.goto(event); await openImage(page); await overviewFits(page);
+  await fullPosterSize(page);
   const viewer=page.getByRole('group',{name:'Rewards image viewer',exact:true});
   const box=(await viewer.boundingBox())!,x=box.x+box.width/2,y=box.y+box.height/2;
   const session=await page.context().newCDPSession(page);
