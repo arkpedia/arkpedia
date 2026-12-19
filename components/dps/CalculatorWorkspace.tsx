@@ -26,6 +26,7 @@ import { healingMeasures } from '@/lib/dps/healing';
 import OperatorShortcuts from '@/components/operators/OperatorShortcuts';
 import BuildSearch, { operatorChoice } from '@/components/dps/BuildSearch';
 import BuildEditor, { CombatConditions, CustomSkillDamage, DamageSource, TargetsHit } from '@/components/dps/BuildEditor';
+import { selectableEnemies } from '@/lib/dps/enemyMotion';
 import type { EnemyPreset, EnemyLevel } from '@/lib/dps/enemyTargets';
 import { useCalculatorRoster } from '@/lib/dps/useCalculatorRoster';
 import { deploymentSequence } from '@/lib/dps/deployment';
@@ -426,7 +427,7 @@ export default function CalculatorWorkspace(props: CalculatorProps) {
   );
 }
 
-function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enemySlugs }: CalculatorProps & {
+function DamageComparison({ profiles, dataSource, enemies: publishedEnemies, enemyIcons, enemySlugs }: CalculatorProps & {
   enemyIcons?: Record<string, string>;
   /** The roster's slugs by game id, for the enemies' official names; undefined until it arrives. */
   enemySlugs: Record<string, string> | undefined;
@@ -446,6 +447,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
         .map(operatorChoice),
     [profiles],
   );
+  const enemies = useMemo(() => selectableEnemies(publishedEnemies ?? []), [publishedEnemies]);
   const pickEnemies = useMemo(() => {
     const counts = new Map<string, number>();
     for (const e of enemies) {
@@ -517,6 +519,10 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
       tier: row.tier,
       def: form?.def ?? row.def,
       res: form?.res ?? row.res,
+      moveSpeed: row.moveSpeed,
+      massLevel: row.massLevel,
+      frozenImmune: row.frozenImmune,
+      stunImmune: row.stunImmune,
       injuryRes: row.injuryRes,
       elementalRes: row.elementalRes,
     });
@@ -628,7 +634,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
                     <div id={editorId} hidden={!expanded}>
                       {expanded && <BuildEditor b={b} update={update} hideSource />}
                     </div>
-                    {result.available && !result.custom && <CombatConditions b={b} update={update} timeline={showingTimeline && !!timelineModels[index]} />}
+                    {result.available && !result.custom && <CombatConditions b={b} update={update} target={target} timeline={showingTimeline && !!timelineModels[index]} />}
                   </article>
                 );
               })}

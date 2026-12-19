@@ -82,3 +82,69 @@ test('independent references mitigate each ally shot and each Bibeak strike sepa
   assert.deepEqual(damageReference('bibeak', source, 1, rank, 100, {}), { damage: 15 });
   assert.equal(damageReference('unrecognized', source, 1, rank, 600, {}), undefined);
 });
+
+test('Hunter references cover one loaded round and Ray adds her first layer before impact', async () => {
+  const { basicReference } = await import('../audits/dps-damage-reference');
+  const source = {
+    profession: 'SNIPER', subProfessionId: 'hunter', isNotObtainable: false,
+    trait: { candidates: [{ blackboard: [{ key: 'atk_scale', value: 1.2 }] }] },
+    talents: [{ candidates: [] }, { candidates: [{ requiredPotentialRank: 0, blackboard: [{ key: 'atk', value: .08 }] }] }],
+    potentialRanks: [], skills: [],
+    phases: [{ maxLevel: 90, attributesKeyFrames: [{ data: { maxHp: 1000, atk: 1000, def: 150, baseAttackTime: 1.6 } }] }],
+  };
+  assert.deepEqual(basicReference('coldst', source, 1000), { damage: 800 });
+  assert.deepEqual(basicReference('snhunt', source, 1000), { damage: 800 });
+  assert.deepEqual(basicReference('ray', source, 1000), { damage: 896 });
+});
+
+test('Ela audits ordinary shots and S3 separately from mines, while Saga S1 preserves ordinary attacks', async () => {
+  const { basicReference, ordinaryReference } = await import('../audits/dps-damage-reference');
+  const { dedicatedReference } = await import('../audits/dps-dedicated-reference');
+  const source = {
+    profession: 'SPECIAL', subProfessionId: 'traper', isNotObtainable: false,
+    trait: { candidates: [] }, talents: [{ candidates: [] }, { candidates: [{ requiredPotentialRank: 0,
+      blackboard: [{ key: 'prob', value: .3 }, { key: 'atk_scale', value: 1.5 }] }] }],
+    potentialRanks: [], skills: [],
+    phases: [{ maxLevel: 90, attributesKeyFrames: [{ data: { maxHp: 1000, atk: 300, def: 150, baseAttackTime: .85 } }] }],
+  };
+  // Basic normal hit is floored to 15. A critical hit does 50.
+  assert.deepEqual(basicReference('ela', source, 300), { damage: 25.5, dps: 25.5 / (26 / 30) });
+  const rank = { ...raw, blackboard: [{ key: 'atk', value: 1 }, { key: 'base_attack_time', value: -.35 }] };
+  assert.deepEqual(dedicatedReference('ela', source, 1, rank, 300, {}), { damage: 0, injury: 0 });
+  assert.deepEqual(dedicatedReference('ela', source, 3, rank, 300, {}), { damage: 290, dps: 580, injury: 0 });
+  const charge = { ...raw, blackboard: [{ key: 'cost', value: 12 }] };
+  assert.deepEqual(ordinaryReference('saga', source, charge, 600), { damage: 200, dps: 200 / (26 / 30) });
+});
+
+test('the utility review keeps unsupported encounters separate from ordinary attack traces', async () => {
+  const { ordinaryAttack } = await import('../audits/dps-skill-scope');
+  const { unmodeledReview } = await import('../audits/dps-unmodeled-review');
+  const keys = Object.keys(unmodeledReview);
+  assert.equal(keys.length, 61);
+  assert.equal(keys.filter(k => unmodeledReview[k][0] !== 'encounter').length, 52);
+  for (const key of keys) {
+    const [id, slot] = key.split(':');
+    assert.equal(ordinaryAttack(id, Number(slot)), unmodeledReview[key][0] !== 'encounter', key);
+  }
+  assert.equal(ordinaryAttack('char_362_saga', 1), true);
+  assert.equal(ordinaryAttack('char_362_saga', 2), false);
+  assert.equal(ordinaryAttack('unknown', 1), false);
+});
+
+test('ordinary references check the operator’s hit, separate from the utility activation', async () => {
+  const { ordinaryReference } = await import('../audits/dps-damage-reference');
+  const blackboard = (key: string, value: number) => ({ blackboard: [{ key, value }], requiredPotentialRank: 0 });
+  const source = {
+    profession: 'WARRIOR', subProfessionId: 'instructor', isNotObtainable: false,
+    trait: { candidates: [blackboard('atk_scale', 1.2)] },
+    talents: [{ candidates: [blackboard('sophia_t_1_less.attack_speed', 3)] }], potentialRanks: [], skills: [],
+    phases: [{ maxLevel: 80, attributesKeyFrames: [{ data: { maxHp: 1000, atk: 500, def: 150, baseAttackTime: 1.05 } }] }],
+  };
+  const rank = { ...raw, ...blackboard('talent_scale', 3) };
+  assert.deepEqual(ordinaryReference('sophia', source, rank, 500), { damage: 200, dps: 6000 / 29 });
+  assert.deepEqual(ordinaryReference('myrtle', source, rank, 500), { damage: 100, dps: 3000 / 32 });
+  const debuff = { ...raw, ...blackboard('magic_resistance', -.3) };
+  assert.equal(ordinaryReference('slbell', source, debuff, 500).damage, 430);
+  const stun = { ...source, talents: [{ candidates: [blackboard('atk_scale', 1.6)] }] };
+  assert.equal(ordinaryReference('blitz', stun, rank, 500).damage, 400);
+});

@@ -20,6 +20,8 @@ import {
 } from '@/lib/dps/calculator';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { inEnglish, say } from '@/lib/dps/strings';
+import { utilityKind } from '@/lib/dps/utilitySkills';
+import { nightmareDuration } from '@/lib/dps/geometryRamps';
 import { firstBurst } from '@/lib/dps/breakpoints';
 import { chartControls, isHealingMetric, usesEnemyTarget, type ChartMetric as Metric, type DefenseAxis } from '@/lib/dps/controls';
 import { healingMeasures, maxHealingAllies } from '@/lib/dps/healing';
@@ -129,6 +131,8 @@ export function procCaption(result: Result, { t }: Words, allies: number) {
 
 export function activeWindow(b: Build, result: Result, { t }: Words, healing = false) {
   if (!result.available || result.custom || !b.skill) return '';
+  const utility = utilityKind(b);
+  if (utility === 'pause' || utility === 'continue') return t('row.normalAttacks');
   const skill = b.character.skills.find(s => s.slot === b.skill);
   const rank = skill?.ranks[b.rank - 1];
   const plan = healing ? result.healingTiming : result.timing;
@@ -305,8 +309,22 @@ export default function ComparisonPlot({
   const targetValues = results.map((r, i) =>
     targetMetric === 'seconds' || targetMetric === 'repeat' ? targetBursts[i][targetMetric] : resultValue(r, targetMetric, builds[i], target, allies),
   );
+  const encounterNotes = builds.map((b, i) => {
+    if (results[i].custom) return;
+    const utility = results[i].note.find(note => 'key' in note && note.key.startsWith('utility.'));
+    if (utility) return word(utility);
+    switch (b.operator + ':' + b.skill) {
+      case 'nightm:2': return t('row.nightmare', { span: nightmareDuration(b.rank) });
+      case 'sntlla:2': return t('row.icicles');
+      case 'yato2:3': return t('row.dash');
+      case 'orchd2:3': return t('row.arrow', { span: fmt(timelineModels[i]?.skill?.duration ?? 0) });
+      case 'catap2:1': return t('row.morph', { count: b.mercenaryCharges ?? 1 });
+      case 'clemnt:3': return t('row.shell');
+    }
+  });
   const totalNotes = results.map((r, i) => {
     if (showingDamageTime || targetValues[i] === null) return '';
+    if (encounterNotes[i] && !showingHealing) return encounterNotes[i];
     if (targetMetric === 'totalSkillDamage') {
       if (r.timing?.bombardments != null || r.timing?.expectedHits != null || r.timing?.expectedCount != null || r.timing?.overloadCount != null
         || r.note.some(note => 'key' in note && (note.key === 'scenario.average' || note.key === 'scenario.long')))
@@ -532,6 +550,7 @@ export default function ComparisonPlot({
     }
     const details = [];
     const schedule = timeline?.ramp;
+    if (encounterNotes[i]) details.push(encounterNotes[i]);
     if (schedule?.wound) {
       if (builds[i].operator === 'saga' && builds[i].skill === 1) details.push(t('row.dpOnly'));
       details.push(t('row.woundRule'));
@@ -540,7 +559,7 @@ export default function ComparisonPlot({
       else if (builds[i].skill >= 2) details.push(t(schedule.wound.delayed ? 'row.juExtra' : 'row.lowExtra'));
       const hit = steps?.findLast(step => step.packetDamage && step.time <= time);
       if (hit) details.push(t('row.opening', { label: t('row.impact'), time: fmt(hit.time), amount: fmt(hit.packetDamage!) }));
-    } else if (schedule?.trackHp) details.push(t('row.hpGate'));
+    } else if (schedule?.trackHp && !encounterNotes[i]) details.push(t('row.hpGate'));
     if (schedule?.indigo) details.push(t(schedule.indigo.field?.forced ? 'row.boundField' : 'row.indigo'));
     if (schedule && builds[i].operator === 'marcil' && builds[i].skill <= 2)
       details.push(t(builds[i].skill === 1 ? 'row.mana' : 'row.upgrade'));
@@ -553,7 +572,7 @@ export default function ComparisonPlot({
       // Reuse the source's localized assumptions, excluding static-only
       // totals and stack hints that would contradict the live chart.
       const notes = results[i].note.filter(note => 'key' in note && (
-        note.key.startsWith('note.actor.') || note.key.startsWith('note.packet.') || schedule.manualTrigger
+        note.key.startsWith('note.actor.') || !encounterNotes[i] && note.key.startsWith('note.packet.') || schedule.manualTrigger
       ) && !(schedule.indigo && note.key === 'note.packet.unstored') && !['note.packet.fullEnemy', 'timing.trigger', 'note.packet.active', 'note.packet.opening'].includes(note.key));
       if (notes.length) details.push(word(notes));
     }
@@ -581,6 +600,7 @@ export default function ComparisonPlot({
       const label = steps ? t('compare.skillTiming') : fullFight ? t('row.skillActive') : t('row.skillDps', { dps: fmt(dps) });
       details.push(Number.isFinite(length)
         ? t('row.skillWindow', { label, start: fmt(cast.start), end: fmt(cast.end), length: fmt(length) })
+        : schedule?.bombardment ? t('row.ammoEnd', { start: fmt(cast.start) })
         : t('row.skillUntilEnd', { label, start: fmt(cast.start) }));
       const pause = timeline.ramp?.downtime;
       if (pause && Number.isFinite(pause)) details.push(t('row.skillWindow', {
@@ -617,7 +637,7 @@ export default function ComparisonPlot({
     if (!fullFight && !steps && timeline?.attackDps && (timeline.skill || timeline.opening)) {
       details.push(t('row.attackDps', { dps: fmt(timeline.attackDps) }));
     }
-    if (schedule && !schedule.manualTrigger && !schedule.wound && !schedule.indigo && !schedule.trackHp && results[i].coverage === 'partial') details.push(t('row.scope'));
+    if (schedule && !encounterNotes[i] && !schedule.manualTrigger && !schedule.wound && !schedule.indigo && !schedule.trackHp && results[i].coverage === 'partial') details.push(t('row.scope'));
     const exportBuild = sample?.penetration ? { ...builds[i], penetrationStacks: sample.penetration.stacks } : builds[i];
     return { id: builds[i].id, color: color(i), timeline, casts, steps, value, exportBuild, progress,
       dps, phase, count, cadence, timing: details, details: [progress || count, ...details].filter(Boolean) };

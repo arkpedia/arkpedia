@@ -52,7 +52,13 @@ export function dedicatedReference(id: string, op: Character, slot: number, leve
 
     // Device effects resolve separately from the owner's actions. Ela's mine
     // applies control or Fragile only. A zero here asserts no direct trap hit.
-    case 'ela:1': case 'ela:2': case 'ela:3': return event(0);
+    case 'ela:1': case 'ela:2': return event(0);
+    // S3 selects Ela's own ammunition. Without a detonated mine her
+    // second talent is probabilistic, and no Fragile applies.
+    case 'ela:3': {
+      const { prob, atk_scale } = talent(1);
+      return action((1 - prob) * phys(atk) + prob * phys(atk * atk_scale));
+    }
     case 'robin:1': case 'robin:2': case 'doroth:2': case 'rfrost:1':
     case 'wulfen:1': return event(phys(base * v.atk_scale));
     case 'rfrost:2': return event(phys(base * v.trap_atk_scale));

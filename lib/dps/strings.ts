@@ -200,6 +200,15 @@ export const DPS_MODEL_TEXT = defineText('dps-model', 'DPS Calculator: model not
   'build.targets': '{count} targets',
 
   // What a build attacks or heals with when no named source applies.
+  'utility.pause': 'Off-skill rate. Normal attacks stop during the skill.',
+  'utility.continue': 'Only normal attacks count. The skill adds no direct damage.',
+  'utility.aurora': 'Blocking affects SP. Low SP and Stun can interrupt attacks.',
+  'utility.brownb': 'Dodge is passive. Attacks on one target build ATK stacks.',
+  'utility.blitz': 'The flash deals no damage. With the talent, shots against stunned targets hit harder. Four uses per deployment.',
+  'utility.mantic': 'With the talent, attacking from invisibility raises ATK. She hides again after a break in attacks.',
+  'utility.slbell': 'Reduced RES increases Arts damage. Below 40% HP, Fragile applies. Set this condition manually for custom targets.',
+  'utility.sophia': 'Below three Block, Whislash gets half the amplified ASPD bonus. Blocking the target removes her Instructor bonus.',
+  'utility.extraBlock': 'Three Block with external support',
   'source.normalAttack': 'Normal attack',
   'source.normalHeal': 'Normal heal',
   'source.noNormalAttack': 'No normal attack',

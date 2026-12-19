@@ -22,7 +22,7 @@ const transitions = new Set(['thorns:3', 'typhon:2', 'headb2:2', 'dminon:2']);
 const charged = new Set(['takila:2', 'chen2:2']);
 export function activationOptions(b: Build) {
   const key = b.operator + ':' + b.skill;
-  if (transitions.has(key)) return ['first', 'later'] as const;
+  if (transitions.has(key) || key === 'orchd2:3') return ['first', 'later'] as const;
   if (charged.has(key)) return ['uncharged', 'charged'] as const;
   if (key === 'pepe:2') return ['first', 'second', 'thirdPlus'] as const;
   if (key === 'pinecn:2') return ['first', 'second', 'third', 'fourthPlus'] as const;

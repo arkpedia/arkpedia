@@ -59,6 +59,11 @@ test('every modeled archive rank has a bounded release schedule or an explicit r
           assert.equal(first + (count - 1) * period, duration);
           assert.ok(count > 0 && count <= timing.ammo);
         } else if (kind === 'cast') assert.equal(count, 1);
+        else if (['catap2:1', 'nightm:2', 'orchd2:3', 'yato2:3'].includes(key)) {
+          const packets = damageTimeline(build, target, result)!.ramp!.castPackets!;
+          assert.ok(packets.length > 0, key);
+          near(total, packets.reduce((sum, event) => sum + event.damage, 0));
+        }
         else if (key === 'lemuen:3') near(total, result.damage * timing.ammo);
         else assert.equal(total, null, key);
         checked++;
@@ -114,7 +119,7 @@ test('field ticks, landing hits and one-shot effects contribute exactly once', (
   near(sample('pasngr:3', { position: 1 }).total, 774 * .8 * 1.5 * 8);
   near(sample('qanik:2').total, 695 * .8 * (14 * .75 + 3));
   near(sample('texas2:3').total, 790.8 * .8 * (8 * 1.3 + 2 * 1.65) + 9 * (790.8 - 400));
-  for (const key of ['catap2:1', 'hsgma2:2', 'wang:1', 'lemuen:2']) assert.equal(sample(key).total, null, key);
+  for (const key of ['hsgma2:2', 'wang:1', 'lemuen:2']) assert.equal(sample(key).total, null, key);
 });
 
 test('repeat activations use their own duration, targets and operands, without mutating rank data', () => {
@@ -204,7 +209,7 @@ test('Lemuen consumes one round per full aim, Morph Slash has volleys without a 
   near(aimed.total, 7 * (aimed.r.atk * 4.25 - 400) * 1.15);
   for (const variableMode of [0, 1, 2]) {
     const volley = sample('catap2:1', { variableMode });
-    assert.equal(volley.total, null);
+    near(volley.total, 2 * 1673.6);
     assert.equal(volley.r.dps, null);
     assert.equal(volley.r.interval, null);
     near(volley.r.damage, (variableMode === 2 ? 2 : 1) * 1673.6);

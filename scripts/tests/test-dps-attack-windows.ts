@@ -37,7 +37,9 @@ test('the 95 reviewed actions have an explicit disposition at every rank', () =>
     near(model.skill!.duration, active.timing!.duration / 30, key);
     const casts = damageCasts(model, 0, 100, true, 2);
     for (let i = 1; i < casts.length; i++) assert.ok(casts[i].start >= casts[i - 1].end, key);
-    const run = simulateEnemyHp({ build: b, target, activation: 0, duration: model.skill!.duration, maxHp: 1e6 })!;
+    // Santalla's final icicles can land 0.6 s after release.
+    const duration = model.skill!.duration + (key === 'sntlla:2' ? .6 : 0);
+    const run = simulateEnemyHp({ build: b, target, activation: 0, duration, maxHp: 1e6 })!;
     // A full, idle Indigo reserve may fire a Basic volley exactly on
     // S1 expiry. Compare only skill damage with the isolated activation.
     const end = key === 'indigo:1' ? run.points.find(p => p.time === model.skill!.duration)! : run.points.at(-1)!;

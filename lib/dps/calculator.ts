@@ -1,3 +1,5 @@
+import { personalSnapshot } from './personalUtility';
+import { utilityKind } from './utilitySkills';
 import { aakChance, averageCinder, nyamuVolley, schwarzHit, uptime } from './randomProcs';
 import { priorContacts, contactWindow } from './contactSchedules';
 import { droneWindow, hunterBasic, hunterCycle, hunterDamage, hunterOpeningAttack } from './branchSchedules';
@@ -133,6 +135,18 @@ export interface Build {
   belowVigor?: boolean;
   strikeHp?: number;
   initialHp?: number;
+  moveSpeed?: number;
+  tileDistance?: number;
+  targetSpacing?: number;
+  weight?: number;
+  sideTile?: boolean;
+  freezeImmune?: boolean;
+  stunImmune?: boolean;
+  noBlock?: boolean;
+  extraBlock?: boolean;
+  mercenaryCharges?: number;
+  externalBurst?: number;
+  burstLocation?: number;
   dotStacks?: number;
   gnosisStatus?: 'auto' | 'immune' | 'cold' | 'frozen';
   control: 'none' | 'one' | 'both';
@@ -159,6 +173,10 @@ export interface Target {
   elementalRes: number;
   injuryRes: number;
   thresholdOverride?: number;
+  moveSpeed?: number;
+  massLevel?: number;
+  frozenImmune?: boolean;
+  stunImmune?: boolean;
   tier: 'Grunt' | 'Elite' | 'Boss';
   burst: string;
 }
@@ -292,12 +310,15 @@ function limits(b: Build) {
     : branch === 'Push Stroker' ? 'block' : b.character.normalTargets;
   const reviewed = reviewedTargets[b.operator + ':' + b.skill];
   const boundArea = b.operator === 'indigo' && b.skill === 2 && b.damageCondition;
-  const rule = b.operator === 'archet' && b.skill === 2 ? rank.hits
+  const rule = (b.operator === 'orchd2' && b.skill === 3 || b.operator === 'sntlla' && b.skill === 2) ? 'area'
+    : b.operator === 'nightm' && b.skill === 2 ? [3,3,3,3,3,3,3,4,4,5][b.rank - 1]
+    : b.operator === 'archet' && b.skill === 2 ? rank.hits
     : b.operator === 'oblvns' && b.skill === 2 && b.contacts ? 1
     : b.operator === 'halo' && skill ? (b.skill === 1 || b.elite === 2 ? 4 : 3)
     : b.operator === 'flamtl' && b.skill === 3 && b.moduleTalentActive ? 'block'
     : b.operator === 'takila' && b.skill === 2 && b.activationIndex ? timingFields(b)('chargedTargets')
-    : boundArea ? 'area' : !skill ? normal : skill.useArchiveAction
+    : b.operator === 'slbell' && b.skill === 2 && b.elite === 2 ? 2
+    : boundArea ? 'area' : !skill || utilityKind(b) ? normal : skill.useArchiveAction
     ? action?.targets ?? (action?.kind === 'attack' || action?.nextAttack ? normal : undefined)
     : reviewed === 'rank' ? rankTargets(rank) : reviewed ?? (b.operator === 'ulpia' && b.skill === 3 ? normal : undefined);
   const custom = skill?.useArchiveAction && !action && usableCustomDamage(b);
@@ -434,6 +455,18 @@ function dedicatedMagazine(b: Build, skill: Values, interval: number): ActionTim
 }
 
 export function calculate(build: Build, t: Target, priorBursts = 0) {
+  const kind = utilityKind(build);
+  if (!kind || usableCustomDamage(build)) return calculateSource(build, t, priorBursts);
+  const b = normalize(build);
+  const result = calculateSource({ ...b, skill: 0 }, t, priorBursts);
+  if (!b.skill) return result;
+  if (kind === 'personal') personalSnapshot(b, t, result);
+  const label = kind === 'personal' ? b.operator : kind;
+  result.note.unshift(say(`utility.${label}` as ModelKey));
+  return result;
+}
+
+function calculateSource(build: Build, t: Target, priorBursts: number) {
   // Charge γ grants DP without changing Saga's attack or applying a
   // damage packet. Keep normal attacks eligible in all comparison views.
   const basicOnly = build.operator === 'saga' && build.skill === 1 && !usableCustomDamage(build);

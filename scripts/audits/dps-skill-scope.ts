@@ -104,6 +104,15 @@ export function skillScope(id: string, slot: number) {
   return bySkill.get(id.split('_').at(-1) + ':' + slot);
 }
 
+// These utility actions need a recipient, a displacement or another event.
+// Other utility slots have an independently checked ordinary attack snapshot.
+const deferred = new Set(['alanna:1', 'cairn:1', 'forcer:1', 'forcer:2', 'flamtl:1',
+  'vodfox:2', 'yukari:2', 'tocka:1', 'tocka:2']);
+
+export function ordinaryAttack(id: string, slot: number) {
+  return skillScope(id, slot) === 'utility' && !deferred.has(id.split('_').at(-1) + ':' + slot);
+}
+
 export interface LedgerRow {
   id: string;
   skillId: string | null;
@@ -142,9 +151,13 @@ export function hasReference(category: Scope, expected?: Reference) {
 function outcome(category: Scope, row: LedgerRow) {
   const hasDamage = row.damage > 0 || row.injury > 0;
   const hasRecovery = !!(row.hps || row.healingPerHeal || row.conditionalHeal || row.elementalRecovery);
+  if (category === 'utility' && ordinaryAttack(row.id, row.slot)) {
+    if (row.allyDamage || row.injury || hasRecovery || row.injuryBarrier) return 'Check scope';
+    return row.action && row.damage > 0 && row.dps ? 'Ordinary attacks' : 'Missing ordinary attack';
+  }
   if (category === 'utility' || category === 'friendlyFire') {
     if (hasDamage || hasRecovery || row.injuryBarrier) return 'Check scope';
-    if (category === 'utility') return row.allyDamage ? 'Check scope' : 'Utility';
+    if (category === 'utility') return row.action || row.allyDamage ? 'Check scope' : 'Utility';
     return row.allyDamage ? 'Ally damage only' : 'Missing ally damage';
   }
   if (!hasRecovery && !hasDamage && row.injuryBarrier) return 'Injury barrier only';

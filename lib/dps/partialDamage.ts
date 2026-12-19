@@ -296,7 +296,7 @@ export function adjustPartial(build: Build, target: Target, skill: Rank, notes: 
       if (e2) attack(potential >= 5 ? .16 : .13);
       s.followup_hits = s.hits ?? 1;
       s.followup_arts = 1;
-      s.followup_scale = [.06, .13, .2][elite] * (slot === 2 ? yato[rank - 1] : 1);
+      s.followup_scale = [.06, .13, .2][elite] * (slot === 2 ? yato[rank - 1] : slot === 3 ? s.atk_scale : 1);
       break;
     case 'texas2':
       if (e2) speed(potential >= 5 ? 10 : 8);

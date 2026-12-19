@@ -1,4 +1,8 @@
-import { rampClock, skillRamp, timelineRamp, traitCharge, type Ramp, type RampStep } from './timelineRamps';
+import { personalRecovery } from './personalUtility';
+import { utilityKind } from './utilitySkills';
+import { encounterActivation } from './encounterRamps';
+import { geometryActivation } from './geometryRamps';
+import { hasCastTarget, rampClock, skillRamp, timelineRamp, traitCharge, type Ramp, type RampStep } from './timelineRamps';
 import { executorShot, statusShot } from './ammoRamps';
 import { indigoActivation } from './indigoRamp';
 import { hornShots, delphineTotal } from './attackRamps';
@@ -100,7 +104,8 @@ export function damageTimeline(
   if (b.operator === 'saga' && b.skill === 1 && ramp) return { ramp, attackDps: normal.dps!, attackInterval: normal.attackInterval, skill: null, opening: null };
   if (!ramp?.summon && (skill?.token || b.plotSummon || active.damage <= 0 && !utage)) return null;
   if (!ramp?.summon && !ramp?.skillDuration && !ramp?.fromDeployment && !ramp?.castPackets && !(b.operator === 'mlyss' && !b.copyForm) && active.hps !== null && !incantation && !(ramp && (b.operator === 'excu2' || b.operator === 'zumama' || b.operator === 'kalts2' || utage))) return null;
-  const token = ramp?.summon && ramp.persistent && ramp.action({ active: false, stacks: 0, hits: 0, time: 0, elapsed: 0 });
+  const token = ramp?.persistent && (ramp.summon || ramp.fromDeployment && utilityKind(b) === 'personal')
+    && ramp.action({ active: false, stacks: ramp.initial ?? 0, hits: 0, time: 0, elapsed: 0 });
   if (ramp?.fromDeployment && token) return {
     ramp, attackDps: token.damage * framesPerSecond / token.period, attackInterval: token.period / framesPerSecond,
     skill: null, opening: null,
@@ -133,17 +138,20 @@ export function damageTimeline(
   // Manual charge storage and later activations with new stats cannot
   // be forecast as repetitions of this single selected action.
   const stored = ramp?.stored ?? ramp?.idleCharge?.stored;
-  const single = ramp?.deploymentSkill || ramp?.oneCast || b.operator === 'zuole' || !!utage || !ramp?.idleCharge && !stored && (!!activationOptions(b) && !ramp?.permanentAfterFirst || rank.charges > 1 || field('charges') > 1);
-  const recovery: DamageRecovery | undefined = !retreats && !single && (skill.eventRecovery || timing || skill.manual || ramp?.idleCharge)
+  const single = ramp?.deploymentSkill || ramp?.oneCast || b.operator === 'zuole' || !!utage || !ramp?.idleCharge && !stored && !ramp?.spCost && (!!activationOptions(b) && !ramp?.permanentAfterFirst || rank.charges > 1 || field('charges') > 1);
+  let recovery: DamageRecovery | undefined = !retreats && !single && (skill.eventRecovery || timing || skill.manual || ramp?.idleCharge)
     && rank.sp > 0 && Number.isFinite(rank.initialSp)
     ? skillRecovery(b, target, { cost: ramp?.spCost ?? rank.sp, initial: rank.initialSp, ...(stored && { stored }), limit: rank.skill_max_trigger_time > 0 ? rank.skill_max_trigger_time : undefined,
       ...(skill.eventRecovery ?? { kind: 'time', automatic: timing === 'auto', ...(nextAttack && { nextAttack }) }) })
     : undefined;
+  if (recovery) recovery = personalRecovery(b, recovery);
   if (recovery && ramp?.replaceAttack) recovery.nextAttack = true;
   const cannotAttack = !!ramp?.manualTrigger || !!ramp?.summon && !ramp.persistent || !!ramp?.idleCharge
     || b.operator === 'aglina' && b.skill === 3 || b.operator === 'iana' && b.skill === 2;
   const normalInterval = normal.interval ?? (ramp?.persistent && normal.attackInterval);
-  const attackDps = token ? token.damage * framesPerSecond / token.period : !cannotAttack && normalInterval ? (primaryOnly ? normal.primaryDamage : normal.damage) / normalInterval : 0;
+  const basic = token || (ramp?.persistent && (ramp.bombardment || ramp.keepAttackClock || ramp.castPackets && ['nightm', 'sntlla', 'orchd2', 'yato2'].includes(b.operator))
+    ? ramp.action({ active: false, stacks: ramp.initial ?? 0, hits: 0, time: 0, elapsed: 0 }) : undefined);
+  const attackDps = basic ? basic.damage * framesPerSecond / basic.period : !cannotAttack && normalInterval ? (primaryOnly ? normal.primaryDamage : normal.damage) / normalInterval : 0;
   const attackInterval = token ? token.period / framesPerSecond : ramp?.persistent && recovery?.kind === 'attack'
     ? ramp.action({ active: false, stacks: ramp.initial ?? 0, hits: 0, time: 0, elapsed: 0 }).period / framesPerSecond
     : !cannotAttack && (normal.damage > 0 || ramp?.persistent) ? normal.attackInterval : 0;
@@ -170,7 +178,7 @@ export function damageTimeline(
 
   return {
     ...base,
-    skill: { duration, dps: dps ?? 0, retreats,
+    skill: { duration, dps: ramp?.pausesAttacks ? 0 : dps ?? 0, retreats,
       ...(!ramp && plan?.count && { releases: releaseEvents(b, target, active, plan, primaryOnly) }),
     },
     // S3 applies the ATK buff before launching the anchor. The throw uses the
@@ -334,7 +342,15 @@ function releasedDamage(b: Build, target: Target, active: Calculation, timing: A
 /** Total modeled output for one activation. Permanent stances and effects
  * without a supported activation window have no finite total. */
 export function damagePerActivation(build: Build, target: Target, active: ReturnType<typeof calculate>) {
+  // Normal attacks during a utility skill do not become a skill packet.
+  if (utilityKind(build)) return null;
   const timing = active.timing;
+  if ((build.operator === 'catap2' && build.skill === 1 || build.operator === 'clemnt' && build.skill === 3) && !active.custom && !build.plotSummon)
+    return encounterActivation(normalize(build), target, active);
+  if (build.skill && ['orchd2', 'sntlla', 'nightm', 'yato2'].includes(build.operator) && !active.custom && !build.plotSummon) {
+    const expected = geometryActivation(normalize(build), target, active);
+    if (expected !== undefined) return expected;
+  }
   if (build.operator === 'indigo' && build.skill) {
     const expected = indigoActivation(build, target, active);
     if (expected !== undefined) return expected;
@@ -376,7 +392,7 @@ function damageEventClock(timeline: DamageTimeline, start: number, repeat: boole
   if (!repeat && timeline.ramp?.persistent && timeline.ramp.ammoCap && timeline.recovery?.nextAttack)
     return eventCastClock({ kind: 'time', cost: 0, initial: 0, automatic: false, nextAttack: true, limit: 1 },
       start, 0, timeline.attackInterval, hitInterval);
-  if (timeline.ramp?.ammoCap && timeline.ramp.maxAttacks || timeline.ramp?.reactive?.endDelay !== undefined) {
+  if (timeline.ramp?.bombardment || timeline.ramp?.ammoCap && timeline.ramp.maxAttacks || timeline.ramp?.reactive?.endDelay !== undefined) {
     const charge: DamageRecovery = repeat && recovery ? recovery
       : { kind: 'time', cost: 0, initial: 0, automatic: false, limit: 1 };
     return eventCastClock(charge, start, timeline.skill!.duration, timeline.attackInterval, hitInterval, timeline.ramp.repeatDuration);
@@ -398,7 +414,7 @@ export function damageCasts(timeline: DamageTimeline, start: number, duration: n
   const clock = damageEventClock(timeline, start, repeat, hitInterval);
   if (clock) {
     const ramp = timeline.ramp;
-    const live = ramp && (ramp.persistent || ramp.ammoCap) ? rampClock(ramp, clock.casts, clock.extend, hitInterval) : undefined;
+    const live = ramp && (ramp.persistent || ramp.ammoCap) ? rampClock(ramp, clock.casts, clock.extend, hitInterval, timeline.phases) : undefined;
     const basicShot = () => ramp?.persistent ? live?.basicShot : undefined;
     const phases = timeline.phases ?? [{ start: 0, state: 'active', model: timeline }];
     for (const [i, phase] of phases.entries()) {
@@ -470,7 +486,7 @@ type TimelineStep = Pick<RampStep, 'time' | 'stacks'> & Partial<RampStep>;
 
 export function timelineSteps(timeline: DamageTimeline, casts: readonly Cast[], duration: number): TimelineStep[] | undefined {
   if (timeline.ramp) {
-    const live = rampClock(timeline.ramp, casts, undefined, timeline.hitInterval);
+    const live = rampClock(timeline.ramp, casts, undefined, timeline.hitInterval, timeline.phases);
     const steps = [live.now(0)];
     const health = timeline.health;
     let point = 0;
@@ -494,7 +510,7 @@ export function timelineSteps(timeline: DamageTimeline, casts: readonly Cast[], 
       const last = steps.at(-1)!;
       if (step.queued !== last.queued || step.dotStacks !== last.dotStacks || step.packetDamage || step.lastEnd !== last.lastEnd || step.chargeStart !== last.chargeStart || step.castIndex !== last.castIndex || step.selfHp !== last.selfHp
           || step.stacks !== last.stacks || step.droneLock !== last.droneLock || step.ammo !== last.ammo || step.finishDamage || step.reactionDamage || step.period !== last.period || step.openingDamage !== undefined
-          || timeline.ramp.perSecond || timeline.ramp.changeAt || timeline.ramp.delay || step.hits === timeline.ramp.maxAttacks || (step.hits <= 2 && step.hits !== last.hits)) steps.push(step);
+          || timeline.ramp.keepCycleAfter || timeline.ramp.perSecond || timeline.ramp.changeAt || timeline.ramp.delay || step.hits === timeline.ramp.maxAttacks || (step.hits <= 2 && step.hits !== last.hits)) steps.push(step);
     }
     // Idle Liberators reflect damage using their growing attack power,
     // including on seconds between enemy hits.
@@ -556,15 +572,18 @@ export function damageAtTime(timeline: DamageTimeline, time: number, casts: read
   const depleted = phase?.state === 'depleted';
   const wounded = phase?.state === 'wounded';
   const model = phase?.model ?? timeline;
+  if (timeline.ramp?.bombardment && typeof casts === 'number') casts = damageCasts(timeline, casts, time + 1 / framesPerSecond);
   if (timeline.deploymentSkill && typeof casts === 'number') casts = 0;
   const cast = typeof casts === 'number'
     ? time >= casts ? { start: casts, end: casts + (model.skill?.duration ?? 0) } : undefined
     : casts.findLast(cast => cast.start <= time);
   const skill = model.skill;
-  const skillActive = !!skill && !!cast && time < cast.end;
+  const skillActive = !!skill && !!cast && time < cast.end
+    && (!model.ramp?.requiresCastTarget || hasCastTarget(cast.start, time, timeline.phases));
   const openingSummon = !!model.ramp?.summon && !!model.opening && !!cast && time < cast.start + openingWindow(model);
-  const paused = !openingSummon && !!cast && !!model.ramp?.downtime && time >= cast.end && time < cast.end + model.ramp.downtime;
-  const retreated = !openingSummon && (!!skill?.retreats || model.ramp?.downtime === Infinity) && !!cast && time >= cast.end;
+  const paused = !!model.ramp?.pausesAttacks && skillActive || !cast && time < (model.ramp?.initialPause ?? 0)
+    || !openingSummon && !!cast && !!model.ramp?.downtime && time >= cast.end && time < cast.end + model.ramp.downtime;
+  const retreated = !openingSummon && (!!skill?.retreats || model.ramp?.downtime === Infinity && model.ramp.initialPause === undefined) && !!cast && time >= cast.end;
   const ramp = model.penetration;
   const trace = steps ?? ((ramp || model.ramp) && timelineSteps(timeline, typeof casts === 'number'
     ? damageCasts(timeline, casts, time) : casts, time));
@@ -588,7 +607,7 @@ export function damageAtTime(timeline: DamageTimeline, time: number, casts: read
   const hitPeriod = timeline.hitInterval ? Math.max(1, frame(timeline.hitInterval)) : 0;
   const cooldown = response?.useAction ? action?.period ?? 0 : frame(response?.cooldown ?? 0);
   const reactionInterval = hitPeriod ? Math.max(1, Math.ceil(cooldown / hitPeriod)) * hitPeriod / framesPerSecond : 0;
-  const interval = only ? reactionInterval : action ? (live?.gainEvery ? action.period : state?.period || action.period) / framesPerSecond : model.attackInterval;
+  const interval = only ? reactionInterval : action ? (live?.gainEvery || live?.keepAttackClock ? action.period : state?.period || action.period) / framesPerSecond : model.attackInterval;
   const progress = live && !paused && (action || stacks || live.idleCharge) ? {
     chargeTime, selfHp, selfMax, ammoCap: laterAmmo || live.ammoCap, stacks, ammo: state?.ammo, reload: action?.reload, cap: skillActive ? live.cap : live.basicCap ?? live.cap,
     ignore: live.penetration && 100 * stacks * live.penetration, interval } : undefined;
@@ -618,7 +637,7 @@ export function damageAtTime(timeline: DamageTimeline, time: number, casts: read
   const finishDamage = live?.finishSequence
     ? trace && recentHits(trace, time, 'finishDamage')
     : (live?.closingDamage || live?.finishDamage) && trace?.findLast(s => s.time <= time && s.finishDamage && time < s.time + 1)?.finishDamage;
-  const packetDamage = live && (live.castPackets || live.deploymentPackets || live.indigo || live.wound) && trace
+  const packetDamage = live && (live.castPackets || live.deploymentPackets || live.indigo || live.bombardment || live.wound) && trace
     ? recentHits(trace, time, 'packetDamage') : 0;
   const dot = live?.skillDot;
   const tick = dot?.atHp?.(health && hpAt(health.points, time) / health.maxHp) ?? dot?.damage;
@@ -647,11 +666,11 @@ export function simulateEnemyHp({
   const clock = damageEventClock(timingModel, activation, repeat, hitInterval);
   const casts = clock?.casts ?? damageCasts(timingModel, activation, duration, repeat, hitInterval);
   const penetration = penetrationClock(timingModel, casts);
-  const live = timingModel.ramp && rampClock(timingModel.ramp, casts, clock?.extend, hitInterval);
+  const phases: DamageTargetPhase[] = [];
+  const live = timingModel.ramp && rampClock(timingModel.ramp, casts, clock?.extend, hitInterval, phases);
   const basicShot = () => timingModel.ramp?.persistent ? live?.basicShot : undefined;
   const boundaries = [...new Set(casts.flatMap(cast => [cast.start, cast.end]))].sort((a, b) => a - b);
   const openingHits = new Map<number, number>();
-  const phases: DamageTargetPhase[] = [];
   const hpPoints: HealthPoint[] = [{ time: 0, hp: maxHp }];
   let time = 0;
   let hp = maxHp;
@@ -698,7 +717,10 @@ export function simulateEnemyHp({
         hpPoints.push({ time, hp });
         woundedUntil = Infinity;
       }
-      if (clock && (state === 'active' || clock.timed) && hp > threshold && clock.next(time, basicShot()) === time) {
+      // Auto Recovery keeps running through a zero-HP revival. If a timed
+      // cast is due during it, consume that boundary even with no target.
+      const canCharge = clock?.timed || state === 'active' && hp > threshold;
+      if (clock && canCharge && clock.next(time, basicShot()) === time) {
         const count = casts.length;
         clock.advance(time, basicShot());
         if (casts.length !== count && hpPoints.at(-1)?.time !== time) hpPoints.push({ time, hp });
@@ -776,7 +798,7 @@ export function simulateEnemyHp({
       const rate = live && !model.ramp!.persistent && !current && state === 'active' ? model.attackDps
         : sample && state === 'active' ? (sample.retreated ? 0 : sample.skillActive ? model.skill!.releases ? 0 : model.skill!.dps : model.attackDps) : 0;
       const boundary = clock
-        ? Math.min(state === 'active' || clock.timed ? clock.next(time, basicShot()) : Infinity, cast && cast.end > time ? cast.end : Infinity)
+        ? Math.min(canCharge ? clock.next(time, basicShot()) : Infinity, cast && cast.end > time ? cast.end : Infinity)
         : boundaries.find(boundary => boundary > time) ?? Infinity;
       const next = Math.min(limit, boundary, nextRelease, woundedUntil, execution);
       const reachesThreshold = rate > 0 && (hp - threshold) / rate <= next - time;

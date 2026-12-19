@@ -1,3 +1,8 @@
+import type { DamageTargetPhase } from './damageTimeline';
+import { personalRamp } from './personalUtility';
+import { utilityRamp } from './utilitySkills';
+import { encounterRamp, bombardmentClock, type Bombardment } from './encounterRamps';
+import { geometryRamp, type Contact, type ContactState } from './geometryRamps';
 import { healthGateRamp } from './healthGateRamp';
 import { woundedRamp } from './woundedRamp';
 import { indigoClock, indigoRamp, type IndigoProfile } from './indigoRamp';
@@ -45,6 +50,7 @@ interface State {
 export interface Ramp {
   cap: number;
   indigo?: IndigoProfile;
+  bombardment?: Bombardment;
   wound?: { aimed?: boolean; delayed?: number; execute?: boolean };
   stored?: number;
   summon?: boolean;
@@ -56,8 +62,14 @@ export interface Ramp {
   trackHp?: boolean;
   retreats?: boolean;
   afterDuration?: number;
+  keepCycleAfter?: true;
+  /** Keep the pending normal strike through both cast boundaries. */
+  keepAttackClock?: true;
+  requiresCastTarget?: true;
+  initialPause?: number;
+  pausesAttacks?: true;
   manualTrigger?: true;
-  castPackets?: { offset: number; damage: number; atHp?: (hp: number) => number }[];
+  castPackets?: { offset: number; damage: number; atHp?: (hp: number) => number; contact?: Contact }[];
   deploymentPackets?: { offset: number; damage: number }[];
   closingDamage?: (stacks: number) => number;
   penetration?: number;
@@ -193,7 +205,11 @@ export function skillRamp(b: Build, target: Target, active: Calculation, primary
 
 export function timelineRamp(b: Build, t: Target, normal: Calculation, active: Calculation, primaryOnly: boolean): Ramp | undefined {
   if (b.operator === 'ju' || b.operator === 'lolxh' || b.operator === 'saga') return woundedRamp(b, t, normal, active, primaryOnly);
-  const window = healthGateRamp(b, t, normal, active, primaryOnly)
+  const window = utilityRamp(b, normal, primaryOnly)
+    ?? personalRamp(b, t, normal, active, primaryOnly)
+    ?? encounterRamp(b, t, normal, active, primaryOnly)
+    ?? geometryRamp(b, t, normal, active, primaryOnly)
+    ?? healthGateRamp(b, t, normal, active, primaryOnly)
     ?? indigoRamp(b, t, normal, active, primaryOnly)
     ?? castRamp(b, t, normal, active, primaryOnly)
     ?? stanceRamp(b, t, normal, active, primaryOnly)
@@ -280,9 +296,21 @@ export function traitCharge(ramp: Ramp, time: number, start = -(ramp.idleCharge?
   if (ramp.idleCharge) return Math.min(ramp.idleCharge.duration, Math.floor(time - start + 1e-8));
 }
 
+type CastTarget = Pick<DamageTargetPhase, 'start' | 'state' | 'restoredHp' | 'afterHit'>;
+
+// An instant debuff such as Flash Shield needs a target when cast. Keep
+// the debuff through DEF changes, but never transfer it to a revived enemy.
+export function hasCastTarget(start: number, time: number, phases?: readonly CastTarget[]) {
+  if (!phases) return true;
+  const opening = phases.findLast(p => p.afterHit ? p.start < start : p.start <= start);
+  return opening?.state === 'active' && !phases.some(p => p.start <= time
+    && (p.start > start || p.start === start && p.afterHit)
+    && (p.restoredHp !== undefined || p.state !== 'active'));
+}
+
 // One state machine is replayed for both HP and the plotted rates. Casts
 // can be appended during the fight by the Offensive Recovery clock.
-export function rampClock(ramp: Ramp, casts: readonly Cast[], extend?: (frames: number, end?: number) => void, hitInterval = 0) {
+export function rampClock(ramp: Ramp, casts: readonly Cast[], extend?: (frames: number, end?: number) => void, hitInterval = 0, phases?: readonly CastTarget[]) {
   let stacks = ramp.persistent ? ramp.initial ?? 0 : 0;
   if (ramp.basicCap && casts[0]?.start !== 0) stacks = Math.min(ramp.basicCap, stacks);
   let hits = 0;
@@ -308,18 +336,21 @@ export function rampClock(ramp: Ramp, casts: readonly Cast[], extend?: (frames: 
   let extra = Infinity;
   let tickIndex = 0;
   type PacketGroup = 'castPackets' | 'deploymentPackets' | 'finishSequence' | 'delayed';
-  const pending: { time: number; packet: number; group: PacketGroup }[] = [];
+  const pending: { time: number; packet: number; group: PacketGroup; history?: ContactState }[] = [];
+  const shells = ramp.bombardment && bombardmentClock(ramp.bombardment);
   const indigo = ramp.indigo && indigoClock(ramp.indigo);
   let queued = false;
   let marked = false, check = Infinity, delayed = Infinity;
   let cycle = 0;
   const state = (time: number): State => ({
     time, stacks, hits, queued, ammo, lastReload, droneLock, selfHp, lastEnd, castIndex: Math.max(0, index - 1),
-    chargeTime: traitCharge(ramp, cast?.start ?? time, chargeStart), active: !!cast, elapsed: cast ? time - cast.start : 0 });
+    chargeTime: traitCharge(ramp, cast?.start ?? time, chargeStart),
+    active: !!cast && (!ramp.requiresCastTarget || hasCastTarget(cast.start, time, phases)),
+    elapsed: cast ? time - cast.start : 0 });
   const ordinary = ramp.persistent ? ramp.action(state(0)) : undefined;
   let reload = ordinary?.reload;
   let period = ordinary?.period ?? 0;
-  let shot = period ? period / framesPerSecond : Infinity;
+  let shot = period ? (period + frame(ramp.initialPause ?? 0)) / framesPerSecond : Infinity;
   const now = (time: number): RampStep => ({
     time, stacks, hits, ...(ramp.wound?.aimed && { queued }), period, droneLock, selfHp, lastEnd, castIndex: Math.max(0, index - 1),
     ...(ramp.skillDot && { dotStacks }),
@@ -327,7 +358,10 @@ export function rampClock(ramp: Ramp, casts: readonly Cast[], extend?: (frames: 
   const plus = (time: number, frames: number) => Math.abs(time * framesPerSecond - frame(time)) < 1e-8
     ? (frame(time) + frames) / framesPerSecond : time + frames / framesPerSecond;
   function queue(model: Ramp, time: number, group: PacketGroup) {
-    model[group]?.forEach(({ offset }, packet) => pending.push({ time: plus(time, frame(offset)), packet, group }));
+    // Share contact history only within this activation. Delayed packets
+    // carry it beyond the cast, even if the target changes form.
+    const history = group === 'castPackets' ? {} : undefined;
+    model[group]?.forEach(({ offset }, packet) => pending.push({ time: plus(time, frame(offset)), packet, group, history }));
     pending.sort((a, b) => a.time - b.time);
   }
   if (ramp.deploymentPackets) queue(ramp, 0, 'deploymentPackets');
@@ -351,11 +385,11 @@ export function rampClock(ramp: Ramp, casts: readonly Cast[], extend?: (frames: 
     period = next.period;
     if (!period) { shot = Infinity; return; }
     cycle = plus(start, period + (cast && start === cast.start && model.delay ? frame(model.delay) : 0));
-    shot = cast ? plus(start, next.windup) : cycle;
+    shot = cast && !model.keepAttackClock ? plus(start, next.windup) : cycle;
   }
   return {
     get basicShot() { return cast || reload ? Infinity : shot; },
-    get next() { return Math.min(shot, check, delayed, tick, dotEnd, incoming, extra, after, indigo?.next ?? Infinity, pending[0]?.time ?? Infinity, expires, finish, passive, second, changeAt, startupEnd, casts[index]?.start ?? Infinity, cast?.end ?? Infinity); },
+    get next() { return Math.min(shot, check, delayed, tick, dotEnd, incoming, extra, after, indigo?.next ?? Infinity, shells?.next ?? Infinity, pending[0]?.time ?? Infinity, expires, finish, passive, second, changeAt, startupEnd, casts[index]?.start ?? Infinity, cast?.end ?? Infinity); },
     now,
     advance(time: number, model: Ramp, available: boolean, hpRatio?: number, maxHp?: number, wounded = false) {
       let damage = extraPackets(time, model, available);
@@ -378,7 +412,7 @@ export function rampClock(ramp: Ramp, casts: readonly Cast[], extend?: (frames: 
       if (time === changeAt) changeAt = Infinity;
       if (time === after) {
         after = Infinity;
-        if (!cast) schedule(model, time);
+        if (!cast && !model.keepCycleAfter) schedule(model, time);
       }
       let finishDamage: number | undefined;
       if (time === finish) {
@@ -414,7 +448,7 @@ export function rampClock(ramp: Ramp, casts: readonly Cast[], extend?: (frames: 
         if (model.onEndAmmo && ammo !== undefined) ammo = model.onEndAmmo(ammo);
         if (model.basicCap) stacks = Math.min(stacks, model.basicCap);
         if (model.retreats) shot = Infinity;
-        else schedule(model, time + (model.downtime ?? 0));
+        else if (!model.keepAttackClock) schedule(model, time + (model.downtime ?? 0));
       }
       if (time === casts[index]?.start) {
         // Narantuya S2 can activate on the same frame that earns its last
@@ -453,9 +487,16 @@ export function rampClock(ramp: Ramp, casts: readonly Cast[], extend?: (frames: 
           cast = undefined;
           if (model.replaceAttack || model.downtime) schedule(model, time + (model.downtime ?? 0));
         } else if (cast.start === cast.end) { shot = time; reload = false; }
-        else schedule(model, time);
+        else if (!model.keepAttackClock) schedule(model, time);
       }
       let packetDamage = indigo && model.indigo ? indigo.advance(time, !!cast, available, model.indigo) : undefined;
+      if (shells && model.bombardment) {
+        const event = shells.advance(time, time === cast?.start, available, model.bombardment);
+        packetDamage = event.damage;
+        ammo = cast ? event.ammo : undefined;
+        stacks = event.bursts;
+        if (event.spent) extend?.(0, plus(time, 1));
+      }
       damage += packetDamage ?? 0;
       // PRTS 矩 S2. The aura checks independently every six frames.
       // For one enemy there is no queue of competing marks. Apply the
@@ -536,15 +577,17 @@ export function rampClock(ramp: Ramp, casts: readonly Cast[], extend?: (frames: 
           openingDamage = damage;
           cast = undefined;
         }
-        schedule(model, cast ? cycle : time + (openingDamage !== undefined ? model.downtime ?? 0 : 0));
+        schedule(model, cast && !model.keepAttackClock ? cycle : time + (openingDamage !== undefined ? model.downtime ?? 0 : 0));
       }
       // Delayed impacts can outlive the cast that scheduled them.
       while (pending[0]?.time === time) {
-        const { packet, group } = pending.shift()!;
+        const { packet, group, history } = pending.shift()!;
+        const contact = history && model.castPackets?.[packet]?.contact?.(history, available, stacks);
         if (!available) continue;
         const entry = model[group]![packet];
-        const amount = 'atHp' in entry && typeof entry.atHp === 'function' && hpRatio !== undefined && maxHp
-          ? entry.atHp(hpRatio * maxHp) : entry.damage;
+        if (contact?.stacks !== undefined) stacks = contact.stacks;
+        const amount = contact?.damage ?? ('atHp' in entry && typeof entry.atHp === 'function' && hpRatio !== undefined && maxHp
+          ? entry.atHp(hpRatio * maxHp) : entry.damage);
         if (group === 'castPackets' || group === 'deploymentPackets') packetDamage = (packetDamage ?? 0) + amount;
         if (group === 'finishSequence') finishDamage = (finishDamage ?? 0) + amount;
         damage += amount;

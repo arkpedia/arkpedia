@@ -182,9 +182,12 @@ test('Exusiai MAR-Y gains DEF ignore per hit on Timeline without changing the se
 
 test('explains missing timelines and keeps calculation notes behind their disclosure', async ({ page }) => {
   await page.goto('/dps-calculator');
-  await page.getByRole('combobox', { name: 'Add operator', exact: true }).fill('Kirin R Yato');
-  await page.getByRole('option', { name: 'Kirin R Yato', exact: true }).click();
-  await page.getByRole('button', { name: /^S3/ }).click();
+  await page.getByRole('combobox', { name: 'Add operator', exact: true }).fill('Mr. Nothing');
+  await page.getByRole('option', { name: 'Mr. Nothing', exact: true }).click();
+  await page.getByRole('button', { name: /^S2/ }).click();
+  await page.getByRole('article').locator('summary').filter({ hasText: 'Combat conditions' }).click();
+  await page.getByRole('combobox', { name: 'Skill effect', exact: true }).click();
+  await page.getByRole('option', { name: 'Average first roll', exact: true }).click();
   const chart = page.locator('#damage-comparison');
   const support = chart.getByText(/Timeline supports normal attacks/);
   await expect(support).toBeHidden();
@@ -992,9 +995,9 @@ test('shows a per-cast result on the build when there is no sustained rate', asy
 
 test('withholds unsupported damage until the reader supplies custom values', async ({ page }) => {
   await page.goto('/dps-calculator');
-  await page.getByRole('combobox', { name: 'Add operator', exact: true }).fill('Myrtle');
-  await page.getByRole('option', { name: 'Myrtle', exact: true }).click();
-  const build = page.getByRole('article').filter({ hasText: 'Myrtle' });
+  await page.getByRole('combobox', { name: 'Add operator', exact: true }).fill('Flametail');
+  await page.getByRole('option', { name: 'Flametail', exact: true }).click();
+  const build = page.getByRole('article').filter({ hasText: 'Flametail' });
   await build.getByRole('button', { name: /^S1/ }).click();
   await expect(build.getByText('Not modeled', { exact: true })).toBeVisible();
   const comparison = page.getByRole('group', { name: 'Selected target results' });
@@ -1387,4 +1390,109 @@ test('Saga retains basic attacks on S1, can execute on S2 and Indigo explains ex
   await expect(results.getByText(/Expected damage accounts for Bind/)).toBeVisible();
   await expect(results).not.toContainText('One ordinary attack with no stored charges.');
   expect(await results.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+});
+
+
+test('applies encounter conditions to charged slashes and burst-triggered ammunition', async ({ page }) => {
+  await page.goto('/dps-calculator');
+  const add = page.getByRole('combobox', { name: 'Add operator', exact: true });
+  const select = async (name: string, option: string) => {
+    await page.getByRole('combobox', { name, exact: true }).click();
+    await page.getByRole('option', { name: option, exact: true }).click();
+  };
+  for (const [name, slot] of [['Zinogre S Catapult', 1], ['Clementia', 3]] as const) {
+    await add.fill(name);
+    await page.getByRole('option', { name: new RegExp('^' + name) }).click();
+    const build = page.getByRole('article').last();
+    await build.getByRole('button', { name: new RegExp('^S' + slot) }).click();
+    await build.locator('summary').filter({ hasText: 'Combat conditions' }).press('Enter');
+    if (slot === 1) await select('Stored charges', '5');
+    else {
+      await select('Other Corrosion bursts (s, 0 off)', '2 s');
+      await select('Other burst location', 'Adjacent tile');
+    }
+  }
+  await page.getByRole('button', { name: 'Timeline', exact: true }).click();
+  const results = page.getByRole('group', { name: 'Damage timeline results' });
+  const slider = page.getByRole('slider', { name: 'Inspect time' });
+  await slider.fill('7');
+  await expect(results).toContainText('9/10 ammo');
+  await expect(results.getByText(/Assumes 20 DP/)).toBeHidden();
+  await results.locator('summary').first().press('Enter');
+  await expect(results).toContainText('Assumes 20 DP and 5 charges per use');
+  await slider.fill('11.1');
+  await expect(results).toContainText('7/10 ammo');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});
+
+test('encounter presets supply movement and weight while manual overrides stay reversible', async ({ page }) => {
+  await page.goto('/dps-calculator');
+  const add = page.getByRole('combobox', { name: 'Add operator', exact: true });
+  for (const [name, slot] of [['Nightmare', 2], ['Violet Mizutsune Orchid', 3]] as const) {
+    await add.fill(name);
+    await page.getByRole('option', { name: new RegExp('^' + name) }).first().click();
+    const build = page.getByRole('article').last();
+    await build.getByRole('button', { name: new RegExp('^S' + slot) }).click();
+    await build.locator('summary').filter({ hasText: 'Combat conditions' }).press('Enter');
+  }
+  await page.getByRole('combobox', { name: 'Find enemy', exact: true }).fill('Patriot');
+  await page.getByRole('option', { name: /^Patriot PT/ }).click();
+  const speed = page.getByRole('combobox', { name: 'Speed before Slow (tiles/s)', exact: true });
+  const weight = page.getByRole('combobox', { name: 'Enemy weight', exact: true });
+  await expect(speed).toContainText('Auto (0.4)');
+  await expect(weight).toContainText('Auto (7)');
+  await speed.press('Enter');
+  await page.getByRole('option', { name: '0', exact: true }).click();
+  await expect(speed).toHaveText('0');
+  await page.getByRole('button', { name: 'Reset conditions', exact: true }).first().click();
+  await expect(speed).toContainText('Auto (0.4)');
+});
+
+test('utility channels pause normal attacks while defensive buffs preserve them', async ({ page }) => {
+  await page.goto('/dps-calculator');
+  const add = page.getByRole('combobox', { name: 'Add operator', exact: true });
+  for (const name of ['Myrtle', 'Beagle']) {
+    await add.fill(name);
+    await page.getByRole('option', { name, exact: true }).click();
+    await page.getByRole('article').last().getByRole('button', { name: /^S1/ }).click();
+  }
+  await page.getByRole('button', { name: 'Timeline', exact: true }).click();
+  const slider = page.getByRole('slider', { name: 'Inspect time' });
+  const results = page.getByRole('group', { name: 'Damage timeline results' });
+  const rows = results.locator('summary');
+  await slider.fill('6');
+  await expect(rows.first()).toContainText('Attacks paused');
+  await expect(rows.first()).toContainText('0 DPS');
+  await expect(rows.last()).toContainText('Skill active');
+  await expect(rows.last()).toContainText(/[1-9][\d,.]* DPS/);
+  await expect(results.getByText(/Normal attacks stop/)).toBeHidden();
+  await rows.first().press('Enter');
+  await expect(results).toContainText('Normal attacks stop during the skill.');
+  await slider.fill('13');
+  await expect(rows.first()).toContainText('Normal attacks');
+  await expect(rows.first()).toContainText(/[1-9][\d,.]* DPS/);
+  expect(await results.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+});
+
+test('Blitz follows preset Stun immunity and resets back to the selected enemy', async ({ page }) => {
+  await page.goto('/dps-calculator');
+  await page.getByRole('combobox', { name: 'Add operator', exact: true }).fill('Blitz');
+  await page.getByRole('option', { name: 'Blitz', exact: true }).click();
+  const card = page.getByRole('article').first();
+  await card.getByRole('button', { name: /^S1/ }).click();
+  await card.locator('summary').filter({ hasText: 'Combat conditions' }).press('Enter');
+  const immune = card.getByRole('checkbox', { name: 'Stun immune' });
+  await expect(immune).not.toBeChecked();
+  await page.getByRole('combobox', { name: 'Find enemy', exact: true }).fill('Deathless Black Snake');
+  await page.getByRole('option', { name: /Deathless Black Snake.*BSN/ }).first().click();
+  await expect(immune).toBeChecked();
+  await page.getByRole('button', { name: 'Timeline', exact: true }).click();
+  const results = page.getByRole('group', { name: 'Damage timeline results' }).locator('summary');
+  await page.getByRole('slider', { name: 'Inspect time' }).fill('6');
+  const before = await results.innerText();
+  await immune.uncheck();
+  await expect.poll(() => results.innerText()).not.toEqual(before);
+  await card.getByRole('button', { name: 'Reset conditions', exact: true }).click();
+  await expect(immune).toBeChecked();
+  await expect.poll(() => results.innerText()).toEqual(before);
 });

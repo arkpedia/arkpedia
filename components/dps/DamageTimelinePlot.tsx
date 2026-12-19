@@ -39,6 +39,7 @@ export default function DamageTimelinePlot({
   const plotted = rows.flatMap(({ id, timeline, casts, steps, color }, index) => {
     if (!timeline) return [];
     const times = new Set([0, duration]);
+    if (timeline.ramp?.initialPause) times.add(Math.min(duration, timeline.ramp.initialPause));
     for (const step of steps ?? []) {
       times.add(step.time);
       if (step.finishDamage || step.reactionDamage || step.packetDamage) times.add(Math.min(duration, step.time + 1));

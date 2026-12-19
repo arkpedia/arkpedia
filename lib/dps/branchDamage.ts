@@ -8,6 +8,10 @@ type Rank = Record<string, number>;
 // model so the editor cannot offer a condition with no effect at this rank.
 export function damageCondition(b: Build) {
   const source = b.character.skills.find(s => s.slot === b.skill);
+  // These utility skills change normal attacks without an archived damage packet.
+  if (b.operator === 'slbell' && b.skill === 2) return 'lowHp';
+  if (b.operator === 'sophia' && b.skill === 1) return 'selfBlock';
+  if (b.operator === 'brownb' && b.skill === 1 && b.elite) return 'fullStacks';
   if (!source?.useArchiveAction || !source.archive?.actions[b.rank - 1]) return;
   const { operator: id, skill, elite } = b;
   if (b.character.subclass === 'Instructor' && id !== 'sophia' && !(id === 'rdoc' && skill === 2)) return 'selfBlock';

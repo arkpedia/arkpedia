@@ -70,7 +70,7 @@ export const attackReview: Record<string, ['modeled' | 'input' | 'model', string
   'sbell2:3': ['modeled', 'The caster attacks during the stance. Snow contact needs enemy movement and tile data.'],
   'qiubai:2': ['modeled', 'Separates the opening Arts hit, intervening attacks and closing Physical hit.'],
   'rosmon:3': ['modeled', 'Assumes blocked targets and uses the selected equipment DEF reduction.'],
-  'sntlla:2': ['input', 'Random icicles need target tiles and splash overlap. Counting every icicle against one enemy would overstate damage.'],
+  'sntlla:2': ['modeled', 'Expected icicle hits for a cluster on a selected tile in the 3×4 area, with estimated descent and optional Freeze immunity.'],
   'shwaz:3': ['modeled', 'All shots use the guaranteed talent and DEF reduction on a target in the frontal line.'],
   'aprot2:1': ['modeled', 'Applies expected RES reduction to Arts strikes on the selected blocked enemies.'],
   'aprot2:2': ['modeled', 'Groups six strikes against one target with expected RES reduction and no external healing.'],

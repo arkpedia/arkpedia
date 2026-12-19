@@ -75,7 +75,15 @@ test('selected summons use their own level and module, and enemy HP takes one sh
 });
 
 test('passive, permanent and recalled summons keep distinct lifetimes', () => {
-  for (const key of ['deepcl:2', 'mgllan:1']) assert.equal(damageTimeline(build(key), target), null);
+  for (const key of ['deepcl:2', 'mgllan:1']) {
+    const b = build(key, { actors: 3 });
+    const owner = calculate({ ...b, skill: 0 }, target);
+    const model = damageTimeline(b, target)!;
+    assert.ok(owner.dps);
+    near(damageAtTime(model, 2, 0).dps, owner.dps);
+    near(loss(b, owner.attackInterval * 3 + .01), owner.damage * 3);
+    assert.equal(damagePerActivation(b, target, calculate(b, target)), null);
+  }
   for (const key of ['otter:1', 'vigil:1']) {
     const b = build(key);
     const model = damageTimeline(b, target)!;
