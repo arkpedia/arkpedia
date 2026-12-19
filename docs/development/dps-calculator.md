@@ -138,6 +138,10 @@ Inside the model, import the functions you use directly from these modules.
   also bounds target counts, including separate opening-hit limits.
 - `buildStats.ts` calculates permanent stats before situational effects. A summon
   follows its owner's level and uses its own stat curves.
+- `moduleData.ts` selects the equipment data for promotion, module stage and
+  potential. `modules.ts` applies conditional effects.
+- `mitigation.ts` resolves individual hits against adjusted defenses and
+  calculates burst thresholds.
 
 Keep these dependencies one-way. `test-dps-dependencies.ts` checks for runtime
 cycles across the calculator and timeline models.
