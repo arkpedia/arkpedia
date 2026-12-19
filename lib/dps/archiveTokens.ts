@@ -116,8 +116,11 @@ export function tokenStats(build: Build, rank: Rank, base: number): { atk: numbe
     // The modifier samples remaining duration each second. With an opening
     // swing in second zero, samples are 0, 2, 4 ... strictly before expiry.
     const count = Math.ceil(rank.duration / interval);
-    const meanTime = (count - 1) * interval / 2;
-    atk *= 1 + rank.decay * (1 - meanTime / rank.duration);
+    // PRTS 凯尔希, skill 3. Under PHY-Y the release interval is
+    // fractional, while the ATK buff still changes once a second.
+    let seconds = 0;
+    for (let i = 0; i < count; i++) seconds += Math.floor(i * Math.round(interval * 30) / 30);
+    atk *= 1 + rank.decay * (1 - seconds / count / rank.duration);
   }
   return { atk, interval };
 }

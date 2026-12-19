@@ -1,3 +1,4 @@
+import { magazine } from './ammoRamps';
 import { talentOptions } from './baseTalents';
 import { mitigate, type Build, type Target } from './calculator';
 import { moduleData } from './modules';
@@ -11,19 +12,6 @@ export function additionalRamp(
   b: Build, target: Target, normal: Calculation, active: Calculation, primaryOnly: boolean,
 ): Ramp | undefined {
   const id = b.operator;
-  const plan = active.timing;
-  if (b.character.subclass === 'Mech-Accord Caster' && id !== 'gdglow' && plan?.kind === 'attack'
-    && plan.packets && plan.droneLock && !plan.auraDamage && !active.effects.some(e => e.activation)) {
-    const { packets, period, first, droneLock: { cap, overload } } = plan;
-    const transition = overload && overload.start / framesPerSecond;
-    return { cap, transition, action: ({ elapsed, stacks }) => {
-      const phase = overload && frame(elapsed) >= overload.start ? overload : undefined;
-      const sequence = phase?.packets ?? packets;
-      return { stacks: Math.min(cap, stacks + 1), period: phase?.period ?? period, windup: phase?.windup ?? first,
-        damage: sequence[Math.min(stacks, sequence.length - 1)] / (primaryOnly ? active.targetCount : 1) };
-    } };
-  }
-
   if (!b.elite || !['brownb', 'astesi', 'halo', 'demetr', 'rmixer', 'phatom'].includes(id)) return;
   const rank = b.character.skills.find(s => s.slot === b.skill)?.ranks[b.rank - 1];
   if (id === 'phatom') {
@@ -76,7 +64,8 @@ export function additionalRamp(
       }) };
   }
 
-  const choice = talentOptions(b.skill ? b : { ...b, skill: 1 }, gear);
+  const counter = id === 'rmixer' && b.skill === 3;
+  const choice = talentOptions(b.skill && !counter ? b : { ...b, skill: 1 }, gear);
   if (!choice?.stacks) return;
   const { a, stacks: { count: initial, max: cap } } = choice;
   // PRTS 信仰搅拌机. Dealing damage refreshes all stacks. The ASPD
@@ -88,23 +77,36 @@ export function additionalRamp(
     // With a continuous target, the slowest magazine starts without any
     // stacks. Include the last release in the half-open skill window.
     const ammo = active.timing?.ammo;
-    let end = 1;
+    if (counter && ammo) {
+      // S3 replaces attacks with one counter per incoming hit, at least
+      // 10% of the current attack interval apart. No incoming hits means
+      // no ammo spent. An ally refill is not an extra cartridge for self.
+      return { ...magazine(ammo, ammo, 0), cap, initial, persistent: true, expiry: a.duration,
+        skillDuration: Infinity, reactive: { when: 'active', only: true, useAction: true },
+        action: ({ stacks, active: on, hits }) => {
+          const interval = step(stacks);
+          return { ...interval, stacks: Math.min(cap, stacks + (on ? active.targetCount : 1)),
+            ...(on && { period: Math.ceil(interval.period / 10), ammo: Math.max(0, ammo - hits - 1) }),
+            damage: on ? total(active) : basic };
+        } };
+    }
+    let end = 0;
     if (ammo) for (let i = 0; i < ammo - 1; i++) end += step(i).period;
-    return { cap, initial, persistent: true, expiry: a.duration, maxAttacks: ammo, skillDuration: ammo ? end / framesPerSecond : undefined,
-      action: ({ stacks, active: on }) => ({
+    return { cap, initial, persistent: true, expiry: a.duration, ...(ammo && magazine(ammo, ammo, end)),
+      action: ({ stacks, active: on, hits }) => ({
+        ...(on && ammo && { ammo: Math.max(0, ammo - hits - 1) }),
         ...step(stacks), stacks: Math.min(cap, stacks + (on ? active.strikes : 1)),
         damage: on ? total(active) : basic,
       }) };
   }
 
   // PRTS 贝洛内. Apply DEF reduction before each hit (twice on S1).
-  // S2 raises the cap temporarily. Keep the selected enemy HP percentage
-  // for the independent missing-HP multiplier, as in the static calculator.
+  // S2 raises the cap temporarily. On an HP trace, S1's second hit sees
+  // HP lost to its first. Without a trace use the selected HP percentage.
   const baseCap = a['attack@limited_stack_cnt'];
   const hp = (choice.hp?.value ?? 100) / 100;
-  const scale = 1 + a.max_add_on_scale * Math.min(1, (1 - hp) / (1 - a.max_hp_ratio));
   return { cap, basicCap: baseCap, initial, persistent: true, expiry: a['attack@def_dec_duration'],
-    action: ({ stacks, active: on }) => {
+    action: ({ stacks, active: on, hpRatio = hp, maxHp }) => {
       const action = on ? active : normal;
       const skill = on ? rank : undefined;
       let damage = 0;
@@ -113,10 +115,12 @@ export function additionalRamp(
         const def = Math.max(0, target.def * (1 + stacks * a['attack@def']));
         const raw = action.atk * (skill?.atk_scale ?? 1);
         const chance = skill?.proc_chance ?? 0;
-        damage += (1 - chance) * mitigate(raw, 'Physical', { ...target, def });
-        if (chance) damage += chance * mitigate(raw * skill!.proc_scale, 'Physical', { ...target, def });
+        const missing = 1 - hpRatio + (maxHp ? damage / maxHp : 0);
+        const scale = 1 + a.max_add_on_scale * Math.min(1, missing / (1 - a.max_hp_ratio));
+        damage += scale * (1 - chance) * mitigate(raw, 'Physical', { ...target, def });
+        if (chance) damage += scale * chance * mitigate(raw * skill!.proc_scale, 'Physical', { ...target, def });
       }
       return { ...cadence(on, fighter + (skill?.attack_speed ?? 0)), stacks,
-        damage: damage * scale * (primaryOnly ? 1 : action.targetCount) };
+        damage: damage * (primaryOnly ? 1 : action.targetCount) };
     } };
 }

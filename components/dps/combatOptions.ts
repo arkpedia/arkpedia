@@ -25,7 +25,7 @@ type Control = { label: string; summary?: string } & (
 
 /** The audit exercises the same controls, eligibility and option decoding as the page. */
 export function combatOptions(b: Build, { t, word }: Pick<ReturnType<typeof useDpsWords>, 't' | 'word'>,
-  { hideModule, survival, cycle }: { hideModule?: boolean; survival?: boolean; cycle?: boolean } = {}) {
+  { hideModule, survival, cycle, timeline }: { timeline?: boolean; hideModule?: boolean; survival?: boolean; cycle?: boolean } = {}) {
   const p = profile(b);
   const modes = !survival && variableModes(b);
   const activation = !survival && activationOptions(b);
@@ -105,7 +105,8 @@ export function combatOptions(b: Build, { t, word }: Pick<ReturnType<typeof useD
       toggle('belowVigor', say('condition.belowVigor'));
       if (b.skill === 3) toggle('meleeAhead', say('condition.meleeAhead'));
     }
-    if (usesSolobladeHp(b)) count('strikeHp', t('editor.strikeHp'), solobladeHp(b), 1, 100, percent);
+    if (timeline && p.subclass === 'Soloblade') count('initialHp', t('editor.startingHp'), b.initialHp ?? 100, 1, 100, percent);
+    else if (usesSolobladeHp(b)) count('strikeHp', t('editor.strikeHp'), solobladeHp(b), 1, 100, percent);
     if (stackLimit > 0) count('dotStacks', t('editor.dotStacks'), damageStacks(b), 0, stackLimit);
     if (p.id === 'gnosis' && b.skill > 0 && b.elite > 0) pick('gnosisStatus', t('editor.gnosisStatus'), b.gnosisStatus ?? 'auto',
       (['auto', 'immune', 'cold', 'frozen'] as const).map(value => ({ label: t(`editor.gnosis.${value}`), value })), String);

@@ -1,4 +1,5 @@
-import { rampClock, skillRamp, timelineRamp, type Ramp, type RampStep } from './timelineRamps';
+import { rampClock, skillRamp, timelineRamp, traitCharge, type Ramp, type RampStep } from './timelineRamps';
+import { executorShot, statusShot } from './ammoRamps';
 import { talentOptions } from './baseTalents';
 import { secondaryTalent } from './secondaryData';
 import { skillRecovery } from './skillRecovery';
@@ -8,7 +9,7 @@ import { activationOptions, laterRank, timingFields, type ActionTiming } from '.
 import { named, say, type ModelText } from './strings';
 import type { EnemyFightPhase } from './enemyFightPhases';
 import type { EnemyDefenseForm } from './enemyDefenseForms';
-import type { HealthPoint } from './survival';
+import { hpAt, type HealthPoint } from './survival';
 import { eventCastClock, frame, framesPerSecond, planCasts, type Cast, type DamageRecovery } from './skillCasts';
 
 export interface DamageEnemy {
@@ -30,7 +31,16 @@ export interface DamageTargetPhase {
   state: 'active' | 'invulnerable' | 'depleted';
 }
 
+interface HealthTrace {
+  maxHp: number;
+  hitInterval?: number;
+  points: HealthPoint[];
+}
+
 export interface DamageTimeline {
+  deploymentSkill?: boolean;
+  health?: HealthTrace;
+  hitInterval?: number;
   ramp?: Ramp;
   penetration?: ReturnType<typeof exusiaiPenetration>;
   attackDps: number;
@@ -48,7 +58,7 @@ export interface DamageTimeline {
   phases?: { start: number; afterHit?: boolean; model: DamageTimeline; state: DamageTargetPhase['state'] }[];
 }
 
-export function fullFightDamageTimeline(build: Build, phases: DamageTargetPhase[]): DamageTimeline | null {
+export function fullFightDamageTimeline(build: Build, phases: DamageTargetPhase[], health?: HealthTrace): DamageTimeline | null {
   if (!phases.length) return null;
   const models = new Map<string, DamageTimeline>();
   const timeline = [];
@@ -59,7 +69,7 @@ export function fullFightDamageTimeline(build: Build, phases: DamageTargetPhase[
     models.set(key, model);
     timeline.push({ start, model, state, afterHit });
   }
-  return { ...timeline[0].model, phases: timeline };
+  return { ...timeline[0].model, phases: timeline, hitInterval: health?.hitInterval, health: build.operator === 'demetr' ? health : undefined };
 }
 
 export function damageTimeline(
@@ -75,18 +85,27 @@ export function damageTimeline(
   if (b.operator === 'reed2' && b.skill === 2 && b.includeCaster) return null;
   if (b.operator === 'etlchi' && b.skill === 3 && b.enemyCurrentHp) return null;
   if (b.operator === 'weedy' && (b.contacts || b.actors) || b.operator === 'nothin' && (b.contacts ?? 0) >= 2) return null;
-  if (active.custom || skill?.token || b.plotSummon || (active.hps !== null && !incantation) || active.damage <= 0) return null;
+  const utage = b.operator === 'utage' && b.skill;
+  if (active.custom) return null;
   const normal = skill ? calculate({ ...b, skill: 0 }, target) : active;
   const ramp = timelineRamp(b, target, normal, active, primaryOnly);
-  if (ramp?.fromDeployment) return { ramp, attackDps: normal.dps ?? 0, attackInterval: normal.attackInterval, skill: null, opening: null };
+  if (!ramp?.summon && (skill?.token || b.plotSummon || active.damage <= 0 && !utage)) return null;
+  if (!ramp?.summon && !(b.operator === 'mlyss' && !b.copyForm) && active.hps !== null && !incantation && !(ramp && (b.operator === 'excu2' || b.operator === 'zumama' || b.operator === 'kalts2' || utage))) return null;
+  const token = ramp?.summon && ramp.persistent && ramp.action({ active: false, stacks: 0, hits: 0, time: 0, elapsed: 0 });
+  if (ramp?.fromDeployment && token) return {
+    ramp, attackDps: token.damage * framesPerSecond / token.period, attackInterval: token.period / framesPerSecond,
+    skill: null, opening: null,
+  };
+  if (ramp?.fromDeployment) return {
+    ramp, attackDps: normal.dps ?? normal.damage / normal.attackInterval, attackInterval: normal.attackInterval, skill: null, opening: null,
+  };
   if (!skill) {
     if (dps === null) return null;
     return { ramp, penetration: exusiaiPenetration(b, target, active, active), attackDps: dps, attackInterval: active.attackInterval, skill: null, opening: null };
   }
 
-  // Hunter activation totals start from a chosen magazine. A full-fight
-  // trace would also need the magazine state carried across skill windows.
-  if (b.character.subclass === 'Hunter' && skill.useArchiveAction) return null;
+  // Unsupported Hunter actions lack a magazine clock between skill windows.
+  if (!ramp && b.character.subclass === 'Hunter' && skill.useArchiveAction) return null;
   const rank = laterRank(b, skill.ranks[b.rank - 1]);
   const plan = active.timing;
   // These profiles describe a snapshot (opening or full-charge attack), not
@@ -104,38 +123,42 @@ export function damageTimeline(
   const nextAttack = skill.useArchiveAction && skill.archive?.actions[b.rank - 1]?.nextAttack;
   // Manual charge storage and later activations with new stats cannot
   // be forecast as repetitions of this single selected action.
-  const single = !!activationOptions(b) && !ramp?.permanentAfterFirst || rank.charges > 1 || field('charges') > 1;
-  const recovery: DamageRecovery | undefined = !retreats && !single && (skill.eventRecovery || timing || skill.manual)
+  const single = ramp?.oneCast || b.operator === 'zuole' || !!utage || !ramp?.idleCharge && (!!activationOptions(b) && !ramp?.permanentAfterFirst || rank.charges > 1 || field('charges') > 1);
+  const recovery: DamageRecovery | undefined = !retreats && !single && (skill.eventRecovery || timing || skill.manual || ramp?.idleCharge)
     && rank.sp > 0 && Number.isFinite(rank.initialSp)
-    ? skillRecovery(b, target, { cost: rank.sp, initial: rank.initialSp, limit: rank.skill_max_trigger_time || undefined,
+    ? skillRecovery(b, target, { cost: ramp?.spCost ?? rank.sp, initial: rank.initialSp, ...(ramp?.idleCharge?.stored && { stored: ramp.idleCharge.stored }), limit: rank.skill_max_trigger_time > 0 ? rank.skill_max_trigger_time : undefined,
       ...(skill.eventRecovery ?? { kind: 'time', automatic: timing === 'auto', ...(nextAttack && { nextAttack }) }) })
     : undefined;
-  const cannotAttack = b.operator === 'aglina' && b.skill === 3;
-  const attackDps = !cannotAttack && normal.interval ? (primaryOnly ? normal.primaryDamage : normal.damage) / normal.interval : 0;
-  const attackInterval = ramp?.persistent && recovery?.kind === 'attack'
+  const cannotAttack = !!ramp?.summon && !ramp.persistent || !!ramp?.idleCharge || b.operator === 'aglina' && b.skill === 3;
+  const normalInterval = normal.interval ?? (ramp?.persistent && normal.attackInterval);
+  const attackDps = token ? token.damage * framesPerSecond / token.period : !cannotAttack && normalInterval ? (primaryOnly ? normal.primaryDamage : normal.damage) / normalInterval : 0;
+  const attackInterval = token ? token.period / framesPerSecond : ramp?.persistent && recovery?.kind === 'attack'
     ? ramp.action({ active: false, stacks: ramp.initial ?? 0, hits: 0, time: 0, elapsed: 0 }).period / framesPerSecond
-    : !cannotAttack && normal.damage > 0 ? normal.attackInterval : 0;
+    : !cannotAttack && (normal.damage > 0 || ramp?.persistent) ? normal.attackInterval : 0;
   if (!attackInterval && (recovery?.kind === 'attack' || recovery?.nextAttack)) return null;
-  const base = { ramp, attackDps, attackInterval, recovery, penetration: exusiaiPenetration(b, target, normal, active) };
+  const base = { ...(utage === 2 && { deploymentSkill: true }), ramp, attackDps, attackInterval, recovery, penetration: exusiaiPenetration(b, target, normal, active) };
   if (skill.eventRecovery?.nextAttack && active.empowered) {
     return { ...base, skill: null, opening: {
       label: named(skill.name), damage: active.empowered.hits * active.empowered.damagePerHit, replacesAttack: true,
     } };
   }
-  if (active.dps === null && ['attack', 'volley', 'cast'].includes(active.damageUnit)) {
+  if (!ramp?.skillDuration && active.dps === null && (['attack', 'volley', 'cast'].includes(active.damageUnit)
+    || ramp?.summon && ['activation', 'detonation'].includes(active.damageUnit))) {
     return { ...base, skill: null, opening: {
-      label: active.source, damage, replacesAttack: skill.eventRecovery?.nextAttack ?? skill.archive?.actions[b.rank - 1]?.nextAttack,
+      label: active.source, damage: b.operator === 'ray' && b.skill === 1 && ramp
+        ? ramp.action({ active: true, stacks: ramp.initial ?? 0, hits: 0, time: 0, elapsed: 0 }).damage : damage,
+      replacesAttack: skill.eventRecovery?.nextAttack ?? skill.archive?.actions[b.rank - 1]?.nextAttack,
     } };
   }
   const permanent = b.activationIndex && plan?.kind === 'unbounded' || b.operator === 'hsgma2' && b.skill === 1 && rank.duration === -1
     || skill.useArchiveAction && skill.archive?.actions[b.rank - 1]?.permanent;
   const duration = ramp?.skillDuration ?? (permanent ? Infinity : plan?.duration ? plan.duration / framesPerSecond
     : rank.duration > 0 ? rank.duration : rank.max_duration);
-  if (!(duration > 0) || dps === null) return null;
+  if (!(duration > 0) || dps === null && !ramp?.skillDuration) return null;
 
   return {
     ...base,
-    skill: { duration, dps, retreats,
+    skill: { duration, dps: dps ?? 0, retreats,
       ...(!ramp && plan?.count && { releases: releaseEvents(b, target, active, plan, primaryOnly) }),
     },
     // S3 applies the ATK buff before launching the anchor. The throw uses the
@@ -222,7 +245,8 @@ function releaseEvents(b: Build, target: Target, active: Calculation, timing: Ac
 // interval's worth of DoT for each attack (including the last partial one).
 function releasedDamage(b: Build, target: Target, active: Calculation, timing: ActionTiming) {
   const { count, first, duration } = timing;
-  const { damage, atk, base, targetCount } = active;
+  const { damage, atk, targetCount } = active;
+  if (b.operator === 'ray' && b.skill === 1) return damageTimeline(b, target, active)?.opening?.damage ?? damage;
   if (timing.packets) return timing.packets.reduce((sum, value) => sum + value, timing.auraDamage ?? 0);
   if (timing.overloadCount != null && timing.overloadDamage != null)
     return damage * (count - timing.overloadCount) + timing.overloadDamage * timing.overloadCount;
@@ -242,6 +266,10 @@ function releasedDamage(b: Build, target: Target, active: Calculation, timing: A
     return total;
   };
   switch (key) {
+    case 'ash:2': case 'aurora:2': {
+      const shot = statusShot(b, target, active);
+      return sum(i => shot((timing.first + i * timing.period) / framesPerSecond, i % 3 === 2));
+    }
     case 'gnosis:3': {
       if (b.gnosisStatus && b.gnosisStatus !== 'auto') break;
       // A fresh enemy takes Cold damage on the first hit. Use the same
@@ -268,17 +296,8 @@ function releasedDamage(b: Build, target: Target, active: Calculation, timing: A
       }
       return total;
     }
-    case 'excu2:1': case 'excu2:2': case 'excu2:3': {
-      const a = talentOptions(b, moduleData(b))?.a;
-      const rank = b.character.skills.find(s => s.slot === b.skill)!.ranks[b.rank - 1];
-      const defense = { ...target, def: Math.max(0, target.def - (rank.def_ignore ?? 0)) };
-      const bonus = { ...target, def: Math.max(0, defense.def - (a?.def_penetrate_fixed ?? 0)) };
-      return targetCount * sum(i => {
-        const raw = atk + base * field('increment') * Math.min(i, field('cap'));
-        const chance = a ? Math.min(1, a.prob + i * a.prob_add) : 0;
-        return mitigate(raw, 'Physical', defense) + chance * mitigate(raw, 'Physical', bonus);
-      });
-    }
+    case 'excu2:1': case 'excu2:2': case 'excu2:3':
+      return sum(executorShot(b, target, active, false));
   }
   if (ramp) {
     let stacks = ramp.initial ?? 0;
@@ -300,6 +319,8 @@ function releasedDamage(b: Build, target: Target, active: Calculation, timing: A
 export function damagePerActivation(build: Build, target: Target, active: ReturnType<typeof calculate>) {
   const timing = active.timing;
   if (timing) {
+    if (build.operator === 'lemuen' && build.skill === 3 && active.targetCount === 1 && timing.ammo && !active.custom && !build.plotSummon)
+      return active.damage * timing.ammo;
     if (active.damage <= 0 || !timing.count || active.custom || build.plotSummon) return null;
     const extra = active.effects.reduce((total, { activation, amount, type }) =>
       !activation || type === 'Injury' ? total : total + amount * (activation.count ?? 1) * (activation.targets ?? 1), 0);
@@ -307,7 +328,9 @@ export function damagePerActivation(build: Build, target: Target, active: Return
   }
   const model = damageTimeline(build, target, active);
   if (!model) return null;
+  if (model.ramp?.summon) return model.ramp.summonTotal ?? null;
   if (model.ramp?.fromDeployment) {
+    if (build.operator !== 'phatom' || !build.skill) return null;
     // Phantom's S2 expenditure is finite even though ordinary attacks continue.
     const { cap, action } = model.ramp;
     let total = 0;
@@ -316,43 +339,61 @@ export function damagePerActivation(build: Build, target: Target, active: Return
     return total;
   }
   if (!model.skill) return model.opening?.damage ?? null;
+  if (model.ramp?.reactive?.only) return null;
   if (!Number.isFinite(model.skill.duration)) return null;
   return model.skill.dps * model.skill.duration + (model.opening?.damage ?? 0);
 }
 
 function damageEventClock(timeline: DamageTimeline, start: number, repeat: boolean, hitInterval: number) {
   const recovery = timeline.recovery;
+  if (!repeat && timeline.ramp?.persistent && timeline.ramp.ammoCap && timeline.recovery?.nextAttack)
+    return eventCastClock({ kind: 'time', cost: 0, initial: 0, automatic: false, nextAttack: true, limit: 1 },
+      start, 0, timeline.attackInterval, hitInterval);
+  if (timeline.ramp?.ammoCap && timeline.ramp.maxAttacks || timeline.ramp?.reactive?.endDelay !== undefined) {
+    const charge: DamageRecovery = repeat && recovery ? recovery
+      : { kind: 'time', cost: 0, initial: 0, automatic: false, limit: 1 };
+    return eventCastClock(charge, start, timeline.skill!.duration, timeline.attackInterval, hitInterval, timeline.ramp.repeatDuration);
+  }
   return repeat && recovery && (recovery.kind !== 'time' || recovery.nextAttack || recovery.attackBonus)
     ? eventCastClock(recovery, start, timeline.skill?.duration ?? 0, timeline.attackInterval, hitInterval)
     : undefined;
 }
 
-export function damageCasts(timeline: DamageTimeline, start: number, duration: number, repeat = false, hitInterval = 0): Cast[] {
+export function damageCasts(timeline: DamageTimeline, start: number, duration: number, repeat = false, hitInterval = timeline.hitInterval ?? 0): Cast[] {
   if (!timeline.opening && !timeline.skill) return [];
-  if (!repeat || !timeline.recovery) return [{ start, end: start + (timeline.skill?.duration ?? 0) }];
+  if (timeline.deploymentSkill) return [{ start: 0, end: timeline.skill!.duration }];
+  if (!repeat && timeline.recovery?.stored && timeline.skill) {
+    const cycle = timeline.recovery;
+    const banked = cycle.initial + start * (cycle.rate ?? 1) >= 2 * cycle.cost;
+    return [{ start, end: start + timeline.skill.duration, ...(banked && { banked }) }];
+  }
+  if ((!repeat || !timeline.recovery) && !timeline.phases && !timeline.ramp?.reactive && !timeline.ramp?.ammoCap) return [{ start, end: start + (timeline.skill?.duration ?? 0) }];
   const clock = damageEventClock(timeline, start, repeat, hitInterval);
   if (clock) {
-    const live = timeline.ramp?.persistent ? rampClock(timeline.ramp, clock.casts) : undefined;
+    const ramp = timeline.ramp;
+    const live = ramp && (ramp.persistent || ramp.ammoCap) ? rampClock(ramp, clock.casts, clock.extend, hitInterval) : undefined;
+    const basicShot = () => ramp?.persistent ? live?.basicShot : undefined;
     const phases = timeline.phases ?? [{ start: 0, state: 'active', model: timeline }];
     for (const [i, phase] of phases.entries()) {
       const active = phase.state === 'active';
       const end = Math.min(duration, phases[i + 1]?.start ?? duration);
       let time = phase.start;
       while (time < end) {
-        const charge = active ? clock.next(time, live?.basicShot) : Infinity;
+        const charge = active || clock.timed ? clock.next(time, basicShot()) : Infinity;
         time = Math.min(charge, live?.next ?? Infinity);
         // HP includes a release on the final chart frame. A phase boundary
         // that follows a damaging shot also belongs to the preceding form.
         const inclusive = phases[i + 1]?.afterHit || (end === duration && phases[i + 1]?.start !== end);
         if (time > end || (time === end && !(inclusive && (live?.next === time || timeline.penetration)))) break;
-        if (charge === time) clock.advance(time, live?.basicShot);
+        if (charge === time) clock.advance(time, basicShot());
         if (live?.next === time) live.advance(time, phase.model.ramp!, active);
       }
     }
     return clock.casts;
   }
+  if (!repeat || !timeline.recovery) return [{ start, end: start + (timeline.skill?.duration ?? 0) }];
   return planCasts(timeline.recovery.automatic ? 0 : start, timeline.skill?.duration ?? 0, frame(duration) - 1, timeline.recovery, timeline.ramp?.permanentAfterFirst)
-    .map(cast => ({ start: cast.start / framesPerSecond, end: cast.end / framesPerSecond }));
+    .map(cast => ({ ...cast, start: cast.start / framesPerSecond, end: cast.end / framesPerSecond }));
 }
 
 export function openingWindow(timeline: DamageTimeline) {
@@ -398,18 +439,46 @@ function penetrationClock(timeline: DamageTimeline, casts: readonly Cast[]) {
   };
 }
 
-type TimelineStep = Pick<RampStep, 'time' | 'stacks' | 'openingDamage'> & Partial<Pick<RampStep, 'hits' | 'period'>>;
+type TimelineStep = Pick<RampStep, 'time' | 'stacks'> & Partial<RampStep>;
 
 export function timelineSteps(timeline: DamageTimeline, casts: readonly Cast[], duration: number): TimelineStep[] | undefined {
   if (timeline.ramp) {
-    const live = rampClock(timeline.ramp, casts);
+    const live = rampClock(timeline.ramp, casts, undefined, timeline.hitInterval);
     const steps = [live.now(0)];
+    const health = timeline.health;
+    let point = 0;
     while (live.next <= duration) {
-      const phase = timeline.phases?.findLast(p => p.afterHit ? p.start < live.next : p.start <= live.next);
-      const step = live.advance(live.next, phase?.model.ramp ?? timeline.ramp, !phase || phase.state === 'active');
+      const time = live.next;
+      const phase = timeline.phases?.findLast(p => p.afterHit ? p.start < time : p.start <= time);
+      // The first point on an impact frame precedes its damage. Between
+      // releases, another HP source may be dealing continuous damage.
+      let hpRatio: number | undefined;
+      if (health) {
+        while (point < health.points.length && health.points[point].time < time) point++;
+        const next = health.points[point];
+        const hp = next?.time === time ? next.hp : hpAt(health.points, time);
+        hpRatio = hp / health.maxHp;
+      }
+      const step = live.advance(time, phase?.model.ramp ?? timeline.ramp, !phase || phase.state === 'active',
+        hpRatio, health?.maxHp);
       const last = steps.at(-1)!;
-      if (step.stacks !== last.stacks || step.period !== last.period || step.openingDamage !== undefined
+      if (step.chargeStart !== last.chargeStart || step.castIndex !== last.castIndex || step.selfHp !== last.selfHp
+          || step.stacks !== last.stacks || step.droneLock !== last.droneLock || step.ammo !== last.ammo || step.finishDamage || step.reactionDamage || step.period !== last.period || step.openingDamage !== undefined
           || timeline.ramp.perSecond || timeline.ramp.transition || step.hits === timeline.ramp.maxAttacks || (step.hits <= 2 && step.hits !== last.hits)) steps.push(step);
+    }
+    // Idle Liberators reflect damage using their growing attack power,
+    // including on seconds between enemy hits.
+    if (timeline.ramp.idleCharge && timeline.ramp.reactive && timeline.hitInterval) {
+      const extras: TimelineStep[] = [];
+      for (const start of [0, ...casts.map(c => c.end)]) {
+        for (let i = 1; i <= timeline.ramp.idleCharge.duration && start + i <= duration; i++) {
+          const time = start + i;
+          if (casts.some(c => c.start <= time && time < c.end)) break;
+          const prior = stepAt(steps, time);
+          if (prior.time < time) extras.push({ ...prior, time });
+        }
+      }
+      return [...steps, ...extras].sort((a, b) => a.time - b.time);
     }
     return steps;
   }
@@ -448,18 +517,32 @@ export function damageAtTime(timeline: DamageTimeline, time: number, casts: read
     : casts.findLast(cast => cast.start <= time);
   const skill = model.skill;
   const skillActive = !!skill && !!cast && time < cast.end;
-  const retreated = !!skill?.retreats && !!cast && time >= cast.end;
+  const openingSummon = !!model.ramp?.summon && !!model.opening && !!cast && time < cast.start + openingWindow(model);
+  const paused = !openingSummon && !!cast && !!model.ramp?.downtime && time >= cast.end && time < cast.end + model.ramp.downtime;
+  const retreated = !openingSummon && (!!skill?.retreats || model.ramp?.downtime === Infinity) && !!cast && time >= cast.end;
   const ramp = model.penetration;
   const trace = steps ?? ((ramp || model.ramp) && timelineSteps(timeline, typeof casts === 'number'
     ? damageCasts(timeline, casts, time) : casts, time));
   const state = trace && stepAt(trace, time);
   const live = model.ramp;
   const stacks = state?.stacks ?? 0;
-  const action = live && (live.persistent || skillActive) ? live.action({
-    active: skillActive, stacks, hits: state?.hits ?? 0, time, elapsed: skillActive ? time - cast.start : 0,
+  const health = timeline.health;
+  const chargeTime = live && traitCharge(live, skillActive ? cast.start : time, state?.chargeStart);
+  const laterAmmo = state?.castIndex && live?.ammoAfterFirst;
+  const action = live && !retreated && (live.persistent || skillActive) ? live.action({
+    active: skillActive, chargeTime, castIndex: state?.castIndex, selfHp: state?.selfHp, stacks, hits: state?.hits ?? 0, time, ammo: state?.ammo,
+    lastReload: state?.lastReload, droneLock: state?.droneLock,
+    hpRatio: health && hpAt(health.points, time) / health.maxHp, maxHp: health?.maxHp, elapsed: skillActive ? time - cast.start : 0,
   }) : undefined;
-  const interval = action ? (live?.gainEvery ? action.period : state?.period || action.period) / framesPerSecond : model.attackInterval;
-  const progress = live && (action || stacks) ? { stacks, cap: skillActive ? live.cap : live.basicCap ?? live.cap,
+  const reactive = live?.reactive;
+  const response = reactive && (reactive.when === 'always' || (reactive.when === 'active') === skillActive) ? reactive : undefined;
+  const only = !!response?.only;
+  const hitPeriod = timeline.hitInterval ? Math.max(1, frame(timeline.hitInterval)) : 0;
+  const cooldown = response?.useAction ? action?.period ?? 0 : frame(response?.cooldown ?? 0);
+  const reactionInterval = hitPeriod ? Math.max(1, Math.ceil(cooldown / hitPeriod)) * hitPeriod / framesPerSecond : 0;
+  const interval = only ? reactionInterval : action ? (live?.gainEvery ? action.period : state?.period || action.period) / framesPerSecond : model.attackInterval;
+  const progress = live && !paused && (action || stacks || live.idleCharge) ? {
+    chargeTime, selfHp: state?.selfHp, ammoCap: laterAmmo || live.ammoCap, stacks, ammo: state?.ammo, reload: action?.reload, cap: skillActive ? live.cap : live.basicCap ?? live.cap,
     ignore: live.penetration && 100 * stacks * live.penetration, interval } : undefined;
   const volley = ramp?.volley(stacks, skillActive);
   let openingDamage = 0;
@@ -470,17 +553,25 @@ export function damageAtTime(timeline: DamageTimeline, time: number, casts: read
       const openingModel = openingPhase?.model ?? timeline;
       if (trace && model.opening) {
         openingDamage = trace.find(step => step.time === cast.start && step.openingDamage)?.openingDamage ?? 0;
-        openingDps = (openingDamage - (volley ?? action)!.damage) / openingWindow(model);
+        openingDps = openingSummon ? 0 : (openingDamage - ((volley ?? action)?.damage ?? 0)) / openingWindow(model);
       } else {
         openingDamage = openingModel.opening?.damage ?? 0;
         openingDps = openingBonus(openingModel) / openingWindow(openingModel);
       }
     }
   }
-  const dps = volley ? volley.damage / volley.interval : action ? action.damage / interval : skillActive ? skill.dps : model.attackDps;
-  const rate = invulnerable || depleted || retreated || (skillActive && live?.maxAttacks && state?.hits === live.maxAttacks) ? 0 : dps + openingDps + stacks * (live?.dot ?? 0);
+  const reactionDamage = reactive?.once && trace?.findLast(s => s.time <= time && s.reactionDamage && time < s.time + 1)?.reactionDamage;
+  const reactionRate = response && !response.once && reactionInterval ? (response.useAction ? action?.damage ?? 0
+    : response.damage?.({ active: skillActive, stacks, hits: state?.hits ?? 0, chargeTime, time, elapsed: skillActive ? time - cast.start : 0 }) ?? 0) / reactionInterval : 0;
+  const dps = openingSummon ? openingDamage / openingWindow(model) : only ? 0 : volley ? volley.damage / volley.interval : action ? action.damage / interval : skillActive ? skill.dps : model.attackDps;
+  // A closing packet is plotted over one second, like an opening hit.
+  // HP changes at the exact impact frame, including the last chart frame.
+  const finishDamage = live?.finishSequence
+    ? trace?.reduce((sum, s) => sum + (s.time <= time && time < s.time + 1 ? s.finishDamage ?? 0 : 0), 0)
+    : (live?.closingDamage || live?.finishDamage) && trace?.findLast(s => s.time <= time && s.finishDamage && time < s.time + 1)?.finishDamage;
+  const rate = invulnerable || depleted || retreated || paused || (skillActive && live?.maxAttacks && state?.hits === (laterAmmo || live.maxAttacks)) ? 0 : dps + reactionRate + openingDps + stacks * (live?.dot ?? 0) + (skillActive ? live?.aura ?? 0 : 0);
   const penetration = ramp && { stacks, cap: ramp.cap, ignore: stacks * ramp.perHit };
-  return { progress, penetration, dps: Math.max(0, rate), skillActive, openingDamage, openingDps, retreated, invulnerable, depleted };
+  return { progress, penetration, paused, finishDamage, reactionDamage, reacting: only, dps: Math.max(0, rate + (invulnerable || depleted ? 0 : (finishDamage ?? 0) + (reactionDamage || 0))), skillActive, openingDamage, openingDps, retreated, invulnerable, depleted };
 }
 
 export function simulateEnemyHp({
@@ -502,7 +593,7 @@ export function simulateEnemyHp({
   const clock = damageEventClock(timingModel, activation, repeat, hitInterval);
   const casts = clock?.casts ?? damageCasts(timingModel, activation, duration, repeat, hitInterval);
   const penetration = penetrationClock(timingModel, casts);
-  const live = timingModel.ramp && rampClock(timingModel.ramp, casts);
+  const live = timingModel.ramp && rampClock(timingModel.ramp, casts, clock?.extend, hitInterval);
   const basicShot = () => timingModel.ramp?.persistent ? live?.basicShot : undefined;
   const boundaries = [...new Set(casts.flatMap(cast => [cast.start, cast.end]))].sort((a, b) => a - b);
   const openingHits = new Map<number, number>();
@@ -534,7 +625,7 @@ export function simulateEnemyHp({
     const limit = Math.min(deadline, duration);
     // Integrate constant rates between cast boundaries, applying each opening hit once.
     while (time < limit || (time === duration && (penetration?.next === time || live?.next === time) && time < deadline)) {
-      if (clock && state === 'active' && hp > threshold && clock.next(time, basicShot()) === time) {
+      if (clock && (state === 'active' || clock.timed) && hp > threshold && clock.next(time, basicShot()) === time) {
         const count = casts.length;
         clock.advance(time, basicShot());
         if (casts.length !== count && hpPoints.at(-1)?.time !== time) hpPoints.push({ time, hp });
@@ -552,7 +643,7 @@ export function simulateEnemyHp({
         if (startsNow && model.opening) openingHits.set(time, volley?.damage ?? 0);
       }
       if (live?.next === time) {
-        const event = live.advance(time, model.ramp!, state === 'active' && hp > threshold);
+        const event = live.advance(time, model.ramp!, state === 'active' && hp > threshold, hp / maxHp, maxHp);
         if (event.damage) {
           lastHit = time;
           hpPoints.push({ time, hp });
@@ -599,7 +690,7 @@ export function simulateEnemyHp({
       const rate = live && !model.ramp!.persistent && !current && state === 'active' ? model.attackDps
         : sample && state === 'active' ? (sample.retreated ? 0 : sample.skillActive ? model.skill!.releases ? 0 : model.skill!.dps : model.attackDps) : 0;
       const boundary = clock
-        ? Math.min(state === 'active' ? clock.next(time, basicShot()) : Infinity, cast && cast.end > time ? cast.end : Infinity)
+        ? Math.min(state === 'active' || clock.timed ? clock.next(time, basicShot()) : Infinity, cast && cast.end > time ? cast.end : Infinity)
         : boundaries.find(boundary => boundary > time) ?? Infinity;
       const next = Math.min(limit, boundary, nextRelease);
       const reachesThreshold = rate > 0 && (hp - threshold) / rate <= next - time;
@@ -626,5 +717,5 @@ export function simulateEnemyHp({
     }
   }
   if (time < duration) hpPoints.push({ time: duration, hp });
-  return { points: hpPoints, phases, casts, openingHits, openingDamage: openingHits.get(casts[0]?.start ?? Infinity), defeatedAt, maxHp };
+  return { points: hpPoints, phases, casts, hitInterval, openingHits, openingDamage: openingHits.get(casts[0]?.start ?? Infinity), defeatedAt, maxHp };
 }

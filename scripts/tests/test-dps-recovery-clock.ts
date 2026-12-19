@@ -77,13 +77,17 @@ test('SP on attack depends on tier and successful normal attacks, separately fro
   const offensive = build('halo2', 2, 'DEC-X');
   const attack = damageTimeline(offensive, initialTarget)!;
   assert.equal(attack.recovery?.rate, undefined);
-  assert.equal(frame(starts(offensive)[0]), 4 * frame(attack.attackInterval));
+  // DEC-X gives 107 initial ASPD. Each of the first three basics
+  // applies Slow and adds 1 ASPD before the next attack starts.
+  const frames = [107, 108, 109, 110].map(speed => Math.round(57 * 100 / speed));
+  assert.equal(frame(starts(offensive)[0]), frames.reduce((a, b) => a + b));
 });
 
-test('Snow Hunter includes the Cloudbeast once and withholds timelines without a supported reload cadence', () => {
+test('Snow Hunter includes the Cloudbeast once and recharges on attacks between reloads', () => {
   const hunter = build('snhunt', 1);
   const result = calculate(hunter, initialTarget);
   assert(Math.abs(result.damage - 2500.76) < 1e-5);
   assert(Math.abs(damagePerActivation(hunter, initialTarget, result)! - 3992.56) < 1e-5);
-  assert.equal(damageTimeline(hunter, initialTarget), null);
+  const model = damageTimeline(hunter, initialTarget)!;
+  assert.deepEqual(damageCasts(model, 0, 28, true).map(c => c.start), [6.4, 12.8, 25.6]);
 });

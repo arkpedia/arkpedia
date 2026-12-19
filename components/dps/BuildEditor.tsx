@@ -267,7 +267,7 @@ export function CombatConditions({ b, update, hideModule, survival, cycle, timel
 }) {
   const { t, word } = useDpsWords();
   const set = (changes: Partial<Build>) => update(updateBuild(b, changes, survival));
-  const controls = combatOptions(b, { t, word }, { hideModule, survival, cycle });
+  const controls = combatOptions(b, { t, word }, { hideModule, survival, cycle, timeline });
   if (!controls.length) return null;
   const labelFor = (control: (typeof controls)[number], text: string) =>
     timeline && control.field === 'stacked' ? text + ' (' + t('breakdown.fixed') + ')' : text;

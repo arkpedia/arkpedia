@@ -1,6 +1,6 @@
 import type { ModelText } from './strings';
 
-export interface Cast { start: number; end: number }
+export interface Cast { start: number; end: number; banked?: boolean }
 export interface Cycle {
   cost: number;
   initial: number;
@@ -10,6 +10,8 @@ export interface Cycle {
   /** Bonus SP at fixed deployment-relative intervals, discarded during lockout. */
   pulse?: { period: number; amount: number };
   refund?: number;
+  /** Stored manual charges remaining after an intentionally delayed first cast. */
+  stored?: number;
 }
 export type DamageRecovery = Cycle & {
   kind: 'time' | 'attack' | 'hit';
@@ -45,11 +47,18 @@ function readyFrame(cycle: Cycle, start: number, credit: number) {
 export function planCasts(start: number, duration: number | null, end: number, cycle?: Cycle, permanentAfterFirst = false) {
   const casts: Cast[] = [];
   let ready = cycle ? Math.max(frame(start), readyFrame(cycle, 0, cycle.initial)) : frame(start);
+  let credit = cycle?.initial ?? 0;
+  let unlocked = 0;
   while (Number.isFinite(ready) && ready <= end && casts.length < (cycle?.limit ?? Infinity)) {
     const stop = duration === null || permanentAfterFirst && casts.length > 0 ? Infinity : ready + frame(duration);
-    casts.push({ start: ready, end: stop });
+    if (cycle?.stored) {
+      const sp = credit + (ready - unlocked) * (cycle.rate ?? 1) / framesPerSecond;
+      credit = Math.max(0, Math.min(cycle.stored * cycle.cost, sp) - cycle.cost);
+      unlocked = stop;
+    }
+    casts.push({ start: ready, end: stop, ...(cycle?.stored && credit >= cycle.cost && { banked: true }) });
     if (!cycle || stop === Infinity) break;
-    ready = Math.max(stop + 1, readyFrame(cycle, stop, casts.length === 1 ? cycle.refund ?? 0 : 0));
+    ready = Math.max(stop + 1, readyFrame(cycle, stop, cycle.stored ? credit : casts.length === 1 ? cycle.refund ?? 0 : 0));
   }
   return casts;
 }
@@ -57,7 +66,7 @@ export function planCasts(start: number, duration: number | null, end: number, c
 // One SP per eligible event. Cadences are aligned to deployment, with the
 // first action after one interval. The caller skips inactive encounter phases.
 export function eventCastClock(
-  recovery: DamageRecovery, earliest: number, duration: number, attackInterval: number, hitInterval: number,
+  recovery: DamageRecovery, earliest: number, duration: number, attackInterval: number, hitInterval: number, repeatDuration = duration,
 ) {
   const casts: Cast[] = [];
   const attackPeriod = frame(attackInterval);
@@ -110,11 +119,18 @@ export function eventCastClock(
     }
     // A charged strike replaces the next attack, never the attack that charged it.
     if ((!charged && (sp < recovery.cost || recovery.nextAttack)) || tick < firstCast) return;
-    activeUntil = tick + frame(duration);
+    activeUntil = tick + frame(casts.length ? repeatDuration : duration);
     credited = casts.length ? 0 : recovery.refund ?? 0;
     ready = readyFrame(recovery, activeUntil, credited);
     casts.push({ start: time, end: activeUntil / framesPerSecond });
     sp = 0;
   }
-  return { casts, next, advance };
+  // A missed ammo attack doesn't spend a round. SP stays locked until
+  // the last round actually leaves, including after a revival.
+  function extend(frames: number, end?: number) {
+    activeUntil = end === undefined ? activeUntil + frames : frame(end);
+    casts.at(-1)!.end = activeUntil / framesPerSecond;
+    ready = readyFrame(recovery, activeUntil, credited);
+  }
+  return { casts, next, advance, extend, timed: recovery.kind === 'time' && !recovery.nextAttack && !recovery.attackBonus };
 }

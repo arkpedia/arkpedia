@@ -39,13 +39,19 @@ export default function DamageTimelinePlot({
   const plotted = rows.flatMap(({ id, timeline, casts, steps, color }, index) => {
     if (!timeline) return [];
     const times = new Set([0, duration]);
-    for (const step of steps ?? []) times.add(step.time);
+    for (const step of steps ?? []) {
+      times.add(step.time);
+      if (step.finishDamage || step.reactionDamage) times.add(Math.min(duration, step.time + 1));
+    }
+    // Bellone reprices her next hit against the selected enemy's current HP.
+    for (const point of timeline.health?.points ?? []) times.add(point.time);
     for (const phase of phases) {
       if (phase.start <= duration) times.add(phase.start);
     }
     for (const cast of casts) {
       times.add(cast.start);
       if (timeline.skill) times.add(Math.min(duration, cast.end));
+      if (timeline.ramp?.downtime) times.add(Math.min(duration, cast.end + timeline.ramp.downtime));
       if (timeline.opening) times.add(Math.min(duration, cast.start + openingWindow(timeline)));
     }
     const points = [...times].sort((a, b) => a - b).map(s => [s, damageAtTime(timeline, s, casts, steps).dps] as const);

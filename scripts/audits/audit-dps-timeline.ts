@@ -4,6 +4,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import archive from '../../config/dps-profiles.json';
 import { calculate, createBuild, initialTarget, normalize, type Profile } from '../../lib/dps/calculator';
 import { damageAtTime, damageCasts, damagePerActivation, damageTimeline, openingWindow, simulateEnemyHp, timelineSteps } from '../../lib/dps/damageTimeline';
+import { scenarioOptions } from '../../lib/dps/scenarios';
+import { DPS_MODEL_TEXT } from '../../lib/dps/strings';
 import { mergeCalculatorProfiles } from '../../lib/dps/survivalRoster';
 import { getAllOperators } from '../../lib/operators/operators';
 import { getSkillList, type Operator } from '../../lib/operators/operatorTypes';
@@ -60,6 +62,10 @@ function probe(p: Profile, o: Operator, slot: number, rank: number, mod: number,
   const maxHp = 100_000_000;
   const hp = model && highest
     ? simulateEnemyHp({ build: b, target, maxHp, activation: 0, duration: end }) : null;
+  const incoming = model?.ramp?.reactive && highest
+    ? simulateEnemyHp({ build: b, target, maxHp, activation: 0, duration: end, hitInterval: 2 }) : null;
+  if (model?.ramp?.reactive && highest)
+    assert(incoming?.points.every(point => Number.isFinite(point.hp)), [p.id, slot, rank, stage].join('/'));
   const single = model && damageCasts(model, 0, end);
   const steps = model && single ? timelineSteps(model, single, end) : undefined;
   const rates = [];
@@ -80,6 +86,7 @@ function probe(p: Profile, o: Operator, slot: number, rank: number, mod: number,
     timing: active.timing?.kind ?? null, snapshot: !!skill?.archive?.actions[rank - 1]?.snapshot,
     total, stackStates: steps && distinct(steps.map(step => step.stacks)), rateCount: distinct(rates), releaseCount: releases?.length, releaseAmounts: releases && distinct(releases.map(r => r.damage)),
     hpWindow: hp ? end : undefined, hpLoss: hp && maxHp - hp.points.at(-1)!.hp,
+    hpLossWithIncoming: incoming && maxHp - incoming.points.at(-1)!.hp,
     targets: active.targetCount, activation: record?.activationType, automatic: model?.recovery?.automatic,
     recovery, clock: model?.recovery?.kind ?? null, casts: casts?.length,
     activationMismatch: !!(record?.activationType && model?.recovery && model.recovery.automatic !== (record.activationType === 'Auto')),
@@ -121,6 +128,9 @@ const summary = {
   slotsWithMultipleRates: new Set(varied.map(r => r.id + ':' + r.slot)).size,
   hpRuns: rows.filter(r => r.hpLoss !== null).length,
   hpRunsWithoutLoss: rows.filter(r => r.hpLoss === 0).length,
+  reactiveHpRuns: rows.filter(r => r.hpLossWithIncoming !== null).length,
+  reactiveHpRunsWithoutLoss: rows.filter(r => r.hpLossWithIncoming === 0).length,
+  hpLossOnlyWithIncoming: rows.filter(r => r.hpLoss === 0 && r.hpLossWithIncoming).length,
   spMismatches: rows.filter(r => r.activationMismatch || r.clockMismatch).length,
   repeatBuilds: rows.filter(r => r.clock).length,
   noModuleHighestRank: ['basic', 'skills'].map(group => {
@@ -139,3 +149,162 @@ const summary = {
 };
 writeFileSync(`${out}/summary.json`, JSON.stringify(summary, null, 2) + '\n');
 console.log(JSON.stringify(summary, null, 2));
+
+// An exclusion is a priced damage action with no timeline. Unavailable
+// actions have no price, so never infer that all of them deal damage.
+type Probe = ReturnType<typeof probe>;
+const byId = new Map(profiles.map(p => [p.id, p]));
+function reason(row: Probe, p: Profile) {
+  const skill = p.skills.find(s => s.slot === row.slot);
+  if (row.timeline === 'unmodeled') {
+    if (skill) return 'No modeled action for this skill rank.';
+    if (p.subclass === 'Hunter') return 'No supported Basic magazine clock.';
+    return 'No ordinary attack in the calculator profile.';
+  }
+  const b = normalize({ ...createBuild(p, 1), skill: row.slot, rank: row.rank, stage: 0 });
+  const active = calculate(b, target);
+  const plan = active.timing;
+  // Follow the exclusion checks in damageTimeline. Prefer the archive's
+  // own description of what a snapshot can price over a generic category.
+  if (active.effects.some(e => 'key' in e.label && e.label.key.startsWith('companion.') && e.activation))
+    return 'Companion and operator attacks require separate clocks.';
+  if (skill?.token || b.plotSummon) return 'Summon damage needs its own attack clock.';
+  if (active.hps !== null && p.subclass !== 'Incantation Medic') return 'Mixed healing and damage.';
+  if (p.subclass === 'Hunter') return 'Magazine and activation effects lack a shared clock.';
+  if (plan?.kind === 'trigger' || active.damageUnit === 'trigger') return 'Damage per trigger. Trigger times are unknown.';
+  if (plan?.kind === 'ammo') return 'No live magazine schedule for this skill.';
+  if (plan?.kind === 'variable' || plan?.releases) return 'Variable release schedule without a live model.';
+  if (p.subclass === 'Liberator') return 'Liberator ATK charge between skills.';
+  if (p.subclass === 'Soloblade') return 'Soloblade HP-dependent attack timing.';
+  const action = skill?.archive?.actions[row.rank - 1];
+  if (action?.snapshot) {
+    const scope = action.scope && DPS_MODEL_TEXT.messages[action.scope];
+    return scope && !scope.includes('{') ? 'Snapshot. ' + scope : 'Snapshot only. No continuous attack schedule.';
+  }
+  if (skill?.ranks[row.rank - 1].downtime) return 'Post-skill downtime.';
+  switch (row.id + ':' + row.slot) {
+    case 'absin:2': return 'Can only attack enemies at or below half HP.';
+    case 'nearl2:2': return 'Automatic retreat after the skill.';
+    case 'ghost2:2': return 'Defeated at skill end.';
+    case 'surtr:3': return 'HP drain determines the end of the skill.';
+    case 'bgsnow:1': return 'Unlimited duration with chance-based attacks.';
+  }
+  return active.interval ? 'No supported duration for the attack window.'
+    : 'Damage per ' + active.damageUnit + ' without a supported release schedule.';
+}
+
+const gaps = base.filter(r => r.timeline === 'excluded' || r.timeline === 'unmodeled')
+  .sort((a, b) => a.name.localeCompare(b.name, 'en') || a.slot - b.slot);
+const unavailable = gaps.filter(r => r.timeline === 'unmodeled');
+const priced = gaps.filter(r => r.timeline === 'excluded');
+const unlocks = new Map<string, Map<string, number>>();
+for (const r of rows) {
+  if (!r.highest || !r.stage || !r.module || r.hpLoss === null) continue;
+  const key = r.id + ':' + r.slot;
+  const levels = unlocks.get(key) ?? new Map<string, number>();
+  levels.set(r.module, Math.min(levels.get(r.module) ?? Infinity, r.stage));
+  unlocks.set(key, levels);
+}
+function table(title: string, subset: Probe[]) {
+  const result = [
+    '## ' + title + ' (' + subset.length + ')', '',
+    '| Operator | Slot | Action | Reason | Timeline available with |',
+    '| --- | --- | --- | --- | --- |',
+  ];
+  for (const r of subset) {
+    const p = byId.get(r.id)!;
+    const modules = [...(unlocks.get(r.id + ':' + r.slot) ?? [])].map(([name, level]) => name + ' Lv ' + level);
+    const cells = [r.name, r.slot ? 'S' + r.slot : 'Basic', p.skills.find(s => s.slot === r.slot)?.name ?? '—',
+      reason(r, p), modules.join(', ') || '—'];
+    result.push('| ' + cells.map(text => text.replaceAll('|', '&#124;').replace(/\s+/g, ' ')).join(' | ') + ' |');
+  }
+  return result.join('\n');
+}
+writeFileSync(out + '/gaps.md', [
+  '# Damage Timeline gaps',
+  'Highest rank, no module, default conditions, one enemy with 400 DEF and 20 RES. The module column lists the first tested level that enables Timeline.',
+  priced.length + ' damaging actions across ' + new Set(priced.map(r => r.id)).size + ' operators lack a Timeline. '
+    + 'Healing-only and zero-damage results are omitted. Unavailable actions are listed separately and do not count as missing damage.',
+  table('Damaging actions without Timeline', priced),
+  table('Unavailable or unmodeled skills', unavailable.filter(r => r.slot)),
+  table('Unavailable or unmodeled basic attacks', unavailable.filter(r => !r.slot)),
+].join('\n\n') + '\n');
+
+// Search every rank, trait, talent and module stage, then probe the
+// highest-rank default action. A source match is not a claim that the
+// default action actually consumes ammo or uses the matching talent.
+const ammunition = /\bammo\b|ammunition|\breload|bullets?|dragon arrows?|弹药|弩箭|装填/i;
+const reactive = /counter.?attack|is attacked|when attacked|when hit\b|attack taken|(?:taking|receiv(?:e[sd]?|ing)) (?:damage|.{0,15}attack)|(?:targets|enemies) (?:that|who) attack|attacker|retaliat|reflects? |受到攻击|反击/i;
+const labels = ['Ammo and reloads', 'Liberators', 'Soloblades', 'Summoners', 'Tokens and actors', 'Incoming hits and triggers', 'Projectile mentions without a magazine'];
+const reports = labels.map(() => [] as string[]);
+const limits: Record<string, string> = {
+  ash: 'Solo Stun on activation. Later magazines lose one round.',
+  aurora: 'Cold and Freeze on a susceptible enemy, no allied freeze.',
+  chen2: 'No random ammo savings. Sticky field uses the selected ground condition.',
+  angel2: 'Selected shots or expected bombardments. No manual discharge, delivery or ally simulation.',
+  excu2: 'Expected talent strikes. No dodge refills or extra SP from random strikes.',
+  rmixer: 'No allied reloads. S2 assumes no lethal hit. S3 needs incoming attacks.',
+  ray: 'One target, no kill refunds. Timed Sandbeast returns are excluded.',
+  snhunt: 'Cloudbeast follows activation by 0.1 s. S2 uses one stored cast.',
+  wisdel: 'Aftershocks grouped on release. Independent Shadows are separate.',
+  veen: 'Selected attack state without changing stored charges mid-cast.',
+  lemuen: 'S2 uses ordinary or full-aim shots. S3 assumes repeat locks on one stationary enemy.',
+  toddi: 'S2 explosion after 1.5 s on a surviving target.',
+  jesca2: 'No shield deployment event.',
+  blaze2: 'No ammo refunds from external elemental bursts.',
+  ela: 'No independent mine placements.',
+  clemnt: 'Ammo use requires an external Corrosion burst.',
+  'mcnist:2': 'Barrier destruction times are unknown.',
+  'wang:3': 'Manual stone placements and stone triggers are unknown.',
+  'ling:3': 'Summon aura only. No ordinary Thunderer or owner attack.',
+  'mgllan:2': 'Deployed drones only. Recall at skill end.',
+  'mgllan:3': 'Deployed drones only. Recall at skill end.',
+  'otter:2': 'One detonation. No auto-redeployment.',
+  'blkngt:1': 'Starts at the selected wake-up event.',
+  'blkngt:2': 'One charge against sleeping enemies.',
+  'vigil:1': 'Selected Wolf Shadow count held fixed.',
+  'vigil:2': 'Selected Wolf Shadow count. One empowered attack.',
+  'lumen:3': 'Healing only. Status removals determine ammo use.',
+};
+const indexed = new Map(evidence.map(o => [o.id, o.sources]));
+for (const r of [...base].sort((a, b) => a.name.localeCompare(b.name, 'en') || a.slot - b.slot)) {
+  const p = byId.get(r.id)!;
+  const skill = p.skills.find(s => s.slot === r.slot);
+  const rank = skill?.ranks[r.rank - 1];
+  const branch = p.subclass ?? p.branch;
+  const b = normalize({ ...createBuild(p, 1), skill: r.slot, rank: r.rank, stage: 0 });
+  const active = calculate(b, target);
+  const model = damageTimeline(b, target, active);
+  const live = model?.ramp;
+  const texts = indexed.get(r.id)!.filter(x => !/^S\d+\./.test(x.source) || x.source.startsWith('S' + r.slot + '.'));
+  const actor = !!skill?.token || rank?.token_case || scenarioOptions(b).some(o => o.field === 'actors')
+    || active.effects.some(e => 'key' in e.label && e.label.key.startsWith('companion.'));
+  const key = r.id + ':' + r.slot;
+  const projectile = key === 'radian:2' || key === 'phenxi:2';
+  const groups = [live?.ammoCap || r.timing === 'ammo' || !projectile && texts.some(x => ammunition.test(x.text)),
+    branch === 'Liberator', branch === 'Soloblade', branch === 'Summoner', actor,
+    live?.reactive || r.timing === 'trigger' || r.clock === 'hit' || texts.some(x => reactive.test(x.text)), projectile];
+  const types = [live?.summon && 'summon only', live?.ammoCap && 'ammo ' + live.ammoCap, live?.reactive && 'incoming hit',
+    live?.idleCharge && 'charge', live?.self && 'own HP', live?.cap && 'stacks', live?.delayed && 'delayed hit',
+    (live?.finishDamage || live?.finishSequence) && 'closing hit', model?.skill?.releases && 'scheduled hits',
+    live && 'attack clock'].filter(Boolean);
+  const status = model ? r.timeline + ' · ' + (types.join(', ') || 'baseline only') : r.timeline;
+  const note = projectile ? 'Projectile description only, no ammo stock.' : limits[key] ?? limits[r.id];
+  const reactiveNote = groups[5] && !live?.reactive ? 'Incoming-hit candidate. No live reaction assumed.' : undefined;
+  const cells = [r.name, r.slot ? 'S' + r.slot : 'Basic', skill?.name ?? '—', status,
+    !model ? note ?? (r.timeline === 'no-damage' ? 'No enemy damage in this build.' : reason(r, p))
+      : (r.slot && note) || reactiveNote || (live?.reactive ? 'Needs incoming hits.' : actor ? 'Selected source only. Check actor conditions.' :
+        live?.ammoCap ? 'No external refills or early cancellation.' : 'Default build only.')];
+  groups.forEach((include, i) => {
+    if (include) reports[i].push('| ' + cells.map(s => s.replaceAll('|', '&#124;').replace(/\s+/g, ' ')).join(' | ') + ' |');
+  });
+}
+writeFileSync(out + '/mechanics.md', [
+  '# Damage Timeline mechanics review',
+  'Highest rank, no module, default conditions, one enemy. Source mentions across all ranks and modules are candidates only. Operator-wide mentions include Basic and every skill. Categories overlap. A Timeline entry identifies the modeled clock, without certifying full mechanic coverage.',
+  ...labels.map((label, i) => [
+    '## ' + label + ' (' + reports[i].length + ')', '',
+    '| Operator | Slot | Action | Timeline | Scope or limitation |',
+    '| --- | --- | --- | --- | --- |', ...reports[i],
+  ].join('\n')),
+].join('\n\n') + '\n');

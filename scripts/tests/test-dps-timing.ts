@@ -59,6 +59,7 @@ test('every modeled archive rank has a bounded release schedule or an explicit r
           assert.equal(first + (count - 1) * period, duration);
           assert.ok(count > 0 && count <= timing.ammo);
         } else if (kind === 'cast') assert.equal(count, 1);
+        else if (key === 'lemuen:3') near(total, result.damage * timing.ammo);
         else assert.equal(total, null, key);
         checked++;
       }
@@ -88,11 +89,15 @@ test('ammo consumption is per volley and does not depend on target count or numb
     // The first projectile deals 160% of its normal ATK. Before the
     // fifth, DEF is still 90%, 80%, 70%, 60% rather than the capped 50%.
     const opening = key === 'typhon:3' ? 1155 * 1.75 * .6 - 400 * (.4 + .3 + .2 + .1) : 0;
-    near(total, r.damage * count + opening);
+    // A solo Ash stuns for 4 seconds. Aurora needs two Cold applications
+    // before the next attack can use the Frozen multiplier.
+    const boosted = key === 'ash:2' ? 20 : key === 'aurora:2' ? 3 : count;
+    near(total, r.damage * boosted + (r.atk - 400) * (count - boosted) + opening);
   }
   assert.equal(sample('typhon:3', { rank: 1 }).plan.count, 6);
   const executor = sample('excu2:3');
-  const ramp = Array.from({ length: 17 }, (_, i) => (1.2 + .05 * i) * (777 * (2.8 + .06 * i) - 400));
+  const shot = (n: number) => 777 * (2.8 + .06 * n) - 400;
+  const ramp = Array.from({ length: 17 }, (_, i) => shot(i) + (.2 + .05 * i) * shot(i + 1));
   near(executor.total, ramp.reduce((a, b) => a + b, 0) + 777 * (2.8 + .06 * 17) * 2.5 - 400);
   near(executor.healing, 17 * 1.6 * 150);
   const medic = sample('kalts2:2');
@@ -276,7 +281,7 @@ test('every ramp step applies the front row before DEF and damage talents after 
     let total = 0;
     const raw = (n: number) => r.r.base * (2.8 + (alternateModule ? .12 : 0) + .06 * n);
     for (let n = 0; n < 20; n++) total += raw(n) - 400 +
-      Math.min(1, (alternateModule ? .2 : .35) + .05 * n) * (raw(n) - (alternateModule ? 400 : 100));
+      Math.min(1, (alternateModule ? .2 : .35) + .05 * n) * (raw(n + 1) - (alternateModule ? 400 : 100));
     near(r.total, total + 2.5 * raw(20) - 400);
   }
 });

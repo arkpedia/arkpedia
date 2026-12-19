@@ -9,6 +9,10 @@ import type { ActionTiming } from './timing';
 // character_table Hunter trait. Reloading occupies a full base interval,
 // independently of the ASPD-adjusted shot. HUN-X grants one extra cartridge
 // on the first reload from empty only. See https://prts.wiki/w/莱伊 and /冰酿.
+export function hunterBasic(id: string) {
+  // Snow Hunter's Rift Cloudbeast only joins on skill activation.
+  return id === 'ray' || id === 'coldst' || id === 'snhunt';
+}
 export function capacity(b: Build) {
   return 4 + 2 * b.elite;
 }
@@ -16,6 +20,14 @@ export function hunterCycle(b: Build) {
   const extra = moduleData(b)?.trait.extra_add ?? 0;
   const reload = b.character.phases[b.elite].interval + (b.operator === 'ray' ? b.skill === 3 ? -1.2 : 0 : b.skill === 2 ? .8 : 0);
   return { extra, reload: frame(reload) };
+}
+
+// A Basic snapshot is one fresh, loaded attack. Use a skill slot only to
+// read the shared talent data, which the archive hides for Basic builds.
+export function hunterOpeningAttack(b: Build, atk: number) {
+  const gear = moduleData(b);
+  const first = b.operator === 'ray' ? talentOptions({ ...b, skill: 1 }, gear)?.z?.atk ?? 0 : 0;
+  return atk * (1 + first) * (gear?.trait.atk_scale ?? 1.2);
 }
 
 export function hunterWindow(b: Build, period: number, duration: number, windup: number, cue: boolean): ActionTiming {
@@ -49,14 +61,15 @@ export function hunterDamage(b: Build, plan: ActionTiming, base: number, atk: nu
   const scale = (skill.module_range ?? 1.2) * (skill.atk_scale ?? 1);
   const opening = cold ? atk / (skill.module_scale ?? 1) : atk;
   const z = talent?.z;
-  // The first shot inherits the manual prior-pause / prior-hit choice.
+  // PRTS 莱伊, talent 2. The stack is granted before damage, including
+  // the first shot. The manual count represents preceding contacts.
   // Future contacts follow the same enemy and the actual reload gaps.
   plan.packets = plan.releases!.map((time, i, times) => {
     // PRTS 冰酿 talent 1 checks at attack start, timing from the prior
     // attack's end. A 1.6 s reload alone never qualifies. S2 takes 2.4 s.
     const idle = i ? time - times[i - 1] - plan.period : n ? 0 : reload;
     const pause = idle >= frame(talent?.a['attack@delay'] ?? 2) || (!i && b.moduleTalentActive);
-    const gained = z ? Math.min(i, z.max_stack_cnt - (talent?.stacks?.count ?? 0)) * z.atk : 0;
+    const gained = z ? Math.min(i + 1, z.max_stack_cnt - (talent?.stacks?.count ?? 0)) * z.atk : 0;
     const raw = cold ? opening * (pause ? talent?.a.atk_scale ?? 1 : 1) : atk + base * gained;
     return mitigate(raw * scale, 'Physical', target) * (skill.module_damage ?? 1);
   });
