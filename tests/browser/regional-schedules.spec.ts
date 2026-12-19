@@ -46,10 +46,35 @@ test('regional banner closes before Global and same-page account changes update 
   await expect(sidebar.getByTitle(NAME,{exact:true})).toHaveCount(0);
 });
 
+/** A compact row links to the event across both columns. The Plan link must
+ *  still own the space below the poster, even when the translated title wraps. */
+async function expectCompactPlan(page: import('@playwright/test').Page) {
+  const row = page.locator('.events-row:not(.is-live):has(.events-row-plan)').first();
+  await row.scrollIntoViewIfNeeded();
+  const layout = await row.evaluate(row => {
+    const event = row.querySelector('.events-row-main')!;
+    const link = row.querySelector('.events-row-plan')!;
+    const plan = link.getBoundingClientRect();
+    const poster = event.querySelector('.events-row-poster-wrap')!.getBoundingClientRect();
+    const info = event.querySelector('.events-row-info')!.getBoundingClientRect();
+    const date = event.querySelector('.events-row-date')!.getBoundingClientRect();
+    const target = (box: DOMRect) => document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)?.closest('a, button');
+    const titles = row.parentElement!.querySelectorAll('.events-row:not(.is-live) .events-row-name');
+    return {
+      titlesAligned: Array.from(titles).every(title => Math.abs(title.getBoundingClientRect().left - info.left) <= 1),
+      belowPoster: plan.top >= poster.bottom && Math.abs(plan.left - poster.left) <= 1 && Math.abs(plan.right - poster.right) <= 1,
+      clearOfDetails: plan.right <= Math.min(info.left, date.left) && link.scrollWidth <= link.clientWidth + 1,
+      eventTappable: target(poster) === event && target(date) === event,
+      planTappable: target(plan) === link,
+    };
+  });
+  expect(layout).toEqual({ titlesAligned: true, belowPoster: true, clearOfDetails: true, eventTappable: true, planTappable: true });
+}
+
 /* The owner's report (2026-10-21): in JP and KR mode the upcoming events, the CN predictions and
    Global's banner order were gone. JP and KR list Global's items in Global's order, on their own
    dates where they have them (lib/time/regional.ts). */
-test('JP and KR list the same events and banners as Global, in the same order', async ({ page }) => {
+test('JP and KR list the same events and banners as Global, in the same order', async ({ page, isMobile }) => {
   await page.clock.setFixedTime(new Date('2026-10-21T12:00:00Z'));
   const names = (selector: string, attribute?: string) => page.locator(selector).evaluateAll((nodes, attribute) => nodes.map(node => attribute ? node.getAttribute(attribute) : node.textContent?.trim()), attribute);
   await page.goto('/schedule');await account(page, 'en');
@@ -71,6 +96,7 @@ test('JP and KR list the same events and banners as Global, in the same order', 
     const link = page.locator(EVENT_LINK);
     await expect(link.locator('.events-row-name')).toHaveText(regional.servers[server].events[EVENT].localName);
     await expect(page.locator('.events-row').filter({ has: page.locator('.events-row-name', { hasText: predictedName }) }).first()).toContainText(qualifier);
+    if (isMobile) await expectCompactPlan(page);
   }
   await page.goto("/gacha-simulator");await account(page, 'en');
   const sidebar = '.gacha-banner-sidebar-item';
