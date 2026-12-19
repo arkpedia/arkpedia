@@ -258,7 +258,8 @@ export function writeLyricsFilesToPublic(): void {
   fs.mkdirSync(dir, { recursive: true });
   for (const s of getAllSongDetails()) {
     if (s.lyrics && s.lyrics.length > 0) {
-      const outPath = path.join(process.cwd(), 'public', lyricsPath(s.trackId));
+      // Keep the dynamic filename under lyrics/ so Next doesn't trace all of public/.
+      const outPath = path.join(dir, path.basename(lyricsPath(s.trackId)));
       fs.writeFileSync(outPath, JSON.stringify(s.lyrics), 'utf-8');
     }
   }

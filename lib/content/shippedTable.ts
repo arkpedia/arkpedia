@@ -52,7 +52,8 @@ export async function readCcbCatalogue<T>(url: string): Promise<T> {
   if (!/^\/_ccb\/(?:catalogue|matrix)(?:-[a-f0-9]{16})?\.json$/.test(url)) throw new Error('Invalid CCB catalogue path');
   const file = url.slice(1);
   try {
-    return JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public', file), 'utf8')) as T;
+    // Give Next a literal directory so it only traces the CCB files for every importer.
+    return JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public', '_ccb', path.basename(file)), 'utf8')) as T;
   } catch { return readAssetJson<T>(file); }
 }
 
