@@ -98,7 +98,7 @@ jobs:
         env:
           NODE_OPTIONS: '--max-old-space-size=4096'
       - name: Lint
-        run: npm run lint -- --max-warnings 15
+        run: npm run lint -- --max-warnings 0
       - name: Lint pipeline scripts
         run: npm run lint:scripts
       - name: Style and code graph checks
@@ -224,7 +224,7 @@ jobs:
         env:
           NODE_OPTIONS: '--max-old-space-size=4096'
       - name: Lint
-        run: npm run lint -- --max-warnings 15
+        run: npm run lint -- --max-warnings 0
       - name: Lint pipeline scripts
         run: npm run lint:scripts
       - name: External asset coverage
@@ -378,8 +378,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: browser-site
+          compression-level: 0 # The site is already compressed with Zstandard.
           path: |-
-            .cache/browser-site.tgz
+            .cache/browser-site.tar.zst
             .cache/browser-site-manifest.json
           include-hidden-files: true
           retention-days: 2

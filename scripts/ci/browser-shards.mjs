@@ -8,42 +8,96 @@ import {executionEvidence, listedCases} from './browser-coverage.mjs';
 
 const AFTER = 'after-census', ROOT = '.cache/browser-shard-result';
 export const FULL_SHARD_COUNT = 8;
-const SPEC_WEIGHTS = {
-  'tier-list.spec.ts': 7,
-  'home-preview.spec.ts': 7,
-  'account-import.spec.ts': 5,
-  'event-entrance.spec.ts': 4.5,
-  'cloud-accounts.spec.ts': 4,
-  'music-unified-player.spec.ts': 4,
-  'community-sharing.spec.ts': 3,
-  'layout-census.spec.ts': 3,
+export const SHARD_WORKERS = 3;
+export const DEFAULT_CASE_SECONDS = 3;
+
+// Median seconds per listed case [desktop, mobile]. See ci-impact-planning.md
+// for the three source runs and the offline refresh command. No CI network or
+// historical results participate in selecting tests or validating outcomes.
+const SPEC_SECONDS = {
+  'account-import.spec.ts': [5, 4.7],
+  'cards-and-headings.spec.ts': [4.6, 0.6],
+  'chibi.spec.ts': [10.4, 10.1],
+  'cloud-accounts.spec.ts': [6.2, 4.9],
+  'event-entrance.spec.ts': [6.3, 4.5],
+  'event-reward-export.spec.ts': [7.3, 7.6],
+  'home-preview.spec.ts': [9.5, 6.2],
+  'layout-census.spec.ts': [3.2, 2.6],
+  'motion.spec.ts': [6.4, 2.7],
+  'music-preload.spec.ts': [7.3, 6.7],
+  'music-standalone.spec.ts': [26.4, 18.1],
+  'operator-artwork-volume.spec.ts': [40.8, 28.6],
+  'page-audio.spec.ts': [8.2, 5.3],
+  'planning-pages.spec.ts': [3, 0.1],
+  'request-clock.spec.ts': [1.8, 1.5],
+  'tabs.spec.ts': [5.9, 4.5],
+  'trends.spec.ts': [7.3, 4.6],
 };
-const caseWeight = item => SPEC_WEIGHTS[item.file] ?? 2;
-const groupWeight = items => items.reduce((sum, item) => sum + caseWeight(item), 0);
+
+const caseMilliseconds = ({ file, project }) =>
+  Math.round(1000 * (SPEC_SECONDS[file]?.[project === 'desktop' ? 0 : 1] ?? DEFAULT_CASE_SECONDS));
 const digest = value => createHash('sha256').update(value).digest('hex');
 const json = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const write = (file, value) => {fs.mkdirSync(path.dirname(file), {recursive:true});fs.writeFileSync(file, JSON.stringify(value));};
 const requireValue = (value, message) => {if (!value) throw Error(message);};
 
+// A serial file is one unit of work in each project. The layout census
+// explicitly opts into parallel execution, so each of its cases is a unit.
+export function executionGroups(cases, duration = caseMilliseconds) {
+  const groups = new Map();
+  for (const item of cases) {
+    const file = item.project + ':' + item.file;
+    const key = item.file === 'layout-census.spec.ts' ? file + ':' + item.line : file;
+    if (!groups.has(key)) groups.set(key, { key, cases: [], cost: 0 });
+    const group = groups.get(key);
+    group.cases.push(item);
+    group.cost += duration(item);
+  }
+  return [...groups.values()];
+}
+
+// Approximate Playwright's project/file dispatch order. A late serial suite
+// occupies one worker even if its peers finish early.
+export function longestWorker(groups) {
+  const workers = Array(SHARD_WORKERS).fill(0);
+  for (const group of groups.toSorted((a, b) => a.key.localeCompare(b.key, 'en'))) {
+    workers[workers.indexOf(Math.min(...workers))] += group.cost;
+  }
+  return Math.max(...workers);
+}
+
+export function distribute(cases, total = FULL_SHARD_COUNT) {
+  if (total === 1) return [cases];
+  const queues = Array.from({ length: total }, () => ({ groups: [], cost: 0 }));
+  const groups = executionGroups(cases).sort((a, b) =>
+    b.cost - a.cost || b.cases.length - a.cases.length || a.key.localeCompare(b.key, 'en'));
+  for (const group of groups) {
+    // Distribute work by cost while each runner has idle workers. Once
+    // queuing, balance the average and longest worker time on that runner.
+    let best = queues[0], score = Infinity;
+    for (const queue of queues) {
+      const tail = queue.groups.length >= SHARD_WORKERS ? longestWorker([...queue.groups, group]) : 0;
+      const next = queue.cost + SHARD_WORKERS * tail;
+      if (next < score || (next === score && queue.cost < best.cost)) {
+        best = queue;
+        score = next;
+      }
+    }
+    best.groups.push(group);
+    best.cost += group.cost;
+  }
+  return queues.map(queue => queue.groups.flatMap(group => group.cases));
+}
+
 export function shardPlan(plan, count = FULL_SHARD_COUNT) {
   requireValue(['full','targeted','none'].includes(plan?.coverage?.lane), 'Missing browser coverage plan');
   requireValue(Number.isInteger(count) && count >= 1 && count <= FULL_SHARD_COUNT, 'Invalid shard count');
   const total = plan.coverage.lane === 'full' ? count : 1;
-  const groups = new Map(), completion = [];
-  for (const item of plan.coverage.selected) {
-    if (item.project === AFTER) {completion.push(item);continue;}
-    // Preserve file/project ordering and serial suites. The census explicitly declares parallel mode.
-    const key = item.file === 'layout-census.spec.ts' ? item.line : item.project + ':' + item.file;
-    const group = groups.get(key) ?? [];group.push(item);groups.set(key, group);
-  }
-  const shards = Array.from({length:total}, (_, i) => ({index:i+1,total,cases:[],weight:0}));
-  for (const [, group] of [...groups].sort((a,b) => groupWeight(b[1])-groupWeight(a[1]) || b[1].length-a[1].length || a[0].localeCompare(b[0],'en'))) {
-    const target = [...shards].sort((a,b) => a.weight-b.weight || a.cases.length-b.cases.length || a.index-b.index)[0];
-    target.cases.push(...group);
-    target.weight += groupWeight(group);
-  }
-  for (const shard of shards) shard.cases.sort((a,b) => a.line.localeCompare(b.line,'en'));
-  const outputShards = shards.map(({index,total:shardTotal,cases}) => ({index,total:shardTotal,cases}));
+  const completion = plan.coverage.selected.filter(item => item.project === AFTER);
+  const cases = plan.coverage.selected.filter(item => item.project !== AFTER);
+  const outputShards = distribute(cases, total).map((items, i) => ({
+    index: i + 1, total, cases: items.sort((a, b) => a.line.localeCompare(b.line, 'en')),
+  }));
   const all = [...outputShards.flatMap(s => s.cases),...completion].map(c => c.line);
   requireValue(new Set(all).size === all.length && all.length === plan.coverage.selected.length, 'Duplicate selected browser identities');
   requireValue(plan.coverage.lane !== 'full' || completion.length === 1, 'Full coverage needs one completion contract');

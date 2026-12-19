@@ -15,8 +15,8 @@ async function navigate(page: Page, path: string) {
 }
 async function ambient(page: Page) {
   return page.evaluate(() => {
-    const player = (window as unknown as { __pageYt?: {state:number;videoId:string;volume:number;destroyed?:boolean;calls:unknown[]} }).__pageYt;
-    return player ? { state:player.state, videoId:player.videoId, volume:player.volume, destroyed:player.destroyed, calls:player.calls } : null;
+    const player = (window as unknown as { __pageYt?: {state:number;videoId:string;volume:number;destroyed?:boolean;calls:unknown[];refused:number} }).__pageYt;
+    return player ? { state:player.state, videoId:player.videoId, volume:player.volume, destroyed:player.destroyed, calls:player.calls, refused:player.refused } : null;
   });
 }
 async function playing(page: Page) {
@@ -177,9 +177,21 @@ test('upcoming Global and crossover events play released themes with no player t
   }
 });
 
+async function silentAutoplayRefusal(page: Page) {
+  await page.clock.install();
+  await stubYouTube(page, 'refuse-silently');
+  await enable(page);
+  await page.goto(event);
+  // The eight-second fallback starts once the player is ready, after the catalogue fetch.
+  await expect.poll(async () => (await ambient(page))?.refused).toBeGreaterThan(0);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  await page.clock.fastForward(8000);
+  await expect(page.locator('[data-page-audio]')).toHaveAttribute('data-page-audio', 'blocked', { timeout: 15000 });
+  await page.clock.resume();
+}
+
 test('silent autoplay refusal eventually offers Play without loading the main player', async ({page}) => {
-  await stubYouTube(page,'refuse-silently'); await enable(page); await page.goto(event);
-  await expect(page.locator('[data-page-audio]')).toHaveAttribute('data-page-audio','blocked',{timeout:15000});
+  await silentAutoplayRefusal(page);
   const menu=await settings(page); await menu.getByRole('button',{name:'Play event music',exact:true}).click(); await playing(page);
   expect((await youtube(page))?.players).toBe(0);
 });
@@ -221,8 +233,8 @@ test('Yet Another Wave resolves its published Mirari recording', async ({page}) 
 });
 
 test('blocked background music can be started from its mini-player row',async({page})=>{
-  await stubYouTube(page,'refuse-silently'); await enable(page); await page.goto(event);
-  await expect(page.locator('[data-page-audio]')).toHaveAttribute('data-page-audio','blocked',{timeout:15000}); await expand(page);
+  await silentAutoplayRefusal(page);
+  await expand(page);
   const row=shell(page).getByRole('group',{name:'Event music'});
   await expect(row).toContainText('Ready to play',{timeout:15000});
   await row.getByRole('button',{name:'Play event music',exact:true}).click();

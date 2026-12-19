@@ -80,7 +80,7 @@ npm run dev
 ```sh
 npm run typecheck
 npm test
-npm run lint -- --max-warnings 15
+npm run lint -- --max-warnings 0
 npm run check:styles        # every rendered class is styled
 npm run audit:styles        # no new style drift against the baseline
 npm run check:assets

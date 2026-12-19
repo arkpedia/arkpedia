@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { fontsSettled } from './census-routes';
+import { fontsSettled, layoutReady } from './census-routes';
 import { rowCensus, type RowOffence, type RowTolerance } from './row-census';
 import { tabAlign } from './tab-align';
 
@@ -278,7 +278,7 @@ export async function buttonVoiceLeaks(page: Page) {
       const em = (parseFloat(cs.letterSpacing) || 0) / parseFloat(cs.fontSize);
       return { el: `${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`, face, transform: cs.textTransform, em: Math.round(em * 1000) / 1000, text: (el.textContent ?? '').trim().slice(0, 30) };
     })
-    .filter((b) => /^(?:Inter|JetBrains Mono)$/.test(b.face) && Math.abs(b.em - 0.09) < 0.006));
+    .filter((b) => /^(?:Inter|JetBrains Mono)(?: Variable)?$/.test(b.face) && Math.abs(b.em - 0.09) < 0.006));
   return [...new Map(leaks.map((b) => [b.el, b])).values()];
 }
 
@@ -733,7 +733,7 @@ export async function censusWidth(page: Page): Promise<1440 | 390> {
 }
 
 export async function census(page: Page): Promise<RowOffence[]> {
-  await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
+  await layoutReady(page);
   await fontsSettled(page);
   return page.evaluate(rowCensus, TOLERANCE);
 }

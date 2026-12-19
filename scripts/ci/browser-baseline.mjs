@@ -46,13 +46,17 @@ export function fullRunProof({ run, artifact, repository, baseRef, commit, tree,
 export function baselineForCommit(commit, repository, baseRef, { query = api, treeOf: readTree = treeOf, allowAudit = false } = {}) {
   if (!baseRef) return null;
   const tree = readTree(commit), jobsCache = new Map();
-  const runs = query(`repos/${repository}/actions/workflows/check.yml/runs?head_sha=${commit}&status=success&per_page=10`).workflow_runs ?? [];
-  if (allowAudit) runs.push(...(query(`repos/${repository}/actions/workflows/browser-audit.yml/runs?head_sha=${commit}&status=success&per_page=10`).workflow_runs ?? []));
-  for (const run of runs) {
-    const proof = fullRunProof({ run, repository, baseRef, commit, tree, query, jobsCache, allowAudit });
-    if (proof) return proof;
+  for (const workflow of allowAudit ? ['check.yml', 'browser-audit.yml'] : ['check.yml']) {
+    const { workflow_runs: runs } = query(`repos/${repository}/actions/workflows/${workflow}/runs?head_sha=${commit}&status=success&per_page=10`);
+    if (!Array.isArray(runs)) throw new Error('Missing workflow_runs inventory');
+    for (const run of runs) {
+      if (run.head_sha !== commit || run.path !== `.github/workflows/${workflow}`) continue;
+      const proof = fullRunProof({ run, repository, baseRef, commit, tree, query, jobsCache, allowAudit });
+      if (proof) return proof;
+    }
   }
-  const { artifacts = [] } = query(`repos/${repository}/actions/artifacts?name=${ARTIFACT_PREFIX}${tree}&per_page=20`);
+  const { artifacts } = query(`repos/${repository}/actions/artifacts?name=${ARTIFACT_PREFIX}${tree}&per_page=20`);
+  if (!Array.isArray(artifacts)) throw new Error('Missing artifacts inventory');
   for (const artifact of artifacts) {
     if (artifact.expired !== false || !Number.isSafeInteger(artifact.workflow_run?.id)) continue;
     const run = query(`repos/${repository}/actions/runs/${artifact.workflow_run.id}`);
@@ -77,10 +81,20 @@ export function pagedRecords(query, path, key, maxPages = 10) {
 /** Callers supply actual first-parent history, newest first; no assumed-green flag exists. */
 export function fullBaselineAncestor(ancestors, repository, baseRef, { query = api } = {}) {
   if (!Array.isArray(ancestors) || !ancestors.length || ancestors.some(value => !/^[a-f0-9]{40}$/.test(value.commit) || !/^[a-f0-9]{40}$/.test(value.tree))) return null;
+  // Most PRs start directly on a fully checked merge. Verify its exact SHA
+  // and tree before paging through unrelated runs. A partial or missing
+  // result still needs the complete bounded search, newest ancestor first.
+  const cache = new Map();
+  const cached = path => {
+    if (!cache.has(path)) cache.set(path, query(path));
+    return cache.get(path);
+  };
+  const latest = ancestors[0];
+  const proof = baselineForCommit(latest.commit, repository, baseRef, { query: cached, treeOf: () => latest.tree, allowAudit: true });
+  if (proof) return proof;
   const artifacts = pagedRecords(query, `repos/${repository}/actions/artifacts?per_page=100`, 'artifacts');
   const runs = ['check.yml', 'browser-audit.yml'].flatMap(workflow =>
     pagedRecords(query, `repos/${repository}/actions/workflows/${workflow}/runs?status=success&per_page=100`, 'workflow_runs'));
-  const cache = new Map();
   const indexed = path => {
     if (/\/workflows\/(?:check|browser-audit)\.yml\/runs\?head_sha=/.test(path)) {
       const sha = new URLSearchParams(path.split('?')[1]).get('head_sha');
@@ -91,8 +105,7 @@ export function fullBaselineAncestor(ancestors, repository, baseRef, { query = a
       const name = new URLSearchParams(path.split('?')[1]).get('name');
       return { artifacts: artifacts.filter(artifact => artifact.name === name) };
     }
-    if (!cache.has(path)) cache.set(path, query(path));
-    return cache.get(path);
+    return cached(path);
   };
   for (const ancestor of ancestors) {
     if (!artifacts.some(artifact => artifact.name === `${ARTIFACT_PREFIX}${ancestor.tree}` && artifact.expired === false)

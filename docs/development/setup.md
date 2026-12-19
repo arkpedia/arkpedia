@@ -21,6 +21,15 @@ Server clock, daily reset and regional account behavior follow the [shared timek
 
 ## Validation
 
+The browser archive test in `npm test` requires GNU tar with `--zstd` support
+and the `zstd` command on `PATH`. On macOS, install both and select GNU tar
+for the current shell before running the checks.
+
+```sh
+brew install gnu-tar zstd
+export PATH="$(brew --prefix gnu-tar)/libexec/gnubin:$PATH"
+```
+
 ```sh
 python3 -m pip install -r scripts/requirements.txt
 npm run check:local
@@ -28,7 +37,7 @@ npm run check:local
 
 `check:local` runs typechecking, every application/Python test, application and pipeline-script lint, both style audits and unused-code analysis. It performs no Next build or browser run. Use the CI workflow for both build modes and complete browser/content-runtime checks.
 
-The lint warning ceiling preserves existing warnings. Do not raise it to accommodate new warnings. `npm run audit:styles` is a CI gate: a ratchet over style drift (rarity literals, the pre-token teal, pill radii, h1 overrides, unloaded font weights, native selects and hand-built listboxes) against `scripts/audits/style-audit-baseline.json`. It fails on anything new and on a fixed entry left in the baseline; it is not a substitute for the rendered-class check. UI work follows [UI primitives and tokens](ui-primitives.md), which also documents the page-bounds ratchet in the browser tests.
+Application lint must pass with zero warnings in local checks, draft PRs and readiness checks. `npm run audit:styles` is a CI gate: a ratchet over style drift (rarity literals, the pre-token teal, pill radii, h1 overrides, unloaded font weights, native selects and hand-built listboxes) against `scripts/audits/style-audit-baseline.json`. It fails on anything new and on a fixed entry left in the baseline; it is not a substitute for the rendered-class check. UI work follows [UI primitives and tokens](ui-primitives.md), which also documents the page-bounds ratchet in the browser tests.
 
 ## Submit a change
 

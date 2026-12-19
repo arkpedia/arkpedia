@@ -271,6 +271,7 @@ test('hidden, the audio plays on, and the next song starts on the same <audio> e
 test('hidden, a next song YouTube would not start waits, shown and paused, once the page is back', async ({ page }) => {
   // A phone pauses YouTube while the page is hidden. Stand-in: YouTube starts only within a few
   // seconds of a press, and says nothing when it does not (refuse-silently).
+  await page.clock.install();
   await stubYouTube(page, 'refuse-silently');
   await stubMonsterSiren(page);
   await page.goto('/music?view=library');
@@ -279,10 +280,11 @@ test('hidden, a next song YouTube would not start waits, shown and paused, once 
   await expect.poll(async () => (await youtube(page))?.state).toBe(1);
   await page.getByRole('searchbox', { name: 'Search all songs' }).fill(second.altTitle || second.title);
   await libraryRow(page, second.videoId).getByRole('button', { name: /^Play next: / }).click();
-  await page.waitForTimeout(5500);
+  await page.clock.runFor(5500);
   await hide(page);
   await page.evaluate(() => (window as unknown as { __yt: { finish: () => void } }).__yt.finish());
   await expect.poll(async () => (await youtube(page))!.videoId).toBe(second.videoId);
+  expect((await youtube(page))!.refused).toBeGreaterThan(0);
   expect((await youtube(page))!.state).not.toBe(1);
   await show(page);
   // Not the last song left on show: the one loaded, paused, one press of Play away.

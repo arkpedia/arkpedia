@@ -1,4 +1,4 @@
-import { expect, test } from './request-diagnostics';
+import { expect, test, type Page } from './request-diagnostics';
 import { contentUrl } from '../../lib/content/urls';
 
 test.setTimeout(120000);
@@ -48,13 +48,13 @@ const drawnPixels = (element: Element) => {
   return count;
 };
 
-async function revealControls(page: import('@playwright/test').Page) {
+async function revealControls(page: Page) {
   // Keyboard users can reveal the controls without triggering a chibi interaction.
   await page.keyboard.press('Tab');
   await page.locator('.chibi-roaming').focus();
 }
 
-async function openChibi(page: import('@playwright/test').Page) {
+async function openChibi(page: Page) {
   await page.goto('/operators/Thorns');
   await page.getByRole('group', { name: 'Operator outfits', exact: true }).getByRole('button', { name: 'Base', exact: true }).click();
   await page.getByRole('button', { name: 'Chibi viewer', exact: true }).click();
@@ -295,7 +295,7 @@ test('ordinary stationary chibi visibly animates between walks without a timed b
   await pet.focus(); await page.keyboard.press('Escape');
 });
 
-async function openTapChibi(page: import('@playwright/test').Page) {
+async function openTapChibi(page: Page) {
   await page.goto('/operators/Thorns');
   await page.getByRole('group', { name: 'Operator outfits', exact: true }).getByRole('button', { name: 'Blade-cleaved Tides', exact: true }).click();
   await page.getByRole('button', { name: 'Chibi viewer', exact: true }).click();
@@ -408,10 +408,17 @@ test('a base chibi with only Interact uses its native reaction and resumes walki
 });
 
 
-async function chooseAnimation(page: import('@playwright/test').Page, label: string) {
+async function chooseAnimation(page: Page, label: string) {
   await page.getByRole('combobox', { name: 'Chibi animation', exact: true }).click();
   await page.getByRole('option', { name: label, exact: true }).click();
 }
+
+// ChibiCanvas caps each Spine update at 50ms. Render at that cadence so every
+// millisecond of the queued pose plays, including on CI's software renderer.
+async function playFrames(page: Page, duration: number) {
+  for (let ms = 0; ms < duration; ms += 50) await page.clock.fastForward(Math.min(50, duration - ms));
+}
+
 for (const theme of ['dark', 'light']) {
   test(`viewer animations stay independent of roaming movement (${theme})`, async ({ page }, testInfo) => {
     await page.addInitScript(value => localStorage.setItem('theme', value), theme);
@@ -453,9 +460,9 @@ for (const theme of ['dark', 'light']) {
     const pause = await viewer.getByRole('button', { name: 'Pause', exact: true }).boundingBox();
     // Queuing another pose cannot cut this 6.77-second native reaction short.
     await chooseAnimation(page, 'Sleeping');
-    await page.clock.runFor(2000);
+    await playFrames(page, 2000);
     await expect(viewer.locator('canvas')).toHaveAttribute('data-animation', 'Special');
-    await page.clock.runFor(7000);
+    await playFrames(page, 7000);
     await expect(viewer.locator('canvas')).toHaveAttribute('data-animation', 'Sleep', { timeout: 10000 });
     await page.clock.resume();
     expect(await viewer.getByRole('button', { name: 'Close chibi viewer', exact: true }).boundingBox()).toEqual(close);
@@ -564,9 +571,9 @@ test('a queued pose waits for playback when a base model finishes loading after 
     await page.clock.runFor(100);
     await expect(viewer.locator('canvas')).toHaveAttribute('data-animation', 'Special');
     await chooseAnimation(page, 'Sleeping');
-    await page.clock.runFor(2000);
+    await playFrames(page, 2000);
     await expect(viewer.locator('canvas')).toHaveAttribute('data-animation', 'Special');
-    await page.clock.runFor(7000);
+    await playFrames(page, 7000);
     await expect(viewer.locator('canvas')).toHaveAttribute('data-animation', 'Sleep');
   } finally { release(); }
 });

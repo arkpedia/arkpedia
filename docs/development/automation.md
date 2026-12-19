@@ -66,7 +66,7 @@ npm run test:py
 npm run check:assets
 npm run check:published-assets
 npm run check:payload-budgets
-npm run lint -- --max-warnings 15
+npm run lint -- --max-warnings 0
 npm run check:styles
 npm run content:export
 npm run content:validate

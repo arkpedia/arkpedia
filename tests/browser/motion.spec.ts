@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
-import { fixturePageProps, fontsSettled, openFilters, openPullableSimulator, plannerExperimental, PLANNER_PLAN, readOnly, refuseWebfonts } from './census-routes';
+import { fixturePageProps, fontsSettled, layoutReady, openFilters, openPullableSimulator, plannerExperimental, PLANNER_PLAN, readOnly, refuseWebfonts } from './census-routes';
 
 /*
  * Motion: option C, "Quiet polish" (maintainer, 2026-09-26), and the LIVE badge's
@@ -42,14 +42,18 @@ async function contextFor(browser: Browser, info: TestInfo, reducedMotion: 'redu
   });
 }
 
-/** Load, and wait for the page to be still: network quiet, fonts in, and every animation
+/** Load, and wait for the page to be still: layout ready, fonts in, and every animation
  *  that ends (an entrance, a fade) finished. */
 async function settle(page: Page) {
-  await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
+  await layoutReady(page);
   await fontsSettled(page);
   await page.evaluate(() => Promise.race([
-    // Autoplay's countdown bar is a clock, not a settle: its end turns the artwork.
-    Promise.all(document.getAnimations().filter((a) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime)) && !/-countdown$/.test((a as CSSAnimation).animationName ?? '')).map((a) => a.finished.catch(() => null))),
+    // Autoplay and carousel progress bars restart with every turn, or pause off screen.
+    Promise.all(document.getAnimations().filter(a => {
+      const name = (a as CSSAnimation).animationName ?? '';
+      return Number.isFinite(Number(a.effect?.getComputedTiming().endTime))
+        && name !== 'carousel-timer' && !name.endsWith('-countdown');
+    }).map(a => a.finished.catch(() => null))),
     new Promise((resolve) => { setTimeout(resolve, 3000); }),
   ]));
   await page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); }));
@@ -144,9 +148,17 @@ const SEEDED_RANDOM = () => {
 const imagesIn = (page: Page) => page.evaluate(() => new Promise<void>((resolve) => {
   const started = performance.now();
   const tick = () => {
-    const waiting = Array.from(document.images).filter((img) => !img.complete
-      && (img.loading !== 'lazy' || (img.getClientRects().length > 0 && img.getBoundingClientRect().top < innerHeight * 2)));
-    if (!waiting.length || performance.now() - started > 10000) resolve(); else setTimeout(tick, 100);
+    const waiting = Array.from(document.images).some((img) => {
+      if (img.complete) return false;
+      if (img.loading !== 'lazy') return true;
+      const rect = img.getBoundingClientRect();
+      if (!img.getClientRects().length || rect.top >= innerHeight * 2) return false;
+      // The outfit shelf extends far beyond its horizontal scrollport. Chromium
+      // leaves those lazy images pending indefinitely until the shelf turns.
+      const shelf = img.closest('.skin-shelf-viewport')?.getBoundingClientRect();
+      return !shelf || (rect.right > shelf.left && rect.left < shelf.right);
+    });
+    if (!waiting || performance.now() - started > 10000) resolve(); else setTimeout(tick, 100);
   };
   tick();
 }));

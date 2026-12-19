@@ -5,11 +5,26 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 
-const ARCHIVE = '.cache/browser-site.tgz', MANIFEST = '.cache/browser-site-manifest.json';
+const ARCHIVE = '.cache/browser-site.tar.zst', MANIFEST = '.cache/browser-site-manifest.json';
 const FILES = ['.next','data','public','.cache/browser-plan.json','.cache/browser-shards-plan.json','.cache/native-media-delivery.json'];
-const sha = file => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const git = args => execFileSync('git',args,{encoding:'utf8'}).trim();
 const requireValue = (value,message) => {if (!value) throw Error(message);};
+
+// Avoid loading the entire site into memory on every runner.
+function sha(file) {
+  const hash = createHash('sha256');
+  const buffer = Buffer.alloc(1024 * 1024);
+  const fd = fs.openSync(file, 'r');
+  try {
+    for (;;) {
+      const bytes = fs.readSync(fd, buffer);
+      if (!bytes) return hash.digest('hex');
+      hash.update(buffer.subarray(0, bytes));
+    }
+  } finally {
+    fs.closeSync(fd);
+  }
+}
 
 export function validateSiteManifest(manifest, identity, archiveSha256) {
   requireValue(manifest?.schema === 1 && /^[a-f0-9]{64}$/.test(archiveSha256), 'Invalid browser site manifest');
@@ -36,20 +51,29 @@ function ordinary(file) {
   if(stat.isDirectory()) for(const name of fs.readdirSync(file)) ordinary(path.join(file,name));
   else requireValue(stat.isFile(),'Browser bundle contains a special file: '+file);
 }
+function archiveListing(options) {
+  return execFileSync('tar', ['--zstd', '--numeric-owner', options, ARCHIVE], {
+    encoding: 'utf8', maxBuffer: 16_000_000,
+  }).trim().split('\n');
+}
+
 function main() {
   if(process.argv[2]==='pack'){
     for(const file of FILES) ordinary(file);
-    execFileSync('tar',['--hard-dereference','--exclude=.next/cache','--exclude=.next/standalone','-czf',ARCHIVE,...FILES],{stdio:'inherit'});
+    execFileSync('tar', [
+      '--zstd', '--hard-dereference', '--exclude=.next/cache', '--exclude=.next/standalone',
+      '-cf', ARCHIVE, ...FILES,
+    ], { stdio: 'inherit', env: { ...process.env, ZSTD_CLEVEL: '5' } });
     fs.writeFileSync(MANIFEST,JSON.stringify({schema:1,...identity(),archiveSha256:sha(ARCHIVE)}));
     console.log('Packed source-bound browser site ('+fs.statSync(ARCHIVE).size+' bytes)');return;
   }
   if(process.argv[2]==='restore'){
     validateSiteManifest(JSON.parse(fs.readFileSync(MANIFEST,'utf8')),identity(),sha(ARCHIVE));
-    const entries=execFileSync('tar',['-tzf',ARCHIVE],{encoding:'utf8',maxBuffer:16_000_000}).trim().split('\n');
+    const entries = archiveListing('-tf');
     requireValue(entries.length>0 && entries.every(safeArchiveEntry),'Unsafe browser site archive path');
-    const types=execFileSync('tar',['-tvzf',ARCHIVE],{encoding:'utf8',maxBuffer:16_000_000}).trim().split('\n');
+    const types = archiveListing('-tvf');
     requireValue(types.every(line=>/^[-d]/.test(line)),'Browser site archive contains a link or special file');
-    execFileSync('tar',['-xzf',ARCHIVE,'--no-same-owner','--no-same-permissions'],{stdio:'inherit'});
+    execFileSync('tar', ['--zstd', '-xf', ARCHIVE, '--no-same-owner', '--no-same-permissions'], { stdio: 'inherit' });
     console.log('Restored exact-source browser site');return;
   }
   throw Error('Use pack or restore');

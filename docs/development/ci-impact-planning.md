@@ -19,25 +19,27 @@ CI policy itself retains the full suite.
 
 ## Parallel execution
 
-Readiness starts four independent jobs after the exact-tree lookup: live-data
-application/type/lint validation, the production Worker build, live-content
-compatibility/rollback checks, and a pinned browser-site build. Browser execution
-waits only for the pinned site; the final job named check waits for every required
-verdict before validating execution or uploading approval evidence.
+Readiness starts five independent jobs after the exact-tree lookup. Regression
+tests, static checks, the production Worker build, live-content compatibility
+checks and the pinned browser-site build run in parallel. Browser execution
+waits only for the pinned site. The final job named check waits for every
+required verdict before validating execution or uploading approval evidence.
 
 The browser site is built once. Its archive excludes dependencies, compiler caches
 and environment files and binds the Git commit/tree, workflow run, dependency lock,
-fixture pins and archive checksum. Each runner installs the locked dependencies
+fixture pins and archive checksum. Check and the nightly audit pack the site
+once with GNU tar and Zstandard level 5, then upload `.cache/browser-site.tar.zst`
+without recompressing it. Each runner installs the locked dependencies
 and restores that same artifact. Next compiler caches are separate for fixture and
 live-content builds, with dependency/config/pin keys; final build artifacts are
 never reused across sources or workflow runs.
 
-Full coverage uses four isolated hosted runners with two browser workers each.
+Full coverage uses eight isolated hosted runners with three browser workers each.
 Targeted coverage uses one runner. A targeted selection over 1,200 cases uses the
 full, sharded suite so a broad change can complete inside the runner limit.
-A project/file stays together to preserve serial
-suites; the layout census explicitly supports parallel cases and is distributed
-case by case. Selection rules, existing assertions, retries and intentional skips
+A project/file stays together to preserve serial suites. The layout census
+explicitly supports parallel cases and is distributed case by case.
+Selection rules, existing assertions, retries and intentional skips
 are retained. The Schedule archive regression additionally checks that Back restores
 already revealed rows while fresh lazy-list callbacks are pending, in both themes.
 Keeping those batches across client-side navigation avoids rebuilding the archive
@@ -56,10 +58,34 @@ deployment approval artifacts. Legacy full-run evidence remains readable; new
 parallel evidence additionally requires every independent gate and actual shard
 execution, so a green coordinator alone is insufficient.
 
-Recent pre-change examples were 50.5 minutes for a full Check (41.7 minutes in
-browsers) and 16.1 minutes for an expedited Check (2.7 minutes in browsers).
-These are individual runs, not a controlled benchmark. New wall-time results must
-come from actual Actions runs; local partition simulations do not establish them.
+### Refresh browser timings
+
+`browser-shards.mjs` assigns the longest groups first, balancing total work and
+the time the last worker needs to finish serial files. Estimates are local to
+the checkout. They affect only which runner executes each selected case.
+New files default to three seconds per case. The overrides use median seconds
+per listed case, including intentional skips, for files where the default
+would miss by at least 40 seconds on either desktop or mobile.
+
+To refresh the estimates, download three recent successful full Checks for
+calibration and reserve two others for comparison. Replace these original run
+IDs after the two-day artifact retention window. Run from the repository root.
+
+```sh
+for run in 50420402860 50473723414 50489371193 50508845966 50519145141
+do
+  gh run download "$run" --pattern 'browser-result-*' -D ".cache/timings/$run"
+done
+node scripts/ci/browser-timings.mjs profile .cache/timings/{50420402860,50473723414,50489371193}
+# Review and update SPEC_SECONDS, then compare against the reserved runs.
+node scripts/ci/browser-timings.mjs replay .cache/timings/{50508845966,50519145141}
+```
+
+Replay uses recorded case durations to estimate the longest worker under
+the recorded and proposed assignments. On the two reserved runs the estimates
+changed from 814 to 644 seconds and 845 to 650 seconds. Build, setup, worker
+startup and machine contention can affect elapsed time. Measure total Check
+time separately on Actions.
 
 ## Impact and baseline
 
@@ -72,8 +98,9 @@ filesystem reads retain broad coverage. A folder name alone does not prove isola
 Unrelated importer/workflow/runner inputs retain the established no-browser choice
 when the dependency closure proves the current build/tests do not read them.
 
-`browser-baseline.mjs` searches at most 25 first-parent ancestors using bounded
-GitHub run/artifact metadata. It requires successful actual full-browser execution,
+`browser-baseline.mjs` first verifies the newest ancestor by commit and tree.
+If the proof is missing or partial, it searches up to 200 first-parent ancestors
+using bounded GitHub run/artifact metadata. It requires successful actual full-browser execution,
 not a green draft-only, targeted-only or skipped workflow. PR proof must bind an
 unexpired exact-tree artifact, same repository and target branch; direct push/manual
 proof binds the exact commit and branch. Cleared merged-PR associations are recovered
