@@ -109,10 +109,34 @@ body[data-opening-view="schedule"] .events-row-ops { min-height: 32px; }
 body[data-opening-view="schedule"] .events-row img { display: none; }
 .events-row-plan { flex-shrink: 0; white-space: nowrap; }
 @media (max-width: 560px) {
-  .events-row { flex-wrap: wrap; gap: 8px 10px; }
-  .events-row-poster-wrap { width: 32%; }
+  /* Keep the same poster and text columns whether or not a banner can be planned.
+     The event link spans the row, leaving the cell under its poster for Plan pulls. */
+  .events-row:not(.is-live) {
+    display: grid;
+    grid-template-columns: 32% minmax(0, 1fr);
+    column-gap: 12px;
+    align-items: start;
+  }
+  .events-row:not(.is-live) .events-row-main {
+    display: grid;
+    grid-area: 1 / 1 / 3 / -1;
+    grid-template: subgrid / subgrid;
+    row-gap: 0;
+    align-items: start;
+  }
+  .events-row-poster-wrap { width: 100%; }
+  .events-row:not(.is-live) .events-row-info { grid-area: 1 / 2 / 3; }
   .events-row-name { font-size: 15px; }
-  .events-row-plan { margin-left: auto; }
+  .events-row:not(.is-live) .events-row-plan {
+    grid-area: 2 / 1;
+    z-index: 1;
+    margin-top: 8px;
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
 }
 /* An event that is on now: the poster across the tile, then the words, with the plan link
    at their right, over the main link's empty second column. */
