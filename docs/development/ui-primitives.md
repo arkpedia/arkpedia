@@ -242,7 +242,11 @@ import PageHeader from '@/components/ui/PageHeader';
 
 ### Tabs
 
-Use Tabs when one of N panels shows in place: a page's sections (Stronghold), an event's Banner / Rewards / Skins, an enemy's Resistances / Stages, an operator's skills, a view switch (Schedule's Events / Calendar, Recruitment's Calculator / Cheat sheet, the planner's Simple / Experimental and its per-operator view). A value you pick (a sort order, a level, a filter, a module's stage) is not a tab: it is SegmentedControl.
+Use Tabs to swap panels in place. Examples include Stronghold sections, an
+event's Banner / Rewards / Skins, an enemy's Resistances / Stages, an operator's
+skills, Recruitment's Calculator / Cheat sheet and the planner's views. Use
+SegmentedControl for a sort order, level, filter or module stage. Schedule's
+Upcoming / Past selector filters the list.
 
 ```tsx
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
@@ -653,7 +657,8 @@ Every address and driven state the UI census visits (`tests/browser/census-route
 | `image-loading`: at the load, every image lazy but the page's hero, which is eager at `fetchpriority="high"` and on the first screen (rule 25; `EAGER_ALLOWED`, and `LAZY_FOLD`, 1.25 screens); a hero drawn lazy fails, and one the page does not show fails as stale unless `optional` | every page-bounds address, on the page-bounds load | dark, 1440 and 390 |
 
 - Page bounds and a state's first-gap are measured with `prefers-reduced-motion: reduce` from the first paint, the rest with motion on. So such a page loads with reduced motion, gets those checks first (page bounds straight after the load event and the fonts, so the `motion` check still sees an entrance animation that runs), then has motion turned back on, lets the animations that starts end, and gets the rest.
-- The census's pages spread over every worker (`playwright.config.ts` runs one browser per two CPUs, at least two and at most three, and at most one per 2 GB of memory; `PW_WORKERS=1` runs serially). The one check that needs every page at both widths, the stale `stack-align` entry, reads what each page bounds run wrote, in `layout-census-after.spec.ts`: a project of its own (`after-census`) that runs once the desktop and mobile projects are done, so it runs with the whole suite (`npx playwright test layout-census.spec` runs the census alone, without it; naming the project or its file runs everything it depends on first).
+- [Check](ci-impact-planning.md) keeps each affected route's registered states, themes and projects. Only full coverage runs the global after-census guard against combined results from all runners.
+- Local concurrency follows `playwright.config.ts`. Set `PW_WORKERS=1` to run serially. A full local run also runs `layout-census-after.spec.ts` in the `after-census` project to find stale `stack-align` entries after desktop and mobile complete. Running `npx playwright test layout-census.spec` alone omits that guard.
 - Every failure names its check, page, width and theme: `[rows] /pulls at 390px, dark: ...`. Each check reports with `expect.soft`, and an error inside one (a timeout) is that check's failure, so one failing check never hides another on the same load.
 - **A new per-page check goes on the census's load**: its evaluator and its table in `layout-checks.ts`, its assertions in `layout-census.spec.ts`. A spec of its own that loops over the census pages again adds ~90 page loads, and `scripts/tests/test-layout-census.ts` (in `npm test`) fails it: no spec but the census loops over `censusRoutes()`, `CENSUS_STATES`, `boundsRoutes()`, `HEADING_ROUTES` or `PICTURE_ROUTES`, and the per-page tables live in `layout-checks.ts`. A test that drives one state or flips a token or the webfonts (the goal row, the month menus, the panel header without webfonts) stays a dedicated test in its spec.
 <!-- end r11 layout census -->

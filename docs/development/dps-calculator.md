@@ -130,6 +130,18 @@ Virtuosa’s S1 timing scenario starts with full stored charges. The first cast 
 
 ## Extending coverage
 
+`lib/dps/calculator.ts` composes calculations and keeps the public exports.
+Inside the model, import the functions you use directly from these modules.
+
+- `build.ts` defines profiles, build defaults and module selection.
+- `buildLimits.ts` normalizes level, skill, rank, module and scenario choices. It
+  also bounds target counts, including separate opening-hit limits.
+- `buildStats.ts` calculates permanent stats before situational effects. A summon
+  follows its owner's level and uses its own stat curves.
+
+Keep these dependencies one-way. `test-dps-dependencies.ts` checks for runtime
+cycles across the calculator and timeline models.
+
 The calculator searches the full operator catalogue and the pinned enemy database. Reviewed profiles retain their skill, talent and module rules. The archived skill compiler in `lib/dps/archivedSkills.ts` handles standardized damage clauses. Templates that depend on mechanics such as unresolved summons, ammo, or multiple independent damage streams can still lack an automatic model. The pickers use the catalogue's portraits and branch names. The enemy HP trace requires a recorded maximum HP.
 
 The damage timeline can repeat modeled time-recovery skills at 1 SP/s outside their active windows. It uses each rank's initial SP and SP cost, honors modeled use limits, and applies each opening hit at its cast time. **Earliest cast** can delay a manual skill. Auto-activation skills cast when ready. Attack and defense recovery and special SP sources need separate models.

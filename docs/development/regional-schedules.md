@@ -20,7 +20,7 @@ Server rendering does not know the selected account. Timed rewards remain in pag
 | Supplies and chip ticker | Client `weeklyAdditionInfo`, reset weekday, and region-specific force-open campaigns. Saturday Sniper/Caster availability follows the client. |
 | Home | Regional activity/banner windows, event stores, repeatable event-farming stages and verified outfit windows. |
 | Gacha | Regional pool opening/closing instants and provenance; dates retain the canonical banner identity for links. |
-| Schedule/list/event detail | Regional activity/banners and source calendar dates. The list updates across closing/focus; unknown regional windows do not inherit Global forecasts. CN records remain available as their own source history. |
+| Schedule/list/event detail | Regional event and banner windows, marked Global fallbacks and separate CN source history. The list updates at closing and on focus. |
 | Farming guide | Regional event stages and distinct event-store closes. |
 | Stage Terminal/rail | Regional activity windows; account switching does not discard a manual stage selection. |
 | Regular Tasks | Client Annihilation rotations and SSS seasons, with exclusive closing instants. The ticker uses the actual selected-client SSS season; its older 28-day Global table is only compatibility data. |
@@ -30,7 +30,27 @@ Server rendering does not know the selected account. Timed rewards remain in pag
 
 Exact closes are exclusive. Client final seconds are normalized to the exclusive minute boundary; a notice's final printed minute includes that whole minute. Never reinterpret a calendar date as a host-local instant.
 
-### Calendar subscriptions
+## Event list and calendar
+
+The Schedule menu opens Events at `/schedule` or Calendar at
+`/schedule?view=calendar`. The list's Past selector opens `/schedule?past=1`.
+`ScheduleEventList` keeps the loaded archive rows available for Back navigation.
+Past lists confirmed finished events, excluding forecasts, permanent launches
+and banner-only entries.
+
+In `lib/schedule/`, `scheduleViewAt` keeps Global row order and derives the list,
+calendar and drawer from the same regional windows. A confirmed Global date can
+appear as a labeled fallback on JP or KR. When an estimated banner start
+passes without confirmation, its calendar bar disappears. `schedulePresentation` shares
+localized titles and art while links retain canonical event and banner names.
+
+`liveTileNamesAt` fixes poster tile sizes at the initial request time. The
+reader clock and account server continue to update LIVE badges, list membership
+and expiring planner links. A live banner may close before its event.
+`scripts/tests/test-schedule-view.ts` covers these boundaries, legacy rows,
+pagination and empty states.
+
+## Calendar subscriptions
 
 The Schedule toolbar’s **Sync calendar / .ics** dialog offers a subscribable URL and a
 one-time download. `/api/calendar.ics?server=en&predicted=1&birthdays=0` reads the current

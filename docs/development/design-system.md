@@ -97,7 +97,7 @@ changes produce a new release input. Query dates stay in the job cache.
 - Keep controls beside the heading or content they affect. Controls for a hidden view
   must disappear from both the screen and keyboard navigation.
 - Name each view explicitly. Schedule uses a fixed Upcoming/Past selector above the
-  event count and list, while Events/Calendar selects the presentation.
+  event count and list. Site navigation links to Events and Calendar.
 - Verify the complete browse → detail → Back journey on desktop and mobile, including
   a record beyond the initial list batch. Check browser Back as well as the page link.
 - Carousel dots are grey (`--text-dim`) when unselected and coloured (`--teal`) only for
@@ -254,10 +254,10 @@ heading or changing navigation button. Calendar hides the period selector.
 Event detail tabs share the Operators tab’s outer panel, inset and heading divider.
 The calendar’s sync action and independent Events/Birthdays toggles stay together at
 the right of the calendar toolbar, including when that toolbar wraps on phones.
-The Events/Calendar tabs select presentation separately. The archive
-shows confirmed, finished events from newest to oldest, linking to each event page;
-predicted dates and headhunting-only entries are not historical stage events. Its
-`?past=1` address is shareable, and Upcoming restores the normal list.
+The [Schedule menu](regional-schedules.md#event-list-and-calendar) links to
+`/schedule` and `/schedule?view=calendar`. The shareable `/schedule?past=1`
+archive lists confirmed, finished events newest first. Upcoming restores the
+normal list. Keep tile sizes stable when the reader's server or clock changes.
 
 The Base planner keeps Save image, Edit layout and the Your plan/Imported account
 choice in one toolbar. On narrow screens this row scrolls within the page. The
@@ -335,7 +335,7 @@ a real representative record; empty tools need a populated state as well as the 
 | Base | `/base`, room/rotation states, `/bases/whole-base-optimizer`, `/optimizer` | Spatial facility board and calculation panels; last two tools are development-only |
 | Schedule/events | `/schedule`, `/events` redirect, `/events/[slug]` | Time-based rows/calendar and sectioned event records |
 | Terminal/stages | `/stages`, `/stages/all`, `/stages/browse`, `/stages/content/[id]`, `/stages/regular`, `/stages/seasonal`, `/stages/score`, `/stages/exploration`, `/stages/supplies` | Shared Terminal navigation and panels; map, stage cards and aligned reward data |
-| Game modes | `/gamemodes`, `/gamemodes/stronghold-protocol`, `/gamemodes/stronghold-protocol/stronghold-companion` | Standard page shell; companion is intentionally a dense full-bleed play aid |
+| Game modes | `/game-modes`, `/game-modes/stronghold-protocol`, `/game-modes/stronghold-protocol/stronghold-companion` | Standard page shell with a full-bleed companion for standalone and pop-out use |
 | Logistics | `/farming`, `/obtain-method` | Material references and search/filter results, not decorative directory cards |
 | Music | `/music`, `/music/discover`, `/music/[albumId]` redirect | Album artwork for discovery; aligned song rows, shared player and queue controls |
 | Community | `/community`, `/community/videos`, `/community/youtube-live`, `/community/twitch` | Shared subnavigation; media cards and live/status labels |
@@ -380,8 +380,8 @@ and desktop, with a lower canvas scale for exceptionally long lists on mobile; u
 - Product patterns and this route inventory: this document.
 - Exact tokens, component APIs, interaction rules and exceptions: [UI primitives](ui-primitives.md).
 - Shared appearance: `styles/core/`; reusable behavior: `components/ui/`.
-- Feature-specific arrangement: its stylesheet/module. Do not restate shared button, card,
-  heading, menu, dialog or state paint there.
+- Keep private layout in a [CSS module](../../styles/README.md) imported by its
+  component. Preserve shared control styles, focus, motion and interaction hooks.
 - A new shared pattern must have a real consumer, accessible semantics, documentation and
   visual verification. Add it to the shared owner instead of copying it into several features.
 - Keep intentional exceptions named and justified. A baseline suppresses known debt; it is
