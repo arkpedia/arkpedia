@@ -10,10 +10,10 @@ interface ScrollRowProps {
   children: ReactNode;
   className?: string;
   style?: CSSProperties;
-  /** Previous/next buttons under the row. For a row that is a page's main content
+  /** Previous/next buttons under the row, or above a tall table with 'before'. For a row that is a page's main content
    *  (the /skins "Available now" shelf): a mouse with only a vertical wheel, and iOS,
    *  which ignores ::-webkit-scrollbar and so shows no bar, get a way along it. */
-  controls?: boolean;
+  controls?: boolean | 'before';
   /** An always-visible rail, including browsers that hide native scrollbars at rest. */
   persistentScrollbar?: boolean;
 }
@@ -93,24 +93,32 @@ export default function ScrollRow({ label, children, className, style, controls 
     </div>
   );
   if (!controls && !persistentScrollbar) return row;
+  // An arrow above a tall table can reach the end while it still has
+  // keyboard focus. Keep it focusable so the next Tab reaches the table.
+  function arrow(direction: -1 | 1) {
+    const back = direction < 0;
+    const end = back ? extent.left <= 1 : extent.left >= extent.max - 1;
+    return <button type="button" className="ghost btn-sm" aria-label={t(back ? 'scroll.back' : 'scroll.on', { label })} aria-controls={id}
+      disabled={controls !== 'before' && end} aria-disabled={controls === 'before' ? end : undefined}
+      onClick={() => { if (!end) move(direction); }}>
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6">
+        <path d={back ? 'm12 5-5 5 5 5' : 'm8 5 5 5-5 5'} />
+      </svg>
+    </button>;
+  }
+  const arrows = controls && <div className="scroll-row-controls" data-idle={overflows ? undefined : ''}>
+    {arrow(-1)}
+    {arrow(1)}
+  </div>;
   return (
     <>
+      {controls === 'before' && arrows}
       {row}
       {persistentScrollbar && <input className="scroll-row-rail" type="range" min={0} max={Math.max(1, extent.max)} value={extent.left}
         style={{ '--scroll-thumb-width': `${extent.share * 100}%` } as CSSProperties}
         aria-label={t('scroll.through', { label })} aria-controls={id} disabled={!overflows}
         onChange={event => { if (ref.current) ref.current.scrollLeft = Number(event.target.value); }} />}
-      {controls &&
-      <div className="scroll-row-controls" data-idle={overflows ? undefined : ''}>
-        <button type="button" className="ghost btn-sm" aria-label={t('scroll.back', { label })} aria-controls={id}
-          disabled={extent.left <= 1} onClick={() => move(-1)}>
-          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="m12 5-5 5 5 5" /></svg>
-        </button>
-        <button type="button" className="ghost btn-sm" aria-label={t('scroll.on', { label })} aria-controls={id}
-          disabled={extent.left >= extent.max - 1} onClick={() => move(1)}>
-          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="m8 5 5 5-5 5" /></svg>
-        </button>
-      </div>}
+      {controls === true && arrows}
     </>
   );
 }

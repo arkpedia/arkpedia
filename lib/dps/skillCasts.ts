@@ -71,25 +71,29 @@ export function eventCastClock(
   const onCadence = (at: number, period: number) =>
     period > 0 ? Math.max(1, Math.ceil(at / period)) * period : Infinity;
 
-  function next(time: number) {
+  // A persistent attack model owns its own changing cadence. Only its next
+  // normal can charge SP or be replaced, even when an earlier skill just ended.
+  function next(time: number, basicShot?: number) {
     if (casts.length >= (recovery.limit ?? Infinity)) return Infinity;
     const at = Math.max(Math.ceil(time * framesPerSecond - 1e-8), cursor, activeUntil);
+    const attack = (earliest: number) => basicShot === undefined ? onCadence(earliest, attackPeriod)
+      : frame(basicShot) >= earliest ? frame(basicShot) : Infinity;
     // Time recovery keeps charging during invulnerability. An empowered
     // normal must wait for the first eligible attack after it is ready.
     if (recovery.kind === 'time') {
-      const release = recovery.nextAttack ? onCadence(Math.max(at, ready, firstCast), attackPeriod) : Math.max(at, ready, firstCast);
-      const earn = recovery.attackBonus && at < ready ? onCadence(at, attackPeriod) : Infinity;
+      const release = recovery.nextAttack ? attack(Math.max(at, ready, firstCast)) : Math.max(at, ready, firstCast);
+      const earn = recovery.attackBonus && at < ready ? attack(at) : Infinity;
       return Math.min(release, earn) / framesPerSecond;
     }
     if (sp < recovery.cost) {
       const pulse = recovery.pulse ? onCadence(at, frame(recovery.pulse.period)) : Infinity;
-      return Math.min(pulse, onCadence(at, chargePeriod)) / framesPerSecond;
+      return Math.min(pulse, recovery.kind === 'attack' ? attack(at) : onCadence(at, chargePeriod)) / framesPerSecond;
     }
-    return (recovery.nextAttack ? onCadence(Math.max(at, firstCast), attackPeriod) : Math.max(at, firstCast))
+    return (recovery.nextAttack ? attack(Math.max(at, firstCast)) : Math.max(at, firstCast))
       / framesPerSecond;
   }
 
-  function advance(time: number) {
+  function advance(time: number, basicShot?: number) {
     const tick = frame(time);
     cursor = tick + 1;
     if (recovery.kind === 'time' && tick < ready) {
@@ -100,7 +104,8 @@ export function eventCastClock(
     }
     const charged = recovery.kind === 'time' || sp >= recovery.cost;
     if (!charged) {
-      if (chargePeriod && tick % chargePeriod === 0) sp++;
+      if (recovery.kind === 'attack' && basicShot !== undefined
+        ? frame(basicShot) === tick : chargePeriod && tick % chargePeriod === 0) sp++;
       if (recovery.pulse && tick % frame(recovery.pulse.period) === 0) sp += recovery.pulse.amount;
     }
     // A charged strike replaces the next attack, never the attack that charged it.

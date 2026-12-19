@@ -105,6 +105,33 @@ test('enlarges the Aciddrop portrait with zoom and restores its fitted size', as
   await expect(selected).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('keeps the dot visible until the operator portrait can cover it', async ({ page }) => {
+  const ready = Promise.withResolvers<void>();
+  await page.route('**/Hoederer%20-%20Base.webp', async route => {
+    await ready.promise;
+    await route.fulfill({ contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180"><circle cx="90" cy="90" r="50" fill="gray"/></svg>' });
+  });
+  await page.goto('/tools/trends', { waitUntil: 'domcontentloaded' });
+  const plot = page.locator('[data-trends-plot]');
+  const marker = plot.getByRole('button', { name: 'Hoederer', exact: true });
+  const portrait = marker.locator('img');
+  await expect(portrait).toBeVisible();
+  await plot.evaluate(el => el.scrollIntoView({ block: 'center' }));
+  await expect(marker.locator('span').first()).toBeVisible();
+  await expect(portrait).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  ready.resolve();
+  await expect(portrait).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  // An opacity animation temporarily brings an otherwise obscured image to the front.
+  await expect(portrait).not.toHaveAttribute('data-arrived', '');
+  await expect.poll(() => portrait.evaluate(img => {
+    const rect = img.getBoundingClientRect();
+    return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === img;
+  })).toBe(true);
+  await marker.hover();
+  await expect(portrait).toHaveCSS('outline-width', '2px');
+});
+
 test('keeps every pinned portrait outlined through selection, filtering and unpinning', async ({ page, isMobile }) => {
   await page.route(/\/(?:Delphine|Ebenholz)%20-%20Base\.webp$/, route => route.fulfill({
     contentType: 'image/svg+xml',
@@ -226,6 +253,36 @@ test('chooses any operator at the same release date and rarity from one plotted 
   await onlyPinned.uncheck();
   await expect(group).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
+});
+
+test('offers nearby choices for a crowded touch without changing the plot', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Touch selection');
+  await page.goto('/tools/trends?view=enemies', { waitUntil: 'domcontentloaded' });
+  const chart = page.getByRole('group', { name: 'HP by Introduction date scatter plot' });
+  const plot = chart.locator('[data-trends-plot]');
+  await expect(chart.getByText('Tap a point to inspect')).toBeVisible();
+  await plot.scrollIntoViewIfNeeded();
+  // Use two different values whose dots fall within one touch. The exact
+  // pair varies with the available enemies, device pixels and chart size.
+  const pair = await plot.evaluate(element => {
+    const dots = Array.from(element.querySelectorAll('button[data-portrait="false"]:not([data-group])'), button => {
+      const rect = button.getBoundingClientRect();
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, name: button.getAttribute('aria-label')!, button };
+    });
+    for (const a of dots) {
+      if (document.elementFromPoint(Math.round(a.x), Math.round(a.y))?.closest('button') !== a.button) continue;
+      const b = dots.find(b => b.name !== a.name && Math.hypot(a.x - b.x, a.y - b.y) < 5);
+      if (b) return { x: a.x, y: a.y, first: a.name, second: b.name };
+    }
+  });
+  expect(pair).toBeTruthy();
+  await page.touchscreen.tap(pair!.x, pair!.y);
+  const chooser = chart.getByRole('region', { name: 'Nearby enemies' });
+  await expect(chooser.getByRole('heading')).toBeFocused();
+  await expect(chooser.getByText(pair!.first, { exact: true }).first()).toBeVisible();
+  await chooser.getByText(pair!.second, { exact: true }).first().tap();
+  await expect(chooser).toHaveCount(0);
+  await expect(page.getByRole('complementary', { name: 'Selected enemy' })).toContainText(pair!.second);
 });
 
 test('opens the selected Greyy in the shared operator preview without disturbing the plot', async ({ page, isMobile }) => {
@@ -457,6 +514,22 @@ test('keeps the full plot geometry while opening and closing selected operator d
   await expect(detail).toContainText('Attack');
   await expect(detail).toContainText('Release date');
   await expect(detail.getByText('Edit operator build', { exact: true })).toBeVisible();
+  if (isMobile) {
+    await expect(detail.getByRole('button', { name: 'Pin operator' })).toBeInViewport({ ratio: 1 });
+    await expect(detail.getByRole('button', { name: 'Exclude' })).toBeInViewport({ ratio: 1 });
+    const toggle = detail.getByText('Skill details', { exact: true });
+    // Tap the visible summary without Playwright first scrolling it to the centre.
+    const tapVisibleSummary = async () => {
+      await expect(toggle).toBeInViewport({ ratio: 1 });
+      const box = (await toggle.boundingBox())!;
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    };
+    await tapVisibleSummary();
+    const auto = detail.getByRole('button', { name: 'Auto', exact: true });
+    await expect(auto).toBeInViewport({ ratio: 1 });
+    await tapVisibleSummary();
+    await expect(auto).toBeHidden();
+  }
   await expect.poll(chartLayout).toEqual(fitted);
 
   if (isMobile) {
@@ -815,6 +888,8 @@ test('offers default and highest skills, and lets the reader choose one operator
   await expect(detail).toContainText('With S3 Truesilver Slash · M3 active (default skill)');
   await expect(detail).toContainText('Default · Most mastered: M3 on 62% of E2 builds');
   const picker = detail.getByRole('group', { name: 'Skill', exact: true });
+  await expect(picker).toBeHidden();
+  await detail.getByText('Skill details', { exact: true }).click();
   await expect(picker.getByRole('button', { name: 'Auto', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(detail.getByRole('listitem').filter({ hasText: 'Truesilver Slash' })).toContainText('Default');
 
@@ -836,6 +911,7 @@ test('offers default and highest skills, and lets the reader choose one operator
   await page.waitForTimeout(400);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(value).toHaveText('894 from 447');
+  await detail.getByText('Skill details', { exact: true }).click();
   await expect(picker.getByRole('button', { name: 'S2 Rules of Survival', exact: true })).toHaveAttribute('aria-pressed', 'true');
 
   // Reset build returns the operator to the chart's setting.

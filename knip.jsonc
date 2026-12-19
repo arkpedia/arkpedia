@@ -3,6 +3,8 @@
   // Next and Playwright supply framework entrypoints. Scripts also have supported
   // manual CLI entrypoints; library code is analysed transitively from all of them.
   "entry": [
+    // Deferred DPS workspace. Analyse its dependencies while it has no public route.
+    "components/dps/SurvivalWorkspace.tsx",
     "workers/edge/worker.mjs",
     "open-next{,.preview}.config.ts",
     "playwright.optimizer.config.ts", // Manual optimizer smoke-test entrypoint.

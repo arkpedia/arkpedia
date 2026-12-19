@@ -1019,6 +1019,76 @@ test('Exusiai alternate module applies ground ASPD and staged DEF ignore indepen
   assert.ok(ground.interval! < r.interval!);
 });
 
+test('Exusiai MAR-Y carries shots from normal attacks into S3 and tracks HP one volley at a time', () => {
+  const build = { ...createBuild('angel', 1), skill: 3, stage: 3, alternateModule: true };
+  const target = { ...dummy, def: 250 };
+  const model = damageTimeline(build, target)!;
+  const sample = (time: number) => damageAtTime(model, time, 5);
+  near(sample(0).dps, (713.38 - 250) / .9);
+  assert.deepEqual(sample(5).penetration, { stacks: 5, cap: 25, ignore: 50 });
+  // The first S3 volley consumes stacks 5 through 9 and leaves 10.
+  const volley = 5 * (784.718 - 250) + 50 + 60 + 70 + 80 + 90;
+  near(sample(5).dps, volley / .8);
+  assert.equal(sample(5.4).penetration?.stacks, 10);
+  assert.deepEqual(sample(7.8).penetration, { stacks: 25, cap: 25, ignore: 250 });
+  near(sample(7.8).dps, 5 * 784.718 / .8);
+  near(sample(20).dps, 713.38 / .9);
+  const run = simulateEnemyHp({ build, target, activation: 5, duration: 45, maxHp: 30000 })!;
+  near(hpAt(run.points, 5.39), 30000 - 5 * (713.38 - 250) - 100);
+  near(hpAt(run.points, 5.4), hpAt(run.points, 5.39) - volley);
+  assert.equal(run.defeatedAt, 11);
+  near(hpAt(run.points, 11), 0);
+  const repeats = damageCasts(model, 5, 80, true);
+  assert.deepEqual(repeats.map(c => c.start), [10, 55]);
+  near(damageAtTime(model, 55, repeats).dps, 5 * 784.718 / .8);
+  for (const variant of [{ stage: 1 }, { alternateModule: false }, { stage: 0 }])
+    assert.equal(damageTimeline({ ...build, ...variant }, target)!.penetration, undefined);
+});
+
+test('MAR-Y2 S2 starts at selected stacks and handles the cap and per-hit floor', () => {
+  const build = { ...createBuild('angel', 1), skill: 2, stage: 2, alternateModule: true, penetrationStacks: 23 };
+  const target = { ...dummy, def: 980 };
+  const model = damageTimeline(build, target)!;
+  assert.equal(damageAtTime(model, 0, 0).penetration?.ignore, 138);
+  assert.equal(damageAtTime(model, .9, 0).penetration?.ignore, 150);
+  const raw = calculate(build, dummy).damage / 4;
+  const volley = [23, 24, 25, 25].reduce((sum, n) => sum + Math.max(.05 * raw, raw - 980 + n * 6), 0);
+  near(damageAtTime(model, 0, 0).dps, volley / .9);
+  const run = simulateEnemyHp({ build, target, activation: 0, duration: .9, maxHp: 10000 })!;
+  near(hpAt(run.points, .9), 10000 - volley);
+});
+
+test('MAR-Y S1 replaces one attack on the offensive recovery frame with ASPD bonuses', () => {
+  for (const variant of [{ potential: 3 }, { traitActive: true }]) {
+    const build = { ...createBuild('angel', 1), skill: 1, stage: 3, alternateModule: true, ...variant };
+    const model = damageTimeline(build, initialTarget)!;
+    const run = simulateEnemyHp({ build, target: initialTarget, activation: 0, duration: 45, maxHp: 100000, repeat: true })!;
+    assert.equal(run.openingHits.size, 10);
+    const first = run.casts[0].start;
+    const volley = calculate(build, initialTarget).damage + 40 + 50 + 60;
+    near(run.openingHits.get(first)!, volley);
+    near(hpAt(run.points, first - .001) - hpAt(run.points, first), volley);
+    assert.equal(damageAtTime(model, first, run.casts).penetration?.stacks, 7);
+  }
+});
+
+test('MAR-Y preserves the hit that triggered revival and expires after five seconds without damage', () => {
+  const build = { ...createBuild('angel', 1), skill: 0, stage: 3, alternateModule: true };
+  const target = { ...dummy, def: 250 };
+  const form = { name: 'First', def: 250, res: 0 };
+  for (const duration of [2, 6]) {
+    const fight = [{ ...form, ends: { hpRatio: 0 } }, { ...form, invulnerable: true, ends: { duration } },
+      { ...form, restore: 1 }];
+    const run = simulateEnemyHp({ build, target, maxHp: 900, fight, activation: 5, duration: 15 })!;
+    const model = fullFightDamageTimeline(build, run.phases)!;
+    assert.equal(damageAtTime(model, 1.8, []).dps, 0);
+    assert.equal(damageAtTime(model, 3.9, []).penetration?.stacks, 2);
+    const short = duration === 2;
+    if (!short) assert.equal(damageAtTime(model, 6.8, []).penetration?.stacks, 0);
+    near(hpAt(run.points, short ? 4.5 : 8.1), 900 - (short ? 483.38 : 463.38));
+  }
+});
+
 test('Ch’en splits Unsheath into independently mitigated packets and amplifies skill damage after defense', () => {
   const b = {...createBuild('chen', 1), skill: 2, stage: 3};
   const r = calculate(b, {...dummy, def: 600, res: 75});

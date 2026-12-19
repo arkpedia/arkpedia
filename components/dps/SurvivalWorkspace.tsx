@@ -230,7 +230,7 @@ export default function SurvivalWorkspace({ profiles, enemyIcons, enemySlugs }: 
       {data === 'error' ? <>
         <p>{t('survival.loadFailed')}</p>
         <button type="button" className="ghost btn-sm" onClick={() => { setData(null); setRetry(value => value + 1); }}>{t('survival.retry')}</button>
-      </> : <p role="status">{t('survival.loading')}</p>}
+      </> : <p role="status">{t('page.loading')}</p>}
     </section>
   );
 

@@ -250,6 +250,7 @@
   margin: 0 auto 0 0;
 }
 
+.inspect,
 .pinchHelp {
   display: none;
 }
@@ -261,6 +262,13 @@
 }
 
 @media (pointer: coarse) {
+  .inspect {
+    display: block;
+    text-align: end;
+    font: 12px var(--font-body);
+    color: var(--text-dim);
+  }
+
   .wheelHelp {
     display: none;
   }
@@ -278,6 +286,9 @@
 }
 
 .yTitle {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
   margin: 0 0 8px;
 }
 
@@ -396,6 +407,9 @@
 
 .dot {
   grid-area: 1 / 1;
+  /* Opacity creates a stacking context. Keep it behind the portrait, even
+     after the image's own arrival animation ends. */
+  z-index: -1;
   inline-size: clamp(5px, calc(var(--portrait-size) / 3), 9px);
   aspect-ratio: 1;
   border-radius: 50%;
@@ -412,6 +426,11 @@
   object-fit: cover;
   border-block-end: 2px solid var(--point-color);
   border-radius: var(--radius);
+}
+
+/* Cover the fallback through transparent pixels only once the image loads. */
+.marker img[data-loaded] {
+  background: var(--panel-grad);
 }
 
 .marker:is(:hover, :focus-visible, [aria-pressed='true'], [data-selected='true'], [aria-expanded='true']) {
@@ -508,6 +527,10 @@
 }
 
 .pointChoices small {
+  flex-basis: 100%;
+  font: 12px var(--font-body);
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--text-dim);
 }
 
@@ -617,8 +640,30 @@
   color: var(--text-dim);
 }
 
+.buildSource,
+.editors,
+.detailControls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.buildSource {
+  margin-block-start: 10px;
+}
+
+.editors {
+  margin-block-start: 4px;
+}
+
 .buildEditor {
-  width: 100%;
+  min-inline-size: 0;
+  font-size: 13px;
+}
+
+.buildEditor[open] {
+  flex-basis: 100%;
 }
 
 .pinFields button:global(.btn-bare) {
@@ -729,18 +774,9 @@
   gap: 6px;
 }
 
-.detailControls {
-  display: grid;
-  justify-items: start;
-  gap: 6px;
-}
-
-.detailControls:has(> button):not(:has(details[open])) {
-  grid-template-columns: auto minmax(0, 1fr);
-}
-
 .buildEditor summary {
   display: list-item;
+  color: var(--teal);
   min-block-size: var(--control-h);
   padding-block: 8px;
   cursor: pointer;

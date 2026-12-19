@@ -7,7 +7,7 @@ import { downloadBlob } from '@/lib/ui/downloadBlob';
 import { useFresh } from '@/lib/ui/useFresh';
 import { ContentImg } from '@/components/content/ContentImage';
 import SegmentedControl from '@/components/ui/SegmentedControl';
-import StyledSelect from '@/components/ui/StyledSelect';
+import StyledSelect, { ChevronGlyph } from '@/components/ui/StyledSelect';
 import {
   buildConditions,
   calculate,
@@ -24,7 +24,7 @@ import { firstBurst } from '@/lib/dps/breakpoints';
 import { chartControls, isHealingMetric, usesEnemyTarget, type ChartMetric as Metric, type DefenseAxis } from '@/lib/dps/controls';
 import { healingMeasures, maxHealingAllies } from '@/lib/dps/healing';
 import { damageBasis, dpsLabel, sharedDamageBasis } from '@/lib/dps/damageLabels';
-import { damageAtTime, damageCasts, damagePerActivation, damageTimeline, fullFightDamageTimeline, simulateEnemyHp, type DamageEnemy } from '@/lib/dps/damageTimeline';
+import { damageAtTime, damageCasts, damagePerActivation, damageTimeline, fullFightDamageTimeline, timelineSteps, simulateEnemyHp, type DamageEnemy } from '@/lib/dps/damageTimeline';
 import { frame, framesPerSecond } from '@/lib/dps/skillCasts';
 import type { EnemyFightPhase } from '@/lib/dps/enemyFightPhases';
 import { renderComparisonImage, type ImageView } from '@/lib/dps/comparisonImage';
@@ -63,7 +63,7 @@ export function Pick({
 }
 const chartViews = ['curve', 'bars', 'damage-time', 'timeline'] as const;
 const timelineLengths = [15, 30, 45, 60, 90, 120];
-type View = (typeof chartViews)[number];
+export type ChartView = (typeof chartViews)[number];
 type Words = ReturnType<typeof useDpsWords>;
 function resultValue(result: ReturnType<typeof calculate>, metric: Exclude<Metric, 'seconds' | 'repeat'>,
   build: Build, target: Target, allies = 1) {
@@ -186,24 +186,29 @@ function ActionMath({ result: r }: { result: Result }) {
   </>;
 }
 
-function ResultNotes({ result, showMath }: { result: Result; showMath: boolean }) {
+function ResultNotes({ result, showMath, estimate }: { result: Result; showMath: boolean; estimate: string }) {
   const { t, word } = useDpsWords();
   // Position and actor selections are already beside the headline.
-  const [lead, ...other] = result.note.filter(note => !('key' in note) || note.key !== 'scenario.mode');
-  return <>
-    {lead && <small>{word(lead)}</small>}
-    {(showMath || other.length > 0) && <details className={css.calculation}>
+  const notes = result.note.filter(note => !('key' in note) || note.key !== 'scenario.mode');
+  if (!showMath && !estimate && !notes.length) return null;
+  return (
+    <details className={css.calculation}>
       <summary>{t(showMath ? 'coverage.explain' : 'coverage.assumptions')}</summary>
+      {estimate && <small>{estimate}</small>}
       {showMath && <ActionMath result={result} />}
-      {other.length > 0 && <ul className={css.assumptions}>
-        {other.map((note, i) => <li key={i}>{word(note)}</li>)}
+      {notes.length > 0 && <ul className={css.assumptions}>
+        {notes.map((note, i) => <li key={i}>{word(note)}</li>)}
       </ul>}
-    </details>}
-  </>;
+    </details>
+  );
 }
 
 export default function ComparisonPlot({
   builds,
+  results,
+  timelineModels,
+  chosenView,
+  setView,
   target,
   targetName,
   targetNote,
@@ -215,6 +220,10 @@ export default function ComparisonPlot({
   setAllies,
 }: {
   builds: Build[];
+  results: Result[];
+  timelineModels: ReturnType<typeof damageTimeline>[];
+  chosenView: ChartView;
+  setView: (view: ChartView) => void;
   target: Target;
   targetName: string;
   targetNote?: string;
@@ -228,7 +237,6 @@ export default function ComparisonPlot({
   const words = useDpsWords();
   const { t, word, model } = words;
   const axisLabel = (value: DefenseAxis) => t(`axis.${value}`);
-  const [chosenView, setView] = useState<View>('curve');
   const [chosenAxis, setAxis] = useState<DefenseAxis>();
   const [chosenMetric, setMetric] = useState<Metric>();
   /* When the reader changes what the chart shows (its view, axis or measure), the curves draw
@@ -237,7 +245,6 @@ export default function ComparisonPlot({
      never on what the page derives from builds arriving, so nothing draws on load. */
   // 700ms: past the ninth bar's growth (8 x 40ms, then --dur-2).
   const drawn = useFresh({ shown: `${chosenView}|${chosenAxis}|${chosenMetric}` }, true, 700).mark('shown');
-  const results = useMemo(() => builds.map((b) => calculate(b, target)), [builds, target]);
   const basis = word(sharedDamageBasis(results.filter(usesEnemyTarget)));
   const metrics: Record<Metric, string> = {
     seconds: t('metric.seconds'),
@@ -257,7 +264,6 @@ export default function ComparisonPlot({
     injury: t('metric.injury', { basis }),
   };
   const setup = useMemo(() => chartControls(builds, target, chosenMetric), [builds, target, chosenMetric]);
-  const timelineModels = useMemo(() => builds.map((b, i) => damageTimeline(b, target, results[i])), [builds, target, results]);
   const { metric, defaultMetric, axes } = setup;
   const views = chartViews.filter(value => value === 'bars'
     || (value === 'curve' && axes.length > 0)
@@ -441,17 +447,46 @@ export default function ComparisonPlot({
     if (i === hpIndex && hpRun) return hpRun.casts;
     return timeline ? damageCasts(timeline, activation, duration, repeatSkills, hitInterval) : [];
   }), [damageModels, hpIndex, hpRun, activation, duration, repeatSkills, hitInterval]);
+  const stackTraces = useMemo(() => damageModels.map((timeline, i) =>
+    timeline ? timelineSteps(timeline, damageSchedules[i], duration) : undefined), [damageModels, damageSchedules, duration]);
   const damageRows = damageModels.map((timeline, i) => {
     const casts = damageSchedules[i];
-    const sample = timeline && damageAtTime(timeline, time, casts);
-    let value = t('row.unavailable');
+    const steps = stackTraces[i];
+    const sample = timeline && damageAtTime(timeline, time, casts, steps);
+    let phase = t('row.unavailable');
     if (timeline && sample) {
-      const phase = sample.invulnerable ? t('row.invulnerable') : sample.depleted ? t('row.depleted')
+      phase = sample.invulnerable ? t('row.invulnerable') : sample.depleted ? t('row.depleted')
         : (sample.openingDamage && timeline.opening && word(timeline.opening.label)) || t(
         sample.skillActive ? 'row.skillActive' : sample.retreated ? 'row.retreated'
           : timeline.attackDps > 0 ? 'row.normalAttacks' : 'row.skillInactive'
       );
-      value = t('row.value', { dps: fmt(sample.dps), phase });
+    }
+    const value = sample ? t('row.value', { dps: fmt(sample.dps), phase }) : phase;
+    const dps = sample ? t('amount.dps', { value: fmt(sample.dps) }) : '—';
+    let count = '';
+    let cadence = '';
+    if (timeline && sample?.penetration && !sample.depleted) {
+      const { stacks, cap, ignore } = sample.penetration;
+      count = t('row.penetration', { stacks, cap, ignore });
+      const interval = sample.skillActive ? results[i].attackInterval : timeline.attackInterval;
+      if (interval > 0) cadence = t('row.interval', { time: fmt(interval) });
+    }
+    const live = sample?.progress && !sample.depleted ? sample.progress : undefined;
+    let progress = '';
+    if (live) {
+      const { stacks, cap, interval, ignore } = live;
+      const id = builds[i].operator;
+      count = !cap ? '' : id === 'closur' ? t('editor.targets') + ' ' + stacks + '/' + cap
+        : id === 'kroos2' ? word(say('packet.hits')) + ' ' + stacks + '/' + cap
+        : id === 'phatom' ? word(say('scenario.charges')) + ' ' + stacks + '/' + cap
+        : id === 'yato2' ? word(say('packet.swings')) + ' ' + (stacks + 1) + '/' + cap
+        : builds[i].character.subclass === 'Mech-Accord Caster' ? word(say('scenario.lock')) + ' ' + stacks + '/' + cap
+        : ignore !== undefined ? t('row.penetration', { stacks, cap, ignore: fmt(ignore) + '%' })
+        : t('row.stacks', { stacks, cap });
+      if (interval > 0) cadence = t('row.interval', { time: fmt(interval) });
+      progress = [count, cadence].filter(Boolean).join(' · ');
+    } else if (timeline?.ramp && !sample?.depleted && !sample?.retreated && !sample?.invulnerable && timeline.attackInterval > 0) {
+      cadence = t('row.interval', { time: fmt(timeline.attackInterval) });
     }
     const details = [];
     const repeats = repeatSkills && !!timeline?.recovery;
@@ -473,26 +508,32 @@ export default function ComparisonPlot({
     }
     const cast = casts.findLast(cast => cast.start <= time) ?? casts[0];
     if (timeline?.skill && cast) {
-      const { duration: length, dps } = timeline.skill;
-      const label = fullFight ? t('row.skillActive') : t('row.skillDps', { dps: fmt(dps) });
+      const { dps } = timeline.skill;
+      const length = cast.end - cast.start;
+      const label = steps ? t('compare.skillTiming') : fullFight ? t('row.skillActive') : t('row.skillDps', { dps: fmt(dps) });
       details.push(Number.isFinite(length)
         ? t('row.skillWindow', { label, start: fmt(cast.start), end: fmt(cast.end), length: fmt(length) })
         : t('row.skillUntilEnd', { label, start: fmt(cast.start) }));
     }
     if (timeline?.opening && cast) {
-      const opening = damageAtTime(timeline, cast.start, casts);
+      const opening = damageAtTime(timeline, cast.start, casts, steps);
       const result = results[i];
       const multiple = result.targetCount > 1 || result.openingTargets > 1;
       const amount = i === hpIndex && !multiple ? hpRun?.openingHits.get(cast.start) ?? opening.openingDamage : opening.openingDamage;
       const blocked = amount === 0 && opening.invulnerable;
       details.push(t(blocked ? 'row.opening.blocked' : 'row.opening', { label: word(timeline.opening.label), time: fmt(cast.start), amount: fmt(amount) }));
     }
-    if (!fullFight && timeline?.attackDps && (timeline.skill || timeline.opening)) {
+    if (!fullFight && !steps && timeline?.attackDps && (timeline.skill || timeline.opening)) {
       details.push(t('row.attackDps', { dps: fmt(timeline.attackDps) }));
     }
-    return { id: builds[i].id, color: color(i), timeline, casts, value, details };
+    const exportBuild = sample?.penetration ? { ...builds[i], penetrationStacks: sample.penetration.stacks } : builds[i];
+    return { id: builds[i].id, color: color(i), timeline, casts, steps, value, exportBuild, progress,
+      dps, phase, count, cadence, timing: details, details: [progress || count, ...details].filter(Boolean) };
   });
+  const inspectedRow = damageRows[hpIndex];
   const hasDamageTimeline = damageRows.some(row => row.timeline);
+  const hasPenetration = damageModels.some(m => m?.penetration);
+  const hasRamp = damageModels.some(m => m?.ramp);
   const hasOpening = damageRows.some(row => row.timeline?.opening);
   const hasTimeRecovery = fixedModels.some(model => model?.recovery?.kind === 'time');
   const hasEventRecovery = fixedModels.some(model => model?.recovery && model.recovery.kind !== 'time');
@@ -528,11 +569,14 @@ export default function ComparisonPlot({
         format: model,
         timeline: showingHealing || showingDamageTime ? null : timelineRef.current,
         series: series.map((row, index) => ({
-          build: row.b,
+          build: damageRows[index]?.exportBuild ?? row.b,
           colorToken: colorToken(index),
           value: damageRows[index]?.value ?? legendValue(row),
-          details: damageRows[index]?.details,
-          model: [t(`coverage.${row.result.coverage}`), activeWindow(row.b, row.result, words, showingHealing), totalNotes[index],
+          details: damageRows[index]?.details.filter(detail => detail !== damageRows[index].progress),
+          live: !!damageRows[index]?.timeline?.ramp,
+          model: damageRows[index]?.timeline?.ramp
+            ? [t(`coverage.${row.result.coverage}`), damageRows[index].progress].filter(Boolean).join(' · ')
+            : [t(`coverage.${row.result.coverage}`), activeWindow(row.b, row.result, words, showingHealing), totalNotes[index],
             word(row.result.note) || (row.result.coverage === 'partial' && t('coverage.limits'))].filter(Boolean).join(' · '),
         })),
       });
@@ -557,6 +601,19 @@ export default function ComparisonPlot({
               : 'compare.help.dps')}</p>
             {(view === 'timeline' || timing) && builds.some(b => b.operator === 'cello' && b.skill === 1) &&
               <p>{t('compare.help.cello')}</p>}
+            {hasDamageTimeline && (
+              <p>
+                {[
+                  hasPenetration && t('compare.note.penetration'),
+                  canRepeat && repeatSkills ? t('compare.note.charges') : !hasPenetration && !hasRamp && t('compare.note.oneActivation'),
+                  repeatSkills && hasTimeRecovery && t('compare.note.auto'),
+                  repeatSkills && hasEventRecovery && hpRun && t('compare.note.paused'),
+                  hasOpening && t(hpRun ? 'compare.note.spikesHp' : 'compare.note.spikes'),
+                  hpRun && results.some(result => result.targetCount > 1 || result.openingTargets > 1) && t('compare.note.totals'),
+                  hpRun && hpCandidates.length > 1 && t('compare.note.hpSource'),
+                ].filter(Boolean).join(' ')}
+              </p>
+            )}
           </InfoPopover>
         </div>
         {views.length > 1 && <SegmentedControl
@@ -566,6 +623,12 @@ export default function ComparisonPlot({
           onChange={setView}
         />}
       </div>
+      {!showingHealing && !timelineModels.some(Boolean) && results.some(usesEnemyTarget) && (
+        <details className={css.timelineHelp}>
+          <summary>{t('row.unavailable')}</summary>
+          <small>{t('compare.timelineSupport')}</small>
+        </details>
+      )}
       {showingDamageTime ? (
         <>
           {hasDamageTimeline && (
@@ -639,34 +702,53 @@ export default function ComparisonPlot({
                 ].filter(Boolean).join(' · ')}
               </small>}
               <DamageTimelinePlot rows={damageRows} duration={duration}
+                reading={[hpSource, inspectedRow?.value, inspectedRow?.count].filter(Boolean).join(', ')}
                 time={time} inspect={setInspectedTime} width={chartWidth} chart={chart} phases={phases} hp={hpRun} />
             </>
           )}
-          <div className={css.targetResults} role="group" aria-label={t('compare.timelineResults')}>
+          <div className={css.timelineResults} role="group" aria-label={t('compare.timelineResults')}>
             <small>{[damageTargetName, hasDamageTimeline && t('unit.seconds', { value: fmt(time) })].filter(Boolean).join(' · ')}</small>
             {phaseDescription && <small>{phaseDescription}</small>}
             {hpStatus && <small>{hpStatus} · {hpSource}</small>}
-            {damageRows.map((row, i) => (
-              <div key={row.id}>
-                <span style={{ borderColor: row.color }}>{t('compare.numbered', { number: i + 1, name: names[i] })}</span>
-                <strong>{row.value}</strong>
-                <small data-coverage={results[i].coverage}>{t(`coverage.${results[i].coverage}`)}</small>
-                {row.details.map(detail => <small key={detail}>{detail}</small>)}
-              </div>
-            ))}
+            {damageRows.map((row, i) => {
+              const operator = profile(builds[i]);
+              const { coverage } = results[i];
+              const label = t(`coverage.${coverage}`);
+              return (
+                <details key={row.id} className={css.timelineEntry}>
+                  <summary>
+                    <span className={css.timelinePortrait} style={{ borderColor: row.color, borderStyle: i % 2 ? 'dashed' : 'solid' }}>
+                      <ContentImg src={operator.icon ?? getOperatorIconPath(operator)} width={40} height={40} alt=""
+                        onError={event => { event.currentTarget.hidden = true; }} />
+                    </span>
+                    <span className={css.timelineName}>
+                      {t('compare.numbered', { number: i + 1, name: names[i] })}
+                      <small>{row.phase}</small>
+                    </span>
+                    {(row.count || row.cadence) && (
+                      <span className={css.timelineState}>
+                        {row.count}
+                        {row.cadence && <small>{row.cadence}</small>}
+                      </span>
+                    )}
+                    <span className={css.timelineRate}>
+                      <strong>{row.dps}</strong>
+                      {coverage !== 'reviewed' && <small data-coverage={coverage}>{label}</small>}
+                    </span>
+                    <ChevronGlyph />
+                  </summary>
+                  <div className={css.timelineNotes}>
+                    {coverage === 'reviewed' && <small data-coverage={coverage}>{label}</small>}
+                    {row.timing.map(detail => <small key={detail}>{detail}</small>)}
+                    {coverage === 'partial' && <small>{t('coverage.limits')}</small>}
+                    {coverage === 'unmodeled' && <small>{t('coverage.unsupported')}</small>}
+                    {coverage === 'custom' && <small>{t('compare.timelineSupport')}</small>}
+                  </div>
+                </details>
+              );
+            })}
           </div>
-          {hasDamageTimeline && (
-            <small>
-              {[
-                t(canRepeat && repeatSkills ? 'compare.note.charges' : 'compare.note.oneActivation'),
-                repeatSkills && hasTimeRecovery && t('compare.note.auto'),
-                repeatSkills && hasEventRecovery && hpRun && t('compare.note.paused'),
-                hasOpening && t(hpRun ? 'compare.note.spikesHp' : 'compare.note.spikes'),
-                hpRun && results.some(result => result.targetCount > 1 || result.openingTargets > 1) && t('compare.note.totals'),
-                hpRun && hpCandidates.length > 1 && t('compare.note.hpSource'),
-              ].filter(Boolean).join(' ')}
-            </small>
-          )}
+          {hasRamp && <small>{t('compare.note.ramp')}</small>}
           {damageRows.some(row => !row.timeline) && (
             <small>{t('compare.timelineSupport')}</small>
           )}
@@ -737,8 +819,7 @@ export default function ComparisonPlot({
                 )}
               </div>
             </div>
-            {totalNotes[i] && <small>{totalNotes[i]}</small>}
-            <ResultNotes result={result} showMath={result.available && result.damage > 0 &&
+            <ResultNotes result={result} estimate={totalNotes[i]} showMath={result.available && result.damage > 0 &&
               (targetMetric === 'dps' || targetMetric === 'damage' || targetMetric === 'damagePerHit' || targetMetric === 'totalSkillDamage')} />
           </div>
         ))}

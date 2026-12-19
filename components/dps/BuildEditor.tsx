@@ -261,19 +261,22 @@ export default function BuildEditor({ b, update, hideSource, hideModule, surviva
 
 /** One list drives the summary and visible controls. No disclosure for
  * builds without a relevant condition. Survival already has its own disclosure. */
-export function CombatConditions({ b, update, hideModule, survival, cycle }: {
+export function CombatConditions({ b, update, hideModule, survival, cycle, timeline }: {
+  timeline?: boolean;
   b: Build; update: (v: Build) => void; hideModule?: boolean; survival?: boolean; cycle?: boolean;
 }) {
   const { t, word } = useDpsWords();
   const set = (changes: Partial<Build>) => update(updateBuild(b, changes, survival));
   const controls = combatOptions(b, { t, word }, { hideModule, survival, cycle });
   if (!controls.length) return null;
+  const labelFor = (control: (typeof controls)[number], text: string) =>
+    timeline && control.field === 'stacked' ? text + ' (' + t('breakdown.fixed') + ')' : text;
   const fields = <div className={css.conditionsBody}>
     {controls.map(control => {
       const { field, label } = control;
       if (control.kind === 'toggle') return <label key={field} className="check">
         <input type="checkbox" checked={control.checked} onChange={e => set({ [field]: e.target.checked })} />
-        {label}
+        {labelFor(control, label)}
       </label>;
       if (control.kind === 'choice') return <Pick key={field} label={label} value={control.value}
         options={control.options} change={v => set({ [field]: control.decode(v) })} />;
@@ -285,10 +288,11 @@ export function CombatConditions({ b, update, hideModule, survival, cycle }: {
     })}
   </div>;
   if (survival) return fields;
-  const summary = controls.map(c => c.summary).filter(Boolean).join(' · ');
+  const summary = controls.map(c => c.summary && labelFor(c, c.summary)).filter(Boolean).join(' · ');
   return <details className={css.conditions}>
     <summary>{t('editor.conditions')} <span>{summary || t('editor.defaults')}</span></summary>
     {fields}
+    {timeline && controls.some(c => c.field === 'penetrationStacks') && <small>{t('compare.note.penetration')}</small>}
     <button type="button" className="ghost btn-sm" onClick={() => update(resetCombatOptions(b))}>{t('editor.reset')}</button>
   </details>;
 }

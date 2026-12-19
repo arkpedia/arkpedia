@@ -74,7 +74,7 @@ for (const theme of ['dark', 'light']) {
       await target.fill(text);
       await page.getByRole('option', { name, exact: true }).click();
     };
-    await expect(page.getByText('Choose operators to compare their stats side by side.')).toBeVisible();
+    await expect(page.getByText('Choose a baseline operator')).toBeVisible();
     if (theme === 'light') await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     else await expect(page.locator('html')).not.toHaveAttribute('data-theme');
     await choose(baseline, 'mlynr', 'Młynar');
@@ -90,13 +90,11 @@ for (const theme of ['dark', 'light']) {
       .filter({ has: page.getByRole('rowheader', { name: label, exact: true }) }).getByRole('cell').nth(index);
     const differences = page.getByRole('checkbox', { name: 'Show differences from baseline' });
     await expect(differences).toBeChecked();
-    await differences.uncheck();
     await expect(cell('HP', 0)).toHaveText('3,906');
     await expect(cell('HP', 0)).toHaveAttribute('data-comparison', 'neutral');
     await expect(cell('HP', 1)).toHaveAttribute('data-comparison', 'worse');
     await expect(cell('HP', 1)).toContainText('Worse than baseline.');
     await expect(cell('HP', 1)).toContainText('2,560');
-    await expect(cell('HP', 1)).not.toContainText('-1,346');
     await expect(cell('ATK', 1)).toHaveAttribute('data-comparison', 'better');
     await expect(cell('ATK', 1)).toContainText('Better than baseline.');
     await expect(cell('Attack interval', 1)).toHaveAttribute('data-comparison', 'worse');
@@ -107,11 +105,6 @@ for (const theme of ['dark', 'light']) {
     await expect(cell('Redeploy time', 1)).toContainText('Equal to baseline.');
     await expect(cell('Redeploy time', 4)).toHaveAttribute('data-comparison', 'worse');
     await expect(cell('Block count', 1)).toHaveAttribute('data-comparison', 'neutral');
-    const backgrounds = await Promise.all([cell('HP', 1), cell('ATK', 1), cell('Block count', 1)]
-      .map(value => value.evaluate(el => getComputedStyle(el).backgroundColor)));
-    expect(new Set(backgrounds).size).toBe(3);
-
-    await differences.check();
     await expect(cell('HP', 1)).toContainText('-1,346');
     await expect(cell('ATK', 1)).toContainText('+358');
     await expect(cell('Attack interval', 1)).toContainText('+0.1 s slower');
@@ -121,18 +114,26 @@ for (const theme of ['dark', 'light']) {
     await expect(cell('Block count', 1)).toContainText('-1');
     await differences.uncheck();
     await expect(cell('ATK', 1)).not.toContainText('+358');
-    await expect(cell('ATK', 1)).toHaveAttribute('data-comparison', 'better');
+    await expect(cell('ATK', 1)).not.toHaveAttribute('data-comparison');
+    await expect(cell('HP', 1)).toHaveText('2,560');
+    await expect(cell('HP', 1)).toHaveAccessibleName('2,560');
     await expect(table.getByRole('columnheader')).toHaveCount(6);
     await expect(page).toHaveURL(url => url.searchParams.get('baseline') === 'Młynar'
       && url.searchParams.get('compare') === 'SilverAsh|Degenbrecher|Surtr|Lancet-2');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
     if (isMobile) {
       const row = page.getByRole('region', { name: 'Operator stats' });
-      await page.getByRole('button', { name: 'Scroll on through Operator stats' }).click();
-      await expect.poll(() => row.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+      const next = page.getByRole('button', { name: 'Scroll on through Operator stats' });
+      const back = page.getByRole('button', { name: 'Scroll back through Operator stats' });
+      await expect(next).toBeDisabled();
+      await expect(table.getByRole('columnheader', { name: 'Lancet-2' })).toBeInViewport({ ratio: 0.95 });
+      expect(await next.locator('svg').evaluate(svg => svg.getBoundingClientRect().width)).toBeGreaterThanOrEqual(18);
+      await back.click();
+      await expect.poll(() => row.evaluate(el => Math.round(el.scrollWidth - el.clientWidth - el.scrollLeft))).toBeGreaterThan(0);
       await expect(table.getByRole('rowheader', { name: 'HP', exact: true })).toBeInViewport();
-      await page.getByRole('button', { name: 'Scroll back through Operator stats' }).click();
-      await expect.poll(() => row.evaluate(el => el.scrollLeft)).toBe(0);
+      await next.press('Enter');
+      await expect(next).toBeDisabled();
+      await expect(next).toBeFocused();
     }
     if (process.env.ARKPEDIA_QA_CAPTURE) {
       await page.getByRole('region', { name: 'Base Stats' }).screenshot({ path: `${process.env.ARKPEDIA_QA_CAPTURE}/operator-comparison-${info.project.name}-${theme}.png` });
@@ -179,4 +180,64 @@ test('shorter intervals are faster and equal intervals stay neutral', async ({ p
   await expect(cells.nth(1)).toContainText('-0.1 s faster');
   await expect(cells.nth(2)).toHaveAttribute('data-comparison', 'neutral');
   await expect(cells.nth(2)).toContainText('Equal to baseline.');
+});
+
+test('stat values stay aligned and focused peers clear the pinned baseline', async ({ page, isMobile }) => {
+  await page.goto(path + '?baseline=M%C5%82ynar&compare=12F|Aciddrop|Akafuyu|Alanna');
+  const table = page.getByRole('table');
+  const hp = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'HP', exact: true }) });
+  const baseline = hp.getByText('3,906', { exact: true });
+  const peer = hp.getByText('1,461', { exact: true });
+  await expect(peer).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const box = await peer.boundingBox();
+  expect((await baseline.boundingBox())!.y).toBeCloseTo(box!.y);
+  const toggle = page.getByRole('checkbox', { name: 'Show differences from baseline' });
+  await toggle.uncheck();
+  expect(await peer.boundingBox()).toEqual(box);
+  if (!isMobile) return;
+
+  const row = page.getByRole('region', { name: 'Operator stats' });
+  const step = (await hp.getByRole('cell').nth(1).boundingBox())!.width;
+  await page.getByRole('button', { name: 'Scroll on through Operator stats' }).click();
+  await expect.poll(() => row.evaluate(el => el.scrollLeft)).toBeCloseTo(step, 0);
+  await page.getByRole('button', { name: 'Scroll back through Operator stats' }).click();
+  await expect.poll(() => row.evaluate(el => el.scrollLeft)).toBe(0);
+
+  const clear = page.getByRole('button', { name: 'Clear baseline' });
+  await clear.focus();
+  for (const key of ['Tab', 'Shift+Tab']) {
+    // Each column has one remove button and one link. A focused control can
+    // be in the viewport yet obscured by either sticky column.
+    for (let i = 0; i < 9; i++) {
+      await page.keyboard.press(key);
+      await expect.poll(() => table.locator(':focus').evaluate(el => {
+        const box = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      })).toBe(true);
+    }
+  }
+  await expect(clear).toBeFocused();
+  const rail = page.getByRole('region', { name: 'Base Stats' }).getByRole('slider');
+  await rail.press('Home');
+  await rail.press('ArrowRight');
+  await expect.poll(() => row.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+});
+
+test('base stat caveats open on demand and Reset clears the selection', async ({ page }) => {
+  await page.goto(path + '?baseline=M%C5%82ynar&compare=12F');
+  const info = page.getByRole('button', { name: 'About base stats' });
+  const caveat = page.getByText(/Młynar’s trait sets Block to 0/);
+  await expect(caveat).toBeHidden();
+  await info.press('Enter');
+  await expect(caveat).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(info).toBeFocused();
+  await expect(caveat).toBeHidden();
+  await page.getByRole('checkbox', { name: 'Show differences from baseline' }).uncheck();
+  await page.getByRole('main').getByRole('button', { name: 'Reset', exact: true }).press('Enter');
+  await expect(page.getByRole('combobox', { name: 'Baseline operator' })).toBeFocused();
+  await expect(page.getByRole('table')).toHaveCount(0);
+  await expect(page.getByText('Choose a baseline operator')).toBeVisible();
+  await expect(page).toHaveURL(url => !url.searchParams.has('baseline') && !url.searchParams.has('compare'));
 });

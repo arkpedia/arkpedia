@@ -96,14 +96,29 @@ export function droneWindow(b: Build, plan: ActionTiming, base: number, atk: num
   const aura = s.aura ? arts(atk * s.aura) : 0;
   const direct = damage - arts(atk * cap) * s.drones - aura * plan.period / 30;
   const late = Math.min(plan.count, Math.ceil(plan.duration / (2 * plan.period)));
-  plan.packets = Array.from({ length: plan.count }, (_, i) => {
-    const overloaded = (rock || timeslot) && i >= late;
+  const packet = (i: number, overloaded: boolean) => {
     const strength = overloaded ? atk + base * v.atk : atk;
     const ceiling = overloaded && rock ? cap * v.scale : cap;
     const multiplier = b.contacts === 1 ? initial : b.contacts === 2 ? ceiling : Math.min(ceiling, initial + step * i);
     const owner = overloaded ? timeslot ? 0 : arts(strength) : direct;
     return owner + s.drones * arts(strength * multiplier);
-  });
+  };
+  plan.packets = Array.from({ length: plan.count }, (_, i) => packet(i, (rock || timeslot) && i >= late));
+  // The timeline can lose contacts during invulnerability. Overload still
+  // starts on schedule, even if the first successful hit is in that phase.
+  const limit = rock ? cap * v.scale : cap;
+  const lock = s.drones && !b.contacts ? Math.ceil((limit - initial) / step - 1e-8) : 0;
+  plan.droneLock = { cap: lock };
+  if ((rock || timeslot) && late < plan.count) {
+    const start = late * plan.period;
+    const releases = plan.releases;
+    plan.droneLock.overload = {
+      start,
+      period: releases && releases.length > late + 1 ? releases[late + 1] - releases[late] : plan.period,
+      windup: releases ? releases[late] - start : plan.first,
+      packets: Array.from({ length: lock + 1 }, (_, i) => packet(i, true)),
+    };
+  }
   if (aura && s.drones) plan.auraDamage = aura * Math.floor(plan.duration / 30);
   if (s.drones && !b.contacts) notes.push(say('scenario.droneRamp', {
     start: Math.round(initial * 100), step: Math.round(step * 100), max: Math.round(cap * 100),

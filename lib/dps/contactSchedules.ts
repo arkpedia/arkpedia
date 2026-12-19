@@ -51,38 +51,46 @@ export function firstArrow(b: Build, target: Target) {
   return { ...target, def: target.def * (1 - a.def_penetrate * stacks) };
 }
 
-function arrowWindow(b: Build, plan: ActionTiming, s: Fields, atk: number, t: Target, targets: number) {
+export function arrowVolley(b: Build, s: Fields, atk: number, t: Target, targets: number) {
   const a = secondaryTalent(b, 0), z = secondaryTalent(b, 1);
-  let penetration = b.contacts ?? 0;
   const hits = s.split_hits ? s.split_hits / targets : s.hits ?? 1;
-  plan.packets = Array.from({ length: plan.count }, (_, volley) => {
+  return (stacks: number, volley: number) => {
     let sum = 0;
     for (let i = 0; i < hits; i++) {
-      penetration = Math.min(a.max_stack_cnt, penetration + 1);
-      const defense = { ...t, def: t.def * (1 - penetration * a.def_penetrate) };
+      stacks = Math.min(a.max_stack_cnt, stacks + 1);
+      const defense = { ...t, def: t.def * (1 - stacks * a.def_penetrate) };
       const first = volley * hits + i < (z.max_stack_cnt ?? 1) ? z.atk_scale ?? 1 : 1;
       sum += targets * mitigate(atk * (s.atk_scale ?? 1) * first, 'Physical', defense);
     }
-    return sum * (s.module_damage ?? 1);
-  });
+    return { damage: sum * (s.module_damage ?? 1), stacks };
+  };
 }
 
-function theftWindow(b: Build, plan: ActionTiming, s: Fields, atk: number, t: Target) {
+export function theftVolley(b: Build, s: Fields, atk: number, t: Target) {
   const steal = stealStats(b);
-  let n = b.contacts ?? 0;
   const scale = s.module_scale ?? 1;
-  const impact = (power: number) => {
-    const raw = atk + (n - (b.contacts ?? 0)) * steal.atk * scale;
-    const defense = { ...t, def: Math.max(0, t.def - steal.def * n) };
-    n = Math.min(steal.cap, n + steal.step);
-    return mitigate(raw * power, 'Physical', defense);
+  const blast = b.skill === 3 && b.position ? secondarySkill(b).atk_scale_aoe : 0;
+  return (stacks: number) => {
+    function impact(power: number) {
+      const raw = atk + (stacks - (b.contacts ?? 0)) * steal.atk * scale;
+      const defense = { ...t, def: Math.max(0, t.def - steal.def * stacks) };
+      stacks = Math.min(steal.cap, stacks + steal.step);
+      return mitigate(raw * power, 'Physical', defense);
+    }
+    let damage = impact(s.atk_scale ?? 1);
+    if (b.skill === 2) damage += impact(s.followup_scale);
+    for (let j = 1; j < s.hits; j++) damage += impact(s.atk_scale);
+    if (blast) damage += impact(blast);
+    return { damage, stacks };
   };
-  plan.packets = Array.from({ length: plan.count }, () => {
-    let total = impact(s.atk_scale);
-    if (b.skill === 2) return total + impact(s.followup_scale);
-    for (let j = 1; j < s.hits; j++) total += impact(s.atk_scale);
-    if (b.position) total += impact(secondarySkill(b).atk_scale_aoe);
-    return total;
+}
+
+function contactPackets(b: Build, plan: ActionTiming, volley: ReturnType<typeof arrowVolley>) {
+  let stacks = b.contacts ?? 0;
+  plan.packets = Array.from({ length: plan.count }, (_, i) => {
+    const hit = volley(stacks, i);
+    stacks = hit.stacks;
+    return hit.damage;
   });
 }
 
@@ -115,13 +123,13 @@ export function contactWindow(b: Build, plan: ActionTiming, s: Fields, atk: numb
   t: Target, effective: Target, targets: number, effects: Effect[], notes: ModelText[]) {
   if (b.operator === 'typhon' && b.elite && plan.count) {
     plan.mainBasis = say('contact.sustained');
-    arrowWindow(b, plan, s, atk, t, targets);
+    contactPackets(b, plan, arrowVolley(b, s, atk, t, targets));
     notes.push(say('contact.penetration', { n: b.contacts ?? 0 }));
   }
   if (b.operator === 'narant' && b.elite && plan.count) {
     s.skip_scope = 1;
     plan.mainBasis = say('contact.first');
-    theftWindow(b, plan, s, atk, t);
+    contactPackets(b, plan, theftVolley(b, s, atk, t));
     notes.push(say('contact.theft'));
   }
   if (b.operator === 'logos' && b.skill === 1 || b.operator === 'makoto' && b.skill === 2) {

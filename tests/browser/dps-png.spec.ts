@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 test('searches the full roster and plots SP-ready recasts on the Damage Timeline', async ({ page }) => {
   await page.goto('/dps-calculator');
@@ -28,6 +28,7 @@ test('searches the full roster and plots SP-ready recasts on the Damage Timeline
   await page.getByRole('spinbutton', { name: 'Earliest cast (s)', exact: true }).fill('0');
   const results = page.getByRole('group', { name: 'Damage timeline results' });
   const inspect = page.getByRole('slider', { name: 'Inspect time', exact: true });
+  await results.locator('summary').click();
   await expect(results).toContainText('3 activations · 20 initial SP · 25 SP per cast');
   await inspect.fill('55');
   await expect(results).toContainText('Anchor throw at 55 s · 0 damage (invulnerable)');
@@ -50,12 +51,14 @@ test('repeats attack and hit recovery with the selected enemy’s cadence or a c
   await chart.getByRole('button', { name: 'Timeline', exact: true }).click();
   await timing.press('Enter');
   await page.getByRole('option', { name: 'Repeat when ready', exact: true }).click();
+  await results.locator('summary').click();
   await expect(results).toContainText('Offensive Recovery · 1 SP per attack');
   await expect(interval).toHaveCount(0);
 
   await add.fill('Hoshiguma the Breacher');
   await page.getByRole('option', { name: 'Hoshiguma the Breacher', exact: true }).click();
   await page.getByRole('button', { name: /^S1.*Bitter Karma/ }).click();
+  await results.locator('summary').filter({ hasText: 'Hoshiguma' }).click();
   await expect(results).toContainText('0 activations · 0 initial SP · 15 SP per cast');
   await interval.fill('1');
   await expect(results).toContainText('Next cast at 15 s');
@@ -72,6 +75,154 @@ test('repeats attack and hit recovery with the selected enemy’s cadence or a c
   await timing.click();
   await page.getByRole('option', { name: 'One activation', exact: true }).click();
   await expect(interval).toHaveCount(0);
+});
+
+async function capturePngWords(page: Page) {
+  // Capture the words sent to the real PNG canvas, independent of the on-page results.
+  await page.evaluate(() => {
+    const paint = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (...args) {
+      this.canvas.dataset.words = (this.canvas.dataset.words ?? '') + ' ' + args[0];
+      paint.apply(this, args);
+    };
+    const encode = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (...args) {
+      document.body.dataset.exported = this.dataset.words;
+      encode.apply(this, args);
+    };
+  });
+}
+
+test('Timeline keeps live rates visible while per-operator timing details expand independently', async ({ page, isMobile }) => {
+  await page.addInitScript(theme => localStorage.setItem('theme', theme), isMobile ? 'light' : 'dark');
+  await page.goto('/dps-calculator');
+  const chart = page.locator('#damage-comparison');
+  const add = page.getByRole('combobox', { name: 'Add operator', exact: true });
+  for (const [name, slot] of [['Qiubai', 3], ['Typhon', 2], ['Puzzle', 2]] as const) {
+    await add.fill(name);
+    await page.getByRole('option', { name, exact: true }).click();
+    await page.getByRole('article').filter({ hasText: name }).getByRole('button', { name: new RegExp('^S' + slot) }).click();
+  }
+  await chart.getByRole('button', { name: 'Timeline', exact: true }).click();
+  const results = chart.getByRole('group', { name: 'Damage timeline results' });
+  const inspect = chart.getByRole('slider', { name: 'Inspect time', exact: true });
+  const qiubai = results.locator('summary').filter({ hasText: 'Qiubai' });
+  const typhon = results.locator('summary').filter({ hasText: 'Typhon' });
+  const puzzle = results.locator('summary').filter({ hasText: 'Puzzle' });
+  const window = results.getByText('Skill timing · 5–35 s (30 s)', { exact: true });
+  await expect(results.locator('details[open]')).toHaveCount(0);
+  await expect(window).toBeHidden();
+  await expect(qiubai).toContainText('0/8 stacks');
+  await expect(qiubai).toContainText('732.55 DPS');
+  await expect(typhon).toContainText('Partial estimate');
+  await expect(chart).not.toContainText('MAR-Y');
+  const fixed = page.locator('details').filter({ has: page.locator('summary').filter({ hasText: 'Damage breakdown · Fixed estimate' }) });
+  await expect(fixed.locator('table')).toBeHidden();
+  await fixed.locator('summary').first().press('Enter');
+  await expect(fixed.locator('table')).toBeVisible();
+  await expect(fixed.locator('table')).toContainText('Qiubai');
+  await fixed.locator('summary').first().press('Space');
+  await expect(fixed.locator('table')).toBeHidden();
+  await expect(page.getByRole('article').first()).toContainText('Maximum ASPD stacks (Fixed estimate)');
+  await qiubai.press('Enter');
+  await expect(qiubai).toBeFocused();
+  await expect(window).toBeVisible();
+  await expect(results.locator('details[open]')).toHaveCount(1);
+  await inspect.fill('6.5');
+  await expect(qiubai).toContainText('1/8 stacks');
+  await expect(qiubai).toContainText('816.27 DPS');
+  await expect(inspect).toHaveAttribute('aria-valuetext', /6.5 seconds.*Qiubai.*816.27 DPS.*1\/8 stacks/);
+  await expect(typhon).toContainText('4/5 stacks');
+  await expect(puzzle).toContainText('3/10 stacks');
+  await expect(window).toBeVisible();
+  await expect(results.getByText('Dedicated model', { exact: true })).toBeVisible();
+  expect(await results.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await qiubai.press('Space');
+  await expect(qiubai).toBeFocused();
+  await expect(window).toBeHidden();
+  await inspect.fill('17');
+  await expect(qiubai).toContainText('8/8 stacks');
+  await expect(puzzle).toContainText('Normal attacks');
+  await expect(puzzle).toContainText('10/10 stacks');
+  await inspect.fill('6.5');
+  await capturePngWords(page);
+  for (const view of ['Condensed', 'Detailed']) {
+    await chart.getByRole('button', { name: view + ' PNG', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: view + ' PNG preview' });
+    await expect(dialog.getByRole('img')).toBeVisible();
+    await expect(page.locator('body')).toHaveAttribute('data-exported', /1\/8 stacks.*4\/5 stacks.*3\/10 stacks/);
+    await expect(page.locator('body')).not.toHaveAttribute('data-exported', /Maximum ASPD stacks|45,109/);
+    await dialog.getByRole('button', { name: 'Close' }).click();
+  }
+});
+
+test('Exusiai MAR-Y gains DEF ignore per hit on Timeline without changing the selected stacks', async ({ page }) => {
+  await page.goto('/dps-calculator');
+  await page.getByRole('combobox', { name: 'Add operator', exact: true }).fill('Exusiai');
+  await page.getByRole('option', { name: 'Exusiai', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit build', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Module', exact: true }).click();
+  await page.getByRole('option', { name: 'MAR-Y · Lv 3', exact: true }).click();
+  const chart = page.locator('#damage-comparison');
+  await chart.getByRole('button', { name: 'Timeline', exact: true }).click();
+  const inspect = chart.getByRole('slider', { name: 'Inspect time', exact: true });
+  const results = chart.getByRole('group', { name: 'Damage timeline results' });
+  await inspect.fill('5');
+  await expect(results).toContainText('5/25 stacks · 50 DEF ignored');
+  await inspect.fill('6.5');
+  await expect(results).toContainText('15/25 stacks · 150 DEF ignored');
+  await expect(inspect).toHaveAttribute('aria-valuetext', /Exusiai.*DPS.*15\/25 stacks · 150 DEF ignored/);
+  await inspect.fill('7.8');
+  await expect(results).toContainText('25/25 stacks · 250 DEF ignored');
+  await inspect.fill('0');
+  await expect(results).toContainText('0/25 stacks · 0 DEF ignored');
+  await chart.getByRole('button', { name: 'At target', exact: true }).click();
+  await expect(page.getByRole('article').filter({ hasText: 'Exusiai' })).toContainText('DEF ignore stacks · 0');
+});
+
+test('explains missing timelines and keeps calculation notes behind their disclosure', async ({ page }) => {
+  await page.goto('/dps-calculator');
+  await page.getByRole('combobox', { name: 'Add operator', exact: true }).fill('Ray');
+  await page.getByRole('option', { name: 'Ray', exact: true }).click();
+  await page.getByRole('button', { name: /^S3/ }).click();
+  const chart = page.locator('#damage-comparison');
+  const support = chart.getByText(/Timeline supports normal attacks/);
+  await expect(support).toBeHidden();
+  await chart.getByText('Timeline unavailable', { exact: true }).press('Enter');
+  await expect(support).toBeVisible();
+  const result = chart.getByRole('group', { name: 'Selected target results' });
+  await expect(result.getByText('Partial estimate', { exact: true })).toBeVisible();
+  const estimate = result.getByText(/One activation under the selected conditions/);
+  const note = result.getByText(/Target marked by sandbeast/);
+  await expect(estimate).toBeHidden();
+  await expect(note).toBeHidden();
+  await result.getByText('How this was calculated').press('Space');
+  await expect(estimate).toBeVisible();
+  await expect(note).toBeVisible();
+});
+
+test('keeps build actions clear of the music player at the bottom of a phone screen', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Phone layout only');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/dps-calculator');
+  for (const name of ['Exusiai', 'Qiubai']) {
+    await page.getByRole('combobox', { name: 'Add operator', exact: true }).fill(name);
+    await page.getByRole('option', { name, exact: true }).tap();
+  }
+  const card = page.getByRole('article').filter({ hasText: 'Qiubai' });
+  await card.getByRole('button', { name: /^S3/ }).tap();
+  const menu = card.getByRole('button', { name: 'More build actions' });
+  await menu.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    scrollBy({ top: rect.top + rect.height / 2 - innerHeight + 38, behavior: 'instant' });
+  });
+  await expect.poll(() => menu.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const y = rect.top + rect.height / 2;
+    return y >= innerHeight - 40 && y < innerHeight && el.contains(document.elementFromPoint(rect.left + rect.width / 2, y));
+  })).toBe(true);
+  await menu.tap();
+  await expect(page.getByRole('button', { name: 'Duplicate', exact: true })).toBeVisible();
 });
 
 test('lists every skill for a build and updates its damage with the effective target count', async ({ page }) => {
@@ -111,16 +262,20 @@ test('inspects the opening hit and skill window against custom stats and an enem
   await page.getByRole('button', { name: 'Timeline', exact: true }).click();
 
   const results = page.getByRole('group', { name: 'Damage timeline results' });
+  await results.locator('summary').click();
   await expect(results).toContainText('Custom target · 5 s');
-  await expect(results).toContainText('11,312.8 DPS · Anchor throw');
+  await expect(results.locator('summary strong')).toHaveText('11,312.8 DPS');
+  await expect(results.locator('summary')).toContainText('Anchor throw');
   await expect(results).toContainText('Anchor throw at 5 s · 9,098.24 damage');
   await expect(results).toContainText('Skill DPS 2,214.56 · 5–30 s (25 s)');
 
   const time = page.getByRole('slider', { name: 'Inspect time' });
   await time.press('Home');
-  await expect(results).toContainText('499.6 DPS · Normal attacks');
+  await expect(results.locator('summary strong')).toHaveText('499.6 DPS');
+  await expect(results.locator('summary')).toContainText('Normal attacks');
   await time.press('End');
-  await expect(results).toContainText('499.6 DPS · Normal attacks');
+  await expect(results.locator('summary strong')).toHaveText('499.6 DPS');
+  await expect(results.locator('summary')).toContainText('Normal attacks');
   await page.getByRole('spinbutton', { name: 'Activate skill at (s)' }).fill('10');
   await expect(results).toContainText('Skill DPS 2,214.56 · 10–35 s (25 s)');
 
@@ -196,6 +351,7 @@ test('shows Patriot’s full fight on the damage timeline with invulnerability a
   const timing = page.getByRole('combobox', { name: 'Phase timing', exact: true });
   await expect(timing).toContainText('Automatic');
   const results = page.getByRole('group', { name: 'Damage timeline results' });
+  await results.locator('summary').click();
   await expect(results).toContainText('Enemy HP 37,436.86 / 45,000');
   await expect(page.getByLabel('Enemy phase times')).toContainText('Marching 0–29.4 s');
   await page.getByRole('slider', { name: 'Inspect time', exact: true }).fill('31');
@@ -213,16 +369,20 @@ test('shows Patriot’s full fight on the damage timeline with invulnerability a
   await expect(results).toContainText('7,398.24 damage');
   await time.fill('12');
   await expect(results).toContainText('Revival · Invulnerable');
-  await expect(results).toContainText('0 DPS · Target invulnerable');
+  await expect(results.locator('summary strong')).toHaveText('0 DPS');
+  await expect(results.locator('summary')).toContainText('Target invulnerable');
   await time.fill('72');
   await expect(results).toContainText('Ruination · 700 DEF · 45 RES · Invulnerable');
-  await expect(results).toContainText('0 DPS · Target invulnerable');
+  await expect(results.locator('summary strong')).toHaveText('0 DPS');
+  await expect(results.locator('summary')).toContainText('Target invulnerable');
   await time.fill('87');
-  await expect(results).toContainText('379.6 DPS · Normal attacks');
+  await expect(results.locator('summary strong')).toHaveText('379.6 DPS');
+  await expect(results.locator('summary')).toContainText('Normal attacks');
   await page.getByRole('spinbutton', { name: 'Activate skill at (s)', exact: true }).fill('86');
   await expect(results).toContainText('Anchor throw at 86 s · 0 damage (invulnerable)');
   await time.fill('87');
-  await expect(results).toContainText('2,094.56 DPS · Skill active');
+  await expect(results.locator('summary strong')).toHaveText('2,094.56 DPS');
+  await expect(results.locator('summary')).toContainText('Skill active');
   await marching.fill('120');
   await expect(time).toHaveAttribute('max', '240');
   await page.getByRole('button', { name: 'Detailed PNG', exact: true }).click();
@@ -253,6 +413,7 @@ test('uses the selected HP source for another enemy’s automatic threshold tran
   await source.click();
   await page.getByRole('option', { name: /^#2 Amiya/ }).click();
   await expect(chart).not.toContainText('39,303.76');
+  await expect(page.getByRole('slider', { name: 'Inspect time' })).toHaveAttribute('aria-valuetext', /#2 Amiya.*DPS.*enemy HP/);
   await expect(page.getByLabel('Enemy phase times')).not.toHaveText(before);
   await page.getByRole('slider', { name: 'Inspect time', exact: true }).fill('30');
   await expect(chart).toContainText('Below half HP · 1,400 DEF · 90 RES');
@@ -709,19 +870,7 @@ test('keeps conditional damage separate from repeated attacks and exports the as
   await expect(comparison).toContainText('Full trait stacks at activation, before kills');
   await comparison.getByText('How this was calculated').first().click();
   await expect(comparison.getByText(/Once per Frozen target at skill end/)).toBeVisible();
-  // Capture the words sent to the real PNG canvas, independent of the on-page results.
-  await page.evaluate(() => {
-    const paint = CanvasRenderingContext2D.prototype.fillText;
-    CanvasRenderingContext2D.prototype.fillText = function (...args) {
-      this.canvas.dataset.words = (this.canvas.dataset.words ?? '') + ' ' + args[0];
-      paint.apply(this, args);
-    };
-    const encode = HTMLCanvasElement.prototype.toBlob;
-    HTMLCanvasElement.prototype.toBlob = function (...args) {
-      document.body.dataset.exported = this.dataset.words;
-      encode.apply(this, args);
-    };
-  });
+  await capturePngWords(page);
   for (const view of ['Condensed', 'Detailed']) {
     await page.getByRole('button', { name: view + ' PNG', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: view + ' PNG preview' });
@@ -782,6 +931,20 @@ test('withholds unsupported damage until the reader supplies custom values', asy
   await expect(comparison.locator('strong')).toHaveText(/[0-9] DPS/);
 });
 
+test('opens the DPS comparison directly without mode tabs or a defender roster', async ({ page }) => {
+  const survivalRequests: string[] = [];
+  page.on('request', request => {
+    if (request.url().includes('dps-survival.json')) survivalRequests.push(request.url());
+  });
+  await page.goto('/dps-calculator');
+  await expect(page.getByRole('combobox', { name: 'Add operator', exact: true })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('tablist')).toHaveCount(0);
+  await expect(page.getByText(/^(Survival|Damage & healing)$/i)).toHaveCount(0);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'Compare operator damage, healing and elemental burst timing.');
+  expect(survivalRequests).toEqual([]);
+});
+
+test.describe.skip('Deferred Survival workspace (disconnected from the calculator)', () => {
 test('plots enemy damage and healing against an operator over time', async ({ page }) => {
   await page.goto('/dps-calculator');
   const survival = page.getByRole('tab', { name: 'Survival' });
@@ -941,13 +1104,32 @@ test('plots Patriot’s Marching, revival and Ruination on one HP timeline', asy
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
 
+});
+
 test('an operator picked by key from the empty state leads to its Edit', async ({ page }) => {
   await page.goto('/dps-calculator');
   await page.getByRole('group', { name: 'Add operator', exact: true }).getByRole('button', { name: 'Exusiai', exact: true }).press('Enter');
   const edit = page.getByRole('article').filter({ hasText: 'Exusiai' }).getByRole('button', { name: 'Edit build', exact: true });
   await expect(edit).toBeFocused();
+  const editor = page.locator('#' + await edit.getAttribute('aria-controls'));
+  await expect(editor).toHaveCount(1);
+  await expect(editor).toBeHidden();
+  await expect(edit).toHaveAttribute('aria-expanded', 'false');
+  const chevron = edit.locator('svg[aria-hidden="true"]');
+  await expect(chevron).toBeVisible();
+  const closed = await edit.evaluate(button => getComputedStyle(button).backgroundColor);
   await edit.press('Enter');
   await expect(edit).toHaveAttribute('aria-expanded', 'true');
+  await expect(edit).toBeFocused();
+  await expect(chevron).not.toHaveCSS('transform', 'none');
+  await expect(edit).not.toHaveCSS('background-color', closed);
+  await expect(editor.getByRole('combobox', { name: 'Promotion' })).toBeVisible();
+  await edit.press('Space');
+  await expect(edit).toBeFocused();
+  await expect(edit).toHaveAttribute('aria-expanded', 'false');
+  await expect(editor).toBeHidden();
+  await expect(chevron).toHaveCSS('transform', 'none');
+  await expect(edit).toHaveCSS('background-color', closed);
 });
 
 test('distinguishes permanent recasts, Ceobe Reap and continuous estimates in mixed builds', async ({ page }) => {

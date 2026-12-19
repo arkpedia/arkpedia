@@ -16,7 +16,7 @@ function CalculatorLoading({ error, retry }: { error?: Error | null; retry?: () 
   const t = useSiteText(DPS_TEXT);
   return <main><p role="status">{error
     ? <button type="button" className="ghost btn-sm" onClick={retry}>{t('page.retry')}</button>
-    : t('survival.loading')}</p></main>;
+    : t('page.loading')}</p></main>;
 }
 
 // Only the browser evaluates builds. Keep the rules and equipment tables out of the Worker.
