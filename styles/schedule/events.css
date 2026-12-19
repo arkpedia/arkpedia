@@ -150,7 +150,7 @@ body[data-opening-view="schedule"] .events-row img { display: none; }
   grid-area: 1 / 1 / auto / -1;
   display: grid;
   grid-template-columns: subgrid;
-  row-gap: 12px;
+  gap: 12px 0;
   width: 100%;
 }
 .events-row.is-live .events-row-poster-wrap { grid-column: 1 / -1; width: 100%; }
