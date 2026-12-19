@@ -1,25 +1,29 @@
-/**
- * A date formatter in the reader's language: `locale` is useSiteLocale()'s (en-GB, the site's
- * day-month-year, for English). One formatter per locale and options, made on first use, so a
- * lib helper that once kept an en-GB constant can take the locale instead of fixing it.
- */
+const options = {
+  day: { day: 'numeric', month: 'short', year: 'numeric' },
+  monthDay: { day: 'numeric', month: 'short' },
+  monthYear: { month: 'short', year: 'numeric' },
+  minute: { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' },
+} satisfies Record<string, Intl.DateTimeFormatOptions>;
+
 const formats = new Map<string, Intl.DateTimeFormat>();
 
-export function dateFormat(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
-  const key = `${locale}|${JSON.stringify(options)}`;
-  let format = formats.get(key);
-  if (!format) formats.set(key, format = new Intl.DateTimeFormat(locale, options));
-  return format;
-}
-
-/** Keep the server and the first browser render identical. Even with the same locale
- * and zone, WebKit's English short September can be "Sep" where Node uses "Sept".
- * Use the site's en-GB spelling while leaving other languages to their own locale. */
+/** Format in the site language and the caller's zone (undefined for the device's).
+ * Cache native formatters because charts can have hundreds of labels in one render. */
 export function formatShortDate(
   instant: Date | number,
   locale: string,
-  { timeZone, year = true }: { timeZone: string | undefined; year?: boolean },
+  { timeZone, precision = 'day' }: { timeZone: string | undefined; precision?: keyof typeof options },
 ): string {
-  const label = dateFormat(locale, { day: 'numeric', month: 'short', year: year ? 'numeric' : undefined, timeZone }).format(instant);
+  // Date#toLocaleDateString returns the invalid date text where Intl would throw.
+  if (instant instanceof Date && Number.isNaN(instant.getTime())) return instant.toString();
+  const key = `${locale}|${timeZone}|${precision}`;
+  let format = formats.get(key);
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, { ...options[precision], timeZone });
+    formats.set(key, format);
+  }
+  // Even with the same locale and zone, WebKit can use "Sep" where Node uses
+  // "Sept". Keep English text and tooltip attributes identical at hydration.
+  const label = format.format(instant);
   return locale === 'en-GB' ? label.replace(/\bSep\b/, 'Sept') : label;
 }

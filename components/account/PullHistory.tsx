@@ -20,7 +20,7 @@ import styles from './CloudAccountPanel.module.css';
 import { slot, withSlots } from '@/components/pulls/withSlots';
 import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { ACCOUNT_TEXT } from './strings';
-import { dateFormat } from '@/lib/i18n/dateFormat';
+import { formatShortDate } from '@/lib/i18n/dateFormat';
 
 /*
  * The Account page's Pull History: what the imports have kept of the reader's headhunting, read
@@ -34,8 +34,8 @@ import { dateFormat } from '@/lib/i18n/dateFormat';
  */
 
 // In the site language's locale (useSiteLocale), in the device's own time zone.
-const DAY = (locale: string) => dateFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' });
-const day = (seconds: number, locale: string) => DAY(locale).format(new Date(seconds * 1000));
+const localDay = (instant: Date | number, locale: string) => formatShortDate(instant, locale, { timeZone: undefined });
+const day = (seconds: number, locale: string) => localDay(seconds * 1000, locale);
 const percent = (part: number, total: number) => (total ? `${((part / total) * 100).toFixed(1)}%` : '0%');
 const SESSIONS_PAGE = 20;
 
@@ -66,7 +66,7 @@ export default function PullHistory({ account, map, importAction }: { account: A
         options={archives.map(entry => ({ value: archiveKey(entry), label: text(entry.uid === 'unknown' ? 'pulls.archiveOptionLegacy' : 'pulls.archiveOption', { name: entry.doctor ?? text('doctor'), server: entry.server.toUpperCase(), uid: entry.uid }) }))} />}
       {archive && status && <>
         <p role="status">{withSlots(text(status.oldest ? 'pulls.archivedOldest' : 'pulls.archived', { count: status.count, shown: status.count.toLocaleString('en-US'), date: status.oldest ? day(status.oldest, locale) : '', storage: slot('storage') }), { storage: <span className="account-pulls-storage">{text('pulls.storage', { storage: storageLabel })}
-        <InfoPopover label={text('pulls.details')}><p>{status.readAt ? text('pulls.lastImported', { date: DAY(locale).format(new Date(status.readAt)) }) : text('pulls.notImported')} {sync.remote?.historySync
+        <InfoPopover label={text('pulls.details')}><p>{status.readAt ? text('pulls.lastImported', { date: localDay(new Date(status.readAt), locale) }) : text('pulls.notImported')} {sync.remote?.historySync
           ? text(sync.remote.paused ? 'pulls.inCloudPaused' : 'pulls.inCloud', { count: cloudCount, shown: cloudCount.toLocaleString('en-US') })
           : text('pulls.cloudOff')}</p>
         {remote?.savedAt && <p>{withSlots(text('pulls.lastSaved', { time: slot('time') }), { time: <LocalTime iso={remote.savedAt} precision="minute" /> })}</p>}

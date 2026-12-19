@@ -92,6 +92,8 @@ test('each displayed day is unique and later releases still update the unread ti
 test('formatInstant writes an instant in the given zone and the site language\'s locale, to the day or the minute', async () => {
   const { formatInstant } = await import('../../components/ui/LocalTime');
   assert.equal(formatInstant('2026-10-05T08:26:00Z', 'minute', 'en-GB', 'UTC'), '5 Oct 2026, 08:26 UTC');
+  assert.equal(formatInstant('', 'day', 'en-GB', 'UTC'), new Date('').toLocaleDateString('en-GB'));
+  assert.equal(formatInstant('2026-09-30T23:30:00Z', 'minute', 'en-GB', 'UTC'), '30 Sept 2026, 23:30 UTC');
   // The zone's name is ICU's (CEST, GMT+8 ...), which differs between Node builds: the time is the point.
   assert.match(formatInstant('2026-10-05T08:26:00Z', 'minute', 'en-GB', 'Europe/Berlin'), /^5 Oct 2026, 10:26 \S+$/);
   assert.match(formatInstant('2026-10-05T08:26:00Z', 'minute', 'en-GB', 'Asia/Shanghai'), /^5 Oct 2026, 16:26 \S+$/);

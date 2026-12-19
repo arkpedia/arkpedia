@@ -37,13 +37,13 @@ export const formatOneDecimal = (value: number) => oneDecimalFormat.format(value
 // A YYYY-MM-DD calendar day, read at noon UTC. Intl throws on an invalid date
 // where toLocaleDateString printed "Invalid Date", so text that is not a date
 // (a hand-edited plan file) is shown as it is rather than breaking the page.
-function formatCalendarDay(date: string, locale: string, year: boolean) {
+function formatCalendarDay(date: string, locale: string, precision: 'day' | 'monthDay') {
   const time = Date.parse(`${date}T12:00:00Z`);
-  return Number.isFinite(time) ? formatShortDate(time, locale, { timeZone: 'UTC', year }) : date;
+  return Number.isFinite(time) ? formatShortDate(time, locale, { timeZone: 'UTC', precision }) : date;
 }
 
 /** "2026-09-25" → "25 Sept" (en-GB), "9月25日" (ja). */
-export const formatDayMonth = (date: string, locale: string) => formatCalendarDay(date, locale, false);
+export const formatDayMonth = (date: string, locale: string) => formatCalendarDay(date, locale, 'monthDay');
 
 /** "2026-09-25" → "25 Sept 2026" (en-GB), "2026年9月25日" (ja). */
-export const formatDayMonthYear = (date: string, locale: string) => formatCalendarDay(date, locale, true);
+export const formatDayMonthYear = (date: string, locale: string) => formatCalendarDay(date, locale, 'day');

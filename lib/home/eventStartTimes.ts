@@ -129,7 +129,7 @@ export function eventStartRows(instant: number, format: ClockFormat, words: Star
     else rows.set(key, {
       key,
       time: formatClock(hour, minute, format, words),
-      date: formatShortDate(Date.UTC(Number(year), Number(month) - 1, Number(day)), words.locale, { timeZone: 'UTC', year: false }),
+      date: formatShortDate(Date.UTC(Number(year), Number(month) - 1, Number(day)), words.locale, { timeZone: 'UTC', precision: 'monthDay' }),
       places: [place],
     });
   }

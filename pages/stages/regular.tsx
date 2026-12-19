@@ -1,3 +1,4 @@
+import { formatShortDate } from '@/lib/i18n/dateFormat';
 import { serverCalendarTime, type GameServer } from '@/lib/time/servers.mjs';
 import PageMeta from '@/components/layout/PageMeta';
 import { useRegionalTime } from '@/lib/time/useRegionalTime';
@@ -39,7 +40,7 @@ interface Props extends RegularTasks {
 
 /** In the site language's locale (useSiteLocale), never the device's: see /stages's ended(). */
 const day = (unix: number, server: GameServer, locale: string) =>
-  serverCalendarTime(new Date(unix * 1000), server).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  formatShortDate(serverCalendarTime(new Date(unix * 1000), server), locale, { timeZone: 'UTC' });
 const weeksLeft = (end: number, from: number) => Math.max(0, Math.round((end - from) / (7 * 86400)));
 
 export default function RegularTasksPage({ rotations: globalRotations, zones, seasons: globalSeasons, towers, now }: Props) {
