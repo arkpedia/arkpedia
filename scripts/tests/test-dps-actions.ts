@@ -93,7 +93,9 @@ test('summons, ammunition and other contextual damage are not extended into unsu
   const ray = calculate(build('ray:3'), initialTarget);
   assert.equal(ray.dps, null);
   near(ray.damage, physical(ray.base * 1.2 * 3.3));
-  for (const key of ['gdglow:3', 'ray:3', 'wisdel:3', 'ash:2']) assert.equal(damageTimeline(build(key), initialTarget), null);
+  assert.ok(damageTimeline(gg, initialTarget)?.ramp);
+  assert.equal(damageTimeline({ ...gg, variableMode: 1 }, initialTarget), null);
+  for (const key of ['wisdel:3', 'ash:2']) assert.ok(damageTimeline(build(key), initialTarget)?.ramp?.ammoCap);
 });
 
 test('opening strikes, finishers, shield deployments and deliveries stay out of repeating DPS', () => {

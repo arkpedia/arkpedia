@@ -105,7 +105,7 @@ test('hunter reloads insert a full fixed delay and count extra rounds only from 
     assert.equal(empty.timing!.first - loaded.timing!.first, 12 * (8 - stage));
     assert.deepEqual(loaded.timing!.releases, [9,57,105,153,201,249,297,345,405,stage ? 453 : 465]);
     const shots = Array.from({ length: 10 }, (_, i) =>
-      calculate({ ...ray, stage, talentStacks: Math.min(3, i) }, initialTarget).damage);
+      calculate({ ...ray, stage, talentStacks: Math.min(3, i + 1) }, initialTarget).damage);
     near(damagePerActivation({ ...ray, stage }, initialTarget, loaded), shots.reduce((a, b) => a + b));
     const permanent = calculate({ ...build('ray:2'), stage }, initialTarget);
     near(permanent.interval, 1.6 + 1.6 / (1 + stage));

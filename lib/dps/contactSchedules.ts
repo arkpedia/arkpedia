@@ -136,9 +136,11 @@ export function contactWindow(b: Build, plan: ActionTiming, s: Fields, atk: numb
     s.skip_scope = 1;
     execution(b, atk, effective, effects, notes);
   }
-  if (b.operator === 'leizi2' && b.skill === 2) {
-    lightningWindow(plan, 1 + (b.contacts ?? 0), targets, atk, s.atk_scale, b.elite === 2 ? 1 : .8, effective);
-    plan.mainBasis = say('contact.first');
+  if (b.operator === 'leizi2') {
+    if (b.skill !== 1) {
+      lightningWindow(plan, 1 + (b.contacts ?? 0), targets, atk, s.atk_scale, b.elite === 2 ? 1 : .8, effective, b.skill === 2);
+      plan.mainBasis = say('contact.first');
+    }
     const opening = effects.find(e => 'key' in e.label && e.label.key === 'effect.opening');
     if (opening) {
       if (!b.position) opening.activation = { first: 0, targets };

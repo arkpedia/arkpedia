@@ -152,8 +152,10 @@ function compileRank(level: SkillLevel, parameters?: Record<string, number>) {
   };
   const charges = description.match(/can store\s*(\d+)\s*charge/i);
   if (charges) rank.charges = Number(charges[1]);
-  const limit = description.match(/(?:only be used once|only be used (\d+) times) per battle/i);
-  if (limit) rank.skill_max_trigger_time = Number(limit[1] ?? 1);
+  // Deployment and battle caps both bound the simulated single deployment.
+  // A magazine size or stored charge count is not a limit on activations.
+  const limit = description.match(/(?:only be used|be used up to) (once|twice|(\d+) times) (?:(?:per|every) (?:battle|deployment)|within the same battle|in one battle)/i);
+  if (limit) rank.skill_max_trigger_time = Number(limit[2] ?? (limit[1].toLowerCase() === 'twice' ? 2 : 1));
   const action = damageAction(description, duration, rank, parameters);
   return { rank, action };
 }
@@ -313,7 +315,7 @@ function legacySkillRank(operator: string, slot: number, level: SkillLevel): {
 // Increment when the compiler changes. The public roster can be older than
 // the app. Rebuild its derived fields from the same rank descriptions once
 // at load, leaving reviewed profiles and all original text untouched.
-const modelVersion = 8;
+const modelVersion = 9;
 function compileSkillRank(operator: string, slot: number, level: SkillLevel, index: number) {
   const key = operator + ':' + slot;
   const base = legacySkillRank(operator, slot, level);

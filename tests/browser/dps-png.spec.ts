@@ -182,23 +182,99 @@ test('Exusiai MAR-Y gains DEF ignore per hit on Timeline without changing the se
 
 test('explains missing timelines and keeps calculation notes behind their disclosure', async ({ page }) => {
   await page.goto('/dps-calculator');
-  await page.getByRole('combobox', { name: 'Add operator', exact: true }).fill('Ray');
-  await page.getByRole('option', { name: 'Ray', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Add operator', exact: true }).fill('Surtr');
+  await page.getByRole('option', { name: 'Surtr', exact: true }).click();
   await page.getByRole('button', { name: /^S3/ }).click();
   const chart = page.locator('#damage-comparison');
   const support = chart.getByText(/Timeline supports normal attacks/);
   await expect(support).toBeHidden();
   await chart.getByText('Timeline unavailable', { exact: true }).press('Enter');
   await expect(support).toBeVisible();
+  await page.getByRole('combobox', { name: 'Add operator', exact: true }).fill("Wiš'adel");
+  await page.getByRole('option', { name: "Wiš'adel", exact: true }).click();
+  await page.getByRole('article').last().getByRole('button', { name: /^S3/ }).click();
+  await expect(chart.getByRole('button', { name: 'Timeline', exact: true })).toBeVisible();
   const result = chart.getByRole('group', { name: 'Selected target results' });
-  await expect(result.getByText('Partial estimate', { exact: true })).toBeVisible();
-  const estimate = result.getByText(/One activation under the selected conditions/);
-  const note = result.getByText(/Target marked by sandbeast/);
+  await expect(result.getByText('Partial estimate', { exact: true }).last()).toBeVisible();
+  const estimate = result.getByText(/6 ammo for 6 volleys/);
+  const note = result.getByText(/While ammunition lasts/);
   await expect(estimate).toBeHidden();
   await expect(note).toBeHidden();
-  await result.getByText('How this was calculated').press('Space');
+  await result.getByText('How this was calculated').last().press('Space');
   await expect(estimate).toBeVisible();
   await expect(note).toBeVisible();
+});
+
+test('scrubs trait charge, self HP, special ammunition and incoming counterattacks', async ({ page, isMobile }) => {
+  await page.addInitScript(theme => localStorage.setItem('theme', theme), isMobile ? 'dark' : 'light');
+  await page.goto('/dps-calculator');
+  const add = page.getByRole('combobox', { name: 'Add operator', exact: true });
+  for (const [name, slot] of [['Młynar', 3], ["Wiš'adel", 3], ['Bubble', 2], ['Utage', 2]] as const) {
+    await add.fill(name);
+    await page.getByRole('option', { name, exact: true }).click();
+    await page.getByRole('article').last().getByRole('button', { name: new RegExp('^S' + slot) }).click();
+  }
+  const chart = page.locator('#damage-comparison');
+  await chart.getByRole('button', { name: 'Timeline', exact: true }).click();
+  const results = chart.getByRole('group', { name: 'Damage timeline results' });
+  const row = (name: string) => results.locator('summary').filter({ hasText: name });
+  const inspect = chart.getByRole('slider', { name: 'Inspect time', exact: true });
+  const hits = chart.getByRole('spinbutton', { name: 'Hit interval (s)' });
+  await expect(row('Młynar')).toContainText('Trait 5/40 s');
+  await expect(row("Wiš'adel")).toContainText('6/6 ammo');
+  await expect(row('Bubble').locator('strong')).toHaveText('0 DPS');
+  await hits.fill('2');
+  await expect(row('Bubble').locator('strong')).toHaveText('196 DPS');
+  await inspect.fill('0');
+  // Utage pays half HP, then recovers 70 HP on the deployment strike.
+  await expect(row('Utage')).toContainText('52.03% HP');
+  await expect(row('Młynar')).toContainText('Trait 0/40 s');
+  await inspect.fill('6');
+  await expect(row("Wiš'adel")).toContainText('5/6 ammo');
+  await expect(row('Młynar')).toContainText('Trait 5/40 s');
+  await inspect.fill('36');
+  await expect(row('Młynar')).toContainText('Trait 3/40 s');
+  await row('Utage').press('Enter');
+  await expect(results.getByText(/HP includes self-healing/)).toBeVisible();
+  expect(await results.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+});
+
+test('scrubbing shows timed cuts, Cold, shatter, reloads and the post-skill attack pause', async ({ page, isMobile }) => {
+  await page.addInitScript(theme => localStorage.setItem('theme', theme), isMobile ? 'light' : 'dark');
+  await page.goto('/dps-calculator');
+  const add = page.getByRole('combobox', { name: 'Add operator', exact: true });
+  for (const [name, slot] of [['Blaze', 3], ['Gnosis', 3], ['Ray', 3], ['Specter', 2]] as const) {
+    await add.fill(name);
+    await page.getByRole('option', { name, exact: true }).click();
+    await page.getByRole('article').last().getByRole('button', { name: new RegExp('^S' + slot) }).click();
+  }
+  const chart = page.locator('#damage-comparison');
+  await chart.getByRole('button', { name: 'Timeline', exact: true }).click();
+  const results = chart.getByRole('group', { name: 'Damage timeline results' });
+  const row = (name: string) => results.locator('summary').filter({ hasText: name });
+  const inspect = chart.getByRole('slider', { name: 'Inspect time', exact: true });
+  await expect(row('Blaze')).toContainText('498.33 DPS');
+  await expect(row('Ray')).toContainText('Reloading');
+  await expect(row('Ray')).toContainText('5/8 ammo');
+  await inspect.fill('5.5');
+  await expect(row('Gnosis')).toContainText('Cold');
+  await inspect.fill('6.5');
+  await expect(row('Gnosis')).toContainText('Frozen');
+  await expect(row('Ray')).toContainText('7/8 ammo');
+  await expect(row('Ray')).not.toContainText('Reloading');
+  await inspect.fill('14');
+  await expect(row('Blaze')).toContainText('5,540 DPS');
+  await expect(row('Blaze')).toContainText('Finishing hit');
+  await inspect.fill('18');
+  await expect(row('Gnosis')).toContainText('Finishing hit');
+  await row('Gnosis').press('Enter');
+  await expect(results.getByText('Finishing hit at 18 s · 4,574.25 damage')).toBeVisible();
+  await inspect.fill('20');
+  await expect(row('Specter')).toContainText('Attacks paused');
+  await expect(row('Specter').locator('strong')).toHaveText('0 DPS');
+  await inspect.fill('30');
+  await expect(row('Specter')).toContainText('Normal attacks');
+  expect(await results.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
 });
 
 test('keeps build actions clear of the music player at the bottom of a phone screen', async ({ page, isMobile }) => {

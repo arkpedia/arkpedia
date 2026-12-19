@@ -130,7 +130,7 @@ export function skillRecovery(b: Build, target: Target, cycle: DamageRecovery): 
   if (recovery.pulse) notes.push(say('sp.pulse', { every: recovery.pulse.period, sp: recovery.pulse.amount }));
   if (recovery.attackBonus) notes.push(say('sp.bonus', { sp: recovery.attackBonus }));
   if (timed && rate !== 1) recovery.rate = Number(rate.toFixed(6));
-  recovery.initial = Math.min(recovery.cost, recovery.initial);
+  recovery.initial = Math.min(recovery.cost * (recovery.stored ?? 1), recovery.initial);
   if (notes.length) recovery.notes = notes;
   return recovery;
 }

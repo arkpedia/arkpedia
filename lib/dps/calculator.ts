@@ -1,11 +1,12 @@
 import { aakChance, averageCinder, nyamuVolley, schwarzHit, uptime } from './randomProcs';
 import { priorContacts, contactWindow } from './contactSchedules';
-import { droneWindow, hunterCycle, hunterDamage } from './branchSchedules';
+import { droneWindow, hunterBasic, hunterCycle, hunterDamage, hunterOpeningAttack } from './branchSchedules';
 import { applyScenario, normalizeScenarios, scenarioLabels } from './scenarios';
 import { applyBaseTalent } from './baseTalents';
 import { aimSeconds, droneAverage, variableModes } from './variableTiming';
 import { applyModule, moduleData } from './modules';
-import { actionTiming, activationOptions, laterRank, timingFields, timingNotes } from './timing';
+import { actionTiming, activationOptions, laterRank, timingFields, timingNotes, type ActionTiming } from './timing';
+import { frame } from './skillCasts';
 import { secondaryScale, secondaryInjury, secondarySkill, secondaryTalent } from './secondaryData';
 import { adjustToken, tokenStats } from './archiveTokens';
 import { branchConditions } from './branchDamage';
@@ -131,6 +132,7 @@ export interface Build {
   meleeAhead?: boolean;
   belowVigor?: boolean;
   strikeHp?: number;
+  initialHp?: number;
   dotStacks?: number;
   gnosisStatus?: 'auto' | 'immune' | 'cold' | 'frozen';
   control: 'none' | 'one' | 'both';
@@ -196,6 +198,19 @@ export function createBuild(p: Profile, id: number): Build {
     stacked: true,
   };
 }
+// A deployed summon inherits the owner's level, but has its own attack
+// keyframes and module stats. The same actor keeps attacking between casts.
+export function summonStats(b: Build, token: NonNullable<Profile['skills'][number]['token']>, speed = 0) {
+  const phase = token.phases[b.elite];
+  // Some modules have no inline tokenStats in the reviewed profile.
+  // The module table also contains the SUM-Y drone stat bonuses.
+  const gear = moduleData(b);
+  const mod = selectedModule(b)?.stages[b.stage - 1]?.tokenStats[token.id] ?? gear?.tokenStats?.[token.id];
+  const passive = b.operator === 'lasher' ? gear?.talents[0]?.attack_speed ?? 0 : 0;
+  const atk = Math.round(phase.start + (phase.end - phase.start) * (b.level - 1) / Math.max(1, phase.maxLevel - 1));
+  const frames = Math.round(3000 * phase.interval / (100 + speed + passive + (mod?.attack_speed ?? 0)));
+  return { atk: atk + (mod?.atk ?? 0), interval: Math.max(1, frames) / 30 };
+}
 export function selectedModule(b: Build) {
   if (b.thirdModule) return b.character.thirdModule;
   return (b.alternateModule && b.character.alternateModule) || b.character.module;
@@ -244,6 +259,8 @@ export function normalize(b: Build): Build {
     next.activationIndex = options && Number.isFinite(next.activationIndex)
       ? Math.max(0, Math.min(options.length - 1, Math.round(next.activationIndex))) : undefined;
   }
+  if (next.initialHp !== undefined) next.initialHp = Number.isFinite(next.initialHp)
+    ? Math.max(1, Math.min(100, Math.round(next.initialHp))) : undefined;
   if (next.allyDef !== undefined) next.allyDef = Number.isFinite(next.allyDef)
     ? Math.max(0, Math.min(9999, Math.round(next.allyDef))) : 0;
   if (next.targetCount !== undefined) next.targetCount = boundedCount(next.targetCount, limits(next).maximum);
@@ -251,6 +268,8 @@ export function normalize(b: Build): Build {
 }
 
 const reviewedTargets: Record<string, TargetRule | 'rank'> = {
+  'blaze2:3': 'area', 'clemnt:3': 'rank',
+  'ling:2': 2, 'ling:3': 'area', 'mgllan:2': 'area', 'mgllan:3': 'area', 'otter:2': 'area',
   'chen:2': 'rank', 'logos:3': 'rank', 'caledo:1': 'block', 'caledo:2': 'block',
   'ifrit:1': 'area', 'skadi2:3': 'area', 'hsgma2:3': 'rank',
   'doroth:2': 'area', 'doroth:3': 'area', 'warmy:2': 2, 'qiubai:3': 3,
@@ -400,6 +419,20 @@ export function burstThreshold(target: Target) {
 }
 export const hitsRequired = (gauge: number, amount: number) =>
   amount > 0 ? Math.ceil(gauge / amount - 1e-10) : null;
+// Dedicated profiles bypass archive timing. Count the initial magazine
+// only. A selected Burn state does not imply a new burst or ammo refund.
+// Clementia's S3 ammunition is triggered by bursts, not normal attacks.
+function dedicatedMagazine(b: Build, skill: Values, interval: number): ActionTiming | null {
+  if (b.skill !== 3 || (b.operator !== 'ela' && b.operator !== 'blaze2')) return null;
+  const ammo = skill['attack@trigger_time'];
+  if (!ammo) return null;
+  const field = timingFields(b);
+  const period = frame(interval);
+  const cue = field('length') > 0;
+  const first = cue ? Math.min(period - 1, Math.round(period * field('release') / field('length'))) : 0;
+  return { kind: 'ammo', ammo, count: ammo, first, period, delay: 0, cue, duration: first + (ammo - 1) * period };
+}
+
 export function calculate(build: Build, t: Target, priorBursts = 0) {
   const b = normalize(build),
     p = profile(b),
@@ -438,7 +471,8 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
   const noAttack = !selected && (p.id === 'therex' || p.basicAttack === 'None');
   // An ammunition cycle needs its own timing. Don't invent a continuous
   // damage rate using the interval between two loaded attacks.
-  const unknownRate = !selected && branch === 'Hunter';
+  const loadedHunter = !selected && hunterBasic(p.id);
+  const unknownRate = !selected && branch === 'Hunter' && !loadedHunter;
   const available = !noAttack && !unknownRate && (!selected?.useArchiveAction || !!archiveAction || !!custom);
   const extraNotes: ModelText[] = [];
   const original = available && !custom ? selected?.ranks[b.rank - 1] ?? {} : {};
@@ -990,19 +1024,7 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
     splash = 0;
   }
   if (token) {
-    const phase = token.phases[b.elite];
-    const tokenAtk =
-      Math.round(
-        phase.start + ((phase.end - phase.start) * (b.level - 1)) / Math.max(1, phase.maxLevel - 1),
-      ) + (mod?.tokenStats[token.id]?.atk ?? 0);
-    const tokenInterval =
-      Math.max(
-        1,
-        Math.round(
-          (30 * phase.interval * 100) /
-            (100 + (skill.attack_speed ?? 0) + (mod?.tokenStats[token.id]?.attack_speed ?? 0)),
-        ),
-      ) / 30;
+    const { atk: tokenAtk, interval: tokenInterval } = summonStats(b, token, skill.attack_speed);
     const parts = { Physical: 0, Arts: 0, True: 0, Elemental: 0 };
     const usesOwner = (p.id === 'otter' && b.skill === 2) || (p.id === 'ling' && b.skill === 3);
     const type =
@@ -1060,6 +1082,12 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
     components.Elemental = 0;
   }
   let cadence = !available || healingOnly || skill.ally_only ? null : source ? source.cadence : interval;
+  if (loadedHunter) {
+    const beforeDefense = hunterOpeningAttack(b, atk);
+    components.Physical = mitigate(beforeDefense, 'Physical', t);
+    uniformHit = { type: 'Physical', beforeDefense, multiplier: 1, def: t.def, res: t.res };
+    cadence = null;
+  }
   if (archiveAction && p.id === 'ray' && b.skill === 2) {
     const { extra, reload } = hunterCycle(b);
     cadence = interval + reload / (30 * (1 + extra));
@@ -1159,17 +1187,20 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
     label: say('effect.frozen'), type: 'Arts', amount: packet(skill.finisher, 'Arts'),
     condition: say('effect.when.finisher'),
   });
-  const basicNote = branch === 'Mech-Accord Caster' ? 'note.archive.drone' : flinger ? 'note.archive.flinger'
+  const basicNote = loadedHunter ? 'note.packet.hunter' : branch === 'Mech-Accord Caster' ? 'note.archive.drone' : flinger ? 'note.archive.flinger'
     : branch === 'Loopshooter' ? 'note.archive.loop' : rangedLord ? 'note.archive.lord'
     : 'note.archive.baseline';
   const hunter = p.id === 'coldst' || p.id === 'ray' && b.skill === 3;
-  const timing = archiveAction ? actionTiming(b, hunter ? interval : cadence, healing, source?.unit === 'tick', speed, interval) : null;
+  const timing = archiveAction ? actionTiming(b, hunter ? interval : cadence, healing, source?.unit === 'tick', speed, interval)
+    : dedicatedMagazine(b, skill, interval);
   if (timing) contactWindow(b, timing, skill, atk, interval, t, effectTarget, targetCount, effects, extraNotes);
   if (timing && hunter) {
     skill.skip_scope = 1;
     hunterDamage(b, timing, base, atk, skill, effectTarget, extraNotes);
   }
-  if (timing && p.id !== 'gdglow' && skill.drones != null) {
+  // Goldenglow only unlocks self-destruction at E1. Her E0 S1 uses
+  // ordinary drone contacts in both the activation total and Timeline.
+  if (timing && (p.id !== 'gdglow' || !b.elite) && skill.drones != null) {
     skill.skip_scope = 1;
     droneWindow(b, timing, base, atk, damage, skill, effectTarget, extraNotes);
     if (!timing.count && !b.contacts && skill.drones) extraNotes.push(say('scenario.full'));

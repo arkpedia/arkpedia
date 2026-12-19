@@ -91,6 +91,7 @@ export function sourceAction({
     ![
       'chen',
       'angel',
+      'ela',
       'phonor',
       'thumpy',
       'oxi',
@@ -387,6 +388,15 @@ export function sourceAction({
       note = [say('note.cairn')];
       break;
     case 'ela':
+      if (!slot || slot === 3) {
+        // No mine activation is scheduled. Each possible bullet resolves
+        // DEF and the minimum damage floor before probability weighting.
+        const chance = b.prob ?? 0;
+        parts.Physical = (1 - chance) * amount('Physical', 1) + chance * amount('Physical', b.atk_scale ?? 1);
+        if (slot) name = say('source.ammunitionHit');
+        if (chance) note.push(say('note.talent.expected', { chance: Math.round(100 * chance) }));
+        break;
+      }
       trigger(say('source.grzmotMine'), 'trigger');
       note = [say('note.ela')];
       break;

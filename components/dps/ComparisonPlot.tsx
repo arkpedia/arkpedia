@@ -409,7 +409,8 @@ export default function ComparisonPlot({
   const time = Math.min(duration, inspectedTime);
   const fixedModels = useMemo(() => showingDamageTime ? timelineModels : [], [showingDamageTime, timelineModels]);
   const canRepeat = fixedModels.some(model => model?.recovery);
-  const showHitInterval = repeatSkills && fixedModels.some(model => model?.recovery?.kind === 'hit');
+  const hasReactions = fixedModels.some(model => model?.ramp?.reactive);
+  const showHitInterval = hasReactions || repeatSkills && fixedModels.some(model => model?.recovery?.kind === 'hit');
   const hitInterval = hitIntervalInput === '' ? enemyAttackInterval ?? 0
     : Math.min(120, Math.max(0, Number(hitIntervalInput)));
   const hpCandidates = builds.filter((_, i) => fixedModels[i]);
@@ -441,8 +442,9 @@ export default function ComparisonPlot({
   const damageTargetName = fullFight ? t(manualFormChange ? 'compare.fight.formChange' : 'compare.fight.full', { name: damageEnemy!.name }) : targetName;
   const hpStatus = hpRun ? t('compare.enemyHp', { hp: fmt(hpAt(hpRun.points, time)), max: fmt(hpRun.maxHp) }) : undefined;
   const hpSource = hpIndex >= 0 ? t('compare.numbered', { number: hpIndex + 1, name: names[hpIndex] }) : undefined;
-  const damageModels = useMemo(() => hpRun ? builds.map(b => fullFightDamageTimeline(b, hpRun.phases)) : fixedModels,
-    [builds, fixedModels, hpRun]);
+  const damageModels = useMemo(() => hpRun ? builds.map(b => fullFightDamageTimeline(b, hpRun.phases, hpRun))
+    : fixedModels.map(model => model?.ramp?.reactive ? { ...model, hitInterval } : model),
+    [builds, fixedModels, hpRun, hitInterval]);
   const damageSchedules = useMemo(() => damageModels.map((timeline, i) => {
     if (i === hpIndex && hpRun) return hpRun.casts;
     return timeline ? damageCasts(timeline, activation, duration, repeatSkills, hitInterval) : [];
@@ -456,6 +458,9 @@ export default function ComparisonPlot({
     let phase = t('row.unavailable');
     if (timeline && sample) {
       phase = sample.invulnerable ? t('row.invulnerable') : sample.depleted ? t('row.depleted')
+        : sample.retreated ? t('row.retreated') : sample.paused ? t('row.paused') : sample.finishDamage ? t('row.finisher')
+        : sample.reacting || sample.reactionDamage ? t('row.retaliation')
+        : sample.progress?.reload && !sample.openingDamage ? t('row.reload')
         : (sample.openingDamage && timeline.opening && word(timeline.opening.label)) || t(
         sample.skillActive ? 'row.skillActive' : sample.retreated ? 'row.retreated'
           : timeline.attackDps > 0 ? 'row.normalAttacks' : 'row.skillInactive'
@@ -483,12 +488,36 @@ export default function ComparisonPlot({
         : builds[i].character.subclass === 'Mech-Accord Caster' ? word(say('scenario.lock')) + ' ' + stacks + '/' + cap
         : ignore !== undefined ? t('row.penetration', { stacks, cap, ignore: fmt(ignore) + '%' })
         : t('row.stacks', { stacks, cap });
-      if (interval > 0) cadence = t('row.interval', { time: fmt(interval) });
+      if (id === 'gnosis') {
+        count = builds[i].gnosisStatus === 'immune' ? t('editor.gnosis.immune')
+          : stacks === 2 ? t('editor.gnosis.frozen') : stacks === 1 ? t('row.cold') : '';
+      }
+      if (live.chargeTime !== undefined && timeline?.ramp?.idleCharge)
+        count = t('row.charge', { value: live.chargeTime, max: timeline.ramp.idleCharge.duration });
+      if (live.selfHp !== undefined && timeline?.ramp?.self)
+        count = [t('unit.hp', { value: fmt(100 * live.selfHp / timeline.ramp.self.max) + '%' }), count].filter(Boolean).join(' · ');
+      if (timeline?.ramp?.summon) count = [t('row.summon'), count].filter(Boolean).join(' · ');
+      if (timeline?.ramp?.reactive && hitInterval) {
+        const condition = id === 'judge' ? t('row.barrier') : id === 'pianst' ? t('row.arts')
+          : id === 'jaksel' ? t('row.dodge') : '';
+        count = [condition, count].filter(Boolean).join(' · ');
+      }
+      const capacity = live.ammoCap;
+      if (capacity && live.ammo !== undefined && (sample?.skillActive || timeline?.ramp?.persistent)) {
+        const ammo = t('coverage.ammo', { count: live.ammo + '/' + capacity });
+        count = [ammo, count].filter(Boolean).join(' · ');
+      }
+      if (interval > 0 && !sample?.finishDamage) cadence = t('row.interval', { time: fmt(interval) });
       progress = [count, cadence].filter(Boolean).join(' · ');
-    } else if (timeline?.ramp && !sample?.depleted && !sample?.retreated && !sample?.invulnerable && timeline.attackInterval > 0) {
+    } else if (timeline?.ramp && !sample?.paused && !sample?.finishDamage && !sample?.depleted && !sample?.retreated && !sample?.invulnerable && timeline.attackInterval > 0) {
       cadence = t('row.interval', { time: fmt(timeline.attackInterval) });
     }
+    if (timeline?.ramp?.summon && !live) {
+      count = t('row.summon');
+      progress = count;
+    }
     const details = [];
+    if (timeline?.ramp?.self) details.push(t('row.self'));
     const repeats = repeatSkills && !!timeline?.recovery;
     if (repeats) {
       const { cost, initial, kind, rate, notes } = timeline.recovery!;
@@ -514,6 +543,16 @@ export default function ComparisonPlot({
       details.push(Number.isFinite(length)
         ? t('row.skillWindow', { label, start: fmt(cast.start), end: fmt(cast.end), length: fmt(length) })
         : t('row.skillUntilEnd', { label, start: fmt(cast.start) }));
+      const pause = timeline.ramp?.downtime;
+      if (pause && Number.isFinite(pause)) details.push(t('row.skillWindow', {
+        label: t('row.paused'), start: fmt(cast.end), end: fmt(cast.end + pause), length: fmt(pause),
+      }));
+      if (timeline.ramp?.ammoCap && timeline.ramp.maxAttacks) details.push(t('row.spending'));
+      if (timeline.ramp?.finishDamage || timeline.ramp?.closingDamage) {
+        const at = timeline.ramp.finishOffset === undefined ? cast.end : cast.start + timeline.ramp.finishOffset;
+        const amount = steps?.find(s => s.finishDamage && Math.abs(s.time - at) < 1e-7)?.finishDamage;
+        if (amount) details.push(t('row.opening', { label: t('row.finisher'), time: fmt(at), amount: fmt(amount) }));
+      }
     }
     if (timeline?.opening && cast) {
       const opening = damageAtTime(timeline, cast.start, casts, steps);
@@ -534,11 +573,12 @@ export default function ComparisonPlot({
   const hasDamageTimeline = damageRows.some(row => row.timeline);
   const hasPenetration = damageModels.some(m => m?.penetration);
   const hasRamp = damageModels.some(m => m?.ramp);
+  const hasStackRamp = damageModels.some((m, i) => m?.ramp?.cap && builds[i].operator !== 'gnosis' && !m.ramp.ammoCap);
   const hasOpening = damageRows.some(row => row.timeline?.opening);
   const hasTimeRecovery = fixedModels.some(model => model?.recovery?.kind === 'time');
   const hasEventRecovery = fixedModels.some(model => model?.recovery && model.recovery.kind !== 'time');
   const showCastInput = damageRows.some(({ timeline }) => (timeline?.skill || timeline?.opening)
-    && (!repeatSkills || !timeline?.recovery?.automatic));
+    && !timeline?.deploymentSkill && (!repeatSkills || !timeline?.recovery?.automatic));
   const [saving, setSaving] = useState<ImageView | null>(null);
   const [preview, setPreview] = useState<{ view: ImageView; blob: Blob } | null>(null);
   const [previewUrl, setPreviewUrl] = useState('');
@@ -693,7 +733,7 @@ export default function ComparisonPlot({
                 {hitInterval > 0
                   ? t(hitIntervalInput === '' && enemyAttackInterval ? 'compare.hitEvery.enemy' : 'compare.hitEvery',
                     { interval: fmt(Math.max(1, frame(hitInterval)) / framesPerSecond) })
-                  : t('compare.hitEvery.none')}
+                  : t(hasReactions ? 'compare.noCounters' : 'compare.hitEvery.none')}
               </small>}
               {fullFight && <small aria-label={t('compare.phaseTimes')}>
                 {[
@@ -748,7 +788,7 @@ export default function ComparisonPlot({
               );
             })}
           </div>
-          {hasRamp && <small>{t('compare.note.ramp')}</small>}
+          {hasStackRamp && <small>{t('compare.note.ramp')}</small>}
           {damageRows.some(row => !row.timeline) && (
             <small>{t('compare.timelineSupport')}</small>
           )}

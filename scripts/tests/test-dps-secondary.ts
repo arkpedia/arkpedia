@@ -197,10 +197,14 @@ test('conditional controls change the selected skill and resolve to readable lab
 });
 
 test('all previously hit enemies receive the Executor finisher while healing keeps its own cap', () => {
+  // One round is spent between the main hit and the bonus strike.
+  const atk = (n: number) => 777 * (2.8 + .06 * n);
+  let total = atk(17) * 2.5 - 400;
+  for (let i = 0; i < 17; i++) total += atk(i) - 400 + (.2 + .05 * i) * (atk(i + 1) - 400);
   for (const count of [1, 2, 3, 7]) {
     const b = build('excu2:3', 10, { targetCount: count });
     const r = calculate(b, initialTarget);
-    near(damagePerActivation(b, initialTarget, r), 66412.23 * count, 'all attacked enemies');
+    near(damagePerActivation(b, initialTarget, r), total * count, 'all attacked enemies');
     near(r.healingPerHeal, 150 * Math.min(count, 2), 'Reaper HP cap');
   }
 });

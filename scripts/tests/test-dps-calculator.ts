@@ -227,7 +227,7 @@ test('damage timelines use RES for Arts, handle retreat and omit healing or unkn
   assert.equal(damageAtTime(chimera, 35, 5).retreated, true);
   assert.equal(damageAtTime(chimera, 35, 5).dps, 0);
   assert.equal(damageTimeline(createBuild('susuro', 2), initialTarget), null);
-  assert.equal(damageTimeline(createBuild('blaze2', 3), initialTarget), null);
+  assert.equal(damageTimeline(createBuild('blaze2', 3), initialTarget)?.ramp?.ammoCap, 25);
 });
 
 test('Patriot’s damage timeline switches defenses and blocks damage without resetting the skill clock', () => {
@@ -1216,7 +1216,12 @@ test('rank caps, per-target repeats, trait packets and RES ignore use the select
     const surtr = calculate({ ...build('surtr', 2), elite, potential, targetCount: 2 }, { ...initialTarget, res: 60 });
     near(surtr.primaryDamage, surtr.atk * (0.4 + ignore / 100));
   }
-  for (const b of [build('therex', 0), build('ray', 0), build('myrtle', 1), build('beagle', 1), build('mlynar', 0)]) {
+  for (const id of ['ray', 'coldst', 'snhunt']) {
+    const loaded = calculate(build(id, 0), initialTarget);
+    assert.ok(loaded.damage > 0);
+    assert.equal(loaded.dps, null);
+  }
+  for (const b of [build('therex', 0), build('myrtle', 1), build('beagle', 1), build('mlynar', 0)]) {
     const out = calculate(b, initialTarget);
     assert.equal(out.coverage, 'unmodeled', b.operator);
     assert.equal(out.dps, null);

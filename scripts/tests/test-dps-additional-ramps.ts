@@ -49,13 +49,16 @@ test('Astesia and Astgenne gain ASPD on deployment timers across skill boundarie
   assert.equal(sample('halo', 1, { elite: 1 }).shot(5, false).period, 60);
 });
 
-test('Bellone S1 applies the reduction to each hit in order, with the selected HP multiplier', () => {
+test('Bellone S1 prices each hit against current HP, falling back to the selection without an HP trace', () => {
   const { build, result, shot } = sample('demetr', 1, { stage: 3, potential: 5, talentHp: 60 });
   const expected = (result.base * 2.5 * 2 - 400 * (.92 + .84)) * 1.25;
   assert.equal(shot(0).stacks, 2);
   const sim = simulateEnemyHp({ build, target, maxHp: 50000, activation: 0, duration: .1 })!;
-  near(sim.openingDamage!, expected);
-  near(50000 - sim.points.at(-1)!.hp, expected);
+  near(shot(0).damage, expected);
+  const first = result.base * 2.5 - 400 * .92;
+  const second = (result.base * 2.5 - 400 * .84) * (1 + .5 * first / 50000 / .8);
+  near(sim.openingDamage!, first + second);
+  near(50000 - sim.points.at(-1)!.hp, first + second);
   const e1 = sample('demetr', 1, { elite: 1 });
   near(e1.shot(0, false).damage, e1.result.base - 380);
 });
@@ -123,8 +126,9 @@ test('finite Mech-Accord attacks replay the same drone packets in the HP forecas
   assert.equal(damageAtTime(click.model, 17, 0).progress?.stacks, 7);
   assert.equal(sample('kjera', 2, { actors: 2 }).ramp.cap, 0);
   for (const id of ['gdglow', 'whitw2']) {
-    const build = normalize({ ...createBuild(profiles.find(p => p.id === id)!, 1), skill: 3 });
-    assert.equal(damageTimeline(build, target)?.ramp, undefined);
+    const { build, model, result } = sample(id, 3);
+    const sim = simulateEnemyHp({ build, target, maxHp: 999999, activation: 0, duration: model.skill!.duration })!;
+    near(999999 - sim.points.at(-1)!.hp, damagePerActivation(build, target, result)!);
   }
 });
 

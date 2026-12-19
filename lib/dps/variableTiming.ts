@@ -75,22 +75,43 @@ function speedTheft(b: Build, plan: ActionTiming, field: Fields, speed: number) 
 // https://prts.wiki/w/澄闪 — independent self-destruction rolls. A successful
 // detonation replaces a contact, uses its own scale, and resets lock and pity.
 // This calculation assumes no travel time at deployment or on return.
+export function droneContact(
+  state: readonly number[] = [1], initial: number, step: number, cap: number,
+  explosion: number,
+) {
+  // Keep the original drone's lock when a skill starts or ends. Its
+  // detonation counter and its lock can differ after off-skill attacks.
+  // Each entry is the probability of one (misses, lock) pair. Only
+  // skill contacts roll for detonation. Basics preserve the counter.
+  const limit = Math.ceil((cap - initial) / step - 1e-8);
+  const width = limit + 1;
+  const next: number[] = [0];
+  let scale = 0;
+  state.forEach((mass, index) => {
+    if (!mass) return;
+    const lock = index % width;
+    const misses = Math.floor(index / width);
+    const chance = !explosion ? 0 : misses === 39 ? 1 : .015 * (misses + 1);
+    const proc = mass * chance;
+    const normal = mass - proc;
+    scale += proc * explosion + normal * Math.min(cap, initial + step * lock);
+    next[0] += proc;
+    if (normal) {
+      const to = width * (misses + (explosion ? 1 : 0)) + Math.min(limit, lock + 1);
+      next[to] = (next[to] ?? 0) + normal;
+    }
+  });
+  return { scale, state: next, explosions: next[0] };
+}
+
 export function droneExpectation(contacts: number, initial: number, step: number, cap: number, explosion: number) {
-  let state = new Float64Array(40);
-  state[0] = 1;
+  let state = [1];
   let scale = 0, explosions = 0;
   for (let contact = 0; contact < contacts; contact++) {
-    const next = new Float64Array(40);
-    for (let misses = 0; misses < state.length; misses++) {
-      const chance = misses === 39 ? 1 : .015 * (misses + 1);
-      const proc = state[misses] * chance;
-      const normal = state[misses] - proc;
-      scale += proc * explosion + normal * Math.min(cap, initial + step * misses);
-      explosions += proc;
-      next[0] += proc;
-      if (normal) next[misses + 1] += normal;
-    }
-    state = next;
+    const roll = droneContact(state, initial, step, cap, explosion);
+    state = roll.state;
+    scale += roll.scale;
+    explosions += roll.explosions;
   }
   return { scale, explosions };
 }

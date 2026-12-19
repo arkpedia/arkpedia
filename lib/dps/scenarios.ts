@@ -80,6 +80,7 @@ export function scenarioOptions(b: Build): ScenarioOption[] {
     }
     case 'brigid:1': add('contacts', 'packet.ricochets', numbers(secondarySkill(b).times + 1, 0)); break;
     case 'melnte:2': add('contacts', 'scenario.travel', [say('scenario.oneTile'), ...[2,3,3.4].map(n => say('scenario.tiles', { count: n }))]); break;
+    case 'mlynar:2': add('contacts', 'packet.kills', numbers(2, 0)); break;
     case 'mlynar:3': add('contacts', 'packet.kills', numbers(41, 0)); break;
     case 'pianst:2': add('contacts', 'packet.stacks', numbers(secondarySkill(b).max_stack_cnt + 1, 0)); break;
     case 'glaze:2': position('scenario.inRange', 'scenario.outside'); break;
@@ -101,8 +102,8 @@ export function scenarioOptions(b: Build): ScenarioOption[] {
   if (id === 'vigil' && skill <= 2) add('actors', 'scenario.wolves', wolves(b).map(count));
   else if (source?.token || id === 'radian' || id === 'bstalk' && skill === 2)
     add('actors', id === 'bstalk' ? 'scenario.crabs' : 'scenario.summons', numbers(summonLimit(b)));
-  if (id === 'leizi2' && skill === 2) {
-    add('contacts', 'contact.thunderStacks', numbers(25));
+  if (id === 'leizi2') {
+    if (skill === 2) add('contacts', 'contact.thunderStacks', numbers(25));
     if (elite === 2) position('contact.ground', 'contact.missed', 'contact.sweep');
   }
   if (id === 'pasngr' && skill === 3) position('packet.hit', 'packet.out', 'packet.range');
