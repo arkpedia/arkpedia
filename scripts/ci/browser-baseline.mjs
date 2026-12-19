@@ -5,6 +5,50 @@ import { ARTIFACT_PREFIX } from './browser-evidence.mjs';
 const api = path => JSON.parse(execFileSync('gh', ['api', path], { encoding: 'utf8', maxBuffer: 16_000_000 }));
 const treeOf = commit => execFileSync('git', ['rev-parse', `${commit}^{tree}`], { encoding: 'utf8' }).trim();
 
+// Runs are ordered by creation, but rerunning an older audit can move its
+// failure past a newer Check. The replacement must cover the failed branch
+// revision and start after every visible failure, including those reruns.
+export function afterLastAuditFailure(repository, baseRef, query = api) {
+  const { workflow_runs: runs, total_count: count } = query(
+    `repos/${repository}/actions/workflows/browser-audit.yml/runs?branch=${encodeURIComponent(baseRef)}&status=failure&per_page=100`);
+  if (!Number.isSafeInteger(count) || count < 0 || !Array.isArray(runs) || runs.length !== Math.min(count, 100)) {
+    throw Error('Missing failed browser audit inventory');
+  }
+  if (!runs.length) return () => true;
+  let cutoff = 0;
+  for (const failed of runs) {
+    const finished = Date.parse(failed.updated_at);
+    if (failed.path !== '.github/workflows/browser-audit.yml' || failed.head_branch !== baseRef
+      || failed.repository?.full_name !== repository || failed.conclusion !== 'failure'
+      || !/^[a-f0-9]{40}$/.test(failed.head_sha) || !Number.isFinite(finished)) throw Error('Invalid failed browser audit');
+    cutoff = Math.max(cutoff, finished);
+  }
+  // GitHub permits reruns for 30 days. Allow another day for execution.
+  // Older failures outside this page cannot invalidate newer proof forever.
+  if (count > runs.length) {
+    const oldest = Date.parse(runs.at(-1).created_at);
+    if (!Number.isFinite(oldest)) throw Error('Incomplete failed browser audit history');
+    cutoff = Math.max(cutoff, oldest + 31 * 86400_000);
+  }
+  const failedSource = runs[0].head_sha;
+  return (run, commit = run.head_sha) => {
+    if (!(Date.parse(run.run_started_at ?? run.created_at) > cutoff) || !/^[a-f0-9]{40}$/.test(commit)) return false;
+    if (commit === failedSource) return true;
+    const comparison = query(`repos/${repository}/compare/${failedSource}...${commit}`);
+    return ['ahead', 'identical'].includes(comparison.status) && comparison.merge_base_commit?.sha === failedSource;
+  };
+}
+
+// A skipped workflow has no full browser proof and cannot refresh this window.
+export function recentlyAudited(commit, repository, baseRef, { query = api, treeOf: readTree = treeOf, now = Date.now() } = {}) {
+  const current = afterLastAuditFailure(repository, baseRef, query);
+  const { workflow_runs: runs } = query(`repos/${repository}/actions/workflows/browser-audit.yml/runs?head_sha=${commit}&status=success&per_page=10`);
+  const tree = readTree(commit);
+  return runs.some(run => run.path === '.github/workflows/browser-audit.yml' && run.head_sha === commit
+    && Date.parse(run.created_at) >= now - 6 * 86400_000 && current(run)
+    && fullRunProof({ run, repository, baseRef, commit, tree, query, allowAudit: true }));
+}
+
 export function hydrateProofPullRequest(run, { repository, baseRef, tree, query = api }) {
   // GitHub may clear this association after the merged head branch is deleted.
   if (run.event === 'pull_request' && Array.isArray(run.pull_requests) && !run.pull_requests.length) {
@@ -45,12 +89,13 @@ export function fullRunProof({ run, artifact, repository, baseRef, commit, tree,
 
 export function baselineForCommit(commit, repository, baseRef, { query = api, treeOf: readTree = treeOf, allowAudit = false } = {}) {
   if (!baseRef) return null;
+  const current = afterLastAuditFailure(repository, baseRef, query);
   const tree = readTree(commit), jobsCache = new Map();
   for (const workflow of allowAudit ? ['check.yml', 'browser-audit.yml'] : ['check.yml']) {
     const { workflow_runs: runs } = query(`repos/${repository}/actions/workflows/${workflow}/runs?head_sha=${commit}&status=success&per_page=10`);
     if (!Array.isArray(runs)) throw new Error('Missing workflow_runs inventory');
     for (const run of runs) {
-      if (run.head_sha !== commit || run.path !== `.github/workflows/${workflow}`) continue;
+      if (run.head_sha !== commit || run.path !== `.github/workflows/${workflow}` || !current(run, commit)) continue;
       const proof = fullRunProof({ run, repository, baseRef, commit, tree, query, jobsCache, allowAudit });
       if (proof) return proof;
     }
@@ -60,6 +105,7 @@ export function baselineForCommit(commit, repository, baseRef, { query = api, tr
   for (const artifact of artifacts) {
     if (artifact.expired !== false || !Number.isSafeInteger(artifact.workflow_run?.id)) continue;
     const run = query(`repos/${repository}/actions/runs/${artifact.workflow_run.id}`);
+    if (!current(run, commit)) continue;
     const proof = fullRunProof({ run, artifact, repository, baseRef, commit, tree, query, jobsCache, allowAudit });
     if (proof) return proof;
   }
@@ -123,5 +169,6 @@ export function revalidateFullBaseline(proof, { query = api } = {}) {
   const run = query(`repos/${proof.repository}/actions/runs/${proof.runId}`);
   const artifact = proof.artifactId === null ? undefined : query(`repos/${proof.repository}/actions/artifacts/${proof.artifactId}`);
   const actual = fullRunProof({ run, artifact, repository: proof.repository, baseRef: proof.baseRef, commit: proof.commit, tree: proof.tree, query, allowAudit: true });
-  return actual && Object.keys(actual).every(key => actual[key] === proof[key]) ? actual : null;
+  if (!actual || !Object.keys(actual).every(key => actual[key] === proof[key])) return null;
+  return afterLastAuditFailure(proof.repository, proof.baseRef, query)(run, proof.commit) ? actual : null;
 }

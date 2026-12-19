@@ -6,9 +6,10 @@ export const BROWSER_POLICY = 'arkpedia-browser-v1';
 export const ARTIFACT_PREFIX = 'checked-tree-';
 export const POLICY_ARTIFACT_PREFIX = 'checked-policy-tree-';
 export const POLICY_FILES = [
-  '.github/workflows/check.yml', '.github/workflows/browser-audit.yml', 'playwright.config.ts',
+  '.github/workflows/check.yml', '.github/workflows/browser-audit.yml',
+  '.github/actions/setup-playwright-chromium/action.yml', 'playwright.config.ts',
   ...['already-checked', 'browser-relevant', 'full-browser-baseline', 'browser-baseline',
-    'browser-plan', 'release-browser-plan', 'browser-coverage', 'browser-lane', 'browser-evidence', 'browser-shards', 'browser-site'].map(name => `scripts/ci/${name}.mjs`),
+    'browser-plan', 'browser-starter-packs', 'release-browser-plan', 'browser-coverage', 'browser-lane', 'browser-evidence', 'browser-shards', 'browser-site'].map(name => `scripts/ci/${name}.mjs`),
 ];
 const SHA = /^[a-f0-9]{40}$/;
 const SHA256 = /^[a-f0-9]{64}$/;
@@ -83,6 +84,7 @@ export function validateBrowserEvidence(record, expected) {
     baselineShape(record.baseline, record);
     requireValue(record.comparisonBase === record.baseline.commit, 'comparison does not start at the full baseline');
     requireValue(coverage.completionAudit === 'omitted-requires-full-census', 'partial coverage claims the full completion audit');
+    requireValue(selected.every(item => item.project !== 'after-census'), 'partial coverage includes the full completion audit');
     if (coverage.lane === 'targeted') {
       requireValue(coverage.outcome === 'executed-contracts-satisfied' && selected.length > 0 && omitted.length > 0, 'targeted execution is empty or full');
     } else {

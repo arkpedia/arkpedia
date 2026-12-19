@@ -22,8 +22,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ARTIFACT_PREFIX, POLICY_ARTIFACT_PREFIX, POLICY_FILES, policyFingerprint, validateBrowserEvidence } from './browser-evidence.mjs';
-import { hydrateProofPullRequest, revalidateFullBaseline } from './browser-baseline.mjs';
+import { afterLastAuditFailure, hydrateProofPullRequest, revalidateFullBaseline } from './browser-baseline.mjs';
 import { parallelValidationPassed, browserShardsPassed } from './full-browser-baseline.mjs';
+import { expectedShardCount } from './browser-shards.mjs';
 
 export { ARTIFACT_PREFIX } from './browser-evidence.mjs';
 
@@ -45,7 +46,7 @@ export function vouching(tree, artifacts, runs, repository, baseRef) {
   return null;
 }
 
-export function legacyProof(tree, artifacts, runs, repository, baseRef, { query = api } = {}) {
+export function legacyProof(tree, artifacts, runs, repository, baseRef, { query = api, auditBranch = baseRef, auditCommit } = {}) {
   const recovered = { ...runs };
   if (baseRef) for (const artifact of artifacts) {
     const run = runs[artifact.workflow_run?.id];
@@ -54,7 +55,8 @@ export function legacyProof(tree, artifacts, runs, repository, baseRef, { query 
       || run.path !== '.github/workflows/check.yml' || run.repository?.full_name !== repository || run.head_repository?.full_name !== repository) continue;
     recovered[run.id] = hydrateProofPullRequest(run, { repository, baseRef, tree, query });
   }
-  return vouching(tree, artifacts, recovered, repository, baseRef);
+  const proof = vouching(tree, artifacts, recovered, repository, baseRef);
+  return proof && auditBranch && afterLastAuditFailure(repository, auditBranch, query)(proof, auditCommit) ? proof : null;
 }
 
 function api(path) {
@@ -80,17 +82,13 @@ export function policyVouching({ tree, policySha256, artifact, run, jobs, record
   const success = item => item?.status === 'completed' && item.conclusion === 'success';
   const skipped = item => item?.status === 'completed' && item.conclusion === 'skipped';
   if (!success(step('Validate browser execution evidence')) || !success(step('Record selected browser coverage'))) return null;
-  if (step('Require parallel checks')) {
-    const targeted=record.coverage.lane==='targeted';
-    if (!success(step('Require parallel checks')) || !parallelValidationPassed(jobs,run.id)
-      || !browserShardsPassed(jobs,run.id,targeted?1:0,'targeted')
-      || !skipped(step('Validate full browser shard execution'))
-      || (targeted?!success(step('Validate selected browser shard execution')):!skipped(step('Validate selected browser shard execution')))) return null;
-  } else {
-    if (!skipped(step('Desktop and mobile browser regressions'))) return null;
-    const selected = step('Selected browser regressions');
-    if (record.coverage.lane === 'targeted' ? !success(selected) : !skipped(selected)) return null;
-  }
+  // A current-policy artifact must come from the parallel workflow. A legacy
+  // single-job report cannot substitute for missing runner evidence.
+  const selected = step('Validate selected browser shard execution');
+  if (!success(step('Require parallel checks')) || !parallelValidationPassed(jobs, run.id)
+    || !browserShardsPassed(jobs, run.id, expectedShardCount(record.coverage), 'targeted')
+    || !skipped(step('Validate full browser shard execution'))
+    || !(record.coverage.lane === 'targeted' ? success(selected) : skipped(selected))) return null;
   return record;
 }
 
@@ -133,7 +131,9 @@ async function main() {
     // A PR proof belongs to its target branch as well as its exact merge tree.
     // Unknown PR metadata fails closed; push reuse keeps its established policy.
     const baseRef = process.env.GITHUB_EVENT_NAME === 'pull_request' ? process.env.GITHUB_BASE_REF ?? '' : undefined;
-    const run = legacyProof(tree, artifacts, runs, repository, baseRef);
+    const target = process.env.GITHUB_BASE_REF || process.env.GITHUB_REF_NAME;
+    const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+    const run = legacyProof(tree, artifacts, runs, repository, baseRef, { auditBranch: target, auditCommit: head });
     if (run) {
       console.error(`Tree ${tree.slice(0, 12)} passed Check in pull request run ${run.html_url}; not checking it again.`);
       console.log('checked=true');
@@ -142,7 +142,6 @@ async function main() {
     // Only current-policy, exact-tree, successful completed coverage may substitute.
     const policySha256 = policyFingerprint(Object.fromEntries(POLICY_FILES.map(file => [file,
       execFileSync('git', ['rev-parse', `HEAD:${file}`], { encoding: 'utf8' }).trim()])));
-    const target = process.env.GITHUB_BASE_REF || process.env.GITHUB_REF_NAME;
     const partial = api(`repos/${repository}/actions/artifacts?name=${POLICY_ARTIFACT_PREFIX}${tree}-${policySha256}&per_page=20`).artifacts ?? [];
     for (const artifact of partial) {
       if (artifact.expired !== false || !artifact.workflow_run?.id) continue;
@@ -155,7 +154,6 @@ async function main() {
       if (!Array.isArray(response.jobs) || response.total_count !== response.jobs.length) continue;
       const record = downloadEvidence(source, artifact);
       if (!policyVouching({ tree, policySha256, artifact, run: hydrated, jobs: response.jobs, record, repository, baseRef: target })) continue;
-      const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
       if (!policyProofStillValid(record, head)) continue;
       console.error(`Tree ${tree.slice(0, 12)} passed ${record.coverage.lane} browser policy in run ${source.id}; full baseline ${record.baseline.runId}.`);
       console.log('checked=true');
