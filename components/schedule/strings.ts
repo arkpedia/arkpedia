@@ -1,3 +1,4 @@
+import type { SiteText } from '@/lib/i18n/useSiteText';
 import { defineText } from '@/lib/i18n/siteText';
 
 /** The schedule's own text: the events list, the calendar and its event drawer, calendar
@@ -235,3 +236,15 @@ export const SCHEDULE_TEXT = defineText('schedule', 'Schedule', {
   'map.startsIn': 'Starts in {time}',
   'map.view': 'View event →',
 });
+
+/** Translate known placeholders for display, keeping the values the schedule uses internally. */
+const CODE_NOTES = new Map<string, keyof typeof SCHEDULE_TEXT.messages>([
+  ['Global date unannounced', 'note.unannounced'],
+  ['Global date unannounced; the previous estimate has passed.', 'note.estimatePassed'],
+  ['Global date unannounced; the previous estimate was withdrawn.', 'note.estimateWithdrawn'],
+  ['Estimated Global dates; awaiting Global confirmation.', 'note.estimated'],
+]);
+export function codeNote(text: SiteText<typeof SCHEDULE_TEXT.messages>, value: string | null | undefined) {
+  const key = value && CODE_NOTES.get(value);
+  return key ? text(key) : value;
+}
