@@ -118,3 +118,15 @@ test('pre-cast Bind carries through activation and repeat runs remain bounded an
     }
   }
 });
+
+test('S2 binds a single victim naturally even when a caller supplies an uncapped group', () => {
+  const total = (b: Build) => damagePerActivation(b, target, calculate(b, target))!;
+  for (const stage of [0, 3]) {
+    const single = normalize({ ...createBuild(indigo, 1), skill: 2, stage, targetCount: 1 });
+    const group = { ...single, targetCount: 4 };
+    assert.equal(total(group), total(single));
+    assert.equal(total(group), total(normalize(group)));
+    const forced = { ...single, damageCondition: true };
+    near(total({ ...forced, targetCount: 4 }), 4 * total(forced));
+  }
+});

@@ -29,7 +29,10 @@ function profile(b: Build, target: Target, normal: Calculation, active: Calculat
   // skill_table indigo_s_2 talent_scale, SL1 through M3.
   const scale = s2 ? [1.5, 1.5, 1.5, 2, 2, 2, 2.5, 2.5, 3, 3][b.rank - 1] : 1;
   const forced = s2 && !!b.damageCondition;
-  const bound = s2 && (forced ? active : calculate({ ...b, damageCondition: true }, target));
+  // Switching to the field formula raises the target cap. A natural proc
+  // binds only the attacked enemy, even when a caller requested a group.
+  // Only an explicitly sustained external Bind can affect the whole group.
+  const bound = s2 && (forced ? active : calculate({ ...b, damageCondition: true, targetCount: 1 }, target));
   return {
     basic: { period: frame(normal.attackInterval), damage: normal.primaryDamage, chance },
     skill: { period: frame(active.attackInterval), damage: active.primaryDamage, chance: Math.min(1, chance * scale) },
