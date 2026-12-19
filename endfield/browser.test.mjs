@@ -19,6 +19,25 @@ before(async () => {
 });
 after(async () => { await browser?.close(); });
 
+test('the legacy export leaves indexing to www and uses the Arkpedia favicon', async t => {
+  const page = await browser.newPage({ baseURL, javaScriptEnabled: false });
+  t.after(() => page.close());
+  for (const path of ['/', '/news', '/operators/ardelia', '/music', '/music/discover']) {
+    const response = await page.goto(path, { waitUntil: 'domcontentloaded' });
+    assert.equal(response.status(), 200, path);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/essential-icons/Arkpedia.webp');
+    if (!path.startsWith('/music')) {
+      const canonical = 'https://www.arkpedia.net/endfield' + (path === '/' ? '' : path);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
+      await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonical);
+    }
+  }
+  const icon = await page.request.get('/essential-icons/Arkpedia.webp');
+  assert.equal(icon.status(), 200);
+  assert.equal(icon.headers()['content-type'], 'image/webp');
+});
+
 async function fits(page) {
   const problems = await page.evaluate(() => ({
     overflow: document.documentElement.scrollWidth > innerWidth,
