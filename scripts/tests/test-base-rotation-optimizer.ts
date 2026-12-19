@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getAllOperators } from '../../lib/operators/operators';
+import { clampInteger } from '../../lib/operators/operatorStats';
 import { defaultProductionSpots, getFacilities, presetLevels, presetSpots } from '../../lib/base/baseConfig';
 import { toBaseRosters } from '../../lib/base/baseGroupRosters';
 import { activeBaseSkills } from '../../lib/base/activeBaseSkills';
@@ -18,8 +19,6 @@ const shared = { operators, rosters: toBaseRosters(groups), skillSlots: slots, w
 const near = (actual: number, expected: number, tolerance = 1e-6) => assert(Math.abs(actual - expected) < tolerance, `${actual} != ${expected}`);
 const placed = (assignments: Record<string, ({ operatorName: string } | null)[]>) => Object.values(assignments).flatMap(s => s.flatMap(x => x ? [x.operatorName] : []));
 
-// A whole-account roster: every operator at the highest promotion their rarity allows.
-const everyone: Record<string, OwnedOperator> = Object.fromEntries(operators.map(o => [o.name, (o.rarity ?? 0) >= 3 ? { eliteLevel: 'Elite 2', level: 60 } : { eliteLevel: 'Base', level: 30 }]));
 const full243 = getFacilities(presetSpots('2-4-3'), presetLevels('2-4-3'));
 const products243 = Object.fromEntries(full243.filter(f => f.kind === 'factory').map((f, i) => [f.id, i < 2 ? 'Precious Metals' : 'Battle Records'])) as FactoryProducts;
 // Full-roster searches are local opt-in benchmarks, never routine GitHub runner work.
@@ -27,8 +26,18 @@ const products243 = Object.fromEntries(full243.filter(f => f.kind === 'factory')
 const fullRosterEnabled = !process.env.CI && process.env.ARKPEDIA_BASE_FULL_ROSTER === '1';
 const fullRuns = new Map<number, OptimizerResult>();
 function fullRun(interval: number) {
-  if (!fullRuns.has(interval)) fullRuns.set(interval, optimizeBase({ base: { ...shared, facilities: full243 }, roster: everyone, loginInterval: interval, factoryProducts: products243 }));
-  return fullRuns.get(interval)!;
+  const cached = fullRuns.get(interval);
+  if (cached) return cached;
+  const promotions = ['Base', 'Elite 1', 'Elite 2'] as const;
+  const roster: Record<string, OwnedOperator> = {};
+  for (const { name, stats } of operators) {
+    const phase = stats?.phases.at(-1);
+    assert(phase && promotions[phase.elite], `Missing promotion data for ${name}`);
+    roster[name] = { eliteLevel: promotions[phase.elite], level: clampInteger(60, phase.minLevel, phase.maxLevel) };
+  }
+  const result = optimizeBase({ base: { ...shared, facilities: full243 }, roster, loginInterval: interval, factoryProducts: products243 });
+  fullRuns.set(interval, result);
+  return result;
 }
 
 test('on a one-room base the optimizer finds the best Trading Post team that brute force over every team finds', () => {
@@ -66,37 +75,64 @@ test('the optimizer only places owned operators, and only with the skills their 
   }
 });
 
+function assertRotation(result: OptimizerResult, interval: number, beds: number) {
+  const staggered = result.shape === 'staggered';
+  const steps = staggered ? 4 : 2;
+  assert(result.simulation.periodic);
+  assert.deepEqual(result.simulation.warnings, []);
+  assert.equal(result.simulation.events.filter(e => e.kind === 'exhausted').length, 0);
+  assert.equal(result.stepHours % interval, 0);
+  assert.equal(result.workHours, result.stepHours * (staggered ? 2 : 1));
+  assert(result.workHours <= 24);
+  assert.equal(result.shifts.length, steps);
+  assert.deepEqual(result.schedule.map(s => s.hour), Array.from({ length: steps }, (_, i) => i * result.stepHours));
+  assert.equal(result.simulation.cycleHours, steps * result.stepHours);
+  assert(result.score > 0);
+  const { lmd, exp, goldMade } = result.simulation.perDay;
+  near(result.score, lmd * DEFAULT_WEIGHTS.lmd + exp * DEFAULT_WEIGHTS.exp + goldMade * DEFAULT_WEIGHTS.goldMade);
+
+  // Nobody is in two rooms at once, and the two crews share nobody.
+  for (const { assignments } of result.shifts) {
+    const names = placed(assignments);
+    assert.equal(new Set(names).size, names.length);
+    const resting = Object.entries(assignments).filter(([room]) => room.startsWith('dormitory'));
+    assert(placed(Object.fromEntries(resting)).length <= beds);
+  }
+  const [a, b] = result.crews.map(c => new Set(placed(c)));
+  assert(![...a].some(n => b.has(n)));
+  if (!staggered) assert(a.size <= beds && b.size <= beds);
+}
+
 for (const interval of [12, 24]) {
   test(`a whole-account rotation at ${interval} h logins repeats, never exhausts a worker, and changes staff only at logins`, { skip: !fullRosterEnabled }, () => {
     const result = fullRun(interval);
-    assert(result.simulation.periodic);
-    assert.equal(result.simulation.events.filter(e => e.kind === 'exhausted').length, 0);
-    assert.equal(result.stepHours % interval, 0);
-    assert(result.workHours <= 24);
-    assert(result.score > 0);
-    // Nobody is in two rooms at once, and the two crews share nobody.
-    for (const shift of result.shifts) {
-      const names = placed(shift.assignments);
-      assert.equal(new Set(names).size, names.length);
-    }
-    const [a, b] = result.crews.map(c => new Set(placed(c)));
-    assert(![...a].some(n => b.has(n)));
-    // Everyone resting at a step fits the dorms: 4 dorms of 5 on 2-4-3.
-    for (const shift of result.shifts) assert(Object.entries(shift.assignments).filter(([room]) => room.startsWith('dormitory')).flatMap(([, s]) => s.filter(Boolean)).length <= 20);
-    assert.deepEqual(result.simulation.warnings, []);
+    assertRotation(result, interval, 20);
+    // Either shape can win at 12 h. At 24 h a staggered crew would work 48 h.
+    if (interval === 24) assert.equal(result.shape, 'alternate');
   });
 }
 
-test('with 12 h logins, staggered crews staff more places than two whole teams that must fit the dorms', { skip: !fullRosterEnabled }, () => {
-  const result = fullRun(12);
-  assert.equal(result.shape, 'staggered');
-  assert(placed(result.crews[0]).length > 20, `${placed(result.crews[0]).length} places`);
-  assert.equal(result.schedule.length, 4);
-  // Each half of the rooms changes crew every other step, so a crew works two steps.
-  assert.equal(result.workHours, 2 * result.stepHours);
-  // At 24 h logins the staggered shape would work a crew 48 h, so the teams alternate.
-  assert.equal(fullRun(24).shape, 'alternate');
-});
+// Two three-seat factories and one five-bed dorm. The sixth worker adds
+// enough production to clear the optimizer's 0.1% tie margin at 12 h.
+for (const [interval, shape, working, resting] of [[12, 'staggered', 6, 3], [24, 'alternate', 5, 5]] as const) {
+  test(`${shape} crews at ${interval} h logins keep ${working} factory workers on duty with five dorm beds`, () => {
+    const facilities = full243.filter(f => ['prod2', 'prod3', 'prod5', 'controlCenter', 'dormitory1'].includes(f.id));
+    const names = ['Beagle', 'Beanstalk', 'Cardigan', 'Cement', 'Chestnut', 'Cuora', 'Haze', 'Jessica', 'Meteor', 'Noir Corne', 'Quartz', 'Vanilla'];
+    const roster = Object.fromEntries(names.map(name => [name, { eliteLevel: 'Base' as const, level: 1 }]));
+    const result = optimizeBase({ base: { ...shared, facilities }, roster, loginInterval: interval,
+      factoryProducts: { prod2: 'Precious Metals', prod5: 'Precious Metals' } });
+    assert.equal(result.shape, shape);
+    assertRotation(result, interval, 5);
+    // Include the wraparound from the last shift to the first.
+    const onDuty = result.shifts.map(({ assignments: { prod2, prod5 } }) => placed({ prod2, prod5 }));
+    for (const [i, shift] of result.shifts.entries()) {
+      assert.equal(onDuty[i].length, working);
+      const offDuty = placed({ dormitory1: shift.assignments.dormitory1 });
+      assert.equal(offDuty.length, resting);
+      assert.deepEqual(new Set(offDuty), new Set(onDuty.at(i - 1)!.filter(name => !onDuty[i].includes(name))));
+    }
+  });
+}
 
 test('every working operator is explained, and the explanation is the snapshot output lost without them', () => {
   const result = optimizeBase({ base: { ...shared, facilities: full243 }, roster: account.base.operatorProgress as Record<string, OwnedOperator>, loginInterval: 12, factoryProducts: products243 });

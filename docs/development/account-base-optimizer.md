@@ -19,7 +19,10 @@ Each candidate uses the existing greedy room refinement and alternating/staggere
 crew search from `baseOptimizer.ts`. The chronological `baseSimulation.ts` scores
 morale thresholds, dorm recovery, exhaustion, storage and collections over a repeating
 cycle. Non-repeating and exhausted rotations are excluded from recommendations.
-This is a heuristic best-found result, not a global optimality claim.
+When candidate rotations score within 0.1% of each other, the optimizer prefers
+fewer staffing changes. Either schedule can win at 12-hour logins as the roster
+changes. At 24-hour logins a staggered crew would exceed the 24-hour work limit.
+The search is heuristic and does not guarantee a global optimum.
 
 For comparison, LMD is limited by the ratio of daily gold supply to daily sales demand.
 Gold supply includes an explicit optional outside-gold allowance, default zero. The
@@ -55,9 +58,17 @@ after ten minutes. Two completed results are retained in browser page memory, ke
 all computation inputs, so repeat clicks or reopening the modal do not repeat the same
 work. No account optimization is submitted to GitHub Actions or a server API.
 
-Routine CI uses small real-operator fixtures. Full-catalogue rotation benchmarks are
-lazy and skipped whenever `CI` is set, including if the opt-in flag is accidentally
-inherited. Run `npm run test:base-full-roster` locally for those benchmark checks.
+Routine CI checks both schedules with 12 operators, two factories and five dorm
+beds. At 12-hour logins the crews stagger, keeping six workers on duty while three
+rest. At 24-hour logins two crews of five alternate.
+
+Run `npm run test:base-full-roster` locally to benchmark the current catalogue on
+a 2-4-3 base. Each operator uses their highest recorded promotion and level 60 or
+that promotion's level cap, whichever is lower. The benchmark checks both login
+intervals for repeating cycles, scoring, dorm capacity, staffing changes and
+exhaustion. The full searches are lazy and skipped whenever `CI` is set, even if
+the opt-in flag is inherited.
+
 Browser regressions verify that recommendation makes no optimizer API/Actions request,
 repeated input creates no second Worker, and a stalled Worker is terminated at the limit.
 
