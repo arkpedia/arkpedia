@@ -261,11 +261,22 @@ export default function TrendChart({ points, x, y, noun, selected, fittingBuilds
     });
     const isSelectedGroup = (mark: typeof visible[number]) =>
       mark.members.length > 1 && mark.point.id === selected;
-    const requiredPositions = new Set(visible.filter(mark => mark.pinned || isSelectedGroup(mark)).map(mark => mark.name));
+    const requiredPositions = new Set(visible.filter(mark => mark.pinned || mark.point.id === selected).map(mark => mark.name));
     // Reserve room for counts before ordinary labels, starting with the selected and largest groups.
     const layout = [...visible].sort((a, b) => Number(isSelectedGroup(b)) - Number(isSelectedGroup(a))
       || b.members.length - a.members.length);
-    const labels = placePortraits(layout, dimensions.width, dimensions.height, 0, portraitSize, requiredPositions);
+    // A dense overview uses dots for individual records. Keep groups and the
+    // most prominent outliers identifiable, then reveal portraits as we zoom.
+    const dense = visible.length > 55 && view.span >= 0.65;
+    const priority = layout.filter(mark => mark.members.length > 1 || requiredPositions.has(mark.name));
+    const candidates = !dense ? layout : [
+      ...priority,
+      ...layout.filter(mark => mark.members.length === 1 && !requiredPositions.has(mark.name))
+        .sort((a, b) => b.y - a.y),
+    ];
+    // Never discard a group before placement. Its count also needs room to be pressed.
+    const labels = placePortraits(candidates, dimensions.width, dimensions.height, 0, portraitSize, requiredPositions,
+      dense ? priority.length + (dimensions.width < 440 ? 12 : 18) : undefined);
     return {
       visible, labels,
       xTicks: ticks(horizontal, xMax, x, dimensions.width < 440 ? 3 : 5, scales.x)

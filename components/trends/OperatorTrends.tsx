@@ -36,7 +36,7 @@ import { useSiteServer } from '@/lib/time/siteServer';
 import { DAY_MS, serverCalendarTime } from '@/lib/time/servers.mjs';
 import TrendChart from './TrendChart';
 import {
-  ChartFrame, ControlGroup, ExcludedList, focusChart, options, Pick, PointsTable, readExcluded, useChartFullscreen, useDismissSelection,
+  ChartFrame, ControlGroup, ExcludedList, focusChart, options, Pick, PlotHighlights, PointsTable, readExcluded, useChartFullscreen, useDismissSelection,
   useLingering, writeExcluded,
 } from './TrendParts';
 import { TRENDS_TEXT } from './strings';
@@ -444,22 +444,34 @@ export default function OperatorTrends({ operators, reviewed, now }: {
         <Pick label={t('pick.x')} options={axes} value={x} change={x => update({ x })} />
         <Pick label={t('pick.y')} options={axes} value={y} change={y => update({ y })} />
       </ControlGroup>
-      <ControlGroup label={t('group.filters')}>
-        <Pick label={t('operators.class')} options={classes} value={className} change={value => update({ class: value, branch: '' })} />
-        <Pick label={t('operators.branch')} options={branches} value={branch} change={branch => update({ branch })} />
-        <Pick label={t('operators.rarity')} options={rarities} value={rarity} change={rarity => update({ rarity })} />
-        <Pick label={t('operators.damage')} options={damageTypes} value={damage} change={damage => update({ damage })} />
-      </ControlGroup>
-      {(hasModules && !accountBuilds || hasSkillStats) && <ControlGroup label={t('group.builds')} wide>
-        {hasModules && !accountBuilds && <Pick label={t('operators.modules')} options={modules} value={defaultModule} change={module => update({ module })} />}
-        {hasSkillStats && <Pick label={t('operators.skills')} options={skillModes} value={skillMode === 'none' ? '' : skillMode} change={skills => update({ skills })} />}
-      </ControlGroup>}
+      <div className={css.pinSearch}>
+        <BuildSearch operators label={t('operators.find')} placeholder={t('operators.findPlaceholder')} choices={searchChoices} pick={selectFromList} />
+      </div>
+      <details className={css.filters}>
+        <summary>
+          {t('group.settings')}
+          <span>{[className, branch && branchName(branch), rarity && `${rarity}★`,
+            damage && t(`operators.damage.${damage}`),
+            hasModules && !accountBuilds && t('group.max'),
+            hasModules && !accountBuilds && modules.find(option => option.value === defaultModule)?.label,
+            hasSkillStats && skillModes.find(option => option.value === (skillMode === 'none' ? '' : skillMode))?.label].filter(Boolean).join(' · ')}</span>
+        </summary>
+        <div className={css.settings}>
+          <ControlGroup label={t('group.filters')}>
+            <Pick label={t('operators.class')} options={classes} value={className} change={value => update({ class: value, branch: '' })} />
+            <Pick label={t('operators.branch')} options={branches} value={branch} change={branch => update({ branch })} />
+            <Pick label={t('operators.rarity')} options={rarities} value={rarity} change={rarity => update({ rarity })} />
+            <Pick label={t('operators.damage')} options={damageTypes} value={damage} change={damage => update({ damage })} />
+          </ControlGroup>
+          {(hasModules && !accountBuilds || hasSkillStats) && <ControlGroup label={t('group.builds')}>
+            {hasModules && !accountBuilds && <Pick label={t('operators.modules')} options={modules} value={defaultModule} change={module => update({ module })} />}
+            {hasSkillStats && <Pick label={t('operators.skills')} options={skillModes} value={skillMode === 'none' ? '' : skillMode} change={skills => update({ skills })} />}
+          </ControlGroup>}
+        </div>
+      </details>
     </div>
     <section className={css.pinSection} aria-label={t(`pins.section.${noun}`)} data-trends-selection>
       <div className={css.pinToolbar}>
-        <div className={css.pinSearch}>
-          <BuildSearch operators label={t('operators.find')} placeholder={t('operators.findPlaceholder')} choices={searchChoices} pick={selectFromList} />
-        </div>
         <button type="button" className="ghost btn-sm" aria-expanded={pinsOpen} aria-controls="trends-pins"
           onClick={() => setPinsOpen(open => !open)}>{pins.size > 0 ? t('operators.pinCount', { count: pins.size }) : t('operators.pin')}</button>
         {pins.size > 0 && <label className="check">
@@ -469,7 +481,6 @@ export default function OperatorTrends({ operators, reviewed, now }: {
         {hasAccountBuilds ? <SegmentedControl label={t('operators.source')}
           options={[{ value: 'max', label: t('operators.source.max') }, { value: 'account', label: t('operators.source.account') }]}
           value={accountBuilds ? 'account' : 'max'} onChange={value => setAccountMode(value === 'account')} /> : <>
-          <span className="hint">{t('operators.source.max')}</span>
           <Link prefetch={false} className="ghost btn-sm" href="/account">{t('operators.importAccount')}</Link>
         </>}
       </div>
@@ -517,7 +528,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
           setRankingError(false); setRankingAttempt(value => value + 1);
         }}>{t('operators.error.retryCommunity')}</button></>}
       </p>}
-      <ChartFrame state={screen} label={t('operators.fullscreen')}>
+      <ChartFrame state={screen} selected={selected?.name} label={t('operators.fullscreen')}>
           {points.length ? <TrendChart resetKey={[x, y, className, branch, rarity, damage, skillMode, accountMode, onlyPinned ? query.pins : '', query.hide].join(':')}
             points={plotted} x={xAxis} y={yAxis} noun={noun} pinned={pinnedNames} selected={plottedSelection}
             fittingBuilds={hasModules && calculatorLoading}
@@ -527,6 +538,8 @@ export default function OperatorTrends({ operators, reviewed, now }: {
               <p className={css.empty}>{t(calculatorLoading || communityLoading ? 'chart.loading' : 'operators.empty')}</p>
             </div>}
           <span className="visually-hidden" role="status">{selected && !card.leaving && t('card.selected.operator', { name: selected.name })}</span>
+          {!fullscreen && !selected && plotted.length > 0 && <PlotHighlights points={plotted} pins={pinnedNames} x={xAxis} y={yAxis}
+            noun={noun} select={selectFromList} />}
           {selected && <aside ref={detailRef} data-trends-selection data-trends-card data-leaving={card.leaving || undefined}
             className={`panel ${css.detail}`} aria-label={t('card.label.operator')}
             onKeyDown={event => {

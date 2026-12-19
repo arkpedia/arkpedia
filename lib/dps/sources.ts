@@ -17,6 +17,7 @@ export interface SourceInputs {
   inRange: boolean;
   traitActive: boolean;
   penetrationStacks: number;
+  rangedLord?: boolean;
 }
 export const elements: Record<string, string> = Object.fromEntries(
   Object.entries({
@@ -44,11 +45,13 @@ export function sourceAction({
   inRange,
   traitActive,
   penetrationStacks,
+  rangedLord,
 }: SourceInputs): {
   parts: Record<DamageType, number>;
   injury: number;
   cadence: number | null;
   strikes: number;
+  volley?: { beforeDefense: number; def: number };
   unit: DamageUnit;
   name: ModelText;
   note: ModelText[];
@@ -64,6 +67,7 @@ export function sourceAction({
   let unit: DamageUnit = 'attack';
   let injuryAmp = 1;
   let strikes = 1;
+  let volley: { beforeDefense: number; def: number } | undefined;
   const amount = (type: DamageType, scale: number) => mitigate(atk * scale, type, t);
   const hit = (type: DamageType, scale = 1, count = 1) => {
     parts[type] += amount(type, scale) * count;
@@ -119,7 +123,8 @@ export function sourceAction({
       const scale = (s['attack@atk_scale'] ?? s.atk_scale ?? 1) * (traitActive ? (m.atk_scale ?? 1) : 1);
       const ignore = (a.def_penetrate_fixed ?? 0) * Math.min(penetrationStacks, a.max_stack_cnt ?? 0);
       strikes = shots;
-      parts.Physical = shots * mitigate(atk * scale, 'Physical', { ...t, def: Math.max(0, t.def - ignore) });
+      volley = { beforeDefense: atk * scale, def: Math.max(0, t.def - ignore) };
+      parts.Physical = shots * mitigate(volley.beforeDefense, 'Physical', { ...t, def: volley.def });
       if (slot) {
         name = say('source.volley', { shots });
         unit = 'volley';
@@ -139,7 +144,7 @@ export function sourceAction({
       hit('Physical', s.atk_scale ?? 1);
       rawInjury = atk * (s.ep_damage_ratio && slot === 1 ? s.ep_damage_ratio : s['attack@ep_damage_ratio']);
       injuryAmp *= m.ep_damage_scale ?? 1;
-      note = [say('note.caledo')];
+      note = [slot === 2 ? say('extra.caleido', { ratio: Math.round(s.ep_damage_ratio * 100) }) : say('note.caledo')];
       break;
     case 'graceb':
       if (slot === 2) {
@@ -241,8 +246,9 @@ export function sourceAction({
     case 'logos': {
       const debuffed = { ...t, res: Math.max(0, t.res + (b.magic_resistance ?? 0)) };
       parts.Arts = mitigate(atk + (b.atk_addition ?? 0), 'Arts', debuffed);
-      rawInjury = parts.Arts * (m.ep_damage_ratio ?? 0);
       note = [say('note.logos')];
+      lexicalEvolution(parts, atk, a, b, debuffed, note);
+      rawInjury = parts.Arts * (m.ep_damage_ratio ?? 0);
       break;
     }
     case 'ebnhlz':
@@ -340,9 +346,9 @@ export function sourceAction({
       note = [say('note.thumpy')];
       break;
     case 'thorns': {
-      hit('Physical');
+      hit('Physical', rangedLord ? .8 : 1);
       rawInjury = parts.Physical * (m.ep_damage_ratio ?? 0);
-      note = [say('note.thorns')];
+      note = [say(rangedLord ? 'note.archive.lord' : 'note.thorns')];
       break;
     }
     case 'vvana': {
@@ -435,8 +441,23 @@ export function sourceAction({
         injury: locked ? 0 : rawInjury * injuryAmp * Math.max(0.05, 1 - t.injuryRes / 100),
         cadence,
         strikes,
+        ...(volley && { volley }),
         unit,
         name,
         note,
       };
+}
+
+// CCR-Y repeats the bonus shot even on one surviving target. For a group
+// of identical enemies the expected share per target is unchanged.
+// See https://prts.wiki/w/逻各斯 (语汇演化).
+export function lexicalEvolution(parts: Pick<Record<DamageType, number>, 'Arts' | 'Elemental'>,
+  atk: number, a: Values, b: Values, target: Target, notes: ModelText[]) {
+  if (!a.prob) return;
+  const rolls = a.emit_count ?? 1;
+  const bonus = a.prob * rolls;
+  parts.Arts += bonus * mitigate(atk * a.atk_scale + (b.atk_addition ?? 0), 'Arts', target);
+  if (target.burst === 'Necrosis' && a.element_atk_scale)
+    parts.Elemental += bonus * mitigate(atk * a.element_atk_scale, 'Elemental', target);
+  notes.push(say('average.logos', { chance: Math.round(a.prob * 100), rolls }));
 }

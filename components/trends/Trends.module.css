@@ -1,13 +1,54 @@
 /* Controls come in named groups: what is plotted, who is plotted, and how builds and skills are read. */
 .groups {
   display: grid;
-  grid-template-columns: minmax(0, 2.4fr) minmax(0, 4fr);
-  gap: 14px 24px;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 320px) minmax(0, 1fr);
+  align-items: end;
+  gap: 10px 16px;
   margin-block-end: var(--heading-gap);
 }
 
-.groups[data-view='enemies'] {
-  grid-template-columns: minmax(0, 2.4fr) minmax(0, 5fr);
+.groups > .group > legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.highlights {
+  display: none;
+}
+
+.filters summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-bright);
+}
+
+.filters summary span {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-dim);
+}
+
+.groups:has(.filters[open]) {
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 1fr);
+}
+
+.filters[open] {
+  grid-column: 1 / -1;
+}
+
+.settings {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 12px;
+  margin-block-start: 12px;
+}
+
+.settings .group:only-child {
+  grid-column: 1 / -1;
 }
 
 .group {
@@ -32,15 +73,6 @@
   grid-auto-columns: minmax(0, 1fr);
   gap: 12px;
   align-items: end;
-}
-
-.group[data-wide] {
-  grid-column: 1 / -1;
-}
-
-.group[data-wide] .groupFields {
-  grid-auto-columns: minmax(150px, max-content);
-  justify-content: start;
 }
 
 .views {
@@ -224,7 +256,7 @@
 
 @media (max-width: 540px) {
   .chartToolbar p {
-    flex-basis: 100%;
+    display: none;
   }
 }
 
@@ -368,6 +400,7 @@
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--point-color);
+  opacity: .78;
 }
 
 .marker[data-portrait='true'] {
@@ -398,7 +431,8 @@
   outline-offset: 1px;
 }
 
-.marker[data-group='true']:not([data-pinned='true']) {
+/* A visible count must stay clickable above nearby unlabelled group dots. */
+.marker[data-group='true'][data-show-label='true']:not([data-pinned='true']) {
   z-index: 2;
 }
 
@@ -637,8 +671,10 @@
 }
 
 .values dd {
-  margin: 0;
-  color: var(--text);
+  margin: 3px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-bright);
   overflow-wrap: anywhere;
 }
 
@@ -774,28 +810,57 @@
 
 @media (max-width: 820px) {
   .groups,
-  .groups[data-view='enemies'] {
+  .groups:has(.filters[open]),
+  .settings {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .groupFields,
-  .group[data-wide] .groupFields {
+  .groupFields {
     grid-auto-flow: row;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     justify-content: stretch;
   }
 
+  .pinSearch {
+    width: 100%;
+  }
+
+  .comparison:not([data-fullscreen-mode]) {
+    scroll-margin-block: 56px max(calc(68px + env(safe-area-inset-bottom, 0px)), calc(var(--music-bar-height, 0px) + 8px));
+  }
+
   .detail {
+    position: relative;
+    inset: auto;
+    inline-size: 100%;
+    max-block-size: min(38dvh, 240px);
+    margin-block-start: 8px;
+    border: 0;
+    border-top: 1px solid var(--line);
+    box-shadow: none;
+    padding-inline: 0;
+  }
+
+  .comparison[data-fullscreen-mode] .detail {
     position: fixed;
     inset-block: auto calc(8px + env(safe-area-inset-bottom, 0px));
     inset-inline: var(--detail-inset);
     inline-size: auto;
-    max-block-size: min(38dvh, 240px);
     z-index: 90;
   }
 
-  :global(body:has([data-music-widget])) .comparison:not([data-fullscreen-mode]) .detail {
-    inset-block-end: max(calc(68px + env(safe-area-inset-bottom, 0px)), calc(var(--music-bar-height, 0px) + 8px));
+  .detail .buildLabel {
+    margin-block: 0;
+    font-size: 12px;
+  }
+
+  .values {
+    margin-block: 4px;
+  }
+
+  .skillPicker {
+    border: 0;
+    padding-block-start: 2px;
   }
 
   .comparison:has(.pointChooser) .detail {
@@ -807,4 +872,62 @@
     padding-inline-end: 15px;
   }
 
+}
+
+@media (min-width: 1100px) {
+  .comparison:not([data-fullscreen-mode]) {
+    padding-inline-end: 330px;
+  }
+
+  .comparison:not([data-fullscreen-mode]) :is(.detail, .highlights),
+  .comparison:not([data-fullscreen-mode]):has(.marker[data-details-side="start"]) .detail {
+    position: absolute;
+    inset: 12px 0 0 auto;
+    display: block;
+    width: 310px;
+    max-block-size: none;
+    overflow-y: auto;
+    border: 0;
+    border-inline-start: 1px solid var(--line);
+    border-radius: 0;
+    box-shadow: none;
+    padding-inline: var(--card-inset) 0;
+  }
+
+  .highlights h2 {
+    margin: 0 0 10px;
+  }
+
+  .highlights button {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 10px;
+    inline-size: 100%;
+    padding-block: 10px;
+    color: var(--text-bright);
+    border-block-end: 1px solid var(--line-soft);
+    text-align: start;
+  }
+
+  .highlights button:hover {
+    color: var(--teal);
+  }
+
+  .highlights span {
+    grid-column: 2;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+  }
+
+  .highlights small {
+    display: block;
+    margin-block-start: 3px;
+    color: var(--text-dim);
+    font-weight: 400;
+  }
+
+  .highlights strong {
+    font: 600 13px var(--font-mono);
+  }
 }

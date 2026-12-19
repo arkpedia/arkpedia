@@ -19,7 +19,7 @@ import {
 import type { PlotAxis, PlotPoint } from '@/lib/trends/plot';
 import TrendChart from './TrendChart';
 import {
-  ChartFrame, ControlGroup, ExcludedList, focusChart, options, Pick, PointsTable, readExcluded, useChartFullscreen, useDismissSelection,
+  ChartFrame, ControlGroup, ExcludedList, focusChart, options, Pick, PlotHighlights, PointsTable, readExcluded, useChartFullscreen, useDismissSelection,
   useLingering, writeExcluded,
 } from './TrendParts';
 import { TRENDS_TEXT } from './strings';
@@ -164,19 +164,27 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
         <Pick label={t('pick.x')} options={axes} value={x} change={ex => update({ ex })} />
         <Pick label={t('pick.y')} options={axes} value={y} change={ey => update({ ey })} />
       </ControlGroup>
-      <ControlGroup label={t('group.filters')}>
-      <Pick label={t('enemies.rank')} options={ranks} value={rank} change={rank => update({ rank })} />
-      <Pick label={t('enemies.type')} options={types} value={valid(types, type)} change={type => update({ type })} />
-      <Pick label={t('enemies.movement')} options={movements} value={movement} change={movement => update({ movement })} />
-      <Pick label={t('enemies.range')} options={positions} value={position} change={position => update({ position })} />
-      <Pick label={t('enemies.attack')} options={attacks} value={valid(attacks, attack)} change={attack => update({ attack })} />
-      </ControlGroup>
+      <div className={css.pinSearch}>
+        <BuildSearch label={t('enemies.find')} placeholder={t('enemies.findPlaceholder')} choices={searchChoices} pick={selectFromList} />
+      </div>
+      <details className={css.filters}>
+        <summary>
+          {t('group.filters')}
+          <span>{[rank, type, movement, position, attack].filter(Boolean).join(' · ')}</span>
+        </summary>
+        <div className={css.settings}>
+          <ControlGroup label={t('group.filters')}>
+          <Pick label={t('enemies.rank')} options={ranks} value={rank} change={rank => update({ rank })} />
+          <Pick label={t('enemies.type')} options={types} value={valid(types, type)} change={type => update({ type })} />
+          <Pick label={t('enemies.movement')} options={movements} value={movement} change={movement => update({ movement })} />
+          <Pick label={t('enemies.range')} options={positions} value={position} change={position => update({ position })} />
+          <Pick label={t('enemies.attack')} options={attacks} value={valid(attacks, attack)} change={attack => update({ attack })} />
+          </ControlGroup>
+        </div>
+      </details>
     </div>
     <section className={css.pinSection} aria-label={t(`pins.section.${noun}`)} data-trends-selection>
       <div className={css.pinToolbar}>
-        <div className={css.pinSearch}>
-          <BuildSearch label={t('enemies.find')} placeholder={t('enemies.findPlaceholder')} choices={searchChoices} pick={selectFromList} />
-        </div>
         <SegmentedControl label={t('enemies.scale')} options={scales.map(value => ({ value, label: t(`enemies.scale.${value}`) }))}
           value={log ? 'log' : 'linear'} onChange={escale => update({ escale })} />
         {pins.size > 0 && <button type="button" className="ghost btn-sm" aria-expanded={pinsOpen} aria-controls="trends-enemy-pins"
@@ -218,7 +226,7 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
       {failed && <p className="hint" role="status">{t('enemies.failed')} <button type="button" className="ghost btn-sm" onClick={() => {
         setFailed(false); setAttempt(value => value + 1);
       }}>{t('enemies.retry')}</button></p>}
-      <ChartFrame state={screen} label={t('enemies.fullscreen')}>
+      <ChartFrame state={screen} selected={selected?.slug} label={t('enemies.fullscreen')}>
         {points.length ? <TrendChart resetKey={[x, y, log, rank, type, movement, position, attack, onlyPinned ? query.epins : '', query.ehide].join(':')}
           points={plotted} x={xAxis} y={yAxis} noun={noun} pinned={pins} selected={plottedSelection}
           onSelect={selectEnemy} onClear={clearEnemy} fullscreen={!!fullscreen} fullscreenControl={fullscreenControl} />
@@ -227,6 +235,8 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
             <p className={css.empty}>{t(!all && !failed ? 'chart.loading' : 'enemies.empty')}</p>
           </div>}
         <span className="visually-hidden" role="status">{selected && !card.leaving && t('card.selected.enemy', { name: enemyNames.enemy(selected.slug) ?? selected.name })}</span>
+        {!fullscreen && !selected && plotted.length > 0 && <PlotHighlights points={plotted} pins={pins} x={xAxis} y={yAxis}
+            noun={noun} select={selectFromList} />}
         {selected && <aside ref={detailRef} data-trends-selection data-trends-card data-leaving={card.leaving || undefined} className={`panel ${css.detail}`} aria-label={t('card.label.enemy')}
           onKeyDown={event => {
             if (event.key === 'Escape' && !event.defaultPrevented &&

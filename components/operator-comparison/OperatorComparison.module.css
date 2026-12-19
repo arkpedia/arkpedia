@@ -49,9 +49,15 @@
   position: relative;
 }
 
+.panel :global(.scroll-row-rail:disabled),
+.panel :global(.scroll-row-controls[data-idle]) {
+  display: none;
+}
+
 .table {
-  width: max-content;
-  min-width: 100%;
+  --operator-width: 212px;
+  width: 100%;
+  min-width: calc(var(--stat-column) + var(--columns) * var(--operator-width));
   border-spacing: 0;
   table-layout: fixed;
 }
@@ -64,7 +70,10 @@
 .table td {
   padding: 8px 12px;
   border-block-end: 1px solid var(--line-soft);
-  border-inline-end: 1px solid var(--line-soft);
+}
+
+.column {
+  container-type: inline-size;
 }
 
 .table th {
@@ -72,8 +81,6 @@
 }
 
 .table thead th {
-  min-width: 146px;
-  width: 146px;
   vertical-align: top;
   border-block-end: 1px solid var(--line);
 }
@@ -89,7 +96,7 @@
   border-inline-end: 1px solid var(--line);
   color: var(--text-dim);
   text-align: start;
-  font: 12px var(--font-body);
+  font: 13px var(--font-body);
 }
 
 .table .statHeading {
@@ -114,11 +121,11 @@
 }
 
 .table [data-comparison="better"] {
-  background: color-mix(in srgb, var(--cat-green) 8%, transparent);
+  background: color-mix(in srgb, var(--cat-green) 3%, transparent);
 }
 
 .table [data-comparison="worse"] {
-  background: color-mix(in srgb, var(--cat-red) 8%, transparent);
+  background: color-mix(in srgb, var(--cat-red) 3%, transparent);
 }
 
 .columnActions {
@@ -145,21 +152,28 @@
 }
 
 .operatorHeading {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 5px;
-  padding-block-end: 4px;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding-block-end: 6px;
+  text-align: start;
 }
 
-.operatorHeading a {
+.identity {
+  display: grid;
+  gap: 4px;
+}
+
+.identity a:global(.entity-title) {
+  font-size: 18px;
   overflow-wrap: anywhere;
 }
 
 .portrait {
   display: grid;
-  inline-size: 52px;
+  inline-size: 76px;
+  flex: none;
   aspect-ratio: 1;
   overflow: hidden;
   background: var(--panel-2);
@@ -177,37 +191,103 @@
   gap: 4px;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
   color: var(--text-dim);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
   line-height: 1.25;
 }
 
 .reading {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1px 6px;
-  align-items: baseline;
+  display: grid;
+  grid-template-columns: minmax(38px, 150px) 7ch;
+  gap: 10px;
+  align-items: center;
   justify-content: center;
   color: var(--text);
   font: 13px var(--font-mono);
   font-variant-numeric: tabular-nums;
+  text-align: end;
+  min-height: 24px;
 }
 
-.reading > span {
-  white-space: nowrap;
+.table[data-deltas] .reading {
+  grid-template-columns: minmax(38px, 150px) 7ch minmax(7ch, 14ch);
+}
+
+.track {
+  height: 4px;
+  background: var(--line);
+}
+
+.track > span {
+  display: block;
+  height: 100%;
+  background: var(--text-dim);
+}
+
+.table [data-baseline] .track > span {
+  background: var(--teal);
 }
 
 .readingValue {
   color: var(--text-bright);
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .delta,
 .unavailable {
   color: var(--text-dim);
-  font-size: 11px;
+  font-size: 12px;
+}
+
+.delta small {
+  font: inherit;
+}
+
+@container (max-width: 250px) {
+  .operatorHeading {
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+  }
+
+  .portrait {
+    inline-size: 56px;
+  }
+
+  .identity a:global(.entity-title) {
+    font-size: 15px;
+  }
+
+  .operatorMeta {
+    justify-content: center;
+  }
+
+  .table[data-deltas] .reading {
+    grid-template-columns: minmax(0, 1fr) 6ch 7ch;
+  }
+
+  .delta small {
+    display: block;
+  }
+}
+
+@container (max-width: 164px) {
+  .reading,
+  .table[data-deltas] .reading {
+    grid-template-columns: 1fr;
+    gap: 2px;
+    text-align: center;
+  }
+
+  .track {
+    display: none;
+  }
+
+  .delta small {
+    display: inline;
+  }
 }
 
 /* On the cell's own tint, mixed toward the text to keep 4.5:1. */
@@ -256,9 +336,12 @@
     padding-inline: 8px;
   }
 
-  .table thead th {
-    min-width: 108px;
-    width: 108px;
+  .table {
+    --operator-width: 106px;
+  }
+
+  .delta {
+    font-size: 11px;
   }
 
   .table th[scope="row"] > span {
@@ -276,7 +359,11 @@
     gap: 8px;
   }
 
-  .table [data-baseline="true"] {
-    position: static;
+  .panel {
+    --stat-column: 76px;
+  }
+
+  .table {
+    --operator-width: 102px;
   }
 }

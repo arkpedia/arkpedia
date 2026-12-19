@@ -68,6 +68,10 @@ const nextConfig = {
     if (!isServer) config.plugins.push(new ClientDataGuard(__dirname));
     // Account-import transport is browser-only; its WASM must not enter the Worker.
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({ resourceRegExp: /^libcurl\.js(\/|$)/ }));
+    // Both client-only workspaces import the DPS engine and its versioned skill tables.
+    if (isServer) config.plugins.push(new webpack.IgnorePlugin({
+      resourceRegExp: /^@\/components\/(dps\/CalculatorWorkspace|trends\/OperatorTrends)$/,
+    }));
     // CCB is client-only. Keep its calculator and board out of the Worker bundle.
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({ resourceRegExp: /\/ccb\/BattleplanLoader$/ }));
     // Admin is drawn in the browser only (components/dashboard/CampaignDashboardClient.tsx),

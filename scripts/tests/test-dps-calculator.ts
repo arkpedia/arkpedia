@@ -69,7 +69,9 @@ test('multi-target damage respects rank caps, separate splash packets and single
 
   const ignition = build('amgoat', 2);
   const splash = calculate({ ...ignition, targetCount: 3 }, initialTarget);
-  near(splash.damage, calculate(ignition, initialTarget).damage * 2);
+  near(splash.primaryDamage, 735 * 1.14 * 1.85 * .85 * 2);
+  near(splash.damage, splash.primaryDamage + 2 * 735 * 1.14 * 1.85 * .80);
+  near(calculate(ignition, { ...initialTarget, res: 80 }).damage, 735 * 1.14 * 1.85 * .4 * 2);
   assert.equal(splash.dps, null);
   const volcano = calculate({ ...build('amgoat', 3), targetCount: 9 }, initialTarget);
   assert.equal(volcano.targetCount, 6);
@@ -100,8 +102,8 @@ test('group DPS and an enemy HP bar use the same attacks with different target t
 });
 
 test('unmodeled actions require explicit damage values before entering the comparison', () => {
-  const p = fullProfiles().find(p => p.name === 'Goldenglow')!;
-  const build = { ...buildFromProfile(p, 1), skill: 3 };
+  const p = fullProfiles().find(p => p.name === 'Myrtle')!;
+  const build = { ...buildFromProfile(p, 1), skill: 1 };
   const unknown = calculate(build, initialTarget);
   assert.equal(unknown.available, false);
   assert.equal(unknown.dps, null);
@@ -623,7 +625,7 @@ test('Eyjafjalla S2 has a group heal and one shared Elemental Injury barrier', (
   const { perHeal, perSecond, total, directTargets } = healingForTargets(r.healing!, 4, healingDuration(b));
   assert.deepEqual({ perHeal, perSecond, total, directTargets }, { perHeal: 1876, perSecond: null, total: 1876, directTargets: 4 });
   assert.equal(healingMeasures(b, r.healing!, 4).injuryBarrier, 4221);
-  assert.equal(calculate({ ...b, rank: 1 }, dummy).healing!.cast!.barrier.duration, 10);
+  assert.equal(calculate({ ...b, rank: 1 }, dummy).healing!.cast!.barrier!.duration, 10);
   assert.equal(chartControls([b], dummy).defaultMetric, 'healingPerHeal');
   assert.deepEqual(chartControls([b], dummy).metrics, ['healingPerHeal', 'totalHealing', 'injuryBarrier']);
   assert.equal(chartControls([b, createBuild('haruka', 2)], dummy).defaultMetric, 'healingPerHeal');
@@ -1054,4 +1056,140 @@ test('the model words every source, note and condition in full English', () => {
     for (const text of words) assert.doesNotMatch(text, unworded, `${p.id} S${slot}: ${text}`);
     assert.ok(inEnglish(r.source), `${p.id} S${slot} names its source`);
   }
+});
+
+test('skill damage separates active attacks, conditional finishers, ticks and healing', () => {
+  const roster = fullProfiles();
+  const build = (id: string, skill: number) => ({ ...buildFromProfile(roster.find(p => p.id === id)!, 1), skill });
+  const mlynar = build('mlynar', 3);
+  const slash = calculate(mlynar, initialTarget);
+  assert.equal(slash.coverage, 'partial');
+  near(slash.dps!, (385 * 5 * 1.8 * 1.10 - 400 + 385 * 5 * .12) / 1.2);
+  assert.equal(buildTargetLimit(mlynar).maximum, 5);
+  near(calculate(build('mlynar', 2), initialTarget).dps!, 2 * (385 * 3 * 1.9 * 1.10 - 400) / 1.5);
+  assert.match(inEnglish(slash.note), /before kills/);
+
+  const gnosis = calculate(build('gnosis', 3), initialTarget);
+  near(gnosis.dps!, 535 * 1.5 * 0.95 / 0.7);
+  near(gnosis.effects[0].amount, 535 * 6 * 1.5 * 0.95);
+  assert.match(inEnglish(gnosis.effects[0].condition), /Frozen/);
+  const immune = calculate({ ...build('gnosis', 3), gnosisStatus: 'immune' }, initialTarget);
+  near(immune.dps!, 535 * .8 / .7);
+  assert.equal(immune.effects.length, 0);
+  near(calculate(build('gnosis', 1), initialTarget).damage, 535 * 1.7 * (1.25 * .8 + 1.5 * .95));
+  near(calculate(build('gnosis', 2), initialTarget).damage, 535 * 2 * 1.25 * .8);
+  near(calculate({ ...build('gnosis', 2), gnosisStatus: 'frozen' }, initialTarget).damage, 535 * 2 * 1.5 * .95);
+  const absinthe = calculate(build('absin', 2), initialTarget);
+  near(absinthe.dps!, 703 * 4 * 0.9 * 0.8 / 1.6);
+  assert.equal(absinthe.strikes, 4);
+  assert.match(inEnglish(absinthe.note), /50%/);
+
+  const bassline = calculate(build('baslin', 2), initialTarget);
+  assert.equal(bassline.dps, null);
+  assert.equal(bassline.damage, 0);
+  near(bassline.hps!, 523 * 1.8 / 2.5);
+  const ifrit = calculate(build('ifrit', 3), initialTarget);
+  assert.equal(ifrit.interval, 1);
+  assert.equal(ifrit.hit!.res, 0);
+  assert.equal(slash.hit, undefined);
+  near(slash.components.True, 385 * 5 * .12);
+  near(gnosis.hit!.beforeDefense, 535 * 1.5);
+  near(absinthe.hit!.beforeDefense, 703 * 0.9);
+  assert.equal(bassline.hit, undefined);
+  near(ifrit.dps!, 1050 * 1.4);
+  const volley = calculate(build('angel', 3), initialTarget);
+  assert.equal(volley.coverage, 'reviewed');
+  assert.equal(volley.strikes, 5);
+  near(volley.hit!.beforeDefense, 667.8 * 1.1);
+  near(volley.hit!.def, initialTarget.def);
+  near(volley.dps!, 5 * (667.8 * 1.1 - 400) / 0.8);
+});
+
+test('rank caps, per-target repeats, trait packets and RES ignore use the selected build', () => {
+  const roster = fullProfiles();
+  const build = (id: string, skill: number) => ({ ...buildFromProfile(roster.find(p => p.id === id)!, 1), skill });
+  const bellone = build('demetr', 2);
+  assert.equal(buildTargetLimit({ ...bellone, rank: 3 }).maximum, 2);
+  assert.equal(buildTargetLimit({ ...bellone, rank: 4 }).maximum, 3);
+  const blue = calculate({ ...build('bluep', 2), targetCount: 3 }, initialTarget);
+  near(blue.primaryDamage, (915 - 400) * 2 + 75 * .8);
+  near(blue.damage, (915 - 400) * 4 + 3 * 75 * .8);
+  near(blue.components.Arts, 3 * 75 * .8);
+  const bagpipe = calculate(build('bpipe', 3), initialTarget);
+  near(bagpipe.dps!, 3 * (.75 * (671 * 2.2 - 400) + .25 * (671 * 2.2 * 1.3 - 400)) / 1.7);
+  const flinger = calculate(build('rosmon', 0), initialTarget);
+  near(flinger.damage, (748 * 1.08 - 240) + (748 * 1.08 * 0.5 - 240));
+  assert.equal(flinger.hit, undefined);
+  assert.equal(blue.hit, undefined);
+  const pozemka = calculate(build('bgsnow', 1), { ...initialTarget, def: 1800 });
+  const shot = 946 * 1.6;
+  near(pozemka.damage, 0.6 * shot * 0.05 + 0.4 * (shot * 2.25 - 1800));
+  assert.equal(pozemka.hit, undefined);
+  const tomimi = calculate(build('tomimi', 1), initialTarget);
+  near(tomimi.components.Physical, 635 * 2 - 400);
+  const greyThroat = calculate(build('swllow', 1), initialTarget);
+  assert.equal(greyThroat.strikes, 2);
+  near(greyThroat.attackInterval, 28 / 30);
+  const typhon = build('typhon', 2);
+  near(calculate(typhon, initialTarget).damage, calculate({ ...typhon, targetCount: 2 }, initialTarget).damage);
+  const chain = calculate({ ...build('pudd', 2), targetCount: 4 }, initialTarget);
+  near(chain.damage, chain.primaryDamage * (1 + 0.85 + 0.85 ** 2 + 0.85 ** 3));
+  near(calculate(build('durnar', 2), initialTarget).components.Arts, 648 * 1.87 * 0.8);
+  const abjurer = calculate(build('flwr2', 2), initialTarget);
+  assert.equal(abjurer.dps, null);
+  near(abjurer.healingPerHeal!, abjurer.atk * 0.75);
+  const talulah = calculate(build('oxi', 2), initialTarget);
+  assert.equal(talulah.dps, null);
+  near(talulah.components.Arts, 965 * 3 * 0.8);
+  assert.equal(buildTargetLimit(build('weedy', 3)).assumptionLimit, true);
+  for (const [elite, potential, ignore] of [[1, 1, 12], [1, 5, 14], [2, 1, 20], [2, 5, 22]]) {
+    const surtr = calculate({ ...build('surtr', 2), elite, potential, targetCount: 2 }, { ...initialTarget, res: 60 });
+    near(surtr.primaryDamage, surtr.atk * (0.4 + ignore / 100));
+  }
+  for (const b of [build('therex', 0), build('ray', 0), build('myrtle', 1), build('beagle', 1), build('mlynar', 0)]) {
+    const out = calculate(b, initialTarget);
+    assert.equal(out.coverage, 'unmodeled', b.operator);
+    assert.equal(out.dps, null);
+    assert.equal(out.damage, 0);
+    assert.equal(out.hps, null);
+  }
+});
+
+test('an older roster recompiles every archived rank from its original text', () => {
+  const operators = deploymentAllies();
+  const stale = structuredClone(operators);
+  for (const op of stale) for (const skill of op.skills) if (skill.archive) {
+    delete skill.archive.modelVersion;
+    skill.archive.actions.fill(null);
+    for (const rank of skill.ranks) rank.atk_scale = 99;
+  }
+  const merge = (entries: Profile[]) => mergeCalculatorProfiles({ version: calculatorRosterVersion, operators: entries, enemyIcons: {} }, profiles);
+  const fresh = merge(operators);
+  const upgraded = merge(stale);
+  for (const [index, op] of fresh.entries()) for (const [offset, skill] of op.skills.entries()) {
+    const result = upgraded[index].skills[offset];
+    const label = op.name + ' S' + skill.slot;
+    assert.deepEqual(result.archive, skill.archive, label);
+    assert.deepEqual(result.ranks, skill.ranks, label);
+  }
+});
+
+test('self buffs and critical strikes respect potential, promotion and the per-hit floor', () => {
+  const roster = fullProfiles();
+  const build = (id: string, skill: number) => ({ ...buildFromProfile(roster.find(p => p.id === id)!, 1), skill });
+  const kroos = build('kroos', 1);
+  for (const [level, potential, probability, multiplier] of [[54, 1, .1, 1.5], [55, 1, .2, 1.5], [55, 5, .2, 1.6]]) {
+    const enemy = { ...initialTarget, def: 700 };
+    const hit = calculate({ ...kroos, level, potential }, enemy);
+    const raw = hit.base * 1.4;
+    near(hit.damage, 2 * (raw * .05 * (1 - probability) + (raw * multiplier - 700) * probability));
+    assert.equal(hit.dps, null);
+  }
+  const ash = build('svrash', 3);
+  near(calculate(ash, initialTarget).dps!, (763 * 3.1 - 400) / 1.3);
+  const ashP5 = calculate({ ...ash, potential: 5 }, initialTarget);
+  near(ashP5.dps!, (ashP5.base * 3.12 - 400) / 1.3);
+  near(calculate(build('amgoat', 3), initialTarget).dps!, 735 * 2.44 * .8 / .5);
+  const finisher = calculate({ ...build('gnosis', 3), potential: 5 }, { ...initialTarget, res: 80 });
+  near(finisher.effects[0].amount, finisher.base * 6 * 1.54 * .35);
 });

@@ -1,24 +1,55 @@
+import type { ModelText } from './strings';
+
 export interface Cast { start: number; end: number }
-export interface Cycle { cost: number; initial: number; limit?: number }
+export interface Cycle {
+  cost: number;
+  initial: number;
+  limit?: number;
+  /** Auto Recovery per second while unlocked. */
+  rate?: number;
+  /** Bonus SP at fixed deployment-relative intervals, discarded during lockout. */
+  pulse?: { period: number; amount: number };
+  refund?: number;
+}
 export type DamageRecovery = Cycle & {
   kind: 'time' | 'attack' | 'hit';
   automatic: boolean;
   nextAttack?: boolean;
+  attackBonus?: number;
+  notes?: ModelText[];
 };
 
 export const framesPerSecond = 30;
 export const frame = (time: number) => Math.round(time * framesPerSecond);
 
-// The clock uses 1 SP/s outside the active window. The caller chooses whether
-// the first cast can be delayed and whether a later cast becomes permanent.
+// First eligible frame at which continuous SP and scheduled pulses cover the
+// remaining cost. The deployment frame itself never earns a pulse.
+function readyFrame(cycle: Cycle, start: number, credit: number) {
+  const missing = cycle.cost - credit;
+  if (missing <= 0) return start;
+  const rate = cycle.rate ?? 1;
+  const span = (sp: number) => rate > 0 ? Math.ceil(sp * framesPerSecond / rate - 1e-8) : Infinity;
+  let ready = start + span(missing);
+  if (cycle.pulse && cycle.pulse.amount > 0) {
+    const step = Math.max(1, frame(cycle.pulse.period));
+    let remaining = missing;
+    for (let at = (Math.floor(start / step) + 1) * step; at < ready; at += step) {
+      remaining -= cycle.pulse.amount;
+      ready = remaining <= 0 ? at : Math.max(at, start + span(remaining));
+    }
+  }
+  return ready;
+}
+
+// The caller controls the first activation and whether a later cast becomes permanent.
 export function planCasts(start: number, duration: number | null, end: number, cycle?: Cycle, permanentAfterFirst = false) {
   const casts: Cast[] = [];
-  let ready = frame(cycle ? Math.max(start, cycle.cost - cycle.initial, 0) : start);
-  while (ready <= end && casts.length < (cycle?.limit ?? Infinity)) {
+  let ready = cycle ? Math.max(frame(start), readyFrame(cycle, 0, cycle.initial)) : frame(start);
+  while (Number.isFinite(ready) && ready <= end && casts.length < (cycle?.limit ?? Infinity)) {
     const stop = duration === null || permanentAfterFirst && casts.length > 0 ? Infinity : ready + frame(duration);
     casts.push({ start: ready, end: stop });
     if (!cycle || stop === Infinity) break;
-    ready = stop + Math.max(1, frame(cycle.cost));
+    ready = Math.max(stop + 1, readyFrame(cycle, stop, casts.length === 1 ? cycle.refund ?? 0 : 0));
   }
   return casts;
 }
@@ -33,6 +64,8 @@ export function eventCastClock(
   const chargePeriod = recovery.kind === 'attack' ? attackPeriod : hitInterval > 0 ? Math.max(1, frame(hitInterval)) : 0;
   const firstCast = recovery.automatic ? 0 : frame(earliest);
   let sp = Math.min(recovery.initial, recovery.cost);
+  let ready = readyFrame(recovery, 0, recovery.initial);
+  let credited = recovery.initial;
   let cursor = 0;
   let activeUntil = 0;
   const onCadence = (at: number, period: number) =>
@@ -41,19 +74,40 @@ export function eventCastClock(
   function next(time: number) {
     if (casts.length >= (recovery.limit ?? Infinity)) return Infinity;
     const at = Math.max(Math.ceil(time * framesPerSecond - 1e-8), cursor, activeUntil);
-    if (sp < recovery.cost) return onCadence(at, chargePeriod) / framesPerSecond;
+    // Time recovery keeps charging during invulnerability. An empowered
+    // normal must wait for the first eligible attack after it is ready.
+    if (recovery.kind === 'time') {
+      const release = recovery.nextAttack ? onCadence(Math.max(at, ready, firstCast), attackPeriod) : Math.max(at, ready, firstCast);
+      const earn = recovery.attackBonus && at < ready ? onCadence(at, attackPeriod) : Infinity;
+      return Math.min(release, earn) / framesPerSecond;
+    }
+    if (sp < recovery.cost) {
+      const pulse = recovery.pulse ? onCadence(at, frame(recovery.pulse.period)) : Infinity;
+      return Math.min(pulse, onCadence(at, chargePeriod)) / framesPerSecond;
+    }
     return (recovery.nextAttack ? onCadence(Math.max(at, firstCast), attackPeriod) : Math.max(at, firstCast))
       / framesPerSecond;
   }
 
   function advance(time: number) {
     const tick = frame(time);
-    const charged = sp >= recovery.cost;
-    if (!charged) sp++;
     cursor = tick + 1;
+    if (recovery.kind === 'time' && tick < ready) {
+      // A normal strike can finish charging, but it cannot also be replaced.
+      credited += recovery.attackBonus ?? 0;
+      ready = Math.max(tick, readyFrame(recovery, activeUntil, credited));
+      if (recovery.nextAttack || ready > tick) return;
+    }
+    const charged = recovery.kind === 'time' || sp >= recovery.cost;
+    if (!charged) {
+      if (chargePeriod && tick % chargePeriod === 0) sp++;
+      if (recovery.pulse && tick % frame(recovery.pulse.period) === 0) sp += recovery.pulse.amount;
+    }
     // A charged strike replaces the next attack, never the attack that charged it.
-    if (sp < recovery.cost || tick < firstCast || (recovery.nextAttack && !charged)) return;
+    if ((!charged && (sp < recovery.cost || recovery.nextAttack)) || tick < firstCast) return;
     activeUntil = tick + frame(duration);
+    credited = casts.length ? 0 : recovery.refund ?? 0;
+    ready = readyFrame(recovery, activeUntil, credited);
     casts.push({ start: time, end: activeUntil / framesPerSecond });
     sp = 0;
   }

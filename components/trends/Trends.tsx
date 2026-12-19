@@ -1,13 +1,58 @@
+import dynamic from 'next/dynamic';
+import { createContext, useContext } from 'react';
+import { OPERATOR_TEXT } from '@/components/operators/strings';
+import { operatorRelease } from '@/lib/operators/operatorAvailability';
+import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
+import { effectiveRosterStat } from '@/lib/operators/rosterSort';
+import { dateFormat } from '@/lib/i18n/dateFormat';
+import { SERVER_TIME } from '@/lib/time/servers.mjs';
+import TrendChart from './TrendChart';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import type { Profile } from '@/lib/dps/calculator';
 import type { EnemyContent } from '@/lib/enemies/enemyTypes';
 import { useQueryRecord } from '@/lib/hooks/useQueryState';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import type { TrendsOperator } from '@/lib/trends/metrics';
 import EnemyTrends from './EnemyTrends';
-import OperatorTrends from './OperatorTrends';
 import { TRENDS_TEXT } from './strings';
 import css from './Trends.module.css';
+
+// Keep a real default plot in the HTML even if the calculator code never loads.
+// The catalogue provides unmodified HP and release dates before builds arrive.
+const Roster = createContext<{ operators: TrendsOperator[]; now: number }>({ operators: [], now: 0 });
+
+function OperatorLoading({ error, retry }: { error?: Error | null; retry?: () => void }) {
+  const t = useSiteText(TRENDS_TEXT);
+  const labels = useSiteText(OPERATOR_TEXT);
+  const { operators, now } = useContext(Roster);
+  const dates = dateFormat(useSiteLocale(), { month: 'short', year: 'numeric', timeZone: SERVER_TIME.en.timeZone });
+  const points = operators.flatMap(operator => {
+    const release = operatorRelease(operator);
+    const hp = effectiveRosterStat(operator, 'hp');
+    if (!release || release.estimated || release.at > now || hp === undefined) return [];
+    return [{
+      id: operator.name, name: operator.name, icon: getOperatorIconPath(operator),
+      color: operator.rarity ? `var(--rarity-${operator.rarity})` : 'var(--text-dim)',
+      x: release.dayStart, y: hp,
+    }];
+  });
+  return <>
+    <p role="status">{error
+      ? <button type="button" className="ghost btn-sm" onClick={retry}>{t('operators.error.retryProfiles')}</button>
+      : t('operators.status.loadingProfiles')}</p>
+    {points.length > 0 && <div inert>
+      <TrendChart resetKey="roster" points={points} noun="operator" fittingBuilds
+        x={{ label: labels('sort.releaseDate'), kind: 'date', format: value => dates.format(value) }}
+        y={{ label: labels('sort.hp'), format: value => value.toLocaleString('en-US') }}
+        pinned={new Set()} fullscreen={false} fullscreenControl={null} onSelect={() => {}} onClear={() => {}} />
+    </div>}
+  </>;
+}
+
+// The operator charts use the same browser-only calculations as the DPS workspace.
+const OperatorTrends = dynamic(() => import('@/components/trends/OperatorTrends'), {
+  ssr: false, loading: OperatorLoading,
+});
 
 const views = ['operators', 'enemies'] as const;
 type View = typeof views[number];
@@ -28,7 +73,9 @@ export default function Trends({ operators, reviewed, now, enemyContents }: {
     </div>
     {/* Keyed by view so the panel's entrance plays on each switch (styles/core/motion.css). */}
     <div key={view} data-trends-view {...tabPanelProps('trends-view', view)}>
-      {view === 'operators' ? <OperatorTrends operators={operators} reviewed={reviewed} now={now} />
+      {view === 'operators' ? <Roster.Provider value={{ operators, now }}>
+        <OperatorTrends operators={operators} reviewed={reviewed} now={now} />
+      </Roster.Provider>
         : <EnemyTrends contents={enemyContents} />}
     </div>
   </main>;

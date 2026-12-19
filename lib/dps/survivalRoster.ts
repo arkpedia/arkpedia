@@ -1,3 +1,4 @@
+import { refreshArchiveSkill } from './archivedSkills';
 import type { OperatorStats } from '../operators/operatorStats';
 import type { Profile } from './calculator';
 import type { Cycle, DamageRecovery } from './skillCasts';
@@ -33,7 +34,10 @@ export interface CalculatorRoster {
 const moduleCode = (module: Profile['module'] | undefined) => module?.name.replace(/-Δ$/, '-D');
 
 export function mergeCalculatorProfiles(roster: CalculatorRoster, reviewed: Profile[]) {
-  const combined = new Map(roster.operators.map(profile => [profile.id, profile]));
+  const combined = new Map(roster.operators.map(profile => [profile.id, {
+    ...profile,
+    skills: profile.skills.map(skill => refreshArchiveSkill(profile.id, skill)),
+  }]));
   for (const profile of reviewed) {
     const details = combined.get(profile.id);
     if (!details) {

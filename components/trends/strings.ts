@@ -21,6 +21,12 @@ export const TRENDS_TEXT = defineText('trends', 'Trends', {
   'view.enemies': 'Enemies',
 
   // The control groups above the chart.
+  'group.settings': 'Filters and builds',
+  'group.max': 'Max level · P1 · 100% trust',
+  'rail.highest': 'Highest {axis}',
+  'rail.latest': 'Latest {axis}',
+  'rail.pins.operator': 'Pinned operators',
+  'rail.pins.enemy': 'Pinned enemies',
   'group.axes': 'Axes',
   'group.filters': 'Filters',
   'group.builds': 'Builds and skills',

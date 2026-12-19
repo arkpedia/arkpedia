@@ -1,5 +1,6 @@
 import { calculate, initialTarget, type Build, type DamageType, type Target } from './calculator';
-import { damagePerActivation } from './damageTimeline';
+import { moduleData } from './modules';
+import { damagePerActivation, damageTimeline } from './damageTimeline';
 import { healingMeasures } from './healing';
 
 const hpAxes = [
@@ -22,18 +23,37 @@ const opening = 'None';
 type Result = ReturnType<typeof calculate>;
 const hasInjury = (result: Result) => result.injury > 0 || result.periodic > 0;
 
+// An aura can build injury or expose a conditional effect without dealing
+// direct HP damage. Only standalone recovery and ally hits omit enemy inputs.
+export function usesEnemyTarget(result: Result) {
+  return result.available && (result.damage > 0 || hasInjury(result) || result.effects.length > 0
+    || !!result.summon?.injury || (!result.healing && !result.friendlyFire));
+}
+
+// Weakness chooses a single damage type after comparing both defenses.
+// A neutral target always ties, so the default Arts hit hides DEF.
+const usesWeakness = (b: Build) => b.operator === 'makoto' && b.skill === 3 || b.operator === 'chen3' && b.elite > 0 && b.skill > 0;
+
+// Ceobe's Arts rider vanishes against zero DEF. Probe both inputs even
+// when the neutral result consists of a single damage type.
+const usesDefScaling = (b: Build) => b.operator === 'cerber' && b.elite > 0 && b.skill > 0;
+
 export function targetControls(builds: Build[]) {
   const neutral = { ...initialTarget, ...unmitigated, burst: opening };
   const defenses = new Set<DefenseAxis>();
   const bursts = new Set<string>();
   for (const build of builds) {
+    if (usesWeakness(build)) defenses.add('def');
+    if (usesDefScaling(build)) { defenses.add('def'); defenses.add('res'); }
     const normal = calculate(build, neutral);
     const burst = normal.element ? calculate(build, { ...neutral, burst: normal.element }) : normal;
     const buildup = hasInjury(normal) || (normal.summon?.injury ?? 0) > 0
       || normal.effects.some(effect => effect.type === 'Injury');
     for (const [axis, component] of hpAxes) {
-      if (normal.components[component] > 0 || burst.components[component] > 0) defenses.add(axis);
+      if (normal.components[component] > 0 || burst.components[component] > 0
+        || normal.effects.some(effect => effect.type === component) || burst.effects.some(effect => effect.type === component)) defenses.add(axis);
     }
+    if (build.operator === 'amiya3' && build.skill === 2) defenses.add('res');
     if (buildup) defenses.add('injuryRes');
     if (buildup || normal.effects.some(effect => effect.type === 'Elemental')) defenses.add('elementalRes');
     if (normal.element && (buildup || burst.interval !== normal.interval
@@ -41,7 +61,11 @@ export function targetControls(builds: Build[]) {
       bursts.add(normal.element);
     }
   }
-  return { defenses, bursts: [...bursts], buildup: defenses.has('injuryRes') };
+  const recoveryTier = builds.some(build => {
+    const code = moduleData(build)?.code;
+    return (code === 'UMD-Y' || code === 'CCR-Y') && damageTimeline(build, neutral)?.recovery?.kind === 'time';
+  });
+  return { defenses, bursts: [...bursts], buildup: defenses.has('injuryRes'), recoveryTier };
 }
 
 export function chartControls(builds: Build[], target: Target, preferred?: ChartMetric) {
@@ -67,7 +91,9 @@ export function chartControls(builds: Build[], target: Target, preferred?: Chart
   // Utility skills can have a meaningful zero-damage result at the selected target.
   if (!metrics.length) metrics.push('damage');
   const singleAction = current.some(result => result.damage > 0 && result.interval === null);
-  const defaultMetric = damage
+  const phasedCasts = current.length > 0 && current.every((result, i) =>
+    result.damage > 0 && (result.timing?.mainBasis || result.timing?.count && builds[i].operator === 'iana' && builds[i].skill === 2));
+  const defaultMetric = phasedCasts ? 'totalSkillDamage' : damage
     ? singleAction || !rate ? 'damage' : 'dps'
     : burstTimeline && (injuryRate || !injury) ? 'seconds' : injury ? 'injury'
       : instantHeal ? 'healingPerHeal' : healing ? 'hps' : metrics[0];
@@ -89,6 +115,7 @@ export function chartControls(builds: Build[], target: Target, preferred?: Chart
         ? result.interval ? result.components[component] / result.interval : 0
         : result.components[component]), 0),
     })).filter(row => row.amount > 0).sort((a, b) => b.amount - a.amount).map(row => row.axis);
+    if (builds.some(usesWeakness) && !axes.includes('def')) axes.push('def');
   } else {
     const timing = metric === 'seconds' || metric === 'repeat';
     const scenario = timing ? { ...neutral, burst: opening } : neutral;
@@ -99,6 +126,13 @@ export function chartControls(builds: Build[], target: Target, preferred?: Chart
       const modified = calculate(build, { ...scenario, [axis]: sample[axis] });
       return Math.abs((modified[measure] ?? 0) - (results[index][measure] ?? 0)) > 1e-8;
     }) ? [axis] : [])];
+  }
+  if (['damage', 'damagePerHit', 'dps', 'totalSkillDamage'].includes(metric) &&
+    builds.some((b, i) => (usesDefScaling(b) || usesWeakness(b)) &&
+      (metric !== 'dps' || current[i].interval) &&
+      (metric !== 'totalSkillDamage' || damagePerActivation(b, neutral, current[i]) !== null))) {
+    if (!axes.includes('def')) axes.push('def');
+    if (!axes.includes('res')) axes.push('res');
   }
   return { metrics, defaultMetric, metric, axes, burstTimeline };
 }

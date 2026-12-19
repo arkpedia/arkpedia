@@ -89,7 +89,8 @@ for (const theme of ['dark', 'light']) {
     const cell = (label: string, index: number) => table.getByRole('row')
       .filter({ has: page.getByRole('rowheader', { name: label, exact: true }) }).getByRole('cell').nth(index);
     const differences = page.getByRole('checkbox', { name: 'Show differences from baseline' });
-    await expect(differences).not.toBeChecked();
+    await expect(differences).toBeChecked();
+    await differences.uncheck();
     await expect(cell('HP', 0)).toHaveText('3,906');
     await expect(cell('HP', 0)).toHaveAttribute('data-comparison', 'neutral');
     await expect(cell('HP', 1)).toHaveAttribute('data-comparison', 'worse');
@@ -98,7 +99,8 @@ for (const theme of ['dark', 'light']) {
     await expect(cell('HP', 1)).not.toContainText('-1,346');
     await expect(cell('ATK', 1)).toHaveAttribute('data-comparison', 'better');
     await expect(cell('ATK', 1)).toContainText('Better than baseline.');
-    await expect(cell('Attack interval', 1)).toHaveAttribute('data-comparison', 'better');
+    await expect(cell('Attack interval', 1)).toHaveAttribute('data-comparison', 'worse');
+    await expect(cell('Attack interval', 1)).toContainText('Worse than baseline.');
     await expect(cell('DP cost', 1)).toHaveAttribute('data-comparison', 'worse');
     await expect(cell('DP cost', 4)).toHaveAttribute('data-comparison', 'better');
     await expect(cell('Redeploy time', 1)).toHaveAttribute('data-comparison', 'neutral');
@@ -112,7 +114,7 @@ for (const theme of ['dark', 'light']) {
     await differences.check();
     await expect(cell('HP', 1)).toContainText('-1,346');
     await expect(cell('ATK', 1)).toContainText('+358');
-    await expect(cell('Attack interval', 1)).toContainText('+0.1 s');
+    await expect(cell('Attack interval', 1)).toContainText('+0.1 s slower');
     await expect(cell('DP cost', 1)).toContainText('+8');
     await expect(cell('DP cost', 4)).toContainText('-9');
     await expect(cell('Redeploy time', 4)).toContainText('+130 s');
@@ -168,4 +170,13 @@ test('the empty comparison offers six operators, and a keyboard pick moves on to
   const masks = await page.locator('tbody th [role="img"]').evaluateAll(glyphs => glyphs.map(glyph => (glyph as HTMLElement).style.mask));
   expect(masks).toHaveLength(8);
   for (const mask of masks) expect(mask).toContain('/stat-icons/');
+});
+
+test('shorter intervals are faster and equal intervals stay neutral', async ({ page }) => {
+  await page.goto(path + '?baseline=SilverAsh&compare=M%C5%82ynar|Lappland');
+  const cells = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Attack interval' }) }).getByRole('cell');
+  await expect(cells.nth(1)).toHaveAttribute('data-comparison', 'better');
+  await expect(cells.nth(1)).toContainText('-0.1 s faster');
+  await expect(cells.nth(2)).toHaveAttribute('data-comparison', 'neutral');
+  await expect(cells.nth(2)).toContainText('Equal to baseline.');
 });
