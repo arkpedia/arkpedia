@@ -1,5 +1,6 @@
 import { chooseMusicView, openMusicMenu } from './music-navigation-helpers';
 import { expect, test, type Page } from '@playwright/test';
+import type { NextRouter } from 'next/router';
 import { playAllSongs, stubYouTube, youtube } from './youtube-stub';
 
 const KEY = 'arkpedia.music-playlists.v1';
@@ -109,6 +110,39 @@ test('catalogue failure can retry without replacing the queue or stopping playba
   expect((await youtube(page))!).toMatchObject({ state: 1, videoId: before.videoId, players: 1, calls: before.calls });
 });
 
+test('opening Queue during the Library URL write keeps the search through close and reload', async ({ page }) => {
+  await stubYouTube(page);
+  await page.clock.install();
+  await page.goto('/music?view=library');
+  await expect(catalogueRows(page).first()).toBeVisible();
+  const search = page.getByRole('searchbox', { name: 'Search all songs', exact: true });
+  const term = 'library-only';
+  // Hold the debounce until the phone menu is open. Activate the real link
+  // before React has rendered its new href, regardless of machine speed.
+  await page.clock.pauseAt(new Date(Date.now() + 1000));
+  await search.fill(term);
+  await openMusicMenu(page);
+  const queue = page.getByRole('navigation', { name: 'Music' }).getByRole('link', { name: /^Queue/ });
+  await expect(queue).toBeVisible();
+  await queue.evaluate((link, term) => {
+    const { events } = (window as unknown as { next: { router: NextRouter } }).next.router;
+    const open = (url: string) => {
+      if (new URL(url, location.href).searchParams.get('q') !== term) return;
+      events.off('beforeHistoryChange', open);
+      if (link instanceof HTMLAnchorElement) link.click();
+    };
+    events.on('beforeHistoryChange', open);
+  }, term);
+  await page.clock.resume();
+  const panel = page.getByRole('dialog', { name: 'Playback queue', exact: true });
+  await expect(panel).toBeVisible();
+  await expect(page).toHaveURL(url => url.searchParams.get('panel') === 'queue' && url.searchParams.get('q') === term);
+  await panel.getByRole('link', { name: 'Close queue', exact: true }).click();
+  await expect(page).toHaveURL(url => !url.searchParams.has('panel') && url.searchParams.get('q') === term);
+  await page.reload();
+  await expect(search).toHaveValue(term);
+});
+
 test('switching lists preserves browsing positions and independent searches', async ({ page }) => {
   await stubYouTube(page);
   await page.goto('/music?view=queue');
@@ -133,5 +167,21 @@ test('switching lists preserves browsing positions and independent searches', as
   await page.getByRole('searchbox', { name: 'Search all songs', exact: true }).fill('catalogue-only-query');
   await expect(all).toContainText('No songs match your search.');
   await chooseMusicView(page, /^Queue/);
-  await expect(page.getByRole('searchbox', { name: 'Search the queue', exact: true })).toHaveValue('queue-only-query');
+  const queueSearch = page.getByRole('searchbox', { name: 'Search the queue', exact: true });
+  const librarySearch = page.getByRole('searchbox', { name: 'Search all songs', exact: true });
+  const queuePanel = page.getByRole('dialog', { name: 'Playback queue', exact: true });
+  const openWithSearch = (url: URL) => url.searchParams.get('panel') === 'queue' && url.searchParams.get('q') === 'catalogue-only-query';
+  await expect(queueSearch).toHaveValue('queue-only-query');
+  // The search may reach the address before or after the click. The queue and
+  // Library search must share one history entry in either order.
+  await expect(page).toHaveURL(openWithSearch);
+  await page.goBack();
+  await expect(queuePanel).toHaveCount(0);
+  await expect(librarySearch).toHaveValue('catalogue-only-query');
+  await page.goForward();
+  await expect(page).toHaveURL(openWithSearch);
+  await expect(queueSearch).toHaveValue('queue-only-query');
+  await queuePanel.getByRole('link', { name: 'Close queue', exact: true }).click();
+  await expect(page).toHaveURL(url => !url.searchParams.has('panel') && url.searchParams.get('q') === 'catalogue-only-query');
+  await expect(librarySearch).toHaveValue('catalogue-only-query');
 });
