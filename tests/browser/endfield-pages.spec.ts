@@ -23,7 +23,10 @@ test('the server draws each page in the Endfield edition, under its own address 
     const html = await (await page.request.get(path)).text();
     expect(html, path).toMatch(/<html[^>]*data-edition="endfield"/);
     expect(html, path).toContain(`<link rel="canonical" href="https://www.arkpedia.net${path}"`);
+    expect(html, path).not.toContain('name="robots" content="noindex"');
+    expect(html, path).toMatch(/<link rel="icon" href="[^"]+\/essential-icons\/Arkpedia\.webp"/);
     await page.goto(path);
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', /\/essential-icons\/Arkpedia\.webp$/);
     await expect(page.getByRole('link', { name: 'Arkpedia Endfield home' }).first()).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeAttached();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);

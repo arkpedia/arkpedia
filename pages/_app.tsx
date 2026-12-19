@@ -164,8 +164,11 @@ function SiteApp({ Component, pageProps }: AppProps) {
      left as /essential-icons/..., which 307s to the asset commit of the last deploy.
      App renders the content provider, so it resolves with the page's release directly.
      The result is already absolute, which is what a link preview needs. */
-  const logoPath = edition === 'endfield' ? '/endfield/icon/brand-endfield.webp' : getEssentialIconPath('Arkpedia');
-  const logoUrl = logoPath ? contentUrl(logoPath, pageProps.__contentRelease ?? null) : null;
+  const logoPath = getEssentialIconPath('Arkpedia');
+  const logoUrl = logoPath ? contentUrl(logoPath, pageProps.__contentRelease ?? null) : undefined;
+  // Both editions use the site's favicon. Only the share card can default to the game's emblem.
+  const shareImage = edition === 'endfield'
+    ? contentUrl('/endfield/icon/brand-endfield.webp', pageProps.__contentRelease ?? null) : logoUrl;
   // Images that arrive from here on fade in (lib/ui/imageArrival.ts); an effect, so only
   // once the app has hydrated: what was already loaded, or already drawing, is simply shown.
   useEffect(() => {
@@ -241,10 +244,7 @@ function SiteApp({ Component, pageProps }: AppProps) {
       {logoUrl && (
         <Head>
           <link rel="icon" href={logoUrl} />
-          {/* Absolute, because a preview card is fetched by someone else's server and a
-              relative path means nothing to it. contentUrl gives the full address of the
-              published file, the same one the favicon uses. */}
-          <meta key="og:image" property="og:image" content={logoUrl} />
+          <meta key="og:image" property="og:image" content={shareImage} />
         </Head>
       )}
       {/* First tab stop on every page -- lets keyboard users jump the nav.

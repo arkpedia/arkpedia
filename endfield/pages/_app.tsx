@@ -98,6 +98,8 @@ export default function EndfieldApp({ Component, pageProps }: AppProps) {
 
   return <ContentTablesContext.Provider value={tables}>
     <Head>
+      {/* The legacy host still transfers saved playlists. Search should list the www pages alone. */}
+      <meta key="robots" name="robots" content="noindex" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <meta name="description" key="description" content="Browse Arknights: Endfield news, operators, equipment, maps, story artwork and music on Arkpedia." />
     </Head>

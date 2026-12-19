@@ -22,6 +22,12 @@ reader's lists over to www from that origin's storage ("Music" below), so redire
 subdomain only after the hand-over has shipped and has been live long enough for readers to
 visit.
 
+Search results should lead to `https://www.arkpedia.net/endfield` and its child pages.
+The shared views name those addresses in their canonical and Open Graph tags. Only
+the standalone export adds a site-wide `noindex` to its HTML. Leave it crawlable so
+search engines can read that directive and visitors can still transfer their music.
+Both sites use the Arkpedia favicon.
+
 Phase 0 freed the path. `/endfield/...` on the main site was a redirect of the whole
 `endfield` art folder to the image repository. It now takes only files, meaning paths
 ending in an extension. This applies to the folder redirect and to the per-directory overrides
