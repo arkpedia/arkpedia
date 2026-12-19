@@ -5,7 +5,7 @@ import type { EventExtras } from '@/lib/events/tableRewards';
 import type { DormOperatorChibi } from '@/lib/events/dormTypes';
 import Image, { ContentImg } from '@/components/content/ContentImage';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
-import { PackButton } from './RewardDetails';
+import { PackButton } from './RewardTriggers';
 import HomeCosmeticPreview from '@/components/home/HomeCosmeticPreview';
 import { RewardTile } from './RewardTile';
 import { packDay } from '@/lib/events/packDay';

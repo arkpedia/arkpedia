@@ -1,4 +1,4 @@
-import { RewardClick } from './RewardDetails';
+import { RewardClick } from './RewardTriggers';
 import Image from '@/components/content/ContentImage';
 import { RewardName } from '@/components/content/ItemName';
 
