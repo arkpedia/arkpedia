@@ -138,6 +138,16 @@ export function appendCompletion(plan, partition, report, completion) {
   return merged;
 }
 
+// Desktop browser zoom uses an extension in a persistent Chromium session.
+// Only opt known specs and projects into the smaller headless installation.
+export function chromiumMode(cases) {
+  if (!Array.isArray(cases) || !cases.length) return 'full';
+  const specs = new Set(fs.readdirSync('tests/browser').filter(name => name.endsWith('.spec.ts')));
+  return cases.every(item => specs.has(item?.file) && (
+    item.project === 'mobile' || (item.project === 'desktop' && item.file !== 'tabs-zoom.spec.ts')
+  )) ? 'shell' : 'full';
+}
+
 function current(plan) {
   const git = args => execFileSync('git',args,{encoding:'utf8'}).trim();
   requireValue(git(['rev-parse','HEAD']) === plan.commit && git(['rev-parse','HEAD^{tree}']) === plan.tree, 'Browser source changed');
@@ -167,7 +177,9 @@ function main() {
     const index = Number(indexText),total = Number(totalText),shard = partition.shards.find(s => s.index === index && s.total === total);
     requireValue(shard && shard.cases.length, 'Missing executable shard');
     if (command === 'prepare') {
-      fs.writeFileSync('.cache/browser-shard-tests.txt',shard.cases.map(c => c.line).join('\n')+'\n');return;
+      fs.writeFileSync('.cache/browser-shard-tests.txt',shard.cases.map(c => c.line).join('\n')+'\n');
+      console.log('chromium=' + chromiumMode(shard.cases));
+      return;
     }
     const report = json('.cache/browser-shard-report.json');
     const record = {schema:1,index,total,...Object.fromEntries(['commit','tree','runId','policySha256','planSha256'].map(k => [k,partition[k]])),

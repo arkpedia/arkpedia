@@ -1,25 +1,27 @@
 name: Setup Playwright Chromium
-description: Restore cached Playwright Chromium binary and install Chromium OS dependencies.
+description: Restore and verify the Playwright browsers and install Chromium OS dependencies.
+inputs:
+  mode:
+    description: Use shell for default headless tests. Otherwise install both Chromium and its headless shell.
+    default: full
 runs:
   using: composite
   steps:
     - name: Cache Playwright Chromium
-      id: playwright-cache
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: ~/.cache/ms-playwright
-        key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+        key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ inputs.mode == 'shell' && 'shell' || 'full' }}-${{ hashFiles('node_modules/playwright-core/browsers.json') || hashFiles('package-lock.json') }}
     - name: Install Chromium only
       shell: bash
       env:
-        CACHE_HIT: ${{ steps.playwright-cache.outputs.cache-hit }}
+        ONLY_SHELL: ${{ inputs.mode == 'shell' }}
       run: |
+        # Playwright reuses installed binaries and fills in missing ones even on a cache hit.
         install() {
-          if [ "$CACHE_HIT" = "true" ]; then
-            npx playwright install-deps chromium
-          else
-            npx playwright install --with-deps chromium
-          fi
+          local flags=()
+          if [[ "$ONLY_SHELL" == true ]]; then flags+=(--only-shell); fi
+          npx playwright install --with-deps "${flags[@]}" chromium
         }
         if install; then exit 0; fi
         # Some hosted runners come up with no Ubuntu archive in apt's sources, only

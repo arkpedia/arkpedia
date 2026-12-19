@@ -70,6 +70,8 @@ jobs:
           npx eslint endfield/pages endfield/views endfield/lib endfield/components endfield/*.mjs endfield/*.js
           npm run endfield:build
       - uses: ./.github/actions/setup-playwright-chromium
+        with:
+          mode: shell
       - name: Check desktop and phone readers against the export
         run: |
           node_modules/.bin/wrangler dev --local --config endfield/wrangler.jsonc --ip 127.0.0.1 --port 3398 &

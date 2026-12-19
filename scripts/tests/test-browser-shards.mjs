@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {createHash} from 'node:crypto';
-import {shardPlan,validateShard,mergeShardReports,appendCompletion,executionGroups,longestWorker,SHARD_WORKERS} from '../ci/browser-shards.mjs';
+import {shardPlan,validateShard,mergeShardReports,appendCompletion,executionGroups,longestWorker,SHARD_WORKERS,chromiumMode} from '../ci/browser-shards.mjs';
 import {timingProfile} from '../ci/browser-timings.mjs';
 import {validateSiteManifest,safeArchiveEntry} from '../ci/browser-site.mjs';
 import {listedCases} from '../ci/browser-coverage.mjs';
@@ -42,6 +43,24 @@ test('eight full runners preserve serial files, distribute heavy suites and para
   assert.deepEqual(shardPlan({...p,coverage:{...p.coverage,selected:[...p.coverage.selected].reverse()}}).shards,partition.shards);
   assert.equal(shardPlan(plan('targeted')).shards.length,1);
   assert.throws(()=>shardPlan({...p,coverage:{...p.coverage,selected:[...p.coverage.selected,p.coverage.selected[0]]}}),/Duplicate/);
+});
+
+test('only ordinary headless jobs can use the smaller Chromium install', () => {
+  const zoom = entry('desktop', 'tabs-zoom.spec.ts', 'zoom');
+  const ordinary = entry('desktop', 'tabs.spec.ts', 'tabs');
+  assert.equal(chromiumMode([ordinary, { ...zoom, project: 'mobile' }]), 'shell');
+  assert.equal(chromiumMode([ordinary, zoom]), 'full');
+  for (const cases of [[], undefined, [null], [{ ...ordinary, project: 'unknown' }], [{ ...ordinary, file: 'unknown.spec.ts' }]]) {
+    assert.equal(chromiumMode(cases), 'full');
+  }
+
+  // A new extension, browser channel or headed fixture needs explicit routing.
+  const sources = fs.readdirSync('tests/browser', { recursive: true }).filter(file => /\.[cm]?[jt]sx?$/.test(file))
+    .map(file => 'tests/browser/' + file)
+    .concat('playwright.config.ts', 'scripts/content/test-runtime.mjs', 'endfield/browser.test.mjs', 'endfield/music.test.mjs');
+  const full = /\blaunchPersistentContext\b|--load-extension|\bchannel\s*:|\bheadless\s*:\s*false|\bchromium\.executablePath\(/;
+  assert.deepEqual(sources.filter(file => full.test(fs.readFileSync(file, 'utf8'))), ['tests/browser/tabs-zoom.spec.ts']);
+  assert.match(fs.readFileSync('tests/browser/tabs-zoom.spec.ts', 'utf8'), /test\.skip\(info\.project\.name !== 'desktop'/);
 });
 
 test('a long serial suite cannot hide among many short tests with the same case count', () => {
