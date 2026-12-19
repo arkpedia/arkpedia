@@ -5,7 +5,7 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
-import { decide, ENTRY_SCRIPTS, relevantFiles, scriptPaths } from '../ci/browser-relevant.mjs';
+import { decide, ENTRY_SCRIPTS, relevantFiles, scriptPaths, parseNameStatus } from '../ci/browser-relevant.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -38,6 +38,15 @@ const FILES = new Set(Object.keys(SOURCES));
 const RELEVANT = relevantFiles(FILES, file => SOURCES[file] ?? null);
 const changed = (...files) => files.map(file => ({ status: 'M', path: file }));
 
+test('NUL-delimited change records preserve paths, both sides of renames and copies, and reject truncation', () => {
+  assert.deepEqual(parseNameStatus('M\0docs/草稿.md\0R091\0docs/a\tb\0lib/a\nb\0C100\0docs/one\0pages/two\0'), [
+    { status: 'M', path: 'docs/草稿.md' }, { status: 'R091', path: 'docs/a\tb' }, { status: 'R091', path: 'lib/a\nb' },
+    { status: 'C100', path: 'docs/one' }, { status: 'C100', path: 'pages/two' },
+  ]);
+  assert.deepEqual(parseNameStatus(''), []);
+  for (const invalid of ['M\0file', 'M\0', 'R100\0only-one\0', 'broken\0file\0']) assert.throws(() => parseNameStatus(invalid));
+});
+
 test('a change only to importers, sync scripts, unit tests, other workflows and infra skips the browser regressions', () => {
   const result = decide(changed('scripts/imports/import-things.mjs', 'scripts/lib/unread.mjs', 'scripts/sync/sync.py',
     'scripts/tests/test-things.ts', '.github/workflows/other.yml', 'infra/runners/nas/compose.yaml'), RELEVANT);
@@ -52,8 +61,10 @@ test('a page, library, data, style or browser-test change runs them', () => {
 });
 
 test('a change to check.yml or to the decision itself runs them', () => {
-  assert.equal(decide(changed('.github/workflows/check.yml'), RELEVANT).run, true);
-  assert.equal(decide(changed('scripts/ci/browser-relevant.mjs'), RELEVANT).run, true);
+  for (const file of ['.github/workflows/check.yml', '.github/workflows/browser-audit.yml', '.github/actions/setup-playwright-chromium/action.yml',
+    'scripts/ci/browser-relevant.mjs', 'scripts/ci/new-policy.mjs', 'workers/edge/worker.mjs', 'endfield/pages/index.tsx']) {
+    for (const status of ['A', 'M', 'D']) assert.equal(decide([{ status, path: file }], RELEVANT).run, true, file);
+  }
 });
 
 test('a prebuild script, one it imports two hops down, one it names by path, and what next.config and the specs import all run them', () => {
@@ -119,4 +130,23 @@ test('a manual Check always runs the browser regressions, whatever changed', () 
   const push = spawnSync('node', [path.join(REPO, 'scripts/ci/browser-relevant.mjs')], { cwd: REPO, encoding: 'utf8',
     env: { ...process.env, EVENT: 'push', BEFORE: '0000000000000000000000000000000000000000', GITHUB_REPOSITORY: 'arkpedia/arkpedia' } });
   assert.equal(push.stdout.trim(), 'run=true', 'a new branch has no base');
+});
+
+test('only standalone Endfield pin and test edits without a host reader are isolated', () => {
+  const standalone = ['endfield/inputs.json', 'endfield/browser.test.mjs', 'endfield/music.test.mjs'];
+  const inputs = { ...SOURCES, 'endfield/release.mjs': "read('endfield/inputs.json');",
+    'endfield/lib/pageData.ts': 'export const pages = [];', 'endfield/theme.css': '' };
+  const files = new Set([...Object.keys(inputs), ...standalone]);
+  const scan = host => relevantFiles(files, path => path === 'pages/index.tsx' ? host : inputs[path]);
+  const relevant = scan("import '@/endfield/lib/pageData';");
+  assert.equal(decide(changed(...standalone), relevant).run, false);
+  for (const file of ['endfield/release.mjs', 'endfield/theme.css', 'endfield/lib/pageData.ts', 'endfield/pages/index.tsx',
+    'endfield/next.config.js', 'endfield/other.json', 'pages/endfield/index.tsx', 'pages/_app.tsx']) {
+    assert.equal(decide(changed(...standalone, file), relevant).run, true, file);
+  }
+  for (const file of standalone) {
+    for (const status of ['A', 'R100', 'D']) assert.equal(decide([{ status, path: file }], relevant).run, true);
+    assert.equal(decide(changed(file), scan(`readFileSync('${file}');`)).run, true);
+    assert.equal(decide(changed(file), scan(`import '@/${file}';`)).run, true);
+  }
 });

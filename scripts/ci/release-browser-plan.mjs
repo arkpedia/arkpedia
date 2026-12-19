@@ -1,29 +1,36 @@
-// PR release checks protect reader journeys. Exhaustive visual contracts run in
-// Browser audit; omitted identities remain explicit in the existing evidence.
+// Only verified changes with known readers can narrow the release browser run.
+import ts from 'typescript';
+import { decide } from './browser-relevant.mjs';
+import { starterPackOwners } from './browser-starter-packs.mjs';
+
 // Keep the always-on set about navigating the app. Full import and playback
 // journeys belong to their affected feature families or shared-shell changes.
 const CORE = ['nav-bar', 'mobile-touch-nav', 'navigation-continuity'];
 const OPTIONAL_CORE = ['privacy', 'statistics-prompt'];
 const SHARED = ['core', 'account-import', 'music-navigation', 'story-progress', 'base-account', 'reward-import', 'planning-pages', 'media-community-games'];
 const OPTIONAL_SHARED = ['navigation-account-redesign', 'credits-games-review', 'music-workspace'];
-const AUDIT = /^(?:layout-census(?:-after)?|motion|tabs|x-buttons|cards-and-headings|row-alignment|on-states|artwork-zoom-contrast|operator-caption-motion)\.spec\.ts$/;
+const LANGUAGES = ['admin-languages', 'guide-translations', 'site-language', 'stronghold-translations', 'translation-review'];
+const REQUIRED = new Map([
+  ['pages/dps-calculator.tsx', ['dps-png']], ['pages/tools/trends.tsx', ['trends']],
+  ['pages/tools/operator-comparison.tsx', ['operator-comparison']], ['pages/schedule.tsx', ['schedule-archive', 'regional-schedules']],
+]);
+const CENSUS = /^layout-census(?:-after)?\.spec\.ts$/;
+const VISUAL = /^(?:motion|tabs|x-buttons|cards-and-headings|row-alignment|on-states|artwork-zoom-contrast|operator-caption-motion)\.spec\.ts$/;
 const FAMILIES = [
-  [/^(?:music|song)(?:\/|[-.])/, /^(?:music|song)-/],
-  [/^(?:account|account-import|cloud-account|friends|medals)(?:\/|[-.])/, /^(?:account-|cloud-accounts|friends|medal-collection|reward-import|music-(?:resume|navigation))/],
-  [/^story(?:\/|\.)/, /^story-/],
-  [/^(?:schedule|events)(?:\/|\.)/, /^(?:schedule-|event-|regional-schedules|banner-forecasts|home-banner-status)/],
+  [/^(?:dps|dps-calculator)(?:\/|\.)/, /^dps-/, 'dps'],
+  [/^(?:music|song)(?:\/|[-.])/, /^(?:music|song)-/, 'music'],
+  [/^(?:account|account-import|cloud-account|friends|medals)(?:\/|[-.])/, /^(?:account-|cloud-accounts|base-account|friends|medal-collection|reward-import|music-(?:resume|navigation|data-saver))/, 'accounts'],
+  [/^story(?:\/|\.)/, /^story-/, 'story'],
+  [/^(?:schedule|events)(?:\/|\.)/, /^(?:schedule-|event-|regional-schedules|banner-forecasts|home-banner-status|calendar-subscription|planning-pages)/, 'schedule'],
   [/^(?:pulls|free-op|skin-planner|planner|planning|recruitment)(?:\/|\.)/, /^(?:pulls|reward-|rewards-projects|skin-planner|planning-pages|planner-|recruitment-)/],
   [/^(?:base|bases)(?:\/|\.)/, /^base-/],
   [/^(?:artists|voice-actors|credits|operators|operator)(?:\/|\.)/, /^(?:credit-|credits-games|operator-|core)/],
   [/^(?:games|minigames|chibi)(?:\/|\.)/, /^(?:credits-games|media-community-games|chibi)/],
   [/^(?:community|home)(?:\/|\.)|^index\./, /^(?:media-community-games|home-|rewards-projects)/],
 ];
-import { decide } from './browser-relevant.mjs';
 
 const base = file => file.replaceAll('\\', '/').split('/').at(-1);
-// A runtime file outside the named families is placed by the pages that import it. One that
-// reaches the app shell, or more pages than this, is shared chrome.
-const SHELL = /^pages\/_(?:app|document|error)\./;
+const SHELL = /^(?:endfield\/)?pages\/_(?:app|document|error)\./;
 const MAX_ROUTED_PAGES = 12;
 
 /** The route a page file serves, by its first segment: '' for the home page, 'api/<name>' for an API route. */
@@ -83,91 +90,148 @@ export function dataReaders(file, files, read) {
 }
 
 /** The pages that import `file`, transitively, through the dependency index's consumer edges. */
-function pagesOf(file, consumers) {
+function readersOf(file, consumers) {
   const seen = new Set([file]), queue = [file], pages = new Set();
   while (queue.length) {
     const target = queue.shift();
-    if (target.startsWith('pages/')) pages.add(target);
+    if (/^(?:endfield\/)?pages\//.test(target)) pages.add(target);
     for (const consumer of consumers.get(target) ?? []) if (!seen.has(consumer)) { seen.add(consumer); queue.push(consumer); }
   }
-  return [...pages];
+  return { pages: [...pages], catalogue: seen.has('lib/i18n/catalogues.ts') };
 }
 
-export function releaseBrowserPlan(plan, { changes, specs, baselineVerified, dependencies, routes, relevant, readers }) {
-  if (!baselineVerified || plan.lane === 'none') return plan;
+// A changelog timestamp reaches both shells. A literal data edit only affects
+// the navigation badge and feeds. Changes to executable code get a full run.
+function changelogDataOnly(path, read, readAtBaseline) {
+  const name = path.endsWith('/latest.ts') ? 'LATEST_CHANGE' : 'CHANGELOG';
+  const literal = node => ts.isStringLiteral(node)
+    || ts.isArrayLiteralExpression(node) && node.elements.every(literal)
+    || ts.isObjectLiteralExpression(node) && node.properties.every(item => ts.isPropertyAssignment(item)
+      && ts.isIdentifier(item.name) && literal(item.initializer));
+  function outside(source) {
+    if (!source) return null;
+    const ast = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true);
+    const values = ast.statements.filter(ts.isVariableStatement).flatMap(node => [...node.declarationList.declarations])
+      .filter(node => ts.isIdentifier(node.name) && node.name.text === name);
+    const value = values[0]?.initializer;
+    if (ast.parseDiagnostics.length || values.length !== 1 || !value || !literal(value)) return null;
+    return source.slice(0, value.getStart()) + source.slice(value.end);
+  }
+  const original = outside(readAtBaseline?.(path));
+  return original !== null && original === outside(read?.(path));
+}
+
+export function releaseBrowserPlan(plan, inputs) {
+  const { changes, specs, baselineVerified, dependencies, routes, relevant, readers, read, readAtBaseline } = inputs;
+  if (!baselineVerified || plan.lane === 'none' || !changes.length) return plan;
   const inventory = [...new Set(specs)].sort();
-  const selected = new Set();
+  const full = reason => ({ ...plan, lane: 'full', reason, selected: inventory, omitted: [], domains: [] });
+  const selected = new Set(), domains = new Set(), censusRoutes = new Set();
   const addNames = names => names.every(name => {
     const file = inventory.find(file => base(file) === `${name}.spec.ts`);
     if (file) selected.add(file);
     return !!file;
   });
-  if (!addNames(CORE)) return plan;
-  for (const name of OPTIONAL_CORE) if (inventory.some(file => base(file) === `${name}.spec.ts`)) addNames([name]);
-  const addFamily = pattern => {
-    const matching = inventory.filter(file => pattern.test(base(file)) && !AUDIT.test(base(file)));
+  const optional = names => names.filter(name => inventory.some(file => base(file) === `${name}.spec.ts`));
+  const addShared = () => addNames([...SHARED, ...optional(OPTIONAL_SHARED)]);
+  if (!addNames([...CORE, ...optional(OPTIONAL_CORE)])) return full('Missing core browser journeys');
+  const addFamily = ([, pattern, domain]) => {
+    const matching = inventory.filter(file => pattern.test(base(file)));
     matching.forEach(file => selected.add(file));
+    if (domain) domains.add(domain);
     return matching.length > 0;
   };
-  const addShared = () => {
-    if (!addNames(SHARED)) return false;
-    for (const name of OPTIONAL_SHARED) if (inventory.some(file => base(file) === `${name}.spec.ts`)) addNames([name]);
-    return true;
-  };
-  // Every functional spec that visits one of these routes, or is named for it.
+  // Functional and visual suites both participate. The census (and route-named
+  // motion tests) can be selected by individual Playwright identity below.
   const addRoutes = pageRoutes => {
-    for (const file of inventory) {
-      if (AUDIT.test(base(file))) continue;
-      const visited = routes.get(file);
-      if (pageRoutes.some(route => visited?.has('*') || visited?.has(route) || (route ? base(file).startsWith(`${route}-`) || base(file) === `${route}.spec.ts` : base(file).startsWith('home-')))) selected.add(file);
+    let functional = false;
+    for (const route of pageRoutes) {
+      if (!route.startsWith('api/')) censusRoutes.add('/' + route);
+      for (const file of inventory) {
+        const name = base(file);
+        if (CENSUS.test(name)) continue;
+        const visited = routes.get(file);
+        const named = route ? name.startsWith(`${route}-`) || name === `${route}.spec.ts` : name.startsWith('home-');
+        if (visited.has('*') || visited.has(route) || named) {
+          selected.add(file);
+          if (!VISUAL.test(name)) functional = true;
+        }
+      }
     }
+    return functional;
   };
-  // Only a complete import graph and a read of every spec may place a file by its pages.
-  const routable = dependencies?.consumers instanceof Map && Array.isArray(dependencies.unreadable) && !dependencies.unreadable.length
-    && routes instanceof Map && inventory.every(file => routes.has(file));
-  for (const { path: raw, status } of changes) {
-    const path = raw.replaceAll('\\', '/');
+  const paths = changes.map(change => ({ ...change, path: change.path.replaceAll('\\', '/') }));
+  const affected = new Set(), packs = [];
+  let directMotion = false;
+  for (const { path, status = 'M' } of paths) {
     if (/^docs\/|^[^/]+\.md$/.test(path)) continue;
-    // Outside what the build and the browser specs read (the dependency closure browserPlan
-    // uses too): a unit test or an importer cannot change a browser result.
-    if (relevant instanceof Set && !path.startsWith('scripts/ci/') && !decide([{ status, path }], relevant).run) continue;
+    if (relevant instanceof Set && !decide([{ status, path }], relevant).run) continue;
+    if (!['A', 'M'].includes(status)) return full(`Removed, renamed or unknown browser input: ${path}`);
     if (path.startsWith('tests/browser/')) {
-      if (!inventory.includes(path) || status?.startsWith('D')) return plan;
-      if (!AUDIT.test(base(path))) selected.add(path);
+      if (!inventory.includes(path) || CENSUS.test(base(path))) return full(`Shared or census browser contract: ${path}`);
+      selected.add(path);
+      if (base(path) === 'motion.spec.ts') directMotion = true;
+      for (const route of routes?.get(path) ?? []) if (!route.startsWith('api/')) censusRoutes.add('/' + route);
       continue;
     }
-    // Toolchain, build policy, public files, deleted inputs and anything no page is shown to
-    // read still use the conservative original plan. This is not a blanket skip switch.
-    const runtime = /^(?:pages|components|lib|styles)\//.test(path);
-    // A data file only when every runtime file that names it imports it: a reader that builds
-    // the path at run time (lib/content/dataTable.ts) has no import edge to follow.
-    const data = routable && /^data\/[^/]+\.json$/.test(path) && typeof readers === 'function'
-      && readers(path).every(reader => dependencies.consumers.get(path)?.has(reader));
-    if (!runtime && !data) return plan;
-    const relative = path.replace(/^(?:pages|components|lib|styles)\//, '');
-    // The pages that import it, when they can be known. A deleted file has no edges left.
-    const pages = routable && !status?.startsWith('D') ? pagesOf(path, dependencies.consumers) : null;
-    const narrow = pages?.length > 0 && pages.length <= MAX_ROUTED_PAGES && !pages.some(page => SHELL.test(page))
-      && pages.every(page => pageRoute(page) !== null);
-    // Named shared chrome and families keep their sets, plus the specs of the few pages that use it.
-    if (runtime && /^(?:core|layout|ui|nav|time|content|assets|privacy)\/|^_(?:app|document)\./.test(relative)) {
-      if (!addShared()) return plan;
-      if (narrow) addRoutes(pages.map(pageRoute));
-      continue;
-    }
-    const family = runtime && FAMILIES.find(([code]) => code.test(relative));
-    if (family) {
-      if (!addFamily(family[1])) return plan;
-      if (narrow) addRoutes(pages.map(pageRoute));
-      continue;
-    }
-    // Anything else is placed by its pages alone; with none known, the original plan stands.
-    if (!pages?.length) return plan;
-    if (narrow) addRoutes(pages.map(pageRoute));
-    else if (pages.some(page => pageRoute(page) === null) || !addShared()) return plan;
+    if (path.startsWith('lib/i18n/starter/')) { packs.push({ path, status }); continue; }
+    if (path.startsWith('pages/api/')) return full(`API consumers require full coverage: ${path}`);
+    if (path.startsWith('lib/i18n/') || SHELL.test(path)) return full(`Shared language or shell input: ${path}`);
+    if (path.endsWith('.css') && !path.endsWith('.module.css')) return full(`Global CSS cascade: ${path}`);
+    if (!/^(?:pages|components|lib|styles)\/.*\.(?:[cm]?[jt]sx?|module\.css)$/.test(path)
+      && !/^data\/[^/]+\.json$/.test(path)) return full(`Toolchain, policy or unclassified input: ${path}`);
+    affected.add(path);
   }
-  if (!selected.size || selected.size === inventory.length) return plan;
-  return { ...plan, lane: 'targeted', releaseOnly: true, domains: [],
-    reason: 'PR release journeys: core navigation/consent plus affected features; exhaustive visual checks run separately',
+  if (affected.size || packs.length) {
+    if (!(dependencies?.consumers instanceof Map) || !Array.isArray(dependencies.unreadable) || dependencies.unreadable.length) {
+      return full(`Incomplete runtime graph: ${dependencies?.unreadable?.[0] ?? 'missing inventory'}`);
+    }
+    if (!(routes instanceof Map) || inventory.some(file => !(routes.get(file) instanceof Set))) return full('Incomplete browser route inventory');
+  }
+  if (packs.length) {
+    try {
+      for (const owner of starterPackOwners(packs, inputs)) affected.add(owner);
+    } catch (error) { return full(error.message); }
+  }
+  let language = packs.length > 0;
+  for (const path of affected) {
+    if (path.startsWith('data/') && (!readers || !readers(path).every(reader => dependencies.consumers.get(path)?.has(reader)))) {
+      return full(`Unverified data readers: ${path}`);
+    }
+    const { pages, catalogue } = readersOf(path, dependencies.runtimeConsumers ?? dependencies.consumers);
+    if (!pages.length) return full(`No runtime page reads ${path}`);
+    // API callers can use fetch, route globs, or helpers with a computed URL.
+    // Imports alone cannot establish the complete set of browser consumers.
+    const endpoint = pages.find(page => page.startsWith('pages/api/'));
+    if (endpoint) return full(`API consumers require full coverage: ${path} reaches ${endpoint}`);
+    if (/^lib\/changelog\/(?:entries|latest)\.ts$/.test(path)) {
+      if (!changelogDataOnly(path, read, readAtBaseline)
+        || pages.some(page => !SHELL.test(page) && !/^pages\/(?:(?:endfield\/)?whats-new|admin-preview)\.tsx$/.test(page))) {
+        return full(`Unproven changelog scope: ${path}`);
+      }
+      if (!addShared() || !addNames(['changelog'])) return full('Missing changelog or shared browser journeys');
+      addRoutes(['whats-new', 'endfield/whats-new']);
+      continue;
+    }
+    if (pages.some(page => SHELL.test(page) || page.startsWith('endfield/') || pageRoute(page) === null)
+      || pages.length > MAX_ROUTED_PAGES || dependencies.effects?.has(path)) return full(`Shared or dynamic runtime input: ${path}`);
+    for (const page of pages) {
+      if (!addNames(REQUIRED.get(page) ?? [])) return full(`Missing required browser journeys for ${page}`);
+    }
+    language ||= catalogue;
+    const relative = path.replace(/^(?:pages|components|lib|styles)\//, '');
+    const family = FAMILIES.find(([code]) => code.test(relative));
+    if (family && !addFamily(family)) return full(`No registered feature journeys for ${path}`);
+    const shared = /^(?:core|layout|ui|nav|time|content|assets|privacy)\//.test(relative);
+    if (shared && !addShared()) return full('Missing shared browser journeys');
+    if (!addRoutes(pages.map(pageRoute)) && !family && !shared) return full(`No browser journeys for readers of ${path}`);
+  }
+  // Aggregated catalogues reach the language administration UI. Preserve its
+  // shared smoke journeys as well as the feature and translation contracts.
+  if (language && (!addNames(LANGUAGES) || !addShared())) return full('Missing starter language or shared browser journeys');
+  if (!selected.size || selected.size === inventory.length) return full('No narrower verified browser selection');
+  const roots = [...censusRoutes].sort();
+  return { ...plan, lane: 'targeted', releaseOnly: true, domains: [...domains].sort(), censusRoutes: roots, directMotion,
+    reason: `Navigation, consent and affected journeys${language ? ' including language and translation' : ''} (${roots.join(', ') || 'changed specifications'})`,
     selected: [...selected].sort(), omitted: inventory.filter(file => !selected.has(file)) };
 }

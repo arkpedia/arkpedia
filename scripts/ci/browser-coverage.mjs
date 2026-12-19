@@ -4,12 +4,13 @@ import { createHash } from 'node:crypto';
 const CENSUS = 'layout-census.spec.ts';
 const AFTER = 'layout-census-after.spec.ts';
 const ROUTES = {
+  dps: /^\/dps-calculator(?:[/?]|$)/,
   story: /^\/story(?:[/?]|$)/,
   schedule: /^\/(?:schedule|events)(?:[/?]|$)/,
   music: /^\/music(?:[/?]|$)/,
   accounts: /^\/(?:account|base|friends|medals)(?:[/?]|$)/,
 };
-const ROOT = { story: '/story', schedule: '/schedule', music: '/music', accounts: '/account' };
+const ROOT = { dps: '/dps-calculator', story: '/story', schedule: '/schedule', music: '/music', accounts: '/account' };
 const normalize = value => value.replace(/\\/g, '/');
 
 /** Consume Playwright's real --list --reporter=json output, including describe paths. */
@@ -88,14 +89,23 @@ export function coveragePlan(plan, report) {
     }
     if (!census.length || census.some(item => item.titlePath.length !== 1 || !/^\/.*?, (?:dark|light) theme$/.test(item.titlePath[0]))) fallback('Unknown layout census naming contract');
   }
-  const affected = item => {
-    // A changed specification with no classified runtime domain retains the whole page census.
-    if (plan.releaseOnly) return false;
-    if (!plan.domains.length) return true;
-    const route = item.titlePath[0].replace(/, (?:dark|light) theme$/, '').split(' (')[0];
-    return plan.domains.some(domain => ROUTES[domain]?.test(route));
+  const affected = route => {
+    // With no route hints (such as an unmapped spec edit), retain the full census.
+    const path = route.split(/[?#]/)[0];
+    if (!plan.domains.length && !plan.censusRoutes?.length) return true;
+    return plan.domains.some(domain => ROUTES[domain]?.test(path))
+      || plan.censusRoutes?.some(root => root === '/*' || path === root || path.startsWith(root + '/'));
   };
-  const selected = inventory.filter(item => lane === 'full' || lane === 'targeted' && item.file !== AFTER && (selectedFiles.has(item.file) || item.file === CENSUS && affected(item)));
+  const included = item => {
+    if (item.file === CENSUS) return affected(item.titlePath[0].replace(/, (?:dark|light) theme$/, '').split(' (')[0]);
+    if (!selectedFiles.has(item.file) || item.file === AFTER) return false;
+    if (item.file !== 'motion.spec.ts' || !plan.releaseOnly || plan.directMotion) return true;
+    // Keep unnamed/shared motion checks. Only an explicit leading route can
+    // prove that a motion case belongs to another page.
+    const route = item.titlePath.at(-1).match(/^(\/[^\s:]*): /)?.[1];
+    return !route || affected(route);
+  };
+  const selected = inventory.filter(item => lane === 'full' || lane === 'targeted' && included(item));
   const selectedLines = new Set(selected.map(item => item.line));
   const omitted = inventory.filter(item => !selectedLines.has(item.line));
   return {
