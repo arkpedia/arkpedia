@@ -965,6 +965,8 @@ body [data-music-clearance]:has(main) + [data-site-footer] {
   .music-queue-drawer { position: fixed; inset: auto 0 var(--music-bar-height, 120px); max-height: calc(100dvh - var(--nav-h) - 64px - var(--music-bar-height, 120px)); background: var(--panel-grad); }
   .music-now-playing-details { display: grid; grid-template-columns: minmax(64px, 22%) minmax(0, 1fr); grid-template-areas: 'cover info'; min-height: clamp(180px, 26dvh, 220px); gap: 16px; }
   .music-now-playing-details .music-now-playing-cover-col { align-self: start; }
+  .music-now-playing-song-info { gap: 6px; }
+  .music-now-playing-song-info .music-detail-reference { margin-block: 0; }
 }
 
 .music-queue-drawer .music-song-desktop-actions { display: none; }
