@@ -1,5 +1,5 @@
 import { secondaryTalent } from './secondaryData';
-import type { Build } from './calculator';
+import type { Build } from './build';
 import { say, type ModelText } from './strings';
 
 type Rank = Record<string, number>;

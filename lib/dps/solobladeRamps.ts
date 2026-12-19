@@ -1,6 +1,7 @@
-import { mitigate, type Build, type Target } from './calculator';
+import type { Build } from './build';
+import { mitigate, type Target } from './mitigation';
 import { selfHp } from './healing';
-import { moduleData } from './modules';
+import { moduleData } from './moduleData';
 import { frame, framesPerSecond } from './skillCasts';
 import { timingFields } from './timing';
 import type { Calculation, Ramp } from './timelineRamps';

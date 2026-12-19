@@ -1,7 +1,8 @@
-import { mitigate, type Build, type Target } from './calculator';
+import type { Build } from './build';
+import { mitigate, type Target } from './mitigation';
 import type { Effect } from './effects';
 import { lightningWindow } from './lightningWindow';
-import { moduleData } from './modules';
+import { moduleData } from './moduleData';
 import { secondarySkill, secondaryTalent } from './secondaryData';
 import { frame } from './skillCasts';
 import { say, type ModelText } from './strings';

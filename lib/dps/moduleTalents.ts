@@ -1,10 +1,9 @@
 import type { talentText } from './moduleText';
 import { solobladeHp, usesSolobladeHp } from './branchDamage';
-import type { Build } from './calculator';
-import type { moduleData } from './modules';
+import type { Build } from './build';
+import type { Gear } from './moduleData';
 import { say, type ModelText } from './strings';
 
-type Gear = NonNullable<ReturnType<typeof moduleData>>;
 type Fields = Record<string, number>;
 
 // A talent can have a different trigger from the class trait. In particular,

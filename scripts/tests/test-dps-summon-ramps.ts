@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import archive from '../../config/dps-profiles.json';
-import { calculate, createBuild, initialTarget as target, normalize, type Build, type Profile } from '../../lib/dps/calculator';
+import { calculate, createBuild, initialTarget as target, normalize, selectedModule, summonStats, type Build, type Profile } from '../../lib/dps/calculator';
+import { moduleCode } from '../../lib/dps/modules';
 import { damageAtTime, damageCasts, damagePerActivation, damageTimeline, simulateEnemyHp, timelineSteps } from '../../lib/dps/damageTimeline';
 import { deploymentAllies } from '../../lib/dps/deploymentAllies';
 import { calculatorRosterVersion, mergeCalculatorProfiles } from '../../lib/dps/survivalRoster';
@@ -58,6 +59,10 @@ test('timed summons and tactical attacks match their activation at every rank an
 
 test('selected summons use their own level and module, and enemy HP takes one share of area damage', () => {
   const drone = build('mgllan:2', { alternateModule: true, stage: 3, actors: 1, targetCount: 4 });
+  const token = drone.character.skills.find(skill => skill.slot === drone.skill)?.token;
+  assert.ok(token);
+  assert.equal(moduleCode(drone, selectedModule(drone)), 'SUM-Y');
+  assert.deepEqual(summonStats(drone, token), { atk: 549, interval: 29 / 30 });
   const r = calculate(drone, target);
   near(r.sourceAtk, 509 + 40);
   near(r.primaryDamage, 2 * 549 * .8);

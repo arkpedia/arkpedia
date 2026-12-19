@@ -1,7 +1,7 @@
 import { stealStats } from './contactSchedules';
 import { capacity } from './branchSchedules';
-import type { Build } from './calculator';
-import { moduleData } from './modules';
+import type { Build } from './build';
+import { moduleData } from './moduleData';
 import { secondarySkill, secondaryTalent } from './secondaryData';
 import { say, type ModelKey, type ModelText } from './strings';
 

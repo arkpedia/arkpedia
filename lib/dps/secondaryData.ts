@@ -1,6 +1,7 @@
 import projection from '../../config/dps-secondary.json';
-import type { Build, Target } from './calculator';
-import { moduleData } from './modules';
+import type { Build } from './build';
+import { resist, type Target } from './mitigation';
+import { moduleData } from './moduleData';
 import { say, type ModelText } from './strings';
 
 type Values = Record<string, number>;
@@ -201,5 +202,5 @@ export function secondaryInjury(b: Build, t: Target, parts: { Physical: number; 
   if (b.operator === 'clemnt' && b.skill === 1) raw = parts.Physical * secondarySkill(b).ep_damage_ratio;
   if (b.operator === 'oxi') raw = parts.Arts * secondaryTalent(b, 0).ep_damage_ratio;
   if (b.operator === 'thumpy') raw = atk * (secondaryTalent(b, 0)['ep_damage_ratio[trigger]'] ?? 0);
-  return raw * Math.max(.05, 1 - t.injuryRes / 100);
+  return resist(raw, t.injuryRes);
 }

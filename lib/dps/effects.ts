@@ -1,6 +1,7 @@
 import { secondaryEffects } from './secondaryEffects';
 import { secondaryTalent } from './secondaryData';
-import { mitigate, type Build, type DamageType, type Target } from './calculator';
+import type { Build } from './build';
+import { mitigate, resist, type DamageType, type Target } from './mitigation';
 import { say, type ModelKey, type ModelText } from './strings';
 type Values = Record<string, number>;
 export interface Effect {
@@ -14,7 +15,7 @@ function effectRows(t: Target) {
   const rows: Effect[] = [];
   function add(label: ModelKey, type: Effect['type'], raw: number, condition: ModelKey | ModelText, target = t, activation?: Effect['activation']) {
     if (!(raw > 0)) return;
-    const amount = type === 'Injury' ? raw * Math.max(0.05, 1 - target.injuryRes / 100) : mitigate(raw, type, target);
+    const amount = type === 'Injury' ? resist(raw, target.injuryRes) : mitigate(raw, type, target);
     rows.push({ label: say(label), type, amount, ...(activation && { activation }), condition: typeof condition === 'string' ? say(condition) : condition });
   }
   return { rows, add };

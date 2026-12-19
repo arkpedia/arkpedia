@@ -1,5 +1,6 @@
-import type { Build, Target } from './calculator';
-import { moduleData } from './modules';
+import type { Build } from './build';
+import type { Target } from './mitigation';
+import { moduleData } from './moduleData';
 import { secondarySkill, secondaryTalent } from './secondaryData';
 import type { DamageRecovery } from './skillCasts';
 import { say, type ModelText, type ModelKey } from './strings';

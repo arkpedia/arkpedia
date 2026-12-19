@@ -1,6 +1,6 @@
 import { refreshArchiveSkill } from './archivedSkills';
 import type { OperatorStats } from '../operators/operatorStats';
-import type { Profile } from './calculator';
+import type { Profile } from './build';
 import type { Cycle, DamageRecovery } from './skillCasts';
 import { fetchAsset } from '../assets/githubRetry.mjs';
 

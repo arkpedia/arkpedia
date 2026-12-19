@@ -1,6 +1,7 @@
 import { talentOptions } from './baseTalents';
-import { mitigate, type Build, type Target } from './calculator';
-import { moduleData } from './modules';
+import type { Build } from './build';
+import { mitigate, type Target } from './mitigation';
+import { moduleData } from './moduleData';
 import { secondarySkill } from './secondaryData';
 import { frame } from './skillCasts';
 import { say, type ModelText } from './strings';

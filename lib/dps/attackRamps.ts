@@ -1,6 +1,6 @@
 import { repeatScales } from './activationScales';
 import { calculate, mitigate, type Build, type Target } from './calculator';
-import { moduleData } from './modules';
+import { moduleData } from './moduleData';
 import { selfHp } from './healing';
 import { uptime } from './randomProcs';
 import { secondarySkill, secondaryTalent } from './secondaryData';

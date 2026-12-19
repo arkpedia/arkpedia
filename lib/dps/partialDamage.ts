@@ -2,7 +2,8 @@ import { secondaryBonuses, secondaryTalent } from './secondaryData';
 import type { SkillLevel } from '../operators/operatorTypes';
 import type { ArchivedAction } from './archivedSkills';
 import { adjustBranchDamage } from './branchDamage';
-import type { Build, Target } from './calculator';
+import type { Build } from './build';
+import type { Target } from './mitigation';
 import { say, type ModelKey, type ModelText } from './strings';
 
 type Rank = Record<string, number>;

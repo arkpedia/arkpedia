@@ -1,5 +1,5 @@
 import { calculate, initialTarget, type Build, type DamageType, type Target } from './calculator';
-import { moduleData } from './modules';
+import { moduleData } from './moduleData';
 import { damagePerActivation, damageTimeline } from './damageTimeline';
 import { healingMeasures } from './healing';
 

@@ -1,6 +1,6 @@
 import { talentOptions } from './baseTalents';
 import { calculate, mitigate, type Build, type Target } from './calculator';
-import { moduleData } from './modules';
+import { moduleData } from './moduleData';
 import { secondaryTalent } from './secondaryData';
 import { frame, framesPerSecond } from './skillCasts';
 import type { Calculation, Ramp } from './timelineRamps';

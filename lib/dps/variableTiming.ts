@@ -1,5 +1,5 @@
-import type { Build } from './calculator';
-import { moduleData } from './modules';
+import type { Build } from './build';
+import { moduleData } from './moduleData';
 import { secondaryTalent } from './secondaryData';
 import { frame, framesPerSecond } from './skillCasts';
 import type { ActionTiming } from './timing';

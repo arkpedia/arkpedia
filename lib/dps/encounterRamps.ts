@@ -1,5 +1,6 @@
-import { burstThreshold, mitigate, type Build, type Target } from './calculator';
-import { moduleData } from './modules';
+import type { Build } from './build';
+import { burstThreshold, mitigate, resist, type Target } from './mitigation';
+import { moduleData } from './moduleData';
 import { frame, framesPerSecond as fps } from './skillCasts';
 import { fallout, recoverySeconds } from './breakpoints';
 import type { Calculation, Ramp } from './timelineRamps';
@@ -49,7 +50,7 @@ function bombardment(b: Build, target: Target, active: Calculation, primaryOnly:
     pulseCount: rank.audio_trigger_cnt, targets, physical,
     strike: (bursts: number) => physical(rank['attack@atk_scale'], bursts),
     pulse: (bursts: number) => physical(rank.s3_atk_scale, bursts) + mitigate(active.atk * rank.ep_damage_scale, 'Elemental', target),
-    injury: rank['attack@ep_damage_ratio'] * Math.max(.05, 1 - target.injuryRes / 100),
+    injury: resist(rank['attack@ep_damage_ratio'], target.injuryRes),
     fallout: fallout('Corrosion', target)!.perHit,
     initialLock: frame(recoverySeconds[target.burst] ?? 0),
     external: b.externalBurst && b.externalBurst >= 1 ? frame(b.externalBurst) : Infinity,

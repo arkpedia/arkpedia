@@ -9,7 +9,7 @@ import { hornShots, delphineTotal } from './attackRamps';
 import { repeatScales } from './activationScales';
 import { secondaryTalent } from './secondaryData';
 import { skillRecovery } from './skillRecovery';
-import { moduleData } from './modules';
+import { moduleData } from './moduleData';
 import { calculate, mitigate, normalize, type Build, type Target } from './calculator';
 import { activationOptions, laterRank, timingFields, type ActionTiming } from './timing';
 import { named, say, type ModelText } from './strings';

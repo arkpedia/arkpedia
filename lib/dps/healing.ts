@@ -1,9 +1,10 @@
+import { resist } from './mitigation';
 import { recoverySkill, recoveryTalent } from './healingExtrasData';
-import { moduleData } from './modules';
+import { moduleData } from './moduleData';
 import { actionTiming, timingFields, type ActionTiming } from './timing';
 import { framesPerSecond } from './skillCasts';
 import { getBaseStats, getTrustBonus } from '../operators/operatorStats';
-import type { Build, Profile } from './calculator';
+import type { Build, Profile } from './build';
 import { say, type ModelText } from './strings';
 
 export interface HealingOutput {
@@ -193,7 +194,7 @@ export function healingOutput(
     } else if (skill.token_restore) {
       amount = recoveryStat(build) * skill.token_restore;
     } else if (skill.shield_contact) {
-      amount = atk * skill.shield_contact * skill.shield_drain * Math.max(0.05, 1 - targetRes / 100);
+      amount = resist(atk * skill.shield_contact * skill.shield_drain, targetRes);
     } else if (skill.reaper) {
       amount = (skill.module_reaper ?? 50) * Math.min(targetCount, 2) * skill.reaper;
     } else if (skill.heal_damage) {

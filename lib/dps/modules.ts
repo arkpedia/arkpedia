@@ -1,40 +1,13 @@
 import { applyBaseTalent, talentOptions } from './baseTalents';
 import { additionalTalent, talentCondition } from './moduleTalents';
-import equipment from '../../config/dps-modules.json';
-import type { Build, Profile, Target } from './calculator';
+import { moduleData, type Gear } from './moduleData';
+import type { Build } from './build';
+import type { Target } from './mitigation';
 import { say, type ModelText } from './strings';
 
+export { moduleCode, moduleData } from './moduleData';
+
 type Fields = Record<string, number>;
-type Stage = {
-  groups: { slot: string; variants: { p: number; v: Fields }[] }[];
-  tokenStats?: Record<string, Fields>;
-};
-const tables = equipment as unknown as Record<string, Stage[]>;
-export function moduleCode(b: Build, module: Profile['module'] | undefined) {
-  const code = module?.name.replace('Δ', 'D');
-  return code && tables[b.operator + ':' + code] ? code : undefined;
-}
-
-export function moduleData(b: Build) {
-  if (!b.stage || b.elite !== 2) return;
-  const mod = b.thirdModule ? b.character.thirdModule : b.alternateModule ? b.character.alternateModule : b.character.module;
-  const code = moduleCode(b, mod);
-  if (!code || !mod || b.level < mod.level) return;
-  const stage = tables[b.operator + ':' + code]?.[b.stage - 1];
-  if (!stage) return;
-  const parts: Record<string, Fields> = {};
-  const groups: { slot: string; values: Fields }[] = [];
-  for (const group of stage.groups) {
-    const variant = group.variants.filter(c => c.p <= b.potential).at(-1);
-    if (!variant) continue;
-    groups.push({ slot: group.slot, values: variant.v });
-    Object.assign(parts[group.slot] ??= {}, variant.v);
-  }
-  const { trait = {}, token = {}, '-1': extra = {}, ...talents } = parts;
-  return { code, groups, trait, token, extra, talents, tokenStats: stage.tokenStats };
-}
-
-type Gear = NonNullable<ReturnType<typeof moduleData>>;
 const conditions = {
   'MCN-X': 'merchant', 'ALC-X': 'groundTarget', 'PRP-X': 'blocking', 'TAC-Y': 'weakness',
   'AFT-X': 'unblocked', 'AFT-Y': 'selfBlock', 'ARC-Y': 'ahead', 'ART-X': 'blocked',

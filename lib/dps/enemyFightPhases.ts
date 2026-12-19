@@ -1,5 +1,5 @@
 import type { EnemyDefenseForm } from './enemyDefenseForms';
-import type { Target } from './calculator';
+import type { Target } from './mitigation';
 
 type Defenses = Pick<Target, 'def' | 'res'>;
 export interface EnemyFightPhase extends Defenses {
