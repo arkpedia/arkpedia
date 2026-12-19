@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { formatShortDate } from '@/lib/i18n/dateFormat';
 import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { HOME_TEXT } from './strings';
 import CarouselTimer from './CarouselTimer';
@@ -23,11 +24,11 @@ type Slide =
 
 const FADE_INTERVAL_MS = 6000;
 
-/** "19 Aug 2026 – 2 Sep 2026", the same shape the community page's event list
+/** "19 Aug 2026 – 2 Sept 2026", the same shape the community page's event list
  *  prints. A start date on its own says an event happened, not whether it is
  *  still happening, which is the question the front page is being asked. */
 function formatEventWindow(locale: string, startTime: string, endTime?: string, timeZone?: string): string {
-  const fmt = (d: Date) => d.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', ...(timeZone ? { timeZone } : {}) });
+  const fmt = (d: Date) => formatShortDate(d, locale, { timeZone });
   const a = new Date(startTime);
   if (Number.isNaN(a.getTime())) return '';
   // Same default the schedule uses when an event carries no end: one day.
@@ -159,6 +160,7 @@ export default function CommunityFader({ videos, now, context, event, showHeader
   }
 
   const slide = (active: Slide) => {
+    const published = active.kind === 'video' ? videoDate(active.data.publishedAt, locale) : '';
     const relevant = active.kind === 'video' && context ? currentVideoRelevance(active.data, context, now).say : undefined;
     const relevantName = relevant ? officialRelevantName(relevant) : '';
     if (active.kind === 'stream') return (
@@ -177,7 +179,7 @@ export default function CommunityFader({ videos, now, context, event, showHeader
           <Image src={active.data.thumbnail} alt={active.data.title} fill sizes="384px" style={{ objectFit: 'cover' }} />
         </div>
         <p className="front-community-title">{active.data.title}</p>
-        <p className="hint">{t('community.onYouTube', { channel: active.data.channelLabel })}{videoDate(active.data.publishedAt, locale) ? <> · <time dateTime={active.data.publishedAt}>{videoDate(active.data.publishedAt, locale)}</time></> : active.data.archived ? ` · ${t('community.archive')}` : ''}{active.data.startSeconds ? ` · ${t('community.startsAt', { time: formatChapterTime(active.data.startSeconds) })}` : ''} <ExternalLinkIcon /></p>
+        <p className="hint">{t('community.onYouTube', { channel: active.data.channelLabel })}{published ? <> · <time dateTime={active.data.publishedAt}>{published}</time></> : active.data.archived ? ` · ${t('community.archive')}` : ''}{active.data.startSeconds ? ` · ${t('community.startsAt', { time: formatChapterTime(active.data.startSeconds) })}` : ''} <ExternalLinkIcon /></p>
         {relevant && <p className="hint">{t(`community.relevant.${relevant.kind}`, { name: relevantName })}</p>}
       </a>
     );

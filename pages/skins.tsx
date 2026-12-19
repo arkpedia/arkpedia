@@ -13,6 +13,7 @@ import { useSkinGalleryState } from '@/lib/skins/useSkinGalleryState';
 import { Skin } from '@/lib/skins/skinTypes';
 import { compareUpcomingSkins, isUpcomingSkin, compareCurrentSkins, computeSkinCountdowns, dataminedSkinDebut, getSkinWindows, isAvailableNow, skinKey, skinWindowTiming, type EventRewardCatalogue, type EventStoreCatalogue, type SkinWindow } from '@/lib/skins/skinAvailability';
 import { useTimingQualifier } from '@/components/ui/useTimingQualifier';
+import { formatShortDate } from '@/lib/i18n/dateFormat';
 import { useSiteLocale } from '@/lib/i18n/useSiteText';
 import { useSkinText } from '@/components/skins/useSkinText';
 import { withSlots, slot } from '@/components/pulls/withSlots';
@@ -111,7 +112,7 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
   const setOwned = (value: string) => setQuery('owned', value === 'all' ? '' : value);
   const account = useAccount();
   const ownedSkins = useMemo(() => new Set(account?.skins ?? []), [account]);
-  const shortDate = (value: string) => new Date(value).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: SERVER_TIME.en.timeZone });
+  const shortDate = (value: string) => formatShortDate(new Date(value), locale, { timeZone: SERVER_TIME.en.timeZone, precision: 'monthDay' });
   function availabilityText(skin: Skin, window: ReturnType<typeof availability.get>): string | null {
     const debut = dataminedSkinDebut(skin, window, clock);
     if (debut) return t('gallery.datamined', { date: shortDate(debut) });

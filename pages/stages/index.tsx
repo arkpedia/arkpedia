@@ -1,3 +1,4 @@
+import { formatShortDate } from '@/lib/i18n/dateFormat';
 import { serverCalendarTime, type GameServer } from '@/lib/time/servers.mjs';
 import PageMeta from '@/components/layout/PageMeta';
 import { useRegionalTime } from '@/lib/time/useRegionalTime';
@@ -145,7 +146,7 @@ export default function TerminalPage({ candidates: globalCandidates, latestIs, l
  * hydration, and changes only when the reader's language is laid over the page.
  */
 function ended(end: number, server: GameServer, locale: string): string {
-  return serverCalendarTime(new Date(end * 1000), server).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return formatShortDate(serverCalendarTime(new Date(end * 1000), server), locale, { timeZone: 'UTC', precision: 'monthDay' });
 }
 
 /** The event the board leads with, the way the game leads with it: its art, big. */

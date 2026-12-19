@@ -12,7 +12,7 @@ import { effectiveRosterStat } from '../../lib/operators/rosterSort';
 import type { Owned } from '../../lib/planner/roster';
 import { placePortraits } from '../../lib/trends/chartLayout';
 
-import { importedTrendModule, trendBuild, trendPoints, trendSkill, type Axis, type TrendsOperator } from '../../lib/trends/metrics';
+import { formatAxisNumber, importedTrendModule, trendBuild, trendPoints, trendSkill, type Axis, type TrendsOperator } from '../../lib/trends/metrics';
 
 const profiles = archive.operators as unknown as Profile[];
 const scenario = { x: 'releaseDate', y: 'hp', skill: 'best', target: initialTarget,
@@ -23,6 +23,14 @@ const operator = (id: string): TrendsOperator => {
 };
 const build = (id: string, skill: number, targetCount = 1) =>
   ({ ...createBuild(profiles.find(entry => entry.id === id)!, 0), stage: 0, skill, targetCount });
+
+test('release ticks and point labels use the Global day while birthdays use UTC', () => {
+  const instant = Date.UTC(2026, 9, 1, 2);
+  assert.equal(formatAxisNumber('releaseDate', instant, 'en-GB', true), 'Sept 2026');
+  assert.equal(formatAxisNumber('releaseDate', instant, 'en-GB'), '30 Sept 2026');
+  assert.equal(formatAxisNumber('releaseDate', instant, 'ja', true), '2026年9月');
+  assert.equal(formatAxisNumber('birthday', instant, 'en-GB'), '1 Oct');
+});
 
 test('release date and stats share the Operators roster values even without calculator coverage', () => {
   const op = { ...operator('amiya'), stats: [1580, 612] };

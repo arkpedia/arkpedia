@@ -1,18 +1,15 @@
 import { useEffect, useState } from 'react';
+import { formatShortDate } from '@/lib/i18n/dateFormat';
 import { useSiteLocale } from '@/lib/i18n/useSiteText';
 
 /** How much of a moment to show: its day ("5 Oct 2026"), or its time too ("5 Oct 2026, 10:26 CEST"). */
 export type Precision = 'day' | 'minute';
-const OPTIONS: Record<Precision, Intl.DateTimeFormatOptions> = {
-  day: { day: 'numeric', month: 'short', year: 'numeric' },
-  minute: { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' },
-};
 
 /** An instant (an ISO 8601 UTC timestamp) to `precision`, in `timeZone`, else the device's own:
  *  the day is the reader's day. Worded in `locale`, the site language's (useSiteLocale: en-GB,
  *  day-month-year, for English), whatever the device's language. */
 export function formatInstant(iso: string, precision: Precision, locale: string, timeZone?: string): string {
-  return new Intl.DateTimeFormat(locale, timeZone ? { ...OPTIONS[precision], timeZone } : OPTIONS[precision]).format(new Date(iso));
+  return formatShortDate(new Date(iso), locale, { timeZone, precision });
 }
 
 /**

@@ -65,7 +65,8 @@ test('the planner renders every number and date with a fixed locale, through lib
   assert.equal(formatNumber(49700), '49,700');
   assert.equal(formatNumber(-1205.5), '-1,205.5');
   assert.equal(formatOneDecimal(1234.56), '1,234.6');
-  assert.match(formatDayMonth('2026-09-25', 'en-GB'), /^25 Sept?$/);
+  assert.equal(formatDayMonth('2026-09-25', 'en-GB'), '25 Sept');
+  assert.equal(formatDayMonthYear('2026-09-17', 'en-GB'), '17 Sept 2026');
   assert.match(formatDayMonthYear('2027-01-01', 'en-GB'), /^1 Jan 2027$/);
   assert.equal(formatDayMonthYear('2027-01-01', 'ja'), '2027年1月1日');
   assert.equal(formatDayMonth('not a date', 'en-GB'), 'not a date');

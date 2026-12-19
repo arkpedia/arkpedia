@@ -1,6 +1,7 @@
 import type { Operator, RosterOperator as OperatorSummary } from './operatorTypes';
 import type { RosterRanking } from '@/lib/community/rankings';
 import { parseBirthdayText, type Birthday } from '@/lib/schedule/scheduleDates';
+import { formatShortDate } from '@/lib/i18n/dateFormat';
 import { DAY_MS } from '@/lib/time/servers.mjs';
 import { STAT_KEYS, getBaseStats, type OperatorStats, type StatKey } from './operatorStats';
 import { rosterCombatBonuses, type RosterCombatBonuses } from './rosterCombatStats';
@@ -112,7 +113,7 @@ export interface BirthdayWords { unknown: () => string; today: (date: string) =>
 export function rosterBirthdayLabel(date: number | undefined, today: number, words: BirthdayWords, locale: string): string {
   if (date === undefined) return words.unknown();
   const days = Math.round((date - today) / DAY_MS);
-  const day = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', month: 'short', day: 'numeric' }).format(date);
+  const day = formatShortDate(date, locale, { timeZone: 'UTC', precision: 'monthDay' });
   return days === 0 ? words.today(day) : words.inDays(day, days);
 }
 

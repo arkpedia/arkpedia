@@ -4,7 +4,7 @@ import { OPERATOR_TEXT } from '@/components/operators/strings';
 import { operatorRelease } from '@/lib/operators/operatorAvailability';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { effectiveRosterStat } from '@/lib/operators/rosterSort';
-import { dateFormat } from '@/lib/i18n/dateFormat';
+import { formatShortDate } from '@/lib/i18n/dateFormat';
 import { SERVER_TIME } from '@/lib/time/servers.mjs';
 import TrendChart from './TrendChart';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
@@ -25,7 +25,8 @@ function OperatorLoading({ error, retry }: { error?: Error | null; retry?: () =>
   const t = useSiteText(TRENDS_TEXT);
   const labels = useSiteText(OPERATOR_TEXT);
   const { operators, now } = useContext(Roster);
-  const dates = dateFormat(useSiteLocale(), { month: 'short', year: 'numeric', timeZone: SERVER_TIME.en.timeZone });
+  const locale = useSiteLocale();
+  const month = (value: number) => formatShortDate(value, locale, { timeZone: SERVER_TIME.en.timeZone, precision: 'monthYear' });
   const points = operators.flatMap(operator => {
     const release = operatorRelease(operator);
     const hp = effectiveRosterStat(operator, 'hp');
@@ -42,7 +43,7 @@ function OperatorLoading({ error, retry }: { error?: Error | null; retry?: () =>
       : t('operators.status.loadingProfiles')}</p>
     {points.length > 0 && <div inert>
       <TrendChart resetKey="roster" points={points} noun="operator" fittingBuilds
-        x={{ label: labels('sort.releaseDate'), kind: 'date', format: value => dates.format(value) }}
+        x={{ label: labels('sort.releaseDate'), kind: 'date', format: month }}
         y={{ label: labels('sort.hp'), format: value => value.toLocaleString('en-US') }}
         pinned={new Set()} fullscreen={false} fullscreenControl={null} onSelect={() => {}} onClear={() => {}} />
     </div>}

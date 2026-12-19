@@ -32,7 +32,7 @@ import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { COMMON_TEXT } from '@/components/ui/strings';
 import { ACCOUNT_TEXT } from '@/components/account/strings';
 import SegmentedControl from '@/components/ui/SegmentedControl';
-import { dateFormat } from '@/lib/i18n/dateFormat';
+import { formatShortDate } from '@/lib/i18n/dateFormat';
 // The eyebrow names Rhodes Island's AI as the reader's story has it: PRTS, ZOOT after Episode 15.
 
 /*
@@ -50,7 +50,7 @@ interface Props {
 }
 
 // In the site language's locale (useSiteLocale).
-const day = (iso: string, locale: string) => dateFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso));
+const day = (iso: string, locale: string) => formatShortDate(new Date(iso), locale, { timeZone: 'UTC' });
 
 /** "6 years, 8 months", from a date to now. */
 function age(iso: string, now: number, text: ReturnType<typeof useSiteText<typeof ACCOUNT_TEXT.messages>>): string {

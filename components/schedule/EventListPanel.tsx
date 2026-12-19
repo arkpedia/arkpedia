@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { CommunityEvent } from '@/lib/schedule/eventTypes';
 import { eventEndTime, getEventStatus } from '@/lib/maps/mapProjection';
 import { useShortCountdown } from '@/components/ui/useShortCountdown';
+import { formatShortDate } from '@/lib/i18n/dateFormat';
 import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { useCountryLabel } from '@/lib/i18n/useCountryLabel';
 import { useRecordEditorialText } from '@/lib/i18n/useRecordEditorialText';
@@ -10,12 +11,12 @@ import { SCHEDULE_TEXT } from './strings';
 
 const STATUS_PRIORITY: Record<'live' | 'upcoming' | 'ended', number> = { live: 0, upcoming: 1, ended: 2 };
 
-/** "19 Aug 2026 – 2 Sep 2026", or one date where the event is a single day, in the reader's
+/** "19 Aug 2026 – 2 Sept 2026", or one date where the event is a single day, in the reader's
  *  locale (useSiteLocale: en-GB for English, the order the rest of the site's dates read in).
  *  `timeZone` is the zone the dates are read in: UTC until the page has mounted, the
  *  reader's own after. */
 function formatRange(locale: string, startTime: string, endTime: string | undefined, timeZone: 'UTC' | undefined): string {
-  const fmt = (d: Date) => d.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone });
+  const fmt = (d: Date) => formatShortDate(d, locale, { timeZone });
   const a = new Date(startTime);
   // Same default the rest of the schedule uses when an event has no end: a day.
   const b = new Date(eventEndTime(startTime, endTime));

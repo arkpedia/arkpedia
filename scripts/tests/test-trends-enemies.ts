@@ -24,6 +24,7 @@ test('enemy axes read the handbook index and date an enemy by the content that i
   assert.equal(enemyAxisValue('def', slug, contents), 0);
   assert.equal(enemyAxisValue('introduced', slug, contents), Date.UTC(2020, 0, 16));
   assert.equal(formatEnemyAxis('introduced', Date.UTC(2020, 0, 16), 'en-GB'), '16 Jan 2020');
+  assert.equal(formatEnemyAxis('introduced', Date.UTC(2026, 8, 1), 'en-GB', true), 'Sept 2026');
   assert.equal(formatEnemyAxis('introduced', Date.UTC(2020, 0, 16), 'ja'), '2020年1月16日');
   assert.equal(formatEnemyAxis('hp', 100_000_000, 'en-GB', true), '100M');
   assert.equal(introductionDay(enemy({ introduced_by: 'undated' }), contents), undefined);
