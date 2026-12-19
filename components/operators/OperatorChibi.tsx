@@ -1,7 +1,7 @@
 import type { OperatorVoiceData } from '@/lib/operators/operatorVoices';
 import { chibiTapVoices } from '@/lib/operators/chibiVoice';
 import { useEffect, useMemo, useRef } from 'react';
-import { useRoamingChibi } from './RoamingChibiProvider';
+import { useChibiViewer } from './ChibiViewerProvider';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { OPERATOR_TEXT } from './strings';
 import type { ChibiFacings } from '@/lib/operators/chibi';
@@ -10,7 +10,7 @@ export default function OperatorChibi({ models, label, onOpen, voiceData, appear
   const text = useSiteText(OPERATOR_TEXT);
   const voices = useMemo(() => chibiTapVoices(voiceData, appearance), [voiceData, appearance]);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const { viewer, viewerOpen, openViewer, closeViewer } = useRoamingChibi();
+  const { viewer, viewerOpen, openViewer, closeViewer } = useChibiViewer();
   const open = viewerOpen && viewer?.label === label;
   // Artwork changes finish asynchronously; keep a viewer opened here on that outfit.
   useEffect(() => {

@@ -1,7 +1,7 @@
 import { defineText } from '@/lib/i18n/siteText';
 
 /**
- * The roaming chibi window every page can open (RoamingChibiProvider, ChibiWindow, ChibiSizeControl) and the voice language names it uses (useVoiceLanguageName).
+ * The roaming chibi window every page can open (RoamingChibis, ChibiWindow, ChibiSizeControl) and the voice language names it uses (useVoiceLanguageName).
  * The rest of the feature's text is OPERATOR_TEXT in ./strings.ts, which joins this part in.
  */
 export const OPERATOR_CHIBI_TEXT = defineText('operators', 'Operators', {

@@ -1,3 +1,4 @@
+import { canvasFont } from '@/lib/ui/canvasFont';
 import { loadAssetImage } from '@/lib/assets/assetRetry';
 import { SITE_EDITION } from '@/lib/edition/editions';
 import { number } from './gear';
@@ -17,11 +18,11 @@ const brand = '/endfield/icon/brand-endfield.webp';
 const text = { exp: 'EXP', title: 'Level-up materials', total: 'Total', separate: 'By upgrade', both: 'By upgrade + total', site: 'arkpedia.net/endfield' };
 // Fixed Endfield print palette, independent of the reader's browser theme.
 const yellow = '#ffed13', white = '#fcfcf8', muted = '#bebfb8', ground = '#17181a', panel = '#242529';
-const display = '700 30px Rajdhani', body = '600 17px Inter', mono = '600 19px "JetBrains Mono"';
+const display = '700 30px Rajdhani';
 
 async function artwork(plan: MaterialGraphic, url: (src: string) => string) {
   const images = new Map<string, HTMLImageElement>();
-  const faces = [display, body, mono, '500 16px "JetBrains Mono"', '700 23px "JetBrains Mono"'];
+  const faces = [display, canvasFont('body', 600, 17), canvasFont('mono', 600, 19)];
   const load = async (path: string) => {
     const local = process.env.NODE_ENV === 'development' && SITE_EDITION !== 'endfield' && /^\/endfield\/(materials|base-skill|talent)\//.test(path);
     try {
@@ -56,6 +57,8 @@ function nameLines(c: CanvasRenderingContext2D, name: string, width: number) {
 /** A PNG at the same resolution on desktop and mobile, using the planner's exact rows. */
 export async function materialImage(plan: MaterialGraphic, url: (src: string) => string) {
   const images = await artwork(plan, url);
+  const body = canvasFont('body', 600, 17);
+  const mono = canvasFont('mono', 600, 19);
   const { operator, total, mode, groups } = plan;
   const weapon = groups.some(row => row.key === 'weapon') ? plan.weapon : undefined;
   // Both upgrade views share the same icon rows. Keep names if an icon failed to load.
@@ -136,15 +139,15 @@ export async function materialImage(plan: MaterialGraphic, url: (src: string) =>
   if (weapon) {
     const x = tall ? 185 : 104;
     art(weapon.image, x / 2, y, weaponHeight);
-    label(weapon.name, x, y, side - x - 32, tall ? '600 36px Inter' : '600 23px Inter');
+    label(weapon.name, x, y, side - x - 32, canvasFont('body', 600, tall ? 36 : 23));
     y += weaponHeight;
   }
   if (showTargets) for (const group of groups) {
     if (tall) rect('#393a3e', 30, y - 36, side - 60, 1);
     upgradeIcon(group, tall ? 57 : 47, y, tall ? 48 : 30);
     const x = tall ? 100 : 76;
-    label(group.label, x, y, side - x - 160, tall ? '600 27px Inter' : '600 20px Inter');
-    label(group.range, side - 30, y, 130, tall ? '600 25px "JetBrains Mono"' : mono, yellow, 'right');
+    label(group.label, x, y, side - x - 160, canvasFont('body', 600, tall ? 27 : 20));
+    label(group.range, side - 30, y, 130, tall ? canvasFont('mono', 600, 25) : mono, yellow, 'right');
     y += targetHeight;
   }
 
@@ -163,16 +166,16 @@ export async function materialImage(plan: MaterialGraphic, url: (src: string) =>
       const icon = Math.min(itemHeight - 14, single ? 154 : columns < 4 ? 94 : 68);
       art(item.image, x + 6 + icon / 2, mid, icon);
       const left = x + icon + 10, room = size - icon - 26;
-      const title = single ? '600 25px Inter' : columns < 4 ? '600 20px Inter' : body;
+      const title = canvasFont('body', 600, single ? 25 : columns < 4 ? 20 : 17);
       c.font = title;
       const lines = nameLines(c, item.name, room);
       const gap = single ? 30 : columns < 4 ? 24 : 20;
       lines.forEach((line, j) => label(line, left, mid + (j - lines.length + 1) * gap - 2, room, title));
       const baseline = mid + gap + 2;
       const quantity = number(item.amount);
-      label(quantity, left, baseline, room, single ? '700 30px "JetBrains Mono"' : '700 23px "JetBrains Mono"', yellow);
+      label(quantity, left, baseline, room, canvasFont('mono', 700, single ? 30 : 23), yellow);
       const offset = c.measureText(quantity).width + 12;
-      if (item.exp) label(number(item.exp) + ' ' + text.exp, left + offset, baseline, room - offset, '500 15px "JetBrains Mono"', muted);
+      if (item.exp) label(number(item.exp) + ' ' + text.exp, left + offset, baseline, room - offset, canvasFont('mono', 500, 15), muted);
     });
   };
   y = 92;
@@ -193,7 +196,7 @@ export async function materialImage(plan: MaterialGraphic, url: (src: string) =>
         const cx = start + 180 + (i % perRow + .5) * step;
         const cy = y + (47 + Math.floor(i / perRow) * 82) * rowScale;
         art(item.image, cx, cy - 13 * zoom, 57 * zoom);
-        label(number(item.amount), cx, cy + 26 * zoom, step - 6, `600 ${19 * zoom}px "JetBrains Mono"`, white, 'center');
+        label(number(item.amount), cx, cy + 26 * zoom, step - 6, canvasFont('mono', 600, 19 * zoom), white, 'center');
       });
     } else {
       label(group.label, x, middle, area - 220, display);
@@ -214,7 +217,7 @@ export async function materialImage(plan: MaterialGraphic, url: (src: string) =>
   c.filter = 'brightness(0) invert(1)';
   art(brand, start + 122, height - 26, 28);
   c.filter = 'none';
-  label(text.site, right, height - 25, area - 180, '500 16px "JetBrains Mono"', muted, 'right');
+  label(text.site, right, height - 25, area - 180, canvasFont('mono', 500, 16), muted, 'right');
   return new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => {
     // Release the backing store immediately for repeated exports on mobile.
     canvas.width = canvas.height = 0;

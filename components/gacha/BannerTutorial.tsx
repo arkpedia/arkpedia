@@ -15,6 +15,17 @@ export interface TutorialPage { Visual: () => JSX.Element; text: GachaKey; param
 /** A banner type as the pity pictures name it (`type.*`). */
 type TypeName = 'featured' | 'standard' | 'joint' | 'orienteering' | 'trio' | 'kernel' | 'kernelLocating' | 'limited' | 'crossover' | 'celebration';
 
+/** Loop a tutorial diagram while its page is mounted. Only timing and frame count
+ * affect the timer, so translating the labels does not restart a slide. */
+function useTutorialStep(frameCount: number, intervalMs: number) {
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setStep((s) => (s + 1) % frameCount), intervalMs);
+    return () => clearInterval(id);
+  }, [frameCount, intervalMs]);
+  return step;
+}
+
 // Draws `count` star icons in a row -- used throughout the FAQ modal
 // so "6★" reads as six drawn stars rather than a number-plus-glyph.
 function Stars({ count }: { count: number }) {
@@ -63,11 +74,7 @@ function BasicsPageFeaturedSplits() {
     5: [[50, 50], [25, 25, 50], [16.7, 16.7, 16.7, 50]],
     4: [[50, 50]],
   };
-  const [step, setStep] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setStep((s) => s + 1), 2200);
-    return () => clearInterval(id);
-  }, []);
+  const step = useTutorialStep(splits[6].length, 2200);
   return (
     <div className="gacha-tutorial-splits">
       <div className="gacha-tutorial-splits-row">
@@ -95,11 +102,7 @@ function BasicsPageFeaturedSplits() {
 
 function BasicsPageRampUp() {
   const say = useSiteText(GACHA_TEXT);
-  const [pull, setPull] = useState(48);
-  useEffect(() => {
-    const id = setInterval(() => setPull((p) => (p >= 65 ? 48 : p + 1)), 1100);
-    return () => clearInterval(id);
-  }, []);
+  const pull = 48 + useTutorialStep(65 - 48 + 1, 1100);
   const rates = ratesAtPull(pull);
   const isRamping = pull > 50;
   return (
@@ -132,11 +135,7 @@ const RESET_HOLD_STEPS = 2; // extra steps to hold the fade-out before switching
 function BasicsPageReset() {
   const say = useSiteText(GACHA_TEXT);
   const cycleLength = RESET_SEQUENCES[0].values.length + RESET_HOLD_STEPS;
-  const [step, setStep] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setStep((s) => (s + 1) % (cycleLength * RESET_SEQUENCES.length)), 550);
-    return () => clearInterval(id);
-  }, []);
+  const step = useTutorialStep(cycleLength * RESET_SEQUENCES.length, 550);
   const scenarioIndex = Math.floor(step / cycleLength) % RESET_SEQUENCES.length;
   const localStep = step % cycleLength;
   const seq = RESET_SEQUENCES[scenarioIndex];
@@ -213,11 +212,7 @@ function CarryoverPityDemo({ repeatLabel, fromLabel, toLabel }: { repeatLabel?: 
     { pos: 1, value: 53, obtained: true },
     { pos: 1, value: 53, obtained: true },
   ];
-  const [step, setStep] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setStep((s) => (s + 1) % frames.length), 1200);
-    return () => clearInterval(id);
-  }, []);
+  const step = useTutorialStep(frames.length, 1200);
   const frame = frames[step];
   const { containerRef, setBoxRef, centers } = useBoxCenters(2);
   return (
@@ -293,11 +288,7 @@ function TwoSlideCarryoverDemo({
   demoFromLabel?: TypeName;
   demoToLabel?: TypeName;
 }) {
-  const [slide, setSlide] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setSlide((s) => (s + 1) % 2), 5700);
-    return () => clearInterval(id);
-  }, []);
+  const slide = useTutorialStep(2, 5700);
   if (slide === 1) {
     return <CarryoverBouncingPair pairLeft={pairLeft} pairRight={pairRight} />;
   }
@@ -306,11 +297,7 @@ function TwoSlideCarryoverDemo({
 
 function BasicsPageCarryover() {
   const say = useSiteText(GACHA_TEXT);
-  const [slide, setSlide] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setSlide((s) => (s + 1) % 3), 5700);
-    return () => clearInterval(id);
-  }, []);
+  const slide = useTutorialStep(3, 5700);
 
   if (slide === 1) {
     return (
@@ -380,15 +367,8 @@ const FIRST_TEN_SCENARIOS: (5 | 6 | 4 | 3)[][] = [
 
 function BasicsPageFirstTen() {
   const say = useSiteText(GACHA_TEXT);
-  const [scenario, setScenario] = useState(0);
-  useEffect(() => {
-    // Changing every card's key at once is enough to force React to
-    // unmount and remount all 10 in the same render, replaying the
-    // reveal together -- no need to briefly empty the grid
-    // first, which was causing it to collapse and re-center each cycle.
-    const id = setInterval(() => setScenario((s) => (s + 1) % FIRST_TEN_SCENARIOS.length), 2200);
-    return () => clearInterval(id);
-  }, []);
+  // Key the cards by scenario so they reveal together without collapsing the grid.
+  const scenario = useTutorialStep(FIRST_TEN_SCENARIOS.length, 2200);
   const results = FIRST_TEN_SCENARIOS[scenario];
   return (
     <div className="gacha-tutorial-first-ten">
@@ -463,12 +443,7 @@ function fiveStarIconPath(name: string): string {
 }
 
 function OrienteeringPageSixSelection() {
-  const totalSteps = 4; // 3 reveals + 1 hold, then loop
-  const [step, setStep] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setStep((s) => (s >= totalSteps ? 0 : s + 1)), 650);
-    return () => clearInterval(id);
-  }, []);
+  const step = useTutorialStep(5, 650); // Initial state, three reveals, then hold.
   const revealed = Math.min(step, 3);
   const showResult = step >= 3;
   return (
@@ -494,12 +469,7 @@ function OrienteeringPageSixSelection() {
 // "included" -- a lighter highlight showing they're still live, just
 // not preferred).
 function OrienteeringPageFiveSelection() {
-  const totalSteps = 7; // 3 chosen reveals + 3 remaining reveals + 1 hold, then loop
-  const [step, setStep] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setStep((s) => (s >= totalSteps ? 0 : s + 1)), 650);
-    return () => clearInterval(id);
-  }, []);
+  const step = useTutorialStep(8, 650); // Initial state, three chosen and three remaining reveals, then hold.
   const chosenRevealed = Math.min(step, 3);
   const remainingRevealed = Math.max(0, Math.min(step - 3, 3));
   const showResult = step >= 6;
@@ -559,12 +529,7 @@ function TrolleyIcon() {
 // five-star show the trolley icon, marking them as the ones chosen to
 // also be shop-buyable.
 function KernelLocatingPageSelection() {
-  const totalSteps = 7;
-  const [step, setStep] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setStep((s) => (s >= totalSteps ? 0 : s + 1)), 650);
-    return () => clearInterval(id);
-  }, []);
+  const step = useTutorialStep(8, 650);
   const sixRevealed = Math.min(step, 3);
   const fiveRevealed = Math.max(0, Math.min(step - 3, 3));
   return (
@@ -680,11 +645,7 @@ function CelebrationPagePool() {
 
 function CelebrationPageBlowOpen() {
   const say = useSiteText(GACHA_TEXT);
-  const [phase, setPhase] = useState(0); // 0 = before, 1 = obtaining, 2 = after
-  useEffect(() => {
-    const id = setInterval(() => setPhase((p) => (p + 1) % 3), 2300);
-    return () => clearInterval(id);
-  }, []);
+  const phase = useTutorialStep(3, 2300); // Before, obtaining, after.
   const justObtained = 2;
   return (
     <div className="gacha-tutorial-celebration-pool">
@@ -751,11 +712,7 @@ function IsolatedPityFlowDemo({ type }: { type: TypeName }) {
     { a: { pos: 0, value: 30, shake: false }, b: { pos: 2, value: 8, shake: false, visible: true, fizzling: true } },
     { a: { pos: 0, value: 30, shake: false }, b: { pos: 2, value: 8, shake: false, visible: false, fizzling: false } },
   ];
-  const [step, setStep] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setStep((s) => (s + 1) % steps.length), 1200);
-    return () => clearInterval(id);
-  }, []);
+  const step = useTutorialStep(steps.length, 1200);
   const frame = steps[step];
   const { containerRef, setBoxRef, centers } = useBoxCenters(3);
   return (
@@ -932,12 +889,8 @@ const STANDARD_PAGES: TutorialPage[] = [
 function FeaturedPageSplit() {
   const say = useSiteText(GACHA_TEXT);
   const fiveVariants = [[50, 50], [25, 25, 50]];
-  const [step, setStep] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setStep((s) => s + 1), 2200);
-    return () => clearInterval(id);
-  }, []);
-  const fiveRow = fiveVariants[step % fiveVariants.length];
+  const step = useTutorialStep(fiveVariants.length, 2200);
+  const fiveRow = fiveVariants[step];
   return (
     <div className="gacha-tutorial-splits">
       <div className="gacha-tutorial-splits-row">
@@ -980,11 +933,7 @@ const FEATURED_AFTER_150: (5 | 6 | 4 | 3)[] = [4, 3, 4, 3, 6];
 
 function FeaturedPageProtection() {
   const say = useSiteText(GACHA_TEXT);
-  const [phase, setPhase] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setPhase((p) => (p + 1) % 2), 2400);
-    return () => clearInterval(id);
-  }, []);
+  const phase = useTutorialStep(2, 2400);
 
   if (phase === 1) {
     return (
@@ -1053,11 +1002,7 @@ function LimitedPageFeaturedSplit() {
 // make the multiplier visually obvious rather than just stating "5x".
 function LimitedPageRateUps() {
   const say = useSiteText(GACHA_TEXT);
-  const [grown, setGrown] = useState(false);
-  useEffect(() => {
-    const id = setInterval(() => setGrown((g) => !g), 1400);
-    return () => clearInterval(id);
-  }, []);
+  const grown = useTutorialStep(2, 1400) === 1;
   return (
     <div className="gacha-tutorial-rateup-demo">
       <div className="gacha-tutorial-rateup-col">
@@ -1109,11 +1054,7 @@ const LIMITED_300_FILLER_C: (5 | 6 | 4 | 3)[] = [3, 4, 3, 4, 3, 4, 3, 4, 3, 6];
 function LimitedPage300Guarantee() {
   const say = useSiteText(GACHA_TEXT);
   const phases = ['a', 'b', 'reveal300', 'c'] as const;
-  const [phase, setPhase] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setPhase((p) => (p + 1) % phases.length), 2200);
-    return () => clearInterval(id);
-  }, []);
+  const phase = useTutorialStep(phases.length, 2200);
   const current = phases[phase];
 
   if (current === 'reveal300') {

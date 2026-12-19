@@ -1,3 +1,4 @@
+import { canvasFont } from '@/lib/ui/canvasFont';
 import {useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import ImportDialog from '@/components/account/ImportDialog';
@@ -144,9 +145,9 @@ export default function PullPollShareImage(props:ShareProps){
       }
       c.fillStyle=bg;c.fillRect(0,0,1200,height);
       label(text(results?'image.headerResults':banners[0]?.artwork?'image.headerEndfield':'image.headerPlan'),24,72,'700 64px Rajdhani',bright);
-      label(banners[0]?.artwork?'arkpedia.net/polls/endfield-pull-or-skip':'arkpedia.net/polls/pull-or-skip',24,122,'28px "JetBrains Mono"',teal);
+      label(banners[0]?.artwork?'arkpedia.net/polls/endfield-pull-or-skip':'arkpedia.net/polls/pull-or-skip',24,122,canvasFont('mono', 400, 28),teal);
       if(results){
-        c.save();c.textAlign='right';label(text('image.submissions',{ballots:results.ballots,n:results.ballots.toLocaleString('en-US')}),1176,122,'28px "JetBrains Mono"',dim);c.restore();
+        c.save();c.textAlign='right';label(text('image.submissions',{ballots:results.ballots,n:results.ballots.toLocaleString('en-US')}),1176,122,canvasFont('mono', 400, 28),dim);c.restore();
       }else if(showLegend){
         for(const [index,item] of [{choice:'pull',color:pullInk},{choice:'maybe',color:amber},{choice:'skip',color:danger}].entries()){
           const x=800+index*128;c.fillStyle=item.color;c.fillRect(x,52,24,24);

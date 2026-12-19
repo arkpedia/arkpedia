@@ -1,5 +1,5 @@
 /*
- * The webfonts the site serves itself (pages/_app.tsx imports them from @fontsource), credited
+ * The webfonts the site serves itself (pages/_app.tsx imports them from Fontsource), credited
  * under Licences on /credits. Each is under the SIL Open Font License 1.1, which asks that a copy
  * of the fonts travel with its copyright notice and the licence: SIL_OPEN_FONT_LICENSE is the
  * packages' LICENSE text word for word, and scripts/tests/test-credits.ts holds the two together,
@@ -8,7 +8,7 @@
 
 export interface Webfont {
   family: string;
-  /** The @fontsource package id: @fontsource/<id>. */
+  /** The full package name, including its Fontsource scope. */
   fontsource: string;
   /** The first copyright notice of the package's LICENSE. */
   copyright: string;
@@ -16,9 +16,9 @@ export interface Webfont {
 }
 
 export const WEBFONTS: Webfont[] = [
-  { family: 'Inter', fontsource: 'inter', copyright: 'Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)', link: 'https://rsms.me/inter' },
-  { family: 'JetBrains Mono', fontsource: 'jetbrains-mono', copyright: 'Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)', link: 'https://www.jetbrains.com/lp/mono' },
-  { family: 'Rajdhani', fontsource: 'rajdhani', copyright: 'Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com)', link: 'https://fonts.google.com/specimen/Rajdhani' },
+  { family: 'Inter', fontsource: '@fontsource-variable/inter', copyright: 'Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)', link: 'https://rsms.me/inter' },
+  { family: 'JetBrains Mono', fontsource: '@fontsource-variable/jetbrains-mono', copyright: 'Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)', link: 'https://www.jetbrains.com/lp/mono' },
+  { family: 'Rajdhani', fontsource: '@fontsource/rajdhani', copyright: 'Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com)', link: 'https://fonts.google.com/specimen/Rajdhani' },
 ];
 
 export const SIL_OPEN_FONT_LICENSE = `SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007

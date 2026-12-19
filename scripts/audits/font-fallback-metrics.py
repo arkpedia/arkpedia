@@ -28,6 +28,7 @@ import sys
 
 try:
     from fontTools.ttLib import TTFont
+    from fontTools.varLib.instancer import instantiateVariableFont
 except ImportError:
     sys.exit("fontTools is needed: pip install fonttools brotli")
 
@@ -35,6 +36,7 @@ FREQ = {'a': 0.0668, 'b': 0.0122, 'c': 0.0228, 'd': 0.0348, 'e': 0.1039, 'f': 0.
         'k': 0.0063, 'l': 0.0329, 'm': 0.0197, 'n': 0.0552, 'o': 0.0614, 'p': 0.0158, 'q': 0.0008, 'r': 0.0489, 's': 0.0517, 't': 0.0741,
         'u': 0.0225, 'v': 0.008, 'w': 0.0193, 'x': 0.0012, 'y': 0.0162, 'z': 0.0006, ' ': 0.1832}
 FONTS = Path('node_modules/@fontsource')
+VARIABLE = Path('node_modules/@fontsource-variable')
 SYSTEM = Path('/System/Library/Fonts/Supplemental')
 UPPER = {char.upper(): frequency for char, frequency in FREQ.items()}
 # The family, the file whose metrics stand for it (the weight most of its text uses), the
@@ -42,8 +44,8 @@ UPPER = {char.upper(): frequency for char, frequency in FREQ.items()}
 # width is matched on.
 SPEC = [
     ('Rajdhani', FONTS / 'rajdhani/files/rajdhani-latin-600-normal.woff', SYSTEM / 'Arial.ttf', "local('Arial'), local('Helvetica Neue'), local('Liberation Sans')", UPPER),
-    ('Inter', FONTS / 'inter/files/inter-latin-500-normal.woff', SYSTEM / 'Arial.ttf', "local('Arial'), local('Helvetica Neue'), local('Liberation Sans')", FREQ),
-    ('JetBrains Mono', FONTS / 'jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff', SYSTEM / 'Courier New.ttf', "local('Courier New'), local('Liberation Mono')", FREQ),
+    ('Inter', VARIABLE / 'inter/files/inter-latin-wght-normal.woff2', SYSTEM / 'Arial.ttf', "local('Arial'), local('Helvetica Neue'), local('Liberation Sans')", FREQ),
+    ('JetBrains Mono', VARIABLE / 'jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2', SYSTEM / 'Courier New.ttf', "local('Courier New'), local('Liberation Mono')", FREQ),
 ]
 
 
@@ -72,6 +74,9 @@ def vertical(font: TTFont) -> tuple[float, float, float]:
 def main() -> None:
     for family, path, against, src, letters in SPEC:
         font, local = TTFont(path), TTFont(against)
+        if 'fvar' in font:
+            # Inter and JetBrains Mono use 500 for the text measured here.
+            font = instantiateVariableFont(font, {'wght': 500})
         size = average_width(font, letters) / average_width(local, letters)
         ascent, descent, gap = vertical(font)
         print(f"@font-face {{ font-family: '{family} Fallback'; src: {src}; size-adjust: {size * 100:.2f}%; "

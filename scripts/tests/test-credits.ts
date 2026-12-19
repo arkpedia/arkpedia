@@ -96,21 +96,26 @@ test("Arkpedia's own credited repositories are its public ones", () => {
 
 /*
  * The webfonts ship from the site itself, so their SIL Open Font License travels with them: every
- * @fontsource package pages/_app.tsx imports is credited in lib/credits/fonts.ts (and nothing
+ * Fontsource package pages/_app.tsx imports is credited in lib/credits/fonts.ts (and nothing
  * else is), under the copyright notice its own LICENSE opens with, and the licence text there is
  * that LICENSE's word for word.
  */
 test('every webfont the site serves is credited with its copyright and the OFL', () => {
-  const app = fs.readFileSync(path.join('pages', '_app.tsx'), 'utf8');
-  const imported = [...new Set([...app.matchAll(/^import\s+['"]@fontsource\/([a-z0-9-]+)\//gm)].map((m) => m[1]))].sort();
-  assert.ok(imported.length >= 3, `pages/_app.tsx imports ${imported.length} @fontsource packages`);
+  function stylesheets(file: string) {
+    const app = fs.readFileSync(file, 'utf8');
+    return [...app.matchAll(/^import\s+['"](@fontsource(?:-variable)?\/[^'"]+)['"]/gm)].map((m) => m[1]).sort();
+  }
+  const styles = stylesheets('pages/_app.tsx');
+  assert.deepEqual(stylesheets('endfield/pages/_app.tsx'), styles, 'the standalone edition serves the same fonts');
+  const imported = [...new Set(styles.map((file) => path.posix.dirname(file)))];
+  assert.ok(imported.length >= 3, `pages/_app.tsx imports ${imported.length} Fontsource packages`);
   assert.deepEqual(WEBFONTS.map((font) => font.fontsource).sort(), imported);
   for (const font of WEBFONTS) {
-    const dir = path.join('node_modules', '@fontsource', font.fontsource);
+    const dir = path.join('node_modules', font.fontsource);
     const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
     const meta = JSON.parse(fs.readFileSync(path.join(dir, 'metadata.json'), 'utf8'));
     assert.equal(pkg.license, 'OFL-1.1', `${font.family}: its package's licence`);
-    assert.equal(meta.family, font.family, `@fontsource/${font.fontsource} is ${meta.family}`);
+    assert.equal(meta.family, font.family, `${font.fontsource} is ${meta.family}`);
     const licence = fs.readFileSync(path.join(dir, 'LICENSE'), 'utf8');
     assert.ok(licence.startsWith(font.copyright), `${font.family}: its LICENSE opens with ${licence.slice(0, 80)}`);
     const body = licence.slice(licence.indexOf('SIL OPEN FONT LICENSE Version 1.1')).trim();

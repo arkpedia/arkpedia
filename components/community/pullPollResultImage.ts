@@ -1,3 +1,4 @@
+import { canvasFont } from '@/lib/ui/canvasFont';
 import type {PollBanner,PullPollResults} from '@/lib/polls/pull-poll';
 import {pollPercent,resultChoices,type PollResultChoice} from '@/lib/polls/pull-poll-share';
 
@@ -35,7 +36,7 @@ export function drawResultPanel(c:CanvasRenderingContext2D,row:ImageRow,title:st
   const x=626,width=548;
   const y=top+(height-resultPanelHeight(row))/2;
   label(title,x,y+44,'700 36px Rajdhani',colors.text,width);
-  label(words.answers(row.answers),x,y+75,'21px "JetBrains Mono"',colors.dim);
+  label(words.answers(row.answers),x,y+75,canvasFont('mono', 400, 21),colors.dim);
   let barX=x;
   row.split.forEach(({choice,value,fraction},i)=>{
     const slot=x+i*width/row.split.length;
@@ -49,7 +50,7 @@ export function drawResultPanel(c:CanvasRenderingContext2D,row:ImageRow,title:st
     const baseline=y+278+i*57;
     drawPortrait(name,x,baseline-34,46);
     label(words.operator(name),x+58,baseline,'600 28px Rajdhani',colors.text,width-58-(value===null?161:88));
-    c.save();c.textAlign='right';label(value??words.noAnswers,x+width,baseline,'24px "JetBrains Mono"',value===null?colors.dim:colors.pull);c.restore();
+    c.save();c.textAlign='right';label(value??words.noAnswers,x+width,baseline,canvasFont('mono', 400, 24),value===null?colors.dim:colors.pull);c.restore();
   });
 }
 
@@ -64,7 +65,7 @@ export function drawSocialResult(c:CanvasRenderingContext2D,row:ImageRow,title:s
   position:string,colors:ResultColors&{bg:string;panel:string},drawPortrait:DrawPortrait,words:ResultImageWords){
   const side=1080,inset=50,usable=side-inset*2;
   function text(value:string,x:number,y:number,size:number,color:string,mono=false,maxWidth=usable){
-    c.font=mono?`500 ${size}px "JetBrains Mono"`:`700 ${size}px Rajdhani`;
+    c.font=mono?canvasFont('mono', 500, size):`700 ${size}px Rajdhani`;
     c.fillStyle=color;c.fillText(value,x,y,maxWidth);
   }
   c.fillStyle=colors.bg;c.fillRect(0,0,side,side);

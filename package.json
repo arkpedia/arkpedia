@@ -75,7 +75,7 @@
     "selectors:ratings": "tsx scripts/imports/import-selector-ratings.ts",
     "test:py": "node scripts/tests/run-python-tests.mjs",
     "audit:unused": "knip",
-    "check:local": "npm run typecheck && npm test && npm run test:py && npm run lint -- --max-warnings 15 && npm run lint:scripts && npm run check:styles && npm run audit:styles && npm run audit:unused",
+    "check:local": "npm run typecheck && npm test && npm run test:py && npm run lint -- --max-warnings 0 && npm run lint:scripts && npm run check:styles && npm run audit:styles && npm run audit:unused",
     "i18n:operators": "tsx scripts/i18n/operator-drafts.ts",
     "generate:public": "npm run i18n:operators -- --build && node scripts/build/build-dps-profiles.mjs --if-stale && node scripts/build/serve-profile-avatars.mjs && node scripts/build/build-enemy-details.mjs && npx tsx scripts/build/build-stage-details.ts && npx tsx scripts/build/build-community-stage-catalogue.ts && npx tsx scripts/build/build-stage-guesser.ts && npx tsx scripts/build/build-operator-search.ts && npx tsx scripts/build/build-music-catalogue.ts && npx tsx scripts/build/build-site-search.ts && npx tsx scripts/build/build-official-names.ts && npx tsx scripts/build/build-official-skin-text.ts && npx tsx scripts/build/build-official-stage-text.ts && npx tsx scripts/build/build-official-enemy-text.ts && npx tsx scripts/build/build-site-text.ts && npx tsx scripts/build/build-selector-catalogue.ts && npx tsx scripts/build/build-dps-enemies.ts && npx tsx scripts/build/build-record-editorial-text.ts && node scripts/build/ship-tables.mjs && npx tsx scripts/build/build-ccb-catalogue.ts",
     "lint:scripts": "eslint scripts",
@@ -85,8 +85,8 @@
     "cf:preview:deploy": "node scripts/deploy/native-preview.mjs publish"
   },
   "dependencies": {
-    "@fontsource/inter": "5.3.0",
-    "@fontsource/jetbrains-mono": "5.3.0",
+    "@fontsource-variable/inter": "5.3.0",
+    "@fontsource-variable/jetbrains-mono": "5.3.0",
     "@fontsource/rajdhani": "5.3.0",
     "better-auth": "1.7.18",
     "fflate": "^0.8.3",

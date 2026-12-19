@@ -173,10 +173,9 @@ function tokenHexes() {
   return out;
 }
 
-/** The weights pages/_app.tsx loads, per family, from its @fontsource/<id>/<weight>.css imports;
- *  the family's name is the package's own (metadata.json). A <subset>-<weight>.css import fails:
- *  fontsource writes those without a unicode-range, so two subsets of one weight would each
- *  claim every character. And no page goes back to linking Google Fonts at runtime. */
+/** Only full Fontsource stylesheets carry a unicode-range for each subset.
+ * A static file serves one weight. A variable wght file covers all the
+ * weights listed in that package's metadata. */
 function loadedWeights() {
   const doc = readFileSync(join(root, 'pages/_document.tsx'), 'utf8');
   if (/fonts\.(googleapis|gstatic)\.com/.test(doc)) {
@@ -184,17 +183,16 @@ function loadedWeights() {
   }
   const app = stripComments(readFileSync(join(root, 'pages/_app.tsx'), 'utf8'));
   const out = new Map();
-  for (const m of app.matchAll(/^import\s+['"]@fontsource\/([a-z0-9-]+)\/([^'"]+)['"]/gm)) {
-    const [, id, file] = m;
-    const weight = file.match(/^(\d{3})\.css$/);
-    if (!weight) {
-      throw new Error(`pages/_app.tsx imports @fontsource/${id}/${file}: import @fontsource/${id}/<weight>.css, whose subsets carry their unicode-range`);
+  for (const [, pkg, file] of app.matchAll(/^import\s+['"](@fontsource(?:-variable)?\/[a-z0-9-]+)\/([^'"]+)['"]/gm)) {
+    const variable = pkg.startsWith('@fontsource-variable/');
+    if (variable ? file !== 'wght.css' : !/^\d{3}\.css$/.test(file)) {
+      throw new Error(`pages/_app.tsx imports ${pkg}/${file}: use ${pkg}/${variable ? 'wght' : '<weight>'}.css to retain all Unicode ranges`);
     }
-    const { family } = JSON.parse(readFileSync(join(root, 'node_modules/@fontsource', id, 'metadata.json'), 'utf8'));
+    const { family, weights } = JSON.parse(readFileSync(join(root, 'node_modules', pkg, 'metadata.json'), 'utf8'));
     if (!out.has(family)) out.set(family, new Set());
-    out.get(family).add(Number(weight[1]));
+    for (const weight of variable ? weights : [parseInt(file, 10)]) out.get(family).add(weight);
   }
-  if (!out.size) throw new Error('No @fontsource/<id>/<weight>.css imports in pages/_app.tsx');
+  if (!out.size) throw new Error('No Fontsource imports in pages/_app.tsx');
   return out;
 }
 

@@ -1,3 +1,4 @@
+import { canvasFont } from '@/lib/ui/canvasFont';
 import { useEditionHref } from '@/lib/edition/pageEdition';
 import { useEffect, useId, useRef, useState } from 'react';
 import ImportDialog from '@/components/account/ImportDialog';
@@ -91,7 +92,7 @@ export default function TierListShareImage({ state: initial, byId, onClose }: { 
         y += h + GAP;
       });
       c.font = '700 26px Rajdhani'; c.textAlign = 'left'; c.fillStyle = ink('--text-bright'); c.fillText(T.imageBrand, PAD, height - foot / 2);
-      c.font = '400 14px "JetBrains Mono"'; c.textAlign = 'right'; c.fillStyle = ink('--text-dim'); c.fillText(source.current, WIDTH - PAD, height - foot / 2);
+      c.font = canvasFont('mono', 400, 14); c.textAlign = 'right'; c.fillStyle = ink('--text-dim'); c.fillText(source.current, WIDTH - PAD, height - foot / 2);
       abort.abort();
       setReady(true);
       setMessage(placed.some((item) => !images.has(tileImage(item))) ? T.imageMissingArt : T.imageReady(WIDTH, height));

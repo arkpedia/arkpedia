@@ -252,9 +252,9 @@
   --section-gap: 36px;
   --card-inset: 12px;
 
-  --font-mono: 'JetBrains Mono', 'JetBrains Mono Fallback', monospace;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono Fallback', monospace;
   --font-display: 'Rajdhani', 'Rajdhani Fallback', sans-serif;
-  --font-body: 'Inter', 'Inter Fallback', sans-serif;
+  --font-body: 'Inter Variable', 'Inter Fallback', sans-serif;
   /* One base grid row, reserved at its filled height so the layout holds
      still as operators go in -- see .base-grid for where 204px comes from. */
   --base-row-height: 204px;
