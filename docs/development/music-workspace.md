@@ -9,7 +9,7 @@ engine. No Navidrome source, assets, server, database or music-upload service is
 ## Reader experience
 
 - Discover, Library, Now playing, Queue and Favourites share a desktop navigation rail.
-  Narrow screens use a horizontally scrollable menu with the same destinations.
+  On phones, the Music menu opens the same destinations below its button.
 - Playlists live under Your collection. Saved playlists have direct shortcuts to the
   existing playlist editor; import, export, saving a queue, undo and playback remain available.
 - Discover retains album, character, story and artist browsing, progressive collections,
@@ -27,6 +27,14 @@ Navigation remains URL-addressable and shallow between `/music` views. Favourite
 `/music?view=library&scope=favorites`; browser history restores that filter. Existing library
 search and list scroll survive view changes because the views remain mounted and inert
 while hidden. Browsing never replaces the playing queue.
+
+Opening Queue adds `panel=queue` to the current Music address. Library search uses
+`q` and Queue keeps its own search. If a Library edit is due while the popup opens
+or closes, `useQueryState` waits for that navigation to finish, then merges the edit
+into the new address without adding a history entry. If a link still has the old
+address during a search update, the hook carries missing edits into the new query
+once. A different collection or page cancels the pending edit. Both Music editions
+use the same behavior.
 
 The same global player owns YouTube and Monster Siren playback. The workspace does not
 change audio-source selection, autoplay, resume, cloud-save formats, playlist formats,

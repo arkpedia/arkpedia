@@ -1,4 +1,4 @@
-import { useRouter } from 'next/router';
+import { useRouter, type NextRouter } from 'next/router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /** The path of an address (no query, no hash), for telling a page from a view of it. */
@@ -32,15 +32,6 @@ export function landedValue(currentPath: string, url: string, shallow: boolean, 
 type Query = Record<string, string | string[] | undefined>;
 
 /**
- * The writes every useQueryState on a page has asked for, by page and key ('' removes the
- * key). Separate hooks each debounce their own write, and each built it from the router's
- * query when it fired -- which the write fired just before it had not reached yet, so the
- * later write put back what the earlier one left out: pressing 1★ and then Medic in the
- * roster's Filters sheet left ?rarity=1 and no class. Each write now carries every key
- * still asked for on its page, and a key leaves this list once the router's query shows it
- * (checked at every write and when each write lands).
- */
-/**
  * The address's value a page takes once the router is ready, or null to keep what it has. A
  * key the reader set before then keeps the reader's value: on a slow load the field took their
  * typing, then the old address's query (from before a reload) was put back over it, while the
@@ -50,18 +41,143 @@ export function hydratedValue(raw: unknown, setBeforeReady: boolean): string | n
   return !setBeforeReady && typeof raw === 'string' && raw !== '' ? raw : null;
 }
 
-const asked = new Map<string, Map<string, string>>();
-
 /** `query` with every pending write applied, and the writes it already shows dropped from
  *  `pending` (which this mutates). Exported for its test. */
 export function applyPendingWrites(query: Query, pending: Map<string, string>): Query {
   const out: Query = { ...query };
   for (const [key, value] of pending) {
-    if ((value === '' && query[key] === undefined) || query[key] === value) { pending.delete(key); continue; }
+    if (value === '' ? query[key] === undefined : query[key] === value) { pending.delete(key); continue; }
     if (value === '') delete out[key];
     else out[key] = value;
   }
   return out;
+}
+
+type QueryKeys = string | Readonly<Record<string, string>>;
+type QueryRouter = Pick<NextRouter, 'asPath' | 'pathname' | 'query' | 'replace'>;
+
+/** Carry concurrent edits together (e.g. rarity and class in the roster).
+ * A link rendered before a replace can win with a stale query. Consume the
+ * submitted keys once on arrival, preserving the winning destination. */
+export function createQueryWrites() {
+  const asked = new Map<string, { from: string; pending: Map<string, string>; merged: boolean }>();
+  function write(router: QueryRouter, pending: Map<string, string>, merged: boolean) {
+    const page = pathOf(router.asPath);
+    const query = applyPendingWrites(router.query, pending);
+    if (!pending.size) { asked.delete(page); return; }
+    const request = { from: router.asPath, pending, merged };
+    asked.set(page, request);
+    const retire = () => {
+      if (asked.get(page) === request) asked.delete(page);
+    };
+    // Other filters due during the merge still need these keys. Once this
+    // single correction finishes, never carry it into a later navigation.
+    // asPath can still contain a handover fragment already removed via replaceState.
+    const hash = typeof window === 'undefined' ? '' : window.location.hash;
+    const result = router.replace({ pathname: router.pathname, query, ...(hash ? { hash } : {}) }, undefined, { shallow: true, scroll: false });
+    void Promise.resolve(result).then(merged ? retire : undefined, retire);
+  }
+  return {
+    submit(router: QueryRouter, edits: Map<string, string>) {
+      const pending = new Map(asked.get(pathOf(router.asPath))?.pending);
+      for (const [key, value] of edits) pending.set(key, value);
+      write(router, pending, false);
+    },
+    settle(router: QueryRouter) {
+      const request = asked.get(pathOf(router.asPath));
+      if (!request || request.merged || request.from === router.asPath) return;
+      write(router, request.pending, true);
+    },
+    forget(page: string, keys: QueryKeys) {
+      const pending = asked.get(page)?.pending;
+      if (!pending) return;
+      for (const key of typeof keys === 'string' ? [keys] : Object.keys(keys)) pending.delete(key);
+      if (!pending.size) asked.delete(page);
+    },
+  };
+}
+
+const writes = createQueryWrites();
+
+/** A shallow link can commit between a keystroke and its debounced URL write.
+ * Keep the latest edit, but wait for the destination query before merging it. */
+export function createQueryWriter() {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let destination: string | undefined;
+  let due: (() => void) | undefined;
+
+  function discard() {
+    clearTimeout(timer);
+    timer = undefined;
+    due = undefined;
+  }
+
+  return {
+    schedule(write: () => void) {
+      discard();
+      timer = setTimeout(() => {
+        timer = undefined;
+        if (destination === undefined) write();
+        else due = write;
+      }, 250);
+    },
+    start(url: string) { destination = url; },
+    complete(url: string, onCommit?: () => void) {
+      if (destination !== url) return;
+      destination = undefined;
+      const write = due;
+      due = undefined;
+      onCommit?.();
+      write?.();
+    },
+    cancel(url?: string) {
+      if (url !== undefined && destination !== url) return false;
+      destination = undefined;
+      discard();
+      return true;
+    },
+  };
+}
+
+function useQueryWriter(router: NextRouter, keys: QueryKeys, scopeOf = pathOf) {
+  // Each navigation replaces the router object. Read it when the write runs.
+  const routerRef = useRef(router);
+  routerRef.current = router;
+  const [writer] = useState(createQueryWriter);
+  const page = pathOf(router.asPath);
+  useEffect(() => {
+    const events = router.events;
+    const cancel = (url?: string) => {
+      if (writer.cancel(url)) writes.forget(page, keys);
+    };
+    if (!events) return () => cancel();
+    const onStart = (url: string, options?: { shallow?: boolean }) => {
+      const current = routerRef.current.asPath;
+      if (options?.shallow && scopeOf(current) === scopeOf(url)) {
+        writer.start(url);
+      } else {
+        // Full navigation or a different collection wins immediately.
+        cancel();
+      }
+    };
+    const onComplete = (url: string) => writer.complete(url, () => writes.settle(routerRef.current));
+    const onError = (_error: unknown, url: string) => {
+      // Next can report cancellation for both overlapping routes even
+      // though the second address rendered. Only that destination wins.
+      if (routerRef.current.asPath === url) onComplete(url);
+      else cancel(url);
+    };
+    events.on('routeChangeStart', onStart);
+    events.on('routeChangeComplete', onComplete);
+    events.on('routeChangeError', onError);
+    return () => {
+      cancel();
+      events.off('routeChangeStart', onStart);
+      events.off('routeChangeComplete', onComplete);
+      events.off('routeChangeError', onError);
+    };
+  }, [router.events, writer, keys, page, scopeOf]);
+  return { routerRef, writer };
 }
 
 /**
@@ -88,11 +204,7 @@ export function useQueryState(key: string, defaultValue = '', scopeOf = pathOf):
   const [value, setValue] = useState(defaultValue);
   const appliedRef = useRef(false);
   const setRef = useRef(false);
-  const writeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // The router identity changes on every route event; the write callback
-  // reads it through a ref so the debounce timer always sees current state.
-  const routerRef = useRef(router);
-  routerRef.current = router;
+  const { routerRef, writer } = useQueryWriter(router, key, scopeOf);
 
   useEffect(() => {
     if (!router.isReady || appliedRef.current) return;
@@ -100,26 +212,6 @@ export function useQueryState(key: string, defaultValue = '', scopeOf = pathOf):
     const raw = hydratedValue(router.query[key], setRef.current);
     if (raw !== null) setValue(raw);
   }, [router.isReady, router.query, key]);
-
-  useEffect(() => () => {
-    if (writeTimerRef.current) clearTimeout(writeTimerRef.current);
-  }, []);
-
-  // Explicit full navigation wins immediately, including another view of this
-  // page. Waiting for completion lets an old debounce cancel a slow album open.
-  useEffect(() => {
-    const events = router.events;
-    if (!events) return;
-    const onStart = (url: string, options?: { shallow?: boolean }) => {
-      if (!options?.shallow || scopeOf(routerRef.current.asPath) !== scopeOf(url)) {
-        if (writeTimerRef.current) clearTimeout(writeTimerRef.current);
-        writeTimerRef.current = null;
-        asked.get(pathOf(routerRef.current.asPath))?.delete(key);
-      }
-    };
-    events.on('routeChangeStart', onStart);
-    return () => events.off('routeChangeStart', onStart);
-  }, [router.events, scopeOf, key]);
 
   // A link to this same page with another query (the site search's "Endfield music" row, opened
   // on Discover) lands on the page still mounted: the address is the reader's ask, so it wins,
@@ -132,38 +224,25 @@ export function useQueryState(key: string, defaultValue = '', scopeOf = pathOf):
     const onComplete = (url: string, options?: { shallow?: boolean }) => {
       const landed = landedValue(page, url, Boolean(options?.shallow), key, defaultValue);
       if (landed === null) return;
-      if (writeTimerRef.current) { clearTimeout(writeTimerRef.current); writeTimerRef.current = null; }
-      asked.get(page)?.delete(key);
+      writer.cancel();
+      writes.forget(page, key);
       setValue(landed);
     };
     events.on('routeChangeComplete', onComplete);
     return () => events.off('routeChangeComplete', onComplete);
-  }, [router.events, key, defaultValue]);
+  }, [router.events, routerRef, writer, key, defaultValue]);
 
   const set = useCallback((v: string) => {
     setRef.current = true;
     setValue(v);
-    if (writeTimerRef.current) clearTimeout(writeTimerRef.current);
-    const page = pathOf(routerRef.current.asPath);
     const scope = scopeOf(routerRef.current.asPath);
-    writeTimerRef.current = setTimeout(() => {
-      writeTimerRef.current = null;
+    writer.schedule(() => {
       const r = routerRef.current;
       // Written only on the page it was typed on.
       if (scopeOf(r.asPath) !== scope) return;
-      const pending = asked.get(page) ?? new Map<string, string>();
-      asked.set(page, pending);
-      pending.set(key, v === defaultValue ? '' : v);
-      const query = applyPendingWrites(r.query, pending);
-      // This key is written now, whatever the router shows: keep asking until it does.
-      if (v === defaultValue || v === '') delete query[key];
-      else query[key] = v;
-      // Once the address has it, nothing is pending any more: a later link to this page
-      // with another query must not have an old write put back over it.
-      void Promise.resolve(r.replace({ pathname: r.pathname, query }, undefined, { shallow: true, scroll: false }))
-        .then(() => { applyPendingWrites(routerRef.current.query, pending); }, () => {});
-    }, 250);
-  }, [key, defaultValue, scopeOf]);
+      writes.submit(r, new Map([[key, v === defaultValue ? '' : v]]));
+    });
+  }, [routerRef, writer, key, defaultValue, scopeOf]);
 
   return [value, set];
 }
@@ -185,9 +264,7 @@ export function useQueryRecord<K extends string>(defaults: Readonly<Record<K, st
   valueRef.current = value;
   const appliedRef = useRef(false);
   const setKeys = useRef(new Set<string>());
-  const writeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const routerRef = useRef(router);
-  routerRef.current = router;
+  const { routerRef, writer } = useQueryWriter(router, defaults);
 
   useEffect(() => {
     if (!router.isReady || appliedRef.current) return;
@@ -201,25 +278,6 @@ export function useQueryRecord<K extends string>(defaults: Readonly<Record<K, st
     if (changed) { valueRef.current = read; setValue(read); }
   }, [router.isReady, router.query, defaults]);
 
-  useEffect(() => () => {
-    if (writeTimerRef.current) clearTimeout(writeTimerRef.current);
-  }, []);
-
-  // Explicit full navigation wins immediately, including another view of this
-  // page. Waiting for completion lets an old debounce cancel a slow album open.
-  useEffect(() => {
-    const events = router.events;
-    if (!events) return;
-    const onStart = (url: string, options?: { shallow?: boolean }) => {
-      if (!options?.shallow || leavesPage(routerRef.current.asPath, url)) {
-        if (writeTimerRef.current) clearTimeout(writeTimerRef.current);
-        writeTimerRef.current = null;
-      }
-    };
-    events.on('routeChangeStart', onStart);
-    return () => events.off('routeChangeStart', onStart);
-  }, [router.events]);
-
   // A link to this same page with another query: the address wins (as in useQueryState).
   useEffect(() => {
     const events = router.events;
@@ -232,35 +290,32 @@ export function useQueryRecord<K extends string>(defaults: Readonly<Record<K, st
         if (landed === null) return;
         read[key] = landed;
       }
-      if (writeTimerRef.current) { clearTimeout(writeTimerRef.current); writeTimerRef.current = null; }
+      writer.cancel();
       valueRef.current = read;
       setValue(read);
     };
     events.on('routeChangeComplete', onComplete);
     return () => events.off('routeChangeComplete', onComplete);
-  }, [router.events, defaults]);
+  }, [router.events, routerRef, writer, defaults]);
 
   const set = useCallback((patch: Partial<Record<K, string>>) => {
     for (const key of Object.keys(patch)) setKeys.current.add(key);
     const next = { ...valueRef.current, ...patch };
     valueRef.current = next;
     setValue(next);
-    if (writeTimerRef.current) clearTimeout(writeTimerRef.current);
     const page = pathOf(routerRef.current.asPath);
-    writeTimerRef.current = setTimeout(() => {
-      writeTimerRef.current = null;
+    writer.schedule(() => {
       const r = routerRef.current;
       // Written only on the page it was typed on.
       if (pathOf(r.asPath) !== page) return;
-      const query = { ...r.query };
+      const edits = new Map<string, string>();
       for (const key of Object.keys(defaults) as K[]) {
         const v = valueRef.current[key];
-        if (v === defaults[key] || v === '') delete query[key];
-        else query[key] = v;
+        edits.set(key, v === defaults[key] ? '' : v);
       }
-      r.replace({ pathname: r.pathname, query }, undefined, { shallow: true, scroll: false });
-    }, 250);
-  }, [defaults]);
+      writes.submit(r, edits);
+    });
+  }, [routerRef, writer, defaults]);
 
   return [value, set];
 }
