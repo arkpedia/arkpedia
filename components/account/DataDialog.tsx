@@ -3,7 +3,7 @@ import { usePageEdition } from '@/lib/edition/pageEdition';
 import { useState } from 'react';
 import GameSignIn from '@/components/account-import/GameSignIn';
 import SegmentedControl from '@/components/ui/SegmentedControl';
-import { SERVER_IDS, type ServerId } from '@/lib/account-import/yostar';
+import { SERVER_IDS, type ServerId } from '@/lib/account-import/records';
 import { readSavedLogin } from '@/lib/account-import/savedLogin';
 import { storedAccount } from '@/lib/account/accountStore';
 import { siteServerNow } from '@/lib/time/siteServer';

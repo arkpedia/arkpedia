@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { getContentPoster } from '@/lib/stages/stageContents';
 import { getStageBySlug, getStagePreviewFile, getStageContents } from '@/lib/stages/stages';
-import { StageSummary, StageVariant, sceneForContent } from '@/lib/stages/stageTypes';
+import { StageVariant, sceneForContent } from '@/lib/stages/stageTypes';
 import { useStageText } from '@/components/stages/useStageText';
 import RaMap, { RaNodeData } from '@/components/stages/RaMap';
 import TerminalNav from '@/components/stages/TerminalNav';
@@ -20,7 +20,7 @@ import { getChallengeLabels } from '@/lib/stages/terminal';
 import { isFloor, isNodeCode } from '@/lib/stages/isNodes';
 import { compareStageSummaries } from '@/lib/stages/stageSort';
 import { matchesSearch } from '@/lib/search/searchNormalize';
-import indexData from '@/public/stages-index.json';
+import { readStageIndex } from '@/lib/stages/stageIndex';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import { useOfficialEnemyStageNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useOfficialContentNames } from '@/lib/i18n/useOfficialStageText';
@@ -316,7 +316,7 @@ export default function StageContentPage({ id, label, name, kind, release, group
 export const getStaticPaths: GetStaticPaths = async () => {
   const contents = getStageContents();
   const withStages = new Set(
-    (indexData as StageSummary[]).filter((s) => s.contentId && !s.variantOf).map((s) => s.contentId as string)
+    (await readStageIndex()).filter((s) => s.contentId && !s.variantOf).map((s) => s.contentId as string)
   );
   return {
     // Only content that has stages: the 18 entries with none -- the minigame
@@ -334,7 +334,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/st
   const content = getStageContents()[id];
   if (!content) return { notFound: true };
 
-  const rows = (indexData as StageSummary[]).filter((s) => s.contentId === id);
+  const rows = (await readStageIndex()).filter((s) => s.contentId === id);
   // A stage's other forms are a toggle on its own page, so they are counted here
   // rather than given cards of their own.
   const formsOf = new Map<string, StageVariant[]>();

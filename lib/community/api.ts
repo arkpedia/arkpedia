@@ -4,7 +4,7 @@ import { fromNodeHeaders } from 'better-auth/node';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { verifyStatisticsRefreshToken } from '@/scripts/deploy/statistics-schedule.mjs';
 import { accountAuth, accountsEnv, type AccountsEnv } from '@/lib/cloud-account/server';
-import { isServerId } from '@/lib/account-import/yostar';
+import { isServerId } from '@/lib/account-import/records';
 import { communityRankings, readCommunityRoster, type CommunityRosterRankings } from './rankings';
 import { cachedCommunityRankings } from './rankingsCache';
 import {reportRankingFailure,type RankingBucket} from './sharedRankingsCache';

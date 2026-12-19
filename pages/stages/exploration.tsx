@@ -7,7 +7,7 @@ import Rail from '@/components/ui/Rail';
 import ModeMark from '@/components/stages/ModeMark';
 import TerminalNav from '@/components/stages/TerminalNav';
 import PageHeader from '@/components/ui/PageHeader';
-import { getModeCardsOfKind } from '@/lib/stages/terminal';
+import { getStageModeCards } from '@/lib/stages/stageContents';
 import { StageModeCard } from '@/lib/stages/stageTypes';
 import { useOfficialContentNames } from '@/lib/i18n/useOfficialStageText';
 import { useStageText } from '@/components/stages/useStageText';
@@ -93,9 +93,10 @@ function Mode({ kind, cards }: { kind: string; cards: StageModeCard[] }) {
   );
 }
 
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/stages/exploration", async () => ({
-  props: {
-    is: getModeCardsOfKind('integrated_strategies'),
-    ra: getModeCardsOfKind('reclamation'),
-  },
-}));
+export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/stages/exploration", async () => {
+  const cards = await getStageModeCards();
+  return { props: {
+    is: cards.filter(card => card.kind === 'integrated_strategies'),
+    ra: cards.filter(card => card.kind === 'reclamation'),
+  } };
+});

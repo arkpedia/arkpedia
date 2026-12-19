@@ -10,7 +10,7 @@ const FEATURE_ROUTES: Record<string, string> = {
   'page-visibility': '/admin-preview',
   sponsors: '/admin-preview',
   ccb: '/game-modes/ccb',
-  dps: '/dps',
+  dps: '/dps-calculator',
   pulls: '/pulls',
   gacha: '/pulls',
   banners: '/pulls',

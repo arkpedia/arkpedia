@@ -7,6 +7,7 @@ import { directTransport, networkTransport, relayTransport, retainRelaySession }
 import { forgetLogin, maskEmail, readSavedLogin, saveLogin, SAVED_LOGIN_KEY, type SavedLogin } from '@/lib/account-import/savedLogin';
 import ReplaySync from './ReplaySync';
 import { useReplayDownloads } from '@/lib/replays/DownloadProvider';
+import { createReplayImport } from '@/lib/replays/import';
 import { stageMarkers } from '@/lib/replays/model';
 import { REPLAY_LOCK } from '@/lib/replays/queue';
 import ConnectionDiagnostics from './ConnectionDiagnostics';
@@ -219,7 +220,7 @@ export default function GameSignIn({ server, onAccount, idPrefix = 'import' }: {
       setPullsFailed(pullsError);
       if (isResettingBrowserData()) return;
       onAccount(user, pulls, from);
-      if (replaySession) downloads.install({session:replaySession,markers:stageMarkers(user),server:from});
+      if (replaySession) downloads.install(createReplayImport(replaySession, stageMarkers(user), from));
       setDone(true);
       setStep(null);
     };

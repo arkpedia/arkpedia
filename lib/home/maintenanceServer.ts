@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { SERVER_IDS } from '@/lib/account-import/yostar';
+import { SERVER_IDS } from '@/lib/account-import/records';
 import type { MaintenanceWindow, RegionalMaintenance } from './maintenance';
 
 const RECENT = 3;

@@ -12,7 +12,7 @@
  * others only by its place in the list. A read replaces each batch it has as a whole, and keeps
  * the batches only earlier reads had: no read is trusted to list a batch in the same order.
  */
-import { unixSeconds, type PullRow } from '@/lib/account-import/yostar';
+import { unixSeconds, type PullRow } from '@/lib/account-import/records';
 import { SaidError } from '@/lib/i18n/said';
 
 export interface PullRecord {

@@ -1,6 +1,9 @@
+import { SERVERS, unixSeconds, type PullRow, type ServerId } from './records';
 import { eventShopId, eventShopPermitClaims, type EventShopRequest } from './eventShopClaims';
 import { mailboxIds, welcomeMailClaims } from './welcomeMail';
 import { formatMessage, SOURCE_LANGUAGE } from '@/lib/i18n/siteText';
+
+export { isServerId, SERVERS, SERVER_IDS, type PullRow, type ServerId } from './records';
 
 /**
  * Reading a Global (Yostar) Arknights account, as the game client signs in, from the
@@ -47,45 +50,6 @@ export interface TransportResponse {
   headers?: [string, string][];
 }
 export type Transport = (url: string, request: TransportRequest) => Promise<TransportResponse>;
-
-/**
- * The servers this reads: Yostar's three, which differ only in these values. JP's and KR's are
- * what ArkPRTS sends for them (auth.py, network.py), checked against the servers on 2026-10-06:
- * each network config answers with its game server, every version file allows any origin, and
- * KR signs in at JP's host (kr-sdk-api.yostarplat.com has no address). Each has its own Account
- * Center for the pull history (account.yostar.co.jp and account.yostar.kr run the same site as
- * account.yo-star.com, with the same user/login and game/gachas calls).
- */
-export const SERVERS = {
-  en: {
-    label: 'Global',
-    yostar: 'https://en-sdk-api.yostarplat.com',
-    pid: 'US-ARKNIGHTS',
-    lang: 'en',
-    networkConfig: 'https://ak-conf.arknights.global/config/prod/official/network_config',
-    accountCenter: 'https://account.yo-star.com',
-  },
-  jp: {
-    label: 'Japan',
-    yostar: 'https://jp-sdk-api.yostarplat.com',
-    pid: 'JP-AK',
-    lang: 'jp',
-    networkConfig: 'https://ak-conf.arknights.jp/config/prod/official/network_config',
-    accountCenter: 'https://account.yostar.co.jp',
-  },
-  kr: {
-    label: 'Korea',
-    yostar: 'https://jp-sdk-api.yostarplat.com',
-    pid: 'KR-ARKNIGHTS',
-    lang: 'ko',
-    networkConfig: 'https://ak-conf.arknights.kr/config/prod/official/network_config',
-    accountCenter: 'https://account.yostar.kr',
-  },
-} as const;
-export type ServerId = keyof typeof SERVERS;
-export const SERVER_IDS = Object.keys(SERVERS) as ServerId[];
-/** Whether a stored value names one of SERVERS. */
-export const isServerId = (value: unknown): value is ServerId => typeof value === 'string' && Object.hasOwn(SERVERS, value);
 
 /** The step a request belongs to, so a failure can say which one failed. */
 export type ImportStep = 'send-code' | 'sign-in' | 'network' | 'game-token' | 'game-login' | 'account' | 'pulls';
@@ -481,25 +445,6 @@ export async function readAccount({ transport, direct, deviceId, network, onStep
 const PULL_PAGE = 50;
 /** 10,000 pulls: more than 90 days can hold. A list that never ends does not hold the import. */
 const MAX_PULL_PAGES = 200;
-
-/** The Account Center gives a pull's time in milliseconds (1_790_000_000_000), which read as
- *  seconds put it in the year 58679; seconds, as the history keeps them. A value that is already
- *  seconds (below 10^11, the year 5138) is kept. */
-export function unixSeconds(value: number): number {
-  return value >= 1e11 ? Math.floor(value / 1000) : value;
-}
-
-/** One pull as the Account Center lists it: when (Unix seconds; every pull of a ten-pull has the
- *  same), on which pool, and who. Its rarity and names are its own, and can be stale: the account
- *  page reads the rarity from the id map first. */
-export interface PullRow {
-  at: number;
-  poolId: string;
-  poolName: string | null;
-  charId: string;
-  charName: string | null;
-  star: number | null;
-}
 
 const ID = /^[\w-]{1,80}$/;
 const text = (value: unknown) => (typeof value === 'string' && value.length <= 200 ? value : null);

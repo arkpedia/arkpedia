@@ -1,5 +1,5 @@
 import type { AccountRecord } from '@/lib/account/accountStore';
-import { isServerId, type ServerId } from '@/lib/account-import/yostar';
+import { isServerId, type ServerId } from '@/lib/account-import/records';
 import { assertNoCredentials } from '@/lib/cloud-account/data';
 
 export const COMMUNITY_MIN_SAMPLE = 10;

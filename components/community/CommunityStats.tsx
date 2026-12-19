@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import OperatorStatsBars from './OperatorStatsBars';
 import { COMMUNITY_MIN_SAMPLE, type CommunityStats as Stats } from '@/lib/community/model';
-import { type ServerId } from '@/lib/account-import/yostar';
+import { type ServerId } from '@/lib/account-import/records';
 import StyledSelect from '@/components/ui/StyledSelect';
 import InfoPopover from '@/components/ui/InfoPopover';
 import CommunityContributionFooter from './CommunityContributionFooter';

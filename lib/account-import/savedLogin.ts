@@ -12,7 +12,8 @@
  * clears it along with all other site data. Failed imports never remove it; a successful
  * explicitly requested replacement or the Forget action can replace/remove it.
  */
-import { isServerId, type ServerId, type YostarAccount } from './yostar';
+import { isServerId, type ServerId } from './records';
+import type { YostarAccount } from './yostar';
 
 export const SAVED_LOGIN_KEY = 'arkpediaYostarLogin';
 

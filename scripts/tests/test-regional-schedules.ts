@@ -2,7 +2,7 @@ import { computeSkinCountdowns, type SkinWindow } from '../../lib/skins/skinAvai
 import { certificateMonths, greenCertificateIncome, certificatePulls } from '../../lib/pulls/incomeSettings';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { regionalBanners, regionalEvents, regionalPullBanners, regionalFreeRewards, currentRegionalFreeRewards, supplyOpen, regionalSkinWindows, type RegionalSchedule } from '../../lib/time/regional';
+import { regionalBanners, regionalEvents, regionalPullBanners, regionalFreeRewards, currentRegionalFreeRewards, supplyOpen, regionalSkinWindows, withLightRegionalTable, type RegionalSchedule, type RegionalSchedules } from '../../lib/time/regional';
 import { bannerFreePulls, type UpcomingBanner } from '../../lib/pulls/pulls';
 import { availableBannerFreePulls, planBudgets } from '../../lib/pulls/plan';
 import { parseBannerWindow } from '../../lib/gacha/realGachaBanners';
@@ -94,6 +94,32 @@ test('server filtering retains rewards that close after Global in either regiona
   assert.deepEqual(currentRegionalFreeRewards(rewards, tables, now + 60_000).map(reward => reward.id), ['permanent']);
   assert.deepEqual(currentRegionalFreeRewards(rewards, undefined, now).map(reward => reward.id), ['permanent']);
   assert.deepEqual(rewards, before);
+});
+
+test('Reward Tracker keeps scheduled and region-only rewards across server switches without editing the shared table', () => {
+  const now = Date.parse('2026-11-01T00:00:00Z');
+  const future = { ...time, startAt: '2026-12-01T00:00:00Z', endAt: '2026-12-16T00:00:00Z' };
+  const rewards = [{ id: 'past', endAt: now }, { id: 'later', startAt: now + 1 }, { id: 'still-open', endAt: now - 1 }, { id: 'permanent' }];
+  const table: RegionalSchedules = { version: 1, servers: {
+    en: { sources: {}, rewardWindows: { past: time, 'still-open': time } },
+    jp: { sources: {}, rewardWindows: { later: future, past: time } },
+    kr: { sources: {} },
+    cn: { sources: {}, rewardWindows: { 'still-open': { ...time, endAt: future.endAt } } },
+  } };
+  const original = structuredClone(table);
+  const current = currentRegionalFreeRewards(rewards, table, now);
+  assert.deepEqual(current.map(r => r.id), ['later', 'still-open', 'permanent']);
+  const props = { __contentTables: { 'regional-schedules': table, other: 123 } };
+  const light = withLightRegionalTable(props, { rewardIds: current.map(r => r.id) });
+  const sent = light.__contentTables['regional-schedules'];
+  assert.equal(light.__contentTables.other, 123);
+  assert.deepEqual(Object.keys(sent.servers.en!.rewardWindows!), ['still-open']);
+  assert.equal(sent.servers.kr!.rewardWindows, undefined);
+  assert.ok(!JSON.stringify(sent).includes('timingSource'));
+  for (const server of ['en', 'jp', 'kr', 'cn'] as const) {
+    assert.deepEqual(regionalFreeRewards(current, sent.servers[server], server), regionalFreeRewards(current, table.servers[server], server));
+  }
+  assert.deepEqual(table, original);
 });
 
 test('SSS reminders use the selected client season and never a Global reward-cycle anchor for JP/KR', () => {

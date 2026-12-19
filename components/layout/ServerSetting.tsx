@@ -1,6 +1,6 @@
 import { useContext } from 'react';
 import SegmentedControl from '@/components/ui/SegmentedControl';
-import { SERVER_IDS } from '@/lib/account-import/yostar';
+import { SERVER_IDS } from '@/lib/account-import/records';
 import { formatCountdown } from '@/lib/schedule/opsSchedules';
 import { SiteTextContext, useSiteText } from '@/lib/i18n/useSiteText';
 import { useReaderClock } from '@/lib/time/readerClock';
@@ -18,7 +18,7 @@ import { CHROME_TEXT } from './strings';
  * 2026-12-14).
  *
  * Its own setting, apart from the language: a reader can read Japanese and play on Global.
- * Only servers the site holds a calendar for are offered (lib/account-import/yostar SERVER_IDS).
+ * Only servers the site holds a calendar for are offered (lib/account-import/records SERVER_IDS).
  *
  * The times are blank on the server's render and the first client one, like the header clock
  * (ServerClock.tsx): a clock prerendered is a hydration mismatch.

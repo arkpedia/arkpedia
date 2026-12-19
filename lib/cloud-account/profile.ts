@@ -1,4 +1,4 @@
-import { isServerId, type ServerId } from '@/lib/account-import/yostar';
+import { isServerId, type ServerId } from '@/lib/account-import/records';
 import { SaidError } from '@/lib/i18n/said';
 
 /** Why a username will not do, by kind (the account page words each: components/account). */

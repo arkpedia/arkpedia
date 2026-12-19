@@ -108,5 +108,5 @@ function Mode({ title, cards, noun, mark }: { title: string; cards: StageModeCar
 // seasonalFromRelease: the live release may still be one the previous code compiled, with
 // the challenge modes under their old keys (see there).
 export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/stages/seasonal", async () => ({
-  props: getSeasonalChallenge(),
+  props: await getSeasonalChallenge(),
 }), { finalize: async (props) => seasonalFromRelease(props) });

@@ -18,7 +18,8 @@ import nationMarks from '@/data/nation-marks.json';
 import gameModesData from '@/data/game-modes.json';
 import { challengeLabels, checkGameModes } from './gameModes.mjs';
 import { getStageModeCards } from './stageContents';
-import { getStageBySlug, getStageGroups, getStageSummaries } from './stages';
+import { getStageBySlug, getStageGroups } from './stages';
+import { readSortedStageIndex } from './stageIndex';
 import { StageModeCard, WEEKDAYS } from './stageTypes';
 
 export interface ScoreNode {
@@ -72,13 +73,13 @@ export interface ScoreLine {
  * Contents the storylines table does not place -- Annihilation, IS, SSS, Supply and
  * the rest -- are deliberately absent: they belong to the other three scenes.
  */
-export function getScoreLines(): ScoreLine[] {
-  const byId = new Map(getStageModeCards().map((c) => [c.id, c]));
+export async function getScoreLines(): Promise<ScoreLine[]> {
+  const byId = new Map((await getStageModeCards()).map((c) => [c.id, c]));
   const lines: ScoreLine[] = [];
   // The storylines table hands the acts over in chapter order, so counting them as
   // they pass IS the act number.
   let act = 0;
-  for (const group of getStageGroups()) {
+  for (const group of await getStageGroups()) {
     // Kind groups ("kind-annihilation") are the other scenes' business.
     if (group.id.startsWith('kind-')) continue;
     const nodes: ScoreNode[] = [];
@@ -150,11 +151,6 @@ function splitLineLabel(label: string): { code: string | null; name: string } {
   return head === 'Main Story' ? { code: null, name: tail } : { code: head, name: tail };
 }
 
-/** Cards for one kind, newest first -- what the mode scenes are built out of. */
-export function getModeCardsOfKind(kind: string): StageModeCard[] {
-  return getStageModeCards().filter((c) => c.kind === kind);
-}
-
 export interface TerminalHome {
   /** Timed contents. The reader filters by the current clock, so snapshots stay
    *  correct across event boundaries without a data-only republish. */
@@ -166,8 +162,8 @@ export interface TerminalHome {
   raSeasons: number;
 }
 
-export function getTerminalHome(): TerminalHome {
-  const cards = getStageModeCards();
+export async function getTerminalHome(): Promise<TerminalHome> {
+  const cards = await getStageModeCards();
   const is = cards.filter((c) => c.kind === 'integrated_strategies');
   const ra = cards.filter((c) => c.kind === 'reclamation');
   return {
@@ -232,9 +228,9 @@ function supplyEmblem(name: string): string | null {
     ? `/mode-marks/${file}` : null;
 }
 
-export function getSupplyCards(): SupplyCard[] {
+export async function getSupplyCards(): Promise<SupplyCard[]> {
   const cards = new Map<string, SupplyCard>();
-  for (const row of getStageSummaries()) {
+  for (const row of await readSortedStageIndex()) {
     if (row.variantOf || !row.contentId) continue;
     const stage = getStageBySlug(row.slug);
     if (!stage || stage.content?.kind !== 'supply') continue;
@@ -328,8 +324,8 @@ function rotations() {
  * data/mode-rotations.json, which the pipeline joins out of campaign_table and
  * climb_tower_table.
  */
-export function getRegularTasks(): RegularTasks {
-  const cards = getStageModeCards();
+export async function getRegularTasks(): Promise<RegularTasks> {
+  const cards = await getStageModeCards();
   const data = rotations();
   return {
     rotations: data.annihilation,
@@ -393,8 +389,8 @@ export function getChallengeLabels(): string[] {
  * content of a challenge's activity type whose code is not the record's, so a season never
  * goes missing from here quietly.
  */
-export function getSeasonalChallenge(): SeasonalChallenge {
-  const cards = getStageModeCards();
+export async function getSeasonalChallenge(): Promise<SeasonalChallenge> {
+  const cards = await getStageModeCards();
   return {
     ccb: cards.filter((c) => c.kind === 'contingency_contract'),
     challenges: challengeModes((label) => cards.filter((c) => c.label === label)),

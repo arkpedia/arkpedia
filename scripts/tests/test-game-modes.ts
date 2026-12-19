@@ -58,8 +58,8 @@ test('every activity type is excluded, a challenge, a story episode, or unknown'
   assert.equal(classifyActivity('toString', modes).as, 'unknown');
 });
 
-test('the Seasonal Challenge scene is the record\'s challenge modes, and every content they claim routes there', () => {
-  const { challenges } = getSeasonalChallenge();
+test('the Seasonal Challenge scene is the record\'s challenge modes, and every content they claim routes there', async () => {
+  const { challenges } = await getSeasonalChallenge();
   assert.deepEqual(challenges.map((c) => c.label), challengeLabels(checkGameModes(record)));
   for (const mode of challenges) {
     assert.ok(mode.cards.length > 0, `${mode.name} has no seasons in the dataset`);

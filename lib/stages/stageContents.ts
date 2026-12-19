@@ -1,4 +1,4 @@
-import indexData from '@/public/stages-index.json';
+import { readSortedStageIndex } from './stageIndex';
 import contentData from '@/data/stages-content.json';
 import isNodeData from '@/data/is-nodes.json';
 import ccStageData from '@/data/cc-stages.json';
@@ -8,7 +8,6 @@ import { loadAllEventYears } from '@/lib/events/loadEventsData';
 import { getEventPoster } from '@/lib/schedule/eventPosterMatch';
 import { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
 import { StageContent, StageModeCard, StageSummary } from './stageTypes';
-import { compareStageSummaries } from './stageSort';
 import { publicFiles } from '@/lib/assets/publicAssets';
 
 /**
@@ -183,7 +182,7 @@ export function getContentPoster(id: string, kind: string, name: string): string
  * Reclamation Algorithm's first season are all in the content table but have no
  * stages in the dataset, and a card for one is a link to an empty page.
  */
-export function getStageModeCards(): StageModeCard[] {
+export async function getStageModeCards(): Promise<StageModeCard[]> {
   const contents = contentData as Record<string, StageContent>;
   // Facts about a content that only the whole record set answers; see
   // scripts/build/enrich-stage-index.mjs for what each one means.
@@ -192,7 +191,7 @@ export function getStageModeCards(): StageModeCard[] {
   const windows = contentWindowData as Record<string, number[]>;
 
   const stagesByContent = new Map<string, StageSummary[]>();
-  for (const row of (indexData as StageSummary[]).slice().sort(compareStageSummaries)) {
+  for (const row of await readSortedStageIndex()) {
     if (!row.contentId || row.variantOf) continue;
     const list = stagesByContent.get(row.contentId);
     if (list) list.push(row);

@@ -64,6 +64,11 @@ const nextConfig = {
   webpack(config, { isServer, webpack }) {
     config.plugins.push(new webpack.DefinePlugin({
       ARKPEDIA_COMPILED_PAGE_CATALOGUE: JSON.stringify(pageCatalogue),
+      // Keep the public file list intact on disk. Embed the smaller directory
+      // index as JSON in the Worker only, leaving the client data guard in force.
+      ...(isServer && workerBuild ? {
+        ARKPEDIA_COMPILED_PUBLIC_ASSETS: JSON.stringify(JSON.stringify(require('./lib/assets/publicAssetIndex.cjs'))),
+      } : {}),
     }));
     if (!isServer) config.plugins.push(new ClientDataGuard(__dirname));
     // Account-import transport is browser-only; its WASM must not enter the Worker.
@@ -81,7 +86,7 @@ const nextConfig = {
     }));
     // 3D dorm stage, dorm preview, chibi lounge, Spine/Live2D canvases, base optimizer, imported friends, and canvas PNG exporter are client-only; keep them out of the Worker bundle.
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({
-      resourceRegExp: /^(?:@\/components\/events\/(Dorm3DStage|EventDormPreview|EventBannerChibiLounge)|\.\/(Dorm3DStage|EventDormPreview|ChibiCanvas|DynamicArtwork)|@\/components\/operators\/ChibiCanvas|@\/components\/community\/DesktopChibisArt|@\/components\/base\/BaseAccountOptimizer|@\/components\/friends\/ImportedFriends|@\/lib\/events\/rewardSummaryImage)$/,
+      resourceRegExp: /^(?:@\/components\/events\/(Dorm3DStage|EventDormPreview|EventBannerChibiLounge)|\.\/(Dorm3DStage|EventDormPreview|RoamingChibis|ChibiCanvas|DynamicArtwork)|@\/components\/operators\/ChibiCanvas|@\/components\/community\/DesktopChibisArt|@\/components\/base\/BaseAccountOptimizer|@\/components\/friends\/ImportedFriends|@\/lib\/events\/rewardSummaryImage)$/,
     }));
     // Client-only account dialogs (imported via ssr: false in AccountActions).
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({

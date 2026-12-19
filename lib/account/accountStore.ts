@@ -36,7 +36,7 @@ import { permanentClaimsFromGame, parsePermanentClaims, type PermanentClaims } f
  */
 import { useSyncExternalStore } from 'react';
 import type { GameAccountMap } from '@/lib/planner/gameAccount';
-import { isServerId, type ServerId } from '@/lib/account-import/yostar';
+import { isServerId, type ServerId } from '@/lib/account-import/records';
 import { parsePullStatus, type PullReadStatus } from './pulls';
 import { baseSnapshotFromGame, parseBaseSnapshot, type AccountBaseSnapshot } from './baseSnapshot';
 import { parseRosterExport, type Roster } from '@/lib/planner/roster';
@@ -53,7 +53,7 @@ export interface AccountRecord {
   /** Explicit event-shop permit purchases, keyed by activity/run ID. Missing means unknown. */
   eventPermits?: Record<string, number>;
   version: 1;
-  /** The server it was imported from (lib/account-import/yostar SERVERS). */
+  /** The server it was imported from (lib/account-import/records SERVERS). */
   server: ServerId;
   /** When the import read it, ISO. */
   importedAt: string;

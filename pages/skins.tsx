@@ -1,6 +1,6 @@
 import { useRegionalTime } from '@/lib/time/useRegionalTime';
 import PageMeta from '@/components/layout/PageMeta';
-import { regionalSkinWindows, withLightRegionalTable } from '@/lib/time/regional';
+import { regionalSkinWindows, withLightRegionalTable, type RegionalSchedules } from '@/lib/time/regional';
 import { SERVER_TIME } from '@/lib/time/servers.mjs';
 import { withContentPage } from '@/lib/content/server';
 import { readShippedTable } from '@/lib/content/shippedTable';
@@ -46,6 +46,7 @@ interface Props {
   /** Every acquisition window, from the release's tables (getSkinWindows in getStaticProps).
    *  Required: the page used to rebuild them from bundled copies when a payload lacked them. */
   availabilityWindows: SkinWindow[];
+  __contentTables?: { 'regional-schedules'?: RegionalSchedules };
   /** The build's clock, in unix milliseconds, rounded to the minute. */
   now: number;
   /** Each animated outfit's model.json, by skin id (data/dynamic-art.json, lib/skins/dynamicArt.ts):
@@ -408,5 +409,14 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/sk
   return { props: { skins, availabilityWindows, dynamicArt } };
 }, {
   // A release exported before animated art: this deployment's data/dynamic-art.json fills the pointers in.
-  finalize: async (props) => withLightRegionalTable(await withSkinDynamicArt(props)),
+  finalize: async (props) => {
+    // Only reward windows consult event dates and mid-event outfit releases.
+    // Global can add official rewards to the catalogue before JP and KR use it.
+    const official = props.__contentTables?.['regional-schedules']?.servers.en?.skinWindows ?? [];
+    const rewards = [...props.availabilityWindows, ...official].filter(window => window.kind === 'reward');
+    return withLightRegionalTable(await withSkinDynamicArt(props), {
+      events: rewards.map(window => window.event),
+      skinReleases: rewards.flatMap(window => window.skinIds),
+    });
+  },
 });

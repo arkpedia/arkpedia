@@ -1,28 +1,41 @@
 import fs from 'fs';
 import path from 'path';
-// Lives under public/ so the browser can fetch the same file the build reads:
-// the rail needs all 4,130 rows to search across, and embedding them in every
-// stage page made each page a 2MB download (see getStageSiblings).
-import indexData from '@/public/stages-index.json';
 import contentData from '@/data/stages-content.json';
 import isNodeData from '@/data/is-nodes.json';
 import storyGroupData from '@/data/story-groups.json';
 import ccStageData from '@/data/cc-stages.json';
 import contentWindowData from '@/data/content-windows.json';
 import { filterType, Stage, StageContent, StageDevice, StageGeometry, StageGroup, StageSummary, StageEnemyDetail } from './stageTypes';
-import { compareStageSummaries } from './stageSort';
+import { getStageSummaries, localStageIndex, readStageIndex, readSortedStageIndex } from './stageIndex';
 import { buildStageGroups, NavData } from './stageNav';
 import { getEnemyBySlug } from '@/lib/enemies/enemies';
 
 const STAGES_DIR = path.join(process.cwd(), 'data', 'stages');
 const GEOMETRY_DIR = path.join(process.cwd(), 'data', 'stage-geometry');
-let sortedSummaries: StageSummary[] | undefined;
 
-export function getStageSummaries(): StageSummary[] {
-  // The imported index is fixed for this build. Sort it once, rather than once
-  // per generated stage, and keep callers free to reorder their own arrays.
-  sortedSummaries ??= (indexData as StageSummary[]).slice().sort(compareStageSummaries);
-  return sortedSummaries.slice();
+export { getStageSummaries };
+
+// The generator looks up a family for every stage. Group once, retaining the
+// original order and the stage-type fallback for stages without a content ID.
+let siblings: Map<string, StageSummary[]> | undefined;
+function groupSiblings() {
+  const byContent = new Map<string, StageSummary[]>();
+  const byType = new Map<string, StageSummary[]>();
+  const bySlug = new Map<string, StageSummary[]>();
+  for (const row of getStageSummaries()) {
+    let type = byType.get(row.stageType);
+    if (!type) byType.set(row.stageType, type = []);
+    type.push(row);
+    if (!row.contentId) {
+      bySlug.set(row.slug, type);
+      continue;
+    }
+    let content = byContent.get(row.contentId);
+    if (!content) byContent.set(row.contentId, content = []);
+    content.push(row);
+    bySlug.set(row.slug, content);
+  }
+  return bySlug;
 }
 
 /**
@@ -35,18 +48,15 @@ export function getStageSummaries(): StageSummary[] {
  * the rest from /stages-index.json once, cached, when it needs to search wider.
  */
 export function getStageSiblings(slug: string): StageSummary[] {
-  const all = getStageSummaries();
-  const self = all.find((s) => s.slug === slug);
-  if (!self) return [];
-  if (!self.contentId) return all.filter((s) => s.stageType === self.stageType);
-  return all.filter((s) => s.contentId === self.contentId);
+  siblings ??= groupSiblings();
+  return siblings.get(slug)?.slice() ?? [];
 }
 
 /** Stages per type, so the type filter can show its counts before the full
  *  index has arrived. */
-export function getStageTypeCounts(): Record<string, number> {
+export async function getStageTypeCounts(): Promise<Record<string, number>> {
   const counts: Record<string, number> = {};
-  for (const s of indexData as StageSummary[]) {
+  for (const s of await readStageIndex()) {
     if (s.variantOf) continue; // as in getStageGroups: rows, not forms
     const type = filterType(s.stageType);
     counts[type] = (counts[type] || 0) + 1;
@@ -214,7 +224,7 @@ export function getStageGeometryFor(stage: Stage): {
  * links to.
  */
 export function getStageSlugs(): string[] {
-  return (indexData as StageSummary[]).map((s) => s.slug);
+  return localStageIndex().map((s) => s.slug);
 }
 
 /**
@@ -225,8 +235,8 @@ export function getStageSlugs(): string[] {
  * being handed it in every stage page's props -- see buildStageGroups. This is the
  * server's way in: the same function over the same three tables.
  */
-export function getStageGroups(): StageGroup[] {
-  return buildStageGroups(getStageSummaries(), {
+export async function getStageGroups(): Promise<StageGroup[]> {
+  return buildStageGroups(await readSortedStageIndex(), {
     contents: contentData as Record<string, StageContent>,
     windows: contentWindowData as Record<string, number[]>,
     storyGroups: storyGroupData as NavData['storyGroups'],
@@ -405,7 +415,7 @@ let variantBases: Map<string, string> | null = null;
 function variantBaseOf(slug: string): string | null {
   if (!variantBases) {
     variantBases = new Map();
-    for (const row of indexData as StageSummary[]) {
+    for (const row of localStageIndex()) {
       if (row.variantOf) variantBases.set(row.slug, row.variantOf);
     }
   }

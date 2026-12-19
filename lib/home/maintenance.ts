@@ -1,5 +1,5 @@
 import { SERVER_TIME, serverOffsetLabel } from '@/lib/time/servers.mjs';
-import { SERVER_IDS, SERVERS, type ServerId } from '@/lib/account-import/yostar';
+import { SERVER_IDS, SERVERS, type ServerId } from '@/lib/account-import/records';
 
 /** A server maintenance window, from an in-game notice (data/official-bulletins.json, parsed by
  *  scripts/sync/sync-official-bulletins.mjs). `url` is the notice's own page. */
