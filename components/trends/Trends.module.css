@@ -25,6 +25,10 @@
   color: var(--text-bright);
 }
 
+.filters summary:has(span:empty) {
+  line-height: var(--control-h);
+}
+
 .filters summary span {
   display: block;
   font-size: 12px;
@@ -651,6 +655,10 @@
 
 .buildSource {
   margin-block-start: 10px;
+}
+
+.buildSource a {
+  color: var(--teal);
 }
 
 .editors {
