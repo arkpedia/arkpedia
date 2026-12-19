@@ -20,6 +20,19 @@ Skin Planner and Pull Planner. Production still follows the existing Hold and Zu
 noon policy. On shared Preview the current candidate is visible for testing. After an
 approved change the event detail uses its ordinary one-minute revalidation.
 
+## Media maps in page props
+
+Use `(await loadRelease())?.pageContext` for page props served with the same Next build.
+The server and browser both use the media maps embedded by `next.config.js`.
+When adopting a release, [pageReleaseContext](../../lib/assets/pageReleaseContext.ts)
+omits a map only if its repository, revision and entire contents match the bundled copy.
+This keeps new revisions, folder overrides and single-file placements available
+through [assetUrl](../../lib/assets/assetUrl.ts) without another request.
+
+Keep the full `context` for APIs that can answer an older client. An older app
+or a rollback may have different maps. Preserve `__contentRelease.release` as the
+first field of the page's release object so the edge cache can identify it.
+
 ## Update flow
 
 1. `Prepare content release` checks daily at 19:57 UTC (8h 57m after the 11:00 UTC Global reset), or runs manually. arkpedia-data's nightly import runs first: it waits for the public image, skin and voice syncs (16:07-16:31 UTC) and pins what they reached. GitHub starts every scheduled run hours late, by different amounts, so a scheduled release first waits, up to 30 minutes, until that import has finished its run of the day (`scripts/content/asset-syncs.mjs --sync arkpedia-data/import.yml`); a manual run does not wait. The daily job compares upstream revisions and reuses a successful preparation when nothing changed, avoiding dependency installation and compilation on unchanged days. Manual runs always run. Changed inputs load public source records, refresh supported importers, then compile page JSON without running a Next.js build.

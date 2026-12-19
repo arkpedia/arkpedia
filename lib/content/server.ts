@@ -92,7 +92,8 @@ export async function withSiteTables<P extends object>(props: P, includeOverride
     const source = await readSponsors(publishedTable);
     table = { ...(includeOverrides ? await readerOverrides(source) : source), now: Date.now() };
     // Resolve sponsor images against the same revision that published their paths.
-    if (publishedTable) release = loaded?.context;
+    // The dashboard catalogue reads the original table for its cross-build API.
+    if (publishedTable) release = includeOverrides ? loaded?.pageContext : loaded?.context;
   } catch (error) {
     if (!warnedSponsors) { warnedSponsors = true; console.warn('[content] Sponsor campaigns unreadable; showing none:', error instanceof Error ? error.message : error); }
   }
@@ -188,7 +189,7 @@ export function withContentPage<P extends object>(template: string, builder: Con
           if (template.includes('[')) return { notFound: true, revalidate: process.env.ARKPEDIA_CONTENT_TEST === '1' ? 1 : 60 };
           throw new Error('Published content page disappeared');
         }
-        const currentProps = await attachSponsors(await attachTables(template, contentPageClock(template, { ...props, __contentRelease: loaded.context } as unknown as P, moment()), loaders, loaded.context.release));
+        const currentProps = await attachSponsors(await attachTables(template, contentPageClock(template, { ...props, __contentRelease: loaded.pageContext } as unknown as P, moment()), loaders, loaded.context.release));
         return { props: options.finalize ? await options.finalize(currentProps, context) : currentProps, revalidate: revalidate() };
       } catch (error) {
         // An ISR failure preserves Next's previous valid page. A cold request can

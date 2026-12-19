@@ -88,7 +88,7 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
     listed: visibility.listed.includes('operator-trends'),
   });
   return {
-    props: { ...props, ...(published && loaded && { __contentRelease: loaded.context }) },
+    props: { ...props, ...(published && loaded && { __contentRelease: loaded.pageContext }) },
     revalidate: 60,
   };
 };

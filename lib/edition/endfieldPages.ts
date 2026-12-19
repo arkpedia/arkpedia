@@ -40,7 +40,7 @@ export async function endfieldProps<P extends object>(build: PageBuilder<P, stri
   if (!props) return null;
   // The pictures are the same release's, whatever became of the sponsor table: a new operator's are
   // in no earlier one.
-  const release = (await loadRelease())?.context;
+  const release = (await loadRelease())?.pageContext;
   return { ...await withSiteTables(props), ...(release && { __contentRelease: release }) };
 }
 

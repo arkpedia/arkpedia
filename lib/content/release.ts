@@ -7,7 +7,8 @@ import { createHash } from 'node:crypto';
 import { fetchAsset } from '../assets/githubRetry.mjs';
 import { CONTENT_SCHEMA, type ContentFile, type ContentManifest, type ContentPointer, type ContentRelease } from './types';
 import { deliveryBaseUrl, DELIVERY_PREFIX } from './r2Delivery.mjs';
-import { assetUrl } from '../assets/assetUrl';
+import { assetUrl, bundledMedia } from '../assets/assetUrl';
+import { pageReleaseContext } from '../assets/pageReleaseContext';
 
 /*
  * The site's published content release: the channel's pointer, the manifest it names and each
@@ -19,7 +20,14 @@ const DEFAULT_ORIGIN = 'https://raw.githubusercontent.com/arkpedia/arkpedia-data
 const REFRESH_MS = 60_000;
 const SHA = /^[a-f0-9]{64}$/;
 const GIT_SHA = /^[a-f0-9]{40}$/;
-type Loaded = { revision: string; manifest: ContentManifest; context: ContentRelease };
+type Loaded = {
+  revision: string;
+  manifest: ContentManifest;
+  /** APIs and other consumers may run a different build, so keep the full release. */
+  context: ContentRelease;
+  /** Only for HTML and /_next/data scoped to this build. */
+  pageContext: ContentRelease;
+};
 let cached: Loaded | undefined;
 let checkedAt = 0;
 let pending: Promise<Loaded | undefined> | undefined;
@@ -202,7 +210,8 @@ export async function loadRelease(): Promise<Loaded | undefined> {
         || !Object.values(manifest.assets).every(value => typeof value === 'string' && GIT_SHA.test(value))
         || !manifest.assets['arkpedia-image-assets'] || !manifest.assets['arkpedia-skin-assets']
         || !Object.entries(manifest.pages).every(([route, file]) => validFile(route, file))) throw new Error('Invalid content manifest');
-      cached = { revision: pointer.revision, manifest, context: { release: pointer.release, baseUrl, assets: manifest.assets, ...(media ? { media } : {}) } };
+      const context = { release: pointer.release, baseUrl, assets: manifest.assets, ...(media ? { media } : {}) };
+      cached = { revision: pointer.revision, manifest, context, pageContext: pageReleaseContext(context, bundledMedia) };
       pageCache.clear();
       return cached;
     } catch (error) {
