@@ -19,9 +19,9 @@ account records or credentials.
 [Yostar imports](account-import-transport.md) stay in the browser by default.
 Settings and plans, pull history and imported game data each require an
 independent choice. **Save imported game data** covers the game snapshot.
-Pulls use a separate archive and **Save pull history** permission. Syncing
-[auto-deploys](#optional-auto-deploy-archive) requires active game-data
-saving and an additional choice under **Import / export**.
+Pulls use a separate archive and **Save pull history** permission. Saving
+[auto-deploys to the cloud](#optional-auto-deploy-archive) requires an
+additional choice under **Import / export**.
 [Community sharing](community-sharing.md) has its own consent.
 
 Confirm category removal. Turning off game-data saving removes the cloud
@@ -183,8 +183,13 @@ cross-device restore/deletion on disposable accounts remain manual acceptance.
 
 ### Optional auto-deploy archive
 
-Explicit auto-deploy sync uses the nested `/api/cloud-account/auto-deploys`
-API. Its separate opt-in requires reviewed, unpaused imported-game-data saving.
+Leave **Include auto-deploys and save to my account** unchecked to import
+without fetching replays. After a successful import, **Sync auto-deploys**
+still downloads them locally without an Arkpedia account.
+
+Checking that option starts downloads after a successful import and saves
+replays through `/api/cloud-account/auto-deploys`. Cloud saving requires
+reviewed, unpaused imported-game-data saving.
 Arkpedia sign-in never starts game traffic. Migration `0006_auto_deploys.sql`
 adds bounded, per-user replay rows and quota accounting. Consent withdrawal and
 account deletion reclaim these rows. Server-side compare-and-swap and monotonic

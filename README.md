@@ -66,9 +66,12 @@ By default, your imported profile, operators, inventory and progress stay in
 your browser for the profile card, ownership filters and planners. To keep
 them across devices, sign in to Arkpedia and choose **Save imported game data**
 in **Account settings → Saving & sharing**. **Save pull history** is a separate
-choice. To [sync auto-deploys](docs/development/account-import-transport.md#optional-auto-deploy-sync),
-keep game-data saving active and opt in under **Import / export**.
-[Community sharing](docs/development/community-sharing.md) also has its own controls.
+choice. [Community sharing](docs/development/community-sharing.md) has its own controls.
+
+After importing, use **Sync auto-deploys** to download replays locally without
+an Arkpedia account. To [save replays across devices](docs/development/account-import-transport.md#optional-auto-deploy-sync),
+keep game-data saving active and select **Include auto-deploys and save to my account**
+under **Import / export**.
 
 ## Local development
 
