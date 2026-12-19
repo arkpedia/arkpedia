@@ -1,12 +1,25 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { discoveryVideoTopic, featuredChannelVideos, videoTopic, FEATURED_VIDEO_WINDOW_MS } from '../../lib/music/youtubeDiscovery';
+import { discoveryVideoTopic, featuredChannelVideos, videoDate, videoTopic, FEATURED_VIDEO_WINDOW_MS } from '../../lib/music/youtubeDiscovery';
 import type { YouTubeVideo } from '../../lib/music/youtube';
 
 const now = Date.parse('2026-11-06T12:00:00Z');
 const video = (id: string, channel: string, ageHours: number, extra: Partial<YouTubeVideo> = {}): YouTubeVideo => ({
   videoId: id, channelLabel: channel, title: 'Arknights video', publishedAt: new Date(now - ageHours * 3600000).toISOString(),
   thumbnail: '', url: `https://www.youtube.com/watch?v=${id}`, isLivestream: false, liveStatus: 'none', ...extra,
+});
+
+test('video dates use the same UTC day during hydration and retain the reader’s locale', () => {
+  const published = '2026-09-27T01:14:00+07:00';
+  assert.equal(videoDate(published, 'en-GB'), '26 Sept 2026');
+  assert.equal(videoDate(published, 'ja'), '2026年9月26日');
+  assert.equal(videoDate(published, 'en-US'), 'Sep 26, 2026');
+  assert.equal(videoDate('', 'en-GB'), '');
+});
+
+test('WebKit’s short September matches the server on English pages', t => {
+  t.mock.getter(Intl.DateTimeFormat.prototype, 'format', () => () => '26 Sep 2026');
+  assert.equal(videoDate('2026-09-26T18:14:00Z', 'en-GB'), '26 Sept 2026');
 });
 
 test('homepage rotates the newest recent upload per channel, sorted by time and deduplicated', () => {

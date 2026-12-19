@@ -1,3 +1,4 @@
+import { formatShortDate } from '@/lib/i18n/dateFormat';
 import { isBannedContent, mentionsArknights } from './contentFilter';
 import type { YouTubeVideo } from './youtube';
 import { currentVideoRelevance, EMPTY_VIDEO_CONTEXT, rankDiscoveryVideos, type VideoDiscoveryContext } from './youtubeRelevance';
@@ -56,8 +57,8 @@ export function videoTopic(title: string): VideoTopic {
 export const FEATURED_VIDEO_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
 
 export function videoDate(publishedAt: string, locale: string): string {
-  const date = new Date(publishedAt);
-  return Number.isFinite(date.getTime()) ? date.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
+  const instant = Date.parse(publishedAt);
+  return Number.isFinite(instant) ? formatShortDate(instant, locale, { timeZone: 'UTC' }) : '';
 }
 
 /** One newest upload per creator. Prefer a 48-hour window, but don't empty the

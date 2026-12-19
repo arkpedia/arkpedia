@@ -1,5 +1,5 @@
 import type { GameEvent } from '@/lib/home/frontPageContent';
-import { dateFormat } from '@/lib/i18n/dateFormat';
+import { formatShortDate } from '@/lib/i18n/dateFormat';
 import { parseGameRangeDays } from '@/lib/schedule/gameWindow';
 import { parseInstant, SERVER_TIME, serverInstant, type GameServer } from '@/lib/time/servers.mjs';
 import { eventReleaseTiming, preferRegionalWindow, sourcedTiming, type ReleaseTiming, type TimingEvidence } from '@/lib/time/releaseTiming';
@@ -98,9 +98,6 @@ const MOROCCO_GMT_RESTORATION = Date.UTC(2026, 8, 20, 1);
 
 export interface EventStartRow { key: string; time: string; date: string; places: string[] }
 
-const shortDate = (locale: string) => dateFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
-const utcDate = (locale: string) => dateFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-
 function formatClock(hour: string, minute: string, format: ClockFormat, words: StartWords): string {
   if (format === '24h') return `${hour}:${minute}`;
   const hour24 = Number(hour);
@@ -112,7 +109,7 @@ export function startCardCaption({ schedule, timing, instant }: EventStartCard, 
   return words.caption({
     schedule: words.schedule(schedule),
     start: words.timing(timing),
-    date: utcDate(words.locale).format(instant),
+    date: formatShortDate(instant, words.locale, { timeZone: 'UTC' }),
     time: formatClock(hour, minute, format, words),
   });
 }
@@ -132,7 +129,7 @@ export function eventStartRows(instant: number, format: ClockFormat, words: Star
     else rows.set(key, {
       key,
       time: formatClock(hour, minute, format, words),
-      date: shortDate(words.locale).format(Date.UTC(Number(year), Number(month) - 1, Number(day))),
+      date: formatShortDate(Date.UTC(Number(year), Number(month) - 1, Number(day)), words.locale, { timeZone: 'UTC', year: false }),
       places: [place],
     });
   }

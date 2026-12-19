@@ -16,6 +16,7 @@ export function CommunityEyebrow() {
 
 export function VideoCard({ v, live, relevanceLabel }: { v: YouTubeVideo; live?: boolean; relevanceLabel?: string }) {
   const locale = useSiteLocale();
+  const published = videoDate(v.publishedAt, locale);
   const text = useSiteText(COMMUNITY_TEXT);
   return (
     <a href={v.url} target="_blank" rel="noreferrer" className="video-card">
@@ -26,8 +27,8 @@ export function VideoCard({ v, live, relevanceLabel }: { v: YouTubeVideo; live?:
       </div>
       <div className="video-card-body">
         <p className="video-title">{v.title}</p>
-        {videoDate(v.publishedAt, locale) && <p className="hint video-published"><time dateTime={v.publishedAt}>{videoDate(v.publishedAt, locale)}</time></p>}
-        {!videoDate(v.publishedAt, locale) && v.archived && <p className="hint video-published">{text('video.archive')}</p>}
+        {published && <p className="hint video-published"><time dateTime={v.publishedAt}>{published}</time></p>}
+        {!published && v.archived && <p className="hint video-published">{text('video.archive')}</p>}
         {relevanceLabel && <p className="hint video-relevance">{relevanceLabel}</p>}
         {!!v.startSeconds && <p className="hint">{text('video.startsAt', { time: formatChapterTime(v.startSeconds) })}</p>}
       </div>

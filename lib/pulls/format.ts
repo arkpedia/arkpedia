@@ -10,6 +10,7 @@
  * scripts/tests/test-pulls-format.ts fails when pages/pull-planner.tsx or a file under
  * components/pulls or lib/pulls formats a number or date anywhere but here. */
 
+import { formatShortDate } from '@/lib/i18n/dateFormat';
 import type { ReleaseTiming } from '@/lib/time/releaseTiming';
 import type { UpcomingBanner } from './pulls';
 
@@ -26,15 +27,6 @@ const NUMBER_LOCALE = 'en-US';
 // No options: the same output en-US toLocaleString() gives, fractions included.
 const numberFormat = new Intl.NumberFormat(NUMBER_LOCALE);
 const oneDecimalFormat = new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: 1 });
-// Dates are worded in the reader's language: `locale` is useSiteLocale()'s (en-GB for English,
-// the date style of the rest of the site). One formatter per locale and form.
-const dateFormats = new Map<string, Intl.DateTimeFormat>();
-const dateFormat = (locale: string, year: boolean) => {
-  const key = `${locale}|${year}`;
-  let format = dateFormats.get(key);
-  if (!format) dateFormats.set(key, format = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' }));
-  return format;
-};
 
 /** 49700 → "49,700". */
 export const formatNumber = (value: number) => numberFormat.format(value);
@@ -45,13 +37,13 @@ export const formatOneDecimal = (value: number) => oneDecimalFormat.format(value
 // A YYYY-MM-DD calendar day, read at noon UTC. Intl throws on an invalid date
 // where toLocaleDateString printed "Invalid Date", so text that is not a date
 // (a hand-edited plan file) is shown as it is rather than breaking the page.
-function formatCalendarDay(format: Intl.DateTimeFormat, date: string) {
+function formatCalendarDay(date: string, locale: string, year: boolean) {
   const time = Date.parse(`${date}T12:00:00Z`);
-  return Number.isFinite(time) ? format.format(time) : date;
+  return Number.isFinite(time) ? formatShortDate(time, locale, { timeZone: 'UTC', year }) : date;
 }
 
 /** "2026-09-25" → "25 Sept" (en-GB), "9月25日" (ja). */
-export const formatDayMonth = (date: string, locale: string) => formatCalendarDay(dateFormat(locale, false), date);
+export const formatDayMonth = (date: string, locale: string) => formatCalendarDay(date, locale, false);
 
 /** "2026-09-25" → "25 Sept 2026" (en-GB), "2026年9月25日" (ja). */
-export const formatDayMonthYear = (date: string, locale: string) => formatCalendarDay(dateFormat(locale, true), date);
+export const formatDayMonthYear = (date: string, locale: string) => formatCalendarDay(date, locale, true);
