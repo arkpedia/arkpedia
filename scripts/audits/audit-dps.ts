@@ -8,8 +8,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { dedicatedReference } from './dps-dedicated-reference';
 import { specialReference } from './dps-special-reference';
 import { recoveryReference } from './dps-recovery-reference';
-import { basicReference, damageReference, allyShotTotal } from './dps-damage-reference';
-import { compareSkills, hasReference, skillScope, type LedgerRow } from './dps-skill-scope';
+import { basicReference, damageReference, ordinaryReference, allyShotTotal } from './dps-damage-reference';
+import { compareSkills, hasReference, ordinaryAttack, skillScope, type LedgerRow } from './dps-skill-scope';
 import actionTable from '../../config/dps-actions.json';
 import { damageRules } from '../../lib/dps/damageRules';
 import archive from '../../config/dps-profiles.json';
@@ -708,7 +708,9 @@ async function audit() {
         runtimeCases += runs + 1;
         const fromBrowser = calculate({ ...build, character: published }, initialTarget);
         if (!isDeepStrictEqual(result, fromBrowser)) errors.push('browser roster mismatch');
-        const expected: Reference | undefined = (level && reference(profile.id, raw, slot, level, base))
+        const ordinary = ordinaryAttack(profile.id, slot);
+        const expected: Reference | undefined = level && ordinary ? ordinaryReference(profile.id, raw, level, base)
+          : (level && reference(profile.id, raw, slot, level, base))
           ?? (result.available ? directRate(profile.id, raw, base, level ?? undefined) : undefined)
           ?? (!level && result.available ? basicReference(profile.id, raw, base) : undefined)
           ?? (level && recoveryReference(profile.id, raw, slot, level, base, source.characters))
@@ -717,6 +719,8 @@ async function audit() {
           ?? (level && dedicatedReference(profile.id, raw, slot, level, base, source.characters)) ?? undefined;
         const category = skillScope(profile.id, slot);
         if (result.available && (!expected || !Object.keys(expected).length)) errors.push('missing formula reference');
+        if (category === 'utility' && (ordinary !== result.available || result.hps || result.injury))
+          errors.push('unexpected utility action');
         if (category && category !== 'utility' && !hasReference(category, expected)) errors.push('missing channel reference');
         if (expected) {
           if (slot) referenceCases++; else basicCases++;
@@ -750,7 +754,8 @@ async function audit() {
         const comparison = level && skill ? inspectRank(skill, index, level, result.available) : { errors: [], review: [] };
         if (skill && skill.elite !== Number(entry.unlockCond.phase.slice(-1))) errors.push('promotion unlock');
         const disposition = reviewDisposition(profile.id, slot, comparison.review);
-        const scope = result.friendlyFire && !result.damage ? 'Ally damage only'
+        const scope = ordinary ? 'Ordinary attack with utility skill selected'
+          : result.friendlyFire && !result.damage ? 'Ally damage only'
           : result.healing?.injuryShield ? 'Elemental Injury barrier'
           : result.healing?.elemental?.aura && !result.hps && !result.damage ? 'Elemental Injury recovery'
           : result.available ? inEnglish(result.source) : !slot && profile.basicAttack === 'None'

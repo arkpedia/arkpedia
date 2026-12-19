@@ -5,6 +5,28 @@ import type { Character, Level, Reference } from './audit-dps';
 const physical = (raw: number, def = 400) => Math.max(raw * 0.05, raw - def);
 export const allyShotTotal = (raw: number, def: number) => 15 * physical(raw, def);
 
+// Utility skills have no direct strike. Check the displayed ordinary hit and
+// frame-rounded rate. For an attack pause the snapshot is outside the skill.
+// Default E2, P1, no module, one boss with 400 DEF and 20 RES.
+export function ordinaryReference(id: string, op: Character, level: Level, base: number): Reference {
+  const fields = ({ blackboard }: Pick<Level, 'blackboard'>) =>
+    Object.fromEntries(blackboard.map(({ key, value }) => [key, value]));
+  const talent = (i = 0) => fields(op.talents[i].candidates.filter(c => c.requiredPotentialRank === 0).at(-1)!);
+  const time = op.phases.at(-1)!.attributesKeyFrames.at(-1)!.data.baseAttackTime;
+  const shot = (damage: number, speed = 0) =>
+    ({ damage, dps: damage * 30 / Math.round(time * 3000 / (100 + speed) + 1e-9) });
+  switch (id) {
+    case 'closur': return shot(physical(base * (1 + talent(1).atk)));
+    case 'brownb': return shot(physical(base * (1 + talent().atk))); // first stack
+    case 'blitz': return shot(physical(base * talent().atk_scale)); // during Stun
+    case 'slbell': return shot(base * (1 - .2 * (1 + fields(level).magic_resistance)));
+    case 'sophia': return shot(physical(base * fields(op.trait.candidates.at(-1)!).atk_scale),
+      talent()['sophia_t_1_less.attack_speed'] * fields(level).talent_scale);
+    case 'skgoat': case 'deepcl': case 'mgllan': return shot(.8 * base);
+    default: return shot(physical(base));
+  }
+}
+
 export function damageReference(id: string, op: Character, slot: number, level: Level, base: number,
   characters: Record<string, Character>): Reference | undefined {
   const key = id + ':' + slot;
@@ -88,7 +110,7 @@ export function damageReference(id: string, op: Character, slot: number, level: 
     case 'kirara:1': return cast(physical(base) + .8 * base * v['kirara_s_1.atk_scale']);
     case 'yato2:1': case 'yato2:2': case 'yato2:3': {
       const atk = stat(talent(1).atk);
-      const hit = physical(atk * (v.atk_scale ?? 1)) + .8 * atk * talent()['attack@atk_scale_1'] * (v.talent_scale ?? 1);
+      const hit = physical(atk * (v.atk_scale ?? 1)) + .8 * atk * talent()['attack@atk_scale_1'] * (slot === 3 ? v.atk_scale : v.talent_scale ?? 1);
       return slot === 1 ? volley(2 * hit) : cast((slot === 2 ? 16 : 1) * hit);
     }
     case 'leizi2:1': case 'leizi2:2': case 'leizi2:3': {
@@ -320,9 +342,20 @@ export function basicReference(id: string, op: Character, base: number): Referen
     case 'christ': case 'nymph': case 'pedro': case 'lasher': case 'folivo': case 'warmy':
     case 'yukari': case 'tocka': return hit(base * .8);
     case 'brigid': case 'caledo': case 'caper': case 'clemnt': case 'tanya': case 'doroth':
-    case 'ela': case 'rfrost': case 'hsgma2': case 'mlyss': case 'narant': case 'phatom':
+    case 'rfrost': case 'hsgma2': case 'mlyss': case 'narant': case 'phatom':
     case 'philae': case 'qiubai': case 'robin': case 'svash2': case 'thorns': case 'ulpia':
     case 'wulfen': return hit(physical(base));
+    case 'ela': {
+      const { prob, atk_scale } = talent(1);
+      return hit((1 - prob) * physical(base) + prob * physical(base * atk_scale));
+    }
+    // One loaded round without a preceding pause, skill or Sandbeast.
+    // Ray gains her first layer before the strike (https://prts.wiki/w/莱伊).
+    // Reloads preclude an uninterrupted rate in the baseline.
+    case 'coldst': case 'ray': case 'snhunt': {
+      const shot = fields(op.trait.candidates.at(-1)!).atk_scale;
+      return { damage: physical(base * shot * (id === 'ray' ? 1 + talent(1).atk : 1)) };
+    }
     case 'cairn': return { injury: base * talent().ep_damage_ratio, damage: 0 };
     case 'chen': return hit(2 * physical(base * (1 + talent(1).atk)));
     case 'angel': return hit(physical(base * (1 + talent(1).atk)), talent().attack_speed);

@@ -10,6 +10,8 @@ export interface Cycle {
   /** Bonus SP at fixed deployment-relative intervals, discarded during lockout. */
   pulse?: { period: number; amount: number };
   refund?: number;
+  /** Auto Recovery gained during a lingering effect or lost to post-skill downtime. */
+  afterCastSp?: number;
   /** Stored manual charges remaining after an intentionally delayed first cast. */
   stored?: number;
 }
@@ -58,7 +60,7 @@ export function planCasts(start: number, duration: number | null, end: number, c
     }
     casts.push({ start: ready, end: stop, ...(cycle?.stored && credit >= cycle.cost && { banked: true }) });
     if (!cycle || stop === Infinity) break;
-    ready = Math.max(stop + 1, readyFrame(cycle, stop, cycle.stored ? credit : casts.length === 1 ? cycle.refund ?? 0 : 0));
+    ready = Math.max(stop + 1, readyFrame(cycle, stop, cycle.stored ? credit : (cycle.afterCastSp ?? 0) + (casts.length === 1 ? cycle.refund ?? 0 : 0)));
   }
   return casts;
 }

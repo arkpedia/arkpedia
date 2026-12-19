@@ -517,6 +517,10 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
       tier: row.tier,
       def: form?.def ?? row.def,
       res: form?.res ?? row.res,
+      moveSpeed: row.moveSpeed,
+      massLevel: row.massLevel,
+      frozenImmune: row.frozenImmune,
+      stunImmune: row.stunImmune,
       injuryRes: row.injuryRes,
       elementalRes: row.elementalRes,
     });
@@ -628,7 +632,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
                     <div id={editorId} hidden={!expanded}>
                       {expanded && <BuildEditor b={b} update={update} hideSource />}
                     </div>
-                    {result.available && !result.custom && <CombatConditions b={b} update={update} timeline={showingTimeline && !!timelineModels[index]} />}
+                    {result.available && !result.custom && <CombatConditions b={b} update={update} target={target} timeline={showingTimeline && !!timelineModels[index]} />}
                   </article>
                 );
               })}

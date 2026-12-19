@@ -155,7 +155,8 @@ function applyTrait(b: Build, s: Fields, gear: Gear, count: number, notes: Model
     case 'ART-Y': case 'SWO-Y': s.def_ignore = (s.def_ignore ?? 0) + v.def_penetrate_fixed; break;
     case 'CCR-X': s.res_ignore = (s.res_ignore ?? 0) + v.magic_resist_penetrate_fixed; break;
     case 'EXE-Y': case 'SOL-X': case 'UNY-Y': case 'HES-Y': case 'BAR-X': case 'MER-Y':
-      s.atk = (s.atk ?? 0) + enable((v.atk ?? extra.atk) * (extra.max_stack_cnt ?? 1));
+      // Yato's separate Arts stacks do not multiply the isolated ATK trait.
+      s.atk = (s.atk ?? 0) + enable((v.atk ?? extra.atk) * (b.operator === 'yato2' ? 1 : extra.max_stack_cnt ?? 1));
       break;
     case 'AST-X': case 'LOR-X':
       if (b.operator === 'qiubai' && b.skill === 2) return true; // added alongside her control talent

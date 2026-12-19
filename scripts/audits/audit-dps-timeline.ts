@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { attackReview } from './dps-attack-review';
 import { castReview } from './dps-cast-review';
 import { stanceReview } from './dps-stance-review';
+import { reviewUnmodeled, unmodeledReview } from './dps-unmodeled-review';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import archive from '../../config/dps-profiles.json';
 import { calculate, createBuild, initialTarget, normalize, type Profile } from '../../lib/dps/calculator';
@@ -121,6 +122,12 @@ const write = (name: string, items: unknown[]) =>
 write('builds', rows);
 write('records', evidence);
 write('multiple', multiple);
+const utility = reviewUnmodeled(profiles, rows, multiple);
+write('unmodeled-basic', utility.probes);
+writeFileSync(out + '/unmodeled.md', utility.markdown);
+if (process.argv.includes('--write-unmodeled-review'))
+  writeFileSync('docs/development/dps-unmodeled-review.md', utility.markdown);
+console.log(utility.totals);
 
 const base = rows.filter(row => row.highest && !row.stage);
 const varied = [...rows, ...multiple].filter(r => r.rateCount > 1);
@@ -193,7 +200,7 @@ function reason(row: Probe, p: Profile) {
   if (decision && decision[0] !== 'modeled') return decision[1];
   const skill = p.skills.find(s => s.slot === row.slot);
   if (row.timeline === 'unmodeled') {
-    if (skill) return 'No modeled action for this skill rank.';
+    if (skill) return 'Utility skill without a modeled action. ' + unmodeledReview[row.id + ':' + row.slot][1];
     if (p.subclass === 'Hunter') return 'No supported Basic magazine clock.';
     return 'No ordinary attack in the calculator profile.';
   }

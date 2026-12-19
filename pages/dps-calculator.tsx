@@ -5,6 +5,7 @@ import BetaLabel from '@/components/ui/BetaLabel';
 import PageMeta from '@/components/layout/PageMeta';
 import { toolJsonLd } from '@/lib/seo/structuredData';
 import type { Profile } from '@/lib/dps/calculator';
+import { withEnemyMotion } from '@/lib/dps/enemyMotion';
 import type { EnemyPreset } from '@/lib/dps/enemyTargets';
 import type { CalculatorProps } from '@/components/dps/CalculatorWorkspace';
 import { useSiteText } from '@/lib/i18n/useSiteText';
@@ -46,17 +47,20 @@ async function reviewedCalculatorData() {
   return { profiles: archive.operators as unknown as Profile[], dataSource: archive.source };
 }
 
-export const getStaticProps = withContentPage<PageProps>('/dps-calculator', async () => {
-  const enemies = process.env.ARKPEDIA_EXPORT_CONTENT === '1'
+async function currentPresets() {
+  return process.env.ARKPEDIA_EXPORT_CONTENT === '1'
     ? (await import('@/lib/dps/enemyTargets')).enemyTargets()
     // The Worker's build reads it from its static files (lib/content/shippedTable.ts): compiled
     // in, it was 0.45 MB of handler.mjs on 2026-12-15. The import stays in the other branch.
     : process.env.ARKPEDIA_WORKER === '1'
       ? await (await import('@/lib/content/shippedTable')).readShippedTable<EnemyPreset[]>('dps-enemy-presets.json')
       : (await import('@/data/dps-enemy-presets.json')).default as EnemyPreset[];
+}
+
+export const getStaticProps = withContentPage<PageProps>('/dps-calculator', async () => {
   return {
     props: {
-      enemies,
+      enemies: await currentPresets(),
       ...await reviewedCalculatorData(),
     },
   };
@@ -67,6 +71,7 @@ export const getStaticProps = withContentPage<PageProps>('/dps-calculator', asyn
     const visibility = await readPublicPageVisibility();
     // Reviewed profiles belong to the deployed calculator, as in Trends.
     // The live content release can still carry a snapshot from the previous build.
-    return { ...props, ...await reviewedCalculatorData(), listed: visibility.listed.includes('dps') };
+    const enemies = await withEnemyMotion(props.enemies ?? [], currentPresets);
+    return { ...props, enemies, ...await reviewedCalculatorData(), listed: visibility.listed.includes('dps') };
   },
 });

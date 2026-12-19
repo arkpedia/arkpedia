@@ -1,7 +1,7 @@
 import { combatOptions, resetCombatOptions } from './combatOptions';
 import { talentOptions } from '@/lib/dps/baseTalents';
 import { archiveModuleEligible, moduleData } from '@/lib/dps/modules';
-import { buildTargetLimit, defaultSource, normalize, profile, selectedModule, type Build, type Profile } from '@/lib/dps/calculator';
+import { buildTargetLimit, defaultSource, normalize, profile, selectedModule, type Build, type Target, type Profile } from '@/lib/dps/calculator';
 import { isHealingProfile } from '@/lib/dps/healing';
 import { ContentImg } from '@/components/content/ContentImage';
 import InfoPopover from '@/components/ui/InfoPopover';
@@ -261,13 +261,14 @@ export default function BuildEditor({ b, update, hideSource, hideModule, surviva
 
 /** One list drives the summary and visible controls. No disclosure for
  * builds without a relevant condition. Survival already has its own disclosure. */
-export function CombatConditions({ b, update, hideModule, survival, cycle, timeline }: {
+export function CombatConditions({ b, update, hideModule, survival, cycle, timeline, target }: {
   timeline?: boolean;
+  target?: Target;
   b: Build; update: (v: Build) => void; hideModule?: boolean; survival?: boolean; cycle?: boolean;
 }) {
   const { t, word } = useDpsWords();
   const set = (changes: Partial<Build>) => update(updateBuild(b, changes, survival));
-  const controls = combatOptions(b, { t, word }, { hideModule, survival, cycle, timeline });
+  const controls = combatOptions(b, { t, word }, { hideModule, survival, cycle, timeline, target });
   if (!controls.length) return null;
   const labelFor = (control: (typeof controls)[number], text: string) =>
     timeline && control.field === 'stacked' ? text + ' (' + t('breakdown.fixed') + ')' : text;

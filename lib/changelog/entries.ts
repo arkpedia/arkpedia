@@ -43,6 +43,14 @@ export interface ChangelogEntry {
 // When adding a release, update only the affected editions in latest.ts.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-19T17:25:00Z',
+    added: [{
+      title: '58 more skills on the DPS Timeline',
+      detail: 'See when Myrtle stops attacking to generate DP or change an enemy’s speed to compare Nightmare’s damage.',
+      href: '/dps-calculator',
+    }],
+  },
+  {
     at: '2026-12-18T11:20:00Z',
     added: [{
       edition: 'both',

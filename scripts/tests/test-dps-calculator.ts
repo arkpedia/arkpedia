@@ -102,7 +102,7 @@ test('group DPS and an enemy HP bar use the same attacks with different target t
 });
 
 test('unmodeled actions require explicit damage values before entering the comparison', () => {
-  const p = fullProfiles().find(p => p.name === 'Myrtle')!;
+  const p = fullProfiles().find(p => p.name === 'Flametail')!;
   const build = { ...buildFromProfile(p, 1), skill: 1 };
   const unknown = calculate(build, initialTarget);
   assert.equal(unknown.available, false);
@@ -1221,7 +1221,7 @@ test('rank caps, per-target repeats, trait packets and RES ignore use the select
     assert.ok(loaded.damage > 0);
     assert.equal(loaded.dps, null);
   }
-  for (const b of [build('therex', 0), build('myrtle', 1), build('beagle', 1), build('mlynar', 0)]) {
+  for (const b of [build('therex', 0), build('flamtl', 1), build('forcer', 1), build('mlynar', 0)]) {
     const out = calculate(b, initialTarget);
     assert.equal(out.coverage, 'unmodeled', b.operator);
     assert.equal(out.dps, null);

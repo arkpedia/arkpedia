@@ -33,7 +33,8 @@ export function skillRecovery(b: Build, target: Target, cycle: DamageRecovery): 
     note('sp.inRange');
   }
   if (timed && (mod === 'DEA-Y' || mod === 'CCR-Y' && target.tier !== 'Grunt')) {
-    recovery.attackBonus = gear!.trait.sp;
+    // Nightmare's CCR-Y encodes the same trait SP in its first talent group.
+    recovery.attackBonus = gear!.trait.sp ?? gear!.talents[0]?.sp;
     note(mod === 'DEA-Y' ? 'sp.survives' : 'sp.elite');
   }
   switch (b.operator) {

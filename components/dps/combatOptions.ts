@@ -7,7 +7,7 @@ import { recoveryOption } from '@/lib/dps/skillRecovery';
 import { activationOptions } from '@/lib/dps/timing';
 import { archiveModuleEligible, moduleData, moduleCondition, moduleTalentCondition } from '@/lib/dps/modules';
 import { damageCondition, damageConditionLabel, damageStackLimit, damageStacks, solobladeHp, usesSolobladeHp } from '@/lib/dps/branchDamage';
-import { createBuild, normalize, profile, selectedModule, type Build } from '@/lib/dps/calculator';
+import { createBuild, normalize, profile, selectedModule, type Build, type Target } from '@/lib/dps/calculator';
 import { say, type ModelText } from '@/lib/dps/strings';
 import type { useDpsWords } from './words';
 import type { DpsKey } from './strings';
@@ -25,7 +25,7 @@ type Control = { label: string; summary?: string } & (
 
 /** The audit exercises the same controls, eligibility and option decoding as the page. */
 export function combatOptions(b: Build, { t, word }: Pick<ReturnType<typeof useDpsWords>, 't' | 'word'>,
-  { hideModule, survival, cycle, timeline }: { timeline?: boolean; hideModule?: boolean; survival?: boolean; cycle?: boolean } = {}) {
+  { hideModule, survival, cycle, timeline, target }: { target?: Target; timeline?: boolean; hideModule?: boolean; survival?: boolean; cycle?: boolean } = {}) {
   const p = profile(b);
   const modes = !survival && variableModes(b);
   const activation = !survival && activationOptions(b);
@@ -61,6 +61,16 @@ export function combatOptions(b: Build, { t, word }: Pick<ReturnType<typeof useD
     format: (n: number) => string = String) {
     pick(field, label, n, range(min, max).map(v => ({ value: String(v), label: format(v) })), Number, true);
   }
+  function measure(field: Field<number>, key: DpsKey, min: number, max: number, step: number, preset: number) {
+    const options = range(0, Math.round((max - min) / step)).map(i => {
+      const value = String(Number((min + i * step).toFixed(2)));
+      return { value, label: value };
+    });
+    if (field === 'weight' || field === 'moveSpeed') {
+      options.unshift({ value: 'auto', label: t('editor.autoValue', { value: preset }) });
+      pick(field, t(key), b[field] ?? 'auto', options, v => v === 'auto' ? undefined : Number(v), true);
+    } else pick(field, t(key), b[field] ?? preset, options, Number, true);
+  }
   const percent = (n: number) => n + '%';
   const choices = (names: string[]) => names.map((label, i) => ({ value: String(i), label }));
   if (!survival) {
@@ -77,7 +87,31 @@ export function combatOptions(b: Build, { t, word }: Pick<ReturnType<typeof useD
         : label.key === 'scenario.wolves' ? t('editor.wolves', { count }) : undefined) : undefined;
       pick(field, word(label), value, choices(options.map(option => word(option))), Number, numeric, short);
     }
-    if (modes) pick('variableMode', word(say('timing.scenario')), b.variableMode ?? 0,
+    const key = p.id + ':' + b.skill;
+    if (key === 'blitz:1' && b.elite) toggle('stunImmune', say('packet.immune'), target?.stunImmune ?? false);
+    if (key === 'aurora:1') toggle('noBlock', say('module.unblocked'));
+    if (key === 'sophia:1') toggle('extraBlock', say('utility.extraBlock'));
+    if (key === 'brownb:1' && moduleData(b)?.code === 'FGT-Y') toggle('moduleActive', say('module.healthy'));
+    if (key === 'nightm:2') measure('moveSpeed', 'editor.speed', 0, 3, .1, target?.moveSpeed ?? 1);
+    if (key === 'sntlla:2') {
+      measure('tileDistance', 'editor.distance', 0, 3, 1, 1);
+      toggle('sideTile', 'editor.left');
+      toggle('freezeImmune', 'editor.freezeImmune', target?.frozenImmune ?? false);
+    }
+    if (key === 'yato2:3' || key === 'orchd2:3') {
+      const arrow = key === 'orchd2:3';
+      measure('tileDistance', 'editor.distance', arrow ? .25 : 0, arrow ? 10 : 5, .25, 1);
+      if ((b.targetCount ?? 1) > 1) measure('targetSpacing', 'editor.spacing', 0, 3, .5, 1);
+      if (arrow) measure('weight', 'editor.weight', -2, 5, 1, target?.massLevel ?? 3);
+    }
+    if (key === 'catap2:1') count('mercenaryCharges', word(say('scenario.charges')), b.mercenaryCharges ?? 1, 1, 5);
+    if (key === 'clemnt:3') {
+      count('externalBurst', t('editor.external'), b.externalBurst ?? 0, 0, 15,
+        n => n ? t('unit.seconds', { value: n }) : '0');
+      if (b.externalBurst) pick('burstLocation', t('editor.burstTile'), b.burstLocation ?? 0,
+        choices([t('editor.same'), t('editor.adjacent'), t('editor.distant')]));
+    }
+    if (modes && !(timeline && key === 'catap2:1')) pick('variableMode', word(say('timing.scenario')), b.variableMode ?? 0,
       choices(modes.map(name => word(say(`timing.${name}`)))));
     if (activation) pick('activationIndex', t('editor.activation'), b.activationIndex ?? 0,
       choices(activation.map(name => t(`editor.activation.${name}`))));

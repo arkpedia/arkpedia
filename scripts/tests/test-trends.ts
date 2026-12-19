@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import archive from '../../config/dps-profiles.json';
 import { calculate, createBuild, initialTarget, type Profile } from '../../lib/dps/calculator';
+import { utilityKind } from '../../lib/dps/utilitySkills';
 import { damagePerActivation, damageTimeline } from '../../lib/dps/damageTimeline';
 import { deploymentAllies } from '../../lib/dps/deploymentAllies';
 import { healingMeasures } from '../../lib/dps/healing';
@@ -200,7 +201,9 @@ test('all roster slots use the same damage and healing measures as the calculato
         if (slot && !profile.skills.some(skill => skill.slot === slot && skill.elite <= build.elite)) continue;
         const result = calculate(build, chosen.target);
         const healing = result.healing && healingMeasures(build, result.healing, chosen.allies);
-        const expected = [result.damagePerHit, result.dps, ...(slot ? [damagePerActivation(build, chosen.target, result)] : []),
+        const utility = utilityKind(build);
+        const ordinary = utility === 'pause' || utility === 'continue';
+        const expected = [ordinary ? undefined : result.damagePerHit, ordinary ? undefined : result.dps, ...(slot ? [damagePerActivation(build, chosen.target, result)] : []),
           healing?.healingPerHeal, healing?.hps, ...(slot ? [healing?.totalHealing] : []),
           healing?.elementalPerSecond, ...(slot ? [healing?.injuryBarrier] : [])];
         expected.forEach((amount, i) => {

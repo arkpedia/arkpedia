@@ -1,4 +1,5 @@
 import { calculate, createBuild, normalize, selectedModule, type Build, type Profile, type Target } from '@/lib/dps/calculator';
+import { utilityKind } from '@/lib/dps/utilitySkills';
 import { damagePerActivation } from '@/lib/dps/damageTimeline';
 import type { ModelText } from '@/lib/dps/strings';
 import { healingMeasures } from '@/lib/dps/healing';
@@ -193,9 +194,13 @@ function combatValues(build: Build, target: Target, allies: number, axes: Axis[]
   const result = calculate(build, target);
   const skill = build.character.skills.find(s => s.slot === build.skill);
   const heals = result.healing && healingMeasures(build, result.healing, allies);
+  // Continuing or interrupting an ordinary attack cannot win a skill
+  // damage ranking. Keep stat changes and personal combat buffs eligible.
+  const utility = utilityKind(build);
+  const ordinary = utility === 'pause' || utility === 'continue';
   const values: Measurements = skill ? {
-    'skill-damage-per-hit': modeled(result.damagePerHit, result.targetCount),
-    'skill-dps': modeled(result.dps, result.targetCount),
+    'skill-damage-per-hit': ordinary ? undefined : modeled(result.damagePerHit, result.targetCount),
+    'skill-dps': ordinary ? undefined : modeled(result.dps, result.targetCount),
     'total-skill-damage': axes.includes('total-skill-damage')
       ? modeled(damagePerActivation(build, target, result), Math.max(result.targetCount, result.openingTargets)) : undefined,
     'skill-healing-per-hit': heals ? modeled(heals.healingPerHeal, heals.directTargets) : undefined,

@@ -6,13 +6,13 @@ import { getEnemyBundles } from '../enemies/enemies';
 
 type Defined<T> = { m_defined: boolean; m_value: T };
 type Rank = 'NORMAL' | 'ELITE' | 'BOSS';
-type Attribute = 'maxHp' | 'atk' | 'baseAttackTime' | 'attackSpeed' | 'def' | 'magicResistance' | 'epDamageResistance' | 'epResistance';
+type Attribute = 'maxHp' | 'atk' | 'baseAttackTime' | 'attackSpeed' | 'def' | 'magicResistance' | 'epDamageResistance' | 'epResistance' | 'moveSpeed' | 'massLevel';
 interface EnemyRecord {
   level: number;
   enemyData: {
     name?: Defined<string>;
     levelType?: Defined<Rank>;
-    attributes?: Partial<Record<Attribute, Defined<number>>>;
+    attributes?: Partial<Record<Attribute, Defined<number>>> & { frozenImmune?: Defined<boolean>; stunImmune?: Defined<boolean> };
     talentBlackboard?: { key: string; value: number }[] | null;
     skills?: { blackboard?: { key: string; value: number }[] | null }[] | null;
   };
@@ -28,6 +28,10 @@ export type EnemyLevel = Pick<Target, 'tier' | 'def' | 'res' | 'elementalRes' | 
   level: number;
   hp?: number;
   attackInterval?: number;
+  moveSpeed?: number;
+  massLevel?: number;
+  frozenImmune?: boolean;
+  stunImmune?: boolean;
   forms?: EnemyDefenseForm[];
   fight?: EnemyFightPhase[];
   defenseNote?: string;
@@ -52,8 +56,13 @@ export function enemyTargets(): EnemyPreset[] {
     if (!base) throw new Error('Missing base combat record for ' + id);
     const levels = records
       .map(({ level, enemyData }) => {
-        const attr = (key: Attribute) =>
-          defined(enemyData.attributes?.[key]) ?? defined(base.attributes?.[key]) ?? 0;
+        const numeric = (key: Attribute) =>
+          defined(enemyData.attributes?.[key]) ?? defined(base.attributes?.[key]);
+        const attr = (key: Attribute) => numeric(key) ?? 0;
+        // Zero movement, zero weight and explicit susceptibility are real overrides.
+        const moveSpeed = numeric('moveSpeed'), massLevel = numeric('massLevel');
+        const stunImmune = defined(enemyData.attributes?.stunImmune) ?? defined(base.attributes?.stunImmune);
+        const frozenImmune = defined(enemyData.attributes?.frozenImmune) ?? defined(base.attributes?.frozenImmune);
         const rank = defined(enemyData.levelType) ?? defined(base.levelType) ?? 'NORMAL';
         if (!(rank in ranks)) throw new Error('Unknown combat rank for ' + id);
         const def = attr('def');
@@ -87,6 +96,10 @@ export function enemyTargets(): EnemyPreset[] {
           injuryRes: attr('epResistance'),
           ...(hp > 0 && { hp }),
           ...(attackInterval && { attackInterval }),
+          ...(moveSpeed !== undefined && { moveSpeed }),
+          ...(massLevel !== undefined && { massLevel }),
+          ...(stunImmune !== undefined && { stunImmune }),
+          ...(frozenImmune !== undefined && { frozenImmune }),
           ...(fight && { fight }),
           ...(reviewed && { forms: reviewed.forms }),
           ...(defenseNote && { defenseNote }),
