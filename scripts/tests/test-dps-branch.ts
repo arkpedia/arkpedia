@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import archive from '../../config/dps-profiles.json';
 import { buildConditions, buildTargetLimit, calculate, createBuild, initialTarget, type Profile } from '../../lib/dps/calculator';
 import { chartControls } from '../../lib/dps/controls';
-import { damagePerActivation } from '../../lib/dps/damageTimeline';
+import { damagePerActivation, simulateEnemyHp } from '../../lib/dps/damageTimeline';
 import { deploymentAllies } from '../../lib/dps/deploymentAllies';
 import { calculatorRosterVersion, mergeCalculatorProfiles } from '../../lib/dps/survivalRoster';
 
@@ -128,8 +128,15 @@ test('stored charges add one opening burst, never duplicating the field or bound
     const single = calculate(b, initialTarget);
     const contacts = stage && id !== 'delphn' ? 4 : 3;
     const full = calculate({ ...b, contacts }, initialTarget);
-    near(damagePerActivation(b, initialTarget, full)! - damagePerActivation(b, initialTarget, single)!,
-      contacts * single.atk * .8 * (slot === 1 ? .5 : 1));
+    const extra = contacts * single.atk * .8 * (slot === 1 ? .5 : 1);
+    if (id === 'indigo') {
+      // Each stored projectile can Bind, changing subsequent targeting.
+      // Check the opening strike independently of the rest of the cast.
+      const start = simulateEnemyHp({ build: { ...b, contacts }, target: initialTarget, activation: 0, duration: .1, maxHp: 1e6 })!;
+      near(1e6 - start.points.at(-1)!.hp, single.damage + extra);
+    } else {
+      near(damagePerActivation(b, initialTarget, full)! - damagePerActivation(b, initialTarget, single)!, extra);
+    }
   }
   const bound = { ...build('indigo:2'), damageCondition: true };
   near(calculate({ ...bound, contacts: 3 }, initialTarget).damage, calculate(bound, initialTarget).damage);

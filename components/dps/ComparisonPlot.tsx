@@ -385,6 +385,7 @@ export default function ComparisonPlot({
   const [preferredNextForm, setNextForm] = useState<string>();
   const [preferredHpBuild, setHpBuild] = useState<number>();
   const [activationTime, setActivationTime] = useState(5);
+  const [triggerTime, setTriggerTime] = useState(5);
   const [repeatSkills, setRepeatSkills] = useState(false);
   const [hitIntervalInput, setHitIntervalInput] = useState('');
   const [inspectedTime, setInspectedTime] = useState(5);
@@ -406,6 +407,7 @@ export default function ComparisonPlot({
     : timelineLengths;
   const duration = fullFight ? Math.max(lengthOptions[0], fightDuration) : fixedDuration;
   const activation = Math.min(duration - 1, activationTime);
+  const trigger = Math.min(duration - 1, triggerTime);
   const time = Math.min(duration, inspectedTime);
   const fixedModels = useMemo(() => showingDamageTime ? timelineModels : [], [showingDamageTime, timelineModels]);
   const canRepeat = fixedModels.some(model => model?.recovery);
@@ -418,10 +420,11 @@ export default function ComparisonPlot({
     ?? hpCandidates.find(b => b.id === baselineId) ?? hpCandidates[0];
   const hpIndex = builds.indexOf(hpBuild);
   const maxHp = damageEnemy?.hp;
+  const hpActivation = fixedModels[hpIndex]?.ramp?.manualTrigger ? trigger : activation;
   const hpRun = useMemo(() => maxHp && hpBuild
-    ? simulateEnemyHp({ build: hpBuild, target, maxHp, fight: fullFight, activation, duration, manual,
+    ? simulateEnemyHp({ build: hpBuild, target, maxHp, fight: fullFight, activation: hpActivation, duration, manual,
       repeat: repeatSkills, hitInterval })
-    : null, [maxHp, hpBuild, target, fullFight, activation, duration, manual, repeatSkills, hitInterval]);
+    : null, [maxHp, hpBuild, target, fullFight, hpActivation, duration, manual, repeatSkills, hitInterval]);
   const phases = hpRun?.phases ?? [];
   const inspectedPhase = phases.filter(phase => phase.start <= time).at(-1);
   const namedPhases = phases.filter((phase, i) => phase.name && phase.name !== phases[i - 1]?.name);
@@ -447,17 +450,24 @@ export default function ComparisonPlot({
     [builds, fixedModels, hpRun, hitInterval]);
   const damageSchedules = useMemo(() => damageModels.map((timeline, i) => {
     if (i === hpIndex && hpRun) return hpRun.casts;
-    return timeline ? damageCasts(timeline, activation, duration, repeatSkills, hitInterval) : [];
-  }), [damageModels, hpIndex, hpRun, activation, duration, repeatSkills, hitInterval]);
+    return timeline ? damageCasts(timeline, timeline.ramp?.manualTrigger ? trigger : activation, duration, repeatSkills, hitInterval) : [];
+  }), [damageModels, hpIndex, hpRun, activation, trigger, duration, repeatSkills, hitInterval]);
   const stackTraces = useMemo(() => damageModels.map((timeline, i) =>
     timeline ? timelineSteps(timeline, damageSchedules[i], duration) : undefined), [damageModels, damageSchedules, duration]);
   const damageRows = damageModels.map((timeline, i) => {
     const casts = damageSchedules[i];
     const steps = stackTraces[i];
     const sample = timeline && damageAtTime(timeline, time, casts, steps);
+    const chanting = builds[i].operator === 'marcil' && builds[i].skill <= 2 && sample?.skillActive
+      && timeline?.ramp?.delay && time < casts[0].start + timeline.ramp.delay;
     let phase = t('row.unavailable');
     if (timeline && sample) {
       phase = sample.invulnerable ? t('row.invulnerable') : sample.depleted ? t('row.depleted')
+        : sample.wounded ? t('row.wounded', { time: fmt(sample.woundEnd!) })
+        : sample.waiting ? t('row.waitHp')
+        : chanting ? t('row.chanting')
+        : timeline.ramp?.manualTrigger ? t('row.triggerTime', { time: fmt(trigger) })
+        : sample.packetDamage && !sample.skillActive ? t('row.impact')
         : sample.retreated ? t('row.retreated') : sample.paused ? t('row.paused') : sample.finishDamage ? t('row.finisher')
         : sample.reacting || sample.reactionDamage ? t('row.retaliation')
         : sample.progress?.reload && !sample.openingDamage ? t('row.reload')
@@ -494,8 +504,8 @@ export default function ComparisonPlot({
       }
       if (live.chargeTime !== undefined && timeline?.ramp?.idleCharge)
         count = t('row.charge', { value: live.chargeTime, max: timeline.ramp.idleCharge.duration });
-      if (live.selfHp !== undefined && timeline?.ramp?.self)
-        count = [t('unit.hp', { value: fmt(100 * live.selfHp / timeline.ramp.self.max) + '%' }), count].filter(Boolean).join(' · ');
+      if (live.selfHp !== undefined && live.selfMax)
+        count = [t('unit.hp', { value: fmt(100 * live.selfHp / live.selfMax) + '%' }), count].filter(Boolean).join(' · ');
       if (timeline?.ramp?.summon) count = [t('row.summon'), count].filter(Boolean).join(' · ');
       if (timeline?.ramp?.reactive && hitInterval) {
         const condition = id === 'judge' ? t('row.barrier') : id === 'pianst' ? t('row.arts')
@@ -503,7 +513,7 @@ export default function ComparisonPlot({
         count = [condition, count].filter(Boolean).join(' · ');
       }
       const capacity = live.ammoCap;
-      if (capacity && live.ammo !== undefined && (sample?.skillActive || timeline?.ramp?.persistent)) {
+      if (id !== 'marcil' && capacity && live.ammo !== undefined && (sample?.skillActive || timeline?.ramp?.persistent)) {
         const ammo = t('coverage.ammo', { count: live.ammo + '/' + capacity });
         count = [ammo, count].filter(Boolean).join(' · ');
       }
@@ -516,8 +526,37 @@ export default function ComparisonPlot({
       count = t('row.summon');
       progress = count;
     }
+    if (sample?.wounded || sample?.waiting || chanting || timeline && !sample?.skillActive && !timeline.attackDps && !sample?.dps && !live?.reload) {
+      cadence = '';
+      progress = count;
+    }
     const details = [];
-    if (timeline?.ramp?.self) details.push(t('row.self'));
+    const schedule = timeline?.ramp;
+    if (schedule?.wound) {
+      if (builds[i].operator === 'saga' && builds[i].skill === 1) details.push(t('row.dpOnly'));
+      details.push(t('row.woundRule'));
+      if (schedule.wound.execute) details.push(t('row.execute'));
+      else if (schedule.wound.aimed) details.push(t('row.hpGate'));
+      else if (builds[i].skill >= 2) details.push(t(schedule.wound.delayed ? 'row.juExtra' : 'row.lowExtra'));
+      const hit = steps?.findLast(step => step.packetDamage && step.time <= time);
+      if (hit) details.push(t('row.opening', { label: t('row.impact'), time: fmt(hit.time), amount: fmt(hit.packetDamage!) }));
+    } else if (schedule?.trackHp) details.push(t('row.hpGate'));
+    if (schedule?.indigo) details.push(t(schedule.indigo.field?.forced ? 'row.boundField' : 'row.indigo'));
+    if (schedule && builds[i].operator === 'marcil' && builds[i].skill <= 2)
+      details.push(t(builds[i].skill === 1 ? 'row.mana' : 'row.upgrade'));
+    if (schedule?.self) details.push(t(builds[i].operator === 'surtr' ? 'row.soloDrain' : 'row.self'));
+    if (schedule?.manualTrigger) {
+      cadence = count = progress = '';
+      details.push(t('row.singleEvent'));
+    } else if (schedule && builds[i].character.subclass === 'Merchant') details.push(t('row.dp'));
+    if (schedule && builds[i].operator !== 'surtr') {
+      // Reuse the source's localized assumptions, excluding static-only
+      // totals and stack hints that would contradict the live chart.
+      const notes = results[i].note.filter(note => 'key' in note && (
+        note.key.startsWith('note.actor.') || note.key.startsWith('note.packet.') || schedule.manualTrigger
+      ) && !(schedule.indigo && note.key === 'note.packet.unstored') && !['note.packet.fullEnemy', 'timing.trigger', 'note.packet.active', 'note.packet.opening'].includes(note.key));
+      if (notes.length) details.push(word(notes));
+    }
     const repeats = repeatSkills && !!timeline?.recovery;
     if (repeats) {
       const { cost, initial, kind, rate, notes } = timeline.recovery!;
@@ -532,7 +571,7 @@ export default function ComparisonPlot({
         const first = damageCasts(timeline, activation, Math.max(activation, duration) + 600, true, hitInterval)[0];
         details.push(first ? t('row.firstCast', { time: fmt(first.start) }) : word(say('sp.notReady')));
       }
-    } else if (canRepeat && repeatSkills && casts.length) {
+    } else if (canRepeat && repeatSkills && casts.length && !schedule?.manualTrigger) {
       details.push(t('row.oneActivation'));
     }
     const cast = casts.findLast(cast => cast.start <= time) ?? casts[0];
@@ -554,7 +593,20 @@ export default function ComparisonPlot({
         if (amount) details.push(t('row.opening', { label: t('row.finisher'), time: fmt(at), amount: fmt(amount) }));
       }
     }
-    if (timeline?.opening && cast) {
+    if (schedule?.castPackets?.length && cast) {
+      const start = cast.start;
+      const impacts = steps?.filter(step => step.packetDamage && step.time >= start &&
+        step.time <= start + schedule.castPackets!.at(-1)!.offset + 1e-8) ?? [];
+      if (schedule.castPackets.length === 1 && schedule.castPackets[0].offset === 0) {
+        const label = timeline?.opening ? word(timeline.opening.label) : t('row.impact');
+        const blocked = !impacts.length && damageAtTime(timeline!, start, casts, steps).invulnerable;
+        details.push(t(blocked ? 'row.opening.blocked' : 'row.opening',
+          { label, time: fmt(start), amount: fmt(impacts[0]?.packetDamage ?? 0) }));
+      } else if (impacts.length) {
+        const hit = impacts.findLast(step => step.time <= time) ?? impacts[0];
+        details.push(t('row.opening', { label: t('row.impact'), time: fmt(hit.time), amount: fmt(hit.packetDamage!) }));
+      }
+    } else if (timeline?.opening && cast && !schedule?.wound) {
       const opening = damageAtTime(timeline, cast.start, casts, steps);
       const result = results[i];
       const multiple = result.targetCount > 1 || result.openingTargets > 1;
@@ -565,6 +617,7 @@ export default function ComparisonPlot({
     if (!fullFight && !steps && timeline?.attackDps && (timeline.skill || timeline.opening)) {
       details.push(t('row.attackDps', { dps: fmt(timeline.attackDps) }));
     }
+    if (schedule && !schedule.manualTrigger && !schedule.wound && !schedule.indigo && !schedule.trackHp && results[i].coverage === 'partial') details.push(t('row.scope'));
     const exportBuild = sample?.penetration ? { ...builds[i], penetrationStacks: sample.penetration.stacks } : builds[i];
     return { id: builds[i].id, color: color(i), timeline, casts, steps, value, exportBuild, progress,
       dps, phase, count, cadence, timing: details, details: [progress || count, ...details].filter(Boolean) };
@@ -577,8 +630,9 @@ export default function ComparisonPlot({
   const hasOpening = damageRows.some(row => row.timeline?.opening);
   const hasTimeRecovery = fixedModels.some(model => model?.recovery?.kind === 'time');
   const hasEventRecovery = fixedModels.some(model => model?.recovery && model.recovery.kind !== 'time');
+  const showTrigger = damageModels.some(timeline => timeline?.ramp?.manualTrigger);
   const showCastInput = damageRows.some(({ timeline }) => (timeline?.skill || timeline?.opening)
-    && !timeline?.deploymentSkill && (!repeatSkills || !timeline?.recovery?.automatic));
+    && !timeline?.deploymentSkill && !timeline?.ramp?.manualTrigger && (!repeatSkills || !timeline?.recovery?.automatic));
   const [saving, setSaving] = useState<ImageView | null>(null);
   const [preview, setPreview] = useState<{ view: ImageView; blob: Blob } | null>(null);
   const [previewUrl, setPreviewUrl] = useState('');
@@ -719,6 +773,18 @@ export default function ComparisonPlot({
                         }} />
                     </label>
                   )}
+                  {showTrigger && (
+                    <label className={css.field}>
+                      {t('compare.triggerAt')}
+                      <input type="number" min={0} max={duration - 1} value={trigger}
+                        onChange={event => {
+                          const value = event.currentTarget.valueAsNumber;
+                          const next = Number.isFinite(value) ? Math.max(0, Math.min(duration - 1, Math.round(value))) : 0;
+                          setTriggerTime(next);
+                          setInspectedTime(next);
+                        }} />
+                    </label>
+                  )}
                   {showHitInterval && (
                     <label className={css.field}>
                       {t('compare.hitInterval')}
@@ -780,7 +846,7 @@ export default function ComparisonPlot({
                   <div className={css.timelineNotes}>
                     {coverage === 'reviewed' && <small data-coverage={coverage}>{label}</small>}
                     {row.timing.map(detail => <small key={detail}>{detail}</small>)}
-                    {coverage === 'partial' && <small>{t('coverage.limits')}</small>}
+                    {coverage === 'partial' && !row.timeline?.ramp && <small>{t('coverage.limits')}</small>}
                     {coverage === 'unmodeled' && <small>{t('coverage.unsupported')}</small>}
                     {coverage === 'custom' && <small>{t('compare.timelineSupport')}</small>}
                   </div>
