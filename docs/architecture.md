@@ -1,20 +1,22 @@
 # How Arkpedia works
 
-Arkpedia's public app runs on Cloudflare Workers through OpenNext. The checked-main
-production workflow owns application releases to `www.arkpedia.net`. Native Preview
+Arkpedia's public app runs on Cloudflare Workers through OpenNext. [Staged Admin Releases](development/admin-release-queue.md#staged-app-builds)
+activate checked versions on `www.arkpedia.net`. Native Preview
 has its own Worker, cache, queue and accounts at `preview.arkpedia.net`.
 
 ## Application and page registration
 
 Next routes live in `pages/`. Each page's adjacent `.route.json` declares its release,
 sitemap, navigation and request clock policy. The app, release tools and route tests
-read the same page declarations. Feature components and CSS modules live together.
+read the same page declarations. Routes compose feature UI from
+`components/` and calculations from `lib/`. Components import their own layout
+modules. Shared global styles load through `pages/_app.tsx`.
 See the [repository map](repository-map.md) and [design system](development/design-system.md).
 
 ## Content and artwork
 
 The nightly Arkpedia Data import prepares upstream records on `imports` at pinned
-revisions. The private app compiles those records with current reviewed source.
+revisions. The app compiles those records with the commit serving production.
 A release pins its compiler, records and asset revisions. After publication checks
 pass, Arkpedia Data moves `live/current.json` to that immutable release. Page data
 can update independently of the application deployment.
@@ -34,8 +36,10 @@ and [account import transport](development/account-import-transport.md).
 
 ## Release and recovery
 
-[Release execution](development/release-execution.md) covers exact-source checks,
-Preview identity, application publication and live verification. Cloudflare version
+The [Check policy](development/ci-impact-planning.md) validates the proposed merge
+tree. The `main` push Check can reuse verified evidence for that exact tree.
+[Release execution](development/release-execution.md) covers staging, maintainer
+publication and verification on www. Cloudflare version
 recovery restores code while retaining stored user data. See
 [Vercel hosting retirement](development/vercel-retirement.md) for the recovery path and
 the [October 2026 architecture snapshot](archive/architecture-2026-10-25.md) for migration history.

@@ -1,9 +1,20 @@
 # Browser coverage policy
 
-Check runs browser tests affected by a pull request and keeps the full suite for
-shared, uncertain or high-impact changes. The scheduled Browser audit runs full
-coverage on changed main. The Check summary lists the lane, reason, full baseline,
-selected and omitted cases, passes, intentional skips and expected failures.
+For an app PR, require a successful **Check** on the exact merge tree against
+current `main`. The summary records the selected browser lane, reason, full
+baseline, selected and omitted cases, passes, intentional skips and expected
+failures. Changes confined to `docs/**` or Markdown skip the workflow entirely.
+
+| Browser lane | Required execution |
+| --- | --- |
+| `full` | All browser cases and the global after-census guard |
+| `targeted` | All selected cases, with every omission recorded |
+| `none` | Zero browser cases, with every omission justified and validated |
+
+All three lanes require regression, static, content, Worker build and browser
+site build checks. Only `full` establishes a new browser baseline. A successful
+`targeted` or `none` Check can satisfy the same exact-tree gate under the current
+policy. Report the actual coverage when sharing results.
 
 | Context or change | Browser coverage |
 | --- | --- |
@@ -14,11 +25,13 @@ selected and omitted cases, passes, intentional skips and expected failures.
 | Literal changelog data | Shared journeys, changelog and affected routes |
 | Tooling proven outside the site and test dependency graph | Zero browser cases with every omission recorded |
 | App shell, global CSS, APIs, dependencies, browser policy, shared fixtures or uncertain impact | Full |
-| Fork, manual Check, other branch push or missing trusted baseline | Full |
+| Fork, manual Check or missing trusted baseline | Full |
 | Main push without reusable exact-tree proof | Same coverage rules as a ready PR, including all changes since the last verified full run |
 
-The former `release:expedite` label has no effect. A release must pass the normal
-gates. Draft feedback and browser audits cannot approve deployment.
+After merge, the `main` push Check must validate that source or explicitly verify
+the PR evidence for the same tree. Only that successful push Check authorizes
+[staging](admin-release-queue.md#staged-app-builds). Draft feedback, manual runs,
+browser audits and the former `release:expedite` label cannot authorize a release.
 
 ## Selection and execution
 
@@ -72,15 +85,16 @@ verified full audit execution in the last six days. Skips never refresh that
 window. Manual audits always run. The audit requires the pinned fixtures, all
 eight runners and the full census guard. It creates no deployment approval.
 
-A failed audit blocks old proof. A replacement full run must cover the failed
-main revision and start after the latest failure, even when an older audit was
-rerun more recently. The lookup checks the latest 100 failed runs. For truncated
-history it also waits out [GitHub's 30-day rerun window](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)
+A failed audit invalidates older full proof and any partial proof relying on it.
+A replacement full run must cover the failed main revision and start after the
+latest failure, even when an older audit was rerun more recently. The lookup
+checks the latest 100 failed runs. For truncated history it also waits out [GitHub's 30-day rerun window](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)
 for older entries plus one day for execution. If a nightly fails while a partial
 Check runs, the coordinator rejects the stale baseline. Rerun all Check jobs to
 compute a fresh plan.
 
-A successful full PR Check uploads `checked-tree-<tree>`. Partial Checks upload
+A successful same-repository ready PR Check with full coverage uploads
+`checked-tree-<tree>`. The `targeted` and `none` lanes upload
 `checked-policy-tree-<tree>-<policy-hash>` with `browser-evidence.json`. Both last
 seven days. Only actual full execution can establish a new baseline. Historical
 full proofs remain valid when their execution, source and provenance match.
@@ -98,16 +112,16 @@ the actual merge tree. Missing, expired or inaccessible proof runs Check again.
 to three seconds per case. Overrides use median seconds per listed case including
 intentional skips when the default misses by at least 40 seconds on either
 project. Refresh them from three recent successful full Checks and reserve two
-others for comparison. Replace these original IDs after artifact expiry.
+others for comparison. Set the five variables below to those run IDs.
 
 ```sh
-for run in 50420402860 50473723414 50489371193 50508845966 50519145141
+for run in "$PROFILE_A" "$PROFILE_B" "$PROFILE_C" "$HOLDOUT_A" "$HOLDOUT_B"
 do
   gh run download "$run" --pattern 'browser-result-*' -D ".cache/timings/$run"
 done
-node scripts/ci/browser-timings.mjs profile .cache/timings/{50420402860,50473723414,50489371193}
+node scripts/ci/browser-timings.mjs profile ".cache/timings/$PROFILE_A" ".cache/timings/$PROFILE_B" ".cache/timings/$PROFILE_C"
 # Review SPEC_SECONDS, then compare with the reserved runs.
-node scripts/ci/browser-timings.mjs replay .cache/timings/{50508845966,50519145141}
+node scripts/ci/browser-timings.mjs replay ".cache/timings/$HOLDOUT_A" ".cache/timings/$HOLDOUT_B"
 ```
 
 Replay estimates the longest worker from recorded case durations. Measure

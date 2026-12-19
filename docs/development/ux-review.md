@@ -42,8 +42,8 @@ representative homepage, schedule, story, operator-detail and base-planner journ
 when a shared primitive changes. Add a regression only when it protects meaningful
 behavior; do not generate broad screenshot baselines merely to make a check green.
 
-A full visual regression suite is a separate follow-up. This checklist makes no
-claim that screenshots or human judgment are automatically verified by CI.
+Report [Check's browser coverage](ci-impact-planning.md) separately from the
+journeys you inspected. Include relevant omissions and any remaining visual gaps.
 
 Before calling a release complete, use [Release status](release-status.md), and do
 the affected browser journey on the deployed site. A successful HTTP probe alone

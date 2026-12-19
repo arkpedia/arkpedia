@@ -4,7 +4,7 @@
 
 [Runtime content releases](runtime-content.md) let deployed pages adopt reviewed records and media versions without rebuilding. `data/assets/revisions.json` pins images, skins, five voice repositories and community palettes to immutable commits. The daily preparation job runs `npm run assets:update`, compiles records and pushes them to arkpedia-data's `main`, whose Content release workflow validates the push and moves the content pointer. Pages retain their release while open and adopt updates during server revalidation.
 
-Images and audio are delivered directly from GitHub, without proxying their bodies through Vercel. The bundled fallback retains its deployment-time asset lock. Changes to application behavior or the content schema still need a deployment.
+The bundled fallback retains its deployment-time asset lock. Publish changes to application behavior or schema through [Admin Releases](admin-release-queue.md#staged-app-builds) before releasing dependent content.
 
 `npm run check:published-assets` verifies every indexed image path against the pinned
 manifests, downloads a sample from every image category plus responsive variants,
@@ -80,10 +80,9 @@ Browser checks cover operator search, planner selection, section navigation,
 keyboard skill adjustments, stable skill headings, mobile overflow, pinned artwork
 redirects, and voice play/pause. Audio playback uses a generated silent fixture so
 browser CI is deterministic; it does not claim to verify every recording. Published
-media integrity is checked separately. The suite tests the production build on
-port 3192. Every page's layout checks (headings, picture cards, page bounds, the row
-census) run in one layout census, `tests/browser/layout-census.spec.ts`, which loads
-each page once per theme per project and spreads them over the workers (one browser
-per two CPUs, at least two and at most three, at most one per 2 GB of memory;
-`PW_WORKERS=1 npm run test:browser` runs serially); see
-[ui-primitives.md](ui-primitives.md#3-the-layout-census-every-per-page-check-on-one-load-testsbrowserlayout-censusspects). CI uploads no reports; failures remain visible in the Actions log.
+media integrity is checked separately. The local suite tests the production build on
+port 3192. Use `PW_WORKERS=1 npm run test:browser` for a serial run.
+The [layout census](ui-primitives.md#3-the-layout-census-every-per-page-check-on-one-load-testsbrowserlayout-censusspects)
+shares a page load across checks for headings, picture cards, page bounds and rows.
+[Check](ci-impact-planning.md) selects the affected journeys, retains shard reports
+and validates execution against the planned cases.

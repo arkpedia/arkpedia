@@ -12,7 +12,8 @@ Run commands from the repository root. npm scripts are the stable entry points.
 | `palettes/` | Palette generation, local review UI, and its Python/TypeScript tests. |
 | `particles/` | The particle simulator's golden fixtures (made by the assets repository's reference simulator), their error report, and its benchmark; the particle geometry's golden vertex dumps (`make-vertex-golden.py`, a Python expansion of the reference simulator's particles) and the layers reader's compat fixture (`make-compat.ts`, what the deployed reader draws). |
 | `lib/` | Shared CSV, game-text, and upstream-sync helpers. |
-| `deploy/` | Vercel build selection and safe production deployment scripts. |
+| `ci/` | [Browser selection, sharding and Check evidence](../docs/development/ci-impact-planning.md). |
+| `deploy/` | Checked-source approval, Worker staging and [read-only release status](../docs/development/release-status.md). |
 
 The nightly import's own scripts are not here: they live in arkpedia-data's `importer/`, at the
 same relative paths (`importer/scripts/...`, its `docs/importer.md`). A module both repositories

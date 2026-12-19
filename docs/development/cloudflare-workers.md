@@ -1,14 +1,9 @@
-# Trying Arkpedia on Cloudflare Workers
+# Arkpedia on Cloudflare Workers
 
-The redesign uses [native Worker Previews](native-preview.md), with an isolated
-cache, queue, noindex build and Preview-only publication. The former separate
-staging Worker and its slot controller are retired.
-
-Account login, D1 provisioning, Google/Discord registration and testing:
-[Cloud accounts setup](cloud-accounts.md).
-
-[OpenNext](https://opennext.js.org/cloudflare) builds the application for Cloudflare Workers.
-The [checked-main production workflow](release-execution.md) publishes www.arkpedia.net.
+[OpenNext](https://opennext.js.org/cloudflare) builds the application for Workers.
+Production uses [staged Admin Releases](admin-release-queue.md#staged-app-builds).
+The optional [shared Preview](native-preview.md) has its own cache, queue and
+[account storage](cloud-accounts.md).
 
 ## What the Worker build needs
 
@@ -22,27 +17,19 @@ The [checked-main production workflow](release-execution.md) publishes www.arkpe
 - `wrangler.jsonc`: the Worker `arkpedia`, `nodejs_compat`, and the static assets from
   `.open-next/assets`.
 
-## Locally, no Cloudflare account needed
+## Check locally
 
-```bash
-npm ci
-npm run cf:preview
-```
+After [setup](setup.md), run `npm run cf:check` to validate the Worker
+configuration. From a clean commit, `npm run cf:build` produces the OpenNext
+bundle and checks its identity and size without deploying. Use `npm run dev`
+for local page interactions.
 
-`cf:preview` builds the app (`npm run build`, which runs `prebuild` first), wraps it for Workers and serves it with `wrangler dev` (it prints
-the local address, usually http://localhost:8787). Check a few routes: `/`, `/operators/Closure`,
-`/schedule`, `/voice-actors`, `/api/gacha-operator/Closure`.
+## Deployment ownership
 
-## A real Worker on your Cloudflare account
-
-The existing `arkpedia` Worker is published by the enabled checked-main workflow.
-Use [its release/recovery procedure](production-release.md); do not introduce
-a second native or manual deployment owner for the same Worker. Public-domain
-routing is a separate reviewed operation, not a local `cf:deploy` command.
-
-To give it the same settings as the Vercel deploy (content channel, API keys), set them as
-Worker variables or secrets, for example `npx wrangler secret put YOUTUBE_API_KEY`. Without
-them the pages still render; live feeds that need a key show their empty states.
+Workers Builds verifies the successful Check for the exact `main` push before
+staging an inactive `arkpedia` version. The maintainer reviews and activates it
+in Admin Releases. Follow [release execution](release-execution.md) and keep a
+single publisher. Public routing and credentials have separate owners.
 
 ## The page cache
 
@@ -156,27 +143,11 @@ table a backfill uses for a release older than the code, such as `data/regional-
 could reach the Worker as static files read from the `ASSETS` binding instead, for about 0.05 s
 less per cold start.
 
-## Branches (while the Cloudflare path is set up)
-
-- `main` owns both www's Vercel release and the checked-main Cloudflare pilot.
-  `production-release.yml` is enabled; the old native production build owner
-  was disabled. Do not enable a second owner. See [production releases](production-release.md).
-- `dev` and the historical Cloudflare work are preserved for individual feature
-  reconciliation, not bulk promotion or DNS cutover. New work uses short-lived
-  feature branches from main.
-- The separate redesign is published explicitly as a native Worker Preview, with
-  its own cache/queue and no account database. It is not the public cutover candidate.
-
-The pending public-zone handoff and unapplied canonical-host/edge-route candidates
-are in [Cloudflare cutover](cloudflare-cutover.md).
-
 ## Which content it reads
 
-A Worker built from `dev` reads `dev-live`, the release arkpedia-dev reads, and one built from
-`main` reads `live`, www's; one built from `cloudflare` reads `dev-live` too.
-`scripts/content/content-channel.cjs` takes the branch from
-`WORKERS_CI_BRANCH`, which Workers Builds sets. `ARKPEDIA_CONTENT_CHANNEL` as a build variable
-overrides it. Until 2026-10-22 the Worker built from dev read www's release.
+Production and shared Preview read the `live` content channel. The
+[content workflow](runtime-content.md) compiles records with the app commit
+serving www, even while a newer version awaits publication.
 
 ## The account-import relay
 
@@ -195,10 +166,8 @@ The production Worker counts visits with Cloudflare Web Analytics
 (`components/layout/SiteAnalytics.tsx`). The Worker build flag selects the provider;
 Preview builds disable analytics. The existing public beacon identifier is in
 `config/web-analytics.json`. Verify its allowed hostname and actual ingestion when
-moving www. Vercel builds keep their current analytics until the hosting cutover.
+changing hostnames.
 
 ## Known limits
 
 - **Images** go through Next's default loader; Cloudflare Images is not set up.
-- The site's content release, the asset repositories and the relay are on GitHub and the VPS
-  as before; the Worker reads them the way the Vercel functions do.

@@ -2,12 +2,10 @@
 
 Arknights reference pages, operator, skin and pull planners, a Global account import, recruitment, music, and guessing games. Built with Next.js (Pages Router), React and TypeScript.
 
-| Site | Branch | Deployed by |
-| --- | --- | --- |
-| [www.arkpedia.net](https://www.arkpedia.net) | `main` | checked-main Cloudflare application release |
-| [Arkpedia Preview](https://preview.arkpedia.net) | explicit reviewed feature source | isolated native Worker Preview |
-
-Cloudflare serves www; the apex redirects to www. Vercel hosting and its rollback role are retired; recovery uses retained Cloudflare Worker versions. See [retirement and recovery](docs/development/vercel-retirement.md). Production readers are listed in `config/production.json`; native Preview has its own isolated publication workflow. Every production build comes from a commit that passed Check.
+[www.arkpedia.net](https://www.arkpedia.net) runs on Cloudflare Workers. The apex
+redirects to www. [Shared Preview](docs/development/native-preview.md) is available
+for a requested demo or isolated sign-in test. Production recovery uses
+[retained Cloudflare versions](docs/development/vercel-retirement.md).
 
 Google/Discord accounts and cloud saves are available on the live site. Local
 imports and planner data also work without signing in. Preview uses separate
@@ -24,10 +22,13 @@ accounts and storage.
 
 ## How a change ships
 
-1. **Branch from `main` and work locally.** Use focused checks during iteration. Open a short-lived feature PR into `main`; draft feedback does not build or establish browser proof.
-2. **Mark ready and verify Check.** The current impact policy selects relevant browser journeys and falls back to broader coverage for unknown/shared changes. A selected run is not full-suite proof. Follow the design/UX guidance for affected desktop/mobile and dark/light journeys.
-3. **Merge on an explicit Check pass.** The full Check must pass on the PR's exact merge tree against current `main`.
-4. **The merge is staged, not live.** Workers Builds packages the merged source once into an inactive production version plus a private review copy. The maintainer queues it with **Queue checked build** in Admin Releases and presses **Publish release**, which activates that exact version. See [Staged app builds](docs/development/admin-release-queue.md#staged-app-builds). A shared [native Preview](docs/development/native-preview.md) is optional, for a demo or isolated sign-in test the maintainer asks for; it is not a release step.
+1. Branch from `main`, work locally and [test the change](CONTRIBUTING.md). Open a focused PR into `main`.
+2. Mark the PR ready. Merge after review and a successful **Check** on the exact merge tree against current `main`. The [browser policy](docs/development/ci-impact-planning.md) selects the affected journeys and falls back to the full suite when impact is uncertain.
+3. After the `main` push Check passes, Workers Builds stages an inactive version and a private review copy. The maintainer queues and publishes that version through [Admin Releases](docs/development/admin-release-queue.md#staged-app-builds).
+4. [Verify the served build and reader journey](docs/development/release-execution.md) on www.
+
+Changes limited to `docs/**` or Markdown skip Check and stage no app build.
+Publish any pending app release before merging a separate docs-only PR.
 
 The dev branch, Vercel dev deployment and dev content publisher are retired. All
 unreleased work, including the base simulator/optimizer, remains in the pushed
@@ -39,18 +40,17 @@ The cloudflare branch still preserves historical unreleased work; do not merge o
 retire it wholesale. Use retained Cloudflare versions for production recovery.
 Never use a permanent branch as a disposable PR head.
 
-Merge only after the required checks pass and the change has been reviewed. A change to nothing but `docs/**` or Markdown skips Check and deploys nothing (`config/docs-only-paths.json`).
-
 ## Game data and media: no redeploy
 
-The site's game records are not part of the deployment. [arkpedia-data](https://github.com/arkpedia/arkpedia-data) refreshes them from the game's tables and the public mirrors in its own nightly **Import game records** workflow (its `importer/`, `docs/importer.md`) and leaves them on its `imports` branch. The nightly **Prepare content release** workflow here (`.github/workflows/prepare-content.yml`) then does the following:
-- runs the few refresh steps that stay in this repository (the EN tables, the story chapters and covers, the pull sources and first clears);
-- compiles every content page against the imported records;
-- pushes the result to arkpedia-data.
+[arkpedia-data](https://github.com/arkpedia/arkpedia-data) refreshes the game's
+records from upstream tables and public mirrors in its nightly **Import game
+records** workflow. The app's **Prepare content release** job reads those
+imports, refreshes the remaining sources and compiles the records with the app
+commit serving production. Arkpedia Data validates the result and moves its
+`live` pointer. Pages pick up the update on revalidation. Each release pins its
+media revisions in `data/assets/revisions.json`.
 
-That repository validates the push and moves its `live` pointer. Deployed pages pick up the new release on their next revalidation. Images and voices are served straight from the public asset repositories, pinned to the commits each release names (`data/assets/revisions.json`).
-
-A new operator, event, banner, outfit or stage therefore needs no deployment. A new page, a changed calculation, or a changed content schema does. See [runtime content](docs/development/runtime-content.md).
+A new operator, event, banner, outfit or stage therefore needs no deployment. Publish any required page, calculation or schema change before releasing dependent records. See [runtime content](docs/development/runtime-content.md).
 
 **This repository keeps code only.** `data/` and the `public/*.json` records are not committed: Check, every build and local dev pull them from the live release (`npm run data:pull`, `scripts/content/pull-data.mjs`). A feature that needs a new or changed record lands it in arkpedia-data first (its `editorial` branch, or a pull request there), and the code that reads it second.
 
