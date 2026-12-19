@@ -149,7 +149,7 @@ export function ammoRamp(
   const status = ash || aurora ? statusShot(b, target, active) : undefined;
   const cap = executor ? timingFields(b)('cap') : aurora ? 2 : 0;
   const spent = plan.ammo / plan.count;
-  const transition = plan.delay / framesPerSecond;
+  const changeAt = plan.delay / framesPerSecond;
   const bombard = plan.bombardments && active.effects.find(e => 'key' in e.label && e.label.key === 'extra.event.angel2');
   const expected = bombard ? bombard.amount * plan.bombardments! / plan.count : 0;
   // Horn's packet averages the first and second half. Only the last five
@@ -165,7 +165,7 @@ export function ammoRamp(
     ...(ash && { ammoAfterFirst: plan.ammo - 1, repeatDuration: (plan.duration + 1 - plan.period) / framesPerSecond }),
     ...(aurora && { expiry: 2.5 }),
     ...(followup && { delayed: [{ offset: 1.5, damage: followup }] }),
-    ...(transition && { delay: transition, transition }),
+    ...(changeAt && { delay: changeAt, changeAt }),
     finishDamage: closing && closing.amount * (primaryOnly ? 1 : closing.activation?.targets ?? 1),
     finishRequiresHits: plan.count,
     action: ({ hits, elapsed, stacks, ammo = plan.ammo, impact }) => ({

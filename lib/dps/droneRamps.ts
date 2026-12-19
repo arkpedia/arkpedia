@@ -69,7 +69,7 @@ export function droneRamp(b: Build, target: Target, normal: Calculation, active:
 
   const packets = plan?.packets;
   const overload = plan?.droneLock?.overload;
-  const transition = overload && overload.start / framesPerSecond;
+  const changeAt = overload && overload.start / framesPerSecond;
   const snapshot = double || lappland && b.skill === 1;
   const fixed = !snapshot && b.contacts;
   const basicCap = fixed ? 0 : limit;
@@ -79,7 +79,7 @@ export function droneRamp(b: Build, target: Target, normal: Calculation, active:
     skillDuration: lappland && b.skill === 1 ? Infinity : undefined,
     aura: plan?.auraDamage ? plan.auraDamage / Math.floor(plan.duration / framesPerSecond) : undefined,
     downtime: id === 'rockr' && plan && overload ? plan.duration / (2 * framesPerSecond) : undefined,
-    transition,
+    changeAt,
     // Extra drones may still be building focus even after the original caps.
     perSecond: drones > attached,
     action: ({ active: on, stacks, hits, elapsed }) => {

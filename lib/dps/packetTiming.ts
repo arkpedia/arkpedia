@@ -67,6 +67,11 @@ export function schedulePackets(
     (b.character.phases[b.elite].interval + delta) * 3000 / Math.min(600, Math.max(10, speed + aspd)) + 1e-9,
   ));
   switch (key) {
+    case 'firwhl:1': {
+      const burn = effects.find(e => 'key' in e.label && e.label.key === 'effect.burnTick');
+      if (burn) burn.activation = { first: framesPerSecond, period: framesPerSecond, count: s.burn_duration, targets };
+      break;
+    }
     case 'greyy2:2':
       notes.push(say('packet.greyy'));
       break;

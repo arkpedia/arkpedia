@@ -1,5 +1,9 @@
 // Run from repo root after data:pull and roster generation. See docs/development/dps-timeline.md.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { attackReview } from './dps-attack-review';
+import { castReview } from './dps-cast-review';
+import { stanceReview } from './dps-stance-review';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import archive from '../../config/dps-profiles.json';
 import { calculate, createBuild, initialTarget, normalize, type Profile } from '../../lib/dps/calculator';
@@ -80,7 +84,7 @@ function probe(p: Profile, o: Operator, slot: number, rank: number, mod: number,
     [p.id, slot, rank, stage].join('/'));
   return {
     id: p.id, name: p.name, slot, rank, module: [p.module, p.alternateModule, p.thirdModule][mod]?.name ?? null, stage,
-    highest, coverage: active.coverage,
+    highest, coverage: active.coverage, manualTrigger: model?.ramp?.manualTrigger,
     timeline: !active.available ? 'unmodeled' : !active.damage ? 'no-damage' : !model ? 'excluded'
       : !slot ? 'basic' : model.skill ? 'duration' : model.opening ? 'opening' : 'deployment',
     timing: active.timing?.kind ?? null, snapshot: !!skill?.archive?.actions[rank - 1]?.snapshot,
@@ -154,7 +158,39 @@ console.log(JSON.stringify(summary, null, 2));
 // actions have no price, so never infer that all of them deal damage.
 type Probe = ReturnType<typeof probe>;
 const byId = new Map(profiles.map(p => [p.id, p]));
+// Bind the three independent reviews to the exact #446 priced exclusions.
+// Digest of sorted id:slot lines (no trailing newline) at ed8997283.
+const reviewed = new Map([...Object.entries(attackReview), ...Object.entries(castReview), ...Object.entries(stanceReview)]);
+assert.deepEqual([attackReview, castReview, stanceReview].map(set => Object.keys(set).length), [95, 77, 53]);
+assert.equal(reviewed.size, 225);
+assert.equal(createHash('sha256').update([...reviewed.keys()].sort().join('\n')).digest('hex'),
+  '7c1d6005311978c0677e03019f7e2a906a945f3478669e63a4e20d65286ebb46');
+const reviewedRows = base.filter(r => reviewed.has(r.id + ':' + r.slot));
+assert.equal(reviewedRows.length, reviewed.size);
+const decisions = reviewedRows.map(r => {
+  const id = r.id + ':' + r.slot;
+  const [verdict, scope] = reviewed.get(id)!;
+  assert.equal(verdict === 'modeled', r.hpLoss !== null, id + ' changed since review');
+  const kind = verdict === 'model' ? 'Needs model' : verdict === 'input' ? 'Needs input' : r.manualTrigger ? 'One trigger' : 'Timeline';
+  const name = byId.get(r.id)!.skills.find(s => s.slot === r.slot)!.name;
+  const cells = [id, r.name, 'S' + r.slot + ' · ' + name, kind, scope].map(cell => cell.replaceAll('|', '&#124;').replace(/\s+/g, ' '));
+  return { kind, line: '| ' + cells.join(' | ') + ' |' };
+});
+const totals = ['Timeline', 'One trigger', 'Needs input', 'Needs model']
+  .map(kind => kind + ' ' + decisions.filter(d => d.kind === kind).length);
+writeFileSync(out + '/review.md', [
+  '# Review of 225 previously excluded damage skills', '',
+  'Baseline ed8997283 (#446), highest skill rank without a module, default conditions. ' +
+  'One trigger places an eligible event at the chosen time. It does not simulate normal attacks, placement, SP or a rotation.',
+  '', totals.join(' · '), '',
+  '| ID and slot | Operator | Skill | Status | Scope or missing requirement |',
+  '| --- | --- | --- | --- | --- |', ...decisions.map(d => d.line), '',
+].join('\n'));
+console.log(totals.join(' · '));
+
 function reason(row: Probe, p: Profile) {
+  const decision = reviewed.get(row.id + ':' + row.slot);
+  if (decision && decision[0] !== 'modeled') return decision[1];
   const skill = p.skills.find(s => s.slot === row.slot);
   if (row.timeline === 'unmodeled') {
     if (skill) return 'No modeled action for this skill rank.';

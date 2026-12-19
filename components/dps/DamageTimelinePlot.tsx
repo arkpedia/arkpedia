@@ -41,7 +41,7 @@ export default function DamageTimelinePlot({
     const times = new Set([0, duration]);
     for (const step of steps ?? []) {
       times.add(step.time);
-      if (step.finishDamage || step.reactionDamage) times.add(Math.min(duration, step.time + 1));
+      if (step.finishDamage || step.reactionDamage || step.packetDamage) times.add(Math.min(duration, step.time + 1));
     }
     // Bellone reprices her next hit against the selected enemy's current HP.
     for (const point of timeline.health?.points ?? []) times.add(point.time);
@@ -51,6 +51,7 @@ export default function DamageTimelinePlot({
     for (const cast of casts) {
       times.add(cast.start);
       if (timeline.skill) times.add(Math.min(duration, cast.end));
+      if (timeline.ramp?.afterDuration) times.add(Math.min(duration, cast.end + timeline.ramp.afterDuration));
       if (timeline.ramp?.downtime) times.add(Math.min(duration, cast.end + timeline.ramp.downtime));
       if (timeline.opening) times.add(Math.min(duration, cast.start + openingWindow(timeline)));
     }

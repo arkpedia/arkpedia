@@ -1,3 +1,10 @@
+import { healthGateRamp } from './healthGateRamp';
+import { woundedRamp } from './woundedRamp';
+import { indigoClock, indigoRamp, type IndigoProfile } from './indigoRamp';
+import { attackRamp } from './attackRamps';
+import { castRamp } from './castRamps';
+import { stanceRamp } from './stanceRamps';
+import { surtrRamp } from './surtrRamp';
 import { reactiveRamp } from './reactiveRamps';
 import { summonRamp } from './summonRamps';
 import { liberatorRamp } from './liberatorRamps';
@@ -25,9 +32,11 @@ interface State {
   chargeTime?: number;
   castIndex?: number;
   selfHp?: number;
+  lastEnd?: number;
   hpRatio?: number;
   maxHp?: number;
   droneLock?: readonly number[];
+  queued?: boolean;
   /** Seconds into the cast and encounter respectively. */
   elapsed: number;
   time: number;
@@ -35,9 +44,21 @@ interface State {
 
 export interface Ramp {
   cap: number;
+  indigo?: IndigoProfile;
+  wound?: { aimed?: boolean; delayed?: number; execute?: boolean };
+  stored?: number;
   summon?: boolean;
   summonTotal?: number;
   oneCast?: true;
+  instant?: true;
+  replaceAttack?: true;
+  deploymentSkill?: boolean;
+  trackHp?: boolean;
+  retreats?: boolean;
+  afterDuration?: number;
+  manualTrigger?: true;
+  castPackets?: { offset: number; damage: number; atHp?: (hp: number) => number }[];
+  deploymentPackets?: { offset: number; damage: number }[];
   closingDamage?: (stacks: number) => number;
   penetration?: number;
   initial?: number;
@@ -68,10 +89,12 @@ export interface Ramp {
   delayed?: { offset: number; damage: number }[];
   ammoAfterFirst?: number;
   repeatDuration?: number;
-  self?: { initial: number; max: number; onCast?: (hp: number) => number; onEnd?: (hp: number) => number; onSecond?: (hp: number, active: boolean) => number; onReact?: (hp: number) => number };
+  self?: { initial: number; max: number; atTime?: (elapsed: number) => number; onCast?: (hp: number) => number; onEnd?: (hp: number) => number; onSecond?: (hp: number, active: boolean) => number; onReact?: (hp: number) => number };
   downtime?: number;
   permanentAfterFirst?: boolean;
   dot?: number;
+  /** Applied on contact. Without an expiry the effect ends with the cast. */
+  skillDot?: { damage: number; cap: number; duration?: number; basic?: number; atHp?: (hpRatio?: number) => number };
   aura?: number;
   resetOnInterrupt?: boolean;
   resetHitsOnInterrupt?: true;
@@ -88,7 +111,7 @@ export interface Ramp {
   /** Once frozen, the skill maintains Freeze until the closing hit. */
   holdAtCap?: true;
   perSecond?: boolean;
-  transition?: number;
+  changeAt?: number;
   /** A continuous channel displays the tick just applied until its next tick. */
   channel?: boolean;
   /** Period and windup are frames. Stacks is the state after a successful hit. */
@@ -169,7 +192,13 @@ export function skillRamp(b: Build, target: Target, active: Calculation, primary
 }
 
 export function timelineRamp(b: Build, t: Target, normal: Calculation, active: Calculation, primaryOnly: boolean): Ramp | undefined {
-  const window = reactiveRamp(b, t, normal, active, primaryOnly)
+  if (b.operator === 'ju' || b.operator === 'lolxh' || b.operator === 'saga') return woundedRamp(b, t, normal, active, primaryOnly);
+  const window = healthGateRamp(b, t, normal, active, primaryOnly)
+    ?? indigoRamp(b, t, normal, active, primaryOnly)
+    ?? castRamp(b, t, normal, active, primaryOnly)
+    ?? stanceRamp(b, t, normal, active, primaryOnly)
+    ?? surtrRamp(b, t, normal, active, primaryOnly)
+    ?? reactiveRamp(b, t, normal, active, primaryOnly)
     ?? summonRamp(b, t, normal, active, primaryOnly)
     ?? skillWindow(b, t, normal, active, primaryOnly)
     ?? liberatorRamp(b, t, normal, active, primaryOnly)
@@ -224,7 +253,7 @@ export function timelineRamp(b: Build, t: Target, normal: Calculation, active: C
       damage: (state.active ? active.damage : ordinary) + mitigate(t.def * state.stacks * reap.delta_atk_scale, 'Arts', effective),
     }) };
   }
-  return skillRamp(b, t, active, primaryOnly) ?? additionalRamp(b, t, normal, active, primaryOnly);
+  return attackRamp(b, t, normal, active, primaryOnly) ?? skillRamp(b, t, active, primaryOnly) ?? additionalRamp(b, t, normal, active, primaryOnly);
 }
 
 export interface RampStep {
@@ -237,10 +266,14 @@ export interface RampStep {
   chargeStart?: number;
   castIndex?: number;
   selfHp?: number;
+  lastEnd?: number;
   ammo?: number;
   lastReload?: boolean;
   finishDamage?: number;
+  packetDamage?: number;
+  dotStacks?: number;
   droneLock?: readonly number[];
+  queued?: boolean;
 }
 
 export function traitCharge(ramp: Ramp, time: number, start = -(ramp.idleCharge?.initial ?? 0)) {
@@ -255,11 +288,14 @@ export function rampClock(ramp: Ramp, casts: readonly Cast[], extend?: (frames: 
   let hits = 0;
   let cast: Cast | undefined;
   let index = 0;
+  let lastEnd: number | undefined;
+  let after = Infinity;
   let tick = Infinity;
+  let dotStacks = 0, dotEnd = Infinity;
   let expires = stacks ? ramp.expiry ?? Infinity : Infinity;
   let passive = ramp.gainEvery ?? Infinity;
   let second = ramp.self?.onSecond ? 1 : Infinity;
-  let transition = Infinity;
+  let changeAt = Infinity, startupEnd = Infinity;
   let droneLock: readonly number[] | undefined;
   let finish = Infinity;
   let ammo = ramp.initialAmmo;
@@ -271,20 +307,30 @@ export function rampClock(ramp: Ramp, casts: readonly Cast[], extend?: (frames: 
   let reactionReady = 0;
   let extra = Infinity;
   let tickIndex = 0;
-  const pending: { time: number; packet: number; closing?: boolean }[] = [];
+  type PacketGroup = 'castPackets' | 'deploymentPackets' | 'finishSequence' | 'delayed';
+  const pending: { time: number; packet: number; group: PacketGroup }[] = [];
+  const indigo = ramp.indigo && indigoClock(ramp.indigo);
+  let queued = false;
+  let marked = false, check = Infinity, delayed = Infinity;
   let cycle = 0;
   const state = (time: number): State => ({
-    time, stacks, hits, ammo, lastReload, droneLock, selfHp, castIndex: Math.max(0, index - 1),
+    time, stacks, hits, queued, ammo, lastReload, droneLock, selfHp, lastEnd, castIndex: Math.max(0, index - 1),
     chargeTime: traitCharge(ramp, cast?.start ?? time, chargeStart), active: !!cast, elapsed: cast ? time - cast.start : 0 });
   const ordinary = ramp.persistent ? ramp.action(state(0)) : undefined;
   let reload = ordinary?.reload;
   let period = ordinary?.period ?? 0;
   let shot = period ? period / framesPerSecond : Infinity;
   const now = (time: number): RampStep => ({
-    time, stacks, hits, period, droneLock, selfHp, castIndex: Math.max(0, index - 1),
+    time, stacks, hits, ...(ramp.wound?.aimed && { queued }), period, droneLock, selfHp, lastEnd, castIndex: Math.max(0, index - 1),
+    ...(ramp.skillDot && { dotStacks }),
     ...(ramp.idleCharge && { chargeStart }), ...(ammo !== undefined && { ammo, lastReload }) });
   const plus = (time: number, frames: number) => Math.abs(time * framesPerSecond - frame(time)) < 1e-8
     ? (frame(time) + frames) / framesPerSecond : time + frames / framesPerSecond;
+  function queue(model: Ramp, time: number, group: PacketGroup) {
+    model[group]?.forEach(({ offset }, packet) => pending.push({ time: plus(time, frame(offset)), packet, group }));
+    pending.sort((a, b) => a.time - b.time);
+  }
+  if (ramp.deploymentPackets) queue(ramp, 0, 'deploymentPackets');
   function extraPackets(time: number, model: Ramp, available: boolean) {
     let damage = 0;
     while (extra === time && cast && model.extraTicks) {
@@ -303,14 +349,15 @@ export function rampClock(ramp: Ramp, casts: readonly Cast[], extend?: (frames: 
     const next = model.action(state(start));
     reload = next.reload;
     period = next.period;
+    if (!period) { shot = Infinity; return; }
     cycle = plus(start, period + (cast && start === cast.start && model.delay ? frame(model.delay) : 0));
     shot = cast ? plus(start, next.windup) : cycle;
   }
   return {
     get basicShot() { return cast || reload ? Infinity : shot; },
-    get next() { return Math.min(shot, tick, incoming, extra, pending[0]?.time ?? Infinity, expires, finish, passive, second, transition, casts[index]?.start ?? Infinity, cast?.end ?? Infinity); },
+    get next() { return Math.min(shot, check, delayed, tick, dotEnd, incoming, extra, after, indigo?.next ?? Infinity, pending[0]?.time ?? Infinity, expires, finish, passive, second, changeAt, startupEnd, casts[index]?.start ?? Infinity, cast?.end ?? Infinity); },
     now,
-    advance(time: number, model: Ramp, available: boolean, hpRatio?: number, maxHp?: number) {
+    advance(time: number, model: Ramp, available: boolean, hpRatio?: number, maxHp?: number, wounded = false) {
       let damage = extraPackets(time, model, available);
       let reactionDamage: number | undefined;
       let openingDamage: number | undefined;
@@ -327,7 +374,12 @@ export function rampClock(ramp: Ramp, casts: readonly Cast[], extend?: (frames: 
         if (model.self?.onSecond) selfHp = model.self.onSecond(selfHp!, !!cast);
         second = plus(time, framesPerSecond);
       }
-      if (time === transition) transition = Infinity;
+      if (time === startupEnd) startupEnd = Infinity;
+      if (time === changeAt) changeAt = Infinity;
+      if (time === after) {
+        after = Infinity;
+        if (!cast) schedule(model, time);
+      }
       let finishDamage: number | undefined;
       if (time === finish) {
         if (available && hits >= (model.finishRequiresHits ?? 0) && stacks >= (model.finishRequiresStacks ?? 0)) {
@@ -337,10 +389,13 @@ export function rampClock(ramp: Ramp, casts: readonly Cast[], extend?: (frames: 
         finish = Infinity;
       }
       if (time === cast?.end) {
-        if (model.finishSequence) {
-          model.finishSequence.forEach(({ offset }, packet) => pending.push({ time: plus(time, frame(offset)), packet, closing: true }));
-          pending.sort((a, b) => a.time - b.time);
+        if (model.finishSequence) queue(model, time, 'finishSequence');
+        lastEnd = time;
+        if (model.skillDot && !model.skillDot.duration) {
+          dotStacks = 0;
+          tick = Infinity;
         }
+        if (model.afterDuration) after = plus(time, frame(model.afterDuration));
         if (model.idleCharge) {
           const stored = cast.banked || model.idleCharge.retainCharge ? cast.start - chargeStart : 0;
           chargeStart = time - stored;
@@ -348,7 +403,7 @@ export function rampClock(ramp: Ramp, casts: readonly Cast[], extend?: (frames: 
         if (model.self?.onEnd) selfHp = model.self.onEnd(selfHp!);
         cast = undefined;
         extra = Infinity;
-        transition = Infinity;
+        changeAt = startupEnd = check = Infinity;
         if (!model.self?.onSecond) second = Infinity;
         hits = 0;
         if (!model.persistent && !model.dot) {
@@ -358,7 +413,8 @@ export function rampClock(ramp: Ramp, casts: readonly Cast[], extend?: (frames: 
         if (model.onEndStacks) stacks = model.onEndStacks(stacks);
         if (model.onEndAmmo && ammo !== undefined) ammo = model.onEndAmmo(ammo);
         if (model.basicCap) stacks = Math.min(stacks, model.basicCap);
-        schedule(model, time + (model.downtime ?? 0));
+        if (model.retreats) shot = Infinity;
+        else schedule(model, time + (model.downtime ?? 0));
       }
       if (time === casts[index]?.start) {
         // Narantuya S2 can activate on the same frame that earns its last
@@ -372,6 +428,9 @@ export function rampClock(ramp: Ramp, casts: readonly Cast[], extend?: (frames: 
           stacks = result.stacks;
         }
         cast = casts[index++];
+        if (model.wound?.aimed) queued = true;
+        if (model.wound?.delayed && !marked) check = time;
+        if (model.castPackets) queue(model, time, 'castPackets');
         reactionReady = plus(time, frame(model.reactive?.delay ?? 0));
         if (model.self?.onCast) selfHp = model.self.onCast(selfHp!);
         if (model.extraTicks?.length) {
@@ -388,9 +447,32 @@ export function rampClock(ramp: Ramp, casts: readonly Cast[], extend?: (frames: 
         }
         if (model.finishDamage || model.closingDamage) finish = model.finishOffset === undefined ? cast.end : plus(time, frame(model.finishOffset));
         if ((model.perSecond || model.aura) && !model.self?.onSecond) second = plus(time, framesPerSecond);
-        if (model.transition) transition = plus(time, frame(model.transition));
-        if (cast.start === cast.end) { shot = time; reload = false; }
+        if (model.delay && model.delay !== model.changeAt) startupEnd = plus(time, frame(model.delay));
+        if (model.changeAt) changeAt = plus(time, frame(model.changeAt));
+        if (cast.start === cast.end && model.castPackets) {
+          cast = undefined;
+          if (model.replaceAttack || model.downtime) schedule(model, time + (model.downtime ?? 0));
+        } else if (cast.start === cast.end) { shot = time; reload = false; }
         else schedule(model, time);
+      }
+      let packetDamage = indigo && model.indigo ? indigo.advance(time, !!cast, available, model.indigo) : undefined;
+      damage += packetDamage ?? 0;
+      // PRTS 矩 S2. The aura checks independently every six frames.
+      // For one enemy there is no queue of competing marks. Apply the
+      // 27-frame minimum delay and keep the mark even if the shot misses.
+      if (time === check) {
+        if (available && hpRatio !== undefined && hpRatio < .5) {
+          marked = true;
+          delayed = plus(time, 27);
+        }
+        check = !marked && hpRatio !== undefined ? plus(time, 6) : Infinity;
+      }
+      if (time === delayed) {
+        delayed = Infinity;
+        if (available) {
+          packetDamage = model.wound!.delayed!;
+          damage += packetDamage;
+        }
       }
       if (time === incoming) {
         incoming = plus(time, incomingPeriod);
@@ -415,6 +497,7 @@ export function rampClock(ramp: Ramp, casts: readonly Cast[], extend?: (frames: 
         }
       }
       const prior = stacks;
+      const execute = !!(shot === time && cast && model.wound?.execute && (available || wounded));
       if (shot === time) {
         if (available || reload) {
           const result = model.action({ ...state(time), impact: true, hpRatio, maxHp });
@@ -425,12 +508,20 @@ export function rampClock(ramp: Ramp, casts: readonly Cast[], extend?: (frames: 
           lastReload = !!result.reload;
           if (!result.reload) {
             damage += result.damage;
-            if (cast && model.delayed) {
-              model.delayed.forEach(({ offset }, packet) => pending.push({ time: plus(time, frame(offset)), packet }));
-              pending.sort((a, b) => a.time - b.time);
+            if (execute) packetDamage = result.damage;
+            if (queued && result.damage > 0) {
+              queued = false;
+              packetDamage = result.damage;
             }
+            if (cast && model.delayed) queue(model, time, 'delayed');
             hits++;
             if (model.expiry) expires = model.holdAtCap && stacks === model.cap ? Infinity : plus(time, frame(model.expiry));
+            const dot = model.skillDot;
+            if (dot && (cast || dot.basic) && result.damage > 0) {
+              dotStacks = Math.min(dot.cap, dotStacks + 1);
+              if (tick === Infinity) tick = plus(time, framesPerSecond);
+              if (dot.duration) dotEnd = plus(time, frame(dot.duration));
+            }
             if (model.dot && tick === Infinity) tick = plus(time, framesPerSecond);
           }
         } else {
@@ -449,19 +540,29 @@ export function rampClock(ramp: Ramp, casts: readonly Cast[], extend?: (frames: 
       }
       // Delayed impacts can outlive the cast that scheduled them.
       while (pending[0]?.time === time) {
-        const { packet, closing } = pending.shift()!;
+        const { packet, group } = pending.shift()!;
         if (!available) continue;
-        const amount = (closing ? model.finishSequence : model.delayed)![packet].damage;
-        if (closing) finishDamage = (finishDamage ?? 0) + amount;
+        const entry = model[group]![packet];
+        const amount = 'atHp' in entry && typeof entry.atHp === 'function' && hpRatio !== undefined && maxHp
+          ? entry.atHp(hpRatio * maxHp) : entry.damage;
+        if (group === 'castPackets' || group === 'deploymentPackets') packetDamage = (packetDamage ?? 0) + amount;
+        if (group === 'finishSequence') finishDamage = (finishDamage ?? 0) + amount;
         damage += amount;
       }
       // Puzzle's stacks refresh one common expiry and share a tick clock.
       // On a shared frame the new stack applies before the periodic tick.
       if (tick === time) {
-        if (available) damage += stacks * model.dot!;
+        const dot = model.skillDot;
+        if (available) damage += dot ? dotStacks * (cast ? dot.atHp?.(hpRatio) ?? dot.damage : dot.basic ?? dot.damage) : stacks * model.dot!;
         tick = plus(time, framesPerSecond);
       }
-      return { ...now(time), stacks: model.channel && available ? prior : stacks, damage, openingDamage, finishDamage, reactionDamage };
+      // The tick at the exact expiry frame is included, unless the
+      // originating skill just ended and explicitly cleared the effect.
+      if (dotEnd === time) {
+        dotStacks = 0;
+        tick = dotEnd = Infinity;
+      }
+      return { ...now(time), execute, stacks: model.channel && available ? prior : stacks, damage, openingDamage, finishDamage, reactionDamage, packetDamage };
     },
   };
 }

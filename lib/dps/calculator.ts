@@ -434,7 +434,10 @@ function dedicatedMagazine(b: Build, skill: Values, interval: number): ActionTim
 }
 
 export function calculate(build: Build, t: Target, priorBursts = 0) {
-  const b = normalize(build),
+  // Charge γ grants DP without changing Saga's attack or applying a
+  // damage packet. Keep normal attacks eligible in all comparison views.
+  const basicOnly = build.operator === 'saga' && build.skill === 1 && !usableCustomDamage(build);
+  const b = normalize(basicOnly ? { ...build, skill: 0 } : build),
     p = profile(b),
     phase = p.phases[b.elite];
   const mod = selectedModule(b)?.stages[b.stage - 1];

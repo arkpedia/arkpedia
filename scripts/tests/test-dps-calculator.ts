@@ -513,7 +513,7 @@ test('target inputs and chart defaults follow the selected skill and its damage'
   const arts = { ...amiya, skill: 1 };
   const physical = chartControls([skadi], initialTarget, 'seconds');
   assert.deepEqual(physical.axes, ['def']);
-  assert.deepEqual(physical.metrics, ['dps', 'damage', 'damagePerHit']);
+  assert.deepEqual(physical.metrics, ['dps', 'damage', 'damagePerHit', 'totalSkillDamage']);
   assert.ok(chartControls([arts], initialTarget).metrics.includes('totalSkillDamage'));
   assert.equal(physical.metric, 'dps');
   assert.equal(physical.burstTimeline, false);

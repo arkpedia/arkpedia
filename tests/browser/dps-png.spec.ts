@@ -182,8 +182,8 @@ test('Exusiai MAR-Y gains DEF ignore per hit on Timeline without changing the se
 
 test('explains missing timelines and keeps calculation notes behind their disclosure', async ({ page }) => {
   await page.goto('/dps-calculator');
-  await page.getByRole('combobox', { name: 'Add operator', exact: true }).fill('Surtr');
-  await page.getByRole('option', { name: 'Surtr', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Add operator', exact: true }).fill('Kirin R Yato');
+  await page.getByRole('option', { name: 'Kirin R Yato', exact: true }).click();
   await page.getByRole('button', { name: /^S3/ }).click();
   const chart = page.locator('#damage-comparison');
   const support = chart.getByText(/Timeline supports normal attacks/);
@@ -1312,4 +1312,79 @@ test('reset clears hidden Vigil conditions and keeps the chosen module', async (
   await expect(stolen).not.toBeChecked();
   await expect(value).toHaveText('3,115.8 DPS');
   await expect(modulePicker).toContainText('TAC-Y · Lv 3');
+});
+
+test('places one trap contact independently of timed skills and shows chant and retreat assumptions on demand', async ({ page, isMobile }) => {
+  await page.addInitScript(theme => localStorage.setItem('theme', theme), isMobile ? 'light' : 'dark');
+  await page.goto('/dps-calculator');
+  const add = page.getByRole('combobox', { name: 'Add operator', exact: true });
+  for (const [name, slot] of [['Dorothy', 1], ['Surtr', 3], ['Marcille', 2], ['Skadi', 2]] as const) {
+    await add.fill(name);
+    await page.getByRole('option', { name, exact: true }).click();
+    await page.getByRole('article').last().getByRole('button', { name: new RegExp('^S' + slot) }).click();
+  }
+  const chart = page.locator('#damage-comparison');
+  await chart.getByRole('button', { name: 'Timeline', exact: true }).click();
+  const results = chart.getByRole('group', { name: 'Damage timeline results' });
+  const row = (name: string) => results.locator('summary').filter({ hasText: name });
+  const inspect = chart.getByRole('slider', { name: 'Inspect time', exact: true });
+  await expect(row('Surtr')).toContainText('100% HP');
+  await expect(row('Dorothy')).toContainText('One trigger at 5 s');
+  await expect(row('Dorothy')).not.toContainText(/One trigger.*One trigger/);
+  await chart.getByRole('spinbutton', { name: 'Trigger at (s)' }).fill('9');
+  await expect(chart.getByRole('spinbutton', { name: 'Activate skill at (s)' })).toHaveValue('5');
+  await expect(row('Dorothy')).toContainText('One trigger at 9 s');
+  await expect(row('Dorothy').locator('strong')).not.toHaveText('0 DPS');
+  await inspect.fill('10');
+  await expect(row('Dorothy').locator('strong')).toHaveText('0 DPS');
+  await expect(row('Skadi')).toContainText('Skill active');
+  await expect(row('Marcille').locator('strong')).toHaveText('0 DPS');
+  await expect(row('Marcille')).toContainText('Chanting');
+  await expect(row('Marcille')).not.toContainText('Interval');
+  await inspect.fill('27');
+  await expect(row('Marcille').locator('strong')).not.toHaveText('0 DPS');
+  await expect(results.getByText(/at least 70 Mana/)).toBeHidden();
+  await row('Marcille').press('Enter');
+  await expect(results.getByText(/at least 70 Mana/)).toBeVisible();
+  await row('Dorothy').press('Enter');
+  await expect(results.getByText(/Shows one eligible contact/)).toBeVisible();
+  await inspect.fill('44');
+  await expect(row('Surtr')).toContainText('Retreated');
+  await expect(row('Skadi')).toContainText('Normal attacks');
+  expect(await results.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+});
+
+test('Saga retains basic attacks on S1, can execute on S2 and Indigo explains expected Bind', async ({ page, isMobile }) => {
+  await page.addInitScript(theme => localStorage.setItem('theme', theme), isMobile ? 'dark' : 'light');
+  await page.goto('/dps-calculator');
+  const add = page.getByRole('combobox', { name: 'Add operator', exact: true });
+  await add.fill('Saga');
+  await page.getByRole('option', { name: 'Saga', exact: true }).click();
+  await page.getByRole('button', { name: /^S1/ }).click();
+  await page.getByRole('combobox', { name: 'Find enemy', exact: true }).fill('Originium Slug');
+  await page.getByRole('option', { name: /^Originium Slug B1\b/ }).first().click();
+  const chart = page.locator('#damage-comparison');
+  await chart.getByRole('button', { name: 'Timeline', exact: true }).click();
+  const results = chart.getByRole('group', { name: 'Damage timeline results' });
+  const row = (name: string) => results.locator('summary').filter({ hasText: name });
+  const slider = chart.getByRole('slider', { name: 'Inspect time', exact: true });
+  await slider.fill('0');
+  await expect(row('Saga')).toContainText('Normal attacks');
+  await expect(row('Saga').locator('strong')).not.toHaveText('0 DPS');
+  await slider.fill('5');
+  await expect(results).toContainText('Enemy HP 1 /');
+  await expect(row('Saga')).toContainText('Critically Wounded until');
+  await expect(row('Saga').locator('strong')).toHaveText('0 DPS');
+  await row('Saga').press('Enter');
+  await expect(results).toContainText('S1 grants DP only.');
+  await page.getByRole('button', { name: /^S2/ }).first().click();
+  await slider.fill('7');
+  await expect(row('Saga')).toContainText('Target HP depleted');
+  await add.fill('Indigo');
+  await page.getByRole('option', { name: 'Indigo', exact: true }).click();
+  await page.getByRole('article').last().getByRole('button', { name: /^S2/ }).click();
+  await row('Indigo').press('Enter');
+  await expect(results.getByText(/Expected damage accounts for Bind/)).toBeVisible();
+  await expect(results).not.toContainText('One ordinary attack with no stored charges.');
+  expect(await results.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
 });

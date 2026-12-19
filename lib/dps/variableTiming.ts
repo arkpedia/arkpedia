@@ -4,6 +4,7 @@ import { secondaryTalent } from './secondaryData';
 import { frame, framesPerSecond } from './skillCasts';
 import type { ActionTiming } from './timing';
 
+type Release = (at: number, probability: number) => void;
 type Fields = (name: string) => number;
 type Values = Record<string, number>;
 
@@ -38,7 +39,7 @@ export function aimedRelease(field: Fields) {
 // https://prts.wiki/w/空构 — one stun roll on the frame after projectile
 // creation. The next attack waits for both normal cooldown and stun expiry.
 // Propagate probability, not a rounded average stun after each shot.
-function stunned(plan: ActionTiming, field: Fields) {
+function stunned(plan: ActionTiming, field: Fields, emit?: Release) {
   const { period, first, duration } = plan;
   const chance = field('chance');
   const interrupted = Math.max(period, first + 1 + frame(field('stun')));
@@ -46,6 +47,7 @@ function stunned(plan: ActionTiming, field: Fields) {
   mass[first] = 1;
   let expected = 0;
   for (let i = first; i < duration; i++) {
+    if (mass[i]) emit?.(i, mass[i]);
     expected += mass[i];
     mass[i + period] += mass[i] * (1 - chance);
     mass[i + interrupted] += mass[i] * chance;
@@ -57,7 +59,7 @@ function stunned(plan: ActionTiming, field: Fields) {
 // full ASPD allowance. Sample ASPD at the start of the next attack. The
 // weighted release count multiplies the per-attack expected damage because
 // whether attack n occurs depends only on the outcomes of attacks 1..n-1.
-function speedTheft(b: Build, plan: ActionTiming, field: Fields, speed: number) {
+function speedTheft(b: Build, plan: ActionTiming, field: Fields, speed: number, emit?: Release) {
   const { period, duration, count } = plan;
   const fast = Math.max(1, Math.round(b.character.phases[b.elite].interval * 3000 /
     Math.min(600, speed + field('gain')) + 1e-9));
@@ -65,11 +67,24 @@ function speedTheft(b: Build, plan: ActionTiming, field: Fields, speed: number) 
   const chance = field('proc');
   let expected = 0;
   for (let n = 1; n <= count; n++) {
-    const firstSuccess = chance * (1 - chance) ** (n - 1);
+    const ordinary = (1 - chance) ** (n - 1);
+    emit?.(plan.first + (n - 1) * period, ordinary);
+    const firstSuccess = chance * ordinary;
     const subsequent = Math.max(0, Math.ceil((duration - n * period - windup) / fast));
+    if (emit) for (let j = 0; j < subsequent; j++) emit(n * period + windup + j * fast, firstSuccess);
     expected += firstSuccess * (n + subsequent);
   }
   return expected + (1 - chance) ** count * count;
+}
+
+// Use the same outcome tree as the finite activation total. Several
+// distinct first-success paths can share a release frame.
+export function expectedReleases(b: Build, plan: ActionTiming, field: Fields, speed: number) {
+  const mass = new Map<number, number>();
+  const emit: Release = (at, probability) => mass.set(at, (mass.get(at) ?? 0) + probability);
+  if (b.operator === 'spuria') stunned(plan, field, emit);
+  if (b.operator === 'vvana') speedTheft(b, plan, field, speed, emit);
+  return [...mass].sort(([a], [b]) => a - b);
 }
 
 // https://prts.wiki/w/澄闪 — independent self-destruction rolls. A successful

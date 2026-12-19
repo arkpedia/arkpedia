@@ -6,7 +6,15 @@ From a hydrated app checkout with generated `public/dps-roster.json`, run
 node --import tsx scripts/audits/audit-dps-timeline.ts
 ```
 
+Open `.cache/dps-timeline/review.md` for the 225 damage skills excluded by [#446](https://github.com/arkpedia/arkpedia/pull/446). Each row gives the operator, skill slot, action, result and limits. The audit checks the sorted IDs against the original cohort at `ed8997283` and verifies that each reviewed result still matches the HP simulation. The tracked judgments live in `scripts/audits/dps-{attack,cast,stance}-review.ts`. When the archive or a model changes, review the individual entries before updating the counts.
+
 Open `.cache/dps-timeline/gaps.md` for the operator and skill list. The first table gives a reason for each excluded damage estimate and the earliest tested module level that enables its Timeline. The other tables list unmodeled skills and basic attacks separately. Open `.cache/dps-timeline/mechanics.md` for per-skill magazine, Liberator, Soloblade, summon and incoming-hit cases, including source mentions outside the modeled set. Inspect `.cache/dps-timeline/summary.json` for counts. Filter `builds.jsonl` by operator `id`, `slot` (0 for Basic), `module`, `stage` and `rank`. Join to `records.jsonl` by `id` for trait, talent, module and skill text. Keyword matches help find candidates and can include defensive, healing or unrelated effects. The calculator merges the generated roster with the reviewed profiles in `config/dps-profiles.json`.
+
+For a separate cross-check of Critically Wounded, Bind and HP-dependent targeting, run the command below. The optional directory holds `en/` and `cn/` subdirectories with pinned game tables. Omitting it limits the check to the prepared app records. Open `.cache/dps-timeline/related-mechanics.md` for source counts, file hashes and limitations.
+
+```sh
+node --import tsx scripts/audits/dps-related-mechanics.ts [path-to-pinned-tables]
+```
 
 ## Scope and results
 
@@ -14,20 +22,25 @@ With arkpedia-data `76fa71e3c1f88b41c23edc9cf4dd55b0702c660a`, the audit indexed
 
 | Highest rank, no module, default conditions | Basic | Skills |
 | --- | ---: | ---: |
-| Timeline available | 391 | 558 |
-| Positive damage but excluded from Timeline | 0 | 225 |
+| Timeline available | 391 | 778 |
+| Positive damage but excluded from Timeline | 0 | 6 |
 | No damage in this build, including healing | 37 | 133 |
-| Unmodeled or unable to attack | 15 | 62 |
+| Unmodeled or unable to attack | 15 | 61 |
 
-The 558 skill traces comprise 412 duration effects, 142 opening attacks and four effects active from deployment (Hoshiguma S2, Mayer S1, Phantom S2 and Vigil S1). The 225 excluded damage skills span 159 operators, and 172 still return a per-activation total. A total alone cannot establish when damage lands or what state carries into the next activation.
+The 778 Timeline entries include 566 duration effects, 202 opening events and ten effects active from deployment. Saga S1 contributes ordinary attacks, with no damage attributed to the DP grant. The opening events include **23 single triggers**. The other 755 entries support a timed skill, deployment or attack trace. A per-activation total remains available for one of the six excluded damage skills.
 
-The repeat check uses 120 seconds, a five-second manual start and one incoming hit every two seconds. The 474 repeatable skills use 384 time, 81 attack and 9 incoming-hit clocks. Across all 23,481 builds with a clock, the SP type and automatic/manual flag matched the operator record. This check does not validate each SP award. Eunectes S2, for example, does not charge without blocking under the default conditions. Stored charges, later-activation choices and conditional SP gains require separate scenarios.
+Of the 225 reviewed skills, 196 gained attack, deployment, pulse or cast schedules. Another 23 allow one deliberately timed contact. They have no automatic rotation or implied basic attacks. The six remaining estimates fall into two groups.
+
+- **Missing encounter inputs.** Clementia S3 needs the times and locations of Corrosion bursts. Kirin R Yato S3 and Violet Mizutsune Orchid S3 need target positions along their paths. Nightmare S2 needs distance traveled. Santalla S2 needs occupied tiles and icicle overlap.
+- **Additional combat modeling.** [Zinogre S Catapult S1](https://prts.wiki/w/雷狼龙S空爆) opens with Morph Slash and then alternates attacks with independent cooldowns. A single listed interval cannot place those attacks reliably.
+
+The repeat check uses 120 seconds, a five-second manual start and one incoming hit every two seconds. The 621 repeatable skills use 508 time, 101 attack and 12 incoming-hit clocks. Across all 30,598 builds with a clock, the SP type and automatic/manual flag matched the operator record. This check does not validate each SP award. Eunectes S2, for example, does not charge without blocking under the default conditions. Stored charges, later-activation choices and conditional SP gains require separate scenarios.
 
 ## Interpreting the traces
 
-Each probe starts at maximum promotion and level, potential 1, default combat conditions and a boss with 400 DEF and 20 RES. The rate probe starts the first cast immediately. All counts in the table use the highest unlocked rank with no module, default conditions and one target. The script samples the DPS rate at recorded state changes, omitting the opening burst and the end boundary. It misses changes confined to a final blast or a post-skill pause, and can count a brief stop after the last round of a magazine. For opening skills the remaining samples describe basic attacks. It also runs primary-target HP to the end of the skill or 120 seconds, whichever is earlier, at highest rank for every module stage. Of 4,417 primary HP traces, 41 dealt no damage without incoming hits. The two-second incoming-hit probe checked all 97 reactive traces and recorded damage for all 97, including 37 that otherwise dealt none. The other four zero-damage probes were Utage S1 rest windows. The activation total can use different assumptions, including the selected fixed stacks for Beehunter S2, Bellone S2/S3 and Qiubai S3.
+Each probe starts at maximum promotion and level, potential 1, default combat conditions and a boss with 400 DEF and 20 RES. The rate probe starts the first cast immediately. All counts in the table use the highest unlocked rank with no module, default conditions and one target. The script samples the DPS rate at recorded state changes, omitting the opening burst and the end boundary. It misses changes confined to a final blast or a post-skill pause, and can count a brief stop after the last round of a magazine. For opening skills the remaining samples describe basic attacks. It also runs primary-target HP to the end of the skill or 120 seconds, whichever is earlier, at highest rank for every module stage. Of 5,493 primary HP traces, 53 dealt no damage without incoming hits. The two-second incoming-hit probe checked all 97 reactive traces and recorded damage for all 97, including 37 that otherwise dealt none. The remaining 16 probes covered four Utage S1 rest windows and four builds each of Absinthe S2, Ju S1 and Provence S2, all ineligible against the full-HP target. The activation total can use different assumptions, including the selected fixed stacks for Beehunter S2, Bellone S2/S3 and Qiubai S3.
 
-Across ranks, modules and both target scenarios, 121 distinct operator and slot pairs across 66 operators showed more than one rate.
+Across ranks, modules and both target scenarios, 183 distinct operator and slot pairs across 107 operators showed more than one rate.
 
 - **Carried state.** Exusiai MAR-Y 2/3, Typhon, Narantuya, Beehunter and Bellone build up over attacks. Ceobe CCR-X 2/3 ramps on Basic, S1, S2 and S3. Astesia and Astgenne gain speed over deployment time. Sankta Miksaparato gains speed on damage. Astgenne the Lightchaser gains speed from Slow. Rathalos S Noir Corne builds charges with uninterrupted basic attacks. Phantom S2 spends stacks from deployment.
 - **Skill windows.** Qiubai S3, Ines S2, Viy S2 and Vulpisfoglia S3 change cadence. Kirin R Yato S1 and Kroos the Keen Glint S2 change hit counts. Carnelian S3, Logos S2, Kichisei S1, Pepe S3, Puzzle S2, Surfer S2 and Thorns the Lodestar S3 change damage over time. Closure S3 gains targets, visible with multiple enemies.
@@ -40,8 +53,8 @@ Across ranks, modules and both target scenarios, 121 distinct operator and slot 
 
 ## Reading the gaps
 
-- **Scenario dependencies.** Ceobe S2 gains a trace with CCR-X level 2. A no-module exclusion describes that build only. Ray S2 omits the scenario requiring a timed Sandbeast return. Lemuen S3 requires a lone enemy. Penance S1 has an uncharged estimate only.
-- **External events.** Rathalos S Noir Corne S1 depends on an incoming attack. Surtr S3 depends on her remaining HP. Sankta Miksaparato S2 assumes continuous ammo use without a lethal shield trigger. The solo encounter cannot establish extra kills, movement, clone attacks, DP payments, random SP refunds or a switch to a different enemy.
+- **Scenario dependencies.** The default result applies to the audited build only. Mr. Nothing S2 requires a specific outcome rather than a weighted combination of attack clocks. Wiš'adel S2 requires a single target for Overload. Ray S2 omits the scenario requiring a timed Sandbeast return. Lemuen S3 requires a lone enemy. Penance S1 has an uncharged estimate only.
+- **External events.** Rathalos S Noir Corne S1 depends on an incoming attack. Surtr S3 uses an isolated HP drain and retirement clock without external healing. Sankta Miksaparato S2 assumes continuous ammo use without a lethal shield trigger. The solo encounter cannot establish extra kills, movement, clone attacks, DP payments, random SP refunds or a switch to a different enemy.
 - **Selected targets.** Bellone uses the tracked enemy HP when available. The selected HP condition applies to custom defenses without a health pool. Multiple builds on one chart share the HP source and its phase changes.
 
 The counts measure calculator behavior on the stated inputs. They do not certify exact in-game timing or every possible scenario. See [DPS calculator](dps-calculator.md) for the user-facing model and [DPS audit](dps-audit.md) for the wider mechanics review.
