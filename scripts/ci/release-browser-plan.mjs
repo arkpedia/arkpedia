@@ -165,7 +165,7 @@ export function releaseBrowserPlan(plan, inputs) {
   let directMotion = false;
   for (const { path, status = 'M' } of paths) {
     if (/^docs\/|^[^/]+\.md$/.test(path)) continue;
-    if (relevant instanceof Set && !decide([{ status, path }], relevant).run) continue;
+    if (relevant instanceof Set && !decide([{ status, path }], relevant, dependencies).run) continue;
     if (!['A', 'M'].includes(status)) return full(`Removed, renamed or unknown browser input: ${path}`);
     if (path.startsWith('tests/browser/')) {
       if (!inventory.includes(path) || CENSUS.test(base(path))) return full(`Shared or census browser contract: ${path}`);

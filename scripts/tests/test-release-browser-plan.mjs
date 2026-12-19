@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { browserPlan, dependencyIndex } from '../ci/browser-plan.mjs';
+import { relevantFiles } from '../ci/browser-relevant.mjs';
 import { pageRoute, releaseBrowserPlan, specRoutes } from '../ci/release-browser-plan.mjs';
 const names = ['nav-bar', 'mobile-touch-nav', 'navigation-continuity', 'privacy', 'statistics-prompt',
   'core', 'navigation-account-redesign', 'credits-games-review', 'music-workspace', 'music-navigation',
@@ -107,6 +109,42 @@ const edges = {
 const routed = (paths, overrides = {}) => releaseBrowserPlan(full, { changes: paths.map(path => typeof path === 'string' ? { path, status: 'M' } : path),
   specs: routedSpecs, baselineVerified: true, dependencies: graph(edges), routes, readers: () => [], ...overrides });
 const picked = plan => plan.selected.map(file => file.replace(/^tests\/browser\/|\.spec\.ts$/g, ''));
+
+test('only modified contributor guides without readers preserve the same scoped journeys in both plans', () => {
+  const guides = ['components/README.md', 'lib/README.md', 'styles/README.md', 'workers/edge/README.md'];
+  const feature = 'components/story/Map.tsx';
+  const plans = (paths, extra = {}) => {
+    const files = {
+      ...Object.fromEntries(guides.map(path => [path, '# Guide'])), [feature]: 'export default 1;',
+      'pages/story.tsx': "import Map from '@/components/story/Map';",
+      'package.json': '{"scripts":{"prebuild":"node scripts/build/site.mjs"}}',
+      'scripts/build/site.mjs': '', ...extra,
+    };
+    const tracked = new Set(Object.keys(files)), read = path => files[path];
+    const inputs = { changes: paths.map(path => typeof path === 'string' ? { path, status: 'M' } : path),
+      specs: routedSpecs, baselineVerified: true, routes, relevant: relevantFiles(tracked, read), dependencies: dependencyIndex(tracked, read) };
+    return [browserPlan(inputs), releaseBrowserPlan(full, inputs)];
+  };
+  const scoped = plans([feature]);
+  for (const plan of scoped) assert.equal(plan.lane, 'targeted');
+  assert.deepEqual(plans([feature, ...guides]), scoped);
+  const requireFull = (path, source) => {
+    for (const plan of plans([feature, path], source)) assert.equal(plan.lane, 'full', JSON.stringify({ path, source }));
+  };
+  for (const status of ['A', 'D', 'R100', 'C100', 'T']) requireFull({ status, path: guides[0] });
+  for (const path of ['lib/story/records.md', 'lib/story/README.md', 'public/README.md', 'data/README.md', 'tests/fixtures/README.md']) requireFull(path);
+  requireFull(guides[0], { 'pages/api/guide.ts': "import '@/components/README.md';" });
+  requireFull(guides[0], { 'pages/api/guide.ts': "import '@/components/READ\\x4dE.md';" });
+  requireFull(guides[1], { 'scripts/build/site.mjs': "readFileSync('lib/README.md');" });
+  requireFull(guides[2], { 'tests/browser/guide.spec.ts': "readFile(join(root, 'styles', 'README.md'));" });
+  requireFull(guides[3], { 'workers/edge/worker.mjs': "import './README.md';" });
+  requireFull(guides[0], { 'pages/api/guide.ts': "readdirSync('components');" });
+  requireFull(guides[0], { 'components/list.ts': "readdirSync(__dirname);" });
+  requireFull(guides[0], { 'scripts/build/site.mjs': "globSync('**/*');" });
+  requireFull(guides[0], { 'pages/api/guide.ts': 'import(name);' });
+  requireFull(guides[0], { 'scripts/build/site.mjs': null });
+  requireFull(guides[0], { [guides[0]]: null });
+});
 
 test('a spec visits the routes it spells out and those of the helpers it imports; census lists are every route', () => {
   assert.deepEqual([...routes.get('tests/browser/skin-planner-wishlist.spec.ts')], ['skin-planner']);
