@@ -108,6 +108,14 @@ test('formatInstant writes an instant in the given zone and the site language\'s
   assert.equal(formatInstant('2026-10-05T08:26:00Z', 'day', 'ja', 'UTC'), '2026年10月5日');
 });
 
+test('WebKit’s short September and time separator match the server in English UTC titles', async t => {
+  const { formatInstant } = await import('../../components/ui/LocalTime');
+  const webkit = '30 Sep 2026 at 23:30 UTC';
+  t.mock.getter(Intl.DateTimeFormat.prototype, 'format', () => () => webkit);
+  assert.equal(formatInstant('2026-09-30T23:30:00Z', 'minute', 'en-GB', 'UTC'), '30 Sept 2026, 23:30 UTC');
+  assert.equal(formatInstant('2026-09-30T23:30:00Z', 'minute', 'en-US', 'UTC'), webkit);
+});
+
 test('LocalTime renders an entry\'s moment in UTC on the server, with the instant in dateTime and the UTC time as its title', async () => {
   // The browser's first render writes the same, so hydration has nothing to correct; the reader's
   // own zone replaces the text once mounted, which a static render never reaches.

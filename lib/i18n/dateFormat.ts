@@ -22,8 +22,10 @@ export function formatShortDate(
     format = new Intl.DateTimeFormat(locale, { ...options[precision], timeZone });
     formats.set(key, format);
   }
-  // Even with the same locale and zone, WebKit can use "Sep" where Node uses
-  // "Sept". Keep English text and tooltip attributes identical at hydration.
   const label = format.format(instant);
-  return locale === 'en-GB' ? label.replace(/\bSep\b/, 'Sept') : label;
+  if (locale !== 'en-GB') return label;
+  // WebKit can write “30 Sep 2026 at 23:30 UTC” where Node uses
+  // “30 Sept 2026, 23:30 UTC”. Keep both text and titles stable at hydration.
+  const date = label.replace(/\bSep\b/, 'Sept');
+  return precision === 'minute' ? date.replace(' at ', ', ') : date;
 }
