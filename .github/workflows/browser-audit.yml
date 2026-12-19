@@ -171,13 +171,16 @@ jobs:
           path: .cache
       - name: Restore checked browser site
         run: node scripts/ci/browser-site.mjs restore
-      - name: Install Chromium only
-        uses: ./.github/actions/setup-playwright-chromium
       - name: Prepare browser shard
+        id: prepare
         env:
           SHARD_INDEX: ${{ matrix.index }}
           SHARD_TOTAL: ${{ matrix.total }}
-        run: node scripts/ci/browser-shards.mjs prepare "$SHARD_INDEX" "$SHARD_TOTAL"
+        run: node scripts/ci/browser-shards.mjs prepare "$SHARD_INDEX" "$SHARD_TOTAL" >> "$GITHUB_OUTPUT"
+      - name: Install Chromium only
+        uses: ./.github/actions/setup-playwright-chromium
+        with:
+          mode: ${{ steps.prepare.outputs.chromium }}
       - name: Desktop and mobile browser regressions
         if: needs.browser-build.outputs.lane == 'full'
         run: npm run test:browser -- --test-list .cache/browser-shard-tests.txt --project desktop --project mobile --reporter=list,json,github

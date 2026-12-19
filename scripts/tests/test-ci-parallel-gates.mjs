@@ -7,6 +7,44 @@ import { SHARD_WORKERS } from '../ci/browser-shards.mjs';
 
 const workflow=name=>yaml.load(fs.readFileSync('.github/workflows/'+name+'.yml','utf8'));
 const jobs=workflow('check').jobs,guard=jobs.check.steps.find(s=>s.name==='Require parallel checks');
+const chromiumAction = './.github/actions/setup-playwright-chromium';
+test('Check and audit install Chromium for the prepared shard before executing any browser tests', () => {
+  for (const job of [jobs['browser-tests'], workflow('browser-audit').jobs['browser-tests']]) {
+    const prepare = job.steps.find(step => step.id === 'prepare');
+    const install = job.steps.find(step => step.uses === chromiumAction);
+    assert.match(prepare.run, /browser-shards\.mjs prepare .*>> "\$GITHUB_OUTPUT"/);
+    assert.equal(install.with.mode, '${{ steps.prepare.outputs.chromium }}');
+    assert.ok(job.steps.indexOf(prepare) < job.steps.indexOf(install));
+    for (const step of job.steps.filter(step => step.run?.includes('npm run test:browser'))) {
+      assert.ok(job.steps.indexOf(install) < job.steps.indexOf(step));
+    }
+  }
+  for (const job of [jobs['content-check'], workflow('endfield').jobs['static-site']]) {
+    assert.equal(job.steps.find(step => step.uses === chromiumAction).with.mode, 'shell');
+  }
+});
+test('Chromium caches isolate browser revisions and modes and retry with the same binaries', () => {
+  const action = yaml.load(fs.readFileSync(chromiumAction + '/action.yml', 'utf8'));
+  const [cache, install] = action.runs.steps;
+  assert.equal(action.inputs.mode.default, 'full');
+  assert.match(cache.with.key, /runner\.os.*runner\.arch.*inputs\.mode == 'shell'.*'full'/);
+  assert.match(cache.with.key, /hashFiles\('node_modules\/playwright-core\/browsers\.json'\) \|\| hashFiles\('package-lock\.json'\)/);
+  assert.equal(install.env.ONLY_SHELL, "${{ inputs.mode == 'shell' }}");
+  const script = `
+    attempts=0
+    npx() { echo "$*"; ((++attempts)); ((attempts > FAILS)); }
+    sudo() { if [[ "$1" == tee ]]; then cat >/dev/null; fi; }
+    ${install.run.replace('. /etc/os-release', 'VERSION_CODENAME=test')}`;
+  for (const shell of [true, false]) for (const fails of [0, 1, 2]) {
+    const result = spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', script], {
+      env: { ONLY_SHELL: String(shell), FAILS: String(fails) }, encoding: 'utf8',
+    });
+    const command = 'playwright install --with-deps ' + (shell ? '--only-shell ' : '') + 'chromium';
+    assert.equal(result.status, fails === 2 ? 1 : 0, result.stderr);
+    assert.deepEqual(result.stdout.split('\n').filter(line => line.startsWith('playwright ')), fails ? [command, command] : [command]);
+  }
+});
+
 test('the shard estimate uses the number of workers in Check and the scheduled audit', () => {
   for (const workflowName of ['check', 'browser-audit']) {
     const command = workflow(workflowName).jobs['browser-tests'].steps.find(s => s.name === 'Desktop and mobile browser regressions');

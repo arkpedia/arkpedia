@@ -35,6 +35,13 @@ live-content builds, with dependency/config/pin keys; final build artifacts are
 never reused across sources or workflow runs.
 
 Full coverage uses eight isolated hosted runners with three browser workers each.
+Each runner prepares its test list before installing Chromium. The desktop
+zoom extension needs full Chromium. Other known headless shards, content
+rollback tests and Endfield use Playwright's smaller headless shell. Unknown
+projects and files keep the full installation. The cache separates modes by
+OS, architecture and Playwright browser manifest. Playwright checks for
+missing binaries even when the cache restores successfully.
+
 Targeted coverage uses one runner. A targeted selection over 1,200 cases uses the
 full, sharded suite so a broad change can complete inside the runner limit.
 A project/file stays together to preserve serial suites. The layout census

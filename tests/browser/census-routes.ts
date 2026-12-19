@@ -370,10 +370,34 @@ export async function readOnly(page: Page) {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => (['GET', 'HEAD'].includes(route.request().method()) ? route.fallback() : route.abort()));
 }
 
-/** Discover keeps a background request open even after its charts settle. The rendered
- *  shelves signal readiness for populated, empty and unavailable charts alike. */
+/** _app marks the body in its first React effect. The router can be ready before
+ *  that on bare URLs, and later on deep links. Neither needs background requests
+ *  like /api/site-updates to finish. */
+export async function waitForHydration(page: Page, timeout: number) {
+  await page.waitForFunction(() => {
+    const router = (window as unknown as { next?: { router?: { isReady?: boolean } } }).next?.router;
+    if (!router?.isReady || document.body?.dataset.deferMedia !== 'ready') return false;
+    const query = new URLSearchParams(location.search);
+    if (location.pathname === '/schedule') {
+      const view = query.get('view') === 'calendar' ? '#schedule-calendar' : '#schedule-events';
+      return !document.body.hasAttribute('data-opening-view') && !!document.querySelector(`${view}:not([hidden])`);
+    }
+    if (location.pathname === '/stages/browse') {
+      // The rail and the requested stage load independently after mount.
+      return !!document.querySelector('.stage-rows:not(.loading)')
+        && (!query.get('s') || !!document.querySelector('.stage-detail-slot .stage-brief'));
+    }
+    return true;
+  }, undefined, { timeout });
+  // Let effects that switch from the request clock to the reader's clock paint.
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+}
+
+/** Prefer a rendered view when the route has a specific readiness signal. */
 export async function layoutReady(page: Page) {
   const { pathname, search } = new URL(page.url());
+  if (pathname === '/schedule' || pathname === '/stages/browse') return waitForHydration(page, 8000);
+  // Discover's shelves settle for populated, empty and unavailable charts alike.
   if (!search && (pathname === '/music/discover' || pathname === '/endfield/music/discover')) {
     await page.waitForFunction(() => {
       const charts = document.querySelectorAll('main.music-discover-page .music-discover-likes-content');
