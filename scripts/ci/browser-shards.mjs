@@ -10,6 +10,9 @@ const AFTER = 'after-census', ROOT = '.cache/browser-shard-result';
 export const FULL_SHARD_COUNT = 8;
 export const SHARD_WORKERS = 3;
 export const DEFAULT_CASE_SECONDS = 3;
+// Aim for about 2½ minutes of browser work per worker, before setup and
+// indivisible serial suites. Tiny selections pay for only one site restore.
+const TARGET_RUNNER_MS = 150_000 * SHARD_WORKERS;
 
 // Median seconds per listed case [desktop, mobile]. See ci-impact-planning.md
 // for the three source runs and the offline refresh command. No CI network or
@@ -89,10 +92,25 @@ export function distribute(cases, total = FULL_SHARD_COUNT) {
   return queues.map(queue => queue.groups.flatMap(group => group.cases));
 }
 
-export function shardPlan(plan, count = FULL_SHARD_COUNT) {
-  requireValue(['full','targeted','none'].includes(plan?.coverage?.lane), 'Missing browser coverage plan');
-  requireValue(Number.isInteger(count) && count >= 1 && count <= FULL_SHARD_COUNT, 'Invalid shard count');
-  const total = plan.coverage.lane === 'full' ? count : 1;
+// Recompute this from the verified selection during main's exact-tree check.
+// Neither a reported count nor the number of returned jobs can set the quorum.
+export function expectedShardCount(coverage) {
+  if (coverage?.lane === 'full') return FULL_SHARD_COUNT;
+  if (coverage?.lane === 'none') return 0;
+  requireValue(coverage?.lane === 'targeted' && coverage.selected?.length, 'Missing browser coverage plan');
+  const groups = executionGroups(coverage.selected);
+  const cost = groups.reduce((sum, group) => sum + group.cost, 0);
+  if (cost <= TARGET_RUNNER_MS) return 1;
+  // The longest serial file still runs on one worker. Additional runners
+  // cannot finish a selection faster than that file can finish by itself.
+  const longest = groups.reduce((max, group) => Math.max(max, group.cost), 0);
+  const budget = Math.max(TARGET_RUNNER_MS, SHARD_WORKERS * longest);
+  return Math.min(FULL_SHARD_COUNT, groups.length, Math.max(2, Math.ceil(cost / budget)));
+}
+
+export function shardPlan(plan) {
+  // GitHub needs a nonempty matrix even when the whole job is skipped.
+  const total = expectedShardCount(plan.coverage) || 1;
   const completion = plan.coverage.selected.filter(item => item.project === AFTER);
   const cases = plan.coverage.selected.filter(item => item.project !== AFTER);
   const outputShards = distribute(cases, total).map((items, i) => ({
@@ -100,7 +118,7 @@ export function shardPlan(plan, count = FULL_SHARD_COUNT) {
   }));
   const all = [...outputShards.flatMap(s => s.cases),...completion].map(c => c.line);
   requireValue(new Set(all).size === all.length && all.length === plan.coverage.selected.length, 'Duplicate selected browser identities');
-  requireValue(plan.coverage.lane !== 'full' || completion.length === 1, 'Full coverage needs one completion contract');
+  requireValue(completion.length === (plan.coverage.lane === 'full' ? 1 : 0), 'Only full coverage needs one completion contract');
   return {schema:1,commit:plan.commit,tree:plan.tree,runId:plan.runId,policySha256:plan.policySha256,
     planSha256:digest(JSON.stringify(plan)),shards:outputShards,completion};
 }
@@ -160,13 +178,16 @@ function main() {
   if (command === 'plan') {
     const partition = shardPlan(plan);write('.cache/browser-shards-plan.json',partition);
     const matrix = {include:partition.shards.map(({index,total}) => ({index,total}))};
-    console.log('matrix=' + JSON.stringify(matrix));console.log('partition='+partition.planSha256);return;
+    console.log('matrix=' + JSON.stringify(matrix));
+    console.log('partition=' + partition.planSha256);
+    console.log('shards=' + expectedShardCount(plan.coverage));
+    return;
   }
   const partition = json('.cache/browser-shards-plan.json');
-  requireValue(partition.planSha256 === digest(JSON.stringify(plan)), 'Browser partition belongs to another plan');
+  requireValue(JSON.stringify(partition) === JSON.stringify(shardPlan(plan)), 'Browser partition differs from the checked plan');
   if (command === 'verify-full' || command === 'verify-targeted') {
     const lane = command === 'verify-full' ? 'full' : 'targeted';
-    requireValue(plan.coverage.lane === lane && partition.shards.length === (lane === 'full' ? FULL_SHARD_COUNT : 1), 'Browser execution lane differs');
+    requireValue(plan.coverage.lane === lane, 'Browser execution lane differs');
     const report = json('.cache/browser-results.json');
     executionEvidence(plan.coverage,report);
     if (lane === 'full') requireValue(listedCases(report,true).filter(c => c.project === AFTER)

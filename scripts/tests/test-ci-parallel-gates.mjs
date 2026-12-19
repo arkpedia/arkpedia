@@ -85,6 +85,36 @@ test('full census completion consumes merged records and cannot rerun or erase t
   assert.ok(order.indexOf('Merge browser shard evidence')<order.indexOf('Full-census completion contract'));
   assert.ok(order.indexOf('Full-census completion contract')<order.indexOf('Validate browser execution evidence'));
 });
+test('the coordinator downloads every targeted shard and no release label can replace the selection', () => {
+  assert.equal(jobs['browser-build'].outputs.shards, '${{ steps.shards.outputs.shards }}');
+  const downloads = jobs.check.steps.filter(step => step.name?.startsWith('Download') && step.name.includes('shard evidence'));
+  assert.equal(downloads.length, 2);
+  assert.equal(downloads[0].if, 'fromJSON(needs.browser-build.outputs.shards) > 1');
+  assert.match(downloads[0].with.pattern, /partition .*?-\*$/);
+  assert.equal(downloads[1].if, "needs.browser-build.outputs.shards == '1'");
+  assert.ok(!JSON.stringify(jobs).includes('release:expedite'));
+});
+test('the coordinator revalidates partial evidence with read-only access to runs and merged PRs', () => {
+  assert.deepEqual(jobs.check.permissions, { contents: 'read', actions: 'read', 'pull-requests': 'read' });
+  const validating = jobs.check.steps.filter(step => step.env?.GH_TOKEN);
+  assert.equal(validating.length, 1);
+  assert.equal(validating[0].name, 'Validate browser execution evidence');
+  assert.match(validating[0].env.GH_TOKEN, /lane != 'full' && github.token/);
+});
+test('the scheduled and manual audit accept only an exhaustive matrix', () => {
+  const config = workflow('browser-audit');
+  assert.equal(config.on.schedule[0].cron, '17 3 * * *');
+  assert.ok(Object.hasOwn(config.on, 'workflow_dispatch'));
+  const audit = config.jobs;
+  assert.match(audit['browser-build'].steps.find(step => step.id === 'browser').run, /browser-lane\.mjs plan --full/);
+  assert.doesNotMatch(JSON.stringify(audit), /targeted|expedite|verify-targeted/i);
+  const guard = audit.audit.steps.find(step => step.name === 'Require complete audit execution');
+  const run = env => spawnSync('bash', ['-eo', 'pipefail', '-c', guard.run], {
+    env: { BUILD: 'success', BROWSERS: 'success', LANE: 'full', SHARDS: '8', ...env },
+  }).status;
+  assert.equal(run({}), 0);
+  for (const bad of [{ LANE: 'targeted' }, { LANE: 'none' }, { SHARDS: '7' }, { BROWSERS: 'skipped' }]) assert.notEqual(run(bad), 0);
+});
 test('nightly audit uses pinned Check inputs and never uploads deployment approval artifacts',()=>{
   const audit=workflow('browser-audit').jobs;
   const build=audit['browser-build'].steps;

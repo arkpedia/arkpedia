@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
-import {shardPlan,validateShard,mergeShardReports,appendCompletion,executionGroups,longestWorker,SHARD_WORKERS,chromiumMode} from '../ci/browser-shards.mjs';
+import {shardPlan,validateShard,mergeShardReports,appendCompletion,executionGroups,longestWorker,SHARD_WORKERS,chromiumMode,expectedShardCount} from '../ci/browser-shards.mjs';
 import {timingProfile} from '../ci/browser-timings.mjs';
 import {validateSiteManifest,safeArchiveEntry} from '../ci/browser-site.mjs';
 import {listedCases} from '../ci/browser-coverage.mjs';
@@ -43,6 +43,36 @@ test('eight full runners preserve serial files, distribute heavy suites and para
   assert.deepEqual(shardPlan({...p,coverage:{...p.coverage,selected:[...p.coverage.selected].reverse()}}).shards,partition.shards);
   assert.equal(shardPlan(plan('targeted')).shards.length,1);
   assert.throws(()=>shardPlan({...p,coverage:{...p.coverage,selected:[...p.coverage.selected,p.coverage.selected[0]]}}),/Duplicate/);
+});
+
+test('targeted plans size runners by measured work and preserve each selected case once', () => {
+  const target = count => Array.from({ length: count }, (_, i) =>
+    entry(i % 2 ? 'mobile' : 'desktop', 'journey-' + Math.floor(i / 10) + '.spec.ts', 'case ' + i));
+  for (const [size, workers] of [[20, 1], [151, 2], [370, 3], [601, 5], [1201, 8]]) {
+    const input = plan('targeted');
+    input.coverage.selected = target(size);
+    const partition = shardPlan(input);
+    assert.equal(partition.shards.length, workers);
+    assert.equal(partition.completion.length, 0);
+    assert.ok(partition.shards.every(shard => shard.cases.length > 0));
+    const parts = results(input, partition);
+    const merged = mergeShardReports(input, partition, parts);
+    assert.deepEqual(listedCases(merged), input.coverage.selected.toSorted((a, b) => a.line.localeCompare(b.line, 'en')));
+    assert.throws(() => mergeShardReports(input, partition, parts.slice(1)), /Missing/);
+  }
+  const selected = target(100);
+  assert.equal(expectedShardCount({ lane: 'targeted', selected }), 1);
+  // Same number of cases, slower files. Two serial groups cap the parallelism.
+  for (const item of selected) item.file = 'chibi.spec.ts';
+  assert.equal(expectedShardCount({ lane: 'targeted', selected }), 2);
+  const mixed = target(700);
+  // One 225-second file sets the floor, so four runners suffice instead of six.
+  for (const item of mixed.slice(0, 90)) item.file = 'account-import.spec.ts';
+  assert.equal(expectedShardCount({ lane: 'targeted', selected: mixed }), 4);
+  for (const item of mixed) item.file = 'account-import.spec.ts';
+  assert.equal(expectedShardCount({ lane: 'targeted', selected: mixed }), 2);
+  assert.equal(expectedShardCount({ lane: 'none', selected: [] }), 0);
+  assert.throws(() => expectedShardCount({ lane: 'targeted', selected: [] }));
 });
 
 test('only ordinary headless jobs can use the smaller Chromium install', () => {

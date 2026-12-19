@@ -33,16 +33,20 @@ import { baselineForCommit } from './browser-baseline.mjs';
 export { baselineForCommit } from './browser-baseline.mjs';
 
 /** Read whole: their files are read by path at build and test time, not only imported. */
-export const WHOLE = ['pages/', 'components/', 'lib/', 'styles/', 'public/', 'data/', 'config/', 'tests/'];
+export const WHOLE = ['pages/', 'components/', 'lib/', 'styles/', 'public/', 'data/', 'config/', 'tests/',
+  'endfield/components/', 'endfield/lib/', 'endfield/pages/', 'endfield/views/', 'workers/', 'scripts/ci/', '.github/actions/'];
 /** The npm scripts the Build step and the browser step run (playwright's webServer is `start`). */
 export const ENTRY_SCRIPTS = ['prebuild', 'build', 'postbuild', 'start', 'test:browser'];
 /** A change to how the decision is made always runs the step it decides about. */
-export const SELF = ['.github/workflows/check.yml', 'scripts/ci/browser-relevant.mjs', 'scripts/ci/already-checked.mjs'];
+export const SELF = ['.github/workflows/check.yml', '.github/workflows/browser-audit.yml'];
 const CODE = /\.(?:[cm]?[jt]sx?|mts|cts)$/;
 const EXTENSIONS = ['', '.ts', '.tsx', '.mts', '.mjs', '.js', '.jsx', '.cjs', '.json', '.d.ts', '.d.mts'];
 
 const topLevel = file => !file.includes('/') && !file.endsWith('.md');
 const inWhole = file => WHOLE.some(dir => file.startsWith(dir));
+// The standalone Endfield workflow owns its export pins and two test entry
+// points. A host build or browser reference still places them in relevantFiles.
+const standalone = /^endfield\/(?:inputs\.json|(?:browser|music)\.test\.mjs)$/;
 
 /** Module specifiers and path-like strings in one source file. */
 export function references(source) {
@@ -50,7 +54,7 @@ export function references(source) {
   const specifier = /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|\bimport\s+)(['"`])([^'"`\n]+)\1/g;
   for (const match of source.matchAll(specifier)) out.add(match[2]);
   // A repository path written out: execFileSync('python3', ['scripts/x.py']), readFileSync('config/y.json').
-  for (const match of source.matchAll(/['"`]((?:\.\/)?(?:scripts|lib|config|data|public|tests|components|pages|styles|infra)\/[^'"`\s$*{}]+)['"`]/g)) {
+  for (const match of source.matchAll(/['"`]((?:\.\/)?(?:scripts|lib|config|data|public|tests|components|pages|styles|infra|endfield)\/[^'"`\s$*{}]+)['"`]/g)) {
     out.add(match[1].replace(/^\.\//, ''));
   }
   return out;
@@ -61,7 +65,7 @@ export function resolve(reference, from, files) {
   let base;
   if (reference.startsWith('@/')) base = reference.slice(2);
   else if (reference.startsWith('./') || reference.startsWith('../')) base = path.posix.normalize(path.posix.join(path.posix.dirname(from), reference));
-  else if (/^(?:scripts|lib|config|data|public|tests|components|pages|styles|infra)\//.test(reference)) base = reference;
+  else if (/^(?:scripts|lib|config|data|public|tests|components|pages|styles|infra|endfield)\//.test(reference)) base = reference;
   else return [];
   base = base.replace(/\/$/, '');
   for (const extension of EXTENSIONS) if (files.has(base + extension)) return [base + extension];
@@ -79,7 +83,7 @@ export function scriptPaths(scripts, names, files) {
     if (seen.has(name) || typeof scripts[name] !== 'string') continue;
     seen.add(name);
     for (const match of scripts[name].matchAll(/npm run ([\w:.-]+)/g)) queue.push(match[1]);
-    for (const match of scripts[name].matchAll(/(?:^|\s)((?:scripts|lib|tests|config)\/[^\s'"&|;]+)/g)) {
+    for (const match of scripts[name].matchAll(/(?:^|\s)((?:scripts|lib|tests|config|endfield)\/[^\s'"&|;]+)/g)) {
       for (const file of resolve(match[1], 'package.json', files)) paths.add(file);
     }
   }
@@ -113,13 +117,31 @@ export function relevantFiles(files, read) {
 export function decide(changes, relevant) {
   const read = [], unread = [];
   for (const { status = 'M', path: file } of changes) {
-    const counts = topLevel(file) || inWhole(file) || SELF.includes(file) || (!status.startsWith('D') && relevant.has(file));
+    const endfield = file.startsWith('endfield/') && (status !== 'M' || !standalone.test(file));
+    const counts = endfield || topLevel(file) || inWhole(file) || SELF.includes(file) || (!status.startsWith('D') && relevant.has(file));
     (counts ? read : unread).push(file);
   }
   return { run: read.length > 0 || unread.length === 0, read, unread };
 }
 
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+/** git diff --name-status -z. Rename and copy records contain two paths. */
+export function parseNameStatus(raw) {
+  const fields = raw.split('\0'), changes = [];
+  if (fields.pop() !== '') throw new Error('Truncated Git name-status data');
+  for (let i = 0; i < fields.length;) {
+    const status = fields[i++];
+    if (!/^(?:[ADMTUXB]|[RCM]\d{1,3})$/.test(status)) throw new Error('Unknown Git change status');
+    const count = /^[RC]/.test(status) ? 2 : 1;
+    for (let part = 0; part < count; part++) {
+      const path = fields[i++];
+      if (!path) throw new Error('Missing Git path');
+      changes.push({ status, path });
+    }
+  }
+  return changes;
+}
+
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 16_000_000 });
 
 /** The commit this checkout's changes are measured from, or null. */
 function baseCommit(event) {
@@ -151,11 +173,8 @@ function main() {
       say(`The base ${base.slice(0, 12)} has no green Check, so nothing vouches for the rest of the tree: running the browser regressions.`);
       return 'true';
     }
-    const changes = git('diff', '--name-status', '-M', base, 'HEAD').split('\n').filter(Boolean).flatMap(line => {
-      const [status, ...paths] = line.split('\t');
-      return paths.map(file => ({ status, path: file }));
-    });
-    const files = new Set(git('ls-files').split('\n').filter(Boolean));
+    const changes = parseNameStatus(git('diff', '--name-status', '-z', '-M', base, 'HEAD'));
+    const files = new Set(git('ls-files', '-z').split('\0').filter(Boolean));
     const relevant = relevantFiles(files, file => { try { return fs.readFileSync(file, 'utf8'); } catch { return null; } });
     const { run, read, unread } = decide(changes, relevant);
     if (!changes.length) { say('No file changed against the base: running the browser regressions.'); return 'true'; }

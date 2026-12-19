@@ -189,3 +189,22 @@ test('declared DefinitelyTyped modules only satisfy erased type imports, never r
   assert.ok(dependencies.unreadable.some(file => file.includes('unresolved module geojson')));
   assert.equal(plan(['lib/story/progress.ts'], { dependencies }).lane, 'full');
 });
+
+test('runtime readers preserve real imports and CSS compositions, keeping erased edges in the verification graph', () => {
+  const sources = new Map([
+    ['lib/schedule/eventRows.ts', 'export interface EventRow {} export const rows = [];'],
+    ['pages/schedule.tsx', "import { type EventRow, rows } from '@/lib/schedule/eventRows'; import '@/styles/View.module.css';"],
+    ['pages/other.tsx', "import type { EventRow } from '@/lib/schedule/eventRows';"],
+    ['endfield/pages/schedule.tsx', "export { rows } from '@/lib/schedule/eventRows';"],
+    ['styles/View.module.css', ".button { composes: root from './Base.module.css'; }"],
+    ['styles/Base.module.css', '.root:global(.ghost) { padding: 4px; }'],
+    ['styles/Escape.module.css', ':global(body) { color: pink; }'],
+  ]);
+  const graph = dependencyIndex(new Set(sources.keys()), file => sources.get(file));
+  assert.deepEqual(graph.unreadable, []);
+  assert.deepEqual([...graph.runtimeConsumers.get('lib/schedule/eventRows.ts')], ['pages/schedule.tsx', 'endfield/pages/schedule.tsx']);
+  assert.ok(graph.consumers.get('lib/schedule/eventRows.ts').has('pages/other.tsx'));
+  assert.deepEqual([...graph.runtimeConsumers.get('styles/Base.module.css')], ['styles/View.module.css']);
+  assert.deepEqual([...graph.runtimeConsumers.get('styles/View.module.css')], ['pages/schedule.tsx']);
+  assert.deepEqual([...graph.effects], ['styles/Escape.module.css']);
+});

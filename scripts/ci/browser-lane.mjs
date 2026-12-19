@@ -7,17 +7,26 @@ import { pathToFileURL } from 'node:url';
 import { browserPlan, dependencyIndex } from './browser-plan.mjs';
 import { dataReaders, releaseBrowserPlan, specRoutes } from './release-browser-plan.mjs';
 import { coveragePlan, executionEvidence } from './browser-coverage.mjs';
-import { relevantFiles } from './browser-relevant.mjs';
-import { fullBaselineAncestor } from './browser-baseline.mjs';
+import { parseNameStatus, relevantFiles } from './browser-relevant.mjs';
+import { fullBaselineAncestor, revalidateFullBaseline } from './browser-baseline.mjs';
 import { BROWSER_POLICY, POLICY_FILES, policyFingerprint, validateBrowserEvidence } from './browser-evidence.mjs';
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 16_000_000 }).trim();
 const api = path => JSON.parse(execFileSync('gh', ['api', path], { encoding: 'utf8', maxBuffer: 16_000_000 }));
 const read = path => { try { return fs.readFileSync(path, 'utf8'); } catch { return null; } };
 const PLAN = '.cache/browser-plan.json', REPORT = '.cache/browser-results.json', EVIDENCE = '.cache/browser-evidence.json';
-// The targeted job uses one runner with a 35-minute limit. A 1,520-case plan
-// timed out before finishing, while the full lane distributes cases across the matrix.
-const MAX_SINGLE_RUNNER_CASES = 1200;
+
+// Git's human-readable format quotes Unicode, tabs and newlines. Never
+// classify those escape sequences as actual paths or trim filename spaces.
+export function browserGitInputs(base, cwd = process.cwd()) {
+  const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+  const raw = (...args) => decoder.decode(execFileSync('git', args, { cwd, maxBuffer: 16_000_000 }));
+  return {
+    changes: parseNameStatus(raw('diff', '--name-status', '-z', '-M', base, 'HEAD')),
+    dirty: raw('diff', '--name-only', '-z', 'HEAD').split('\0').filter(Boolean),
+    tracked: raw('ls-files', '-z').split('\0').filter(Boolean),
+  };
+}
 
 /** Content lives outside Git now, but its validated hydrated JSON still supplies
  * real import edges. Missing files and generated executable code remain unknown. */
@@ -34,25 +43,6 @@ export function hydratedBrowserFiles(tracked, root = process.cwd()) {
   };
   for (const folder of ['data', 'public']) walk(folder);
   return files;
-}
-
-export function expeditedChanges(changes, { scope, approved, baseline, dependencies }) {
-  if (scope !== 'pull_request' || approved !== '1' || !baseline || dependencies?.unreadable?.length || !(dependencies?.consumers instanceof Map)) return null;
-  return changes.filter(change => !POLICY_FILES.includes(change.path) && !/\.d\.(?:mts|ts)$/.test(change.path));
-}
-
-export function expeditedBrowserPlan(plan, { changes, specs }) {
-  const touched = changes.filter(change => /^tests\/browser\/.*\.spec\.ts$/.test(change.path));
-  if (!touched.length || touched.some(change => change.status?.startsWith('D') || !specs.includes(change.path))) return plan;
-  const selected = new Set(touched.map(change => change.path));
-  for (const name of ['nav-bar', 'mobile-touch-nav', 'navigation-continuity', 'privacy']) {
-    const file = specs.find(file => file.endsWith(`/${name}.spec.ts`));
-    if (!file) return plan;
-    selected.add(file);
-  }
-  if (selected.size >= specs.length) return plan;
-  return { ...plan, lane: 'targeted', releaseOnly: true, domains: [], selected: [...selected].sort(), omitted: specs.filter(file => !selected.has(file)),
-    reason: 'Approved expedited release: core navigation/consent and changed feature suites; exhaustive audit follows publication' };
 }
 
 /** The live-content build only redirects these generated type references. Any other edit stays dirty. */
@@ -90,40 +80,42 @@ export function laneScope({ event, ref, headRepository, repository }) {
   return event === 'push' && ref === 'refs/heads/main' ? 'main' : null;
 }
 
-export function lanePlan({ metadata, baseline, changes, specs, relevant, dependencies, routes, readers, inventory, forceFull = false, releaseProfile = false, expeditedProfile = false }) {
-  let plan = browserPlan({ changes, specs, relevant, dependencies, baselineVerified: !!baseline, forceFull });
-  if (releaseProfile && !forceFull) plan = releaseBrowserPlan(plan, { changes, specs, baselineVerified: !!baseline, dependencies, routes, relevant, readers });
-  if (expeditedProfile && baseline && !forceFull && !dependencies?.unreadable?.length) plan = expeditedBrowserPlan(plan, { changes, specs });
-  let coverage = coveragePlan(plan, inventory);
-  if (coverage.lane === 'targeted' && coverage.selected.length > MAX_SINGLE_RUNNER_CASES) {
-    coverage = coveragePlan({ ...plan, lane: 'full',
-      reason: `The ${coverage.selected.length}-case targeted plan exceeds the single-runner budget; use the full parallel suite`,
-    }, inventory);
-  }
+export function lanePlan({ metadata, baseline, changes, specs, relevant, dependencies, routes, readers,
+  read, readAtBaseline, inventory, forceFull = false, releaseProfile = false }) {
+  const policyChange = changes.find(change => POLICY_FILES.includes(change.path));
+  const inputs = { changes, specs, relevant, dependencies, routes, readers, read, readAtBaseline, baselineVerified: !!baseline };
+  let plan = browserPlan({ ...inputs, forceFull: forceFull || !!policyChange });
+  if (policyChange) plan.reason = 'Browser policy changed: ' + policyChange.path;
+  else if (releaseProfile && !forceFull && baseline) plan = releaseBrowserPlan(plan, inputs);
+  const coverage = coveragePlan(plan, inventory);
   return { schema: 1, policy: BROWSER_POLICY, ...metadata, baseline, comparisonBase: baseline?.commit ?? null,
     analysisReason: coverage.reason, coverage };
 }
 
-export function completeLane(plan, report) {
+export function completeLane(plan, report, { query = api } = {}) {
   const coverage = plan.coverage.lane === 'none' ? {
     policy: plan.coverage.policy, inventorySha256: plan.coverage.inventorySha256, lane: 'none', outcome: 'no-browser-impact',
     counts: { passed: 0, skipped: 0, expectedFailed: 0 }, caseMilliseconds: 0, reusableCheckProof: false,
     selected: plan.coverage.selected, omitted: plan.coverage.omitted, completionAudit: plan.coverage.completionAudit,
   } : executionEvidence(plan.coverage, report);
-  const record = { ...plan, coverage };
-  return validateBrowserEvidence(record, { tree: plan.tree, policySha256: plan.policySha256,
+  const record = validateBrowserEvidence({ ...plan, coverage }, { tree: plan.tree, policySha256: plan.policySha256,
     repository: plan.repository, baseRef: plan.baseRef, runId: plan.runId });
+  // An audit may have failed while the selected shards were running.
+  if (coverage.lane !== 'full' && !revalidateFullBaseline(record.baseline, { query })) {
+    throw Error('Full browser baseline is no longer valid. Rerun all Check jobs to replan coverage.');
+  }
+  return record;
 }
 
-function plan() {
+function plan(fullAudit) {
   const event = process.env.GITHUB_EVENT_NAME;
   const repository = process.env.GITHUB_REPOSITORY;
   const baseRef = event === 'pull_request' ? process.env.GITHUB_BASE_REF : process.env.GITHUB_REF_NAME;
   const metadata = { commit: git('rev-parse', 'HEAD'), tree: git('rev-parse', 'HEAD^{tree}'), repository, baseRef,
     runId: Number(process.env.GITHUB_RUN_ID), policySha256: currentPolicy() };
   if (!repository || !baseRef || !Number.isSafeInteger(metadata.runId) || metadata.runId < 1) throw new Error('Missing trusted workflow identity');
-  let baseline = null, changes = [], forceFull = true, fallbackReason;
-  const scope = laneScope({ event, ref: process.env.GITHUB_REF, headRepository: process.env.BROWSER_HEAD_REPOSITORY, repository });
+  let baseline = null, changes = [], tracked = [], forceFull = true, fallbackReason;
+  const scope = fullAudit ? null : laneScope({ event, ref: process.env.GITHUB_REF, headRepository: process.env.BROWSER_HEAD_REPOSITORY, repository });
   const mainPush = scope === 'main', scoped = scope !== null;
   if (scoped) {
     try {
@@ -135,29 +127,35 @@ function plan() {
       baseline = fullBaselineAncestor(ancestors, repository, baseRef, { query: api });
       if (!baseline) throw new Error('No trusted full-browser ancestor in bounded history');
       // Include all changes since the full baseline, including earlier targeted merges.
-      changes = git('diff', '--name-status', '-M', baseline.commit, 'HEAD').split('\n').filter(Boolean).flatMap(line => {
-        const [status, ...paths] = line.split('\t'); return paths.map(path => ({ status, path }));
-      });
-      const dirty = git('diff', '--name-only', 'HEAD').split('\n').filter(Boolean);
+      const inputs = browserGitInputs(baseline.commit);
+      changes = inputs.changes;
+      tracked = inputs.tracked;
+      const { dirty } = inputs;
       const unexpected = unexpectedBrowserInputs(dirty,
         path => execFileSync('git', ['show', `HEAD:${path}`], { encoding: 'utf8' }), read);
       if (unexpected.length) throw new Error(`Uncommitted generated inputs require full coverage: ${unexpected.slice(0, 5).join(', ')}`);
       if (dirty.length) console.error('Verified canonical Next live-build type references; no other generated input changed.');
       forceFull = false;
     } catch (error) { fallbackReason = error.message; }
-  } else fallbackReason = 'Manual, branch push, fork or unknown context requires full coverage';
+  } else fallbackReason = fullAudit ? 'Exhaustive browser audit' : 'Manual, branch push, fork or unknown context requires full coverage';
   const inventory = JSON.parse(execFileSync(process.execPath, ['node_modules/playwright/cli.js', 'test', '--list', '--reporter=json'],
     { encoding: 'utf8', maxBuffer: 16_000_000 }));
-  const files = hydratedBrowserFiles(git('ls-files').split('\n').filter(Boolean));
+  const files = forceFull ? [] : hydratedBrowserFiles(tracked);
   const specs = [...files].filter(path => /^tests\/browser\/.*\.spec\.ts$/.test(path));
-  const dependencies = dependencyIndex(files, read);
-  const expedited = expeditedChanges(changes, { scope, approved: process.env.BROWSER_EXPEDITED, baseline, dependencies });
-  const result = lanePlan({ metadata, baseline, changes: expedited ?? changes, specs,
-    relevant: relevantFiles(files, read), dependencies, routes: specRoutes(specs, read),
-    readers: file => dataReaders(file, files, read), inventory, forceFull,
-    releaseProfile: scoped, expeditedProfile: !!expedited });
+  const readAtBaseline = file => {
+    if (!baseline) return null;
+    try {
+      return execFileSync('git', ['cat-file', 'blob', `${baseline.commit}:${file}`],
+        { encoding: 'utf8', maxBuffer: 16_000_000, stdio: ['ignore', 'pipe', 'pipe'] });
+    } catch { return null; }
+  };
+  // Full runs (including nightly audits) need the entire inventory, not a dependency scan.
+  const impact = forceFull || changes.some(change => POLICY_FILES.includes(change.path)) ? {} : {
+    relevant: relevantFiles(files, read), dependencies: dependencyIndex(files, read), routes: specRoutes(specs, read),
+    readers: file => dataReaders(file, files, read), read, readAtBaseline,
+  };
+  const result = lanePlan({ metadata, baseline, changes, specs, inventory, forceFull, releaseProfile: scoped, ...impact });
   if (fallbackReason) result.analysisReason = fallbackReason;
-  else if (expedited) result.analysisReason = `Maintainer-approved expedited release; exhaustive audit deferred. ${result.analysisReason}`;
   fs.mkdirSync('.cache', { recursive: true });
   fs.writeFileSync(PLAN, JSON.stringify(result, null, 2));
   fs.writeFileSync('.cache/browser-test-list.txt', result.coverage.testList);
@@ -181,7 +179,7 @@ function complete() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    if (process.argv[2] === 'plan') plan();
+    if (process.argv[2] === 'plan') plan(process.argv[3] === '--full');
     else if (process.argv[2] === 'complete') complete();
     else throw new Error('Use plan or complete');
   } catch (error) { console.error(error.message); process.exitCode = 1; }

@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { builtinModules } from 'node:module';
 import ts from 'typescript';
-import { relevantFiles, references, resolve, decide } from './browser-relevant.mjs';
+import { relevantFiles, references, resolve, decide, parseNameStatus } from './browser-relevant.mjs';
 import { coveragePlan } from './browser-coverage.mjs';
 
 const CORE = ['nav-bar.spec.ts', 'mobile-touch-nav.spec.ts', 'navigation-continuity.spec.ts'];
@@ -24,6 +24,8 @@ const BUILTINS = new Set(builtinModules.flatMap(name => name.startsWith('node:')
 // An unresolved consumer anywhere can hide an edge back to the changed feature.
 export function dependencyIndex(files, read) {
   const consumers = new Map();
+  const runtimeConsumers = new Map();
+  const starterReaders = new Set();
   const unreadable = [];
   const effects = new Set();
   let packages = new Set();
@@ -53,19 +55,30 @@ export function dependencyIndex(files, read) {
     const types = `@types/${name.startsWith('@') ? name.slice(1).replace('/', '__') : name}`;
     return packages.has(name) || typeOnly && packages.has(types);
   };
-  const edge = (target, file) => {
-    if (!consumers.has(target)) consumers.set(target, new Set());
-    consumers.get(target).add(file);
+  const edge = (index, target, file) => {
+    if (!index.has(target)) index.set(target, new Set());
+    index.get(target).add(file);
   };
   for (const file of files) {
-    if (!/^(?:pages|components|lib|styles)\//.test(file) || !/\.[cm]?[jt]sx?$/.test(file)) continue;
+    if (!/^(?:(?:pages|components|lib|styles)\/|endfield\/(?:pages|components|lib|views)\/)/.test(file) || !/\.(?:[cm]?[jt]sx?|css)$/.test(file)) continue;
     const source = read(file);
     if (source == null) { unreadable.push(file); continue; }
+    if (file.endsWith('.css')) {
+      if (!file.endsWith('.module.css') || /@(?:import|font-face|page|property)\b|:root\b|(?:^|[{},])\s*:global\b/i.test(source)) effects.add(file);
+      for (const [, reference] of source.matchAll(/(?:@import\s+(?:url\(\s*)?|composes\s*:[^;{}]*?\bfrom\s+)['"]([^'"]+\.module\.css)['"]/gi)) {
+        for (const target of resolve(reference, file, files)) {
+          edge(consumers, target, file);
+          edge(runtimeConsumers, target, file);
+        }
+      }
+      continue;
+    }
     // Shared mutable state and filesystem reads still need broad coverage.
     if (/\b(?:localStorage|sessionStorage|BroadcastChannel)\b|\bdispatchEvent\s*\(|\b(?:readFileSync|readFile|readdirSync|readdir)\s*\(/.test(source)) effects.add(file);
     const kind = file.endsWith('.tsx') ? ts.ScriptKind.TSX : file.endsWith('.jsx') ? ts.ScriptKind.JSX : /\.[cm]?js$/.test(file) ? ts.ScriptKind.JS : ts.ScriptKind.TS;
     const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, kind);
     if (ast.parseDiagnostics.length) unreadable.push(`${file}: invalid module syntax`);
+    const erased = new Set();
     const moduleReference = (expression, typeOnly = false) => {
       if (!expression || !(ts.isStringLiteral(expression) || ts.isNoSubstitutionTemplateLiteral(expression))) {
         unreadable.push(`${file}: computed module reference`);
@@ -73,15 +86,21 @@ export function dependencyIndex(files, read) {
         return;
       }
       const reference = expression.text;
+      if (typeOnly) erased.add(reference);
       if (aliases.some(alias => !alias.supported && alias.expression.test(reference))) {
         unreadable.push(`${file}: unsupported configured alias ${reference}`);
         return;
       }
       const targets = resolve(reference, file, files);
-      if (targets.length) targets.forEach(target => edge(target, file));
+      if (targets.length) targets.forEach(target => {
+        edge(consumers, target, file);
+        if (!typeOnly) edge(runtimeConsumers, target, file);
+      });
       else if (!external(reference, typeOnly)) unreadable.push(`${file}: unresolved module ${reference}`);
     };
     const visit = node => {
+      if ((ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node))
+        && /(?:^|\/)(?:starter|_starter-packs)(?:\/|$)/.test(node.text)) starterReaders.add(file);
       if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
         const clause = node.importClause;
         const bindings = clause?.namedBindings;
@@ -104,10 +123,13 @@ export function dependencyIndex(files, read) {
     visit(ast);
     // Keep conservative filesystem/path-string edges from the existing scanner.
     for (const reference of references(source)) for (const target of resolve(reference, file, files)) {
-      edge(target, file);
+      edge(consumers, target, file);
+      // The conservative shadow plan keeps type edges. Erased imports cannot
+      // propagate a runtime change from a feature to unrelated page bundles.
+      if (!erased.has(reference)) edge(runtimeConsumers, target, file);
     }
   }
-  return { consumers, unreadable, effects };
+  return { consumers, runtimeConsumers, starterReaders, unreadable, effects };
 }
 
 export function browserPlan({ changes, specs, relevant, dependencies, baselineVerified = false, forceFull = false }) {
@@ -171,12 +193,9 @@ function main() {
   const index = argv.indexOf('--base');
   const base = argv[index + 1];
   if (index < 0 || !base || base.startsWith('-')) throw new Error('Use --base <commit/ref>; --assume-green-base is dry-run simulation only');
-  const git = args => execFileSync('git', args, { encoding: 'utf8' }).trim();
-  const files = new Set(git(['ls-files']).split('\n').filter(Boolean));
-  const changes = git(['diff', '--name-status', '-M', base, 'HEAD']).split('\n').filter(Boolean).flatMap(line => {
-    const [status, ...paths] = line.split('\t');
-    return paths.map(file => ({ status, path: file }));
-  });
+  const git = args => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 16_000_000 }).replace(/\n$/, '');
+  const files = new Set(git(['ls-files', '-z']).split('\0').filter(Boolean));
+  const changes = parseNameStatus(git(['diff', '--name-status', '-z', '-M', base, 'HEAD']));
   const read = file => { try { return fs.readFileSync(file, 'utf8'); } catch { return null; } };
   const relevant = relevantFiles(files, read);
   const dependencies = dependencyIndex(files, read);

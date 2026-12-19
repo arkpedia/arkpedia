@@ -26,14 +26,15 @@ export function parallelValidationPassed(jobs,runId,{audit=false}={}) {
   ].every(([name,steps]) => completedJob(jobs,runId,name,steps));
 }
 export function browserShardsPassed(jobs,runId,total,lane) {
-  if (!Array.isArray(jobs) || !id(runId) || ![0,1,4,8].includes(total)) return false;
+  if (!Array.isArray(jobs) || !id(runId) || !Number.isInteger(total)) return false;
+  if (lane === 'full' ? ![4, 8].includes(total) : lane !== 'targeted' || total < 0 || total > 8) return false;
   const shards=jobs.filter(job => /^browser \(/.test(job?.name??''));
   if (total === 0) {
     // Lane-none PRs emit a skipped placeholder matrix job `browser (${{ matrix.index }}/${{ matrix.total }})`.
-    return shards.every(job => job.run_id === runId && job.status === 'completed' && job.conclusion === 'skipped'
+    return shards.length <= 1 && shards.every(job => job.run_id === runId && job.status === 'completed' && job.conclusion === 'skipped'
       && job.name === 'browser (${{ matrix.index }}/${{ matrix.total }})');
   }
-  if(shards.length!==total)return false;
+  if (shards.length !== total || new Set(shards.map(job => job.id)).size !== total) return false;
   return Array.from({length:total},(_,i)=>i+1).every(index => completedJob(jobs,runId,'browser ('+index+'/'+total+')',
     [lane==='full'?'Desktop and mobile browser regressions':'Selected browser regressions','Record browser shard','Share browser shard evidence']));
 }

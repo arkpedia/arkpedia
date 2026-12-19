@@ -68,6 +68,9 @@ test('real Playwright reporters survive partition, isolated execution, census co
   fs.rmSync(prefix+'8',{recursive:true});
   assert.throws(replay, /Expected a complete browser matrix/);
   assert.throws(()=>run(helper,['merge']),/Command failed/);
+  partition.shards.pop();
+  fs.writeFileSync(root+'/.cache/browser-shards-plan.json', JSON.stringify(partition));
+  assert.throws(() => run(helper, ['verify-full']), /partition differs from the checked plan/);
 });
 test('the Zstandard site archive excludes caches and rejects changed inputs, unsafe paths and links', {timeout:60000}, t=>{
   const {root,run}=fixture(t);

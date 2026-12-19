@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { lanePlan, laneScope, completeLane, canonicalNextTypeRewrite, unexpectedBrowserInputs, hydratedBrowserFiles, expeditedChanges, expeditedBrowserPlan } from '../ci/browser-lane.mjs';
+import { execFileSync } from 'node:child_process';
+import { browserGitInputs, lanePlan, laneScope, completeLane, canonicalNextTypeRewrite, unexpectedBrowserInputs, hydratedBrowserFiles } from '../ci/browser-lane.mjs';
 import { dependencyIndex } from '../ci/browser-plan.mjs';
 import { coveragePlan } from '../ci/browser-coverage.mjs';
 
@@ -13,6 +14,26 @@ const baseline = { coverage: 'full', commit: 'd'.repeat(40), tree: 'e'.repeat(40
   baseRef: 'main', runId: 10, jobId: 20, artifactId: 30, event: 'pull_request', sourceCommit: 'f'.repeat(40) };
 const specs = ['nav-bar.spec.ts', 'mobile-touch-nav.spec.ts', 'navigation-continuity.spec.ts', 'story-library.spec.ts',
   'layout-census.spec.ts', 'layout-census-after.spec.ts', 'other-feature.spec.ts'];
+
+test('Git inputs preserve Unicode, whitespace, tabs and newlines including both sides of renames', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'browser-diff-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=ci@example.com',
+    '-c', 'commit.gpgSign=false', ...args], { cwd: root });
+  const old = 'docs/old\tfile.md', next = 'pages/maß\nnew.tsx', spaced = ' white space ';
+  git('init', '-q');
+  for (const directory of ['docs', 'pages']) fs.mkdirSync(path.join(root, directory));
+  fs.writeFileSync(path.join(root, old), 'moved');
+  fs.writeFileSync(path.join(root, spaced), 'unchanged');
+  git('add', '.'); git('commit', '-qm', 'before');
+  git('mv', old, next); git('commit', '-qm', 'after');
+  fs.writeFileSync(path.join(root, next), 'dirty');
+  const inputs = browserGitInputs('HEAD^', root);
+  assert.deepEqual(inputs.changes, [old, next].map(path => ({ status: 'R100', path })));
+  assert.deepEqual(inputs.tracked, [spaced, next]);
+  assert.deepEqual(inputs.dirty, [next]);
+  assert.equal(lanePlan({ ...input(), changes: inputs.changes }).coverage.lane, 'full');
+});
 
 test('validated hydrated JSON participates in the import graph without admitting untracked executable code', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'browser-inputs-'));
@@ -30,20 +51,16 @@ test('validated hydrated JSON participates in the import graph without admitting
     assert(dependencyIndex(hydratedBrowserFiles(Object.keys(sources), root), file => sources[file]).unreadable.length > 0);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
-test('expedited policy changes require a same-repository PR scope, explicit approval, a full baseline and a complete graph', () => {
-  const changes = [{ path: 'scripts/ci/browser-lane.mjs' }, { path: 'pages/support.tsx' }, { path: 'lib/patreon/sync.d.mts' }];
-  const args = { scope: 'pull_request', approved: '1', baseline, dependencies: { consumers: new Map(), unreadable: [] } };
-  assert.deepEqual(expeditedChanges(changes, args), [changes[1]]);
-  for (const extra of [{ scope: null }, { scope: 'main' }, { approved: '' }, { baseline: null }, { dependencies: { consumers: new Map(), unreadable: ['missing runtime module'] } }]) assert.equal(expeditedChanges(changes, { ...args, ...extra }), null);
-});
-test('expedited coverage records omissions and runs the changed feature suites plus every required smoke suite', () => {
-  const specs = ['nav-bar', 'mobile-touch-nav', 'navigation-continuity', 'privacy', 'new-feature', 'other-feature', 'layout-census'].map(name => `tests/browser/${name}.spec.ts`);
-  const original = { lane: 'full' };
-  const changes = [{ path: specs[4], status: 'M' }];
-  const plan = expeditedBrowserPlan(original, { changes, specs });
-  assert.equal(plan.lane, 'targeted'); assert.deepEqual(plan.selected, specs.slice(0, 5).sort());
-  assert.deepEqual(plan.omitted, specs.slice(5));
-  for (const input of [{ changes: [], specs }, { changes: [{ ...changes[0], status: 'D' }], specs }, { changes, specs: specs.slice(1) }]) assert.equal(expeditedBrowserPlan(original, input), original);
+test('policy and runner changes require the full suite even alongside focused specs', () => {
+  for (const path of ['.github/workflows/check.yml', '.github/workflows/browser-audit.yml',
+    '.github/actions/setup-playwright-chromium/action.yml', 'scripts/ci/browser-starter-packs.mjs',
+    'scripts/ci/browser-lane.mjs', 'scripts/ci/browser-shards.mjs', 'playwright.config.ts']) {
+    const args = input(['tests/browser/story-library.spec.ts', path]);
+    const plan = lanePlan({ ...args, releaseProfile: true, expeditedProfile: true });
+    assert.equal(plan.coverage.lane, 'full', path);
+    assert.match(plan.analysisReason, /Browser policy changed/);
+    assert.equal(plan.coverage.omitted.length, 0);
+  }
 });
 
 test('only complete canonical Next live type rewrites are accepted; other dirty inputs remain guarded', () => {
@@ -83,27 +100,58 @@ function selectedReport(plan) {
   return result;
 }
 
+// The merge coordinator has only HEAD, so deleted-head PR recovery and
+// source validation must use API records without local Git history.
+function query(path) {
+  const repo = { full_name: metadata.repository };
+  if (path.includes('status=failure')) return { total_count: 0, workflow_runs: [] };
+  if (path.includes('/git/commits/')) return { tree: { sha: baseline.tree } };
+  if (path.endsWith('/actions/runs/10')) return { id: 10, status: 'completed', conclusion: 'success',
+    event: 'pull_request', path: '.github/workflows/check.yml', created_at: '2026-12-19T02:00:00Z',
+    head_sha: baseline.sourceCommit, repository: repo, head_repository: repo, pull_requests: [] };
+  if (path.includes('/pulls?')) return [{ head: { repo, sha: baseline.sourceCommit }, base: { repo, ref: 'main' },
+    merged_at: '2026-12-19T02:50:00Z', merge_commit_sha: baseline.commit }];
+  if (path.endsWith('/artifacts/30')) return { id: 30, workflow_run: { id: 10 }, expired: false, name: 'checked-tree-' + baseline.tree };
+  if (path.includes('/jobs?')) return { total_count: 1, jobs: [{ id: 20, run_id: 10, name: 'check',
+    status: 'completed', conclusion: 'success', steps: [
+      { name: 'Desktop and mobile browser regressions', status: 'completed', conclusion: 'success' },
+    ] }] };
+  assert.fail(path);
+}
+
+test('a nightly failure during a Check invalidates both targeted and no-impact completion', () => {
+  const stale = path => path.includes('status=failure') ? { total_count: 1, workflow_runs: [{
+    path: '.github/workflows/browser-audit.yml', head_branch: 'main', head_sha: baseline.commit,
+    repository: { full_name: metadata.repository }, conclusion: 'failure', updated_at: '2026-12-19T03:55:00Z',
+  }] } : query(path);
+  for (const args of [input(), input(['scripts/imports/isolated.py'])]) {
+    const plan = lanePlan(args);
+    assert.throws(() => completeLane(plan, selectedReport(plan), { query: stale }), /no longer valid/);
+    assert.throws(() => completeLane(plan, selectedReport(plan), { query: () => { throw Error('offline'); } }), /offline/);
+  }
+});
+
 test('scoped lane executes core/family/census identities and records the full ancestor', () => {
   const plan = lanePlan(input());
   assert.equal(plan.coverage.lane, 'targeted');
   assert.equal(plan.comparisonBase, baseline.commit);
   assert.ok(plan.coverage.selected.some(item => item.file === 'layout-census.spec.ts'));
   assert.ok(plan.coverage.omitted.some(item => item.file === 'layout-census-after.spec.ts'));
-  const completed = completeLane(plan, selectedReport(plan));
+  const completed = completeLane(plan, selectedReport(plan), { query });
   assert.equal(completed.coverage.counts.passed, completed.coverage.selected.length);
   assert.equal(completed.coverage.outcome, 'executed-contracts-satisfied');
 });
 
-test('an oversized targeted plan uses the full parallel suite without dropping cases', () => {
+test('large selections preserve exactly the affected cases when they exceed 1,200 tests', () => {
   const args = input();
   const story = args.inventory.suites.find(suite => suite.title === 'story-library.spec.ts');
   const specimen = story.specs[0];
   story.specs = Array.from({ length: 601 }, (_, index) => ({ ...specimen, title: `story case ${index}` }));
   const plan = lanePlan(args);
-  assert.equal(plan.coverage.lane, 'full');
-  assert.match(plan.analysisReason, /single-runner budget/);
-  assert.equal(plan.coverage.omitted.length, 0);
-  assert.equal(plan.coverage.completionAudit, 'included');
+  assert.equal(plan.coverage.lane, 'targeted');
+  assert.equal(plan.coverage.selected.filter(test => test.file === 'story-library.spec.ts').length, 1202);
+  assert.ok(plan.coverage.omitted.some(test => test.file === 'other-feature.spec.ts'));
+  assert.equal(plan.coverage.completionAudit, 'omitted-requires-full-census');
 });
 
 test('manual/unknown/shared policy and absent baselines retain complete execution', () => {
@@ -132,7 +180,7 @@ test('collection/missing/extra/failed execution cannot create a completed ledger
 test('no-impact tooling records zero executed tests and every explicit omission', () => {
   const plan = lanePlan(input(['scripts/imports/isolated.py']));
   assert.equal(plan.coverage.lane, 'none');
-  const completed = completeLane(plan);
+  const completed = completeLane(plan, undefined, { query });
   assert.equal(completed.coverage.outcome, 'no-browser-impact'); assert.equal(completed.coverage.selected.length, 0);
   assert.ok(completed.coverage.omitted.length > 0);
   assert.throws(() => completeLane({ ...plan, baseline: null }), /baseline/);

@@ -28,6 +28,8 @@ function rejects(mutate, lane = 'full') {
 }
 
 test('policy fingerprint requires the complete exact Git blob map and is order independent', () => {
+  assert.ok(POLICY_FILES.includes('.github/actions/setup-playwright-chromium/action.yml'));
+  assert.ok(POLICY_FILES.includes('scripts/ci/browser-starter-packs.mjs'));
   const blobs = Object.fromEntries(POLICY_FILES.map((file,index) => [file, index.toString(16).padStart(40, '0')]));
   const reversed = Object.fromEntries(Object.entries(blobs).reverse());
   assert.equal(policyFingerprint(blobs), policyFingerprint(reversed));
@@ -134,6 +136,10 @@ test('targeted and none need full baseline provenance on the same branch and cum
 });
 
 test('partial lanes cannot mislabel empty/full execution or fake no-impact outcomes', () => {
+  rejects(record => {
+    const { selected, omitted } = record.coverage;
+    [selected[0], omitted[1]] = [omitted[1], selected[0]];
+  }, 'targeted');
   rejects(record => { record.coverage.lane='targeted'; }, 'none');
   rejects(record => { record.coverage.outcome='executed-contracts-satisfied'; }, 'none');
   rejects(record => { record.coverage.caseMilliseconds=1; }, 'none');

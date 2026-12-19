@@ -52,15 +52,38 @@ test('spec-only plans retain the complete page census without claiming its compl
   assert.equal(result.omitted[0].file, 'layout-census-after.spec.ts');
 });
 
-test('release journeys explicitly omit visual census and cannot claim full execution', () => {
-  const result = coveragePlan({ ...plan, domains: [], releaseOnly: true }, report());
+test('release journeys select registered states for reached routes and cannot claim full execution', () => {
+  const result = coveragePlan({ ...plan, domains: [], releaseOnly: true, censusRoutes: ['/story'] }, report());
   assert.equal(result.lane, 'targeted');
-  assert.equal(result.selected.length, 2);
-  assert.ok(result.selected.every(item => item.file === 'story-library.spec.ts'));
-  assert.equal(result.omitted.length, 9);
+  assert.equal(result.selected.length, 8);
+  assert.ok(result.selected.every(item => item.file === 'story-library.spec.ts' || item.titlePath[0].startsWith('/story')));
+  assert.equal(result.omitted.length, 3);
   assert.equal(result.completionAudit, 'omitted-requires-full-census');
   assert.equal(result.selected.length + result.omitted.length, listedCases(report()).length);
   assert.throws(() => executionEvidence(result, completed()), /identities/);
+});
+
+test('DPS and Schedule select both widths, affected motion cases and all generic checks', () => {
+  const inventory = report();
+  const projects = [{ projectName: 'desktop' }, { projectName: 'mobile' }];
+  const add = (file, titles) => inventory.suites.push({ title: file, column: 0, specs: titles.map(title => ({ title, file, tests: projects })) });
+  add('layout-census.spec.ts', ['/dps-calculator, dark theme', '/tools/trends, dark theme', '/schedule, dark theme',
+    '/schedule?past=1 (past), dark theme', '/events/x#skins, light theme', '/tools-extra, dark theme']);
+  add('motion.spec.ts', ['/dps-calculator: chart', '/schedule?view=calendar: drawer', '/music: art', 'shared motion checks']);
+  const candidate = { ...plan, releaseOnly: true, selected: [...plan.selected, 'tests/browser/motion.spec.ts'],
+    censusRoutes: ['/tools'], domains: ['dps', 'schedule'] };
+  const result = coveragePlan(candidate, inventory);
+  assert.equal(result.lane, 'targeted');
+  for (const project of ['desktop', 'mobile']) {
+    const cases = result.selected.filter(item => item.project === project);
+    assert.equal(cases.filter(item => item.file === 'layout-census.spec.ts').length, 5);
+    assert.equal(cases.filter(item => item.file === 'motion.spec.ts').length, 3);
+    assert.ok(cases.every(item => !/music|tools-extra/.test(item.line)));
+  }
+  const direct = coveragePlan({ ...candidate, directMotion: true }, inventory);
+  assert.equal(direct.selected.length, result.selected.length + 2);
+  projects.pop();
+  assert.equal(coveragePlan(candidate, inventory).lane, 'full');
 });
 
 test('full includes completion audit and documentation-only plan selects nothing', () => {
