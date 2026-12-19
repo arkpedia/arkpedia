@@ -64,12 +64,14 @@ const nextConfig = {
   webpack(config, { isServer, webpack }) {
     config.plugins.push(new webpack.DefinePlugin({
       ARKPEDIA_COMPILED_PAGE_CATALOGUE: JSON.stringify(pageCatalogue),
-      // Keep the public file list intact on disk. Embed the smaller directory
-      // index as JSON in the Worker only, leaving the client data guard in force.
-      ...(isServer && workerBuild ? {
-        ARKPEDIA_COMPILED_PUBLIC_ASSETS: JSON.stringify(JSON.stringify(require('./lib/assets/publicAssetIndex.cjs'))),
-      } : {}),
     }));
+    // Pack repeated artwork prefixes in the Worker only. Browser imports still
+    // reach the client data guard, and Node sees the original index.
+    if (isServer && workerBuild) config.module.rules.push({
+      test: /[\\/]data[\\/]assets[\\/]public-asset-index\.json$/,
+      type: 'javascript/auto',
+      loader: require.resolve('./scripts/build/worker-asset-index.cjs'),
+    });
     if (!isServer) config.plugins.push(new ClientDataGuard(__dirname));
     // Account-import transport is browser-only; its WASM must not enter the Worker.
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({ resourceRegExp: /^libcurl\.js(\/|$)/ }));

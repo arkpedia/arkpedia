@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
 import { build } from 'esbuild';
 import { SHIPPED_TABLES, readShippedTable } from '../../lib/content/shippedTable';
-import publicAssetIndex from '../../lib/assets/publicAssetIndex.cjs';
 import { GUIDE_DRAFTS, RECORD_DRAFTS, SHIPPED, STARTER_PACKS, shipTables } from '../build/ship-tables.mjs';
 import { recordDrafts, starterPack } from '../../lib/i18n/starterPacks';
 import { guideDrafts, guideSources } from '../../lib/i18n/guideDraftPacks';
@@ -96,16 +97,26 @@ test("the guides' AI drafts are read from disk where they are, from the static f
   assert.equal(importers, '', `read the drafts through guideDraftPacks.ts or /_guide-drafts/, never import them: ${importers}`);
 });
 
-test('stage and farming code keep both flat indexes out of the Worker', async () => {
+test('Worker artwork packing restores the original file order, duplicates, paths and hashes', () => {
+  const pack = createRequire(import.meta.url)('../build/worker-asset-index.cjs') as (source: string) => string;
+  const mixed = {
+    files: ['root.ico', 'icons/a.png', 'icons/b.png', 'icons/sub/複雑.webp', 'icons/c.png', 'icons/a.png', 'end.svg'],
+    hashes: { 'root.ico': '01234567', 'icons/sub/複雑.webp': '89abcdef' },
+  };
+  for (const source of [JSON.stringify(mixed), fs.readFileSync('data/assets/public-asset-index.json', 'utf8')]) {
+    const output = { exports: {} };
+    runInNewContext(pack(source), { module: output });
+    assert.deepEqual(structuredClone(output.exports), JSON.parse(source));
+  }
+});
+
+test('stage and farming code keep the stage index out of the Worker', async () => {
   const result = await build({
     entryPoints: ['lib/stages/stages.ts', 'lib/stages/stageContents.ts', 'lib/farming/farmingSources.ts', 'pages/stages/content/[id].tsx'],
     bundle: true, write: false, outdir: '.cache/shipped-table-test', platform: 'node', format: 'esm',
     packages: 'external', metafile: true, loader: { '.css': 'empty' },
-    define: { ARKPEDIA_COMPILED_PUBLIC_ASSETS: JSON.stringify(JSON.stringify(publicAssetIndex)) },
   });
   const inputs = Object.keys(result.metafile.inputs);
-  assert.ok(inputs.includes('lib/assets/publicAssetIndex.cjs'), 'the Worker uses its bundled directory index');
-  assert.ok(!inputs.includes('data/assets/public-asset-index.json'));
   assert.ok(!inputs.includes('public/stages-index.json'));
 });
 
