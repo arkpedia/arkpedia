@@ -90,20 +90,42 @@ export function scriptPaths(scripts, names, files) {
   return paths;
 }
 
+// Only existing contributor guides can accompany a scoped change. Other Markdown
+// in runtime folders (including nested READMEs) is still an application input.
+const GUIDE = /^(?:components|lib|styles|workers\/edge)\/README\.md$/;
+const GUIDE_NAME = /[/\\'"`\s}]README(?:\.md\b|['"`$])|\*\.md\b/i;
+const GUIDE_FOLDER = /[/\\'"`](?:components|lib|styles|workers(?:\/edge)?)\/?(?:['"`]|\*|\$\{)/;
+const DIRECTORY_SCAN = /\b(?:readdir|opendir|glob)(?:Sync)?\s*\(\s*(?:__dirname|process\.cwd\(|import\.meta\.|['"`][.*/])/;
+
+class BrowserInputs extends Set {
+  guideCandidates = new Set();
+}
+
 /** Every repository file the Build step and the browser step read. `read(file)` gives a file's text. */
 export function relevantFiles(files, read) {
-  const relevant = new Set(SELF.filter(file => files.has(file)));
+  const relevant = new BrowserInputs(SELF.filter(file => files.has(file)));
   const queue = [];
   const add = file => { if (!relevant.has(file)) { relevant.add(file); queue.push(file); } };
-  for (const file of files) if (topLevel(file) || inWhole(file)) add(file);
+  for (const file of files) {
+    if (topLevel(file) || inWhole(file)) add(file);
+    if (GUIDE.test(file) && read(file) != null) relevant.guideCandidates.add(file);
+  }
   const scripts = JSON.parse(read('package.json') ?? '{}').scripts ?? {};
   for (const file of scriptPaths(scripts, ENTRY_SCRIPTS, files)) add(file);
   while (queue.length) {
     const file = queue.shift();
     // public/ and data/ are read whole already; their JSON and bundles import nothing of ours.
-    if (!CODE.test(file) || file.startsWith('public/') || file.startsWith('data/')) continue;
+    if (file.startsWith('public/') || file.startsWith('data/')) continue;
+    const code = CODE.test(file);
+    if (!code && !/\.(?:css|py|sh)$/.test(file) && file !== 'package.json') continue;
     const source = read(file);
-    if (source == null) continue;
+    // The runtime import graph misses filesystem paths, build scripts and tests.
+    // This module declares the directory prefixes in WHOLE.
+    if (source == null || GUIDE_NAME.test(source) || DIRECTORY_SCAN.test(source)
+      || (file !== 'scripts/ci/browser-relevant.mjs' && GUIDE_FOLDER.test(source))) {
+      relevant.guideCandidates.clear();
+    }
+    if (!code || source == null) continue;
     for (const reference of references(source)) for (const target of resolve(reference, file, files)) add(target);
   }
   return relevant;
@@ -114,9 +136,14 @@ export function relevantFiles(files, read) {
  * paths). A deleted file counts by where it was: one the build or the specs read was imported by
  * a file that must change with it, which is itself read, so only its folder needs looking at.
  */
-export function decide(changes, relevant) {
+export function decide(changes, relevant, dependencies) {
   const read = [], unread = [];
   for (const { status = 'M', path: file } of changes) {
+    if (status === 'M' && relevant.guideCandidates?.has(file) && dependencies?.consumers instanceof Map
+      && dependencies.unreadable?.length === 0 && !dependencies.consumers.has(file)) {
+      unread.push(file);
+      continue;
+    }
     const endfield = file.startsWith('endfield/') && (status !== 'M' || !standalone.test(file));
     const counts = endfield || topLevel(file) || inWhole(file) || SELF.includes(file) || (!status.startsWith('D') && relevant.has(file));
     (counts ? read : unread).push(file);

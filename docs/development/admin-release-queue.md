@@ -2,14 +2,21 @@
 
 ## Staged app builds
 
-In staged mode, merge after CI so the checked main source includes any prerequisite
-changes. Workers Builds packages that source once. It uploads a private, immutable
-review copy on `release-review-arkpedia` and an inactive production version from
-the same OpenNext output. The review Worker has no production routes or bindings.
-Native review URLs are enabled there while production version URLs stay disabled. Admin
-**Queue checked build** takes the merged PR number and the pages to review. The links
-open that candidate's private copy. It has the Preview cache and no account database
-or production credentials.
+Production uses `ARKPEDIA_APP_RELEASE_MODE=staged`. Follow the
+[release checklist](release-execution.md). Merge an app PR only after **Check**
+passes on the exact merge tree against current `main`. The `main` push Check must
+succeed for that exact commit. It can run validation or verify the ready PR's
+evidence for the identical tree under the [browser policy](ci-impact-planning.md).
+This covers `full`, `targeted` and `none`. Manual runs cannot replace this Check.
+
+Workers Builds verifies the push Check before staging. From one OpenNext
+build it uploads an inactive production version and a private, immutable review
+copy on `release-review-arkpedia`. The review Worker has the Preview cache and
+no production routes, account database or production credentials. Native
+review URLs are enabled there while production version URLs stay disabled.
+
+In Admin Releases, the maintainer uses **Queue checked build** with the merged
+PR number and the pages to review. The links open the candidate's private copy.
 
 Queue checked build requires a successful Workers Builds check before saving the
 queue entry. On HTTP 403 or 429 from the public feed, Admin reads the same check
@@ -18,9 +25,10 @@ regular GitHub credential. Fine-grained personal access tokens cannot read the
 Checks API, so configure the App to make the fallback available with that setup.
 If neither lookup confirms success, a new entry stays unqueued.
 
-Publish rechecks main's latest GitHub Check, the Cloudflare staging receipt, the
-exact version, and the production baseline. If the public read returns HTTP 403
-or 429 and the authenticated read is unavailable, Publish can reuse the
+When the maintainer chooses **Publish release**, Admin rechecks the latest
+`main` Check, the Cloudflare staging receipt, the exact version and the production
+baseline before activating the reviewed version without rebuilding. If the public
+read returns HTTP 403 or 429 and the authenticated read is unavailable, Publish can reuse the
 successful check already verified when that exact version was queued. Explicit
 pending or failed checks block publication. A new main commit or a change to the
 serving version invalidates an older candidate. Notes stay private until the
@@ -30,7 +38,9 @@ Nightly data preparation selects the compiler already serving production, so a
 queued app build can wait without delaying data updates. The content publish gate
 still checks the exact deployed compiler again before changing the live pointer.
 
-To enable staged mode after validating the bootstrap build:
+### Initial configuration
+
+To enable staged mode after validating the bootstrap build, follow these steps.
 
 1. Verify the production D1 recovery point and apply `0036_staged_app_releases.sql`.
 2. Put an account API token with Editor permission scoped to just the `arkpedia`
@@ -49,8 +59,9 @@ To enable staged mode after validating the bootstrap build:
 
 A docs-only merge (`config/docs-only-paths.json`) skips Check and has nothing to stage. Its
 Workers Build ends green with `"action": "unchanged"` when production already serves the same
-code fingerprint. Publish a staged app release before merging docs: a docs merge on top of it
-makes it out of date, and its Workers Build fails because no Check covers the unpublished code.
+code fingerprint. Publish a staged app release before a separate docs-only merge.
+A new tip makes the pending version stale, and Workers Builds fails because no Check
+covers the unpublished code.
 
 ### Authenticated Workers Builds check
 
@@ -78,6 +89,10 @@ data. Its controls do not write to the production dashboard.
 
 ## Preview-based queue during rollout
 
+This earlier mode applies only to the Preview queue. In staged mode use
+[Staged app builds](#staged-app-builds) above. The open PR and full artifact
+requirements below are specific to the earlier mode.
+
 The release candidate is an open, ready, checked PR in the canonical app repository.
 Keep its code on the PR branch until the editor approves it. Publish that exact commit
 to isolated Preview with the existing Preview workflow. In Admin → Releases, use
@@ -86,8 +101,8 @@ example, `/pull-planner` and `/schedule?view=calendar`). Each candidate has Live
 links. Preview can hold one checked source at a time. The queue shows when the source
 to review has been replaced.
 
-Publish appears once the current Preview has an unexpired full Check artifact for
-the exact merge tree against current main. Main can then reuse that Check, and its
+In this mode Publish requires an unexpired full Check artifact
+(`checked-tree-<tree>`) for the exact merge tree against current main. Main can then reuse that Check, and its
 normal production build and health checks still run.
 
 The editor can add, preview, and save an optional update note. Marking it as a major
@@ -111,6 +126,8 @@ you choose Publish update. To publish a note with a code release, attach it to
 that release in Queue.
 
 ## Review and activation
+
+This section covers the earlier Preview queue's demo, setup and PR merge path.
 
 The Preview-only `/release-queue-preview` demo runs the same UI with per-browser
 sample data and simulated publication. It can be tested without production admin

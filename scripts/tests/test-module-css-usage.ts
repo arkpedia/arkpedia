@@ -18,12 +18,12 @@ import ts from 'typescript';
  *   2. no selector is written twice in the same context (top level or one @media).
  * A migration that deletes markup therefore has to delete its CSS too.
  *
- * Scope: the games and the operator pages (the page family migrated with this test).
+ * Scope: games, game modes, operator pages and the schedule list.
  * Extend OWNED as other families' modules are cleaned; do not add a directory whose
  * modules have not been swept, or the suite fails for someone else's dead class.
  */
 const ROOT = process.cwd();
-const OWNED = ['styles/games', 'components/operators'];
+const OWNED = ['styles/games', 'styles/gamemodes', 'components/operators', 'components/schedule'];
 const SOURCE_DIRS = ['pages', 'components', 'lib'];
 
 function walk(dir: string, keep: (file: string) => boolean, out: string[] = []): string[] {
@@ -122,7 +122,7 @@ test('the owned directories hold CSS modules to check', () => {
   }
 });
 
-test('every class a games or operator CSS module defines is used by its importers', () => {
+test('every class an owned CSS module defines is used by its importers', () => {
   const used = usage();
   const dead: string[] = [];
   for (const file of modules) {
@@ -132,7 +132,7 @@ test('every class a games or operator CSS module defines is used by its importer
   assert.deepEqual(dead, [], 'Delete these rules (or the markup that should use them is missing):');
 });
 
-test('no games or operator CSS module writes the same selector twice in one context', () => {
+test('no owned CSS module writes the same selector twice in one context', () => {
   const twice: string[] = [];
   for (const file of modules) {
     const seen = new Map<string, number>();

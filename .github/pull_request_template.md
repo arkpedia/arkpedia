@@ -5,11 +5,12 @@ Describe the reader's problem and resulting behavior.
 ## Validation
 
 List checks actually run, their result, and any remaining limitation. Link visual
-evidence for UI changes. A check not run is not a pass.
+evidence for UI changes. When available, include the [Check browser scope](https://github.com/arkpedia/arkpedia/blob/main/docs/development/ci-impact-planning.md)
+(`full`, `targeted` or `none`) and any affected journeys checked separately.
 
 ## UX review
 
-For UI changes, follow [the UX review checklist](https://github.com/arkpedia/arkpedia/blob/dev/docs/development/ux-review.md).
+For UI changes, follow [the UX review checklist](https://github.com/arkpedia/arkpedia/blob/main/docs/development/ux-review.md).
 Mark individual items N/A with a reason when they do not apply. For a change with
 no rendered UI impact, replace this section with “N/A — no rendered UI change.”
 
@@ -21,6 +22,5 @@ no rendered UI impact, replace this section with “N/A — no rendered UI chang
 
 ## Release scope
 
-Name the target branch and any data/schema, asset or hosting dependency. Normal
-features target dev; Cloudflare-only changes target cloudflare. Production releases
-use a disposable release branch, never dev as the PR head.
+Target `main` from a short-lived branch. Name any data, schema, asset or hosting
+dependencies and the reader paths to verify in [Admin Releases](https://github.com/arkpedia/arkpedia/blob/main/docs/development/admin-release-queue.md#staged-app-builds).

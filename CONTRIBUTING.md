@@ -9,11 +9,19 @@ Use Node.js 22.12 or newer, then run `npm ci` and `npm run dev`. The development
 server loads the published game records; no production credentials are needed for
 reference pages or local planners. See [Setup](docs/development/setup.md).
 
-Run the checks relevant to your change. `npm run check:local` covers types,
-application tests, lint and style checks; see [Setup](docs/development/setup.md) for
-Python dependencies. For UI changes, follow the
-[design system](docs/development/design-system.md) and check desktop/mobile and
-dark/light themes, including the affected interactions.
+Run the focused tests for your change. `npm run check:local` covers types,
+application and Python tests, lint, styles and unused code. See
+[Setup](docs/development/setup.md) for prerequisites. For UI changes, follow the
+[design system](docs/development/design-system.md) and record the affected
+[desktop and mobile journeys](docs/development/ux-review.md) in both themes.
+
+## Pull requests
+
+Branch from `main` and target `main`. Mark the PR ready for **Check** to validate
+the merge tree. The [browser policy](docs/development/ci-impact-planning.md)
+explains the selected journeys and when the full suite runs. Include results and
+remaining gaps in the PR. App releases follow the
+[staged Admin process](docs/development/admin-release-queue.md#staged-app-builds).
 
 Use synthetic account fixtures. Do not include real account exports, passwords,
 login codes, access tokens, personal data or local environment files in commits,

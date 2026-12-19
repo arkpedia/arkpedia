@@ -1,26 +1,33 @@
 # Arkpedia accounts
 
-Current deployment boundary and recommendation: [2026-10-30 cost/security review](account-cost-security-review.md). Accounts are Preview-only on the native Cloudflare staging deployment, with isolated account storage. The pilot and staging-disabled configuration descriptions below are historical migration notes; they are not instructions to re-enable the retired pilot or bind Preview to production data. The current `accountsEnv()` implementation and `AGENTS.md` own the deployment gate.
+Google and Discord sign-in, profiles and cloud saves are available on
+[www.arkpedia.net](https://www.arkpedia.net). Local imports, plans, backups
+and music also work without an Arkpedia account.
 
-The account implementation uses Better Auth 1.7.12, Google/Discord and a
-native Cloudflare D1 binding. Preview binds only `arkpedia-preview-accounts`
-(`7d9cdfb2-2203-4708-bad5-f357d2c105b2`) under `previews.d1_databases` in
-`wrangler.preview.jsonc`, with `https://preview.arkpedia.net` as the auth origin.
-Its existing account tables and provider secret names were verified on 2026-10-31;
-restoring the missing binding requires no new database, migration or secret rotation.
-Production rejects account APIs even when bindings and credentials are present.
-Browser-only imports, plans, backups and music remain available everywhere.
+| Environment | Account access |
+| --- | --- |
+| Production | `https://www.arkpedia.net` uses only `arkpedia-prod-accounts`. |
+| [Shared Preview](native-preview.md) | `https://preview.arkpedia.net` uses only `arkpedia-preview-accounts`. The [base optimizer](account-base-optimizer.md) remains Preview-only. |
+| [Private staged review](admin-release-queue.md#staged-app-builds) | Review copies have no account database, provider credentials or live sign-in. |
 
-The retired pilot used `arkpedia-cf.mocchibird.com`. Preserve its retained database,
-identities and secrets; never attach that database to Preview or copy its users.
-R2 page/audio caches never store account records or credentials.
+Arkpedia uses Better Auth with Cloudflare D1. Keep identities, credentials,
+sessions and databases isolated. R2 page and audio caches must never store
+account records or credentials.
 
 ## Saving and privacy
 
-Saving has three independent categories: personal settings/plans, pull history,
-and imported game snapshots. History and game snapshots require their own opt-in;
-disabling either must not revoke the other. Confirm category removal. Deleting all
-cloud saves also removes the archive and pauses saving on every device.
+[Yostar imports](account-import-transport.md) stay in the browser by default.
+Settings and plans, pull history and imported game data each require an
+independent choice. **Save imported game data** covers the game snapshot.
+Pulls use a separate archive and **Save pull history** permission. Saving
+[auto-deploys to the cloud](#optional-auto-deploy-archive) requires an
+additional choice under **Import / export**.
+[Community sharing](community-sharing.md) has its own consent.
+
+Confirm category removal. Turning off game-data saving removes the cloud
+snapshot and cloud auto-deploys while preserving local imports and independent
+pull history. Deleting all cloud saves also removes the archive and pauses
+saving on every device.
 
 Yostar email, codes, tokens and device identity stay browser-local. A closed upload
 key list and recursive credential rejection protect the API. Provider login/session
@@ -71,10 +78,13 @@ or committed files. `.dev.vars.example` lists local names without real credentia
 Register each exact `/api/auth/callback/google` and `/api/auth/callback/discord`
 URL with its provider. A different hostname's cookies do not transfer sessions.
 
-Production accounts remain disabled. `wrangler.preview.jsonc` allows only the
-fixed isolated Preview database; the isolation checks reject any other database
-and any service binding. Keep the staging role and noindex policy. Publish only
-with the native Preview workflow, never `wrangler deploy` with this config.
+`accountsEnv()` in `lib/cloud-account/server.ts` accepts production only with
+the production role, `ARKPEDIA_ACCOUNTS_ENABLED=1` and the canonical www auth
+origin. `wrangler.jsonc` binds the production database. Shared Preview uses
+the staging role and the isolated `previews.d1_databases` binding in
+`wrangler.preview.jsonc`. Keep its noindex policy and publish it only through
+the [shared Preview workflow](native-preview.md). Production changes use
+[staged Admin Releases](admin-release-queue.md#staged-app-builds).
 
 For a reviewed account-enabled configuration with an empty D1 array, the helper
 prepares only its non-secret binding and origin:
@@ -87,12 +97,15 @@ All options are explicit; the file must be inside this checkout. Existing bindin
 and isolated staging are refused. Review the resulting diff before any deployment.
 The helper creates no remote resource and never migrates data or copies secrets.
 
-For a fresh approved database apply 001 → 002 → 003 once; for the pilot inspect its
-migration ledger. Decide explicitly whether production retains the pilot database
-or uses a validated copy/new database. Before a copy, preserve identities, provider
-links, profiles, consent, revisions, complete archive and encrypted-token secret
-compatibility; validate row counts, ownership, multiplicity and cascades on a copy.
-Never silently create replacement user identities during canonical-host migration.
+Before an approved migration, verify the recovery point and migration ledger
+for the intended database. Preserve identities, provider links, consent,
+revisions, archives and the encryption secret.
+
+The [cost and security review](account-cost-security-review.md) and
+[promotion review](account-main-promotion-review.md) describe the earlier
+Preview-only rollout. The pilot hostname `arkpedia-cf.mocchibird.com` is
+retired. Preserve existing identities, databases and secrets. Never bind
+retained pilot data to Preview or copy its users there.
 
 ## Verification
 
@@ -102,14 +115,12 @@ races, profile uniqueness, archive retention and deletion. Browser tests cover
 onboarding, independent saving, account switches, reauthentication, unavailable
 deployments and playback-safe restore. Mocked browser auth is not provider acceptance.
 
-Package and validate both Vercel and native Worker roles. Preserve the main route
-taxonomy, Vercel analytics until cutover, and independently pinned provider artwork.
-Real OAuth/login/link/restore/delete acceptance on the exact candidate hostname,
-old/new clients and rollback safety remain required before production promotion.
-See [the promotion review](account-main-promotion-review.md) and
-[the migration plan](system-simplification-plan.md) for the remaining gates.
+Use synthetic fixtures for automated checks. For an authorized sign-in test,
+use the isolated shared Preview and disposable accounts. Check the affected
+production journey after publication. A private staged review cannot exercise
+live account flows.
 
-## Preview hardening — 2026-11-01
+## Account protection
 
 `server.ts` requires a session created within five minutes for `/link-social` and
 `/revoke-other-sessions`, checked against server-side session storage. The existing
@@ -117,12 +128,11 @@ fresh-session requirements for unlinking/deletion remain. Account settings offer
 **Sign out other devices** and directs stale sessions to an already linked provider.
 A provider return does not automatically perform the requested sensitive action.
 
-Native Preview ingress rejects excessive account traffic before calling the app:
-6,000 requests/minute per Cloudflare location overall and 300/minute per individual
-Cloudflare-supplied IP. Cross-zone Worker requests share a Cloudflare IP and use only
-the aggregate cap. These Cloudflare limits are approximate and are not a global
-spending cap. Never trust a client-supplied forwarded IP to bypass the aggregate cap.
-Only Preview binds the dedicated `2026110101` and `2026110102` rate namespaces.
+Production and shared Preview apply separate ingress limits of 6,000 requests
+per minute per Cloudflare location and 300 per minute per Cloudflare-supplied
+IP. Cross-zone Worker requests share a Cloudflare IP and use only the aggregate
+cap. These approximate limits cannot guarantee a global spending cap. Never trust a client-supplied forwarded IP to bypass the aggregate cap.
+Keep rate-limit namespaces separate between deployments.
 
 Authenticated custom APIs additionally use atomic D1 limits across all locations
 and devices: 120 cloud reads, 60 cloud writes, 30 profile operations and 10 removals
@@ -173,9 +183,14 @@ cross-device restore/deletion on disposable accounts remain manual acceptance.
 
 ### Optional auto-deploy archive
 
-Explicit auto-deploy sync uses the nested `/api/cloud-account/auto-deploys`
-API. Its separate opt-in is available only with reviewed imported-game-data consent;
-normal account sign-in never starts game traffic. Migration `0006_auto_deploys.sql`
+Leave **Include auto-deploys and save to my account** unchecked to import
+without fetching replays. After a successful import, **Sync auto-deploys**
+still downloads them locally without an Arkpedia account.
+
+Checking that option starts downloads after a successful import and saves
+replays through `/api/cloud-account/auto-deploys`. Cloud saving requires
+reviewed, unpaused imported-game-data saving.
+Arkpedia sign-in never starts game traffic. Migration `0006_auto_deploys.sql`
 adds bounded, per-user replay rows and quota accounting. Consent withdrawal and
 account deletion reclaim these rows. Server-side compare-and-swap and monotonic
 stage-counter checks reject stale writes; credential fields are rejected before

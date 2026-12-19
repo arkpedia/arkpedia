@@ -7,8 +7,8 @@
 | `pages/` | Public URLs, page composition, static props, and API endpoints. Paths follow Next.js routing. |
 | `components/<feature>/` | Feature UI and its colocated CSS modules. Shared controls live in `ui/`; site navigation in `layout/`. |
 | `lib/<feature>/` | Data access, calculations, and reusable logic. React hooks live in `hooks/`. |
-| `styles/<feature>/` | Feature-wide global styles. Shared tokens and theme live in `core/`. |
-| `data/` | Game records, curated content, and checked-in data snapshots. `assets/` holds media indexes; closed poll aggregates stay bundled. |
+| `styles/<feature>/` | Feature styles and modules imported by their owning components. Shared tokens and theme live in `core/`. |
+| `data/` | Local game records and media indexes pulled from [arkpedia-data](https://github.com/arkpedia/arkpedia-data). |
 | `public/` | Site files and generated JSON delivery payloads. Image URLs redirect to public asset repositories. |
 | `scripts/` | Data builds/imports/sync, tests, audits, and developer tools, grouped by task. |
 | `docs/features/` | Maintained feature behavior and validation notes. |
@@ -23,7 +23,7 @@ An optional `nav` array places a page in an existing menu. Each entry declares `
 
 ## Find a feature
 
-| Feature | Pages | Components | Logic | Global styles |
+| Feature | Pages | Components | Logic | Styles |
 | --- | --- | --- | --- | --- |
 | Operators | `pages/operators/` | `components/operators/` | `lib/operators/` | `styles/operators/` |
 | Planner | `pages/operator-planner.tsx` | `components/planner/` | `lib/planner/` | `styles/planner/` |
@@ -31,8 +31,9 @@ An optional `nav` array places a page in an existing menu. Each entry declares `
 | Enemies | `pages/enemies/` | `components/enemies/` | `lib/enemies/` | `styles/enemies/` |
 | Music | `pages/music/` | `components/music/` | `lib/music/` | `styles/music/` |
 | Games | `pages/games/` | `components/minigames/`, `components/music-guesser/` | `lib/minigames/`, `lib/guesser/`, `lib/music-guesser/` | `styles/games/` |
-| Game modes | `pages/game-modes/` | `components/gamemodes/` | `lib/gamemodes/` | `styles/gamemodes/` |
-| Schedule | `pages/schedule.tsx`, `pages/events/` | `components/schedule/` | `lib/schedule/`, `lib/events/` | `styles/schedule/` |
+| [DPS calculator](development/dps-calculator.md#extending-coverage) | `pages/dps-calculator.tsx` | `components/dps/` | `lib/dps/` | `components/dps/Dps.module.css` |
+| Game modes | `pages/game-modes/` | `components/gamemodes/` | `lib/gamemodes/` | `styles/gamemodes/`, including the companion module |
+| [Schedule and events](development/regional-schedules.md#event-list-and-calendar) | `pages/schedule.tsx`, `pages/events/` | `components/schedule/`, `components/events/` | `lib/schedule/`, `lib/events/` | `styles/schedule/` and the event list module |
 | Skins | `pages/skins.tsx` | `components/skins/` | `lib/skins/` | `styles/skins/` |
 | Recruitment | `pages/recruitment.tsx`, `pages/recruitment/` | `components/recruitment/` | `lib/gacha/recruitment*.ts` | `styles/recruitment/` |
 | Base | `pages/base.tsx`, `pages/bases/` | Page-local UI | `lib/base/` | `styles/base/` |
@@ -65,7 +66,8 @@ Manual importers stage new captures under ignored `.cache/source-art/`; publish 
 ## Placement rules
 
 - Start with an existing feature folder; create a new one only for a new feature.
-- Keep component-only CSS beside its component. Import global styles through `pages/_app.tsx`, preserving cascade order.
+- Import [private layout modules](../styles/README.md) from the owning component. Keep shared global styles in the existing `pages/_app.tsx` cascade.
+- Keep dependencies one-way. [Reward triggers](../components/README.md) can open the dialog without importing its provider. [Replay clients](../lib/README.md) can pause without importing the sync queue.
 - Use `lib/` consistently; do not add a parallel `libs/` or a catch-all `utils/`.
 - Run tools from the repository root, preferably via npm commands. Keep shared tooling helpers in `scripts/lib/`.
 - Put current behavior in `docs/features/`. Put dated investigations and replaced designs in `docs/archive/`.

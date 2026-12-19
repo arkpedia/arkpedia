@@ -1,5 +1,5 @@
 import type { ReplayManifest, ReplayRecord } from './model';
-import { waitForReplay } from './queue';
+import { waitForReplay } from './pause';
 export class ReplayCloudError extends Error { constructor(message:string,readonly retryAfter=60){super(message);} }
 export function replayCloud(owner:string,namespace:string,signal:AbortSignal=new AbortController().signal) {
   // Independent of Yostar admission. Leave headroom under the account API's

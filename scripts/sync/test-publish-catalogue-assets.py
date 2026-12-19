@@ -196,13 +196,13 @@ class CatalogueImports(unittest.TestCase):
             manifest = json.loads((image_root/'asset-manifest.json').read_text())['files']
             provenance = json.loads((image_root/'sources/catalogue-imports.json').read_text())
             entries = json.loads((app/'data/quarantine.json').read_text())['entries']
-            built = Image.open(image_root/'event-poster/CN 5101-1.webp')
+            with Image.open(image_root/'event-poster/CN 5101-1.webp') as built:
+                # The poster's own 1560x500, which the folder's 1600px box keeps.
+                self.assertEqual((built.width, built.height, manifest['event-poster/CN 5101-1.webp']['width']), (1560, 500, 1560))
 
         self.assertEqual(sorted(manifest), ['event-poster/CN 5101-1.webp', 'event-poster/CN 5101-3.webp', 'headhunting-banner-images/CN 5101-2.webp'])
         self.assertEqual(provenance['event-poster/CN 5101-3.webp']['url'], wiki_url)
         self.assertEqual(fetched.count(challenge) + fetched.count(divider), 2)
-        # The poster's own 1560x500, which the folder's 1600px box keeps.
-        self.assertEqual((built.width, built.height, manifest['event-poster/CN 5101-1.webp']['width']), (1560, 500, 1560))
         self.assertEqual(provenance['event-poster/CN 5101-1.webp'], {'url': official, 'sha256': hashlib.sha256(poster).hexdigest()})
         self.assertEqual(provenance['headhunting-banner-images/CN 5101-2.webp']['url'], wiki_url)
         self.assertFalse(any('Yet Another Wave' in url for url in fetched), 'the wiki is asked only when the post\'s image cannot be had')
@@ -283,11 +283,11 @@ class CatalogueImports(unittest.TestCase):
             manifest = json.loads((image_root/'asset-manifest.json').read_text())['files']
             provenance = json.loads((image_root/'sources/catalogue-imports.json').read_text())
             global_art = json.loads((image_root/'sources/global-banner-art.json').read_text())
-            built = Image.open(image_root/'event-poster/CN 5101-1.webp')
+            with Image.open(image_root/'event-poster/CN 5101-1.webp') as built:
+                self.assertEqual((built.width, built.height, manifest['event-poster/CN 5101-1.webp']['width']), (1600, 873, 1600))
             kept = (image_root/'event-poster/Kept.webp').read_bytes()
             entries = json.loads((app/'data/quarantine.json').read_text())['entries']
 
-        self.assertEqual((built.width, built.height, manifest['event-poster/CN 5101-1.webp']['width']), (1600, 873, 1600))
         self.assertEqual(provenance['event-poster/CN 5101-1.webp'], {'url': board, 'sha256': hashlib.sha256(board_art).hexdigest()})
         # The image repository's wiki swap then finds the same sha1 and leaves the file be.
         self.assertEqual(global_art, {'event-poster/CN 5101-1.webp': {'title': 'In-game notice board', 'url': board, 'sha1': sha1}})
@@ -442,8 +442,12 @@ class StagedArt(unittest.TestCase):
             manifest = json.loads((image_root/'asset-manifest.json').read_text())['files']
             mapping = json.loads((image_root/'asset-source-map.json').read_text())['files']
             provenance = json.loads((image_root/'sources/catalogue-imports.json').read_text())
-            formats = {target: Image.open(image_root/target).format for target in built}
-            modes = {target: Image.open(image_root/target).mode for target in built}
+            formats = {}
+            modes = {}
+            for target in built:
+                with Image.open(image_root/target) as image:
+                    formats[target] = image.format
+                    modes[target] = image.mode
 
         self.assertEqual(sorted(built), sorted(e['path'] for e in plan['files']))
         sizes = {target: (row['width'], row['height']) for target, row in manifest.items()}

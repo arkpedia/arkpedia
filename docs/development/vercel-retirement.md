@@ -7,8 +7,8 @@ Domain registration/renewal and unrelated Vercel projects are separate decisions
 
 ## Release and content ownership
 
-Cloudflare's existing checked-main application workflow remains the only production
-release owner. Native Preview retains its separate isolated publication workflow.
+[Staged Admin Releases](admin-release-queue.md#staged-app-builds) own production
+publication. Native Preview retains its separate isolated publication workflow.
 `config/production.json` lists only content readers. The legacy upload workflow,
 the Vercel deployment-target code, `vercel.json`, `.vercelignore` and the
 `@vercel/analytics` package were removed on 2026-12-15.

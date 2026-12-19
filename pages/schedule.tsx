@@ -2,13 +2,15 @@ import dynamic from 'next/dynamic';
 import { externalGameScheduleEvents } from '@/lib/schedule/externalGameCollabs';
 import { useRegionalTime } from '@/lib/time/useRegionalTime';
 import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
-import { serverBannerPresentation, serverEventPresentation } from '@/lib/events/serverPresentation';
+import { schedulePresentation } from '@/lib/schedule/schedulePresentation';
+import { liveTileNamesAt, scheduleViewAt } from '@/lib/schedule/scheduleView';
 import PageMeta from '@/components/layout/PageMeta';
-import { regionalEvents, regionalBanners, withLightRegionalTable } from '@/lib/time/regional';
-import { eventReleaseTiming, isReleaseEstimate } from '@/lib/time/releaseTiming';
+import { regionalBanners, withLightRegionalTable } from '@/lib/time/regional';
+import { eventReleaseTiming } from '@/lib/time/releaseTiming';
 import { useTimingQualifier } from '@/components/ui/useTimingQualifier';
-import { useSiteLocale, useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
-import { SCHEDULE_TEXT } from '@/components/schedule/strings';
+import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
+import { codeNote, SCHEDULE_TEXT } from '@/components/schedule/strings';
+import ScheduleEventList from '@/components/schedule/ScheduleEventList';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { useReleaseTable } from '@/lib/content/context';
 import type { HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
@@ -17,9 +19,8 @@ import { GetStaticProps } from 'next';
 import { getPullSchedule } from '@/lib/pulls/schedule';
 import { useRouter } from 'next/router';
 import Image from '@/components/content/ContentImage';
-import { useListImage } from '@/components/content/ListThumbnail';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState, CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { generateMonths, computeWeekBars, WeekEventSource } from '@/lib/schedule/timelineUtils';
 import { getAllEvents, fillMissingModeLaunches } from '@/lib/schedule/schedule';
 import { modeReleaseRow } from '@/lib/schedule/modeReleases';
@@ -38,7 +39,7 @@ import { resolveGachaSimulatorBanners } from '@/lib/gacha/gachaBannerWindows';
 import { getAllHeadhuntingBanners } from '@/lib/gacha/headhuntingBannerData';
 import { portraitStatus } from '@/lib/operators/operatorPortrait';
 import { getEventCalendar } from '@/lib/home/frontPageContent';
-import { currentEventRows, currentPullBannerLinks, pastScheduleEvents, pruneScheduleProps, timelineOperatorsAt, type EventRow, type EventRowView, type ExportedTimelineOperator, type PullBannerWindows } from '@/lib/schedule/eventRows';
+import { currentPullBannerLinks, pruneScheduleProps, timelineOperatorsAt, type EventRow, type EventRowView, type ExportedTimelineOperator, type PullBannerWindows } from '@/lib/schedule/eventRows';
 import { toServerTime } from '@/lib/time/servers.mjs';
 import { getBannerLineup, isLineupPending, lineupPendingNote } from '@/lib/gacha/bannerLineup';
 import { bannerDisplayName } from '@/lib/gacha/bannerDisplayName';
@@ -50,10 +51,7 @@ import SkinShelf from '@/components/skins/SkinShelf';
 import SkinDetailDialog from '@/components/skins/SkinDetailDialog';
 import { withSkinArtwork } from '@/lib/skins/dynamicArtFallback';
 import PageHeader from '@/components/ui/PageHeader';
-import MetaParts from '@/components/ui/MetaParts';
 import ModalDialog from '@/components/ui/ModalDialog';
-import SegmentedControl from '@/components/ui/SegmentedControl';
-import StickyControls from '@/components/ui/StickyControls';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import StyledSelect from '@/components/ui/StyledSelect';
 import { monthNames, monthValueRenderer, steadyValue } from '@/components/schedule/CalendarMonthValue';
@@ -70,16 +68,6 @@ import { operatorHref } from '@/lib/operators/operatorHref';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 const CollabArtViewer = dynamic(() => import('@/components/skins/SkinZoomOverlay'), { ssr: false });
-
-/** The notes and date placeholders this page and lib/schedule write in English (other code matches
- *  on them, so they stay English as values), worded for the reader where they are shown. */
-const CODE_NOTES = new Map<string, keyof typeof SCHEDULE_TEXT.messages>([
-  ['Global date unannounced', 'note.unannounced'],
-  ['Global date unannounced; the previous estimate has passed.', 'note.estimatePassed'],
-  ['Global date unannounced; the previous estimate was withdrawn.', 'note.estimateWithdrawn'],
-  ['Estimated Global dates; awaiting Global confirmation.', 'note.estimated'],
-]);
-const codeNote = (text: SiteText<typeof SCHEDULE_TEXT.messages>, value: string | null | undefined) => (value && CODE_NOTES.has(value) ? text(CODE_NOTES.get(value)!) : value);
 
 const EXTERNAL_REGION_LABELS = new Map<string, keyof typeof SCHEDULE_TEXT.messages>([
   ['International release', 'panel.collabInternational'],
@@ -110,16 +98,6 @@ interface Props {
 /** The two views. In the URL as ?view=, so a link can point at either. */
 type ViewKey = 'calendar' | 'events';
 
-// Keep already revealed archive rows across client-side detail/Back navigation.
-// Rebuilding one lazy batch at a time can outlast scroll restoration on a busy
-// device. Only the client effect below writes this; server renders start at 24.
-let rememberedPastVisible = 24;
-
-function iconPathFor(name: string, rarity: 6 | 5): string {
-  const folder = rarity === 6 ? 'six-star-icons' : 'five-star-icons';
-  return `/${folder}/${name} - Base.webp`;
-}
-
 /** Parses a single "YYYY/MM/DD" date string, distinct from parseDateRange
  * which expects a "start–end" range. Used for fashionReviewDate, which is
  * always a single point in time (when a skin was first added to Fashion
@@ -134,17 +112,6 @@ function parseSingleDate(s: string): Date | null {
 /** Sunday to Saturday, the grid's columns, in `locale` ("Sun", "日"). 1 Nov 2026 is a Sunday. */
 const weekdayNames = (locale: string) => Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(Date.UTC(2026, 10, 1 + i)));
 
-function ScheduleRowLink({ name, bannerName, onOpen, children }: { name: string; modeId?: string; bannerName?: string; onOpen: () => void; children: ReactNode }) {
-  return bannerName
-    ? <button type="button" className="events-row-main btn-bare" onClick={onOpen}>{children}</button>
-    : <Link prefetch={false} href={`/events/${encodeURIComponent(name)}`} className="events-row-main">{children}</Link>;
-}
-
-function SchedulePoster({ children }: { children: ReactNode }) {
-  const { ready, ref } = useListImage(false);
-  return <div ref={ref} className="events-row-poster-wrap" data-waiting={!ready || undefined}>{children}</div>;
-}
-
 export default function SchedulePage({ events: globalEvents, operators: exportedOperators, skins, eventScenes, eventRows: calendarRows, pullBanners, pullBannerLinks: legacyPullBannerLinks, now: requestNow }: Props) {
   const officialNames = useOfficialRecordNames();
   /* The release's tables, which the page's props always carry (lib/content/tables.mjs). The
@@ -153,45 +120,14 @@ export default function SchedulePage({ events: globalEvents, operators: exported
   const { server, schedule, globalSchedule } = useRegionalTime();
   const official = useOfficialMaterial();
   const now = useReaderClock(requestNow, { tickMs: 1000, onFocus: true });
-  const ownRow = (row: { name: string; bannerName?: string | null; poster?: string | null }) => {
-    const banner = row.bannerName;
-    const window = banner ? schedule?.banners?.[banner] : schedule?.events?.[row.name];
-    const announced = !banner && window?.status === 'announced';
-    const visible = window && (announced || Date.parse(window.startAt) <= now) ? window : undefined;
-    const own = banner
-      ? serverBannerPresentation(visible, globalSchedule?.banners?.[banner], server, banner)
-      : serverEventPresentation(visible, server);
-    const localized = banner ? official.banner(banner) : official.event(row.name);
-    return { name: own.name ?? localized?.name, art: own.art ?? (server === 'en' && visible && row.poster ? undefined : localized?.art),
-      lang: own.name ? own.lang : official.lang };
-  };
-  /* Global's list first, its passed estimates withdrawn, then the server's dates over it
-     (lib/time/regional.ts): JP and KR list Global's items in Global's order. Withdrawing after
-     would read the estimate mark a JP/KR fallback carries as a passed Global estimate. */
-  const events = useMemo(() => regionalEvents(globalEvents.map(event => {
-    const range = event.bannerName && isReleaseEstimate(eventReleaseTiming(event.global, !!event.cn.dateRange)) ? parseGameWindow(event.global.dateRange, event.global) : null;
-    return range && +range.start <= now ? { ...event, global: { ...event.global, dateRange: null, note: 'Global date unannounced; the previous estimate has passed.' } } : event;
-  }), schedule, server), [globalEvents, schedule, server, now]);
-  /* Every Global row, in Global's order: the server's window where it has one, else Global's
-     date marked predicted. A banner row keeps Global's own mark, since currentEventRows reads a
-     predicted banner row whose start has passed as "unannounced", and a JP/KR fallback for a
-     banner live on Global is not that. */
-  const regionalRows = useMemo(() => {
-    const byName = new Map(events.map(event => [event.name, event]));
-    return calendarRows.map(row => {
-      const event = byName.get(row.name);
-      if (!event) return row;
-      const hasCnDate = !!(event.cn.dateRange || event.cn.releaseDate);
-      const releaseTiming = eventReleaseTiming({ ...event.global, releaseTiming: event.global.releaseTiming ?? row.releaseTiming }, hasCnDate, row.isPredicted);
-      const { startAt, endAt, timingSource, status } = event.global;
-      const timingKnown = !isReleaseEstimate(releaseTiming) && !!(event.global.releaseTiming || timingSource || status);
-      if (!timingKnown || !startAt || !endAt) return { ...row, releaseTiming, isPredicted: row.bannerName ? row.isPredicted : isReleaseEstimate(releaseTiming) };
-      return { ...row, poster: event.poster, dateRange: row.modeId ? event.global.releaseDate ?? row.dateRange : event.global.dateRange ?? row.dateRange,
-        releaseTiming, isPredicted: false, start: Date.parse(startAt), end: Date.parse(endAt),
-        pullBanner: 'pullBanner' in row && row.pullBanner ? { ...row.pullBanner, end: Date.parse(schedule?.banners?.[row.pullBanner.name]?.endAt ?? endAt) } : null };
-    });
-  }, [calendarRows, events, schedule]);
+  const ownRow = schedulePresentation({ server, schedule, globalSchedule, official, now });
   const externalEvents = useMemo(() => externalGameScheduleEvents(), []);
+  const { events, regionalRows, upcoming, past, timelineRows, eventByName } = useMemo(() => scheduleViewAt({
+    globalEvents, calendarRows, externalEvents, schedule, server, now,
+  }), [globalEvents, calendarRows, externalEvents, schedule, server, now]);
+  // Freeze the first render's geometry. A saved server or a later clock can
+  // make a row live after hydration without growing it into a poster tile.
+  const [liveTiles] = useState(() => liveTileNamesAt(regionalRows, requestNow));
   const colors = useReleaseTable<typeof import('@/data/event_colors.json')>('event_colors');
   const materials = useReleaseTable<typeof import('@/data/event_materials.json')>('event_materials');
   const globalBanners = useReleaseTable<HeadhuntingBanner[]>('headhunting_banners');
@@ -200,13 +136,6 @@ export default function SchedulePage({ events: globalEvents, operators: exported
   /* Everything that depends on the moment comes from `now`, the request's clock, so
      the server render and hydration agree and a release never freezes it. */
   const operators = useMemo(() => timelineOperatorsAt(exportedOperators, now), [exportedOperators, now]);
-  const eventRows = useMemo(() => currentEventRows(regionalRows, now), [regionalRows, now]);
-  // The rows drawn as poster tiles, chosen once by the first render: the events on at the page's own
-  // time, on the server that render reads. A loaded page's first render is the HTML's, on Global;
-  // the reader's saved server and clock come after it, and JP and KR start hours before Global, so
-  // following either would grow a row into a tile under the reader. Such a row gets its LIVE badge
-  // only. A page reached by a link inside the site renders on the reader's server from the start.
-  const [liveTiles] = useState(() => new Set(currentEventRows(regionalRows, requestNow).filter(row => row.isOngoing).map(row => row.name)));
   const pullBannerLinks = useMemo(() => currentPullBannerLinks(pullBanners, legacyPullBannerLinks, now), [pullBanners, legacyPullBannerLinks, now]);
   /* The game's day, not the host's: the server's rollover (lib/time/servers.mjs), read
      with UTC getters so a reader in any timezone hydrates the same month and marker. */
@@ -227,16 +156,6 @@ export default function SchedulePage({ events: globalEvents, operators: exported
   useEffect(() => {
     if (router.isReady) document.body.removeAttribute('data-opening-view');
   }, [router.isReady]);
-  const pastEvents = useMemo(() => pastScheduleEvents(events, now), [events, now]);
-  // Both presentations use the exact same Upcoming and Past entries. The catalogue
-  // supplies detail content, never a second independent set of calendar bars.
-  const timelineRows = useMemo(() => {
-    const currentNames = new Set(eventRows.map(row => row.name));
-    return [...pastEvents.map(row => ({ ...row, isPredicted: false, pullBanner: null, featuredOperators: [] })),
-      ...regionalRows.filter(row => currentNames.has(row.name))];
-  }, [eventRows, pastEvents, regionalRows]);
-  const [pastVisible, setPastVisible] = useState(() => rememberedPastVisible);
-  useEffect(() => { rememberedPastVisible = pastVisible; }, [pastVisible]);
   const viewHold = useSwitchHold('schedule');
   const [year, setYear] = useState(today.year);
   const [showBirthdays, setShowBirthdays] = useState(false);
@@ -295,11 +214,6 @@ export default function SchedulePage({ events: globalEvents, operators: exported
     server, now,
   ), [externalEvents, timelineRows, server, now, showOfficialEvents, showOtherGames]);
 
-  const eventByName = useMemo(() => new Map([...events, ...externalEvents].map(e => {
-    const row = timelineRows.find(row => row.name === e.name);
-    return [e.name, row ? { ...e, global: { ...e.global, dateRange: row.dateRange, releaseTiming: row.releaseTiming,
-      ...('start' in row && row.start < 8.64e15 ? { startAt: new Date(row.start).toISOString(), endAt: new Date(row.end).toISOString() } : {}) } } : e];
-  })), [events, externalEvents, timelineRows]);
   const skinByName = useMemo(() => new Map(skins.map((s) => [s.name, s])), [skins]);
   const [showNewestOnly, setShowNewestOnly] = useState(true);
 
@@ -456,96 +370,27 @@ export default function SchedulePage({ events: globalEvents, operators: exported
       {syncOpen && <CalendarSubscription server={server} birthdays={showBirthdays} collabs={view === 'calendar' ? showOtherGames : undefined} onClose={() => setSyncOpen(false)} />}
 
       <main>
-      {/* Both views stay mounted, and CSS shows one.
-            The calendar holds a year, a month, two filters and an open event panel, and
-            unmounting it would throw all of that away every time the reader looked at
-            the list and came back. React 18 here, so no <Activity> to do this properly:
-            hidden keeps it out of the accessibility tree and out of tab order, which is
-            the part that matters, and the layout cost of a hidden subtree is nil. */}
-        {/* One container for both views, holding the reader's place through a switch
-            (useSwitchHold): the calendar is shorter than the list, and Upcoming -> Past
-            from the tab row clamped the page 51px up at 1440. */}
+        {/* Preserve the calendar's month, filters and open drawer. Hidden views
+            leave the tab order, and the shared hold protects the scroll position
+            when a shorter list or calendar replaces the visible view. */}
         <div ref={viewHold.ref} style={viewHold.style}>
         <div id="schedule-events" hidden={view !== 'events'}>
-          <section className="op-section" aria-label={text('list.label')}>
-            <StickyControls className="schedule-events-controls">
-              <SegmentedControl<'upcoming' | 'past'>
-                label={text('list.period')}
-                options={[{ value: 'upcoming', label: text('list.upcoming') }, { value: 'past', label: text('list.past') }]}
-                value={showPast ? 'past' : 'upcoming'}
-                onChange={period => {
-                  viewHold.capture();
-                  setPastVisible(24);
-                  void router.replace({ pathname: '/schedule', query: period === 'past' ? { past: '1' } : {} }, undefined, { shallow: true, scroll: false });
-                }}
-              />
-              <button type="button" className="ghost" aria-label={text('list.syncLabel')} aria-haspopup="dialog" onClick={() => setSyncOpen(true)}>{text('list.sync')}<span className="schedule-sync-detail">{text('list.syncDetail')}</span></button>
-              <p className="hint">{showPast ? text('list.countPast', { count: pastEvents.length }) : text('list.countUpcoming', { count: eventRows.length })}</p>
-            </StickyControls>
-          {showPast ? <>
-            {pastEvents.length ? <>
-              <div className="events-list">
-                {pastEvents.slice(0, pastVisible).map(event => { const own = ownRow(event), poster = own?.art ?? event.poster; return <div className="events-row" key={event.name}>
-                  <Link prefetch={false} className="events-row-main" href={`/events/${encodeURIComponent(event.name)}`}>
-                    <SchedulePoster>{poster
-                      ? <Image src={poster} alt="" fill sizes="220px" style={{ objectFit: 'cover' }} />
-                      : <span className="art-placeholder" aria-hidden="true">{text('list.noArt')}</span>}</SchedulePoster>
-                    <div className="events-row-info"><span className="events-row-name" lang={own.name ? own.lang : undefined}>{own.name ?? event.name}</span><time className="events-row-date" dateTime={new Date(event.start).toISOString()}>{codeNote(text, event.dateRange)}</time></div>
-                  </Link>
-                </div>; })}
-              </div>
-              <LoadOnScroll shown={Math.min(pastVisible, pastEvents.length)} total={pastEvents.length} onMore={() => setPastVisible(count => count + 24)} />
-            </> : <p className="hint">{text('list.noPast')}</p>}
-          </> : eventRows.length === 0 ? (
-            <div className="waiting-box">
-              <h2>{text('list.noUpcoming')}</h2>
-            </div>
-          ) : (
-            /* One ruled row per event: art | name and dates (and the rate-up) | the plan
-               link, inside the row. An event that is on now is a poster tile instead, its
-               art the tile's width. Two columns where the frame is wide enough. */
-            <div className="events-list">
-              {eventRows.map((e) => { const own = ownRow(e), poster = own?.art ?? e.poster; return (
-                <div key={e.name} className={`events-row${liveTiles.has(e.name) ? ' is-live' : ''}`}>
-                  <ScheduleRowLink name={e.name} modeId={e.modeId} bannerName={e.bannerName} onOpen={() => { const event = eventByName.get(e.name); if (event) openEvent(event); }}>
-                    <SchedulePoster>
-                      {poster
-                        ? <Image src={poster} alt="" fill sizes={liveTiles.has(e.name) ? '(max-width: 1099px) 100vw, 620px' : '220px'} style={{ objectFit: e.modeId ? 'contain' : 'cover' }} />
-                        : <span className="art-placeholder" aria-hidden="true">{text('list.noArt')}</span>}
-                      {e.isOngoing && <span className="badge-live events-row-live-badge">{e.modeId ? text('list.launch') : text('list.live')}</span>}
-                    </SchedulePoster>
-                    <div className="events-row-info">
-                      <span className="events-row-name" lang={own.name ? own.lang : undefined}>{own.name ?? (e.bannerName ? bannerDisplayName(e.name) : e.name)}</span>
-                      <span className="events-row-date">
-                        <MetaParts parts={[e.modeId ? text('list.launchDate', { date: e.dateRange }) : e.dateRange, qualifier(e.releaseTiming ?? (e.isPredicted ? 'estimated' : 'confirmed')), e.modeId ? text('list.permanent') : null]} />
-                      </span>
-                      {e.featuredOperators.length > 0 && (
-                        <div className="events-row-ops">
-                          {e.featuredOperators.map((op) => (
-                            <Image
-                              key={op.name}
-                              src={iconPathFor(op.name, op.rarity)}
-                              alt={officialNames.operatorName(op.name)}
-                              width={32}
-                              height={32}
-                              title={officialNames.operatorName(op.name)}
-                              className={`tier-${op.rarity}`}
-                            />
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </ScheduleRowLink>
-                  {e.pullBannerName && (
-                    <Link prefetch={false} className="ghost btn-sm events-row-plan" href={{ pathname: "/pull-planner", query: { banner: e.pullBannerName } }}>
-                      {text('list.planPulls')}
-                    </Link>
-                  )}
-                </div>
-              ); })}
-            </div>
-          )}
-          </section>
+          <ScheduleEventList
+            upcoming={upcoming}
+            past={past}
+            liveTiles={liveTiles}
+            showPast={showPast}
+            presentation={ownRow}
+            onOpenBanner={name => {
+              const event = eventByName.get(name);
+              if (event) openEvent(event);
+            }}
+            onPeriodChange={period => {
+              viewHold.capture();
+              void router.replace({ pathname: '/schedule', query: period === 'past' ? { past: '1' } : {} }, undefined, { shallow: true, scroll: false });
+            }}
+            onSync={() => setSyncOpen(true)}
+          />
         </div>
 
         <div id="schedule-calendar" hidden={view !== 'calendar'}>

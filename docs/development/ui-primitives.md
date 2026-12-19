@@ -242,7 +242,11 @@ import PageHeader from '@/components/ui/PageHeader';
 
 ### Tabs
 
-Use Tabs when one of N panels shows in place: a page's sections (Stronghold), an event's Banner / Rewards / Skins, an enemy's Resistances / Stages, an operator's skills, a view switch (Schedule's Events / Calendar, Recruitment's Calculator / Cheat sheet, the planner's Simple / Experimental and its per-operator view). A value you pick (a sort order, a level, a filter, a module's stage) is not a tab: it is SegmentedControl.
+Use Tabs to swap panels in place. Examples include Stronghold sections, an
+event's Banner / Rewards / Skins, an enemy's Resistances / Stages, an operator's
+skills, Recruitment's Calculator / Cheat sheet and the planner's views. Use
+SegmentedControl for a sort order, level, filter or module stage. Schedule's
+Upcoming / Past selector filters the list.
 
 ```tsx
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
@@ -517,7 +521,16 @@ const choose = (next) => { hold.capture(); setView(next); };  // capture BEFORE 
 <div ref={hold.ref} style={hold.style}>{panels}</div>
 ```
 
-Used by `/events/[slug]` (sections and reward stores), `/schedule` (Events / Calendar: the calendar is shorter, and the switch clamped the reader 51px up at 1440) /recruitment's Calculator / Guarantee cheat sheet (the calculator is half the cheat sheet's height: 143px at 1440; the page's own copy only, since the pop-out window scrolls on its own), the planner's Simple / Experimental (98px at 1440, 88 at 390) and the planner's per-operator tabs (an operator's dossier is taller than All materials; a 249px clamp on a phone was seen in one run and did not reproduce, so the hold there is the pattern rather than a measured fix). `capture()` counts the margins that collapse through the container's top and bottom edges as part of what the switch takes away: the page counts them and the container's box does not. The planner's Experimental panel opened with a 16px margin that Simple did not have (its first `.plan-panel`'s, removed since, so that Experimental starts 24px under the header as Simple does: rule 15), and the hold for Experimental -> Simple came out 16px short on a phone (`tabs.spec.ts`); no panel on the site opens with such a margin now, and the count stays for the next one that does. A nested scrolling pane can opt in with `useSwitchHold(pageKey, ".enemy-detail-pane")`: the hold then protects that ancestor’s scroll position and releases as it scrolls up; when the ancestor flows in the document on phones, the window hold applies. Without that selector it continues to measure the document. The `/gacha` preview’s module panel uses its own tallest-height hold per operator.
+On `/schedule`, capture the hold before switching Upcoming / Past. The site
+menu links to Events and Calendar separately. Event detail sections and stores,
+Recruitment's Calculator / Guarantee cheat sheet and the planner's views and
+operator tabs use the same hook. Recruitment's pop-out window scrolls on its own.
+
+`capture()` includes margins that collapse through the container's top and bottom
+edges. A nested pane can use `useSwitchHold(pageKey, ".enemy-detail-pane")` to
+protect its own scroll position and release the hold as the reader scrolls up.
+When the pane flows in the document on phones, the window hold applies. The
+`/gacha` preview uses a separate tallest-height hold per operator.
 
 ### FilterSheet
 
@@ -653,7 +666,8 @@ Every address and driven state the UI census visits (`tests/browser/census-route
 | `image-loading`: at the load, every image lazy but the page's hero, which is eager at `fetchpriority="high"` and on the first screen (rule 25; `EAGER_ALLOWED`, and `LAZY_FOLD`, 1.25 screens); a hero drawn lazy fails, and one the page does not show fails as stale unless `optional` | every page-bounds address, on the page-bounds load | dark, 1440 and 390 |
 
 - Page bounds and a state's first-gap are measured with `prefers-reduced-motion: reduce` from the first paint, the rest with motion on. So such a page loads with reduced motion, gets those checks first (page bounds straight after the load event and the fonts, so the `motion` check still sees an entrance animation that runs), then has motion turned back on, lets the animations that starts end, and gets the rest.
-- The census's pages spread over every worker (`playwright.config.ts` runs one browser per two CPUs, at least two and at most three, and at most one per 2 GB of memory; `PW_WORKERS=1` runs serially). The one check that needs every page at both widths, the stale `stack-align` entry, reads what each page bounds run wrote, in `layout-census-after.spec.ts`: a project of its own (`after-census`) that runs once the desktop and mobile projects are done, so it runs with the whole suite (`npx playwright test layout-census.spec` runs the census alone, without it; naming the project or its file runs everything it depends on first).
+- [Check](ci-impact-planning.md) keeps each affected route's registered states, themes and projects. Only full coverage runs the global after-census guard against combined results from all runners.
+- Local concurrency follows `playwright.config.ts`. Set `PW_WORKERS=1` to run serially. A full local run also runs `layout-census-after.spec.ts` in the `after-census` project to find stale `stack-align` entries after desktop and mobile complete. Running `npx playwright test layout-census.spec` alone omits that guard.
 - Every failure names its check, page, width and theme: `[rows] /pulls at 390px, dark: ...`. Each check reports with `expect.soft`, and an error inside one (a timeout) is that check's failure, so one failing check never hides another on the same load.
 - **A new per-page check goes on the census's load**: its evaluator and its table in `layout-checks.ts`, its assertions in `layout-census.spec.ts`. A spec of its own that loops over the census pages again adds ~90 page loads, and `scripts/tests/test-layout-census.ts` (in `npm test`) fails it: no spec but the census loops over `censusRoutes()`, `CENSUS_STATES`, `boundsRoutes()`, `HEADING_ROUTES` or `PICTURE_ROUTES`, and the per-page tables live in `layout-checks.ts`. A test that drives one state or flips a token or the webfonts (the goal row, the month menus, the panel header without webfonts) stays a dedicated test in its spec.
 <!-- end r11 layout census -->
@@ -699,7 +713,8 @@ icon triggers keep their square control size. Its surface can inherit
 Use `ApplicationImage` / `ApplicationArt` for code-owned profile icons and other
 application artwork that must keep its immutable deploy pin while content releases
 change. Use `ContentImage` / `ContentArt` for page data artwork. Profile icons are
-catalogue IDs, never URLs or uploads; the account icon preference is browser-only.
+catalogue IDs. Guest choices stay in the browser. Signed-in choices follow the
+[Arkpedia profile](cloud-accounts.md#profile-pictures) across devices.
 
 Use `.rarity-frame` with `data-rarity="1"` through `"6"` for fully bordered
 headhunting portraits, in both simulator and imported history. `.tier-N` is the

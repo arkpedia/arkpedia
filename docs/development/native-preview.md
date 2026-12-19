@@ -1,18 +1,19 @@
 # Shared Preview
 
-Current retirement decision: [Vercel retirement and Cloudflare recovery](vercel-retirement.md)
-supersedes the historical Vercel-retention instructions below.
+Use this environment only for a requested demo or isolated sign-in test.
+Production reviews use the private copy in
+[staged Admin Releases](admin-release-queue.md#staged-app-builds).
 
 Shared Preview is available at `https://preview.arkpedia.net`. The front Worker
 routes that hostname to `arkpedia-shared-preview` through a Cloudflare service
 binding. The Preview Worker has no other public address. Google/Discord sign-in,
 Arkpedia profiles and cloud saves use isolated Preview storage. The base optimizer
-remains Preview-only. Private reviews for staged app releases open from Admin Releases.
+remains Preview-only.
 
-Use `npm run release:preview -- HEAD` after committing and pushing the review source.
+For a requested Preview, run `npm run release:preview -- HEAD` after the pushed
+review source passes Check.
 It resolves the immutable SHA before dispatch. Publication succeeds only after the
-public Preview serves that exact clean build. Follow the handoffs in
-[release execution](release-execution.md).
+public Preview serves that exact clean build.
 
 `wrangler.preview.jsonc` configures the build and describes the isolated Preview
 bindings. The publisher generates a deployment config for `arkpedia-shared-preview`

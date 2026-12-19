@@ -1,9 +1,8 @@
-import { createContext, useContext, useEffect, useRef, useState, useCallback, useMemo, type ReactNode, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, useCallback, useMemo, type ReactNode } from 'react';
 import Image from '@/components/content/ContentImage';
 import { OperatorPreview, type OperatorPreviewItem } from '@/components/operators/OperatorPreview';
 import XButton from '@/components/ui/XButton';
-import type { TicketDetails } from '@/lib/events/announcements';
-import type { TicketAcquisition } from '@/lib/events/ticketAcquisition';
+import { RewardDetailsContext, type RewardDetail, type ResolvedTicket, type TicketDisplay } from './RewardTriggers';
 import { RewardTile } from './RewardTile';
 import { packDay } from '@/lib/events/packDay';
 import { announcedPackName, packNotice } from '@/lib/events/announcedPacks';
@@ -18,26 +17,7 @@ import { useRecordEditorialText } from '@/lib/i18n/useRecordEditorialText';
 import { packEditorialId } from '@/lib/i18n/recordEditorialText';
 import { EVENT_TEXT } from './strings';
 
-export interface ResolvedTicket extends Omit<TicketDetails, 'operators'> {
-  /** howToUseVideoId: Kukkikaze's How to Use video, set by the selector guide only (lib/selectors/howToUse.ts). */
-  operators: { name: string; iconPath: string; href: string; howToUseVideoId?: string | null }[];
-  pools?: { name: string; operators: ResolvedTicket['operators'] }[];
-  iconPath?: string | null;
-  acquisition?: TicketAcquisition;
-  packName?: string;
-}
-type Detail = { name: string; ticket: ResolvedTicket } | { name: string; pack: CosmeticPack; source: string };
-type TicketDisplay = ReadonlyMap<string, {
-  name: string;
-  titleLang?: string;
-  /** The operator list may keep its preview key after the final permit is named. */
-  recordName?: string;
-  pack?: string;
-  paid?: string;
-  free?: string;
-  windows?: string[];
-}>;
-const Details = createContext<{ tickets: Record<string, ResolvedTicket>; ticketDisplay?: TicketDisplay; open: (detail: Detail, trigger: HTMLElement) => void } | null>(null);
+export { PackButton, RewardClick, type ResolvedTicket } from './RewardTriggers';
 
 /** One native modal handles packs and their tickets. Browser focus containment, Escape,
  * scroll locking and restoring the original card keep both desktop and phone usable. */
@@ -47,7 +27,7 @@ export function RewardDetailsProvider({ tickets, ticketDisplay, children, recomm
   const copy = useRecordEditorialText('record-selectors');
   const packCopy = useRecordEditorialText('record-pack-notes');
   const locale = useSiteLocale();
-  const [stack, setStack] = useState<Detail[]>([]);
+  const [stack, setStack] = useState<RewardDetail[]>([]);
   const [showSettings, setShowSettings] = useState(false);
   const [settingsHeight, setSettingsHeight] = useState<number | undefined>();
   const operatorScroll = useRef(0);
@@ -95,7 +75,7 @@ export function RewardDetailsProvider({ tickets, ticketDisplay, children, recomm
     }
     setShowSettings(value => !value);
   };
-  const open = (detail: Detail, button: HTMLElement) => {
+  const open = (detail: RewardDetail, button: HTMLElement) => {
     if (!stack.length) trigger.current = button;
     setStack(current => [...current, detail]);
   };
@@ -143,7 +123,7 @@ export function RewardDetailsProvider({ tickets, ticketDisplay, children, recomm
       </div>
     </>;
   }
-  return <Details.Provider value={{ tickets, ticketDisplay, open }}>
+  return <RewardDetailsContext.Provider value={{ tickets, ticketDisplay, open }}>
     {children}
     <dialog ref={dialog} className="event-details-dialog" style={showSettings ? { height: settingsHeight } : undefined} aria-labelledby="event-details-title" onCancel={e => { e.preventDefault(); if (showSettings) { setShowSettings(false); settingsTrigger.current?.focus(); } else close(); }} onKeyDown={e => {
       if (e.key !== 'Tab') return;
@@ -199,22 +179,5 @@ export function RewardDetailsProvider({ tickets, ticketDisplay, children, recomm
       </>}
     </dialog>
     {operatorPreview && <OperatorPreview item={operatorPreview} onClose={closeOperatorPreview} nativeModal />}
-  </Details.Provider>;
-}
-
-/** `describedBy`: the id of the card's own text, read after its name (the label replaces it). */
-export function RewardClick({ name, label, className, describedBy, children }: { name: string; label?: string | null; className: string; describedBy?: string; children: ReactNode }) {
-  const details = useContext(Details);
-  const officialNames = useOfficialRecordNames();
-  const text = useSiteText(EVENT_TEXT);
-  // An operator or item given as a reward reads its official name; the key stays the English name.
-  const shown = details?.ticketDisplay?.get(name)?.name ?? label ?? officialNames.rewardName(name);
-  const ticket = details?.tickets[name];
-  if (!ticket) return <span className={className} title={shown}>{children}</span>;
-  return <button type="button" className={`${className} btn-bare event-ticket-trigger`} title={shown} aria-label={text('details.selectable', { name: shown })} aria-describedby={describedBy} aria-haspopup="dialog" onClick={e => details!.open({ name, ticket }, e.currentTarget)}>{children}<span className="event-ticket-open" aria-hidden="true">↗</span></button>;
-}
-
-export function PackButton({ pack, source, children, framed = true }: { pack: CosmeticPack; source: string; children: ReactNode; framed?: boolean }) {
-  const details = useContext(Details);
-  return <button type="button" className={`btn-bare${framed ? ' panel' : ''} event-pack-card`} aria-haspopup="dialog" onClick={(e: MouseEvent<HTMLButtonElement>) => details?.open({ name: pack.name, pack, source }, e.currentTarget)}>{children}</button>;
+  </RewardDetailsContext.Provider>;
 }

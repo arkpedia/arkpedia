@@ -1,8 +1,14 @@
-# Checked-main releases to production
+# GitHub Actions production release workflow
 
-For routine releases, follow [release execution](release-execution.md). Check now
-compiles the real production Worker with live data before merge, including its bundle
-budget. The existing checked-main workflow remains the sole production owner.
+Production uses [staged Admin Releases](admin-release-queue.md#staged-app-builds).
+Follow [release execution](release-execution.md) for the current procedure.
+The alternate `production-release.yml` job requires both
+`ARKPEDIA_DEPLOYMENT_OWNER=github-actions` and
+`ARKPEDIA_PRODUCTION_RELEASES_ENABLED=true`. Never use this workflow to bypass
+Check, Workers Builds or Admin publication.
+
+The remaining sections record the earlier workflow and rollout. For current
+recovery guidance see [Cloudflare recovery](vercel-retirement.md).
 
 Renamed 2026-10-29: the workflow is `production-release.yml` ("Release production"; it was
 `cloudflare-pilot-release.yml`, "Release Cloudflare pilot"), its switch is the repository variable
@@ -15,7 +21,7 @@ the old word (R2 keys under `pilot-v1/`, the `/__content/pilot/` path, `scripts/
 Current retirement decision: [Vercel retirement and Cloudflare recovery](vercel-retirement.md)
 supersedes the historical Vercel-retention instructions below.
 
-Status, 2026-10-26: this workflow is enabled and owns checked-main pilot releases.
+On 2026-10-26 this workflow handled releases of the pilot from `main`.
 The activation instructions below are the original controlled-release procedure,
 not a request to create another credential or build owner. Canonical release
 `20798fa1f5cc` succeeded in run `40377947617`, serving Worker version

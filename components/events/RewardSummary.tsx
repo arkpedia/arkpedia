@@ -1,7 +1,7 @@
 import type { EventWelfareOperator } from '@/lib/pulls/freeRewards';
 import type { Skin } from '@/lib/skins/skinTypes';
 import { useEffect, useState } from 'react';
-import { RewardClick } from './RewardDetails';
+import { RewardClick } from './RewardTriggers';
 import Image from '@/components/content/ContentImage';
 import { eventTitle } from '@/lib/events/eventName.mjs';
 import type { RewardSummary as Summary, SummaryItem } from '@/lib/events/rewardSummary';

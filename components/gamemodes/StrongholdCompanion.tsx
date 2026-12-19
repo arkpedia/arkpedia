@@ -37,6 +37,7 @@ import CompanionScrollRow from '@/components/gamemodes/CompanionScrollRow';
 import { useStrongholdNames } from '@/components/gamemodes/useStrongholdNames';
 import { useWakeLock } from '@/lib/hooks/useWakeLock';
 import { useQueryState } from '@/lib/hooks/useQueryState';
+import styles from '@/styles/gamemodes/companion.module.css';
 
 /** The item an Isomorph pair is, by its name in the season's data (a record name, not text). */
 const ISOMORPH = 'Damazti Isomorph';
@@ -2749,7 +2750,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
        52, topbar top 78. Dividing here rather than compensating with another
        inverse-zoom wrapper -- the wrapper trick is right for a box whose CONTENTS
        must not scale, and this is one number that must not. */
-    <div className="gm-co" style={{ zoom: String(zoom), '--gm-zoom': String(zoom) } as React.CSSProperties} ref={rootRef}>
+    <div className={`gm-co ${styles.screen}`} style={{ zoom: String(zoom), '--gm-zoom': String(zoom) } as React.CSSProperties} ref={rootRef}>
       {/* Heard, not seen: the sentence the last press on a face wrote. The got-ring
           and the strip count answer the press for eyes only, and this is the one
           action the screen exists for. Mounted from the start so assistive tech

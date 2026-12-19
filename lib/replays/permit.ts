@@ -1,4 +1,4 @@
-import { waitForReplay } from './queue';
+import { waitForReplay } from './pause';
 
 /** Only an anonymous browser identifier reaches the coordinator. Game credentials
  * and replay contents stay out of admission requests. */

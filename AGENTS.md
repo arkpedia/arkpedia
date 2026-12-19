@@ -2,36 +2,37 @@
 
 ## Releases
 
-Production runs **staged Admin Releases** (`ARKPEDIA_APP_RELEASE_MODE=staged`). The
-authoritative steps are the **Staged app builds** section of
-`docs/development/admin-release-queue.md`; where another doc disagrees, that section wins.
+[Staged app builds](docs/development/admin-release-queue.md#staged-app-builds)
+is the authoritative production procedure. Follow the
+[release checklist](docs/development/release-execution.md).
 
-- New work branches from `main` as a short-lived feature PR into `main`. Develop locally.
-- Before merging, the full **Check** must pass on the PR's exact merge tree against current
-  `main`. Merge only on an explicit pass. Never use a permanent branch as a disposable PR head.
-- A merge is never live. Workers Builds stages an inactive production version plus a
-  private review copy; the owner queues it with **Queue checked build** in Admin Releases
-  and presses **Publish release**. Say "staged", not "live", after a merge.
-- Do not run `npm run release:preview` or wait for `https://preview.arkpedia.net` as a
-  release step. Shared Preview is only for a demo or isolated sign-in test the maintainer
-  asks for (`docs/development/native-preview.md`).
-- Before declaring a release live, check `https://www.arkpedia.net/build-info.json` and
-  `npm run release:status` (only the first hash in "Served commit / branch tip" is what www
-  serves), and replay the affected deployed browser journey. A merged PR or a passing HTTP
-  check alone does not prove the new behavior shipped.
-- Follow identified runs with `gh run watch RUN_ID --exit-status` instead of manual
-  sleep/status loops. Inspect a concrete failure before retrying; keep passing evidence for
-  unchanged source.
-- Content releases compile with the app commit already serving production: if a data
-  change needs new app code, publish that app release first.
+- Work locally on a short-lived branch from `main` and open a PR into `main`.
+  Never use a permanent branch as a disposable PR head.
+- For app changes, require a successful ready PR **Check** on the exact merge tree
+  against current `main`. Recheck if the head or base changes. Respect the
+  [browser coverage policy](docs/development/ci-impact-planning.md) for `full`,
+  `targeted` and `none`. Draft feedback and manual runs cannot authorize a release.
+  Changes only to `docs/**` or Markdown skip Check and have nothing to stage.
+- After merge, verify the exact `main` push Check and Workers Builds success before
+  reporting the build staged. The maintainer uses **Queue checked build** and
+  **Publish release** in Admin Releases to activate the exact inactive version.
+  Never bypass the gate. Shared [Preview](docs/development/native-preview.md)
+  is only for a requested demo or isolated sign-in test.
+- Follow identified runs with `gh run watch RUN_ID --exit-status`. Inspect failures
+  before retrying and retain valid evidence for unchanged inputs.
+- Before reporting a release live, verify `https://www.arkpedia.net/build-info.json`,
+  the served commit in `npm run release:status` and the affected production journey.
+- Content compiles with the app commit serving production. Publish any required
+  app code before a dependent content release.
 
 ## UI work
 
 For any UI change, read `docs/development/design-system.md` and the relevant sections of
 `docs/development/ui-primitives.md`; consult them for every new or updated page and
 feature. Reuse shared primitives; put reusable paint in `styles/core/` and keep feature
-styles focused on layout. Style standalone source/action links with the shared link/button
-primitives and an external-link indicator.
+styles focused on layout. Import private CSS modules from the component that uses them.
+Style standalone source/action links with the shared link/button primitives and an
+external-link indicator.
 
 Content updates count as UI work. When official posts provide useful images, use them in
 an image-led layout with concise accessible summaries and full-size viewing; do not

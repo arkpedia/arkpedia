@@ -35,7 +35,7 @@ python3 -m pip install -r scripts/requirements.txt
 npm run check:local
 ```
 
-`check:local` runs typechecking, every application/Python test, application and pipeline-script lint, both style audits and unused-code analysis. It performs no Next build or browser run. Use the CI workflow for both build modes and complete browser/content-runtime checks.
+`check:local` runs typechecking, every application/Python test, application and pipeline-script lint, both style audits and unused-code analysis. It performs no Next build or browser run. The ready PR [Check](ci-impact-planning.md) builds the Worker and browser site, validates content and runs the selected browser coverage.
 
 Application lint must pass with zero warnings in local checks, draft PRs and readiness checks. `npm run audit:styles` is a CI gate: a ratchet over style drift (rarity literals, the pre-token teal, pill radii, h1 overrides, unloaded font weights, native selects and hand-built listboxes) against `scripts/audits/style-audit-baseline.json`. It fails on anything new and on a fixed entry left in the baseline; it is not a substitute for the rendered-class check. UI work follows [UI primitives and tokens](ui-primitives.md), which also documents the page-bounds ratchet in the browser tests.
 
@@ -45,7 +45,7 @@ Branch from `main` and open a focused pull request. Include the problem, resulti
 behavior and validation. For UI work, check desktop/mobile and dark/light themes.
 See [Contributing](../../CONTRIBUTING.md).
 
-Production and Preview are separate Cloudflare deployments. Game records and media
+Maintainers publish through [staged Admin Releases](admin-release-queue.md#staged-app-builds).
+Game records and media
 are maintained in their own repositories; changes to those records should land
-there before application code depends on them. Deployment remains a maintainer
-action.
+there before application code depends on them.

@@ -88,8 +88,9 @@ The site Worker's own requests from here carry `x-arkpedia-edge: miss` or `refre
 
 ## Deployment ownership and routing
 
-The application is owned by the checked-main release workflow. The edge Worker and the
-more-specific static route are explicit infrastructure operations, not application releases.
+[Staged Admin Releases](../../docs/development/admin-release-queue.md#staged-app-builds)
+own application publication. The edge Worker and the more-specific static route have
+separate infrastructure procedures.
 Do not add a second build owner or change the production source branch.
 
 The production static route is `www.arkpedia.net/_next/static/*` → `arkpedia`.
