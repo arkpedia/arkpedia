@@ -11,6 +11,8 @@ import type { GetStaticProps } from 'next';
 import './css-modules';
 import { renderOnHost } from './host-clock';
 import { unpackPageProps } from '../../lib/content/pageRows';
+import { fillAccountMap } from '../../lib/content/dataDialogTables';
+import type { GameAccountMap } from '../../lib/planner/gameAccount';
 import { pageFilePath } from '../../lib/content/pagePaths.mjs';
 import { CONTENT_SCHEMA, type ContentManifest, type ContentPointer } from '../../lib/content/types';
 import App from '../../pages/_app';
@@ -669,6 +671,42 @@ for (const template of UNPUBLISHED) {
 }
 
 const schedules = (props: Record<string, unknown>) => (props.__contentTables as Record<string, RegionalSchedules>)['regional-schedules'];
+
+test('support and public profile pages keep their own card data while exports and account imports stay complete', async () => {
+  const accountMap = (props: Record<string, unknown>) =>
+    (props.__contentTables as Record<string, GameAccountMap>)['game-account-map'];
+  for (const route of ['/community/support-units', '/friends/profile', '/account']) {
+    const page = await pageModule(route);
+    const exported = await withEnv({ ARKPEDIA_CONTENT_DISABLED: '1', ARKPEDIA_EXPORT_CONTENT: '1' }, () => propsOf(page.getStaticProps));
+    const complete = accountMap(exported);
+    assert.ok(complete.medals && complete.pools && !exported.__rowFields);
+    const legacy = structuredClone(exported);
+    delete accountMap(legacy).moduleTypes;
+    delete accountMap(legacy).skillIcons;
+    await withRelease([], async () => {
+      const props = unpackPageProps(await propsOf(page.getStaticProps, {}, 'stale'));
+      const map = accountMap(props);
+      assert.deepEqual(map.chars, complete.chars);
+      assert.deepEqual(map.moduleTypes, complete.moduleTypes);
+      assert.deepEqual(map.skillIcons, complete.skillIcons);
+      assert.deepEqual(map.nameCardVariants, complete.nameCardVariants);
+      assert.deepEqual(map.medals, route === '/community/support-units' ? undefined : complete.medals);
+      assert.deepEqual(map.pools, route === '/account' ? complete.pools : undefined);
+      if (route === '/account') {
+        assert.deepEqual(map, complete);
+        assert.equal(await fillAccountMap(props, 'supports'), props, 'a complete local import set is never projected');
+      } else if (route === '/friends/profile') {
+        assert.deepEqual(props.operators, exported.operators);
+        assert.deepEqual(props.skins, exported.skins);
+        assert.deepEqual(map.nameCardStyles, complete.nameCardStyles);
+      } else {
+        const rows = exported.operators as Record<string, unknown>[];
+        assert.ok(rows.some(row => Array.isArray(row.modules)));
+        assert.deepEqual(props.operators, rows.map(({ name, rarity, icon, skills }) => ({ name, rarity, icon, skills })));
+      }
+    }, {}, { [route]: JSON.stringify({ props: legacy }) });
+  }
+});
 
 test('/free-op publishes full history and sends only the retained rewards’ windows to the browser', async () => {
   const page = await pageModule('/free-op');
