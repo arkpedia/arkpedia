@@ -149,6 +149,21 @@
   --cat-red: #E85D5D;
   --cat-grey: #B4BEC6;
 
+  /* Chart series: eight categorical colours in a FIXED order for marks in a chart (Trends'
+     Colour by). Checked for colour-blind readers as an ordered set on --panel in this theme
+     and on white in the light one (adjacent pairs clear deltaE 8 under each colour-vision
+     deficiency). Assign them in order and let a colour follow its group; a ninth group
+     shares --series-other rather than a new hue. Marks only, never text. */
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
+  --series-other: var(--text-faint);
+
   /* Text, lifted off white -- the brightness was the other half of the
      harshness. On --panel: --text 8.6:1, --text-dim 5.4:1, --text-faint 4.5:1.
      --text-faint sits deliberately AT the AA floor rather than under it: it
@@ -386,6 +401,17 @@
   --cat-green: #22693C;
   --cat-red: #B0302A;
   --cat-grey: #5A6770;
+
+  /* The chart series stepped for white. Four sit under 3:1 there, so a chart that uses
+     them names each colour in a legend and offers a table. */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
 
   --text: #26333c;
   /* Both read as text on every surface: --text-faint is 4.73:1 on --well, the darkest

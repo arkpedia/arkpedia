@@ -114,7 +114,7 @@ export function Legend({ groups, hidden, toggle, label, showAll }: {
   return <div className={css.legend} role="group" aria-label={t('legend.label', { color: label })} data-trends-selection>
     {groups.map(group => <label key={group.key} className={`check ${css.legendItem}`} data-trends-legend={group.key}>
       <input type="checkbox" checked={!hidden.has(group.key)} onChange={() => toggle(group.key)} />
-      <span className={css.swatch} style={{ '--point-color': group.color } as CSSProperties} aria-hidden="true" />
+      <span className={css.dot} style={{ '--point-color': group.color } as CSSProperties} aria-hidden="true" />
       {group.label}<small>{group.count}</small>
     </label>)}
     {hidden.size > 0 && <button type="button" className="ghost btn-sm" onClick={showAll}>{t('legend.showAll')}</button>}

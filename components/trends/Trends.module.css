@@ -178,12 +178,13 @@
   font: 11px var(--font-mono);
 }
 
-.swatch {
+/* The legend's dot, in its group's colour: the chart's own .dot, sized for a line of text. */
+.legendItem .dot {
+  grid-area: auto;
+  z-index: auto;
   flex: none;
   inline-size: 10px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--point-color);
+  opacity: 1;
 }
 
 .pinSection {
@@ -233,30 +234,7 @@
 }
 
 .panel {
-  /* Colour by: a categorical order validated for colour-blind readers on this panel in both
-     themes (the data-viz palette; lib/trends/display.ts SERIES_COLORS). A colour follows its
-     group, so hiding one never repaints the rest. */
-  --series-1: #338ced;
-  --series-2: #e76624;
-  --series-3: #00a888;
-  --series-4: #d28e05;
-  --series-5: #e24d8b;
-  --series-6: #0aac23;
-  --series-7: #9887ef;
-  --series-8: #eb6263;
-  --series-other: var(--text-faint);
   padding: var(--card-inset);
-}
-
-:global(:root[data-theme="light"]) .panel {
-  --series-1: #257de0;
-  --series-2: #f47230;
-  --series-3: #00b894;
-  --series-4: #f2a600;
-  --series-5: #ee7fac;
-  --series-6: #008a17;
-  --series-7: #6a4ce2;
-  --series-8: #ec4647;
 }
 
 /* Points the reader took off the plot (ExcludedList), under the chart. */
