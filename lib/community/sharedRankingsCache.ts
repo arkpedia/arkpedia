@@ -33,12 +33,24 @@ export class RankingBusy extends Error {
   }
 }
 
+export class RankingConsentChanged extends Error {
+  readonly code = 'COMMUNITY_CONSENT_CHANGED';
+  constructor() { super('Community statistics consent changed during refresh.'); }
+}
+
 const objectKey = (key: string) => `community-rankings/v2/${key}`;
 
-async function read<T>(bucket: RankingBucket, key: string, metric?: ApiMetrics) {
+async function read<T>(bucket: RankingBucket, key: string, stamp: string, metric?: ApiMetrics) {
   metric?.phase('r2.snapshot');
   const object = await bucket.get(objectKey(key));
   const envelope: Envelope<T> = object ? JSON.parse(await object.text()) : {};
+  // The D1 removal revision only increases. Even an expired lease or retry
+  // proves a captured revision is obsolete. Check before selecting a result
+  // or moving to another slot where an old roster may still look fresh.
+  if ([envelope.kept, envelope.lease, envelope.retry].some(row => Number(row?.stamp) > Number(stamp))) {
+    if (metric) metric.reason = 'consent';
+    throw new RankingConsentChanged();
+  }
   return { object, envelope };
 }
 
@@ -49,7 +61,7 @@ function recent<T>(kept: Kept<T> | undefined, stamp: string, now: number) {
 /** Prefer the daily job's complete result. On a miss keep the roster lease and
  * result separate. Even stale fallback data in that slot contains no replays. */
 export async function sharedRosterResult(bucket: RankingBucket, key: string, stamp: string, load: Load<Roster>, options: Options<Roster>) {
-  const { envelope } = await read<CommunityRankings>(bucket, key, options.metric);
+  const { envelope } = await read<CommunityRankings>(bucket, key, stamp, options.metric);
   const now = (options.now ?? Date.now)();
   const full = recent(envelope.kept, stamp, now);
   const prior = full && { ...full, result: {
@@ -109,7 +121,7 @@ async function sharedSnapshot<T extends Roster>(bucket: RankingBucket, key: stri
     await wait(Math.min(deadline - now(), Math.round(cap * (0.75 + Math.random() * 0.25))));
   }
   for (;;) {
-    const { object, envelope } = await read<T>(bucket, key, metric);
+    const { object, envelope } = await read<T>(bucket, key, stamp, metric);
     const { kept, lease, retry } = envelope;
     const valid = recent(kept, stamp, now()) ?? recent(prior, stamp, now());
     const upgrade = valid && !forceRefresh && upgradeRoster && !valid.result.rosterProgressReady;
@@ -131,7 +143,7 @@ async function sharedSnapshot<T extends Roster>(bucket: RankingBucket, key: stri
     if (metric) metric.reason = forceRefresh ? 'force' : upgrade ? 'legacy' : valid ? 'expired'
       : kept ? (kept.stamp === stamp ? 'expired' : 'consent') : 'empty';
     // A waiter may have been overtaken by a withdrawal while the owner worked.
-    if (waits || [kept?.stamp, lease?.stamp, retry?.stamp].some(s => Number(s) > Number(stamp))) await verify(metric);
+    if (waits) await verify(metric);
     const owner = await write({ ...envelope, lease: { expires: now() + LEASE, nonce: crypto.randomUUID(), stamp } },
       object ? { etagMatches: object.etag } : { etagDoesNotMatch: '*' }, metric);
     if (!owner) { await pause(); continue; }
@@ -140,6 +152,16 @@ async function sharedSnapshot<T extends Roster>(bucket: RankingBucket, key: stri
       const trace = metric && new ApiMetrics('ranking-refresh', 'GET');
       if (trace) { trace.scope = metric?.scope; trace.reason = metric?.reason; }
       let settled = false, status = 503;
+      async function publish(next: Kept<T>) {
+        const written = await write({ kept: next }, condition, trace);
+        settled = true;
+        // A successor can supersede this lease during the conditional write,
+        // including when we were keeping a fallback after a failed refresh.
+        if (!written) {
+          await verify(trace);
+          await read<T>(bucket, key, stamp, trace);
+        }
+      }
       try {
         let result: T;
         try {
@@ -164,20 +186,17 @@ async function sharedSnapshot<T extends Roster>(bucket: RankingBucket, key: stri
         // Upgrading legacy roster fields never extends the age of replay data.
         const next = upgrade && valid === kept ? { stamp, builtAt: valid.builtAt, expires: valid.expires, result }
           : { stamp, builtAt, expires: builtAt + RANKING_SNAPSHOT_DAY, result };
-        const written = await write({ kept: next }, condition, trace);
-        settled = true;
-        if (!written) await verify(trace);
+        await publish(next);
         status = 200;
         return result;
       } catch (error) {
         trace?.failed(error);
-        if (errorClass(error) === 'consent-changed' || !valid || now() - valid.builtAt >= MAX_AGE) throw error;
+        if (settled || errorClass(error) === 'consent-changed' || !valid || now() - valid.builtAt >= MAX_AGE) throw error;
         // Do not return stale data on an unverified or withdrawn consent epoch.
         await verify(trace);
         const fallback = upgrade ? { ...valid, rosterRetryAt: now() + 300_000 }
           : { ...valid, expires: Math.min(now() + 300_000, valid.builtAt + MAX_AGE) };
-        await write({ kept: fallback }, condition, trace);
-        settled = true;
+        await publish(fallback);
         if (forceRefresh) throw error;
         if (trace) trace.outcome = 'fallback';
         status = 200;

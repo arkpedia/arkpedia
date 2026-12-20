@@ -1,7 +1,7 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import type { ApiMetrics } from '@/lib/server/apiMetrics';
 import { communityRankings, readCommunityRoster, type CommunityRankings, type CommunityRosterRankings } from './rankings';
-import {sharedRankingResult,sharedRosterResult,type RankingBucket} from './sharedRankingsCache';
+import {RankingConsentChanged,sharedRankingResult,sharedRosterResult,type RankingBucket} from './sharedRankingsCache';
 
 export const STAGE_CACHE_MS=300_000;
 interface Entry { stamp:string; expires:number; result:Promise<CommunityRankings> }
@@ -20,7 +20,7 @@ export async function cachedCommunityRankings(db:D1Database,server:string,stage:
   metric?.phase('d1.consent');
   const stamp=await rankingConsentStamp(db);
   const verifyConsent=async()=>{
-    if(await rankingConsentStamp(db)!==stamp)throw Object.assign(new Error('Community statistics consent changed during refresh.'),{code:'COMMUNITY_CONSENT_CHANGED'});
+    if(await rankingConsentStamp(db)!==stamp)throw new RankingConsentChanged();
   };
   const key=JSON.stringify([server,stage]);
   // Four bounded region cohorts use the shared cache. Individual-stage reads

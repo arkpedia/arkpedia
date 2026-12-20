@@ -535,6 +535,42 @@ function productionRankings() {
   return {...h,bucket,objects};
 }
 
+test('an opt-out published in the full slot blocks an older fresh roster in the same request', async t => {
+  const h=productionRankings();
+  t.after(()=>h.sqlite.close());
+  const log=t.mock.method(console,'info',()=>{});
+  for(let i=0;i<10;i++){
+    h.user('reader-'+i);
+    await h.publish('reader-'+i,String(7200+i),statsOnly);
+  }
+  const roster=()=>h.call('rankings',null,'GET',undefined,{server:'en',view:'roster'});
+  const initial=await roster();
+  assert.equal(initial.result.contributors,10);
+  assert.ok(initial.result.roster);
+  const get=h.bucket.get;
+  let crossed=false;
+  h.bucket.get=async key=>{
+    if(!crossed){
+      // The roster reader already read the old D1 revision. Publish the new
+      // daily cohort before it examines the full slot, leaving its own warm.
+      crossed=true;
+      h.sqlite.exec("UPDATE community_account SET stats=0 WHERE userId='reader-0'");
+      const full=await h.call('rankings',null,'GET',undefined,{server:'en'});
+      assert.equal(full.result.contributors,9);
+      assert.equal(full.result.roster,null);
+    }
+    return get(key);
+  };
+  const stale=await roster();
+  assert.equal(stale.status,503);
+  assert.equal(stale.headers['Cache-Control'],'private, no-store');
+  assert.ok(!('roster' in stale.result));
+  assert.match(JSON.stringify(log.mock.calls.at(-1)?.arguments),/consent-changed/);
+  h.queries.length=0;
+  assert.deepEqual((await roster()).result,{contributors:9,roster:null});
+  assert.equal(h.queries.length,1,'the next warm request only reads the removal revision');
+});
+
 test('production ranking reads share work and immediately drop withdrawn contributions',async()=>{
   const h=productionRankings();
   try{
