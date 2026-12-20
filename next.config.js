@@ -2,6 +2,8 @@ const assetRevisions = require('./data/assets/revisions.json');
 const assetCdn = require('./config/asset-delivery.json');
 const fs = require('node:fs');
 const mediaMaps = fs.existsSync(`${__dirname}/.cache/native-media-delivery.json`) ? JSON.parse(fs.readFileSync(`${__dirname}/.cache/native-media-delivery.json`, 'utf8')) : {};
+const mediaEvidenceFile = `${__dirname}/.cache/native-media-evidence.json`;
+const mediaEvidence = fs.existsSync(mediaEvidenceFile) ? JSON.parse(fs.readFileSync(mediaEvidenceFile, 'utf8')) : {};
 const { mediaRedirects } = require('./scripts/build/media-redirects.cjs');
 const assetUrl = (repository, path) => assetCdn.template.replace('{repository}', repository).replace('{revision}', mediaMaps[repository]?.[assetRevisions[repository]]?.baseRevision || assetRevisions[repository]).replace('{path}', path);
 const { loadPageCatalogue } = require('./scripts/content/page-catalogue.cjs');
@@ -64,6 +66,7 @@ const nextConfig = {
   webpack(config, { isServer, webpack }) {
     config.plugins.push(new webpack.DefinePlugin({
       ARKPEDIA_COMPILED_PAGE_CATALOGUE: JSON.stringify(pageCatalogue),
+      ...(isServer ? { ARKPEDIA_VERIFIED_MEDIA: JSON.stringify(mediaEvidence) } : {}),
     }));
     // Pack repeated artwork prefixes in the Worker only. Browser imports still
     // reach the client data guard, and Node sees the original index.

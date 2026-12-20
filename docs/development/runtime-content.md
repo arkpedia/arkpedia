@@ -236,7 +236,11 @@ Existing upstream scripts do not supply every new operator editorial entry autom
 - `ARKPEDIA_CONTENT_DISABLED=1 NODE_ENV=production npm run build` builds the bundled fallback.
 - `npm run test:content-runtime` verifies changed and new records, desktop/mobile bounds, rollback and unavailable-release fallback against that same build.
 
-`ARKPEDIA_CONTENT_URL` overrides the public repository root. `ARKPEDIA_CONTENT_DISABLED=1` explicitly uses bundled records, and skips the bundled media maps (`scripts/build/load-media-delivery.mjs`) unless `ARKPEDIA_PINNED_MEDIA=1` asks for them. Check's pinned browser builds set both: a native asset revision only holds what changed, so without its map a spec asks the CDN for files it does not have. Local HTTP test servers require `ARKPEDIA_CONTENT_TEST=1`; never set that on a deployment. Only page JSON and game records are published: compiled application code remains private.
+`ARKPEDIA_CONTENT_URL` overrides the public repository root. `ARKPEDIA_CONTENT_DISABLED=1` uses bundled records. Even these builds load the native media maps because a CDN revision may hold only the changed files. The build and mirror use the same list of pinned art, including the two editions' poll artwork and CCB stage previews.
+
+The build stores a server-only digest for each complete native map and records which older pins hold all their own files. On a new release the server compares the data receipt against those records and the last verified release. It reads public media readiness only for unfamiliar pins. Missing or inconsistent metadata keeps the previous release active. Page data omits only exact copies of bundled maps. API responses keep the complete maps.
+
+Local HTTP test servers require `ARKPEDIA_CONTENT_TEST=1`. Never set that on a deployment. Only page JSON and game records are published. Compiled application code remains private.
 
 ## Free-tier operation
 

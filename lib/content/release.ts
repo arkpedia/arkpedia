@@ -1,4 +1,4 @@
-import { validateMediaDelivery } from '../assets/mediaDelivery.mjs';
+import { MAX_READY_BYTES } from '../assets/mediaReadiness.mjs';
 import { pageFilePath, isContentPagePath, contentFileUrlPath } from './pagePaths.mjs';
 import { MAX_MANIFEST_BYTES } from './manifestLimit.mjs';
 import { readChannelPointer } from './pointer.mjs';
@@ -8,7 +8,7 @@ import { fetchAsset } from '../assets/githubRetry.mjs';
 import { CONTENT_SCHEMA, type ContentFile, type ContentManifest, type ContentPointer, type ContentRelease } from './types';
 import { deliveryBaseUrl, DELIVERY_PREFIX } from './r2Delivery.mjs';
 import { assetUrl } from '../assets/assetUrl';
-import { pageReleaseContext } from '../assets/pageReleaseContext';
+import { pageReleaseContext, verifyReleaseMedia } from '../assets/pageReleaseContext';
 
 /*
  * The site's published content release: the channel's pointer, the manifest it names and each
@@ -27,6 +27,8 @@ type Loaded = {
   context: ContentRelease;
   /** Only for HTML and /_next/data scoped to this build. */
   pageContext: ContentRelease;
+  /** Server-only record of this release's verified media pins. */
+  mediaEvidence?: Readonly<Record<string, string>>;
 };
 let cached: Loaded | undefined;
 let checkedAt = 0;
@@ -147,13 +149,13 @@ function pilotOrigin(): string | undefined {
   return parsed.origin;
 }
 
-async function read(url: string, maxBytes: number): Promise<Buffer> {
+async function read(url: string, maxBytes: number, signal = AbortSignal.timeout(10_000)): Promise<Buffer> {
   // GitHub's raw origin sometimes answers 404 for a file it has, and its CDN keeps that answer
   // for minutes: fetchAsset asks again at other encodings of the address (lib/assets/
   // githubRetry.mjs), all inside the one 10-second budget. Without it one false 404 was a page
   // regenerated from the bundled snapshot or, for a channel's pointer, live's release instead
   // of the channel's own.
-  const response = await fetchAsset(url, { signal: AbortSignal.timeout(10_000), cache: 'no-store' });
+  const response = await fetchAsset(url, { signal, cache: 'no-store' });
   // The status rides on the error: a missing channel pointer (404) falls back to live's.
   if (!response.ok) throw Object.assign(new Error(`Content HTTP ${response.status}: ${url}`), { status: response.status });
   // Content-Length counts the bytes on the wire, gzip's when the origin compressed them, and gzip
@@ -200,18 +202,17 @@ export async function loadRelease(): Promise<Loaded | undefined> {
         : root === DEFAULT_ORIGIN ? assetUrl('arkpedia-data', pointer.revision, 'release') : `${root}/${pointer.revision}/release`;
       if (cached?.context.release === pointer.release && cached.context.baseUrl === baseUrl) return cached;
       const [bytes, readyBytes] = await Promise.all([read(`${baseUrl}/manifest.json`, MAX_MANIFEST_BYTES),
-        root === DEFAULT_ORIGIN && !pilot ? read(`https://assets.arkpedia.net/__ready/arkpedia-data/${pointer.revision}`, 1_000_000) : undefined]);
-      const ready = readyBytes ? JSON.parse(readyBytes.toString()) : undefined;
-      if (ready && (ready.version !== 1 || ready.repository !== 'arkpedia-data' || ready.revision !== pointer.revision)) throw Error('Invalid media delivery readiness');
-      const media = ready?.media ? validateMediaDelivery(ready.media) : undefined;
+        root === DEFAULT_ORIGIN && !pilot ? read(`https://assets.arkpedia.net/__ready/arkpedia-data/${pointer.revision}`, MAX_READY_BYTES) : undefined]);
       if (digest(bytes) !== pointer.manifestSha256) throw new Error('Content manifest checksum mismatch');
       const manifest = JSON.parse(bytes.toString()) as ContentManifest;
       if (manifest.schema !== CONTENT_SCHEMA || manifest.release !== pointer.release || !manifest.pages || !manifest.files || !manifest.assets
         || !Object.values(manifest.assets).every(value => typeof value === 'string' && GIT_SHA.test(value))
         || !manifest.assets['arkpedia-image-assets'] || !manifest.assets['arkpedia-skin-assets']
         || !Object.entries(manifest.pages).every(([route, file]) => validFile(route, file))) throw new Error('Invalid content manifest');
-      const context = { release: pointer.release, baseUrl, assets: manifest.assets, ...(media ? { media } : {}) };
-      cached = { revision: pointer.revision, manifest, context, pageContext: pageReleaseContext(context) };
+      const verified = readyBytes && await verifyReleaseMedia(JSON.parse(readyBytes.toString()), pointer.revision, manifest.assets,
+        async (key, signal) => JSON.parse((await read(`https://assets.arkpedia.net/__ready/${key}`, MAX_READY_BYTES, signal)).toString()), cached?.mediaEvidence);
+      const context = { release: pointer.release, baseUrl, assets: manifest.assets, ...(verified?.media ? { media: verified.media } : {}) };
+      cached = { revision: pointer.revision, manifest, context, pageContext: pageReleaseContext(context), mediaEvidence: verified?.evidence };
       pageCache.clear();
       return cached;
     } catch (error) {

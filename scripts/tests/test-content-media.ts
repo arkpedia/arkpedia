@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { contentUrl } from '../../lib/content/urls';
-import { pageReleaseContext } from '../../lib/assets/pageReleaseContext';
+import { pageReleaseContext, verifyReleaseMedia } from '../../lib/assets/pageReleaseContext';
+import { mediaEvidence } from '../../lib/assets/mediaReadiness.mjs';
 import { pinAssetUrl } from '../../lib/assets/revisions';
 import { loadRelease, readPublishedPublicJson } from '../../lib/content/release';
 import { releaseOf } from '../../workers/edge/edge.mjs';
@@ -18,6 +19,79 @@ const maps = {
   [voice]: { [b]: { version: 1 as const, baseRevision: a, overrides: { 'current/new_actor': b } } },
   [chibi]: { [b]: { version: 1 as const, baseRevision: c, overrides: {} } },
 };
+const receipt = (repository: string, revision: string) => ({
+  version: 1, repository, revision, files: 1, bytes: 1, shards: { ['1'.repeat(64)]: '2'.repeat(64) },
+});
+
+test('full native maps and proven materialized pins need no reads on either edition, including rollback', async () => {
+  const skins = 'arkpedia-skin-assets', palette = 'arkpedia-color-palette';
+  const files = { version: 2 as const, baseRevision: a, overrides: { 'item-icons/endfield': c },
+    files: { [b]: { 'material-icons': ['Orundum.webp'], 'item-icons/endfield': ['Oroberyl.png'] } } };
+  const media = { [image]: { [b]: files }, [skins]: { [b]: maps[image][b] } };
+  const assets = { [image]: b, [skins]: b, [palette]: a };
+  const references = [...Object.entries(assets).map(([repository, revision]) => ({ repository, revision })), { repository: chibi, revision: a }];
+  const ready = { ...receipt('arkpedia-data', c), references, media };
+  const proof = { [`${image}/${b}`]: mediaEvidence(files), [`${skins}/${b}`]: mediaEvidence(maps[image][b]),
+    [`${palette}/${a}`]: 'materialized', [`${chibi}/${a}`]: 'materialized' };
+  const noRead = async () => { throw Error('An exact verified pin must not fetch another receipt'); };
+  const checked = await verifyReleaseMedia(ready, c, assets, noRead, {}, proof);
+  assert.deepEqual(checked.evidence, proof);
+  assert.deepEqual((await verifyReleaseMedia(ready, c, assets, noRead, checked.evidence)).media, media);
+  const info = { release: 'e'.repeat(64), baseUrl: 'https://example.org/release', assets, media: checked.media };
+  const scoped = { [image]: { [b]: { ...files, files: {} } }, [skins]: media[skins] };
+  for (const fallback of [{}, scoped]) {
+    const page = pageReleaseContext(info, fallback);
+    for (const path of ['/material-icons/Orundum.webp', '/item-icons/endfield/Oroberyl.png', '/item-icons/endfield/Chartered_HH_Permit.png']) {
+      assert.equal(contentUrl(path, page), contentUrl(path, info));
+    }
+    assert.deepEqual(page.media?.[image], media[image]);
+  }
+  assert.equal(pageReleaseContext(info, media).media, undefined);
+  const reordered = { ...files, files: { [b]: { 'item-icons/endfield': ['Oroberyl.png'], 'material-icons': ['Orundum.webp'] } } };
+  const equivalent = { ...media, [image]: { [b]: reordered } };
+  assert.equal(pageReleaseContext(info, equivalent).media, undefined);
+  assert.deepEqual((await verifyReleaseMedia({ ...ready, media: equivalent }, c, assets, noRead, {}, proof)).evidence, proof);
+  for (const broken of [undefined, {}, scoped, { [image]: { [b]: { ...files, files: {} } } }]) {
+    await assert.rejects(verifyReleaseMedia({ ...ready, media: broken }, c, assets, noRead, {}, proof), /Inconsistent/);
+  }
+  await assert.rejects(verifyReleaseMedia({ ...ready, references: [] }, c, assets, noRead, {}, proof), /Unreferenced/);
+  await assert.rejects(verifyReleaseMedia({ ...ready, revision: b }, c, assets, noRead, {}, proof), /readiness/);
+});
+
+test('unfamiliar pins share one deadline and a bounded number of reads', async () => {
+  const pins = Array.from({ length: 17 }, (_, i) => ({ repository: image, revision: i.toString(16).padStart(40, '0') }));
+  const signals = new Set<AbortSignal>();
+  let count = 0, active = 0, peak = 0;
+  const readPin = async (key: string, signal: AbortSignal) => {
+    count++;
+    signals.add(signal);
+    peak = Math.max(peak, ++active);
+    await new Promise(resolve => setImmediate(resolve));
+    active--;
+    return receipt(image, key.split('/')[1]);
+  };
+  const ready = { ...receipt('arkpedia-data', c), references: pins };
+  await assert.rejects(verifyReleaseMedia(ready, c, {}, readPin), /Too many/);
+  assert.equal(count, 0);
+  ready.references.pop();
+  await verifyReleaseMedia(ready, c, {}, readPin);
+  assert.equal(count, 16);
+  assert.equal(signals.size, 1);
+  assert.equal(peak, 4);
+});
+
+test('unseen pins require exact independent receipts, including manifest-only legacy releases', async () => {
+  const ready = receipt('arkpedia-data', c), assets = { [image]: b };
+  const calls: string[] = [];
+  const verified = await verifyReleaseMedia(ready, c, assets, async key => { calls.push(key); return receipt(image, b); });
+  assert.deepEqual(calls, [`${image}/${b}`]);
+  assert.equal(verified.media, undefined);
+  for (const broken of [null, receipt(image, a), { ...receipt(image, b), native: maps[image][b] }]) {
+    await assert.rejects(verifyReleaseMedia(ready, c, assets, async () => broken), /readiness|Inconsistent/);
+  }
+  await assert.rejects(verifyReleaseMedia(ready, c, assets, async () => { throw Error('unavailable'); }), /unavailable/);
+});
+
 test('page data omits exact bundled maps and keeps the release marker, pins and original API context', () => {
   const info = { release: 'e'.repeat(64), baseUrl: 'https://example.org/release', assets: { [image]: b, [voice]: b } };
   const full = { ...info, media: structuredClone(maps) };
@@ -99,7 +173,8 @@ test('release adoption loads bounded delivery metadata and retains the previous 
     globalThis.fetch = previousFetch;
     keys.forEach((key, index) => { if (previous[index] === undefined) delete process.env[key]; else process.env[key] = previous[index]; });
   });
-  let id = 'e'.repeat(64), invalid = false;
+  let id = 'e'.repeat(64), invalid = false, omit = true;
+  const reads: string[] = [];
   const publicFile = 'editorial-record-text.json';
   const original = JSON.stringify([{ english: 'Published editorial copy' }]);
   let editorial = original;
@@ -110,10 +185,23 @@ test('release adoption loads bounded delivery metadata and retains the previous 
     if (url.endsWith('/live/current.json')) return new Response(JSON.stringify({ schema: 2, release: id, revision: b, manifestSha256: createHash('sha256').update(manifest).digest('hex') }));
     if (url.endsWith('/release/manifest.json')) return new Response(manifest);
     if (url.endsWith(`/release/public/${publicFile}`)) return new Response(editorial);
-    if (url.endsWith(`/__ready/arkpedia-data/${b}`)) return new Response(JSON.stringify({ version: 1, repository: 'arkpedia-data', revision: b, media: invalid ? { private: {} } : maps }));
+    if (url.endsWith(`/__ready/arkpedia-data/${b}`)) return Response.json({
+      ...receipt('arkpedia-data', b), references: Object.keys(maps).map(repository => ({ repository, revision: b })),
+      media: invalid ? { private: {} } : omit ? undefined : maps,
+    });
+    for (const [repository, pin] of Object.entries(maps)) if (url.endsWith(`/__ready/${repository}/${b}`)) {
+      reads.push(repository);
+      return Response.json({ ...receipt(repository, b), native: pin[b] });
+    }
+    if (url.endsWith(`/__ready/arkpedia-skin-assets/${a}`)) return Response.json(receipt('arkpedia-skin-assets', a));
     throw Error(`Unexpected fixture request: ${url}`);
   };
+  assert.equal(await loadRelease(), undefined, 'cold start falls back to bundled content on missing proof');
+  omit = false;
+  reads.length = 0;
   const loaded = await loadRelease();
+  assert.deepEqual(reads.sort(), Object.keys(maps).sort());
+  reads.length = 0;
   assert.deepEqual(loaded?.context.media, maps);
   assert.ok(loaded);
   assert.deepEqual(loaded.pageContext, loaded.context);
@@ -127,4 +215,12 @@ test('release adoption loads bounded delivery metadata and retains the previous 
   const retained = await loadRelease();
   assert.equal(retained?.context.release, 'e'.repeat(64));
   assert.equal(retained?.pageContext, loaded.pageContext, 'invalid maps preserve the prior page context');
+  invalid = false;
+  omit = true;
+  assert.equal(await loadRelease(), loaded, 'omitting a sparse map keeps the prior verified release');
+  omit = false;
+  assert.equal((await loadRelease())?.context.release, id, 'a corrected pointer recovers');
+  id = 'e'.repeat(64);
+  assert.equal((await loadRelease())?.context.release, id, 'a verified rollback recovers');
+  assert.deepEqual(reads, [], 'unchanged pins reuse verified evidence across adoption and rollback');
 });

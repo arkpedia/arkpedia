@@ -17,9 +17,21 @@ read-only against that source. They are migration tools, not the future publishe
 publishes every new media dependency first, then writes JSON blobs, indexes and
 completion receipts. Repeated JSON across paths/releases shares its Git blob.
 Media is written directly at its public URL path without a second media CAS copy.
-Existing complete pins need neither a Git fetch nor the old bucket. Immutable
-receipts are trusted only with matching inventory length/MD5; external writers
-must not mutate or delete objects behind the publisher.
+On `--apply`, completed pins use only receipt GETs. The publisher checks each
+receipt against its object length and ETag, verifies the exact repository and
+revision, validates counts, directory digests and native maps, and follows
+references and physical storage revisions once each. Embedded release maps
+must match the media receipts. Only fully verified batches skip inventory and
+the writer lease. This relies on immutable storage. Keep historical receipts,
+directories and all mapped files available to old tabs and rollbacks.
+
+Missing or unreadable receipts trigger a fresh full inventory under the lease.
+Inventory length and MD5 must match each receipt. Invalid maps, corrupt records
+or a missing retained storage revision stop publication. The report includes
+`receiptReads`, `inventoryListRequests` (individual LIST pages),
+`verifiedReceipts` and `skippedInventory`. `remainingBytes` is the configured total
+limit less planned storage. It stays null when no inventory was taken, as do
+the existing and total sizes. Use a planning run for a fresh storage estimate.
 
 Both repositories share the existing atomic native-bucket lease. Full native
 inventory supplies an explicit total storage ceiling; new bodies, indexes and
@@ -32,6 +44,17 @@ through create-only writes. Historical backfill uses up to 64 upload tasks while
 limiting buffered file bodies to 256 MB; resumed metadata checks overlap sixteen
 reads. This avoids serial per-file HTTP overhead and unbounded large-file buffering. The content repository preserves the current tooling
 before selecting historical releases and gates live-pointer movement on publication.
+
+The data Worker checks readiness and directory integrity before consulting its
+response cache. Concurrent readers can share parsed metadata within one Worker
+instance. Each request keeps its own response stream. A reader waits up to two
+seconds for another request's metadata before using its own R2 read. Missing
+readiness returns an uncached 503. An advertised index missing from R2 returns
+an uncached 502. Cache API failures leave the verified storage path available.
+
+Roll back the data Worker version separately from an app release. The receipt
+format, bucket, lease and public URLs are unchanged. Both publishers can return
+to the previous inventory procedure without modifying any stored objects.
 
 `migrate-dedup-data.mjs` inventories **all** completed generated-data revisions,
 verifies index SHA-256 and blob length/MD5/Git identity, and copies only their unique
