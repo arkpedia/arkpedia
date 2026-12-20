@@ -3,10 +3,27 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 // @ts-expect-error Importers are plain JavaScript.
 import { timoLibrary } from '../lib/timo-library.mjs';
-import { STORY_CATEGORIES, type StoryLibraryEntry } from '../../lib/story/storyLibrary';
+import { STORY_CATEGORIES, storyPageEntries, storyReaderEntries, type StoryLibraryEntry } from '../../lib/story/storyLibrary';
+import { packPageProps, unpackPageProps } from '../../lib/content/pageRows';
 import { storyChaptersForRelease, type StoryChapters } from '../../lib/story/storyChapters';
 import { bundledStoryLibrary } from '../../lib/story/storyMapData';
 import { storyLibraryArt } from '../../lib/story/storyLibraryArt';
+
+test('story page columns preserve reader links, overrides and legacy filtering across JSON', () => {
+  const standard = bundledStoryLibrary().filter(entry => !entry.id.startsWith('native_'));
+  const override = { ...standard[0], id: 'override', url: 'https://arknights.timo.beer/story.html#main&main_3&5' };
+  const external = { ...standard[0], id: 'outside', url: 'https://example.org/story' };
+  const retired = { ...standard[0], id: 'native_main', url: '/story/read?chapter=main' };
+  const entries = [...standard, override, external, retired];
+  const page = { library: storyPageEntries(storyReaderEntries(entries)) };
+  const wire = JSON.stringify(packPageProps(page, ['library']));
+  const { library } = unpackPageProps<typeof page>(JSON.parse(wire));
+  assert.ok(library.some(entry => !('url' in entry)));
+  assert.ok(!library.some(entry => entry.id === retired.id));
+  assert.ok(entries.every(entry => entry.url));
+  assert.deepEqual(storyReaderEntries(library), [...standard, override, external]);
+  assert.deepEqual(storyReaderEntries([override, retired]), [override]);
+});
 
 test('the library uses reader/game categories, including groups absent from a canvas and missing sections', () => {
   const section = { storyTxt: 'obt/main/test', storyName: 'First part' };

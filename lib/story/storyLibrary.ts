@@ -16,3 +16,17 @@ export interface StoryLibraryEntry {
   /** Added from the English game tables while Timo's catalogue lacked it (scripts/lib/story-library-from-tables.mjs). */
   from?: 'tables';
 }
+
+/** The published library keeps complete links. Only page delivery can omit the default. */
+export type StoryPageEntry = Omit<StoryLibraryEntry, 'url'> & { url?: string };
+const readerUrl = ({ category, id }: StoryPageEntry) => `https://arknights.timo.beer/story.html#${category}&${id}&0`;
+
+export function storyPageEntries(entries: StoryLibraryEntry[]): StoryPageEntry[] {
+  return entries.map(({ url, ...entry }) => url === readerUrl(entry) ? entry : { ...entry, url });
+}
+
+/** Older releases can still include fallback rows from the retired native reader. */
+export function storyReaderEntries(entries: StoryPageEntry[]): StoryLibraryEntry[] {
+  return entries.filter(entry => !entry.id.startsWith('native_'))
+    .map(entry => ({ ...entry, url: entry.url ?? readerUrl(entry) }));
+}

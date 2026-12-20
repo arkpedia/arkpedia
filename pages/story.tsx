@@ -1,6 +1,5 @@
 import ImportDialog from '@/components/account/ImportDialog';
 import { EventVideos } from '@/components/events/EventVideos';
-import type { GetStaticProps } from 'next';
 import PageMeta from '@/components/layout/PageMeta';
 import Link from 'next/link';
 import PageHeader from '@/components/ui/PageHeader';
@@ -10,11 +9,11 @@ import StoryDataDialog from '@/components/story/StoryDataDialog';
 import { chapterProgress, chapterRead, useStoryProgress } from '@/lib/story/storyProgress';
 import ChapterDialog from '@/components/story/ChapterDialog';
 import StoryMapView, { type ChapterOpener } from '@/components/story/StoryMapView';
-import { withContentPage } from '@/lib/content/server';
+import { withContentPage, withPageRows } from '@/lib/content/server';
 import { useQueryState } from '@/lib/hooks/useQueryState';
 import type { StoryLink, StoryMap } from '@/lib/story/storyMap';
 import { storyChaptersForRelease, type StoryChapters } from '@/lib/story/storyChapters';
-import type { StoryLibraryEntry } from '@/lib/story/storyLibrary';
+import { storyPageEntries, storyReaderEntries, type StoryPageEntry } from '@/lib/story/storyLibrary';
 import { OfficialStoryTitlesProvider } from '@/lib/story/useOfficialStoryTitles';
 import { STORY_TEXT } from '@/components/story/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
@@ -38,13 +37,12 @@ interface Props {
   /** Each chapter's sections (data/story-chapters.json). Absent from a release compiled before the
    *  popup: every story then links straight into the reader, as it did. */
   chapters?: StoryChapters;
-  library?: StoryLibraryEntry[];
+  library?: StoryPageEntry[];
   chaptersComplete?: boolean;
 }
 
 export default function StoryPage({ map, chapters = {}, library: publishedLibrary = [] }: Props) {
-  // Older releases may still carry fallback links from when the native reader was enabled.
-  const library = useMemo(() => publishedLibrary.filter(entry => !entry.id.startsWith('native_')), [publishedLibrary]);
+  const library = useMemo(() => storyReaderEntries(publishedLibrary), [publishedLibrary]);
   const [chapter, setChapter] = useQueryState('chapter', '');
   const [viewQuery, setView] = useQueryState('view', 'map');
   const view = viewQuery === 'list' ? 'list' : 'map';
@@ -138,7 +136,7 @@ export default function StoryPage({ map, chapters = {}, library: publishedLibrar
 }
 
 // Only older releases need the story tables shipped alongside the Worker.
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/story', async () => {
+export const getStaticProps = withPageRows(withContentPage<Props>('/story', async () => {
   const { shippedStoryChapters, shippedStoryMap, shippedStoryLibrary } = await import('@/lib/story/storyMapData');
   const [map, { chapters, completeLibrary }, library] = await Promise.all([
     shippedStoryMap(), shippedStoryChapters(), shippedStoryLibrary(),
@@ -152,6 +150,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/st
     props.library ?? shippedStoryLibrary(),
     props.chaptersComplete ? {} : shippedStoryChapters().then(data => data.chapters),
   ]);
-  return { ...props, library: storyLibraryArt(library, props.map),
+  const entries = storyLibraryArt(storyReaderEntries(library), props.map);
+  return { ...props, library: storyPageEntries(entries),
     chapters: storyChaptersForRelease(props.chapters ?? {}, fallback, props.chaptersComplete === true) };
-} });
+} }), ['library']);
