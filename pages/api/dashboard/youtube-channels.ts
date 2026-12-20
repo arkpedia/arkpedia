@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { acceptDashboardWrite, dashboardDatabase, dashboardRequest } from '@/lib/dashboard/access';
-import { evictEdgePageCache, publicPageOrigin, revalidatePublicPath } from '@/lib/dashboard/pageMaintenance';
+import { refreshAfterSave } from '@/lib/dashboard/pageMaintenance';
 import {
   deleteYouTubeChannelEdit,
   isValidYouTubeChannelId,
@@ -160,26 +160,6 @@ function channelCounts(channels: readonly ManagedYouTubeChannel[]) {
   return { active, paused, removed, total: channels.length };
 }
 
-async function refreshPublicFeedRoutes(
-  env: { ARKPEDIA_DEPLOYMENT_ROLE?: string; ARKPEDIA_AUTH_URL?: string },
-  req: NextApiRequest,
-  res: NextApiResponse,
-): Promise<string[]> {
-  const origin = publicPageOrigin(env.ARKPEDIA_DEPLOYMENT_ROLE, env.ARKPEDIA_AUTH_URL);
-  if (!origin) return [];
-  const pending: string[] = [];
-  await evictEdgePageCache('/api/search-feeds', origin);
-  for (const route of PUBLIC_FEED_ROUTES) {
-    try {
-      await revalidatePublicPath(route, origin, req, res.revalidate);
-      await evictEdgePageCache(route, origin);
-    } catch {
-      pending.push(route);
-    }
-  }
-  return pending;
-}
-
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const session = await dashboardRequest(req, res);
   if (!session) return;
@@ -223,6 +203,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     const existing = merged.find(item => item.channelId === channelId);
+    const refreshFeeds = () => refreshAfterSave(PUBLIC_FEED_ROUTES, env, req, res.revalidate, { searchFeeds: true });
 
     if (action === 'save') {
       const label = typeof body.label === 'string' ? body.label.trim() : '';
@@ -243,7 +224,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (!saved) {
         return res.status(409).json({ error: 'Another editor changed this channel. Reload and try again.' });
       }
-      const pending = await refreshPublicFeedRoutes(env, req, res);
+      const pending = await refreshFeeds();
       return res.json({ saved, pending });
     }
 
@@ -262,7 +243,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (!saved) {
         return res.status(409).json({ error: 'Another editor changed this channel. Reload and try again.' });
       }
-      const pending = await refreshPublicFeedRoutes(env, req, res);
+      const pending = await refreshFeeds();
       return res.json({ saved, pending });
     }
 
@@ -277,7 +258,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (!deleted) {
         return res.status(409).json({ error: 'Another editor changed this channel. Reload and try again.' });
       }
-      const pending = await refreshPublicFeedRoutes(env, req, res);
+      const pending = await refreshFeeds();
       return res.json({ reverted: true, pending });
     }
 

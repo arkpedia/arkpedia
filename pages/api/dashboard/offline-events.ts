@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { acceptDashboardWrite, dashboardDatabase, dashboardRequest } from '@/lib/dashboard/access';
-import { publicPageOrigin, revalidatePublicPath } from '@/lib/dashboard/pageMaintenance';
+import { refreshAfterSave } from '@/lib/dashboard/pageMaintenance';
 import { readPublishedContentPageProps } from '@/lib/content/release';
 import { offlineEventKey, parseOfflineEvent, parseOfflineEventBatch } from '@/lib/offline-events/drafts';
 import {
@@ -71,15 +71,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       result = await decideOfflineEventDraft(db, id, revision, action, actor);
     }
     if (!result) return res.status(409).json({ error: 'The event changed or matches another entry. Refresh and check it again.' });
-    const origin = publicPageOrigin(env.ARKPEDIA_DEPLOYMENT_ROLE, env.ARKPEDIA_AUTH_URL);
-    let refreshed = false;
-    if ((action === 'publish' || action === 'update' || action === 'unpublish') && origin) {
-      try {
-        await revalidatePublicPath('/world', origin, req, res.revalidate);
-        refreshed = true;
-      } catch { /* ISR will refresh the page if immediate regeneration is unavailable. */ }
-    }
-    return res.json({ entries: await listOfflineEventDrafts(db), refreshed });
+    const affectsWorld = action === 'publish' || action === 'update' || action === 'unpublish';
+    const pending = affectsWorld ? await refreshAfterSave(['/world'], env, req, res.revalidate) : [];
+    return res.json({ entries: await listOfflineEventDrafts(db), refreshed: affectsWorld && pending.length === 0 });
   } catch {
     return res.status(503).json({ error: 'Could not confirm the event update. Refresh to check the latest state.' });
   }

@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { acceptDashboardWrite, dashboardDatabase, dashboardRequest } from '@/lib/dashboard/access';
-import { evictEdgePageCache, publicPageOrigin, revalidatePublicPath } from '@/lib/dashboard/pageMaintenance';
+import { refreshAfterSave } from '@/lib/dashboard/pageMaintenance';
 import { findVideoTarget, publicTarget, videoDocument, videoTargetCatalog } from '@/lib/dashboard/videoPlacementCatalog';
 import { placementChanges, placementOrderChange, placementResetOrderChange, placementRevertChange, VideoChangeError } from '@/lib/dashboard/videoPlacementChange';
 import { deleteVideoEdit, deleteVideoOrder, saveVideoEdits, saveVideoOrder } from '@/lib/dashboard/videoPlacementStore';
@@ -13,20 +13,9 @@ async function refreshPublicVideoRoutes(
   req: NextApiRequest,
   res: NextApiResponse,
 ): Promise<string[]> {
-  const origin = publicPageOrigin(env.ARKPEDIA_DEPLOYMENT_ROLE, env.ARKPEDIA_AUTH_URL);
-  const pending: string[] = [];
   const routes = new Set(targets.flatMap(t => t.scope === 'community' ? [t.path, '/community', '/']
     : t.stage ? [] : [t.path]));
-  if (origin) {
-    if (routes.has('/community')) await evictEdgePageCache('/api/search-feeds', origin);
-    for (const route of routes) {
-      try {
-        await revalidatePublicPath(route, origin, req, res.revalidate);
-        await evictEdgePageCache(route, origin);
-      } catch { pending.push(route); }
-    }
-  }
-  return pending;
+  return refreshAfterSave([...routes], env, req, res.revalidate, { searchFeeds: routes.has('/community') });
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {

@@ -113,6 +113,32 @@ export async function evictEdgePageCache(route: string, origin: string, cache?: 
   }
 }
 
+/** D1 already committed the edit. Report only pages still awaiting a refresh
+ * so an editor never has to replay the save after a render or storage failure. */
+export async function refreshAfterSave(
+  routes: readonly string[],
+  env: { ARKPEDIA_DEPLOYMENT_ROLE?: string; ARKPEDIA_AUTH_URL?: string },
+  req: { headers: IncomingHttpHeaders },
+  revalidate: (path: string) => Promise<void>,
+  { searchFeeds = false } = {},
+): Promise<string[]> {
+  if (!routes.length) return [];
+  const origin = publicPageOrigin(env.ARKPEDIA_DEPLOYMENT_ROLE, env.ARKPEDIA_AUTH_URL);
+  if (!origin) return [...routes];
+  try {
+    if (searchFeeds) await evictEdgePageCache('/api/search-feeds', origin);
+    const store = refreshStorage(origin);
+    if (!store && env.ARKPEDIA_DEPLOYMENT_ROLE === 'production') return [...routes];
+    // Regenerate one path at a time while revalidatePublicPath borrows req.headers.
+    const result = await regeneratePages(routes, path => revalidatePublicPath(path, origin, req, revalidate), { store, verify: true });
+    for (const route of result.succeeded) await evictEdgePageCache(route, origin);
+    return result.failed.map(item => item.route);
+  } catch {
+    // A failed batch receipt leaves every refresh unconfirmed.
+    return [...routes];
+  }
+}
+
 export async function refreshPublicPage(
   route: string, origin: string, req: { headers: IncomingHttpHeaders },
   revalidate: (path: string) => Promise<void>, bucket: Pick<RefreshHistory, 'put'>,
