@@ -216,7 +216,7 @@ async function finalizeHome(props: Props, context: GetStaticPropsContext): Promi
   /* The regional table arrives with every server's every event and banner window ever run,
      720 kB in the HTML of every home visit (2026-10-27). The panels read only the windows of
      the rows they show, by name, on each server (regionalGameEvents, regionalBanners); the
-     rest of the table (skin windows, farming, the weekly and SSS calendars) stays whole. */
+     weekly and SSS calendars stay whole. */
   const tables = (rest as Props & { __contentTables?: Record<string, unknown> }).__contentTables;
   const sliced = regional && stripRegionalTimingSources(regionalScheduleSlice(regional, {
     events: [...ongoingEvents, ...upcomingEvents].map(event => event.name),
@@ -224,10 +224,11 @@ async function finalizeHome(props: Props, context: GetStaticPropsContext): Promi
   }));
   /* The farming rows the same way: the Events panel lists a stage only while its window runs
      (activeEventFarming), so a window that has closed is never shown. Those still to open
-     stay, for a page left open until one does. skinReleases only feeds skinSchedule server-side. */
+     stay, for a page left open until one does. The carousel below already resolves skin
+     releases and sales for every server. Its browser never reads the full shop history. */
   const lightTables = sliced && tables ? { ...tables, 'regional-schedules': { ...sliced, servers: Object.fromEntries(Object.entries(sliced.servers).map(([server, schedule]) => {
     if (!schedule) return [server, schedule];
-    const { skinReleases: _skinReleases, ...restSchedule } = schedule;
+    const { skinReleases: _skinReleases, skinWindows: _skinWindows, ...restSchedule } = schedule;
     return [server, restSchedule.farming ? { ...restSchedule, farming: restSchedule.farming.filter(drop => Date.parse(drop.endAt) > props.now) } : restSchedule];
   })) } } : tables;
   const rawSkinSchedule = __calendar?.skinWindows

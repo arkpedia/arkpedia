@@ -6,6 +6,7 @@ import { publishedArt } from '@/lib/art/publishedArt';
 import type { StageModeCard } from '@/lib/stages/stageTypes';
 import { loadRelease, readPageProps } from '@/lib/content/release';
 import { withCurrentEventStores } from '@/lib/schedule/materialCountdown';
+import { withLightRegionalTable } from '@/lib/time/regional';
 import type { FarmingTier } from './farmingTypes';
 import type { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
 import type { FarmingWindows } from '@/lib/schedule/countdownWindows';
@@ -13,6 +14,15 @@ import { farmingEvent, farmingSchedule } from './eventStageDrops';
 
 export interface FarmingSource { name: string; art: string | null }
 export type FarmingSources = Record<string, FarmingSource>;
+
+/** Material drops, shop countdowns and stage lists can each name a different event. */
+function farmingEventNames(windows?: FarmingWindows) {
+  return new Set([
+    ...(windows?.eventStore ?? []),
+    ...(windows?.stageEvents ?? []),
+    ...Object.values(windows?.materials ?? {}).flat(),
+  ].flatMap(row => row.event ? [row.event] : []));
+}
 
 /** Resolve only the guide's sources on the server, including when it reads an older release. */
 export function getFarmingSources(
@@ -33,11 +43,7 @@ export function getFarmingSources(
     if (card) result[stage.label] = { name: card.name, art: card.art };
     else if (content) result[stage.label] = { name: content.name, art: getContentPoster(content.id, content.kind, content.name) };
   }
-  const names = new Set([
-    ...(props.windows?.eventStore ?? []),
-    ...(props.windows?.stageEvents ?? []),
-    ...Object.values(props.windows?.materials ?? {}).flat(),
-  ].flatMap(row => row.event ? [row.event] : []));
+  const names = farmingEventNames(props.windows);
   for (const event of getAllEvents()) {
     if (names.has(event.name)) result[event.name] = { name: event.name, art: publishedArt(event.poster) };
   }
@@ -60,5 +66,6 @@ export async function finalizeFarmingSources<P extends { windows?: FarmingWindow
   ]);
   const stageEvents = (calendar?.events ?? []).flatMap(event => farmingEvent(event, calendar?.__contentTables?.event_materials ?? {}) ?? []);
   const current = props.windows ? { ...props, windows: { ...withCurrentEventStores(props.windows), stageEvents } } : props;
-  return { ...current, sources: getFarmingSources(current, (stages?.candidates ?? []) as StageModeCard[], calendar?.eventRows, stageIndex) };
+  const sources = getFarmingSources(current, (stages?.candidates ?? []) as StageModeCard[], calendar?.eventRows, stageIndex);
+  return withLightRegionalTable({ ...current, sources }, { events: [...farmingEventNames(current.windows)] });
 }

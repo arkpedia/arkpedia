@@ -65,7 +65,7 @@ export function regionalScheduleSlice(table: RegionalSchedules, keep: RegionalSe
     ...(schedule.skinReleases && keep.skinReleases ? { skinReleases: pick(schedule.skinReleases, keep.skinReleases) } : {}),
   }])) as RegionalSchedules['servers'] };
 }
-/** The table without each window's `timingSource`: the provenance link to the game's own table,
+/** The table without the importer's source index and each window's `timingSource`: the provenance link to the game's own table,
  *  kept for the content run and the schedule's CN rows, which the browser never reads from this
  *  table. On the home page it was 1,450 raw.githubusercontent.com links, 250 kB of the 720 kB
  *  table (2026-10-27). Clock-free, so it can run per request on a release's table. Every
@@ -76,6 +76,7 @@ export function stripRegionalTimingSources(table: RegionalSchedules): RegionalSc
       !rest.status && sourcedTiming({ timingSource }) === 'datamined' ? { ...rest, status: 'datamined' } : rest]));
   return { ...table, servers: Object.fromEntries(Object.entries(table.servers ?? {}).map(([server, schedule]) => [server, schedule && {
     ...schedule,
+    sources: {},
     ...(schedule.events ? { events: windows(schedule.events) } : {}),
     ...(schedule.banners ? { banners: windows(schedule.banners) } : {}),
     ...(schedule.activities ? { activities: windows(schedule.activities) } : {}),

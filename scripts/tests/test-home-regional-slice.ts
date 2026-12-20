@@ -11,8 +11,9 @@ const table = () => ({ version: 1, servers: {
 } } as unknown as RegionalSchedules);
 
 // The home page shipped 1,450 provenance links, 250 kB of a 720 kB table, that no page reads in the browser.
-test('the table without timing sources keeps every window, every server and every other field', () => {
-  const light = stripRegionalTimingSources(table());
+test('the reader table drops the import index and timing URLs while keeping every server and window', () => {
+  const full = table();
+  const light = stripRegionalTimingSources(full);
   for (const server of ['en', 'jp'] as const) {
     const schedule = light.servers[server]!;
     assert.equal(schedule.events!.A.startAt, table().servers[server]!.events!.A.startAt);
@@ -21,9 +22,10 @@ test('the table without timing sources keeps every window, every server and ever
   const en = light.servers.en!;
   assert.ok(!('timingSource' in en.banners!.X) && !('timingSource' in en.activities!.P) && !('timingSource' in en.forceOpen![0]) && !('timingSource' in en.skinReleases!.S));
   assert.deepEqual((en.forceOpen![0] as { contentIds: string[] }).contentIds, ['c1']);
-  assert.deepEqual(en.sources, { a: 'b' });
+  assert.deepEqual(en.sources, {});
+  assert.deepEqual(full.servers.en!.sources, { a: 'b' });
   assert.ok(!JSON.stringify(light).includes('raw.githubusercontent'));
-  assert.ok('timingSource' in table().servers.en!.events!.A, 'the shared table is not changed');
+  assert.ok('timingSource' in full.servers.en!.events!.A, 'the shared table is not changed');
 });
 
 test('a page with the table gets it stripped; a page without passes through', () => {

@@ -312,5 +312,5 @@ test('real hydrated catalogue exports Wulfenite mid-event reward window and home
   assert.equal(availableSkins(catalogue, enWindows, new Date('2026-12-10T11:00:00.000Z')).some(s => skinKey(s) === 'Wulfenite / Bouncing Rhythms'), false);
 
   const home = fs.readFileSync('pages/index.tsx', 'utf8');
-  assert.match(home, /const \{ skinReleases: _skinReleases, \.\.\.restSchedule \} = schedule;/);
+  assert.match(home, /const \{ skinReleases: _skinReleases, skinWindows: _skinWindows, \.\.\.restSchedule \} = schedule;/);
 });

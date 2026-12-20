@@ -48,11 +48,10 @@ export function plannerSkinPageData<P extends SkinTables & ({ catalogue: Planned
   const tables = props.__contentTables;
   const table = tables?.['regional-schedules'];
   if (!table) return page;
-  const servers = Object.fromEntries(Object.entries(table.servers).map(([key, schedule]) => [
-    key, schedule?.skinWindows ? {
-      ...schedule,
-      skinWindows: schedule.skinWindows.map(({ inventorySource: _inventory, details: _details, ...sale }) => sale),
-    } : schedule,
-  ]));
+  const servers = Object.fromEntries(Object.entries(table.servers).map(([key, schedule]) => {
+    if (!schedule) return [key, schedule];
+    const skinWindows = schedule.skinWindows?.map(({ inventorySource: _inventory, details: _details, ...sale }) => sale);
+    return [key, { ...schedule, sources: {}, ...(skinWindows ? { skinWindows } : {}) }];
+  }));
   return { ...page, __contentTables: { ...tables, 'regional-schedules': { ...table, servers } } };
 }

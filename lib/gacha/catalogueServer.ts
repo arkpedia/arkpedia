@@ -7,6 +7,16 @@ import type { KernelAdditionLookup } from '@/lib/operators/kernelAdditionDates';
 import { deriveReleaseDatesFromBanners, type ReleaseDateLookup } from '@/lib/operators/operatorReleaseDates';
 import { getAllOperators } from '@/lib/operators/operators';
 
+/** The simulator checks these three methods for an explicit Yes. Keep an
+ * entry even for an ineligible operator, without the separate welfare,
+ * recruitment and shop records that the acquisition guide displays. */
+export function simulatorObtainFlags(lookup: HowToObtainLookup): HowToObtainLookup {
+  const methods = ['Standard Headhunting', 'Kernel Headhunting', 'Limited'];
+  return Object.fromEntries(Object.entries(lookup).map(([name, info]) => [
+    name, Object.fromEntries(methods.filter(method => info[method] === 'Yes').map(method => [method, 'Yes'])),
+  ]));
+}
+
 export function bundledSimulatorCatalogue() {
   const pools = getGachaIconPools();
   const banners = resolveGachaSimulatorBanners(getBannersSortedByDate());
