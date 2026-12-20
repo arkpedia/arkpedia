@@ -1,5 +1,11 @@
 import type { BaseOperator, BaseSkill } from '../operators/operatorTypes';
 import type { BaseSkillSlot, BaseSkillSlots } from './baseSkillSlots';
+
+/** The page can omit fallback entries only when every skill takes this path. */
+export function hasBaseSkillSlot(skill: BaseSkill): skill is BaseSkill & Pick<BaseSkillSlot, 'slot' | 'phase'> {
+  return typeof skill.slot === 'number' && typeof skill.phase === 'number';
+}
+
 export const cleanSkillName = (name: string | null | undefined) => (name ?? '').split('Replaces')[0].trim();
 function extractReplacedName(name: string | null | undefined) { return name?.includes('Replaces') ? name.split('Replaces')[1].trim() : null; }
 function normalizeForComparison(description: string | null) { return (description ?? '').replace(/[+-]?\d+(?:\.\d+)?%?/g, '').replace(/\s+/g, ' ').trim(); }
@@ -28,7 +34,7 @@ export function activeBaseSkills(op: BaseOperator, facilityLabel: string, eliteL
     // so an Elite 1 Varkáris was showing the weaker α.
     const slotted = (op.baseSkills ?? []).map((bs) => ({
       bs,
-      meta: typeof bs.slot === 'number' && typeof bs.phase === 'number'
+      meta: hasBaseSkillSlot(bs)
         ? { slot: bs.slot, phase: bs.phase, level: bs.level ?? 1 }
         : skillSlots[`${op.name}|${cleanSkillName(bs.name)}|${bs.eliteLevel || 'Base'}`],
     }));

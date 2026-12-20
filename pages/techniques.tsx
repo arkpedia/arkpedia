@@ -253,4 +253,8 @@ export const getStaticProps = withPageRows(withContentPage<Props>('/techniques',
   // A release compiled before the Class filter has no branchClasses: read them where the
   // roster is on disk, else leave the map empty and the filter hidden.
   finalize: async (props) => (props.branchClasses ? props : { ...props, branchClasses: await readBranchClasses().catch(() => ({})) }),
-}), ['groups']);
+}), ['groups'], {
+  // A source can occur under multiple techniques. Keep the exact quote and
+  // published icon paths together with their labels, including any overrides.
+  indexText: ['sourceText', 'operatorIconPath', 'skillIconPath', 'operatorName', 'label'],
+});

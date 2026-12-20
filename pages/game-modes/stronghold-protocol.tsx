@@ -1,6 +1,5 @@
-import { withContentPage } from '@/lib/content/server';
+import { withContentPage, withPageTransport } from '@/lib/content/server';
 import PageMeta from '@/components/layout/PageMeta';
-import { GetStaticProps } from 'next';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import PageHeader from '@/components/ui/PageHeader';
@@ -9,12 +8,10 @@ import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import SearchInput from '@/components/ui/SearchInput';
 import { useNavOffset } from '@/lib/hooks/useNavOffset';
 import { ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { alliancesForPicker, strongholdData } from '@/lib/gamemodes/stronghold';
 import {
-  StrongholdData,
-  StrongholdOperator,
-  alliancesForPicker,
-  strongholdData,
-} from '@/lib/gamemodes/stronghold';
+  packStrongholdGuide, restoreStrongholdPage, type StrongholdGuideProps, type StrongholdSource,
+} from '@/lib/gamemodes/strongholdPage';
 import { operatorFunds, tierFunds } from '@/lib/gamemodes/strongholdPrice';
 import { Badge, Funds } from '@/components/gamemodes/StrongholdIcons';
 import { buildableAlliances } from '@/lib/gamemodes/strongholdPlaybook';
@@ -28,13 +25,6 @@ import { useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
 import { GAME_MODES_TEXT } from '@/components/game-modes/strings';
 import { slot, withSlots } from '@/components/pulls/withSlots';
 import { reducedMotion } from '@/lib/ui/reducedMotion';
-
-type Picker = ReturnType<typeof alliancesForPicker>;
-
-interface Props {
-  data: StrongholdData;
-  picker: Picker;
-}
 
 /**
  * Stronghold Protocol: the reference you read before a run.
@@ -215,7 +205,7 @@ function Pick({ label, value, options, onChange }: {
   );
 }
 
-export default function StrongholdProtocolPage({ data, picker }: Props) {
+export default function StrongholdProtocolPage({ data, picker }: StrongholdGuideProps) {
   /* One value each, not a list. The chips these replaced could stack, and in a year
      of the page nothing needed to: an operator has one tier and one in-game role, so
      two of either is a question about the roster rather than about an operator. The
@@ -533,7 +523,7 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
    * with, and neither is answerable from a list of names. The attribute text is where
    * those answers live, so it is part of the haystack.
    */
-  const hits = (op: StrongholdOperator) => {
+  const hits = (op: StrongholdGuideProps['data']['operators'][number]) => {
     if (!needle) return true;
     return (
       op.operator.toLowerCase().includes(needle)
@@ -1311,7 +1301,9 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
   );
 }
 
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/gamemodes/stronghold-protocol", async () => {
+StrongholdProtocolPage.restorePageProps = restoreStrongholdPage;
+
+export const getStaticProps = withPageTransport(withContentPage<StrongholdSource>("/gamemodes/stronghold-protocol", async () => {
   const data = strongholdData();
   return { props: { data, picker: alliancesForPicker(data) } };
-}, { tables: { 'stronghold-opening': async () => (await import('@/data/stronghold-opening.json')).default } });
+}, { tables: { 'stronghold-opening': async () => (await import('@/data/stronghold-opening.json')).default } }), packStrongholdGuide);

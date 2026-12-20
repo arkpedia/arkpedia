@@ -3,26 +3,19 @@ import PollTiming from '@/components/community/PollTiming';
 import { ENDFIELD_POLL, endfieldBanners } from '@/lib/polls/endfield';
 import Link from 'next/link';
 import PullPollIndexCard from '@/components/community/PullPollIndexCard';
-import type {PollBanner,PollPortrait} from '@/lib/polls/pull-poll';
+import { encodePollProps, restorePollProps, type PollLeader as Leader, type PollOverviewProps as Props } from '@/lib/polls/overviewPageData';
 import {useMemo} from 'react';
 import MakerSampleCards from '@/components/community/MakerSampleCards';
 import {useSkinRatingResults} from '@/lib/polls/useSkinRatings';
 import {skinRatingRows} from '@/lib/polls/skin-rating-statistics';
-import type {PollSkin} from '@/lib/polls/skin-poll';
-import type { GetStaticProps } from 'next';
 import PageMeta from '@/components/layout/PageMeta';
 import PageHeader from '@/components/ui/PageHeader';
 import ResponsiveSkinArtwork from '@/components/skins/ResponsiveSkinArtwork';
-import { withContentPage } from '@/lib/content/server';
-import type { MakerSample } from '@/lib/tier-list/makerSamples';
+import { withContentPage, withPageTransport } from '@/lib/content/server';
 import styles from '@/components/community/Polls.module.css';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { POLLS_TEXT } from '@/components/community/strings';
-
-interface Outfit {image:string;name:string;operator:string}
-interface Leader {id:string;name:string;operator?:string;image:string|null;rank:number;href?:string}
-interface Props {now:number;pullBanners?:PollBanner[];pullPortraits?:Record<string,PollPortrait>;showcase:Outfit[];previousArt:string[];skins?:PollSkin[];previousLeaders?:Leader[];makerSamples?:MakerSample[]}
 
 function LeaderFigures({leaders}:{leaders:Leader[]}){
   const text=useSiteText(POLLS_TEXT),officialNames=useOfficialRecordNames();
@@ -123,7 +116,9 @@ async function loadMakerSamples() {
   return makeMakerSamples((await tierListCatalogue()).operators);
 }
 
-export const getStaticProps:GetStaticProps<Props>=withContentPage<Props>('/polls',async()=>{
+Polls.restorePageProps = restorePollProps;
+
+export const getStaticProps = withPageTransport(withContentPage<Props>('/polls',async()=>{
   const {communityPoll}=await import('@/lib/community/catalogues');
   const catalogue=await communityPoll();
   const {pullPollPageCatalogue}=await import('@/lib/polls/pull-poll-catalogue');const pull=await pullPollPageCatalogue();
@@ -134,4 +129,4 @@ export const getStaticProps:GetStaticProps<Props>=withContentPage<Props>('/polls
   if(props.skins&&props.previousLeaders)return {...props,makerSamples,...(pull?{pullBanners:pull.banners,pullPortraits:pull.portraits}:{})};
   const {communityPoll}=await import('@/lib/community/catalogues');const catalogue=await communityPoll();
   return {...props,makerSamples,skins:props.skins??catalogue.skins,previousLeaders:props.previousLeaders??catalogue.previousLeaders,...(pull?{pullBanners:pull.banners,pullPortraits:pull.portraits}:{})};
-}});
+}}), encodePollProps);

@@ -1,4 +1,5 @@
-import type { StrongholdData, StrongholdOperator } from './stronghold';
+import type { StrongholdData } from './stronghold';
+import type { CompanionOperator, StrongholdCompanionProps } from './strongholdPage';
 import { foldName } from './strongholdPrice';
 
 /**
@@ -200,12 +201,12 @@ export interface Copier {
    *  under the faces). */
   does: 'restEnds' | 'restStarts' | 'obtained' | 'inBattle';
   /** Whether an operator's attribute is one this copier can read. */
-  reads: (op: StrongholdOperator) => boolean;
+  reads: (op: CompanionOperator) => boolean;
 }
 
-const attrsOf = (op: StrongholdOperator) =>
+const attrsOf = (op: CompanionOperator) =>
   [op.base_attribute, op.promoted_attribute].filter((a): a is string => !!a);
-const tagged = (tag: string) => (op: StrongholdOperator) =>
+const tagged = (tag: string) => (op: CompanionOperator) =>
   attrsOf(op).some((a) => a.startsWith(`<${tag}>`));
 
 /** Confirmed pairings added on top of each copier's tag-derived list -- named
@@ -383,7 +384,7 @@ export function assertOpening(data: StrongholdData, OPENING: OpeningBand[]): voi
 }
 
 export interface OpeningRow {
-  op: StrongholdOperator;
+  op: CompanionOperator;
   /** Why this one is on the list, already filtered to what the player asked about. */
   reasons: OpeningFor[];
 }
@@ -398,14 +399,14 @@ export interface OpeningRow {
  * for it. Bans trim throughout, both by operator and by alliance.
  */
 export function openingFor(opts: {
-  data: StrongholdData;
+  data: StrongholdCompanionProps['data'];
   band: OpeningBand;
   chosen: string[];
   banned?: Iterable<string>;
   bannedAlliances?: Iterable<string>;
 }): {
     rows: OpeningRow[];
-    fallback: StrongholdOperator[];
+    fallback: CompanionOperator[];
     blocks: { alliance: string; because: string[]; rows: OpeningRow[] }[];
   } {
   const { data, band, chosen } = opts;
@@ -454,7 +455,7 @@ export function openingFor(opts: {
       because: b.because,
       rows: b.picks
         .map((p) => ({ op: find(p.operator), note: p.note }))
-        .filter((x): x is { op: StrongholdOperator; note: string } => !!x.op && allowed(x.op.operator))
+        .filter((x): x is { op: CompanionOperator; note: string } => !!x.op && allowed(x.op.operator))
         .map((x) => ({ op: x.op, reasons: [{ note: x.note }] })),
     }))
     .filter((b) => b.rows.length > 0);
@@ -463,7 +464,7 @@ export function openingFor(opts: {
      about the general list -- once an alliance is chosen there is a better answer. */
   const fallback = picked.size
     ? []
-    : band.fallback.map(find).filter((o): o is StrongholdOperator => !!o && allowed(o.operator));
+    : band.fallback.map(find).filter((o): o is CompanionOperator => !!o && allowed(o.operator));
 
   return { rows, fallback, blocks };
 }

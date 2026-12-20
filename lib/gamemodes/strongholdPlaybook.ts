@@ -1,4 +1,5 @@
-import type { StrongholdData, StrongholdOperator } from './stronghold';
+import type { StrongholdData } from './stronghold';
+import type { CompanionOperator } from './strongholdPage';
 import { foldName } from './strongholdPrice';
 
 /**
@@ -145,7 +146,7 @@ const TIER_ORDER = ['I', 'II', 'III', 'IV', 'V', 'VI'];
  * at the start of every row, and puts the Tier VI you are saving towards at the end of
  * it, which is the order the run happens in.
  */
-export function byTier(a: StrongholdOperator, b: StrongholdOperator): number {
+export function byTier(a: CompanionOperator, b: CompanionOperator): number {
   return TIER_ORDER.indexOf(a.tier) - TIER_ORDER.indexOf(b.tier)
     || a.operator.localeCompare(b.operator);
 }
