@@ -11,7 +11,7 @@ import { pageCatalogue } from '../../lib/routes/catalogue.cjs';
 
 export const readerPages = [
   '/music/discover', '/endfield/music/discover', '/account', '/friends/profile', '/reward-tracker', '/gacha-simulator',
-  '/story', '/game-modes/stronghold-protocol',
+  '/story', '/game-modes/stronghold-protocol', '/techniques', '/base', '/skin-planner', '/skins',
   '/events/[Celebration] Critical Phase Transition', '/events/[Side Story – Carnival] Till the Lands Become an Orange',
   '/polls/chart-maker', '/polls/tier-list', '/endfield/chart-maker', '/endfield/tier-list', '/endfield/operator-build',
 ] as const;

@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { unpackPageProps } from '../../lib/content/pageRows';
-import { restoreSkinPage } from '../../lib/skins/skinPageRows';
-import type { Skin } from '../../lib/skins/skinTypes';
+import { restoreSkinGalleryPage, type SkinGalleryPage } from '../../lib/skins/skinGalleryRows';
 import { readOnly } from './census-routes';
 
 /** Exercise the home carousel with a real outfit even between shop windows. Its
@@ -12,7 +11,7 @@ async function openHomeWithOutfit(page: Page, name = 'Supernova') {
   expect(gallery.ok()).toBe(true);
   const json = (await gallery.text()).match(/<script id="__NEXT_DATA__" type="application\/json"[^>]*>([\s\S]*?)<\/script>/)?.[1];
   expect(json, 'the gallery provides the real outfit records').toBeTruthy();
-  const props = restoreSkinPage(unpackPageProps<{ skins: Skin[]; dynamicArt?: Record<string, string> }>(JSON.parse(json!).props.pageProps));
+  const props = restoreSkinGalleryPage(unpackPageProps<SkinGalleryPage>(JSON.parse(json!).props.pageProps));
   const skin = props.skins.find(skin => skin.name === name);
   expect(skin, `${name} exists in the gallery`).toBeTruthy();
   // The gallery keeps animation pointers in a separate map to reduce its payload.

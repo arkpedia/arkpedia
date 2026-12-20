@@ -1,9 +1,9 @@
 import { useClassWord } from '@/components/operators/classStrings';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
-import { withContentPage, withPageRows } from '@/lib/content/server';
+import { withContentPage, withPageTransport } from '@/lib/content/server';
 import PageMeta from '@/components/layout/PageMeta';
 import { useRouter } from 'next/router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import PageHeader from '@/components/ui/PageHeader';
 import SearchInput from '@/components/ui/SearchInput';
 import SegmentedControl from '@/components/ui/SegmentedControl';
@@ -16,6 +16,9 @@ import OperatorFaces from '@/components/techniques/OperatorFaces';
 import TechniqueRecord from '@/components/techniques/TechniqueRecord';
 import { sourceKind, type SourceKind } from '@/components/techniques/SourceTag';
 import { useQueryState } from '@/lib/hooks/useQueryState';
+import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
+import { packTechniquePage } from '@/lib/techniques/packTechniquePage';
+import { restoreTechniquePage, techniqueSources } from '@/lib/techniques/techniquePage';
 import { matchesSearch } from '@/lib/search/searchNormalize';
 import { sortClasses } from '@/lib/operators/classOrder';
 import { getClassIconPath } from '@/lib/operators/classBranchIcons';
@@ -53,6 +56,21 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
   const [sourceRaw, setSource] = useQueryState('from', 'all');
   const [sortRaw, setSort] = useQueryState('sort', 'kind');
   const [openName, setOpenName] = useQueryState('t');
+  // Deep links have no opener. Only a deliberate dismissal returns focus,
+  // never a change of address or a transition to a different record.
+  const opener = useRef<{ name: string; button: HTMLButtonElement; closing: boolean } | null>(null);
+  useClientLayoutEffect(() => {
+    const origin = opener.current;
+    if (!origin || origin.name === openName) return;
+    opener.current = null;
+    if (!openName && origin.closing && origin.button.isConnected) origin.button.focus({ preventScroll: true });
+  }, [openName]);
+
+  function closeRecord() {
+    if (opener.current) opener.current.closing = true;
+    setOpenName('');
+  }
+
   const source = (SOURCES as readonly string[]).includes(sourceRaw) ? sourceRaw as 'all' | SourceKind : 'all';
   const sort: Sort = sortRaw === 'count' || sortRaw === 'name' ? sortRaw : 'kind';
 
@@ -83,7 +101,7 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
     const keeps = (e: TechniqueEntry) =>
       (rarityFilter === 'all' || String(e.rarity) === rarityFilter)
       && (classFilter === 'all' || branchClasses[e.branchName ?? ''] === classFilter)
-      && (source === 'all' || (e.viaBranch ? source === 'trait' : e.badges.some((b) => sourceKind(b) === source)));
+      && (source === 'all' || (e.viaBranch ? source === 'trait' : techniqueSources(e).some((b) => sourceKind(b) === source)));
     const out = groups.map((group) => {
       const kind = techniqueKind(group.name, group.umbrellaNames);
       const nameHit = !query || matchesSearch(group.name, query) || matchesSearch(words.name(group.name).text, query);
@@ -200,7 +218,11 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
               <ul className="directory-grid">
                 {views.slice(0, visible).map(({ group, kind, shown: ops }) => (
                   <li key={group.name}>
-                    <button type="button" className="btn-bare directory-card technique-card lift" aria-haspopup="dialog" onClick={() => setOpenName(group.name)}>
+                    <button type="button" className="btn-bare directory-card technique-card lift" aria-haspopup="dialog"
+                      onClick={(event) => {
+                        opener.current = { name: group.name, button: event.currentTarget, closing: false };
+                        setOpenName(group.name);
+                      }}>
                       <span className="technique-card-head">
                         <span className="entity-title entity-title-sm entity-title-name" lang={words.name(group.name).lang}>{words.name(group.name).text}</span>
                         <span className="technique-card-count">
@@ -232,7 +254,7 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
             return parts.length && open ? parts.join(' · ') : null;
           })()}
           branchClasses={branchClasses}
-          onClose={() => setOpenName('')}
+          onClose={closeRecord}
         />
       )}
     </>
@@ -247,14 +269,12 @@ async function readBranchClasses(): Promise<Record<string, string>> {
   return out;
 }
 
-export const getStaticProps = withPageRows(withContentPage<Props>('/techniques', async () => {
+TechniquesPage.restorePageProps = restoreTechniquePage;
+
+export const getStaticProps = withPageTransport(withContentPage<Props>('/techniques', async () => {
   return { props: { groups: buildTechniqueGroups(), branchClasses: await readBranchClasses() } };
 }, {
   // A release compiled before the Class filter has no branchClasses: read them where the
   // roster is on disk, else leave the map empty and the filter hidden.
   finalize: async (props) => (props.branchClasses ? props : { ...props, branchClasses: await readBranchClasses().catch(() => ({})) }),
-}), ['groups'], {
-  // A source can occur under multiple techniques. Keep the exact quote and
-  // published icon paths together with their labels, including any overrides.
-  indexText: ['sourceText', 'operatorIconPath', 'skillIconPath', 'operatorName', 'label'],
-});
+}), packTechniquePage);
