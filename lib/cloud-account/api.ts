@@ -1,5 +1,5 @@
 import { allowAccountRequest, accountLimited, archiveQuotaError } from './limits';
-import type { NextApiRequest, NextApiResponse } from 'next';
+import { withApiMetrics } from '@/lib/server/apiMetrics';
 import { fromNodeHeaders } from 'better-auth/node';
 import { accountAuth, accountsEnv, type AccountsEnv } from './server';
 import { materialKey } from '@/lib/account/endfieldMaterials';
@@ -13,22 +13,26 @@ import { compressStoredJson, decompressStoredJson, musicFavoritesJson } from './
 
 export interface CloudSave { syncReviewed: number; revision: number; archiveRevision: number; gameSync: number; historySync: number; personalSync: number; paused: number; payload: string; updatedAt: string }
 export function createCloudAccountHandler(resolveEnv: () => AccountsEnv | null = accountsEnv) {
-return async function handler(req: NextApiRequest, res: NextApiResponse) {
+return withApiMetrics('cloud-account', async (req, res, metric) => {
   res.setHeader('Cache-Control', 'private, no-store'); res.setHeader('Vary', 'Cookie');
+  metric.phase('app.configure');
   const env = resolveEnv();
   if (!env) return res.status(503).json({ error: 'Cloud accounts are not configured on this deployment.' });
   if (!['GET', 'PUT', 'POST', 'PATCH', 'DELETE'].includes(req.method ?? '')) { res.setHeader('Allow', 'GET, PUT, POST, PATCH, DELETE'); return res.status(405).end(); }
   if (req.method !== 'GET' && (req.headers.origin !== env.ARKPEDIA_AUTH_URL || !req.headers['content-type']?.startsWith('application/json'))) return res.status(403).json({ error: 'This request must come from Arkpedia.' });
   try {
     // The site probes on every cold load. A credential-free GET cannot have a session.
+    metric.phase('auth.session');
     const session = req.method === 'GET' && !req.headers.cookie && !req.headers.authorization
       ? null : await accountAuth(env).api.getSession({ headers: fromNodeHeaders(req.headers) });
     const providers = [env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? 'google' : null, env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET ? 'discord' : null].filter(Boolean);
     if (!session) return res.status(401).json({ error: 'Sign in to Arkpedia to continue.', providers });
     const db = env.ARKPEDIA_ACCOUNTS_DB, userId = session.user.id;
+    metric.phase('d1.limit');
     const limit = await allowAccountRequest(db, userId, req.method === 'GET' ? 'read' : req.method === 'DELETE' ? 'remove' : 'write');
     if (!limit.allowed) return accountLimited(res, limit.retryAfter);
     // Take the private snapshot in one D1 trip. Only first use needs a write.
+    metric.phase('d1.snapshot');
     const selectSave = db.prepare('SELECT syncReviewed, revision, archiveRevision, gameSync, historySync, personalSync, paused, payload, updatedAt FROM cloud_save WHERE userId = ?').bind(userId);
     const [save, profiles, accounts] = await db.batch([
       selectSave,
@@ -38,6 +42,7 @@ return async function handler(req: NextApiRequest, res: NextApiResponse) {
     const profile = (profiles.results[0] as AccountProfile | undefined) ?? null;
     let row = save.results[0] as CloudSave | undefined;
     if (!row) {
+      metric.phase('d1.create');
       // Another device may create the save first. Read its actual revision and choices.
       const [, created] = await db.batch<CloudSave>([
         db.prepare('INSERT INTO cloud_save (userId, personalSync, updatedAt) VALUES (?, 0, ?) ON CONFLICT(userId) DO NOTHING').bind(userId, new Date().toISOString()),
@@ -48,6 +53,7 @@ return async function handler(req: NextApiRequest, res: NextApiResponse) {
     }
     // Capture imports written by an older Worker between migration and deployment.
     // A snapshot is projected only after its history is durably merged in the same transaction.
+    metric.phase('app.decode');
     let data = JSON.parse(decompressStoredJson(row.payload)) as CloudData;
     if (req.method === 'GET' && row.historySync && row.gameSync) {
       const legacy = legacyArchives(data.arkpediaAccount, data.arkpediaOtherAccounts);
@@ -55,6 +61,7 @@ return async function handler(req: NextApiRequest, res: NextApiResponse) {
         const mutationId = crypto.randomUUID(), updatedAt = new Date().toISOString();
         const projected = validateCloudData(data, true, !!row.personalSync);
         const projectedJson = JSON.stringify(projected);
+        metric.phase('d1.archive');
         const results = await db.batch([
           db.prepare('UPDATE cloud_save SET payload = ?, musicFavorites = ?, mutationId = ?, revision = revision + 1, archiveRevision = archiveRevision + 1, updatedAt = ? WHERE userId = ? AND revision = ? RETURNING userId').bind(compressStoredJson(projectedJson), musicFavoritesJson(projected), mutationId, updatedAt, userId, row.revision),
           ...archiveStatements(db, userId, mutationId, legacy),
@@ -64,8 +71,10 @@ return async function handler(req: NextApiRequest, res: NextApiResponse) {
         row = { ...row, payload: projectedJson, revision: row.revision + 1, archiveRevision: row.archiveRevision + 1, updatedAt };
       }
     }
-    const saved = async (revision: number, archiveRevision: number, data: CloudData, personalSync: boolean, historySync: boolean, gameSync: boolean, paused: boolean, unchanged = false) =>
-      ({ syncReviewed: !!row.syncReviewed, revision, archiveRevision, data, personalSync, historySync, gameSync, paused, ...(unchanged ? { archivesUnchanged: true } : { archives: historySync ? await readArchives(db, userId) : [] }) });
+    const saved = async (revision: number, archiveRevision: number, data: CloudData, personalSync: boolean, historySync: boolean, gameSync: boolean, paused: boolean, unchanged = false) => {
+      if (historySync && !unchanged) metric.phase('d1.archive');
+      return { syncReviewed: !!row.syncReviewed, revision, archiveRevision, data, personalSync, historySync, gameSync, paused, ...(unchanged ? { archivesUnchanged: true } : { archives: historySync ? await readArchives(db, userId) : [] }) };
+    };
     if (req.method === 'GET') {
       const linkedAccounts = accounts.results as { id: string; providerId: string }[];
       return res.json({ user: { id: userId, name: profile?.username ?? '' }, profile, linkedAccounts,
@@ -73,6 +82,7 @@ return async function handler(req: NextApiRequest, res: NextApiResponse) {
         ...await saved(row.revision, row.archiveRevision, data, !!row.personalSync, !!row.historySync, !!row.gameSync, !!row.paused,
           req.headers['x-arkpedia-archive-owner'] === userId && req.headers['x-arkpedia-archive-revision'] === String(row.archiveRevision)) });
     }
+    metric.phase('app.validate');
     if (req.body?.owner !== userId) return res.status(409).json({ error: 'Your signed-in account changed. Reload before syncing.' });
     const reviewing = req.method === 'PATCH' && req.body.syncReviewed === true;
     if (reviewing && (req.body.savingVersion !== 2 || ['personalSync', 'historySync', 'gameSync'].some(key => typeof req.body[key] !== 'boolean') || req.body.data !== undefined || req.body.archives !== undefined)) {
@@ -134,6 +144,7 @@ return async function handler(req: NextApiRequest, res: NextApiResponse) {
     const archiveRevision = row.archiveRevision + (archiveInput !== undefined || historySync !== !!row.historySync || req.method === 'DELETE' ? 1 : 0);
     statements.unshift(db.prepare('UPDATE cloud_save SET payload = ?, musicFavorites = ?, personalSync = ?, historySync = ?, gameSync = ?, paused = ?, syncReviewed = ?, mutationId = ?, revision = revision + 1, archiveRevision = ?, updatedAt = ? WHERE userId = ? AND revision = ? RETURNING userId')
       .bind(compressStoredJson(JSON.stringify(data)), musicFavoritesJson(data), personalSync ? 1 : 0, historySync ? 1 : 0, gameSync ? 1 : 0, paused ? 1 : 0, reviewing ? 1 : row.syncReviewed, mutationId, archiveRevision, updatedAt, userId, row.revision));
+    metric.phase('d1.write');
     const results = await db.batch(statements);
     // Consent withdrawal can cascade into replay deletions and quota updates.
     // Only the directly updated cloud_save row determines whether this CAS won.
@@ -141,7 +152,8 @@ return async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (reviewing) row.syncReviewed = 1;
     return res.json({ ...await saved(row.revision + 1, archiveRevision, data, personalSync, historySync, gameSync, paused), updatedAt });
   } catch (error) {
+    metric.failed(error);
     if (archiveQuotaError(error)) return res.status(413).json({ error: 'Your cloud pull archive has reached its storage limit. Export a backup before clearing cloud history; existing saves and browser data are unchanged.' });
     return res.status(503).json({ error: 'Your cloud save is temporarily unavailable. Your browser data has not been changed.' }); }
-};
+});
 }

@@ -1,4 +1,5 @@
 import type { D1Database } from '@cloudflare/workers-types';
+import type { ApiMetrics } from '@/lib/server/apiMetrics';
 import { communityOperators, communityStages } from './catalogues';
 import { COMMUNITY_MIN_SAMPLE } from './model';
 
@@ -30,11 +31,14 @@ function rosterRanking(row:RosterAggregate, rarity:number|null|undefined):Roster
 }
 
 /** The same grouped opt-in aggregates used by the full daily snapshot. */
-export async function readCommunityRoster(db:D1Database,server:string,operators?:Awaited<ReturnType<typeof communityOperators>>):Promise<CommunityRosterRankings & {rosterProgressReady:true}>{
+export async function readCommunityRoster(db:D1Database,server:string,operators?:Awaited<ReturnType<typeof communityOperators>>,metric?:ApiMetrics):Promise<CommunityRosterRankings & {rosterProgressReady:true}>{
+  metric?.phase('d1.roster');
   const region=server==='all'?'':' AND a.server=?',args=server==='all'?[]:[server];
   const contributors=(await db.prepare(`SELECT count(*) n FROM community_account a WHERE stats=1${region}`).bind(...args).first<{n:number}>())?.n??0;
   if(contributors<COMMUNITY_MIN_SAMPLE)return {contributors,roster:null,rosterProgressReady:true};
+  if(!operators)metric?.phase('content.catalogue');
   const rarityByName=new Map((operators??await communityOperators()).map(op=>[op.name,op.rarity]));
+  metric?.phase('d1.roster');
   const roster=(await db.prepare(`SELECT o.operator,count(*) owned,count(CASE WHEN o.elite IS NOT NULL AND o.level IS NOT NULL THEN 1 END) builds,
     count(o.elite) promotionKnown,
     sum(CASE WHEN o.elite=1 THEN 1 ELSE 0 END) e1,
@@ -58,30 +62,40 @@ export async function readCommunityRoster(db:D1Database,server:string,operators?
 }
 
 /** Fixed aggregate projections only. Private replay payloads and identities never leave D1. */
-export async function communityRankings(db:D1Database,server:string,stage:string,{paceBulkReads=false}={}):Promise<CommunityRankings>{
+export async function communityRankings(db:D1Database,server:string,stage:string,{paceBulkReads=false,metric}:{paceBulkReads?:boolean;metric?:ApiMetrics}={}):Promise<CommunityRankings>{
+  metric?.phase('content.catalogue');
   const [stages,operators]=await Promise.all([communityStages(),communityOperators()]);
   const args=server==='all'?[]:[server];
   // Existing community consent includes archived game accounts. Deduplicate each
   // game-account/stage pair even if it was uploaded by multiple Arkpedia users.
+  const summaries=`FROM auto_deploy_summary r JOIN community_account a ON a.userId=r.userId
+    WHERE a.stats=1${server==='all'?'':' AND substr(r.namespace,1,2)=?'}${stage?' AND r.stageId=?':''}`;
   const eligible=`WITH eligible AS (SELECT r.userId,r.namespace,r.stageId,row_number() OVER(PARTITION BY r.namespace,r.stageId ORDER BY r.updatedAt DESC,r.userId) pick
-    FROM auto_deploy_summary r JOIN community_account a ON a.userId=r.userId
-    WHERE a.stats=1${server==='all'?'':' AND substr(r.namespace,1,2)=?'}${stage?' AND r.stageId=?':''}),
+    ${summaries}),
     runs AS (SELECT * FROM eligible WHERE pick=1)`;
   const replayArgs=[...args,...(stage?[stage]:[])];
-  const coverage=await db.prepare(`${eligible} SELECT count(DISTINCT namespace) contributors,count(*) replays FROM runs`).bind(...replayArgs).first<{contributors:number;replays:number}>();
-  const roster=await readCommunityRoster(db,server,operators);
+  // Coverage needs distinct pairs only. Resolve the latest upload and its
+  // deterministic tie-break below, where the actual run contents matter.
+  metric?.phase('d1.coverage');
+  const coverage=await db.prepare(`SELECT count(*) contributors,coalesce(sum(n),0) replays FROM (
+    SELECT count(DISTINCT r.stageId) n ${summaries} GROUP BY r.namespace
+  )`).bind(...replayArgs).first<{contributors:number;replays:number}>();
+  const roster=await readCommunityRoster(db,server,operators,metric);
   const hasReplaySample=(coverage?.contributors??0)>=COMMUNITY_MIN_SAMPLE;
   // Large scheduled rebuilds scan replay rows in several separate phases.
   // Give D1's ten-second resource window time to clear between those phases.
   const paceReplayPhase=paceBulkReads&&hasReplaySample;
-  if(paceReplayPhase)await new Promise(resolve=>setTimeout(resolve,11_000));
+  const pause=()=>{metric?.phase('d1.backoff');return new Promise(resolve=>setTimeout(resolve,11_000));};
+  if(paceReplayPhase)await pause();
+  metric?.phase('d1.battles');
   const battles=!hasReplaySample?null:(await db.prepare(`${eligible} SELECT json_extract(j.value,'$.charId') charId,json_extract(j.value,'$.skill') skill,
     sum(json_extract(j.value,'$.squad')) squads,sum(json_extract(j.value,'$.deployed')) deployed,
     sum(json_extract(j.value,'$.deployments')) deployments,sum(json_extract(j.value,'$.activations')) activations,
     sum(CASE WHEN json_extract(j.value,'$.squad')=1 AND json_extract(j.value,'$.deployed')=0 THEN 1 ELSE 0 END) benched
     FROM runs r JOIN auto_deploy_summary s ON s.userId=r.userId AND s.namespace=r.namespace AND s.stageId=r.stageId,
     json_each(s.units) j GROUP BY charId,skill`).bind(...replayArgs).all<ReplayRanking>()).results;
-  if(paceReplayPhase)await new Promise(resolve=>setTimeout(resolve,11_000));
+  if(paceReplayPhase)await pause();
+  metric?.phase('d1.clears');
   const knownStages=JSON.stringify([...new Set(stages.map(s=>s.id))]);
   const charNames=new Map(operators.flatMap(op=>op.charIds.map(id=>[id,op.name] as const)));
   // Lifetime counters are monotonic, unlike the current archived squad. Take the
@@ -101,7 +115,8 @@ export async function communityRankings(db:D1Database,server:string,stage:string
   // Union deployments per public stage before resolving names. Looking up the
   // entire name catalogue for every replay unit exceeds production D1 CPU limits.
   // These rows contain no account identities or individual squads.
-  if(paceReplayPhase)await new Promise(resolve=>setTimeout(resolve,11_000));
+  if(paceReplayPhase)await pause();
+  metric?.phase('d1.deployments');
   const stageUnits=!hasReplaySample?null:(await db.prepare(`${successful}
     SELECT r.stageId,json_group_array(DISTINCT json_extract(j.value,'$.charId')) charIds
     FROM successful r JOIN auto_deploy_summary s ON s.userId=r.userId AND s.namespace=r.namespace AND s.stageId=r.stageId,

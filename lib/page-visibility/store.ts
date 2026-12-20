@@ -3,6 +3,7 @@ import { dashboardEnv } from '@/lib/dashboard/access';
 import { defaultPageVisibility, managedPages, pageIsListed, publicPageVisibility, validPageVisibility, type ManagedPage, type PageVisibilitySetting } from './settings';
 import { readNavigation } from '@/lib/nav/navigationStore';
 import { readLiveLanguages } from '@/lib/i18n/languageStore';
+import type { ApiMetrics } from '@/lib/server/apiMetrics';
 
 const fields = 'id, mode, show_at AS showAt, hide_at AS hideAt, revision';
 
@@ -34,11 +35,13 @@ export async function savePageVisibility(db: D1Database, setting: PageVisibility
     .first<PageVisibilitySetting>();
 }
 
-export async function readPublicPageVisibility() {
+export async function readPublicPageVisibility(metric?: ApiMetrics) {
   const db = dashboardEnv().ARKPEDIA_ACCOUNTS_DB;
-  if (!db) return publicPageVisibility([], Date.now());
+  if (!db) { metric?.failed(undefined, 'app.configure'); return publicPageVisibility([], Date.now()); }
   // Compute language versions against the same menu snapshot sent to the browser.
-  const menu = readNavigation(db).catch(() => null);
-  const [settings, navigation, languages] = await Promise.all([readPageVisibility(db).catch(() => []), menu, readLiveLanguages(db, menu)]);
+  metric?.phase('d1.visibility');
+  const menu = readNavigation(db).catch(error => { metric?.failed(error, 'd1.navigation'); return null; });
+  const listing = readPageVisibility(db).catch(error => { metric?.failed(error, 'd1.visibility'); return []; });
+  const [settings, navigation, languages] = await Promise.all([listing, menu, readLiveLanguages(db, menu, metric)]);
   return { ...publicPageVisibility(settings, Date.now()), ...(navigation?.revision ? { navigation: navigation.layout } : {}), ...(languages.length ? { languages } : {}) };
 }

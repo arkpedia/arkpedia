@@ -4,11 +4,13 @@ import ImportDialog from '@/components/account/ImportDialog';
 import LocalTime from '@/components/ui/LocalTime';
 import { PRIVACY_KEY, useAnalyticsDecision, useMediaDecision } from '@/lib/privacy/preferences';
 import { useEditionHref, usePageEdition } from '@/lib/edition/pageEdition';
+import { watchTabReturn } from '@/lib/hooks/tabReturn';
+import { publicFeedOptions } from '@/lib/edition/liveApi';
 import { appliesToEdition, type SiteUpdate } from '@/lib/site-updates/types';
 import SiteUpdateContent from './SiteUpdateContent';
 import styles from './SiteUpdate.module.css';
 import { SiteTextContext, useSiteText } from '@/lib/i18n/useSiteText';
-import { announcementQuery, registerAnnouncement } from '@/lib/site-updates/translations';
+import { announcementQuery, isAnnouncementLanguage, registerAnnouncement } from '@/lib/site-updates/translations';
 import { SITE_UPDATES_TEXT } from './strings';
 
 const VISIT_KEY = 'arkpedia:site-update-first-visit';
@@ -45,7 +47,8 @@ export default function MajorUpdateNotice({ pathname }: { pathname: string }) {
       if (pending || document.hidden) return;
       pending = true;
       try {
-        const response = await fetch(`/api/site-updates?latest=1${query ? `&${query}` : ''}`, { signal: controller.signal });
+        const response = await fetch(`/api/site-updates?latest=1${query ? `&${query}` : ''}`,
+          publicFeedOptions(controller.signal, preview || isAnnouncementLanguage(lang)));
         if (!response.ok) return;
         const [latest] = await response.json() as SiteUpdate[];
         const seen = Number(localStorage.getItem(seenKey) ?? 0);
@@ -58,16 +61,14 @@ export default function MajorUpdateNotice({ pathname }: { pathname: string }) {
       if (event.key === seenKey) setNotice(current => current && current.row.publishedAt > Number(event.newValue) ? current : null);
     };
     void load();
-    window.addEventListener('focus', load);
-    document.addEventListener('visibilitychange', load);
+    const stopWatching = watchTabReturn(load);
     window.addEventListener('storage', syncSeen);
     return () => {
       controller.abort();
-      window.removeEventListener('focus', load);
-      document.removeEventListener('visibilitychange', load);
+      stopWatching();
       window.removeEventListener('storage', syncSeen);
     };
-  }, [firstVisit, enabled, query, version, edition, seenKey]);
+  }, [firstVisit, enabled, query, version, edition, seenKey, preview, lang]);
 
   if (!update || !enabled) return null;
   function close() {

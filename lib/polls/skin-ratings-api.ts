@@ -8,7 +8,11 @@ import {pollResultSnapshot} from './resultSnapshot';
 
 async function publicResults(db:D1Database):Promise<Omit<SkinRatingResult,'mine'>>{
   const [totals,buckets]=await db.batch([
-    db.prepare('SELECT count(DISTINCT userId) raters,count(*) ratings FROM skin_poll_rating WHERE poll=? AND rating IS NOT NULL').bind(SKIN_RATING_POLL_ID),
+    // The primary key already groups each poll by rater. Exclude tombstones
+    // before grouping so an account with only cleared scores does not count.
+    db.prepare(`SELECT count(*) raters,coalesce(sum(n),0) ratings FROM (
+      SELECT count(*) n FROM skin_poll_rating WHERE poll=? AND rating IS NOT NULL GROUP BY userId
+    )`).bind(SKIN_RATING_POLL_ID),
     db.prepare('SELECT skin,rating,count(*) ratings FROM skin_poll_rating WHERE poll=? AND rating IS NOT NULL GROUP BY skin,rating').bind(SKIN_RATING_POLL_ID),
   ]);
   const coverage=totals.results[0] as {raters:number;ratings:number};

@@ -8,16 +8,21 @@ import { dashboardDatabase, dashboardEnv } from './access';
 import { publishedCampaignEvents } from './publishedCampaignEvents';
 import { scheduledCampaigns } from '../sponsors/campaignSchedule';
 import { readCampaignSettings, mergeCampaigns } from './campaignStore';
+import type { ApiMetrics } from '@/lib/server/apiMetrics';
 
-async function campaignCatalog(forEditor = false) {
+async function campaignCatalog(forEditor = false, metric?: ApiMetrics) {
+  metric?.phase('content.campaigns');
   const props = await withSiteTables({}, false) as {
     __contentRelease?: ContentRelease; __contentTables: { 'sponsor-campaigns': SponsorCampaignTable };
   };
   const base = props.__contentTables['sponsor-campaigns'];
   const db = dashboardDatabase(dashboardEnv());
+  if (db) metric?.phase('d1.campaigns');
   const { edits, plans } = db ? await readCampaignSettings(db) : { edits: [], plans: {} };
   const merged = mergeCampaigns(base.campaigns, edits);
-  const events = forEditor || merged.some(c => c.eventActivityId && c.status === 'active') ? await publishedCampaignEvents() : [];
+  const useEvents = forEditor || merged.some(c => c.eventActivityId && c.status === 'active');
+  if (useEvents) metric?.phase('content.events');
+  const events = useEvents ? await publishedCampaignEvents() : [];
   return { base, edits, events, plans, campaigns: scheduledCampaigns(merged, events), release: props.__contentRelease };
 }
 
@@ -56,19 +61,25 @@ export async function rotationCatalog() {
   return { table: publicTable(catalog, false), plans: catalog.plans };
 }
 
-async function buildReaderCampaigns() {
+async function buildReaderCampaigns(metric?: ApiMetrics) {
   const includeDrafts = process.env.NODE_ENV !== 'production' || process.env.ARKPEDIA_PREVIEW === '1';
-  return publicTable(await campaignCatalog(), includeDrafts);
+  return publicTable(await campaignCatalog(false, metric), includeDrafts);
 }
 
-let cache: { until: number; value: ReturnType<typeof buildReaderCampaigns> } | undefined;
+let cache: { db: ReturnType<typeof dashboardDatabase>; until: number; value: ReturnType<typeof buildReaderCampaigns> } | undefined;
 export function expireReaderCampaigns() { cache = undefined; }
-export function readerCampaigns() {
-  if (cache && cache.until > Date.now()) return cache.value;
-  const value = buildReaderCampaigns().catch(error => {
+export function readerCampaigns(reusable = false, metric?: ApiMetrics) {
+  const db = dashboardDatabase(dashboardEnv());
+  if (!reusable || !db) return buildReaderCampaigns(metric);
+  if (cache?.db === db && cache.until > Date.now()) {
+    if (metric) metric.outcome = 'hit';
+    return cache.value;
+  }
+  if (metric) metric.outcome = 'miss';
+  const value = buildReaderCampaigns(metric).catch(error => {
     if (cache?.value === value) cache = undefined;
     throw error;
   });
-  cache = { until: Date.now() + 15000, value };
+  cache = { db, until: Date.now() + 15000, value };
   return value;
 }

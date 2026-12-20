@@ -7,6 +7,45 @@ import type { SiteUpdate, UpdateDraft } from '@/lib/site-updates/types';
 const ccbUrl = 'https://www.arkpedia.net/game-modes/ccb';
 const matrixUrl = 'https://www.arkpedia.net/game-modes/hcm';
 
+test('a fast tab return checks discovery and notices once, and an admin save still refreshes immediately', async ({ page }) => {
+  await page.clock.install();
+  let listings = 0, notices = 0, listed = false;
+  await page.route('**/api/page-visibility', route => {
+    listings++;
+    return route.fulfill({ json: { listed: listed ? ['ccb'] : [], refreshAfterMs: 60_000 } });
+  });
+  await page.route('**/api/site-updates?latest=1', route => {
+    notices++;
+    return route.fulfill({ headers: { 'Cache-Control': 'no-store' }, json: [] });
+  });
+  await page.goto('/game-modes');
+  await expect.poll(() => listings > 0 && notices > 0).toBe(true);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 2_000));
+  const before = { listings, notices };
+  listed = true;
+  const ccb = page.locator('main a[href="/game-modes/ccb"]').first();
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(ccb).toBeVisible();
+  await expect.poll(() => notices).toBe(before.notices + 1);
+  // Deliver focus after the first response, so a pending-request guard alone
+  // cannot mask a duplicate. The explicit admin event must bypass pairing.
+  listed = false;
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('focus'));
+    window.dispatchEvent(new Event('arkpedia:navigation-saved'));
+  });
+  await expect(ccb).toHaveCount(0);
+  expect(listings).toBe(before.listings + 2);
+  expect(notices).toBe(before.notices + 1);
+  listed = true;
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('blur'));
+    window.dispatchEvent(new Event('focus'));
+  });
+  await expect(ccb).toBeVisible();
+  await expect.poll(() => notices).toBe(before.notices + 2);
+});
+
 test('foreground checks share a pending announcement and restart the campaign timer', async ({ page }) => {
   await page.clock.install();
   const campaign = (id: string) => ({

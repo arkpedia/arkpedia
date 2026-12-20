@@ -16,7 +16,8 @@ import { appliesToEdition, type SiteUpdate } from '@/lib/site-updates/types';
 import SiteUpdateText from '@/components/site-updates/SiteUpdateText';
 import { SITE_UPDATES_TEXT } from '@/components/site-updates/strings';
 import { SiteTextContext, useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
-import { announcementQuery, registerAnnouncement } from '@/lib/site-updates/translations';
+import { announcementQuery, isAnnouncementLanguage, registerAnnouncement } from '@/lib/site-updates/translations';
+import { publicFeedOptions } from '@/lib/edition/liveApi';
 
 /* What's new on the site, newest first (lib/changelog/entries.ts): each day's Added /
    Changed / Fixed as short bold titles to skim, each with one quieter line, the title linking to
@@ -51,7 +52,7 @@ export default function ChangelogPage() {
   }, [edition]);
   useEffect(() => {
     const controller = new AbortController();
-    const options = { signal: controller.signal };
+    const options = publicFeedOptions(controller.signal, preview || isAnnouncementLanguage(lang));
     const response = query ? fetch(`/api/site-updates?${query}`, options) : fetch('/api/site-updates', options);
     void response.then(async response => {
       if (!response.ok) return;
@@ -59,7 +60,7 @@ export default function ChangelogPage() {
       if (!controller.signal.aborted && Array.isArray(published)) setUpdates({ query, rows: published.filter(row => appliesToEdition(row.edition, edition)) });
     }).catch(() => { /* The built-in changelog stays available. */ });
     return () => controller.abort();
-  }, [edition, query, version]);
+  }, [edition, query, version, preview, lang]);
   const days = useMemo(() => {
     function listed(items?: ChangeItem[]) {
       return items?.flatMap(item => {
