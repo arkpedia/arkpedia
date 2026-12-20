@@ -7,6 +7,7 @@ import { compileShopReview } from '@/lib/skin-shop-review/compile';
 import { liveShopReview } from '@/lib/skin-shop-review/server';
 import { withPlannerDynamicArt, loadDynamicArtIndex } from '@/lib/skins/dynamicArtFallback';
 import { skinDynamicArt } from '@/lib/skins/dynamicArt';
+import { plannerSkinPageData } from '@/lib/skins/skinPageData';
 import { useMemo } from 'react';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { PLANNER_TEXT } from '@/components/planner/strings';
@@ -92,6 +93,13 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/sk
     catalogue, collections, eventArt: skinShopEventArt(collections, events),
     cnShopReview: compileShopReview(events, skins, catalogue, predicted, pointers),
   } };
-}, { bundledWhenUnpublished: true, finalize: async ({ cnShopReview, ...props }) =>
-  withPlannerDynamicArt({ ...props, eventArt: props.eventArt ?? await releasedShopArt(props.collections), ...applyShopReview(props.catalogue, props.collections, await liveShopReview(cnShopReview ?? null, props.catalogue)) }),
+}, {
+  bundledWhenUnpublished: true,
+  finalize: async ({ cnShopReview, ...props }) => {
+    const review = await liveShopReview(cnShopReview ?? null, props.catalogue);
+    return plannerSkinPageData(await withPlannerDynamicArt({
+      ...props, eventArt: props.eventArt ?? await releasedShopArt(props.collections),
+      ...applyShopReview(props.catalogue, props.collections, review),
+    }));
+  },
 });

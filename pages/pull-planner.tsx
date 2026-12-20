@@ -15,6 +15,7 @@ import InfoPopover from '@/components/ui/InfoPopover';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import { withPullPlannerDynamicArt, loadDynamicArtIndex } from '@/lib/skins/dynamicArtFallback';
 import { skinDynamicArt } from '@/lib/skins/dynamicArt';
+import { plannerSkinPageData } from '@/lib/skins/skinPageData';
 import BannerPicker from '@/components/pulls/BannerPicker';
 import PullBannerRow from '@/components/pulls/PullBannerRow';
 import Readout, { ReadoutArm } from '@/components/ui/Readout';
@@ -35,6 +36,7 @@ import { getAllEvents } from '@/lib/schedule/schedule';
 import { getEventCalendar } from '@/lib/home/frontPageContent';
 import { PULL_PLAN_EVENT } from '@/lib/polls/pull-poll-sync';
 import { currentPullPlan } from '@/lib/pulls/currentPlan';
+import { backlogWithStageCosts } from '@/lib/pulls/backlogPageData';
 import { withContentPage } from '@/lib/content/server';
 import { ContentImg } from '@/components/content/ContentImage';
 import { formatDayMonth, formatDayMonthYear, formatNumber, formatOneDecimal, pullTiming } from '@/lib/pulls/format';
@@ -930,13 +932,17 @@ export const getStaticProps: GetStaticProps<PullsProps> = withContentPage<PullsP
     ? await compatibleEventOrundum() : undefined;
   // A release from before the shops' posters has none: from the bundled event records, then.
   const props = withLightRegionalTable({ ...grants, ...released, skinEventArt: released.skinEventArt ?? skinShopEventArt(released.skinCollections, loadAllEventYears() as ScheduleEvent[]), skinCatalogue: active.catalogue, skinCollections: active.collections });
-  const current = await withPullPlannerDynamicArt(currentPullPlan({ ...props, scheduledBanners: fillCollabTicketsFromDeployment(props.scheduledBanners), scheduledEvents: fillRerunActivities(props.scheduledEvents) }, Date.now()));
+  const plan = currentPullPlan({
+    ...props, scheduledBanners: fillCollabTicketsFromDeployment(props.scheduledBanners), scheduledEvents: fillRerunActivities(props.scheduledEvents),
+  }, Date.now());
+  const current = plannerSkinPageData(await withPullPlannerDynamicArt(plan));
   const [certPools, recruitPool] = await Promise.all([certificatePools(current.scheduledBanners), recruitmentCertificatePool()]);
-  if (current.backlogSources) return { ...current, certPools, recruitPool, backlogSources: fillFromDeployment(current.backlogSources, await readBundledBacklogSources()) };
   // A release exported before backlogSources joined the props. The first content
   // run after this deploy re-exports /pulls (the generator commit changes the
   // release fingerprint), and scripts/content/validate-release.mjs refuses a
   // release without it, so only an older published release can land here.
-  console.warn('[pulls] Content release predates backlogSources; using the bundled back catalogue.');
-  return { ...current, certPools, recruitPool, backlogSources: await readBundledBacklogSources() };
+  if (!current.backlogSources) console.warn('[pulls] Content release predates backlogSources; using the bundled back catalogue.');
+  const bundled = await readBundledBacklogSources();
+  const backlog = current.backlogSources ? fillFromDeployment(current.backlogSources, bundled) : bundled;
+  return { ...current, certPools, recruitPool, backlogSources: backlogWithStageCosts(backlog, current.scheduledEvents) };
 } });
