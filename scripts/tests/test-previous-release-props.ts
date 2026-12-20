@@ -22,6 +22,7 @@ import { currentRegionalFreeRewards, regionalFreeRewards, regionalSkinWindows, s
 import type { GameServer } from '../../lib/time/servers.mjs';
 import type { FreeReward } from '../../lib/pulls/freeRewards';
 import type { SkinWindow } from '../../lib/skins/skinAvailability';
+import { restoreSongAlbums, type MusicPageProps } from '../../lib/music/songLookup';
 import { discoverFromRelease, getDiscoverPageData, type DiscoverPageData } from '../../lib/music/albumsDataServer';
 import { releaseRoutes as CONTENT_ROUTES } from '../../lib/routes/catalogue.cjs';
 import reviewedCalculator from '../../config/dps-profiles.json';
@@ -832,4 +833,35 @@ test('a release this code compiled passes through unchanged', async () => {
   assert.equal(seasonalFromRelease(seasonal), seasonal);
   const discover: DiscoverPageData = getDiscoverPageData();
   assert.equal(discoverFromRelease(discover), discover);
+});
+
+test('/music resolves older album IDs before grouping tracks across releases', async () => {
+  const page = await pageModule('/music');
+  const track = {
+    videoId: 'shared', title: 'First song', albumName: 'First', coverPath: '/first.webp',
+    credits: [{ role: 'artist', names: ['Artist'] }], hasLyrics: true, lyricTrackId: 'vocal',
+  };
+  const songs = [
+    track, { ...track, coverPath: '/alternate.webp' }, { ...track, albumName: 'Second' },
+    { ...track, videoId: 'msr:123456', albumName: 'Pending' }, { ...track, albumName: 'Unlisted', coverPath: null },
+    ...Array.from({ length: 12 }, (_, i) => ({ ...track, title: String(i), videoId: String(i), albumId: 'one' })),
+  ];
+  const discover = {
+    songs: [{ videoId: 'shared', albumName: 'First', albumId: 'one' }, { videoId: 'shared', albumName: 'Second', albumId: 'two' }],
+    pendingSongs: [{ songId: '123456', albumName: 'Pending', albumId: 'three' }],
+  };
+  await withRelease([], async () => {
+    const wire = await propsOf(page.getStaticProps, undefined, 'stale');
+    assert.deepEqual(wire.__rowFields, ['songLookup']);
+    const props = unpackPageProps<MusicPageProps>(JSON.parse(JSON.stringify(wire)));
+    assert.ok(props.albumLookup);
+    assert.equal(props.albumLookup.length, 5, 'alternate covers stay separate and identical albums share one entry');
+    const actual = restoreSongAlbums(props.songLookup, props.albumLookup);
+    const firstIds = ['one', 'one', 'two', 'three'];
+    assert.deepEqual(actual, songs.map((song, i) => i < firstIds.length ? { ...song, albumId: firstIds[i] } : song));
+    assert.ok(renderPage(page.default, wire).length > 1000);
+  }, {}, {
+    '/music': JSON.stringify({ props: { songLookup: songs } }),
+    '/music/discover': JSON.stringify({ props: discover }),
+  });
 });

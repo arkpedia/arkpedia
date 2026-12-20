@@ -1,11 +1,10 @@
 export { default } from '@/components/music/MusicPage';
-import type { Props } from '@/components/music/MusicPage';
+import { indexSongAlbums, type MusicPageProps } from '@/lib/music/songLookup';
 import { readPublishedContentPageProps } from '@/lib/content/release';
-import { GetStaticProps } from 'next';
-import { getAllSongModalLookup, writeLyricsFilesToPublic } from '@/lib/music/albumsDataServer';
-import { withContentPage } from '@/lib/content/server';
+import { getAllSongModalLookup, writeLyricsFilesToPublic, type SongModalLookupEntry } from '@/lib/music/albumsDataServer';
+import { withContentPage, withPageRows } from '@/lib/content/server';
 
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/music", async () => {
+export const getStaticProps = withPageRows(withContentPage<MusicPageProps>("/music", async () => {
   // Written exactly once, here -- see writeLyricsFilesToPublic's own
   // comment in albumsDataServer.ts for why this page specifically, and
   // why writing to public/ from within getStaticProps is safe for a
@@ -21,12 +20,17 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/mu
   const songLookup = getAllSongModalLookup();
   return { props: { songLookup } };
 }, { revalidate: 3600, finalize: async props => {
-  if (props.songLookup.every(song => song.albumId)) return props;
+  if (props.albumLookup) return props;
+  return { ...props, ...indexSongAlbums(await withAlbumIds(props.songLookup)) };
+} }), ['songLookup', 'albumLookup']);
+
+async function withAlbumIds(songs: SongModalLookupEntry[]) {
+  if (songs.every(song => song.albumId)) return songs;
   const discover = await readPublishedContentPageProps<Pick<import('@/lib/music/albumsDataServer').DiscoverPageData, 'songs' | 'pendingSongs'>>('/music/discover');
   const rows = [...(Array.isArray(discover?.songs) ? discover.songs : []), ...(Array.isArray(discover?.pendingSongs) ? discover.pendingSongs : [])];
   const albums = new Map(rows.map(song => [('videoId' in song ? song.videoId : 'msr:' + song.songId) + '/' + song.albumName, song.albumId]));
-  return { ...props, songLookup: props.songLookup.map(song => {
+  return songs.map(song => {
     const id = albums.get(song.videoId + '/' + song.albumName);
     return id ? { ...song, albumId: id } : song;
-  }) };
-} });
+  });
+}

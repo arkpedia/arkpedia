@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { SongModalLookupEntry } from '@/lib/music/albumsDataServer';
+import { restoreSongAlbums, type MusicPageProps } from '@/lib/music/songLookup';
 import { useContentUrl } from '@/lib/content/context';
 import type { LyricLine } from '@/lib/music/albumsDataServer';
 import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
@@ -33,10 +34,6 @@ import { slot, withSlots } from '@/components/pulls/withSlots';
 import { sourceName } from '@/components/music/sourceName';
 import { useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
 import { MUSIC_TEXT } from '@/components/music/strings';
-
-export interface Props {
-  songLookup: SongModalLookupEntry[];
-}
 
 /** Discovery details opened from the player offer a return to the current track. */
 function fromNowPlaying(href: string) {
@@ -90,7 +87,8 @@ function fetchLyricsFor(url: string): Promise<LyricLine[]> {
   return promise;
 }
 
-export default function MusicPage({ songLookup }: Props) {
+export default function MusicPage({ songLookup: tracks, albumLookup }: MusicPageProps) {
+  const songLookup = useMemo(() => albumLookup ? restoreSongAlbums(tracks, albumLookup) : tracks, [tracks, albumLookup]);
   const text = useSiteText(MUSIC_TEXT);
   const contentUrl = useContentUrl();
   const {
