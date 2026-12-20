@@ -40,6 +40,7 @@ function fileMap(repository, placed) {
   const sorted = (value, inner) => Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : 1).map(([key, item]) => [key, inner(item)]));
   return sorted(map, folders => sorted(folders, names => names.sort()));
 }
+const fileMapBytes = (repository, placed) => Buffer.byteLength(JSON.stringify(fileMap(repository, placed)));
 
 /** Readiness hashes prove complete same-path groups, not merely equal file sizes.
  * Only completed physical copies are candidates; aliases are flattened, never chained.
@@ -106,13 +107,13 @@ export async function planMediaReuse(repository, revision, files, shards, receip
     if (!locations) { targets.set(group, revision); continue; }
     const placed = placeGroup(repository, revision, group, locations, physical);
     targets.set(group, placed.target);
-    if (placed.files.length) shared.push({ ...placed, group, saved: members.reduce((sum, file) => sum + (locations.get(file.path) === revision ? 0 : file.bytes), 0), cost: JSON.stringify(fileMap(repository, [placed])).length });
+    if (placed.files.length) shared.push({ ...placed, group, saved: members.reduce((sum, file) => sum + (locations.get(file.path) === revision ? 0 : file.bytes), 0), cost: fileMapBytes(repository, [placed]) });
   }
   // The folders that save most per map byte keep their entries; the rest are stored whole,
   // as all are while single-file reuse is off.
   const kept = [];
   for (const item of shared.sort((a, b) => b.saved / b.cost - a.saved / a.cost || (a.group < b.group ? -1 : 1))) {
-    if (identical && item.saved >= MIN_FILE_REUSE_BYTES && JSON.stringify(fileMap(repository, [...kept, item])).length <= MAX_FILE_MAP_BYTES) kept.push(item);
+    if (identical && item.saved >= MIN_FILE_REUSE_BYTES && fileMapBytes(repository, [...kept, item]) <= MAX_FILE_MAP_BYTES) kept.push(item);
     else targets.set(item.group, revision);
   }
   const counts = new Map();

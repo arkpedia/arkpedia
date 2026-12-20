@@ -376,6 +376,21 @@ test('model bundles and voice packs are still stored whole', async () => {
     assert.equal(nativeOf(f, repository, b).version, 1);
   }
 });
+test('file map ranking and admission both count UTF-8 bytes', async () => {
+  const f = fixture(), kept = [picture('wide/keep.webp'), picture('plain/keep.webp')];
+  // Equal savings. Eight deleted names per folder fit separately. Together
+  // they exceed the byte limit, despite fitting by JavaScript string length.
+  const removed = ['wide', 'plain'].flatMap(dir => Array.from({ length: 8 }, (_, i) =>
+    file(`${dir}/${dir === 'wide' ? '猫'.repeat(190) : 'x'.repeat(470)}${i}.webp`)));
+  await f.publish(skin, a, [...kept, ...removed], false);
+  f.reads.length = 0;
+  await f.publish(skin, b, kept, true, true);
+  const native = nativeOf(f, skin, b);
+  assert.deepEqual(f.reads, ['wide/keep.webp']);
+  assert.deepEqual(Object.keys(native.files[b]), ['plain']);
+  assert.ok(Buffer.byteLength(JSON.stringify(native.files)) <= MAX_FILE_MAP_BYTES);
+  assertServed(f, skin, b, kept, removed.map(item => item.path));
+});
 test('the map stays small: past its limit, the folders that save least are stored whole again', async () => {
   const f = fixture();
   let files = [...folder('originals', 30), ...folder('variants', 3)], previous = a;
@@ -389,7 +404,7 @@ test('the map stays small: past its limit, the folders that save least are store
     f.reads.length = 0;
     await f.publish(skin, revision, files, true, true);
     const native = nativeOf(f, skin, revision);
-    assert.ok(JSON.stringify(native.files ?? {}).length <= MAX_FILE_MAP_BYTES, 'file entries stay within their limit');
+    assert.ok(Buffer.byteLength(JSON.stringify(native.files ?? {})) <= MAX_FILE_MAP_BYTES, 'file entries stay within their limit');
     if (f.reads.length > 20) recopied++;
     assertServed(f, skin, revision, files);
     previous = revision;
