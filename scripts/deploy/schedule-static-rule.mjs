@@ -18,6 +18,9 @@ function expressionFor(files) {
   const tag = `substring(${etag},-34)`;
   const match = 'http.request.headers["if-none-match"][0]';
   const allowed = files.map(({ path, type, tag }) => JSON.stringify([path, type, tag].join('|')));
+  // Keep the sole concat and substring for the path/type/tag tuple. Once the
+  // response tag is pinned there, a strong validator must equal its last 34
+  // bytes. A weak validator must add exactly W/ to the same quoted value.
   const conditions = [
     'ssl', 'cf.edge.server_port eq 443', 'http.host eq "www.arkpedia.net"',
     'http.request.method in {"GET" "HEAD"}', 'raw.http.request.uri.path eq http.request.uri.path',
@@ -28,7 +31,8 @@ function expressionFor(files) {
     `http.response.headers["cache-control"][0] eq "${native}"`,
     `(len(${etag}) eq 34 or (len(${etag}) eq 36 and starts_with(${etag},"W/")))`,
     '(http.response.code eq 200 or (http.response.code eq 304 and len(http.request.headers["if-none-match"]) eq 1'
-      + ` and (${match} eq ${tag} or ${match} eq concat("W/",${tag}))))`,
+      + ` and ((len(${match}) eq 34 and ends_with(${etag},${match}))`
+      + ` or (len(${match}) eq 36 and starts_with(${match},"W/") and ends_with(${match},${etag})))))`,
     `concat(http.request.uri.path,"|",http.response.headers["content-type"][0],"|",${tag}) in {${allowed.join(' ')}}`,
   ];
   const expression = conditions.join(' and ');

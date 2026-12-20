@@ -61,8 +61,8 @@ that convention requires including this route and reviewing deployment credentia
 their 16-hex webpack xxhash64 names and the retained SHA-256 entries in
 `config/schedule-static-ledger.json`. It rejects `public/_next` overrides. The production
 uploader rechecks the private `.open-next/static-checksums.json` immediately before upload.
-The ledger starts with the 14 Schedule files served by `4ca7e43c2`. A path that changes
-bytes needs a new filename. The ledger alone never adds a path to the pilot.
+The ledger retains the 18 distinct paths served by `4ca7e43c2` and `9264f683c`.
+Changed bytes need a new filename. The ledger alone never adds a path to the pilot.
 
 After normal Admin publication, confirm the full serving commit. With any previous pilot
 disabled, run the read-only planner from the app root.
@@ -76,6 +76,8 @@ Schedule HTML and pass GET byte verification, HEAD and conditional 304 checks. S
 existing rules before editing. In the zone's [Response Header Transform Rules](https://developers.cloudflare.com/rules/transform/response-header-modification/),
 use `expression.txt` from the same directory for **one** rule. Set static `Cache-Control` to
 `public, max-age=3600, must-revalidate`. Keep the exact path, type, ETag and status checks.
+The dashboard allows a single `concat` call, used to bind each path to its MIME type
+and ETag. A 304 requires one matching `If-None-Match` value, with or without `W/`.
 If the dashboard rejects the expression, leave the pilot disabled. Native `_headers`
 rules can give redirects and 405 responses the same lifetime.
 
