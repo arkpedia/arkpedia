@@ -52,6 +52,13 @@ const retries = [
         }`],
 ];
 
+// A REVALIDATED response can precede, or outlive, a failed cache write.
+// Suppress old regional copies briefly. If the same R2 generation remains
+// stale after a minute, a later visit can retry even after a cold start.
+const recentSuccess = [
+  ['Math.round(msg.MessageBody.lastModified / 1000)', 'Math.max(Math.round(msg.MessageBody.lastModified / 1000), Math.floor(Date.now() / 1000) - 60)'],
+];
+
 function applyGroup(source, replacements) {
   const count = part => source.split(part).length - 1;
   if (replacements.every(([, after, n = 1]) => count(after) === n)) return source;
@@ -63,7 +70,7 @@ function applyGroup(source, replacements) {
 
 export function patchQueueSource(source) {
   // Also support a local install with only the earlier timeout fix applied.
-  return applyGroup(applyGroup(source, timeout), retries);
+  return applyGroup(applyGroup(applyGroup(source, timeout), retries), recentSuccess);
 }
 
 function main() {

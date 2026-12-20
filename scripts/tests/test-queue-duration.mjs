@@ -5,6 +5,7 @@ import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { build } from 'esbuild';
+import { decodePathParams } from 'next/dist/server/lib/router-utils/decode-path-params.js';
 import queueCache from '@opennextjs/cloudflare/overrides/queue/queue-cache';
 import { recordPageRead } from '../../lib/cloudflare/pageRoutes.ts';
 import { pageRefreshQueue } from '../../lib/cloudflare/pageRefreshQueue.ts';
@@ -153,7 +154,7 @@ function region(t, send) {
     const queue = pageRefreshQueue({ name: 'queue', send });
     return {
       send(msg, generation = msg.MessageBody.lastModified) {
-        const path = decodeURIComponent(msg.MessageBody.url);
+        const path = decodePathParams(msg.MessageBody.url);
         recordPageRead(context, { key: `/route-cache/PAGES/${'a'.repeat(64)}/$${path}`, lastModified: generation });
         return queue.send(msg);
       },
@@ -209,7 +210,7 @@ test('guarded public HTML and data share exactly one refresh for the same stored
   const sent = [];
   const local = region(t, async msg => { sent.push(msg); })();
   const routes = ['/operators', '/events/Shatterpoint', '/stages/content/act10d5', '/schedule',
-    '/base', '/skin-planner', '/pull-planner', '/dps-calculator', '/operators/Mr.%20Nothing', '/events/%61', '/events/a'];
+    '/base', '/skin-planner', '/pull-planner', '/dps-calculator', '/operators/Mr.%20Nothing', '/events/%61', '/events/a', '/events/Tactical%20Support%20%231'];
   for (const url of routes) {
     await local.send(stale('html', { url }));
     await local.send(stale('json', { url }));
@@ -241,6 +242,7 @@ test('preserves original IDs for other routes and missing or invalidated generat
 // Durable Object state survives a cold start even though its queues in memory do not.
 function persistentQueue(t, fetch, maxRevalidations = 5) {
   const db = new DatabaseSync(':memory:');
+  db.function('unixepoch', () => Math.floor(Date.now() / 1000));
   const before = process.env.__OPEN_NEXT_BUILD_ID;
   process.env.__OPEN_NEXT_BUILD_ID = 'test-build';
   t.after(() => {
@@ -421,6 +423,26 @@ test('identical waiters spend one persisted retry and leave no state to replay',
   await worker.fire();
   await worker.start();
   assert.equal(requests, 3);
+  assert.deepEqual(worker.pending(), []);
+  assert.equal(worker.alarm(), null);
+});
+
+test('a REVALIDATED response only suppresses an unchanged R2 generation for one minute', async t => {
+  let now = 1_800_000_000_000, requests = 0;
+  t.mock.method(Date, 'now', () => now);
+  const worker = persistentQueue(t, async () => { requests++; return refreshed(); });
+  const old = message('same-stale-page');
+  old.MessageBody.lastModified = now - 900_000;
+  await worker.start();
+  await worker.send(old);
+  now += 59_000;
+  await worker.start();
+  await worker.send(old);
+  assert.equal(requests, 1);
+  now += 1_000;
+  await worker.send(old);
+  await worker.send(old);
+  assert.equal(requests, 2, 'the same stale version can retry after a failed R2 commit');
   assert.deepEqual(worker.pending(), []);
   assert.equal(worker.alarm(), null);
 });
