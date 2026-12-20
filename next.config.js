@@ -338,8 +338,7 @@ const nextConfig = {
           },
         ],
       },
-      // ...except where the "file" is one of the asset redirects, which is every image
-      // path today: public/ holds no images. Vercel sends header rules on a redirect
+      // A redirect can change with every deploy. Vercel sent header rules on a redirect
       // too (next dev and next start do not), so the rule above went out on the 307 by
       // its extension, and a browser kept the redirect -- and with it the asset commit
       // of whichever deploy it first saw -- for a year, and art published since never
@@ -350,6 +349,12 @@ const nextConfig = {
       ...assetRedirects.map(({ source }) => ({
         source,
         headers: [{ key: 'Cache-Control', value: 'public, max-age=300' }],
+      })),
+      // Browsers probe fixed names across releases. Match Cloudflare's native
+      // asset revalidation, overriding the immutable PNG rule above.
+      ...['/favicon.ico', '/apple-touch-icon.png', '/apple-touch-icon-precomposed.png'].map(source => ({
+        source,
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }],
       })),
       // Which code this deployment runs (scripts/build/write-build-info.mjs). The content
       // release job reads it before it publishes and holds a release compiled by other code;
