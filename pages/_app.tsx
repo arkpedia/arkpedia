@@ -3,6 +3,7 @@ import { PageDiscoveryProvider } from '@/lib/page-visibility/PageDiscoveryProvid
 import { ContentContext, ContentTablesContext } from '@/lib/content/context';
 import { SITE_DESCRIPTION, SITE_NAME } from '@/lib/seo/site';
 import { contentUrl } from '@/lib/content/urls';
+import { unpackPageProps } from '@/lib/content/pageRows';
 import type { AppProps } from 'next/app';
 import Head from 'next/head';
 /* Self-hosted under the SIL OFL (see /credits). Each variable font serves a single
@@ -116,12 +117,13 @@ export default function App(props: AppProps) {
   // The OBS receiver must never start the player, mount account UI or
   // send the private URL fragment to site analytics.
   const { pathname } = useRouter();
+  const pageProps = useMemo(() => unpackPageProps(props.pageProps), [props.pageProps]);
   if (pathname === '/music-overlay' || pathname === '/music-dock') {
-    return <ContentContext.Provider value={props.pageProps.__contentRelease ?? null}>
-      <props.Component {...props.pageProps} />
+    return <ContentContext.Provider value={pageProps.__contentRelease ?? null}>
+      <props.Component {...pageProps} />
     </ContentContext.Provider>;
   }
-  return <SiteLanguageProvider><SiteApp {...props} /></SiteLanguageProvider>;
+  return <SiteLanguageProvider><SiteApp {...props} pageProps={pageProps} /></SiteLanguageProvider>;
 }
 
 function SiteApp({ Component, pageProps }: AppProps) {

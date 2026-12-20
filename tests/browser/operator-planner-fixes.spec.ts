@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { unpackPageProps } from '../../lib/content/pageRows';
 import type { RosterOperator } from '../../lib/operators/operatorTypes';
 import { plannerExperimental } from './census-routes';
 
@@ -46,9 +47,10 @@ for (const theme of ['dark', 'light']) {
     // The unreleased operators run latest release first (their own date, else the forecast;
     // none at all counts as latest), so the block ends with the next to reach Global and the
     // Global roster follows it.
-    const order = await page.evaluate(() => {
-      type Op = { name: string; isFuture?: boolean; releaseAt?: string; releaseEstimate?: string; releaseForecast?: string };
-      const ops: Op[] = JSON.parse(document.getElementById('__NEXT_DATA__')!.textContent!).props.pageProps.operators;
+    type Op = { name: string; isFuture?: boolean; releaseAt?: string; releaseEstimate?: string; releaseForecast?: string };
+    const data = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!);
+    const { operators } = unpackPageProps<{ operators: Op[] }>(data.props.pageProps);
+    const order = await page.evaluate(ops => {
       const byName = new Map(ops.map(op => [op.name, op]));
       const now = Date.now();
       const names = [...document.querySelectorAll('.roster-card')].map(card => decodeURIComponent(card.getAttribute('href')!.split('/').pop()!));
@@ -60,7 +62,7 @@ for (const theme of ['dark', 'light']) {
         cn: shown.slice(0, block).map(op => ({ name: op.name, at: key(op), forecast: !!op.releaseForecast })),
         laterCn: shown.slice(block).filter(unreleased).map(op => op.name),
       };
-    });
+    }, operators);
     expect(order.cn.length, 'the CN operators come first').toBeGreaterThan(1);
     expect(order.laterCn, 'no CN operator after the first Global one').toEqual([]);
     expect(order.cn.some(op => op.forecast), 'some operator is placed by a forecast').toBe(true);
@@ -144,8 +146,9 @@ for (const theme of ['dark', 'light']) {
     // must not make this regression require an obsolete estimate.
     const html = await (await page.request.get('/operators')).text();
     const payload = JSON.parse(html.match(/<script[^>]+id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/)![1]);
-    const fixture = { ...payload.props.pageProps, now: Date.parse('2026-10-30T20:00:00Z'),
-      operators: (payload.props.pageProps.operators as RosterOperator[]).map(op => op.name === 'Violet Mizutsune Orchid'
+    const props = unpackPageProps<{ operators: RosterOperator[] }>(payload.props.pageProps);
+    const fixture = { ...props, now: Date.parse('2026-10-30T20:00:00Z'),
+      operators: props.operators.map(op => op.name === 'Violet Mizutsune Orchid'
         ? { ...op, releaseAt: undefined, availableUntil: undefined, releaseEstimate: '2026-11-16', releaseTiming: 'cn-estimate', isFuture: true,
           characterInfo: { 'Release Date': '' } } : op) };
     await page.route('**/_next/data/**/operators.json*', route => route.fulfill({ json: { pageProps: fixture, __N_SSG: true } }));

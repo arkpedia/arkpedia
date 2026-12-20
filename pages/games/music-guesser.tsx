@@ -1,11 +1,10 @@
 import useVolumeFeedback from '@/components/ui/useVolumeFeedback';
-import { withContentPage } from '@/lib/content/server';
+import { withContentPage, withPageRows } from '@/lib/content/server';
 import PageMeta from '@/components/layout/PageMeta';
 import GameLinks, { GamesEyebrow } from '@/components/minigames/GameLinks';
 import PageHeader from '@/components/ui/PageHeader';
 import SearchInput from '@/components/ui/SearchInput';
 import SegmentedControl from '@/components/ui/SegmentedControl';
-import type { GetStaticProps } from 'next';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -183,6 +182,6 @@ export default function SongGuesser({ songs, groups, now }: { songs: SongChoice[
   </>;
 }
 
-export const getStaticProps: GetStaticProps = withContentPage("/games/music-guesser", async () => ({
+export const getStaticProps = withPageRows(withContentPage("/games/music-guesser", async () => ({
   props: getMusicSelectionCatalogue(getSongChoices()),
-}), { revalidate: 3600 });
+}), { revalidate: 3600 }), ['songs']);

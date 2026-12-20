@@ -1,3 +1,4 @@
+import { unpackPageProps } from '../../lib/content/pageRows';
 import { test, expect } from '@playwright/test';
 import regional from '../../data/regional-schedules.json';
 import type { UpcomingBanner } from '../../lib/pulls/pulls';
@@ -251,7 +252,10 @@ test('a row that is live only on the reader\'s saved server keeps its height', a
     html = await (await route.fetch()).text();
     const body = html.replace(/(<script id="__NEXT_DATA__" type="application\/json"[^>]*>)([\s\S]*?)(<\/script>)/, (_, open: string, json: string, close: string) => {
       const data = JSON.parse(json), props = data.props.pageProps;
-      const next = props.eventRows.find((row: { bannerName?: string; modeId?: string; isPredicted?: boolean; start?: number }) =>
+      const { eventRows } = unpackPageProps<{ eventRows: {
+        name: string; bannerName?: string; modeId?: string; isPredicted?: boolean; start?: number;
+      }[] }>(props);
+      const next = eventRows.find(row =>
         !row.bannerName && !row.modeId && !row.isPredicted && (row.start ?? 0) > props.now + 60_000);
       if (next) {
         name = next.name;

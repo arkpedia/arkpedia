@@ -1,11 +1,10 @@
 export { default } from '@/components/music/MusicDiscover';
 import type { Props } from '@/components/music/MusicDiscover';
 import { readPublishedContentPageProps } from '@/lib/content/release';
-import { withContentPage } from '@/lib/content/server';
-import { GetStaticProps } from 'next';
+import { withContentPage, withPageRows } from '@/lib/content/server';
 import { indexDiscoverCredits, type SongModalLookupEntry, discoverForDisplay, discoverFromRelease, getDiscoverPageData, getAllSongModalLookup } from '@/lib/music/albumsDataServer';
 
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/music/discover", async () => {
+export const getStaticProps = withPageRows(withContentPage<Props>("/music/discover", async () => {
   const data = getDiscoverPageData();
   return { props: { ...data, lyricIds: getAllSongModalLookup().filter(song => song.hasLyrics).map(song => song.videoId) } };
 }, {
@@ -30,4 +29,4 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/mu
       lyricIds: props.lyricIds ?? lookup.filter(song => song.hasLyrics).map(song => song.videoId),
     };
   },
-});
+}), ['songs']);

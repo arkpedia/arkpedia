@@ -68,13 +68,12 @@ import { initializeOptimizerData } from '@/lib/base/optimizerLogic';
 import { canTrainMastery, resolveTrainingTarget, TRAINING_CLASSES, type TrainingTarget } from '@/lib/base/trainingRoomSkills';
 import { type WorkshopRecipe, type WorkshopSettings } from '@/lib/base/workshopSkills';
 import { useReleaseTable } from '@/lib/content/context';
-import { withContentPage } from '@/lib/content/server';
+import { withContentPage, withPageRows } from '@/lib/content/server';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { getBaseSkillIconPath } from '@/lib/operators/operatorIconPaths';
 import { getAllOperators } from '@/lib/operators/operators';
 import { BaseOperator, BaseSkill } from '@/lib/operators/operatorTypes';
 import { readRoster, ROSTER_EVENT } from '@/lib/planner/roster';
-import { GetStaticProps } from 'next';
 import DataLink from '@/components/account/DataLink';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BASE_TEXT } from '@/components/base/strings';
@@ -2124,7 +2123,7 @@ export default function BasePage({ operators }: Props) {
   );
 }
 
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/base", async () => {
+export const getStaticProps = withPageRows(withContentPage<Props>("/base", async () => {
   // This page reads name/rarity/faction/baseSkills -- getAllOperators()
   // returns every operator's ENTIRE record (all combat skills' per-level/
   // per-mastery text, talents, modules, promotion tables, full bios,
@@ -2158,4 +2157,4 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ba
     // Checked against the rosters the calculations name wherever it is read from data/.
     'base-group-rosters': async () => checkBaseRosters((await import('@/data/base-group-rosters.json')).default),
   },
-});
+}), ['operators']);

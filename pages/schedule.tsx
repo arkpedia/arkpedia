@@ -14,8 +14,7 @@ import ScheduleEventList from '@/components/schedule/ScheduleEventList';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { useReleaseTable } from '@/lib/content/context';
 import type { HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
-import { withContentPage } from '@/lib/content/server';
-import { GetStaticProps } from 'next';
+import { withContentPage, withPageRows } from '@/lib/content/server';
 import { getPullSchedule } from '@/lib/pulls/schedule';
 import { useRouter } from 'next/router';
 import Image from '@/components/content/ContentImage';
@@ -778,7 +777,7 @@ function scheduleEventScenes(events: ScheduleEvent[]): Record<string, string[]> 
   }));
 }
 
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/schedule", async () => {
+export const getStaticProps = withPageRows(withContentPage<Props>("/schedule", async () => {
   // Timeline only ever reads name/rarity/isFuture (for icon paths) and
   // the birthdate (for the birthday row) -- trimming out the heavy
   // skills/talents/modules/baseSkills data here cuts this page's static
@@ -863,4 +862,4 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/sc
     // Forecast timing stays available, without a CN lineup or CN artwork.
     headhunting_banners: async () => ((await import('@/data/headhunting_banners.json')).default as HeadhuntingBanner[]).map(globalBannerPreview),
   },
-});
+}), ['events', 'operators', 'skins', 'eventRows']);

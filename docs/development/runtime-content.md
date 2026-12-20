@@ -33,6 +33,47 @@ Keep the full `context` for APIs that can answer an older client. An older app
 or a rollback may have different maps. Preserve `__contentRelease.release` as the
 first field of the page's release object so the edge cache can identify it.
 
+## Large catalogues in Next pages
+
+After projecting the fields the page needs, measure any dense row arrays or maps of
+records. To opt in, wrap the finished `getStaticProps` reader with
+`withPageRows(reader, ['operators'])` from `lib/content/server.ts`. Only the named
+fields are candidates. The wrapper runs after finalization and skips content exports.
+APIs, published releases, `__contentRelease` and other fields keep their own shapes.
+
+`pages/_app.tsx` unpacks the selected columns for server rendering, hydration and
+client navigation. A consumer reading raw HTML or `/_next/data` directly must call
+`unpackPageProps<Props>(pageProps)` from `lib/content/pageRows.ts` before reading
+or overriding those records. This also accepts plain props from older builds.
+
+Compare builds using the same content revision. Run the following from a built
+checkout, passing the local URLs to sample, including server-rendered pages and
+the refreshed response after ISR. Each line gives raw bytes and an independent gzip
+estimate. HTML's escaped `__NEXT_DATA__` includes wrapper fields absent from the
+navigation JSON. Neither size estimates a whole-page network transfer.
+
+```sh
+node --input-type=module - http://127.0.0.1:3000/dps-calculator <<'NODE'
+import { readdirSync, readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+
+const sizes = (name, value) => console.log(name, Buffer.byteLength(value), gzipSync(value).length);
+const root = '.next/server/pages/';
+for (const file of readdirSync(root, { recursive: true })) {
+  if (!file.endsWith('.json') || file.endsWith('.nft.json')) continue;
+  const body = readFileSync(root + file);
+  if (JSON.parse(body).pageProps) sizes(file, body);
+}
+for (const url of process.argv.slice(2)) {
+  const response = await fetch(url);
+  if (!response.ok) throw Error('HTTP ' + response.status);
+  const html = await response.text();
+  const [, data] = html.match(/<script[^>]+id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+  sizes(response.url, data);
+}
+NODE
+```
+
 ## Update flow
 
 1. `Prepare content release` checks daily at 19:57 UTC (8h 57m after the 11:00 UTC Global reset), or runs manually. arkpedia-data's nightly import runs first: it waits for the public image, skin and voice syncs (16:07-16:31 UTC) and pins what they reached. GitHub starts every scheduled run hours late, by different amounts, so a scheduled release first waits, up to 30 minutes, until that import has finished its run of the day (`scripts/content/asset-syncs.mjs --sync arkpedia-data/import.yml`); a manual run does not wait. The daily job compares upstream revisions and reuses a successful preparation when nothing changed, avoiding dependency installation and compilation on unchanged days. Manual runs always run. Changed inputs load public source records, refresh supported importers, then compile page JSON without running a Next.js build.

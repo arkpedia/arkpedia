@@ -1,6 +1,7 @@
 import { publicRotations } from '../sponsors/rotation';
 import { contentPageClock, type PageClockField, type PageClockMoment } from './pageClock';
 import { defaultContentRevalidate } from './revalidation';
+import { packPageProps, type PackedPage, type RowField } from './pageRows';
 import { REGIONAL_ROUTES, missingPageTables, pageTables } from './tables.mjs';
 import { operatorPageRoute } from '../operators/operatorPagePaths';
 import { loadRelease, readPageProps } from './release';
@@ -140,6 +141,16 @@ export interface ContentPageOptions<P> {
    * route the previous release lacks this way, from a directory with no data/ in it.
    */
   bundledWhenUnpublished?: boolean;
+}
+
+/** Opt in at the outer edge of getStaticProps, after tables, clocks and any release upgrades.
+ * The content compiler shares these builders and must continue to receive ordinary records. */
+export function withPageRows<P extends object>(read: GetStaticProps<P>, fields: readonly RowField<P>[]): GetStaticProps<P | PackedPage> {
+  return async context => {
+    const result = await read(context);
+    if (!('props' in result) || process.env.ARKPEDIA_EXPORT_CONTENT === '1') return result;
+    return { ...result, props: packPageProps(result.props, fields) };
+  };
 }
 
 /** Build and ISR use the same reader. No remote code or credentials are shipped. */

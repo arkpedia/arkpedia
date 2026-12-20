@@ -10,6 +10,7 @@ import type { AppProps } from 'next/app';
 import type { GetStaticProps } from 'next';
 import './css-modules';
 import { renderOnHost } from './host-clock';
+import { unpackPageProps } from '../../lib/content/pageRows';
 import { pageFilePath } from '../../lib/content/pagePaths.mjs';
 import { CONTENT_SCHEMA, type ContentManifest, type ContentPointer } from '../../lib/content/types';
 import App from '../../pages/_app';
@@ -193,7 +194,7 @@ async function fromPreviousRelease(route: string) {
   return withRelease(Object.keys(PREVIOUS.pages), async (release) => {
     const props = await propsOf(page.getStaticProps, params);
     assert.equal((props.__contentRelease as { release?: string } | undefined)?.release, release, `${route}: the props came from the release, not the bundled data`);
-    return { page, params, props };
+    return { page, params, wire: props, props: unpackPageProps(props) };
   });
 }
 
@@ -589,12 +590,12 @@ test('the fixtures are the live release\'s own pages, and name content routes', 
 for (const route of Object.keys(PREVIOUS.pages)) {
   test(`${route} renders the previous release's props, and they carry every field this code's do`, async () => {
     const run = async () => {
-      const { page, params, props } = await fromPreviousRelease(route);
+      const { page, params, props, wire } = await fromPreviousRelease(route);
       if (route === '/') for (const skin of props.ongoingSkins as { dynamic?: string | null; alternate?: string | null }[]) {
         assert.ok(skin.dynamic === null || typeof skin.dynamic === 'string', 'older homepage outfits receive explicit animation metadata');
         assert.ok(skin.alternate === null || typeof skin.alternate === 'string', 'older homepage outfits receive explicit alternate metadata');
       }
-      const html = renderPage(page.default, props);
+      const html = renderPage(page.default, wire);
       assert.ok(html.length > 1000, `${route}: the page rendered`);
 
       // A stale regeneration on Vercel reads the same page, and may not use this checkout's data.
@@ -606,7 +607,7 @@ for (const route of Object.keys(PREVIOUS.pages)) {
       const bundled = await withEnv({ ARKPEDIA_CONTENT_DISABLED: '1' }, () => propsOf(page.getStaticProps, params));
       assert.ok(!bundled.__contentRelease, `${route}: this code's own props, from its own data`);
       const allowed = DATA_ONLY[route] ?? {};
-      const missing = missingFromRelease(shapeOf(bundled), shapeOf(props)).filter((at) => !(at in allowed));
+      const missing = missingFromRelease(shapeOf(unpackPageProps(bundled)), shapeOf(props)).filter((at) => !(at in allowed));
       assert.deepEqual(missing, [], `${route}: the previous release's props lack ${missing.join(', ')} -- fill them in the page's withContentPage finalize (or list a field only the data lacks in DATA_ONLY)`);
     };
     // The homepage now keeps successful feeds between renders. Stub its first
@@ -624,7 +625,7 @@ for (const template of UNPUBLISHED) {
       const page = await pageModule(template);
       await withRelease(Object.keys(PREVIOUS.pages), async () => {
         const props = await propsOf(page.getStaticProps);
-        REGENERATED[template](props, { from: Date.now(), to: Date.now() });
+        REGENERATED[template](unpackPageProps(props), { from: Date.now(), to: Date.now() });
         // Refuse the disk-reading builder even if another test warmed its operator cache.
         // Throwing during ISR tells Next to retain the last populated prerender.
         await assert.rejects(() => propsOf(page.getStaticProps, undefined, 'stale'),
@@ -658,7 +659,7 @@ for (const template of UNPUBLISHED) {
       assert.ok(!props.__contentRelease, `${template}: its own builder's page, not a release's`);
       const regenerated = REGENERATED[template];
       assert.ok(regenerated, `${template}: say in REGENERATED how its props show this regeneration built them (its finalize ran, the server's clock)`);
-      regenerated(props, clock);
+      regenerated(unpackPageProps(props), clock);
       assert.ok(renderPage(page.default, props).length > 1000, `${template}: the page rendered`);
     } finally {
       process.chdir(cwd);
@@ -724,7 +725,7 @@ test('/dps-calculator uses the deployed healing models with older published cont
   const page = await pageModule('/dps-calculator');
   const published = { profiles: [], dataSource: 'previous release', enemies: [{ id: 'published-enemy' }] };
   await withRelease([], async release => {
-    const props = await propsOf(page.getStaticProps, {}, 'stale');
+    const props = unpackPageProps(await propsOf(page.getStaticProps, {}, 'stale'));
     assert.equal((props.__contentRelease as { release: string }).release, release);
     assert.deepEqual(props.enemies, published.enemies);
     assert.equal(props.dataSource, reviewedCalculator.source);
@@ -780,7 +781,7 @@ test('Discover uses composer credits when the older release carries a separate m
   assert.deepEqual(recordings(props.songs).map(song => song.linkedArtists), [[], []]);
   const songLookup = ids.map(videoId => ({ videoId, credits: [{ role: 'composer', names: ['Yuki Hayashi'] }] }));
   await withRelease(['/music/discover'], async release => {
-    const previous = await propsOf(page.getStaticProps);
+    const previous = unpackPageProps(await propsOf(page.getStaticProps));
     assert.equal((previous.__contentRelease as { release: string }).release, release);
     const tracks = recordings(previous.songs);
     assert.deepEqual(tracks.map(song => song.altTitle).sort(), ['Fleeting Wish (CN)', 'Fleeting Wish (JP)']);

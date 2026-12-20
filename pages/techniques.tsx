@@ -1,8 +1,7 @@
 import { useClassWord } from '@/components/operators/classStrings';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
-import { withContentPage } from '@/lib/content/server';
+import { withContentPage, withPageRows } from '@/lib/content/server';
 import PageMeta from '@/components/layout/PageMeta';
-import { GetStaticProps } from 'next';
 import { useRouter } from 'next/router';
 import { useEffect, useMemo, useState } from 'react';
 import PageHeader from '@/components/ui/PageHeader';
@@ -248,10 +247,10 @@ async function readBranchClasses(): Promise<Record<string, string>> {
   return out;
 }
 
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/techniques', async () => {
+export const getStaticProps = withPageRows(withContentPage<Props>('/techniques', async () => {
   return { props: { groups: buildTechniqueGroups(), branchClasses: await readBranchClasses() } };
 }, {
   // A release compiled before the Class filter has no branchClasses: read them where the
   // roster is on disk, else leave the map empty and the filter hidden.
   finalize: async (props) => (props.branchClasses ? props : { ...props, branchClasses: await readBranchClasses().catch(() => ({})) }),
-});
+}), ['groups']);

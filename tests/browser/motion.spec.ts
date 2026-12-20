@@ -1,3 +1,4 @@
+import { unpackPageProps } from '../../lib/content/pageRows';
 import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
 import { fixturePageProps, fontsSettled, layoutReady, openFilters, openPullableSimulator, plannerExperimental, PLANNER_PLAN, readOnly, refuseWebfonts } from './census-routes';
 
@@ -885,13 +886,15 @@ test.describe('the tab underline slides', () => {
  *  replace the serialized row's dates, so use a row that has no such override. */
 async function scheduleWithLiveEvent(page: Page) {
   const html = await (await page.request.get('/schedule')).text();
-  const { eventRows, events, __contentTables } = JSON.parse(html.match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/)![1]).props.pageProps;
-  const regionalNames = Object.keys(__contentTables['regional-schedules'].servers.en.events);
-  const exactNames = (events as { name: string; global: { startAt?: string | null } }[])
-    .filter(event => event.global.startAt).map(event => event.name);
+  const payload = JSON.parse(html.match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/)![1]).props.pageProps;
+  const { eventRows, events } = unpackPageProps<{
+    eventRows: { name: string; start: number; end: number; isPredicted?: boolean; bannerName?: string }[];
+    events: { name: string; global: { startAt?: string | null } }[];
+  }>(payload);
+  const regionalNames = Object.keys(payload.__contentTables['regional-schedules'].servers.en.events);
+  const exactNames = events.filter(event => event.global.startAt).map(event => event.name);
   const overrides = new Set([...regionalNames, ...exactNames]);
-  const row = (eventRows as { name: string; start: number; end: number; isPredicted?: boolean; bannerName?: string }[])
-    .find(r => !r.isPredicted && !r.bannerName && !overrides.has(r.name) && Number.isFinite(r.start) && r.end - r.start > 3_600_000);
+  const row = eventRows.find(r => !r.isPredicted && !r.bannerName && !overrides.has(r.name) && Number.isFinite(r.start) && r.end - r.start > 3_600_000);
   if (!row) throw new Error('The schedule needs an event with an unchanged date window');
   await page.clock.setFixedTime(new Date(row.start + 3_600_000));
   await page.goto('/schedule');
