@@ -6,8 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { planUnifiedAssets, publishUnifiedAssets } from '../content/unified-assets.mjs';
-import { mediaGroup, mediaRevision, validateMediaDelivery } from '../../lib/assets/mediaDelivery.mjs';
+import { planUnifiedAssets, publishUnifiedAssets, verifyReadyPins } from '../content/unified-assets.mjs';
+import { MAX_MEDIA_DELIVERY_BYTES, mediaGroup, mediaRevision, validateMediaDelivery } from '../../lib/assets/mediaDelivery.mjs';
 import { MAX_FILE_MAP_BYTES } from '../content/media-reuse.mjs';
 import { mediaEvidence } from '../../lib/assets/mediaReadiness.mjs';
 
@@ -181,6 +181,59 @@ test('unchanged directories reuse original bytes across multiple generations, ch
   f.writes.length = 0; f.reads.length = 0;
   await f.publish(image, c, [...next, file('other/d.webp')]);
   assert.deepEqual(f.reads, ['other/d.webp'], 'mapped receipts can be reused without alias chains');
+});
+// Historical snapshots can predate thousands of model folders. These names make
+// the override table overflow in UTF-8 bytes with a smaller fixture.
+const modelFolders = name => Array.from({ length: 330 }, (_, i) => file(`models/${name}-${'猫'.repeat(115)}-${i}/0123456789ab/model.skel`));
+test('historical model snapshots can route only the retained groups without copying their files', async () => {
+  const f = fixture(), missing = modelFolders('removed');
+  const kept = [file('models/a/0123456789ab/model.skel'), file('models/a/0123456789ab/textures/a.png'), file('models/b/0123456789ab/model.skel')];
+  const changed = file('models/c/0123456789ab/model.skel');
+  await f.publish(chibi, a, [...missing, ...kept], false);
+  f.writes.length = 0; f.reads.length = 0;
+  const plan = await f.publish(chibi, b, [...kept, changed]);
+  const native = plan.media[0].native, maps = { [chibi]: { [b]: native } };
+  assert.deepEqual(native, { version: 1, baseRevision: b, overrides: { 'models/a/0123456789ab': a, 'models/b/0123456789ab': a } });
+  assert.ok(Buffer.byteLength(JSON.stringify(maps)) <= MAX_MEDIA_DELIVERY_BYTES);
+  for (const item of kept) assert.equal(mediaRevision(maps, chibi, b, item.path), a);
+  for (const item of missing) {
+    assert.equal(mediaRevision(maps, chibi, b, item.path, true), b);
+    assert.ok(!f.objects.has(`arkpedia/${chibi}/${b}/${item.path}`));
+  }
+  assert.deepEqual(f.reads, [changed.path]);
+  assert.deepEqual(f.writes, [`arkpedia/${chibi}/${b}/${changed.path}`, `__ready/${chibi}/${b}`]);
+  const ready = await verifyReadyPins([{ repository: chibi, revision: b }], { get: f.store.get });
+  assert.equal(ready.verifiedReceipts, 2);
+  assert.deepEqual(ready.mediaDelivery, maps);
+
+  // An interrupted run may have finished the file upload but not its receipt.
+  const key = `__ready/${chibi}/${b}`, receipt = f.objects.get(key);
+  f.objects.delete(key); f.writes.length = 0;
+  const retry = await planUnifiedAssets([{ repository: chibi, revision: b }], f.store,
+    async () => ({ files: [...kept, changed], read: async () => assert.fail('Unexpected file read') }), { reuseMedia: true });
+  assert.deepEqual(retry.media[0].body, receipt);
+  assert.equal(retry.summary.newBytes, receipt.length);
+  const limits = { maxNewBytes: receipt.length, maxTotalBytes: retry.summary.totalBytes, log: () => {} };
+  await assert.rejects(publishUnifiedAssets(retry, f.store, { ...limits, maxNewBytes: receipt.length - 1 }), /budget/);
+  await assert.rejects(publishUnifiedAssets(retry, f.store, { ...limits, maxTotalBytes: limits.maxTotalBytes - 1 }), /budget/);
+  assert.deepEqual(f.writes, []);
+  await publishUnifiedAssets(retry, f.store, limits);
+  assert.deepEqual(f.writes, [key]);
+});
+test('an alternate base cannot expose files left over from an unexpected partial upload', async () => {
+  const f = fixture(), kept = file('models/a/0123456789ab/model.skel');
+  await f.publish(chibi, a, [...modelFolders('removed'), kept], false);
+  f.objects.set(`arkpedia/${chibi}/${b}/models/unexpected/0123456789ab/texture.png`, Buffer.from('unexpected'));
+  f.writes.length = 0;
+  await assert.rejects(f.publish(chibi, b, [kept]), /Unexpected native path/);
+  assert.deepEqual(f.writes, []);
+});
+test('historical models fail closed when neither routing table fits', async () => {
+  const f = fixture(), kept = modelFolders('kept');
+  await f.publish(chibi, a, [...modelFolders('removed'), ...kept], false);
+  f.writes.length = 0;
+  await assert.rejects(f.publish(chibi, b, kept), /Invalid media delivery size/);
+  assert.deepEqual(f.writes, []);
 });
 test('one changed animation child recopies its complete bundle including relative resources', async () => {
   const f = fixture(), root = `models/character/${'d'.repeat(12)}`;

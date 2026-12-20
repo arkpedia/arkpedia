@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { directory } from '../../workers/assets/contract.mjs';
 import { boundedMap } from './mirror-github-assets.mjs';
-import { mediaGroup, mediaRevision, reusesMediaFiles, validateMediaDelivery } from '../../lib/assets/mediaDelivery.mjs';
+import { MAX_MEDIA_DELIVERY_BYTES, mediaGroup, mediaRevision, reusesMediaFiles, validateMediaDelivery } from '../../lib/assets/mediaDelivery.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const directories = paths => [...new Set(paths.map(directory))].sort();
@@ -122,6 +122,17 @@ export async function planMediaReuse(repository, revision, files, shards, receip
   // A directory deleted by the new source must not reappear from the baseline.
   for (const group of physical.get(baseRevision)?.keys() ?? []) if (!targets.has(group)) overrides[group] = revision;
   const native = { version: kept.length ? 2 : 1, baseRevision, overrides: Object.fromEntries(Object.entries(overrides).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)), ...(kept.length ? { files: fileMap(repository, kept) } : {}) };
-  validateMediaDelivery({ [repository]: { [revision]: native } });
+  const delivery = { [repository]: { [revision]: native } };
+  // An old snapshot may predate thousands of folders in the most-used copy.
+  // Naming the retained groups instead preserves every physical file target.
+  if (native.version === 1 && baseRevision !== revision && Buffer.byteLength(JSON.stringify(delivery)) > MAX_MEDIA_DELIVERY_BYTES) {
+    const allowed = new Set(files.map(file => file.path));
+    for (const paths of physical.get(revision)?.values() ?? []) {
+      for (const path of paths) assert.ok(allowed.has(path), 'Unexpected native path at alternate base');
+    }
+    native.baseRevision = revision;
+    native.overrides = Object.fromEntries([...targets].filter(([, target]) => target !== revision).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
+  }
+  validateMediaDelivery(delivery);
   return native;
 }
