@@ -61,20 +61,39 @@ const page = `<script id="__NEXT_DATA__">{"page":"/schedule","buildId":"fixture"
   <link rel="preload" href="/_next/static/media/font.12345678.woff2" as="font"><script src="${script}"></script>
   <script src="/_next/static/fixture/_buildManifest.js"></script><script src="/_next/static/fixture/_ssgManifest.js"></script>`;
 const tag = '"' + 'f'.repeat(32) + '"';
-const request = (pilot = false, override = {}) => async (url, init) => {
+const request = (pilot = false, override = {}, initialTag = 'W/' + tag) => async (url, init) => {
   const { origin, pathname } = new URL(url);
   assert.equal(origin, 'https://www.arkpedia.net');
   assert.equal(init.redirect, 'error');
   if (pathname === '/build-info.json') return Response.json(identity);
   if (pathname === '/schedule') return new Response(page, { headers: { 'content-type': 'text/html' } });
-  const conditional = init.headers?.['if-none-match'] === 'W/' + tag;
+  const conditional = init.headers?.['if-none-match'] === initialTag;
   const ttl = pilot && bodies[pathname] ? 3600 : 0;
   return new Response(init.method === 'HEAD' || conditional ? null : bodies[pathname], {
     status: conditional ? 304 : 200,
-    headers: { 'cache-control': `public, max-age=${ttl}, must-revalidate`, etag: conditional ? tag : 'W/' + tag,
+    headers: { 'cache-control': `public, max-age=${ttl}, must-revalidate`, etag: conditional ? tag : initialTag,
       'content-type': pathname === style ? 'text/css' : 'text/javascript', ...(conditional ? override : {}) },
   });
 };
+
+test('Schedule accepts exact strong and weak 304 validators within the Transform function limits', async () => {
+  const forms = [tag, 'W/' + tag];
+  for (const initial of forms) {
+    for (const etag of forms) {
+      const { plan } = await scheduleRule(commit, { request: request(false, { etag }, initial) });
+      assert.equal(plan.expression.match(/\bconcat\(/g)?.length, 1);
+      assert.equal(plan.expression.match(/\bsubstring\(/g)?.length, 1);
+      const rule = plan.expression.replaceAll('http.response.headers["etag"][0]', 'responseTag')
+        .replaceAll('http.request.headers["if-none-match"][0]', 'validator');
+      assert.ok(rule.includes('http.response.code eq 304 and len(http.request.headers["if-none-match"]) eq 1'
+        + ' and ((len(validator) eq 34 and ends_with(responseTag,validator))'
+        + ' or (len(validator) eq 36 and starts_with(validator,"W/") and ends_with(validator,responseTag)))'));
+    }
+  }
+  for (const etag of ['*', 'w/' + tag, 'X/' + tag, tag.slice(1, -1), tag + ', ' + tag]) {
+    await assert.rejects(scheduleRule(commit, { request: request(false, { etag }) }));
+  }
+});
 
 test('the live rule pairs each current path with its MIME and tag, excluding retained paths and manifests', async () => {
   const { plan, ledger } = await scheduleRule(commit, { request: request() });

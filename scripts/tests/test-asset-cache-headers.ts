@@ -9,6 +9,7 @@ import { getSharp } from 'next/dist/server/image-optimizer/transform';
 import { getContentType } from 'next/dist/server/serve-static';
 import { getPathMatch } from 'next/dist/shared/lib/router/utils/path-match';
 import { modifyRouteRegex } from 'next/dist/lib/redirect-status';
+import { pageCatalogue } from '../../lib/routes/catalogue.cjs';
 
 /*
  * Asset folders are 307s to the asset commit of the last deploy. Vercel applies header
@@ -91,6 +92,34 @@ test('versioned artwork keeps its year and data indexes their short window', asy
   assert.equal(cacheControl(rules, '/operators/Amiya'), undefined);
 });
 
+test('server-rendered pages that forbid storage also protect their navigation data', async () => {
+  const rules = await config.headers();
+  const pages = pageCatalogue.filter(({ file }) => {
+    const source = readFileSync(file, 'utf8');
+    return /\bgetServerSideProps\b/.test(source) && /setHeader\(['"]Cache-Control['"],\s*['"][^'"]*no-store/i.test(source);
+  });
+  assert.ok(pages.some(page => page.route === '/endfield/operator-build'));
+  for (const { route } of pages) {
+    const path = `/_next/data/_AbC-123${route}.json`;
+    // The page owns Cache-Control for both the initial document and navigation.
+    assert.equal(cacheControl(rules, route), undefined, route);
+    assert.equal(cacheControl(rules, path), undefined, path);
+  }
+});
+
+test('public navigation data and static JSON keep the short public cache window', async () => {
+  const rules = await config.headers();
+  for (const path of [
+    '/_next/data/_AbC-123/schedule.json',
+    '/_next/data/_AbC-123/game-modes.json',
+    '/_next/data/_AbC-123/endfield/operators/Wi%C5%A1%27adel.json',
+    '/_next/data/_AbC-123/endfield/operator-build-extra.json',
+    '/other/dashboard/campaigns.json',
+  ]) assert.equal(cacheControl(rules, path), 'public, max-age=300, stale-while-revalidate=86400', path);
+  // Without the Next data prefix this is an asset redirect.
+  assert.equal(cacheControl(rules, '/endfield/operator-build.json'), 'public, max-age=300');
+});
+
 const icons = ['favicon.ico', 'apple-touch-icon.png', 'apple-touch-icon-precomposed.png'];
 const revalidate = 'public, max-age=0, must-revalidate';
 
@@ -161,7 +190,7 @@ test('Cloudflare serves native, decodable icons and leaves unrelated misses alon
 
 // The content release job reads /build-info.json to learn which code production runs
 // (scripts/content/deploy-gate.mjs); a cached copy would answer for an older deploy.
-test('build-info is never cached, although every other .json is', async () => {
+test('build-info is never cached', async () => {
   const rules = await config.headers();
   assert.equal(cacheControl(rules, '/build-info.json'), 'no-store');
   assert.equal(cacheControl(rules, '/build-info.json.bak'), undefined);
