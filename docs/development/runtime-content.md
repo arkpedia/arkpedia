@@ -60,6 +60,38 @@ decoder, use the same order as the app, for example
 `restoreFarmingPage(unpackPageProps(data.props.pageProps))`. An edited fixture
 can then supply the restored props directly.
 
+Keep every server's rows, field order, literal overrides and missing values
+through a JSON round trip. For example, Gacha matches calendars by banner name,
+Reward Tracker restores stage sequences and costs separately from Pull Planner,
+and Story keeps the original chapter order. Compare decoded old and new responses
+through each route's default export. When comparing two checkouts, start a
+separate process in each so `@/` imports resolve against the correct reader.
+
+### Checking page size as records grow
+
+After pulling data, run `npm run check:payload-budgets`. The CLI also runs the
+15 page handlers listed in `scripts/audits/reader-page-data.ts` offline, including
+two event slugs and the server-rendered Endfield build planner. This advisory
+report leaves the existing budget checks and their exit status unchanged.
+
+Each column reports escaped inline `__NEXT_DATA__` bytes, Next's JSON bytes
+before escaping, and the smaller remaining allowance in parentheses. The inline
+target is below 131,072 bytes. Next warns above 128,000 bytes. Negative room
+means one limit is already exceeded. Escaping can consume room faster as text
+grows. Estimates include the page envelope, release pins and at least 3,020
+bytes for campaigns, matching the five public campaigns observed on data
+`05ca74f59`. Live campaign edits, request times and build metadata can vary.
+
+Compare matching media maps, a missing image map, and all maps missing from
+the app bundle. To measure those differences with a saved public
+`/__ready/arkpedia-data/<revision>` response, run
+`ARKPEDIA_READER_RECEIPT=/path/to/ready.json npm run check:payload-budgets`.
+Without a usable receipt the report uses observed overheads of 11,279 and
+67,027 bytes from `05ca74f59`. Retain all required maps and records even if
+a mixed release exceeds the target.
+
+### Checking served pages
+
 Compare builds using the same content revision. Run the following from a built
 checkout, passing the local URLs to sample, including server-rendered pages and
 the refreshed response after ISR. Each line gives raw bytes and an independent gzip

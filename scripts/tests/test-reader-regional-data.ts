@@ -88,7 +88,7 @@ test('numeric stage runs preserve padding, irregular challenge pairs, text and v
   assert.deepEqual(restoreSeries(sent, '#f#'), stages);
 });
 
-test('tracker keeps missing costs distinct from zero, stage exclusions, paradox portraits and historical reward windows', () => {
+test('tracker keeps missing costs distinct from zero, stage exclusions, paradox portraits and historical reward windows', async () => {
   const freeRewards = list(i => ({
     id: 'free:signin84:' + (i + 1), name: 'December · Day ' + (i + 1), group: 'Login', forecast: !!i,
     startAt: 1, endAt: 2, rewards: [{ id: 'a', name: 'A', count: i + 1 }],
@@ -118,7 +118,10 @@ test('tracker keeps missing costs distinct from zero, stage exclusions, paradox 
   const wire = replay(props, packRewardPage, restoreRewardPage);
   assert.equal(wire.__tracker, 1);
   assert.equal(wire.__contentTables['regional-schedules'].servers.kr, 'jp');
-  const restored = restorePageProps<typeof props>({ restorePageProps: restoreRewardPage }, wire);
+  await import('./css-modules');
+  const { default: tracker } = await import('@/pages/reward-tracker');
+  const restored = restorePageProps<typeof props>(tracker, wire);
+  assert.equal(JSON.stringify(restored), JSON.stringify(props));
   const stages = restored.backlogSources;
   assert.deepEqual(excludeStageKinds(stages, new Set(['challenge']), null).backlog.chapters[0].stages, ['main_01', 'main_02']);
   assert.equal(stages.stageSanity!.main_01, 0);
@@ -128,7 +131,14 @@ test('tracker keeps missing costs distinct from zero, stage exclusions, paradox 
   assert.notEqual(servers.jp, servers.kr);
   const partial = { ...props, backlogSources: { ...backlogSources, stageSanity: { z: 10, a: 0 } }, paradoxIcons: { legacy: '/only' } };
   replay(partial, packRewardPage, restoreRewardPage);
-  replay(props, page => packPageProps(packBacklogPage(packRegionalPage(page)), ['freeRewards']), restoreRewardPage);
+  // Older pages packed chapters and regional calendars independently. Exercise
+  // the actual route hook as well as the import used by browser fixtures.
+  const older = { ...props, backlogSources: {
+    ...backlogSources, chapters: list(i => ({ ...backlogSources.chapters[0], id: 'chapter-' + i })),
+  } };
+  const old = replay(older, page => packPageProps(packBacklogPage(packRegionalPage(page)), ['freeRewards']), restoreRewardPage);
+  assert.deepEqual(old.backlogSources.__rowFields, ['chapters']);
+  assert.equal(JSON.stringify(restorePageProps(tracker, old)), JSON.stringify(older));
   const noIcons = { ...props, paradoxIcons: undefined };
   const legacy = JSON.parse(JSON.stringify(noIcons));
   assert.ok(!('__tracker' in replay(legacy, packRewardPage, restoreRewardPage)));
