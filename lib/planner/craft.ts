@@ -18,8 +18,9 @@ export interface Formula {
   count: number;
   lmd: number;
   costs: { name: string; count: number }[];
-  byproducts: { name: string; count: number; weight: number }[];
-  byproductRate: number;
+  /** Published with the recipe. The planner only counts guaranteed outputs. */
+  byproducts?: { name: string; count: number; weight: number }[];
+  byproductRate?: number;
   /** Other recipes for the same product. Only the Factory has any. */
   alternatives: { lmd: number; costs: { name: string; count: number }[] }[];
 }
