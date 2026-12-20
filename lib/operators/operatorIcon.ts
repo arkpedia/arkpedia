@@ -14,10 +14,11 @@ const RARITY_WORDS: Record<number, string> = {
  */
 export const OPERATOR_PORTRAIT_PLACEHOLDER = '/essential-icons/Arkpedia.webp';
 
+const rarityWord = (rarity: number | null) => (rarity && RARITY_WORDS[rarity]) || 'six';
+
 /** The roster portrait an operator's record names, relative to the image repository. */
 export function operatorPortraitFile(op: Pick<Operator, 'name' | 'rarity'>): string {
-  const word = (op.rarity && RARITY_WORDS[op.rarity]) || 'six';
-  return `${word}-star-icons/${assetFileName(op.name)} - Base.webp`;
+  return `${rarityWord(op.rarity)}-star-icons/${assetFileName(op.name)} - Base.webp`;
 }
 
 /**
@@ -52,8 +53,13 @@ export function rarityFromIconPath(path: string): number | null {
  * published stayed missing until a redeploy.
  */
 export function getOperatorIconPath(op: Pick<Operator, 'name' | 'rarity' | 'portraitPending'>): string {
+  return getOperatorPortraitPath(op, 'icons');
+}
+
+/** Base portraits and full illustrations have the same escaped filename. */
+export function getOperatorPortraitPath(op: Pick<Operator, 'name' | 'rarity' | 'portraitPending'>, folder: 'icons' | 'skins'): string {
   if (op.portraitPending) return OPERATOR_PORTRAIT_PLACEHOLDER;
-  const file = operatorPortraitFile(op);
-  const split = file.indexOf('/');
-  return `/${file.slice(0, split)}/${encodeURIComponent(file.slice(split + 1))}`;
+  // A single flat string per portrait keeps large rosters from retaining
+  // intermediate folder and filename strings in the browser.
+  return ['/', rarityWord(op.rarity), '-star-', folder, '/', encodeURIComponent(assetFileName(op.name)), '%20-%20Base.webp'].join('');
 }

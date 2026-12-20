@@ -2,7 +2,7 @@ import { usePlannerContent } from '@/lib/content/planner';
 import PageMeta from '@/components/layout/PageMeta';
 import { assetFileName } from '@/lib/assets/assetUrl';
 import { useContentUrl } from '@/lib/content/context';
-import { withContentPage } from '@/lib/content/server';
+import { withContentPage, withPageTransport } from '@/lib/content/server';
 import DataLink from "@/components/account/DataLink";
 import ActionPopover from '@/components/ui/ActionPopover';
 import { PlannerStateLabel } from '@/components/planner/PromotionIcon';
@@ -13,7 +13,6 @@ import { useHeldPlace } from '@/lib/ui/useHeldPlace';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import { upgradeCostGroups } from '@/lib/planner/upgradeCostGroups';
 import { publicFiles, publicFileExists } from '@/lib/assets/publicAssets';
-import { GetStaticProps } from 'next';
 import Image from '@/components/content/ContentImage';
 import fs from 'fs';
 import path from 'path';
@@ -55,6 +54,7 @@ import { BUYING_EVENT, readBuying, writeBuying } from '@/lib/planner/buying';
 import { FARMING_METHOD_EVENT, NO_FARMING_METHOD, incomingFor, readFarmingMethod, writeFarmingMethod, type FarmingMethod } from '@/lib/planner/farmingMethod';
 import { CRAFTING_EVENT, readCrafting, writeCrafting } from '@/lib/planner/crafting';
 import { plannerPageData } from '@/lib/planner/plannerPageData';
+import { packOperatorPlanner, plannerBaseArt, restoreOperatorPlanner, type OperatorPlannerProps as Props } from '@/lib/planner/operatorPlannerPage';
 import PageHeader from '@/components/ui/PageHeader';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import {
@@ -86,13 +86,6 @@ import {
   moduleUnlock,
 } from '@/lib/planner/plannerLogic';
 import { fetchAsset } from '@/lib/assets/assetRetry';
-
-interface Props {
-  /** Every plannable operator, released or not, each with its release marker. */
-  operators: PlannerOperatorSummary[];
-  /** The request's clock (contentPageClock): who is released follows from it. */
-  now: number;
-}
 
 /** "E1L50SR5", or "E2L20 S1M3S2M1" once any mastery exists -- SR7 is
  * omitted in that case since mastery requires it and it'd be redundant
@@ -1657,7 +1650,9 @@ function trimModule(mod: OperatorModule) {
   };
 }
 
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/planner", async () => {
+PlannerPage.restorePageProps = restoreOperatorPlanner;
+
+export const getStaticProps = withPageTransport(withContentPage<Props>("/planner", async () => {
   // Every operator, with a release marker: the page filters by its request's `now`
   // (contentPageClock), so a release day between two content releases is not missed.
   const allOps = getAllOperators();
@@ -1682,7 +1677,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/pl
     /* Class, not branch: the grid filters by the eight classes, and Chiave's
        "Pioneer" is a level of detail a planning screen has no use for. */
     className: op.class ?? null,
-    art: (() => { const src = getOperatorIconPath(op).replace('-star-icons/', '-star-skins/'); return publicFileExists(decodeURIComponent(src)) ? src : getOperatorIconPath(op); })(),
+    art: (() => { const src = plannerBaseArt(op); return publicFileExists(decodeURIComponent(src)) ? src : getOperatorIconPath(op); })(),
     ...(aliases[op.name] ? { aliases: aliases[op.name] } : {}),
     ...releaseMarker(op),
   }));
@@ -1924,4 +1919,4 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/pl
     // The depot's materials, their order and groups (scripts/build/build-material-catalogue.mjs).
     'material-catalogue': DATA_DIALOG_TABLES['material-catalogue'],
   },
-});
+}), packOperatorPlanner);

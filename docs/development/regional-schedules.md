@@ -12,6 +12,13 @@ Japanese sale paragraphs are parsed separately from login rewards and event-stag
 
 The content release carries route-specific projections through the shared `regional-schedules` table. No browser bundle imports the snapshot. Old releases receive the deployment's seed until the next content refresh publishes the table. Runtime consumers use the selected account and preserve canonical banner names and reward IDs, so changing server does not rename saved goals or erase manual claims.
 
+Selected Next pages pack each server's schedule independently in
+`lib/time/regionalPage.ts`. The page decoder restores those rows before the
+shared table provider and any inventory or stage references use them.
+When inspecting HTML or editing a navigation fixture, follow the
+[page restoration order](runtime-content.md#large-catalogues-in-next-pages)
+before reading any of the nested tables.
+
 Reader pages that call `stripRegionalTimingSources` leave the importer's source index and per-window provenance URLs in the release. They keep each window's timing status, localized names and artwork. Home resolves the carousel's per-server unlocks before dropping the raw outfit history. Farming retains windows by the union of material, shop and stage event names. The gallery reconciles Global sales once, then applies the selected server's overrides. Both planners keep the complete shop inventories for matching. Reward Tracker reuses its forecast rows only when they exactly match the backlog, including past beginner programmes.
 
 Server rendering does not know the selected account. Timed rewards remain in page props until every evidenced regional close has passed; the browser then selects its native window. A Global close must not prune a reward still available in JP or KR.

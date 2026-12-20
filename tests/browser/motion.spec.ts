@@ -1,4 +1,5 @@
 import { unpackPageProps } from '../../lib/content/pageRows';
+import { restoreSchedulePage } from '../../lib/schedule/schedulePageRows';
 import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
 import { fixturePageProps, fontsSettled, layoutReady, openFilters, openPullableSimulator, plannerExperimental, PLANNER_PLAN, readOnly, refuseWebfonts } from './census-routes';
 
@@ -886,11 +887,12 @@ test.describe('the tab underline slides', () => {
  *  replace the serialized row's dates, so use a row that has no such override. */
 async function scheduleWithLiveEvent(page: Page) {
   const html = await (await page.request.get('/schedule')).text();
-  const payload = JSON.parse(html.match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/)![1]).props.pageProps;
-  const { eventRows, events } = unpackPageProps<{
+  const wire = JSON.parse(html.match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/)![1]).props.pageProps;
+  const payload = restoreSchedulePage(unpackPageProps(wire));
+  const { eventRows, events }: {
     eventRows: { name: string; start: number; end: number; isPredicted?: boolean; bannerName?: string }[];
     events: { name: string; global: { startAt?: string | null } }[];
-  }>(payload);
+  } = payload;
   const regionalNames = Object.keys(payload.__contentTables['regional-schedules'].servers.en.events);
   const exactNames = events.filter(event => event.global.startAt).map(event => event.name);
   const overrides = new Set([...regionalNames, ...exactNames]);

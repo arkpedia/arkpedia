@@ -19,8 +19,9 @@ const FriendCollection = dynamic(() => import('@/components/friends/FriendCollec
 import { makeFriendFile, shareableRoster } from '@/lib/account/friendFile';
 import { readRoster } from '@/lib/planner/roster';
 import { friendOperators, type FriendOperator, type FriendSkin } from '@/lib/account/friendCatalogue';
+import { packAccountPage, restoreAccountPage } from '@/lib/account/accountPageData';
 import { withFriendDynamicArt } from '@/lib/skins/dynamicArtFallback';
-import { withContentPage, withPageRows } from '@/lib/content/server';
+import { withContentPage, withPageTransport } from '@/lib/content/server';
 import { useReleaseTable } from '@/lib/content/context';
 import { DATA_DIALOG_TABLES, fillAccountMap } from '@/lib/content/dataDialogTables';
 import type { GameAccountMap } from '@/lib/planner/gameAccount';
@@ -182,9 +183,11 @@ export default function AccountPage({ skins, operators }: Props) {
   );
 }
 
+AccountPage.restorePageProps = restoreAccountPage;
+
 /* Older releases may lack /account. Its collection catalogue is compiled into
    the bundle; regeneration must not scan source files absent from the runtime. */
-export const getStaticProps = withPageRows(withContentPage<Props>('/account', async () => {
+export const getStaticProps = withPageTransport(withContentPage<Props>('/account', async () => {
   const {accountCatalogue}=await import('@/lib/community/catalogues');
   const catalogue=await accountCatalogue();
   return {props:await withFriendDynamicArt(catalogue)};
@@ -192,4 +195,4 @@ export const getStaticProps = withPageRows(withContentPage<Props>('/account', as
   bundledWhenUnpublished: true,
   tables: DATA_DIALOG_TABLES,
   finalize: async props => withFriendDynamicArt(await fillAccountMap(props)),
-}), ['skins']);
+}), packAccountPage);

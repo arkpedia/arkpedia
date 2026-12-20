@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { unpackPageProps } from '../../lib/content/pageRows';
+import { restoreStoryProps } from '../../lib/story/storyPageData';
 import { STORY_PROGRESS_KEY } from '../../lib/story/storyProgress';
 import type { Section, SectionTag } from '../../lib/story/storyChapters';
 import review from '../../scripts/tests/fixtures/story-monster-hunter.json';
@@ -23,11 +24,11 @@ for (const theme of ['dark', 'light']) test(`Thunder opens the Timo chapter dial
     const html = await response.text();
     const match = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/.exec(html)!;
     const data = JSON.parse(match[1]);
-    const props = unpackPageProps(data.props.pageProps);
+    const props = restoreStoryProps(unpackPageProps(data.props.pageProps));
     data.props.pageProps = props;
     props.chapters = { ...props.chapters, act50side: sections };
     props.library = [
-      ...props.library.filter((entry: { id: string }) => !['act50side', 'native_act50side'].includes(entry.id)),
+      ...props.library!.filter(entry => !['act50side', 'native_act50side'].includes(entry.id)),
       { id: 'act50side', title, category: 'side', url: reader + '0' },
       { id: 'native_act50side', title, category: 'side', url: '/story/read?chapter=act50side' },
     ];

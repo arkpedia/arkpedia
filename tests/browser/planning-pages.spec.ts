@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { fontsSettled, motionSettled, openPullableSimulator, PLANNER_PLAN, plannerExperimental, readOnly, type PlannerStorage } from './census-routes';
+import { unpackPageProps } from '../../lib/content/pageRows';
+import { restoreOperatorPlanner } from '../../lib/planner/operatorPlannerPage';
 
 /*
  * The planning, events and home pages (the 2026-09-25 review's family B). One test per
@@ -244,10 +246,11 @@ test.describe('/planner operators', () => {
     // nineteen CN operators could not be added (plannerOperators).
     await page.goto("/operator-planner");
     // Not on Global yet by the page's own release markers (plannerOperators).
-    const cn = await page.evaluate(() => {
-      const ops = (window as unknown as { __NEXT_DATA__: { props: { pageProps: { operators: { name: string; releasedAt?: number | null; isFuture?: true }[] } } } }).__NEXT_DATA__.props.pageProps.operators;
-      return ops.filter((op) => (op.releasedAt != null && op.releasedAt > Date.now()) || (op.releasedAt === null && op.isFuture)).map((op) => op.name);
-    });
+    const data = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!);
+    const { operators } = restoreOperatorPlanner(unpackPageProps(data.props.pageProps));
+    const now = await page.evaluate(() => Date.now());
+    const cn = operators.filter(op => (op.releasedAt != null && op.releasedAt > now)
+      || (op.releasedAt === null && op.isFuture)).map(op => op.name);
     expect(cn.length, 'the planner carries operators not on Global yet').toBeGreaterThan(0);
     const search = page.getByPlaceholder('Search operators…');
     await search.fill(cn[0]);

@@ -1,9 +1,9 @@
 import { useRegionalTime } from '@/lib/time/useRegionalTime';
 import PageMeta from '@/components/layout/PageMeta';
 import { useReaderClock } from '@/lib/time/readerClock';
-import { withContentPage } from '@/lib/content/server';
-import { GetStaticProps } from 'next';
+import { withContentPage, withPageTransport } from '@/lib/content/server';
 import FarmingSourceChip from '@/components/farming/FarmingSourceChip';
+import { packFarmingPage, restoreFarmingPage, type FarmingPageProps as Props } from '@/lib/farming/farmingPageData';
 import type { FarmingSources } from '@/lib/farming/farmingSources';
 import Image from '@/components/content/ContentImage';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -26,18 +26,7 @@ import { useReleaseTable } from '@/lib/content/context';
 import ItemName from '@/components/content/ItemName';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { getFarmingWindows } from '@/lib/schedule/materialCountdown';
-import { regionalFarmingWindows, resolveEventStoreCountdown, resolveMaterialCountdowns, type FarmingWindows, type MaterialCountdown } from '@/lib/schedule/countdownWindows';
-
-interface Props {
-  /** The event windows; "NOW" and "N days" are worked out at render from `now`. */
-  windows?: FarmingWindows;
-  /** Releases exported before `windows`: the countdowns as they stood at that export. */
-  countdowns?: Record<string, MaterialCountdown>;
-  eventStoreCountdown?: MaterialCountdown | null;
-  /** The request's clock (contentPageClock), shared by the server render and hydration. */
-  now: number;
-  sources?: FarmingSources;
-}
+import { regionalFarmingWindows, resolveEventStoreCountdown, resolveMaterialCountdowns, type MaterialCountdown } from '@/lib/schedule/countdownWindows';
 
 export default function FarmingPage({ windows: globalWindows, countdowns: exportedCountdowns, eventStoreCountdown: exportedEventStoreCountdown, now: requestNow, sources = {} }: Props) {
   const t = useSiteText(FARMING_TEXT);
@@ -218,7 +207,9 @@ function MaterialTile({ material, stages, sources }: { material: FarmingMaterial
   );
 }
 
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/farming", async () => {
+FarmingPage.restorePageProps = restoreFarmingPage;
+
+export const getStaticProps = withPageTransport(withContentPage<Props>("/farming", async () => {
   return {
     props: {
       windows: getFarmingWindows((await import('@/data/event_materials.json')).default),
@@ -229,4 +220,4 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/fa
   tables: {
     'farming-tiers': async () => (await import('@/data/farming-tiers.json')).default,
   },
-});
+}), packFarmingPage);

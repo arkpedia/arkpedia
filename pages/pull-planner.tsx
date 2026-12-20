@@ -37,7 +37,9 @@ import { getEventCalendar } from '@/lib/home/frontPageContent';
 import { PULL_PLAN_EVENT } from '@/lib/polls/pull-poll-sync';
 import { currentPullPlan } from '@/lib/pulls/currentPlan';
 import { backlogWithStageCosts } from '@/lib/pulls/backlogPageData';
-import { withContentPage, withPageRows } from '@/lib/content/server';
+import { withContentPage, withPageTransport } from '@/lib/content/server';
+import { packSkinPage, restoreSkinPage } from '@/lib/skins/skinPageRows';
+import { packBacklogPage, restoreBacklogPage } from '@/lib/pulls/backlogPageRows';
 import { ContentImg } from '@/components/content/ContentImage';
 import { formatDayMonth, formatDayMonthYear, formatNumber, formatOneDecimal, pullTiming } from '@/lib/pulls/format';
 import { pullSkinCollections, skinReleaseDates, type SkinCollection } from '@/lib/pulls/skinCollections';
@@ -910,7 +912,9 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
   </ReadoutArm.Provider>;
 }
 
-export const getStaticProps = withPageRows(withContentPage<PullsProps>('/pulls', async () => {
+PullsPage.restorePageProps = (props: PullsProps) => restoreBacklogPage(restoreSkinPage(props));
+
+export const getStaticProps = withPageTransport(withContentPage<PullsProps>('/pulls', async () => {
   /* Every banner and outfit shop, over or not: what is still ahead is a question for
      the request (currentPullPlan in the finalize below), never for the export. */
   const scheduledBanners = getPullSchedule();
@@ -944,4 +948,4 @@ export const getStaticProps = withPageRows(withContentPage<PullsProps>('/pulls',
   const bundled = await readBundledBacklogSources();
   const backlog = current.backlogSources ? fillFromDeployment(current.backlogSources, bundled) : bundled;
   return { ...current, certPools, recruitPool, backlogSources: backlogWithStageCosts(backlog, current.scheduledEvents) };
-} }), ['skinCatalogue']);
+} }), props => packSkinPage(packBacklogPage(props), 'skinCatalogue', ['skinCatalogue']));

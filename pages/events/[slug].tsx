@@ -24,7 +24,8 @@ import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
 import { serverBannerPresentation, serverEventArticle, serverEventPresentation } from '@/lib/events/serverPresentation';
 import { regionalSkinCollections, regionalRange, type RegionalSchedules } from '@/lib/time/regional';
 import { readShippedTable } from '@/lib/content/shippedTable';
-import { withContentPage, withPageRows } from '@/lib/content/server';
+import { withContentPage, withPageTransport } from '@/lib/content/server';
+import { packSkinArtwork, restoreSkinArtwork } from '@/lib/skins/skinArtworkRows';
 import { readPublishedContentPageProps } from '@/lib/content/release';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { reducedMotion } from '@/lib/ui/reducedMotion';
@@ -1351,7 +1352,9 @@ function withLegacyLaunchTiming(props: Props): Props {
   return { ...props, ...(timing ? { releaseTiming: timing } : {}), ...(sourcedStartAt ? { sourcedStartAt } : {}) };
 }
 
-export const getStaticProps = withPageRows(withContentPage<Props>("/events/[slug]", async ({ params }) => {
+EventDetailPage.restorePageProps = restoreSkinArtwork;
+
+export const getStaticProps = withPageTransport(withContentPage<Props>("/events/[slug]", async ({ params }) => {
   const name = params?.slug as string;
   const records = loadAllEventYears() as (ScheduleEvent & { activityId?: string })[];
   const listings = [...getEventCalendar(), ...records.flatMap(event => { const listing = permanentEventListing(scheduleModeRelease(event, PREDICTED_GAP_DAYS)); return listing ? [listing] : []; })];
@@ -1689,4 +1692,4 @@ export const getStaticProps = withPageRows(withContentPage<Props>("/events/[slug
       ...(returningChibis ? { returningChibis } : {}),
     })), sales);
   },
-}), ['skins']);
+}), props => packSkinArtwork(props, 'skins', ['skins']));

@@ -1,11 +1,15 @@
 import { expect, test } from '@playwright/test';
+import { unpackPageProps } from '../../lib/content/pageRows';
+import { restoreFarmingPage } from '../../lib/farming/farmingPageData';
 
 test('the randomized Azure Dream shop is omitted from Tier 3 farming recommendations', async ({ page }) => {
   // Each instant comes from the page's own event windows (pageProps.windows, from
   // event_materials.json): estimated dates move when they are confirmed, and which stage is
   // best for a material moves with the drop data, so neither is written here.
   await page.goto('/farming');
-  const windows = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!).props.pageProps.windows as { eventStore: { start: number; end: number; event?: string }[]; materials: Record<string, { start: number; end: number; event?: string }[]> };
+  const data = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!);
+  const { windows } = restoreFarmingPage(unpackPageProps(data.props.pageProps));
+  if (!windows) throw new Error('The pinned farming page is missing its countdown windows.');
   const DAY = 86_400_000;
   const during = (name: RegExp, into: (w: { start: number; end: number }) => number) => {
     const window = [...windows.eventStore, ...Object.values(windows.materials).flat()].find(w => w.event && name.test(w.event));

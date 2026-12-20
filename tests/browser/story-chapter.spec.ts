@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { unpackPageProps } from '../../lib/content/pageRows';
+import { restoreStoryProps } from '../../lib/story/storyPageData';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('arkpedia:privacy:v1', JSON.stringify({ version: 1, analytics: false, externalMedia: false, externalMediaChosen: true, savedAt: Date.now() })));
@@ -37,7 +39,8 @@ test('the newest chapters show a mirrored cover in the list and popup, the reade
   // 17 had only reader covers until the map drew them (pin of 2026-12-11). Read it from the
   // page. The off-canvas rule itself is held by scripts/tests/test-story-library.ts with a map
   // of its own, whatever the live map draws.
-  const props = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!).props.pageProps as { map: { elements: { type: string; image?: string; link?: { story?: string } }[] } };
+  const data = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!);
+  const props = restoreStoryProps(unpackPageProps(data.props.pageProps));
   const onCanvas = new Set(props.map.elements.flatMap(element => element.type === 'picture' && element.image && element.link?.story ? [element.link.story] : []));
   for (const chapter of [16, 17]) {
     const card = page.locator('.story-list-card').filter({ hasText: `Chapter ${chapter}:` });

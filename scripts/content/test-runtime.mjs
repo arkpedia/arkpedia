@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { pageFilePath } from '../../lib/content/pagePaths.mjs';
+import { unpackPageProps } from '../../lib/content/pageRows.ts';
 import assetCdn from '../../config/asset-delivery.json' with { type: 'json' };
 // How a pinned revision appears inside a delivered address, taken from the same template the
 // site builds URLs from, so a delivery-network change cannot turn this check red while the site is right.
@@ -150,8 +151,8 @@ try {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${name} page overflow`);
     await waitFor(async () => {
       await page.goto('http://localhost:3193/gacha');
-      return page.evaluate(() => window.__NEXT_DATA__.props.pageProps.banners[0].name === 'Runtime Banner B'
-        && window.__NEXT_DATA__.props.pageProps.pools.six[0].name === 'Runtime Pool Operator B');
+      const { banners, pools } = unpackPageProps(await page.evaluate(() => window.__NEXT_DATA__.props.pageProps));
+      return banners[0].name === 'Runtime Banner B' && pools.six[0].name === 'Runtime Pool Operator B';
     }, `${name} updated banners`, 75_000);
     const bannerImage = await page.locator('.gacha-banner-sidebar-bg').first().getAttribute('src');
     assert.ok(bannerImage?.includes(pinnedRevision('b'.repeat(40))), `${name} gacha banner artwork did not adopt the image release`);
