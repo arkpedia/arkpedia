@@ -14,7 +14,7 @@ export type SourceKind = 'skill' | 'talent' | 'trait' | 'module';
 
 /** A skill badge carries no talentLabel; talents are "T1".."T3", the trait is "Trait", and
  *  anything else is a module's letter (lib/techniques/buildTechniqueGroups.ts). */
-export function sourceKind(badge: SourceBadge): SourceKind {
+export function sourceKind(badge: Pick<SourceBadge, 'talentLabel'>): SourceKind {
   if (badge.talentLabel === null) return 'skill';
   if (/^T\d+$/.test(badge.talentLabel)) return 'talent';
   if (badge.talentLabel === 'Trait') return 'trait';

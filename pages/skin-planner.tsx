@@ -16,7 +16,9 @@ import Link from 'next/link';
 import PageHeader from '@/components/ui/PageHeader';
 import SkinPlanner from '@/components/skins/SkinPlanner';
 import { withContentPage, withPageTransport } from '@/lib/content/server';
-import { packSkinPage, restoreSkinPage } from '@/lib/skins/skinPageRows';
+import { packSkinPage } from '@/lib/skins/skinPageRows';
+import { packSkinPlannerRows } from '@/lib/skins/skinPlannerRows.server';
+import { restoreSkinPlannerPage } from '@/lib/skins/skinPlannerRows';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { useAccount } from '@/lib/account/accountStore';
 import { skinPlanKeys, useSkinPlan } from '@/lib/skins/skinPlan';
@@ -78,7 +80,7 @@ async function releasedShopArt(collections: SkinCollection[]) {
 /* bundledWhenUnpublished: no release before this has /skin-planner, and on Vercel there is no
    data/ to build it from. The builder reads the skins and events compiled into the bundle and
    the shop rotations' module imports. */
-SkinPlannerPage.restorePageProps = restoreSkinPage;
+SkinPlannerPage.restorePageProps = restoreSkinPlannerPage;
 
 export const getStaticProps = withPageTransport(withContentPage<Props>('/skin-planner', async () => {
   const [{ getAllSkins }, { getAllEvents }, { getEventCalendar }, { pullSkinCatalogue }, { pullSkinCollections, skinReleaseDates }, { skinShopEventArt }] = await Promise.all([
@@ -104,4 +106,4 @@ export const getStaticProps = withPageTransport(withContentPage<Props>('/skin-pl
       ...applyShopReview(props.catalogue, props.collections, review),
     }));
   },
-}), props => packSkinPage(props, 'catalogue', ['catalogue']));
+}), props => packSkinPlannerRows(packSkinPage(props, 'catalogue', ['catalogue'])));

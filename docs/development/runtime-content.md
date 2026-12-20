@@ -37,9 +37,9 @@ first field of the page's release object so the edge cache can identify it.
 
 After projecting the fields a page needs, measure dense arrays and maps of records.
 Wrap the finished `getStaticProps` reader with `withPageRows(reader, ['operators'])`
-from `lib/content/server.ts` to pack just those fields. Base and Techniques also
-opt specific columns into larger dictionaries with `indexText`. Measure both
-compressed HTML and navigation JSON before adding a column.
+from `lib/content/server.ts` to pack just those fields. Use `indexText` to opt
+specific columns into larger dictionaries. Measure compressed HTML, navigation
+JSON and the route's decoder together before adding a column.
 
 For a page that can reuse records elsewhere in the same response, use
 `withPageTransport(reader, encode)` and put the inverse on the page component
@@ -67,10 +67,37 @@ and Story keeps the original chapter order. Compare decoded old and new response
 through each route's default export. When comparing two checkouts, start a
 separate process in each so `@/` imports resolve against the correct reader.
 
+### Route-specific catalogue checks
+
+These four routes keep all data inline. Their encoders check the serialized
+result on the server and fall back to ordinary row packing if restoration
+changes any data. Exercise the same reader twice against a frozen response
+to catch edits to the router cache. Keep encoders in server-only modules.
+Webpack can include a browser polyfill for a server `Buffer.byteLength` check
+in a shared module even when the encoder itself disappears. Compare emitted
+route chunks from a production build.
+
+- [Techniques](../../lib/techniques/techniquePage.ts) shares operators,
+  icons and quotation phrases. Filters read source labels without expanding
+  every badge. The first read of an entry's badges expands them locally.
+  Verify filters before opening a record and after closing it. Dismissing a
+  record returns focus to its card without scrolling. Direct links and history
+  changes have no focus target to restore.
+- [Base](../../lib/base/basePageRows.ts) and [Skin Planner](../../lib/skins/skinPlannerRows.ts)
+  restore their compact columns before unpacking the ordinary rows. Both reuse
+  matching parts of earlier descriptions. Base keeps the full slot table if
+  any skill needs it. Skin Planner retains artwork overrides, inventory order
+  and each server's own sale windows.
+- [Skins](../../lib/skins/skinGalleryRows.ts) reuses exact code prefixes, credits,
+  acquisition text, notice links and animation paths. Release times retain
+  non-hour precision. The gallery deliberately stays above the size target so
+  every description, filter and linked outfit is ready without another request.
+  Use `restoreSkinGalleryPage(unpackPageProps(wire))` for raw gallery fixtures.
+
 ### Checking page size as records grow
 
-After pulling data, run `npm run check:payload-budgets`. The CLI also runs the
-15 page handlers listed in `scripts/audits/reader-page-data.ts` offline, including
+After pulling data, run `npm run check:payload-budgets`. The CLI also measures the
+19 requests listed in `scripts/audits/reader-page-data.ts` offline, including
 two event slugs and the server-rendered Endfield build planner. This advisory
 report leaves the existing budget checks and their exit status unchanged.
 

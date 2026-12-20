@@ -69,6 +69,8 @@ import { canTrainMastery, resolveTrainingTarget, TRAINING_CLASSES, type Training
 import { type WorkshopRecipe, type WorkshopSettings } from '@/lib/base/workshopSkills';
 import { useReleaseTable } from '@/lib/content/context';
 import { packPageProps } from '@/lib/content/pageRows';
+import { packBaseRows } from '@/lib/base/basePageRows.server';
+import { restoreBasePage } from '@/lib/base/basePageRows';
 import { withContentPage, withPageTransport } from '@/lib/content/server';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { getBaseSkillIconPath } from '@/lib/operators/operatorIconPaths';
@@ -2124,6 +2126,8 @@ export default function BasePage({ operators }: Props) {
   );
 }
 
+BasePage.restorePageProps = restoreBasePage;
+
 export const getStaticProps = withPageTransport(withContentPage<Props>("/base", async () => {
   // This page reads name/rarity/faction/baseSkills -- getAllOperators()
   // returns every operator's ENTIRE record (all combat skills' per-level/
@@ -2165,6 +2169,6 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/base", 
   const page = covered && props.__contentTables?.['base-skill-slots']
     ? { ...props, __contentTables: { ...props.__contentTables, 'base-skill-slots': {} } }
     : props;
-  // Skill names and buff IDs compress better as ordinary columns.
-  return packPageProps(page, ['operators'], { indexText: ['description', 'definition'] });
+  // Index repeated descriptions first. The Base reader handles skill names and buff IDs.
+  return packBaseRows(packPageProps(page, ['operators'], { indexText: ['description', 'definition'] }));
 });

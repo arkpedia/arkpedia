@@ -1,7 +1,6 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { unpackPageProps } from '../../lib/content/pageRows';
-import { restoreSkinPage } from '../../lib/skins/skinPageRows';
-import type { Skin } from '../../lib/skins/skinTypes';
+import { restoreSkinGalleryPage, type SkinGalleryPage } from '../../lib/skins/skinGalleryRows';
 import { readOnly } from './census-routes';
 
 const importedAt='2026-11-02T12:00:00.000Z';
@@ -314,7 +313,7 @@ for(const theme of ['dark','light']){
     await choose(page,'Community stats server','JP');await expect(stats.getByText('Waiting for at least 10 contributors in this region.',{exact:true})).toBeVisible();
     await page.goto('/skins');
     const payload = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!);
-    const { skins } = restoreSkinPage(unpackPageProps<{ skins: Skin[] }>(payload.props.pageProps));
+    const { skins } = restoreSkinGalleryPage(unpackPageProps<SkinGalleryPage>(payload.props.pageProps));
     const skin = skins.find(s => s.skinId)!.name;
     await page.goto(`/skins?skin=${encodeURIComponent(skin)}`);
     const skinStats=page.getByRole('dialog').filter({has:page.getByRole('heading',{name:'Community stats',exact:true})});await expect(skinStats.getByRole('combobox',{name:'Community stats server'})).toContainText('All');await expect(skinStats.getByText('30.0%',{exact:true})).toBeVisible();

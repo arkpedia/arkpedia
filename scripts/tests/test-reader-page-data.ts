@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { growthRoom, mediaOverhead, pageBytes, readerPages, readerSize } from '../audits/reader-page-data';
+import { pathToTarget } from './browser-graph';
 
 const revision = 'a'.repeat(40);
 const image = 'arkpedia-image-assets';
@@ -32,8 +33,24 @@ test('a changed image receipt contributes only the unmatched map, including esca
   assert.equal(JSON.stringify(release), prior);
 });
 
+test('the report measures all four catalogue encoders and none reach the browser', () => {
+  assert.equal(new Set(readerPages).size, readerPages.length);
+  // Even an unused server byte check can bring webpack's Buffer polyfill
+  // into a shared reader module, outweighing the saved transfer.
+  for (const [route, encoder] of [
+    ['/techniques', 'lib/techniques/packTechniquePage.ts'],
+    ['/base', 'lib/base/basePageRows.server.ts'],
+    ['/skin-planner', 'lib/skins/skinPlannerRows.server.ts'],
+    ['/skins', 'lib/skins/skinGalleryRows.server.ts'],
+  ] as const) {
+    assert.ok(readerPages.includes(route));
+    const page = `pages${route}.tsx`;
+    assert.ok(pathToTarget(page, [encoder], { clientOnly: false }), encoder);
+    assert.equal(pathToTarget(page, [encoder]), null, route);
+  }
+});
+
 test('reader estimates include dynamic queries, actual campaign growth and the Endfield SSR envelope', () => {
-  assert.equal(new Set(readerPages).size, 15);
   const large = { campaigns: [{ alt: '長'.repeat(1500) }] };
   const props = { __contentTables: { 'sponsor-campaigns': large }, entries: ['<'] };
   const common = { buildId: 'x'.repeat(21), isFallback: false, isExperimentalCompile: false, scriptLoader: [] };
