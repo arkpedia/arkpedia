@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import ts from 'typescript';
+import { withRegionalSlice } from '../../lib/events/eventPageTables';
+import { eventMusic, type PageMusicTable } from '../../lib/music/pageMusic';
 import { regionalSkinCollections, regionalScheduleSlice, type RegionalSchedules } from '../../lib/time/regional';
 
 const window = (startAt: string) => ({ startAt, endAt: '2026-11-01T00:00:00Z', timingSource: 'test' });
@@ -58,4 +60,34 @@ test('event shop uses the matching announced sale, independently of the sign-in 
   assert.equal(korean.end, '2027-01-07');
   assert.equal(korean.source, krSale.source);
   assert.equal(regionalSkinCollections([shop], eventTable.servers.kr, 'kr')[0].estimated, true);
+});
+
+test('event delivery keeps lobby variants and each server’s evidence, leaving the shared tables intact', () => {
+  const name = '[Rerun] Near Light Rerun';
+  const lobby: PageMusicTable = [
+    { names: ['Other event'], cid: '100000' },
+    { names: ['ニアーライト', 'Near Light'], cid: '125091' },
+    { names: ['Fallback'], videoId: 'recording' },
+  ];
+  const jp = { ...window('2026-10-04T00:00:00Z'), localName: 'ニアーライト', status: 'announced',
+    timingSource: 'https://www.arknights.jp/news/1234', art: { url: 'event.webp', sha1: 'pinned' } };
+  const table: RegionalSchedules = { version: 1, servers: {
+    jp: { events: { [name]: jp, unrelated: jp }, banners: { B: jp }, sources: { activity: 'source' } },
+    kr: { events: {}, sources: { activity: 'source' } },
+  } };
+  const shared = { 'regional-schedules': table, 'page-music': lobby, other: ['kept'] };
+  const before = structuredClone(shared);
+  const selected = withRegionalSlice({ name, bannerName: 'B', __contentTables: shared }).__contentTables;
+  assert.deepEqual(selected['regional-schedules'].servers.jp, {
+    events: { [name]: jp }, banners: { B: jp }, sources: {}, skinWindows: [],
+  });
+  assert.deepEqual(selected['regional-schedules'].servers.kr, { events: {}, sources: {}, skinWindows: [] });
+  assert.deepEqual(selected.other, shared.other);
+  for (const event of [name, 'ニアーライト', 'Fallback', 'Unknown']) {
+    const props = withRegionalSlice({ name: event, bannerName: null, __contentTables: shared });
+    const music = props.__contentTables['page-music'];
+    assert.equal(music.length, event === 'Unknown' ? 0 : 1);
+    assert.deepEqual(eventMusic(event, music), eventMusic(event, lobby));
+  }
+  assert.deepEqual(shared, before);
 });
