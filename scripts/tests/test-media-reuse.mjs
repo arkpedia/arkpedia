@@ -9,6 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { planUnifiedAssets, publishUnifiedAssets } from '../content/unified-assets.mjs';
 import { mediaGroup, mediaRevision, validateMediaDelivery } from '../../lib/assets/mediaDelivery.mjs';
 import { MAX_FILE_MAP_BYTES } from '../content/media-reuse.mjs';
+import { mediaEvidence } from '../../lib/assets/mediaReadiness.mjs';
 
 const hash = (kind, value) => createHash(kind).update(value).digest('hex');
 const a = 'a'.repeat(40), b = 'b'.repeat(40), c = 'c'.repeat(40);
@@ -18,7 +19,7 @@ const file = (path, text = path) => {
   return { path, body, bytes: body.length, sha: hash('sha1', Buffer.concat([Buffer.from(`blob ${body.length}\0`), body])) };
 };
 
-test('build loads reuse maps for independently pinned event and CCB art', async t => {
+test('build and mirror collect the same independently pinned event, poll and CCB art', async t => {
   const root = await mkdtemp(join(tmpdir(), 'event-media-map-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(join(root, 'data/assets'), { recursive: true });
@@ -27,16 +28,27 @@ test('build loads reuse maps for independently pinned event and CCB art', async 
   for (const name of ['dynamic-art', 'chibi-art', 'medal-set-layouts']) await writeFile(join(root, `data/${name}.json`), '{}');
   await writeFile(join(root, 'config/community-project-art.json'), JSON.stringify({ repository: image, revision: a }));
   await writeFile(join(root, 'config/pull-poll-art.json'), JSON.stringify({ banner: { repository: image, revision: c, path: 'headhunting-banner-images/banner.webp' } }));
+  const itemRevision = 'e'.repeat(40), previewRevision = 'f'.repeat(40);
+  await writeFile(join(root, 'config/endfield-poll-items.json'), JSON.stringify({ currency: { repository: image, revision: itemRevision, path: 'item-icons/endfield/Oroberyl.png' } }));
   const ccbRevision = 'd'.repeat(40);
-  await writeFile(join(root, 'config/ccb-art.json'), JSON.stringify({ repository: image, revision: ccbRevision }));
+  await writeFile(join(root, 'config/ccb-art.json'), JSON.stringify({ repository: image, revision: ccbRevision,
+    fullStagePreviewRevision: previewRevision, fullStagePreviews: ['stages-images/test-full.webp'] }));
+  const previewMap = { version: 1, baseRevision: b, overrides: { 'stages-images': previewRevision, 'unused-icons': a } };
+  const bannerMap = { version: 1, baseRevision: b, overrides: { 'headhunting-banner-images': c, 'unused-icons': a } };
   await writeFile(join(root, 'config/event-entrances.json'), JSON.stringify({ baseUrl: `https://assets.arkpedia.net/arkpedia/${art}/${b}/` }));
   const mock = join(root, 'readiness.mjs');
-  await writeFile(mock, `globalThis.fetch = async input => {
+  await writeFile(mock, `import { createHash } from 'node:crypto';
+    const manifest = JSON.stringify({release:'r', assets:{'${image}':'${a}'}});
+    globalThis.fetch = async input => {
+    if (input.endsWith('live/current.json')) return new Response(JSON.stringify({release:'r', revision:'${a}',manifestSha256:createHash('sha256').update(manifest).digest('hex')}));
+    if (input.endsWith('release/manifest.json')) return new Response(manifest);
     const match = String(input).match(/\\/__ready\\/(arkpedia-[a-z0-9-]+)\\/([a-f0-9]{40})$/);
     if (!match) throw Error('Unexpected network request');
     const [, repository, revision] = match;
-    return new Response(JSON.stringify({version:1,repository,revision,files:1,
+    return new Response(JSON.stringify({version:1,repository,revision,files:1,bytes:1,shards:{['1'.repeat(64)]:'2'.repeat(64)},
       ...(repository===${JSON.stringify(art)} ? {native:{version:1,baseRevision:${JSON.stringify(a)},overrides:{'event-transitions/players/cn/new/pack':${JSON.stringify(b)}}}} : {}),
+      ...(revision===${JSON.stringify(previewRevision)} ? {native:${JSON.stringify(previewMap)}} : {}),
+      ...(revision===${JSON.stringify(c)} ? {native:${JSON.stringify(bannerMap)}} : {}),
       ...(repository===${JSON.stringify(image)} && revision===${JSON.stringify(ccbRevision)}
         ? {native:{version:1,baseRevision:${JSON.stringify(a)},overrides:{'content-art/contingency-contract/runeicon':${JSON.stringify(c)}}}} : {})
     }), {headers:{'content-type':'application/json'}});
@@ -45,6 +57,26 @@ test('build loads reuse maps for independently pinned event and CCB art', async 
     cwd: root, encoding: 'utf8', env: { ...process.env, ARKPEDIA_CONTENT_DISABLED: '0' },
   });
   const maps = JSON.parse(await readFile(join(root, '.cache/native-media-delivery.json'), 'utf8'));
+  const evidence = JSON.parse(await readFile(join(root, '.cache/native-media-evidence.json'), 'utf8'));
+  const plan = JSON.parse(execFileSync(process.execPath, ['--import', pathToFileURL(mock).href, fileURLToPath(new URL('../content/asset-mirror-plan.mjs', import.meta.url))], {
+    cwd: root, encoding: 'utf8',
+  }));
+  const expected = [a, c, itemRevision, ccbRevision, previewRevision].map(revision => `${image}/${revision}`).concat(`${art}/${b}`);
+  assert.deepEqual(Object.keys(evidence).sort(), expected.sort());
+  assert.deepEqual(plan.map(pin => `${pin.repository}/${pin.revision}`).sort(), [...expected, `arkpedia-data/${a}`].sort());
+  assert.equal(evidence[`${image}/${a}`], 'materialized');
+  for (const [revision, native, path] of [[c, bannerMap, 'headhunting-banner-images/banner.webp'], [previewRevision, previewMap, 'stages-images/test-full.webp']]) {
+    assert.equal(evidence[`${image}/${revision}`], mediaEvidence(native));
+    assert.equal(mediaRevision(maps, image, revision, path), revision);
+    assert.equal(maps[image][revision].overrides['unused-icons'], undefined);
+  }
+  // A new use in a data catalogue takes precedence over the code-only projection.
+  await writeFile(join(root, 'data/dynamic-art.json'), JSON.stringify({ url: `https://assets.arkpedia.net/arkpedia/${image}/${c}/unused-icons/new.webp` }));
+  execFileSync(process.execPath, ['--import', pathToFileURL(mock).href, fileURLToPath(new URL('../build/load-media-delivery.mjs', import.meta.url))], {
+    cwd: root, encoding: 'utf8', env: { ...process.env, ARKPEDIA_CONTENT_DISABLED: '0' },
+  });
+  assert.deepEqual(JSON.parse(await readFile(join(root, '.cache/native-media-delivery.json'), 'utf8'))[image][c], bannerMap);
+  assert.equal(evidence[`${image}/${ccbRevision}`], mediaEvidence(maps[image][ccbRevision]));
   assert.equal(mediaRevision(maps, art, b, 'event-transitions/players/en/old/pack/entrance.mp3'), a);
   assert.equal(mediaRevision(maps, art, b, 'event-transitions/players/cn/new/pack/scene.json'), b);
   assert.equal(mediaRevision(maps, image, ccbRevision, 'content-art/contingency-contract/runeicon/g_char_hp.webp'), c);
@@ -106,7 +138,7 @@ test('new data preserves referenced media mappings without reading unrelated his
     assert.equal(repository, 'arkpedia-data', 'completed media must not load Git sources');
     return { files: [json], read: async value => value.body };
   }, { reuseMedia: true });
-  assert.deepEqual(f.gets, [`__ready/${image}/${b}`]);
+  assert.deepEqual(f.gets, [`__ready/${image}/${b}`, `__ready/${image}/${a}`], 'verify the mapped storage pin, leaving unrelated history untouched');
   assert.equal(plan.media.length, 0);
   assert.deepEqual(JSON.parse(plan.data[0].body).media[image][b], native);
   await publishUnifiedAssets(plan, f.store, { maxNewBytes: 1_000_000, maxTotalBytes: 2_000_000, log: () => {} });

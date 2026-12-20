@@ -5,6 +5,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import { DASHBOARD_VARS } from './pilot-release-provider.mjs';
+import { recordStaticAssets } from './static-asset-integrity.mjs';
 import { codeFingerprint } from '../content/code-fingerprint.mjs';
 
 const ACCOUNT = '1ff51c10571eaa9934bc451e1bfdb361';
@@ -66,6 +67,7 @@ function main() {
   process.exitCode = result.status ?? 1;
   if (process.exitCode !== 0) return;
   readPilotBuild(commit, fingerprint);
+  console.log('Verified native JS/CSS files:', recordStaticAssets(commit));
   const audit = spawnSync(process.execPath, ['scripts/audits/check-worker-bundle.mjs'], { stdio: 'inherit' });
   if (audit.error) throw audit.error;
   process.exitCode = audit.status ?? 1;

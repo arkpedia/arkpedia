@@ -52,7 +52,9 @@ test('only explicit Checks App provisioning adds a secret to an inactive staged 
   const receipt = { ...owner, previousVersion: prior.id, reviewOrigin: 'https://immutable-arkpedia.cloudflare-1ff.workers.dev' };
   let secretFile;
   let failUpload = false;
+  let assetsVerified = false;
   const provider = createPilotProvider({
+    verifyAssets(source) { assert.equal(source, owner.source); assetsVerified = true; },
     environment: { CLOUDFLARE_API_TOKEN: 'fixture-cloudflare', [checksBinding]: credential },
     request: async url => {
       assert.match(url, /\/workers\/scripts\/arkpedia\/subdomain$/);
@@ -66,6 +68,8 @@ test('only explicit Checks App provisioning adds a secret to an inactive staged 
       assert.equal(args[1], 'versions');
       if (args[2] === 'view') return JSON.stringify(args[3] === prior.id ? prior : staged);
       assert.equal(args[2], 'upload');
+      assert.equal(assetsVerified, true);
+      assetsVerified = false;
       assert.deepEqual(options.stdio, ['ignore', 'pipe', 'pipe']);
       assert.equal(options.env[checksBinding], undefined);
       secretFile = args[args.indexOf('--secrets-file') + 1];
@@ -274,6 +278,7 @@ function harness({ token = true, staleAfterDeploy = 0, missingMetadataReads = 0,
     return new Response('page');
   };
   const provider = createPilotProvider({ run, request, allowLocalRecovery, sleep: async ms => { waits.push(ms); },
+    verifyAssets(source) { assert.equal(source, owner.source); commands.push('verified-static'); },
     environment: { ...(token ? { CLOUDFLARE_API_TOKEN: 'fixture-not-a-real-token' } : {}),
       BETTER_AUTH_SECRET: 'must-not-reach-provider', GH_TOKEN: 'must-not-reach-provider' } });
   return { provider, commands, waits, current: () => current, replace: () => {
@@ -291,6 +296,7 @@ test('fixed pilot publication checks current resources, records owner, verifies 
   assert.deepEqual(await h.provider.recover(owner), { action: 'rolled-back', version: PILOT.legacyVersion });
   assert.equal(h.current(), PILOT.legacyVersion);
   assert.equal(h.commands.filter(c => c === 'deploy').length, 1);
+  assert.equal(h.commands[h.commands.indexOf('deploy') - 1], 'verified-static');
   assert.equal(h.commands.filter(c => c === 'rollback').length, 1);
 });
 test('no explicit token means no deployment; local OAuth is read-only here', async () => {

@@ -14,9 +14,7 @@ import Image from '@/components/content/ContentImage';
 import InfoPopover from '@/components/ui/InfoPopover';
 import { PastRewards } from '@/components/pulls/PastRewards';
 import { withContentPage, withPageTransport } from '@/lib/content/server';
-import { packPageProps } from '@/lib/content/pageRows';
-import { packRegionalPage } from '@/lib/time/regionalPage';
-import { packBacklogPage, restoreRewardPage } from '@/lib/pulls/backlogPageRows';
+import { packRewardPage, restoreRewardPage } from '@/lib/pulls/rewardTrackerPage';
 import { formatNumber, formatOneDecimal } from '@/lib/pulls/format';
 import { fillFromDeployment, ORUNDUM_PER_ORIGINITE, ORUNDUM_PER_PULL } from '@/lib/pulls/pulls';
 import { restoreTrackerBacklog, trackerBacklogData, type TrackerBacklog } from '@/lib/pulls/backlogPageData';
@@ -248,4 +246,4 @@ export const getStaticProps = withPageTransport(withContentPage<Props>('/free-op
       backlogSources: trackerBacklogData(backlogSources, freeRewards), paradoxIcons: await paradoxPortraits(backlogSources.paradox),
     }, { rewardIds: freeRewards.map(reward => reward.id) });
   },
-}), props => packPageProps(packBacklogPage(packRegionalPage(props)), ['freeRewards']));
+}), packRewardPage);

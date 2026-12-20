@@ -1,5 +1,6 @@
 import { packPageProps, unpackPageProps, type PackedPage } from '@/lib/content/pageRows';
 import type { StrongholdData, alliancesForPicker } from './stronghold';
+import { packGuideRows, restoreGuideRows } from './strongholdGuideRows';
 
 /** The release contains the same complete season for both readers. */
 export interface StrongholdSource {
@@ -62,7 +63,16 @@ export type CompanionOperator = StrongholdCompanionProps['data']['operators'][nu
 
 export function packStrongholdGuide(props: StrongholdSource) {
   const { data, picker } = guideView(props);
-  return { ...props, data: packPageProps(data, ['operators', 'items', 'strategies', 'bountyDecisions', 'tacticalDecisions']), picker };
+  return packPageProps({ ...props, data: packGuideRows(data), picker }, ['picker']);
+}
+
+/** The app restores the picker columns first. Keep the guide's additional
+ * references out of the standalone companion and its pop-out. */
+export function restoreStrongholdGuide(props: {
+  data: StrongholdGuideProps['data'] | PackedPage;
+  picker: StrongholdGuideProps['picker'];
+}) {
+  return { ...props, data: restoreGuideRows(props.data) };
 }
 
 export function packStrongholdCompanion(props: StrongholdSource) {

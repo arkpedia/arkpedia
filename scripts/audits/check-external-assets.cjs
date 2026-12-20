@@ -5,9 +5,12 @@ const path = require('path');
 const root = path.resolve(__dirname, '../..');
 const index = JSON.parse(fs.readFileSync(path.join(root, 'data/assets/external-asset-index.json'), 'utf8'));
 const known = new Set(index.files || []);
-// Checked scene textures and screenshots of the site's own UI are served with the app.
+// Checked scene textures, site screenshots and browser fallback icons ship with the app.
 // Generated game media still needs an asset index entry.
-const applicationMedia = new Set(execFileSync('git', ['ls-files', '-z', 'public/event-preview/', 'public/site-updates/'], {
+const applicationMedia = new Set(execFileSync('git', [
+  'ls-files', '-z', 'public/event-preview/', 'public/site-updates/',
+  'public/favicon.ico', 'public/apple-touch-icon.png', 'public/apple-touch-icon-precomposed.png',
+], {
   cwd: root, encoding: 'utf8',
 }).split('\0').filter(Boolean).map(file => file.slice('public/'.length)));
 const missing = [];

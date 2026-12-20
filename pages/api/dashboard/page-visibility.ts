@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { acceptDashboardWrite, dashboardDatabase, dashboardRequest } from '@/lib/dashboard/access';
-import { publicPageOrigin, revalidatePublicPath } from '@/lib/dashboard/pageMaintenance';
+import { refreshAfterSave } from '@/lib/dashboard/pageMaintenance';
 import { isManagedPage, managedPages, validPageVisibility } from '@/lib/page-visibility/settings';
 import { readPageVisibility, savePageVisibility } from '@/lib/page-visibility/store';
 
@@ -23,17 +23,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const saved = await savePageVisibility(db, req.body, actor);
     if (!saved) return res.status(409).json({ error: 'Another editor changed this page. Reload the settings before saving.' });
     const route = isManagedPage(saved.id) ? (SSR_MANAGED_PAGES.has(saved.id) ? null : managedPages[saved.id].href) : saved.id;
-    const origin = publicPageOrigin(env.ARKPEDIA_DEPLOYMENT_ROLE, env.ARKPEDIA_AUTH_URL);
-    let refreshed = true;
-    if (route && origin) {
-      try {
-        await revalidatePublicPath(route, origin, req, res.revalidate);
-      } catch {
-        /* ISR will still refresh on its schedule if on-demand revalidation is unavailable. */
-        refreshed = false;
-      }
-    }
-    return res.json(refreshed ? saved : { ...saved, refreshed: false });
+    const pending = route ? await refreshAfterSave([route], env, req, res.revalidate) : [];
+    return res.json(pending.length ? { ...saved, refreshed: false } : saved);
   } catch {
     return res.status(503).json({ error: 'Could not confirm page visibility. Reload to check.' });
   }

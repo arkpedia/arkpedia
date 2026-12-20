@@ -1,7 +1,17 @@
 import { COMMIT, MAX_BYTES, REPOSITORIES, descriptor, indexKey, objectKey, publicFile, readyKey, sha256, shardFor } from './contract.mjs';
+import { MAX_READY_BYTES, validateReadiness } from '../../lib/assets/validateReadiness.mjs';
 
 const TYPES = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', avif: 'image/avif', svg: 'image/svg+xml', ico: 'image/x-icon', json: 'application/json; charset=utf-8', mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav', atlas: 'text/plain; charset=utf-8', skel: 'application/octet-stream' };
 const fail = (status, text) => new Response(text, { status, headers: { 'cache-control': 'no-store', 'access-control-allow-origin': '*' } });
+
+async function fillCache(cache, key, response) {
+  const copy = response.clone();
+  try { await cache.put(key, copy); }
+  catch {
+    // A rejected write can leave its fork unread and hold the caller's stream open.
+    if (!copy.bodyUsed) void copy.body?.cancel().catch(() => {});
+  }
+}
 
 export function byteRange(header, size) {
   if (!header) return null;
@@ -14,17 +24,22 @@ export function byteRange(header, size) {
 }
 
 export function createAssetDelivery() {
-  // Bounded, immutable metadata only. Never retain image/audio bodies in isolate memory.
+  // Share only the parsed immutable metadata. Each response owns its cache or
+  // bucket stream, even when several requests arrive in a cold isolate.
   const metadata = new Map();
+  const pending = new Map();
   let metadataBytes = 0;
-  async function json(bucket, key, limit, expected) {
-    if (metadata.has(key)) return metadata.get(key).value;
+  async function load(bucket, key, limit, expected, validate) {
     const object = await bucket.get(key);
     if (!object) return null;
-    if (object.size > limit) throw new Error('Oversized asset index');
+    if (!Number.isSafeInteger(object.size) || object.size <= 0 || object.size > limit) throw new Error('Invalid asset index size');
     const bytes = await object.arrayBuffer();
-    if (bytes.byteLength > limit || expected && await sha256(bytes) !== expected) throw new Error('Invalid asset index');
+    if (bytes.byteLength !== object.size || expected && await sha256(bytes) !== expected) throw new Error('Invalid asset index');
     const value = JSON.parse(new TextDecoder().decode(bytes));
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid asset metadata');
+    validate?.(value);
+    // Above the in-flight limit, concurrent loads may still finish together.
+    if (metadata.has(key)) return metadata.get(key).value;
     metadata.set(key, { value, bytes: bytes.byteLength });
     metadataBytes += bytes.byteLength;
     while (metadata.size > 32 || metadataBytes > 8_000_000) {
@@ -33,6 +48,32 @@ export function createAssetDelivery() {
       metadata.delete(oldest);
     }
     return value;
+  }
+  async function json(bucket, key, limit, waitUntil, expected, validate) {
+    if (metadata.has(key)) return metadata.get(key).value;
+    const previous = pending.get(key);
+    if (previous) {
+      // The owner may have disconnected or exhausted its execution budget.
+      // Bound the wait in this request's own context, then read independently.
+      let timer;
+      try {
+        const expiry = new Promise(resolve => { timer = setTimeout(resolve, 2_000); });
+        const value = await Promise.race([previous, expiry]);
+        if (value !== undefined) return value;
+      } catch (error) {
+        if (error?.name !== 'AbortError') throw error;
+      } finally { clearTimeout(timer); }
+      if (pending.get(key) === previous) pending.delete(key);
+      return load(bucket, key, limit, expected, validate);
+    }
+    const result = load(bucket, key, limit, expected, validate);
+    if (pending.size >= 32) return result;
+    pending.set(key, result);
+    const release = () => { if (pending.get(key) === result) pending.delete(key); };
+    // Keep the owner's metadata read alive if it loses its HTTP connection.
+    const settled = result.then(release, release);
+    try { waitUntil(settled); } catch { /* Followers also have a deadline. */ }
+    return result;
   }
   return async (request, { bucket, cache, waitUntil = () => {} }) => {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, HEAD, OPTIONS', 'access-control-allow-headers': 'Range, If-None-Match, If-Range', 'access-control-max-age': '86400' } });
@@ -45,15 +86,18 @@ export function createAssetDelivery() {
     const repository = (match || ready)?.[1], revision = (match || ready)?.[2];
     if (!REPOSITORIES.has(repository) || !COMMIT.test(revision || '') || match && !publicFile(repository, match[3])) return fail(404, 'Unknown asset');
     try {
-      const receipt = await json(bucket, readyKey(repository, revision), 1_000_000);
+      // Verify every shard and media reference before admitting a receipt to
+      // the shared metadata cache or returning it with an immutable lifetime.
+      const receipt = await json(bucket, readyKey(repository, revision), MAX_READY_BYTES, waitUntil, undefined,
+        value => validateReadiness(value, repository, revision));
       if (!receipt) return fail(503, 'This GitHub revision has not finished mirroring');
-      if (receipt.version !== 1 || receipt.repository !== repository || receipt.revision !== revision || !receipt.shards) throw new Error('Invalid readiness receipt');
       if (ready) return new Response(request.method === 'HEAD' ? null : JSON.stringify(receipt), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=31536000, immutable', 'access-control-allow-origin': '*' } });
       const file = match[3];
       const shard = await shardFor(file);
-      if (!/^[a-f0-9]{64}$/.test(receipt.shards[shard] || '')) return fail(404, 'Unknown asset');
-      const index = await json(bucket, indexKey(repository, revision, shard), 5_000_000, receipt.shards[shard]);
-      const item = index?.[file];
+      if (!Object.hasOwn(receipt.shards, shard)) return fail(404, 'Unknown asset');
+      const index = await json(bucket, indexKey(repository, revision, shard), 5_000_000, waitUntil, receipt.shards[shard]);
+      if (!index) throw new Error('Missing advertised asset index');
+      const item = index[file];
       if (!item) return fail(404, 'Unknown asset');
       if (!descriptor(item)) throw new Error('Invalid asset descriptor');
       const headers = new Headers({
@@ -76,13 +120,24 @@ export function createAssetDelivery() {
       url.search = ''; // Source cache-busters do not change a commit-pinned file.
       const key = new Request(url.toString());
       if (!range && cache) {
-        const cached = await cache.match(key);
-        if (cached) { const hit = new Response(cached.body, cached); hit.headers.set('x-arkpedia-assets', 'R2-HIT'); return hit; }
+        try {
+          const cached = await cache.match(key);
+          if (cached?.status === 200 && cached.body && cached.headers.get('etag') === headers.get('etag')
+            && cached.headers.get('content-length') === headers.get('content-length')) {
+            const hit = new Response(cached.body, { headers });
+            hit.headers.set('x-arkpedia-assets', 'R2-HIT');
+            return hit;
+          }
+          if (cached?.body) void cached.body.cancel().catch(() => {});
+        } catch { /* Cache API unavailable. Fetch the indexed blob directly. */ }
       }
       const object = await bucket.get(objectKey(item.sha), range ? { range } : undefined);
       if (!object || object.size !== item.bytes || object.size > MAX_BYTES) throw new Error('Missing or invalid mirrored bytes');
       const response = new Response(object.body, { status: range ? 206 : 200, headers });
-      if (!range && cache) waitUntil(cache.put(key, response.clone()).catch(() => {}));
+      if (!range && cache) {
+        try { waitUntil(fillCache(cache, key, response).catch(() => {})); }
+        catch { /* A cache write cannot invalidate a verified storage response. */ }
+      }
       return response;
     } catch { return fail(502, 'Mirrored asset unavailable'); }
   };

@@ -929,8 +929,8 @@ export const getStaticProps = withPageTransport(withContentPage<PullsProps>('/pu
   const predicted = new Set(getEventCalendar().filter(event => event.isPredicted).map(event => event.name));
   const skinCollections = pullSkinCollections(events, skins, skinCatalogue, predicted);
   return { props: { ...await compileEventOrundum(events), scheduledEvents: getPullEventSchedule(backlogSources), backlogSources, skinCatalogue, skinCollections, skinEventArt: skinShopEventArt(skinCollections, events), cnShopReview: compileShopReview(events, skins, skinCatalogue, predicted, pointers), scheduledBanners, bannerOdds: getBannerOdds(scheduledBanners) } };
-}, { finalize: async ({ cnShopReview, ...released }) => {
-  const active = applyShopReview(released.skinCatalogue, released.skinCollections, await liveShopReview(cnShopReview ?? null, released.skinCatalogue));
+}, { finalize: async ({ cnShopReview, ...released }, context) => {
+  const active = applyShopReview(released.skinCatalogue, released.skinCollections, await liveShopReview(cnShopReview ?? null, released.skinCatalogue, context.revalidateReason));
   const grants = released.loginOrundum === undefined || released.eventRewardNotices === undefined
     ? await compatibleEventOrundum() : undefined;
   // A release from before the shops' posters has none: from the bundled event records, then.

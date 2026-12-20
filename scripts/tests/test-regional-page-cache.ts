@@ -56,7 +56,7 @@ const operator = getRouteCacheKey('/operators/Surtr', { kind: 'PAGES' as RouteKi
 const page = (html: string) => ({ type: 'page' as const, html, json: { html }, revalidate: 900 });
 
 // Use separate middleware and server caches in each request, backed by one R2 object.
-function operatorFixture(t: TestContext) {
+function operatorFixture(t: TestContext, key = operator) {
   const requests = new AsyncLocalStorage<{ memory: MemoryCache }>();
   const pending: Promise<unknown>[] = [], attempts: string[] = [];
   const object = { body: '', version: 0, onConflict: () => {}, beforeRepair: () => {} };
@@ -97,11 +97,11 @@ function operatorFixture(t: TestContext) {
     const env = { NEXT_INC_CACHE_R2_BUCKET: bucket, NEXT_INC_CACHE_R2_PREFIX: 'pages' };
     const context = { memory: new MemoryCache(), env, ctx: { waitUntil: (promise: Promise<unknown>) => pending.push(promise) } };
     const middleware = operatorPageCache(r2Cache), server = operatorPageCache(r2Cache);
-    const read = () => requests.run(context, () => server.get(operator, 'cache'));
+    const read = () => requests.run(context, () => server.get(key, 'cache'));
     return {
-      intercept: () => requests.run(context, () => middleware.get(operator)),
+      intercept: () => requests.run(context, () => middleware.get(key)),
       read,
-      write: (html: string) => requests.run(context, () => server.set(operator, page(html), 'cache')),
+      write: (html: string) => requests.run(context, () => server.set(key, page(html), 'cache')),
       copy: () => {
         const entry = [...context.memory.entries.values()][0];
         return entry && JSON.parse(entry.body);
@@ -140,7 +140,7 @@ test('a second read finding a page or a forced refresh always renews the generat
   await forced.read();
   await flush();
   await forced.write('updated');
-  assert.deepEqual(attempts, ['refresh', 'refresh']);
+  assert.deepEqual(attempts, ['1', '2']);
   assert.deepEqual(forced.copy(), { value: page('updated'), lastModified: 3 });
 });
 
@@ -188,5 +188,71 @@ test('a forced update during a cold render takes precedence, including a redirec
   await second.write('obsolete');
   assert.deepEqual(second.copy().value, redirect);
   assert.deepEqual(JSON.parse(object.body), redirect);
-  assert.deepEqual(attempts, ['refresh', '*', '*']);
+  assert.deepEqual(attempts, ['*', '*', '*']);
+});
+
+
+test('the guarded public routes protect a cold pair and renew equal bytes on a forced refresh', async t => {
+  t.mock.method(console, 'info', () => {});
+  for (const path of ['/operators', '/schedule', '/base', '/skin-planner', '/pull-planner',
+    '/dps-calculator', '/events/Shatterpoint', '/stages/content/act10d5', '/operators/Mr. Nothing']) {
+    const sourceRoute = path.startsWith('/events/') ? '/events/[slug]' : path.startsWith('/stages/') ? '/stages/content/[id]'
+      : path.startsWith('/operators/') ? '/operators/[name]' : path;
+    const key = getRouteCacheKey(path, { kind: 'PAGES' as RouteKind, sourceRoute });
+    await t.test(path, async t => {
+      const { miss, request, attempts, object } = operatorFixture(t, key);
+      const [first, second] = await Promise.all([miss(), miss()]);
+      await first.write('newer');
+      await second.write('older');
+      assert.deepEqual(first.copy(), second.copy());
+      assert.equal(object.version, 1);
+      const forced = request();
+      await forced.read();
+      await forced.write('newer');
+      assert.equal(object.version, 2);
+      assert.deepEqual(attempts, ['*', '*', '1']);
+    });
+  }
+});
+
+test('a temporary Cache API open or match error falls through to R2 and the same wrapper recovers', async t => {
+  const memory = new MemoryCache();
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'caches');
+  const symbol = Symbol.for('__cloudflare-context__');
+  const old = Object.getOwnPropertyDescriptor(globalThis, symbol);
+  const pending: Promise<unknown>[] = [];
+  let opens = 0, reads = 0;
+  Object.defineProperty(globalThis, symbol, { configurable: true, value: { ctx: { waitUntil: (work: Promise<unknown>) => pending.push(work) } } });
+  Object.defineProperty(globalThis, 'caches', { configurable: true, value: { open: async () => {
+    if (++opens === 1) throw Error('Unavailable');
+    return memory;
+  } } });
+  t.after(() => {
+    if (old) Object.defineProperty(globalThis, symbol, old);
+    else Reflect.deleteProperty(globalThis, symbol);
+    if (previous) Object.defineProperty(globalThis, 'caches', previous);
+    else Reflect.deleteProperty(globalThis, 'caches');
+  });
+  const cache = regionalPageCache({ name: 'fixture', get: async () => ({ value: page('known'), lastModified: ++reads }) } as unknown as Parameters<typeof regionalPageCache>[0]);
+  assert.equal((await cache.get('/schedule'))?.lastModified, 1);
+  await Promise.all(pending);
+  assert.equal(opens, 2);
+  assert.equal((await cache.get('/schedule'))?.lastModified, 1, 'the recovered cache was populated');
+  await Promise.all(pending);
+  assert.equal(reads, 2, 'a regional hit still refreshes from the shared store');
+  t.mock.method(memory, 'match', async () => { throw Error('Temporary match failure'); }, { times: 1 });
+  assert.equal((await cache.get('/schedule'))?.lastModified, 3);
+  await Promise.all(pending);
+  assert.equal((await cache.get('/schedule'))?.lastModified, 3);
+  await Promise.all(pending);
+});
+
+test('a synchronous regional write fault leaves the shared copy usable and later cache writes recover', async t => {
+  const memory = new MemoryCache();
+  const wrapper = keepAtLeast(memory as unknown as Cache, REGIONAL_COPY_SECONDS);
+  t.mock.method(memory, 'put', () => { throw Error('Temporary fault'); }, { times: 1 });
+  await wrapper.put('https://www.arkpedia.net/schedule', new Response('first'));
+  assert.equal(memory.entries.size, 0);
+  await wrapper.put('https://www.arkpedia.net/schedule', new Response('second'));
+  assert.equal(memory.entries.size, 1);
 });

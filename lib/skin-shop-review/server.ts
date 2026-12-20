@@ -1,4 +1,5 @@
 import type { D1Database } from '@cloudflare/workers-types';
+import { observedPage, pageReadContext } from '@/lib/cloudflare/pageRoutes';
 import { dashboardEnv } from '@/lib/dashboard/access';
 import { loadRelease, readPageProps } from '@/lib/content/release';
 import type { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
@@ -93,21 +94,27 @@ async function withShopDates(candidate: ShopReviewCandidate | null, base: Planne
   } catch { return candidate; }
 }
 
-export async function liveShopReview(candidate: ShopReviewCandidate | null, base: PlannedSkin[]) {
+export async function liveShopReview(candidate: ShopReviewCandidate | null, base: PlannedSkin[], reason?: string) {
   const env = dashboardEnv();
   if (env.ARKPEDIA_DEPLOYMENT_ROLE === 'staging' || process.env.ARKPEDIA_PREVIEW === '1') {
     return withShopDates(candidate, base, await loadRelease());
   }
   const db = env.ARKPEDIA_ACCOUNTS_DB;
-  if (!db || env.ARKPEDIA_DEPLOYMENT_ROLE !== 'production') return null;
+  if (env.ARKPEDIA_DEPLOYMENT_ROLE !== 'production') return null;
   try {
+    if (!db) throw Error('Missing review database');
     const release = await loadRelease();
     const row = await observeShopReview(db, candidate, Date.parse(release?.manifest.generatedAt ?? ''), Date.now());
     const live = candidate && row.live_id === candidate.id ? candidate
       : row.live_payload ? JSON.parse(row.live_payload) as ShopReviewCandidate : null;
     return withShopDates(live, base, release);
   } catch {
-    // Older production databases continue to serve the original catalogue.
+    // A first visit can still show the base catalogue. A failed regeneration
+    // must not overwrite the last approved version or acknowledge publication.
+    const prior = reason === 'stale' && observedPage(pageReadContext());
+    if (reason === 'on-demand' || (prior && prior.lastModified && !prior.absent)) {
+      throw Error('Approved shop snapshot unavailable');
+    }
     return null;
   }
 }

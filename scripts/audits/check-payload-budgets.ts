@@ -135,9 +135,19 @@ export function checkPayloadBudgets(measured: Measured[]) {
   return { exitCode: over.length ? 1 : 0, out, errors };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+async function main() {
   const { exitCode, out, errors } = checkPayloadBudgets(measurePayloads());
   for (const line of out) console.log(line);
+  // Keep growth reports out of the strict budgets and their stage failure
+  // summary. Ordinary data updates must not be held by a large page.
+  try {
+    const { reportReaderPages } = await import('./reader-page-data');
+    await reportReaderPages(process.env.ARKPEDIA_READER_RECEIPT);
+  } catch (error) {
+    console.warn('[reader-pages] Advisory report unavailable', error instanceof Error ? error.message : error);
+  }
   for (const line of errors) console.error(line);
   process.exit(exitCode);
 }
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) void main();

@@ -26,12 +26,19 @@ export const REGIONAL_COPY_SECONDS = 24 * 60 * 60;
 export function keepAtLeast(cache: Cache, seconds: number): Cache {
   return new Proxy(cache, {
     get(target, property) {
+      if (property === "match") {
+        return async (request: RequestInfo | URL) => {
+          try { return await target.match(request); }
+          catch { return undefined; } // Let OpenNext fall through to the shared store.
+        };
+      }
       if (property === "put") {
-        return (request: RequestInfo | URL, response: Response) => {
+        return async (request: RequestInfo | URL, response: Response) => {
           const headers = new Headers(response.headers);
           const age = Number(/max-age=(\d+)/.exec(headers.get("cache-control") ?? "")?.[1] ?? 0);
           headers.set("cache-control", `max-age=${Math.max(age, seconds)}`);
-          return target.put(request, new Response(response.body, { status: response.status, statusText: response.statusText, headers }));
+          try { await target.put(request, new Response(response.body, { status: response.status, statusText: response.statusText, headers })); }
+          catch { /* The shared store is still authoritative. */ }
         };
       }
       const value = Reflect.get(target, property, target);
@@ -40,7 +47,14 @@ export function keepAtLeast(cache: Cache, seconds: number): Cache {
   });
 }
 
-type CacheOwner = { getCacheInstance?: () => Promise<Cache> };
+type RegionalWrite = {
+  key: string;
+  entry: { value: { tags?: string[]; meta?: { headers?: Record<string, unknown> } } };
+};
+type CacheOwner = {
+  getCacheInstance?: () => Promise<Cache>;
+  putToCache?: (input: RegionalWrite) => Promise<void>;
+};
 
 /**
  * OpenNext's long-lived regional cache over `store`, whose copies last at least `seconds`.
@@ -52,10 +66,33 @@ export function regionalPageCache(store: IncrementalCache, seconds = REGIONAL_CO
   // Refresh the copy from R2 on every hit: that is what keeps a day-long copy current.
   const regional = withRegionalCache(store, { mode: "long-lived", shouldLazilyUpdateOnCacheHit: true });
   const owner = regional as unknown as CacheOwner;
+  if (typeof owner.putToCache === "function") {
+    const put = owner.putToCache.bind(regional);
+    owner.putToCache = async input => {
+      try {
+        // The default fallback tag is the decoded route key. Keep Unicode in
+        // the storage key, but send an ASCII tag in the Cache API header.
+        const { key, entry } = input;
+        if (/[^ -~]/.test(key) && !entry.value.tags && !entry.value.meta?.headers?.["x-next-cache-tags"]) {
+          const value = { ...entry.value, tags: [encodeURI(key)] };
+          await put({ ...input, entry: { ...entry, value } });
+        } else await put(input);
+      } catch {
+        // A failed regional fill cannot invalidate R2 or reject waitUntil.
+      }
+    };
+  }
   if (typeof owner.getCacheInstance === "function") {
     const open = owner.getCacheInstance.bind(regional);
-    let kept: Promise<Cache> | undefined;
-    owner.getCacheInstance = () => (kept ??= open().then((cache) => keepAtLeast(cache, seconds)));
+    // A rejected or abandoned open belongs to one invocation. A miss on the
+    // local layer must still try R2, including when opening the cache failed.
+    let kept: Cache | undefined;
+    const unavailable = { match: async () => undefined, put: async () => {}, delete: async () => false } as unknown as Cache;
+    owner.getCacheInstance = async () => {
+      if (kept) return kept;
+      try { return kept = keepAtLeast(await open(), seconds); }
+      catch { return unavailable; }
+    };
   }
   return regional;
 }

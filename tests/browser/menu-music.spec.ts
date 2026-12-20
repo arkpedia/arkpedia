@@ -1,3 +1,4 @@
+import { discoverProps } from './music-discover-props';
 import { test, expect } from '@playwright/test';
 import { stubYouTube } from './youtube-stub';
 
@@ -7,7 +8,7 @@ test('Endfield is searchable within albums and artists as well as songs', async 
   await page.getByRole('searchbox',{name:'Filter albums'}).fill('endfield');
   const albums=page.locator('#discover-albums .music-discover-album-tile');
   await expect(albums.first()).toBeVisible();
-  const expected=await page.evaluate(() => JSON.parse(document.getElementById('__NEXT_DATA__')!.textContent!).props.pageProps.albums.filter((a:any)=>a.game==='endfield').map((a:any)=>a.albumAltName));
+  const expected = (await discoverProps(page)).albums.filter(a => a.game === 'endfield').map(a => a.albumAltName);
   await expect.poll(()=>albums.locator('.music-discover-album-tile-name').allTextContents()).toEqual(expected);
   await page.goto('/music/discover?browse=artists');
   await page.getByRole('searchbox',{name:'Filter artists'}).fill('endfield');

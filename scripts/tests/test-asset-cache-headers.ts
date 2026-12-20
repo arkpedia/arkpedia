@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
+import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
+import { getSharp } from 'next/dist/server/image-optimizer/transform';
+import { getContentType } from 'next/dist/server/serve-static';
 import { getPathMatch } from 'next/dist/shared/lib/router/utils/path-match';
 import { modifyRouteRegex } from 'next/dist/lib/redirect-status';
 
@@ -10,7 +16,7 @@ import { modifyRouteRegex } from 'next/dist/lib/redirect-status';
  * the broad image rule in next.config.js matched those redirects by extension and sent
  * them as immutable for a year: a returning browser never followed a later deploy's pin
  * and art published since then 404'd for it. The redirect may only be kept briefly;
- * the commit-pinned target and real static files keep their year.
+ * the commit-pinned target and versioned static files keep their year.
  */
 type Rule = { source: string; headers: { key: string; value: string }[]; has?: unknown; missing?: unknown };
 type Redirect = { source: string; destination: string };
@@ -53,16 +59,28 @@ test('asset redirects are cacheable only briefly, whatever the image extension',
   // Every skin and image folder, plus the originals and responsive variants.
   assert.ok(redirects.length >= 40, `found ${redirects.length} asset redirects`);
   for (const redirect of redirects) {
-    for (const extension of ['png', 'webp', 'jpg', 'jpeg', 'svg', 'gif', 'avif']) {
-      const pathname = sample(redirect.source, extension);
-      assert.notEqual(matcher(redirect.source, 'redirect')(pathname), false, `${pathname} is not redirected`);
+    const match = matcher(redirect.source, 'redirect');
+    const matches = (pathname: string) => match(pathname) !== false;
+    let paths = ['png', 'webp', 'jpg', 'jpeg', 'svg', 'gif', 'avif'].map(ext => sample(redirect.source, ext));
+    // A native media map can also redirect a specific set of file names.
+    // Exercise those real paths when the generic filenames cannot match.
+    if (redirect.source.includes('/:file(') && !paths.some(matches)) {
+      const { files } = require('../../data/assets/external-asset-index.json') as { files: string[] };
+      const folder = redirect.source.split('/:file(')[0].replace(/\\(.)/g, '$1');
+      const prefix = folder.slice(1).replace(/^skin-(originals|variants)\b/, '$1') + '/';
+      paths = files.filter(file => file.startsWith(prefix))
+        .map(file => folder + '/' + encodeURIComponent(file.slice(prefix.length))).filter(matches);
+      assert.ok(paths.length, redirect.source);
+    }
+    for (const pathname of paths) {
+      assert.ok(matches(pathname), `${pathname} is not redirected`);
       const value = cacheControl(rules, pathname);
       assert.ok(value && !/immutable/.test(value) && maxAge(value) <= 3600, `${pathname}: ${value}`);
     }
   }
 });
 
-test('real static files keep their year and data indexes their short window', async () => {
+test('versioned artwork keeps its year and data indexes their short window', async () => {
   const rules = await config.headers();
   const redirects = await config.redirects();
   for (const pathname of ['/brand/logo.webp', '/social-card.png']) {
@@ -71,6 +89,74 @@ test('real static files keep their year and data indexes their short window', as
   }
   assert.equal(cacheControl(rules, '/stages-index.json'), 'public, max-age=300, stale-while-revalidate=86400');
   assert.equal(cacheControl(rules, '/operators/Amiya'), undefined);
+});
+
+const icons = ['favicon.ico', 'apple-touch-icon.png', 'apple-touch-icon-precomposed.png'];
+const revalidate = 'public, max-age=0, must-revalidate';
+
+test('fixed browser icons revalidate in Next, without redirecting to the art host', async () => {
+  const rules = await config.headers();
+  const redirects = await config.redirects();
+  for (const name of icons) {
+    assert.ok(redirects.every(rule => matcher(rule.source, 'redirect')('/' + name) === false), name);
+    assert.equal(cacheControl(rules, '/' + name), revalidate, name);
+    assert.equal(getContentType(name.split('.').at(-1)!), name.endsWith('.ico') ? 'image/x-icon' : 'image/png');
+  }
+  assert.equal(cacheControl(rules, '/other/favicon.ico'), undefined);
+  assert.equal(cacheControl(rules, '/other/apple-touch-icon.png'), 'public, max-age=31536000, immutable');
+});
+
+test('Cloudflare serves native, decodable icons and leaves unrelated misses alone', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'browser-icons-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  for (const name of [...icons, '_headers', '_redirects']) {
+    if (existsSync('public/' + name)) copyFileSync('public/' + name, join(directory, name));
+  }
+  const mf = new Miniflare(convertV4MiniflareOptions({
+    modules: true, compatibilityDate: '2026-10-19', assets: { directory, binding: 'ASSETS' },
+    script: 'export default { fetch() { return new Response(null, { status: 404 }); } }',
+  }));
+  const sharp = getSharp(1, false);
+  async function decode(bytes: Buffer, size: number) {
+    const image = sharp(bytes);
+    assert.equal((await image.metadata()).format, 'png');
+    const { info } = await image.raw().toBuffer({ resolveWithObject: true });
+    assert.deepEqual([info.width, info.height, info.channels], [size, size, 4]);
+  }
+  try {
+    for (const name of icons) {
+      const url = 'http://localhost/' + name;
+      const response = await mf.dispatchFetch(url, { redirect: 'manual' });
+      assert.equal(response.status, 200, name);
+      assert.equal(response.headers.get('cache-control'), revalidate);
+      assert.equal(response.headers.get('content-type'), name.endsWith('.ico') ? 'image/vnd.microsoft.icon' : 'image/png');
+      const bytes = Buffer.from(await response.arrayBuffer());
+      assert.deepEqual(bytes, readFileSync('public/' + name));
+      if (name.endsWith('.ico')) {
+        assert.deepEqual([...bytes.subarray(0, 6)], [0, 0, 1, 0, 3, 0]);
+        for (const [i, size] of [16, 32, 48].entries()) {
+          const entry = 6 + 16 * i;
+          assert.deepEqual([...bytes.subarray(entry, entry + 2)], [size, size]);
+          const start = bytes.readUInt32LE(entry + 12);
+          await decode(bytes.subarray(start, start + bytes.readUInt32LE(entry + 8)), size);
+        }
+      } else {
+        assert.deepEqual(bytes, readFileSync('public/apple-touch-icon.png'));
+        await decode(bytes, 180);
+      }
+      const head = await mf.dispatchFetch(url, { method: 'HEAD' });
+      assert.equal(head.status, 200);
+      assert.equal(head.headers.get('content-type'), response.headers.get('content-type'));
+      assert.equal((await head.arrayBuffer()).byteLength, 0);
+      const etag = response.headers.get('etag');
+      assert.ok(etag);
+      assert.equal((await mf.dispatchFetch(url, { headers: { 'if-none-match': etag } })).status, 304);
+      const post = await mf.dispatchFetch(url, { method: 'POST' });
+      assert.equal(post.status, 405);
+      assert.equal(post.headers.get('cache-control'), null);
+    }
+    assert.equal((await mf.dispatchFetch('http://localhost/other-icon.png')).status, 404);
+  } finally { await mf.dispose(); }
 });
 
 // The content release job reads /build-info.json to learn which code production runs

@@ -1,5 +1,6 @@
 import { createElement, useEffect, useState, type ReactNode } from 'react';
 import { publishLiveLanguages } from '@/lib/i18n/liveLanguages';
+import { watchTabReturn } from '@/lib/hooks/tabReturn';
 import { isManagedPage, type PublicPageVisibility } from './settings';
 import { DEFAULT, PageDiscoveryContext } from './usePageVisibility';
 
@@ -42,15 +43,13 @@ export function PageDiscoveryProvider({ enabled, children }: { enabled: boolean;
       }
     }
     void read();
-    window.addEventListener('focus', read);
+    const stopWatching = watchTabReturn(read);
     window.addEventListener('arkpedia:navigation-saved', onSave);
-    document.addEventListener('visibilitychange', read);
     return () => {
       controller.abort();
       window.clearTimeout(timer);
-      window.removeEventListener('focus', read);
+      stopWatching();
       window.removeEventListener('arkpedia:navigation-saved', onSave);
-      document.removeEventListener('visibilitychange', read);
     };
   }, [enabled]);
   return createElement(PageDiscoveryContext.Provider, { value: enabled ? settings : DEFAULT }, children);

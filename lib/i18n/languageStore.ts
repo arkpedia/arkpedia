@@ -1,4 +1,5 @@
 import type { D1Database } from '@cloudflare/workers-types';
+import type { ApiMetrics } from '@/lib/server/apiMetrics';
 import { readNavigation } from '@/lib/nav/navigationStore';
 import type { NavigationSettings } from '@/lib/nav/navigationSettings';
 import { cachedCampaignSettings } from '@/lib/dashboard/campaignStore';
@@ -123,7 +124,7 @@ export async function saveTranslations(db: D1Database, code: string, edits: read
 
 /** The languages every reader is offered. Never throws: a database without the tables, or
  *  one that cannot be read, offers none, and the site stays English. */
-export async function readLiveLanguages(db: D1Database | null | undefined, menu?: Promise<NavigationSettings | null>): Promise<LiveLanguage[]> {
+export async function readLiveLanguages(db: D1Database | null | undefined, menu?: Promise<NavigationSettings | null>, metric?: ApiMetrics): Promise<LiveLanguage[]> {
   if (!db) return [];
   try {
     const { results: live } = await db.prepare(`SELECT code, native_name AS name, text_revision AS textRevision
@@ -131,7 +132,8 @@ export async function readLiveLanguages(db: D1Database | null | undefined, menu?
     if (!live.length) return [];
     const version = packVersions(await currentMessages(db, (await readSiteText()).messages, menu));
     return live.map(language => ({ code: language.code, name: language.name, version: version(language.textRevision) }));
-  } catch {
+  } catch (error) {
+    metric?.failed(error, 'd1.languages');
     return [];
   }
 }

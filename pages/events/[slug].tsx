@@ -25,7 +25,7 @@ import { serverBannerPresentation, serverEventArticle, serverEventPresentation }
 import { regionalSkinCollections, regionalRange, type RegionalSchedules } from '@/lib/time/regional';
 import { readShippedTable } from '@/lib/content/shippedTable';
 import { withContentPage, withPageTransport } from '@/lib/content/server';
-import { packSkinArtwork, restoreSkinArtwork } from '@/lib/skins/skinArtworkRows';
+import { packEventPage, restoreEventPage } from '@/lib/events/eventPageRows';
 import { readPublishedContentPageProps } from '@/lib/content/release';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { reducedMotion } from '@/lib/ui/reducedMotion';
@@ -1352,7 +1352,7 @@ function withLegacyLaunchTiming(props: Props): Props {
   return { ...props, ...(timing ? { releaseTiming: timing } : {}), ...(sourcedStartAt ? { sourcedStartAt } : {}) };
 }
 
-EventDetailPage.restorePageProps = restoreSkinArtwork;
+EventDetailPage.restorePageProps = restoreEventPage;
 
 export const getStaticProps = withPageTransport(withContentPage<Props>("/events/[slug]", async ({ params }) => {
   const name = params?.slug as string;
@@ -1692,4 +1692,4 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/events/
       ...(returningChibis ? { returningChibis } : {}),
     })), sales);
   },
-}), props => packSkinArtwork(props, 'skins', ['skins']));
+}), packEventPage);

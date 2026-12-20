@@ -3,7 +3,7 @@ import { acceptDashboardWrite, dashboardDatabase, dashboardRequest } from '@/lib
 import { readPublishedContentPageProps } from '@/lib/content/release';
 import { operatorHref } from '@/lib/operators/operatorHref';
 import type { Operator } from '@/lib/operators/operatorTypes';
-import { publicPageOrigin, revalidatePublicPath } from '@/lib/dashboard/pageMaintenance';
+import { refreshAfterSave } from '@/lib/dashboard/pageMaintenance';
 import { guideFields, guideOperator, guideRoster, validGuideValue } from '@/lib/dashboard/operatorGuide';
 import { editedGuideCounts, readGuideEdits, saveGuideEdit } from '@/lib/dashboard/operatorGuideStore';
 import { communityOperators } from '@/lib/community/catalogues';
@@ -68,13 +68,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       || !await saveGuideEdit(db, op.internalName, key, revision, value, actor)) {
       return res.status(409).json({ error: 'This guide changed. Reload the guide before publishing.' });
     }
-    const origin = publicPageOrigin(env.ARKPEDIA_DEPLOYMENT_ROLE, env.ARKPEDIA_AUTH_URL);
-    let refreshed = false;
-    if (origin) {
-      try { await revalidatePublicPath(operatorHref(op.name, null), origin, req, res.revalidate); refreshed = true; }
-      catch { /* ISR will retry on the next eligible page request. */ }
-    }
-    return res.json({ refreshed, ...field, value: value ?? field.source, revision: revision + 1, customized: value !== null });
+    const pending = await refreshAfterSave([operatorHref(op.name, null)], env, req, res.revalidate);
+    return res.json({ refreshed: pending.length === 0, ...field, value: value ?? field.source, revision: revision + 1, customized: value !== null });
   } catch {
     return res.status(503).json({ error: 'Could not confirm the guide. Reload to check its latest version.' });
   }

@@ -2,8 +2,6 @@
 
 Live-results artwork opens the shared full-screen still/animated viewer from the podium, tier list, both ranking tables and statistics details. Names remain separate statistics actions. Returning preserves the selected results view, filters, scroll and keyboard focus. A nested viewer returns to the existing statistics dialog.
 
-A cold region with no consent-matched aggregate retries a D1 overload once after its 10-second resource window. The same conditional lease stays held during the wait so other readers do not start additional scans. Other errors remain failures, and consent-mismatched totals are never used as fallback.
-
 Production ranking snapshots share anonymous aggregates through the existing private page-cache R2 bucket and refresh daily. A one-row removal epoch invalidates withdrawn contributions immediately. Conditional leases coalesce rebuilds across isolates; see the daily snapshot lifecycle below. The cache stores no account identities or replay contents, and retains bounded backoff for [R2’s per-key write limit](https://developers.cloudflare.com/r2/platform/limits/).
 
 These features are approved for production publication as of 2026-11-05. `/community/statistics`, `/polls` and
@@ -63,9 +61,23 @@ Conditional R2 writes coalesce refreshes across isolates. A fresh snapshot lasts
 refreshes never replace a good snapshot; failures of the forced scheduled refresh
 are reported, and an unchanged safe prior result remains available within the
 48-hour limit. Missing or consent-invalid snapshots require one bounded rebuild;
-no stale consent fallback is allowed. Stage-specific requests retain a bounded
-30-second in-isolate cache rather than creating unbounded R2 keys. The page shows
+no stale consent fallback is allowed. Stage-specific requests use a five-minute
+in-isolate cache limited to 64 entries per database. The page shows
 its capture time and starts its read without the former 250 ms delay.
+
+Operators and Trends request only the roster. Each region first checks its fresh
+daily snapshot for a complete roster. On a miss a separate `roster-` slot holds
+the same consent epoch, a conditional lease and the roster projection. This path
+skips replay and clear scans. Only a full calculation can publish a daily snapshot.
+Replay coverage counts distinct stages per namespace. Battle metrics still select
+the newest run with the same tie breaker as before.
+
+With no eligible prior result, the lease owner retries a D1 overload once after
+10.1 seconds. A second overload records a 30-second retry time for that slot and
+epoch. A withdrawal or authorized scheduled refresh can supersede it. Waiters use
+jittered delays up to 2.5 seconds for at most 35 seconds. A busy or deferred read
+returns 503 with `Retry-After` and `private, no-store`. Waiters and publishers
+recheck consent after delays, including throttled R2 writes.
 
 Operator Usage includes uploaded auto-deploy data only. Clears from stages that
 cannot save auto-deploys are excluded. Stage clears sum `completeTimes` counters
@@ -169,3 +181,21 @@ The dashboard and voting API use the environment's accounts D1 database (migrati
 0029). Public requests check the saved policy before serving an aggregate, including
 cached results and legacy skin ballots. Open pages refresh on focus and every 30
 seconds, and request the new state at the scheduled close.
+
+Public poll projections stay fresh for five minutes. A refresh owner compares
+its serialized public result with the previous projection and reports `initial`,
+`changed` or `unchanged`. Equivalent results in a different order can count as a
+change. This measurement does not skip a scan or extend the lifetime of a result.
+The [skin rating index](skin-rating-index.md) has a separate rollback procedure.
+
+## API diagnostics
+
+Filter the Worker's sampled application records on `message = arkpedia_api`.
+Group by endpoint, status, outcome, dependency, stage and error class. Include
+200 fallbacks when assessing availability. For ranking reads compare scope and
+miss reason with phase timings, total duration and retries. Count
+`ranking-refresh` records separately from reader requests, since a stale read
+can finish before its background refresh. Poll records cover refreshes only.
+The records omit account IDs, query parameters, SQL, bodies and exception text.
+Use endpoint response counts for overall rates and D1 query measurements for
+rows read. These samples alone cannot explain historical 503s.

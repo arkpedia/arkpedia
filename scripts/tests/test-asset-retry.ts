@@ -472,7 +472,8 @@ test('every fetch of a published file goes through fetchAsset', () => {
 
 test('the content release is read through fetchAsset on the server too', () => {
   const server = fs.readFileSync(path.join(ROOT, 'lib/content/release.ts'), 'utf8');
-  assert.match(server, /await fetchAsset\(url, \{ signal: AbortSignal\.timeout\(10_000\), cache: 'no-store' \}\)/);
+  assert.match(server, /async function read\(url: string, maxBytes: number, signal = AbortSignal\.timeout\(10_000\)\)/);
+  assert.match(server, /await fetchAsset\(url, \{ signal, cache: 'no-store' \}\)/);
 });
 
 /*

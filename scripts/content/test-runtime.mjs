@@ -7,12 +7,14 @@ import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { pageFilePath } from '../../lib/content/pagePaths.mjs';
 import { unpackPageProps } from '../../lib/content/pageRows.ts';
+import { tsImport } from 'tsx/esm/api';
 import assetCdn from '../../config/asset-delivery.json' with { type: 'json' };
 // How a pinned revision appears inside a delivered address, taken from the same template the
 // site builds URLs from, so a delivery-network change cannot turn this check red while the site is right.
 const pinnedRevision = (revision) => assetCdn.template.split('{repository}')[1].split('{path}')[0].replace('{revision}', revision);
 import { chromium, devices } from '@playwright/test';
 import { CROSSOVER_PAGE_MUSIC } from '../../lib/music/crossoverPageMusic.ts';
+const { restoreSimulatorPage } = await tsImport('../../lib/gacha/simulatorPageData.ts', import.meta.url);
 const root = path.resolve(process.argv[2] || '.cache/content-export/release');
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const initial = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json')));
@@ -151,7 +153,7 @@ try {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${name} page overflow`);
     await waitFor(async () => {
       await page.goto('http://localhost:3193/gacha');
-      const { banners, pools } = unpackPageProps(await page.evaluate(() => window.__NEXT_DATA__.props.pageProps));
+      const { banners, pools } = restoreSimulatorPage(unpackPageProps(await page.evaluate(() => window.__NEXT_DATA__.props.pageProps)));
       return banners[0].name === 'Runtime Banner B' && pools.six[0].name === 'Runtime Pool Operator B';
     }, `${name} updated banners`, 75_000);
     const bannerImage = await page.locator('.gacha-banner-sidebar-bg').first().getAttribute('src');

@@ -1,3 +1,4 @@
+import { discoverProps } from './music-discover-props';
 import { chooseMusicView, openMusicMenu } from './music-navigation-helpers';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { stubYouTube, youtube } from './youtube-stub';
@@ -51,8 +52,7 @@ test('every music list draws the same song row, and its actions are named', asyn
 
   // Discover: a search that lists a song with no YouTube upload yet beside playable ones.
   await page.goto('/music/discover');
-  const pending = await page.evaluate(() => (window as unknown as { __NEXT_DATA__: { props: { pageProps: { pendingSongs: { songId: string; albumName: string }[] } } } })
-    .__NEXT_DATA__.props.pageProps.pendingSongs[0]);
+  const pending = (await discoverProps(page)).pendingSongs[0];
   expect(pending, 'the bundled albums have a song with no YouTube upload').toBeTruthy();
   await page.getByRole('searchbox', { name: /Search songs, characters/ }).fill(pending.albumName);
   const msrRow = page.locator(`.music-discover-song-list [data-song-id="msr:${pending.songId}"]`);

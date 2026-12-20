@@ -10,6 +10,24 @@ const native={version:1,baseRevision:base,overrides:{
   'event-transitions/runtime':old,
   'models/unrelated/123456abcdef':old,
 }};
+test('shared preview and poll roots retain nested overrides, the original base and all v2 files', () => {
+  const image = 'arkpedia-image-assets';
+  const scope = { fullReferences: new Set(), imageRoots: new Map([[`${image}/${old}`, new Set(['stages-images', 'headhunting-banner-images'])]]) };
+  const broad = { version: 1, baseRevision: base, overrides: {
+    'stages-images': old, 'stages-images/ch1': physical, 'stages-images-copy': current,
+    'headhunting-banner-images': current, 'unrelated-icons': old,
+  } };
+  const result = bundledMediaMap(image, old, broad, scope);
+  assert.deepEqual(Object.keys(result.overrides), ['stages-images', 'stages-images/ch1', 'headhunting-banner-images']);
+  for (const path of ['stages-images/map.webp', 'stages-images/ch1/1.webp', 'stages-images/ch2/2.webp', 'headhunting-banner-images/A #1.webp']) {
+    assert.equal(mediaRevision({ [image]: { [old]: result } }, image, old, path, true),
+      mediaRevision({ [image]: { [old]: broad } }, image, old, path, true));
+  }
+  const v2 = { ...broad, version: 2, files: { [physical]: { 'stages-images': ['map.webp'] } } };
+  assert.equal(bundledMediaMap(image, old, v2, scope), v2);
+  scope.fullReferences.add(`${image}/${old}`);
+  assert.equal(bundledMediaMap(image, old, broad, scope), broad);
+});
 test('entrance-only projection preserves all event paths, nested assets and shared runtime targets',()=>{
   const compact=bundledMediaMap(repo,old,native,{entrances,fullReferences:new Set()});
   const before={[repo]:{[old]:native}},after={[repo]:{[old]:compact}};
@@ -114,10 +132,11 @@ test('the real build loader scopes an independent entrance revision but never dr
   await writeFile(join(root,'config/event-entrances.json'),JSON.stringify(entrances));
   await writeFile(join(root,'config/community-project-art.json'),JSON.stringify({repository:'arkpedia-image-assets',revision:old}));
   await writeFile(join(root,'config/pull-poll-art.json'),'{}');
+  await writeFile(join(root,'config/endfield-poll-items.json'),'{}');
   await writeFile(join(root,'config/ccb-art.json'),JSON.stringify({repository:'arkpedia-image-assets',revision:old}));
   const large={...native,overrides:{...native.overrides,...Object.fromEntries(Array.from({length:960},(_,i)=>[`models/char_${i}/abcdef123456`,physical]))}};
   const mock=join(root,'readiness.mjs');
-  await writeFile(mock,`globalThis.fetch=async input=>{const [,repository,revision]=String(input).match(/\\/__ready\\/([^/]+)\\/([a-f0-9]{40})$/);return new Response(JSON.stringify({version:1,repository,revision,...(repository===${JSON.stringify(repo)}?{native:${JSON.stringify(large)}}:{})}));};`);
+  await writeFile(mock,`globalThis.fetch=async input=>{const [,repository,revision]=String(input).match(/\\/__ready\\/([^/]+)\\/([a-f0-9]{40})$/);return new Response(JSON.stringify({version:1,repository,revision,files:1,bytes:1,shards:{['1'.repeat(64)]:'2'.repeat(64)},...(repository===${JSON.stringify(repo)}?{native:${JSON.stringify(large)}}:{})}));};`);
   const run=()=>execFileSync(process.execPath,['--import',pathToFileURL(mock).href,fileURLToPath(new URL('../build/load-media-delivery.mjs',import.meta.url))],{cwd:root,env:{...process.env,ARKPEDIA_CONTENT_DISABLED:'0'},encoding:'utf8',stdio:'pipe'});
   run();const maps=JSON.parse(await readFile(join(root,'.cache/native-media-delivery.json'),'utf8'));
   assert.ok(Buffer.byteLength(JSON.stringify(maps))<MAX_MEDIA_DELIVERY_BYTES);
@@ -127,9 +146,9 @@ test('the real build loader scopes an independent entrance revision but never dr
   // model entries to squeeze under the budget must be refused instead.
   await writeFile(join(root,'data/dynamic-art.json'),JSON.stringify({...dynamic,other:dynamic.url.replace(current,old)}));
   assert.throws(run,/Command failed/);
-  // A build without a content release skips the maps unless it asks for them, as the browser specs' build does.
+  // Even a build with bundled game records still serves its images from native R2.
   await writeFile(join(root,'data/dynamic-art.json'),JSON.stringify(dynamic));
   const disabled=async extra=>{execFileSync(process.execPath,['--import',pathToFileURL(mock).href,fileURLToPath(new URL('../build/load-media-delivery.mjs',import.meta.url))],{cwd:root,env:{...process.env,ARKPEDIA_CONTENT_DISABLED:'1',ARKPEDIA_PINNED_MEDIA:'',...extra},encoding:'utf8',stdio:'pipe'});return JSON.parse(await readFile(join(root,'.cache/native-media-delivery.json'),'utf8'));};
-  assert.deepEqual(await disabled({}),{});
+  assert.deepEqual(await disabled({}),maps);
   assert.ok(Object.hasOwn((await disabled({ARKPEDIA_PINNED_MEDIA:'1'}))[repo][current].overrides,'models/char_0/abcdef123456'));
 });

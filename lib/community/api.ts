@@ -7,7 +7,8 @@ import { accountAuth, accountsEnv, type AccountsEnv } from '@/lib/cloud-account/
 import { isServerId } from '@/lib/account-import/records';
 import { communityRankings, readCommunityRoster, type CommunityRosterRankings } from './rankings';
 import { cachedCommunityRankings } from './rankingsCache';
-import {reportRankingFailure,type RankingBucket} from './sharedRankingsCache';
+import {RankingBusy,type RankingBucket} from './sharedRankingsCache';
+import {withApiMetrics,type ApiMetrics} from '@/lib/server/apiMetrics';
 import { deploymentPreviewStatistics } from './preview-statistics';
 import { publicPoll } from '@/lib/polls/settings';
 import { readPollSetting } from '@/lib/polls/settingsStore';
@@ -53,8 +54,9 @@ export function createCommunityHandler(kind:'sharing'|'stats'|'supports'|'availa
   resolveEnv=accountsEnv, authenticate=async(req:NextApiRequest,env:AccountsEnv)=>(await accountAuth(env).api.getSession({headers:fromNodeHeaders(req.headers)}))?.user.id??null, now=()=>Date.now(),
   pollSkinIds=skinPollIds,
 }:{resolveEnv?:()=>Env|null;authenticate?:(req:NextApiRequest,env:AccountsEnv)=>Promise<string|null>;now?:()=>number;pollSkinIds?:()=>Promise<ReadonlySet<string>>}={}) {
-  return async(req:NextApiRequest,res:NextApiResponse)=>{
+  const handle=async(req:NextApiRequest,res:NextApiResponse,metric?:ApiMetrics)=>{
     res.setHeader('Cache-Control','private, no-store'); res.setHeader('Vary','Cookie'); res.setHeader('X-Robots-Tag','noindex');
+    metric?.phase('app.configure');
     const env=resolveEnv();
     if(!env) return res.status(503).json({error:'Community sharing is not configured on this deployment.'});
     const pullEdition = kind === 'endfield-poll' ? 'endfield-pull-or-skip' : 'pull-or-skip';
@@ -65,6 +67,7 @@ export function createCommunityHandler(kind:'sharing'|'stats'|'supports'|'availa
     try{
       // Fail closed if deployment ingress limits were not configured. No IPs are persisted.
       if(!env.ACCOUNT_TRAFFIC_LIMIT||!env.ACCOUNT_IP_LIMIT) return res.status(503).json({error:'Community sharing is not configured on this deployment.'});
+      metric?.phase('limiter.ingress');
       const total=await env.ACCOUNT_TRAFFIC_LIMIT.limit({key:'community'}),ip=req.headers['cf-connecting-ip'];
       const individual=typeof ip==='string'&&ip!=='2a06:98c0:3600::103'?await env.ACCOUNT_IP_LIMIT.limit({key:ip}):{success:true};
       if(!total.success||!individual.success){res.setHeader('Retry-After','60');return res.status(429).json({error:'Please wait a minute before checking again.'});}
@@ -74,13 +77,17 @@ export function createCommunityHandler(kind:'sharing'|'stats'|'supports'|'availa
         if((server!=='all'&&!isServerId(server))||typeof stage!=='string'||(stage&&!STAGE_ID.test(stage))||(view!==undefined&&(view!=='roster'||!!stage)))return res.status(400).json({error:'Choose a valid region, stage ID and ranking view.'});
         const token=req.headers['x-arkpedia-statistics-refresh'];
         const forceRefresh=token!==undefined;
+        if(metric)metric.scope=stage?'stage':view==='roster'&&!forceRefresh?'roster':'full';
+        metric?.phase('app.validate');
         if(forceRefresh&&(env.ARKPEDIA_DEPLOYMENT_ROLE!=='production'||!!stage||!await verifyStatisticsRefreshToken(env.BETTER_AUTH_SECRET,server,token,time)))return res.status(403).json({error:'Statistics refresh is not authorized.'});
+        metric?.phase('app.preview');
         const snapshot=await deploymentPreviewStatistics(env.ARKPEDIA_DEPLOYMENT_ROLE,server,stage);
+        if(env.ARKPEDIA_DEPLOYMENT_ROLE==='production'&&!stage)metric?.phase('r2.snapshot');
         if(env.ARKPEDIA_DEPLOYMENT_ROLE==='production'&&!stage&&!env.NEXT_INC_CACHE_R2_BUCKET)throw Error('Statistics snapshot storage is unavailable.');
-        const background=(work:Promise<unknown>)=>{try{getCloudflareContext().ctx.waitUntil(work);}catch{void work.catch(reportRankingFailure);}};
+        const background=(work:Promise<unknown>)=>{try{getCloudflareContext().ctx.waitUntil(work);}catch{void work;}};
         const result=snapshot??await (env.ARKPEDIA_DEPLOYMENT_ROLE==='production'
-          ? cachedCommunityRankings(db,server,stage,env.NEXT_INC_CACHE_R2_BUCKET,{forceRefresh,background,includeRosterProgress:view==='roster'})
-          : view==='roster'?readCommunityRoster(db,server):communityRankings(db,server,stage));
+          ? cachedCommunityRankings(db,server,stage,env.NEXT_INC_CACHE_R2_BUCKET,{forceRefresh,background,includeRosterProgress:view==='roster',metric})
+          : view==='roster'?readCommunityRoster(db,server,undefined,metric):communityRankings(db,server,stage,{metric}));
         if(view==='roster')return res.json({contributors:result.contributors,roster:result.roster} satisfies CommunityRosterRankings);
         return res.json(result);
       }
@@ -189,14 +196,20 @@ export function createCommunityHandler(kind:'sharing'|'stats'|'supports'|'availa
       if(result[0].results.length!==1)return res.status(409).json({error:'Sharing changed on another device. Review it again.'});
       return res.json(ownerState(await readRow(db,owner,time),time));
     }catch(error){
-      // Rankings contain fixed aggregate queries only. Keep the underlying error
-      // in server diagnostics so a generic public 503 can be investigated.
-      if(kind==='rankings')reportRankingFailure(error);
+      metric?.failed(error);
+      if(error instanceof RankingBusy){
+        res.setHeader('Retry-After',String(error.retryAfter));
+        return res.status(503).json({error:`Community rankings are refreshing. Please try again in ${error.retryAfter} seconds.`});
+      }
+      // Ranking parameters are validated before the read. Parse or schema
+      // errors here concern an internal snapshot, never client input.
+      if(kind==='rankings')return res.status(503).json({error:'Community rankings are temporarily unavailable.'});
       if(/UNIQUE constraint|community_account.gameKey/i.test(String(error)))return res.status(409).json({error:'This game account already has a community contribution. Each game account can contribute once.'});
       if(error instanceof Error&&/^(Choose|Import|Invalid|Unexpected|Incomplete|Masteries|Duplicate|Community snapshot|Preview statistics snapshot|Sign-in credentials|Saved data)/.test(error.message))return res.status(400).json({error:error.message});
       return res.status(503).json({error:'Community data is temporarily unavailable. Your private saves are unchanged.'});
     }
   };
+  return kind==='rankings'?withApiMetrics('rankings',handle):handle;
 }
 async function stats(req:NextApiRequest,res:NextApiResponse,db:D1Database){
   const server=req.query.server??'en',operator=req.query.operator,skin=req.query.skin;

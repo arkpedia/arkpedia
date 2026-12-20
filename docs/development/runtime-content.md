@@ -60,6 +60,38 @@ decoder, use the same order as the app, for example
 `restoreFarmingPage(unpackPageProps(data.props.pageProps))`. An edited fixture
 can then supply the restored props directly.
 
+Keep every server's rows, field order, literal overrides and missing values
+through a JSON round trip. For example, Gacha matches calendars by banner name,
+Reward Tracker restores stage sequences and costs separately from Pull Planner,
+and Story keeps the original chapter order. Compare decoded old and new responses
+through each route's default export. When comparing two checkouts, start a
+separate process in each so `@/` imports resolve against the correct reader.
+
+### Checking page size as records grow
+
+After pulling data, run `npm run check:payload-budgets`. The CLI also runs the
+15 page handlers listed in `scripts/audits/reader-page-data.ts` offline, including
+two event slugs and the server-rendered Endfield build planner. This advisory
+report leaves the existing budget checks and their exit status unchanged.
+
+Each column reports escaped inline `__NEXT_DATA__` bytes, Next's JSON bytes
+before escaping, and the smaller remaining allowance in parentheses. The inline
+target is below 131,072 bytes. Next warns above 128,000 bytes. Negative room
+means one limit is already exceeded. Escaping can consume room faster as text
+grows. Estimates include the page envelope, release pins and at least 3,020
+bytes for campaigns, matching the five public campaigns observed on data
+`05ca74f59`. Live campaign edits, request times and build metadata can vary.
+
+Compare matching media maps, a missing image map, and all maps missing from
+the app bundle. To measure those differences with a saved public
+`/__ready/arkpedia-data/<revision>` response, run
+`ARKPEDIA_READER_RECEIPT=/path/to/ready.json npm run check:payload-budgets`.
+Without a usable receipt the report uses observed overheads of 11,279 and
+67,027 bytes from `05ca74f59`. Retain all required maps and records even if
+a mixed release exceeds the target.
+
+### Checking served pages
+
 Compare builds using the same content revision. Run the following from a built
 checkout, passing the local URLs to sample, including server-rendered pages and
 the refreshed response after ISR. Each line gives raw bytes and an independent gzip
@@ -204,7 +236,11 @@ Existing upstream scripts do not supply every new operator editorial entry autom
 - `ARKPEDIA_CONTENT_DISABLED=1 NODE_ENV=production npm run build` builds the bundled fallback.
 - `npm run test:content-runtime` verifies changed and new records, desktop/mobile bounds, rollback and unavailable-release fallback against that same build.
 
-`ARKPEDIA_CONTENT_URL` overrides the public repository root. `ARKPEDIA_CONTENT_DISABLED=1` explicitly uses bundled records, and skips the bundled media maps (`scripts/build/load-media-delivery.mjs`) unless `ARKPEDIA_PINNED_MEDIA=1` asks for them. Check's pinned browser builds set both: a native asset revision only holds what changed, so without its map a spec asks the CDN for files it does not have. Local HTTP test servers require `ARKPEDIA_CONTENT_TEST=1`; never set that on a deployment. Only page JSON and game records are published: compiled application code remains private.
+`ARKPEDIA_CONTENT_URL` overrides the public repository root. `ARKPEDIA_CONTENT_DISABLED=1` uses bundled records. Even these builds load the native media maps because a CDN revision may hold only the changed files. The build and mirror use the same list of pinned art, including the two editions' poll artwork and CCB stage previews.
+
+The build stores a server-only digest for each complete native map and records which older pins hold all their own files. On a new release the server compares the data receipt against those records and the last verified release. It reads public media readiness only for unfamiliar pins. Missing or inconsistent metadata keeps the previous release active. Page data omits only exact copies of bundled maps. API responses keep the complete maps.
+
+Local HTTP test servers require `ARKPEDIA_CONTENT_TEST=1`. Never set that on a deployment. Only page JSON and game records are published. Compiled application code remains private.
 
 ## Free-tier operation
 

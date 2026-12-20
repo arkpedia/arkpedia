@@ -5,7 +5,9 @@ import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { build } from 'esbuild';
+import { decodePathParams } from 'next/dist/server/lib/router-utils/decode-path-params.js';
 import queueCache from '@opennextjs/cloudflare/overrides/queue/queue-cache';
+import { recordPageRead } from '../../lib/cloudflare/pageRoutes.ts';
 import { pageRefreshQueue } from '../../lib/cloudflare/pageRefreshQueue.ts';
 import { patchQueueSource } from '../build/patch-opennext-queue.mjs';
 
@@ -131,6 +133,10 @@ const refreshed = () => new Response(null, { headers: { 'x-nextjs-cache': 'REVAL
 
 function region(t, send) {
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'caches');
+  const symbol = Symbol.for('__cloudflare-context__');
+  const prior = Object.getOwnPropertyDescriptor(globalThis, symbol);
+  const context = {};
+  Object.defineProperty(globalThis, symbol, { configurable: true, value: context });
   const build = process.env.OPEN_NEXT_BUILD_ID;
   process.env.OPEN_NEXT_BUILD_ID = 'current';
   Object.defineProperty(globalThis, 'caches', { configurable: true, value: { open: async () => ({
@@ -139,10 +145,21 @@ function region(t, send) {
   t.after(() => {
     if (previous) Object.defineProperty(globalThis, 'caches', previous);
     else delete globalThis.caches;
+    if (prior) Object.defineProperty(globalThis, symbol, prior);
+    else delete globalThis[symbol];
     if (build === undefined) delete process.env.OPEN_NEXT_BUILD_ID;
     else process.env.OPEN_NEXT_BUILD_ID = build;
   });
-  return () => pageRefreshQueue({ name: 'queue', send });
+  return () => {
+    const queue = pageRefreshQueue({ name: 'queue', send });
+    return {
+      send(msg, generation = msg.MessageBody.lastModified) {
+        const path = decodePathParams(msg.MessageBody.url);
+        recordPageRead(context, { key: `/route-cache/PAGES/${'a'.repeat(64)}/$${path}`, lastModified: generation });
+        return queue.send(msg);
+      },
+    };
+  };
 }
 
 const stale = (format, fields = {}) => ({
@@ -189,14 +206,33 @@ test('operator refreshes isolate versions, hosts, builds and paths even with ide
   await Promise.all(work);
 });
 
+test('guarded public HTML and data share exactly one refresh for the same stored generation', async t => {
+  const sent = [];
+  const local = region(t, async msg => { sent.push(msg); })();
+  const routes = ['/operators', '/events/Shatterpoint', '/stages/content/act10d5', '/schedule',
+    '/base', '/skin-planner', '/pull-planner', '/dps-calculator', '/operators/Mr.%20Nothing', '/events/%61', '/events/a', '/events/Tactical%20Support%20%231'];
+  for (const url of routes) {
+    await local.send(stale('html', { url }));
+    await local.send(stale('json', { url }));
+  }
+  assert.deepEqual(sent.map(msg => msg.MessageBody.url), routes);
+  const other = { ...stale('json', { url: '/schedule' }), MessageGroupId: 'revalidate-1' };
+  await local.send(other);
+  assert.equal(new Set(sent.map(msg => msg.MessageDeduplicationId)).size, routes.length + 1);
+});
+
 test('preserves original IDs for other routes and missing or invalidated generations', async t => {
   const sent = [];
   const local = region(t, async msg => { sent.push(msg); })();
   const inputs = [
-    stale('index', { url: '/operators' }), stale('other', { url: '/events/Closure' }),
+    stale('account', { url: '/account' }), stale('other', { url: '/about' }),
     stale('unknown', { lastModified: 0 }), stale('invalidated', { lastModified: 1 }),
   ];
   for (const msg of inputs) await local.send(msg);
+  const redirect = stale('redirect', { url: '/events/Closure' }), missing = stale('missing', { url: '/schedule' });
+  await local.send(redirect, 0);
+  await local.send(missing, 123457);
+  inputs.push(redirect, missing);
   delete process.env.OPEN_NEXT_BUILD_ID;
   const noBuild = stale('no-build');
   await local.send(noBuild);
@@ -206,6 +242,7 @@ test('preserves original IDs for other routes and missing or invalidated generat
 // Durable Object state survives a cold start even though its queues in memory do not.
 function persistentQueue(t, fetch, maxRevalidations = 5) {
   const db = new DatabaseSync(':memory:');
+  db.function('unixepoch', () => Math.floor(Date.now() / 1000));
   const before = process.env.__OPEN_NEXT_BUILD_ID;
   process.env.__OPEN_NEXT_BUILD_ID = 'test-build';
   t.after(() => {
@@ -386,6 +423,26 @@ test('identical waiters spend one persisted retry and leave no state to replay',
   await worker.fire();
   await worker.start();
   assert.equal(requests, 3);
+  assert.deepEqual(worker.pending(), []);
+  assert.equal(worker.alarm(), null);
+});
+
+test('a REVALIDATED response only suppresses an unchanged R2 generation for one minute', async t => {
+  let now = 1_800_000_000_000, requests = 0;
+  t.mock.method(Date, 'now', () => now);
+  const worker = persistentQueue(t, async () => { requests++; return refreshed(); });
+  const old = message('same-stale-page');
+  old.MessageBody.lastModified = now - 900_000;
+  await worker.start();
+  await worker.send(old);
+  now += 59_000;
+  await worker.start();
+  await worker.send(old);
+  assert.equal(requests, 1);
+  now += 1_000;
+  await worker.send(old);
+  await worker.send(old);
+  assert.equal(requests, 2, 'the same stale version can retry after a failed R2 commit');
   assert.deepEqual(worker.pending(), []);
   assert.equal(worker.alarm(), null);
 });

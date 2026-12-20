@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useMemo, useState } from 'react';
 import { unpackBuildData, type packBuildData } from '@/lib/edition/endfieldBuildPage';
+import { restoreOperatorBuild } from '@/lib/edition/endfieldBuildRows';
 import PageMeta from '@/components/layout/PageMeta';
 import PageHeader from '@/components/ui/PageHeader';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
@@ -161,6 +162,7 @@ export default function OperatorBuildPage({ data, ...props }: PageProps) {
   const build = useMemo(() => unpackBuildData(data), [data]);
   return <OperatorBuild {...props} data={build} />;
 }
+OperatorBuildPage.restorePageProps = restoreOperatorBuild;
 
 function OperatorBuild(props: OperatorBuildProps & { listed: boolean }) {
   const { data, operators, weapons } = props;

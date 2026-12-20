@@ -1,9 +1,10 @@
 import { packPageProps, unpackPageProps, type PackedPage } from '@/lib/content/pageRows';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import type { TierCatalogue } from './catalogue';
+import { packMakerCatalogue, restoreMakerCatalogue, type MakerCatalogue } from './makerCatalogue';
 
 type MakerProps = { catalogue: TierCatalogue };
-type MakerWire = { catalogue: PackedPage; __makerRows: true };
+type MakerWire = { catalogue: PackedPage; __makerRows: true } | { catalogue: MakerCatalogue; __makerRows: 2 };
 type Enemy = NonNullable<TierCatalogue['enemies']>[number];
 type MakerRows = Omit<TierCatalogue, 'enemies'> & { enemies?: (Enemy | string)[] };
 
@@ -17,6 +18,9 @@ export function encodeMakerProps(props: MakerProps): MakerProps | MakerWire {
       (catalogue.enemies !== undefined && (!Array.isArray(catalogue.enemies) || !catalogue.enemies.every(Array.isArray)))) {
     return props;
   }
+  const compact = packMakerCatalogue(catalogue);
+  if (compact) return { ...props, catalogue: compact, __makerRows: 2 };
+
   const rows: MakerRows = {
     ...catalogue,
     operators: catalogue.operators.map(op =>
@@ -35,6 +39,7 @@ export function encodeMakerProps(props: MakerProps): MakerProps | MakerWire {
 export function restoreMakerProps(props: MakerProps | MakerWire): MakerProps {
   if (!('__makerRows' in props)) return props;
   const { __makerRows, ...page } = props;
+  if (props.__makerRows === 2) return { ...page, catalogue: restoreMakerCatalogue(props.catalogue) };
   const rows = unpackPageProps<MakerRows>(props.catalogue);
   // Only packed catalogues reach here, so every operator is a fresh row.
   for (const op of rows.operators) if (op.icon === '') op.icon = getOperatorIconPath(op);

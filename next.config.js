@@ -2,6 +2,8 @@ const assetRevisions = require('./data/assets/revisions.json');
 const assetCdn = require('./config/asset-delivery.json');
 const fs = require('node:fs');
 const mediaMaps = fs.existsSync(`${__dirname}/.cache/native-media-delivery.json`) ? JSON.parse(fs.readFileSync(`${__dirname}/.cache/native-media-delivery.json`, 'utf8')) : {};
+const mediaEvidenceFile = `${__dirname}/.cache/native-media-evidence.json`;
+const mediaEvidence = fs.existsSync(mediaEvidenceFile) ? JSON.parse(fs.readFileSync(mediaEvidenceFile, 'utf8')) : {};
 const { mediaRedirects } = require('./scripts/build/media-redirects.cjs');
 const assetUrl = (repository, path) => assetCdn.template.replace('{repository}', repository).replace('{revision}', mediaMaps[repository]?.[assetRevisions[repository]]?.baseRevision || assetRevisions[repository]).replace('{path}', path);
 const { loadPageCatalogue } = require('./scripts/content/page-catalogue.cjs');
@@ -64,6 +66,7 @@ const nextConfig = {
   webpack(config, { isServer, webpack }) {
     config.plugins.push(new webpack.DefinePlugin({
       ARKPEDIA_COMPILED_PAGE_CATALOGUE: JSON.stringify(pageCatalogue),
+      ...(isServer ? { ARKPEDIA_VERIFIED_MEDIA: JSON.stringify(mediaEvidence) } : {}),
     }));
     // Pack repeated artwork prefixes in the Worker only. Browser imports still
     // reach the client data guard, and Node sees the original index.
@@ -335,8 +338,7 @@ const nextConfig = {
           },
         ],
       },
-      // ...except where the "file" is one of the asset redirects, which is every image
-      // path today: public/ holds no images. Vercel sends header rules on a redirect
+      // A redirect can change with every deploy. Vercel sent header rules on a redirect
       // too (next dev and next start do not), so the rule above went out on the 307 by
       // its extension, and a browser kept the redirect -- and with it the asset commit
       // of whichever deploy it first saw -- for a year, and art published since never
@@ -347,6 +349,12 @@ const nextConfig = {
       ...assetRedirects.map(({ source }) => ({
         source,
         headers: [{ key: 'Cache-Control', value: 'public, max-age=300' }],
+      })),
+      // Browsers probe fixed names across releases. Match Cloudflare's native
+      // asset revalidation, overriding the immutable PNG rule above.
+      ...['/favicon.ico', '/apple-touch-icon.png', '/apple-touch-icon-precomposed.png'].map(source => ({
+        source,
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }],
       })),
       // Which code this deployment runs (scripts/build/write-build-info.mjs). The content
       // release job reads it before it publishes and holds a release compiled by other code;

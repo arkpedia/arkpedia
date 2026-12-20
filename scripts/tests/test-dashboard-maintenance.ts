@@ -147,3 +147,17 @@ test('refreshPublicPage evicts both front-edge HTML and matching _next/data cach
   );
   assert.deepEqual(deleted, []);
 });
+
+test('a failing default Cache getter cannot undo a successful Admin refresh', async t => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'caches');
+  Object.defineProperty(globalThis, 'caches', { configurable: true, value: {
+    get default() { throw Error('Cache unavailable'); },
+  } });
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, 'caches', previous);
+    else Reflect.deleteProperty(globalThis, 'caches');
+  });
+  const result = await refreshPublicPage('/schedule', 'https://www.arkpedia.net',
+    { headers: {} }, async () => {}, { put: async () => {} });
+  assert.deepEqual(result, { refreshed: '/schedule' });
+});

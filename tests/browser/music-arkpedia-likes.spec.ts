@@ -1,3 +1,4 @@
+import { discoverProps } from './music-discover-props';
 import { expect, test } from '@playwright/test';
 import albums from '../../data/albums.json';
 import { songsFromAlbums, type RawAlbum } from '../../lib/music/albumsData';
@@ -122,7 +123,7 @@ test('a Monster Siren-only favourite can lead the daily chart and open its song'
   await stubYouTube(page, 'allow', { dataSaver: false });
   await stubMonsterSiren(page);
   await page.goto('/music/discover');
-  const id = await page.locator('#__NEXT_DATA__').evaluate(el => 'msr:' + JSON.parse(el.textContent!).props.pageProps.pendingSongs[0].songId);
+  const id = 'msr:' + (await discoverProps(page)).pendingSongs[0].songId;
   await page.route('**/api/music/likes', route => route.fulfill({ json: {
     updatedAt: new Date().toISOString(), likes: { [id]: 2, d3jylNWjb3k: 1 },
   } }));

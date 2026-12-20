@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { publicFeedOptions } from '@/lib/edition/liveApi';
 import type { SponsorCampaignTable } from './campaigns';
 
 /** One check for the entire page, including an open drawer. Keep the last
@@ -21,7 +22,7 @@ export function useLiveCampaigns(enabled: boolean, endpoint = '/api/sponsor-camp
       window.clearTimeout(timer);
       pending = true;
       try {
-        const response = await fetch(endpoint, { signal: controller.signal });
+        const response = await fetch(endpoint, publicFeedOptions(controller.signal));
         if (!response.ok) return;
         const next: SponsorCampaignTable = await response.json();
         if (controller.signal.aborted) return;

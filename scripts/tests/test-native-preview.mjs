@@ -177,3 +177,15 @@ test('packaged account routes stay private even when the auth library replaces c
     }
   }
 });
+
+test('only a compatible canonical edge request receives the internal page generation', async () => {
+  const header = 'x-arkpedia-edge-generation';
+  const run = async () => new Response('ok', { headers: { [header]: 'receipt' } });
+  for (const host of ['preview.arkpedia.net', 'admin.arkpedia.net', 'app.workers.dev', 'www.arkpedia.net']) {
+    for (const protocol of ['1', '2']) {
+      const request = new Request(`https://${host}/schedule`, { headers: { 'x-arkpedia-edge-receipts': protocol } });
+      const response = await protectPreviewRequest(request, {}, run);
+      assert.equal(response.headers.has(header), host === 'www.arkpedia.net' && protocol === '2');
+    }
+  }
+});

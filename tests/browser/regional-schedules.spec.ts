@@ -1,8 +1,9 @@
 import { unpackPageProps } from '../../lib/content/pageRows';
-import { restoreBacklogPage, restoreRewardPage } from '../../lib/pulls/backlogPageRows';
+import { restoreBacklogPage } from '../../lib/pulls/backlogPageRows';
+import { restoreRewardPage } from '../../lib/pulls/rewardTrackerPage';
 import { restoreSkinPage } from '../../lib/skins/skinPageRows';
 import { restoreSchedulePage } from '../../lib/schedule/schedulePageRows';
-import { restoreRegionalPage } from '../../lib/time/regionalPage';
+import { restoreSimulatorPage } from '../../lib/gacha/simulatorPageData';
 import { test, expect } from '@playwright/test';
 import regional from '../../data/regional-schedules.json';
 import type { UpcomingBanner } from '../../lib/pulls/pulls';
@@ -43,8 +44,8 @@ test('regional banner closes before Global and same-page account changes update 
   const sidebar = page.locator('.gacha-banner-sidebar');
   await expect(sidebar).toContainText('LIVE NOW');
   const data = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!);
-  const props = restoreRegionalPage(unpackPageProps(data.props.pageProps));
-  expect(props.__contentTables['regional-schedules'].servers.jp.banners[NAME].endAt).toBe(closing.toISOString());
+  const props = restoreSimulatorPage(unpackPageProps(data.props.pageProps));
+  expect(props.__contentTables?.['regional-schedules']?.servers.jp?.banners?.[NAME].endAt).toBe(closing.toISOString());
   await page.clock.setFixedTime(closing);await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await expect(sidebar.getByTitle(NAME,{exact:true})).toHaveCount(0);
   await account(page, 'en');

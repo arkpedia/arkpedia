@@ -89,6 +89,11 @@ public/**/*.svg
 public/**/*.avif
 public/**/*.ico
 
+# Browsers request these unversioned files directly from the site root.
+!/public/favicon.ico
+!/public/apple-touch-icon.png
+!/public/apple-touch-icon-precomposed.png
+
 # Bundled event entrances and home previews use the app's own public assets.
 !/public/event-preview/entrances/**/*.webp
 !/public/event-preview/ato-red/**/*.webp

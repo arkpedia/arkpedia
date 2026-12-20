@@ -20,7 +20,8 @@ import {BannerArt,OperatorTile,useBannerTitle} from '@/components/community/Pull
 import {emptyPullPlan,plannerIntoPoll,pollIntoPlanner,PULL_POLL_SYNC,PULL_PLAN_EVENT} from '@/lib/polls/pull-poll-sync';
 import ImportDialog from '@/components/account/ImportDialog';
 import ProviderIcon from '@/components/account/ProviderIcon';
-import { ApplicationImage, ContentImg } from '@/components/content/ContentImage';
+import { ApplicationImage, ContentImg, type ApplicationAsset } from '@/components/content/ContentImage';
+import endfieldItems from '@/config/endfield-poll-items.json';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import { useQueryRecord } from '@/lib/hooks/useQueryState';
 import { useCloudSync } from '@/lib/cloud-account/SyncProvider';
@@ -55,10 +56,7 @@ function requestBallot(edition: Edition, options: RequestInit) {
 }
 function PollItemIcon({endfield, item}: {endfield: boolean; item: 'permit' | 'currency'}) {
   if (endfield) {
-    const file = item === 'permit' ? 'Chartered_HH_Permit.png' : 'Oroberyl.png';
-    return <ApplicationImage asset={{
-      repository: 'arkpedia-image-assets', revision: '41f1b47da512a6a502b99c4a46c1d75176388499', path: `item-icons/endfield/${file}`,
-    }} alt="" width={22} height={22}/>;
+    return <ApplicationImage asset={endfieldItems[item] as ApplicationAsset} alt="" width={22} height={22}/>;
   }
   const src = item === 'permit' ? '/material-icons/Headhunting%20Permit.webp' : '/material-icons/Orundum.webp';
   return <ContentImg src={src} alt="" width={22} height={22}/>;

@@ -11,6 +11,7 @@ import { createCommunityHandler } from '../../lib/community/api';
 import { endfieldCards, ENDFIELD_POLL } from '../../lib/polls/endfield';
 import { readPollSetting, savePollSetting } from '../../lib/polls/settingsStore';
 import { FRESH_MS } from '../../lib/polls/resultSnapshot';
+import { SKIN_RATING_POLL_ID } from '../../lib/polls/skin-ratings';
 import skinsData from '../../data/skins.json';
 import { previewStatistics } from '../../lib/community/preview-statistics';
 import { collectArkpediaLikes } from '../../lib/music/arkpediaLikesServer';
@@ -40,9 +41,10 @@ function harness(now=()=>clock){
   const env={ARKPEDIA_ACCOUNTS_DB:db,ARKPEDIA_AUTH_URL:'https://preview.example.invalid',BETTER_AUTH_SECRET:'test-only-secret-long-enough-for-hmac-01234567',GOOGLE_CLIENT_ID:'test',GOOGLE_CLIENT_SECRET:'test',DISCORD_CLIENT_ID:'',DISCORD_CLIENT_SECRET:'',ACCOUNT_TRAFFIC_LIMIT:limiter,ACCOUNT_IP_LIMIT:limiter};
   function user(id:string){sqlite.prepare('INSERT INTO "user"(id,name,email,createdAt,updatedAt)VALUES(?,?,?,?,?)').run(id,'Private Provider Name',id+'@example.invalid','2026-01-01','2026-01-01');sqlite.prepare('INSERT INTO arkpedia_profile(userId,username,usernameKey,updatedAt)VALUES(?,?,?,?)').run(id,id,id,'2026-01-01');}
   async function call(kind:'sharing'|'stats'|'supports'|'availability'|'rankings'|'skin-poll'|'pull-poll'|'endfield-poll'|'friends',owner:string|null,method='GET',body?:unknown,query:Record<string,string>={},headers:Record<string,string>={}){
-    let status=200,result:any;const response={setHeader:()=>{},status:(n:number)=>{status=n;return response;},json:(v:unknown)=>{result=v;return response;},end:()=>{}};
+    const responseHeaders:Record<string,string>={};
+    let status=200,result:any;const response={get statusCode(){return status;},setHeader:(k:string,v:string)=>{responseHeaders[k]=v;},status:(n:number)=>{status=n;return response;},json:(v:unknown)=>{result=v;return response;},end:()=>{}};
     await createCommunityHandler(kind,{resolveEnv:()=>env,authenticate:async()=>owner,now,pollSkinIds:async()=>pollIds})({method,cookies:{'__Host-arkpedia-endfield-poll':'00000000-0000-4000-8000-000000000001'},headers:{origin:env.ARKPEDIA_AUTH_URL,'content-type':'application/json',...headers},query,body:body&&typeof body==='object'?{owner,...body}:body} as unknown as NextApiRequest,response as unknown as NextApiResponse);
-    return {status,result};
+    return {status,result,headers:responseHeaders};
   }
   const publish=(owner:string,uid:string,choices=all,changes:Partial<CommunitySnapshot>={})=>call('sharing',owner,'PUT',{action:'consent',revision:0,choices,snapshot:{...snapshot(uid),...changes}});
   return {sqlite,db,env,user,call,publish,pollIds,queries};
@@ -525,11 +527,52 @@ test('statistics epoch reacts to removal, not normal imported upgrades or privat
   }finally{h.sqlite.close();}
 });
 
-test('production ranking reads share work and immediately drop withdrawn contributions',async()=>{
+function productionRankings() {
   const h=harness();Object.assign(h.env,{ARKPEDIA_DEPLOYMENT_ROLE:'production'});
   let version=0;const objects=new Map<string,{etag:string;body:string}>();
   const bucket:RankingBucket={async get(key){const value=objects.get(key);return value?{etag:value.etag,text:async()=>value.body}:null;},async put(key,body,options){const old=objects.get(key),condition=options?.onlyIf;if(condition?.etagMatches&&condition.etagMatches!==old?.etag||condition?.etagDoesNotMatch==='*'&&old)return null;const value={etag:String(++version),body};objects.set(key,value);return {etag:value.etag};}};
   Object.assign(h.env,{NEXT_INC_CACHE_R2_BUCKET:bucket});
+  return {...h,bucket,objects};
+}
+
+test('an opt-out published in the full slot blocks an older fresh roster in the same request', async t => {
+  const h=productionRankings();
+  t.after(()=>h.sqlite.close());
+  const log=t.mock.method(console,'info',()=>{});
+  for(let i=0;i<10;i++){
+    h.user('reader-'+i);
+    await h.publish('reader-'+i,String(7200+i),statsOnly);
+  }
+  const roster=()=>h.call('rankings',null,'GET',undefined,{server:'en',view:'roster'});
+  const initial=await roster();
+  assert.equal(initial.result.contributors,10);
+  assert.ok(initial.result.roster);
+  const get=h.bucket.get;
+  let crossed=false;
+  h.bucket.get=async key=>{
+    if(!crossed){
+      // The roster reader already read the old D1 revision. Publish the new
+      // daily cohort before it examines the full slot, leaving its own warm.
+      crossed=true;
+      h.sqlite.exec("UPDATE community_account SET stats=0 WHERE userId='reader-0'");
+      const full=await h.call('rankings',null,'GET',undefined,{server:'en'});
+      assert.equal(full.result.contributors,9);
+      assert.equal(full.result.roster,null);
+    }
+    return get(key);
+  };
+  const stale=await roster();
+  assert.equal(stale.status,503);
+  assert.equal(stale.headers['Cache-Control'],'private, no-store');
+  assert.ok(!('roster' in stale.result));
+  assert.match(JSON.stringify(log.mock.calls.at(-1)?.arguments),/consent-changed/);
+  h.queries.length=0;
+  assert.deepEqual((await roster()).result,{contributors:9,roster:null});
+  assert.equal(h.queries.length,1,'the next warm request only reads the removal revision');
+});
+
+test('production ranking reads share work and immediately drop withdrawn contributions',async()=>{
+  const h=productionRankings();
   try{
     for(let i=0;i<10;i++){h.user('cached'+i);await h.publish('cached'+i,String(8000+i),statsOnly);}
     const prepare=h.db.prepare.bind(h.db);let queries=0;
@@ -638,7 +681,7 @@ test('independent skin ratings persist per skin, resume privately, and retain re
     assert.equal((await h.call('skin-poll','rater','PUT',{skin:ids[0],rating:8,revision:0},q,{origin:'https://other.invalid'})).status,403);
     for(const skin of ids)assert.equal((await h.call('skin-poll','rater','PUT',{skin,rating:8,revision:0},q)).status,200);
     assert.equal((await h.call('skin-poll','rater2','PUT',{skin:ids[0],rating:10,revision:0},q)).status,200);
-    const countScans=()=>h.queries.filter(sql=>sql.includes('count(DISTINCT userId)')).length;
+    const countScans=()=>h.queries.filter(sql=>sql.includes('FROM skin_poll_rating')&&sql.includes('GROUP BY userId')).length;
     const results={...q,view:'results'},personal={...q,view:'mine',owner:'rater'};
     assert.equal((await h.call('skin-poll',null,'GET',undefined,{...q,view:'mine'})).status,401);
     assert.equal((await h.call('skin-poll','rater','GET',undefined,personal)).result.mine.length,3);
@@ -1105,4 +1148,127 @@ test('collectArkpediaLikes reads mixed legacy JSON and gz-compressed saves, and 
     assert.deepEqual(JSON.parse(summarizeReplayUnits(replayPayload)), JSON.parse(triggerUnits));
     assert.equal(summarizeReplayUnits('{invalid'), '[]');
   } finally { sqlite.close(); }
+});
+
+test('production roster-only reads run four cold statements, follow full results and reject withdrawals in flight', async t => {
+  const h=productionRankings();
+  t.after(()=>h.sqlite.close());
+  for(let i=0;i<10;i++){
+    const id='roster-private-'+i;
+    h.user(id);await h.publish(id,String(9100+i),statsOnly);
+    h.sqlite.prepare('INSERT INTO auto_deploy(userId,namespace,stageId,fingerprint,hash,payload,bytes) VALUES(?,?,?,?,?,?,?)')
+      .run(id,'en:'+(9100+i),'main_00-01','[1,1,1,0,2]','run','{"journal":{"squad":[],"logs":[]}}',32);
+  }
+  const trace=t.mock.method(console,'info',()=>{});
+  const read=(server='all')=>h.call('rankings',null,'GET',undefined,{server,view:'roster'});
+  h.queries.length=0;
+  const cold=await read();
+  assert.equal(cold.status,200);
+  assert.deepEqual(Object.keys(cold.result),['contributors','roster']);
+  const queries=h.queries.splice(0);
+  assert.equal(queries.length,4);
+  assert.equal(queries.filter(q=>q.includes('community_statistics_epoch')).length,2);
+  assert.ok(!queries.some(q=>q.includes('auto_deploy')));
+  assert.deepEqual((await read()).result,cold.result);
+  assert.equal(h.queries.splice(0).length,1);
+  assert.equal(h.objects.size,1);
+  const full=await h.call('rankings',null);
+  assert.equal(full.result.replays,10);
+  assert.equal(h.queries.splice(0).length,10);
+  assert.deepEqual({contributors:full.result.contributors,roster:full.result.roster},cold.result);
+  assert.equal(h.objects.size,2);
+  assert.deepEqual((await read()).result,cold.result);
+  assert.equal(h.queries.splice(0).length,1);
+  const prepare=h.db.prepare.bind(h.db);
+  let checks=0;
+  h.db.prepare=((sql:string)=>{
+    if(sql.includes('community_statistics_epoch')&&++checks===2){
+      h.sqlite.exec("UPDATE community_account SET stats=0 WHERE userId='roster-private-0'");
+    }
+    return prepare(sql);
+  }) as typeof prepare;
+  const changed=await read('en');
+  assert.equal(changed.status,503);
+  assert.equal(changed.headers['Cache-Control'],'private, no-store');
+  for(const region of ['en','all'])assert.deepEqual((await read(region)).result,{contributors:9,roster:null});
+  assert.deepEqual((await read('jp')).result,{contributors:0,roster:null});
+  assert.equal((await h.call('rankings',null,'GET',undefined,{stage:'main_00-01',view:'roster'})).status,400);
+  const slot='community-rankings/v2/'+encodeURIComponent(JSON.stringify(['kr','']));
+  await h.bucket.put(slot,JSON.stringify({retry:{stamp:'1',until:Date.now()+30_000}}));
+  const deferred=await h.call('rankings',null,'GET',undefined,{server:'kr'});
+  assert.equal(deferred.status,503);
+  assert.ok(+deferred.headers['Retry-After']>0&&+deferred.headers['Retry-After']<=30);
+  assert.match(deferred.result.error,/try again/);
+  await h.bucket.put(slot,'invalid private snapshot');
+  const malformed=await h.call('rankings',null,'GET',undefined,{server:'kr'});
+  assert.equal(malformed.status,503);
+  assert.doesNotMatch(malformed.result.error,/private|Unexpected|JSON/);
+  const logs=JSON.stringify(trace.mock.calls.map(c=>c.arguments));
+  assert.match(logs,/consent-changed/);
+  assert.match(logs,/d1.battles/);
+  for(const reason of ['empty','consent','overload'])assert.ok(logs.includes('"reason":"'+reason+'"'),reason);
+  assert.doesNotMatch(logs,/SELECT|roster-private|main_00-01|en:9100|operator/i);
+});
+
+test('replay coverage agrees with ranked winners across duplicate, regional, empty and withdrawn samples', async t => {
+  const h=harness();
+  t.after(()=>h.sqlite.close());
+  const compare=async()=>{
+    for(const server of ['all','en','jp','kr'])for(const stage of ['','main_00-01','main_00-02','missing']){
+      const predicate=(server==='all'?'':' AND substr(r.namespace,1,2)=?')+(stage?' AND r.stageId=?':'');
+      const args=[...(server==='all'?[]:[server]),...(stage?[stage]:[])];
+      const old=h.sqlite.prepare(`WITH eligible AS (
+        SELECT namespace,stageId,row_number() OVER(PARTITION BY r.namespace,r.stageId ORDER BY r.updatedAt DESC,r.userId) pick
+        FROM auto_deploy_summary r JOIN community_account a ON a.userId=r.userId WHERE a.stats=1${predicate}
+      ) SELECT count(DISTINCT namespace) contributors,count(*) replays FROM eligible WHERE pick=1`).get(...args);
+      const {status,result}=await h.call('rankings',null,'GET',undefined,{server,stage});
+      assert.equal(status,200);
+      assert.deepEqual([result.replayContributors,result.replays],[old.contributors,old.replays]);
+    }
+  };
+  await compare();
+  for(let i=0;i<12;i++){
+    const owner='sample'+i;
+    h.user(owner);
+    await h.publish(owner,String(9300+i),i===11?{...all,stats:false}:statsOnly);
+    for(const stage of ['main_00-01','main_00-02']){
+      h.sqlite.prepare('INSERT INTO auto_deploy(userId,namespace,stageId,fingerprint,hash,payload,bytes) VALUES(?,?,?,?,?,?,?)')
+        .run(owner,i===10?'en:0':(i%2?'jp:':'en:')+i,stage,'[1,1,1,0,2]','run','{"journal":{"squad":[],"logs":[]}}',32);
+    }
+  }
+  await compare();
+  h.sqlite.exec("UPDATE community_account SET stats=0 WHERE userId='sample1'");
+  await compare();
+  h.sqlite.exec("DELETE FROM auto_deploy WHERE userId='sample2' AND stageId='main_00-01'");
+  await compare();
+  h.sqlite.exec("DELETE FROM user WHERE id='sample3'");
+  await compare();
+});
+
+test('rater groups match distinct accounts and count no tombstones, and refresh metrics disclose no ballot',async t=>{
+  let now=clock;
+  const h=harness(()=>now);
+  t.after(()=>h.sqlite.close());
+  const events:Record<string,unknown>[]=[];
+  t.mock.method(console,'info',(row:Record<string,unknown>)=>{events.push(row);});
+  const compare=async()=>{
+    now+=FRESH_MS;
+    const old=h.sqlite.prepare('SELECT count(DISTINCT userId) raters,count(*) ratings FROM skin_poll_rating WHERE poll=? AND rating IS NOT NULL').get(SKIN_RATING_POLL_ID);
+    const {result}=await h.call('skin-poll',null,'GET',undefined,{mode:'ratings',view:'results'});
+    assert.deepEqual([result.raters,result.ratings],[old.raters,old.ratings]);
+  };
+  await compare();
+  await compare();
+  for(let i=0;i<12;i++){
+    h.user('private-voter'+i);
+    for(let j=0;j<15;j++)h.sqlite.prepare('INSERT INTO skin_poll_rating(poll,userId,skin,rating) VALUES (?,?,?,?)')
+      .run(j===14?'different':SKIN_RATING_POLL_ID,'private-voter'+i,'private-skin'+j,i===0||j%5===0?null:j%10+1);
+  }
+  await compare();
+  h.sqlite.exec("UPDATE skin_poll_rating SET rating=NULL WHERE userId='private-voter1'");
+  await compare();
+  h.sqlite.exec("DELETE FROM user WHERE id='private-voter3'");
+  await compare();
+  assert.deepEqual(events.map(row=>row.outcome),['initial','unchanged','changed','changed','changed']);
+  assert.doesNotMatch(JSON.stringify(events),/private-skin|private-voter|SELECT|histogram|ranking/);
 });

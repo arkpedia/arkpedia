@@ -71,7 +71,7 @@ function setUp(pages: Record<string, Route>) {
   const answer = createEdge({ now: () => clock.now });
   const pending: Promise<unknown>[] = [];
   // What the site's cron has recorded, and how often it was read.
-  const record = { release: null as string | null, reads: 0, fails: false };
+  const record = { release: null as Awaited<ReturnType<typeof readRefreshedRelease>>, reads: 0, fails: false };
   const refreshedRelease = async () => {
     record.reads += 1;
     if (record.fails) throw new Error('R2 unavailable');
@@ -97,7 +97,7 @@ test('pages and their data come from the cache; API routes, images, static files
     assert.equal(ask(url), true, url);
   }
   assert.equal(ask('/operators', { method: 'HEAD' }), true);
-  for (const url of ['/api/gacha-operator/Closure', '/api/release-refresh', '/api/account-import/network', '/_next/image?url=%2Fx.png&w=64&q=75', '/_next/static/chunks/main.js', '/cdn-cgi/rum', '/account', '/account/settings', '/build-info.json', '/stages-index.json', '/images/operators/Closure.png', '/robots.txt', '/sitemap.xml']) {
+  for (const url of ['/api/gacha-operator/Closure', '/api/release-refresh', '/api/account-import/network', '/_next/image?url=%2Fx.png&w=64&q=75', '/_next/static/chunks/main.js', '/cdn-cgi/rum', '/account', '/account/settings', '/endfield/account', '/admin-preview', '/dashboard/overview', `/_next/data/${BUILD}/account.json`, '/build-info.json', '/stages-index.json', '/images/operators/Closure.png', '/robots.txt', '/sitemap.xml']) {
     assert.equal(ask(url), false, url);
   }
   assert.equal(ask('/accounts-guide'), true, 'only /account and below');
@@ -566,4 +566,140 @@ test('the front Worker is set up as the README says: in front of the site Worker
   const pinned = JSON.parse(fs.readFileSync(path.join(ROOT, 'workers/edge/package.json'), 'utf8')).devDependencies.wrangler;
   const site = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8')).packages['node_modules/wrangler'].version;
   assert.equal(major(pinned), major(site), `workers/edge pins wrangler ${pinned}, the site runs ${site}: bump workers/edge/package.json and its lockfile`);
+});
+
+
+test('legacy discovery backs off, and only a current-build receipt can advance the two planner representations', async () => {
+  const key = '/pull-planner';
+  const data = `/_next/data/${BUILD}/pull-planner.json`;
+  const generation = (n: number) => `${n}.aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa`;
+  let current = 10;
+  const response = (json: boolean) => () => new Response(
+    json ? JSON.stringify({ pageProps: { __contentRelease: { release: OLD }, current } }) : released(OLD), {
+      headers: { ...HOUR, 'content-type': json ? 'application/json' : 'text/html', 'x-arkpedia-edge-generation': generation(current) },
+    });
+  const { ask, settle, record, pageCalls, clock } = setUp({ [key]: response(false), [data]: response(true) });
+  const visit = async () => {
+    for (const path of [key, data]) {
+      const answer = await ask(path);
+      assert.equal(answer.headers.has('x-arkpedia-edge-generation'), false);
+      await settle();
+    }
+  };
+  await visit();
+  record.release = NEW;
+  for (let i = 0; i < 27; i++) {
+    clock.now += RELEASE_RETRY_SECONDS * 1000;
+    await visit();
+  }
+  assert.equal(pageCalls().length, 2 + 4 * 2, 'the older writer has bounded discovery, even on a long-lived copy');
+  const update = { [key]: { generation: generation(11), release: OLD } };
+  record.release = { pages: { other: update } };
+  clock.now += RELEASE_CHECK_SECONDS * 1000;
+  await visit();
+  assert.equal(pageCalls().length, 10);
+  record.release = { pages: { [BUILD]: update } };
+  clock.now += RELEASE_CHECK_SECONDS * 1000;
+  await visit();
+  assert.equal(pageCalls().length, 12);
+  assert.equal((await ask(key)).headers.get('age'), '660', 'an old region cannot renew its page by echoing the same release');
+  current = 11;
+  clock.now += RELEASE_RETRY_SECONDS * 1000;
+  await visit();
+  const result = await (await ask(data)).json() as { pageProps: { current: number } };
+  assert.equal(result.pageProps.current, 11);
+  assert.equal((await ask(key)).headers.get('age'), '0');
+});
+
+test('a restored build is checked again after a prior negative manifest check', async () => {
+  const { ask, settle, site, clock } = setUp({ '/': page(), '/schedule': page(HOUR) });
+  await ask('/');
+  await ask('/schedule');
+  await settle();
+  site.live.build = 'other';
+  clock.now += BUILD_CHECK_SECONDS * 1000;
+  assert.equal((await ask('/', { method: 'HEAD' })).headers.get(STATE_HEADER), 'PASS');
+  await settle();
+  site.live.build = BUILD;
+  clock.now += BUILD_CHECK_SECONDS * 1000;
+  assert.equal((await ask('/schedule')).headers.get(STATE_HEADER), 'HIT');
+});
+
+test('the Worker tolerates synchronous cache failures for one request and keeps receipts private', async t => {
+  // @ts-expect-error Plain Wrangler entry point with the live caches.default getter.
+  const { default: worker } = await import('../../workers/edge/worker.mjs');
+  const receipt = 'x-arkpedia-edge-generation';
+  const headers = { [receipt]: '123.aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' };
+  const cache = new StandInCache({ now: 1 });
+  const site = standInSite({ '/schedule': page(headers), '/account': page(headers) });
+  const pending: Promise<unknown>[] = [];
+  let fault = '';
+  const unavailable = () => { throw Error('Temporary Cache API fault'); };
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'caches');
+  Object.defineProperty(globalThis, 'caches', { configurable: true, value: {
+    get default() {
+      if (fault === 'getter') return unavailable();
+      return {
+        match: fault === 'match' ? unavailable : cache.match.bind(cache),
+        put: fault === 'put' ? unavailable : cache.put.bind(cache),
+        delete: fault === 'delete' ? unavailable : cache.delete.bind(cache),
+      };
+    },
+  } });
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, 'caches', previous);
+    else Reflect.deleteProperty(globalThis, 'caches');
+  });
+  const ask = async (path = '/schedule') => {
+    const response = await worker.fetch(new Request(SITE + path),
+      { SITE: site, PAGE_CACHE: { get: async () => null } },
+      { waitUntil: (work: Promise<unknown>) => pending.push(work) });
+    while (pending.length) await pending.shift();
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.has(receipt), false);
+    assert.equal(await response.text(), html());
+    return response.headers.get(STATE_HEADER);
+  };
+  for (const mode of ['getter', 'match', 'put', 'delete']) {
+    cache.entries.clear();
+    if (mode === 'delete') {
+      const kept = new Response(html('old'), { headers: {
+        ...PAGE_HEADERS, 'cache-control': 'max-age=300', 'x-arkpedia-edge-build': 'old',
+      } });
+      await cache.put(new Request(SITE + '/schedule'), kept);
+    }
+    fault = mode;
+    await ask();
+    fault = '';
+    if (mode !== 'delete') assert.equal(await ask(), 'MISS', mode);
+    assert.equal(await ask(), 'HIT', mode);
+  }
+  assert.equal(await ask('/account'), null);
+});
+
+test('withdrawals require an authoritative 404 while the refresh lease still belongs to this copy', async () => {
+  const path = '/operators/Surtr';
+  const generation = (at: number) => `${at}.aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa`;
+  let status = 200;
+  const { ask, settle, record, clock, cache } = setUp({ [path]: () => new Response(released(OLD), {
+    status, headers: { ...HOUR, 'x-arkpedia-edge-generation': generation(10) },
+  }) });
+  await ask(path);
+  await settle();
+  record.release = { pages: { [BUILD]: { [path]: { absent: true, generation: generation(11) } } } };
+  status = 503;
+  assert.equal((await ask(path)).status, 200);
+  await settle();
+  assert.equal(cache.entries.size, 1);
+  clock.now += 21_000;
+  status = 404;
+  assert.equal((await ask(path)).status, 200);
+  clock.now += 11_000;
+  await settle();
+  assert.equal(cache.entries.size, 1, 'an expired refresh cannot evict');
+  clock.now += 61_000;
+  assert.equal((await ask(path)).status, 200);
+  await settle();
+  assert.equal(cache.entries.size, 0);
+  assert.equal((await ask(path)).status, 404);
 });
