@@ -14,7 +14,8 @@ import type { RunData, RunState } from '@/lib/is-planner/runTypes';
 import { preferredSeason, rememberSeason, restoreRun, rememberRun, lateFloor, initialOperation, stageDestination } from '@/lib/is-planner/session';
 import { stagesForFloor, hasOpeningBonus, minDifficulty } from '@/lib/is-planner/stages';
 import { defaultRunState, runBuffs, allowedSquads, selectedOptions } from '@/lib/is-planner/runs';
-import { TEXT, seasons, formatRunStat } from './strings';
+import { TEXT, formatRunStat } from './strings';
+import type { Theme } from '@/lib/is-planner/themes';
 import { Archive, Artifacts, Settings } from './RunControls';
 import { Stages } from './Stages';
 import styles from './Planner.module.css';
@@ -43,16 +44,16 @@ type Surface = 'planner' | 'archive' | 'guide';
 type Dialog = 'artifacts' | 'settings' | 'reset';
 type Roster = Record<string, string>;
 
-function Themes({ season, choose }: { season: number; choose: (id: number) => void }) {
+function Themes({ themes, season, choose }: { themes: Theme[]; season: number; choose: (id: number) => void }) {
   const [hover, setHover] = useState<number>();
   const active = hover ?? season;
-  return <div role="group" aria-label={TEXT.seasons} className={styles.themes}
+  return <div role="group" aria-label={TEXT.seasons} className={styles.themes} style={{ '--count': themes.length } as CSSProperties}
     onPointerLeave={() => setHover(undefined)} onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) setHover(undefined);
     }}>
-    {seasons.map(theme => <button type="button" data-is-theme="" key={theme.id} aria-pressed={season === theme.id}
+    {themes.map((theme, index) => <button type="button" data-is-theme="" key={theme.id} aria-pressed={season === theme.id}
       data-open={active === theme.id || undefined}
-      style={{ '--index': theme.id - 2, '--shift': theme.id > active ? 1 : 0 } as CSSProperties}
+      style={{ '--index': index, '--shift': theme.id > active ? 1 : 0 } as CSSProperties}
       className={`btn-bare ${styles.theme}`} aria-label={TEXT.themeName(theme.id, theme.name)}
       onPointerEnter={event => { if (event.pointerType === 'mouse') setHover(theme.id); }}
       onFocus={event => { if (event.currentTarget.matches(':focus-visible')) setHover(theme.id); }}
@@ -65,9 +66,9 @@ function Themes({ season, choose }: { season: number; choose: (id: number) => vo
   </div>;
 }
 
-export default function Planner({ icons, tileLegend }: { icons: Roster; tileLegend: unknown }) {
+export default function Planner({ icons, tileLegend, themes }: { icons: Roster; tileLegend: unknown; themes: Theme[] }) {
   const router = useRouter();
-  const [season, setSeason] = useState(() => preferredSeason(router.query.season));
+  const [season, setSeason] = useState(() => preferredSeason(router.query.season, themes));
   const [cache, setCache] = useState<Record<number, SeasonData>>({});
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -75,8 +76,8 @@ export default function Planner({ icons, tileLegend }: { icons: Roster; tileLege
 
   useEffect(() => {
     if (!router.isReady) return;
-    setSeason(preferredSeason(router.query.season));
-  }, [router.isReady, router.query.season]);
+    setSeason(preferredSeason(router.query.season, themes));
+  }, [router.isReady, router.query.season, themes]);
   useEffect(() => {
     rememberSeason(season);
     if (data) return;
@@ -90,7 +91,7 @@ export default function Planner({ icons, tileLegend }: { icons: Roster; tileLege
   }, [season, data, retry]);
 
   return <div className={styles.planner}>
-    <Themes season={season} choose={next => {
+    <Themes themes={themes} season={season} choose={next => {
       if (season === next) return;
       setFailed(false);
       setSeason(next);
@@ -101,14 +102,14 @@ export default function Planner({ icons, tileLegend }: { icons: Roster; tileLege
     </div>}
     {/* Keep a reader's squad and run choices while comparing other seasons. */}
     {Object.values(cache).map(records => <div hidden={records.book.season !== season} key={records.book.season}>
-      <Expedition {...records} tileLegend={tileLegend} active={records.book.season === season} icons={icons} />
+      <Expedition {...records} theme={themes.find(theme => theme.id === records.book.season)} tileLegend={tileLegend} active={records.book.season === season} icons={icons} />
     </div>)}
   </div>;
 }
 
 const floorLabel = (floor: string) => /^\d+$/.test(floor) ? `${TEXT.floor} ${floor}` : floor;
 
-function Expedition({ book, run, icons, active, tileLegend }: SeasonData & { icons: Roster; tileLegend: unknown; active: boolean }) {
+function Expedition({ book, run, icons, active, tileLegend, theme }: SeasonData & { icons: Roster; tileLegend: unknown; active: boolean; theme: Theme | undefined }) {
   const router = useRouter();
   const operators = useMemo(() => Object.keys(icons).sort((a, b) => a.localeCompare(b)), [icons]);
   const [initial] = useState(() => restoreRun(book, run, operators));
@@ -237,7 +238,7 @@ function Expedition({ book, run, icons, active, tileLegend }: SeasonData & { ico
           }}>{TEXT.squad}</button>
           <button className={`btn ghost ${styles.reset}`} aria-label={TEXT.resetRun} onClick={() => setDialog('reset')}>{TEXT.reset}</button>
         </> : <button className="btn primary" onClick={() => show('planner')}>← {TEXT.backToRun}</button>}
-        {surface !== 'guide' && <button className="btn ghost" onClick={() => show('guide')}>{TEXT.guide}</button>}
+        {surface !== 'guide' && run.endings.length > 0 && <button className="btn ghost" onClick={() => show('guide')}>{TEXT.guide}</button>}
         {surface !== 'archive' && <button className="btn ghost" onClick={() => show('archive')}>{TEXT.archive}</button>}
       </div>
       {mapView && <div role="group" aria-label={TEXT.floor} className={styles.floors}>
@@ -255,7 +256,7 @@ function Expedition({ book, run, icons, active, tileLegend }: SeasonData & { ico
       </div>}
     </div>
     <div ref={content} tabIndex={-1} className={styles.content}>
-      {surface === 'guide' && <Guide run={run} progress={progress} change={setProgress} />}
+      {surface === 'guide' && <Guide run={run} theme={theme} progress={progress} change={setProgress} />}
       {surface === 'archive' && <Archive book={book} run={run} difficulty={difficulty} open={value => {
         if (difficulty < (minDifficulty(value) ?? -1)) return;
         activateFloor(value.floors[0], value.id);

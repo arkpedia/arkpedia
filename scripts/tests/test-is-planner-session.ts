@@ -3,6 +3,7 @@ import test from 'node:test';
 import type { StageBook } from '../../lib/is-planner/stageTypes';
 import type { RunData } from '../../lib/is-planner/runTypes';
 import { rememberRun, restoreRun, preferredSeason, rememberSeason, stageDestination } from '../../lib/is-planner/session';
+import { FALLBACK_THEMES as themes, parseThemes, themeSeason } from '../../lib/is-planner/themes';
 
 const book: StageBook = {
   season: 4, floors: ['1', '5', 'Dust of Eternity'],
@@ -61,8 +62,8 @@ test('tab sessions isolate runs, recover by variant slug and drop stale choices 
   const key = [...data.keys()][0];
   const saved = JSON.parse(data.get(key)!);
   rememberSeason(4);
-  assert.equal(preferredSeason(undefined), 4);
-  assert.equal(preferredSeason('3'), 3);
+  assert.equal(preferredSeason(undefined, themes), 4);
+  assert.equal(preferredSeason('3', themes), 3);
   assert.deepEqual(restoreRun({ ...book, season: 5 }, run, []), cleared);
   const reordered = { ...book, stages: [{ ...book.stages[0], variants: [...book.stages[0].variants].reverse() }] };
   assert.deepEqual(restoreRun(reordered, run, []).operation, { index: 0, emergency: true, opening: false });
@@ -78,10 +79,25 @@ test('tab sessions isolate runs, recover by variant slug and drop stale choices 
   }
   rememberRun(book, cleared);
   assert.equal(data.has(key), false);
-  assert.equal(preferredSeason(undefined), 4);
+  assert.equal(preferredSeason(undefined, themes), 4);
   Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, get() { throw new Error('Blocked'); } });
   assert.deepEqual(load(), cleared);
   rememberRun(book, example);
   rememberSeason(4);
-  assert.equal(preferredSeason(undefined), 6);
+  assert.equal(preferredSeason(undefined, themes), 6);
+});
+
+test('a published theme list adds a season without an app release and rejects a malformed list whole', () => {
+  const seven = { id: 7, name: 'The Black Flow of the Drowning Seekers', short: 'Black Flow', art: '/content-art/integrated-strategies/cg/pic_rogue_6_1.webp', focus: '50%' };
+  const listed = parseThemes({ themes: [seven, ...themes] })!;
+  assert.deepEqual(listed.map(theme => theme.id), [2, 3, 4, 5, 6, 7], 'sorted by number');
+  assert.equal(themeSeason('7', listed), 7);
+  assert.equal(themeSeason('7', themes), undefined, 'the build list does not offer IS7');
+  assert.equal(preferredSeason(undefined, listed), 7, 'the newest theme opens first');
+  for (const bad of [null, {}, { themes: [] }, { themes: [{ ...seven, id: 1 }] }, { themes: [seven, seven] },
+    { themes: [{ ...seven, art: 'https://example.com/a.webp' }] }, { themes: [{ ...seven, art: '/content-art/../x.webp' }] },
+    { themes: [{ ...seven, focus: 'left' }] }, { themes: [{ ...seven, name: ' ' }] }, { themes: [...themes, { ...seven, short: undefined }] }]) {
+    assert.equal(parseThemes(bad), null, JSON.stringify(bad));
+  }
+  for (const value of ['1', '07x', '', 7, '100', '../6']) assert.equal(themeSeason(value, listed), undefined, String(value));
 });

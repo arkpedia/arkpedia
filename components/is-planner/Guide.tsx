@@ -6,7 +6,8 @@ import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import { endingGuides, type GuideStep } from '@/lib/is-planner/endingGuides';
 import type { RunData } from '@/lib/is-planner/runTypes';
 import type { GuideProgress } from '@/lib/is-planner/session';
-import { TEXT, seasons } from './strings';
+import { TEXT } from './strings';
+import type { Theme } from '@/lib/is-planner/themes';
 import planner from './Planner.module.css';
 import styles from './Guide.module.css';
 
@@ -41,9 +42,8 @@ function RouteItems({ step, artifacts }: { step: GuideStep; artifacts: RunData['
   </>;
 }
 
-function Illustration({ art, name, season }: { art?: string; name: string; season: number }) {
+function Illustration({ art, name, theme }: { art?: string; name: string; theme: Theme | undefined }) {
   const [enlarged, setEnlarged] = useState(false);
-  const theme = seasons.find(entry => entry.id === season);
   // An older content pin may not include this ending's CG yet.
   const [failed, setFailed] = useState<string>();
   const useTheme = !art || failed === art;
@@ -64,8 +64,8 @@ function Illustration({ art, name, season }: { art?: string; name: string; seaso
   </>;
 }
 
-export default function Guide({ run, progress, change }: {
-  run: RunData; progress: GuideProgress; change: (progress: GuideProgress) => void;
+export default function Guide({ run, theme, progress, change }: {
+  run: RunData; theme: Theme | undefined; progress: GuideProgress; change: (progress: GuideProgress) => void;
 }) {
   return <section className={planner.stack}>
     <h2 className="section-title">{TEXT.guide}</h2>
@@ -81,7 +81,7 @@ export default function Guide({ run, progress, change }: {
         </summary>
         {open && <div className={styles.route}>
           <div className={styles.aside}>
-            <Illustration art={guide?.art} season={run.season} name={name} />
+            <Illustration art={guide?.art} theme={theme} name={name} />
             {source.startsWith('https://') && <a href={source} target="_blank" rel="noopener noreferrer">
               {TEXT.endingSource} <ExternalLinkIcon />
             </a>}

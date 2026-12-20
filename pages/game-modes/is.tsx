@@ -7,24 +7,27 @@ import PageHeader from '@/components/ui/PageHeader';
 import { readShippedTable } from '@/lib/content/shippedTable';
 import stageTileLegend from '@/data/stage-tile-legend.json';
 import { TEXT } from '@/components/is-planner/strings';
+import { readThemes } from '@/lib/is-planner/readThemes';
+import type { Theme } from '@/lib/is-planner/themes';
 
 const Planner = dynamic(() => import('@/components/is-planner/Planner'), { ssr: false });
 
-export default function IntegratedStrategies({ icons, tileLegend, listed }: { listed: boolean; icons: Record<string, string>; tileLegend: unknown }) {
+export default function IntegratedStrategies({ icons, tileLegend, listed, themes }: { listed: boolean; icons: Record<string, string>; tileLegend: unknown; themes: Theme[] }) {
   return <>
     <PageMeta title={TEXT.title} description={TEXT.description} path="/game-modes/is" noindex={!listed} />
     <PageHeader slim inlineTrail back={{ href: '/game-modes', label: TEXT.back }}
       eyebrow={<><ModeMark name="integrated-strategies.svg" className="head-mark" />{TEXT.eyebrow}</>}
       title={TEXT.title} />
-    <main id="main"><Planner icons={icons} tileLegend={tileLegend} /></main>
+    <main id="main"><Planner icons={icons} tileLegend={tileLegend} themes={themes} /></main>
   </>;
 }
 
 export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   res.setHeader('Cache-Control', 'private, no-store');
-  const [listed, { operators }] = await Promise.all([
+  const [listed, { operators }, themes] = await Promise.all([
     readPageListing('is'),
     readShippedTable<{ operators: { name: string; icon: string }[] }>('account-catalogue.json'),
+    readThemes(),
   ]);
-  return { props: { listed, tileLegend: stageTileLegend, icons: Object.fromEntries(operators.map(row => [row.name, row.icon])) } };
+  return { props: { listed, themes, tileLegend: stageTileLegend, icons: Object.fromEntries(operators.map(row => [row.name, row.icon])) } };
 };

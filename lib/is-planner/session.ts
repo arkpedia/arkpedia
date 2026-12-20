@@ -4,6 +4,7 @@ import type { StageBook } from './stageTypes';
 import type { RunData, RunState } from './runTypes';
 import { allowedSquads, selectedOptions } from './runs';
 import { stagesForFloor, hasOpeningBonus, hasEmergency, minDifficulty } from './stages';
+import { themeSeason, type Theme } from './themes';
 
 // A tab remembers each expedition independently. No account snapshot or generated stats.
 const prefix = 'arkpedia:is-planner:v1:';
@@ -49,11 +50,9 @@ function read(name: string) {
   catch { return null; }
 }
 
-export function preferredSeason(query: unknown) {
-  const valid = (value: unknown): value is string => typeof value === 'string' && /^[2-6]$/.test(value);
-  if (valid(query)) return Number(query);
-  const saved = read(active);
-  return valid(saved) ? Number(saved) : 6;
+/** The linked theme, else the one this tab last showed, else the newest the list offers. */
+export function preferredSeason(query: unknown, themes: readonly Pick<Theme, 'id'>[]) {
+  return themeSeason(query, themes) ?? themeSeason(read(active), themes) ?? themes[themes.length - 1].id;
 }
 
 export function rememberSeason(season: number) {
