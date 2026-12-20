@@ -1,4 +1,5 @@
 import type { IncomingHttpHeaders } from 'node:http';
+import { refreshStorage, regeneratePages } from '../cloudflare/pageRefresh';
 import { publishedContentPointer } from '../content/release';
 import { RELEASE_REFRESH_ROUTES } from '../content/releaseRefresh';
 import { canonicalPublicHref } from '../nav/publicRoutes';
@@ -88,7 +89,9 @@ export interface EdgeCache {
 }
 
 export async function evictEdgePageCache(route: string, origin: string, cache?: EdgeCache) {
-  const target = cache ?? (globalThis as { caches?: { default?: EdgeCache } }).caches?.default;
+  let target = cache;
+  try { target ??= (globalThis as { caches?: { default?: EdgeCache } }).caches?.default; }
+  catch { return; } // Receipts still reach other locations.
   if (!target) return;
   const canonical = canonicalPublicHref(route);
   const href = new URL(canonical, origin).href;
@@ -115,7 +118,8 @@ export async function refreshPublicPage(
   revalidate: (path: string) => Promise<void>, bucket: Pick<RefreshHistory, 'put'>,
   edgeCache?: EdgeCache,
 ) {
-  await revalidatePublicPath(route, origin, req, revalidate);
+  const result = await regeneratePages([route], path => revalidatePublicPath(path, origin, req, revalidate), { store: refreshStorage(origin) });
+  if (result.failed.length) throw Error(result.failed[0].error);
   await evictEdgePageCache(route, origin, edgeCache);
   try {
     await bucket.put(historyKey(route), '');
@@ -134,20 +138,14 @@ export async function refreshRouteBatch(
   edgeCache?: EdgeCache,
   batchSize = 3,
 ): Promise<BatchRefreshSummary> {
-  const succeeded: string[] = [];
-  const failed: { route: string; error: string }[] = [];
-  for (let i = 0; i < routes.length; i += batchSize) {
-    const slice = routes.slice(i, i + batchSize);
-    // Run each route sequentially inside a small controlled batch because revalidatePublicPath
-    // temporarily swaps req.headers on the shared request object.
-    for (const route of slice) {
-      try {
-        await refreshPublicPage(route, origin, req, revalidate, bucket, edgeCache);
-        succeeded.push(route);
-      } catch (error) {
-        failed.push({ route, error: error instanceof Error ? error.message : 'Refresh failed' });
-      }
-    }
+  // Regeneration is sequential because the public-host call swaps the
+  // request's private headers. Publish all completions in one conditional write.
+  const result = await regeneratePages(routes, path => revalidatePublicPath(path, origin, req, revalidate), { store: refreshStorage(origin) });
+  for (let i = 0; i < result.succeeded.length; i += batchSize) {
+    await Promise.all(result.succeeded.slice(i, i + batchSize).map(async route => {
+      await evictEdgePageCache(route, origin, edgeCache);
+      await bucket.put(historyKey(route), '').catch(() => {});
+    }));
   }
-  return { succeeded, failed };
+  return result;
 }

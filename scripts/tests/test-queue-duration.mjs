@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { build } from 'esbuild';
 import queueCache from '@opennextjs/cloudflare/overrides/queue/queue-cache';
+import { recordPageRead } from '../../lib/cloudflare/pageRoutes.ts';
 import { pageRefreshQueue } from '../../lib/cloudflare/pageRefreshQueue.ts';
 import { patchQueueSource } from '../build/patch-opennext-queue.mjs';
 
@@ -131,6 +132,10 @@ const refreshed = () => new Response(null, { headers: { 'x-nextjs-cache': 'REVAL
 
 function region(t, send) {
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'caches');
+  const symbol = Symbol.for('__cloudflare-context__');
+  const prior = Object.getOwnPropertyDescriptor(globalThis, symbol);
+  const context = {};
+  Object.defineProperty(globalThis, symbol, { configurable: true, value: context });
   const build = process.env.OPEN_NEXT_BUILD_ID;
   process.env.OPEN_NEXT_BUILD_ID = 'current';
   Object.defineProperty(globalThis, 'caches', { configurable: true, value: { open: async () => ({
@@ -139,10 +144,21 @@ function region(t, send) {
   t.after(() => {
     if (previous) Object.defineProperty(globalThis, 'caches', previous);
     else delete globalThis.caches;
+    if (prior) Object.defineProperty(globalThis, symbol, prior);
+    else delete globalThis[symbol];
     if (build === undefined) delete process.env.OPEN_NEXT_BUILD_ID;
     else process.env.OPEN_NEXT_BUILD_ID = build;
   });
-  return () => pageRefreshQueue({ name: 'queue', send });
+  return () => {
+    const queue = pageRefreshQueue({ name: 'queue', send });
+    return {
+      send(msg, generation = msg.MessageBody.lastModified) {
+        const path = decodeURIComponent(msg.MessageBody.url);
+        recordPageRead(context, `/route-cache/PAGES/${'a'.repeat(64)}/$${path}`, true, generation);
+        return queue.send(msg);
+      },
+    };
+  };
 }
 
 const stale = (format, fields = {}) => ({
@@ -189,14 +205,33 @@ test('operator refreshes isolate versions, hosts, builds and paths even with ide
   await Promise.all(work);
 });
 
+test('guarded public HTML and data share exactly one refresh for the same stored generation', async t => {
+  const sent = [];
+  const local = region(t, async msg => { sent.push(msg); })();
+  const routes = ['/operators', '/events/Shatterpoint', '/stages/content/act10d5', '/schedule',
+    '/base', '/skin-planner', '/pull-planner', '/dps-calculator', '/operators/Mr.%20Nothing', '/events/%61', '/events/a'];
+  for (const url of routes) {
+    await local.send(stale('html', { url }));
+    await local.send(stale('json', { url }));
+  }
+  assert.deepEqual(sent.map(msg => msg.MessageBody.url), routes);
+  const other = { ...stale('json', { url: '/schedule' }), MessageGroupId: 'revalidate-1' };
+  await local.send(other);
+  assert.equal(new Set(sent.map(msg => msg.MessageDeduplicationId)).size, routes.length + 1);
+});
+
 test('preserves original IDs for other routes and missing or invalidated generations', async t => {
   const sent = [];
   const local = region(t, async msg => { sent.push(msg); })();
   const inputs = [
-    stale('index', { url: '/operators' }), stale('other', { url: '/events/Closure' }),
+    stale('account', { url: '/account' }), stale('other', { url: '/about' }),
     stale('unknown', { lastModified: 0 }), stale('invalidated', { lastModified: 1 }),
   ];
   for (const msg of inputs) await local.send(msg);
+  const redirect = stale('redirect', { url: '/events/Closure' }), missing = stale('missing', { url: '/schedule' });
+  await local.send(redirect, 0);
+  await local.send(missing, 123457);
+  inputs.push(redirect, missing);
   delete process.env.OPEN_NEXT_BUILD_ID;
   const noBuild = stale('no-build');
   await local.send(noBuild);

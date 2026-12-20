@@ -17,10 +17,13 @@ function createMemoryBucket() {
     async get(key) {
       if (!store.has(key)) return null;
       const value = store.get(key);
-      return { async text() { return value; } };
+      return { etag: value, async text() { return value; } };
     },
-    async put(key, value) {
+    async put(key, value, { onlyIf }) {
+      if (onlyIf.etagDoesNotMatch === '*' && store.has(key)) return null;
+      if (onlyIf.etagMatches && onlyIf.etagMatches !== store.get(key)) return null;
       store.set(key, String(value));
+      return { etag: value };
     },
   };
 }
@@ -63,11 +66,15 @@ test('content refresh cron queues on first sighting, waits for propagation, refr
       url: request.url,
       authorization: request.headers.get('authorization'),
     });
+    assert.equal(request.headers.get('x-arkpedia-release'), currentRelease);
+    const initial = JSON.parse(bucket.store.get(STATE_KEY));
+    assert.equal(request.headers.get('x-arkpedia-sweep'), String(initial.seenAt));
+    if (nextStatus === 200) bucket.store.set(STATE_KEY, JSON.stringify({ ...initial, refreshed: true }));
     return new Response('ok', { status: nextStatus });
   };
 
   const run = () => refreshChangedRelease(env, {
-    appFetch,
+    appFetch, build: 'current',
     fetchImpl: pointer.fetchImpl,
     now: () => currentTime,
   });
@@ -121,4 +128,19 @@ test('wrangler.jsonc schedules the 5-minute cron and production-worker wires it'
   const workerSrc = fs.readFileSync('scripts/deploy/production-worker.mjs', 'utf8');
   assert.match(workerSrc, /refreshChangedRelease/);
   assert.match(workerSrc, /event\.cron === '\*\/5 \* \* \* \*'/);
+});
+
+
+test('a successful HTTP status without a matching stored receipt does not acknowledge a release', async () => {
+  const bucket = createMemoryBucket();
+  const env = { NEXT_INC_CACHE_R2_BUCKET: bucket, ARKPEDIA_RELEASE_REFRESH_SECRET: 'fixture' };
+  const fetchImpl = pointerFetchFor(() => RELEASE_A).fetchImpl;
+  let now = 1_000_000;
+  const run = build => refreshChangedRelease(env, { build, fetchImpl, now: () => now, appFetch: async () => new Response(null) });
+  assert.equal((await run('new')).action, 'queued');
+  now += PROPAGATION_WAIT_MS;
+  await assert.rejects(run('new'), /Missing completed/);
+  assert.equal(JSON.parse(bucket.store.get(STATE_KEY)).refreshed, false);
+  assert.equal((await run('restored')).action, 'queued');
+  assert.equal(JSON.parse(bucket.store.get(STATE_KEY)).build, 'restored');
 });

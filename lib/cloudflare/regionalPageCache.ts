@@ -26,12 +26,19 @@ export const REGIONAL_COPY_SECONDS = 24 * 60 * 60;
 export function keepAtLeast(cache: Cache, seconds: number): Cache {
   return new Proxy(cache, {
     get(target, property) {
+      if (property === "match") {
+        return async (request: RequestInfo | URL) => {
+          try { return await target.match(request); }
+          catch { return undefined; } // Let OpenNext fall through to the shared store.
+        };
+      }
       if (property === "put") {
-        return (request: RequestInfo | URL, response: Response) => {
+        return async (request: RequestInfo | URL, response: Response) => {
           const headers = new Headers(response.headers);
           const age = Number(/max-age=(\d+)/.exec(headers.get("cache-control") ?? "")?.[1] ?? 0);
           headers.set("cache-control", `max-age=${Math.max(age, seconds)}`);
-          return target.put(request, new Response(response.body, { status: response.status, statusText: response.statusText, headers }));
+          try { await target.put(request, new Response(response.body, { status: response.status, statusText: response.statusText, headers })); }
+          catch { /* The shared store is still authoritative. */ }
         };
       }
       const value = Reflect.get(target, property, target);
@@ -54,8 +61,15 @@ export function regionalPageCache(store: IncrementalCache, seconds = REGIONAL_CO
   const owner = regional as unknown as CacheOwner;
   if (typeof owner.getCacheInstance === "function") {
     const open = owner.getCacheInstance.bind(regional);
-    let kept: Promise<Cache> | undefined;
-    owner.getCacheInstance = () => (kept ??= open().then((cache) => keepAtLeast(cache, seconds)));
+    // A rejected or abandoned open belongs to one invocation. A miss on the
+    // local layer must still try R2, including when opening the cache failed.
+    let kept: Cache | undefined;
+    const unavailable = { match: async () => undefined, put: async () => {}, delete: async () => false } as unknown as Cache;
+    owner.getCacheInstance = async () => {
+      if (kept) return kept;
+      try { return kept = keepAtLeast(await open(), seconds); }
+      catch { return unavailable; }
+    };
   }
   return regional;
 }

@@ -97,8 +97,8 @@ export const getStaticProps = withPageTransport(withContentPage<Props>('/skin-pl
   } };
 }, {
   bundledWhenUnpublished: true,
-  finalize: async ({ cnShopReview, ...props }) => {
-    const review = await liveShopReview(cnShopReview ?? null, props.catalogue);
+  finalize: async ({ cnShopReview, ...props }, context) => {
+    const review = await liveShopReview(cnShopReview ?? null, props.catalogue, context.revalidateReason);
     return plannerSkinPageData(await withPlannerDynamicArt({
       ...props, eventArt: props.eventArt ?? await releasedShopArt(props.collections),
       ...applyShopReview(props.catalogue, props.collections, review),

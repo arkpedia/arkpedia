@@ -40,7 +40,9 @@ The Worker caches Pages Router HTML and data together in R2
   `NEXT_INC_CACHE_R2_BUCKET`. OpenNext builds local prerendered entries. Staging uploads
   a Worker version, and publication activates it without running OpenNext's cache
   population command. Requests fill the new build's R2 entries on demand.
-  For operator details, `lib/cloudflare/operatorPageCache.ts` uses a conditional
+  On the guarded public paths in `lib/cloudflare/pageRoutes.ts`, including operators,
+  event and stage details, schedule, base, DPS and both planners,
+  `lib/cloudflare/operatorPageCache.ts` uses a conditional
   create only when both the interceptor and Next miss in the same request.
   A losing render reads the winner and its upload time. It can repair a broken
   entry only if the ETag still matches. No extra read is needed on a normal write.
@@ -54,12 +56,13 @@ The Worker caches Pages Router HTML and data together in R2
   (`lib/cloudflare/regionalPageCache.ts`, OpenNext's regional cache). Only the first reader there
   waits for R2, and every hit refreshes the copy from R2 in the background. Cloudflare's cache
   works only on a custom domain (`www.arkpedia.net`); on workers.dev every hit still
-  reads R2.
+  reads R2. A failed Cache API open or match falls through to R2. A failed
+  shared write cannot promote an uncommitted page into the regional cache.
 - **Revalidation queue:** the Durable Object `DOQueueHandler`, bound as `NEXT_CACHE_DO_QUEUE`. A
   page past its revalidate time is re-rendered once, in the background. `queueCache` suppresses
   repeat requests for the same page version for five seconds per data centre, after the
   queue acknowledges the first request. A failed acknowledgement remains retryable.
-  For operator details, `lib/cloudflare/pageRefreshQueue.ts` groups stale HTML and Next
+  On the same guarded paths, `lib/cloudflare/pageRefreshQueue.ts` groups stale HTML and Next
   data requests by build, host, queue shard, exact path and stored modification time.
   Their response ETags differ, but one HEAD renews both in the same R2 object.
   Forced revalidation bypasses this queue.
@@ -79,15 +82,29 @@ The Worker caches Pages Router HTML and data together in R2
 - **Cache interception:** a cached page is answered before the Next server loads.
 - **Release refresh:** `res.revalidate` (`pages/api/release-refresh.ts`) re-renders
   pages in the same function directly. The background queue uses `WORKER_SELF_REFERENCE`.
+  The five-minute cron queues each changed release or Next build, waits at least
+  290 seconds and retries failed pages on subsequent ticks. For each path,
+  `lib/cloudflare/pageRefresh.ts` compares the R2 version before and after rendering,
+  verifies the template, build and release, and checks decoded HTML and Next data props
+  agree. Verification uses one R2 head and up to four gets per path. The object key
+  uses the OpenNext build, while the receipt uses the Next build from the data URL.
+  The Zurich noon job and Admin approval reserve both planner paths before publication.
+  The next cron can recover an interrupted job after two minutes. A failed shop read
+  during revalidation preserves the prior page. Hold still controls the approved snapshot.
+  Manual Admin refreshes publish verified paths too. The version 2 record at
+  `release-refresh/state.json` keeps up to 128 paths per build for two builds.
+  [Conditional R2 writes](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/)
+  merge simultaneous completions and retry [same-key throttling](https://developers.cloudflare.com/r2/platform/limits/).
+  The global completion flag is set only after the full content sweep succeeds.
 - **Front cache:** a second Worker, `arkpedia-edge` (`workers/edge/README.md`), sits on a route in
   front of this one and answers pages from the data centre's cache. A cached page then costs no
   start-up of this Worker's script. This Worker runs only on the front cache's misses and, in the
   background, its refreshes; the `x-arkpedia-edge` response header says which. The regional
   copies stay, and so does their refresh from R2 on every hit: a refresh reads them, and that is
   what brings a re-render made in another data centre (by the queue or a release refresh) to this
-  one. Without it, a refresh could bring back a copy up to a day old. A front copy still within
-  its fresh time also gives way once this Worker's cron has regenerated the pages for a newer
-  content release (`release-refresh/state.json` in the cache bucket), in every data centre.
+  one. Without it, a refresh could bring back a copy up to a day old. The front Worker
+  checks completed paths for its own build. Follow the
+  [reader-first rollout and rollback](../../workers/edge/README.md#page-refresh-rollout-and-rollback).
 
 Workers Free allows 10 ms of CPU per request, and a page render takes far more (Error 1102,
 2026-10-22). The Worker needs Workers Paid, where the default is 30 s.

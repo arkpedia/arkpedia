@@ -29,6 +29,12 @@ export async function protectPreviewRequest(request, env, run) {
   }
   response ??= await run();
   const headers = new Headers(response.headers);
+  // Only a compatible front Worker consumes the internal ISR receipt.
+  // Keep direct Worker, shared Preview and legacy-reader responses clean.
+  if (headers.has('x-arkpedia-edge-generation') &&
+      (new URL(request.url).origin !== 'https://www.arkpedia.net' || request.headers.get('x-arkpedia-edge-receipts') !== '2')) {
+    headers.delete('x-arkpedia-edge-generation');
+  }
   if (accountRequest) {
     headers.set('cache-control', 'private, no-store');
     const vary = headers.get('vary');

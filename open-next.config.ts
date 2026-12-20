@@ -9,12 +9,12 @@ import { operatorPageCache } from "./lib/cloudflare/operatorPageCache";
 //   NEXT_INC_CACHE_R2_BUCKET (wrangler.jsonc), shared by every isolate. The staged release
 //   leaves each build's R2 entries to fill on demand. Each data centre keeps
 //   its own copy of a page for a day (lib/cloudflare/regionalPageCache.ts) and
-//   only its first reader waits for R2. Concurrent cold operator renders can
+//   only its first reader waits for R2. Concurrent cold renders of guarded public pages can
 //   create one shared object. Forced and timed refreshes can still replace it.
 // - queue: a page past its revalidate time is re-rendered once, in the background, by the
 //   Durable Object bound as NEXT_CACHE_DO_QUEUE; visitors get the cached copy meanwhile.
 //   Deduplicate the same stale page for five seconds in each data centre before calling
-//   the object. Operator HTML and Next data share one refresh per page version.
+//   the object. Their HTML and Next data share one refresh per stored page version.
 // - enableCacheInterception: a cached page is answered before the Next server loads, so a
 //   cache hit costs a few milliseconds of CPU, not a render.
 // The Pages Router's res.revalidate (pages/api/release-refresh.ts) re-renders

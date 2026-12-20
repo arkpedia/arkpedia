@@ -5,7 +5,8 @@ import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import type { D1Database } from '@cloudflare/workers-types';
 import { reviewStatus, applyShopReview, nextZurichNoon, type ShopReviewCandidate } from '@/lib/skin-shop-review/model';
-import { observeShopReview, updateShopReview } from '@/lib/skin-shop-review/server';
+import { pageReadContext, recordPageRead } from '@/lib/cloudflare/pageRoutes';
+import { liveShopReview, observeShopReview, updateShopReview } from '@/lib/skin-shop-review/server';
 
 const time = (value: string) => Date.parse(value);
 
@@ -94,4 +95,27 @@ test('the review is sent each priced outfit with its art, and none of the catalo
     prices: [{ ...price, image: '/six-star-skins/Tragodia%20-%20x.webp' }, { ...other, image: null }],
   });
   assert.equal(reviewStatus(null, 'live', null, true).candidate, null);
+});
+
+
+test('a planner storage failure keeps an existing approval and permits a first visit with the base catalogue', async t => {
+  const symbol = Symbol.for('__cloudflare-context__');
+  const previous = Object.getOwnPropertyDescriptor(globalThis, symbol);
+  const context = { env: { ARKPEDIA_DEPLOYMENT_ROLE: 'production', ARKPEDIA_ACCOUNTS_DB: {
+    prepare() { throw Error('Transient database failure'); },
+  } } };
+  const before = process.env.ARKPEDIA_CONTENT_DISABLED;
+  process.env.ARKPEDIA_CONTENT_DISABLED = '1';
+  Object.defineProperty(globalThis, symbol, { configurable: true, value: context });
+  t.after(() => {
+    if (before === undefined) delete process.env.ARKPEDIA_CONTENT_DISABLED;
+    else process.env.ARKPEDIA_CONTENT_DISABLED = before;
+    if (previous) Object.defineProperty(globalThis, symbol, previous);
+    else Reflect.deleteProperty(globalThis, symbol);
+  });
+  assert.equal(await liveShopReview(null, [], 'build'), null);
+  assert.equal(await liveShopReview(null, [], 'stale'), null);
+  await assert.rejects(liveShopReview(null, [], 'on-demand'), /snapshot unavailable/);
+  recordPageRead(pageReadContext(), '/skin-planner', false, 123456);
+  await assert.rejects(liveShopReview(null, [], 'stale'), /snapshot unavailable/);
 });
