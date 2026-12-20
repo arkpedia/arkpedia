@@ -111,6 +111,36 @@ test('missing receipts and poisoned indexes cannot use a cache hit, and next req
   }
 });
 
+test('invalid readiness is never served immutable or retained after a correction in the same isolate', async () => {
+  const readiness = `https://assets.arkpedia.net/__ready/${repository}/${revision}`;
+  const shard = await shardFor(file);
+  const image = { repository: 'arkpedia-image-assets', revision: 'b'.repeat(40) };
+  const f = await fixture(512), valid = f.objects.get(f.keys.ready), ready = JSON.parse(valid);
+  for (const invalid of [
+    { shards: { [shard]: 'bad' } }, { shards: {} }, { shards: { bad: ready.shards[shard] } },
+    { files: 2, shards: { ...ready.shards, ['1'.repeat(64)]: 'bad' } },
+    { files: 0 }, { bytes: undefined }, { bytes: 0 }, { references: [image, image] },
+    { references: [image], media: { [image.repository]: { [image.revision]: { version: 1, overrides: {} } } } },
+  ]) {
+    const serve = createDataDelivery();
+    f.reads.length = 0;
+    f.objects.set(f.keys.ready, Buffer.from(JSON.stringify({ ...ready, ...invalid })));
+    for (const input of [request(), new Request(readiness), new Request(readiness, { method: 'HEAD' })]) {
+      const response = await serve(input, f);
+      assert.equal(response.status, 502);
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+    }
+    assert.deepEqual(f.reads, [f.keys.ready, f.keys.ready, f.keys.ready]);
+    f.objects.set(f.keys.ready, valid);
+    assert.equal(await (await serve(request(), f)).text(), body.toString());
+    const recovered = await serve(new Request(readiness), f);
+    assert.equal(recovered.status, 200);
+    assert.match(recovered.headers.get('cache-control'), /immutable/);
+    assert.deepEqual(await recovered.json(), ready);
+    assert.deepEqual(f.reads.slice(3), [f.keys.ready, f.keys.index]);
+  }
+});
+
 test('an aborted or stalled metadata owner cannot hold later requests open', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   for (const stall of [false, true]) {

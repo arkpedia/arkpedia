@@ -1,4 +1,5 @@
 import { COMMIT, MAX_BYTES, REPOSITORIES, descriptor, indexKey, objectKey, publicFile, readyKey, sha256, shardFor } from './contract.mjs';
+import { MAX_READY_BYTES, validateReadiness } from '../../lib/assets/validateReadiness.mjs';
 
 const TYPES = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', avif: 'image/avif', svg: 'image/svg+xml', ico: 'image/x-icon', json: 'application/json; charset=utf-8', mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav', atlas: 'text/plain; charset=utf-8', skel: 'application/octet-stream' };
 const fail = (status, text) => new Response(text, { status, headers: { 'cache-control': 'no-store', 'access-control-allow-origin': '*' } });
@@ -85,16 +86,15 @@ export function createAssetDelivery() {
     const repository = (match || ready)?.[1], revision = (match || ready)?.[2];
     if (!REPOSITORIES.has(repository) || !COMMIT.test(revision || '') || match && !publicFile(repository, match[3])) return fail(404, 'Unknown asset');
     try {
-      const receipt = await json(bucket, readyKey(repository, revision), 1_000_000, waitUntil, undefined, value => {
-        if (value.version !== 1 || value.repository !== repository || value.revision !== revision
-          || !value.shards || typeof value.shards !== 'object' || Array.isArray(value.shards)) throw new Error('Invalid readiness receipt');
-      });
+      // Verify every shard and media reference before admitting a receipt to
+      // the shared metadata cache or returning it with an immutable lifetime.
+      const receipt = await json(bucket, readyKey(repository, revision), MAX_READY_BYTES, waitUntil, undefined,
+        value => validateReadiness(value, repository, revision));
       if (!receipt) return fail(503, 'This GitHub revision has not finished mirroring');
       if (ready) return new Response(request.method === 'HEAD' ? null : JSON.stringify(receipt), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=31536000, immutable', 'access-control-allow-origin': '*' } });
       const file = match[3];
       const shard = await shardFor(file);
       if (!Object.hasOwn(receipt.shards, shard)) return fail(404, 'Unknown asset');
-      if (!/^[a-f0-9]{64}$/.test(receipt.shards[shard])) throw new Error('Invalid asset index digest');
       const index = await json(bucket, indexKey(repository, revision, shard), 5_000_000, waitUntil, receipt.shards[shard]);
       if (!index) throw new Error('Missing advertised asset index');
       const item = index[file];
