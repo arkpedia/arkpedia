@@ -116,6 +116,6 @@ test('a planner storage failure keeps an existing approval and permits a first v
   assert.equal(await liveShopReview(null, [], 'build'), null);
   assert.equal(await liveShopReview(null, [], 'stale'), null);
   await assert.rejects(liveShopReview(null, [], 'on-demand'), /snapshot unavailable/);
-  recordPageRead(pageReadContext(), '/skin-planner', false, 123456);
+  recordPageRead(pageReadContext(), { key: '/skin-planner', lastModified: 123456 });
   await assert.rejects(liveShopReview(null, [], 'stale'), /snapshot unavailable/);
 });

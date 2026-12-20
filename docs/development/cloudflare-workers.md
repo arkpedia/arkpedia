@@ -40,12 +40,14 @@ The Worker caches Pages Router HTML and data together in R2
   `NEXT_INC_CACHE_R2_BUCKET`. OpenNext builds local prerendered entries. Staging uploads
   a Worker version, and publication activates it without running OpenNext's cache
   population command. Requests fill the new build's R2 entries on demand.
-  On the guarded public paths in `lib/cloudflare/pageRoutes.ts`, including operators,
-  event and stage details, schedule, base, DPS and both planners,
-  `lib/cloudflare/operatorPageCache.ts` uses a conditional
-  create only when both the interceptor and Next miss in the same request.
-  A losing render reads the winner and its upload time. It can repair a broken
-  entry only if the ETag still matches. No extra read is needed on a normal write.
+  `lib/cloudflare/operatorPageCache.ts` guards every public page write. Ordinary
+  renders without a confirmed prior object use conditional creation, including
+  HTML and data misses, queue HEAD requests that bypass interception, and temporary
+  read failures. The first fill needs no extra read. A losing render reads the
+  winner and its upload time. It can repair a broken entry only if the ETag still
+  matches. Before a timed replacement, one R2 read checks the observed upload
+  time and generation, including old entries that lack a UUID. The write requires
+  the same ETag. A slow render cannot overwrite a concurrent publication.
   Check the regional cache hook and both read signatures on OpenNext upgrades
   with `node --import tsx --test scripts/tests/test-regional-page-cache.ts`.
   Create the bucket once, before the first deploy:
@@ -62,7 +64,9 @@ The Worker caches Pages Router HTML and data together in R2
   page past its revalidate time is re-rendered once, in the background. `queueCache` suppresses
   repeat requests for the same page version for five seconds per data centre, after the
   queue acknowledges the first request. A failed acknowledgement remains retryable.
-  On the same guarded paths, `lib/cloudflare/pageRefreshQueue.ts` groups stale HTML and Next
+  Queue coalescing and sampled per-family logs remain limited to the paths in
+  `lib/cloudflare/pageRoutes.ts`. These include operators, event and stage details,
+  schedule, base, DPS and both planners. `lib/cloudflare/pageRefreshQueue.ts` groups stale HTML and Next
   data requests by build, host, queue shard, exact path and stored modification time.
   Their response ETags differ, but one HEAD renews both in the same R2 object.
   Forced revalidation bypasses this queue.

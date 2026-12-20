@@ -154,7 +154,7 @@ function region(t, send) {
     return {
       send(msg, generation = msg.MessageBody.lastModified) {
         const path = decodeURIComponent(msg.MessageBody.url);
-        recordPageRead(context, `/route-cache/PAGES/${'a'.repeat(64)}/$${path}`, true, generation);
+        recordPageRead(context, { key: `/route-cache/PAGES/${'a'.repeat(64)}/$${path}`, lastModified: generation });
         return queue.send(msg);
       },
     };

@@ -140,7 +140,7 @@ test('a second read finding a page or a forced refresh always renews the generat
   await forced.read();
   await flush();
   await forced.write('updated');
-  assert.deepEqual(attempts, ['refresh', 'refresh']);
+  assert.deepEqual(attempts, ['1', '2']);
   assert.deepEqual(forced.copy(), { value: page('updated'), lastModified: 3 });
 });
 
@@ -188,7 +188,7 @@ test('a forced update during a cold render takes precedence, including a redirec
   await second.write('obsolete');
   assert.deepEqual(second.copy().value, redirect);
   assert.deepEqual(JSON.parse(object.body), redirect);
-  assert.deepEqual(attempts, ['refresh', '*', '*']);
+  assert.deepEqual(attempts, ['*', '*', '*']);
 });
 
 
@@ -210,7 +210,7 @@ test('the guarded public routes protect a cold pair and renew equal bytes on a f
       await forced.read();
       await forced.write('newer');
       assert.equal(object.version, 2);
-      assert.deepEqual(attempts, ['*', '*', 'refresh']);
+      assert.deepEqual(attempts, ['*', '*', '1']);
     });
   }
 });

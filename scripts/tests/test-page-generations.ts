@@ -32,9 +32,11 @@ class Bucket {
   conflicts = 0;
   beforePut?: (key: string, value: string) => Promise<void>;
   blocked = false;
+  failPageReads = false;
   sequence = 0;
   async head(key: string) { return this.entries.get(key) ?? null; }
   async get(key: string) {
+    if (this.failPageReads && key.endsWith('.cache')) throw Error('R2 unavailable');
     const item = this.entries.get(key);
     if (!item) return null;
     return { ...item, json: async () => JSON.parse(item.value), text: async () => item.value, body: { cancel() {} } };
@@ -107,6 +109,12 @@ function fixture(t: TestContext) {
       await adapter.set(routeKey(path), { type: 'page', html, json, revalidate: 3600 }, 'cache');
     };
     const write = (...args: Parameters<typeof persist>) => request(() => persist(...args));
+    const cold = (path: string, intercepted: boolean, wait: () => Promise<void>) => request(async () => {
+      if (intercepted) assert.equal(await adapter.get(routeKey(path)), null);
+      assert.equal(await adapter.get(routeKey(path), 'cache'), null);
+      await wait();
+      await persist(path, releaseA, 1);
+    });
     const stale = (path: string, release: string, revision: number, wait: () => Promise<void>) => request(async () => {
       assert.ok(await adapter.get(routeKey(path), 'cache'));
       await wait();
@@ -140,7 +148,7 @@ function fixture(t: TestContext) {
       return { revision: data.pageProps.revision, release: data.pageProps.__contentRelease.release,
         state: response.headers.get(STATE_HEADER), age: response.headers.get('age') };
     };
-    return { calls, request, visit, write, stale, front };
+    return { calls, request, visit, write, stale, cold, front };
   };
   const first = region(), second = region();
   const rendered: string[] = [];
@@ -302,11 +310,11 @@ test('a failed R2 write or divergent HTML/data cannot refresh a page, its histor
   assert.equal(h.r2.entries.has('dashboard/page-refresh/schedule'), true);
 });
 
-function pauseRender() {
+function pauseRender(count = 1) {
   let start!: () => void, finish!: () => void;
   const started = new Promise<void>(resolve => { start = resolve; });
   const waiting = new Promise<void>(resolve => { finish = resolve; });
-  return { started, finish, wait: () => { start(); return waiting; } };
+  return { started, finish, wait: () => { if (--count === 0) start(); return waiting; } };
 }
 
 test('superseded planner renders cannot replace an approved same-release page in either location', async t => {
@@ -414,4 +422,59 @@ test('a late timed ISR write or a failed forced render cannot displace a complet
     const third = h.region();
     for (const key of [path, dataUrl(path)]) assert.equal((await third.visit(key)).revision, 4);
   }
+});
+
+test('cold page, data and queue HEAD renders cannot displace a completed publication on any refresh route', async t => {
+  const h = fixture(t);
+  const paths = [...routes, '/pull-planner', '/dps-calculator', '/base', ...detail.keys()];
+  const queue = h.region(), late = h.region();
+  const pause = pauseRender(2 * paths.length);
+  const readers = paths.flatMap(path => [h.first.cold(path, true, pause.wait), queue.cold(path, false, pause.wait)]);
+  await pause.started;
+  h.advance(2100);
+  const publication = await regeneratePages(paths, path => h.second.write(path, releaseB, 2),
+    { store: h.store, concurrency: 3 });
+  assert.deepEqual(publication.failed, []);
+  const approved = await h.state();
+  h.advance(2100);
+  pause.finish();
+  await Promise.all(readers);
+  assert.equal(h.r2.conflicts, paths.length * 2);
+  assert.deepEqual(await h.state(), approved);
+  for (const path of paths) for (const key of [path, dataUrl(path)]) {
+    for (const location of [h.first, queue, late]) assert.equal((await location.visit(key)).revision, 2, key);
+  }
+});
+
+test('a transient read failure and an unobserved first fill both adopt the shared winner', async t => {
+  const h = fixture(t);
+  const path = '/music';
+  await h.second.write(path, releaseB, 2);
+  h.r2.failPageReads = true;
+  await h.first.cold(path, false, async () => { h.r2.failPageReads = false; });
+  const blind = h.region();
+  await blind.write(path, releaseA, 1);
+  assert.equal(h.r2.conflicts, 2);
+  for (const location of [h.first, blind, h.region()]) for (const key of [path, dataUrl(path)]) {
+    assert.equal((await location.visit(key)).revision, 2);
+  }
+});
+
+test('a legacy page can seed a generation once and a delayed render of that seed cannot overwrite it', async t => {
+  const h = fixture(t);
+  const path = '/music';
+  await h.second.write(path, releaseA, 0);
+  const entry = [...h.r2.entries.values()][0];
+  const legacy = JSON.parse(entry.value);
+  delete legacy.pageGeneration;
+  entry.value = JSON.stringify(legacy);
+  const pause = pauseRender();
+  const delayed = h.first.stale(path, releaseA, 1, pause.wait);
+  await pause.started;
+  // Keep the clock fixed. Only the UUID distinguishes the new object.
+  await h.region().stale(path, releaseB, 2, async () => {});
+  pause.finish();
+  await delayed;
+  const fresh = h.region();
+  for (const key of [path, dataUrl(path)]) assert.equal((await fresh.visit(key)).revision, 2);
 });
