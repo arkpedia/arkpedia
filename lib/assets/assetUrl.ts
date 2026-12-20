@@ -1,9 +1,6 @@
 import { mediaRevision, type MediaDeliveryMaps } from './mediaDelivery.mjs';
 import cdn from '@/config/asset-delivery.json';
 
-/** Next inlines this build's map into both the server and browser. */
-export const bundledMedia: Readonly<MediaDeliveryMaps> = JSON.parse(process.env.ARKPEDIA_BUNDLED_MEDIA_DELIVERY || '{}');
-
 /**
  * The one place a published asset's address is built. `path` is the repository
  * path, already URL-encoded by the caller -- filenames here carry spaces,
@@ -12,6 +9,7 @@ export const bundledMedia: Readonly<MediaDeliveryMaps> = JSON.parse(process.env.
  * contentUrl() hands it encodeAssetPath()'s output; a voice template keeps its
  * `{voiceId}` placeholders because nothing encodes it here.
  */
+const bundledMedia: MediaDeliveryMaps = JSON.parse(process.env.ARKPEDIA_BUNDLED_MEDIA_DELIVERY || '{}');
 export function assetUrl(repository: string, revision: string, path: string, media?: MediaDeliveryMaps): string {
   revision = mediaRevision(media?.[repository]?.[revision] ? media : bundledMedia, repository, revision, path);
   return cdn.template.replace('{repository}', repository).replace('{revision}', revision).replace('{path}', path);

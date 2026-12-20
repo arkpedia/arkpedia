@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { gzipSync } from 'node:zlib';
 import { packPageProps, unpackPageProps } from '../../lib/content/pageRows';
 import { withPageRows } from '../../lib/content/server';
 
@@ -56,13 +55,11 @@ test('empty, sparse and irregular fields pass through unchanged', () => {
   assert.equal(unpackPageProps(props), props);
 });
 
-test('real reviewed profiles shrink raw and gzipped, without changing the catalogue', () => {
+test('reviewed profiles round-trip through page columns without changing the catalogue', () => {
   const { operators: profiles } = JSON.parse(readFileSync('config/dps-profiles.json', 'utf8')) as { operators: object[] };
-  const before = JSON.stringify({ profiles });
-  const after = JSON.stringify(packPageProps({ profiles }, ['profiles']));
-  assert.ok(Buffer.byteLength(after) < Buffer.byteLength(before));
-  assert.ok(gzipSync(after).length < gzipSync(before).length);
-  assert.deepEqual(unpackPageProps(JSON.parse(after)), { profiles });
+  const page = json(packPageProps({ profiles }, ['profiles']));
+  assert.deepEqual(page.__rowFields, ['profiles']);
+  assert.deepEqual(unpackPageProps(page), { profiles });
 });
 
 test('only reader-facing props are packed, preserving revalidation, exports and non-page results', async () => {

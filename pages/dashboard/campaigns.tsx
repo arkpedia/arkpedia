@@ -2,7 +2,6 @@ import type { GetServerSideProps } from 'next';
 import type { DashboardProps } from '@/components/dashboard/CampaignDashboard';
 import CampaignDashboard from '@/components/dashboard/CampaignDashboardClient';
 import PageMeta from '@/components/layout/PageMeta';
-import { bundledMedia } from '@/lib/assets/assetUrl';
 import { pageReleaseContext } from '@/lib/assets/pageReleaseContext';
 import { dashboardMember, dashboardEnv } from '@/lib/dashboard/access';
 import { editorCatalog } from '@/lib/dashboard/campaignCatalog';
@@ -19,7 +18,7 @@ export const getServerSideProps: GetServerSideProps<DashboardProps> = async ({ r
     const id = query.history;
     const found = typeof id === 'string' && catalog.edits.some(edit => edit.id === id);
     // The editor API can serve older tabs. Only this page shares its bundle's media maps.
-    const release = catalog.release && pageReleaseContext(catalog.release, bundledMedia);
+    const release = catalog.release && pageReleaseContext(catalog.release);
     return { props: { catalog: { ...catalog, release }, ...(found && { historyId: id }) } };
   } catch { res.statusCode = 503; return { props: { catalog: null } }; }
 };

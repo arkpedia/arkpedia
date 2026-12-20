@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { fetchAsset } from '../assets/githubRetry.mjs';
 import { CONTENT_SCHEMA, type ContentFile, type ContentManifest, type ContentPointer, type ContentRelease } from './types';
 import { deliveryBaseUrl, DELIVERY_PREFIX } from './r2Delivery.mjs';
-import { assetUrl, bundledMedia } from '../assets/assetUrl';
+import { assetUrl } from '../assets/assetUrl';
 import { pageReleaseContext } from '../assets/pageReleaseContext';
 
 /*
@@ -211,7 +211,7 @@ export async function loadRelease(): Promise<Loaded | undefined> {
         || !manifest.assets['arkpedia-image-assets'] || !manifest.assets['arkpedia-skin-assets']
         || !Object.entries(manifest.pages).every(([route, file]) => validFile(route, file))) throw new Error('Invalid content manifest');
       const context = { release: pointer.release, baseUrl, assets: manifest.assets, ...(media ? { media } : {}) };
-      cached = { revision: pointer.revision, manifest, context, pageContext: pageReleaseContext(context, bundledMedia) };
+      cached = { revision: pointer.revision, manifest, context, pageContext: pageReleaseContext(context) };
       pageCache.clear();
       return cached;
     } catch (error) {
