@@ -8,8 +8,9 @@ import { packUpgrades, restoreUpgrades } from './endfieldBuildUpgrades';
 
 type Page = Omit<OperatorBuildProps, 'data'> & { data: ReturnType<typeof packBuildData> };
 type Operator = OperatorBuildProps['operators'][number];
-const operatorImage = (name: string) => `/endfield/operators/${encodeURIComponent(name)}.webp`;
-const weaponImage = (id: string) => `/endfield/weapons/${id}.webp`;
+const buildImage = (folder: 'operators' | 'weapons', stem: string) => `/endfield/${folder}/${stem}.webp`;
+const operatorImage = (name: string) => buildImage('operators', encodeURIComponent(name));
+const weaponImage = (id: string) => buildImage('weapons', id);
 
 function labels(op: Operator | undefined, talents?: Record<string, { name: string }>) {
   return op ? [...op.skills.map(skill => skill.name), ...Object.values(talents ?? {}).map(track => track.name), op.name] : [];

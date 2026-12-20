@@ -1,4 +1,5 @@
 import { packPageProps, unpackPageProps, type PackedPage } from '@/lib/content/pageRows';
+import { operatorHref } from '@/lib/operators/operatorHref';
 import { packSkinArtwork, restoreSkinArtwork } from '@/lib/skins/skinArtworkRows';
 import type { Skin } from '@/lib/skins/skinTypes';
 import type { ChibiModel } from '@/lib/operators/chibi';
@@ -52,7 +53,7 @@ function dictionary<T>() {
 
 function ticketOperator(name: string) {
   const slug = encodeURIComponent(name);
-  return { name, iconPath: `/six-star-icons/${slug}%20-%20Base.webp`, href: `/operators/${slug}` };
+  return { name, iconPath: `/six-star-icons/${slug}%20-%20Base.webp`, href: operatorHref(name, null) };
 }
 
 function chibiModel(path: string): ChibiModel {
