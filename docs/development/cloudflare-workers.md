@@ -84,9 +84,14 @@ The Worker caches Pages Router HTML and data together in R2
   pages in the same function directly. The background queue uses `WORKER_SELF_REFERENCE`.
   The five-minute cron queues each changed release or Next build, waits at least
   290 seconds and retries failed pages on subsequent ticks. For each path,
-  `lib/cloudflare/pageRefresh.ts` compares the R2 version before and after rendering,
-  verifies the template, build and release, and checks decoded HTML and Next data props
-  agree. Verification uses one R2 head and up to four gets per path. The object key
+  `lib/cloudflare/pageRefresh.ts` saves the R2 ETag before rendering. The adapter
+  stages each candidate in an isolated async context until `res.revalidate` succeeds.
+  It verifies the template, build, release and matching HTML and data props, checks
+  the job still owns the path and commits only against the original ETag. An absent
+  object requires a conditional create. A delayed attempt cannot replace a completed
+  regeneration. The receipt must match the exact UUID read back from R2. This uses
+  one R2 head and two gets per path, including the state check. Timed ISR checks its
+  observed generation before replacing an existing page. The object key
   uses the OpenNext build, while the receipt uses the Next build from the data URL.
   The Zurich noon job and Admin approval reserve both planner paths before publication.
   The next cron can recover an interrupted job after two minutes. A failed shop read

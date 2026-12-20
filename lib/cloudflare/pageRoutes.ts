@@ -13,7 +13,7 @@ export function sharedPageFamily(route: string) {
 // Middleware and Next run in separate bundles in the same Cloudflare request.
 // Remember only a completed page read or an interceptor miss for this request.
 const observation = Symbol.for('arkpedia.page-cache-read');
-type Observation = { key: string; confirmed?: boolean; lastModified?: number };
+type Observation = { key: string; confirmed?: boolean; lastModified?: number; generation?: string };
 type Context = { [observation]?: Observation };
 
 export function pageReadContext() {
@@ -22,8 +22,8 @@ export function pageReadContext() {
 
 export function observedPage(context: Context) { return context[observation]; }
 
-export function recordPageRead(context: Context, key: string, interceptor: boolean, lastModified?: number) {
-  if (lastModified !== undefined) context[observation] = { key, lastModified };
+export function recordPageRead(context: Context, key: string, interceptor: boolean, lastModified?: number, generation?: string) {
+  if (lastModified !== undefined) context[observation] = { key, lastModified, generation };
   else if (interceptor) context[observation] = { key, confirmed: false };
   else if (context[observation]?.key === key && context[observation]?.confirmed === false) context[observation].confirmed = true;
 }

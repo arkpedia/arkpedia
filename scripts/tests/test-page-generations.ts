@@ -20,13 +20,17 @@ const origin = 'https://www.arkpedia.net';
 const releaseA = 'a'.repeat(64), releaseB = 'b'.repeat(64);
 const build = 'build-A';
 const routes = RELEASE_REFRESH_ROUTES.map(canonicalPublicHref);
-const detail = new Map([['/operators/Surtr', '/operators/[name]'], ['/events/Shatterpoint', '/events/[slug]']]);
+const detail = new Map([
+  ['/operators/Surtr', '/operators/[name]'], ['/events/Shatterpoint', '/events/[slug]'],
+  ['/stages/content/act10d5', '/stages/content/[id]'],
+]);
 const dataUrl = (path: string) => `/_next/data/${build}${path === '/' ? '/index' : path}.json`;
 const routeKey = (path: string) => getRouteCacheKey(path, { kind: 'PAGES' as RouteKind, sourceRoute: detail.get(path) ?? path });
 
 class Bucket {
   entries = new Map<string, { value: string; uploaded: Date; version: string; etag: string }>();
   conflicts = 0;
+  beforePut?: (key: string, value: string) => Promise<void>;
   blocked = false;
   sequence = 0;
   async head(key: string) { return this.entries.get(key) ?? null; }
@@ -37,6 +41,7 @@ class Bucket {
   }
   async put(key: string, value: string, options?: { onlyIf?: { etagMatches?: string; etagDoesNotMatch?: string } }) {
     if (this.blocked && key !== STATE_KEY) throw Error('Write rejected');
+    await this.beforePut?.(key, value);
     const before = this.entries.get(key);
     const condition = options?.onlyIf;
     if ((condition?.etagMatches && condition.etagMatches !== before?.etag) || (condition?.etagDoesNotMatch === '*' && before)) {
@@ -93,14 +98,20 @@ function fixture(t: TestContext) {
     const edge = createEdge();
     const request = <T>(read: () => Promise<T>) => contexts.run({ env, ctx, local }, read);
     const calls: string[] = [];
-    const write = async (path: string, release: string, revision: number, mismatch = false) => {
+    const persist = async (path: string, release: string, revision: number, mismatch = false) => {
       const json = { pageProps: { __contentRelease: { release }, revision } };
       const htmlData = { props: json, page: detail.get(path) ?? path, buildId: build };
       const html = `<script src="/_next/static/${build}/_buildManifest.js"></script>` +
         `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify(htmlData)}</script>`;
       if (mismatch) json.pageProps.revision++;
-      await request(() => adapter.set(routeKey(path), { type: 'page', html, json, revalidate: 3600 }, 'cache'));
+      await adapter.set(routeKey(path), { type: 'page', html, json, revalidate: 3600 }, 'cache');
     };
+    const write = (...args: Parameters<typeof persist>) => request(() => persist(...args));
+    const stale = (path: string, release: string, revision: number, wait: () => Promise<void>) => request(async () => {
+      assert.ok(await adapter.get(routeKey(path), 'cache'));
+      await wait();
+      await persist(path, release, revision);
+    });
     const site = { fetch: async (req: Request) => {
       const pathname = new URL(req.url).pathname;
       if (pathname.endsWith('/_buildManifest.js')) return new Response(null);
@@ -129,7 +140,7 @@ function fixture(t: TestContext) {
       return { revision: data.pageProps.revision, release: data.pageProps.__contentRelease.release,
         state: response.headers.get(STATE_HEADER), age: response.headers.get('age') };
     };
-    return { calls, request, visit, write, front };
+    return { calls, request, visit, write, stale, front };
   };
   const first = region(), second = region();
   const rendered: string[] = [];
@@ -148,7 +159,7 @@ function fixture(t: TestContext) {
     await second.request(() => handler(req as never, res as never));
     return new Response(null, { status });
   };
-  return { first, second, r2, store, rendered,
+  return { first, second, region, r2, store, rendered,
     advance: (ms: number) => { now += ms; },
     change: (release: string, next: number, fail = '') => { pointer = release; revision = next; failure = fail; rendered.length = 0; },
     state: async () => (await readRefreshState(bucket)).state,
@@ -289,4 +300,118 @@ test('a failed R2 write or divergent HTML/data cannot refresh a page, its histor
   await manual();
   assert.ok((await h.state()).pages?.[build]['/schedule']);
   assert.equal(h.r2.entries.has('dashboard/page-refresh/schedule'), true);
+});
+
+function pauseRender() {
+  let start!: () => void, finish!: () => void;
+  const started = new Promise<void>(resolve => { start = resolve; });
+  const waiting = new Promise<void>(resolve => { finish = resolve; });
+  return { started, finish, wait: () => { start(); return waiting; } };
+}
+
+test('superseded planner renders cannot replace an approved same-release page in either location', async t => {
+  const h = fixture(t);
+  const pause = pauseRender();
+  const old = regeneratePages(PLANNERS, async path => {
+    await pause.wait();
+    await h.second.write(path, releaseB, 1);
+  }, { store: h.store, planner: await queuePlannerRefresh(h.store), concurrency: 2 });
+  await pause.started;
+  h.advance(2100);
+  assert.equal((await h.noon()).status, 200);
+  const approved = await h.state();
+  assert.equal(approved.planner, undefined);
+  h.advance(2100);
+  pause.finish();
+  await assert.rejects(old, /superseded/);
+  assert.deepEqual(await h.state(), approved);
+  for (const path of PLANNERS) for (const key of [path, dataUrl(path)]) {
+    assert.equal((await h.first.visit(key)).revision, 2);
+    assert.equal((await h.second.visit(key)).revision, 2);
+  }
+});
+
+test('a delayed sweep cannot replace a newer publication or a rollback to its original release', async t => {
+  const h = fixture(t);
+  const paths = [...routes, '/pull-planner', '/dps-calculator', '/base', ...detail.keys()];
+  const begin = async (release: string) => {
+    h.advance(2100);
+    const sweep = { release, seenAt: Date.now() };
+    await updateRefreshState(h.store.bucket, state => ({ ...state, ...sweep, build, refreshed: false }));
+    return sweep;
+  };
+  const original = await begin(releaseA);
+  const pause = pauseRender();
+  const old = regeneratePages(paths, async path => {
+    await pause.wait();
+    await h.second.write(path, releaseA, 1);
+  }, { store: h.store, sweep: original, concurrency: 3 });
+  await pause.started;
+  for (const [release, revision] of [[releaseB, 2], [releaseA, 3]] as const) {
+    const sweep = await begin(release);
+    const result = await regeneratePages(paths, path => h.second.write(path, release, revision),
+      { store: h.store, sweep, concurrency: 3 });
+    assert.deepEqual(result.failed, []);
+    assert.equal((await h.state()).refreshed, true);
+  }
+  const rollback = await h.state();
+  h.advance(2100);
+  pause.finish();
+  await assert.rejects(old, /superseded/);
+  assert.deepEqual(await h.state(), rollback);
+  for (const path of paths) for (const key of [path, dataUrl(path)]) {
+    const page = await h.first.visit(key);
+    assert.deepEqual([page.release, page.revision], [releaseA, 3], key);
+  }
+});
+
+test('a delayed Admin put loses to a concurrent write even after it passed the state check', async t => {
+  const h = fixture(t);
+  const path = '/schedule';
+  await h.second.write(path, releaseA, 0);
+  const pause = pauseRender();
+  h.r2.beforePut = async (key, value) => {
+    if (key.endsWith('.cache') && JSON.parse(value).json.pageProps.revision === 1) await pause.wait();
+  };
+  const manual = (revision: number) => h.second.request(() => refreshPublicPage(path, origin, { headers: {} },
+    route => h.second.write(route, releaseA, revision), h.store.bucket));
+  const old = manual(1);
+  await pause.started;
+  await manual(2);
+  const receipt = await h.state();
+  const history = h.r2.entries.get('dashboard/page-refresh/schedule');
+  pause.finish();
+  await assert.rejects(old, /shared storage/);
+  assert.equal(h.r2.conflicts, 1);
+  assert.deepEqual(await h.state(), receipt);
+  assert.deepEqual(h.r2.entries.get('dashboard/page-refresh/schedule'), history);
+  for (const key of [path, dataUrl(path)]) assert.equal((await h.first.visit(key)).revision, 2);
+  // Equal content and equal clock time are still distinct, legitimate forced refreshes.
+  await manual(2);
+  assert.notEqual((await h.state()).pages![build][path].generation, receipt.pages![build][path].generation);
+});
+
+test('a late timed ISR write or a failed forced render cannot displace a completed publication', async t => {
+  const h = fixture(t);
+  for (const path of ['/skin-planner', '/music']) {
+    await h.second.write(path, releaseA, 0);
+    const pause = pauseRender();
+    const timed = h.second.stale(path, releaseA, 1, pause.wait);
+    await pause.started;
+    const publish = (fail: boolean) => regeneratePages([path], async route => {
+      await h.second.write(route, releaseB, fail ? 3 : 2);
+      if (fail) throw Error('Render aborted after cache callback');
+    }, { store: h.store });
+    assert.deepEqual((await publish(false)).failed, []);
+    const approved = await h.state();
+    h.advance(2100);
+    pause.finish();
+    await timed;
+    assert.equal((await publish(true)).failed.length, 1);
+    assert.deepEqual(await h.state(), approved);
+    for (const key of [path, dataUrl(path)]) assert.equal((await h.first.visit(key)).revision, 2);
+    await h.second.stale(path, releaseB, 4, async () => {});
+    const third = h.region();
+    for (const key of [path, dataUrl(path)]) assert.equal((await third.visit(key)).revision, 4);
+  }
 });

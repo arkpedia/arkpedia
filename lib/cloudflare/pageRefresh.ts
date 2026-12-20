@@ -6,6 +6,7 @@ import type { RouteKind } from 'next/dist/server/route-kind';
 import { canonicalPublicHref } from '../nav/publicRoutes';
 import { pageCatalogue } from '../routes/catalogue.cjs';
 import type { BatchRefreshSummary } from '../dashboard/refreshPages';
+import { renderPage } from './pageWrite';
 import { readRefreshState, updateRefreshState, type PageGeneration, type RefreshState } from './refreshState.mjs';
 
 export const PLANNERS = ['/skin-planner', '/pull-planner'];
@@ -59,31 +60,18 @@ type StoredPage = {
   meta?: { status?: number };
 };
 
-/** res.revalidate can return while OpenNext's pending R2 write is in flight.
- * Require a different stored version and matching, readable HTML and JSON. */
-async function verifiedPage(store: PageStore, page: { key: string; template: string }, previous?: string, expected?: string) {
-  for (const delay of [0, 100, 300, 900]) {
-    if (delay) await new Promise(resolve => setTimeout(resolve, delay));
-    const object = await store.bucket.get(page.key);
-    if (!object || !object.version || object.version === previous) {
-      await object?.body.cancel();
-      continue;
-    }
-    const value = await object.json<StoredPage>();
-    const { html, json, pageGeneration } = value;
-    const script = typeof html === 'string' && /<script\b[^>]*\bid="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.exec(html);
-    const data = script && JSON.parse(script[1]);
-    const release = json?.pageProps?.__contentRelease?.release;
-    const at = object.uploaded.getTime();
-    if (value.type !== 'page' || (value.meta?.status ?? 200) !== 200 || !pageGeneration || !GENERATION.test(pageGeneration)
-      || !Number.isSafeInteger(at) || at <= 1 || !release || !RELEASE.test(release) || (expected && release !== expected)
-      || !data || data.buildId !== store.build || data.page !== page.template
-      || JSON.stringify(data.props?.pageProps) !== JSON.stringify(json?.pageProps)) {
-      throw Error('Stored page does not match the requested refresh');
-    }
-    return { generation: `${at}.${pageGeneration}`, release };
+function checkPage(value: StoredPage, build: string, template: string, expected?: string) {
+  const { html, json, pageGeneration } = value;
+  const script = typeof html === 'string' && /<script\b[^>]*\bid="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.exec(html);
+  const data = script && JSON.parse(script[1]);
+  const release = json?.pageProps?.__contentRelease?.release;
+  if (value.type !== 'page' || (value.meta?.status ?? 200) !== 200 || !pageGeneration || !GENERATION.test(pageGeneration)
+    || !release || !RELEASE.test(release) || (expected && release !== expected)
+    || !data || data.buildId !== build || data.page !== template
+    || JSON.stringify(data.props?.pageProps) !== JSON.stringify(json?.pageProps)) {
+    throw Error('Stored page does not match the requested refresh');
   }
-  throw Error('Regenerated page is not yet in shared storage');
+  return { release, pageGeneration };
 }
 
 type Sweep = { release: string; seenAt: number };
@@ -120,11 +108,28 @@ export async function regeneratePages(
     try {
       const page = store && pageObject(store, path);
       if ((sweep || planner) && !page) throw Error('Missing public page owner');
-      const before = page && await store!.bucket.head(page.key);
-      await regenerate(path);
-      if (page) {
-        const receipt = await verifiedPage(store!, page, before?.version, sweep?.release);
+      if (store && page) {
+        const before = await store.bucket.head(page.key);
+        const candidate = await renderPage(page.key, () => regenerate(path));
+        const { release, pageGeneration } = checkPage(candidate.value as StoredPage, store.build, page.template, sweep?.release);
+        // The job can be superseded while rendering or before this route's
+        // turn in a batch. The conditional put closes the race after this read.
+        const { state } = await readRefreshState(store.bucket);
+        if (!matches(state, store.build, sweep, planner) ||
+            state.pages?.[store.build]?.[path]?.generation !== previous?.[path]?.generation) {
+          throw Error('Refresh superseded');
+        }
+        if (!await candidate.commit(before?.etag)) throw Error('Regenerated page is not yet in shared storage');
+        const object = await store.bucket.get(page.key);
+        if (!object) throw Error('Missing regenerated page');
+        const stored = checkPage(await object.json<StoredPage>(), store.build, page.template, release);
+        const at = object.uploaded.getTime();
+        if (!Number.isSafeInteger(at) || at <= 1 || !object.version || object.version === before?.version ||
+            stored.pageGeneration !== pageGeneration) throw Error('Refresh superseded');
+        const receipt = { generation: `${at}.${pageGeneration}`, release };
         completed[path] = sweep ? { ...receipt, sweep: sweep.seenAt } : receipt;
+      } else {
+        await regenerate(path);
       }
       succeeded.push(route);
     } catch (error) {
