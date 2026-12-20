@@ -12,6 +12,8 @@ Japanese sale paragraphs are parsed separately from login rewards and event-stag
 
 The content release carries route-specific projections through the shared `regional-schedules` table. No browser bundle imports the snapshot. Old releases receive the deployment's seed until the next content refresh publishes the table. Runtime consumers use the selected account and preserve canonical banner names and reward IDs, so changing server does not rename saved goals or erase manual claims.
 
+Reader pages that call `stripRegionalTimingSources` leave the importer's source index and per-window provenance URLs in the release. They keep each window's timing status, localized names and artwork. Home resolves the carousel's per-server unlocks before dropping the raw outfit history. Farming retains windows by the union of material, shop and stage event names. The gallery reconciles Global sales once, then applies the selected server's overrides. Both planners keep the complete shop inventories for matching. Reward Tracker reuses its forecast rows only when they exactly match the backlog, including past beginner programmes.
+
 Server rendering does not know the selected account. Timed rewards remain in page props until every evidenced regional close has passed; the browser then selects its native window. A Global close must not prune a reward still available in JP or KR.
 
 | Surface | Regional facts and behavior |
@@ -49,6 +51,16 @@ reader clock and account server continue to update LIVE badges, list membership
 and expiring planner links. A live banner may close before its event.
 `scripts/tests/test-schedule-view.ts` covers these boundaries, legacy rows,
 pagination and empty states.
+
+The content export keeps the complete Schedule catalogue. At request time,
+`scheduleBannerSelection` keeps banners named by calendar entries or planner
+links, explicitly linked banners, and every featured or limited candidate for
+`getBannerForEvent`. A pair on the same day can make a match ambiguous.
+Apply the same names to every server, including local-only windows. Never
+select by the current server or today's dates. The outfit dialog retains its
+release text, Fashion Review dates, translation IDs and artwork. Gallery
+search aliases, regional release timestamps and series logos stay out of the
+Schedule response. See `scripts/tests/test-schedule-page-data.ts`.
 
 ## Calendar subscriptions
 

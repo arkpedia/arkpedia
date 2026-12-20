@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import fixture from './fixtures/gacha-release.json';
+import { simulatorObtainFlags } from '../../lib/gacha/catalogueServer';
 import { doPulls, fiveStarWeightedPool, simulatorPullable, sixStarWeightedPool } from '../../lib/gacha/gachaEngine';
 import { buildRealBannerConfig, getMechanicType, simulatorBannerConfig, visibleOtherSixStars } from '../../lib/gacha/realGachaBanners';
 import { createInitialState, type BannerConfig, type GachaItem } from '../../lib/gacha/gachaTypes';
@@ -28,6 +29,20 @@ const props = fixture.props as unknown as {
   howToObtainLookup: HowToObtainLookup;
   operatorSeriesMap: Record<string, OperatorSeries>;
 };
+
+test('only positive headhunting flags are needed for eligibility, pickups and roster visibility', () => {
+  const flags = simulatorObtainFlags(props.howToObtainLookup);
+  assert.deepEqual(Object.keys(flags), Object.keys(props.howToObtainLookup));
+  assert.ok(JSON.stringify(flags).length < JSON.stringify(props.howToObtainLookup).length);
+  for (const source of props.banners) {
+    const build = (lookup: HowToObtainLookup) => simulatorBannerConfig(source, props.pools, [], props.kernelLookup,
+      props.releaseLookup, new Set(props.kernelExclusiveNames), lookup, props.operatorSeriesMap);
+    const expected = build(props.howToObtainLookup);
+    const actual = build(flags);
+    assert.deepEqual(actual, expected, source.name);
+    assert.deepEqual(visibleOtherSixStars(actual, flags, {}), visibleOtherSixStars(expected, props.howToObtainLookup, {}));
+  }
+});
 
 function config(banner: HeadhuntingBanner, excluded: string[] = []): BannerConfig {
   return buildRealBannerConfig(banner, props.pools, excluded, props.kernelLookup, props.releaseLookup,

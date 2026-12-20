@@ -7,15 +7,15 @@ import { compileShopReview } from '@/lib/skin-shop-review/compile';
 import { liveShopReview } from '@/lib/skin-shop-review/server';
 import { withPlannerDynamicArt, loadDynamicArtIndex } from '@/lib/skins/dynamicArtFallback';
 import { skinDynamicArt } from '@/lib/skins/dynamicArt';
+import { plannerSkinPageData } from '@/lib/skins/skinPageData';
 import { useMemo } from 'react';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { PLANNER_TEXT } from '@/components/planner/strings';
 import { slot, withSlots } from '@/components/pulls/withSlots';
-import type { GetStaticProps } from 'next';
 import Link from 'next/link';
 import PageHeader from '@/components/ui/PageHeader';
 import SkinPlanner from '@/components/skins/SkinPlanner';
-import { withContentPage } from '@/lib/content/server';
+import { withContentPage, withPageRows } from '@/lib/content/server';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { useAccount } from '@/lib/account/accountStore';
 import { skinPlanKeys, useSkinPlan } from '@/lib/skins/skinPlan';
@@ -77,7 +77,7 @@ async function releasedShopArt(collections: SkinCollection[]) {
 /* bundledWhenUnpublished: no release before this has /skin-planner, and on Vercel there is no
    data/ to build it from. The builder reads the skins and events compiled into the bundle and
    the shop rotations' module imports. */
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/skin-planner', async () => {
+export const getStaticProps = withPageRows(withContentPage<Props>('/skin-planner', async () => {
   const [{ getAllSkins }, { getAllEvents }, { getEventCalendar }, { pullSkinCatalogue }, { pullSkinCollections, skinReleaseDates }, { skinShopEventArt }] = await Promise.all([
     import('@/lib/skins/skins'), import('@/lib/schedule/schedule'), import('@/lib/home/frontPageContent'), import('@/lib/pulls/skins'), import('@/lib/pulls/skinCollections'), import('@/lib/pulls/skinEventArt'),
   ]);
@@ -92,6 +92,13 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/sk
     catalogue, collections, eventArt: skinShopEventArt(collections, events),
     cnShopReview: compileShopReview(events, skins, catalogue, predicted, pointers),
   } };
-}, { bundledWhenUnpublished: true, finalize: async ({ cnShopReview, ...props }) =>
-  withPlannerDynamicArt({ ...props, eventArt: props.eventArt ?? await releasedShopArt(props.collections), ...applyShopReview(props.catalogue, props.collections, await liveShopReview(cnShopReview ?? null, props.catalogue)) }),
-});
+}, {
+  bundledWhenUnpublished: true,
+  finalize: async ({ cnShopReview, ...props }) => {
+    const review = await liveShopReview(cnShopReview ?? null, props.catalogue);
+    return plannerSkinPageData(await withPlannerDynamicArt({
+      ...props, eventArt: props.eventArt ?? await releasedShopArt(props.collections),
+      ...applyShopReview(props.catalogue, props.collections, review),
+    }));
+  },
+}), ['catalogue']);

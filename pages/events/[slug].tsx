@@ -1,3 +1,4 @@
+import { withRegionalSlice } from '@/lib/events/eventPageTables';
 import { publishedEventShopInventory } from '@/lib/events/eventShopInventory';
 import type { SkinCollection } from '@/lib/pulls/skinCollections';
 import { skinKey } from '@/lib/skins/skinAvailability';
@@ -21,14 +22,14 @@ import { useTimingQualifier } from '@/components/ui/useTimingQualifier';
 import { archiveEventStartCard, type EventStartCard } from '@/lib/home/eventStartTimes';
 import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
 import { serverBannerPresentation, serverEventArticle, serverEventPresentation } from '@/lib/events/serverPresentation';
-import { regionalSkinCollections, regionalRange, regionalScheduleSlice, type RegionalSchedules } from '@/lib/time/regional';
+import { regionalSkinCollections, regionalRange, type RegionalSchedules } from '@/lib/time/regional';
 import { readShippedTable } from '@/lib/content/shippedTable';
-import { withContentPage } from '@/lib/content/server';
+import { withContentPage, withPageRows } from '@/lib/content/server';
 import { readPublishedContentPageProps } from '@/lib/content/release';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { carouselKeys } from '@/lib/ui/carouselKeys';
-import { GetStaticPaths, GetStaticProps } from 'next';
+import type { GetStaticPaths } from 'next';
 import Image from '@/components/content/ContentImage';
 import ResponsiveSkinArtwork from '@/components/skins/ResponsiveSkinArtwork';
 import Link from 'next/link';
@@ -1334,18 +1335,6 @@ function withNewsArt(props: Props): Props {
     news: (props.extras.news ?? []).map((section) => ({ ...section, art: section.art ?? [], postArt: section.postArt ?? null })) } };
 }
 
-/** The page's regional table cut to its own event and banner (lib/time/regional.ts). */
-function withRegionalSlice<T extends Props>(props: T, sales: RegionalSchedules | undefined): T {
-  const tables = (props as T & { __contentTables?: Record<string, unknown> }).__contentTables;
-  const table = tables?.['regional-schedules'] as RegionalSchedules | undefined;
-  if (!tables || !table?.servers) return props;
-  const regional = regionalScheduleSlice(table, {
-    events: [props.name], banners: props.bannerName ? [props.bannerName] : [],
-    shops: props.outfitShops ?? [], sales,
-  });
-  return { ...props, __contentTables: { ...tables, 'regional-schedules': regional } };
-}
-
 /** A published page can predate the provenance fields. Borrow exact Global
  *  timing only when the shipped record describes the same displayed dates. */
 function withLegacyLaunchTiming(props: Props): Props {
@@ -1362,7 +1351,7 @@ function withLegacyLaunchTiming(props: Props): Props {
   return { ...props, ...(timing ? { releaseTiming: timing } : {}), ...(sourcedStartAt ? { sourcedStartAt } : {}) };
 }
 
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/events/[slug]", async ({ params }) => {
+export const getStaticProps = withPageRows(withContentPage<Props>("/events/[slug]", async ({ params }) => {
   const name = params?.slug as string;
   const records = loadAllEventYears() as (ScheduleEvent & { activityId?: string })[];
   const listings = [...getEventCalendar(), ...records.flatMap(event => { const listing = permanentEventListing(scheduleModeRelease(event, PREDICTED_GAP_DAYS)); return listing ? [listing] : []; })];
@@ -1585,7 +1574,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
   tables: { 'page-music': async () => (await import('@/lib/music/pageMusicServer')).pageMusicTable() },
   // A release exported before reward totals carried their order: this deployment's catalogue fills it in.
   // One exported before the News tab's official art has none: no board items, no pictures.
-  // Each page keeps only its own event's and banner's regional windows (regionalScheduleSlice).
+  // Each page keeps only its own lobby recordings, shops and regional windows.
   finalize: async (props) => {
     // A previously compiled release may include the Joint Operation lineup.
     // Keep its shared news. Rebuild any lounge from the actual event rewards.
@@ -1700,4 +1689,4 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
       ...(returningChibis ? { returningChibis } : {}),
     })), sales);
   },
-});
+}), ['skins']);

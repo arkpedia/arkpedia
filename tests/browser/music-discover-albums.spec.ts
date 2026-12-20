@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { unpackPageProps } from '../../lib/content/pageRows';
 import { stubYouTube, youtube } from './youtube-stub';
 import { stubMonsterSiren } from './monster-siren-stub';
 
@@ -17,11 +18,13 @@ interface RecentAlbum { albumId: string; game?: string }
 
 /** The page's props as the page draws them under the game choice's default, All: both games'
  *  albums and songs (lib/music/discoverFilter.ts, music-endfield.spec). */
-const pageProps = (page: Page) => page.evaluate(() => {
-  const props = (window as unknown as { __NEXT_DATA__: { props: { pageProps: { albums: BrowseAlbum[]; recentAlbums: RecentAlbum[]; songs: { albumId: string; game?: string }[] } } } })
-    .__NEXT_DATA__.props.pageProps;
+async function pageProps(page: Page) {
+  const data = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!);
+  const props = unpackPageProps<{
+    albums: BrowseAlbum[]; recentAlbums: RecentAlbum[]; songs: { albumId: string; game?: string }[];
+  }>(data.props.pageProps);
   return { albums: props.albums, recentAlbums: props.recentAlbums.slice(0, 12), songs: props.songs };
-});
+}
 
 const tileNames = (page: Page, scope: string) => page.locator(`${scope} .music-discover-album-tile-name`).allTextContents();
 

@@ -1,6 +1,5 @@
-import { withContentPage } from '@/lib/content/server';
+import { withContentPage, withPageRows } from '@/lib/content/server';
 import PageMeta from '@/components/layout/PageMeta';
-import { GetStaticProps } from 'next';
 import Link from 'next/link';
 import type { KeyboardEvent } from 'react';
 import Image from '@/components/content/ContentImage';
@@ -229,7 +228,7 @@ export default function ObtainMethodPage({ operators, limitedBannerInfo, celebra
   );
 }
 
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/obtain-method", async () => {
+export const getStaticProps = withPageRows(withContentPage<Props>("/obtain-method", async () => {
   const operators: RosterOperator[] = getAllOperators().map((op) => ({
     name: op.name,
     rarity: op.rarity,
@@ -249,4 +248,4 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ob
   const limitedBannerInfo = getLimitedBannerInfoLookup(banners);
   const celebrationBannerDates = getCelebrationBannerDates(banners);
   return { props: { operators, limitedBannerInfo, celebrationBannerDates } };
-});
+}), ['operators']);

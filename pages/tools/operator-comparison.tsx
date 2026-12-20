@@ -56,5 +56,5 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
   if (!operators.length) throw new Error('Operator roster unavailable');
   const visibility = await readPublicPageVisibility();
   const props = await withSiteTables({ operators, listed: visibility.listed.includes('operator-comparison') });
-  return { props: { ...props, ...(published?.operators?.length && loaded && { __contentRelease: loaded.context }) }, revalidate: 60 };
+  return { props: { ...props, ...(published?.operators?.length && loaded && { __contentRelease: loaded.pageContext }) }, revalidate: 60 };
 };

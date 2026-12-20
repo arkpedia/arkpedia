@@ -1,6 +1,5 @@
-import { withContentPage } from '@/lib/content/server';
+import { withContentPage, withPageRows } from '@/lib/content/server';
 import PageMeta from '@/components/layout/PageMeta';
-import { GetStaticProps } from 'next';
 import { useMemo, useState } from 'react';
 import PageHeader from '@/components/ui/PageHeader';
 import SearchInput from '@/components/ui/SearchInput';
@@ -176,10 +175,10 @@ async function readEmblems(groups: SynergyGroup[]): Promise<Record<string, strin
   }));
 }
 
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/synergies', async () => {
+export const getStaticProps = withPageRows(withContentPage<Props>('/synergies', async () => {
   const groups = buildSynergyGroups();
   return { props: { groups, emblems: await readEmblems(groups) } };
 }, {
   // The asset index is compiled into the page, so a release of any age gets its emblems.
   finalize: async (props) => (props.emblems ? props : { ...props, emblems: await readEmblems(props.groups) }),
-});
+}), ['groups']);

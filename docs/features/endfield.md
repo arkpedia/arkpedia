@@ -50,6 +50,11 @@ archive, operators, weapons and a weapon's operators.
 - **Live records.** The main app makes these pages from the release's own records, 15 minutes apart at most,
   not from pages compiled into the release. So a new operator's page, portrait and search row come with the
   data release that has them, without an app deploy. A build without a release reads `data/`.
+- **Equipment pages.** Gear and Weapons send repeated catalogue fields as columns. The main app's
+  `/endfield/operator-build` reads its listing on each request and stays private and uncached.
+  Its page data shares identical stat curves and weapon skills within that response. The simulator
+  gets every original level, printed rank and calculation value back before rendering. See
+  `lib/edition/endfieldBuildPage.ts` and `scripts/tests/test-endfield-build.ts`.
 - **Addresses.** Components and records write the edition's own address (`/operators/ardelia`) and every link
   passes through `siteHref()`, which puts it under `/endfield` in the main app. A bare one would open the
   Arknights page of that name; `scripts/tests/test-edition-routes.ts` fails on it.

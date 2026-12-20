@@ -54,6 +54,7 @@ import { applyGoal, goalBlocker, goalReady, plannerModules, priceGoal, type Buil
 import { BUYING_EVENT, readBuying, writeBuying } from '@/lib/planner/buying';
 import { FARMING_METHOD_EVENT, NO_FARMING_METHOD, incomingFor, readFarmingMethod, writeFarmingMethod, type FarmingMethod } from '@/lib/planner/farmingMethod';
 import { CRAFTING_EVENT, readCrafting, writeCrafting } from '@/lib/planner/crafting';
+import { plannerPageData } from '@/lib/planner/plannerPageData';
 import PageHeader from '@/components/ui/PageHeader';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import {
@@ -1873,6 +1874,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/pl
 
   return { props: { operators: operators.filter((op) => !unplannable.has(op.name) && !unfaced.has(op.name)) } };
 }, {
+  finalize: async props => plannerPageData(props),
   tables: {
     'base-formulas': async () => (await import('@/data/base-formulas.json')).default,
     'battle-records': async () => (await import('@/data/battle-records.json')).default,

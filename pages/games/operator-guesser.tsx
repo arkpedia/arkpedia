@@ -1,13 +1,12 @@
 import NumberInput from '@/components/ui/NumberInput';
 import PageMeta from '@/components/layout/PageMeta';
-import { withContentPage } from '@/lib/content/server';
+import { withContentPage, withPageRows } from '@/lib/content/server';
 import GameLinks, { GamesEyebrow } from '@/components/minigames/GameLinks';
 import PageHeader from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import SearchInput from '@/components/ui/SearchInput';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
 import { useHeightFloor } from '@/components/ui/useHeightFloor';
-import { GetStaticProps } from 'next';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
@@ -484,7 +483,7 @@ function HintCard({ hint, order, onZoom, text }: { hint: Hint; order: number; on
   </article>;
 }
 
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/games/operator-guesser", async () => {
+export const getStaticProps = withPageRows(withContentPage<Props>("/games/operator-guesser", async () => {
   const operators = getAllOperators().map(toGuesserOperator);
   const skins: GuesserSkin[] = getAllSkins().map((s) => ({
     name: s.name,
@@ -494,4 +493,4 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ga
   return {
     props: { operators, skins },
   };
-});
+}), ['operators']);

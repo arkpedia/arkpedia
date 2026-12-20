@@ -1,10 +1,10 @@
 import { useRegionalTime } from '@/lib/time/useRegionalTime';
 import PageMeta from '@/components/layout/PageMeta';
-import { regionalSkinWindows, withLightRegionalTable, type RegionalSchedules } from '@/lib/time/regional';
+import { regionalSkinWindows, type RegionalSchedules } from '@/lib/time/regional';
+import { galleryPageData } from '@/lib/skins/skinPageData';
 import { SERVER_TIME } from '@/lib/time/servers.mjs';
-import { withContentPage } from '@/lib/content/server';
+import { withContentPage, withPageRows } from '@/lib/content/server';
 import { readShippedTable } from '@/lib/content/shippedTable';
-import { GetStaticProps } from 'next';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useReaderClock } from '@/lib/time/readerClock';
@@ -59,7 +59,7 @@ interface Props {
 const AVAILABILITY_VALUES = ['', 'now', 'shop', 'reward', 'upcoming', 'fashion'] as const;
 
 export default function SkinsGallery({ skins, now, availabilityWindows, dynamicArt = {} }: Props) {
-  const { server, schedule, globalSchedule } = useRegionalTime();
+  const { server, schedule } = useRegionalTime();
   // The game's own names in the reader's language, on the cards only: search, links and the
   // address keep the English name.
   const official = useOfficialRecordNames();
@@ -91,11 +91,9 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
   const clock = useReaderClock(now, { tickMs: 30_000, onFocus: true });
   // Recompute from acquisition windows even when runtime content contains old
   // build-time availability flags. Initial server/client clocks still agree.
-  // Global's windows first; JP and KR move each onto their own sale of the same outfits (lib/time/regional.ts).
-  const windows = useMemo(() => {
-    const global = regionalSkinWindows(availabilityWindows, globalSchedule, 'en');
-    return server === 'en' ? global : regionalSkinWindows(global, schedule, server);
-  }, [availabilityWindows, globalSchedule, schedule, server]);
+  // Global corrections are already applied in galleryPageData.
+  const windows = useMemo(() => server === 'en' ? availabilityWindows : regionalSkinWindows(availabilityWindows, schedule, server),
+    [availabilityWindows, schedule, server]);
   const availability = useMemo(() => computeSkinCountdowns(new Date(clock), windows), [clock, windows]);
   const sourceFilter = sourceOptions.find(option => option.value && option.value === query.source);
   const sourceValue = sourceFilter?.value ?? '';
@@ -376,7 +374,7 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
   );
 }
 
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/skins", async () => {
+export const getStaticProps = withPageRows(withContentPage<Props>("/skins", async () => {
   const rawSkins = getAllSkins();
   const events = getAllEvents();
 
@@ -410,14 +408,5 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/sk
   return { props: { skins, availabilityWindows, dynamicArt } };
 }, {
   // A release exported before animated art: this deployment's data/dynamic-art.json fills the pointers in.
-  finalize: async (props) => {
-    // Only reward windows consult event dates and mid-event outfit releases.
-    // Global can add official rewards to the catalogue before JP and KR use it.
-    const official = props.__contentTables?.['regional-schedules']?.servers.en?.skinWindows ?? [];
-    const rewards = [...props.availabilityWindows, ...official].filter(window => window.kind === 'reward');
-    return withLightRegionalTable(await withSkinDynamicArt(props), {
-      events: rewards.map(window => window.event),
-      skinReleases: rewards.flatMap(window => window.skinIds),
-    });
-  },
-});
+  finalize: async (props) => galleryPageData(await withSkinDynamicArt(props)),
+}), ['skins', 'availabilityWindows']);

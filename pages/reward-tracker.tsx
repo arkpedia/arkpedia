@@ -16,7 +16,8 @@ import InfoPopover from '@/components/ui/InfoPopover';
 import { PastRewards } from '@/components/pulls/PastRewards';
 import { withContentPage } from '@/lib/content/server';
 import { formatNumber, formatOneDecimal } from '@/lib/pulls/format';
-import { fillFromDeployment, ORUNDUM_PER_ORIGINITE, ORUNDUM_PER_PULL, type BacklogSources } from '@/lib/pulls/pulls';
+import { fillFromDeployment, ORUNDUM_PER_ORIGINITE, ORUNDUM_PER_PULL } from '@/lib/pulls/pulls';
+import { restoreTrackerBacklog, trackerBacklogData, type TrackerBacklog } from '@/lib/pulls/backlogPageData';
 import { usePastRewards } from '@/lib/pulls/usePastRewards';
 import { PAST_PROGRESS_UNREAD } from '@/lib/pulls/pastProgress';
 import FreeRewards from '@/components/pulls/FreeRewards';
@@ -61,7 +62,7 @@ const NO_ROWS: ReadonlyMap<string, LockedReason> = new Map();
 
 interface Props {
   /** The release's back catalogue (lib/pulls/sources.ts), as /pulls carries it. */
-  backlogSources: BacklogSources;
+  backlogSources: TrackerBacklog;
   freeRewards?: FreeReward[];
   rewardIcons?: Record<string, string>;
   /** Each Paradox Simulation's operator portrait by operator id (lib/pulls/rewardIcons.ts). */
@@ -80,7 +81,8 @@ export default function FreeOpPage({ backlogSources, freeRewards: globalFreeRewa
   const view = viewQuery === 'free' ? 'free' : 'stages';
   const viewHold = useSwitchHold('reward-tracker');
   const [excluded, setExcluded, paradox, setParadox] = useRewardFilters();
-  const past = usePastRewards(backlogSources, excluded, paradox);
+  const backlog = useMemo(() => restoreTrackerBacklog(backlogSources, globalFreeRewards), [backlogSources, globalFreeRewards]);
+  const past = usePastRewards(backlog, excluded, paradox);
   const [presentation, setPresentation] = useState(false);
   const [demoKeys, setDemoKeys] = useState(new Set<string>());
   const [demoEvents, setDemoEvents] = useState(new Set<string>());
@@ -239,7 +241,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/fr
     const backlogSources = fillFromDeployment(props.backlogSources, await readBundledBacklogSources());
     return withLightRegionalTable({
       ...props, freeRewards, ...rewardTrackerArt(freeRewards, props.rewardIcons, props.__contentRelease),
-      backlogSources, paradoxIcons: await paradoxPortraits(backlogSources.paradox),
+      backlogSources: trackerBacklogData(backlogSources, freeRewards), paradoxIcons: await paradoxPortraits(backlogSources.paradox),
     }, { rewardIds: freeRewards.map(reward => reward.id) });
   },
 });

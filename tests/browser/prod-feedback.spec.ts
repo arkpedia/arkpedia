@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { unpackPageProps } from '../../lib/content/pageRows';
+import type { Skin } from '../../lib/skins/skinTypes';
 import { PLANNER_PLAN, plannerExperimental } from './census-routes';
 import fs from 'node:fs';
 
@@ -85,7 +87,8 @@ test('Reward Tracker lists Paradox, pinboard, beginner selector and sign-in clai
 test('An owned outfit is fulfilled across the gallery and shared plan', async ({ page }) => {
   await page.goto('/skins');
   const payload = await page.locator('#__NEXT_DATA__').textContent();
-  const skin = JSON.parse(payload!).props.pageProps.skins.find((skin: { skinId?: string; model: string }) => skin.skinId && skin.model);
+  const { skins } = unpackPageProps<{ skins: Skin[] }>(JSON.parse(payload!).props.pageProps);
+  const skin = skins.find(skin => skin.skinId && skin.model)!;
   await page.evaluate(skin => {
     localStorage.setItem('arkpediaAccount', JSON.stringify({ version: 1, server: 'en', importedAt: '2026-10-12T12:00:00Z', doctor: 'Test', operators: [], skins: [skin.skinId], cleared: [] }));
     localStorage.setItem('arkpediaSkinPlan', JSON.stringify([`${skin.model} / ${skin.name}`, 'Unknown / Preserved']));

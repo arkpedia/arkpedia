@@ -1,7 +1,6 @@
-import { withContentPage } from '@/lib/content/server';
+import { withContentPage, withPageRows } from '@/lib/content/server';
 import PageMeta from '@/components/layout/PageMeta';
 import { pinAssetUrl } from '@/lib/assets/revisions';
-import type { GetStaticProps } from 'next';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import { CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
@@ -117,7 +116,7 @@ export default function PaletteGame({ operators: catalogue, now }: Props) {
     </main>
   </>;
 }
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/games/color-palette", async () => {
+export const getStaticProps = withPageRows(withContentPage<Props>("/games/color-palette", async () => {
   let overrides: CommunityPaletteOverrides = {};
   try {
     const response = await fetchAsset(
@@ -134,4 +133,4 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ga
   }
   const manifest = await readShippedTable<PaletteManifest>('color-palettes.json');
   return { props: { operators: applyCommunityPaletteOverrides(getPaletteCatalogue(manifest), overrides) } };
-});
+}), ['operators']);

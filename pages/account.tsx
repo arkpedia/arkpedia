@@ -2,7 +2,6 @@ import { summarySentences } from '@/lib/account/summarySpacing';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import StatePanel from '@/components/ui/StatePanel';
 import PageMeta from '@/components/layout/PageMeta';
-import type { GetStaticProps } from 'next';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import PageHeader from '@/components/ui/PageHeader';
@@ -21,7 +20,7 @@ import { makeFriendFile, shareableRoster } from '@/lib/account/friendFile';
 import { readRoster } from '@/lib/planner/roster';
 import { friendOperators, type FriendOperator, type FriendSkin } from '@/lib/account/friendCatalogue';
 import { withFriendDynamicArt } from '@/lib/skins/dynamicArtFallback';
-import { withContentPage } from '@/lib/content/server';
+import { withContentPage, withPageRows } from '@/lib/content/server';
 import { useReleaseTable } from '@/lib/content/context';
 import { DATA_DIALOG_TABLES, fillAccountMap } from '@/lib/content/dataDialogTables';
 import type { GameAccountMap } from '@/lib/planner/gameAccount';
@@ -185,7 +184,7 @@ export default function AccountPage({ skins, operators }: Props) {
 
 /* Older releases may lack /account. Its collection catalogue is compiled into
    the bundle; regeneration must not scan source files absent from the runtime. */
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/account', async () => {
+export const getStaticProps = withPageRows(withContentPage<Props>('/account', async () => {
   const {accountCatalogue}=await import('@/lib/community/catalogues');
   const catalogue=await accountCatalogue();
   return {props:await withFriendDynamicArt(catalogue)};
@@ -193,4 +192,4 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/ac
   bundledWhenUnpublished: true,
   tables: DATA_DIALOG_TABLES,
   finalize: async props => withFriendDynamicArt(await fillAccountMap(props)),
-});
+}), ['skins']);

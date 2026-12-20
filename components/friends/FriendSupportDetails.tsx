@@ -5,7 +5,7 @@ import { ContentImg } from '@/components/content/ContentImage';
 import { OperatorPreview, type OperatorPreviewItem } from '@/components/operators/OperatorPreview';
 import type { GachaOperatorPreview } from '@/lib/gacha/operatorPreviewData';
 import type { SupportUnit } from '@/lib/account/accountStore';
-import type { FriendOperator } from '@/lib/account/friendCatalogue';
+import type { SupportOperator } from '@/lib/community/supportUnits';
 import type { GameAccountMap } from '@/lib/planner/gameAccount';
 import { supportPreviewBuild } from '@/lib/account/supportBuild';
 import SkillRank from '@/components/operators/SkillRank';
@@ -15,7 +15,7 @@ import { slot, withSlots } from '@/components/pulls/withSlots';
 import { FRIENDS_TEXT } from './strings';
 import styles from './FriendSupportDetails.module.css';
 
-export default function FriendSupportDetails({name,units,map,operators,onClose}:{name:string;units:SupportUnit[];map:GameAccountMap;operators:FriendOperator[];onClose:()=>void}){
+export default function FriendSupportDetails({name,units,map,operators,onClose}:{name:string;units:SupportUnit[];map:GameAccountMap;operators:SupportOperator[];onClose:()=>void}){
   const [preview,setPreview]=useState<OperatorPreviewItem|null>(null);
   const closePreview=useCallback(()=>setPreview(null),[]);
   const text=useSiteText(FRIENDS_TEXT);
@@ -27,7 +27,7 @@ export default function FriendSupportDetails({name,units,map,operators,onClose}:
     {preview&&<OperatorPreview item={preview} onClose={closePreview} nativeModal />}
   </ImportDialog>;
 }
-function SupportDetails({unit,map,op,onOpen}:{unit:SupportUnit;map:GameAccountMap;op?:FriendOperator;onOpen:(skill:number)=>void}){
+function SupportDetails({unit,map,op,onOpen}:{unit:SupportUnit;map:GameAccountMap;op?:SupportOperator;onOpen:(skill:number)=>void}){
   const [details,setDetails]=useState<GachaOperatorPreview|null>(null),[failed,setFailed]=useState(false),[retry,setRetry]=useState(0);
   const text=useSiteText(FRIENDS_TEXT),operator=useOfficialRecordNames().operatorName(unit.name);
   useEffect(()=>{

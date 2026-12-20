@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { unpackPageProps } from '../../lib/content/pageRows';
 import type { Skin } from '../../lib/skins/skinTypes';
 import { readOnly } from './census-routes';
 
@@ -10,8 +11,8 @@ async function openHomeWithOutfit(page: Page, name = 'Supernova') {
   expect(gallery.ok()).toBe(true);
   const json = (await gallery.text()).match(/<script id="__NEXT_DATA__" type="application\/json"[^>]*>([\s\S]*?)<\/script>/)?.[1];
   expect(json, 'the gallery provides the real outfit records').toBeTruthy();
-  const props = JSON.parse(json!).props.pageProps;
-  const skin = (props.skins as Skin[]).find(skin => skin.name === name);
+  const props = unpackPageProps<{ skins: Skin[]; dynamicArt?: Record<string, string> }>(JSON.parse(json!).props.pageProps);
+  const skin = props.skins.find(skin => skin.name === name);
   expect(skin, `${name} exists in the gallery`).toBeTruthy();
   // The gallery keeps animation pointers in a separate map to reduce its payload.
   const outfit = { ...skin!, dynamic: props.dynamicArt?.[skin!.skinId ?? ''] ?? skin!.dynamic ?? null };

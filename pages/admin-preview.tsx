@@ -1,3 +1,4 @@
+import { unpackPageProps } from '@/lib/content/pageRows';
 import type { GetServerSideProps } from 'next';
 import { useRouter } from 'next/router';
 import { useState } from 'react';
@@ -139,13 +140,14 @@ function createSampleGuide(name: string): GuideDocument {
 }
 
 /** A public page's own data, as the reader's browser loads it: the sample's source for real records. */
-async function publicPageProps<P>(path: string): Promise<P | null> {
+async function publicPageProps<P extends object>(path: string): Promise<P | null> {
   try {
     const build = (window as unknown as { __NEXT_DATA__?: { buildId?: string } }).__NEXT_DATA__?.buildId;
     if (!build) return null;
     const response = await fetch(`/_next/data/${build}${path}.json`);
     if (!response.ok) return null;
-    return ((await response.json()) as { pageProps?: P }).pageProps ?? null;
+    const { pageProps } = await response.json();
+    return pageProps ? unpackPageProps<P>(pageProps) : null;
   } catch { return null; }
 }
 
@@ -584,6 +586,6 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   if (!privateReview && process.env.ARKPEDIA_PREVIEW !== '1' && process.env.NODE_ENV !== 'development') return { notFound: true };
   // The sample draws real game art (operator faces, skill icons), so it resolves it
   // against the published release like a reader page does.
-  const release = (await import('@/lib/content/release').then(content => content.loadRelease()).catch(() => null))?.context;
+  const release = (await import('@/lib/content/release').then(content => content.loadRelease()).catch(() => null))?.pageContext;
   return { props: release ? { __contentRelease: release } : {} };
 };

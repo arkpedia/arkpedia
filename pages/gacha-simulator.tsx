@@ -15,7 +15,7 @@ import { useContentUrl } from '@/lib/content/context';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { GachaIconPools } from '@/lib/gacha/gachaIconPools';
 import type { HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
-import { bundledSimulatorCatalogue } from '@/lib/gacha/catalogueServer';
+import { bundledSimulatorCatalogue, simulatorObtainFlags } from '@/lib/gacha/catalogueServer';
 import { getDisplayFeaturedSixStarsWithRerun, getMechanicType, HowToObtainLookup, parseBannerDate, simulatorBannerConfig, visibleOtherSixStars } from '@/lib/gacha/realGachaBanners';
 import { isBannerLive } from '@/lib/gacha/upcomingBanners';
 import { useReaderClock } from '@/lib/time/readerClock';
@@ -1324,12 +1324,12 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ga
   // No request-time estimating: the content export runs this against the release's own
   // banners and calendar, so every estimate above arrives with the release. The old
   // hook re-estimated CN-only dates on each request from this deployment's bundled
-  // banners and events, which lag the release (411 banners against its 412). The one
-  // request-time step is clock-free: the regional table without its provenance links.
+  // banners and events, which lag the release (411 banners against its 412).
 }, {
-  finalize: async props => withLightRegionalTable(props.fallbackArtwork ? props : {
+  finalize: async props => withLightRegionalTable({
     ...props,
+    howToObtainLookup: simulatorObtainFlags(props.howToObtainLookup),
     // Releases exported before lineup artwork still carry the featured operators.
-    fallbackArtwork: buildBannerArtwork(props.banners, getAllOperators(), readBannerShopRows()),
+    fallbackArtwork: props.fallbackArtwork ?? buildBannerArtwork(props.banners, getAllOperators(), readBannerShopRows()),
   }),
 });

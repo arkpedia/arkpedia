@@ -1,8 +1,7 @@
-import { withContentPage } from '@/lib/content/server';
+import { withContentPage, withPageRows } from '@/lib/content/server';
 import PageMeta from '@/components/layout/PageMeta';
 import { filterValues, toggleFilter } from '@/lib/operators/rosterFilters';
 import { sortClasses } from '@/lib/operators/classOrder';
-import { GetStaticProps } from 'next';
 import path from 'path';
 import CatalogueLink from '@/components/ui/CatalogueLink';
 import { useRouter } from 'next/router';
@@ -702,7 +701,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
   );
 }
 
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/operators", async () => {
+export const getStaticProps = withPageRows(withContentPage<Props>("/operators", async () => {
   // This page only ever reads name/rarity/class/branch/faction/
   // release timing and the small biography projection -- getAllOperators()
   // returns every operator's ENTIRE record (all skills' per-level/
@@ -799,4 +798,4 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/op
   if (props.releaseScheduleResolved) return props;
   const { resolveOperatorDebut } = await import('@/lib/operators/operatorReleaseSchedule');
   return { ...props, operators: props.operators.map(op => resolveOperatorDebut(op)), releaseScheduleResolved: true };
-} });
+} }), ['operators']);

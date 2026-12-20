@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { GetStaticProps } from 'next';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import PageHeader from '@/components/ui/PageHeader';
@@ -10,7 +9,7 @@ import { useSharedFriend, useSharedFriends } from '@/lib/friends/useSharedFriend
 import { isFriendLinkId } from '@/lib/friends/sharedProfile';
 import { friendOperators, type FriendOperator, type FriendSkin } from '@/lib/account/friendCatalogue';
 import { withFriendDynamicArt } from '@/lib/skins/dynamicArtFallback';
-import { withContentPage } from '@/lib/content/server';
+import { withContentPage, withPageRows } from '@/lib/content/server';
 import { useReleaseTable } from '@/lib/content/context';
 import { DATA_DIALOG_TABLES, fillAccountMap } from '@/lib/content/dataDialogTables';
 import type { GameAccountMap } from '@/lib/planner/gameAccount';
@@ -50,7 +49,11 @@ export default function PublicFriendPage({operators,skins}:Props) {
     </main>
   </>;
 }
-export const getStaticProps:GetStaticProps<Props>=withContentPage<Props>('/friends/profile',async()=>{
+export const getStaticProps=withPageRows(withContentPage<Props>('/friends/profile',async()=>{
   const {accountCatalogue}=await import('@/lib/community/catalogues');
   return {props:await withFriendDynamicArt(await accountCatalogue())};
-},{bundledWhenUnpublished:true,tables:{'game-account-map':DATA_DIALOG_TABLES['game-account-map']},finalize:async props=>withFriendDynamicArt(await fillAccountMap(props))});
+},{
+  bundledWhenUnpublished:true,
+  tables:{'game-account-map':DATA_DIALOG_TABLES['game-account-map']},
+  finalize:async props=>withFriendDynamicArt(await fillAccountMap(props,'profile')),
+}),['skins']);

@@ -1,5 +1,5 @@
 import dynamic from 'next/dynamic';
-import { withContentPage } from '@/lib/content/server';
+import { withContentPage, withPageRows } from '@/lib/content/server';
 import PageHeader from '@/components/ui/PageHeader';
 import BetaLabel from '@/components/ui/BetaLabel';
 import PageMeta from '@/components/layout/PageMeta';
@@ -57,7 +57,7 @@ async function currentPresets() {
       : (await import('@/data/dps-enemy-presets.json')).default as EnemyPreset[];
 }
 
-export const getStaticProps = withContentPage<PageProps>('/dps-calculator', async () => {
+export const getStaticProps = withPageRows(withContentPage<PageProps>('/dps-calculator', async () => {
   return {
     props: {
       enemies: await currentPresets(),
@@ -74,4 +74,4 @@ export const getStaticProps = withContentPage<PageProps>('/dps-calculator', asyn
     const enemies = await withEnemyMotion(props.enemies ?? [], currentPresets);
     return { ...props, enemies, ...await reviewedCalculatorData(), listed: visibility.listed.includes('dps') };
   },
-});
+}), ['enemies', 'profiles']);

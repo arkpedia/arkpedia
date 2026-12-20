@@ -1,6 +1,7 @@
 import { publicRotations } from '../sponsors/rotation';
 import { contentPageClock, type PageClockField, type PageClockMoment } from './pageClock';
 import { defaultContentRevalidate } from './revalidation';
+import { packPageProps, type PackedPage, type RowField } from './pageRows';
 import { REGIONAL_ROUTES, missingPageTables, pageTables } from './tables.mjs';
 import { operatorPageRoute } from '../operators/operatorPagePaths';
 import { loadRelease, readPageProps } from './release';
@@ -92,7 +93,8 @@ export async function withSiteTables<P extends object>(props: P, includeOverride
     const source = await readSponsors(publishedTable);
     table = { ...(includeOverrides ? await readerOverrides(source) : source), now: Date.now() };
     // Resolve sponsor images against the same revision that published their paths.
-    if (publishedTable) release = loaded?.context;
+    // The dashboard catalogue reads the original table for its cross-build API.
+    if (publishedTable) release = includeOverrides ? loaded?.pageContext : loaded?.context;
   } catch (error) {
     if (!warnedSponsors) { warnedSponsors = true; console.warn('[content] Sponsor campaigns unreadable; showing none:', error instanceof Error ? error.message : error); }
   }
@@ -139,6 +141,16 @@ export interface ContentPageOptions<P> {
    * route the previous release lacks this way, from a directory with no data/ in it.
    */
   bundledWhenUnpublished?: boolean;
+}
+
+/** Opt in at the outer edge of getStaticProps, after tables, clocks and any release upgrades.
+ * The content compiler shares these builders and must continue to receive ordinary records. */
+export function withPageRows<P extends object>(read: GetStaticProps<P>, fields: readonly RowField<P>[]): GetStaticProps<P | PackedPage> {
+  return async context => {
+    const result = await read(context);
+    if (!('props' in result) || process.env.ARKPEDIA_EXPORT_CONTENT === '1') return result;
+    return { ...result, props: packPageProps(result.props, fields) };
+  };
 }
 
 /** Build and ISR use the same reader. No remote code or credentials are shipped. */
@@ -188,7 +200,7 @@ export function withContentPage<P extends object>(template: string, builder: Con
           if (template.includes('[')) return { notFound: true, revalidate: process.env.ARKPEDIA_CONTENT_TEST === '1' ? 1 : 60 };
           throw new Error('Published content page disappeared');
         }
-        const currentProps = await attachSponsors(await attachTables(template, contentPageClock(template, { ...props, __contentRelease: loaded.context } as unknown as P, moment()), loaders, loaded.context.release));
+        const currentProps = await attachSponsors(await attachTables(template, contentPageClock(template, { ...props, __contentRelease: loaded.pageContext } as unknown as P, moment()), loaders, loaded.context.release));
         return { props: options.finalize ? await options.finalize(currentProps, context) : currentProps, revalidate: revalidate() };
       } catch (error) {
         // An ISR failure preserves Next's previous valid page. A cold request can

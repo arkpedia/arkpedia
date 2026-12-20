@@ -1,9 +1,8 @@
 import PageMeta from '@/components/layout/PageMeta';
 import PageHeader from '@/components/ui/PageHeader';
 import Trends from '@/components/trends/Trends';
-import type { GetStaticProps } from 'next';
 import { loadRelease, readPageProps } from '@/lib/content/release';
-import { withSiteTables } from '@/lib/content/server';
+import { withPageRows, withSiteTables } from '@/lib/content/server';
 import type { Profile } from '@/lib/dps/calculator';
 import type { EnemyContent } from '@/lib/enemies/enemyTypes';
 import type { TrendsOperator } from '@/lib/trends/metrics';
@@ -48,7 +47,7 @@ async function bundledRoster(): Promise<TrendsOperator[]> {
   }));
 }
 
-export const getStaticProps: GetStaticProps<Props> = async () => {
+export const getStaticProps = withPageRows<Props>(async () => {
   const loaded = await loadRelease();
   const published = loaded && await readPageProps(loaded, '/operators') as {
     operators?: RosterOperator[]; releaseScheduleResolved?: boolean;
@@ -88,7 +87,7 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
     listed: visibility.listed.includes('operator-trends'),
   });
   return {
-    props: { ...props, ...(published && loaded && { __contentRelease: loaded.context }) },
+    props: { ...props, ...(published && loaded && { __contentRelease: loaded.pageContext }) },
     revalidate: 60,
   };
-};
+}, ['operators', 'profiles']);

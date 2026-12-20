@@ -13,7 +13,7 @@ import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import FilterSheet from '@/components/ui/FilterSheet';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import FriendSupportDetails from '@/components/friends/FriendSupportDetails';
-import { playerSupportUnits } from '@/lib/community/supportUnits';
+import { playerSupportUnits, type SupportOperator } from '@/lib/community/supportUnits';
 import FriendCard, { FriendSupports } from '@/components/friends/FriendCard';
 import { avatarSources, profileArtPath } from '@/lib/account/portraits';
 import { useQueryState } from '@/lib/hooks/useQueryState';
@@ -23,7 +23,6 @@ import { withContentPage } from '@/lib/content/server';
 import { useReleaseTable } from '@/lib/content/context';
 import type { GameAccountMap } from '@/lib/planner/gameAccount';
 import { DATA_DIALOG_TABLES, fillAccountMap } from '@/lib/content/dataDialogTables';
-import type { FriendOperator } from '@/lib/account/friendCatalogue';
 import styles from '@/components/community/Community.module.css';
 import SupportAvailability from '@/components/community/SupportAvailability';
 import { useSiteText } from '@/lib/i18n/useSiteText';
@@ -34,7 +33,7 @@ import { useNoticeText, type Notice } from '@/components/community/notice';
 
 type CommunityNotice = Notice<keyof typeof COMMUNITY_TEXT.messages>;
 
-interface Props {operators:FriendOperator[]}
+interface Props {operators:SupportOperator[]}
 export default function SupportUnits({operators}:Props){
   const [query,setQuery]=useQueryState('operator'),[server,setServer]=useQueryState('server','en'),[elite,setElite]=useQueryState('elite'),[skill,setSkill]=useQueryState('skill'),[mastery,setMastery]=useQueryState('mastery');
   const [tag,setTag]=useQueryState('tag');
@@ -115,7 +114,14 @@ export default function SupportUnits({operators}:Props){
   </>;
 }
 export const getStaticProps:GetStaticProps<Props>=withContentPage<Props>('/community/support-units',async()=>{
-  const [{getAllOperators},{friendOperators}]=await Promise.all([import('@/lib/operators/operators'),import('@/lib/account/friendCatalogue')]);
-  const map=await DATA_DIALOG_TABLES['game-account-map']();
-  return {props:{operators:friendOperators(map,getAllOperators())}};
-},{bundledWhenUnpublished:true,tables:{'game-account-map':DATA_DIALOG_TABLES['game-account-map']},finalize:fillAccountMap});
+  // The shared catalogue already contains friendOperators. A cold Worker has no operator source files.
+  const {accountCatalogue}=await import('@/lib/community/catalogues');
+  return {props:{operators:(await accountCatalogue()).operators}};
+},{
+  bundledWhenUnpublished:true,
+  tables:{'game-account-map':DATA_DIALOG_TABLES['game-account-map']},
+  finalize:async props=>({
+    ...await fillAccountMap(props,'supports'),
+    operators:props.operators.map(({name,rarity,icon,skills})=>({name,rarity,icon,skills})),
+  }),
+});

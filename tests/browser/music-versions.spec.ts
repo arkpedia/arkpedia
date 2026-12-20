@@ -1,4 +1,6 @@
 import { chooseMusicView, clickMusicControl } from './music-navigation-helpers';
+import { unpackPageProps } from '../../lib/content/pageRows';
+import { restoreSongAlbums, type MusicPageProps } from '../../lib/music/songLookup';
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { stubMonsterSiren } from './monster-siren-stub';
@@ -186,10 +188,13 @@ test('Magic Theorem inherits lyrics from a legacy release and keeps both recordi
     const match = html.match(/(<script\b[^>]*id="__NEXT_DATA__"[^>]*>)([\s\S]*?)(<\/script>)/);
     expect(match).not.toBeNull();
     const data = JSON.parse(match![2]);
-    const instrumental = data.props.pageProps.songLookup.find((row: { videoId: string }) => row.videoId === 'dfvAEq0EQL8');
+    const { songLookup: tracks, albumLookup, ...rest } = unpackPageProps<MusicPageProps>(data.props.pageProps);
+    const songLookup = albumLookup ? restoreSongAlbums(tracks, albumLookup) : tracks;
+    data.props.pageProps = { ...rest, songLookup };
+    const instrumental = songLookup.find(row => row.videoId === 'dfvAEq0EQL8');
     expect(instrumental).toBeTruthy();
-    instrumental.hasLyrics = false;
-    delete instrumental.lyricTrackId;
+    instrumental!.hasLyrics = false;
+    delete instrumental!.lyricTrackId;
     const payload = JSON.stringify(data).replace(/</g, '\\u003c');
     await route.fulfill({ response, body: html.replace(match![0], match![1] + payload + match![3]) });
   });

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { accountFromGame } from '../../lib/account/accountStore';
+import { restoreTrackerBacklog } from '../../lib/pulls/backlogPageData';
 import catalogue from '../../data/free-rewards.json';
 import { readOnly } from './census-routes';
 
@@ -25,6 +26,7 @@ test('an older account sees its received beginner reward, then switches programm
     // The data carries a real older programme too (openseverTaskGroup1); this test brings its
     // own, so the real one is left out and only the fixture's two programmes are in play.
     const currentOnly = (rows: { id: string; beginner?: { current: boolean } }[]) => rows.filter(row => !row.beginner || row.beginner.current);
+    props.backlogSources = restoreTrackerBacklog(props.backlogSources, props.freeRewards);
     props.freeRewards = [...tag(currentOnly(props.freeRewards)), old];
     props.backlogSources.freeRewards = tag(currentOnly(props.backlogSources.freeRewards));
     props.backlogSources.beginnerRewards = [old];

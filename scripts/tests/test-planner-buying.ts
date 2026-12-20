@@ -3,7 +3,10 @@ import { test } from 'node:test';
 import baseFormulas from '../../data/base-formulas.json';
 import battleRecords from '../../data/battle-records.json';
 import catalogue from '../../data/material-catalogue.json';
+import sortIds from '../../data/item-sort-ids.json';
+import { inGameOrder } from '../../lib/farming/materialSortOrder';
 import { createCraftTools, type Formula } from '../../lib/planner/craft';
+import { plannerPageData } from '../../lib/planner/plannerPageData';
 
 /*
  * A Dualchip can be declared a craft (two Chip Packs and a Chip Catalyst at the Factory), and a
@@ -14,6 +17,29 @@ import { createCraftTools, type Formula } from '../../lib/planner/craft';
 const tools = createCraftTools(baseFormulas as unknown as Record<string, Formula>, battleRecords, catalogue.order);
 const row = (rows: ReturnType<typeof tools.resolveNeeds>['rows'], name: string) => rows.find((r) => r.name === name)!;
 const need = [{ name: 'Guard Dualchip', quantity: 2 }];
+
+test('the depot order and every recipe resolve identically without random rewards and unrelated item IDs', () => {
+  const tables = {
+    'material-catalogue': catalogue, 'item-sort-ids': sortIds, 'base-formulas': baseFormulas as Record<string, Formula>,
+    'import-aliases': { 'Synthetic alias': 'Orirock' },
+  };
+  const sent = plannerPageData({ __contentTables: tables }).__contentTables;
+  assert.equal(sent['import-aliases'], tables['import-aliases']);
+  assert.equal(sent['material-catalogue'], catalogue);
+  assert.deepEqual(inGameOrder(catalogue, sent['item-sort-ids']), inGameOrder(catalogue, sortIds));
+  assert.deepEqual(Object.keys(sent['item-sort-ids']).sort(), inGameOrder(catalogue, sortIds).sort());
+  const projected = createCraftTools(sent['base-formulas'], battleRecords, catalogue.order);
+  for (const [name, recipe] of Object.entries(tables['base-formulas'])) {
+    const { byproducts: _random, byproductRate: _rate, ...guaranteed } = recipe;
+    assert.deepEqual(projected.formulaFor(name), guaranteed);
+    const costs = [{ name, quantity: 2 }];
+    const options = { crafting: new Set([name]), incoming: null, autoCraft: false };
+    assert.deepEqual(projected.resolveNeeds(costs, {}, options), tools.resolveNeeds(costs, {}, options), name);
+  }
+  assert.ok(Object.values(tables['base-formulas']).some(recipe => recipe.byproducts?.length));
+  const legacy = { __contentTables: { 'item-sort-ids': sortIds } };
+  assert.equal(plannerPageData(legacy), legacy);
+});
 
 test('only a Dualchip is declarable beyond the walkable recipes', () => {
   assert.equal(tools.isDeclarable('Guard Dualchip'), true);

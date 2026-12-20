@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { contentUrl } from '../../lib/content/urls';
+import { pageReleaseContext } from '../../lib/assets/pageReleaseContext';
 import { pinAssetUrl } from '../../lib/assets/revisions';
 import { loadRelease, readPublishedPublicJson } from '../../lib/content/release';
+import { releaseOf } from '../../workers/edge/edge.mjs';
 import { resolveChibiModel } from '../../lib/operators/chibi';
 import type { ContentRelease } from '../../lib/content/types';
 import { createRequire } from 'node:module';
@@ -16,6 +18,36 @@ const maps = {
   [voice]: { [b]: { version: 1 as const, baseRevision: a, overrides: { 'current/new_actor': b } } },
   [chibi]: { [b]: { version: 1 as const, baseRevision: c, overrides: {} } },
 };
+test('page data omits exact bundled maps and keeps the release marker, pins and original API context', () => {
+  const info = { release: 'e'.repeat(64), baseUrl: 'https://example.org/release', assets: { [image]: b, [voice]: b } };
+  const full = { ...info, media: structuredClone(maps) };
+  const page = pageReleaseContext(full, maps);
+  assert.deepEqual(page, info);
+  assert.equal(releaseOf(JSON.stringify({ pageProps: { __contentRelease: page } })), info.release);
+  assert.deepEqual(full, { ...info, media: maps });
+  assert.deepEqual(pageReleaseContext(full, {}), full, 'older build without matching asset revisions');
+  assert.equal(pageReleaseContext(info, maps), info, 'release without media maps');
+});
+
+test('same revision with different folder or single-file coverage keeps the entire published map', () => {
+  const models = 'arkpedia-l2d-assets';
+  const art = { version: 2 as const, baseRevision: a, overrides: {}, files: { [c]: { 'material-icons': ['A #1.webp'] } } };
+  const model = { version: 1 as const, baseRevision: a, overrides: { 'dorm-scenes': c, 'event-transitions': b } };
+  const full = {
+    release: 'e'.repeat(64), baseUrl: 'https://example.org/release', assets: { [image]: b },
+    media: { ...maps, [image]: { [b]: art }, [models]: { [b]: model, [c]: model }, [chibi]: { ...maps[chibi], [c]: model } },
+  };
+  const bundled = {
+    ...maps, [image]: { [b]: { ...art, files: {} } },
+    [models]: { [b]: { ...model, overrides: { 'dorm-scenes': c } }, [c]: model },
+  };
+  const page = pageReleaseContext(full, bundled);
+  assert.deepEqual(page.media, { [image]: { [b]: art }, [models]: { [b]: model }, [chibi]: { [c]: model } });
+  assert.equal(contentUrl('/material-icons/A #1.webp', page), `https://assets.arkpedia.net/arkpedia/${image}/${c}/material-icons/A%20%231.webp`);
+  const path = `https://raw.githubusercontent.com/arkpedia/${models}/${b}/event-transitions/scene.json`;
+  assert.equal(contentUrl(path, page), `https://assets.arkpedia.net/arkpedia/${models}/${b}/event-transitions/scene.json`);
+});
+
 test('page images, voice templates and complete chibi URLs resolve without changing path encoding or source pins', () => {
   const release: ContentRelease = { release: 'e'.repeat(64), baseUrl: 'https://example.org/release', assets: { [image]: b, [voice]: b }, media: maps };
   assert.equal(contentUrl('/material-icons/Name #1.webp', release), `https://assets.arkpedia.net/arkpedia/${image}/${a}/material-icons/Name%20%231.webp`);
@@ -84,11 +116,15 @@ test('release adoption loads bounded delivery metadata and retains the previous 
   const loaded = await loadRelease();
   assert.deepEqual(loaded?.context.media, maps);
   assert.ok(loaded);
+  assert.deepEqual(loaded.pageContext, loaded.context);
+  assert.equal((await loadRelease())?.pageContext, loaded.pageContext, 'cached until the release changes');
   assert.deepEqual(await readPublishedPublicJson(loaded, publicFile, 1024), JSON.parse(original));
   assert.equal(await readPublishedPublicJson(loaded, 'missing.json', 1024), null);
   assert.equal(await readPublishedPublicJson(loaded, publicFile, 1), null);
   editorial = original.replace('Published', 'Untrusted');
   await assert.rejects(() => readPublishedPublicJson(loaded, publicFile, 1024), /checksum mismatch/);
   id = 'f'.repeat(64); invalid = true;
-  assert.equal((await loadRelease())?.context.release, 'e'.repeat(64));
+  const retained = await loadRelease();
+  assert.equal(retained?.context.release, 'e'.repeat(64));
+  assert.equal(retained?.pageContext, loaded.pageContext, 'invalid maps preserve the prior page context');
 });

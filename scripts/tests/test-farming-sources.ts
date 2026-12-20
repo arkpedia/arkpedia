@@ -4,6 +4,8 @@ import tiers from '../../data/farming-tiers.json';
 import materials from '../../data/event_materials.json';
 import { getFarmingSources } from '../../lib/farming/farmingSources';
 import { getFarmingWindows } from '../../lib/schedule/materialCountdown';
+import { regionalFarmingWindows } from '../../lib/schedule/countdownWindows';
+import type { RegionalSchedules } from '../../lib/time/regional';
 
 test('farming source previews resolve chapter and event artwork for every guide stage', () => {
   const sources = getFarmingSources({ windows: getFarmingWindows(materials), __contentTables: { 'farming-tiers': tiers } });
@@ -55,6 +57,31 @@ test('legacy published props remain serializable when they predate raw countdown
   const result = await finalizeFarmingSources({});
   assert.equal(Object.hasOwn(result, 'windows'), false);
   assert.deepEqual(result, { sources: {} });
+});
+
+test('the guide retains regional stages, material dates, independent store closes and localized art', async () => {
+  const { finalizeFarmingSources } = await import('../../lib/farming/farmingSources');
+  const store = { event: 'Store only', start: 1, end: 2 };
+  const windows = { eventStore: [store], materials: { Salt: [{ ...store, event: 'Drop only', stageCode: 'EX' }] } };
+  const window = {
+    startAt: '2026-03-01T07:00:00Z', endAt: '2026-03-15T07:00:00Z', shopEndAt: '2026-03-22T07:00:00Z',
+    timingSource: 'https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/test/jp/gamedata/excel/activity_table.json',
+    localName: '店舗', art: { url: '/event.webp', sha1: 'art' },
+  };
+  const table: RegionalSchedules = { version: 1, servers: {
+    jp: { sources: {}, events: { 'Store only': window, 'Drop only': window, Unrelated: window } },
+    kr: { sources: {}, events: { 'Store only': window } },
+  } };
+  const page = await finalizeFarmingSources({ windows, __contentTables: { 'regional-schedules': table } });
+  const sent = page.__contentTables['regional-schedules'];
+  assert.deepEqual(Object.keys(sent.servers.jp!.events!).sort(), ['Drop only', 'Store only']);
+  assert.equal(sent.servers.jp!.events!['Drop only'].status, 'datamined');
+  assert.equal(sent.servers.jp!.events!['Drop only'].timingSource, undefined);
+  assert.deepEqual(sent.servers.jp!.events!['Store only'].art, window.art);
+  for (const server of ['jp', 'kr'] as const) {
+    assert.deepEqual(regionalFarmingWindows(page.windows, sent.servers[server], server), regionalFarmingWindows(page.windows, table.servers[server], server));
+  }
+  assert.ok(table.servers.jp!.events!.Unrelated);
 });
 
 test('newly published event shop names and artwork do not require an app deployment', () => {

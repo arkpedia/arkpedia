@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { unpackBuildData, type packBuildData } from '@/lib/edition/endfieldBuildPage';
 import PageMeta from '@/components/layout/PageMeta';
 import PageHeader from '@/components/ui/PageHeader';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
@@ -154,7 +155,14 @@ function Armory({ data, build, change, open }: { data: BuildData; build: Build; 
   })}</div>;
 }
 
-export default function OperatorBuild(props: OperatorBuildProps & { listed: boolean }) {
+type PageProps = Omit<OperatorBuildProps, 'data'> & { listed: boolean; data: ReturnType<typeof packBuildData> };
+
+export default function OperatorBuildPage({ data, ...props }: PageProps) {
+  const build = useMemo(() => unpackBuildData(data), [data]);
+  return <OperatorBuild {...props} data={build} />;
+}
+
+function OperatorBuild(props: OperatorBuildProps & { listed: boolean }) {
   const { data, operators, weapons } = props;
   // A shared build first renders the default operator until the router reads its query.
   const { isReady } = useRouter();
