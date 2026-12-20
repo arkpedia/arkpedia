@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { closeFilters, openFilters } from './census-routes';
 
 const path = '/tools/operator-comparison';
 
@@ -74,7 +75,7 @@ for (const theme of ['dark', 'light']) {
       await target.fill(text);
       await page.getByRole('option', { name, exact: true }).click();
     };
-    await expect(page.getByText('Choose a baseline operator')).toBeVisible();
+    await expect(page.getByText('Choose operators to compare')).toBeVisible();
     if (theme === 'light') await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     else await expect(page.locator('html')).not.toHaveAttribute('data-theme');
     await choose(baseline, 'mlynr', 'Młynar');
@@ -150,14 +151,16 @@ for (const theme of ['dark', 'light']) {
     await expect(table.getByRole('columnheader', { name: 'Surtr' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Clear baseline' }).press('Enter');
     await expect(baseline).toBeFocused();
-    await expect(page.getByText('Choose a baseline to see stat differences.')).toBeVisible();
+    // Without a baseline, the rest are ranked against each other.
+    await expect(page.getByRole('button', { name: 'Each other' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('checkbox', { name: 'Mark best and worst' })).toBeChecked();
     await expect(table.getByRole('columnheader')).toHaveCount(3);
   });
 }
 
 test('the empty comparison offers six operators, and a keyboard pick moves on to the peers', async ({ page }) => {
   await page.goto('/tools/operator-comparison');
-  const starters = page.getByRole('group', { name: 'Baseline operator', exact: true }).getByRole('button');
+  const starters = page.getByRole('group', { name: 'Comparison operators', exact: true }).getByRole('button');
   await expect(starters).toHaveCount(6);
   await starters.first().focus();
   await page.keyboard.press('ArrowRight');
@@ -167,6 +170,7 @@ test('the empty comparison offers six operators, and a keyboard pick moves on to
   await expect(page.getByRole('columnheader').filter({ hasText: name })).toBeVisible();
   await expect(starters).toHaveCount(0);
   await expect(page.getByRole('combobox', { name: 'Add comparison operator' })).toBeFocused();
+  await expect(page).toHaveURL(url => !url.searchParams.has('baseline') && url.searchParams.get('compare') === name);
   // The glyphs once asked for /essential-icons/, which has none of them.
   const masks = await page.locator('tbody th [role="img"]').evaluateAll(glyphs => glyphs.map(glyph => (glyph as HTMLElement).style.mask));
   expect(masks).toHaveLength(8);
@@ -236,8 +240,74 @@ test('base stat caveats open on demand and Reset clears the selection', async ({
   await expect(caveat).toBeHidden();
   await page.getByRole('checkbox', { name: 'Show differences from baseline' }).uncheck();
   await page.getByRole('main').getByRole('button', { name: 'Reset', exact: true }).press('Enter');
-  await expect(page.getByRole('combobox', { name: 'Baseline operator' })).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'Add comparison operator' })).toBeFocused();
   await expect(page.getByRole('table')).toHaveCount(0);
-  await expect(page.getByText('Choose a baseline operator')).toBeVisible();
+  await expect(page.getByText('Choose operators to compare')).toBeVisible();
   await expect(page).toHaveURL(url => !url.searchParams.has('baseline') && !url.searchParams.has('compare'));
+});
+
+test('without a baseline, the best of each stat is marked green and the worst red', async ({ page }) => {
+  await page.goto(path + '?compare=M%C5%82ynar|SilverAsh|Degenbrecher|Surtr|Lancet-2');
+  const table = page.getByRole('table');
+  await expect(table.getByRole('columnheader')).toHaveCount(6);
+  await expect(table.locator('[data-baseline]')).toHaveCount(0);
+  const ranks = (label: string) => table.getByRole('row')
+    .filter({ has: page.getByRole('rowheader', { name: label, exact: true }) }).getByRole('cell')
+    .evaluateAll(cells => cells.map(cell => cell.getAttribute('data-comparison')));
+  const mode = page.getByRole('group', { name: 'Compare with' });
+  await expect(mode.getByRole('button', { name: 'Each other' })).toHaveAttribute('aria-pressed', 'true');
+  // Higher is better, ties share the mark, and lower is better for the interval, DP and redeploy.
+  await expect.poll(() => ranks('HP')).toEqual(['best', null, null, null, 'worst']);
+  await expect.poll(() => ranks('RES')).toEqual(['best', null, 'worst', 'best', 'worst']);
+  await expect.poll(() => ranks('Attack interval')).toEqual(['best', null, null, null, 'worst']);
+  await expect.poll(() => ranks('DP cost')).toEqual([null, null, 'worst', null, 'best']);
+  await expect.poll(() => ranks('Redeploy time')).toEqual(['best', 'best', 'best', 'best', 'worst']);
+  // Block has no better value.
+  await expect.poll(() => ranks('Block count')).toEqual([null, null, null, null, null]);
+  const hp = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'HP', exact: true }) }).getByRole('cell');
+  await expect(hp.nth(0)).toContainText('Best of the compared operators.');
+  await expect(hp.nth(4)).toContainText('Worst of the compared operators.');
+  const best = await hp.nth(0).locator('span').first().evaluate(el => getComputedStyle(el).color);
+  const plain = await hp.nth(1).locator('span').first().evaluate(el => getComputedStyle(el).color);
+  expect(best).not.toBe(plain);
+
+  await page.getByRole('checkbox', { name: 'Mark best and worst' }).uncheck();
+  await expect.poll(() => ranks('HP')).toEqual([null, null, null, null, null]);
+  await expect(hp.nth(0)).toHaveText('3,906');
+  await page.getByRole('checkbox', { name: 'Mark best and worst' }).check();
+
+  // Switching keeps every column: the first becomes the baseline, and back.
+  await mode.getByRole('button', { name: 'Baseline' }).click();
+  await expect(table.getByRole('columnheader', { name: 'Młynar, baseline' })).toBeVisible();
+  await expect(page).toHaveURL(url => url.searchParams.get('baseline') === 'Młynar'
+    && url.searchParams.get('compare') === 'SilverAsh|Degenbrecher|Surtr|Lancet-2');
+  await expect(hp.nth(1)).toHaveAttribute('data-comparison', 'worse');
+  await expect(page.getByRole('checkbox', { name: 'Show differences from baseline' })).toBeChecked();
+  await mode.getByRole('button', { name: 'Each other' }).click();
+  await expect(table.getByRole('columnheader', { name: 'Młynar', exact: true })).toBeVisible();
+  await expect(page).toHaveURL(url => !url.searchParams.has('baseline')
+    && url.searchParams.get('compare') === 'Młynar|SilverAsh|Degenbrecher|Surtr|Lancet-2');
+  await expect.poll(() => ranks('HP')).toEqual(['best', null, null, null, 'worst']);
+});
+
+test('rarity, class and subclass filters narrow both operator pickers', async ({ page }) => {
+  await page.goto(path + '?compare=SilverAsh');
+  const add = page.getByRole('combobox', { name: 'Add comparison operator' });
+  await openFilters(page);
+  await page.getByRole('group', { name: 'Rarity' }).getByRole('button', { name: '6-star', exact: true }).click();
+  await page.getByRole('group', { name: 'Class' }).getByRole('button', { name: 'Guard', exact: true }).click();
+  await closeFilters(page);
+  await add.fill('Bla');
+  await expect(page.getByRole('option', { name: 'Blaze', exact: true })).toBeVisible();
+  await add.fill('Lappl');
+  await expect(page.getByRole('option', { name: 'Lappland', exact: true })).toHaveCount(0);
+  await add.fill('Eyja');
+  await expect(page.getByRole('option', { name: 'Eyjafjalla', exact: true })).toHaveCount(0);
+  const baseline = page.getByRole('combobox', { name: 'Baseline operator' });
+  await baseline.fill('Eyja');
+  await expect(page.getByRole('option', { name: 'Eyjafjalla', exact: true })).toHaveCount(0);
+  await baseline.fill('');
+  await add.fill('Bla');
+  await page.getByRole('option', { name: 'Blaze', exact: true }).click();
+  await expect(page.getByRole('table').getByRole('columnheader', { name: 'Blaze', exact: true })).toBeVisible();
 });

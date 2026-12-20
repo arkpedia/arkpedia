@@ -20,6 +20,38 @@
   text-transform: uppercase;
 }
 
+.optional {
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* The filters narrow both pickers' suggestions. On a phone they fold into the Filters sheet. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin-block-end: var(--heading-gap);
+}
+
+.chipGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Class chips are icon-only, the glyph at 24px, as on the roster. */
+.chipGroup .iconChip {
+  inline-size: 36px;
+  padding: 0;
+}
+
+.branch {
+  flex: 0 1 220px;
+  min-inline-size: 0;
+}
+
 .panel {
   --stat-column: 150px;
   display: grid;
@@ -45,9 +77,15 @@
   grid-row: 1;
   margin-inline-start: 8px;
 }
-.differences {
+.view {
   grid-column: 2;
   grid-row: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+}
+.differences {
   margin: 0;
 }
 .panel :global(.scroll-row-controls) {
@@ -72,7 +110,7 @@
   margin-block-start: 8px;
 }
 @container (max-width: 650px) {
-  .differences {
+  .view {
     grid-column: 1 / 3;
     grid-row: 2;
     padding-block-start: 6px;
@@ -347,6 +385,20 @@
 }
 
 .table [data-comparison="worse"] .delta {
+  color: color-mix(in srgb, var(--danger) 80%, var(--text-bright));
+}
+
+/* Each other: the best and worst of a row, on the value itself, with a faint wash. */
+.table td[data-comparison="best"] {
+  background: color-mix(in srgb, var(--status-positive) 9%, transparent);
+}
+.table td[data-comparison="worst"] {
+  background: color-mix(in srgb, var(--danger) 9%, transparent);
+}
+.table [data-comparison="best"] .readingValue {
+  color: color-mix(in srgb, var(--status-positive) 80%, var(--text-bright));
+}
+.table [data-comparison="worst"] .readingValue {
   color: color-mix(in srgb, var(--danger) 80%, var(--text-bright));
 }
 
