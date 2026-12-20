@@ -255,6 +255,12 @@ const nextConfig = {
     // commit pinned by the LAST DEPLOY -- see externalAssetRedirects. Read from the
     // redirects themselves, so a folder added there is covered here too.
     const assetRedirects = (await nextConfig.redirects()).filter(({ destination }) => /^https:\/\//.test(destination));
+    // OpenNext applies configured headers after getServerSideProps. Leave
+    // these navigation requests to the page's own no-store policy.
+    const noStorePages = [
+      'admin-preview', 'dashboard/(?:campaigns|translations)', 'endfield/operator-build',
+      'game-modes/(?:ccb|hcm|is)', 'sitemap[.]xml',
+    ].join('|');
     return [
       // Alternate hosts stay unindexed without using staging's account-free role.
       // Canonical www remains indexable after the eventual provider cutover.
@@ -311,7 +317,7 @@ const nextConfig = {
         // place under the same URL by the daily data refresh, so they get a short
         // fresh window plus a long stale-while-revalidate instead -- the reader
         // gets an instant cached copy and the new one lands in the background.
-        source: '/:path*.json',
+        source: `/:path((?!_next/data/[^/]+/(?:${noStorePages})[.]json/?$).+).json`,
         headers: [
           {
             key: 'Cache-Control',
