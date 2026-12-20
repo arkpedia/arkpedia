@@ -7,7 +7,7 @@ import config from '../../open-next.config';
 
 test('the separately bundled OpenNext edge adapter isolates overlapping renders of the same page', async t => {
   // Match OpenNext's edge config target. A Node bundle implicitly resolves
-  // builtins and would miss a missing external in the Worker build.
+  // builtins and would overlook an undeclared external in the Worker build.
   const bundle = await build({
     entryPoints: ['open-next.config.ts'], bundle: true, write: false, format: 'esm',
     platform: 'browser', target: 'es2020', conditions: ['worker', 'browser'],
@@ -29,8 +29,9 @@ test('the separately bundled OpenNext edge adapter isolates overlapping renders 
     else process.env.OPEN_NEXT_BUILD_ID = oldBuild;
   });
   const key = '/operators';
+  const objectKey = computeCacheKey(key, { buildId, prefix: undefined });
   const markers = ['first', 'second'];
-  const candidates = await Promise.all(markers.map(html => renderPage(computeCacheKey(key, { buildId }), async () => {
+  const candidates = await Promise.all(markers.map(html => renderPage(objectKey, async () => {
     await Promise.resolve();
     await adapter.set(key, { type: 'page', html, json: { pageProps: {} } }, 'cache');
   })));
