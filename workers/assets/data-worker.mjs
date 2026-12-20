@@ -18,6 +18,8 @@ export function createDataDelivery() {
 }
 const answer = createDataDelivery();
 const worker = { fetch(request, env, ctx) {
-  return answer(request, { bucket: env.PUBLIC_ASSETS, cache: caches.default, waitUntil: promise => ctx.waitUntil(promise) });
+  let cache;
+  try { cache = caches.default; } catch { /* The R2 binding is sufficient. */ }
+  return answer(request, { bucket: env.PUBLIC_ASSETS, cache, waitUntil: promise => ctx.waitUntil(promise) });
 } };
 export default worker;
