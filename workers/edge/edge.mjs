@@ -5,6 +5,8 @@
 // No Cloudflare imports: the site's tests run it in Node with a stand-in cache and site
 // (scripts/tests/test-edge-worker.ts). worker.mjs hands it caches.default and the binding.
 
+import aliases from '../../config/pilot-route-aliases.json' with { type: 'json' };
+
 /** The longest a data centre keeps a page: the site Worker's own regional copies last a day
  *  too (lib/cloudflare/regionalPageCache.ts). Past its fresh time a copy is answered stale and
  *  refreshed in the background, for as long as the site's stale-while-revalidate allows. */
@@ -42,14 +44,16 @@ const KEPT_AT = `${KEPT}stored`;
 const KEPT_FRESH = `${KEPT}fresh`;
 const KEPT_BUILD = `${KEPT}build`;
 const KEPT_RELEASE = `${KEPT}release`;
+const KEPT_GENERATION = `${KEPT}generation`;
+const GENERATION = /^([1-9]\d{0,15})\.[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 
 // Never answered from the cache: API routes (the account routes among them), the image
 // optimiser, Cloudflare's own paths and the static files the site Worker's assets serve.
 const PASS_PREFIXES = ['/api/', '/_next/image', '/_next/static/', '/cdn-cgi/'];
-const ACCOUNT = /^\/account(\/|$)/;
+const PRIVATE = /^\/(?:account|endfield\/account|dashboard|admin-preview)(?:\/|$)/;
 // Next's preview mode renders a page per request for whoever holds these cookies.
 const BYPASS_COOKIES = /(?:^|;\s*)(__prerender_bypass|__next_preview_data)=/;
-const DATA = /^\/_next\/data\/([^/]+)\/.+\.json$/;
+const DATA = /^\/_next\/data\/([^/]+)(\/.+)\.json$/;
 const FILE = /\.[A-Za-z0-9]{1,8}$/;
 const BUILD_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const MANIFEST = /\/_next\/static\/([A-Za-z0-9_-]{1,64})\/_buildManifest\.js/;
@@ -80,11 +84,12 @@ function cacheKey(request) {
 export function fromCache(request) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return false;
   const { pathname } = new URL(request.url);
-  if (PASS_PREFIXES.some((prefix) => pathname.startsWith(prefix)) || ACCOUNT.test(pathname)) return false;
+  const data = DATA.exec(pathname);
+  if (PASS_PREFIXES.some((prefix) => pathname.startsWith(prefix)) || PRIVATE.test(data?.[2] ?? pathname)) return false;
   const { headers } = request;
   if (headers.has('authorization') || headers.has('range') || headers.has('upgrade')) return false;
   if (BYPASS_COOKIES.test(headers.get('cookie') ?? '')) return false;
-  if (DATA.test(pathname)) return true;
+  if (data) return true;
   return !FILE.test(pathname.slice(pathname.lastIndexOf('/') + 1));
 }
 
@@ -127,11 +132,28 @@ export function releaseOf(text) {
   return CONTENT_RELEASE.exec(text)?.[1] ?? null;
 }
 
-/** The release the site Worker has finished regenerating its pages for. Null while it is still
- *  waiting to (asking sooner would only fetch the old pages again), or when none is recorded. */
+/** V2 includes individual, verified pages even during a partial sweep.
+ * An older writer signals only a complete global release. */
 export async function readRefreshedRelease(bucket) {
   const record = await (await bucket.get(RELEASE_STATE_KEY))?.json();
-  return record?.refreshed === true && RELEASE_ID.test(record.release ?? '') ? record.release : null;
+  if (record?.version === 2) return { pages: record.pages ?? {} };
+  return !record?.version && record?.refreshed === true && RELEASE_ID.test(record.release ?? '') ? record.release : null;
+}
+
+function refreshTarget(record, key, kept) {
+  if (!record) return null;
+  const release = kept.get(KEPT_RELEASE);
+  const build = kept.get(KEPT_BUILD);
+  if (typeof record === 'string') return release && record !== release ? { release: record, build } : null;
+  const { pathname } = new URL(key.url);
+  const data = DATA.exec(pathname);
+  const path = data?.[2] === '/index' ? '/' : (data?.[2] ?? pathname);
+  const target = record.pages?.[build]?.[aliases.routes[path] ?? path];
+  if (!target || !GENERATION.test(target.generation) || !RELEASE_ID.test(target.release)) return null;
+  const current = kept.get(KEPT_GENERATION);
+  // A later ordinary ISR render may already have superseded the receipt.
+  if (current === target.generation || parseInt(current, 10) > parseInt(target.generation, 10)) return null;
+  return { build, release: target.release, generation: target.generation };
 }
 
 /** Whether the reader's own copy is still current (If-None-Match, else If-Modified-Since). */
@@ -188,6 +210,7 @@ export function answerFrom(kept, request, state, now) {
 
 function marked(response, state) {
   const headers = new Headers(response.headers);
+  headers.delete(KEPT_GENERATION);
   headers.set(STATE_HEADER, state);
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
@@ -197,9 +220,16 @@ function marked(response, state) {
 function siteRequest(request, address, purpose) {
   const headers = new Headers(request.headers);
   for (const name of CONDITIONS) headers.delete(name);
+  headers.delete(KEPT_GENERATION);
+  headers.set('x-arkpedia-edge-receipts', '2');
   // Lets wrangler tail tell the front cache's calls apart.
   headers.set(STATE_HEADER, purpose);
   return new Request(address, { method: 'GET', headers, redirect: 'manual' });
+}
+
+// A binding can reject asynchronously or throw before returning a promise.
+async function bestEffort(operation) {
+  try { await operation(); } catch { /* A later request can try again. */ }
 }
 
 /**
@@ -211,11 +241,11 @@ export function createEdge({ now = Date.now } = {}) {
   const builds = new Map();
   const refreshing = new Map();
   const askedForRelease = new Map();
-  let refreshed = { release: null, until: 0 };
+  let refreshed = { record: null, until: 0 };
 
   /** Whether `build` is the deployed one: its build manifest is one of the site Worker's
-   *  static files, which its assets answer without starting the Worker. A build gone stays
-   *  gone; a failed check counts as not live, and is tried again on the next request. */
+   *  static files, which its assets answer without starting the Worker. A 404 also
+   *  expires so a restored version becomes live again after rollback. */
   async function isLive(build, origin, site) {
     if (!build || !BUILD_ID.test(build)) return false;
     const known = builds.get(build);
@@ -223,7 +253,7 @@ export function createEdge({ now = Date.now } = {}) {
     try {
       const { status } = await site.fetch(new Request(`${origin}/_next/static/${build}/_buildManifest.js`, { method: 'HEAD', redirect: 'manual' }));
       if (status === 200) builds.set(build, { until: now() + BUILD_CHECK_SECONDS * 1000, live: true });
-      if (status === 404) builds.set(build, { until: Number.POSITIVE_INFINITY, live: false });
+      if (status === 404) builds.set(build, { until: now() + BUILD_CHECK_SECONDS * 1000, live: false });
       return status === 200;
     } catch {
       return false;
@@ -232,7 +262,7 @@ export function createEdge({ now = Date.now } = {}) {
 
   /** Asks the site Worker for `key`'s page and keeps the answer if it may be kept. Returns the
    *  response for the reader and the pending put, or null when nothing is kept. */
-  async function fetchAndKeep(key, request, purpose, { cache, site }, ownsRefresh) {
+  async function fetchAndKeep(key, request, purpose, { cache, site }, ownsRefresh, target, previous) {
     const response = await site.fetch(siteRequest(request, key.url, purpose));
     const plan = response.status === 200 && !response.headers.has('set-cookie') && !/\*/.test(response.headers.get('vary') ?? '') && lifetime(response.headers);
     if (!plan) return { response, put: null };
@@ -240,15 +270,25 @@ export function createEdge({ now = Date.now } = {}) {
     const text = new TextDecoder().decode(body);
     const html = /text\/html/i.test(response.headers.get('content-type') ?? '') ? text : undefined;
     const build = buildOf(key.url, html);
-    const answer = new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
-    if (!build || (ownsRefresh && !ownsRefresh())) return { response: answer, put: null };
+    const headers = new Headers(response.headers);
+    const generation = headers.get(KEPT_GENERATION);
+    headers.delete(KEPT_GENERATION);
+    const answer = new Response(body, { status: response.status, statusText: response.statusText, headers });
+    const release = releaseOf(text);
+    // The first read in this location can still be the old regional copy.
+    // Never reset its freshness or stamp it with a requested generation.
+    if (!build || (ownsRefresh && !ownsRefresh())
+      || (target && (target.build !== build || target.release !== release))
+      || (target?.generation && target.generation !== generation
+        && !(GENERATION.test(generation) && parseInt(generation, 10) > parseInt(target.generation, 10)))
+      || (previous && (!GENERATION.test(generation) || parseInt(generation, 10) < parseInt(previous, 10)))) return { response: answer, put: null };
     // A page the site Worker just served is from the live build.
     builds.set(build, { until: now() + BUILD_CHECK_SECONDS * 1000, live: true });
-    return { response: answer, put: cache.put(key, keptCopy(response, body.slice(0), plan, build, now(), releaseOf(text))) };
+    return { response: answer, put: bestEffort(() => cache.put(key, keptCopy(response, body.slice(0), plan, build, now(), release))) };
   }
 
   /** Starts a background refresh of `key` and returns it, or null when one is running here. */
-  function refresh(key, request, bindings, at) {
+  function refresh(key, request, bindings, at, kept, target) {
     // Deadlines are in insertion order. Reclaim abandoned URLs even if never revisited.
     for (const [url, until] of refreshing) {
       if (until > at) break;
@@ -258,7 +298,7 @@ export function createEdge({ now = Date.now } = {}) {
     const until = at + REFRESH_LEASE_MS;
     refreshing.set(key.url, until);
     const ownsRefresh = () => refreshing.get(key.url) === until;
-    return fetchAndKeep(key, request, 'refresh', bindings, ownsRefresh)
+    return fetchAndKeep(key, request, 'refresh', bindings, ownsRefresh, target, kept.get(KEPT_GENERATION))
       .then(({ put }) => put)
       .catch(() => {})
       .finally(() => {
@@ -266,53 +306,69 @@ export function createEdge({ now = Date.now } = {}) {
       });
   }
 
-  /** Refreshes a copy still within its fresh time when the site has since regenerated its pages
-   *  for another content release. The site can only empty the cache of the data centre its cron
-   *  ran in; every other one would answer the old release for the rest of the page's hour.
-   *  Runs after the reader is answered. Only completed reads are shared between requests. */
-  async function adoptRelease(key, request, bindings, kept) {
-    if (refreshed.until <= now()) {
-      const release = await bindings.refreshedRelease().catch(() => null);
-      refreshed = { release, until: now() + RELEASE_CHECK_SECONDS * 1000 };
-    }
-    if (!refreshed.release || refreshed.release === kept) return;
+  /** No shared pending work. A failed adoption backs off per URL, and a
+   * newer receipt can be tried immediately. Legacy writers cannot identify
+   * untouched routes, so discovery against their markers is bounded too. */
+  function adopt(key, request, bindings, kept, target) {
+    if (!target) return null;
     const at = now();
-    for (const [url, until] of askedForRelease) {
-      if (until > at) break;
-      askedForRelease.delete(url);
-    }
-    if (askedForRelease.has(key.url)) return;
-    askedForRelease.set(key.url, at + RELEASE_RETRY_SECONDS * 1000);
-    await refresh(key, request, bindings, at);
+    const id = target.generation ?? target.release;
+    const prior = askedForRelease.get(key.url);
+    if (prior?.id === id && prior.until > at) return null;
+    const work = refresh(key, request, bindings, at, kept, target);
+    if (!work) return null;
+    const attempt = prior?.id === id ? Math.min(3, prior.attempt + 1) : 0;
+    const seconds = [RELEASE_RETRY_SECONDS, 60, 300, 900][attempt];
+    askedForRelease.delete(key.url);
+    if (askedForRelease.size >= 512) askedForRelease.delete(askedForRelease.keys().next().value);
+    askedForRelease.set(key.url, { id, attempt, until: at + seconds * 1000 });
+    return work;
+  }
+
+  function checkRelease(key, request, bindings, kept) {
+    const check = () => adopt(key, request, bindings, kept, refreshTarget(refreshed.record, key, kept));
+    const at = now();
+    if (refreshed.until > at) return check();
+    return bindings.refreshedRelease().catch(() => null).then(record => {
+      if (refreshed.until <= at) refreshed = { record, until: now() + RELEASE_CHECK_SECONDS * 1000 };
+      return check();
+    });
   }
 
   return async function answer(request, { cache, site, waitUntil, refreshedRelease }) {
-    if (!fromCache(request)) return site.fetch(request);
+    if (!fromCache(request)) {
+      const response = await site.fetch(request);
+      if (!response.headers.has(KEPT_GENERATION)) return response;
+      const headers = new Headers(response.headers);
+      headers.delete(KEPT_GENERATION);
+      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+    }
     // A HEAD reads the GET's copy. For known filters we also fetch the canonical HTML.
     const key = cacheKey(request);
     const bindings = { cache, site, refreshedRelease };
 
-    const kept = await cache.match(key).catch(() => undefined);
+    if (!cache) return marked(await site.fetch(request), 'PASS');
+    let kept;
+    try { kept = await cache.match(key); }
+    catch { return marked(await site.fetch(request), 'PASS'); }
     if (kept) {
       if (await isLive(kept.headers.get(KEPT_BUILD), new URL(request.url).origin, site)) {
         const at = now();
         const fresh = isFresh(kept, at);
-        const release = kept.headers.get(KEPT_RELEASE);
-        const known = refreshed.until > at;
-        const started = !fresh ? refresh(key, request, bindings, at)
-          : release && (!known || (refreshed.release && refreshed.release !== release)) ? adoptRelease(key, request, bindings, release)
-            : null;
+        const started = !fresh ? refresh(key, request, bindings, at, kept.headers)
+          : kept.headers.has(KEPT_RELEASE) || kept.headers.has(KEPT_GENERATION)
+            ? checkRelease(key, request, bindings, kept.headers) : null;
         if (started) waitUntil(started);
         return answerFrom(kept, request, fresh ? 'HIT' : 'STALE', at);
       }
-      waitUntil(cache.delete(key).catch(() => {}));
+      waitUntil(bestEffort(() => cache.delete(key)));
     }
 
     // A HEAD doesn't fill the cache: the site Worker answers it as it would without one.
     if (request.method === 'HEAD') return marked(await site.fetch(request), 'PASS');
     const { response, put } = await fetchAndKeep(key, request, 'miss', bindings);
     if (!put) return marked(response, 'PASS');
-    waitUntil(put.catch(() => {}));
+    waitUntil(put);
     const headers = new Headers(response.headers);
     headers.set(STATE_HEADER, 'MISS');
     if (notModified(request, headers)) {

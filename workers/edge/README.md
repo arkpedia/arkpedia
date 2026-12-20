@@ -27,13 +27,14 @@ For a GET or HEAD of a page, or of a page's data (`/_next/data/<build>/….json`
    isolate starts a refresh with its own `waitUntil`. Other readers see only a deadline. If
    that request disappears without finishing, another reader can retry after 10 seconds.
    Other machines in the data centre start their own refreshes.
-3. **Fresh copy of an older content release:** answered, and refreshed in the background. After a
-   release the site Worker's cron regenerates the pages and records it in the page cache's bucket
-   (`release-refresh/state.json`), but it can empty the cache of only the data centre it ran in.
-   Each copy here carries the release its page names. An isolate reads that record at most once a
-   minute, after answering the reader, and asks for a page naming another release again every 20
-   seconds until it has the recorded one. Until the record says the pages are regenerated,
-   nothing is asked. Without this a copy stayed on the old release for its whole hour.
+3. A **fresh page with a completed refresh** is answered immediately. A warm isolate
+   checks `release-refresh/state.json` in the background about once a minute. Version 2
+   identifies the canonical page and Next build. HTML, navigation data and query variants
+   adopt the same verified R2 generation independently, even on the same content release.
+   Unannounced paths keep their normal ISR interval. A regional response still carrying
+   the previous generation cannot reset the front copy's age. Retries on reader visits
+   back off for 20, 60, 300 and then 900 seconds per URL and isolate. A new generation
+   resets the backoff. Older single-release records use the same bounded retry schedule.
 4. **No copy:** the site Worker answers, and its response is kept if it may be.
 5. **A copy from a build no longer deployed:** treated as missing. Its HTML names script and style
    files the new deploy doesn't have. The front Worker asks the site Worker's static files for
@@ -42,9 +43,10 @@ For a GET or HEAD of a page, or of a page's data (`/_next/data/<build>/….json`
    pending promise can leave readers waiting on a request that has ended (Cloudflare 1101).
    - For the live build, the assets answer without starting the site Worker.
    - For a gone build, the request falls through to the site Worker's 404 page. The isolate
-     remembers that 404. A failed check or a temporary error bypasses the cached page and
+     remembers that 404 for 30 seconds so a restored build can recover. A failed check or a temporary error bypasses the cached page and
      leaves the next reader free to retry.
 
+A temporary Cache API failure lets the site answer. The next request can use the cache again.
 It never keeps a response that is not a 200, sets a cookie, or is marked `private`, `no-store` or
 `no-cache`. It also never keeps a page whose build it can't tell.
 
@@ -55,7 +57,7 @@ the original address and reads the filters after hydration. Other query combinat
 Next page-data requests retain their full cache addresses.
 
 **Straight through, never cached:** every other method; `/api/*` (the account routes among
-them); `/account`; `/_next/image`; `/_next/static/*`; `/cdn-cgi/*`; any file (a path ending in an
+them); account, Endfield account, dashboard and Admin preview pages and their data; `/_next/image`; `/_next/static/*`; `/cdn-cgi/*`; any file (a path ending in an
 extension); and requests with `Authorization`, `Range`, `Upgrade` or Next's preview-mode cookies.
 
 **HEAD** reads the GET's copy and gets the headers alone. A HEAD that misses goes to the site
@@ -77,6 +79,30 @@ differs in two ways:
 
 The site Worker's own requests from here carry `x-arkpedia-edge: miss` or `refresh`, so
 `wrangler tail arkpedia` tells them apart.
+
+## Page refresh rollout and rollback
+
+1. Record the current edge and app versions. Deploy the compatible `arkpedia-edge`
+   reader first using this directory's existing Wrangler configuration. Keep the
+   catch-all routes, static exception, bindings, Preview isolation and credentials intact.
+   Check a canonical page and its data on the old app before activating the new writer.
+2. Publish the checked app through Admin Releases. The next five-minute tick queues
+   the deployed Next build and content release. After the propagation wait, verify
+   the receipt and active build against the HTML and `/build-info.json`. At two locations
+   revisit the public page and navigate to it through Next. Compare decoded props,
+   release, age and planner values. A first visit can return the previous generation.
+   Verify untouched pages stay on normal ISR and failed routes retry at the next tick.
+   Check the internal `x-arkpedia-edge-generation` header is absent on public responses.
+3. For a rollback, restore the app version first and leave the compatible reader active.
+   It accepts old global records and checks the restored build again within 30 seconds
+   of the next manifest check. The writer retains receipts for two builds. A content
+   rollback queues a new sweep even when that release was seen before. The original edge
+   version can also be restored, with global discovery only and ordinary ISR for
+   same-release planner changes. Keep the R2 state and routes intact.
+
+Run `node --import tsx --test scripts/tests/test-page-generations.ts scripts/tests/test-edge-worker.ts`
+for the two-location simulation and compatibility checks. See the
+[app cache notes](../../docs/development/cloudflare-workers.md#the-page-cache) for the writer.
 
 ## Files
 
@@ -115,6 +141,5 @@ bill. Compare Worker requests and charges over comparable traffic windows. R2 cu
 delivery remains a separate migration.
 
 **Emptying the cache:** nothing needs to. A deploy turns the old build's pages into misses. A
-content release reaches a data centre's copy within a minute or two of readers asking for it, once
-the site's cron has regenerated the page (point 3). `cache.delete` can only empty one data
+verified refresh reaches each data centre as readers visit that page (point 3). `cache.delete` can only empty one data
 centre anyway.
