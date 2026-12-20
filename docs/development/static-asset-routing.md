@@ -55,6 +55,46 @@ front Worker. Application `wrangler.jsonc` intentionally has no `routes` field. 
 normal deploy preserves externally managed routes when no routes are specified; changing
 that convention requires including this route and reviewing deployment credential scopes.
 
+## One-hour Schedule browser cache pilot
+
+`npm run cf:build` checks OpenNext's final native scripts and styles against Next's output,
+their 16-hex webpack xxhash64 names and the retained SHA-256 entries in
+`config/schedule-static-ledger.json`. It rejects `public/_next` overrides. The production
+uploader rechecks the private `.open-next/static-checksums.json` immediately before upload.
+The ledger starts with the 14 Schedule files served by `4ca7e43c2`. A path that changes
+bytes needs a new filename. The ledger alone never adds a path to the pilot.
+
+After normal Admin publication, confirm the full serving commit. With any previous pilot
+disabled, run the read-only planner from the app root.
+
+```sh
+node scripts/deploy/schedule-static-rule.mjs plan "$SERVING_COMMIT"
+```
+
+Inspect `.cache/schedule-static/<commit>/plan.json`. Each file must appear in the current
+Schedule HTML and pass GET byte verification, HEAD and conditional 304 checks. Save the
+existing rules before editing. In the zone's [Response Header Transform Rules](https://developers.cloudflare.com/rules/transform/response-header-modification/),
+use `expression.txt` from the same directory for **one** rule. Set static `Cache-Control` to
+`public, max-age=3600, must-revalidate`. Keep the exact path, type, ETag and status checks.
+If the dashboard rejects the expression, leave the pilot disabled. Native `_headers`
+rules can give redirects and 405 responses the same lifetime.
+
+```sh
+node scripts/deploy/schedule-static-rule.mjs verify "$SERVING_COMMIT"
+```
+
+Check `verified.json` and repeat a warm visit, filter change, old-tab navigation, lazy
+import and hard reload. Query variants of an exact path qualify with the same bytes.
+Confirm ranges, Authorization, POST, redirects, errors, manifests, fonts, HTML, APIs,
+Next data, Preview and private review never receive the pilot header. Watch static
+404s and chunk errors. Carry the merged `ledger.json` into `config/schedule-static-ledger.json`
+on the next app change. Keep entries for all browser-fresh and rollback builds.
+
+For recovery, disable only this response rule, check that native revalidation returns
+and rerun `plan` against the serving commit. Do this before reverting a Worker version.
+Existing browser copies can stay fresh for one hour even after a purge. Keep the asset
+route and build-liveness manifests intact.
+
 ## Evidence, 2026-11-03
 
 - Production application: `f53b3c4b-b8cc-49ec-a094-0257b6f23376`, source `874f8b8dcbac81c9f1d1a481cb5f67355b9bf456`.

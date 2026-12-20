@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { latestWorkerVersion, providerEnvironment } from './worker-provider-utils.mjs';
 import { releaseMessage, releaseReceipt } from './staged-release.mjs';
+import { verifyStaticUpload } from './static-asset-integrity.mjs';
 
 export const PILOT = Object.freeze({
   worker: 'arkpedia', origin: 'https://www.arkpedia.net',
@@ -214,7 +215,8 @@ export function assertPilotIdentity(build, version) {
   return build;
 }
 
-export function createPilotProvider({ run = execFileSync, request = fetch, environment = process.env, allowLocalRecovery = false, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)) } = {}) {
+export function createPilotProvider({ run = execFileSync, request = fetch, environment = process.env, allowLocalRecovery = false,
+  verifyAssets = verifyStaticUpload, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)) } = {}) {
   const invoke = (args, { json = false, timeout = 120_000, captureStderr = false } = {}) => {
     const output = run(process.execPath, [wrangler, ...args, '--name', PILOT.worker, '--config', config,
       ...(json ? ['--json'] : [])], { encoding: 'utf8', env: providerEnvironment(environment), timeout, maxBuffer: 16_000_000,
@@ -279,6 +281,7 @@ export function createPilotProvider({ run = execFileSync, request = fetch, envir
     const message = pilotReleaseMessage(owner);
     requireValue(environment.CLOUDFLARE_API_TOKEN, 'explicit Worker-scoped deployment credential required');
     requireValue(observe().id === owner.previousVersion, 'pilot changed before upload');
+    verifyAssets(owner.source);
     const command = ['deploy', '--tag', `main-${owner.source.slice(0, 12)}`, '--message', message];
     const credential = environment.ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN;
     const output = credential ? invokeWithSecrets(command, { ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN: credential },
@@ -324,6 +327,7 @@ export function createPilotProvider({ run = execFileSync, request = fetch, envir
     requireValue(previous.id === owner.previousVersion, 'production changed before upload');
     await assertNoPublicVersionUrls();
     requireValue(previous.resources.bindings.some(binding => binding.name === 'ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN'), 'Admin promotion credential is missing from the deployed Worker');
+    verifyAssets(owner.source);
     const upload = ['versions', 'upload', '--tag', `main-${owner.source.slice(0, 12)}`, '--message', message];
     const checksApp = environment[CHECKS_APP_SECRET];
     const output = checksApp ? invokeWithSecrets(upload, { [CHECKS_APP_SECRET]: checksApp },
