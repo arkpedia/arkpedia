@@ -37,7 +37,7 @@ import { getEventCalendar } from '@/lib/home/frontPageContent';
 import { PULL_PLAN_EVENT } from '@/lib/polls/pull-poll-sync';
 import { currentPullPlan } from '@/lib/pulls/currentPlan';
 import { backlogWithStageCosts } from '@/lib/pulls/backlogPageData';
-import { withContentPage } from '@/lib/content/server';
+import { withContentPage, withPageRows } from '@/lib/content/server';
 import { ContentImg } from '@/components/content/ContentImage';
 import { formatDayMonth, formatDayMonthYear, formatNumber, formatOneDecimal, pullTiming } from '@/lib/pulls/format';
 import { pullSkinCollections, skinReleaseDates, type SkinCollection } from '@/lib/pulls/skinCollections';
@@ -48,7 +48,6 @@ import { getBannerOdds } from '@/lib/pulls/bannerOdds';
 import type { BannerOdds } from '@/lib/pulls/probability';
 import type { WishingWallMode } from '@/lib/pulls/wishingWall';
 import Link from 'next/link';
-import type { GetStaticProps } from 'next';
 import { fillRerunActivities, getPullEventSchedule, getPullSchedule } from '@/lib/pulls/schedule';
 import { readBundledBacklogSources, fillCollabTicketsFromDeployment } from '@/lib/pulls/sources';
 import { useRouter } from 'next/router';
@@ -911,7 +910,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
   </ReadoutArm.Provider>;
 }
 
-export const getStaticProps: GetStaticProps<PullsProps> = withContentPage<PullsProps>('/pulls', async () => {
+export const getStaticProps = withPageRows(withContentPage<PullsProps>('/pulls', async () => {
   /* Every banner and outfit shop, over or not: what is still ahead is a question for
      the request (currentPullPlan in the finalize below), never for the export. */
   const scheduledBanners = getPullSchedule();
@@ -945,4 +944,4 @@ export const getStaticProps: GetStaticProps<PullsProps> = withContentPage<PullsP
   const bundled = await readBundledBacklogSources();
   const backlog = current.backlogSources ? fillFromDeployment(current.backlogSources, bundled) : bundled;
   return { ...current, certPools, recruitPool, backlogSources: backlogWithStageCosts(backlog, current.scheduledEvents) };
-} });
+} }), ['skinCatalogue']);

@@ -3,9 +3,8 @@ import PageMeta from '@/components/layout/PageMeta';
 import { regionalSkinWindows, type RegionalSchedules } from '@/lib/time/regional';
 import { galleryPageData } from '@/lib/skins/skinPageData';
 import { SERVER_TIME } from '@/lib/time/servers.mjs';
-import { withContentPage } from '@/lib/content/server';
+import { withContentPage, withPageRows } from '@/lib/content/server';
 import { readShippedTable } from '@/lib/content/shippedTable';
-import { GetStaticProps } from 'next';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useReaderClock } from '@/lib/time/readerClock';
@@ -375,7 +374,7 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
   );
 }
 
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/skins", async () => {
+export const getStaticProps = withPageRows(withContentPage<Props>("/skins", async () => {
   const rawSkins = getAllSkins();
   const events = getAllEvents();
 
@@ -410,4 +409,4 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/sk
 }, {
   // A release exported before animated art: this deployment's data/dynamic-art.json fills the pointers in.
   finalize: async (props) => galleryPageData(await withSkinDynamicArt(props)),
-});
+}), ['skins', 'availabilityWindows']);

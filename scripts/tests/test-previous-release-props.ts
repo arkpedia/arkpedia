@@ -707,7 +707,7 @@ test('/skins keeps all regional shop and reward windows, including official addi
   full.servers.jp!.skinReleases![id] = { at, localName: '衣装', timingSource };
   const legacy = { skins: [], availabilityWindows: exported.availabilityWindows, __contentTables: { 'regional-schedules': full } };
   await withRelease([], async () => {
-    const props = await propsOf(page.getStaticProps, {}, 'stale');
+    const props = unpackPageProps(await propsOf(page.getStaticProps, {}, 'stale'));
     const before = stripRegionalTimingSources(full), after = schedules(props);
     const windows = (table: RegionalSchedules, server: GameServer) => {
       const global = regionalSkinWindows(props.availabilityWindows as SkinWindow[], table.servers.en, 'en');
