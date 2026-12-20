@@ -22,12 +22,16 @@ import { operatorPageCache } from "./lib/cloudflare/operatorPageCache";
 // buildCommand: the Next build OpenNext wraps, marked as the Worker's. next.config.js inlines
 // ARKPEDIA_WORKER, and code the Worker never runs (the source-data fallbacks of local
 // development) drops out of its bundle, which every cold start loads.
+const cloudflare = defineCloudflareConfig({
+  incrementalCache: operatorPageCache(r2IncrementalCache),
+  queue: pageRefreshQueue(doQueue),
+  enableCacheInterception: true,
+});
 const config = {
-  ...defineCloudflareConfig({
-    incrementalCache: operatorPageCache(r2IncrementalCache),
-    queue: pageRefreshQueue(doQueue),
-    enableCacheInterception: true,
-  }),
+  ...cloudflare,
+  // OpenNext also bundles this adapter for the edge. Workers' nodejs_compat
+  // provides the same AsyncLocalStorage used by the Next refresh handler.
+  edgeExternals: [...(cloudflare.edgeExternals ?? []), "node:async_hooks"],
   buildCommand: "ARKPEDIA_WORKER=1 npm run build",
 };
 export default config;
