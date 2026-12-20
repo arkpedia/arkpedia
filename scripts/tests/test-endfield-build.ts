@@ -4,6 +4,8 @@ import { type Build, type BuildData, calculateBuild, createBuild, gearSlots, lev
 import { readRecord, snapshotRecords } from '../../endfield/lib/files';
 import { emptyQuery, readLoadout, writeLoadout } from '../../endfield/lib/loadout';
 import { gearData, operatorBuildData } from '../../endfield/lib/pageData';
+import { packPageProps, unpackPageProps } from '../../lib/content/pageRows';
+import { packBuildData, unpackBuildData } from '../../lib/edition/endfieldBuildPage';
 
 const data = readRecord<BuildData>('endfield-builds.json');
 const kay = 'chr_0040_sweetpie';
@@ -13,6 +15,36 @@ const piece = (id: string, artifice = [0, 0, 0]) => ({ id, artifice });
 const close = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < .001, actual + ' ≠ ' + expected);
 const stats = (build: Build) => Object.fromEntries(calculateBuild(data!, build).stats.map(s => [s.name, s.value]));
 const snapshot = { skip: !data && 'Snapshot predates Endfield gear' };
+
+test('the simulator receives every level, upgrade, gear roll and rank after page serialization', snapshot, async () => {
+  const props = (await operatorBuildData(snapshotRecords, null))!;
+  const before = JSON.stringify(props);
+  const tables = { ...props, data: packBuildData(props.data) };
+  const wire = JSON.stringify(packPageProps(tables, ['operators', 'weapons']));
+  const page = unpackPageProps<typeof tables>(JSON.parse(wire));
+  assert.equal(JSON.stringify({ ...page, data: unpackBuildData(page.data) }), before);
+  assert.equal(JSON.stringify(props), before);
+  assert.ok(wire.length < before.length * 0.7);
+});
+
+test('shared curves preserve precision and printed ranks including different wording and empty skills', () => {
+  const op = { primary: 'Will', secondary: 'Strength', weaponType: 'Sword', levels: [[5, 5], [6.000001, 6.000001]], potentials: [], promotions: {} };
+  const weapon = { type: 'Sword', atk: [5, 6.000001], skills: [
+    { name: 'Test', tag: 'x', descriptions: ['+02.00%', '+3.1%'], values: [1.99999, 3.1] },
+    { name: 'Test', tag: 'y', descriptions: ['+0%', 'ATK +3, DEF +4'], values: [0, 3] },
+    { name: 'Test', tag: 'z', descriptions: [], values: [] },
+  ] };
+  const original: BuildData = {
+    gear: [], sets: [], operators: { one: op, two: op }, weapons: { a: weapon, b: weapon },
+    essences: [], materials: {}, costs: [],
+  };
+  const restored = unpackBuildData(JSON.parse(JSON.stringify(packBuildData(original))));
+  assert.deepEqual(restored, original);
+  assert.notEqual(restored.weapons.a.atk, restored.weapons.b.atk);
+  assert.equal(unpackBuildData(original), original);
+  op.levels[0].pop();
+  assert.equal(packBuildData(original), original);
+});
 
 test('build projects only metric labels and rank values, leaving Gear and older releases independent', snapshot, async () => {
   const icon = '/endfield/skill/chr_0040_sweetpie_ComboSkill.webp';
