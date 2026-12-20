@@ -1,10 +1,9 @@
-import MusicDiscover, { type Props } from '@/components/music/MusicDiscover';
+export { default } from '@/components/music/MusicDiscover';
+import type { Props } from '@/components/music/MusicDiscover';
 import { readPublishedContentPageProps } from '@/lib/content/release';
 import { withContentPage, withPageTransport } from '@/lib/content/server';
-import { encodeDiscoverProps, restoreDiscoverProps } from '@/lib/music/discoverPageData';
+import { encodeDiscoverProps } from '@/lib/music/discoverPageData';
 import { indexDiscoverCredits, type SongModalLookupEntry, discoverForDisplay, discoverFromRelease, getDiscoverPageData, getAllSongModalLookup } from '@/lib/music/albumsDataServer';
-
-export default Object.assign(MusicDiscover, { restorePageProps: restoreDiscoverProps });
 
 export const getStaticProps = withPageTransport(withContentPage<Props>("/music/discover", async () => {
   const data = getDiscoverPageData();
