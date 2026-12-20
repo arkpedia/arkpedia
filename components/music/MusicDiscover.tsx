@@ -15,6 +15,7 @@ import SearchInput from '@/components/ui/SearchInput';
 import StyledSelect from '@/components/ui/StyledSelect';
 import { useHeightFloor } from '@/components/ui/useHeightFloor';
 import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
+import { restoreDiscoverProps } from '@/lib/music/discoverPageData';
 import { useQueryState } from '@/lib/hooks/useQueryState';
 import AlbumCover from '@/components/music/AlbumCover';
 import type { DiscoverSong, DiscoverFacet, DiscoverCharacter, DiscoverAlbum, DiscoverBrowseAlbum, DiscoverPendingSong } from '@/lib/music/albumsDataServer';
@@ -735,3 +736,5 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
     </>
   );
 }
+
+DiscoverPage.restorePageProps = restoreDiscoverProps;

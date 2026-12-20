@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { packPageProps, unpackPageProps } from '../../lib/content/pageRows';
-import { withPageRows } from '../../lib/content/server';
+import { packPageProps, restorePageProps, unpackPageProps } from '../../lib/content/pageRows';
+import { withPageRows, withPageTransport } from '../../lib/content/server';
 
 const json = (value: unknown) => JSON.parse(JSON.stringify(value));
 
@@ -53,6 +53,59 @@ test('empty, sparse and irregular fields pass through unchanged', () => {
   };
   assert.equal(packPageProps(props, ['empty', 'small', 'sparse', 'irregular']), props);
   assert.equal(unpackPageProps(props), props);
+});
+
+test('larger text dictionaries are limited to named columns with substantial repetition', () => {
+  const rows = Array.from({ length: 100 }, (_, i) => {
+    const text = i % 20 === 0 ? null : `${i % 50} ${'quoted <&> text '.repeat(10)}`;
+    return { badges: [{ text, unchanged: text, short: String(i % 50), unique: `${text} ${i}`, numeric: i % 50 }] };
+  });
+  const props = { rows };
+  const standard = json(packPageProps(props, ['rows']));
+  const indexed = json(packPageProps(props, ['rows'], { indexText: ['text', 'short', 'unique', 'numeric'] }));
+  const before = standard.rows.groups[0].badges.items.groups[0];
+  const after = indexed.rows.groups[0].badges.items.groups[0];
+  assert.ok(Array.isArray(before.text));
+  assert.ok(after.text.dictionary.includes(null));
+  assert.deepEqual({ ...after, text: before.text }, before);
+  assert.deepEqual(unpackPageProps(indexed), props);
+  assert.ok(JSON.stringify(standard).length - JSON.stringify(indexed).length > 4096);
+});
+
+test('route restoration follows shared row unpacking and leaves ordinary props alone', async () => {
+  const props = {
+    entries: Array.from({ length: 20 }, (_, id) => ({ id, label: 'Repeated' })),
+    now: 123, __contentRelease: { release: 'same-build' }, __contentTables: { items: ['one'] },
+  };
+  const encode = ({ entries, ...rest }: typeof props) => ({ ...rest, rows: entries });
+  const read = withPageTransport(() => ({ props, revalidate: 15 }), page => packPageProps(encode(page), ['rows']));
+  const Page = {
+    restorePageProps(value: typeof props | ReturnType<typeof encode>) {
+      if ('entries' in value) return value;
+      const { rows, ...rest } = value;
+      assert.ok(Array.isArray(rows), 'shared columns have already been restored');
+      return { ...rest, entries: rows };
+    },
+  };
+  const previous = process.env.ARKPEDIA_EXPORT_CONTENT;
+  try {
+    delete process.env.ARKPEDIA_EXPORT_CONTENT;
+    const result = await read({ revalidateReason: 'stale' });
+    assert.ok('props' in result && '__rowFields' in result.props);
+    assert.equal(result.revalidate, 15);
+    const wire = json(result.props);
+    assert.deepEqual(restorePageProps(Page, wire), props);
+    assert.deepEqual(restorePageProps({}, wire), encode(props));
+    assert.equal(restorePageProps(Page, props), props);
+    assert.equal(restorePageProps({}, props), props);
+    process.env.ARKPEDIA_EXPORT_CONTENT = '1';
+    const exported = await read({ revalidateReason: 'build' });
+    assert.ok('props' in exported);
+    assert.equal(exported.props, props);
+  } finally {
+    if (previous === undefined) delete process.env.ARKPEDIA_EXPORT_CONTENT;
+    else process.env.ARKPEDIA_EXPORT_CONTENT = previous;
+  }
 });
 
 test('reviewed profiles round-trip through page columns without changing the catalogue', () => {

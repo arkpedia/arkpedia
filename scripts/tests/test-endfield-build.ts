@@ -22,9 +22,33 @@ test('the simulator receives every level, upgrade, gear roll and rank after page
   const tables = { ...props, data: packBuildData(props.data) };
   const wire = JSON.stringify(packPageProps(tables, ['operators', 'weapons']));
   const page = unpackPageProps<typeof tables>(JSON.parse(wire));
-  assert.equal(JSON.stringify({ ...page, data: unpackBuildData(page.data) }), before);
+  const restored = unpackBuildData(page.data);
+  assert.deepEqual(restored, props.data);
+  assert.equal(JSON.stringify({ ...page, data: restored }), before);
   assert.equal(JSON.stringify(props), before);
-  assert.ok('curves' in tables.data);
+  assert.ok('curves' in tables.data && Array.isArray(tables.data.curves));
+  assert.ok(tables.data.curves.some(curve => !Array.isArray(curve)));
+});
+
+test('growth curves round-trip exactly alongside irregular arrays and older uncompressed tables', () => {
+  const levels = (value: (i: number) => number) => Array.from({ length: 90 }, (_, i) => value(i));
+  const curves = [
+    levels(i => 100 + Math.floor(i * 2.75)),
+    levels(i => (3_000_000 - Math.floor(i * 15.25)) / 1_000_000),
+    [1, 2, 3], levels(i => i * i), levels(i => i / 3),
+    levels(i => (i + 1) * 1e-8), levels(i => 1e12 + i / 1e4),
+    levels(i => Number.MAX_SAFE_INTEGER + 1 + i),
+  ];
+  const data: BuildData = {
+    operators: {}, gear: [], sets: [], essences: [], materials: {}, costs: [],
+    weapons: Object.fromEntries(curves.map((atk, i) => [i, { type: 'Sword', atk, skills: [] }])),
+  };
+  const wire = packBuildData(data);
+  assert.ok('curves' in wire && Array.isArray(wire.curves));
+  assert.ok(wire.curves.slice(0, 2).every(curve => !Array.isArray(curve)));
+  assert.deepEqual(wire.curves.slice(2), curves.slice(2));
+  assert.deepEqual(unpackBuildData(JSON.parse(JSON.stringify(wire))), data);
+  assert.deepEqual(unpackBuildData({ ...wire, curves }), data);
 });
 
 test('shared curves preserve precision and printed ranks including different wording and empty skills', () => {

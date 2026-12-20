@@ -10,7 +10,10 @@ import type { AppProps } from 'next/app';
 import type { GetStaticProps } from 'next';
 import './css-modules';
 import { renderOnHost } from './host-clock';
-import { unpackPageProps } from '../../lib/content/pageRows';
+import { restorePageProps } from '../../lib/content/pageRows';
+import { activeBaseSkills } from '../../lib/base/activeBaseSkills';
+import type { BaseSkillSlots } from '../../lib/base/baseSkillSlots';
+import type { BaseOperator } from '../../lib/operators/operatorTypes';
 import { fillAccountMap } from '../../lib/content/dataDialogTables';
 import type { GameAccountMap } from '../../lib/planner/gameAccount';
 import { pageFilePath } from '../../lib/content/pagePaths.mjs';
@@ -183,6 +186,19 @@ async function propsOf(getStaticProps: GetStaticProps<object>, params?: Record<s
   return await result.props as Record<string, unknown>;
 }
 
+/** App takes the wire response. Field comparisons and fixture edits need the same
+ * ordinary props the page receives, including any route-specific restoration. */
+async function readerProps(page: PageModule, params?: Record<string, string>, reason: 'build' | 'stale' = 'build') {
+  const wire = await propsOf(page.getStaticProps, params, reason);
+  return { wire, props: restorePageProps(page.default, wire) };
+}
+
+async function exportedProps(page: PageModule) {
+  const props = await withEnv({ ARKPEDIA_CONTENT_DISABLED: '1', ARKPEDIA_EXPORT_CONTENT: '1' }, () => propsOf(page.getStaticProps));
+  assert.ok(!('__rowFields' in props), 'the published content contains ordinary records');
+  return props;
+}
+
 /** The page inside the site's App, as the build prerenders it: App supplies the content
  *  release, the tables and the music player every page may read. */
 function renderPage(Page: ComponentType<object>, props: object): string {
@@ -195,9 +211,9 @@ async function fromPreviousRelease(route: string) {
   const { template, params } = templateOf(route);
   const page = await pageModule(template);
   return withRelease(Object.keys(PREVIOUS.pages), async (release) => {
-    const props = await propsOf(page.getStaticProps, params);
+    const { wire, props } = await readerProps(page, params);
     assert.equal((props.__contentRelease as { release?: string } | undefined)?.release, release, `${route}: the props came from the release, not the bundled data`);
-    return { page, params, wire: props, props: unpackPageProps(props) };
+    return { page, params, wire, props };
   });
 }
 
@@ -603,14 +619,14 @@ for (const route of Object.keys(PREVIOUS.pages)) {
 
       // A stale regeneration on Vercel reads the same page, and may not use this checkout's data.
       await withRelease(Object.keys(PREVIOUS.pages), async (release) => {
-        const regenerated = await propsOf(page.getStaticProps, params, 'stale');
+        const { props: regenerated } = await readerProps(page, params, 'stale');
         assert.equal((regenerated.__contentRelease as { release?: string } | undefined)?.release, release, `${route}: a regeneration on Vercel reads the release`);
       }, { VERCEL: '1' });
 
-      const bundled = await withEnv({ ARKPEDIA_CONTENT_DISABLED: '1' }, () => propsOf(page.getStaticProps, params));
+      const { props: bundled } = await withEnv({ ARKPEDIA_CONTENT_DISABLED: '1' }, () => readerProps(page, params));
       assert.ok(!bundled.__contentRelease, `${route}: this code's own props, from its own data`);
       const allowed = DATA_ONLY[route] ?? {};
-      const missing = missingFromRelease(shapeOf(unpackPageProps(bundled)), shapeOf(props)).filter((at) => !(at in allowed));
+      const missing = missingFromRelease(shapeOf(bundled), shapeOf(props)).filter((at) => !(at in allowed));
       assert.deepEqual(missing, [], `${route}: the previous release's props lack ${missing.join(', ')} -- fill them in the page's withContentPage finalize (or list a field only the data lacks in DATA_ONLY)`);
     };
     // The homepage now keeps successful feeds between renders. Stub its first
@@ -627,8 +643,8 @@ for (const template of UNPUBLISHED) {
     test(`${template} retains its populated build snapshot until a release publishes it`, async () => {
       const page = await pageModule(template);
       await withRelease(Object.keys(PREVIOUS.pages), async () => {
-        const props = await propsOf(page.getStaticProps);
-        REGENERATED[template](unpackPageProps(props), { from: Date.now(), to: Date.now() });
+        const { props } = await readerProps(page);
+        REGENERATED[template](props, { from: Date.now(), to: Date.now() });
         // Refuse the disk-reading builder even if another test warmed its operator cache.
         // Throwing during ISR tells Next to retain the last populated prerender.
         await assert.rejects(() => propsOf(page.getStaticProps, undefined, 'stale'),
@@ -644,7 +660,7 @@ for (const template of UNPUBLISHED) {
     const noData = fs.mkdtempSync(path.join(os.tmpdir(), 'previous-release-no-data-'));
     const cwd = process.cwd();
     try {
-      const { result: { props, clock }, unexpected } = await withRelease(Object.keys(PREVIOUS.pages), () => withStubbedFeeds(async () => {
+      const { result: { wire, clock }, unexpected } = await withRelease(Object.keys(PREVIOUS.pages), () => withStubbedFeeds(async () => {
         const from = Date.now();
         let result: Awaited<ReturnType<GetStaticProps<object>>>;
         process.chdir(noData);
@@ -656,14 +672,15 @@ for (const template of UNPUBLISHED) {
           process.chdir(cwd);
         }
         assert.ok('props' in result, `${template}: the regeneration returned props`);
-        return { props: await result.props as Record<string, unknown>, clock: { from, to: Date.now() } };
+        return { wire: await result.props as Record<string, unknown>, clock: { from, to: Date.now() } };
       }), { VERCEL: '1', TWITCH_CLIENT_ID: 'stub-client', TWITCH_CLIENT_SECRET: 'stub-secret', YOUTUBE_API_KEY: 'stub-key' });
       assert.deepEqual(unexpected, [], `${template}: its finalize asked only for the feeds FEEDS answers`);
+      const props = restorePageProps(page.default, wire);
       assert.ok(!props.__contentRelease, `${template}: its own builder's page, not a release's`);
       const regenerated = REGENERATED[template];
       assert.ok(regenerated, `${template}: say in REGENERATED how its props show this regeneration built them (its finalize ran, the server's clock)`);
-      regenerated(unpackPageProps(props), clock);
-      assert.ok(renderPage(page.default, props).length > 1000, `${template}: the page rendered`);
+      regenerated(props, clock);
+      assert.ok(renderPage(page.default, wire).length > 1000, `${template}: the page rendered`);
     } finally {
       process.chdir(cwd);
       fs.rmSync(noData, { recursive: true, force: true });
@@ -673,20 +690,62 @@ for (const template of UNPUBLISHED) {
 
 const schedules = (props: Record<string, unknown>) => (props.__contentTables as Record<string, RegionalSchedules>)['regional-schedules'];
 
+test('/base retains all fallback slots if even one upgrade lacks a slot or phase', async () => {
+  const page = await pageModule('/base');
+  const exported = await exportedProps(page);
+  const tables = exported.__contentTables as Record<string, unknown>;
+  const slots = tables['base-skill-slots'] as BaseSkillSlots;
+  assert.ok(slots['Durin|Sleepiness|Level 30'], 'exports keep the fallback table');
+  const covered = (exported.operators as BaseOperator[]).filter(op =>
+    op.baseSkills?.every(skill => skill.slot != null && skill.phase != null));
+  for (const missing of [undefined, 'slot', 'phase'] as const) {
+    const operators = structuredClone(covered);
+    const upgrade = operators.find(op => op.name === 'Durin')?.baseSkills?.find(skill => skill.level === 30);
+    assert.ok(upgrade);
+    if (missing) delete upgrade[missing];
+    await withRelease([], async () => {
+      const { props, wire } = await readerProps(page, {}, 'stale');
+      assert.deepEqual(props.operators, operators);
+      const sent = props.__contentTables as Record<string, unknown>;
+      for (const name of ['base-group-rosters', 'base-workshop-recipes']) assert.deepEqual(sent[name], tables[name]);
+      const fallback = sent['base-skill-slots'] as BaseSkillSlots;
+      assert.deepEqual(fallback, missing ? slots : {});
+      const durin = (props.operators as BaseOperator[]).find(op => op.name === 'Durin');
+      assert.ok(durin);
+      const dorm = (level: number) => activeBaseSkills(durin, 'Dormitory', 'Base', fallback, level).map(skill => skill.name);
+      assert.deepEqual(dorm(29), ['Laziness']);
+      assert.deepEqual(dorm(30), ['Sleepiness']);
+      assert.ok(renderPage(page.default, wire).length > 1000);
+    }, {}, { '/base': JSON.stringify({ props: { ...exported, operators } }) });
+  }
+});
+
+test('/techniques restores all sources, highlights and icons before rendering a pre-Class-filter release', async () => {
+  const page = await pageModule('/techniques');
+  const exported = await exportedProps(page);
+  assert.ok(Array.isArray(exported.groups) && exported.groups.length > 0);
+  await withRelease([], async () => {
+    const { props, wire } = await readerProps(page, {}, 'stale');
+    assert.deepEqual(wire.__rowFields, ['groups']);
+    assert.deepEqual(props.groups, exported.groups);
+    assert.deepEqual(props.branchClasses, exported.branchClasses);
+    assert.ok(renderPage(page.default, wire).length > 1000);
+  }, {}, { '/techniques': JSON.stringify({ props: { groups: exported.groups } }) });
+});
+
 test('support and public profile pages keep their own card data while exports and account imports stay complete', async () => {
   const accountMap = (props: Record<string, unknown>) =>
     (props.__contentTables as Record<string, GameAccountMap>)['game-account-map'];
   for (const route of ['/community/support-units', '/friends/profile', '/account']) {
     const page = await pageModule(route);
-    const exported = await withEnv({ ARKPEDIA_CONTENT_DISABLED: '1', ARKPEDIA_EXPORT_CONTENT: '1' }, () => propsOf(page.getStaticProps));
+    const exported = await exportedProps(page);
     const complete = accountMap(exported);
-    assert.ok(complete.medals && complete.pools && !exported.__rowFields);
+    assert.ok(complete.medals && complete.pools && Array.isArray(exported.operators));
     const legacy = structuredClone(exported);
     delete accountMap(legacy).moduleTypes;
     delete accountMap(legacy).skillIcons;
     await withRelease([], async release => {
-      const wire = await propsOf(page.getStaticProps, {}, 'stale');
-      const props = unpackPageProps(wire);
+      const { wire, props } = await readerProps(page, {}, 'stale');
       const map = accountMap(props);
       assert.deepEqual(map.chars, complete.chars);
       assert.deepEqual(map.moduleTypes, complete.moduleTypes);
@@ -699,7 +758,10 @@ test('support and public profile pages keep their own card data while exports an
         assert.deepEqual(wire.__rowFields, ['skins']);
         assert.equal((wire.__contentRelease as { release: string }).release, release);
         assert.deepEqual(accountMap(wire), complete);
-        assert.deepEqual(wire.operators, exported.operators);
+        for (const name of ['import-aliases', 'material-catalogue']) {
+          assert.deepEqual((wire.__contentTables as Record<string, unknown>)[name], (exported.__contentTables as Record<string, unknown>)[name]);
+        }
+        assert.deepEqual(props.operators, exported.operators);
         assert.deepEqual(props.skins, exported.skins);
         assert.equal(await fillAccountMap(props, 'supports'), props, 'a complete local import set is never projected');
       } else if (route === '/friends/profile') {
@@ -717,12 +779,12 @@ test('support and public profile pages keep their own card data while exports an
 
 test('/free-op publishes full history and sends only the retained rewards’ windows to the browser', async () => {
   const page = await pageModule('/free-op');
-  const exported = await withEnv({ ARKPEDIA_CONTENT_DISABLED: '1', ARKPEDIA_EXPORT_CONTENT: '1' }, () => propsOf(page.getStaticProps));
+  const exported = await exportedProps(page);
   const full = schedules(exported);
   // An older page without its own reward catalogue gets the deployed one in finalize.
   const legacy = { backlogSources: exported.backlogSources, __contentTables: exported.__contentTables };
   await withRelease([], async release => {
-    const props = await propsOf(page.getStaticProps, {}, 'stale');
+    const { props } = await readerProps(page, {}, 'stale');
     assert.equal((props.__contentRelease as { release: string }).release, release);
     const sent = schedules(props);
     const retained = currentRegionalFreeRewards(exported.freeRewards as FreeReward[], full, Number(props.now));
@@ -742,7 +804,7 @@ test('/free-op publishes full history and sends only the retained rewards’ win
 
 test('/skins keeps all regional shop and reward windows, including official additions and late unlocks', async () => {
   const page = await pageModule('/skins');
-  const exported = await withEnv({ ARKPEDIA_CONTENT_DISABLED: '1', ARKPEDIA_EXPORT_CONTENT: '1' }, () => propsOf(page.getStaticProps));
+  const exported = await exportedProps(page);
   const full = structuredClone(schedules(exported));
   // An official reward missing from the catalogue unlocks in the second week in Japan.
   const event = 'Additional event', id = 'Example / Outfit', startAt = '2026-03-01T07:00:00Z', endAt = '2026-03-15T07:00:00Z';
@@ -752,7 +814,7 @@ test('/skins keeps all regional shop and reward windows, including official addi
   full.servers.jp!.skinReleases![id] = { at, localName: '衣装', timingSource };
   const legacy = { skins: [], availabilityWindows: exported.availabilityWindows, __contentTables: { 'regional-schedules': full } };
   await withRelease([], async () => {
-    const props = unpackPageProps(await propsOf(page.getStaticProps, {}, 'stale'));
+    const { props } = await readerProps(page, {}, 'stale');
     const before = stripRegionalTimingSources(full), after = schedules(props);
     const windows = (table: RegionalSchedules, server: GameServer) => {
       const global = regionalSkinWindows(props.availabilityWindows as SkinWindow[], table.servers.en, 'en');
@@ -770,7 +832,7 @@ test('/dps-calculator uses the deployed healing models with older published cont
   const page = await pageModule('/dps-calculator');
   const published = { profiles: [], dataSource: 'previous release', enemies: [{ id: 'published-enemy' }] };
   await withRelease([], async release => {
-    const props = unpackPageProps(await propsOf(page.getStaticProps, {}, 'stale'));
+    const { props } = await readerProps(page, {}, 'stale');
     assert.equal((props.__contentRelease as { release: string }).release, release);
     assert.deepEqual(props.enemies, published.enemies);
     assert.equal(props.dataSource, reviewedCalculator.source);
@@ -779,11 +841,11 @@ test('/dps-calculator uses the deployed healing models with older published cont
 });
 
 test('/stages/seasonal takes the previous release\'s vector and trials as challenges', async () => {
-  const { page, props } = await fromPreviousRelease('/stages/seasonal');
+  const { page, props, wire } = await fromPreviousRelease('/stages/seasonal');
   const challenges = props.challenges as { label: string; cards: unknown[] }[];
   assert.deepEqual(challenges.map((mode) => [mode.label, mode.cards.length]), [['VEC', 3], ['TN', 6]]);
   assert.ok(!('vector' in props) && !('trials' in props), 'the old keys do not travel on to the browser');
-  const html = renderPage(page.default, props);
+  const html = renderPage(page.default, wire);
   for (const heading of ['Contingency Contract', 'Vector Breakthrough', 'Trials for Navigator']) {
     assert.match(html, new RegExp(`<h2>${heading}</h2>`), `the ${heading} panel`);
   }
@@ -792,14 +854,14 @@ test('/stages/seasonal takes the previous release\'s vector and trials as challe
 
 test('/stages/content/[id] works out the scene the previous release does not carry', async () => {
   for (const [id, key] of [['act51side', 'score'], ['act1bossrush', 'seasonal'], ['act1vecb', 'seasonal']] as const) {
-    const { page, props } = await fromPreviousRelease(`/stages/content/${id}`);
+    const { page, props, wire } = await fromPreviousRelease(`/stages/content/${id}`);
     assert.equal((props.scene as { key: string }).key, key, `${id} sits in ${key}`);
-    assert.match(renderPage(page.default, props), new RegExp(`class="tab" aria-current="page" href="/stages/${key}"`), `${id}: the Terminal bar marks ${key}`);
+    assert.match(renderPage(page.default, wire), new RegExp(`class="tab" aria-current="page" href="/stages/${key}"`), `${id}: the Terminal bar marks ${key}`);
   }
 });
 
 test('/music/discover gives the previous release\'s props pendingSongs, a playable flag per album and Browse by album\'s list', async () => {
-  const { page, props } = await fromPreviousRelease('/music/discover');
+  const { page, props, wire } = await fromPreviousRelease('/music/discover');
   const raw = (JSON.parse(previousPage('/music/discover')) as { props: Record<string, unknown> }).props;
   assert.ok(!('pendingSongs' in raw), 'the fixture is a release from before pendingSongs');
   assert.ok(Array.isArray(props.pendingSongs), 'pendingSongs is a list, so searching and the facets can filter it');
@@ -809,13 +871,13 @@ test('/music/discover gives the previous release\'s props pendingSongs, a playab
   for (const album of albums) assert.equal(typeof album.playable, 'boolean', `album ${album.albumId} says whether it is playable`);
   // It listed only albums with a song on YouTube, and each of them is in its songs.
   assert.ok(albums.every((album) => album.playable === true), 'every recent album of that release is playable');
-  assert.doesNotMatch(renderPage(page.default, props), /Not on YouTube yet/, 'no recent album says it is not on YouTube');
+  assert.doesNotMatch(renderPage(page.default, wire), /Not on YouTube yet/, 'no recent album says it is not on YouTube');
   // Browse by album (2026-10-14): that release has no list of albums; its songs give one.
   assert.ok(!('albums' in raw), 'the fixture is a release from before Browse by album');
   const browse = props.albums as { albumId: string; songCount: number }[];
   assert.equal(browse.length, new Set((props.songs as { albumId: string }[]).map((s) => s.albumId)).size, 'one entry per album its songs name');
   assert.deepEqual(browse.slice(0, albums.length).map((a) => a.albumId), albums.map((a) => a.albumId), 'Recently added\'s albums lead, in its order');
-  assert.match(renderPage(page.default, props), /Browse by album/);
+  assert.match(renderPage(page.default, wire), /Browse by album/);
 });
 
 test('Discover uses composer credits when the older release carries a separate music lookup', async () => {
@@ -826,7 +888,7 @@ test('Discover uses composer credits when the older release carries a separate m
   assert.deepEqual(recordings(props.songs).map(song => song.linkedArtists), [[], []]);
   const songLookup = ids.map(videoId => ({ videoId, credits: [{ role: 'composer', names: ['Yuki Hayashi'] }] }));
   await withRelease(['/music/discover'], async release => {
-    const previous = unpackPageProps(await propsOf(page.getStaticProps));
+    const { props: previous } = await readerProps(page);
     assert.equal((previous.__contentRelease as { release: string }).release, release);
     const tracks = recordings(previous.songs);
     assert.deepEqual(tracks.map(song => song.altTitle).sort(), ['Fleeting Wish (CN)', 'Fleeting Wish (JP)']);
@@ -859,7 +921,7 @@ test('/music resolves older album IDs before grouping tracks across releases', a
   await withRelease([], async () => {
     const wire = await propsOf(page.getStaticProps, undefined, 'stale');
     assert.deepEqual(wire.__rowFields, ['songLookup']);
-    const props = unpackPageProps<MusicPageProps>(JSON.parse(JSON.stringify(wire)));
+    const props = restorePageProps<MusicPageProps>(page.default, JSON.parse(JSON.stringify(wire)));
     assert.ok(props.albumLookup);
     assert.equal(props.albumLookup.length, 5, 'alternate covers stay separate and identical albums share one entry');
     const actual = restoreSongAlbums(props.songLookup, props.albumLookup);

@@ -181,8 +181,10 @@ export interface TierItem {
 }
 
 const RARITY_WORDS: Record<number, string> = { 6: 'six', 5: 'five', 4: 'four', 3: 'three', 2: 'two', 1: 'one' };
-/** An illustration's path, as lib/skins/skins.ts names them: a promotion stage's or an outfit's. */
-export const artPath = (name: string, rarity: number, label: string) => `/${RARITY_WORDS[rarity]}-star-skins/${name} - ${label}.webp`;
+/** The unescaped illustration path from lib/skins/skins.ts. Join once so large
+ * catalogues don't retain intermediate strings for each illustration. */
+export const artPath = (name: string, rarity: number, label: string) =>
+  [`/${RARITY_WORDS[rarity]}-star-skins/`, String(name), ' - ', String(label), '.webp'].join('');
 /** The paths the catalogue leaves out, from the names (the same helpers the build compared with). */
 export const skillPath = (operator: string, skill: string) => getSkillIconPath(operator, skill)!;
 export const baseSkillPath = (operator: string, skill: string) => getBaseSkillIconPath(operator, { name: skill })!;

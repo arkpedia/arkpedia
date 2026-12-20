@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { BrowserContext, Locator, Page } from '@playwright/test';
+import { simulatorBanners } from './pending-banner';
 
 /** Give a Pages Router journey deterministic props when the live schedule has no suitable rows. */
 export async function fixturePageProps<Props extends object>(page: Page, pathname: string, fixture: (props: Props) => void) {
@@ -58,7 +59,7 @@ export async function bannerWithDetails(page: Page) {
   const details = page.getByRole('button', { name: 'Details', exact: true }).first();
   const present = async () => { await details.waitFor({ timeout: 3000 }).catch(() => undefined); return (await details.count()) > 0; };
   if (await present()) return details;
-  const names = await page.evaluate(() => (window as unknown as { __NEXT_DATA__: { props: { pageProps: { banners: { name: string }[] } } } }).__NEXT_DATA__.props.pageProps.banners.map((b) => b.name));
+  const names = (await simulatorBanners(page)).map(b => b.name);
   for (const name of names) {
     await page.goto(`/gacha-simulator?banner=${encodeURIComponent(name)}`);
     if (await present()) return details;
@@ -90,7 +91,7 @@ export async function openPullableSimulator(page: Page) {
   const ten = page.getByRole('button', { name: 'Pull ten operators' });
   const pulls = async () => { await ten.waitFor({ timeout: 3000 }).catch(() => undefined); return (await ten.count()) > 0 && ten.isEnabled(); };
   if (await pulls()) return;
-  const names = await page.evaluate(() => (window as unknown as { __NEXT_DATA__: { props: { pageProps: { banners: { name: string }[] } } } }).__NEXT_DATA__.props.pageProps.banners.map((b) => b.name));
+  const names = (await simulatorBanners(page)).map(b => b.name);
   for (const name of names) {
     await page.goto(`/gacha-simulator?banner=${encodeURIComponent(name)}`);
     if (await pulls()) return;

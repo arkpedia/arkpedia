@@ -1,6 +1,5 @@
 import { ContentImg } from '@/components/content/ContentImage';
 import { useEffect,useMemo,useState,type CSSProperties,type ReactNode } from 'react';
-import type { GetStaticProps } from 'next';
 import Link from 'next/link';
 import CatalogueLink from '@/components/ui/CatalogueLink';
 import PageMeta from '@/components/layout/PageMeta';
@@ -21,7 +20,8 @@ import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import { useQueryRecord } from '@/lib/hooks/useQueryState';
 import { COMMUNITY_MIN_SAMPLE } from '@/lib/community/model';
 import type { CommunityRankings } from '@/lib/community/rankings';
-import { withContentPage } from '@/lib/content/server';
+import { withContentPage, withPageTransport } from '@/lib/content/server';
+import { encodeStatisticsProps, restoreStatisticsProps } from '@/lib/community/statisticsPageData';
 import ResponsiveSkinArtwork from '@/components/skins/ResponsiveSkinArtwork';
 import { CountUp, StatisticsHero, useStaggerReveal } from '@/components/community/StatisticsScene';
 import styles from '@/components/community/StatisticsRankings.module.css';
@@ -138,11 +138,13 @@ function rankingOperators(operators:StatisticsOperator[]):StatisticsOperator[]{
   }));
 }
 
-export const getStaticProps:GetStaticProps<Props>=withContentPage<Props>('/community/statistics',async()=>{
+CommunityStatistics.restorePageProps = restoreStatisticsProps;
+
+export const getStaticProps = withPageTransport(withContentPage<Props>('/community/statistics',async()=>{
   const {communityOperators}=await import('@/lib/community/catalogues');
   return {props:{operators:rankingOperators(await communityOperators())}};
 },{
   bundledWhenUnpublished:true,
   // Existing content releases still carry the full catalogue records.
   finalize:async props=>({...props,operators:rankingOperators(props.operators)}),
-});
+}), encodeStatisticsProps);

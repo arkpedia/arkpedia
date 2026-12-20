@@ -3,7 +3,8 @@ import PageMeta from '@/components/layout/PageMeta';
 import { regionalSkinWindows, type RegionalSchedules } from '@/lib/time/regional';
 import { galleryPageData } from '@/lib/skins/skinPageData';
 import { SERVER_TIME } from '@/lib/time/servers.mjs';
-import { withContentPage, withPageRows } from '@/lib/content/server';
+import { withContentPage, withPageTransport } from '@/lib/content/server';
+import { packSkinPage, restoreSkinPage } from '@/lib/skins/skinPageRows';
 import { readShippedTable } from '@/lib/content/shippedTable';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -374,7 +375,9 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
   );
 }
 
-export const getStaticProps = withPageRows(withContentPage<Props>("/skins", async () => {
+SkinsGallery.restorePageProps = restoreSkinPage;
+
+export const getStaticProps = withPageTransport(withContentPage<Props>("/skins", async () => {
   const rawSkins = getAllSkins();
   const events = getAllEvents();
 
@@ -409,4 +412,4 @@ export const getStaticProps = withPageRows(withContentPage<Props>("/skins", asyn
 }, {
   // A release exported before animated art: this deployment's data/dynamic-art.json fills the pointers in.
   finalize: async (props) => galleryPageData(await withSkinDynamicArt(props)),
-}), ['skins', 'availabilityWindows']);
+}), props => packSkinPage(props, 'skins', ['skins', 'availabilityWindows']));

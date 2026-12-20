@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { unpackPageProps } from '../../lib/content/pageRows';
+import { restoreRewardPage } from '../../lib/pulls/backlogPageRows';
 import { stageKindsOf, type StageKind } from '../../lib/pulls/stageKinds';
 import { readOnly } from './census-routes';
 import { uncolouredLinks } from './layout-checks';
@@ -55,7 +57,9 @@ async function serve(page: Page) {
   await page.route("**/reward-tracker", async (route) => {
     const response = await route.fetch(); const html = await response.text();
     const match = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/.exec(html)!;
-    const data = JSON.parse(match[1]); const props = data.props.pageProps;
+    const data = JSON.parse(match[1]);
+    data.props.pageProps = restoreRewardPage(unpackPageProps(data.props.pageProps));
+    const props = data.props.pageProps;
     challengeStages = 0; adverseStages = 0; sixStarStages = 0;
     for (const item of [...props.backlogSources.chapters, ...props.backlogSources.playable] as Item[]) {
       if (!item.stages) continue;

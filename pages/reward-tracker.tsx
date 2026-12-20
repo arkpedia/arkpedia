@@ -6,7 +6,6 @@ import { currentRegionalFreeRewards, regionalFreeRewards, withLightRegionalTable
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { remainingSanity } from '@/lib/pulls/rewardOverview';
 import { remainingBacklog } from '@/lib/pulls/pulls';
-import type { GetStaticProps } from 'next';
 import type { ContentRelease } from '@/lib/content/types';
 import Link from 'next/link';
 import PageHeader from '@/components/ui/PageHeader';
@@ -14,7 +13,10 @@ import DataLink from '@/components/account/DataLink';
 import Image from '@/components/content/ContentImage';
 import InfoPopover from '@/components/ui/InfoPopover';
 import { PastRewards } from '@/components/pulls/PastRewards';
-import { withContentPage } from '@/lib/content/server';
+import { withContentPage, withPageTransport } from '@/lib/content/server';
+import { packPageProps } from '@/lib/content/pageRows';
+import { packRegionalPage } from '@/lib/time/regionalPage';
+import { packBacklogPage, restoreRewardPage } from '@/lib/pulls/backlogPageRows';
 import { formatNumber, formatOneDecimal } from '@/lib/pulls/format';
 import { fillFromDeployment, ORUNDUM_PER_ORIGINITE, ORUNDUM_PER_PULL } from '@/lib/pulls/pulls';
 import { restoreTrackerBacklog, trackerBacklogData, type TrackerBacklog } from '@/lib/pulls/backlogPageData';
@@ -219,7 +221,9 @@ export default function FreeOpPage({ backlogSources, freeRewards: globalFreeRewa
 /* bundledWhenUnpublished: no release before this has /free-op, and on Vercel there is no data/
    to build it from. The builder reads the deployed back catalogue, including the first-clear
    table shipped as a static asset. finalize fills what an older release lacks, as /pulls does. */
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/free-op', async () => {
+FreeOpPage.restorePageProps = restoreRewardPage;
+
+export const getStaticProps = withPageTransport(withContentPage<Props>('/free-op', async () => {
   const { readBundledBacklogSources } = await import('@/lib/pulls/sources');
   const free = await (await import('@/lib/pulls/freeRewardCatalogue')).readFreeRewardCatalogue();
   const { freeRewardIcons } = await import('@/lib/pulls/rewardIcons');
@@ -244,4 +248,4 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/fr
       backlogSources: trackerBacklogData(backlogSources, freeRewards), paradoxIcons: await paradoxPortraits(backlogSources.paradox),
     }, { rewardIds: freeRewards.map(reward => reward.id) });
   },
-});
+}), props => packPageProps(packBacklogPage(packRegionalPage(props)), ['freeRewards']));

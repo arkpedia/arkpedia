@@ -35,16 +35,30 @@ first field of the page's release object so the edge cache can identify it.
 
 ## Large catalogues in Next pages
 
-After projecting the fields the page needs, measure any dense row arrays or maps of
-records. To opt in, wrap the finished `getStaticProps` reader with
-`withPageRows(reader, ['operators'])` from `lib/content/server.ts`. Only the named
-fields are candidates. The wrapper runs after finalization and skips content exports.
-APIs, published releases, `__contentRelease` and other fields keep their own shapes.
+After projecting the fields a page needs, measure dense arrays and maps of records.
+Wrap the finished `getStaticProps` reader with `withPageRows(reader, ['operators'])`
+from `lib/content/server.ts` to pack just those fields. Base and Techniques also
+opt specific columns into larger dictionaries with `indexText`. Measure both
+compressed HTML and navigation JSON before adding a column.
 
-`pages/_app.tsx` unpacks the selected columns for server rendering, hydration and
-client navigation. A consumer reading raw HTML or `/_next/data` directly must call
-`unpackPageProps<Props>(pageProps)` from `lib/content/pageRows.ts` before reading
-or overriding those records. This also accepts plain props from older builds.
+For a page that can reuse records elsewhere in the same response, use
+`withPageTransport(reader, encode)` and put the inverse on the page component
+as `Page.restorePageProps = restore`. Encode after finalization, including regional
+overrides and request clocks. Keep literal exceptions when a reference cannot
+reproduce a value exactly. Both wrappers skip content exports. APIs and published
+releases keep their ordinary records. Preserve the release marker and any tables
+needed by direct consumers such as the account import dialog.
+
+`pages/_app.tsx` uses `restorePageProps(Component, wire)` from
+`lib/content/pageRows.ts` for server rendering, hydration and client navigation.
+It unpacks top-level columns first, then calls the component's decoder if present.
+Keep that decoder in the route bundle and accept plain props from older builds.
+Tests reading raw HTML or `/_next/data` must restore the **whole** response before
+reading or changing its fields. With a loaded page module, use
+`restorePageProps(page.default, wire)`. In a browser test that only imports the
+decoder, use the same order as the app, for example
+`restoreFarmingPage(unpackPageProps(data.props.pageProps))`. An edited fixture
+can then supply the restored props directly.
 
 Compare builds using the same content revision. Run the following from a built
 checkout, passing the local URLs to sample, including server-rendered pages and

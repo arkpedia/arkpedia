@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { unpackPageProps } from '../../lib/content/pageRows';
+import { restoreRewardPage } from '../../lib/pulls/backlogPageRows';
 import { accountFromGame } from '../../lib/account/accountStore';
 import { restoreTrackerBacklog } from '../../lib/pulls/backlogPageData';
 import catalogue from '../../data/free-rewards.json';
@@ -20,7 +22,9 @@ test('an older account sees its received beginner reward, then switches programm
   await page.route("**/reward-tracker", async route => {
     const response = await route.fetch(); const html = await response.text();
     const match = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/.exec(html)!;
-    const data = JSON.parse(match[1]); const props = data.props.pageProps;
+    const data = JSON.parse(match[1]);
+    data.props.pageProps = restoreRewardPage(unpackPageProps(data.props.pageProps));
+    const props = data.props.pageProps;
     const tag = (rows: { id: string }[]) => rows.map(row => /:(?:chainLoginData|checkInData):|^free:openserver_/.test(row.id)
       ? { ...row, beginner: { ...programs[1], current: true } } : row);
     // The data carries a real older programme too (openseverTaskGroup1); this test brings its

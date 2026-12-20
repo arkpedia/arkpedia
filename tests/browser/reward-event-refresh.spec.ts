@@ -1,4 +1,6 @@
 import { test, expect } from './request-diagnostics';
+import { unpackPageProps } from '../../lib/content/pageRows';
+import { restoreRewardPage } from '../../lib/pulls/backlogPageRows';
 
 for (const theme of ['dark','light']) {
   test(`reward cards and sanity amounts use canonical routes (${theme})`, async ({page}, info) => {
@@ -9,7 +11,9 @@ for (const theme of ['dark','light']) {
     await page.route('**/reward-tracker?view=stages', async route => {
       const response=await route.fetch(); const html=await response.text();
       const match=/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/.exec(html)!;
-      const data=JSON.parse(match[1]); const props=data.props.pageProps;
+      const data=JSON.parse(match[1]);
+      data.props.pageProps = restoreRewardPage(unpackPageProps(data.props.pageProps));
+      const props=data.props.pageProps;
       props.now=Date.now()-300_000;
       props.freeRewards=[...props.freeRewards,{id:'qa:gladiia',group:'Welfare operators',name:'Gladiia · Record Restoration: 15 stars',event:'Under Tides',source:'trail',forecast:false,startAt:Date.now()-120_000,
         href:'/events/%5BSide%20Story%5D%20Under%20Tides',rewards:[{id:'char_474_glady',name:'Gladiia',rarity:6,count:1}]}];

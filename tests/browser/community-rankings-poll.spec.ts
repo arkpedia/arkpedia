@@ -1,5 +1,7 @@
 import { expect,test,type Locator,type Page,type TestInfo } from '@playwright/test';
 import { readOnly } from './census-routes';
+import { unpackPageProps } from '../../lib/content/pageRows';
+import { restoreStatisticsProps } from '../../lib/community/statisticsPageData';
 
 async function setup(page:Page,theme:string,signedIn=true){
   await readOnly(page);
@@ -39,10 +41,9 @@ async function podiumSteps(root:Locator){
 for(const theme of ['dark','light']){
   test(`statistics filters, replay metrics and keyboard help (${theme})`,async({page},info)=>{
     await setup(page,theme);await page.goto('/community/statistics');await expect(page.getByRole('button',{name:'Elite 2 promotion',exact:true})).toContainText('17');await expect(page.getByRole('heading',{name:'Community statistics',exact:true})).toHaveCount(1);await expect(page.getByRole('list',{name:'Operator rankings',exact:true}).getByRole('button')).toHaveCount(6);await capture(page,`statistics-cards-roster-${theme}`,info);await page.getByRole('group',{name:'Ranking mode',exact:true}).getByRole('button',{name:'Relative',exact:true}).click();await expect(page.getByRole('button',{name:'Elite 2 promotion',exact:true})).toContainText('94.4%');await expect(page.getByRole('region',{name:'Community totals',exact:true}).locator('dd').last()).toHaveText('27');await expect.poll(()=>new URL(page.url()).searchParams.get('mode')).toBe('relative');await page.reload();await expect(page.getByRole('group',{name:'Ranking mode',exact:true}).getByRole('button',{name:'Relative',exact:true})).toHaveAttribute('aria-pressed','true');await page.getByRole('group',{name:'Ranking mode',exact:true}).getByRole('button',{name:'Absolute',exact:true}).click();
-    const operatorKeys=await page.locator('#__NEXT_DATA__').evaluate(script=>{
-      const {operators}=JSON.parse(script.textContent!).props.pageProps as {operators:Record<string,unknown>[]};
-      return [...new Set(operators.flatMap(Object.keys))].sort();
-    });
+    const data = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!);
+    const { operators } = restoreStatisticsProps(unpackPageProps(data.props.pageProps));
+    const operatorKeys = [...new Set(operators.flatMap(Object.keys))].sort();
     expect(operatorKeys).toEqual(['art','charIds','className','icon','name','rarity','skillIcons','skills']);
     await page.getByRole('button',{name:'Skill mastery',exact:true}).click();const mastery=page.getByRole('dialog',{name:'Skill mastery',exact:true});
     await expect(mastery.getByRole('listitem').first()).toContainText('Thorns');await expect(mastery.getByRole('listitem').first()).toContainText('Skill 3');await expect(mastery.getByRole('listitem').first()).toContainText('11');const pair=mastery.locator('tbody tr').first().locator('td').nth(1).locator('img');await expect(pair).toHaveCount(2);expect(await pair.first().getAttribute('src')).not.toContain('skill-icons');expect(await pair.last().getAttribute('src')).toContain('skill-icons');

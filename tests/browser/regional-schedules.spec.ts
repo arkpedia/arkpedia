@@ -1,4 +1,8 @@
 import { unpackPageProps } from '../../lib/content/pageRows';
+import { restoreBacklogPage, restoreRewardPage } from '../../lib/pulls/backlogPageRows';
+import { restoreSkinPage } from '../../lib/skins/skinPageRows';
+import { restoreSchedulePage } from '../../lib/schedule/schedulePageRows';
+import { restoreRegionalPage } from '../../lib/time/regionalPage';
 import { test, expect } from '@playwright/test';
 import regional from '../../data/regional-schedules.json';
 import type { UpcomingBanner } from '../../lib/pulls/pulls';
@@ -38,7 +42,9 @@ test('regional banner closes before Global and same-page account changes update 
   // Use the real record's stable name, independently of translated visible lineup text.
   const sidebar = page.locator('.gacha-banner-sidebar');
   await expect(sidebar).toContainText('LIVE NOW');
-  expect(await page.locator('#__NEXT_DATA__').evaluate(el => JSON.parse(el.textContent!).props.pageProps.__contentTables['regional-schedules'].servers.jp.banners['[Celebration] Sealed With Time'].endAt)).toBe(closing.toISOString());
+  const data = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!);
+  const props = restoreRegionalPage(unpackPageProps(data.props.pageProps));
+  expect(props.__contentTables['regional-schedules'].servers.jp.banners[NAME].endAt).toBe(closing.toISOString());
   await page.clock.setFixedTime(closing);await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await expect(sidebar.getByTitle(NAME,{exact:true})).toHaveCount(0);
   await account(page, 'en');
@@ -161,6 +167,7 @@ test('a saved Global deadline cannot keep a JP/KR goal reserved after its region
   expect(response.ok()).toBeTruthy();
   const html = await response.text();
   const { props: data } = JSON.parse(html.match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/)![1]);
+  data.pageProps = restoreBacklogPage(restoreSkinPage(unpackPageProps(data.pageProps)));
   data.pageProps.scheduledBanners = [banner];
   data.pageProps.bannerOdds = {};
   for (const server of ['jp', 'kr']) {
@@ -197,6 +204,7 @@ test('regional reward labels use the server calendar and manual claims survive c
   expect(response.ok()).toBeTruthy();
   const html = await response.text();
   const data = JSON.parse(html.match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/)![1]).props;
+  data.pageProps = restoreRewardPage(unpackPageProps(data.pageProps));
   const props = data.pageProps;
   props.freeRewards = [...props.freeRewards.filter((reward: { startAt?: number; endAt?: number }) => !reward.startAt && !reward.endAt), {
     id, group: 'Monthly sign-in', name: 'Regional monthly claim', forecast: false,
@@ -251,10 +259,12 @@ test('a row that is live only on the reader\'s saved server keeps its height', a
   await page.route(url => url.pathname === '/schedule', async route => {
     html = await (await route.fetch()).text();
     const body = html.replace(/(<script id="__NEXT_DATA__" type="application\/json"[^>]*>)([\s\S]*?)(<\/script>)/, (_, open: string, json: string, close: string) => {
-      const data = JSON.parse(json), props = data.props.pageProps;
-      const { eventRows } = unpackPageProps<{ eventRows: {
+      const data = JSON.parse(json);
+      data.props.pageProps = restoreSchedulePage(unpackPageProps(data.props.pageProps));
+      const props = data.props.pageProps;
+      const { eventRows }: { eventRows: {
         name: string; bannerName?: string; modeId?: string; isPredicted?: boolean; start?: number;
-      }[] }>(props);
+      }[] } = props;
       const next = eventRows.find(row =>
         !row.bannerName && !row.modeId && !row.isPredicted && (row.start ?? 0) > props.now + 60_000);
       if (next) {

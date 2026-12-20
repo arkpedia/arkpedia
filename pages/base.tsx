@@ -15,7 +15,7 @@ import InfoPopover from '@/components/ui/InfoPopover';
 
 const BaseAccountOptimizer = dynamic(() => import('@/components/base/BaseAccountOptimizer'), { ssr: false });
 import { useAccount } from '@/lib/account/accountStore';
-import { activeBaseSkills } from '@/lib/base/activeBaseSkills';
+import { activeBaseSkills, hasBaseSkillSlot } from '@/lib/base/activeBaseSkills';
 import {
   assignedKindCount,
   BASE_PRESET_IDS,
@@ -68,7 +68,8 @@ import { initializeOptimizerData } from '@/lib/base/optimizerLogic';
 import { canTrainMastery, resolveTrainingTarget, TRAINING_CLASSES, type TrainingTarget } from '@/lib/base/trainingRoomSkills';
 import { type WorkshopRecipe, type WorkshopSettings } from '@/lib/base/workshopSkills';
 import { useReleaseTable } from '@/lib/content/context';
-import { withContentPage, withPageRows } from '@/lib/content/server';
+import { packPageProps } from '@/lib/content/pageRows';
+import { withContentPage, withPageTransport } from '@/lib/content/server';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { getBaseSkillIconPath } from '@/lib/operators/operatorIconPaths';
 import { getAllOperators } from '@/lib/operators/operators';
@@ -2123,7 +2124,7 @@ export default function BasePage({ operators }: Props) {
   );
 }
 
-export const getStaticProps = withPageRows(withContentPage<Props>("/base", async () => {
+export const getStaticProps = withPageTransport(withContentPage<Props>("/base", async () => {
   // This page reads name/rarity/faction/baseSkills -- getAllOperators()
   // returns every operator's ENTIRE record (all combat skills' per-level/
   // per-mastery text, talents, modules, promotion tables, full bios,
@@ -2157,4 +2158,13 @@ export const getStaticProps = withPageRows(withContentPage<Props>("/base", async
     // Checked against the rosters the calculations name wherever it is read from data/.
     'base-group-rosters': async () => checkBaseRosters((await import('@/data/base-group-rosters.json')).default),
   },
-}), ['operators']);
+}), props => {
+  // Keep the declared table visible to useReleaseTable. Older rosters can still
+  // need the full fallback, even when just one step in an upgrade chain lacks a slot.
+  const covered = props.operators.every(op => op.baseSkills?.every(hasBaseSkillSlot));
+  const page = covered && props.__contentTables?.['base-skill-slots']
+    ? { ...props, __contentTables: { ...props.__contentTables, 'base-skill-slots': {} } }
+    : props;
+  // Skill names and buff IDs compress better as ordinary columns.
+  return packPageProps(page, ['operators'], { indexText: ['description', 'definition'] });
+});

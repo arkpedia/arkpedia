@@ -23,6 +23,11 @@ export type RowField<P> = {
   [K in keyof P]-?: NonNullable<P[K]> extends readonly (object | null)[] | Record<string, object | null> ? K : never
 }[keyof P] & string;
 
+export interface RowPackingOptions {
+  /** Only named text columns in this catalogue may use the larger dictionaries. */
+  indexText: readonly string[];
+}
+
 function isRecord(value: unknown): value is Row {
   if (!value || typeof value !== 'object') return false;
   const prototype = Object.getPrototypeOf(value);
@@ -34,30 +39,41 @@ const isRow = (value: unknown): value is Row | null => value === null || isRecor
 // Smaller lists keep their normal JSON shape, even inside a large catalogue.
 const MIN_ROWS = 10;
 
-function packColumn(values: unknown[]): Column {
+/** Repeated prose and image paths can outweigh the indices even in a mostly unique
+ * column. Require at least 4 KiB of savings before escaping, counting quotes and commas.
+ * This is server-only and opt-in since short labels can still grow after compression. */
+function savesText(values: Scalar[], dictionary: Scalar[], indices: number[]) {
+  if (!values.every(value => value === null || typeof value === 'string')) return false;
+  const size = (items: Scalar[]) => items.reduce<number>((sum, value) =>
+    sum + (typeof value === 'string' ? value.length + 3 : 5), 0);
+  return size(values) - size(dictionary) >= JSON.stringify(indices).length + 4096;
+}
+
+function packColumn(values: unknown[], key: string, options?: RowPackingOptions): Column {
   if (values.length < MIN_ROWS || values.includes(undefined)) return values;
   if (values.every((value): value is Scalar => value === null || typeof value !== 'object')) {
     if (values.every(value => value === values[0])) return values[0];
-    // Only index low-cardinality columns. Indexing long lists of unique labels costs more.
     const dictionary = [...new Set(values)];
-    if (dictionary.length * 4 < values.length) {
+    const frequent = dictionary.length * 4 < values.length;
+    if (frequent || (dictionary.length < values.length && options?.indexText.includes(key))) {
       const index = new Map(dictionary.map((value, i) => [value, i]));
-      return { dictionary, indices: values.map(value => index.get(value)!) };
+      const indices = values.map(value => index.get(value)!);
+      if (frequent || savesText(values, dictionary, indices)) return { dictionary, indices };
     }
   } else if (values.every(Array.isArray)) {
     // e.g. each enemy's level rows. Preserve the original list boundaries, including empty lists.
     if (values.some(list => list.includes(undefined))) return values;
     const flat = values.flat();
-    const items = packColumn(flat);
+    const items = packColumn(flat, key, options);
     if (items !== flat) return { lengths: values.map(list => list.length), items };
   } else if (values.every(isRow)) {
-    return packTable(values) ?? values;
+    return packTable(values, options) ?? values;
   }
   return values;
 }
 
 /** Different optional fields (or field order) get distinct groups. No absent field becomes null. */
-function packTable(rows: (Row | null)[]): Table | undefined {
+function packTable(rows: (Row | null)[], options?: RowPackingOptions): Table | undefined {
   const shapes = new Map<string, number>();
   const groups: { keys: string[]; rows: Row[] }[] = [];
   const order = rows.map(row => {
@@ -77,12 +93,12 @@ function packTable(rows: (Row | null)[]): Table | undefined {
   return {
     order: order.every(id => id === 0) ? rows.length : order,
     groups: groups.map(({ keys, rows }) => Object.fromEntries(
-      keys.map(key => [key, packColumn(rows.map(row => row[key]))]),
+      keys.map(key => [key, packColumn(rows.map(row => row[key]), key, options)]),
     )),
   };
 }
 
-export function packPageProps<P extends object>(props: P, fields: readonly RowField<P>[]): P | PackedPage {
+export function packPageProps<P extends object>(props: P, fields: readonly RowField<P>[], options?: RowPackingOptions): P | PackedPage {
   let packed: PackedPage | undefined;
   for (const key of new Set(fields)) {
     if (!Object.hasOwn(props, key)) continue;
@@ -90,7 +106,7 @@ export function packPageProps<P extends object>(props: P, fields: readonly RowFi
     if (!Array.isArray(source) && !isRecord(source)) continue;
     const rows: unknown[] = Array.isArray(source) ? source : Object.values(source);
     if (rows.length < MIN_ROWS || rows.includes(undefined) || !rows.every(isRow)) continue;
-    const table = packTable(rows);
+    const table = packTable(rows, options);
     if (!table) continue;
     packed ??= { ...props, __rowFields: [] };
     packed[key] = Array.isArray(source) ? table : { ...table, keys: Object.keys(source) };
@@ -147,4 +163,17 @@ export function unpackPageProps<P extends object>(props: P | PackedPage): P {
     page[key] = field.keys ? Object.fromEntries(field.keys.map((key, i) => [key, rows[i]])) : rows;
   }
   return page as P;
+}
+
+/** Restore shared row columns first, then let the page restore its own references.
+ * Keep those decoders with their route so unrelated pages never load them. */
+export function restorePageProps<P extends object, W extends object>(
+  Component: { restorePageProps: (props: W) => P }, wire: W | PackedPage,
+): P;
+export function restorePageProps<P extends object>(Component: object, wire: P | PackedPage): P;
+export function restorePageProps(Component: object, wire: object): object {
+  const props = unpackPageProps(wire);
+  return 'restorePageProps' in Component && typeof Component.restorePageProps === 'function'
+    ? Component.restorePageProps(props)
+    : props;
 }

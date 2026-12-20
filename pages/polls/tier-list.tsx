@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import type { GetStaticProps } from 'next';
 import { usePageEdition, useEditionHref } from '@/lib/edition/pageEdition';
 import PageMeta from '@/components/layout/PageMeta';
 import PageHeader from '@/components/ui/PageHeader';
 import TierListMaker from '@/components/community/TierListMaker';
-import { withContentPage } from '@/lib/content/server';
+import { withContentPage, withPageTransport } from '@/lib/content/server';
+import { encodeMakerProps, restoreMakerProps } from '@/lib/tier-list/makerPageData';
 import { makerEyebrow, type TierCatalogue, type TierGame } from '@/lib/tier-list/catalogue';
 import { useTierListStrings } from '@/lib/tier-list/useMakerStrings';
 
@@ -29,7 +29,9 @@ export default function TierListPage({ catalogue }: Props) {
 // The catalogue is compiled into the bundle (scripts/build/build-operator-search.ts), so the
 // page still builds its props where a content release older than it has no page for it, and
 // finalize fills any newer catalogue categories an older live release predates.
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/polls/tier-list', async () => {
+TierListPage.restorePageProps = restoreMakerProps;
+
+export const getStaticProps = withPageTransport(withContentPage<Props>('/polls/tier-list', async () => {
   const { tierListCatalogue } = await import('@/lib/community/catalogues');
   return { props: { catalogue: await tierListCatalogue() } };
 }, {
@@ -38,4 +40,4 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/po
     const { completeTierCatalogue } = await import('@/lib/community/catalogues');
     return { ...props, catalogue: await completeTierCatalogue(props.catalogue) };
   },
-});
+}), encodeMakerProps);

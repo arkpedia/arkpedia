@@ -6,11 +6,7 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'r
 import { formatMessage, SOURCE_LANGUAGE, type TextParams } from '@/lib/i18n/siteText';
 import { SiteTextContext, useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { flushSync } from 'react-dom';
-import {
-  StrongholdData,
-  StrongholdEnemyGroup,
-  StrongholdOperator,
-} from '@/lib/gamemodes/stronghold';
+import type { CompanionOperator, StrongholdCompanionProps } from '@/lib/gamemodes/strongholdPage';
 import { poolNeed, poolTail } from '@/lib/gamemodes/plannerNeeds';
 import { byTier, nudgeFor } from '@/lib/gamemodes/strongholdPlaybook';
 import { Badge } from '@/components/gamemodes/StrongholdIcons';
@@ -64,26 +60,12 @@ interface ShiftHandle {
   skipTransition: () => void;
 }
 
-interface Picked {
-  alliance: string;
-  alliance_type: string;
-  operators_to_activate: number | null;
-  icon: string | null;
-  /** The game's own description of what the alliance does, as newline-separated
-   *  clauses. Required, not optional: every row alliancesForPicker builds has one --
-   *  from the data for the twenty-three it knows, and '' for anything a season adds
-   *  that the alliance list has not heard of -- and an optional field here would let a
-   *  future caller pass rows without it and quietly render no description at all. */
-  effect: string;
-}
-export interface CompanionProps {
-  data: StrongholdData;
-  picker: Picked[];
+type Picked = StrongholdCompanionProps['picker'][number];
+interface Props extends StrongholdCompanionProps {
   /** Render the screen as the page itself, with no button and no window. The companion
    *  page uses this: it is where phones land and what the popup fallback opens. */
   standalone?: boolean;
 }
-type Props = CompanionProps;
 
 
 /**
@@ -343,7 +325,7 @@ const BAND_VIEW: Record<string, BandView> = {
  * they are actually looking for, and the creature was one arbitrary member of fourteen
  * standing in for all of them.
  */
-function faceOf(group: StrongholdEnemyGroup) {
+function faceOf(group: StrongholdCompanionProps['data']['enemyGroups'][number]) {
   return group.icon ?? null;
 }
 
@@ -1256,7 +1238,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
     });
   };
   const ownedOps = useMemo(
-    () => ownedSnapshot.map((n) => byName.get(n)).filter((o): o is StrongholdOperator => !!o),
+    () => ownedSnapshot.map((n) => byName.get(n)).filter((o): o is CompanionOperator => !!o),
     [ownedSnapshot, byName],
   );
   /** The shop's items by name, for the Isomorph tip's icons. */
@@ -1410,7 +1392,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    * Nobody has more than three (Skadi: Aegir, Durable, Raid), so the column always
    * fits beside the portrait.
    */
-  const allianceGlyphs = useCallback((op: StrongholdOperator, within?: string) => {
+  const allianceGlyphs = useCallback((op: CompanionOperator, within?: string) => {
     const at = (a: string) => picker.findIndex((p) => p.alliance === a);
     return [...op.alliances]
       .filter((a) => at(a) >= 0)
@@ -1524,7 +1506,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
   }, [band, data.tiers, OPENING]);
 
   const inReach = useCallback(
-    (op: StrongholdOperator) => reachCeiling < 0
+    (op: CompanionOperator) => reachCeiling < 0
       || data.tiers.indexOf(op.tier) <= reachCeiling,
     [reachCeiling, data.tiers],
   );
@@ -1541,7 +1523,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    * you. Something you are being told to save for cannot be below the things you are
    * being told to save past.
    */
-  const tierKey = useCallback((op: StrongholdOperator) => {
+  const tierKey = useCallback((op: CompanionOperator) => {
     const at = data.tiers.indexOf(OPENING[band].tier);
     const t = data.tiers.indexOf(op.tier);
     if (t === at) return 0;
@@ -1563,15 +1545,15 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    * expire, so "which band am I on" stopped being a filter and became a ceiling.
    */
   const merged = useMemo(() => {
-    const rows: { op: StrongholdOperator; reasons: OpeningFor[] }[] = [];
-    const fallback: StrongholdOperator[] = [];
+    const rows: { op: CompanionOperator; reasons: OpeningFor[] }[] = [];
+    const fallback: CompanionOperator[] = [];
     const seen = new Set<string>();
     /* `only` is the tier-above filter. The bands at or below this one take everything.
        Every band contributes at all now. Tiers V and VI used to be skipped here,
        carrying a `board` flag meaning "no shopping list", so the row went on
        recommending Tier IV units at Tier VI because there was nothing later to
        merge. The board they draw was never in competition with the list. */
-    const take = (i: number, only?: (op: StrongholdOperator) => boolean) => {
+    const take = (i: number, only?: (op: CompanionOperator) => boolean) => {
       const one = openingFor({ data, band: OPENING[i], chosen: [], banned, bannedAlliances });
       for (const r of one.rows) {
         if (seen.has(r.op.operator)) continue;
@@ -1620,7 +1602,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
     'Fund Investment', 'Funds carry over', 'Costs 1 Fund',
     'Strategic Tier I / V refresh', 'Timed refresh, good to use',
   ]), []);
-  const classOf = useCallback((op: StrongholdOperator, reasons?: OpeningFor[]) => {
+  const classOf = useCallback((op: CompanionOperator, reasons?: OpeningFor[]) => {
     if (reasons?.length && reasons.every((r) => FUNDISH.has(r.note))) return 3;
     const kinds = new Set(op.alliances.filter((a) => !NOT_A_PLAN.has(a)).map(kindOf).filter(Boolean));
     const addon = kinds.has('Add-on');
@@ -1649,7 +1631,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    */
   /** Tier IV or better, as COMBO_FROM_TIER says. Guarded against a season whose tier
    *  list does not carry the name, where indexOf would return -1 and pass everything. */
-  const comboWorthy = useCallback((op: StrongholdOperator) => {
+  const comboWorthy = useCallback((op: CompanionOperator) => {
     const from = data.tiers.indexOf(COMBO_FROM_TIER);
     return from < 0 || data.tiers.indexOf(op.tier) >= from;
   }, [data.tiers]);
@@ -1711,7 +1693,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
     }
     return out;
   }, [building, data.operators]);
-  const isGreyedByCoreLock = useCallback((op: StrongholdOperator) => {
+  const isGreyedByCoreLock = useCallback((op: CompanionOperator) => {
     if (neverGreyed.has(op.operator)) return false;
     if (investorGreyed && op.alliances.includes('Investor')) return true;
     if (foresightGreyed && op.alliances.includes('Foresight')) return true;
@@ -1740,7 +1722,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
   /** Star, then thumb, then unmarked, the same order the two glyphs already imply,
    *  and the same tie-break the face itself uses when an operator has earned both. */
   const markKey = useCallback(
-    (op: StrongholdOperator) => (commitUnits.has(op.operator) ? 0 : praised.has(op.operator) ? 1 : 2),
+    (op: CompanionOperator) => (commitUnits.has(op.operator) ? 0 : praised.has(op.operator) ? 1 : 2),
     [commitUnits, praised],
   );
   const listed = useMemo(
@@ -1798,7 +1780,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    *    the base alone. Equal-length runs zip, numbers pairing up and a word that
    *    is just the other pluralised taking the plural.
    */
-  const traitOf = useCallback((op: StrongholdOperator) => {
+  const traitOf = useCallback((op: CompanionOperator) => {
     const base = (op.base_attribute ?? '').trim();
     const prom = (op.promoted_attribute ?? '').trim();
     if (!base) return prom;
@@ -1918,7 +1900,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
     );
   };
 
-  const opFace = (op: StrongholdOperator, extra = '', coreLink?: string, within?: string, pairedWith?: { op: StrongholdOperator; why: string }, isomorphTarget?: string) => {
+  const opFace = (op: CompanionOperator, extra = '', coreLink?: string, within?: string, pairedWith?: { op: CompanionOperator; why: string }, isomorphTarget?: string) => {
     const mine = got.includes(op.operator);
     /* One corner, one marker, and now only ever the committed Core's badge.
        Good Stackers used to wear a "!" here, which asked the reader to know
@@ -2162,7 +2144,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
       || markKey(a) - markKey(b) || byTier(a, b)),
   [data.operators, shownTier, isBanned, markKey, isGreyedByCoreLock]);
   /** Behind the run, or not yet advised. Greyed, never hidden. */
-  const unadvised = useCallback((op: StrongholdOperator) => (
+  const unadvised = useCallback((op: CompanionOperator) => (
     !neverGreyed.has(op.operator) && !commitUnits.has(op.operator) && !praised.has(op.operator) && (
       view.greyWhole.includes(op.tier)
       || (view.greyUnadvised && !advised.has(op.operator))
@@ -2209,7 +2191,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    * they happen to be -- the tier is not the reason either one is on the
    * list.
    */
-  const belowRecommendFloor = useCallback((op: StrongholdOperator) => {
+  const belowRecommendFloor = useCallback((op: CompanionOperator) => {
     const at = data.tiers.indexOf(op.tier);
     if (band === 4) return at < data.tiers.indexOf('III');
     if (band === 5) {
@@ -2233,7 +2215,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    *  explicitly excluded from Recommended -- always Filler instead, whatever
    *  her mark says. */
   const isRecommendable = useCallback(
-    (op: StrongholdOperator) => op.operator !== 'Cuora'
+    (op: CompanionOperator) => op.operator !== 'Cuora'
       && (neverGreyed.has(op.operator) || commitUnits.has(op.operator) || praised.has(op.operator)),
     [neverGreyed, commitUnits, praised],
   );
@@ -2241,11 +2223,11 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    *  order, used wherever "more advanced" should read as "closer to the
    *  front" rather than "closer to the shop's own starting point". */
   const byTierDesc = useCallback(
-    (a: StrongholdOperator, b: StrongholdOperator) => data.tiers.indexOf(b.tier) - data.tiers.indexOf(a.tier),
+    (a: CompanionOperator, b: CompanionOperator) => data.tiers.indexOf(b.tier) - data.tiers.indexOf(a.tier),
     [data.tiers],
   );
   const massShelfRecommended = useMemo(() => {
-    if (!fullyCommitted) return [] as StrongholdOperator[];
+    if (!fullyCommitted) return [] as CompanionOperator[];
     return data.operators
       .filter((op) => !isBanned(op.operator) && !isGreyedByCoreLock(op) && !belowRecommendFloor(op) && isRecommendable(op))
       .sort((a, b) => markKey(a) - markKey(b) || byTierDesc(a, b));
@@ -2255,7 +2237,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    *  first -- no mark-based grouping here, since Filler is exactly the
    *  operators the mark system already had nothing more to say about. */
   const massShelfFiller = useMemo(() => {
-    if (!fullyCommitted) return [] as StrongholdOperator[];
+    if (!fullyCommitted) return [] as CompanionOperator[];
     return data.operators
       .filter((op) => !isBanned(op.operator)
         && (isGreyedByCoreLock(op) || belowRecommendFloor(op) || !isRecommendable(op)))
@@ -2279,7 +2261,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
     const seen = new Set<string>();
     return [...FREE_CHOICE, ...ISOMORPH_CHOICE]
       .map((n) => byName.get(n))
-      .filter((o): o is StrongholdOperator => !!o && !isBanned(o.operator))
+      .filter((o): o is CompanionOperator => !!o && !isBanned(o.operator))
       /* Was its own band-plus-one, ungated, so this row offered the tier above at
          Tier I while every other row on the screen refused it. */
       .filter(inReach)
@@ -2320,7 +2302,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    *  ("this is a lot") is still visible instead of quietly vanishing. */
   const NEW_PLAYER_CAP = 20;
   const newPlayerPool = useMemo(() => {
-    if (!newPlayerCores.length) return [] as StrongholdOperator[];
+    if (!newPlayerCores.length) return [] as CompanionOperator[];
     const starNames = new Set<string>();
     const addonAlliances = new Set<string>();
     for (const core of newPlayerCores) {
@@ -2330,13 +2312,13 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
     /* 6-star only, plus Vigil and Lumen by name -- new players already have
        every other operator available to them, so this list has nothing new
        to offer someone still learning the mode. */
-    const eligible = (op: StrongholdOperator) => SIX_STAR_OPERATORS.has(op.operator)
+    const eligible = (op: CompanionOperator) => SIX_STAR_OPERATORS.has(op.operator)
       || NEW_PLAYER_EXTRA_ACCESS.includes(op.operator);
     /* A thumb tied to the chosen Core itself outranks a thumb that only
        applies to one of its add-ons -- markKey alone says "thumb", not
        which alliance earned it, so a Core-alliance Good Stacker and an
        add-on Good Stacker sorted as ties before this. */
-    const isCoreThumb = (op: StrongholdOperator) => newPlayerCores.some(
+    const isCoreThumb = (op: CompanionOperator) => newPlayerCores.some(
       (core) => (goodStackers.get(core) ?? []).includes(op.operator),
     );
     /* Whether a copier (Suzuran, Saria) actually has someone to copy within
@@ -2351,7 +2333,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
         (op) => op.operator !== copierName && op.alliances.includes(core) && copier.reads(op),
       ));
     };
-    const rank = (op: StrongholdOperator) => {
+    const rank = (op: CompanionOperator) => {
       if (commitUnits.has(op.operator)) return 0;
       if (isCoreThumb(op)) return 1;
       if ((op.operator === 'Suzuran' || op.operator === 'Saria') && pairsWithChosenCore(op.operator)) return 2;

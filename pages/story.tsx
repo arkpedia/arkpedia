@@ -9,11 +9,12 @@ import StoryDataDialog from '@/components/story/StoryDataDialog';
 import { chapterProgress, chapterRead, useStoryProgress } from '@/lib/story/storyProgress';
 import ChapterDialog from '@/components/story/ChapterDialog';
 import StoryMapView, { type ChapterOpener } from '@/components/story/StoryMapView';
-import { withContentPage, withPageRows } from '@/lib/content/server';
+import { withContentPage, withPageTransport } from '@/lib/content/server';
 import { useQueryState } from '@/lib/hooks/useQueryState';
-import type { StoryLink, StoryMap } from '@/lib/story/storyMap';
-import { storyChaptersForRelease, type StoryChapters } from '@/lib/story/storyChapters';
-import { storyPageEntries, storyReaderEntries, type StoryPageEntry } from '@/lib/story/storyLibrary';
+import type { StoryLink } from '@/lib/story/storyMap';
+import { storyChaptersForRelease } from '@/lib/story/storyChapters';
+import { storyPageEntries, storyReaderEntries } from '@/lib/story/storyLibrary';
+import { encodeStoryProps, restoreStoryProps, type StoryPageProps as Props } from '@/lib/story/storyPageData';
 import { OfficialStoryTitlesProvider } from '@/lib/story/useOfficialStoryTitles';
 import { STORY_TEXT } from '@/components/story/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
@@ -30,16 +31,6 @@ import { slot, withSlots } from '@/components/pulls/withSlots';
  */
 
 const READER = 'https://arknights.timo.beer/index.html';
-
-interface Props {
-  /** The board, as scripts/imports/import_story_map.py reads it (lib/story/storyMap.ts). */
-  map: StoryMap;
-  /** Each chapter's sections (data/story-chapters.json). Absent from a release compiled before the
-   *  popup: every story then links straight into the reader, as it did. */
-  chapters?: StoryChapters;
-  library?: StoryPageEntry[];
-  chaptersComplete?: boolean;
-}
 
 export default function StoryPage({ map, chapters = {}, library: publishedLibrary = [] }: Props) {
   const library = useMemo(() => storyReaderEntries(publishedLibrary), [publishedLibrary]);
@@ -135,8 +126,10 @@ export default function StoryPage({ map, chapters = {}, library: publishedLibrar
   );
 }
 
+StoryPage.restorePageProps = restoreStoryProps;
+
 // Only older releases need the story tables shipped alongside the Worker.
-export const getStaticProps = withPageRows(withContentPage<Props>('/story', async () => {
+export const getStaticProps = withPageTransport(withContentPage<Props>('/story', async () => {
   const { shippedStoryChapters, shippedStoryMap, shippedStoryLibrary } = await import('@/lib/story/storyMapData');
   const [map, { chapters, completeLibrary }, library] = await Promise.all([
     shippedStoryMap(), shippedStoryChapters(), shippedStoryLibrary(),
@@ -153,4 +146,4 @@ export const getStaticProps = withPageRows(withContentPage<Props>('/story', asyn
   const entries = storyLibraryArt(storyReaderEntries(library), props.map);
   return { ...props, library: storyPageEntries(entries),
     chapters: storyChaptersForRelease(props.chapters ?? {}, fallback, props.chaptersComplete === true) };
-} }), ['library']);
+} }), encodeStoryProps);

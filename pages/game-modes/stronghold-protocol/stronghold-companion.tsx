@@ -1,21 +1,17 @@
-import { withContentPage } from '@/lib/content/server';
+import { withContentPage, withPageTransport } from '@/lib/content/server';
 import PageMeta from '@/components/layout/PageMeta';
-import { GetStaticProps } from 'next';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { alliancesForPicker, strongholdData } from '@/lib/gamemodes/stronghold';
 import {
-  StrongholdData,
-  alliancesForPicker,
-  strongholdData,
-} from '@/lib/gamemodes/stronghold';
+  packStrongholdCompanion, restoreStrongholdPage, type StrongholdCompanionProps, type StrongholdSource,
+} from '@/lib/gamemodes/strongholdPage';
 import { assertPlaybook, buildableAlliances } from '@/lib/gamemodes/strongholdPlaybook';
 import { assertOpening } from '@/lib/gamemodes/strongholdOpening';
-import StrongholdCompanion, { type CompanionProps } from '@/components/gamemodes/StrongholdCompanion';
+import StrongholdCompanion from '@/components/gamemodes/StrongholdCompanion';
 import { isCompanionPopout } from '@/lib/gamemodes/companionRoute';
 import { STRONGHOLD_TEXT } from '@/components/gamemodes/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-
-type Props = CompanionProps & { data: StrongholdData };
 
 /**
  * The companion as a page of its own.
@@ -32,7 +28,7 @@ type Props = CompanionProps & { data: StrongholdData };
  * ancestor was. (Chromium's Stronghold page has a third way, Picture-in-Picture,
  * which never comes here at all: it draws the companion in a window of its own.)
  */
-export default function CompanionPage({ data, picker }: Props) {
+export default function CompanionPage({ data, picker }: StrongholdCompanionProps) {
   const text = useSiteText(STRONGHOLD_TEXT);
   /* ?popout=1 strips the site's shell. The class does the hiding, on <body> because
      the nav, the scanbar and the player are drawn by _app, above anything this page
@@ -154,7 +150,9 @@ CompanionPage.mobileNav = {
   back: { href: "/game-modes/stronghold-protocol", label: 'Stronghold' },
 };
 
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/gamemodes/stronghold-protocol/stronghold-companion", async () => {
+CompanionPage.restorePageProps = restoreStrongholdPage;
+
+export const getStaticProps = withPageTransport(withContentPage<StrongholdSource>("/gamemodes/stronghold-protocol/stronghold-companion", async () => {
   const data = strongholdData();
   /* Throws if the playbook names an operator, item, strategy or alliance the season
      does not have. Here rather than at runtime because the failure is silent
@@ -164,4 +162,4 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ga
      line of it a name. */
   assertOpening(data, (await import('@/data/stronghold-opening.json')).default.bands as import('@/lib/gamemodes/strongholdOpening').OpeningBand[]);
   return { props: { data, picker: buildableAlliances(alliancesForPicker(data)) } };
-}, { tables: { 'stronghold-opening': async () => (await import('@/data/stronghold-opening.json')).default } });
+}, { tables: { 'stronghold-opening': async () => (await import('@/data/stronghold-opening.json')).default } }), packStrongholdCompanion);
