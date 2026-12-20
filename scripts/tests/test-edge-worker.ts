@@ -676,3 +676,30 @@ test('the Worker tolerates synchronous cache failures for one request and keeps 
   }
   assert.equal(await ask('/account'), null);
 });
+
+test('withdrawals require an authoritative 404 while the refresh lease still belongs to this copy', async () => {
+  const path = '/operators/Surtr';
+  const generation = (at: number) => `${at}.aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa`;
+  let status = 200;
+  const { ask, settle, record, clock, cache } = setUp({ [path]: () => new Response(released(OLD), {
+    status, headers: { ...HOUR, 'x-arkpedia-edge-generation': generation(10) },
+  }) });
+  await ask(path);
+  await settle();
+  record.release = { pages: { [BUILD]: { [path]: { absent: true, generation: generation(11) } } } };
+  status = 503;
+  assert.equal((await ask(path)).status, 200);
+  await settle();
+  assert.equal(cache.entries.size, 1);
+  clock.now += 21_000;
+  status = 404;
+  assert.equal((await ask(path)).status, 200);
+  clock.now += 11_000;
+  await settle();
+  assert.equal(cache.entries.size, 1, 'an expired refresh cannot evict');
+  clock.now += 61_000;
+  assert.equal((await ask(path)).status, 200);
+  await settle();
+  assert.equal(cache.entries.size, 0);
+  assert.equal((await ask(path)).status, 404);
+});

@@ -1,4 +1,5 @@
-type RefreshRecord = string | { pages: Record<string, Record<string, { release: string; generation: string }>> } | null;
+type RefreshTarget = { release: string; generation: string } | { absent: true; generation: string };
+type RefreshRecord = string | { pages: Record<string, Record<string, RefreshTarget>> } | null;
 
 interface Site {
   fetch(request: Request): Promise<Response>;

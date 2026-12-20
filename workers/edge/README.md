@@ -35,6 +35,10 @@ For a GET or HEAD of a page, or of a page's data (`/_next/data/<build>/….json`
    the previous generation cannot reset the front copy's age. Retries on reader visits
    back off for 20, 60, 300 and then 900 seconds per URL and isolate. A new generation
    resets the backoff. Older single-release records use the same bounded retry schedule.
+   A confirmed manual detail withdrawal carries an absence marker for its build and
+   route. The edge checks each cached HTML and data URL against the site and evicts
+   on a 404 while the lease and current generation still match. An old regional 200
+   or an upstream 5xx leaves the previous copy available for another attempt.
 4. **No copy:** the site Worker answers, and its response is kept if it may be.
 5. **A copy from a build no longer deployed:** treated as missing. Its HTML names script and style
    files the new deploy doesn't have. The front Worker asks the site Worker's static files for

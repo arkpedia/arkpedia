@@ -149,11 +149,13 @@ function refreshTarget(record, key, kept) {
   const data = DATA.exec(pathname);
   const path = data?.[2] === '/index' ? '/' : (data?.[2] ?? pathname);
   const target = record.pages?.[build]?.[aliases.routes[path] ?? path];
-  if (!target || !GENERATION.test(target.generation) || !RELEASE_ID.test(target.release)) return null;
+  if (!target || !GENERATION.test(target.generation)) return null;
+  const absent = target.absent === true && target.release === undefined;
+  if (!absent && !RELEASE_ID.test(target.release)) return null;
   const current = kept.get(KEPT_GENERATION);
   // A later ordinary ISR render may already have superseded the receipt.
   if (current === target.generation || parseInt(current, 10) > parseInt(target.generation, 10)) return null;
-  return { build, release: target.release, generation: target.generation };
+  return { build, release: target.release, generation: target.generation, absent };
 }
 
 /** Whether the reader's own copy is still current (If-None-Match, else If-Modified-Since). */
@@ -262,8 +264,19 @@ export function createEdge({ now = Date.now } = {}) {
 
   /** Asks the site Worker for `key`'s page and keeps the answer if it may be kept. Returns the
    *  response for the reader and the pending put, or null when nothing is kept. */
-  async function fetchAndKeep(key, request, purpose, { cache, site }, ownsRefresh, target, previous) {
+  async function fetchAndKeep(key, request, purpose, { cache, site, refreshedRelease }, ownsRefresh, target, previous) {
     const response = await site.fetch(siteRequest(request, key.url, purpose));
+    // Confirm a withdrawal against the site. An old regional 200 may arrive
+    // first. A failing upstream or an expired lease must leave the copy alone.
+    if (response.status === 404 && ownsRefresh?.() && (!target || target.absent) && !response.headers.has('set-cookie')) {
+      const current = await cache.match(key);
+      if (current && current.headers.get(KEPT_GENERATION) === previous) {
+        const latest = refreshTarget(await refreshedRelease(), key, current.headers);
+        const withdrawn = target ? latest?.absent && latest.generation === target.generation
+          : !latest || latest.absent;
+        if (withdrawn && ownsRefresh()) await cache.delete(key);
+      }
+    }
     const plan = response.status === 200 && !response.headers.has('set-cookie') && !/\*/.test(response.headers.get('vary') ?? '') && lifetime(response.headers);
     if (!plan) return { response, put: null };
     const body = await response.arrayBuffer();
@@ -297,7 +310,7 @@ export function createEdge({ now = Date.now } = {}) {
     if (refreshing.has(key.url)) return null;
     const until = at + REFRESH_LEASE_MS;
     refreshing.set(key.url, until);
-    const ownsRefresh = () => refreshing.get(key.url) === until;
+    const ownsRefresh = () => refreshing.get(key.url) === until && now() < until;
     return fetchAndKeep(key, request, 'refresh', bindings, ownsRefresh, target, kept.get(KEPT_GENERATION))
       .then(({ put }) => put)
       .catch(() => {})
