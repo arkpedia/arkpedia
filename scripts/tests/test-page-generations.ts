@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import test, { type TestContext } from 'node:test';
 import type { R2Bucket } from '@cloudflare/workers-types';
+import { decodePathParams } from 'next/dist/server/lib/router-utils/decode-path-params';
 import { getRouteCacheKey } from 'next/dist/server/lib/route-cache-key';
 import type { RouteKind } from 'next/dist/server/route-kind';
 import r2Cache from '@opennextjs/cloudflare/overrides/incremental-cache/r2-incremental-cache';
@@ -23,13 +24,18 @@ const routes = RELEASE_REFRESH_ROUTES.map(canonicalPublicHref);
 const detail = new Map([
   ['/operators/Surtr', '/operators/[name]'], ['/events/Shatterpoint', '/events/[slug]'],
   ['/stages/content/act10d5', '/stages/content/[id]'],
+  ['/operators/M%C5%82ynar', '/operators/[name]'],
+  ['/operators/%D0%A2%D0%BE%D1%81%D0%BA%D0%B0', '/operators/[name]'],
+  ['/events/Tactical%20Support%20%231', '/events/[slug]'],
 ]);
 const dataUrl = (path: string) => `/_next/data/${build}${path === '/' ? '/index' : path}.json`;
-const routeKey = (path: string) => getRouteCacheKey(path, { kind: 'PAGES' as RouteKind, sourceRoute: detail.get(path) ?? path });
+const routeKey = (path: string) => getRouteCacheKey(decodePathParams(path), { kind: 'PAGES' as RouteKind, sourceRoute: detail.get(path) ?? path });
 
 class Bucket {
   entries = new Map<string, { value: string; uploaded: Date; version: string; etag: string }>();
   conflicts = 0;
+  deletes = 0;
+  async delete(key: string) { this.deletes++; this.entries.delete(key); }
   beforePut?: (key: string, value: string) => Promise<void>;
   blocked = false;
   failPageReads = false;
@@ -120,6 +126,25 @@ function fixture(t: TestContext) {
       await wait();
       await persist(path, release, revision);
     });
+    const read = (path: string) => request(async () => {
+      const entry = await adapter.get(routeKey(path), 'cache');
+      await flush();
+      return entry?.value ?? null;
+    });
+    const retire = (path: string, wait?: () => Promise<void>, observe = true) => request(async () => {
+      if (observe) await adapter.get(routeKey(path), 'cache');
+      await wait?.();
+      await adapter.delete(routeKey(path));
+    });
+    const redirect = (path: string, target: string) => request(async () => {
+      await adapter.get(routeKey(path), 'cache');
+      await adapter.set(routeKey(path), { type: 'redirect', props: { __N_REDIRECT: target } }, 'cache');
+    });
+    const restore = (path: string, revision: number, wait?: () => Promise<void>) => request(async () => {
+      assert.equal(await adapter.get(routeKey(path), 'cache'), null);
+      await wait?.();
+      await persist(path, releaseB, revision);
+    });
     const site = { fetch: async (req: Request) => {
       const pathname = new URL(req.url).pathname;
       if (pathname.endsWith('/_buildManifest.js')) return new Response(null);
@@ -128,6 +153,7 @@ function fixture(t: TestContext) {
       const address = data ? pathname.slice(`/_next/data/${build}`.length, -5) : pathname;
       const path = canonicalPublicHref(data && address === '/index' ? '/' : address);
       const value = (await request(() => adapter.get(routeKey(path))))?.value;
+      if (!value) return new Response('Missing', { status: 404, headers: { 'cache-control': 'private, no-store' } });
       assert.equal(value?.type, 'page');
       return new Response(data ? JSON.stringify(value.json) : value.html, { headers: {
         'content-type': data ? 'application/json' : 'text/html',
@@ -139,6 +165,10 @@ function fixture(t: TestContext) {
       const response = await edge(new Request(origin + path), {
         cache: front, site, waitUntil: ctx.waitUntil, refreshedRelease: () => readRefreshedRelease(r2),
       });
+      if (response.status === 404) {
+        await flush();
+        return { revision: 404, release: null, state: response.headers.get(STATE_HEADER), age: null };
+      }
       assert.equal(response.status, 200);
       assert.equal(response.headers.has('x-arkpedia-edge-generation'), false);
       const body = await response.text();
@@ -148,7 +178,7 @@ function fixture(t: TestContext) {
       return { revision: data.pageProps.revision, release: data.pageProps.__contentRelease.release,
         state: response.headers.get(STATE_HEADER), age: response.headers.get('age') };
     };
-    return { calls, request, visit, write, stale, cold, front };
+    return { calls, request, visit, write, stale, cold, front, read, retire, redirect, restore };
   };
   const first = region(), second = region();
   const rendered: string[] = [];
@@ -477,4 +507,138 @@ test('a legacy page can seed a generation once and a delayed render of that seed
   await delayed;
   const fresh = h.region();
   for (const key of [path, dataUrl(path)]) assert.equal((await fresh.visit(key)).revision, 2);
+});
+
+test('a late notFound after a cold miss or failed read cannot delete a published detail', async t => {
+  const h = fixture(t);
+  for (const path of detail.keys()) {
+    const pause = pauseRender();
+    const missing = h.first.retire(path, pause.wait);
+    await pause.started;
+    const result = await regeneratePages([path], route => h.second.write(route, releaseB, 2), { store: h.store });
+    assert.deepEqual(result.failed, []);
+    pause.finish();
+    await missing;
+    await h.region().retire(path, undefined, false);
+    h.r2.failPageReads = true;
+    await h.region().retire(path);
+    h.r2.failPageReads = false;
+    for (const key of [path, dataUrl(path)]) assert.equal((await h.region().visit(key)).revision, 2);
+  }
+  assert.equal(h.r2.deletes, 0);
+});
+
+test('confirmed removal propagates to regional copies and only a current marker authorizes restoration', async t => {
+  const h = fixture(t);
+  const path = '/operators/Surtr';
+  const pause = pauseRender();
+  const delayed = h.first.cold(path, true, pause.wait);
+  await pause.started;
+  await h.second.write(path, releaseA, 0);
+  const remote = h.region();
+  assert.equal((await remote.read(path))?.type, 'page');
+  await h.second.retire(path);
+  pause.finish();
+  await delayed;
+  assert.equal(await h.first.read(path), null, 'a delayed cold fill cannot resurrect the deleted page');
+  assert.equal(await h.second.read(path), null);
+  assert.equal((await remote.read(path))?.type, 'page', 'the first read starts the normal regional refresh');
+  assert.equal(await remote.read(path), null);
+  assert.equal(await h.region().read(path), null);
+  const stale = pauseRender();
+  const lateRestore = h.first.restore(path, 1, stale.wait);
+  await stale.started;
+  await h.second.restore(path, 2);
+  assert.equal((await h.region().visit(path)).revision, 2);
+  await h.second.retire(path);
+  stale.finish();
+  await lateRestore;
+  assert.equal(await h.region().read(path), null, 'different markers at the same timestamp are distinct');
+  await h.region().restore(path, 3);
+  for (const key of [path, dataUrl(path)]) assert.equal((await h.region().visit(key)).revision, 3);
+  assert.equal(h.r2.deletes, 0);
+});
+
+test('a removal racing a redirect cannot retire the new target, even after its precommit read', async t => {
+  const h = fixture(t);
+  const path = '/events/Shatterpoint';
+  await h.first.write(path, releaseA, 1);
+  const pause = pauseRender();
+  h.r2.beforePut = async (key, value) => {
+    if (key.endsWith('.cache') && JSON.parse(value).pageAbsent) await pause.wait();
+  };
+  const removal = h.first.retire(path);
+  await pause.started;
+  await h.second.redirect(path, '/events/New');
+  pause.finish();
+  await removal;
+  assert.equal(h.r2.conflicts, 1);
+  assert.equal((await h.region().read(path))?.type, 'redirect');
+  const later = pauseRender();
+  const removeRedirect = h.region().retire(path, later.wait);
+  await later.started;
+  await h.second.redirect(path, '/events/Newer');
+  later.finish();
+  await removeRedirect;
+  const redirect = await h.region().read(path);
+  assert.equal(redirect?.type, 'redirect');
+  assert.deepEqual(redirect.props, { __N_REDIRECT: '/events/Newer' });
+  await h.region().retire(path);
+  assert.equal(await h.region().read(path), null);
+  assert.equal(h.r2.deletes, 0);
+});
+
+test('manual detail removal retires its receipt while aborted and fixed-page refreshes preserve their pages', async t => {
+  const h = fixture(t);
+  const detail = '/stages/content/act10d5';
+  const issue = (path: string, regenerate: (route: string) => Promise<void>) =>
+    regeneratePages([path], regenerate, { store: h.store });
+  for (const path of [detail, '/schedule']) {
+    assert.deepEqual((await issue(path, route => h.second.write(route, releaseB, 2))).failed, []);
+    assert.equal((await issue(path, async route => {
+      await h.second.retire(route);
+      throw Error('Render aborted');
+    })).failed.length, 1);
+    assert.equal((await h.region().visit(path)).revision, 2);
+  }
+  const keys = [detail, dataUrl(detail)];
+  for (const key of keys) assert.equal((await h.first.visit(key)).revision, 2);
+  assert.equal((await issue('/schedule', path => h.second.retire(path))).failed.length, 1);
+  assert.deepEqual((await issue(detail, path => h.second.retire(path))).failed, []);
+  assert.equal(await h.region().read(detail), null);
+  assert.equal((await h.state()).pages![build][detail].absent, true);
+  for (let visit = 0; visit < 3; visit++) {
+    h.advance(61_000);
+    for (const key of keys) {
+      const page = await h.first.visit(key);
+      if (visit === 2) assert.equal(page.revision, 404, key);
+    }
+  }
+  assert.ok((await h.state()).pages![build]['/schedule']);
+  assert.equal((await h.region().visit('/schedule')).revision, 2);
+});
+
+test('timed ISR retries after a transient generation read or shared write failure', async t => {
+  const h = fixture(t);
+  for (const [path, fault] of [['/music', 'failPageReads'], ['/operators', 'blocked']] as const) {
+    await h.first.write(path, releaseA, 1);
+    await h.first.stale(path, releaseB, 2, async () => { h.r2[fault] = true; });
+    h.r2[fault] = false;
+    assert.equal((await h.region().visit(path)).revision, 1);
+    await h.first.stale(path, releaseB, 2, async () => {});
+    assert.equal((await h.region().visit(path)).revision, 2);
+  }
+});
+
+test('strict Admin publishers decline private, unsupported or ambiguously encoded routes', async t => {
+  const h = fixture(t);
+  const paths = ['/dashboard', '/account', '/unknown/detail', '/operators/a%2Fb', '/events/a%5Cb', '/events/foo?x', '/events/#bad'];
+  const result = await regeneratePages(paths, async path => { h.rendered.push(path); }, { store: h.store, verify: true });
+  assert.deepEqual(result.failed.map(item => item.route), paths);
+  assert.deepEqual(h.rendered, []);
+  const detail = '/operators/Surtr';
+  await h.second.write(detail, releaseB, 2);
+  const removed = await regeneratePages([detail], path => h.second.retire(path), { store: h.store, verify: true });
+  assert.equal(removed.failed.length, 1);
+  assert.equal((await h.first.visit(detail)).revision, 2);
 });

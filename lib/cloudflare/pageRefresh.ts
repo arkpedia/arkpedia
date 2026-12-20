@@ -1,6 +1,7 @@
 import type { R2Bucket } from '@cloudflare/workers-types';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { computeCacheKey } from '@opennextjs/cloudflare/overrides/internal';
+import { decodePathParams } from 'next/dist/server/lib/router-utils/decode-path-params';
 import { getRouteCacheKey } from 'next/dist/server/lib/route-cache-key';
 import type { RouteKind } from 'next/dist/server/route-kind';
 import { canonicalPublicHref } from '../nav/publicRoutes';
@@ -41,9 +42,10 @@ export function refreshStorage(origin: string | null): PageStore | undefined {
 // The data URL uses Next's build. The actual R2 key uses the OpenNext build,
 // the canonical decoded path and the page template, including on detail pages.
 function pageObject(store: PageStore, path: string) {
-  if (PRIVATE.test(path)) return;
-  const decoded = decodeURIComponent(path);
-  if (/[?#\\]/.test(decoded) || decoded.split('/').length !== path.split('/').length) return;
+  if (PRIVATE.test(path) || /[?#\\]|%(?:2f|5c)/i.test(path)) return;
+  // Next decodes spaces and Unicode but retains path delimiters such as %23.
+  const decoded = decodePathParams(path);
+  if (PRIVATE.test(decoded) || decoded.split('/').some(part => part === '.' || part === '..')) return;
   const owner = pageCatalogue.find(page => page.route === decoded)
     ?? pageCatalogue.find(page => page.route.endsWith(']') &&
       page.route.slice(0, page.route.lastIndexOf('/')) === decoded.slice(0, decoded.lastIndexOf('/')));
@@ -57,11 +59,15 @@ type StoredPage = {
   html?: string;
   json?: { pageProps?: { __contentRelease?: { release: string } } };
   pageGeneration?: string;
+  pageAbsent?: true;
   meta?: { status?: number };
 };
 
-function checkPage(value: StoredPage, build: string, template: string, expected?: string) {
+function checkPage(value: StoredPage, build: string, template: string, expected?: string, allowRemoval = false) {
   const { html, json, pageGeneration } = value;
+  if (allowRemoval && value.type === 'page' && value.pageAbsent && pageGeneration && GENERATION.test(pageGeneration)) {
+    return { release: null, pageGeneration };
+  }
   const script = typeof html === 'string' && /<script\b[^>]*\bid="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.exec(html);
   const data = script && JSON.parse(script[1]);
   const release = json?.pageProps?.__contentRelease?.release;
@@ -75,7 +81,7 @@ function checkPage(value: StoredPage, build: string, template: string, expected?
 }
 
 type Sweep = { release: string; seenAt: number };
-type Options = { store?: PageStore; sweep?: Sweep; planner?: string; concurrency?: number };
+type Options = { store?: PageStore; sweep?: Sweep; planner?: string; concurrency?: number; verify?: boolean };
 
 export async function queuePlannerRefresh(store: PageStore) {
   const planner = { id: crypto.randomUUID(), at: Date.now(), remaining: PLANNERS };
@@ -93,7 +99,7 @@ function matches(state: RefreshState, build: string, sweep?: Sweep, planner?: st
  * belonging to a newer publication, including a rollback to the same SHA. */
 export async function regeneratePages(
   routes: readonly string[], regenerate: (path: string) => Promise<void>,
-  { store, sweep, planner, concurrency = 1 }: Options = {},
+  { store, sweep, planner, concurrency = 1, verify = false }: Options = {},
 ): Promise<BatchRefreshSummary> {
   const succeeded: string[] = [], failed: BatchRefreshSummary['failed'] = [];
   const completed: Record<string, PageGeneration> = {};
@@ -107,11 +113,14 @@ export async function regeneratePages(
     if (sweep && previous?.[path]?.sweep === sweep.seenAt && previous[path].release === sweep.release) return;
     try {
       const page = store && pageObject(store, path);
-      if ((sweep || planner) && !page) throw Error('Missing public page owner');
+      if ((sweep || planner || (store && verify)) && !page) throw Error('Missing public page owner');
       if (store && page) {
         const before = await store.bucket.head(page.key);
         const candidate = await renderPage(page.key, () => regenerate(path));
-        const { release, pageGeneration } = checkPage(candidate.value as StoredPage, store.build, page.template, sweep?.release);
+        // A manual detail refresh may confirm its record no longer exists.
+        // Scheduled pages and planners always require a complete replacement.
+        const allowRemoval = !!before?.etag && !verify && !sweep && !planner && page.template.endsWith(']');
+        const { release, pageGeneration } = checkPage(candidate.value as StoredPage, store.build, page.template, sweep?.release, allowRemoval);
         // The job can be superseded while rendering or before this route's
         // turn in a batch. The conditional put closes the race after this read.
         const { state } = await readRefreshState(store.bucket);
@@ -122,12 +131,12 @@ export async function regeneratePages(
         if (!await candidate.commit(before?.etag)) throw Error('Regenerated page is not yet in shared storage');
         const object = await store.bucket.get(page.key);
         if (!object) throw Error('Missing regenerated page');
-        const stored = checkPage(await object.json<StoredPage>(), store.build, page.template, release);
+        const stored = checkPage(await object.json<StoredPage>(), store.build, page.template, release ?? undefined, release === null);
         const at = object.uploaded.getTime();
         if (!Number.isSafeInteger(at) || at <= 1 || !object.version || object.version === before?.version ||
-            stored.pageGeneration !== pageGeneration) throw Error('Refresh superseded');
-        const receipt = { generation: `${at}.${pageGeneration}`, release };
-        completed[path] = sweep ? { ...receipt, sweep: sweep.seenAt } : receipt;
+            stored.release !== release || stored.pageGeneration !== pageGeneration) throw Error('Refresh superseded');
+        const generation = `${at}.${pageGeneration}`;
+        completed[path] = release ? { generation, release, sweep: sweep?.seenAt } : { generation, absent: true };
       } else {
         await regenerate(path);
       }

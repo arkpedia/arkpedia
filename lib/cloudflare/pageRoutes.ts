@@ -14,7 +14,7 @@ export function sharedPageFamily(route: string) {
 // Remember the exact object observed by this request, including older pages
 // without generation metadata. A miss grants no authority to replace a page.
 const observation = Symbol.for('arkpedia.page-cache-read');
-type Observation = { key: string; lastModified?: number; generation?: string; redirect?: boolean };
+type Observation = { key: string; lastModified?: number; generation?: string; redirect?: boolean; absent?: boolean };
 type Context = { [observation]?: Observation };
 
 export function pageReadContext() {
@@ -37,7 +37,7 @@ export function samePageRead(url: string, lastModified: number) {
   if (!sharedPageFamily(url) || !Number.isSafeInteger(lastModified) || lastModified <= 1) return false;
   try {
     const read = observedPage(pageReadContext());
-    return read?.lastModified === lastModified && !read.redirect && pageRoute(read.key) === decodeURIComponent(url);
+    return read?.lastModified === lastModified && !read.redirect && !read.absent && pageRoute(read.key) === decodeURIComponent(url).replaceAll('#', '%23').replaceAll('?', '%3F');
   } catch {
     return false;
   }

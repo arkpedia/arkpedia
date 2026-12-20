@@ -1,6 +1,8 @@
 import type { R2Bucket } from '@cloudflare/workers-types';
 
-export type PageGeneration = { generation: string; release: string; sweep?: number };
+export type PageGeneration =
+  | { generation: string; release: string; sweep?: number; absent?: never }
+  | { generation: string; absent: true; release?: never; sweep?: never };
 export interface RefreshState {
   version?: 2;
   release?: string;

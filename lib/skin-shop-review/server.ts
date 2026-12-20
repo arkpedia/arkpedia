@@ -111,7 +111,8 @@ export async function liveShopReview(candidate: ShopReviewCandidate | null, base
   } catch {
     // A first visit can still show the base catalogue. A failed regeneration
     // must not overwrite the last approved version or acknowledge publication.
-    if (reason === 'on-demand' || (reason === 'stale' && observedPage(pageReadContext())?.lastModified)) {
+    const prior = reason === 'stale' && observedPage(pageReadContext());
+    if (reason === 'on-demand' || (prior && prior.lastModified && !prior.absent)) {
       throw Error('Approved shop snapshot unavailable');
     }
     return null;

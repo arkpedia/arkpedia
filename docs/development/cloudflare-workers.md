@@ -48,6 +48,11 @@ The Worker caches Pages Router HTML and data together in R2
   matches. Before a timed replacement, one R2 read checks the observed upload
   time and generation, including old entries that lack a UUID. The write requires
   the same ETag. A slow render cannot overwrite a concurrent publication.
+  A confirmed `notFound` conditionally replaces the page or redirect with a
+  small marker. The R2 delete API has no version condition. A missing read cannot
+  remove a valid page, and only a render that observes the marker can restore it.
+  Next's path decoder preserves escaped delimiters such as `%23` in event names.
+  The regional fallback cache tag uses ASCII encoding for Unicode route keys.
   Check the regional cache hook and both read signatures on OpenNext upgrades
   with `node --import tsx --test scripts/tests/test-regional-page-cache.ts`.
   Create the bucket once, before the first deploy:
@@ -73,7 +78,9 @@ The Worker caches Pages Router HTML and data together in R2
   `npm ci` applies the version-checked OpenNext 1.20.16 patch in
   `scripts/build/patch-opennext-queue.mjs`. It clears each ten-second timeout when the
   refresh finishes, checks the message ID after waiting for capacity and retires each
-  completed or exhausted retry in both memory and SQLite. A different version already
+  completed or exhausted retry in both memory and SQLite. A successful HEAD can
+  precede a failed R2 write. Its SQLite success suppresses the same stale version
+  for at most a minute, so the next eligible visit can retry. A different version already
   queued for the same route still refreshes. A cold start can then restore
   the remaining retries without rendering the same pages again. Production and Preview
   keep their existing freshness intervals, concurrency and retry limits. Check
@@ -100,7 +107,13 @@ The Worker caches Pages Router HTML and data together in R2
   The Zurich noon job and Admin approval reserve both planner paths before publication.
   The next cron can recover an interrupted job after two minutes. A failed shop read
   during revalidation preserves the prior page. Hold still controls the approved snapshot.
-  Manual Admin refreshes publish verified paths too. The version 2 record at
+  Manual Admin refreshes publish verified paths too. A confirmed manual detail
+  withdrawal records the specific removal generation for the edge. A failed
+  scheduled or planner render leaves the prior copy available. Offline events,
+  operator guides, page visibility, videos and YouTube channels use `refreshAfterSave`
+  on public ISR paths. The response retains the saved D1 edit and reports pending
+  paths or `refreshed: false` after partial failures. Server-rendered visibility
+  paths and stage video edits stay outside ISR. The version 2 record at
   `release-refresh/state.json` keeps up to 128 paths per build for two builds.
   [Conditional R2 writes](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/)
   merge simultaneous completions and retry [same-key throttling](https://developers.cloudflare.com/r2/platform/limits/).
