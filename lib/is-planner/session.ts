@@ -32,6 +32,47 @@ export function stageDestination(book: StageBook, slug: unknown,
   };
 }
 
+/** What a planner address can name, in the order it is written. */
+export interface PlannerLink {
+  season: string;
+  floor?: string;
+  stage?: string;
+  view?: 'guide' | 'archive';
+  ending?: string;
+}
+const LINK_KEYS = ['season', 'floor', 'stage', 'view', 'ending'] as const;
+
+/** Compares two addresses by the parts the planner reads, ignoring anything else in the query. */
+export function linkKey(query: Record<string, unknown>) {
+  return LINK_KEYS.map(name => typeof query[name] === 'string' ? `${name}=${query[name]}` : '').join('&');
+}
+
+/** The address of what the reader sees: a stage only on the map view, an ending only in the guide. */
+export function plannerLink(view: { season: number; floor: string; stage?: string; surface: 'planner' | 'guide' | 'archive'; ending?: string }): PlannerLink {
+  const link: PlannerLink = { season: String(view.season), floor: view.floor };
+  if (view.surface === 'planner') {
+    if (view.stage) link.stage = view.stage;
+  } else {
+    link.view = view.surface;
+    if (view.surface === 'guide' && view.ending) link.ending = view.ending;
+  }
+  return link;
+}
+
+/** The parts of an incoming address this season can open; unknown values are dropped. */
+export function readPlannerLink(query: Record<string, unknown>, book: Pick<StageBook, 'floors'>, run: Pick<RunData, 'endings'>): Omit<PlannerLink, 'season'> {
+  const text = (name: string) => typeof query[name] === 'string' && query[name] ? query[name] as string : undefined;
+  const floor = text('floor');
+  const view = text('view');
+  const ending = text('ending');
+  return {
+    stage: text('stage'),
+    floor: floor && book.floors.includes(floor) ? floor : undefined,
+    view: view === 'guide' || view === 'archive' ? view : undefined,
+    ending: view === 'guide' && ending && run.endings.some(row => row.id === ending) ? ending : undefined,
+  };
+}
+
 export type GuideProgress = Record<string, { open: boolean; checked: string[] }>;
 
 interface Expedition {

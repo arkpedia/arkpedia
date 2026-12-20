@@ -196,13 +196,17 @@
   .actions :global(.btn) { padding-inline: 2px; letter-spacing: .02em; font-size: 12px; }
   .actions .reset { margin: 0; grid-column: span 2; }
 
-  .sticky { margin-bottom: 10px; }
+  /* A phone pins only the floor row: the action buttons took a quarter of the screen.
+     They scroll away with the page and stay one scroll up. */
+  .sticky { display: contents; }
+  .sticky > .actions { padding-top: 8px; }
+  .sticky > .floors { position: sticky; z-index: 5; top: var(--nav-h, 60px); background: var(--bg); margin-bottom: 10px; }
 }
 @media (max-width: 360px) {
   .actions :global(.btn), .actions .difficulty > button { font-size: 11px; }
 }
 @media (max-height: 550px) {
-  .sticky { position: static; }
+  .sticky, .sticky > .floors { position: static; }
 }
 
 /* Keep fullscreen beside the map actions. On narrow screens the actions can

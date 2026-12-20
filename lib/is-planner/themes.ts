@@ -47,7 +47,7 @@ export function parseThemes(raw: unknown): Theme[] | null {
 
 /** The season a link or saved tab asks for, when the list offers it. */
 export function themeSeason(value: unknown, themes: readonly Pick<Theme, 'id'>[]) {
-  if (typeof value !== 'string' || !/^\d{1,2}$/.test(value)) return undefined;
+  if (typeof value !== 'string' || !/^[1-9]\d?$/.test(value)) return undefined;
   const season = Number(value);
   return themes.some(theme => theme.id === season) ? season : undefined;
 }

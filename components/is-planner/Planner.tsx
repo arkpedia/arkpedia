@@ -11,11 +11,11 @@ import StyledSelect from '@/components/ui/StyledSelect';
 import { useHeightFloor } from '@/components/ui/useHeightFloor';
 import type { StageBook } from '@/lib/is-planner/stageTypes';
 import type { RunData, RunState } from '@/lib/is-planner/runTypes';
-import { preferredSeason, rememberSeason, restoreRun, rememberRun, lateFloor, initialOperation, stageDestination } from '@/lib/is-planner/session';
+import { preferredSeason, rememberSeason, restoreRun, rememberRun, lateFloor, initialOperation, stageDestination, linkKey, plannerLink, readPlannerLink, type GuideProgress } from '@/lib/is-planner/session';
 import { stagesForFloor, hasOpeningBonus, minDifficulty } from '@/lib/is-planner/stages';
 import { defaultRunState, runBuffs, allowedSquads, selectedOptions } from '@/lib/is-planner/runs';
 import { TEXT, formatRunStat } from './strings';
-import type { Theme } from '@/lib/is-planner/themes';
+import { themeSeason, type Theme } from '@/lib/is-planner/themes';
 import { Archive, Artifacts, Settings } from './RunControls';
 import { Stages } from './Stages';
 import styles from './Planner.module.css';
@@ -76,8 +76,13 @@ export default function Planner({ icons, tileLegend, themes }: { icons: Roster; 
 
   useEffect(() => {
     if (!router.isReady) return;
-    setSeason(preferredSeason(router.query.season, themes));
-  }, [router.isReady, router.query.season, themes]);
+    const next = preferredSeason(router.query.season, themes);
+    setSeason(next);
+    // A link to a theme the list does not offer opens another one: show its address instead.
+    if (router.query.season !== undefined && themeSeason(router.query.season, themes) === undefined) {
+      void router.replace({ query: { season: next } }, undefined, { shallow: true, scroll: false });
+    }
+  }, [router, router.isReady, router.query.season, themes]);
   useEffect(() => {
     rememberSeason(season);
     if (data) return;
@@ -107,6 +112,7 @@ export default function Planner({ icons, tileLegend, themes }: { icons: Roster; 
   </div>;
 }
 
+const endingAnchor = (season: number, id: string) => `is${season}-ending-${id}`;
 const floorLabel = (floor: string) => /^\d+$/.test(floor) ? `${TEXT.floor} ${floor}` : floor;
 
 function Expedition({ book, run, icons, active, tileLegend, theme }: SeasonData & { icons: Roster; tileLegend: unknown; active: boolean; theme: Theme | undefined }) {
@@ -128,14 +134,24 @@ function Expedition({ book, run, icons, active, tileLegend, theme }: SeasonData 
   const [surface, setSurface] = useState<Surface>('planner');
   const [dialog, setDialog] = useState<Dialog>();
   const [reset, setReset] = useState(0);
-  // A new stages link can arrive without the planner unmounting (e.g. via search).
-  // Resolve it before mounting the player, so a saved map never briefly plays first.
-  const request = active && router.isReady && router.query.season === String(book.season)
-    && typeof router.query.stage === 'string' ? router.query.stage : undefined;
-  const [address, setAddress] = useState<string>();
-  if (address !== request) {
-    setAddress(request);
-    const target = stageDestination(book, request, { selected, operation, floor, depth, difficulty });
+  const [ending, setEnding] = useState<string>();
+  // The address follows what the reader sees (season, floor, stage, guide or archive and an
+  // open ending), so any view can be shared. Addresses this planner wrote are not links to
+  // follow: only one that arrives from elsewhere (search, a stage page, a pasted link) moves
+  // the view, and only then does the page scroll to it.
+  const written = useRef<string[]>([]);
+  const ownsQuery = router.query.season === undefined || router.query.season === String(book.season);
+  const queryKey = linkKey(router.query);
+  const [seen, setSeen] = useState<string>();
+  const [linked, setLinked] = useState<string>();
+  // A new link can arrive without the planner unmounting (e.g. via search). Resolve it
+  // before mounting the player, so a saved map never briefly plays first.
+  if (active && router.isReady && ownsQuery && seen !== queryKey) {
+    setSeen(queryKey);
+    if (!written.current.includes(queryKey)) follow(readPlannerLink(router.query, book, run));
+  }
+  function follow(link: ReturnType<typeof readPlannerLink>) {
+    const target = stageDestination(book, link.stage, { selected, operation, floor, depth, difficulty });
     if (target) {
       setFloor(target.floor);
       setDepth(target.depth);
@@ -144,7 +160,23 @@ function Expedition({ book, run, icons, active, tileLegend, theme }: SeasonData 
       if (target.difficulty !== difficulty) changeDifficulty(target.difficulty);
       setSurface('planner');
       setDialog(undefined);
+      setLinked(link.stage);
+      return;
     }
+    if (link.floor) {
+      if (link.floor !== floor) activateFloor(link.floor);
+      else if (selected) select('');
+    }
+    if (link.view) {
+      setSurface(link.view);
+      setDialog(undefined);
+      if (link.ending) {
+        const id = link.ending;
+        setProgress(current => ({ ...current, [id]: { open: true, checked: current[id]?.checked ?? [] } }));
+        setEnding(id);
+        setLinked(id);
+      }
+    } else if (link.floor) setSurface('planner');
   }
   const height = useHeightFloor(book.season);
   const beforeStage = useRef(0);
@@ -155,38 +187,74 @@ function Expedition({ book, run, icons, active, tileLegend, theme }: SeasonData 
   const buffs = useMemo(() => runBuffs(run, state, difficulty, { floor, kind: stage?.kind }), [run, state, difficulty, floor, stage?.kind]);
   const mapView = surface === 'planner';
   const close = () => setDialog(undefined);
+  const floorsBar = useRef<HTMLDivElement>(null);
+  // Whichever bar is pinned: all the controls, or on a phone only the floor row.
+  const pinnedBar = useCallback(() => [controls.current, floorsBar.current].find(bar => {
+    if (!bar) return false;
+    const style = getComputedStyle(bar);
+    return style.position === 'sticky' && style.display !== 'contents';
+  }) ?? null, []);
   const jump = useCallback((target: HTMLElement | null) => {
     if (!target) return;
-    const bar = controls.current;
-    const bottom = bar && getComputedStyle(bar).position === 'sticky'
+    const bar = pinnedBar();
+    const bottom = bar
       ? parseFloat(getComputedStyle(bar).top) + bar.getBoundingClientRect().height
       : (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 60);
     const y = target.getBoundingClientRect().top - bottom - 10;
     if (Math.abs(y) > 8) window.scrollBy({ top: y, behavior: 'instant' });
-  }, []);
+  }, [pinnedBar]);
   const reveal = useCallback(() => {
     jump(content.current);
     content.current?.focus({ preventScroll: true });
   }, [jump]);
-  const linkedStage = stage?.variants[operation.index]?.slug === address ? address : undefined;
+  const slug = stage?.variants[operation.index]?.slug;
+  const linkedStage = surface === 'planner' && linked && slug === linked ? linked : undefined;
   useEffect(() => {
     if (!linkedStage) return;
     beforeStage.current = 0;
     const frame = requestAnimationFrame(reveal);
     return () => cancelAnimationFrame(frame);
   }, [linkedStage, reveal]);
-  function clearStageLink() {
-    if (!request) return;
-    const query = { ...router.query };
-    delete query.stage;
-    void router.replace({ query }, undefined, { shallow: true, scroll: false });
+  // The guide loads on demand: wait for the linked ending to render, then bring it under the bar.
+  const linkedEnding = surface === 'guide' && linked && linked === ending ? linked : undefined;
+  useEffect(() => {
+    if (!linkedEnding) return;
+    let frame = 0;
+    let tries = 0;
+    const find = () => {
+      const target = document.getElementById(endingAnchor(book.season, linkedEnding));
+      if (target) jump(target);
+      else if (++tries < 120) frame = requestAnimationFrame(find);
+    };
+    frame = requestAnimationFrame(find);
+    return () => cancelAnimationFrame(frame);
+  }, [linkedEnding, book.season, jump]);
+  useEffect(() => {
+    // Forget addresses the router has caught up with, so following the same link later still works.
+    const index = written.current.indexOf(queryKey);
+    if (index >= 0) written.current.splice(0, index + 1);
+  }, [queryKey]);
+  useEffect(() => {
+    if (!active || !router.isReady || !ownsQuery) return;
+    const query = plannerLink({ season: book.season, floor, stage: slug, surface, ending });
+    const key = linkKey(query as unknown as Record<string, unknown>);
+    if (key === linkKey(router.query)) return;
+    written.current = [...written.current.slice(-15), key];
+    void router.replace({ query: { ...query } }, undefined, { shallow: true, scroll: false });
+  }, [active, router, ownsQuery, book.season, floor, slug, surface, ending]);
+  function openGuide(next: GuideProgress) {
+    const opened = Object.keys(next).find(id => next[id].open && !progress[id]?.open);
+    if (opened) setEnding(opened);
+    else if (ending && !next[ending]?.open) setEnding(undefined);
+    setLinked(undefined);
+    setProgress(next);
   }
   function show(next: Surface) {
     setSurface(next);
     requestAnimationFrame(reveal);
   }
   function select(id: string) {
-    clearStageLink();
+    setLinked(undefined);
     setSelected(id);
     setOperation(initialOperation);
   }
@@ -200,7 +268,8 @@ function Expedition({ book, run, icons, active, tileLegend, theme }: SeasonData 
   }
   function switchFloor(next: string) {
     const current = content.current;
-    const obscured = current && controls.current && current.getBoundingClientRect().top < controls.current.getBoundingClientRect().bottom;
+    const bar = pinnedBar();
+    const obscured = current && bar && current.getBoundingClientRect().top < bar.getBoundingClientRect().bottom;
     activateFloor(next);
     if (obscured) requestAnimationFrame(() => jump(content.current));
   }
@@ -241,7 +310,7 @@ function Expedition({ book, run, icons, active, tileLegend, theme }: SeasonData 
         {surface !== 'guide' && run.endings.length > 0 && <button className="btn ghost" onClick={() => show('guide')}>{TEXT.guide}</button>}
         {surface !== 'archive' && <button className="btn ghost" onClick={() => show('archive')}>{TEXT.archive}</button>}
       </div>
-      {mapView && <div role="group" aria-label={TEXT.floor} className={styles.floors}>
+      {mapView && <div ref={floorsBar} role="group" aria-label={TEXT.floor} className={styles.floors}>
         <StyledSelect label={TEXT.floor} value={floor} className={styles.floorSelect}
           onChange={switchFloor}
           options={book.floors.map(item => ({ value: item, label: floorLabel(item) }))} />
@@ -256,7 +325,7 @@ function Expedition({ book, run, icons, active, tileLegend, theme }: SeasonData 
       </div>}
     </div>
     <div ref={content} tabIndex={-1} className={styles.content}>
-      {surface === 'guide' && <Guide run={run} theme={theme} progress={progress} change={setProgress} />}
+      {surface === 'guide' && <Guide run={run} theme={theme} progress={progress} change={openGuide} anchor={id => endingAnchor(book.season, id)} />}
       {surface === 'archive' && <Archive book={book} run={run} difficulty={difficulty} open={value => {
         if (difficulty < (minDifficulty(value) ?? -1)) return;
         activateFloor(value.floors[0], value.id);
@@ -265,7 +334,7 @@ function Expedition({ book, run, icons, active, tileLegend, theme }: SeasonData 
       <div hidden={!mapView}>
         <Stages key={floor} playingSurface={active && mapView} tileLegend={tileLegend} teamOperators={teamOperators} {...{ book, floor, depth, stage, difficulty, buffs, reveal, operation }}
           setOperation={next => {
-            if (next.index !== operation.index) clearStageLink();
+            if (next.index !== operation.index) setLinked(undefined);
             setOperation(next);
           }}
           select={id => { if (id) beforeStage.current = window.scrollY; select(id); }}

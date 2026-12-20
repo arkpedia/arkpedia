@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { StageBook } from '../../lib/is-planner/stageTypes';
 import type { RunData } from '../../lib/is-planner/runTypes';
-import { rememberRun, restoreRun, preferredSeason, rememberSeason, stageDestination } from '../../lib/is-planner/session';
+import { rememberRun, restoreRun, preferredSeason, rememberSeason, stageDestination, linkKey, plannerLink, readPlannerLink } from '../../lib/is-planner/session';
 import { FALLBACK_THEMES as themes, parseThemes, themeSeason } from '../../lib/is-planner/themes';
 
 const book: StageBook = {
@@ -99,5 +99,21 @@ test('a published theme list adds a season without an app release and rejects a 
     { themes: [{ ...seven, focus: 'left' }] }, { themes: [{ ...seven, name: ' ' }] }, { themes: [...themes, { ...seven, short: undefined }] }]) {
     assert.equal(parseThemes(bad), null, JSON.stringify(bad));
   }
-  for (const value of ['1', '07x', '', 7, '100', '../6']) assert.equal(themeSeason(value, listed), undefined, String(value));
+  for (const value of ['1', '07', '07x', '', 7, '100', '../6']) assert.equal(themeSeason(value, listed), undefined, String(value));
+});
+
+test('the address names the floor, the stage on the map and the open ending in the guide', () => {
+  assert.deepEqual(plannerLink({ season: 6, floor: '3', stage: 'ro5-3', surface: 'planner' }), { season: '6', floor: '3', stage: 'ro5-3' });
+  assert.deepEqual(plannerLink({ season: 6, floor: '3', stage: 'ro5-3', surface: 'guide', ending: 'e2' }), { season: '6', floor: '3', view: 'guide', ending: 'e2' });
+  assert.deepEqual(plannerLink({ season: 6, floor: 'Encounter', stage: 'x', surface: 'archive', ending: 'e2' }), { season: '6', floor: 'Encounter', view: 'archive' });
+  assert.equal(linkKey({ floor: '3', season: '6', other: 'kept out' }), linkKey({ season: '6', floor: '3' }), 'order and unrelated parameters do not matter');
+  assert.notEqual(linkKey({ season: '6', floor: '3' }), linkKey({ season: '6', floor: '4' }));
+
+  const book = { floors: ['1', '2', 'Encounter'] };
+  const run = { endings: [{ id: 'e1', name: 'One', steps: [], source: '' }] };
+  assert.deepEqual(readPlannerLink({ season: '6', floor: 'Encounter', stage: 'ro5-x' }, book, run), { stage: 'ro5-x', floor: 'Encounter', view: undefined, ending: undefined });
+  assert.deepEqual(readPlannerLink({ floor: '9', view: 'map', ending: 'e1' }, book, run), { stage: undefined, floor: undefined, view: undefined, ending: undefined }, 'unknown values are dropped');
+  assert.deepEqual(readPlannerLink({ view: 'guide', ending: 'e1' }, book, run), { stage: undefined, floor: undefined, view: 'guide', ending: 'e1' });
+  assert.equal(readPlannerLink({ view: 'guide', ending: 'missing' }, book, run).ending, undefined);
+  assert.equal(readPlannerLink({ floor: ['1', '2'] }, book, run).floor, undefined, 'a repeated parameter is not a floor');
 });

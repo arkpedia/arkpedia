@@ -64,8 +64,8 @@ function Illustration({ art, name, theme }: { art?: string; name: string; theme:
   </>;
 }
 
-export default function Guide({ run, theme, progress, change }: {
-  run: RunData; theme: Theme | undefined; progress: GuideProgress; change: (progress: GuideProgress) => void;
+export default function Guide({ run, theme, progress, change, anchor }: {
+  run: RunData; theme: Theme | undefined; progress: GuideProgress; anchor: (id: string) => string; change: (progress: GuideProgress) => void;
 }) {
   return <section className={planner.stack}>
     <h2 className="section-title">{TEXT.guide}</h2>
@@ -74,7 +74,7 @@ export default function Guide({ run, theme, progress, change }: {
       const { open, checked } = progress[id] ?? { open: false, checked: [] };
       const update = (show: boolean, completed: string[]) => change({ ...progress, [id]: { open: show, checked: completed } });
       const guide = endingGuides[id];
-      return <details className={`panel ${styles.ending}`} key={id} open={open}>
+      return <details id={anchor(id)} className={`panel ${styles.ending}`} key={id} open={open}>
         <summary onClick={event => { event.preventDefault(); update(!open, checked); }}>
           <span>0{index + 1}</span>{name}
           {!!checked.length && <span>{checked.length} / {steps.length}</span>}
