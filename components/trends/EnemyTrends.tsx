@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import BuildSearch from '@/components/dps/BuildSearch';
 import InfoPopover from '@/components/ui/InfoPopover';
-import SegmentedControl from '@/components/ui/SegmentedControl';
 import XButton from '@/components/ui/XButton';
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import { useContentUrl } from '@/lib/content/context';
@@ -14,13 +13,18 @@ import { useQueryRecord } from '@/lib/hooks/useQueryState';
 import { useSiteLocale, useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
 import {
   ENEMY_AXES, ENEMY_MOVEMENTS, ENEMY_POSITIONS, ENEMY_RANKS, NO_TYPE, availableEnemyAxes, enemyAxisInSeconds, enemyPoints, enemyRank,
-  filterEnemies, formatEnemyNumber, type EnemyAxis, type EnemyIntroductions,
+  filterEnemies, formatEnemyNumber, introductionDay, type EnemyAxis, type EnemyIntroductions,
 } from '@/lib/trends/enemies';
 import type { PlotAxis, PlotPoint } from '@/lib/trends/plot';
-import TrendChart from './TrendChart';
 import {
-  ChartFrame, ControlGroup, ExcludedList, focusChart, options, Pick, PlotHighlights, PointsTable, readExcluded, useChartFullscreen, useDismissSelection,
-  useLingering, writeExcluded,
+  canLog, colorGroups, countBy, inRange, inYears, readKeys, readNumber, readYear, usesLog, writeKeys, yearOf, type ColorGroup,
+} from '@/lib/trends/display';
+import { ENEMY_COLORS, ENEMY_GROUPS, enemyKey, keyOrder, type EnemyColor, type EnemyGroup } from '@/lib/trends/groups';
+import TrendChart, { type TrendLine } from './TrendChart';
+import {
+  ActiveFilters, AxisPick, ChartFrame, ControlGroup, DisplayBar, ExcludedList, focusChart, Legend, options, Pick, PlotHighlights, PointsTable,
+  RangeFields, readExcluded, useChartFullscreen, useDismissSelection, useFiltersOpen, useLingering, writeExcluded,
+  type ActiveFilter, type PlotKind,
 } from './TrendParts';
 import { TRENDS_TEXT } from './strings';
 import { useOfficialEnemyStageNames } from '@/lib/i18n/useOfficialRecordNames';
@@ -36,9 +40,13 @@ const rankColor: Record<EnemySummary['rank'], string> = { Normal: 'var(--text-di
 // Prefixed keys leave the Operators view's settings untouched in a shared address.
 const defaultQuery = {
   ex: 'introduced', ey: 'hp', rank: '', type: '', movement: '', position: '', attack: '',
-  enemy: '', epins: '', eonly: '', escale: 'log', ehide: '',
+  // `escale=linear` is the single Stat scale of earlier links: both axes, unless one names its own.
+  enemy: '', epins: '', eonly: '', escale: 'log', ehide: '', exs: '', eys: '',
+  efrom: '', eto: '', exmin: '', exmax: '', eymin: '', eymax: '',
+  eplot: '', egroup: '', ecolor: '', eoff: '', etrend: '', edots: '',
 };
-const scales = ['log', 'linear'] as const;
+/** The filter keys Clear all empties. */
+const filterKeys = ['rank', 'type', 'movement', 'position', 'attack', 'efrom', 'eto', 'exmin', 'exmax', 'eymin', 'eymax'] as const;
 
 function plotAxis(t: SiteText<typeof TRENDS_TEXT.messages>, locale: string, axis: EnemyAxis, log: boolean): PlotAxis {
   // Dates stay on a timeline. Stats span from 0 to 100 million HP, so they default to a log scale.
@@ -89,7 +97,7 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
   })), [all, t]);
   const x = axes.find(option => option.value === query.ex)?.value ?? 'introduced';
   const y = axes.find(option => option.value === query.ey)?.value ?? 'hp';
-  const log = query.escale !== 'linear';
+  const legacyScale = query.escale === 'linear' ? 'linear' : '';
   const types = useMemo(() => options(enemies.map(enemy => enemy.race ?? NO_TYPE), t('enemies.allTypes')), [enemies, t]);
   const attacks = useMemo(() => options(enemies.flatMap(enemy => enemy.damage_type), t('enemies.allAttacks')), [enemies, t]);
   const valid = (list: readonly { value: string }[], value: string) => list.some(option => option.value === value) ? value : '';
@@ -99,20 +107,70 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
   // Until the index arrives its types are unknown, so a shared link keeps its choice.
   const type = all ? valid(types, query.type) : query.type;
   const attack = all ? valid(attacks, query.attack) : query.attack;
-  const filtered = useMemo(() => filterEnemies(enemies, { rank, type, movement, position, damage: attack }),
-    [enemies, rank, type, movement, position, attack]);
+  const years = useMemo(() => [...new Set(enemies.flatMap(enemy => {
+    const day = introductionDay(enemy, introductions);
+    return day === undefined ? [] : [yearOf(day)];
+  }))].sort((a, b) => a - b), [enemies, introductions]);
+  const yearOptions = useMemo(() => [{ value: '', label: t('years.any') }, ...years.map(year => ({ value: String(year), label: String(year) }))], [years, t]);
+  const from = readYear(query.efrom), to = readYear(query.eto);
+  const filtered = useMemo(() => filterEnemies(enemies, { rank, type, movement, position, damage: attack })
+    .filter(enemy => inYears(introductionDay(enemy, introductions), from, to)),
+  [enemies, rank, type, movement, position, attack, introductions, from, to]);
+
+  // How the chart draws: scatter or groups, what colour shows, a trend line, dots only.
+  const plot: PlotKind = query.eplot === 'groups' ? 'groups' : 'scatter';
+  const groupBy: EnemyGroup = ENEMY_GROUPS.find(value => value === query.egroup) ?? 'rank';
+  const colorBy: EnemyColor = ENEMY_COLORS.find(value => value === query.ecolor) ?? 'rank';
+  const trend: TrendLine = query.etrend === 'all' || query.etrend === 'group' ? query.etrend : 'off';
+  const dotsOnly = query.edots === '1';
+  const keyOf = useCallback((by: EnemyGroup, enemy: EnemySummary) => enemyKey(by, enemy, introductions), [introductions]);
+  // Colours follow the whole handbook, so a filter never repaints the enemies it leaves. Types
+  // are many: the largest take the colours and the rest share Other.
+  const palette = useMemo((): ColorGroup[] => {
+    const counts = countBy(filtered, enemy => keyOf(colorBy, enemy));
+    if (colorBy === 'rank') return keyOrder('rank', enemies.map(enemy => enemy.rank))
+      .map(key => ({ key, label: key, color: rankColor[key as EnemySummary['rank']], count: counts.get(key) ?? 0 }));
+    const all = countBy(enemies, enemy => keyOf(colorBy, enemy));
+    const order = colorBy === 'type' ? [...all.keys()].filter(Boolean).sort((a, b) => (all.get(b) ?? 0) - (all.get(a) ?? 0) || a.localeCompare(b))
+      : keyOrder(colorBy, all.keys());
+    return colorGroups(order, counts);
+  }, [enemies, filtered, colorBy, keyOf]);
+  const colorOf = useMemo(() => new Map(palette.map(group => [group.key, group.color])), [palette]);
+  const offGroups = useMemo(() => readKeys(query.eoff), [query.eoff]);
+  const colorOptions = useMemo(() => ENEMY_COLORS.map(value => ({ value, label: t(`enemies.by.${value}`) })), [t]);
+  const groupOptions = useMemo(() => ENEMY_GROUPS.map(value => ({ value, label: t(`enemies.by.${value}`) })), [t]);
+  const filtersOpen = useFiltersOpen();
   const pins = useMemo(() => new Set(query.epins.split(',').filter(Boolean)), [query.epins]);
   const onlyPinned = pins.size > 0 && query.eonly === '1';
   const hidden = useMemo(() => readExcluded(query.ehide), [query.ehide]);
   const shown = useMemo(() => (onlyPinned ? filtered.filter(enemy => pins.has(enemy.slug)) : filtered)
-    .filter(enemy => !hidden.has(enemy.slug)), [filtered, onlyPinned, pins, hidden]);
-  const points = useMemo(() => enemyPoints(shown, introductions, x, y), [shown, introductions, x, y]);
+    .filter(enemy => !hidden.has(enemy.slug) && !offGroups.has(keyOf(colorBy, enemy))), [filtered, onlyPinned, pins, hidden, offGroups, colorBy, keyOf]);
+  // In groups the X axis is the group, so both values come from the Y axis.
+  const valueX = plot === 'groups' ? y : x;
+  const xRanged = plot === 'scatter' && x !== 'introduced', yRanged = y !== 'introduced';
+  const xRange = useMemo(() => ({ min: readNumber(query.exmin), max: readNumber(query.exmax) }), [query.exmin, query.exmax]);
+  const yRange = useMemo(() => ({ min: readNumber(query.eymin), max: readNumber(query.eymax) }), [query.eymin, query.eymax]);
+  const points = useMemo(() => enemyPoints(shown, introductions, valueX, y)
+    .filter(point => (!xRanged || inRange(point.x, xRange)) && (!yRanged || inRange(point.y, yRange))
+      && (plot !== 'groups' || keyOf(groupBy, point.enemy) !== '')),
+  [shown, introductions, valueX, y, xRanged, yRanged, xRange, yRange, plot, groupBy, keyOf]);
+  const categories = useMemo(() => plot === 'groups' ? keyOrder(groupBy, points.map(point => keyOf(groupBy, point.enemy))) : [],
+    [plot, groupBy, points, keyOf]);
   const locale = useSiteLocale();
-  const xAxis = useMemo(() => plotAxis(t, locale, x, log), [t, locale, x, log]);
-  const yAxis = useMemo(() => plotAxis(t, locale, y, log), [t, locale, y, log]);
-  const plotted = useMemo(() => points.map(({ enemy, x, y }): PlotPoint => ({
-    id: enemy.slug, name: enemy.name, icon: enemy.icon, color: rankColor[enemy.rank], x, y,
-  })), [points]);
+  const xLoggable = plot === 'scatter' && canLog(x === 'introduced' ? 'date' : undefined, points.map(point => point.x));
+  const yLoggable = canLog(y === 'introduced' ? 'date' : undefined, points.map(point => point.y));
+  const xLog = usesLog(query.exs || legacyScale, xLoggable), yLog = usesLog(query.eys || legacyScale, yLoggable);
+  const xAxis = useMemo((): PlotAxis => plot === 'groups' ? {
+    label: t(`enemies.by.${groupBy}`), kind: 'category', categories, format: value => categories[Math.round(value)] ?? '',
+  } : plotAxis(t, locale, x, xLog), [plot, groupBy, categories, t, locale, x, xLog]);
+  const yAxis = useMemo(() => plotAxis(t, locale, y, yLog), [t, locale, y, yLog]);
+  const plotted = useMemo(() => points.map(({ enemy, x, y }): PlotPoint => {
+    const group = keyOf(colorBy, enemy);
+    return {
+      id: enemy.slug, name: enemy.name, icon: enemy.icon, color: colorOf.get(group) ?? 'var(--series-other)', group,
+      x: plot === 'groups' ? categories.indexOf(keyOf(groupBy, enemy)) : x, y,
+    };
+  }), [points, colorBy, colorOf, keyOf, plot, categories, groupBy]);
   const bySlug = useMemo(() => new Map(enemies.map(enemy => [enemy.slug, enemy])), [enemies]);
   // The chart follows the address at once. The card lingers a moment so it can fade out.
   const plottedSelection = query.enemy ? points.find(point => point.enemy.slug === query.enemy)?.enemy.slug : undefined;
@@ -158,19 +216,42 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
   const excludedItems = useMemo(() => [...hidden].map(slug => ({ id: slug, name: bySlug.get(slug)?.name ?? slug })), [hidden, bySlug]);
   const introduction = selected ? introductions.get(selected.introduced_by) : undefined;
 
+  const rangeChip = (axis: PlotAxis, min: string, max: string) => {
+    const low = readNumber(min), high = readNumber(max);
+    if (low === undefined && high === undefined) return undefined;
+    return low !== undefined && high !== undefined ? t('range.chip.between', { axis: axis.label, min: axis.format(low), max: axis.format(high) })
+      : low !== undefined ? t('range.chip.min', { axis: axis.label, min: axis.format(low) }) : t('range.chip.max', { axis: axis.label, max: axis.format(high!) });
+  };
+  const activeFilters: ActiveFilter[] = [
+    rank && { key: 'rank', label: rank, clear: () => update({ rank: '' }) },
+    type && { key: 'type', label: type, clear: () => update({ type: '' }) },
+    movement && { key: 'movement', label: movement, clear: () => update({ movement: '' }) },
+    position && { key: 'position', label: position, clear: () => update({ position: '' }) },
+    attack && { key: 'attack', label: attack, clear: () => update({ attack: '' }) },
+    (from || to) && { key: 'years', clear: () => update({ efrom: '', eto: '' }),
+      label: from && to ? t('years.chip.between', { from, to }) : from ? t('years.chip.from', { from }) : t('years.chip.to', { to: to! }) },
+    xRanged && rangeChip(xAxis, query.exmin, query.exmax) && { key: 'x', label: rangeChip(xAxis, query.exmin, query.exmax)!, clear: () => update({ exmin: '', exmax: '' }) },
+    yRanged && rangeChip(yAxis, query.eymin, query.eymax) && { key: 'y', label: rangeChip(yAxis, query.eymin, query.eymax)!, clear: () => update({ eymin: '', eymax: '' }) },
+  ].filter((item): item is ActiveFilter => !!item);
+
   return <>
     <div className={css.groups} data-view="enemies" data-trends-selection>
       <ControlGroup label={t('group.axes')}>
-        <Pick label={t('pick.x')} options={axes} value={x} change={ex => update({ ex })} />
-        <Pick label={t('pick.y')} options={axes} value={y} change={ey => update({ ey })} />
+        {plot === 'groups'
+          ? <AxisPick label={t('pick.group')} options={groupOptions} value={groupBy} change={egroup => update({ egroup })}
+            log={false} setLog={() => {}} loggable={false} />
+          : <AxisPick label={t('pick.x')} options={axes} value={x} change={ex => update({ ex, exmin: '', exmax: '' })}
+            log={xLog} setLog={log => update({ exs: log ? 'log' : 'linear' })} loggable={xLoggable} />}
+        <AxisPick label={t('pick.y')} options={axes} value={y} change={ey => update({ ey, eymin: '', eymax: '' })}
+          log={yLog} setLog={log => update({ eys: log ? 'log' : 'linear' })} loggable={yLoggable} />
       </ControlGroup>
       <div className={css.pinSearch}>
         <BuildSearch label={t('enemies.find')} placeholder={t('enemies.findPlaceholder')} choices={searchChoices} pick={selectFromList} />
       </div>
-      <details className={css.filters}>
+      <details className={css.filters} open={filtersOpen.open} onToggle={filtersOpen.sync}>
         <summary>
           {t('group.filters')}
-          <span>{[rank, type, movement, position, attack].filter(Boolean).join(' · ')}</span>
+          <span />
         </summary>
         <div className={css.settings}>
           <ControlGroup label={t('group.filters')}>
@@ -179,14 +260,23 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
           <Pick label={t('enemies.movement')} options={movements} value={movement} change={movement => update({ movement })} />
           <Pick label={t('enemies.range')} options={positions} value={position} change={position => update({ position })} />
           <Pick label={t('enemies.attack')} options={attacks} value={valid(attacks, attack)} change={attack => update({ attack })} />
+          <Pick label={t('years.fromIntroduced')} options={yearOptions} value={from ? String(from) : ''} change={efrom => update({ efrom })} />
+          <Pick label={t('years.toIntroduced')} options={yearOptions} value={to ? String(to) : ''} change={eto => update({ eto })} />
           </ControlGroup>
+          {(xRanged || yRanged) && <ControlGroup label={t('group.ranges')}>
+            {xRanged && <RangeFields label={xAxis.label} min={query.exmin} max={query.exmax} change={(bound, value) => update({ [`ex${bound}`]: value })} />}
+            {yRanged && <RangeFields label={yAxis.label} min={query.eymin} max={query.eymax} change={(bound, value) => update({ [`ey${bound}`]: value })} />}
+          </ControlGroup>}
         </div>
       </details>
     </div>
+    <ActiveFilters noun={noun} items={activeFilters} clearAll={() => update(Object.fromEntries(filterKeys.map(key => [key, ''])))} />
+    <DisplayBar plot={plot} setPlot={plot => update({ eplot: plot === 'groups' ? 'groups' : '' })}
+      colors={colorOptions} color={colorBy} setColor={color => update({ ecolor: color === 'rank' ? '' : color, eoff: '' })}
+      trend={trend} setTrend={trend => update({ etrend: trend === 'off' ? '' : trend })}
+      dots={dotsOnly} setDots={dots => update({ edots: dots ? '1' : '' })} />
     <section className={css.pinSection} aria-label={t(`pins.section.${noun}`)} data-trends-selection>
       <div className={css.pinToolbar}>
-        <SegmentedControl label={t('enemies.scale')} options={scales.map(value => ({ value, label: t(`enemies.scale.${value}`) }))}
-          value={log ? 'log' : 'linear'} onChange={escale => update({ escale })} />
         {pins.size > 0 && <button type="button" className="ghost btn-sm" aria-expanded={pinsOpen} aria-controls="trends-enemy-pins"
           onClick={() => setPinsOpen(open => !open)}>{t('enemies.pinned', { count: pins.size })}</button>}
         {pins.size > 0 && <label className="check">
@@ -227,8 +317,9 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
         setFailed(false); setAttempt(value => value + 1);
       }}>{t('enemies.retry')}</button></p>}
       <ChartFrame state={screen} selected={selected?.slug} label={t('enemies.fullscreen')}>
-        {points.length ? <TrendChart resetKey={[x, y, log, rank, type, movement, position, attack, onlyPinned ? query.epins : '', query.ehide].join(':')}
-          points={plotted} x={xAxis} y={yAxis} noun={noun} pinned={pins} selected={plottedSelection}
+        {points.length ? <TrendChart resetKey={[x, y, xLog, yLog, rank, type, movement, position, attack, from, to, onlyPinned ? query.epins : '',
+          query.ehide, plot, groupBy, query.exmin, query.exmax, query.eymin, query.eymax, colorBy, query.eoff].join(':')}
+          points={plotted} x={xAxis} y={yAxis} noun={noun} pinned={pins} selected={plottedSelection} dotsOnly={dotsOnly} trend={trend}
           onSelect={selectEnemy} onClear={clearEnemy} fullscreen={!!fullscreen} fullscreenControl={fullscreenControl} />
           : <div>
             {fullscreen && fullscreenControl}
@@ -261,7 +352,7 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
           </div>
           {introduction && <p className={css.skillNote}>{t('enemies.introduced', { content: introduction.label ? `${introduction.label} · ${introduction.name}` : introduction.name })}</p>}
           {point ? <dl className={css.values}>
-            <div><dt>{xAxis.label}</dt><dd>{xAxis.format(point.x)}</dd></div>
+            {plot === 'scatter' && <div><dt>{xAxis.label}</dt><dd>{xAxis.format(point.x)}</dd></div>}
             <div><dt>{yAxis.label}</dt><dd>{yAxis.format(point.y)}</dd></div>
           </dl> : <p className="hint">{t(hidden.has(selected.slug) ? 'card.excluded' : 'enemies.noValue')}</p>}
           <div className={css.detailLinks}>
@@ -274,6 +365,8 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
           {recordOpen && <EnemyRecord slug={selected.slug} name={selected.name} onClose={() => setRecordOpen(false)} />}
         </aside>}
       </ChartFrame>
+      <Legend groups={palette} hidden={offGroups} label={t(`enemies.by.${colorBy}`)} showAll={() => update({ eoff: '' })}
+        toggle={key => update({ eoff: writeKeys(offGroups.has(key) ? [...offGroups].filter(entry => entry !== key) : [...offGroups, key]) })} />
       <ExcludedList items={excludedItems} noun={noun} restoreAll={() => setHidden([])}
         restore={slug => setHidden([...hidden].filter(id => id !== slug))} />
       <details className={css.tableDisclosure} onToggle={event => setTableOpen(event.currentTarget.open)}>

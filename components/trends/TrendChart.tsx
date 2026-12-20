@@ -3,6 +3,7 @@ import XButton from '@/components/ui/XButton';
 import { ContentImg } from '@/components/content/ContentImage';
 import { placePortraits } from '@/lib/trends/chartLayout';
 import { logScale, logTicks, type PlotAxis, type PlotNoun, type PlotPoint } from '@/lib/trends/plot';
+import { boxStats, rollingMedian, spread } from '@/lib/trends/display';
 import css from './Trends.module.css';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useSiteText } from '@/lib/i18n/useSiteText';
@@ -14,7 +15,12 @@ const percent = (fraction: number) => `${fraction * 100}%`;
 const plotLeft = (fraction: number) =>
   `calc(var(--axis-gutter) + (100% - var(--axis-gutter)) * ${fraction})`;
 const isDate = (axis: PlotAxis) => axis.kind === 'date';
+const isCategory = (axis: PlotAxis) => axis.kind === 'category';
 const DAY = 86_400_000;
+/** How far a group's points spread across its column, in columns either side of its centre. */
+const SPREAD = 0.28;
+/** Half a group box's width, in columns. */
+const BOX = 0.36;
 
 function tickStep(span: number, axis: PlotAxis, count: number) {
   const raw = span / (count - 1);
@@ -25,6 +31,7 @@ function tickStep(span: number, axis: PlotAxis, count: number) {
 }
 
 function scale(values: number[], axis: PlotAxis, count: number) {
+  if (isCategory(axis)) return { min: -0.5, max: Math.max(1, axis.categories?.length ?? 1) - 0.5 };
   const low = Math.min(...values);
   const high = Math.max(...values);
   if (isDate(axis)) {
@@ -51,6 +58,14 @@ function ticks(min: number, max: number, axis: PlotAxis, count: number, { forwar
     return values.map(value => ({ value, position: forward(value), label: axis.format(value, value >= 1000) }));
   }
   const span = max - min;
+  if (isCategory(axis)) {
+    // One label per group, thinned evenly when the plot is too narrow for all of them.
+    const first = Math.max(0, Math.ceil(min)), last = Math.min((axis.categories?.length ?? 0) - 1, Math.floor(max));
+    const every = Math.max(1, Math.ceil((last - first + 1) / (count * 2)));
+    const values = [];
+    for (let index = first; index <= last; index += every) values.push(index);
+    return values.map(value => ({ value, position: value, label: axis.format(value, true) }));
+  }
   const values = [];
   if (isDate(axis) && span >= DAY * 30) {
     // Evenly space labels along long timelines and show actual dates near the zoomed-in range.
@@ -70,6 +85,16 @@ function ticks(min: number, max: number, axis: PlotAxis, count: number, { forwar
     position: value,
     label: axis.format(value, isDate(axis) ? span > 210 * DAY : span >= 500),
   }));
+}
+
+function byColorGroup(points: readonly PlotPoint[]) {
+  const groups = new Map<string, PlotPoint[]>();
+  for (const point of points) {
+    const members = groups.get(point.group ?? '');
+    if (members) members.push(point);
+    else groups.set(point.group ?? '', [point]);
+  }
+  return groups;
 }
 
 type Coordinates = { x: number; y: number };
@@ -97,8 +122,14 @@ const pointerPosition = (event: { clientX: number; clientY: number }) => ({ x: e
 const distance = (a: Coordinates, b: Coordinates) => Math.hypot(a.x - b.x, a.y - b.y);
 const midpoint = (a: Coordinates, b: Coordinates) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
+/** A line through the plot: off, one rolling median of every point, or one per colour group. */
+export type TrendLine = 'off' | 'all' | 'group';
+
 interface Props {
   points: PlotPoint[];
+  /** Dots without portraits or names, except the selected and pinned points. */
+  dotsOnly: boolean;
+  trend: TrendLine;
   x: PlotAxis;
   y: PlotAxis;
   /** What the points are: operators or enemies. */
@@ -132,7 +163,8 @@ function PointPortrait({ icon, size }: { icon: string; size: number }) {
     onError={event => { event.currentTarget.hidden = true; }} />;
 }
 
-export default function TrendChart({ points, x, y, noun, selected, fittingBuilds, pinned: pinnedIds, onSelect, onClear, fullscreen, fullscreenControl, resetKey }: Props) {
+export default function TrendChart({ points, x, y, noun, selected, fittingBuilds, pinned: pinnedIds, onSelect, onClear, fullscreen, fullscreenControl, resetKey,
+  dotsOnly, trend }: Props) {
   const officialNames = useOfficialRecordNames();
   const t = useSiteText(TRENDS_TEXT);
   const sorted = useMemo(() => [...points].sort((a, b) => a.x - b.x || a.y - b.y ||
@@ -257,9 +289,11 @@ export default function TrendChart({ points, x, y, noun, selected, fittingBuilds
     const vertical = domains.y.min + ySpan * view.y;
     const xMax = horizontal + xSpan * view.span;
     const yMax = vertical + ySpan * view.span;
+    // Group columns spread their points across part of the column, the same way every render.
+    const across = (point: PlotPoint) => isCategory(x) ? spread(point.id) * SPREAD : 0;
     const visible = Array.from(groups).flatMap(([key, members]) => {
       const first = members[0];
-      const x = position(scales.x.forward(first.x), horizontal, xMax);
+      const x = position(scales.x.forward(first.x) + across(first), horizontal, xMax);
       const y = position(scales.y.forward(first.y), vertical, yMax);
       if (x < 0 || x > 1 || y < 0 || y > 1) return [];
       const pinned = members.find(point => pinnedIds.has(point.id));
@@ -277,7 +311,7 @@ export default function TrendChart({ points, x, y, noun, selected, fittingBuilds
     // most prominent outliers identifiable, then reveal portraits as we zoom.
     const dense = visible.length > 55 && view.span >= 0.65;
     const priority = layout.filter(mark => mark.members.length > 1 || requiredPositions.has(mark.name));
-    const candidates = !dense ? layout : [
+    const candidates = dotsOnly ? layout.filter(mark => requiredPositions.has(mark.name)) : !dense ? layout : [
       ...priority,
       ...layout.filter(mark => mark.members.length === 1 && !requiredPositions.has(mark.name))
         .sort((a, b) => b.y - a.y),
@@ -285,13 +319,27 @@ export default function TrendChart({ points, x, y, noun, selected, fittingBuilds
     // Never discard a group before placement. Its count also needs room to be pressed.
     const labels = placePortraits(candidates, dimensions.width, dimensions.height, 0, portraitSize, requiredPositions,
       dense ? priority.length + (dimensions.width < 440 ? 12 : 18) : undefined);
+    const at = (value: number, axis: 'x' | 'y') => axis === 'x'
+      ? position(scales.x.forward(value), horizontal, xMax) : position(scales.y.forward(value), vertical, yMax);
+    // Group boxes on a category axis; otherwise the trend lines the reader asked for.
+    const boxes = !isCategory(x) ? [] : (x.categories ?? []).flatMap((label, index) => {
+      const stats = boxStats(sorted.filter(point => point.x === index).map(point => point.y), scales.y.forward, scales.y.inverse);
+      if (!stats) return [];
+      const center = at(index, 'x'), half = BOX / (xMax - horizontal);
+      return [{ label, stats, left: center - half, right: center + half, center,
+        low: at(stats.low, 'y'), q1: at(stats.q1, 'y'), median: at(stats.median, 'y'), q3: at(stats.q3, 'y'), high: at(stats.high, 'y') }];
+    });
+    const series = trend === 'off' || isCategory(x) ? [] : trend === 'all' ? [{ key: 'all', color: 'var(--text)', points: sorted }]
+      : [...byColorGroup(sorted)].map(([key, members]) => ({ key, color: members[0].color, points: members }));
+    const lines = series.flatMap(({ key, color, points }) => rollingMedian(points, scales.x.forward, scales.x.inverse)
+      .map((line, part) => ({ key, part, color, path: line.map(point => `${at(point.x, 'x')},${1 - at(point.y, 'y')}`).join(' ') })));
     return {
-      visible, labels,
+      visible, labels, boxes, lines,
       xTicks: ticks(horizontal, xMax, x, dimensions.width < 440 ? 3 : 5, scales.x)
         .map(tick => ({ ...tick, fraction: position(tick.position, horizontal, xMax) })),
       yTicks: ticks(vertical, yMax, y, 6, scales.y).map(tick => ({ ...tick, fraction: position(tick.position, vertical, yMax) })),
     };
-  }, [groups, x, y, scales, domains, dimensions, portraitSize, pinnedIds, selected, view]);
+  }, [groups, sorted, x, y, scales, domains, dimensions, portraitSize, pinnedIds, selected, view, dotsOnly, trend]);
 
   // Markers keep one DOM order whatever their values: React moves a node whose place in the list
   // changes, and a moved node restarts its entrance and skips its glide. Stacking comes from the
@@ -407,7 +455,10 @@ export default function TrendChart({ points, x, y, noun, selected, fittingBuilds
       onSelect(sorted[Math.min(sorted.length - 1, Math.max(0, next))].id);
     }}>
     <p id="trends-chart-help" className="visually-hidden">{[t('chart.help.zoom'), t(`chart.help.move.${noun}`),
-      t(fullscreen ? 'chart.help.escapeFullscreen' : 'chart.help.escapeSelection')].join(' ')}</p>
+      t(fullscreen ? 'chart.help.escapeFullscreen' : 'chart.help.escapeSelection'),
+      ...model.boxes.map(box => t('chart.box', { group: box.label, count: box.stats.count, median: y.format(box.stats.median),
+        q1: y.format(box.stats.q1), q3: y.format(box.stats.q3) })),
+      model.lines.length > 0 && t('chart.trendHelp')].filter(Boolean).join(' ')}</p>
     <span id="trends-pinned-marker" hidden>{t(`chart.pinned.${noun}`)}</span>
     <span id="trends-pinned-group" hidden>{t(`chart.pinnedGroup.${noun}`)}</span>
     <div className={css.chartToolbar}>
@@ -431,6 +482,7 @@ export default function TrendChart({ points, x, y, noun, selected, fittingBuilds
         <span>{label}</span>
       </div>)}
       <div ref={plot} className={css.viewport} data-dragging={dragging} data-trends-plot data-instant={instant || undefined}
+        data-dots={dotsOnly || undefined}
         onPointerDown={begin} onPointerMove={drag} onPointerUp={finish} onPointerCancel={finish}
         onLostPointerCapture={event => { if (event.target === event.currentTarget) finish(event); }}
         onPointerLeave={event => { if (!event.currentTarget.hasPointerCapture(event.pointerId)) finish(event); }}
@@ -454,6 +506,17 @@ export default function TrendChart({ points, x, y, noun, selected, fittingBuilds
           event.stopPropagation();
           openChooser(choices.map(mark => mark.key), dot);
         }} onClick={() => { setOpenPosition(undefined); onClear(); }}>
+        {(model.boxes.length > 0 || model.lines.length > 0) && <svg className={css.overlay} viewBox="0 0 1 1" preserveAspectRatio="none"
+          aria-hidden="true" data-trends-overlay>
+          {model.boxes.map(box => <g key={box.label} className={css.box} data-trends-box={box.label}>
+            <line x1={box.center} x2={box.center} y1={1 - box.high} y2={1 - box.q3} />
+            <line x1={box.center} x2={box.center} y1={1 - box.q1} y2={1 - box.low} />
+            <rect x={box.left} width={box.right - box.left} y={1 - box.q3} height={Math.max(0, box.q3 - box.q1)} />
+            <line className={css.boxMedian} x1={box.left} x2={box.right} y1={1 - box.median} y2={1 - box.median} />
+          </g>)}
+          {model.lines.map(line => <polyline key={`${line.key}:${line.part}`} className={css.trendLine} points={line.path}
+            style={{ '--line-color': line.color } as CSSProperties} data-trends-line={line.key} />)}
+        </svg>}
         {leaving.map(mark => <span key={`leaving:${mark.key}`} className={css.marker} aria-hidden="true" data-trends-marker data-leaving
           data-portrait={mark.portrait} style={{
             '--x': mark.x, '--y': mark.y, '--point-color': mark.color, '--portrait-size': `${mark.size}px`,

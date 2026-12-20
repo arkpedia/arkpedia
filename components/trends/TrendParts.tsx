@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject, type SyntheticEvent } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import SearchInput from '@/components/ui/SearchInput';
 import XButton from '@/components/ui/XButton';
 import StyledSelect, { type SelectOption } from '@/components/ui/StyledSelect';
+import SegmentedControl from '@/components/ui/SegmentedControl';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import type { ColorGroup } from '@/lib/trends/display';
 import type { PlotAxis, PlotNoun, PlotPoint } from '@/lib/trends/plot';
+import type { TrendLine } from './TrendChart';
 import { TRENDS_TEXT } from './strings';
 import css from './Trends.module.css';
 
@@ -14,9 +17,127 @@ export function Pick({ label, options, value, change }: { label: string; options
   </div>;
 }
 
+/** An axis picker with its own Log scale checkbox, which a date, step or group axis does not have. */
+export function AxisPick({ label, options, value, change, log, setLog, loggable }: {
+  label: string; options: readonly SelectOption[]; value: string; change: (value: string) => void;
+  log: boolean; setLog: (log: boolean) => void; loggable: boolean;
+}) {
+  const t = useSiteText(TRENDS_TEXT);
+  return <div className={css.field}>
+    <div className={css.axisHeader}>
+      <span>{label}</span>
+      {/* Kept in place when the axis cannot use it, so changing the axis never moves the controls. */}
+      <label className={`check ${css.logCheck}`} data-unavailable={!loggable || undefined}>
+        <input type="checkbox" checked={log} disabled={!loggable} aria-label={t('scale.logFor', { axis: label })}
+          onChange={event => setLog(event.target.checked)} />
+        {t('scale.log')}
+      </label>
+    </div>
+    <StyledSelect label={label} options={options} value={value} onChange={change} />
+  </div>;
+}
+
+/** Minimum and maximum for one axis, kept in the address as typed. An empty field has no bound. */
+export function RangeFields({ label, min, max, change }: {
+  label: string; min: string; max: string; change: (bound: 'min' | 'max', value: string) => void;
+}) {
+  const t = useSiteText(TRENDS_TEXT);
+  return <div className={css.field} role="group" aria-label={t('range.group', { axis: label })}>
+    <span>{label}</span>
+    <div className={css.rangeInputs}>
+      {(['min', 'max'] as const).map(bound => <input key={bound} className="number-input" type="number" inputMode="decimal"
+        aria-label={t(`range.${bound}`, { axis: label })} placeholder={t(`range.${bound}Placeholder`)}
+        value={bound === 'min' ? min : max} onChange={event => change(bound, event.target.value)} />)}
+    </div>
+  </div>;
+}
+
+export interface ActiveFilter { key: string; label: string; clear: () => void }
+
+/**
+ * The filters in force, each with a way to clear it, and Clear all. The row keeps its height
+ * when nothing is filtered, so the chart under it never moves as filters come and go.
+ */
+export function ActiveFilters({ items, clearAll, noun }: { items: ActiveFilter[]; clearAll: () => void; noun: PlotNoun }) {
+  const t = useSiteText(TRENDS_TEXT);
+  return <div className={css.activeFilters} role="group" aria-label={t('active.label')} data-trends-selection>
+    {items.length ? <>
+      <ul className={css.excludedItems}>
+        {items.map(item => <li key={item.key}>
+          <span>{item.label}</span>
+          <XButton label={t('active.clear', { name: item.label })} onClick={item.clear} />
+        </li>)}
+      </ul>
+      {items.length > 1 && <button type="button" className="ghost btn-sm" onClick={clearAll}>{t('active.clearAll')}</button>}
+    </> : <span className="hint">{t(`active.none.${noun}`)}</span>}
+  </div>;
+}
+
+export type PlotKind = 'scatter' | 'groups';
+
+/** How the chart draws its points: scatter or groups, the colour, a trend line and dots only. */
+export function DisplayBar({ plot, setPlot, colors, color, setColor, trend, setTrend, dots, setDots }: {
+  plot: PlotKind; setPlot: (plot: PlotKind) => void;
+  colors: readonly SelectOption[]; color: string; setColor: (color: string) => void;
+  trend: TrendLine; setTrend: (trend: TrendLine) => void;
+  dots: boolean; setDots: (dots: boolean) => void;
+}) {
+  const t = useSiteText(TRENDS_TEXT);
+  const trends = (['off', 'all', 'group'] as const).map(value => ({ value, label: t(`display.trend.${value}`) }));
+  return <div className={css.displayBar} data-trends-selection>
+    <SegmentedControl label={t('display.plot')} value={plot} onChange={setPlot}
+      options={(['scatter', 'groups'] as const).map(value => ({ value, label: t(`display.plot.${value}`) }))} />
+    <div className={css.inlineField}><span>{t('display.color')}</span>
+      <StyledSelect label={t('display.color')} options={colors} value={color} onChange={setColor} />
+    </div>
+    {/* Group boxes take the trend line's place, so the control stays and says why it is off. */}
+    <div className={css.inlineField}><span>{t('display.trend')}</span>
+      <StyledSelect label={t('display.trend')} options={trends} value={plot === 'groups' ? 'off' : trend}
+        disabled={plot === 'groups'} onChange={value => setTrend(value as TrendLine)} />
+    </div>
+    <label className="check">
+      <input type="checkbox" checked={dots} onChange={event => setDots(event.target.checked)} />
+      {t('display.dots')}
+    </label>
+  </div>;
+}
+
+/**
+ * What each colour means, one checkbox per group. Clearing one takes its group off the plot and
+ * ticking it puts it back; the colours of the others stay as they are.
+ */
+export function Legend({ groups, hidden, toggle, label, showAll }: {
+  groups: readonly ColorGroup[]; hidden: ReadonlySet<string>; toggle: (key: string) => void; label: string; showAll: () => void;
+}) {
+  const t = useSiteText(TRENDS_TEXT);
+  if (!groups.length) return null;
+  return <div className={css.legend} role="group" aria-label={t('legend.label', { color: label })} data-trends-selection>
+    {groups.map(group => <label key={group.key} className={`check ${css.legendItem}`} data-trends-legend={group.key}>
+      <input type="checkbox" checked={!hidden.has(group.key)} onChange={() => toggle(group.key)} />
+      <span className={css.swatch} style={{ '--point-color': group.color } as CSSProperties} aria-hidden="true" />
+      {group.label}<small>{group.count}</small>
+    </label>)}
+    {hidden.size > 0 && <button type="button" className="ghost btn-sm" onClick={showAll}>{t('legend.showAll')}</button>}
+  </div>;
+}
+
 export function options(values: Iterable<string | null>, any: string): SelectOption[] {
   return [{ value: '', label: any }, ...[...new Set(values)].filter((value): value is string => !!value)
     .sort((a, b) => a.localeCompare(b)).map(value => ({ value, label: value }))];
+}
+
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
+/**
+ * The filters start open, so a reader sees them without looking for them. On a phone they
+ * start closed, where open they would push the chart below the screen.
+ */
+export function useFiltersOpen() {
+  const [open, setOpen] = useState(true);
+  useIsomorphicLayoutEffect(() => {
+    if (window.matchMedia('(max-width: 820px)').matches) setOpen(false);
+  }, []);
+  return { open, sync: (event: SyntheticEvent<HTMLDetailsElement>) => setOpen(event.currentTarget.open) };
 }
 
 /** Clear the selection when the reader presses outside the chart, its card and its controls. */

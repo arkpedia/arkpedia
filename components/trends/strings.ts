@@ -32,6 +32,56 @@ export const TRENDS_TEXT = defineText('trends', 'Trends', {
   'group.builds': 'Builds and skills',
   'pick.x': 'X axis',
   'pick.y': 'Y axis',
+  // Groups take the X axis's place: points of one group share a column.
+  'pick.group': 'Group by',
+  'group.ranges': 'Ranges',
+  'group.other': 'Other',
+  'group.none': 'None',
+
+  // Each axis's own scale. {axis} is the axis control's label.
+  'scale.log': 'Log',
+  'scale.logFor': 'Log scale for {axis}',
+  // A value range for one axis. {axis} is the axis's name.
+  'range.group': '{axis} range',
+  'range.min': 'Minimum {axis}',
+  'range.max': 'Maximum {axis}',
+  'range.minPlaceholder': 'Min',
+  'range.maxPlaceholder': 'Max',
+  // The release or introduction year filters.
+  'years.any': 'Any year',
+  'years.fromReleased': 'Released from',
+  'years.toReleased': 'Released until',
+  'years.fromIntroduced': 'Introduced from',
+  'years.toIntroduced': 'Introduced until',
+  // {from} and {to} are years.
+  'years.chip.from': 'From {from}',
+  'years.chip.to': 'Until {to}',
+  'years.chip.between': '{from} to {to}',
+  // {axis} is an axis name, {min} and {max} its values as written.
+  'range.chip.between': '{axis} {min} to {max}',
+  'range.chip.min': '{axis} from {min}',
+  'range.chip.max': '{axis} up to {max}',
+
+  // The filters in force, above the chart.
+  'active.label': 'Filters in force',
+  'active.clear': 'Clear {name}',
+  'active.clearAll': 'Clear all',
+  'active.none.operator': 'No filters: every released operator',
+  'active.none.enemy': 'No filters: every handbook enemy',
+
+  // How the chart draws its points.
+  'display.plot': 'Plot',
+  'display.plot.scatter': 'Scatter',
+  'display.plot.groups': 'Groups',
+  'display.color': 'Colour by',
+  'display.trend': 'Trend line',
+  'display.trend.off': 'Off',
+  'display.trend.all': 'All points',
+  'display.trend.group': 'Per colour',
+  'display.dots': 'Dots only',
+  // {color} is what colour shows, such as Rarity.
+  'legend.label': '{color} legend',
+  'legend.showAll': 'Show all',
 
   // Values an axis is written with. {value} is the number as formatted.
   'unit.percent': '{value}%',
@@ -71,6 +121,9 @@ export const TRENDS_TEXT = defineText('trends', 'Trends', {
   'chart.fullscreen': 'Full screen',
   'chart.exitFullscreen': 'Exit full screen',
   'chart.loading': 'Loading chart…',
+  // Read to screen readers for each group box. {median}, {q1} and {q3} are values as written.
+  'chart.box': '{group}: {count, plural, one {# point} other {# points}}, median {median}, middle half from {q1} to {q3}.',
+  'chart.trendHelp': 'Trend lines follow the rolling median of the plotted points.',
 
   // The points taken off the plot, listed under it.
   'excluded.group.operator': 'Excluded operators',
@@ -135,6 +188,29 @@ export const TRENDS_TEXT = defineText('trends', 'Trends', {
   'operators.allBranches': 'All branches',
   'operators.allRarities': 'All rarities',
   'operators.allDamage': 'All damage types',
+  'operators.faction': 'Faction',
+  'operators.allFactions': 'All factions',
+  'operators.obtain': 'Obtained by',
+  'operators.anyObtain': 'Any way',
+  'operators.obtain.limited': 'Limited headhunting',
+  'operators.obtain.standard': 'Standard headhunting',
+  'operators.obtain.kernel': 'Kernel headhunting',
+  'operators.obtain.recruitment': 'Recruitment',
+  'operators.obtain.recruitment-only': 'Recruitment only',
+  'operators.obtain.welfare': 'Welfare',
+  // What colour shows, and what groups the points.
+  'operators.by.rarity': 'Rarity',
+  'operators.by.class': 'Class',
+  'operators.by.obtain': 'How obtained',
+  'operators.by.year': 'Release year',
+  'operators.by.faction': 'Faction',
+  // An operator's main way to get it, for colours and groups.
+  'operators.how.limited': 'Limited',
+  'operators.how.standard': 'Standard pool',
+  'operators.how.kernel': 'Kernel pool',
+  'operators.how.recruitment-only': 'Recruitment only',
+  'operators.how.welfare': 'Welfare',
+  'operators.how.other': 'Other',
   'operators.damage.Physical': 'Physical',
   'operators.damage.Arts': 'Arts',
   'operators.damage.True': 'True',
@@ -168,7 +244,7 @@ export const TRENDS_TEXT = defineText('trends', 'Trends', {
   // {shown} is the count as written.
   'operators.status.contributors': '{count, plural, one {{shown} opted-in accounts} other {{shown} opted-in accounts}}',
   'operators.help': 'How Operator Trends works',
-  'operators.help.1': 'Portrait underlines and dots show rarity. Pinned operators keep a teal outline. Use the table or arrow keys to reach overlapping points. Release dates use the Global calendar. Stat axes include the build’s level, trust, potential and module.',
+  'operators.help.1': 'Portrait underlines and dots show rarity, or what Colour by names; the legend under the chart says which colour is which. Pinned operators keep a teal outline. Use the table or arrow keys to reach overlapping points. Release dates use the Global calendar. Stat axes include the build’s level, trust, potential and module.',
   'operators.help.2': 'Max-level builds start at the highest promotion and level, full trust, potential 1 and no module. Imported builds use the saved account. Select an operator to edit its build.',
   'operators.help.3': 'Skill bonuses read HP, Attack, Defense, Resistance and Block count with a skill active, at the build’s skill rank. Default skills uses the skill most accounts raise to Mastery 3, or your in-game default for an imported account. Highest picks the skill with the highest value on the named axis. Select an operator to choose its skill yourself; a teal corner marks those operators. The operator’s own stated bonuses count, including a bonus for a whole group it belongs to. Stacks count at their stated maximum and later-activation bonuses at their strongest; the selected card says so. Chance effects, uncapped stacks, bonuses given to nearby allies or summons, and talents are left out.',
   'operators.help.4': 'Damage type keeps operators whose normal attack or any skill deals that type.',
@@ -266,9 +342,12 @@ export const TRENDS_TEXT = defineText('trends', 'Trends', {
   'enemies.anyMovement': 'Any movement',
   'enemies.anyRange': 'Any range',
   'enemies.allAttacks': 'All attack types',
-  'enemies.scale': 'Stat scale',
-  'enemies.scale.log': 'Log',
-  'enemies.scale.linear': 'Linear',
+  'enemies.by.rank': 'Rank',
+  'enemies.by.type': 'Type',
+  'enemies.by.movement': 'Movement',
+  'enemies.by.range': 'Attack range',
+  'enemies.by.attack': 'Attack type',
+  'enemies.by.year': 'Introduction year',
   'enemies.find': 'Find enemy',
   'enemies.findPlaceholder': 'Search enemies…',
   'enemies.pinned': 'Pinned enemies ({count})',
@@ -278,8 +357,8 @@ export const TRENDS_TEXT = defineText('trends', 'Trends', {
   'enemies.pin': 'Pin enemy',
   'enemies.open': 'Open in Enemy handbook',
   'enemies.help': 'How enemy Trends works',
-  'enemies.help.1': 'Each point is an entry in the Enemy handbook. Dots and portrait underlines show rank: grey for Normal, amber for Elite and red for Boss. Pinned enemies keep a teal outline. Use the table or arrow keys to reach overlapping points.',
-  'enemies.help.2': 'Stat axes use a log scale so a 550 HP slug and a boss with millions of HP both stay readable. Zero keeps its own place at the start of the axis. Choose Linear for evenly spaced values.',
+  'enemies.help.1': 'Each point is an entry in the Enemy handbook. Dots and portrait underlines show rank, grey for Normal, amber for Elite and red for Boss, or what Colour by names. Pinned enemies keep a teal outline. Use the table or arrow keys to reach overlapping points.',
+  'enemies.help.2': 'Stat axes use a log scale so a 550 HP slug and a boss with millions of HP both stay readable. Zero keeps its own place at the start of the axis. Clear Log scale under an axis for evenly spaced values.',
   'enemies.help.3': 'Stats are the handbook’s base values, before any stage raises them. Introduction date is the Global release of the story chapter, event or mode that first fielded the enemy.',
   'enemies.help.4': 'Attack range and attack type follow the handbook. An enemy that attacks both ways matches Melee and Ranged.',
   'enemies.help.5': 'Select an enemy and choose Exclude to take it off the plot, such as a joke enemy with 100 million HP. Excluded enemies are listed under the chart, where you can put them back.',
