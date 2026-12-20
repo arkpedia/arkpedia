@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { packPageProps, restorePageProps } from '@/lib/content/pageRows';
-import { packBacklogPage, restoreBacklogPage, restoreRewardPage } from '@/lib/pulls/backlogPageRows';
+import { packBacklogPage, restoreBacklogPage } from '@/lib/pulls/backlogPageRows';
+import { restoreRewardPage } from '@/lib/pulls/rewardTrackerPage';
 import { packSchedulePage, restoreSchedulePage } from '@/lib/schedule/schedulePageRows';
 import { packSkinArtwork, restoreSkinArtwork } from '@/lib/skins/skinArtworkRows';
 import { packSkinPage, restoreSkinPage } from '@/lib/skins/skinPageRows';

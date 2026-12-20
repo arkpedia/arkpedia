@@ -75,11 +75,17 @@ export default function AccountActions({ children }: { children: ReactNode }) {
     // or bundling game tables into the shared header. Keep its release with its tables.
     const buildId = JSON.parse(document.getElementById('__NEXT_DATA__')?.textContent ?? '{}').buildId;
     setError(null);
-    void fetchAsset(`${router.basePath}/_next/data/${encodeURIComponent(buildId)}/account.json`, { signal: controller.signal }).then(async response => {
-      if (!response.ok) throw new NoticeError<'actions.loadFailed'>({ key: 'actions.loadFailed' });
-      const { pageProps } = await response.json();
-      if (!pageProps?.__contentTables || !['game-account-map', 'import-aliases', 'material-catalogue'].every(name => pageProps.__contentTables[name] != null)) throw new NoticeError<'actions.loadFailed'>({ key: 'actions.loadFailed' });
-      setLoaded({ tables: pageProps.__contentTables, release: pageProps.__contentRelease ?? null });
+    const request = fetchAsset(`${router.basePath}/_next/data/${encodeURIComponent(buildId)}/account.json`, { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new NoticeError<'actions.loadFailed'>({ key: 'actions.loadFailed' });
+        return response.json();
+      });
+    // The decoder travels with the dialog. Load it in parallel with the account response.
+    void Promise.all([request, import('./DataDialog')]).then(([{ pageProps }, { readAccountImport }]) => {
+      if (controller.signal.aborted) return;
+      const data = readAccountImport(pageProps);
+      if (!data) throw new NoticeError<'actions.loadFailed'>({ key: 'actions.loadFailed' });
+      setLoaded(data);
     }).catch(error => { if (!controller.signal.aborted) setError(accountNotice(error, 'actions.loadFailed')); });
     return () => controller.abort();
   }, [action, localTables, loaded, router.basePath, attempt]);

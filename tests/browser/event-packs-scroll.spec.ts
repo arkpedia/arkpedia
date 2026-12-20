@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { unpackPageProps } from '../../lib/content/pageRows';
-import { restoreSkinArtwork } from '../../lib/skins/skinArtworkRows';
+import { restoreEventPage } from '../../lib/events/eventPageRows';
 
 const EVENT = '[Story Collection] Bolívar Diagnosed';
 
@@ -19,7 +19,7 @@ async function stubLongSkinsEvent(page: Page) {
     const html = await (await route.fetch()).text();
     const body = html.replace(/(<script id="__NEXT_DATA__" type="application\/json"[^>]*>)([\s\S]*?)(<\/script>)/, (_, open, json, close) => {
       const data = JSON.parse(json);
-      data.props.pageProps = restoreSkinArtwork(unpackPageProps(data.props.pageProps));
+      data.props.pageProps = restoreEventPage(unpackPageProps(data.props.pageProps));
       data.props.pageProps.skins = syntheticSkins(48);
       data.props.pageProps.outfitShops = [];
       data.props.pageProps.extras = {

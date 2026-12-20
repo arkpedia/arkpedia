@@ -1,3 +1,4 @@
+import { discoverProps } from './music-discover-props';
 import { chooseMusicView } from './music-navigation-helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { stubMonsterSiren } from './monster-siren-stub';
@@ -218,8 +219,7 @@ test('Discover lists a song with no YouTube upload as a playable row, not a link
   await stubYouTube(page);
   const siren = await stubMonsterSiren(page);
   await page.goto('/music/discover');
-  const pending = await page.evaluate(() => (window as unknown as { __NEXT_DATA__: { props: { pageProps: { pendingSongs: { songId: string; title: string; albumName: string }[] } } } })
-    .__NEXT_DATA__.props.pageProps.pendingSongs[0]);
+  const pending = (await discoverProps(page)).pendingSongs[0];
   await page.getByRole('searchbox', { name: /Search songs, characters/ }).fill(pending.albumName);
   const row = page.locator(`.music-discover-song-list [data-song-id="msr:${pending.songId}"]`);
   await expect(row).toBeVisible();

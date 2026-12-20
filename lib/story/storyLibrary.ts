@@ -19,7 +19,7 @@ export interface StoryLibraryEntry {
 
 /** The published library keeps complete links. Only page delivery can omit the default. */
 export type StoryPageEntry = Omit<StoryLibraryEntry, 'url'> & { url?: string };
-const readerUrl = ({ category, id }: StoryPageEntry) => `https://arknights.timo.beer/story.html#${category}&${id}&0`;
+export const readerUrl = ({ category, id }: StoryPageEntry) => `https://arknights.timo.beer/story.html#${category}&${id}&0`;
 
 export function storyPageEntries(entries: StoryLibraryEntry[]): StoryPageEntry[] {
   return entries.map(({ url, ...entry }) => url === readerUrl(entry) ? entry : { ...entry, url });

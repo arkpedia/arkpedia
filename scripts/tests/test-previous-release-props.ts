@@ -14,6 +14,7 @@ import { restorePageProps } from '../../lib/content/pageRows';
 import { activeBaseSkills } from '../../lib/base/activeBaseSkills';
 import type { BaseSkillSlots } from '../../lib/base/baseSkillSlots';
 import type { BaseOperator } from '../../lib/operators/operatorTypes';
+import { readAccountImport } from '../../lib/account/accountPageTables';
 import { fillAccountMap } from '../../lib/content/dataDialogTables';
 import type { GameAccountMap } from '../../lib/planner/gameAccount';
 import { pageFilePath } from '../../lib/content/pagePaths.mjs';
@@ -755,11 +756,12 @@ test('support and public profile pages keep their own card data while exports an
       assert.deepEqual(map.pools, route === '/account' ? complete.pools : undefined);
       if (route === '/account') {
         // AccountActions reads the raw Next data response from another page.
-        assert.deepEqual(wire.__rowFields, ['skins']);
-        assert.equal((wire.__contentRelease as { release: string }).release, release);
-        assert.deepEqual(accountMap(wire), complete);
+        const imported = readAccountImport(JSON.parse(JSON.stringify(wire)));
+        assert.ok(imported);
+        assert.equal(imported.release?.release, release);
+        assert.deepEqual(imported.tables['game-account-map'], complete);
         for (const name of ['import-aliases', 'material-catalogue']) {
-          assert.deepEqual((wire.__contentTables as Record<string, unknown>)[name], (exported.__contentTables as Record<string, unknown>)[name]);
+          assert.deepEqual(imported.tables[name], (exported.__contentTables as Record<string, unknown>)[name]);
         }
         assert.deepEqual(props.operators, exported.operators);
         assert.deepEqual(props.skins, exported.skins);

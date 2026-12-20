@@ -5,8 +5,7 @@ import { regionalBanners, withLightRegionalTable } from '@/lib/time/regional';
 import { isLineupPending, lineupPendingParts } from '@/lib/gacha/bannerLineup';
 import { bannerDisplayName } from '@/lib/gacha/bannerDisplayName';
 import { withContentPage, withPageTransport } from '@/lib/content/server';
-import { packPageProps } from '@/lib/content/pageRows';
-import { packRegionalPage, restoreRegionalPage } from '@/lib/time/regionalPage';
+import { packSimulatorPage, restoreSimulatorPage } from '@/lib/gacha/simulatorPageData';
 import { useRouter } from 'next/router';
 import Image from '@/components/content/ContentImage';
 import BannerArtworkFallback, { BannerArtworkThumbnail } from '@/components/gacha/BannerArtworkFallback';
@@ -1287,7 +1286,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
   );
 }
 
-GachaSimulator.restorePageProps = restoreRegionalPage;
+GachaSimulator.restorePageProps = restoreSimulatorPage;
 
 export const getStaticProps = withPageTransport(withContentPage<Props>("/gacha", async () => {
   const { pools, banners, kernelLookup, releaseLookup, kernelExclusiveNames, howToObtainLookup, operatorSeriesMap } = bundledSimulatorCatalogue();
@@ -1335,4 +1334,4 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/gacha",
     // Releases exported before lineup artwork still carry the featured operators.
     fallbackArtwork: props.fallbackArtwork ?? buildBannerArtwork(props.banners, getAllOperators(), readBannerShopRows()),
   }),
-}), props => packPageProps(packRegionalPage(props), ['banners']));
+}), packSimulatorPage);

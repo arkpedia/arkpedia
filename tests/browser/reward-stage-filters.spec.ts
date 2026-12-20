@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { unpackPageProps } from '../../lib/content/pageRows';
-import { restoreRewardPage } from '../../lib/pulls/backlogPageRows';
+import { restoreRewardPage } from '../../lib/pulls/rewardTrackerPage';
 import { stageKindsOf, type StageKind } from '../../lib/pulls/stageKinds';
 import { readOnly } from './census-routes';
 import { uncolouredLinks } from './layout-checks';

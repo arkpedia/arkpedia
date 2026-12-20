@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { unpackPageProps } from '../../lib/content/pageRows';
-import { restoreRewardPage } from '../../lib/pulls/backlogPageRows';
+import { restoreRewardPage } from '../../lib/pulls/rewardTrackerPage';
 import { accountFromGame } from '../../lib/account/accountStore';
 import { restoreTrackerBacklog } from '../../lib/pulls/backlogPageData';
 import catalogue from '../../data/free-rewards.json';

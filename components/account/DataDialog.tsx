@@ -35,6 +35,8 @@ import { summarySentences, summarySeparator } from '@/lib/account/summarySpacing
 import { ACCOUNT_TEXT } from './strings';
 import { accountNotice, type AccountKey, type AccountNotice } from './accountNotice';
 
+export { readAccountImport } from '@/lib/account/accountPageTables';
+
 type Say = ReturnType<typeof useSiteText<typeof ACCOUNT_TEXT.messages>>;
 const count = (n: number) => ({ count: n, shown: n.toLocaleString('en-US') });
 

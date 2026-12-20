@@ -1,6 +1,6 @@
 import { test, expect } from './request-diagnostics';
 import { unpackPageProps } from '../../lib/content/pageRows';
-import { restoreRewardPage } from '../../lib/pulls/backlogPageRows';
+import { restoreRewardPage } from '../../lib/pulls/rewardTrackerPage';
 
 for (const theme of ['dark','light']) {
   test(`reward cards and sanity amounts use canonical routes (${theme})`, async ({page}, info) => {

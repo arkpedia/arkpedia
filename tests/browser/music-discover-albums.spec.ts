@@ -1,5 +1,5 @@
+import { discoverProps } from './music-discover-props';
 import { expect, test, type Page } from '@playwright/test';
-import { unpackPageProps } from '../../lib/content/pageRows';
 import { stubYouTube, youtube } from './youtube-stub';
 import { stubMonsterSiren } from './monster-siren-stub';
 
@@ -13,31 +13,18 @@ import { stubMonsterSiren } from './monster-siren-stub';
  * - An album opens its songs in place, as Recently added's do, in the shared song row.
  */
 
-interface BrowseAlbum { albumId: string; albumName: string; albumAltName: string; songCount: number; game?: string }
-interface RecentAlbum { albumId: string; game?: string }
-
-/** The page's props as the page draws them under the game choice's default, All: both games'
- *  albums and songs (lib/music/discoverFilter.ts, music-endfield.spec). */
-async function pageProps(page: Page) {
-  const data = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!);
-  const props = unpackPageProps<{
-    albums: BrowseAlbum[]; recentAlbums: RecentAlbum[]; songs: { albumId: string; game?: string }[];
-  }>(data.props.pageProps);
-  return { albums: props.albums, recentAlbums: props.recentAlbums.slice(0, 12), songs: props.songs };
-}
-
 const tileNames = (page: Page, scope: string) => page.locator(`${scope} .music-discover-album-tile-name`).allTextContents();
 
 test('Browse by album: a row of covers after Recently added that does not repeat it', async ({ page }) => {
   await page.goto('/music/discover');
   const headings = await page.locator('.music-discover-section h2').allTextContents();
   expect(headings.slice(0, 5)).toEqual(['Recently added', 'Most liked on Arkpedia', 'Most liked on YouTube', 'Browse by album', 'Browse by character']);
-  const { albums, recentAlbums } = await pageProps(page);
+  const { albums, recentAlbums } = await discoverProps(page);
   expect(albums.length, 'every album with a song is listed').toBeGreaterThan(200);
 
   const tiles = page.locator('#discover-albums .music-discover-album-tile');
   await expect.poll(() => tiles.count()).toBe(24);
-  const recent = new Set(recentAlbums.map((a) => a.albumId));
+  const recent = new Set(recentAlbums.slice(0, 12).map((a) => a.albumId));
   const expected = albums.filter((a) => !recent.has(a.albumId)).slice(0, 24).map((a) => a.albumAltName);
   expect(await tileNames(page, '#discover-albums')).toEqual(expected);
   // Each tile is a square cover with its name under it, the size of Recently added's.
@@ -54,7 +41,7 @@ test('Show all lists every album, newest first or A–Z, with a filter on both i
   await expect(page).toHaveURL(/[?&]browse=albums\b/);
   const grid = page.locator('#discover-albums.music-discover-grid');
   await expect(grid).toBeVisible();
-  const { albums } = await pageProps(page);
+  const { albums } = await discoverProps(page);
   await expect.poll(() => tileNames(page, '#discover-albums')).toEqual(albums.map((a) => a.albumAltName));
   const counts = await grid.locator('.music-discover-album-tile-count').allTextContents();
   expect(counts).toEqual(albums.map((a) => `${a.songCount} song${a.songCount === 1 ? '' : 's'}`));
@@ -88,7 +75,7 @@ test('an album opens its songs, which play, queue and favourite in one press', a
   // The album may be Endfield's (both games are listed by default): its phone pop-up already seen.
   await page.addInitScript(() => localStorage.setItem('musicEndfieldNoticeDismissed', 'true'));
   await page.goto('/music/discover?browse=albums');
-  const { albums, songs } = await pageProps(page);
+  const { albums, songs } = await discoverProps(page);
   // An album of a few songs, all on YouTube (the stub plays them), its name its own, so one can
   // play while another is queued.
   const onYouTube = (id: string) => songs.filter((s) => s.albumId === id).length;
@@ -196,7 +183,7 @@ test('the last of two rapid album selections opens the matching detail', async (
     return title;
   });
   await expect(page.locator('.music-album-overview h2')).toHaveText(expected);
-  const { albums } = await pageProps(page);
+  const { albums } = await discoverProps(page);
   const target = albums.find(album => album.albumAltName === expected)!;
   await expect.poll(() => new URL(page.url()).searchParams.get('facet')).toBe(`album:${target.albumId}`);
   await page.reload();

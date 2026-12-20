@@ -10,7 +10,7 @@ import { useNavOffset } from '@/lib/hooks/useNavOffset';
 import { ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { alliancesForPicker, strongholdData } from '@/lib/gamemodes/stronghold';
 import {
-  packStrongholdGuide, restoreStrongholdPage, type StrongholdGuideProps, type StrongholdSource,
+  packStrongholdGuide, restoreStrongholdGuide, type StrongholdGuideProps, type StrongholdSource,
 } from '@/lib/gamemodes/strongholdPage';
 import { operatorFunds, tierFunds } from '@/lib/gamemodes/strongholdPrice';
 import { Badge, Funds } from '@/components/gamemodes/StrongholdIcons';
@@ -1301,7 +1301,7 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
   );
 }
 
-StrongholdProtocolPage.restorePageProps = restoreStrongholdPage;
+StrongholdProtocolPage.restorePageProps = restoreStrongholdGuide;
 
 export const getStaticProps = withPageTransport(withContentPage<StrongholdSource>("/gamemodes/stronghold-protocol", async () => {
   const data = strongholdData();
