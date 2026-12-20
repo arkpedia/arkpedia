@@ -23,10 +23,18 @@ function rebaseScopedGroups(native, groups) {
   return { ...native, baseRevision: nextBase, overrides: nextOverrides };
 }
 
-export function bundledMediaMap(repository, revision, native, { entrances, dormScenes, fullReferences }) {
+export function bundledMediaMap(repository, revision, native, { entrances, dormScenes, fullReferences, imageRoots }) {
   validateMediaDelivery({ [repository]: { [revision]: native } });
   const key = `${repository}/${revision}`;
   if (fullReferences.has(key)) return native;
+  const roots = imageRoots?.get(key);
+  if (roots?.size) {
+    // Keep the original base for all nested directories. If a future pin
+    // uses file-level overrides, retain the complete map as well.
+    if (native.version !== 1) return native;
+    return { ...native, overrides: Object.fromEntries(Object.entries(native.overrides)
+      .filter(([group]) => roots.has(group.split('/', 1)[0]))) };
+  }
   const entranceBase = ASSET_BASE_RE.exec(entrances?.baseUrl ?? '');
   const scopedEntrances = Boolean(entranceBase && entranceBase[1] === repository && entranceBase[2] === revision
     && Array.isArray(entrances.entries) && entrances.entries.length > 0

@@ -10,6 +10,24 @@ const native={version:1,baseRevision:base,overrides:{
   'event-transitions/runtime':old,
   'models/unrelated/123456abcdef':old,
 }};
+test('shared preview and poll roots retain nested overrides, the original base and all v2 files', () => {
+  const image = 'arkpedia-image-assets';
+  const scope = { fullReferences: new Set(), imageRoots: new Map([[`${image}/${old}`, new Set(['stages-images', 'headhunting-banner-images'])]]) };
+  const broad = { version: 1, baseRevision: base, overrides: {
+    'stages-images': old, 'stages-images/ch1': physical, 'stages-images-copy': current,
+    'headhunting-banner-images': current, 'unrelated-icons': old,
+  } };
+  const result = bundledMediaMap(image, old, broad, scope);
+  assert.deepEqual(Object.keys(result.overrides), ['stages-images', 'stages-images/ch1', 'headhunting-banner-images']);
+  for (const path of ['stages-images/map.webp', 'stages-images/ch1/1.webp', 'stages-images/ch2/2.webp', 'headhunting-banner-images/A #1.webp']) {
+    assert.equal(mediaRevision({ [image]: { [old]: result } }, image, old, path, true),
+      mediaRevision({ [image]: { [old]: broad } }, image, old, path, true));
+  }
+  const v2 = { ...broad, version: 2, files: { [physical]: { 'stages-images': ['map.webp'] } } };
+  assert.equal(bundledMediaMap(image, old, v2, scope), v2);
+  scope.fullReferences.add(`${image}/${old}`);
+  assert.equal(bundledMediaMap(image, old, broad, scope), broad);
+});
 test('entrance-only projection preserves all event paths, nested assets and shared runtime targets',()=>{
   const compact=bundledMediaMap(repo,old,native,{entrances,fullReferences:new Set()});
   const before={[repo]:{[old]:native}},after={[repo]:{[old]:compact}};

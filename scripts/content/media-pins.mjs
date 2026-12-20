@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { assetReferences } from '../../workers/assets/contract.mjs';
+import { assetReferences, publicFile } from '../../workers/assets/contract.mjs';
 import { fetchAsset } from '../../lib/assets/githubRetry.mjs';
 import { MAX_READY_BYTES, MAX_READY_PINS, readyIdentity, validateReadiness } from '../../lib/assets/mediaReadiness.mjs';
 
@@ -23,10 +23,9 @@ export async function collectMediaPins() {
   add(project);
   const ccb = await json('config/ccb-art.json');
   add(ccb);
-  if (ccb.fullStagePreviewRevision !== undefined || ccb.fullStagePreviews?.length) {
-    add({ repository: ccb.repository, revision: ccb.fullStagePreviewRevision });
-  }
-  for (const catalogue of [project, ccb, await json('config/pull-poll-art.json'), await json('config/endfield-poll-items.json')]) {
+  const banners = await json('config/pull-poll-art.json');
+  absolute(JSON.stringify(banners));
+  for (const catalogue of [project, ccb, await json('config/endfield-poll-items.json')]) {
     absolute(JSON.stringify(catalogue));
     for (const art of Object.values(catalogue)) {
       if (art?.repository !== undefined || art?.revision !== undefined) add(art);
@@ -41,7 +40,28 @@ export async function collectMediaPins() {
   for (const catalogue of [entrances, dormScenes]) if (catalogue) absolute(JSON.stringify({ ...catalogue, baseUrl: '' }));
   const fullReferences = new Set(unique.keys());
   for (const catalogue of [entrances, dormScenes]) if (catalogue) absolute(catalogue.baseUrl ?? '');
-  return { pins: [...unique.values()], entrances, dormScenes, fullReferences };
+  // Only these two consumers read from fixed image directories. A shared
+  // pin keeps every declared root, and any broad use wins over a projection.
+  const imageRoots = new Map();
+  function fixedImages(pin, paths, root) {
+    const key = readyIdentity(pin);
+    const shared = unique.has(key) && !imageRoots.has(key);
+    add(pin);
+    if (shared || pin.repository !== 'arkpedia-image-assets' || !Array.isArray(paths) || !paths.length
+      || !paths.every(path => publicFile(pin.repository, path) && path.startsWith(root + '/'))) {
+      fullReferences.add(key);
+      return;
+    }
+    if (!imageRoots.has(key)) imageRoots.set(key, new Set());
+    imageRoots.get(key).add(root);
+  }
+  if (ccb.fullStagePreviewRevision !== undefined || ccb.fullStagePreviews?.length) {
+    fixedImages({ repository: ccb.repository, revision: ccb.fullStagePreviewRevision }, ccb.fullStagePreviews, 'stages-images');
+  }
+  for (const art of Object.values(banners)) {
+    if (typeof art !== 'string') fixedImages(art, [art.path], 'headhunting-banner-images');
+  }
+  return { pins: [...unique.values()], entrances, dormScenes, fullReferences, imageRoots };
 }
 
 export async function publicReadiness({ repository, revision }) {
