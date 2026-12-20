@@ -684,8 +684,9 @@ test('support and public profile pages keep their own card data while exports an
     const legacy = structuredClone(exported);
     delete accountMap(legacy).moduleTypes;
     delete accountMap(legacy).skillIcons;
-    await withRelease([], async () => {
-      const props = unpackPageProps(await propsOf(page.getStaticProps, {}, 'stale'));
+    await withRelease([], async release => {
+      const wire = await propsOf(page.getStaticProps, {}, 'stale');
+      const props = unpackPageProps(wire);
       const map = accountMap(props);
       assert.deepEqual(map.chars, complete.chars);
       assert.deepEqual(map.moduleTypes, complete.moduleTypes);
@@ -694,7 +695,12 @@ test('support and public profile pages keep their own card data while exports an
       assert.deepEqual(map.medals, route === '/community/support-units' ? undefined : complete.medals);
       assert.deepEqual(map.pools, route === '/account' ? complete.pools : undefined);
       if (route === '/account') {
-        assert.deepEqual(map, complete);
+        // AccountActions reads the raw Next data response from another page.
+        assert.deepEqual(wire.__rowFields, ['skins']);
+        assert.equal((wire.__contentRelease as { release: string }).release, release);
+        assert.deepEqual(accountMap(wire), complete);
+        assert.deepEqual(wire.operators, exported.operators);
+        assert.deepEqual(props.skins, exported.skins);
         assert.equal(await fillAccountMap(props, 'supports'), props, 'a complete local import set is never projected');
       } else if (route === '/friends/profile') {
         assert.deepEqual(props.operators, exported.operators);
