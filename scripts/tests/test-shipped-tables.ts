@@ -37,6 +37,12 @@ test('a shipped table is read from data/ where it is on disk, and from the stati
   await assert.rejects(readShippedTable('regional-schedules.json', { root: worker, assets: missing }), /HTTP 404/);
 });
 
+test('off the Worker a file missing from disk is an error, never a call for the Cloudflare context', async () => {
+  // getCloudflareContext({ async: true }) under `next start` starts a platform proxy that hands
+  // every later route emulated bindings; the guard must refuse before importing OpenNext.
+  await assert.rejects(readShippedTable('regional-schedules.json', { root: tempRoot({}) }), /read only on the Worker/);
+});
+
 test('the build copies exactly the tables the reader names into public/_tables, which git ignores', () => {
   assert.deepEqual([...SHIPPED].sort(), [...SHIPPED_TABLES].sort());
   const root = tempRoot({...Object.fromEntries(SHIPPED.map(file=>[`data/${file}`,file==='regional-schedules.json'?'{"version":1,"servers":{}}':'[]'])),
