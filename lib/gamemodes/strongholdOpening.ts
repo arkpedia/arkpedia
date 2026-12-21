@@ -304,25 +304,37 @@ export const ISOMORPH_CHOICE = ['Entelechia', 'Rosmontis'];
  * What the Damazti Isomorph reads: the OTHER equipment on the operator decides the
  * alliance it grants. Copied from the Isomorph's own Talent text, which is the only
  * place the game states the pairing -- the items' own effects never name an alliance.
- * Both sides are checked at build time: the alliance against the season's list, the
- * item against the season's shop.
+ *
+ * Keyed by the item's icon token, not its name: Global renamed two of these after the
+ * guide was written (Tough Launcher is Resilient Launcher, Quick Combat Rations is Swift
+ * Combat Rations, both on the same acarm056 and acarm051 art), and a rename must not fail
+ * the build or blank the badge. The name shown is the season's own (isomorphItem). Both
+ * sides are checked at build time: the alliance against the season's list, the item
+ * against the season's shop.
  */
 export const ISOMORPH_ITEM: Record<string, string> = {
-  Yan: 'Yanese Dagger',
-  Victoria: 'Victorian Hammer',
-  'Ægir': 'Ægirian Blade',
-  Durable: 'Durable Shield',
-  Sargon: 'Sargonian Teaspresso',
-  Resilient: 'Tough Launcher',
-  Laterano: 'Lateran Clip',
-  Kjerag: 'Kjeragi Nevermeltice',
-  Precision: 'Precision Scope',
-  Raid: 'Raid Grenade',
-  Swift: 'Quick Combat Rations',
-  Kazimierz: 'Kazimierz Knightclub Pennant',
-  Siracusa: 'Siracusan Formalwear',
-  Arcane: 'Arcane Arts Circle',
+  Yan: 'acarm040',
+  Victoria: 'acarm041',
+  'Ægir': 'acarm046',
+  Durable: 'acarm047',
+  Sargon: 'acarm050',
+  Resilient: 'acarm056',
+  Laterano: 'acarm057',
+  Kjerag: 'acarm062',
+  Precision: 'acarm063',
+  Raid: 'acarm064',
+  Swift: 'acarm051',
+  Kazimierz: 'acarm119',
+  Siracusa: 'acarm121',
+  Arcane: 'acarm048',
 };
+
+/** The season's item an alliance's Isomorph pairing names, or null. */
+export function isomorphItem<T extends { icon?: string | null }>(items: T[], alliance: string): T | null {
+  const token = ISOMORPH_ITEM[alliance];
+  if (!token) return null;
+  return items.find((item) => item.icon === `/stronghold-items/${token}.webp`) ?? null;
+}
 
 /** Every operator name the guide mentions, for the build-time check. */
 function namesInOpening(OPENING: OpeningBand[]): string[] {
@@ -373,14 +385,48 @@ export function assertOpening(data: StrongholdData, OPENING: OpeningBand[]): voi
   for (const a of Object.keys(LATE_LOCKDOWNS)) {
     if (!alliances.has(foldName(a))) bad.push(`alliance "${a}"`);
   }
-  const shopItems = new Set(data.items.map((i) => foldName(i.name)));
-  for (const [a, item] of Object.entries(ISOMORPH_ITEM)) {
+  for (const [a, token] of Object.entries(ISOMORPH_ITEM)) {
     if (!alliances.has(foldName(a))) bad.push(`alliance "${a}"`);
-    if (!shopItems.has(foldName(item))) bad.push(`item "${item}"`);
+    if (!isomorphItem(data.items, a)) bad.push(`item ${token}`);
   }
   if (bad.length) {
     throw new Error(`Stronghold opening guide does not match the roster:\n  ${[...new Set(bad)].join('\n  ')}`);
   }
+}
+
+/** The reviewed opening guide (data/stronghold-opening.json): the season it was written
+ *  for, by activity id, and its bands. */
+export interface OpeningGuide {
+  season?: string;
+  bands: OpeningBand[];
+}
+
+/**
+ * Whether a hand-written guide was written for the season the records describe. A guide or
+ * a record set without a season predates the check, and counts as the same season, so it is
+ * still checked name by name.
+ */
+export function guideFits(guide: { season?: string }, season: { id: string } | null): boolean {
+  return !guide.season || !season || guide.season === season.id;
+}
+
+/**
+ * The opening guide the companion gets.
+ *
+ * The reviewed one, checked against the roster, when it was written for this season. When
+ * the records have moved to a season the guide was not written for -- Global opening the
+ * season CN plays now, with 45 operators gone and Laterano with them -- it is one empty band
+ * per tier instead: the companion keeps working, counts and plans as before, and gives no
+ * advice written for another roster. Failing the build would hold every content release
+ * until someone rewrote the guide; keeping it would send players after operators that are
+ * not in the shop.
+ */
+export function seasonOpening(data: StrongholdData, guide: OpeningGuide, season: { id: string } | null): OpeningGuide {
+  if (guideFits(guide, season)) {
+    assertOpening(data, guide.bands);
+    return guide;
+  }
+  return { season: season!.id, bands: data.tiers.map((tier) => ({ tier, rounds: '', picks: [], fallback: [], blocks: [] })) };
 }
 
 export interface OpeningRow {

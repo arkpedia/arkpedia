@@ -151,7 +151,7 @@ const names = [...kind.keys()].sort();
  * new alliance needs no code change here and no name to be spelled twice.
  */
 if (!existsSync(ACTIVITY)) {
-  throw new Error(`${ACTIVITY} is not cached. Run scripts/build/build-stronghold-data.mjs first.`);
+  throw new Error(`${ACTIVITY} is not cached. Fetch the EN activity_table there first (arkpedia-data builds the records with importer/scripts/build/build-stronghold-season.mjs).`);
 }
 const table = JSON.parse(readFileSync(ACTIVITY, 'utf8'));
 const seasons = table.activity?.AUTOCHESS_SEASON ?? {};

@@ -8,14 +8,14 @@ import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import SearchInput from '@/components/ui/SearchInput';
 import { useNavOffset } from '@/lib/hooks/useNavOffset';
 import { ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { alliancesForPicker, strongholdData } from '@/lib/gamemodes/stronghold';
+import { alliancesForPicker, strongholdData, strongholdSeason } from '@/lib/gamemodes/stronghold';
 import {
   packStrongholdGuide, restoreStrongholdGuide, type StrongholdGuideProps, type StrongholdSource,
 } from '@/lib/gamemodes/strongholdPage';
 import { operatorFunds, tierFunds } from '@/lib/gamemodes/strongholdPrice';
 import { Badge, Funds } from '@/components/gamemodes/StrongholdIcons';
 import { buildableAlliances } from '@/lib/gamemodes/strongholdPlaybook';
-import { ISOMORPH_ITEM } from '@/lib/gamemodes/strongholdOpening';
+import { ISOMORPH_ITEM, isomorphItem, seasonOpening, type OpeningGuide } from '@/lib/gamemodes/strongholdOpening';
 import StrongholdCompanion from '@/components/gamemodes/StrongholdCompanion';
 import EnemyRecord from '@/components/enemies/EnemyRecord';
 import RecordDialog from '@/components/ui/RecordDialog';
@@ -497,17 +497,15 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
    * has no way to work out the other. Fourteen rows of three icons say the whole of
    * it without a sentence.
    */
-  const isomorphPairs = useMemo(() => {
-    const items = new Map(data.items.map((i) => [i.name, i]));
-    return Object.entries(ISOMORPH_ITEM)
-      .map(([alliance, item]) => ({
-        alliance,
-        allianceIcon: picker.find((a) => a.alliance === alliance)?.icon ?? null,
-        item,
-        itemIcon: items.get(item)?.icon ?? null,
-      }))
-      .sort((a, b) => a.alliance.localeCompare(b.alliance));
-  }, [data.items, picker]);
+  const isomorphPairs = useMemo(() => Object.keys(ISOMORPH_ITEM)
+    /* The season's own item, found by its art: a rename keeps the row, and a pairing whose
+       alliance or item the season lacks is not shown. */
+    .flatMap((alliance) => {
+      const found = isomorphItem(data.items, alliance);
+      const allianceRow = picker.find((a) => a.alliance === alliance);
+      return found && allianceRow ? [{ alliance, allianceIcon: allianceRow.icon ?? null, item: found.name, itemIcon: found.icon ?? null }] : [];
+    })
+    .sort((a, b) => a.alliance.localeCompare(b.alliance)), [data.items, picker]);
   const isomorph = useMemo(
     () => data.items.find((i) => i.name === ISOMORPH) ?? null,
     [data.items],
@@ -1306,4 +1304,9 @@ StrongholdProtocolPage.restorePageProps = restoreStrongholdGuide;
 export const getStaticProps = withPageTransport(withContentPage<StrongholdSource>("/gamemodes/stronghold-protocol", async () => {
   const data = strongholdData();
   return { props: { data, picker: alliancesForPicker(data) } };
-}, { tables: { 'stronghold-opening': async () => (await import('@/data/stronghold-opening.json')).default } }), packStrongholdGuide);
+}, {
+  tables: {
+    /* The same guide the companion page gets: another season's guide arrives empty. */
+    'stronghold-opening': async () => seasonOpening(strongholdData(), (await import('@/data/stronghold-opening.json')).default as OpeningGuide, strongholdSeason()),
+  },
+}), packStrongholdGuide);

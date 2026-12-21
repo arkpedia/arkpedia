@@ -15,6 +15,7 @@ import {
   FREE_CHOICE,
   ISOMORPH_CHOICE,
   ISOMORPH_ITEM,
+  isomorphItem,
   NEW_PLAYER_EXTRA_ACCESS,
   SIX_STAR_OPERATORS,
   goodStackerMap,
@@ -1854,7 +1855,9 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    * fact about the alliance, wherever its name is printed.
    */
   const isomorphBadge = (allianceName: string, showCounter = true) => {
-    if (!ISOMORPH_ITEM[allianceName]) return null;
+    /* The season's own item for the pairing, found by its art: a rename keeps the badge. */
+    const pairedItem = isomorphItem(data.items, allianceName);
+    if (!ISOMORPH_ITEM[allianceName] || !pairedItem) return null;
     const isoCount = isomorphCounts[allianceName] ?? 0;
     return (
       <span
@@ -1863,7 +1866,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
         tabIndex={0}
         title={isoCount > 0
           ? tr('isomorph.equipped', { count: isoCount })
-          : tr('isomorph.mark', { item: ISOMORPH_ITEM[allianceName] })}
+          : tr('isomorph.mark', { item: pairedItem?.name ?? '' })}
         onClick={() => {
           setIsomorphCounts((c) => ({ ...c, [allianceName]: c[allianceName] ? 0 : 1 }));
           dismissLockedCoreTips();
@@ -1880,8 +1883,8 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
           <Badge name={ISOMORPH} icon={itemByName.get(ISOMORPH)?.icon ?? null} />
         </span>
         <b className="gm-co-plus" aria-hidden="true">+</b>
-        <span className="gm-co-isoitem" role="img" aria-label={ISOMORPH_ITEM[allianceName]}>
-          <Badge name={ISOMORPH_ITEM[allianceName]} icon={itemByName.get(ISOMORPH_ITEM[allianceName])?.icon ?? null} />
+        <span className="gm-co-isoitem" role="img" aria-label={pairedItem?.name}>
+          <Badge name={pairedItem?.name ?? ''} icon={pairedItem?.icon ?? null} />
         </span>
         {showCounter && isoCount > 0 && (
           <button
