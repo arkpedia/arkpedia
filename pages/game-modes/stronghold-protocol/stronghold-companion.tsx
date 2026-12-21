@@ -2,12 +2,12 @@ import { withContentPage, withPageTransport } from '@/lib/content/server';
 import PageMeta from '@/components/layout/PageMeta';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { alliancesForPicker, strongholdData } from '@/lib/gamemodes/stronghold';
+import { alliancesForPicker, strongholdData, strongholdSeason } from '@/lib/gamemodes/stronghold';
 import {
   packStrongholdCompanion, restoreStrongholdPage, type StrongholdCompanionProps, type StrongholdSource,
 } from '@/lib/gamemodes/strongholdPage';
-import { assertPlaybook, buildableAlliances } from '@/lib/gamemodes/strongholdPlaybook';
-import { assertOpening } from '@/lib/gamemodes/strongholdOpening';
+import { buildableAlliances, seasonPlaybook, type AlliancePlan } from '@/lib/gamemodes/strongholdPlaybook';
+import { seasonOpening, type OpeningGuide } from '@/lib/gamemodes/strongholdOpening';
 import StrongholdCompanion from '@/components/gamemodes/StrongholdCompanion';
 import { isCompanionPopout } from '@/lib/gamemodes/companionRoute';
 import { STRONGHOLD_TEXT } from '@/components/gamemodes/strings';
@@ -152,14 +152,20 @@ CompanionPage.mobileNav = {
 
 CompanionPage.restorePageProps = restoreStrongholdPage;
 
+/** The opening guide as the companion gets it: checked against the season it was written
+ *  for, or empty bands for another season (seasonOpening). */
+async function openingTable() {
+  const guide = (await import('@/data/stronghold-opening.json')).default as OpeningGuide;
+  return seasonOpening(strongholdData(), guide, strongholdSeason());
+}
+
 export const getStaticProps = withPageTransport(withContentPage<StrongholdSource>("/gamemodes/stronghold-protocol/stronghold-companion", async () => {
   const data = strongholdData();
-  /* Throws if the playbook names an operator, item, strategy or alliance the season
-     does not have. Here rather than at runtime because the failure is silent
-     otherwise: the name would match nothing and the advice would quietly omit it. */
-  assertPlaybook(data, (await import('@/data/stronghold-playbook.json')).default.plans as import('@/lib/gamemodes/strongholdPlaybook').AlliancePlan[]);
-  /* And the opening guide, which is the largest hand-written thing here and every
-     line of it a name. */
-  assertOpening(data, (await import('@/data/stronghold-opening.json')).default.bands as import('@/lib/gamemodes/strongholdOpening').OpeningBand[]);
+  /* Throws if the playbook or the opening guide names an operator, item, strategy or
+     alliance the season does not have. Here rather than at runtime because the failure is
+     silent otherwise: the name would match nothing and the advice would quietly omit it.
+     A guide written for another season is skipped instead (seasonOpening). */
+  seasonPlaybook(data, (await import('@/data/stronghold-playbook.json')).default as { season?: string; plans: AlliancePlan[] }, strongholdSeason());
+  await openingTable();
   return { props: { data, picker: buildableAlliances(alliancesForPicker(data)) } };
-}, { tables: { 'stronghold-opening': async () => (await import('@/data/stronghold-opening.json')).default } }), packStrongholdCompanion);
+}, { tables: { 'stronghold-opening': openingTable } }), packStrongholdCompanion);

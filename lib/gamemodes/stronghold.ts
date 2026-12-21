@@ -39,12 +39,12 @@ function stamped(publicPath: string): string {
 /**
  * Stronghold Protocol's seven datasets, read at build time.
  *
- * Four of the seven are built by scripts/build/build-stronghold-data.mjs from the running
- * season's block in the EN gamedata -- alliances, operators, items, strategies -- which
- * is the only source that keeps up: the wiki's tables still describe the part before
- * this one. The decision pools and the enemy groups are still hand-compiled, as is the
- * `role` field on an operator, which is an editorial judgement rather than something
- * the game states.
+ * Built by arkpedia-data's importer/scripts/build/build-stronghold-season.mjs from the
+ * season's block in the game's own activity_table -- the only source that keeps up: the
+ * wiki's tables described the part before the one running. Global's season goes to
+ * gamemodes/stronghold, the season CN plays now to gamemodes/stronghold-next (see
+ * StrongholdSet). The `role` field on an operator is still hand-written, an editorial
+ * judgement rather than something the game states.
  *
  * Read off disk rather than imported so the 132 kB lands in the props of the one page
  * that draws it instead of in every page's bundle.
@@ -70,7 +70,7 @@ export interface StrongholdOperator {
   /** Can put damage on a flying enemy. Not the same as being ranged: a Medic is ranged
    *  and heals, a Lord Guard is melee and shoots. See hitsAir() in the build script. */
   hits_air?: boolean;
-  /** Derived by scripts/build/build-stronghold-data.mjs from the attribute sentence: what this
+  /** Derived by arkpedia-data's build-stronghold-season.mjs from the attribute sentence: what this
    *  operator adds to an alliance, how much and how often. The planner multiplies it. */
   /** Alliances whose stacks this operator converts into its own damage, or ['core'].
    *  Empty for everyone who only makes stacks or ignores them. */
@@ -219,10 +219,41 @@ export interface StrongholdData {
 
 const TIER_ORDER = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 
-function load<T>(file: string): T[] {
-  const at = path.join(process.cwd(), 'data', 'gamemodes', 'stronghold', file);
-  if (!fs.existsSync(at)) return [];
-  return JSON.parse(fs.readFileSync(at, 'utf8')) as T[];
+/**
+ * Which season the records describe: data/gamemodes/<set>/season.json, written by
+ * arkpedia-data's build-stronghold-season.mjs. Records built before it existed have none.
+ */
+export interface StrongholdSeason {
+  client: 'en' | 'cn';
+  /** The game's activity id: act2autochess, act3autochess. */
+  id: string;
+  /** The content version of a versioned season (V3_1_1), null for a seasonal one. */
+  version: string | null;
+  name: string;
+  start: string;
+  /** The CN set: names by game id, English partly provisional. */
+  provisional?: boolean;
+}
+
+/**
+ * The two record sets arkpedia-data publishes. `current` is the season Global plays and the
+ * only one readers see. `next` is the season CN plays now (gamemodes/stronghold-next), kept
+ * so the companion is ready before Global gets it; ARKPEDIA_STRONGHOLD_SET=next makes a
+ * local server or build show it, for checking the companion against it. Nothing sets it in
+ * a release.
+ */
+export type StrongholdSet = 'current' | 'next';
+const SET_FOLDER: Record<StrongholdSet, string> = { current: 'stronghold', next: 'stronghold-next' };
+export const strongholdSet = (): StrongholdSet => (process.env.ARKPEDIA_STRONGHOLD_SET === 'next' ? 'next' : 'current');
+
+function read<T>(set: StrongholdSet, file: string): T | null {
+  const at = path.join(process.cwd(), 'data', 'gamemodes', SET_FOLDER[set], file);
+  if (!fs.existsSync(at)) return null;
+  return JSON.parse(fs.readFileSync(at, 'utf8')) as T;
+}
+
+export function strongholdSeason(set: StrongholdSet = strongholdSet()): StrongholdSeason | null {
+  return read<StrongholdSeason>(set, 'season.json');
 }
 
 /**
@@ -265,7 +296,8 @@ function decisionEnemy(effect: string): string | null {
   return null;
 }
 
-export function strongholdData(): StrongholdData {
+export function strongholdData(set: StrongholdSet = strongholdSet()): StrongholdData {
+  const load = <T,>(file: string): T[] => read<T[]>(set, file) ?? [];
   const operators = load<StrongholdOperator>('stronghold_operators.json')
     .map((op) => ({ ...op, icon: operatorPortrait(op.operator) }));
   const alliances = load<StrongholdAlliance>('alliances.json').map((a) => ({
@@ -292,8 +324,14 @@ export function strongholdData(): StrongholdData {
       })),
     /* Same code-plus-name pairing the pool faces use, so a boss opens the same record
        the handbook would. */
-    bosses: load<StrongholdBoss>('bosses.json')
-      .map((b) => ({ ...b, slug: handbookSlug(b.code, b.name) })),
+    bosses: load<StrongholdBoss & { hp_by_mode?: unknown }>('bosses.json')
+      .map((b) => {
+        /* A versioned season gives HP for each of its 26 modes as well as the four columns
+           the page shows; no page reads them, and they would cost the mode page ~8 KB. */
+        const boss = { ...b, slug: handbookSlug(b.code, b.name) };
+        delete boss.hp_by_mode;
+        return boss as StrongholdBoss & { slug: string | null };
+      }),
     tierCosts: load<TierCost>('tier_costs.json'),
     tiers: TIER_ORDER.filter((t) => present.has(t)),
   };
@@ -319,8 +357,11 @@ export function strongholdData(): StrongholdData {
  */
 const GAME_ORDER = [
   'Yan', 'Sargon', 'Victoria', 'Kjerag', 'Laterano', 'Ægir', 'Siracusa', 'Kazimierz',
+  // Regulation's nations, after Kazimierz as the CN client lists them (the English names
+  // are provisional until Global has the season; an unknown name goes on the end anyway).
+  'Ursus', 'Iberia', 'Leithanien',
   'Precision', 'Swift', 'Agile', 'Arcane', 'Durable', 'Aid', 'Foresight', 'Marvel',
-  'Investor', 'Raid', 'Resilient', 'Harmony', 'Assist Operator', 'Solo', 'Elite',
+  'Investor', 'Raid', 'Resilient', 'Harmony', 'Assist Operator', 'Solo', 'Elite', 'Convergence',
 ];
 
 export function alliancesForPicker(data: StrongholdData) {
