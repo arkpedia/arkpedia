@@ -6,8 +6,8 @@ import { isRotationSlot, rotationTurns, type RotationTurn, type RotationSlot } f
  *
  * The record is arkpedia-data's sponsor-campaigns.json and reaches the browser as the
  * `sponsor-campaigns` release table (lib/content/tables.mjs), so a campaign starts, is
- * swapped or ends with a data release and no deploy. Nothing here runs a third-party
- * script: a slot is one image and one link.
+ * swapped or ends with a data release and no deploy. The home slot can display a product widget for
+ * a selected LootBar shop (lib/sponsors/lootBar.ts).
  */
 
 /** Where a slot stands: the home page's panel under Events, the free space beside a page's
