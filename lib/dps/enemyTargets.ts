@@ -3,6 +3,7 @@ import { enemyDefenseForms, type EnemyDefenseForm } from './enemyDefenseForms';
 import { enemyFightPhases, type EnemyFightPhase } from './enemyFightPhases';
 import { readDataTable } from '../content/dataTable';
 import { getEnemyBundles } from '../enemies/enemies';
+import type { EnemyBundle } from '../enemies/enemyTypes';
 
 type Defined<T> = { m_defined: boolean; m_value: T };
 type Rank = 'NORMAL' | 'ELITE' | 'BOSS';
@@ -41,15 +42,27 @@ function defined<T>(field: Defined<T> | undefined) {
   return field?.m_defined ? field.m_value : undefined;
 }
 
+/** The listed enemies that should have a combat record and have none. The combat table is
+ *  Global's, so only content Global has released (its bundle carries a release date) is
+ *  held to it. An enemy of content only CN has, such as an Integrated Strategies theme
+ *  Global has not shipped, has no Global record yet and is left out of the presets. When
+ *  Global ships that content its bundle gains a date and its enemies are checked again. */
+export function missingCombatRecords(bundles: Pick<EnemyBundle, 'content' | 'enemies'>[], database: Record<string, unknown>): string[] {
+  return bundles
+    .filter(bundle => bundle.content.release_date)
+    .flatMap(bundle => bundle.enemies.map(enemy => enemy.id))
+    .filter(id => !database[id]);
+}
+
 // Variants override level zero field by field. The combat levelType can differ
 // from the rank printed in the handbook, including for Finale Cadence.
 export function enemyTargets(): EnemyPreset[] {
   const database = readDataTable<Record<string, EnemyRecord[]>>('simulator/raw/enemy_database.json');
   const handbook = readDataTable<Handbook>('simulator/raw/enemy_handbook_table.json').enemyData;
-  const summaries = new Map(getEnemyBundles().flatMap(bundle => bundle.enemies.map(enemy => [enemy.id, enemy] as const)));
-  for (const id of summaries.keys()) {
-    if (!database[id]) throw new Error('Missing combat record for ' + id);
-  }
+  const bundles = getEnemyBundles();
+  const summaries = new Map(bundles.flatMap(bundle => bundle.enemies.map(enemy => [enemy.id, enemy] as const)));
+  const missing = missingCombatRecords(bundles, database);
+  if (missing.length) throw new Error('Missing combat record for ' + missing.join(', '));
   return Object.entries(database).map(([id, records]) => {
     const enemy = summaries.get(id);
     const base = records.find((row) => row.level === 0)?.enemyData;

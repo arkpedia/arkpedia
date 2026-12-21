@@ -879,6 +879,19 @@ test('Frost S2 only contributes the three follow-up shots inside operator range'
   assert.equal(volley.interval, null);
 });
 
+test('only enemies of content Global has released must have a Global combat record', async () => {
+  const { missingCombatRecords } = await import('../../lib/dps/enemyTargets');
+  const bundle = (release_date: string | null, ids: string[]) => ({
+    content: { kind: 'integrated_strategies', id: 'rogue_x', name: 'x', release_date },
+    enemies: ids.map(id => ({ id })),
+  }) as unknown as Parameters<typeof missingCombatRecords>[0][number];
+  const database = { enemy_global: [] };
+  // A theme only CN has: no release date, no Global record, not an error.
+  assert.deepEqual(missingCombatRecords([bundle(null, ['enemy_cn_only'])], database), []);
+  // Released content with a missing record still fails the build.
+  assert.deepEqual(missingCombatRecords([bundle('2026-01-01', ['enemy_global', 'enemy_lost'])], database), ['enemy_lost']);
+});
+
 test('archived enemy targets use the combat rank and inherit per-level defenses', async () => {
   const { enemyTargets } = await import('../../lib/dps/enemyTargets');
   const enemies = enemyTargets();
