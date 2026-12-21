@@ -1,5 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
+import LootBarWidget from '@/components/home/LootBarWidget';
+import { lootBarAffiliate } from '@/lib/sponsors/lootBar';
 import { ContentImg } from '@/components/content/ContentImage';
 import { loadAssetImage } from '@/lib/assets/assetRetry';
 import { ContentTablesContext, useContentUrl } from '@/lib/content/context';
@@ -94,7 +96,7 @@ function useTurn(ref: React.RefObject<HTMLElement | null>, campaigns: SponsorCam
   return { shown: current ?? null, turned: turn > 0 };
 }
 
-/** One image and link. The page header reserves a fixed desktop slot. Other placements
+/** The page header reserves a fixed desktop slot. Other placements
  * reserve space using the first campaign's artwork dimensions. */
 export default function SponsoredSlot({ placement, className = '' }: { placement: SponsorSlot; className?: string }) {
   const inMobileMenu = placement === 'mobile-menu';
@@ -110,30 +112,39 @@ export default function SponsoredSlot({ placement, className = '' }: { placement
   const t = useSiteText(CHROME_TEXT);
   if (!campaign || !first) return null;
   // The box keeps the first campaign's shape through every turn, so a turn moves nothing.
-  const ratio = first.width / first.height;
+  const affiliate = lootBarAffiliate(placement, campaign);
+  const artwork = (affiliate && campaign.mobileArtwork) || campaign;
+  const size = affiliate ? artwork : first;
+  const ratio = size.width / size.height;
   const own = sitePath(campaign.url);
   const box = placement === 'header' ? undefined : {
     aspectRatio: ratio,
-    maxWidth: first.width,
+    maxWidth: size.width,
     ...(inMobileMenu && { '--sponsored-menu-ratio': ratio }),
   } as CSSProperties;
-  const alt = copy(campaign.id, 'alt', campaign.alt);
-  const art = failed === campaign.image
+  const alt = copy(campaign.id, 'alt', artwork.alt);
+  const art = failed === artwork.image
     ? <span className="sponsored-slot-fallback">{t('sponsor.fallback', { sponsor: campaign.sponsor })}</span>
-    : <ContentImg alreadyPinned={/^https?:\/\//.test(campaign.image)} src={campaign.image} alt={alt.text} lang={alt.lang} width={campaign.width} height={campaign.height} referrerPolicy="no-referrer" onError={() => setFailed(campaign.image)} />;
+    : <ContentImg alreadyPinned={/^https?:\/\//.test(artwork.image)} src={artwork.image} alt={alt.text} lang={alt.lang} width={artwork.width} height={artwork.height} referrerPolicy="no-referrer" onError={() => setFailed(artwork.image)} />;
   // Arkpedia's own banner is not an advertisement: no "Ad" tag, and it opens in this tab.
   const tag = own ? null : <span className="sponsored-slot-tag">{t('sponsor.tag')}</span>;
+  const banner = !own && campaign.url && (
+    <a key={campaign.id} className="sponsored-slot-art" style={box} href={campaign.url} target="_blank" rel="sponsored noopener noreferrer" aria-label={t('sponsor.link', { alt: alt.text, sponsor: campaign.sponsor })}>
+      {art}{tag}
+    </a>
+  );
   return (
     <aside ref={ref} className={`sponsored-slot sponsored-slot--${placement} ${className}`.trim()} aria-label={own ? t('sponsor.own') : t('sponsor.region', { sponsor: campaign.sponsor })} data-sponsor-campaign={campaign.id} data-turned={turned ? '' : undefined}>
       {own ? (
         <Link key={campaign.id} className="sponsored-slot-art" style={box} href={campaign.url!} prefetch={false} aria-label={alt.text}>
           {art}
         </Link>
-      ) : campaign.url ? (
-        <a key={campaign.id} className="sponsored-slot-art" style={box} href={campaign.url} target="_blank" rel="sponsored noopener noreferrer" aria-label={t('sponsor.link', { alt: alt.text, sponsor: campaign.sponsor })}>
-          {art}{tag}
-        </a>
-      ) : (
+      ) : affiliate && campaign.url ? (
+        <LootBarWidget key={campaign.id} art={art} box={box} affiliate={affiliate} shopUrl={campaign.url}
+          title={t('sponsor.region', { sponsor: 'LootBar · Arknights' })} tag={tag}>
+          {banner}
+        </LootBarWidget>
+      ) : banner || (
         <div key={campaign.id} className="sponsored-slot-art" style={box}>{art}{tag}</div>
       )}
     </aside>

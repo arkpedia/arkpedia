@@ -1,0 +1,46 @@
+/* Reserve the desktop frame or phone artwork before hydration. The provider
+   always receives a full 426px viewport, with no transform in the dialog. */
+.frame {
+  --widget-scale: 0.68;
+  position: relative;
+  width: 100%;
+  max-width: calc(1280px * var(--widget-scale));
+  height: calc(426px * var(--widget-scale));
+  overflow: clip;
+}
+
+.frame iframe {
+  display: block;
+  width: calc(100% / var(--widget-scale));
+  border: none;
+  transform-origin: top left;
+  transform: scale(var(--widget-scale));
+}
+
+@media (width > 720px) {
+  aside:has(> .frame) { padding-block: 0; }
+  .mobile { display: none; }
+}
+
+@media (width <= 720px) {
+  .frame { display: none; }
+  .mobile { width: 100%; }
+}
+
+dialog.overlay { padding: 10px; }
+.overlay .dialog {
+  padding: 0;
+  max-height: calc(100dvh - 20px);
+}
+.dialog:focus { outline: none; }
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px 4px 12px;
+}
+.head a { padding-block: 6px; }
+.dialog iframe {
+  display: block;
+  border: none;
+}

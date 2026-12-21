@@ -43,6 +43,14 @@ export interface ChangelogEntry {
 // When adding a release, update only the affected editions in latest.ts.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-21T06:46:00Z',
+    changed: [{
+      title: 'LootBar on the home page',
+      detail: 'Browse sponsored offers below Events on desktop or tap the LootBar banner on your phone.',
+      href: '/',
+    }],
+  },
+  {
     at: '2026-12-19T17:25:00Z',
     added: [{
       title: '58 more skills on the DPS Timeline',

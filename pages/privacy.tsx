@@ -48,7 +48,7 @@ export default function PrivacyPage() {
     </section><section id="media" className="information-section reading-copy"><h2 className="entity-title">{text('notice.media.title')}</h2>
       <p>{withSlots(text('notice.media.analytics', { choices: slot('choices') }), { choices })}</p>
       <p>{text('notice.media.playback')}</p>
-      {endfield && <p>{text('notice.media.skport')}</p>}
+      <p>{text(endfield ? 'notice.media.skport' : 'notice.media.lootbar')}</p>
       <p>{text('notice.media.withdraw')}</p>
     </section><section id="providers" className="information-section reading-copy"><h2 className="entity-title">{text('notice.providers.title')}</h2>
       <p>{text('notice.providers.hosting')}</p>

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyLootBarHandoff, unifiedLootBarCampaigns, checkSponsorCampaigns, sitePath, sponsorCampaignFor, sponsorCampaignsFor, type SponsorCampaign } from '../../lib/sponsors/campaigns';
 import { resolveSponsorEvents } from '../../lib/sponsors/eventCampaigns';
+import { lootBarAffiliate } from '../../lib/sponsors/lootBar';
 import record from '../../data/sponsor-campaigns.json';
 
 const campaign = (over: Partial<SponsorCampaign> = {}): SponsorCampaign => ({
@@ -139,4 +140,22 @@ test('an editor handoff keeps both predecessor placements through delays and swi
   assert.equal(sponsorCampaignFor(published, 'mobile-menu', at(opening))?.image, incoming.mobileArtwork?.image);
   const delayed = resolveSponsorEvents(raw, [{ ...confirmed, global: { ...confirmed.global, startAt: '2026-12-15T15:00:00Z' } }]);
   assert.equal(sponsorCampaignFor(delayed, 'header', at(opening))?.id, previous.id);
+});
+
+test('the live Lootbar spelling activates only the eligible Arknights home shop', () => {
+  const shop = campaign({ id: 'lootbar-joint-operation-lemuen-nymph', sponsor: 'Lootbar',
+    url: 'https://www.lootbar.com/shop/kukkikaze', placements: ['home', 'header', 'support'] });
+  assert.equal(lootBarAffiliate('home', shop), 'kukkikaze');
+  assert.equal(lootBarAffiliate('home', { ...shop, sponsor: '  LootBar  ' }), 'kukkikaze');
+  for (const slot of ['header', 'mobile-menu', 'support'] as const) assert.equal(lootBarAffiliate(slot, shop), undefined);
+  for (const change of [
+    { status: 'ended' }, { status: 'draft' }, { edition: 'endfield' }, { sponsor: 'Other' },
+    { url: null }, { url: '/music/discover' }, { url: 'https://www.lootbar.com.example/shop/acme' },
+    { url: 'https://www.lootbar.com/shop/acme?next=other' }, { url: 'https://lootbar.gg/shop/a/b' },
+  ] satisfies Partial<SponsorCampaign>[]) {
+    assert.equal(lootBarAffiliate('home', { ...shop, ...change }), undefined);
+  }
+  const start = at(shop.startAt!);
+  assert.equal(sponsorCampaignFor(table({ ...shop, mainArtwork: null }), 'home', start), null);
+  assert.equal(sponsorCampaignFor(table({ ...shop, placements: ['header'] }), 'home', start), null);
 });

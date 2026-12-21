@@ -1,7 +1,7 @@
 # Sponsored slots
 
-A sponsored slot is one image and one link in the page's flow, marked by a small "Ad" tag in the artwork's corner. No
-third-party script runs, and nothing is sticky, fixed or laid over content.
+Sponsored slots appear in the page flow with a small "Ad" tag. They use one
+image and link, except for the LootBar product panel described below.
 
 | Placement | Where | Notes |
 | --- | --- | --- |
@@ -14,6 +14,18 @@ menu uses the same `header` campaign and can show its dedicated `mobileArtwork` 
 On desktop the shared header reserves room for the banner beside its title and controls.
 Headers with longer titles or descriptions can wrap within the remaining width.
 The home page, which has its own layout, uses its separate campaign panel.
+
+## LootBar home panel
+
+On Arknights Home, the selected active LootBar campaign can show a product
+carousel when its HTTPS shop URL matches `/shop/<affiliate>` on lootbar.com or
+lootbar.gg. The campaign still needs its Home placement and eligible artwork.
+The shop slug supplies `aff_short` to LootBar’s sandboxed Arknights iframe.
+The widget follows the site theme. Desktop scales its 426px viewport to about
+290px. Phones up to 720px wide use the campaign’s mobile artwork when present,
+otherwise the selected home image. Tapping the banner loads the unscaled widget
+in a dialog with a direct shop link. Below 342px wide or 510px tall, the phone
+banner links directly to the shop. Other placements keep their normal images.
 
 ## Taking turns, and Arkpedia's own banners
 
