@@ -46,13 +46,21 @@
 
 .settings {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px 24px;
   margin-block-start: 12px;
 }
 
-.settings .group:only-child {
+/* Filters take the whole first row and wrap; ranges and builds share the row under them. */
+.settings .group:first-child,
+.settings .group:only-child,
+.settings .group:last-child:nth-child(2) {
   grid-column: 1 / -1;
+}
+
+.settings .group:first-child .groupFields {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 }
 
 .group {
@@ -89,6 +97,136 @@
   min-width: 0;
   color: var(--text-dim);
   font: 12px var(--font-mono);
+}
+
+/* An axis picker over its Log scale checkbox. The checkbox keeps its row when an axis cannot use it. */
+.rangeInputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  max-inline-size: 360px;
+}
+
+.rangeInputs input {
+  min-width: 0;
+}
+
+/* The filters in force, as chips on the pin row. */
+.activeFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+/* An axis title and its Log toggle, on the chart. */
+.axisTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logCheck:global(.check) {
+  min-block-size: 0;
+  gap: 6px;
+  color: var(--text-dim);
+  font: 12px var(--font-mono);
+  font-weight: 400;
+}
+
+/* Plot, colour, trend line and dots, at the start of the chart's toolbar. */
+.chartDisplay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-inline-end: auto;
+}
+
+.chartDisplay:empty {
+  display: none;
+}
+
+.toolbarSelect {
+  inline-size: auto;
+  min-inline-size: 150px;
+}
+
+.namedValue small {
+  margin-inline-end: 6px;
+  color: var(--text-dim);
+  font: 12px var(--font-mono);
+}
+
+.dotsCheck:global(.check) {
+  min-block-size: var(--control-h);
+}
+
+/* On a phone: plot and dots only on one line, then colour and trend at full width, so their
+   values are never cut short. */
+@media (max-width: 540px) {
+  .chartDisplay {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    inline-size: 100%;
+    margin-inline-end: 0;
+  }
+
+  /* Line numbers, not named areas: colour and trend span both columns (1 / -1). */
+  .chartDisplay > :nth-child(1) { grid-row: 1; grid-column: 1; }
+  .chartDisplay > :nth-child(2) { grid-row: 2; grid-column: 1 / -1; }
+  .chartDisplay > :nth-child(3) { grid-row: 3; grid-column: 1 / -1; }
+  .chartDisplay > :nth-child(4) { grid-row: 1; grid-column: 2; justify-self: end; }
+
+  .toolbarSelect {
+    min-inline-size: 0;
+  }
+}
+
+/* What each colour means, under the chart: a toggle per group, faded and struck through when off. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  margin-block-start: 12px;
+}
+
+.legendItem:global(.btn-bare) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 28px;
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.legendItem:global(.btn-bare):hover {
+  color: var(--teal);
+}
+
+.legendItem small {
+  color: var(--text-dim);
+  font: 11px var(--font-mono);
+}
+
+.legendItem[aria-pressed='false'] {
+  color: var(--text-faint);
+  text-decoration: line-through;
+}
+
+/* The legend's dot, in its group's colour: the chart's own .dot, sized for a line of text. */
+.legendItem .dot {
+  grid-area: auto;
+  z-index: auto;
+  flex: none;
+  inline-size: 10px;
+  opacity: 1;
+}
+
+.legendItem[aria-pressed='false'] .dot {
+  opacity: .3;
 }
 
 .pinSection {
@@ -250,19 +388,8 @@
   margin-block-end: 8px;
 }
 
-.chartToolbar p {
-  margin: 0 auto 0 0;
-}
-
-.inspect,
-.pinchHelp {
+.inspect {
   display: none;
-}
-
-@media (max-width: 540px) {
-  .chartToolbar p {
-    display: none;
-  }
 }
 
 @media (pointer: coarse) {
@@ -273,13 +400,6 @@
     color: var(--text-dim);
   }
 
-  .wheelHelp {
-    display: none;
-  }
-
-  .pinchHelp {
-    display: inline;
-  }
 }
 
 .yTitle,
@@ -359,9 +479,54 @@
   overflow: clip;
   /* Markers place themselves in its units (cqw, cqh), so they are right from the first paint. */
   container-type: size;
+  /* Its own stacking layer, so the trend lines and boxes under the points stay above the panel. */
+  isolation: isolate;
   touch-action: none;
   user-select: none;
   cursor: grab;
+}
+
+/* Trend lines and group boxes, under every point (a dot sits at z-index -1 in the viewport). */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.overlay :is(line, rect, polyline) {
+  vector-effect: non-scaling-stroke;
+}
+
+.box line,
+.box rect {
+  stroke: var(--text-dim);
+  stroke-width: 1px;
+}
+
+.box rect {
+  fill: color-mix(in srgb, var(--text-dim) 12%, transparent);
+}
+
+.box .boxMedian {
+  stroke: var(--text-bright);
+  stroke-width: 2px;
+}
+
+.trendLine {
+  fill: none;
+  stroke: var(--line-color);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* Dots only: a clean scatter, so the dots grow a little. */
+.viewport[data-dots] .marker[data-portrait='false'] .dot {
+  inline-size: 7px;
 }
 
 .viewport[data-dragging='true'],
@@ -914,6 +1079,11 @@
   .chart {
     --axis-gutter: 44px;
     padding-inline-end: 15px;
+  }
+
+  /* Where a selection scrolls a tall chart to: clear of the site navigation. */
+  .yTitle {
+    scroll-margin-block-start: 64px;
   }
 
 }

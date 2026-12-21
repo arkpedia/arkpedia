@@ -9,6 +9,8 @@ export const TEXT = {
   title: 'Integrated Strategies',
   themeName: (id: number, name: string) => `IS${id} · ${name}`,
   themeNumber: (id: number) => `IS${id}`,
+  cnServer: 'CN', cnServerLabel: 'CN server only',
+  cnNote: 'This theme is on the CN server only. Stage, relic and rule text is the game’s Chinese; floor and difficulty names are unofficial translations.',
   variants: (n: number) => `${n} variants`,
   floorEffect: (hp: number, atk: number) => `HP +${hp}% · ATK +${atk}%`,
   playbackMissing: 'No fixed enemy routes for this selection. See possible spawns below.',
@@ -41,13 +43,3 @@ export const TEXT = {
   partial: 'Conditional or uncalculated effects',
   stageSearch: 'Search all stages', emptyFloor: 'No stages for this floor and difficulty. Try a different depth or difficulty.',
 };
-
-const art = '/content-art/integrated-strategies/';
-// Global IS numbers start with Fungimist. The game's permanent topic IDs start with Phantom.
-export const seasons = [
-  { id: 2, name: 'Phantom & Crimson Solitaire', short: 'Phantom', art: art + 'cg/24_rl01.webp', focus: '41%' },
-  { id: 3, name: 'Mizuki & Caerula Arbor', short: 'Mizuki', art: art + 'cg/pic_rogue_2_50.webp', focus: '53%' },
-  { id: 4, name: 'Expeditioner’s Jǫklumarkar', short: 'Sami', art: art + 'cg/pic_rogue_3_33.webp', focus: '39%' },
-  { id: 5, name: 'Sarkaz’s Furnaceside Fables', short: 'Sarkaz', art: art + 'cg/pic_rogue_4_34.webp', focus: '49%' },
-  { id: 6, name: 'Sui’s Garden of Grotesqueries', short: 'Sui', art: art + 'cg/pic_rogue_5_48.webp', focus: '50%' },
-];

@@ -15,6 +15,7 @@ import {
   FREE_CHOICE,
   ISOMORPH_CHOICE,
   ISOMORPH_ITEM,
+  isomorphItem,
   NEW_PLAYER_EXTRA_ACCESS,
   SIX_STAR_OPERATORS,
   goodStackerMap,
@@ -22,7 +23,7 @@ import {
   nudgeMap,
   openingFor,
   type OpeningFor,
-  type OpeningBand,
+  type OpeningGuide,
 } from '@/lib/gamemodes/strongholdOpening';
 import PipWindow, { pipSupported, usePipWindow } from '@/components/ui/PipWindow';
 import StyledSelect, { type SelectOption } from '@/components/ui/StyledSelect';
@@ -34,6 +35,9 @@ import { useStrongholdNames } from '@/components/gamemodes/useStrongholdNames';
 import { useWakeLock } from '@/lib/hooks/useWakeLock';
 import { useQueryState } from '@/lib/hooks/useQueryState';
 import styles from '@/styles/gamemodes/companion.module.css';
+
+/** No copier pairings: the season the companion's advice was written for is not the records'. */
+const NO_COPIERS: typeof COPIERS = [];
 
 /** The item an Isomorph pair is, by its name in the season's data (a record name, not text). */
 const ISOMORPH = 'Damazti Isomorph';
@@ -513,7 +517,13 @@ function DrawnPool({ pool, needs, said, icon, still }: {
  * already said.
  */
 export default function StrongholdCompanion({ data, picker, standalone }: Props) {
-  const { bands: OPENING } = useReleaseTable<{ bands: OpeningBand[] }>('stronghold-opening');
+  const { bands: OPENING, advice = true } = useReleaseTable<OpeningGuide>('stronghold-opening');
+  /* The advice written into this file -- tips, copier pairings, strategy nudges, the New
+     Player starting points -- was written for the season the opening guide names. With
+     records of another season (seasonOpening sets advice: false) all of it stands down with
+     the guide, and the companion keeps only what it reads off the season's own records. */
+  const copiers = advice ? COPIERS : NO_COPIERS;
+  const nudge = useCallback((leader: string | null | undefined) => (advice ? nudgeFor(leader) : null), [advice]);
   const tr = useSiteText(STRONGHOLD_TEXT);
   const names = useStrongholdNames();
   const { lang: siteLang } = useContext(SiteTextContext);
@@ -550,6 +560,9 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    * wants the screen dressed forever.
    */
   const [newPlayerMode, setNewPlayerMode] = useState(false);
+  /* Its starting points are written for the guide's season; with another season's records
+     the button is gone, so the mode must not stay on with no way out of it. */
+  useEffect(() => { if (!advice) setNewPlayerMode(false); }, [advice]);
   const [newPlayerCores, setNewPlayerCores] = useState<string[]>([]);
   /**
    * Which of the three steps setup is on: the pools, the strategy, the bans.
@@ -1407,7 +1420,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    *  Chiave grants a Siracusa operator every six refreshes whatever you buy, so a
    *  run under Chiave has its Core decided at round one, and the screen treats it as
    *  locked down from the start rather than waiting for a farmer to say so. */
-  const favoured = useMemo(() => nudgeFor(strategy)?.favours ?? [], [strategy]);
+  const favoured = useMemo(() => nudge(strategy)?.favours ?? [], [strategy, nudge]);
 
   /**
    * Locked down: one of the alliance's lock-down operators is in hand.
@@ -1661,17 +1674,17 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    *  the identical operator -- one fact about them, disagreeing with itself
    *  depending which list happened to be drawing them. */
   const neverGreyed = useMemo(
-    () => new Set([...FREE_CHOICE, ...ISOMORPH_CHOICE]),
-    [],
+    () => new Set(advice ? [...FREE_CHOICE, ...ISOMORPH_CHOICE] : []),
+    [advice],
   );
   /** Investor greys once some OTHER Core -- not Yan, Kjerag or Kazimierz,
    *  which are Investor's own natural fits -- reaches 5 heads (5/3). Those
    *  three are exempt outright; any other Core hitting that count means the
    *  run has gone somewhere Investor was never going to pay off. */
   const investorGreyed = useMemo(() => {
-    const exempt = new Set(['Yan', 'Kjerag', 'Kazimierz']);
+    const exempt = new Set(advice ? ['Yan', 'Kjerag', 'Kazimierz'] : []);
     return coreNames.some((c) => !exempt.has(c) && effectiveCount(c) >= 5);
-  }, [coreNames, effectiveCount]);
+  }, [coreNames, effectiveCount, advice]);
   /** Foresight greys once some Core reaches 6 heads (6/3) without naming
    *  Foresight as one of its own pairings -- the run has settled somewhere
    *  Foresight was never part of the plan for. */
@@ -1685,14 +1698,14 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    *  is not worth having, wherever it happens to be shown. */
   const copierGreyed = useMemo(() => {
     const out = new Set<string>();
-    for (const copier of COPIERS) {
+    for (const copier of copiers) {
       const hasPartner = building.some((allianceName) => data.operators.some(
         (op) => op.alliances.includes(allianceName) && op.operator !== copier.operator && copier.reads(op),
       ));
       if (!hasPartner) out.add(copier.operator);
     }
     return out;
-  }, [building, data.operators]);
+  }, [building, data.operators, copiers]);
   const isGreyedByCoreLock = useCallback((op: CompanionOperator) => {
     if (neverGreyed.has(op.operator)) return false;
     if (investorGreyed && op.alliances.includes('Investor')) return true;
@@ -1854,7 +1867,9 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    * fact about the alliance, wherever its name is printed.
    */
   const isomorphBadge = (allianceName: string, showCounter = true) => {
-    if (!ISOMORPH_ITEM[allianceName]) return null;
+    /* The season's own item for the pairing, found by its art: a rename keeps the badge. */
+    const pairedItem = isomorphItem(data.items, allianceName);
+    if (!ISOMORPH_ITEM[allianceName] || !pairedItem) return null;
     const isoCount = isomorphCounts[allianceName] ?? 0;
     return (
       <span
@@ -1863,7 +1878,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
         tabIndex={0}
         title={isoCount > 0
           ? tr('isomorph.equipped', { count: isoCount })
-          : tr('isomorph.mark', { item: ISOMORPH_ITEM[allianceName] })}
+          : tr('isomorph.mark', { item: pairedItem?.name ?? '' })}
         onClick={() => {
           setIsomorphCounts((c) => ({ ...c, [allianceName]: c[allianceName] ? 0 : 1 }));
           dismissLockedCoreTips();
@@ -1880,8 +1895,8 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
           <Badge name={ISOMORPH} icon={itemByName.get(ISOMORPH)?.icon ?? null} />
         </span>
         <b className="gm-co-plus" aria-hidden="true">+</b>
-        <span className="gm-co-isoitem" role="img" aria-label={ISOMORPH_ITEM[allianceName]}>
-          <Badge name={ISOMORPH_ITEM[allianceName]} icon={itemByName.get(ISOMORPH_ITEM[allianceName])?.icon ?? null} />
+        <span className="gm-co-isoitem" role="img" aria-label={pairedItem?.name}>
+          <Badge name={pairedItem?.name ?? ''} icon={pairedItem?.icon ?? null} />
         </span>
         {showCounter && isoCount > 0 && (
           <button
@@ -2157,12 +2172,12 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    *  reminder tip below fires at, not the highest milestone fullyCommitted
    *  reads -- the two are different questions read off the same list. */
   const secondMilestone = useCallback((core: string) => {
-    /* Ægir's own confirmed number -- the regex-derived milestones list was not
-       resolving to 5 the way expected (it was triggering at the same 5/3 as
-       every other Core), so this is trusted directly instead of chasing why. */
-    if (core === 'Ægir') return 5;
+    /* The first "<With N different ...>" clause of the alliance's own effect: every number
+       in `milestones` is already past activation. Ægir's 5 in the Alliance season came out
+       of this list as milestones[0] all along -- the index was the bug, not the list -- and
+       a season that moves it (CN's Regulation puts Ægir at 6) moves it here too. */
     const milestones = data.alliances.find((x) => x.alliance === core)?.milestones ?? [];
-    return milestones.length > 1 ? milestones[1] : 6;
+    return milestones[0] ?? 6;
   }, [data.alliances]);
   /**
    * Fully committed: the locked Core has reached its OWN highest milestone
@@ -2327,7 +2342,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
        this is specifically "pairs with THIS Core", not "pairs with someone,
        somewhere". */
     const pairsWithChosenCore = (copierName: string) => {
-      const copier = COPIERS.find((c) => c.operator === copierName);
+      const copier = copiers.find((c) => c.operator === copierName);
       if (!copier) return false;
       return newPlayerCores.some((core) => data.operators.some(
         (op) => op.operator !== copierName && op.alliances.includes(core) && copier.reads(op),
@@ -2370,7 +2385,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
       .sort((a, b) => rank(a) - rank(b)
         || ((ADDON_THUMB_PRIORITY[a.operator] ?? 0) - (ADDON_THUMB_PRIORITY[b.operator] ?? 0))
         || byTier(a, b));
-  }, [newPlayerCores, lockdowns, goodStackers, commitUnits, praised, data.operators, isBanned]);
+  }, [newPlayerCores, lockdowns, goodStackers, commitUnits, praised, data.operators, isBanned, copiers]);
   const newPlayerOverflow = Math.max(0, newPlayerPool.length - NEW_PLAYER_CAP);
   /** Retires the strategy tip (and pairing rosters) for every Core that has
    *  locked in so far. Called alongside dismissCurrentTip from the same two
@@ -2972,7 +2987,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                      read as a missing strategy rather than as a consequence of the bans.
                      This is why the bans come first now: they decide which squads are
                      even worth reading. */
-                  const dead = (nudgeFor(st.leader)?.favours ?? [])
+                  const dead = (nudge(st.leader)?.favours ?? [])
                     .filter((a) => bannedAlliances.includes(a));
                   return (
                     <button
@@ -3114,7 +3129,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
               chosen Cores plus their advised add-ons -- a starting point for someone
               who does not want to shop tier by tier yet. A toggle, not a wizard step:
               pressed again, it hands the screen straight back to the ordinary tool. */}
-          <button
+          {advice && <button
             type="button"
             className={`gm-co-footbtn${newPlayerMode ? ' current' : ''}`}
             aria-pressed={newPlayerMode}
@@ -3128,7 +3143,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
               : tr('control.newPlayerOff')}
           >
             {trTip('button.newPlayer')}
-          </button>
+          </button>}
           {/* Back on the right, under Collapse. It was exiled to the far left when a
               single misclick could throw the run away. Now a wipe takes an armed
               second press, so the position costs nothing and the row reads in the
@@ -3451,7 +3466,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
           appears and disappears as the board changes, and above the enemy row that
           pushed the whole board down and back up again. Below it, the only thing it
           moves is itself and what follows. */}
-      {!collapsed && !setupOpen && !newPlayerMode && tipsEnabled && tip && (
+      {!collapsed && !setupOpen && !newPlayerMode && tipsEnabled && advice && tip && (
         <p className={`gm-co-tip${tip.key === 'star-2' ? ' gm-co-tip-danger' : ''}`} role="status">{tip.text}</p>
       )}
 
@@ -3502,10 +3517,10 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
         const sellOff = isCore && !done && settled.length > 0;
         return (
           <div key={a} className={`gm-co-block gm-co-bundle${restricted ? ' restricted' : ''}`} style={vt('bundle', a)}>
-            {tipsEnabled && isCore && CORE_TIPS[a] && !dismissedCoreTips.includes(a) && (
+            {tipsEnabled && advice && isCore && CORE_TIPS[a] && !dismissedCoreTips.includes(a) && (
               <p className="gm-co-tip gm-co-coretip" role="note">{trTip(CORE_TIPS[a].tip)}</p>
             )}
-            {tipsEnabled && isCore && ISOMORPH_ITEM[a] && !dismissedIsoTips.includes(a)
+            {tipsEnabled && advice && isCore && ISOMORPH_ITEM[a] && !dismissedIsoTips.includes(a)
               && n >= secondMilestone(a) - 1 && (
               <p className="gm-co-tip gm-co-isotip" role="note">
                 {trTip('isomorph.tip')}
@@ -3583,7 +3598,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                    at is a bundle whose combos you want. Still capped to what the shop
                    can actually offer, and still never a banned unit. */
                 const pair = overlays && comboWorthy(op)
-                  ? COPIERS
+                  ? copiers
                     .filter((c) => c.operator !== op.operator && c.reads(op))
                     .map((c) => ({ c, cop: byName.get(c.operator) }))
                     .find((x) => !!x.cop && !isBanned(x.cop.operator) && (isCore || inReach(x.cop)))

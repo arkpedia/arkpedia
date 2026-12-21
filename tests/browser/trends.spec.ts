@@ -1,5 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 
+/** Filters start collapsed: open them, and leave them open if a test already did. */
+async function openFilters(page: Page) {
+  const details = page.locator('details').filter({ has: page.locator('summary', { hasText: /^Filters/ }) });
+  await expect(details).toBeVisible();
+  if (!await details.evaluate(element => (element as HTMLDetailsElement).open)) await details.locator('summary').click();
+  await expect(details).toHaveAttribute('open', '');
+}
+
 test('offers base and community axes and recovers from unavailable rankings', async ({ page }) => {
   let response = 0;
   await page.route('**/api/community/rankings?*', async route => {
@@ -15,7 +23,7 @@ test('offers base and community axes and recovers from unavailable rankings', as
   await expect(page).toHaveURL('/tools/trends?x=skill-dps&y=skill-hps&class=Guard');
   const chart = page.getByRole('group', { name: 'HP by Release date scatter plot' });
   await expect(chart).toBeVisible();
-  await page.locator('summary').filter({ hasText: /^Filters/ }).click();
+  await openFilters(page);
   await expect(page.getByRole('combobox', { name: 'Class', exact: true })).toHaveText('Guard');
   const yAxis = page.getByRole('combobox', { name: 'Y axis' });
   await yAxis.click();
@@ -99,7 +107,8 @@ test('enlarges the Aciddrop portrait with zoom and restores its fitted size', as
 
   const size = await portraitWidth();
   const plotSize = (await plot.boundingBox())!;
-  expect(size).toBeLessThanOrEqual(Math.min(64, Math.floor(Math.min(plotSize.width, plotSize.height) / 5)));
+  // A rendered box can carry sub-pixel noise (49.0000076 for 49).
+  expect(size).toBeLessThanOrEqual(Math.min(64, Math.floor(Math.min(plotSize.width, plotSize.height) / 5)) + 0.01);
   await chart.getByRole('button', { name: 'Reset view' }).click();
   await expect.poll(portraitWidth).toBe(16);
   await expect(selected).toHaveAttribute('aria-pressed', 'true');
@@ -571,7 +580,7 @@ test('forwards the former Operator Trends address with its settings', async ({ p
   await expect(page.getByRole('heading', { name: 'Trends', level: 1 })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Operators' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('group', { name: 'Attack by Release date scatter plot' })).toBeVisible();
-  await page.locator('summary').filter({ hasText: /^Filters/ }).click();
+  await openFilters(page);
   await expect(page.getByRole('combobox', { name: 'Class', exact: true })).toHaveText('Guard');
   const detail = page.getByRole('complementary', { name: 'Selected operator' });
   await expect(detail.getByRole('button', { name: 'SilverAsh', exact: true })).toBeVisible();
@@ -583,7 +592,7 @@ test('plots a stat with each operator’s best skill and names the skill', async
   const detail = page.getByRole('complementary', { name: 'Selected operator' });
   await expect(detail).toContainText('E2 Lv 90');
   await expect(detail.locator('dd').last()).toHaveText('763');
-  await page.locator('summary').filter({ hasText: /^Filters/ }).click();
+  await openFilters(page);
   const skills = page.getByRole('combobox', { name: 'Skill bonuses' });
   await expect(skills).toHaveText('No skill');
   await skills.click();
@@ -622,7 +631,7 @@ test('filters operators by the damage they deal and shows the empty state', asyn
   await page.goto('/tools/trends', { waitUntil: 'domcontentloaded' });
   const status = page.getByRole('status').filter({ hasText: 'operators plotted' });
   await expect(status).toContainText(/^\d{3} of \d{3} operators plotted/);
-  await page.locator('summary').filter({ hasText: /^Filters/ }).click();
+  await openFilters(page);
   const damage = page.getByRole('combobox', { name: 'Damage type' });
   await damage.click();
   await page.getByRole('option', { name: 'True', exact: true }).click();
@@ -664,7 +673,7 @@ for (const theme of ['dark', 'light'] as const) {
     await expect(page.getByRole('link', { name: 'Import account' })).toHaveCount(0);
     await expect(page.getByRole('complementary', { name: 'Selected operator' })).toHaveCount(0);
 
-    await page.locator('summary').filter({ hasText: /^Filters/ }).click();
+    await openFilters(page);
     const rank = page.getByRole('combobox', { name: 'Rank', exact: true });
     await rank.click();
     await page.getByRole('option', { name: 'Boss', exact: true }).click();
@@ -685,7 +694,7 @@ for (const theme of ['dark', 'light'] as const) {
     await expect(detail.locator('dt').last()).toHaveText('Defense');
     await expect(detail.getByRole('link', { name: 'Open in Enemy handbook' })).toHaveAttribute('href', /^\/enemies\?e=/);
     await expect(page).toHaveURL(/[?&]enemy=[^&]+/);
-    await expect(bosses.locator('[aria-pressed="true"], [data-selected="true"]')).toHaveCount(1);
+    await expect(bosses.locator('[data-trends-marker]:is([aria-pressed="true"], [data-selected="true"])')).toHaveCount(1);
 
     await detail.getByRole('button', { name: 'Pin enemy' }).click();
     await expect(detail.getByRole('button', { name: 'Pin enemy' })).toHaveCount(0);
@@ -726,7 +735,7 @@ for (const theme of ['dark', 'light'] as const) {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('tab', { name: 'Enemies' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('group', { name: 'Defense by Introduction date scatter plot' })).toBeVisible();
-    await page.locator('summary').filter({ hasText: /^Filters/ }).click();
+    await openFilters(page);
     await expect(rank).toHaveText('Boss');
     await expect(detail.getByRole('button', { name: /Patriot/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Pinned enemies (1)' })).toBeVisible();
@@ -749,7 +758,7 @@ test('shows the enemy empty state and recovers when the enemy index fails once',
   await expect(page.getByText('Enemies could not be loaded.')).toHaveCount(0);
   await expect(page.getByText('No enemies have values for both axes with these filters.')).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: 'enemies plotted' })).toHaveText('0 of 0 enemies plotted');
-  await page.locator('summary').filter({ hasText: /^Filters/ }).click();
+  await openFilters(page);
   await expect(page.getByRole('combobox', { name: 'Attack type' })).toHaveText('Healing');
   const movement = page.getByRole('combobox', { name: 'Movement' });
   await movement.click();
@@ -776,15 +785,17 @@ test('names what a stacked or later-activation skill value assumes', async ({ pa
   await expect(detail).toContainText('at max stacks');
 });
 
-test('plots enemy stats on a log scale by default and switches to linear', async ({ page }) => {
+test('plots enemy stats on a log scale by default and switches each axis to linear', async ({ page }) => {
   await page.goto('/tools/trends?view=enemies', { waitUntil: 'domcontentloaded' });
   const chart = page.getByRole('group', { name: 'HP by Introduction date scatter plot' });
   await expect(chart).toBeVisible();
-  // The date axis stays a timeline. The stat axis is logarithmic.
+  // The date axis stays a timeline and offers no log scale. The stat axis is logarithmic, with its
+  // Log toggle beside the axis's title.
   await expect(chart).toHaveAttribute('data-x-scale', 'linear');
   await expect(chart).toHaveAttribute('data-y-scale', 'log');
-  const scale = page.getByRole('group', { name: 'Stat scale' });
-  await expect(scale.getByRole('button', { name: 'Log', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('checkbox', { name: 'Log scale for Introduction date' })).toHaveCount(0);
+  const yLog = chart.getByRole('checkbox', { name: 'Log scale for HP' });
+  await expect(yLog).toBeChecked();
   const ticks = () => chart.locator('[class*="yTick"] span').allTextContents();
   await expect.poll(async () => (await ticks()).join(' ')).toMatch(/(^| )0( |$).*1K.*100K/);
   // On the log scale most enemies sit well above the axis; on a linear one a 100M outlier flattens them.
@@ -799,8 +810,8 @@ test('plots enemy stats on a log scale by default and switches to linear', async
   await chart.press('+');
   await chart.press('Shift+ArrowUp');
   await chart.press('0');
-  await scale.getByRole('button', { name: 'Linear', exact: true }).click();
-  await expect(page).toHaveURL(/[?&]escale=linear(?:&|$)/);
+  await yLog.uncheck();
+  await expect(page).toHaveURL(/[?&]eys=linear(?:&|$)/);
   await expect(chart).toHaveAttribute('data-y-scale', 'linear');
   await expect.poll(async () => (await ticks()).join(' ')).toMatch(/25M.*50M/);
   await expect.poll(spread).toBeLessThan(logSpread / 3);
@@ -815,8 +826,102 @@ test('plots enemy stats on a log scale by default and switches to linear', async
   await expect(zero).toBeVisible();
   await zero.click();
   await expect(page.getByRole('heading', { name: /enemies at this point/ })).toBeVisible();
+  // Each axis keeps its own scale.
+  await stats.getByRole('checkbox', { name: 'Log scale for Defense' }).uncheck();
+  await expect(stats).toHaveAttribute('data-x-scale', 'linear');
+  await expect(stats).toHaveAttribute('data-y-scale', 'log');
+  await expect(page).toHaveURL(/[?&]exs=linear(?:&|$)/);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('group', { name: 'Stat scale' }).getByRole('button', { name: 'Log', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('checkbox', { name: 'Log scale for Defense' })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Log scale for Resistance' })).toBeChecked();
+
+  // The single Stat scale of earlier links still opens both axes linear.
+  await page.goto('/tools/trends?view=enemies&ex=def&ey=res&escale=linear', { waitUntil: 'domcontentloaded' });
+  await expect(stats).toHaveAttribute('data-x-scale', 'linear');
+  await expect(stats).toHaveAttribute('data-y-scale', 'linear');
+});
+
+test('starts operator stats on a log scale, with a linear choice kept in the address', async ({ page }) => {
+  await page.goto('/tools/trends?x=def&y=hp', { waitUntil: 'domcontentloaded' });
+  const chart = page.getByRole('group', { name: 'HP by Defense scatter plot' });
+  await expect(chart).toHaveAttribute('data-x-scale', 'log');
+  await expect(chart).toHaveAttribute('data-y-scale', 'log');
+  await chart.getByRole('checkbox', { name: 'Log scale for HP' }).uncheck();
+  await expect(page).toHaveURL(/[?&]ys=linear(?:&|$)/);
+  await expect(chart).toHaveAttribute('data-y-scale', 'linear');
+  // Rarity is a step axis: no log scale. Block count starts linear and can switch to log.
+  await page.goto('/tools/trends?x=rarity&y=block', { waitUntil: 'domcontentloaded' });
+  const block = page.getByRole('group', { name: 'Block count by Rarity scatter plot' });
+  await expect(block).toHaveAttribute('data-y-scale', 'linear');
+  await expect(block.getByRole('checkbox', { name: 'Log scale for Rarity' })).toHaveCount(0);
+  await expect(block.getByRole('checkbox', { name: 'Log scale for Block count' })).not.toBeChecked();
+});
+
+test('narrows operators by faction, how they are obtained, release years and a value range, and clears them', async ({ page }) => {
+  await page.goto('/tools/trends?y=atk', { waitUntil: 'domcontentloaded' });
+  const status = page.getByRole('status').filter({ hasText: /operators plotted/ });
+  await expect(status).toContainText(/^(\d+) of \1 operators plotted/);
+  const total = Number((await status.textContent())!.match(/of (\d+)/)![1]);
+  await openFilters(page);
+  const pick = async (name: string, option: string | RegExp) => {
+    await page.getByRole('combobox', { name, exact: true }).click();
+    await page.getByRole('listbox', { name }).getByRole('option', { name: option }).first().click();
+  };
+  await pick('Obtained by', 'Limited headhunting');
+  await expect(page).toHaveURL(/[?&]obtain=limited(?:&|$)/);
+  const active = page.getByRole('group', { name: 'Filters in force' });
+  await expect(active).toContainText('Limited headhunting');
+  const limited = Number((await status.textContent())!.match(/of (\d+)/)![1]);
+  expect(limited).toBeLessThan(total);
+  expect(limited).toBeGreaterThan(0);
+  await pick('Released from', '2022');
+  await expect(active).toContainText('From 2022');
+  await page.getByRole('spinbutton', { name: 'Minimum Attack' }).fill('700');
+  await expect(page).toHaveURL(/[?&]ymin=700(?:&|$)/);
+  await expect(active).toContainText('Attack from 700');
+  const values = await page.getByRole('group', { name: 'Attack by Release date scatter plot' }).locator('button[data-trends-marker]')
+    .evaluateAll(marks => marks.map(mark => Number(mark.getAttribute('title')!.split(' · ').at(-1)!.replace(/,/g, ''))));
+  expect(values.length).toBeGreaterThan(0);
+  expect(values.every(value => value >= 700)).toBe(true);
+  await active.getByRole('button', { name: 'Clear all' }).click();
+  await expect(active).toHaveCount(0);
+  await expect(status).toContainText(`${total} of ${total} operators plotted`);
+  await expect(page).not.toHaveURL(/obtain=|from=|ymin=/);
+});
+
+test('colours operators by class, hides a class from the legend and draws a trend line per class', async ({ page }) => {
+  await page.goto('/tools/trends?color=class&trend=group', { waitUntil: 'domcontentloaded' });
+  const chart = page.getByRole('group', { name: 'HP by Release date scatter plot' });
+  const legend = page.getByRole('group', { name: 'Class legend' });
+  const lines = chart.locator('[data-trends-line]');
+  await expect(legend.getByRole('button', { name: /^Caster/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => new Set(await lines.evaluateAll(all => all.map(line => line.getAttribute('data-trends-line')))).size).toBe(8);
+  const casterColor = await legend.locator('[data-trends-legend="Caster"] span').first().evaluate(swatch => getComputedStyle(swatch).backgroundColor);
+  await legend.getByRole('button', { name: /^Guard/ }).click();
+  await expect(legend.getByRole('button', { name: /^Guard/ })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page).toHaveURL(/[?&]off=Guard(?:&|$)/);
+  await expect(chart.locator('[data-trends-line="Guard"]')).toHaveCount(0);
+  // Hiding a class never repaints the others.
+  await expect(legend.locator('[data-trends-legend="Caster"] span').first()).toHaveCSS('background-color', casterColor);
+  await legend.getByRole('button', { name: 'Show all' }).click();
+  await expect(chart.locator('[data-trends-line="Guard"]').first()).toBeAttached();
+});
+
+test('groups operators by rarity with a box for each group and keeps dots only clean', async ({ page }) => {
+  await page.goto('/tools/trends?plot=groups&group=rarity&y=atk', { waitUntil: 'domcontentloaded' });
+  const chart = page.getByRole('group', { name: 'Attack by Rarity scatter plot' });
+  await expect(chart).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Group by' })).toHaveText('Rarity');
+  await expect(chart.locator('[data-trends-box]')).toHaveCount(6);
+  await expect(chart.locator('[class*="xTick"] span')).toHaveText(['1★', '2★', '3★', '4★', '5★', '6★']);
+  // Group boxes take the trend line's place.
+  await expect(page.getByRole('combobox', { name: 'Trend line' })).toBeDisabled();
+  await expect(page.locator('#trends-chart-help')).toContainText(/6★: \d+ points, median/);
+  await chart.getByRole('checkbox', { name: 'Dots only' }).check();
+  await expect(page).toHaveURL(/[?&]dots=1(?:&|$)/);
+  await expect(chart.locator('[data-trends-marker][data-portrait="true"]')).toHaveCount(0);
+  await chart.getByRole('group', { name: 'Plot' }).getByRole('button', { name: 'Scatter' }).click();
+  await expect(page.getByRole('group', { name: 'Attack by Release date scatter plot' })).toBeVisible();
 });
 
 /** A pick from the finder hands a phone's focus to the chart a frame later (EnemyTrends,
@@ -875,7 +980,7 @@ test('offers default and highest skills, and lets the reader choose one operator
   const value = detail.locator('dd').last();
   await expect(value).toHaveText('447');
   // The skill setting names the axis it maximises, not a "best" skill.
-  await page.locator('summary').filter({ hasText: /^Filters/ }).click();
+  await openFilters(page);
   const skills = page.getByRole('combobox', { name: 'Skill bonuses' });
   await skills.click();
   const menu = page.getByRole('listbox', { name: 'Skill bonuses' });
@@ -922,7 +1027,7 @@ test('offers default and highest skills, and lets the reader choose one operator
   await expect(picker.getByRole('button', { name: 'Auto', exact: true })).toHaveAttribute('aria-pressed', 'true');
 
   // Highest picks the skill with the highest value on the named axis.
-  await page.locator('summary').filter({ hasText: /^Filters/ }).click();
+  await openFilters(page);
   await skills.click();
   await menu.getByRole('option', { name: 'Highest Defense skill', exact: true }).click();
   await expect(value).toHaveText('894 from 447');
@@ -1004,7 +1109,7 @@ for (const motion of ['no-preference', 'reduce'] as const) {
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
 
     // A filter change removes points; none is left behind once the fade is over.
-    await page.locator('summary').filter({ hasText: /^Filters/ }).click();
+    await openFilters(page);
     await page.getByRole('combobox', { name: 'Rarity' }).click();
     await page.getByRole('option', { name: '6★', exact: true }).click();
     if (motion === 'reduce') await expect(plot.locator('[data-leaving]')).toHaveCount(0);

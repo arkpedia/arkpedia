@@ -31,13 +31,19 @@ import {
 } from '@/lib/trends/metrics';
 import type { PlotAxis, PlotPoint } from '@/lib/trends/plot';
 import { readChoices, readSkillChoices, writeChoices } from '@/lib/trends/urlState';
+import {
+  canLog, colorGroups, countBy, inRange, inYears, readKeys, readNumber, readYear, usesLog, writeKeys, yearOf, type ColorGroup,
+} from '@/lib/trends/display';
+import { keyOrder, operatorKey, OPERATOR_COLORS, OPERATOR_GROUPS, type OperatorColor, type OperatorGroup } from '@/lib/trends/groups';
+import { OBTAIN_METHODS, type ObtainMethod } from '@/lib/operators/obtainMethods';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { useSiteServer } from '@/lib/time/siteServer';
 import { DAY_MS, serverCalendarTime } from '@/lib/time/servers.mjs';
-import TrendChart from './TrendChart';
+import TrendChart, { type TrendLine } from './TrendChart';
 import {
-  ChartFrame, ControlGroup, ExcludedList, focusChart, options, Pick, PlotHighlights, PointsTable, readExcluded, useChartFullscreen, useDismissSelection,
-  useLingering, writeExcluded,
+  ActiveFilters, ChartFrame, ControlGroup, DisplayControls, ExcludedList, focusChart, Legend, options, Pick, PlotHighlights, PointsTable,
+  RangeFields, readExcluded, revealChart, useChartFullscreen, useDismissSelection, useLingering, writeExcluded,
+  type ActiveFilter, type PlotKind,
 } from './TrendParts';
 import { TRENDS_TEXT } from './strings';
 import css from './Trends.module.css';
@@ -49,7 +55,12 @@ const moduleValues: TrendModule[] = ['none', ...moduleStages.map(level => `p${le
 const defaultQuery = {
   x: 'releaseDate', y: 'hp', class: '', branch: '', rarity: '', damage: '', operator: '',
   pins: '', onlyPinned: '', module: 'none', modules: '', skills: '', os: '', hide: '',
+  // Scales (`linear` or `log`; stat axes start on log), filters, value ranges and how the chart draws.
+  xs: '', ys: '', faction: '', obtain: '', from: '', to: '', xmin: '', xmax: '', ymin: '', ymax: '',
+  plot: '', group: '', color: '', off: '', trend: '', dots: '',
 };
+/** The filter keys Clear all empties. */
+const filterKeys = ['class', 'branch', 'rarity', 'damage', 'faction', 'obtain', 'from', 'to', 'xmin', 'xmax', 'ymin', 'ymax'] as const;
 type TrendSkill = NonNullable<TrendPoint['skill']>;
 /** What a plotted skill value assumes (lib/trends/skillStats.ts), by the message that words it. */
 const assumptions = {
@@ -167,7 +178,8 @@ function PointDetail({ operator, point, build, x, y, skillMode, picker, pinned, 
       {imported && assumed.length > 0 && <small>{t('operator.assumed', { list: assumed.join(', ') })}</small>}
     </p>}
     {point ? <dl className={css.values}>
-      {(['x', 'y'] as const).map(key => {
+      {/* In groups both values are the Y axis's stat: show it once. */}
+      {(x === y ? ['y'] as const : ['x', 'y'] as const).map(key => {
         const axis = key === 'x' ? x : y;
         const measure = point[key];
         const plain = point.plain?.[key];
@@ -258,18 +270,22 @@ export default function OperatorTrends({ operators, reviewed, now }: {
   const [rankingError, setRankingError] = useState(false);
   const [rankingAttempt, setRankingAttempt] = useState(0);
 
-  const hasModules = usesStats(x) || usesStats(y);
-  const hasSkillStats = usesSkillStats(x) || usesSkillStats(y);
+  // In groups the X axis is the group, so both values come from the Y axis's stat, and nothing
+  // the hidden X axis would need (modules, skills, community stats) is loaded for it.
+  const plot: PlotKind = query.plot === 'groups' ? 'groups' : 'scatter';
+  const valueX = plot === 'groups' ? y : x;
+  const hasModules = usesStats(valueX) || usesStats(y);
+  const hasSkillStats = usesSkillStats(valueX) || usesSkillStats(y);
   // No skill keeps earlier links and the plain roster stats; the other two put a skill on every operator.
   const skillMode: SkillMode = !hasSkillStats ? 'none' : query.skills === 'best' ? 'best' : query.skills === 'default' ? 'default' : 'none';
   const skillStats = skillMode !== 'none';
-  const highest = words.highest(x, y);
+  const highest = words.highest(valueX, y);
   const skillModes = useMemo(() => [
     { value: '', label: t('operators.skills.none') }, { value: 'default', label: t('operators.skills.default') }, { value: 'best', label: highest.label },
   ], [t, highest.label]);
   const skillChoices = useMemo(() => readSkillChoices(query.os), [query.os]);
   const damage = DAMAGE_TYPES.find(type => type === query.damage) ?? '';
-  const community = usesCommunity(x) || usesCommunity(y);
+  const community = usesCommunity(valueX) || usesCommunity(y);
   // Default skills rank each operator's skills by community M3 counts, and the card explains its default.
   const needsRanking = community || hasSkillStats && (skillMode === 'default' || !!query.operator);
   // Skill bonuses and skill damage types come from the calculator's skill descriptions.
@@ -302,11 +318,47 @@ export default function OperatorTrends({ operators, reviewed, now }: {
     .map(option => option.value ? { ...option, label: branchName(option.value) } : option);
   const branch = branches.some(option => option.value === query.branch) ? query.branch : '';
   const rarity = rarities.some(option => option.value === query.rarity) ? query.rarity : '';
+  const factions = useMemo(() => options(released.flatMap(op => [op.faction ?? null, ...op.umbrellaFactions ?? []]), t('operators.allFactions')), [released, t]);
+  const faction = factions.some(option => option.value === query.faction) ? query.faction : '';
+  const obtains = useMemo(() => [{ value: '', label: t('operators.anyObtain') }, ...OBTAIN_METHODS
+    .filter(method => released.some(op => op.obtain?.methods.includes(method.key)))
+    .map(method => ({ value: method.key, label: t(`operators.obtain.${method.key}`) }))], [released, t]);
+  const obtain = obtains.some(option => option.value === query.obtain) ? query.obtain as ObtainMethod : '';
+  const years = useMemo(() => [...new Set(released.flatMap(op => {
+    const release = trendsRelease(op);
+    return release ? [yearOf(release.dayStart)] : [];
+  }))].sort((a, b) => a - b), [released]);
+  const yearOptions = useMemo(() => [{ value: '', label: t('years.any') }, ...years.map(year => ({ value: String(year), label: String(year) }))], [years, t]);
+  const from = readYear(query.from), to = readYear(query.to);
   const nameToProfile = useMemo(() => new Map(profiles.map(profile => [profile.name, profile])), [profiles]);
   const filtered = useMemo(() => released.filter(op => (!className || op.class === className) &&
     (!branch || op.branch === branch) && (!rarity || String(op.rarity) === rarity)
     && (!damage || operatorDamageTypes(op, nameToProfile.get(op.name)).has(damage as TrendDamage))
-    && (!accountBuilds || Object.hasOwn(accountBuilds, op.name))), [released, className, branch, rarity, damage, nameToProfile, accountBuilds]);
+    && (!faction || op.faction === faction || !!op.umbrellaFactions?.includes(faction))
+    && (!obtain || !!op.obtain?.methods.includes(obtain))
+    && inYears(trendsRelease(op)?.dayStart, from, to)
+    && (!accountBuilds || Object.hasOwn(accountBuilds, op.name))),
+  [released, className, branch, rarity, damage, faction, obtain, from, to, nameToProfile, accountBuilds]);
+
+  // How the chart draws: what groups and colours the points, a trend line, dots only.
+  const groupBy: OperatorGroup = OPERATOR_GROUPS.find(value => value === query.group) ?? 'rarity';
+  const colorBy: OperatorColor = OPERATOR_COLORS.find(value => value === query.color) ?? 'rarity';
+  const trend: TrendLine = query.trend === 'all' || query.trend === 'group' ? query.trend : 'off';
+  const dotsOnly = query.dots === '1';
+  const keyOf = useCallback((by: OperatorGroup, op: TrendsOperator) => operatorKey(by, { ...op, release: trendsRelease(op)?.dayStart }), []);
+  const keyLabel = useCallback((by: OperatorGroup, key: string) => by === 'rarity' ? `${key}★`
+    : by === 'class' || by === 'year' ? key : t(`operators.how.${key as 'other'}`), [t]);
+  // Colours follow the whole released roster, so a filter never repaints the operators it leaves.
+  const palette = useMemo((): ColorGroup[] => {
+    const counts = countBy(filtered, op => keyOf(colorBy, op));
+    if (colorBy === 'rarity') return keyOrder('rarity', released.map(op => keyOf('rarity', op))).reverse()
+      .map(key => ({ key, label: keyLabel('rarity', key), color: `var(--rarity-${key})`, count: counts.get(key) ?? 0 }));
+    return colorGroups(keyOrder(colorBy, released.map(op => keyOf(colorBy, op))), counts, key => keyLabel(colorBy, key));
+  }, [released, filtered, colorBy, keyOf, keyLabel]);
+  const colorOf = useMemo(() => new Map(palette.map(group => [group.key, group.color])), [palette]);
+  const offGroups = useMemo(() => readKeys(query.off), [query.off]);
+  const colorOptions = useMemo(() => OPERATOR_COLORS.map(value => ({ value, label: t(`operators.by.${value}`) })), [t]);
+  const groupOptions = useMemo(() => OPERATOR_GROUPS.map(value => ({ value, label: t(`operators.by.${value}`) })), [t]);
   const pins = useMemo(() => new Map([...readChoices(query.pins, /^[0-3]$/)].map(([id, slot]) => [id, Number(slot)])), [query.pins]);
   const sharedModules = useMemo(() => readChoices(query.modules, /^(?:none|[pat][1-3])$/) as Map<string, TrendModule>, [query.modules]);
   const moduleOverrides = accountBuilds ? accountModules[editScope] : sharedModules;
@@ -328,26 +380,49 @@ export default function OperatorTrends({ operators, reviewed, now }: {
   }, [pinsOpen, filtered, pins, profiles]);
   const onlyPinned = pins.size > 0 && query.onlyPinned === '1';
   const hidden = useMemo(() => readExcluded(query.hide), [query.hide]);
-  const shown = useMemo(() => hidden.size ? filtered.filter(op => !hidden.has(op.name)) : filtered, [filtered, hidden]);
+  const shown = useMemo(() => filtered.filter(op => !hidden.has(op.name) && !offGroups.has(keyOf(colorBy, op))),
+    [filtered, hidden, offGroups, colorBy, keyOf]);
+  const xRange = useMemo(() => ({ min: readNumber(query.xmin), max: readNumber(query.xmax) }), [query.xmin, query.xmax]);
+  const yRange = useMemo(() => ({ min: readNumber(query.ymin), max: readNumber(query.ymax) }), [query.ymin, query.ymax]);
+  const kindOf = (axis: Axis) => axis === 'releaseDate' || axis === 'birthday' ? 'date' as const : axis === 'rarity' ? 'step' as const : undefined;
+  const xRanged = plot === 'scatter' && !kindOf(x), yRanged = !kindOf(y) || kindOf(y) === 'step';
   const points = useMemo(() => trendPoints(shown, profiles, {
-    x, y, skillMode, skillOverrides: skillChoices, pinnedSkills: pins, onlyPinned, module: defaultModule, modules: moduleOverrides,
+    x: valueX, y, skillMode, skillOverrides: skillChoices, pinnedSkills: pins, onlyPinned, module: defaultModule, modules: moduleOverrides,
     accountBuilds, edits, target: initialTarget, allies: 1, enemies: 1, today, rankings: ranking,
-  }), [shown, profiles, x, y, skillMode, skillChoices, pins, onlyPinned, defaultModule, moduleOverrides, accountBuilds, edits, today, ranking]);
-  const xAxis = useMemo((): PlotAxis => ({
+  }).filter(point => (!xRanged || inRange(point.x.value, xRange)) && (!yRanged || inRange(point.y.value, yRange))
+    // An operator outside every group, such as one without a rarity, has no column.
+    && (plot !== 'groups' || keyOf(groupBy, point.operator) !== '')),
+  [shown, profiles, valueX, y, skillMode, skillChoices, pins, onlyPinned, defaultModule, moduleOverrides, accountBuilds, edits, today, ranking,
+    xRanged, yRanged, xRange, yRange, plot, groupBy, keyOf]);
+  const categories = useMemo(() => plot === 'groups' ? keyOrder(groupBy, points.map(point => keyOf(groupBy, point.operator))) : [],
+    [plot, groupBy, points, keyOf]);
+  const xLoggable = plot === 'scatter' && canLog(kindOf(x), points.map(point => point.x.value));
+  const yLoggable = canLog(kindOf(y), points.map(point => point.y.value));
+  // Stat axes start on log; others (community shares, height, block count) start linear.
+  const startsLog = (axis: Axis) => usesStats(axis) && axis !== 'block';
+  const xLog = usesLog(query.xs, xLoggable, startsLog(x)), yLog = usesLog(query.ys, yLoggable, startsLog(y));
+  const xAxis = useMemo((): PlotAxis => plot === 'groups' ? {
+    label: t(`operators.by.${groupBy}`), kind: 'category', categories: categories.map(key => keyLabel(groupBy, key)),
+    format: value => keyLabel(groupBy, categories[Math.round(value)] ?? ''),
+  } : {
     label: skillStats && usesSkillStats(x) ? t('operators.withSkills', { axis: axisLabel(x) }) : axisLabel(x),
-    kind: x === 'releaseDate' || x === 'birthday' ? 'date' : x === 'rarity' ? 'step' : undefined,
+    kind: kindOf(x), scale: xLog ? 'log' : undefined,
     format: (value, tick) => formatAxis(x, value, tick),
-  }), [x, skillStats, t, axisLabel, formatAxis]);
+  }, [plot, groupBy, categories, keyLabel, x, xLog, skillStats, t, axisLabel, formatAxis]);
   const yAxis = useMemo((): PlotAxis => ({
     label: skillStats && usesSkillStats(y) ? t('operators.withSkills', { axis: axisLabel(y) }) : axisLabel(y),
-    kind: y === 'releaseDate' || y === 'birthday' ? 'date' : y === 'rarity' ? 'step' : undefined,
+    kind: kindOf(y), scale: yLog ? 'log' : undefined,
     format: (value, tick) => formatAxis(y, value, tick),
-  }), [y, skillStats, t, axisLabel, formatAxis]);
-  const plotted = useMemo(() => points.map((point): PlotPoint => ({
-    id: point.operator.name, name: point.operator.name, icon: getOperatorIconPath(point.operator),
-    color: point.operator.rarity ? `var(--rarity-${point.operator.rarity})` : 'var(--text-dim)',
-    x: point.x.value, y: point.y.value, flag: point.skill?.source === 'chosen',
-  })), [points]);
+  }), [y, yLog, skillStats, t, axisLabel, formatAxis]);
+  const plotted = useMemo(() => points.map((point): PlotPoint => {
+    const group = keyOf(colorBy, point.operator);
+    return {
+      id: point.operator.name, name: point.operator.name, icon: getOperatorIconPath(point.operator),
+      color: colorOf.get(group) ?? 'var(--text-dim)', group,
+      x: plot === 'groups' ? categories.indexOf(keyOf(groupBy, point.operator)) : point.x.value, y: point.y.value,
+      flag: point.skill?.source === 'chosen',
+    };
+  }), [points, colorBy, colorOf, keyOf, plot, categories, groupBy]);
   const { aliases } = useOperatorSearchCatalogue(tableOpen && !!tableQuery.trim());
   const tableRank = useMemo(() => {
     const rank = operatorSearchMatcher(tableQuery, aliases);
@@ -406,7 +481,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
       if (document.activeElement instanceof HTMLInputElement && window.matchMedia('(pointer: coarse)').matches) {
         focusChart(chartFrame);
       }
-      chartFrame.current?.scrollIntoView({ block: 'nearest' });
+      revealChart(chartFrame.current);
     });
   }
   function dismissDetail() {
@@ -451,11 +526,38 @@ export default function OperatorTrends({ operators, reviewed, now }: {
     setPin(id, profile.name);
   }
 
+  const rangeChip = (axis: PlotAxis, min: string, max: string) => {
+    const low = readNumber(min), high = readNumber(max);
+    if (low === undefined && high === undefined) return undefined;
+    return low !== undefined && high !== undefined ? t('range.chip.between', { axis: axis.label, min: axis.format(low), max: axis.format(high) })
+      : low !== undefined ? t('range.chip.min', { axis: axis.label, min: axis.format(low) }) : t('range.chip.max', { axis: axis.label, max: axis.format(high!) });
+  };
+  const activeFilters: ActiveFilter[] = [
+    className && { key: 'class', label: className, clear: () => update({ class: '', branch: '' }) },
+    branch && { key: 'branch', label: branchName(branch), clear: () => update({ branch: '' }) },
+    rarity && { key: 'rarity', label: `${rarity}★`, clear: () => update({ rarity: '' }) },
+    damage && { key: 'damage', label: t(`operators.damage.${damage}`), clear: () => update({ damage: '' }) },
+    faction && { key: 'faction', label: faction, clear: () => update({ faction: '' }) },
+    obtain && { key: 'obtain', label: t(`operators.obtain.${obtain}`), clear: () => update({ obtain: '' }) },
+    (from || to) && { key: 'years', clear: () => update({ from: '', to: '' }),
+      label: from && to ? t('years.chip.between', { from, to }) : from ? t('years.chip.from', { from }) : t('years.chip.to', { to: to! }) },
+    xRanged && rangeChip(xAxis, query.xmin, query.xmax) && { key: 'x', label: rangeChip(xAxis, query.xmin, query.xmax)!, clear: () => update({ xmin: '', xmax: '' }) },
+    yRanged && rangeChip(yAxis, query.ymin, query.ymax) && { key: 'y', label: rangeChip(yAxis, query.ymin, query.ymax)!, clear: () => update({ ymin: '', ymax: '' }) },
+  ].filter((item): item is ActiveFilter => !!item);
+
+  const display = <DisplayControls plot={plot} setPlot={plot => update({ plot: plot === 'groups' ? 'groups' : '' })}
+    colors={colorOptions} color={colorBy} setColor={color => update({ color: color === 'rarity' ? '' : color, off: '' })}
+    trend={trend} setTrend={trend => update({ trend: trend === 'off' ? '' : trend })}
+    dots={dotsOnly} setDots={dots => update({ dots: dots ? '1' : '' })} />;
+  const legend = <Legend groups={palette} hidden={offGroups} label={t(`operators.by.${colorBy}`)} setHidden={keys => update({ off: writeKeys(keys) })} />;
+
   return <>
     <div className={css.groups} data-trends-selection>
       <ControlGroup label={t('group.axes')}>
-        <Pick label={t('pick.x')} options={axes} value={x} change={x => update({ x })} />
-        <Pick label={t('pick.y')} options={axes} value={y} change={y => update({ y })} />
+        {plot === 'groups'
+          ? <Pick label={t('pick.group')} options={groupOptions} value={groupBy} change={group => update({ group })} />
+          : <Pick label={t('pick.x')} options={axes} value={x} change={x => update({ x, xmin: '', xmax: '' })} />}
+        <Pick label={t('pick.y')} options={axes} value={y} change={y => update({ y, ymin: '', ymax: '' })} />
       </ControlGroup>
       <div className={css.pinSearch}>
         <BuildSearch operators label={t('operators.find')} placeholder={t('operators.findPlaceholder')} choices={searchChoices} pick={selectFromList} />
@@ -463,9 +565,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
       <details className={css.filters}>
         <summary>
           {t('group.settings')}
-          <span>{[className, branch && branchName(branch), rarity && `${rarity}★`,
-            damage && t(`operators.damage.${damage}`),
-            hasModules && !accountBuilds && defaultModule !== 'none' && modules.find(option => option.value === defaultModule)?.label,
+          <span>{[hasModules && !accountBuilds && defaultModule !== 'none' && modules.find(option => option.value === defaultModule)?.label,
             skillStats && skillModes.find(option => option.value === skillMode)?.label].filter(Boolean).join(' · ')}</span>
         </summary>
         <div className={css.settings}>
@@ -474,7 +574,15 @@ export default function OperatorTrends({ operators, reviewed, now }: {
             <Pick label={t('operators.branch')} options={branches} value={branch} change={branch => update({ branch })} />
             <Pick label={t('operators.rarity')} options={rarities} value={rarity} change={rarity => update({ rarity })} />
             <Pick label={t('operators.damage')} options={damageTypes} value={damage} change={damage => update({ damage })} />
+            <Pick label={t('operators.faction')} options={factions} value={faction} change={faction => update({ faction })} />
+            <Pick label={t('operators.obtain')} options={obtains} value={obtain} change={obtain => update({ obtain })} />
+            <Pick label={t('years.fromReleased')} options={yearOptions} value={from ? String(from) : ''} change={from => update({ from })} />
+            <Pick label={t('years.toReleased')} options={yearOptions} value={to ? String(to) : ''} change={to => update({ to })} />
           </ControlGroup>
+          {(xRanged || yRanged) && <ControlGroup label={t('group.ranges')}>
+            {xRanged && <RangeFields label={xAxis.label} min={query.xmin} max={query.xmax} change={(bound, value) => update({ [`x${bound}`]: value })} />}
+            {yRanged && <RangeFields label={yAxis.label} min={query.ymin} max={query.ymax} change={(bound, value) => update({ [`y${bound}`]: value })} />}
+          </ControlGroup>}
           {(hasModules && !accountBuilds || hasSkillStats) && <ControlGroup label={t('group.builds')}>
             {hasModules && !accountBuilds && <Pick label={t('operators.modules')} options={modules} value={defaultModule} change={module => update({ module })} />}
             {hasSkillStats && <Pick label={t('operators.skills')} options={skillModes} value={skillMode === 'none' ? '' : skillMode} change={skills => update({ skills })} />}
@@ -490,6 +598,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
       <div className={css.pinToolbar}>
         <button type="button" className="ghost btn-sm" aria-expanded={pinsOpen} aria-controls="trends-pins"
           onClick={() => setPinsOpen(open => !open)}>{pins.size > 0 ? t('operators.pinCount', { count: pins.size }) : t('operators.pin')}</button>
+        <ActiveFilters items={activeFilters} clearAll={() => update(Object.fromEntries(filterKeys.map(key => [key, ''])))} />
         {pins.size > 0 && <label className="check">
           <input type="checkbox" checked={onlyPinned} onChange={event => update({ onlyPinned: event.target.checked ? '1' : '' })} />
           {t(`pins.only.${noun}`)}
@@ -533,6 +642,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
         ].filter(Boolean).join(' · ')}
         </p>
         <InfoPopover label={t('operators.help')}>
+          <p>{t('chart.howTo')}</p>
           {(['1', '2', '3', '4', '5', '6'] as const).map(part => <p key={part}>{t(`operators.help.${part}`)}</p>)}
         </InfoPopover>
       </div>
@@ -543,13 +653,20 @@ export default function OperatorTrends({ operators, reviewed, now }: {
         }}>{t('operators.error.retryCommunity')}</button></>}
       </p>}
       <ChartFrame state={screen} selected={selected?.name} label={t('operators.fullscreen')}>
-          {points.length ? <TrendChart resetKey={[x, y, className, branch, rarity, damage, skillMode, accountMode, onlyPinned ? query.pins : '', query.hide].join(':')}
+          {points.length ? <TrendChart resetKey={[x, y, className, branch, rarity, damage, faction, obtain, from, to, skillMode, accountMode,
+            onlyPinned ? query.pins : '', query.hide, plot, groupBy, xLog, yLog, query.xmin, query.xmax, query.ymin, query.ymax,
+            colorBy, query.off].join(':')}
             points={plotted} x={xAxis} y={yAxis} noun={noun} pinned={pinnedNames} selected={plottedSelection}
+            dotsOnly={dotsOnly} trend={trend} display={display} legend={legend}
+            logToggles={{ x: xLoggable ? { on: xLog, set: on => update({ xs: on ? 'log' : 'linear' }) } : undefined,
+              y: yLoggable ? { on: yLog, set: on => update({ ys: on ? 'log' : 'linear' }) } : undefined }}
             fittingBuilds={hasModules && calculatorLoading}
             onSelect={selectOperator} onClear={clearOperator} fullscreen={!!fullscreen} fullscreenControl={fullscreenControl} />
             : <div>
-              {fullscreen && fullscreenControl}
+              {/* The chart's own controls stay, so a reader who hid every colour can show them again. */}
+              <div className={css.chartToolbar}><div className={css.chartDisplay}>{display}</div>{fullscreen && fullscreenControl}</div>
               <p className={css.empty}>{t(calculatorLoading || communityLoading ? 'chart.loading' : 'operators.empty')}</p>
+              {fullscreen && legend}
             </div>}
           <span className="visually-hidden" role="status">{selected && !card.leaving && t('card.selected.operator', { name: selected.name })}</span>
           {!fullscreen && !selected && plotted.length > 0 && <PlotHighlights points={plotted} pins={pinnedNames} x={xAxis} y={yAxis}
@@ -563,7 +680,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
                 dismissDetail();
               }
             }}>
-            <PointDetail key={selected.name} operator={selected} point={point} build={selectedBuild} x={x} y={y}
+            <PointDetail key={selected.name} operator={selected} point={point} build={selectedBuild} x={valueX} y={y}
               skillMode={hasSkillStats ? skillMode : undefined} picker={picker}
               pinned={selectedPin !== undefined} pin={() => { if (selectedId) setPin(selectedId, selected.name); }}
               excluded={hidden.has(selected.name)} exclude={() => toggleExcluded(selected.name)}
@@ -579,6 +696,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
               editBuild={editSelected} resetBuild={() => editSelected()} clear={dismissDetail} />
           </aside>}
       </ChartFrame>
+      {!fullscreen && legend}
       <ExcludedList items={excludedItems} noun={noun} restoreAll={() => setHidden([])}
         restore={name => setHidden([...hidden].filter(entry => entry !== name))} />
       <details className={css.tableDisclosure} onToggle={event => setTableOpen(event.currentTarget.open)}>

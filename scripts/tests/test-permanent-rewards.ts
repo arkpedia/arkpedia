@@ -32,7 +32,7 @@ test('milestones, challenge days, base levels and season missions become rewards
   const by = (id: string) => modes.find((mode) => mode.id === id)!;
   assert.deepEqual(by('is-2').rewards, [{ id: 'bp_level_2', materials: { 'Orirock Cube': 4 } }], 'a character and an unknown item are not materials');
   assert.equal(by('is-2').global, true);
-  assert.deepEqual(by('is-6'), { id: 'is-6', label: 'IS6', kind: 'is', topic: 'rogue_6', global: false, rewards: [{ id: 'bp_level_2', cn: true, materials: { 'Orirock Cube': 7 } }] });
+  assert.deepEqual(by('is-6'), { id: 'is-6', label: 'IS7', kind: 'is', topic: 'rogue_6', global: false, rewards: [{ id: 'bp_level_2', cn: true, materials: { 'Orirock Cube': 7 } }] });
   assert.deepEqual(by('ra-2').rewards, [{ id: 'challenge_1', materials: { 'Orirock Cluster': 2 } }], 'a sandbox token is not a material');
   assert.deepEqual(by('ra-3').rewards, [{ id: 'baselevel_2', cn: true, materials: { 'Orirock Cluster': 3 } }], 'gold is not a material');
   assert.deepEqual(by('sss').rewards.map((r) => [r.id, !!r.cn]), [['tower_season1_1', false], ['tower_season13_1', true]], 'Global\'s first; CN adds only what Global lacks');
@@ -52,7 +52,7 @@ test('the committed table lists every mode, with counts and ids the save can cla
       for (const [name, count] of Object.entries(reward.materials)) { assert.ok(name.length > 0); assert.ok(count > 0, `${mode.id}/${reward.id}: ${name}`); }
     }
   }
-  assert.ok(table.modes.find((m) => m.id === 'is-2')!.global && !table.modes.find((m) => m.id === 'is-6')!.global, 'IS2 is on Global, IS6 is not yet');
+  assert.ok(table.modes.find((m) => m.id === 'is-2')!.global && !table.modes.find((m) => m.id === 'is-6')!.global, 'rogue_1 (IS2) is on Global, rogue_6 (IS7) is not yet');
 });
 
 test('a save\'s claims: Integrated Strategies by milestone, Stationary Security Service by collected mission', () => {

@@ -4,12 +4,14 @@ import type { StageBook } from './stageTypes';
 import type { RunData, RunState } from './runTypes';
 import { allowedSquads, selectedOptions } from './runs';
 import { stagesForFloor, hasOpeningBonus, hasEmergency, minDifficulty } from './stages';
+import { themeSeason, type Theme } from './themes';
 
 // A tab remembers each expedition independently. No account snapshot or generated stats.
 const prefix = 'arkpedia:is-planner:v1:';
 const key = (season: number) => prefix + season;
 const active = prefix + 'active';
-export const lateFloor = (name: string) => ['Dust of Eternity', 'Endless Rest', 'Laiqu Point'].includes(name);
+export const lateFloor = (name: string, book: Pick<StageBook, 'lateFloors'>) =>
+  (book.lateFloors ?? ['Dust of Eternity', 'Endless Rest', 'Laiqu Point']).includes(name);
 export const initialOperation = { index: 0, emergency: false, opening: false };
 
 // A browser link identifies a specific layout, including DLC replacements.
@@ -25,9 +27,50 @@ export function stageDestination(book: StageBook, slug: unknown,
   return {
     selected: stage.id,
     floor,
-    depth: Number(floor) || (lateFloor(floor) ? 6 : Math.min(current.depth, 6)),
+    depth: Number(floor) || (lateFloor(floor, book) ? 6 : Math.min(current.depth, 6)),
     difficulty: Math.max(current.difficulty, minDifficulty(stage) ?? -1),
     operation: { ...initialOperation, index },
+  };
+}
+
+/** What a planner address can name, in the order it is written. */
+export interface PlannerLink {
+  season: string;
+  floor?: string;
+  stage?: string;
+  view?: 'guide' | 'archive';
+  ending?: string;
+}
+const LINK_KEYS = ['season', 'floor', 'stage', 'view', 'ending'] as const;
+
+/** Compares two addresses by the parts the planner reads, ignoring anything else in the query. */
+export function linkKey(query: Record<string, unknown>) {
+  return LINK_KEYS.map(name => typeof query[name] === 'string' ? `${name}=${query[name]}` : '').join('&');
+}
+
+/** The address of what the reader sees: a stage only on the map view, an ending only in the guide. */
+export function plannerLink(view: { season: number; floor: string; stage?: string; surface: 'planner' | 'guide' | 'archive'; ending?: string }): PlannerLink {
+  const link: PlannerLink = { season: String(view.season), floor: view.floor };
+  if (view.surface === 'planner') {
+    if (view.stage) link.stage = view.stage;
+  } else {
+    link.view = view.surface;
+    if (view.surface === 'guide' && view.ending) link.ending = view.ending;
+  }
+  return link;
+}
+
+/** The parts of an incoming address this season can open; unknown values are dropped. */
+export function readPlannerLink(query: Record<string, unknown>, book: Pick<StageBook, 'floors'>, run: Pick<RunData, 'endings'>): Omit<PlannerLink, 'season'> {
+  const text = (name: string) => typeof query[name] === 'string' && query[name] ? query[name] as string : undefined;
+  const floor = text('floor');
+  const view = text('view');
+  const ending = text('ending');
+  return {
+    stage: text('stage'),
+    floor: floor && book.floors.includes(floor) ? floor : undefined,
+    view: view === 'guide' || view === 'archive' ? view : undefined,
+    ending: view === 'guide' && ending && run.endings.some(row => row.id === ending) ? ending : undefined,
   };
 }
 
@@ -49,11 +92,11 @@ function read(name: string) {
   catch { return null; }
 }
 
-export function preferredSeason(query: unknown) {
-  const valid = (value: unknown): value is string => typeof value === 'string' && /^[2-6]$/.test(value);
-  if (valid(query)) return Number(query);
-  const saved = read(active);
-  return valid(saved) ? Number(saved) : 6;
+/** The linked theme, else the one this tab last showed, else the newest Global has (a theme
+ *  only CN has opens by link or choice, not by default). */
+export function preferredSeason(query: unknown, themes: readonly Pick<Theme, 'id' | 'cnOnly'>[]) {
+  const global = themes.filter(theme => !theme.cnOnly);
+  return themeSeason(query, themes) ?? themeSeason(read(active), themes) ?? (global.at(-1) ?? themes[themes.length - 1]).id;
 }
 
 export function rememberSeason(season: number) {
@@ -83,7 +126,7 @@ export function restoreRun(book: StageBook, run: RunData, operators: string[]): 
   }
   const difficulty = book.difficulties.find(tier => tier.level === saved.difficulty)?.level ?? 0;
   const floor = book.floors.find(name => name === saved.floor) ?? book.floors[0];
-  const depth = Number(floor) || (lateFloor(floor) ? boundedInt(saved.depth, 6, 7) ?? 6 : boundedInt(saved.depth, 1, 6) ?? 1);
+  const depth = Number(floor) || (lateFloor(floor, book) ? (book.lateFloors ? 6 : boundedInt(saved.depth, 6, 7) ?? 6) : boundedInt(saved.depth, 1, 6) ?? 1);
   const stage = stagesForFloor(book, floor, depth, difficulty).find(row => row.id === saved.selected);
   // Resolve by stable slug. A reordered or retired variant must never silently
   // turn on another version's Emergency rules.

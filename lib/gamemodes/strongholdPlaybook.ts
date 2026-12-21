@@ -1,6 +1,7 @@
 import type { StrongholdData } from './stronghold';
 import type { CompanionOperator } from './strongholdPage';
 import { foldName } from './strongholdPrice';
+import { guideFits } from './strongholdOpening';
 
 /**
  * How each alliance is actually played, as opposed to what it mechanically does.
@@ -231,6 +232,12 @@ export function buildableAlliances<T extends { alliance: string }>(rows: T[]): T
  * something the shop can never offer, and it would do so silently -- the name simply
  * would not match anything and the advice would quietly omit it. Better to not build.
  */
+/** The reviewed playbook is checked only against the season it was written for; see
+ *  seasonOpening for why another season's records skip it rather than fail. */
+export function seasonPlaybook(data: StrongholdData, playbook: { season?: string; plans: AlliancePlan[] }, season: { id: string } | null): void {
+  if (guideFits(playbook, season)) assertPlaybook(data, playbook.plans);
+}
+
 export function assertPlaybook(data: StrongholdData, PLAYBOOK: AlliancePlan[]): void {
   const ops = new Set(data.operators.map((o) => foldName(o.operator)));
   const items = new Set(data.items.map((i) => foldName(i.name)));

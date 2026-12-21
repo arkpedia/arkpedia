@@ -53,9 +53,13 @@ export function shipTables(root = process.cwd()) {
   const planner = 'is-planner';
   const target = path.join(out, planner);
   fs.rmSync(target, { recursive: true, force: true });
-  for (let season = 2; season <= 6; season++) {
+  const folder = path.join(root, 'data', planner);
+  // Every season with data, not a fixed range: a new theme needs only its records.
+  const seasons = fs.existsSync(folder)
+    ? fs.readdirSync(folder).map(name => /^stages-(\d+)\.json$/.exec(name)?.[1]).filter(Boolean).map(Number).sort((a, b) => a - b)
+    : [];
+  for (const season of seasons) {
     const files = [`stages-${season}.json`, `runs-${season}.json`];
-    const folder = path.join(root, 'data', planner);
     if (!files.every(file => fs.existsSync(path.join(folder, file)))) continue;
     fs.mkdirSync(target, { recursive: true });
     for (const file of files) {
@@ -64,6 +68,15 @@ export function shipTables(root = process.cwd()) {
       fs.writeFileSync(path.join(target, file), bytes);
       shipped.push(`public/_tables/${planner}/${file}`);
     }
+  }
+  // The theme list the planner falls back to when the release has none.
+  const themes = path.join(folder, 'themes.json');
+  if (fs.existsSync(themes)) {
+    const bytes = fs.readFileSync(themes);
+    JSON.parse(bytes);
+    fs.mkdirSync(target, { recursive: true });
+    fs.writeFileSync(path.join(target, 'themes.json'), bytes);
+    shipped.push(`public/_tables/${planner}/themes.json`);
   }
   return shipped;
 }

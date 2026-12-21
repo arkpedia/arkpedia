@@ -30,7 +30,7 @@
  * token's skill icon, which is the art the game puts on the item. All 59 have one,
  * including the three Arts. The wiki also has item pictures, but only for 43 and
  * without the frame, so mixing the two would look like two different sets.
- * build-stronghold-data.mjs writes the token name into each item's `icon`, so this
+ * arkpedia-data's build-stronghold-season.mjs writes the token name into each item's `icon`, so this
  * needs no second lookup.
  *
  * Needs curl and cwebp on PATH (brew install webp).

@@ -42,9 +42,10 @@ function OperatorLoading({ error, retry }: { error?: Error | null; retry?: () =>
       ? <button type="button" className="ghost btn-sm" onClick={retry}>{t('operators.error.retryProfiles')}</button>
       : t('operators.status.loadingProfiles')}</p>
     {points.length > 0 && <div inert>
-      <TrendChart resetKey="roster" points={points} noun="operator" fittingBuilds
+      {/* HP starts on a log scale, as the loaded chart plots it, so nothing jumps when it arrives. */}
+      <TrendChart resetKey="roster" points={points} noun="operator" fittingBuilds dotsOnly={false} trend="off"
         x={{ label: labels('sort.releaseDate'), kind: 'date', format: month }}
-        y={{ label: labels('sort.hp'), format: value => value.toLocaleString('en-US') }}
+        y={{ label: labels('sort.hp'), scale: 'log', format: value => value.toLocaleString('en-US') }}
         pinned={new Set()} fullscreen={false} fullscreenControl={null} onSelect={() => {}} onClear={() => {}} />
     </div>}
   </>;

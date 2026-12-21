@@ -9,7 +9,8 @@
  *
  * Each mode is a list of rewards, each with the id the game's save marks claimed (so an imported
  * account can say which are done) and the materials in it:
- *  - IS1..IS6 (Integrated Strategies, roguelike_topic_table rogue_N): the milestone track,
+ *  - IS2..IS7 (Integrated Strategies, roguelike_topic_table rogue_N, labelled by the community's
+ *    number, which starts at IS2 for Phantom; the ids stay is-N because saved claims use them): the milestone track,
  *    `milestones[]` by its bp_level id. The track pays more than one thing per level; only materials
  *    the depot tracks are kept, so LMD, EXP, outfits and furniture are not here.
  *  - RA2 (sandbox_1, "Tales Within the Sand"): the challenge-mode day rewards, `challengeModeRewardData`.
@@ -35,12 +36,12 @@ const TABLES = ['roguelike_topic_table', 'sandbox_perm_table', 'climb_tower_tabl
 
 /** The modes the planner offers, in the order it lists them. */
 export const MODES = [
-  { id: 'is-1', label: 'IS1', kind: 'is', topic: 'rogue_1' },
-  { id: 'is-2', label: 'IS2', kind: 'is', topic: 'rogue_2' },
-  { id: 'is-3', label: 'IS3', kind: 'is', topic: 'rogue_3' },
-  { id: 'is-4', label: 'IS4', kind: 'is', topic: 'rogue_4' },
-  { id: 'is-5', label: 'IS5', kind: 'is', topic: 'rogue_5' },
-  { id: 'is-6', label: 'IS6', kind: 'is', topic: 'rogue_6' },
+  { id: 'is-1', label: 'IS2', kind: 'is', topic: 'rogue_1' },
+  { id: 'is-2', label: 'IS3', kind: 'is', topic: 'rogue_2' },
+  { id: 'is-3', label: 'IS4', kind: 'is', topic: 'rogue_3' },
+  { id: 'is-4', label: 'IS5', kind: 'is', topic: 'rogue_4' },
+  { id: 'is-5', label: 'IS6', kind: 'is', topic: 'rogue_5' },
+  { id: 'is-6', label: 'IS7', kind: 'is', topic: 'rogue_6' },
   { id: 'ra-2', label: 'RA2', kind: 'ra-challenge', topic: 'sandbox_1' },
   { id: 'ra-3', label: 'RA3', kind: 'ra-base', topic: 'sandbox_2' },
   { id: 'sss', label: 'SSS missions', kind: 'sss', topic: 'climb_tower' },

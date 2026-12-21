@@ -15,9 +15,16 @@ import type { Owned, Roster } from '@/lib/planner/roster';
 import { applyStatChange, skillStatChanges, SKILL_STATS, type SkillStat, type SkillStatChanges } from './skillStats';
 import { defaultSkill, type DefaultSkill } from './defaultSkill';
 import { formatShortDate } from '@/lib/i18n/dateFormat';
+import type { ObtainMethod } from '@/lib/operators/obtainMethods';
 
 export type TrendsOperator = Pick<Partial<RosterMetadata>, 'stats' | 'bio' | 'combatBonuses' | 'hasUpgradeModule'> &
-  ReleaseOperator & { name: string; rarity: number | null; class: string | null; branch: string | null; portraitPending?: boolean; isFuture?: boolean };
+  ReleaseOperator & {
+    name: string; rarity: number | null; class: string | null; branch: string | null; portraitPending?: boolean; isFuture?: boolean;
+    /** The faction filter: the operator's own faction and the wider ones it belongs to. */
+    faction?: string | null; umbrellaFactions?: string[];
+    /** How the operator is obtained (lib/operators/obtainMethods.ts), for the Obtained by filter and colours. */
+    obtain?: { methods: ObtainMethod[] };
+  };
 
 const DAMAGE_AXES = [
   { value: 'damage-per-hit', label: 'Damage per hit', group: 'Damage', skill: false },

@@ -57,9 +57,22 @@ export async function readCcbCatalogue<T>(url: string): Promise<T> {
   } catch { return readAssetJson<T>(file); }
 }
 
+/** True only inside the Worker runtime (workerd), not under `next start`, prerendering or tests. */
+function onWorker(): boolean {
+  return typeof navigator !== 'undefined' && navigator.userAgent === 'Cloudflare-Workers';
+}
+
 async function readAssetJson<T>(file: string, assets?: AssetsBinding): Promise<T> {
+  // Off the Worker, asking OpenNext for the Cloudflare context starts a local platform proxy,
+  // and from then on getCloudflareContext() hands every route its emulated bindings (an empty
+  // D1): one missing file under `next start` broke polls and site text for the whole server
+  // (arkpedia/arkpedia#465's browser run). A file not on disk there is simply missing.
+  if (!assets && !onWorker()) throw new Error(`${file}: not on disk, and static files are read only on the Worker`);
   const binding = assets ?? ((await (await import('@opennextjs/cloudflare')).getCloudflareContext({ async: true })).env as unknown as { ASSETS: AssetsBinding }).ASSETS;
   const response = await binding.fetch(new Request(`https://assets.local/${file}`));
-  if (!response.ok) throw new Error(`${file}: the Worker's static files answered HTTP ${response.status}`);
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error(`${file}: the Worker's static files answered HTTP ${response.status}`);
+  }
   return await response.json() as T;
 }

@@ -10,7 +10,8 @@
   --slant: clamp(20px, 3.6vw, 54px);
   --gap: 6px;
   --ratio: 3.2;
-  --unit: calc((100% - 4 * var(--gap)) / (4 + var(--ratio)));
+  /* --count is the number of themes, set by the strip: one slice opens, the rest stay narrow. */
+  --unit: calc((100% - (var(--count, 5) - 1) * var(--gap)) / (var(--count, 5) - 1 + var(--ratio)));
   --extra: calc(var(--unit) * (var(--ratio) - 1));
   display: flex;
   position: relative;
@@ -74,6 +75,8 @@
   letter-spacing: .05em;
 }
 .caption b { color: var(--scrim-ink-bright); font-size: clamp(18px, 2.1vw, 30px); }
+.caption b .cn { margin-inline-start: .3em; font-size: .5em; letter-spacing: .08em; vertical-align: super; }
+.cnNote { margin: 10px 0 0; }
 .theme[aria-pressed=true] b { color: var(--scrim-teal); }
 .caption strong { display: none; white-space: normal; font-size: clamp(16px, 1.5vw, 22px); text-transform: none; letter-spacing: normal; }
 .theme[data-open] .caption span { display: none; }
@@ -195,13 +198,17 @@
   .actions :global(.btn) { padding-inline: 2px; letter-spacing: .02em; font-size: 12px; }
   .actions .reset { margin: 0; grid-column: span 2; }
 
-  .sticky { margin-bottom: 10px; }
+  /* A phone pins only the floor row: the action buttons took a quarter of the screen.
+     They scroll away with the page and stay one scroll up. */
+  .sticky { display: contents; }
+  .sticky > .actions { padding-top: 8px; }
+  .sticky > .floors { position: sticky; z-index: 5; top: var(--nav-h, 60px); background: var(--bg); margin-bottom: 10px; }
 }
 @media (max-width: 360px) {
   .actions :global(.btn), .actions .difficulty > button { font-size: 11px; }
 }
 @media (max-height: 550px) {
-  .sticky { position: static; }
+  .sticky, .sticky > .floors { position: static; }
 }
 
 /* Keep fullscreen beside the map actions. On narrow screens the actions can

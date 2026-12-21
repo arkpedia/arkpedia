@@ -3,6 +3,8 @@ import { readReleaseSource } from '@/lib/content/release';
 import { readShippedFile } from '@/lib/content/shippedTable';
 import type { StageBook } from '@/lib/is-planner/stageTypes';
 import type { RunData } from '@/lib/is-planner/runTypes';
+import { readThemes } from '@/lib/is-planner/readThemes';
+import { themeSeason } from '@/lib/is-planner/themes';
 
 async function loadSeason(season: number) {
   const stages = `is-planner/stages-${season}.json`;
@@ -28,10 +30,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     res.setHeader('Allow', 'GET');
     return void res.status(405).end();
   }
-  const key = req.query.season;
-  if (typeof key !== 'string' || !/^[2-6]$/.test(key)) return void res.status(404).end();
+  // Only a theme the published list offers, so a new season needs no app release.
+  const season = themeSeason(req.query.season, await readThemes());
+  if (season === undefined) return void res.status(404).end();
   try {
-    const season = Number(key);
     const { book, run } = await loadSeason(season);
     if (book.season !== season || run.season !== season || !book.stages?.length || !book.difficulties?.length || !run.artifacts?.length) {
       throw new Error('Incomplete season');
