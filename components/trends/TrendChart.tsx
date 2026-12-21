@@ -12,6 +12,9 @@ import { TRENDS_TEXT } from './strings';
 
 const position = (value: number, min: number, max: number) => (value - min) / (max - min);
 const percent = (fraction: number) => `${fraction * 100}%`;
+/** A marker's place to a millionth of the plot: a log scale's last digit differs between the
+ *  server and the browser, and the server-rendered loading chart must hydrate unchanged. */
+const place = (fraction: number) => Math.round(fraction * 1e6) / 1e6;
 const plotLeft = (fraction: number) =>
   `calc(var(--axis-gutter) + (100% - var(--axis-gutter)) * ${fraction})`;
 const isDate = (axis: PlotAxis) => axis.kind === 'date';
@@ -309,8 +312,10 @@ export default function TrendChart({ points, x, y, noun, selected, fittingBuilds
       || b.members.length - a.members.length);
     // A dense overview uses dots for individual records. Keep groups and the
     // most prominent outliers identifiable, then reveal portraits as we zoom.
-    const dense = visible.length > 55 && view.span >= 0.65;
-    const priority = layout.filter(mark => mark.members.length > 1 || requiredPositions.has(mark.name));
+    const dense = (visible.length > 55 || isCategory(x)) && view.span >= 0.65;
+    // In groups the boxes say how many sit where, so shared points stay pressable dots there
+    // and only the selected and pinned points are sure of a label.
+    const priority = layout.filter(mark => (mark.members.length > 1 && !isCategory(x)) || requiredPositions.has(mark.name));
     const candidates = dotsOnly ? layout.filter(mark => requiredPositions.has(mark.name)) : !dense ? layout : [
       ...priority,
       ...layout.filter(mark => mark.members.length === 1 && !requiredPositions.has(mark.name))
@@ -519,7 +524,7 @@ export default function TrendChart({ points, x, y, noun, selected, fittingBuilds
         </svg>}
         {leaving.map(mark => <span key={`leaving:${mark.key}`} className={css.marker} aria-hidden="true" data-trends-marker data-leaving
           data-portrait={mark.portrait} style={{
-            '--x': mark.x, '--y': mark.y, '--point-color': mark.color, '--portrait-size': `${mark.size}px`,
+            '--x': place(mark.x), '--y': place(mark.y), '--point-color': mark.color, '--portrait-size': `${mark.size}px`,
           } as CSSProperties}>
           <span className={css.dot} />
           {mark.portrait && mark.icon && <PointPortrait icon={mark.icon} size={mark.size} />}
@@ -559,7 +564,7 @@ export default function TrendChart({ points, x, y, noun, selected, fittingBuilds
             }} style={{
               // Placed by translate (Trends.module.css), not left and bottom: a move is then
               // composited and never lays the plot out again.
-              '--x': horizontal, '--y': vertical,
+              '--x': place(horizontal), '--y': place(vertical),
               '--point-color': point.color,
               '--portrait-size': `${portraitSize}px`,
             } as CSSProperties}>

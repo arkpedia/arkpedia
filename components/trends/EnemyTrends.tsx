@@ -159,7 +159,8 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
   const locale = useSiteLocale();
   const xLoggable = plot === 'scatter' && canLog(x === 'introduced' ? 'date' : undefined, points.map(point => point.x));
   const yLoggable = canLog(y === 'introduced' ? 'date' : undefined, points.map(point => point.y));
-  const xLog = usesLog(query.exs || legacyScale, xLoggable), yLog = usesLog(query.eys || legacyScale, yLoggable);
+  // Every enemy stat starts on log: they run from 0 to 100 million.
+  const xLog = usesLog(query.exs || legacyScale, xLoggable, true), yLog = usesLog(query.eys || legacyScale, yLoggable, true);
   const xAxis = useMemo((): PlotAxis => plot === 'groups' ? {
     label: t(`enemies.by.${groupBy}`), kind: 'category', categories, format: value => categories[Math.round(value)] ?? '',
   } : plotAxis(t, locale, x, xLog), [plot, groupBy, categories, t, locale, x, xLog]);
@@ -365,8 +366,7 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
           {recordOpen && <EnemyRecord slug={selected.slug} name={selected.name} onClose={() => setRecordOpen(false)} />}
         </aside>}
       </ChartFrame>
-      <Legend groups={palette} hidden={offGroups} label={t(`enemies.by.${colorBy}`)} showAll={() => update({ eoff: '' })}
-        toggle={key => update({ eoff: writeKeys(offGroups.has(key) ? [...offGroups].filter(entry => entry !== key) : [...offGroups, key]) })} />
+      <Legend groups={palette} hidden={offGroups} label={t(`enemies.by.${colorBy}`)} setHidden={keys => update({ eoff: writeKeys(keys) })} />
       <ExcludedList items={excludedItems} noun={noun} restoreAll={() => setHidden([])}
         restore={slug => setHidden([...hidden].filter(id => id !== slug))} />
       <details className={css.tableDisclosure} onToggle={event => setTableOpen(event.currentTarget.open)}>

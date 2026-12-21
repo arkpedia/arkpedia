@@ -270,18 +270,22 @@ export default function OperatorTrends({ operators, reviewed, now }: {
   const [rankingError, setRankingError] = useState(false);
   const [rankingAttempt, setRankingAttempt] = useState(0);
 
-  const hasModules = usesStats(x) || usesStats(y);
-  const hasSkillStats = usesSkillStats(x) || usesSkillStats(y);
+  // In groups the X axis is the group, so both values come from the Y axis's stat, and nothing
+  // the hidden X axis would need (modules, skills, community stats) is loaded for it.
+  const plot: PlotKind = query.plot === 'groups' ? 'groups' : 'scatter';
+  const valueX = plot === 'groups' ? y : x;
+  const hasModules = usesStats(valueX) || usesStats(y);
+  const hasSkillStats = usesSkillStats(valueX) || usesSkillStats(y);
   // No skill keeps earlier links and the plain roster stats; the other two put a skill on every operator.
   const skillMode: SkillMode = !hasSkillStats ? 'none' : query.skills === 'best' ? 'best' : query.skills === 'default' ? 'default' : 'none';
   const skillStats = skillMode !== 'none';
-  const highest = words.highest(x, y);
+  const highest = words.highest(valueX, y);
   const skillModes = useMemo(() => [
     { value: '', label: t('operators.skills.none') }, { value: 'default', label: t('operators.skills.default') }, { value: 'best', label: highest.label },
   ], [t, highest.label]);
   const skillChoices = useMemo(() => readSkillChoices(query.os), [query.os]);
   const damage = DAMAGE_TYPES.find(type => type === query.damage) ?? '';
-  const community = usesCommunity(x) || usesCommunity(y);
+  const community = usesCommunity(valueX) || usesCommunity(y);
   // Default skills rank each operator's skills by community M3 counts, and the card explains its default.
   const needsRanking = community || hasSkillStats && (skillMode === 'default' || !!query.operator);
   // Skill bonuses and skill damage types come from the calculator's skill descriptions.
@@ -336,8 +340,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
     && (!accountBuilds || Object.hasOwn(accountBuilds, op.name))),
   [released, className, branch, rarity, damage, faction, obtain, from, to, nameToProfile, accountBuilds]);
 
-  // How the chart draws: scatter or groups, what colour shows, a trend line, dots only.
-  const plot: PlotKind = query.plot === 'groups' ? 'groups' : 'scatter';
+  // How the chart draws: what groups and colours the points, a trend line, dots only.
   const groupBy: OperatorGroup = OPERATOR_GROUPS.find(value => value === query.group) ?? 'rarity';
   const colorBy: OperatorColor = OPERATOR_COLORS.find(value => value === query.color) ?? 'rarity';
   const trend: TrendLine = query.trend === 'all' || query.trend === 'group' ? query.trend : 'off';
@@ -380,8 +383,6 @@ export default function OperatorTrends({ operators, reviewed, now }: {
   const hidden = useMemo(() => readExcluded(query.hide), [query.hide]);
   const shown = useMemo(() => filtered.filter(op => !hidden.has(op.name) && !offGroups.has(keyOf(colorBy, op))),
     [filtered, hidden, offGroups, colorBy, keyOf]);
-  // In groups the X axis is the group, so both values come from the Y axis's stat.
-  const valueX = plot === 'groups' ? y : x;
   const xRange = useMemo(() => ({ min: readNumber(query.xmin), max: readNumber(query.xmax) }), [query.xmin, query.xmax]);
   const yRange = useMemo(() => ({ min: readNumber(query.ymin), max: readNumber(query.ymax) }), [query.ymin, query.ymax]);
   const kindOf = (axis: Axis) => axis === 'releaseDate' || axis === 'birthday' ? 'date' as const : axis === 'rarity' ? 'step' as const : undefined;
@@ -398,7 +399,9 @@ export default function OperatorTrends({ operators, reviewed, now }: {
     [plot, groupBy, points, keyOf]);
   const xLoggable = plot === 'scatter' && canLog(kindOf(x), points.map(point => point.x.value));
   const yLoggable = canLog(kindOf(y), points.map(point => point.y.value));
-  const xLog = usesLog(query.xs, xLoggable), yLog = usesLog(query.ys, yLoggable);
+  // Stat axes start on log; others (community shares, height, block count) start linear.
+  const startsLog = (axis: Axis) => usesStats(axis) && axis !== 'block';
+  const xLog = usesLog(query.xs, xLoggable, startsLog(x)), yLog = usesLog(query.ys, yLoggable, startsLog(y));
   const xAxis = useMemo((): PlotAxis => plot === 'groups' ? {
     label: t(`operators.by.${groupBy}`), kind: 'category', categories: categories.map(key => keyLabel(groupBy, key)),
     format: value => keyLabel(groupBy, categories[Math.round(value)] ?? ''),
@@ -690,8 +693,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
               editBuild={editSelected} resetBuild={() => editSelected()} clear={dismissDetail} />
           </aside>}
       </ChartFrame>
-      <Legend groups={palette} hidden={offGroups} label={t(`operators.by.${colorBy}`)} showAll={() => update({ off: '' })}
-        toggle={key => update({ off: writeKeys(offGroups.has(key) ? [...offGroups].filter(entry => entry !== key) : [...offGroups, key]) })} />
+      <Legend groups={palette} hidden={offGroups} label={t(`operators.by.${colorBy}`)} setHidden={keys => update({ off: writeKeys(keys) })} />
       <ExcludedList items={excludedItems} noun={noun} restoreAll={() => setHidden([])}
         restore={name => setHidden([...hidden].filter(entry => entry !== name))} />
       <details className={css.tableDisclosure} onToggle={event => setTableOpen(event.currentTarget.open)}>

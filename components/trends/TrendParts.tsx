@@ -5,7 +5,7 @@ import XButton from '@/components/ui/XButton';
 import StyledSelect, { type SelectOption } from '@/components/ui/StyledSelect';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import type { ColorGroup } from '@/lib/trends/display';
+import { legendGroups, type ColorGroup } from '@/lib/trends/display';
 import type { PlotAxis, PlotNoun, PlotPoint } from '@/lib/trends/plot';
 import type { TrendLine } from './TrendChart';
 import { TRENDS_TEXT } from './strings';
@@ -106,18 +106,21 @@ export function DisplayBar({ plot, setPlot, colors, color, setColor, trend, setT
  * What each colour means, one checkbox per group. Clearing one takes its group off the plot and
  * ticking it puts it back; the colours of the others stay as they are.
  */
-export function Legend({ groups, hidden, toggle, label, showAll }: {
-  groups: readonly ColorGroup[]; hidden: ReadonlySet<string>; toggle: (key: string) => void; label: string; showAll: () => void;
+export function Legend({ groups, hidden, setHidden, label }: {
+  groups: readonly ColorGroup[]; hidden: ReadonlySet<string>; setHidden: (keys: string[]) => void; label: string;
 }) {
   const t = useSiteText(TRENDS_TEXT);
   if (!groups.length) return null;
+  const toggle = (members: string[]) => setHidden(members.every(key => hidden.has(key))
+    ? [...hidden].filter(key => !members.includes(key)) : [...new Set([...hidden, ...members])]);
   return <div className={css.legend} role="group" aria-label={t('legend.label', { color: label })} data-trends-selection>
-    {groups.map(group => <label key={group.key} className={`check ${css.legendItem}`} data-trends-legend={group.key}>
-      <input type="checkbox" checked={!hidden.has(group.key)} onChange={() => toggle(group.key)} />
+    {legendGroups(groups, t('group.other')).map(group => <label key={group.key || 'other'} className={`check ${css.legendItem}`}
+      data-trends-legend={group.key || 'other'}>
+      <input type="checkbox" checked={!group.members.every(key => hidden.has(key))} onChange={() => toggle(group.members)} />
       <span className={css.dot} style={{ '--point-color': group.color } as CSSProperties} aria-hidden="true" />
       {group.label}<small>{group.count}</small>
     </label>)}
-    {hidden.size > 0 && <button type="button" className="ghost btn-sm" onClick={showAll}>{t('legend.showAll')}</button>}
+    {hidden.size > 0 && <button type="button" className="ghost btn-sm" onClick={() => setHidden([])}>{t('legend.showAll')}</button>}
   </div>;
 }
 

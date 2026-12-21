@@ -12,11 +12,11 @@ export function canLog(kind: 'date' | 'step' | 'category' | undefined, values: r
 }
 
 /**
- * Whether an axis plots on a log scale. Stat axes start on log; the address keeps the reader's
- * choice as `log` or `linear`, and anything else is the default.
+ * Whether an axis plots on a log scale. The address keeps the reader's choice as `log` or
+ * `linear`; without one, an axis follows its default (startsLog: stat axes start on log).
  */
-export function usesLog(choice: string, loggable: boolean) {
-  return loggable && choice !== 'linear';
+export function usesLog(choice: string, loggable: boolean, startsLog: boolean) {
+  return loggable && (choice === 'log' || (choice !== 'linear' && startsLog));
 }
 
 /** A number from the address, or undefined when the field is empty or not a number. */
@@ -45,9 +45,11 @@ export const inYears = (day: number | undefined, from?: number, to?: number) =>
     && (to === undefined || yearOf(day) <= to));
 
 /**
- * The categorical colours, in their fixed order (Trends.module.css `--series-1` … `--series-8`,
- * a palette validated for colour-blind readers in both themes). A colour follows its group:
- * hiding a group never repaints the others. Groups past the eighth share `--series-other`.
+ * The categorical colours, in their fixed order (`--series-1` … `--series-8` in
+ * styles/core/shared.css). Neighbours in the order stay apart for colour-blind readers, but
+ * not all eight from each other, so a chart names each colour in a legend that can hide groups.
+ * A colour follows its group: hiding a group never repaints the others. Groups past the eighth
+ * share `--series-other`.
  */
 export const SERIES_COLORS = Array.from({ length: 8 }, (_, index) => `var(--series-${index + 1})`);
 export const OTHER_COLOR = 'var(--series-other)';
@@ -62,6 +64,14 @@ export function colorGroups(order: readonly string[], counts: ReadonlyMap<string
   return order.map((key, index) => ({
     key, label: label(key), color: SERIES_COLORS[index] ?? OTHER_COLOR, count: counts.get(key) ?? 0,
   }));
+}
+
+/** The legend's entries: groups past the eighth share one Other entry, as they share its colour. */
+export function legendGroups(groups: readonly ColorGroup[], other: string): (ColorGroup & { members: string[] })[] {
+  const named = groups.filter(group => group.color !== OTHER_COLOR).map(group => ({ ...group, members: [group.key] }));
+  const rest = groups.filter(group => group.color === OTHER_COLOR);
+  return rest.length ? [...named, { key: '', label: other, color: OTHER_COLOR, count: rest.reduce((sum, group) => sum + group.count, 0),
+    members: rest.map(group => group.key) }] : named;
 }
 
 export function countBy<T>(items: readonly T[], key: (item: T) => string) {

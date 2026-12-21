@@ -35,8 +35,8 @@ export const TRENDS_TEXT = defineText('trends', 'Trends', {
   // Groups take the X axis's place: points of one group share a column.
   'pick.group': 'Group by',
   'group.ranges': 'Ranges',
+  // The legend's one entry for groups past the eighth colour, which share it.
   'group.other': 'Other',
-  'group.none': 'None',
 
   // Each axis's own scale. {axis} is the axis control's label.
   'scale.log': 'Log',
@@ -203,7 +203,6 @@ export const TRENDS_TEXT = defineText('trends', 'Trends', {
   'operators.by.class': 'Class',
   'operators.by.obtain': 'How obtained',
   'operators.by.year': 'Release year',
-  'operators.by.faction': 'Faction',
   // An operator's main way to get it, for colours and groups.
   'operators.how.limited': 'Limited',
   'operators.how.standard': 'Standard pool',

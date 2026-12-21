@@ -175,7 +175,7 @@ card body and use `--amber` for the current availability label.
 | `--rarity-1` … `--rarity-6` | Rarity as text or an edge. Light values clear 4.5:1 on `--panel-2`. |
 | `--rarity-fill-1` … `--rarity-fill-6` | Rarity as a surface behind near-black ink (`.tier-fill-N`). Same values in both themes. |
 | `--cat-blue`, `--cat-yellow`, `--cat-orange`, `--cat-green`, `--cat-red`, `--cat-grey` | Categories: /base facility kinds and /farming stage kinds. Tint a surface with `color-mix(in srgb, var(--cat-blue) 15%, transparent)`. |
-| `--series-1` … `--series-8`, `--series-other` | Marks in a chart, one colour per group in this fixed order (Trends' Colour by, `lib/trends/display.ts`). Checked for colour-blind readers as an ordered set in both themes; a ninth group shares `--series-other`. Never text: name each colour in a legend, and offer a table, since four light values sit under 3:1 on white. |
+| `--series-1` … `--series-8`, `--series-other` | Marks in a chart, one colour per group in this fixed order (Trends' Colour by, `lib/trends/display.ts`). Neighbours in the order stay apart for colour-blind readers in both themes, but not every pair of the eight, so past three colours name each in a legend that can hide groups; a ninth group shares `--series-other`. Never text: name each colour in a legend, and offer a table, since four light values sit under 3:1 on white. |
 
 ### Shape and frame
 

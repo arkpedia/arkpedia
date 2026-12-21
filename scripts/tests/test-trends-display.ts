@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  boxStats, canLog, colorGroups, inRange, inYears, OTHER_COLOR, readKeys, readNumber, readYear, rollingMedian, SERIES_COLORS, spread, usesLog,
+  boxStats, canLog, colorGroups, inRange, inYears, legendGroups, OTHER_COLOR, readKeys, readNumber, readYear, rollingMedian, SERIES_COLORS, spread, usesLog,
   writeKeys,
 } from '../../lib/trends/display';
 import { enemyKey, howObtained, keyOrder, operatorKey } from '../../lib/trends/groups';
@@ -14,10 +14,12 @@ test('stat axes can use a log scale and start on it; dates, steps, groups and ne
   assert.equal(canLog('date', [1, 2]), false);
   assert.equal(canLog('step', [1, 2]), false);
   assert.equal(canLog('category', [0, 1]), false);
-  assert.equal(usesLog('', true), true);
-  assert.equal(usesLog('log', true), true);
-  assert.equal(usesLog('linear', true), false);
-  assert.equal(usesLog('log', false), false);
+  // Without a choice an axis follows its default; a choice in the address wins.
+  assert.equal(usesLog('', true, true), true);
+  assert.equal(usesLog('', true, false), false);
+  assert.equal(usesLog('log', true, false), true);
+  assert.equal(usesLog('linear', true, true), false);
+  assert.equal(usesLog('log', false, true), false);
 });
 
 test('ranges and years read the address and keep values inside them', () => {
@@ -50,6 +52,11 @@ test('colour groups keep their order and fold past the eighth into Other', () =>
   assert.equal(groups[8].color, OTHER_COLOR);
   assert.equal(groups[9].color, OTHER_COLOR);
   assert.deepEqual([...readKeys(writeKeys(['Caster', 'A,B']))], ['Caster', 'A,B']);
+  // The legend folds the groups past the eighth into one Other entry.
+  const legend = legendGroups(colorGroups(keys, new Map([['i', 2], ['j', 3]])), 'Other');
+  assert.equal(legend.length, 9);
+  assert.deepEqual(legend.at(-1), { key: '', label: 'Other', color: OTHER_COLOR, count: 5, members: ['i', 'j'] });
+  assert.equal(legendGroups(colorGroups(['a', 'b'], new Map()), 'Other').length, 2);
 });
 
 test('a rolling median follows the middle of the points, ignores outliers and leaves gaps where points are sparse', () => {
