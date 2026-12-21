@@ -28,7 +28,8 @@ test('IS stage links open the exact layout and respect run changes after returni
   await expect(button(page, 'Emergency')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('combobox', { name: 'Difficulty' })).toContainText('5');
   await choose(page, 'Variant', 'Original');
-  await expect(page).toHaveURL(path + '?season=6');
+  // The address follows the shown layout, so a reload or a shared link opens the same one.
+  await expect(page).toHaveURL(path + '?season=6&floor=3&stage=isw-no_level_obt_roguelike_ro5_level_rogue5_3-1');
   await page.reload();
   await expect(variant).toContainText('Original');
 });
@@ -38,7 +39,7 @@ test('IS stage links open gated bosses at their minimum difficulty and release s
   await expect(page.getByRole('heading', { name: 'Ice-Cold Image', exact: true })).toBeInViewport();
   await expect(page.getByRole('combobox', { name: 'Difficulty' })).toContainText('12');
   await choose(page, 'Difficulty', 'Braving Nature 11');
-  await expect(page).toHaveURL(path + '?season=4');
+  await expect(page).toHaveURL(/\/game-modes\/is\?season=4&floor=[^&]+$/);
   await page.reload();
   await expect(page.getByRole('combobox', { name: 'Difficulty' })).toContainText('11');
   await expect(page.locator('[data-is-operation]')).toHaveCount(0);
@@ -228,8 +229,9 @@ test('ending checklists stay with their theme through a return to the run and re
   await back.click();
   await guide.click();
   await expect(first).toBeChecked();
+  // The address keeps the guide and its open ending, so a reload returns to them.
   await page.reload();
-  await guide.click();
+  await expect(back).toBeVisible();
   await expect(first).toBeChecked();
   await button(page, /IS2 · Phantom/).click();
   await guide.click();
@@ -444,4 +446,28 @@ test('IS6 variant shortcuts inspect the selected random draw and keep flavour te
   await button(page, 'Show Original').click();
   await expect(enemies).not.toContainText("Little Ba'jie");
   await expect(page.getByRole('combobox', { name: 'Variant' })).toContainText('Original');
+});
+
+test('IS addresses name the floor, stage, guide and ending, and a pasted one opens there', async ({ page, isMobile }) => {
+  await page.goto(path + '?season=6');
+  await expect(page).toHaveURL(/\?season=6&floor=[^&]+$/);
+  const floors = page.getByRole('group', { name: 'Floor' });
+  if (isMobile) await choose(page, 'Floor', 'Floor 2');
+  else await floors.getByRole('button', { name: 'Floor 2', exact: true }).click();
+  await expect(page).toHaveURL(path + '?season=6&floor=2');
+  await button(page, /Ending guide/).click();
+  await expect(page).toHaveURL(path + '?season=6&floor=2&view=guide');
+  await page.locator('main details summary').filter({ hasText: 'Scroll of Scars' }).click();
+  await expect(page).toHaveURL(path + '?season=6&floor=2&view=guide&ending=ro5_ending_2');
+
+  // A fresh visit follows the address, not the tab's saved view.
+  const fresh = await page.context().newPage();
+  await fresh.goto(path + '?season=6&floor=2&view=guide&ending=ro5_ending_3');
+  const ending = fresh.locator('#is6-ending-ro5_ending_3');
+  await expect(ending).toHaveAttribute('open', '');
+  await expect(ending).toBeInViewport();
+  await fresh.goto(path + '?season=6&floor=99&view=nowhere&stage=missing');
+  await expect(fresh).toHaveURL(/\?season=6&floor=[^9&][^&]*$/);
+  await expect(fresh.getByRole('heading', { name: 'Stages', exact: true })).toBeVisible();
+  await fresh.close();
 });

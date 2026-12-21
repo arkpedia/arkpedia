@@ -88,3 +88,18 @@ test('IS4 alternate fights require Braving Nature 12 without leaving archive or 
   await fight.click();
   await expect(page.getByRole('heading', { name: 'Ice-Cold Image' })).toBeVisible();
 });
+
+test('a phone pins only the floor row under the site header', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Phones only');
+  await go(page, 6);
+  const floors = page.getByRole('group', { name: 'Floor' });
+  await page.getByRole('heading', { name: 'Operator team' }).scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollBy(0, 200));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(400);
+  const navBottom = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')));
+  expect(navBottom).toBeGreaterThan(0);
+  await expect.poll(async () => Math.round((await floors.boundingBox())!.y)).toBeLessThanOrEqual(Math.ceil(navBottom) + 1);
+  await expect(button(page, 'Run settings')).not.toBeInViewport();
+  const { height } = (await floors.boundingBox())!;
+  expect(navBottom + height).toBeLessThan(page.viewportSize()!.height * 0.16);
+});

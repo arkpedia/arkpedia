@@ -107,8 +107,10 @@ export function compareVariants(stage: Stage, season: number, difficulty: number
 
 function strength(season: number, tier: Difficulty, depth: number, stage: Stage) {
   const level = tier.level;
-  const startHp = (season === 5 ? [0.8, 0.85, 0.9][level] : season === 6 ? [0.8, 0.9][level] : 1) ?? 1;
-  const startAtk = season === 6 ? startHp : 1;
+  // Newer books carry a grade's own multipliers; IS5 and IS6 predate that.
+  const legacyHp = (season === 5 ? [0.8, 0.85, 0.9][level] : season === 6 ? [0.8, 0.9][level] : 1) ?? 1;
+  const startHp = tier.hpScale ?? legacyHp;
+  const startAtk = tier.atkScale ?? (season === 6 ? legacyHp : 1);
   const remnant = stage.kind === 'Turmoil' && level < 7;
   const hp = (1 + tier.hpPerFloor / 100) ** depth * startHp * (remnant ? 0.5 : 1);
   const atk = (1 + tier.atkPerFloor / 100) ** depth * startAtk * (remnant ? 0.75 : 1);

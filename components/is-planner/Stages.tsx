@@ -260,9 +260,9 @@ function Operation({ tileLegend, playingSurface, teamOperators, book, depth, sta
           }} />}
         <div className={styles.brief}>
           <strong className="label-tag">{stage.kind}</strong>
-          <Link prefetch={false} className="btn ghost btn-sm" href={`/stages/browse?s=${encodeURIComponent(variant.slug)}`}>
+          {!variant.noRecord && <Link prefetch={false} className="btn ghost btn-sm" href={`/stages/browse?s=${encodeURIComponent(variant.slug)}`}>
             {TEXT.stagePage} ↗
-          </Link>
+          </Link>}
         </div>
       </div>
     </div>
