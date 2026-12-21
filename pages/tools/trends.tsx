@@ -37,8 +37,11 @@ async function bundledRoster(): Promise<TrendsOperator[]> {
   const { getAllOperators } = await import('@/lib/operators/operators');
   const { portraitStatus } = await import('@/lib/operators/operatorPortrait');
   const { rosterMetadata } = await import('@/lib/operators/rosterSort');
+  const { obtainMethodsOf } = await import('@/lib/operators/obtainMethods');
   return getAllOperators().map(op => ({
     name: op.name, class: op.class, branch: op.branch, rarity: op.rarity, ...rosterMetadata(op), ...portraitStatus(op),
+    faction: op.faction, ...(op.umbrellaFactions?.length && { umbrellaFactions: op.umbrellaFactions }),
+    obtain: { methods: obtainMethodsOf(op.howToObtain) },
     isFuture: op.isFuture ?? false,
     ...(op.releaseAt && { releaseAt: op.releaseAt }),
     ...(op.releaseEstimate && { releaseEstimate: op.releaseEstimate }),
@@ -74,8 +77,11 @@ export const getStaticProps = withPageRows<Props>(async () => {
   const props = await withSiteTables<Props>({
     now: Math.floor(Date.now() / 60_000) * 60_000,
     operators: operators.map(({ name, class: className, branch, rarity, stats, bio, combatBonuses, hasUpgradeModule, isFuture,
-      releaseAt, releaseEstimate, releaseTiming, characterInfo, portraitPending }) => ({
+      releaseAt, releaseEstimate, releaseTiming, characterInfo, portraitPending, faction, umbrellaFactions, obtain }) => ({
       name, class: className, branch, rarity,
+      // The faction and Obtained by filters. Only the methods: the welfare note is the Operators page's.
+      ...(faction && { faction }), ...(umbrellaFactions?.length && { umbrellaFactions }),
+      ...(obtain?.methods.length && { obtain: { methods: obtain.methods } }),
       ...(stats !== undefined && { stats }), ...(bio && { bio }),
       ...(combatBonuses !== undefined && { combatBonuses }), ...(hasUpgradeModule !== undefined && { hasUpgradeModule }),
       isFuture: isFuture ?? false, ...(portraitPending && { portraitPending }),

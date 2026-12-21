@@ -1,8 +1,13 @@
 /** What the Trends chart needs from either view: operators and enemies both become these. */
 export interface PlotAxis {
   label: string;
-  /** A date axis spaces its labels along a timeline; a step axis only has whole values. */
-  kind?: 'date' | 'step';
+  /**
+   * A date axis spaces its labels along a timeline; a step axis only has whole values. A
+   * category axis plots groups side by side: a value is a group's index in `categories`.
+   */
+  kind?: 'date' | 'step' | 'category';
+  /** The groups of a category axis, in order. */
+  categories?: readonly string[];
   format: (value: number, tick?: boolean) => string;
   /** A log axis spreads values that span orders of magnitude. Zero keeps its own place at the origin. */
   scale?: 'log';
@@ -53,6 +58,8 @@ export interface PlotPoint {
   y: number;
   /** Marks the point on the plot: an operator whose skill the reader chose. */
   flag?: boolean;
+  /** The colour group the point belongs to, for per-group trend lines. */
+  group?: string;
 }
 
 /** What the plot shows, which picks the words that name it. */

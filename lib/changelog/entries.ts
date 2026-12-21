@@ -43,8 +43,21 @@ export interface ChangelogEntry {
 // When adding a release, update only the affected editions in latest.ts.
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    at: '2026-12-21T06:46:00Z',
+    at: '2026-12-21T09:00:00Z',
+    added: [{
+      title: 'More ways to plot Trends',
+      detail: 'Colour points by class, draw trend lines, compare groups in box plots or show dots only.',
+      href: '/tools/trends',
+    }, {
+      title: 'More Trends filters',
+      detail: 'Narrow by faction, how an operator is obtained, release year or a range of values.',
+      href: '/tools/trends',
+    }],
     changed: [{
+      title: 'Log scale for each Trends axis',
+      detail: 'Operator and enemy stats start on a log scale, and each axis can switch to linear.',
+      href: '/tools/trends',
+    }, {
       title: 'LootBar on the home page',
       detail: 'Browse sponsored offers below Events on desktop or tap the LootBar banner on your phone.',
       href: '/',
