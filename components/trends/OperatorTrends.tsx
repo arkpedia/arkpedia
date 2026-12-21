@@ -41,8 +41,8 @@ import { useSiteServer } from '@/lib/time/siteServer';
 import { DAY_MS, serverCalendarTime } from '@/lib/time/servers.mjs';
 import TrendChart, { type TrendLine } from './TrendChart';
 import {
-  ActiveFilters, AxisPick, ChartFrame, ControlGroup, DisplayBar, ExcludedList, focusChart, Legend, options, Pick, PlotHighlights, PointsTable,
-  RangeFields, readExcluded, useChartFullscreen, useDismissSelection, useLingering, writeExcluded,
+  ActiveFilters, ChartFrame, ControlGroup, DisplayControls, ExcludedList, focusChart, Legend, options, Pick, PlotHighlights, PointsTable,
+  RangeFields, readExcluded, revealChart, useChartFullscreen, useDismissSelection, useLingering, writeExcluded,
   type ActiveFilter, type PlotKind,
 } from './TrendParts';
 import { TRENDS_TEXT } from './strings';
@@ -481,7 +481,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
       if (document.activeElement instanceof HTMLInputElement && window.matchMedia('(pointer: coarse)').matches) {
         focusChart(chartFrame);
       }
-      chartFrame.current?.scrollIntoView({ block: 'nearest' });
+      revealChart(chartFrame.current);
     });
   }
   function dismissDetail() {
@@ -545,16 +545,19 @@ export default function OperatorTrends({ operators, reviewed, now }: {
     yRanged && rangeChip(yAxis, query.ymin, query.ymax) && { key: 'y', label: rangeChip(yAxis, query.ymin, query.ymax)!, clear: () => update({ ymin: '', ymax: '' }) },
   ].filter((item): item is ActiveFilter => !!item);
 
+  const display = <DisplayControls plot={plot} setPlot={plot => update({ plot: plot === 'groups' ? 'groups' : '' })}
+    colors={colorOptions} color={colorBy} setColor={color => update({ color: color === 'rarity' ? '' : color, off: '' })}
+    trend={trend} setTrend={trend => update({ trend: trend === 'off' ? '' : trend })}
+    dots={dotsOnly} setDots={dots => update({ dots: dots ? '1' : '' })} />;
+  const legend = <Legend groups={palette} hidden={offGroups} label={t(`operators.by.${colorBy}`)} setHidden={keys => update({ off: writeKeys(keys) })} />;
+
   return <>
     <div className={css.groups} data-trends-selection>
       <ControlGroup label={t('group.axes')}>
         {plot === 'groups'
-          ? <AxisPick label={t('pick.group')} options={groupOptions} value={groupBy} change={group => update({ group })}
-            log={false} setLog={() => {}} loggable={false} />
-          : <AxisPick label={t('pick.x')} options={axes} value={x} change={x => update({ x, xmin: '', xmax: '' })}
-            log={xLog} setLog={log => update({ xs: log ? 'log' : 'linear' })} loggable={xLoggable} />}
-        <AxisPick label={t('pick.y')} options={axes} value={y} change={y => update({ y, ymin: '', ymax: '' })}
-          log={yLog} setLog={log => update({ ys: log ? 'log' : 'linear' })} loggable={yLoggable} />
+          ? <Pick label={t('pick.group')} options={groupOptions} value={groupBy} change={group => update({ group })} />
+          : <Pick label={t('pick.x')} options={axes} value={x} change={x => update({ x, xmin: '', xmax: '' })} />}
+        <Pick label={t('pick.y')} options={axes} value={y} change={y => update({ y, ymin: '', ymax: '' })} />
       </ControlGroup>
       <div className={css.pinSearch}>
         <BuildSearch operators label={t('operators.find')} placeholder={t('operators.findPlaceholder')} choices={searchChoices} pick={selectFromList} />
@@ -591,15 +594,11 @@ export default function OperatorTrends({ operators, reviewed, now }: {
         </div>}
       </details>
     </div>
-    <ActiveFilters noun={noun} items={activeFilters} clearAll={() => update(Object.fromEntries(filterKeys.map(key => [key, ''])))} />
-    <DisplayBar plot={plot} setPlot={plot => update({ plot: plot === 'groups' ? 'groups' : '' })}
-      colors={colorOptions} color={colorBy} setColor={color => update({ color: color === 'rarity' ? '' : color, off: '' })}
-      trend={trend} setTrend={trend => update({ trend: trend === 'off' ? '' : trend })}
-      dots={dotsOnly} setDots={dots => update({ dots: dots ? '1' : '' })} />
     <section className={css.pinSection} aria-label={t(`pins.section.${noun}`)} data-trends-selection>
       <div className={css.pinToolbar}>
         <button type="button" className="ghost btn-sm" aria-expanded={pinsOpen} aria-controls="trends-pins"
           onClick={() => setPinsOpen(open => !open)}>{pins.size > 0 ? t('operators.pinCount', { count: pins.size }) : t('operators.pin')}</button>
+        <ActiveFilters items={activeFilters} clearAll={() => update(Object.fromEntries(filterKeys.map(key => [key, ''])))} />
         {pins.size > 0 && <label className="check">
           <input type="checkbox" checked={onlyPinned} onChange={event => update({ onlyPinned: event.target.checked ? '1' : '' })} />
           {t(`pins.only.${noun}`)}
@@ -643,6 +642,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
         ].filter(Boolean).join(' · ')}
         </p>
         <InfoPopover label={t('operators.help')}>
+          <p>{t('chart.howTo')}</p>
           {(['1', '2', '3', '4', '5', '6'] as const).map(part => <p key={part}>{t(`operators.help.${part}`)}</p>)}
         </InfoPopover>
       </div>
@@ -657,12 +657,16 @@ export default function OperatorTrends({ operators, reviewed, now }: {
             onlyPinned ? query.pins : '', query.hide, plot, groupBy, xLog, yLog, query.xmin, query.xmax, query.ymin, query.ymax,
             colorBy, query.off].join(':')}
             points={plotted} x={xAxis} y={yAxis} noun={noun} pinned={pinnedNames} selected={plottedSelection}
-            dotsOnly={dotsOnly} trend={trend}
+            dotsOnly={dotsOnly} trend={trend} display={display} legend={legend}
+            logToggles={{ x: xLoggable ? { on: xLog, set: on => update({ xs: on ? 'log' : 'linear' }) } : undefined,
+              y: yLoggable ? { on: yLog, set: on => update({ ys: on ? 'log' : 'linear' }) } : undefined }}
             fittingBuilds={hasModules && calculatorLoading}
             onSelect={selectOperator} onClear={clearOperator} fullscreen={!!fullscreen} fullscreenControl={fullscreenControl} />
             : <div>
-              {fullscreen && fullscreenControl}
+              {/* The chart's own controls stay, so a reader who hid every colour can show them again. */}
+              <div className={css.chartToolbar}><div className={css.chartDisplay}>{display}</div>{fullscreen && fullscreenControl}</div>
               <p className={css.empty}>{t(calculatorLoading || communityLoading ? 'chart.loading' : 'operators.empty')}</p>
+              {fullscreen && legend}
             </div>}
           <span className="visually-hidden" role="status">{selected && !card.leaving && t('card.selected.operator', { name: selected.name })}</span>
           {!fullscreen && !selected && plotted.length > 0 && <PlotHighlights points={plotted} pins={pinnedNames} x={xAxis} y={yAxis}
@@ -692,7 +696,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
               editBuild={editSelected} resetBuild={() => editSelected()} clear={dismissDetail} />
           </aside>}
       </ChartFrame>
-      <Legend groups={palette} hidden={offGroups} label={t(`operators.by.${colorBy}`)} setHidden={keys => update({ off: writeKeys(keys) })} />
+      {!fullscreen && legend}
       <ExcludedList items={excludedItems} noun={noun} restoreAll={() => setHidden([])}
         restore={name => setHidden([...hidden].filter(entry => entry !== name))} />
       <details className={css.tableDisclosure} onToggle={event => setTableOpen(event.currentTarget.open)}>

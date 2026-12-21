@@ -7,7 +7,6 @@ import { boxStats, rollingMedian, spread } from '@/lib/trends/display';
 import css from './Trends.module.css';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { slot, withSlots } from '@/components/pulls/withSlots';
 import { TRENDS_TEXT } from './strings';
 
 const position = (value: number, min: number, max: number) => (value - min) / (max - min);
@@ -128,6 +127,9 @@ const midpoint = (a: Coordinates, b: Coordinates) => ({ x: (a.x + b.x) / 2, y: (
 /** A line through the plot: off, one rolling median of every point, or one per colour group. */
 export type TrendLine = 'off' | 'all' | 'group';
 
+/** An axis's Log toggle, beside the axis's title. Absent where the axis has no log scale. */
+export interface LogToggle { on: boolean; set: (on: boolean) => void }
+
 interface Props {
   points: PlotPoint[];
   /** Dots without portraits or names, except the selected and pinned points. */
@@ -148,6 +150,22 @@ interface Props {
   fullscreenControl: ReactNode;
   /** The view fits the results again whenever this changes: new axes or filters. */
   resetKey: string;
+  /** How the chart draws (plot, colour, trend line, dots), at the start of its toolbar, so it
+   *  sits with the chart it changes and stays there in full screen. */
+  display?: ReactNode;
+  /** What each colour means: under the plot in full screen (the page puts it under the chart's frame). */
+  legend?: ReactNode;
+  logToggles?: { x?: LogToggle; y?: LogToggle };
+}
+
+function LogCheck({ axis, toggle }: { axis: PlotAxis; toggle?: LogToggle }) {
+  const t = useSiteText(TRENDS_TEXT);
+  if (!toggle) return null;
+  return <label className={`check ${css.logCheck}`}>
+    <input type="checkbox" checked={toggle.on} aria-label={t('scale.logFor', { axis: axis.label })}
+      onChange={event => toggle.set(event.target.checked)} />
+    {t('scale.log')}
+  </label>;
 }
 
 /** A point's place as fractions of the plot, from its start and bottom edges. */
@@ -167,7 +185,7 @@ function PointPortrait({ icon, size }: { icon: string; size: number }) {
 }
 
 export default function TrendChart({ points, x, y, noun, selected, fittingBuilds, pinned: pinnedIds, onSelect, onClear, fullscreen, fullscreenControl, resetKey,
-  dotsOnly, trend }: Props) {
+  dotsOnly, trend, display, legend, logToggles }: Props) {
   const officialNames = useOfficialRecordNames();
   const t = useSiteText(TRENDS_TEXT);
   const sorted = useMemo(() => [...points].sort((a, b) => a.x - b.x || a.y - b.y ||
@@ -467,15 +485,14 @@ export default function TrendChart({ points, x, y, noun, selected, fittingBuilds
     <span id="trends-pinned-marker" hidden>{t(`chart.pinned.${noun}`)}</span>
     <span id="trends-pinned-group" hidden>{t(`chart.pinnedGroup.${noun}`)}</span>
     <div className={css.chartToolbar}>
-      <p className="hint">{withSlots(t(`chart.hint.${noun}`, { zoom: slot('zoom') }), {
-        zoom: <><span className={css.wheelHelp}>{t('chart.wheel')}</span><span className={css.pinchHelp}>{t('chart.pinch')}</span></>,
-      })}</p>
+      <div className={css.chartDisplay}>{display}</div>
       <button type="button" className="ghost btn-sm" aria-label={t('chart.zoomOut')} onClick={zoomOut}>−</button>
       <button type="button" className="ghost btn-sm" aria-label={t('chart.zoomIn')} onClick={zoomIn}>+</button>
       <button type="button" className="ghost btn-sm" onClick={reset}>{t('chart.reset')}</button>
       {fullscreenControl}
     </div>
-    <div className={css.yTitle}>{y.label}<span className={css.inspect}>{t('chart.inspect')}</span></div>
+    <div className={css.yTitle} data-trends-plot-top><span className={css.axisTitle}>{y.label}<LogCheck axis={y} toggle={logToggles?.y} /></span>
+      <span className={css.inspect}>{t('chart.inspect')}</span></div>
     <div className={css.plot}>
       {model.yTicks.map(({ value, label, fraction }) => <div aria-hidden="true" className={css.yTick} key={value}
         style={{ bottom: percent(fraction) }}>
@@ -576,7 +593,9 @@ export default function TrendChart({ points, x, y, noun, selected, fittingBuilds
         })}
       </div>
     </div>
-    <div className={css.xTitle}>{x.label}</div>
+    <div className={css.xTitle}><span className={css.axisTitle}>{x.label}<LogCheck axis={x} toggle={logToggles?.x} /></span></div>
+    {/* In full screen the legend comes along; on the page it sits under the selected card. */}
+    {fullscreen && legend}
     {openGroup && openGroup.length > 1 && <section id="trends-point-chooser"
       className={css.pointChooser} aria-labelledby="trends-point-heading">
       <div className={css.pointChooserHeader}>

@@ -22,8 +22,8 @@ import {
 import { ENEMY_COLORS, ENEMY_GROUPS, enemyKey, keyOrder, type EnemyColor, type EnemyGroup } from '@/lib/trends/groups';
 import TrendChart, { type TrendLine } from './TrendChart';
 import {
-  ActiveFilters, AxisPick, ChartFrame, ControlGroup, DisplayBar, ExcludedList, focusChart, Legend, options, Pick, PlotHighlights, PointsTable,
-  RangeFields, readExcluded, useChartFullscreen, useDismissSelection, useLingering, writeExcluded,
+  ActiveFilters, ChartFrame, ControlGroup, DisplayControls, ExcludedList, focusChart, Legend, options, Pick, PlotHighlights, PointsTable,
+  RangeFields, readExcluded, revealChart, useChartFullscreen, useDismissSelection, useLingering, writeExcluded,
   type ActiveFilter, type PlotKind,
 } from './TrendParts';
 import { TRENDS_TEXT } from './strings';
@@ -192,7 +192,7 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
     selectEnemy(enemy);
     requestAnimationFrame(() => {
       if (document.activeElement instanceof HTMLInputElement && window.matchMedia('(pointer: coarse)').matches) focusChart(chartFrame);
-      chartFrame.current?.scrollIntoView({ block: 'nearest' });
+      revealChart(chartFrame.current);
     });
   }
   function dismissDetail() {
@@ -234,16 +234,19 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
     yRanged && rangeChip(yAxis, query.eymin, query.eymax) && { key: 'y', label: rangeChip(yAxis, query.eymin, query.eymax)!, clear: () => update({ eymin: '', eymax: '' }) },
   ].filter((item): item is ActiveFilter => !!item);
 
+  const display = <DisplayControls plot={plot} setPlot={plot => update({ eplot: plot === 'groups' ? 'groups' : '' })}
+    colors={colorOptions} color={colorBy} setColor={color => update({ ecolor: color === 'rank' ? '' : color, eoff: '' })}
+    trend={trend} setTrend={trend => update({ etrend: trend === 'off' ? '' : trend })}
+    dots={dotsOnly} setDots={dots => update({ edots: dots ? '1' : '' })} />;
+  const legend = <Legend groups={palette} hidden={offGroups} label={t(`enemies.by.${colorBy}`)} setHidden={keys => update({ eoff: writeKeys(keys) })} />;
+
   return <>
     <div className={css.groups} data-view="enemies" data-trends-selection>
       <ControlGroup label={t('group.axes')}>
         {plot === 'groups'
-          ? <AxisPick label={t('pick.group')} options={groupOptions} value={groupBy} change={egroup => update({ egroup })}
-            log={false} setLog={() => {}} loggable={false} />
-          : <AxisPick label={t('pick.x')} options={axes} value={x} change={ex => update({ ex, exmin: '', exmax: '' })}
-            log={xLog} setLog={log => update({ exs: log ? 'log' : 'linear' })} loggable={xLoggable} />}
-        <AxisPick label={t('pick.y')} options={axes} value={y} change={ey => update({ ey, eymin: '', eymax: '' })}
-          log={yLog} setLog={log => update({ eys: log ? 'log' : 'linear' })} loggable={yLoggable} />
+          ? <Pick label={t('pick.group')} options={groupOptions} value={groupBy} change={egroup => update({ egroup })} />
+          : <Pick label={t('pick.x')} options={axes} value={x} change={ex => update({ ex, exmin: '', exmax: '' })} />}
+        <Pick label={t('pick.y')} options={axes} value={y} change={ey => update({ ey, eymin: '', eymax: '' })} />
       </ControlGroup>
       <div className={css.pinSearch}>
         <BuildSearch label={t('enemies.find')} placeholder={t('enemies.findPlaceholder')} choices={searchChoices} pick={selectFromList} />
@@ -270,13 +273,9 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
         </div>
       </details>
     </div>
-    <ActiveFilters noun={noun} items={activeFilters} clearAll={() => update(Object.fromEntries(filterKeys.map(key => [key, ''])))} />
-    <DisplayBar plot={plot} setPlot={plot => update({ eplot: plot === 'groups' ? 'groups' : '' })}
-      colors={colorOptions} color={colorBy} setColor={color => update({ ecolor: color === 'rank' ? '' : color, eoff: '' })}
-      trend={trend} setTrend={trend => update({ etrend: trend === 'off' ? '' : trend })}
-      dots={dotsOnly} setDots={dots => update({ edots: dots ? '1' : '' })} />
     <section className={css.pinSection} aria-label={t(`pins.section.${noun}`)} data-trends-selection>
       <div className={css.pinToolbar}>
+        <ActiveFilters items={activeFilters} clearAll={() => update(Object.fromEntries(filterKeys.map(key => [key, ''])))} />
         {pins.size > 0 && <button type="button" className="ghost btn-sm" aria-expanded={pinsOpen} aria-controls="trends-enemy-pins"
           onClick={() => setPinsOpen(open => !open)}>{t('enemies.pinned', { count: pins.size })}</button>}
         {pins.size > 0 && <label className="check">
@@ -310,6 +309,7 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
         ].filter(Boolean).join(' · ')}
         </p>
         <InfoPopover label={t('enemies.help')}>
+          <p>{t('chart.howTo')}</p>
           {(['1', '2', '3', '4', '5'] as const).map(part => <p key={part}>{t(`enemies.help.${part}`)}</p>)}
         </InfoPopover>
       </div>
@@ -320,10 +320,15 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
         {points.length ? <TrendChart resetKey={[x, y, xLog, yLog, rank, type, movement, position, attack, from, to, onlyPinned ? query.epins : '',
           query.ehide, plot, groupBy, query.exmin, query.exmax, query.eymin, query.eymax, colorBy, query.eoff].join(':')}
           points={plotted} x={xAxis} y={yAxis} noun={noun} pinned={pins} selected={plottedSelection} dotsOnly={dotsOnly} trend={trend}
+          display={display} legend={legend}
+          logToggles={{ x: xLoggable ? { on: xLog, set: on => update({ exs: on ? 'log' : 'linear' }) } : undefined,
+            y: yLoggable ? { on: yLog, set: on => update({ eys: on ? 'log' : 'linear' }) } : undefined }}
           onSelect={selectEnemy} onClear={clearEnemy} fullscreen={!!fullscreen} fullscreenControl={fullscreenControl} />
           : <div>
-            {fullscreen && fullscreenControl}
+            {/* The chart's own controls stay, so a reader who hid every colour can show them again. */}
+            <div className={css.chartToolbar}><div className={css.chartDisplay}>{display}</div>{fullscreen && fullscreenControl}</div>
             <p className={css.empty}>{t(!all && !failed ? 'chart.loading' : 'enemies.empty')}</p>
+            {fullscreen && legend}
           </div>}
         <span className="visually-hidden" role="status">{selected && !card.leaving && t('card.selected.enemy', { name: enemyNames.enemy(selected.slug) ?? selected.name })}</span>
         {!fullscreen && !selected && plotted.length > 0 && <PlotHighlights points={plotted} pins={pins} x={xAxis} y={yAxis}
@@ -365,7 +370,7 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
           {recordOpen && <EnemyRecord slug={selected.slug} name={selected.name} onClose={() => setRecordOpen(false)} />}
         </aside>}
       </ChartFrame>
-      <Legend groups={palette} hidden={offGroups} label={t(`enemies.by.${colorBy}`)} setHidden={keys => update({ eoff: writeKeys(keys) })} />
+      {!fullscreen && legend}
       <ExcludedList items={excludedItems} noun={noun} restoreAll={() => setHidden([])}
         restore={slug => setHidden([...hidden].filter(id => id !== slug))} />
       <details className={css.tableDisclosure} onToggle={event => setTableOpen(event.currentTarget.open)}>

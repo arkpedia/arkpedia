@@ -66,8 +66,6 @@ export const TRENDS_TEXT = defineText('trends', 'Trends', {
   'active.label': 'Filters in force',
   'active.clear': 'Clear {name}',
   'active.clearAll': 'Clear all',
-  'active.none.operator': 'No filters: every released operator',
-  'active.none.enemy': 'No filters: every handbook enemy',
 
   // How the chart draws its points.
   'display.plot': 'Plot',
@@ -75,6 +73,9 @@ export const TRENDS_TEXT = defineText('trends', 'Trends', {
   'display.plot.groups': 'Groups',
   'display.color': 'Colour by',
   'display.trend': 'Trend line',
+  // Shown before the choice on each closed select: "Colour: Class", "Trend: Off".
+  'display.colorShort': 'Colour',
+  'display.trendShort': 'Trend',
   'display.trend.off': 'Off',
   'display.trend.all': 'All points',
   'display.trend.group': 'Per colour',
@@ -82,6 +83,8 @@ export const TRENDS_TEXT = defineText('trends', 'Trends', {
   // {color} is what colour shows, such as Rarity.
   'legend.label': '{color} legend',
   'legend.showAll': 'Show all',
+  'legend.hide': 'Hide {name}',
+  'legend.show': 'Show {name}',
 
   // Values an axis is written with. {value} is the number as formatted.
   'unit.percent': '{value}%',
@@ -100,14 +103,11 @@ export const TRENDS_TEXT = defineText('trends', 'Trends', {
   'chart.pinned.enemy': 'Pinned enemy',
   'chart.pinnedGroup.operator': 'Contains pinned operators',
   'chart.pinnedGroup.enemy': 'Contains pinned enemies',
-  // {zoom} is "Scroll to zoom" or "Pinch to zoom", whichever the device uses.
-  'chart.hint.operator': '{zoom}. Drag to pan. Choose a count to see the operators at that point.',
-  'chart.hint.enemy': '{zoom}. Drag to pan. Choose a count to see the enemies at that point.',
+  // The first point of each view's help.
+  'chart.howTo': 'Scroll or pinch to zoom and drag to pan. A number on the plot is several points in one place: press it to list them.',
   'chart.inspect': 'Tap a point to inspect',
   'chart.nearby.operator': 'Nearby operators',
   'chart.nearby.enemy': 'Nearby enemies',
-  'chart.wheel': 'Scroll to zoom',
-  'chart.pinch': 'Pinch to zoom',
   'chart.zoomOut': 'Zoom out',
   'chart.zoomIn': 'Zoom in',
   'chart.reset': 'Reset view',

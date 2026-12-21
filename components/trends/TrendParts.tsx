@@ -17,26 +17,6 @@ export function Pick({ label, options, value, change }: { label: string; options
   </div>;
 }
 
-/** An axis picker with its own Log scale checkbox, which a date, step or group axis does not have. */
-export function AxisPick({ label, options, value, change, log, setLog, loggable }: {
-  label: string; options: readonly SelectOption[]; value: string; change: (value: string) => void;
-  log: boolean; setLog: (log: boolean) => void; loggable: boolean;
-}) {
-  const t = useSiteText(TRENDS_TEXT);
-  return <div className={css.field}>
-    <div className={css.axisHeader}>
-      <span>{label}</span>
-      {/* Kept in place when the axis cannot use it, so changing the axis never moves the controls. */}
-      <label className={`check ${css.logCheck}`} data-unavailable={!loggable || undefined}>
-        <input type="checkbox" checked={log} disabled={!loggable} aria-label={t('scale.logFor', { axis: label })}
-          onChange={event => setLog(event.target.checked)} />
-        {t('scale.log')}
-      </label>
-    </div>
-    <StyledSelect label={label} options={options} value={value} onChange={change} />
-  </div>;
-}
-
 /** Minimum and maximum for one axis, kept in the address as typed. An empty field has no bound. */
 export function RangeFields({ label, min, max, change }: {
   label: string; min: string; max: string; change: (bound: 'min' | 'max', value: string) => void;
@@ -55,28 +35,35 @@ export function RangeFields({ label, min, max, change }: {
 export interface ActiveFilter { key: string; label: string; clear: () => void }
 
 /**
- * The filters in force, each with a way to clear it, and Clear all. The row keeps its height
- * when nothing is filtered, so the chart under it never moves as filters come and go.
+ * The filters in force, as chips on the pin row, each with a way to clear it, and Clear all.
+ * With nothing filtered there is nothing here: the pin row keeps its place either way.
  */
-export function ActiveFilters({ items, clearAll, noun }: { items: ActiveFilter[]; clearAll: () => void; noun: PlotNoun }) {
+export function ActiveFilters({ items, clearAll }: { items: ActiveFilter[]; clearAll: () => void }) {
   const t = useSiteText(TRENDS_TEXT);
-  return <div className={css.activeFilters} role="group" aria-label={t('active.label')} data-trends-selection>
-    {items.length ? <>
-      <ul className={css.excludedItems}>
-        {items.map(item => <li key={item.key}>
-          <span>{item.label}</span>
-          <XButton label={t('active.clear', { name: item.label })} onClick={item.clear} />
-        </li>)}
-      </ul>
-      {items.length > 1 && <button type="button" className="ghost btn-sm" onClick={clearAll}>{t('active.clearAll')}</button>}
-    </> : <span className="hint">{t(`active.none.${noun}`)}</span>}
+  if (!items.length) return null;
+  return <div className={css.activeFilters} role="group" aria-label={t('active.label')}>
+    <ul className={css.excludedItems}>
+      {items.map(item => <li key={item.key}>
+        <span>{item.label}</span>
+        <XButton label={t('active.clear', { name: item.label })} onClick={item.clear} />
+      </li>)}
+    </ul>
+    {items.length > 1 && <button type="button" className="ghost btn-sm" onClick={clearAll}>{t('active.clearAll')}</button>}
   </div>;
 }
 
 export type PlotKind = 'scatter' | 'groups';
 
-/** How the chart draws its points: scatter or groups, the colour, a trend line and dots only. */
-export function DisplayBar({ plot, setPlot, colors, color, setColor, trend, setTrend, dots, setDots }: {
+/** A closed select that says which setting it holds: "Colour: Class". */
+function NamedValue({ name, value }: { name: string; value: ReactNode }) {
+  return <span className={css.namedValue}><small>{name}</small>{value}</span>;
+}
+
+/**
+ * How the chart draws its points, in the chart's toolbar: scatter or groups, the colour, a trend
+ * line and dots only. Each select names its setting on its own face ("Colour: Class").
+ */
+export function DisplayControls({ plot, setPlot, colors, color, setColor, trend, setTrend, dots, setDots }: {
   plot: PlotKind; setPlot: (plot: PlotKind) => void;
   colors: readonly SelectOption[]; color: string; setColor: (color: string) => void;
   trend: TrendLine; setTrend: (trend: TrendLine) => void;
@@ -84,42 +71,45 @@ export function DisplayBar({ plot, setPlot, colors, color, setColor, trend, setT
 }) {
   const t = useSiteText(TRENDS_TEXT);
   const trends = (['off', 'all', 'group'] as const).map(value => ({ value, label: t(`display.trend.${value}`) }));
-  return <div className={css.displayBar} data-trends-selection>
+  return <>
     <SegmentedControl label={t('display.plot')} value={plot} onChange={setPlot}
       options={(['scatter', 'groups'] as const).map(value => ({ value, label: t(`display.plot.${value}`) }))} />
-    <div className={css.inlineField}><span>{t('display.color')}</span>
-      <StyledSelect label={t('display.color')} options={colors} value={color} onChange={setColor} />
-    </div>
-    {/* Group boxes take the trend line's place, so the control stays and says why it is off. */}
-    <div className={css.inlineField}><span>{t('display.trend')}</span>
-      <StyledSelect label={t('display.trend')} options={trends} value={plot === 'groups' ? 'off' : trend}
-        disabled={plot === 'groups'} onChange={value => setTrend(value as TrendLine)} />
-    </div>
-    <label className="check">
+    <StyledSelect className={css.toolbarSelect} label={t('display.color')} options={colors} value={color} onChange={setColor}
+      renderValue={option => <NamedValue name={t('display.colorShort')} value={option.label} />} menuMinWidth={180} />
+    {/* Groups draw boxes in the trend line's place: the control stays, off, so nothing moves. */}
+    <StyledSelect className={css.toolbarSelect} label={t('display.trend')} options={trends} value={plot === 'groups' ? 'off' : trend}
+      disabled={plot === 'groups'} onChange={value => setTrend(value as TrendLine)} renderValue={option => <NamedValue name={t('display.trendShort')} value={option.label} />} menuMinWidth={180} />
+    <label className={`check ${css.dotsCheck}`}>
       <input type="checkbox" checked={dots} onChange={event => setDots(event.target.checked)} />
       {t('display.dots')}
     </label>
-  </div>;
+  </>;
 }
 
 /**
- * What each colour means, one checkbox per group. Clearing one takes its group off the plot and
- * ticking it puts it back; the colours of the others stay as they are.
+ * What each colour means, under the chart: one toggle per group with its count. Pressing one
+ * takes its group off the plot and pressing it again puts it back; the other colours stay as
+ * they are. Groups with nothing plotted are left out unless the reader hid them.
  */
 export function Legend({ groups, hidden, setHidden, label }: {
   groups: readonly ColorGroup[]; hidden: ReadonlySet<string>; setHidden: (keys: string[]) => void; label: string;
 }) {
   const t = useSiteText(TRENDS_TEXT);
-  if (!groups.length) return null;
+  const entries = legendGroups(groups, t('group.other'))
+    .filter(group => group.count > 0 || group.members.some(key => hidden.has(key)));
+  if (!entries.length) return null;
   const toggle = (members: string[]) => setHidden(members.every(key => hidden.has(key))
     ? [...hidden].filter(key => !members.includes(key)) : [...new Set([...hidden, ...members])]);
   return <div className={css.legend} role="group" aria-label={t('legend.label', { color: label })} data-trends-selection>
-    {legendGroups(groups, t('group.other')).map(group => <label key={group.key || 'other'} className={`check ${css.legendItem}`}
-      data-trends-legend={group.key || 'other'}>
-      <input type="checkbox" checked={!group.members.every(key => hidden.has(key))} onChange={() => toggle(group.members)} />
-      <span className={css.dot} style={{ '--point-color': group.color } as CSSProperties} aria-hidden="true" />
-      {group.label}<small>{group.count}</small>
-    </label>)}
+    {entries.map(group => {
+      const shown = !group.members.every(key => hidden.has(key));
+      return <button key={group.key || 'other'} type="button" className={`btn-bare ${css.legendItem}`} aria-pressed={shown}
+        data-trends-legend={group.key || 'other'} title={t(shown ? 'legend.hide' : 'legend.show', { name: group.label })}
+        onClick={() => toggle(group.members)}>
+        <span className={css.dot} style={{ '--point-color': group.color } as CSSProperties} aria-hidden="true" />
+        {group.label}<small>{group.count}</small>
+      </button>;
+    })}
     {hidden.size > 0 && <button type="button" className="ghost btn-sm" onClick={() => setHidden([])}>{t('legend.showAll')}</button>}
   </div>;
 }
@@ -318,7 +308,7 @@ export function ChartFrame({ state, label, selected, children }: {
   useEffect(() => {
     const element = frame.current;
     if (!element || !selected || fullscreen || !matchMedia('(max-width: 820px)').matches) return;
-    const id = requestAnimationFrame(() => element.scrollIntoView({ block: 'nearest' }));
+    const id = requestAnimationFrame(() => revealChart(element));
     return () => cancelAnimationFrame(id);
   }, [selected, frame, fullscreen]);
   return <div style={{ minHeight: heldHeight }}>
@@ -337,6 +327,21 @@ export function ChartFrame({ state, label, selected, children }: {
       {children}
     </div>
   </div>;
+}
+
+/**
+ * Brings the chart and its selected card into view. A frame taller than the screen (the chart's
+ * toolbar wraps on a phone) starts at the plot, so the plot and the card under it show together.
+ */
+export function revealChart(frame: HTMLElement | null) {
+  if (!frame) return;
+  const plot = frame.querySelector<HTMLElement>('[data-trends-plot-top]');
+  // The frame's scroll margins (Trends.module.css) keep it clear of the site navigation above
+  // and the music bar below: it fits only in what they leave.
+  const { scrollMarginTop, scrollMarginBottom } = getComputedStyle(frame);
+  const room = innerHeight - (parseFloat(scrollMarginTop) || 0) - (parseFloat(scrollMarginBottom) || 0);
+  if (plot && frame.getBoundingClientRect().height > room) plot.scrollIntoView({ block: 'start' });
+  else frame.scrollIntoView({ block: 'nearest' });
 }
 
 export function focusChart(frame: RefObject<HTMLDivElement | null>) {

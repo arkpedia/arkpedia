@@ -107,7 +107,8 @@ test('enlarges the Aciddrop portrait with zoom and restores its fitted size', as
 
   const size = await portraitWidth();
   const plotSize = (await plot.boundingBox())!;
-  expect(size).toBeLessThanOrEqual(Math.min(64, Math.floor(Math.min(plotSize.width, plotSize.height) / 5)));
+  // A rendered box can carry sub-pixel noise (49.0000076 for 49).
+  expect(size).toBeLessThanOrEqual(Math.min(64, Math.floor(Math.min(plotSize.width, plotSize.height) / 5)) + 0.01);
   await chart.getByRole('button', { name: 'Reset view' }).click();
   await expect.poll(portraitWidth).toBe(16);
   await expect(selected).toHaveAttribute('aria-pressed', 'true');
@@ -693,7 +694,7 @@ for (const theme of ['dark', 'light'] as const) {
     await expect(detail.locator('dt').last()).toHaveText('Defense');
     await expect(detail.getByRole('link', { name: 'Open in Enemy handbook' })).toHaveAttribute('href', /^\/enemies\?e=/);
     await expect(page).toHaveURL(/[?&]enemy=[^&]+/);
-    await expect(bosses.locator('[aria-pressed="true"], [data-selected="true"]')).toHaveCount(1);
+    await expect(bosses.locator('[data-trends-marker]:is([aria-pressed="true"], [data-selected="true"])')).toHaveCount(1);
 
     await detail.getByRole('button', { name: 'Pin enemy' }).click();
     await expect(detail.getByRole('button', { name: 'Pin enemy' })).toHaveCount(0);
@@ -788,11 +789,12 @@ test('plots enemy stats on a log scale by default and switches each axis to line
   await page.goto('/tools/trends?view=enemies', { waitUntil: 'domcontentloaded' });
   const chart = page.getByRole('group', { name: 'HP by Introduction date scatter plot' });
   await expect(chart).toBeVisible();
-  // The date axis stays a timeline and offers no log scale. The stat axis is logarithmic.
+  // The date axis stays a timeline and offers no log scale. The stat axis is logarithmic, with its
+  // Log toggle beside the axis's title.
   await expect(chart).toHaveAttribute('data-x-scale', 'linear');
   await expect(chart).toHaveAttribute('data-y-scale', 'log');
-  await expect(page.getByRole('checkbox', { name: 'Log scale for X axis', includeHidden: true })).toBeDisabled();
-  const yLog = page.getByRole('checkbox', { name: 'Log scale for Y axis' });
+  await expect(page.getByRole('checkbox', { name: 'Log scale for Introduction date' })).toHaveCount(0);
+  const yLog = chart.getByRole('checkbox', { name: 'Log scale for HP' });
   await expect(yLog).toBeChecked();
   const ticks = () => chart.locator('[class*="yTick"] span').allTextContents();
   await expect.poll(async () => (await ticks()).join(' ')).toMatch(/(^| )0( |$).*1K.*100K/);
@@ -825,13 +827,13 @@ test('plots enemy stats on a log scale by default and switches each axis to line
   await zero.click();
   await expect(page.getByRole('heading', { name: /enemies at this point/ })).toBeVisible();
   // Each axis keeps its own scale.
-  await page.getByRole('checkbox', { name: 'Log scale for X axis' }).uncheck();
+  await stats.getByRole('checkbox', { name: 'Log scale for Defense' }).uncheck();
   await expect(stats).toHaveAttribute('data-x-scale', 'linear');
   await expect(stats).toHaveAttribute('data-y-scale', 'log');
   await expect(page).toHaveURL(/[?&]exs=linear(?:&|$)/);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('checkbox', { name: 'Log scale for X axis' })).not.toBeChecked();
-  await expect(page.getByRole('checkbox', { name: 'Log scale for Y axis' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Log scale for Defense' })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Log scale for Resistance' })).toBeChecked();
 
   // The single Stat scale of earlier links still opens both axes linear.
   await page.goto('/tools/trends?view=enemies&ex=def&ey=res&escale=linear', { waitUntil: 'domcontentloaded' });
@@ -844,12 +846,15 @@ test('starts operator stats on a log scale, with a linear choice kept in the add
   const chart = page.getByRole('group', { name: 'HP by Defense scatter plot' });
   await expect(chart).toHaveAttribute('data-x-scale', 'log');
   await expect(chart).toHaveAttribute('data-y-scale', 'log');
-  await page.getByRole('checkbox', { name: 'Log scale for Y axis' }).uncheck();
+  await chart.getByRole('checkbox', { name: 'Log scale for HP' }).uncheck();
   await expect(page).toHaveURL(/[?&]ys=linear(?:&|$)/);
   await expect(chart).toHaveAttribute('data-y-scale', 'linear');
-  // Rarity is a step axis: no log scale.
-  await page.goto('/tools/trends?x=rarity&y=hp', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('checkbox', { name: 'Log scale for X axis', includeHidden: true })).toBeDisabled();
+  // Rarity is a step axis: no log scale. Block count starts linear and can switch to log.
+  await page.goto('/tools/trends?x=rarity&y=block', { waitUntil: 'domcontentloaded' });
+  const block = page.getByRole('group', { name: 'Block count by Rarity scatter plot' });
+  await expect(block).toHaveAttribute('data-y-scale', 'linear');
+  await expect(block.getByRole('checkbox', { name: 'Log scale for Rarity' })).toHaveCount(0);
+  await expect(block.getByRole('checkbox', { name: 'Log scale for Block count' })).not.toBeChecked();
 });
 
 test('narrows operators by faction, how they are obtained, release years and a value range, and clears them', async ({ page }) => {
@@ -879,7 +884,7 @@ test('narrows operators by faction, how they are obtained, release years and a v
   expect(values.length).toBeGreaterThan(0);
   expect(values.every(value => value >= 700)).toBe(true);
   await active.getByRole('button', { name: 'Clear all' }).click();
-  await expect(active).toContainText('No filters');
+  await expect(active).toHaveCount(0);
   await expect(status).toContainText(`${total} of ${total} operators plotted`);
   await expect(page).not.toHaveURL(/obtain=|from=|ymin=/);
 });
@@ -889,10 +894,11 @@ test('colours operators by class, hides a class from the legend and draws a tren
   const chart = page.getByRole('group', { name: 'HP by Release date scatter plot' });
   const legend = page.getByRole('group', { name: 'Class legend' });
   const lines = chart.locator('[data-trends-line]');
-  await expect(legend.getByRole('checkbox', { name: /Caster/ })).toBeChecked();
+  await expect(legend.getByRole('button', { name: /^Caster/ })).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(async () => new Set(await lines.evaluateAll(all => all.map(line => line.getAttribute('data-trends-line')))).size).toBe(8);
   const casterColor = await legend.locator('[data-trends-legend="Caster"] span').first().evaluate(swatch => getComputedStyle(swatch).backgroundColor);
-  await legend.getByRole('checkbox', { name: /Guard/ }).uncheck();
+  await legend.getByRole('button', { name: /^Guard/ }).click();
+  await expect(legend.getByRole('button', { name: /^Guard/ })).toHaveAttribute('aria-pressed', 'false');
   await expect(page).toHaveURL(/[?&]off=Guard(?:&|$)/);
   await expect(chart.locator('[data-trends-line="Guard"]')).toHaveCount(0);
   // Hiding a class never repaints the others.
@@ -911,10 +917,10 @@ test('groups operators by rarity with a box for each group and keeps dots only c
   // Group boxes take the trend line's place.
   await expect(page.getByRole('combobox', { name: 'Trend line' })).toBeDisabled();
   await expect(page.locator('#trends-chart-help')).toContainText(/6★: \d+ points, median/);
-  await page.getByRole('checkbox', { name: 'Dots only' }).check();
+  await chart.getByRole('checkbox', { name: 'Dots only' }).check();
   await expect(page).toHaveURL(/[?&]dots=1(?:&|$)/);
   await expect(chart.locator('[data-trends-marker][data-portrait="true"]')).toHaveCount(0);
-  await page.getByRole('group', { name: 'Plot' }).getByRole('button', { name: 'Scatter' }).click();
+  await chart.getByRole('group', { name: 'Plot' }).getByRole('button', { name: 'Scatter' }).click();
   await expect(page.getByRole('group', { name: 'Attack by Release date scatter plot' })).toBeVisible();
 });
 

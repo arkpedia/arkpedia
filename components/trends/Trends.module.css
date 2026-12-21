@@ -100,25 +100,6 @@
 }
 
 /* An axis picker over its Log scale checkbox. The checkbox keeps its row when an axis cannot use it. */
-/* An axis label with its Log checkbox at the end of the same line, over the picker. */
-.axisHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-block-size: 18px;
-}
-
-.logCheck:global(.check) {
-  min-block-size: 18px;
-  gap: 6px;
-  font: 12px var(--font-mono);
-}
-
-.logCheck[data-unavailable] {
-  visibility: hidden;
-}
-
 .rangeInputs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -130,52 +111,109 @@
   min-width: 0;
 }
 
-/* The filters in force. It keeps one control row of height when empty, so the chart never moves. */
+/* The filters in force, as chips on the pin row. */
 .activeFilters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  min-block-size: var(--control-h);
-  margin-block-end: var(--heading-gap);
 }
 
-.activeFilters > .hint {
-  margin: 0;
+/* An axis title and its Log toggle, on the chart. */
+.axisTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
 }
 
-/* Plot, colour, trend line and dots: how the chart draws, above the chart it changes. */
-.displayBar {
+.logCheck:global(.check) {
+  min-block-size: 0;
+  gap: 6px;
+  color: var(--text-dim);
+  font: 12px var(--font-mono);
+  font-weight: 400;
+}
+
+/* Plot, colour, trend line and dots, at the start of the chart's toolbar. */
+.chartDisplay {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
-  gap: 10px 16px;
+  align-items: center;
+  gap: 6px 10px;
+  margin-inline-end: auto;
 }
 
-.inlineField {
-  display: grid;
-  gap: 6px;
-  min-inline-size: 170px;
+.chartDisplay:empty {
+  display: none;
+}
+
+.toolbarSelect {
+  inline-size: auto;
+  min-inline-size: 150px;
+}
+
+.namedValue small {
+  margin-inline-end: 6px;
   color: var(--text-dim);
   font: 12px var(--font-mono);
 }
 
+.dotsCheck:global(.check) {
+  min-block-size: var(--control-h);
+}
+
+/* On a phone: plot and dots only on one line, then colour and trend at full width, so their
+   values are never cut short. */
+@media (max-width: 540px) {
+  .chartDisplay {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'plot dots' 'colour colour' 'trend trend';
+    inline-size: 100%;
+    margin-inline-end: 0;
+  }
+
+  .chartDisplay > :nth-child(1) { grid-area: plot; }
+  .chartDisplay > :nth-child(2) { grid-area: colour; }
+  .chartDisplay > :nth-child(3) { grid-area: trend; }
+  .chartDisplay > :nth-child(4) { grid-area: dots; justify-self: end; }
+
+  .toolbarSelect {
+    min-inline-size: 0;
+  }
+}
+
+/* What each colour means, under the chart: a toggle per group, faded and struck through when off. */
 .legend {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 16px;
-  margin-block-start: 10px;
+  gap: 4px 18px;
+  margin-block-start: 12px;
 }
 
-.legendItem {
+.legendItem:global(.btn-bare) {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
+  min-block-size: 28px;
+  color: var(--text);
   font-size: 13px;
+  cursor: pointer;
+}
+
+.legendItem:global(.btn-bare):hover {
+  color: var(--teal);
 }
 
 .legendItem small {
   color: var(--text-dim);
   font: 11px var(--font-mono);
+}
+
+.legendItem[aria-pressed='false'] {
+  color: var(--text-faint);
+  text-decoration: line-through;
 }
 
 /* The legend's dot, in its group's colour: the chart's own .dot, sized for a line of text. */
@@ -185,6 +223,10 @@
   flex: none;
   inline-size: 10px;
   opacity: 1;
+}
+
+.legendItem[aria-pressed='false'] .dot {
+  opacity: .3;
 }
 
 .pinSection {
@@ -346,19 +388,8 @@
   margin-block-end: 8px;
 }
 
-.chartToolbar p {
-  margin: 0 auto 0 0;
-}
-
-.inspect,
-.pinchHelp {
+.inspect {
   display: none;
-}
-
-@media (max-width: 540px) {
-  .chartToolbar p {
-    display: none;
-  }
 }
 
 @media (pointer: coarse) {
@@ -369,13 +400,6 @@
     color: var(--text-dim);
   }
 
-  .wheelHelp {
-    display: none;
-  }
-
-  .pinchHelp {
-    display: inline;
-  }
 }
 
 .yTitle,
@@ -1055,6 +1079,11 @@
   .chart {
     --axis-gutter: 44px;
     padding-inline-end: 15px;
+  }
+
+  /* Where a selection scrolls a tall chart to: clear of the site navigation. */
+  .yTitle {
+    scroll-margin-block-start: 64px;
   }
 
 }
