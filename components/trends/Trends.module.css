@@ -168,15 +168,15 @@
   .chartDisplay {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas: 'plot dots' 'colour colour' 'trend trend';
     inline-size: 100%;
     margin-inline-end: 0;
   }
 
-  .chartDisplay > :nth-child(1) { grid-area: plot; }
-  .chartDisplay > :nth-child(2) { grid-area: colour; }
-  .chartDisplay > :nth-child(3) { grid-area: trend; }
-  .chartDisplay > :nth-child(4) { grid-area: dots; justify-self: end; }
+  /* Line numbers, not named areas: colour and trend span both columns (1 / -1). */
+  .chartDisplay > :nth-child(1) { grid-row: 1; grid-column: 1; }
+  .chartDisplay > :nth-child(2) { grid-row: 2; grid-column: 1 / -1; }
+  .chartDisplay > :nth-child(3) { grid-row: 3; grid-column: 1 / -1; }
+  .chartDisplay > :nth-child(4) { grid-row: 1; grid-column: 2; justify-self: end; }
 
   .toolbarSelect {
     min-inline-size: 0;
