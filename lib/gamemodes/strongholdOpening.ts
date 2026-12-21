@@ -399,15 +399,22 @@ export function assertOpening(data: StrongholdData, OPENING: OpeningBand[]): voi
 export interface OpeningGuide {
   season?: string;
   bands: OpeningBand[];
+  /** False when the records are of another season than the guide's: the companion's
+   *  compiled advice (tips, copiers, nudges, New Player) stands down with the guide. */
+  advice?: boolean;
 }
 
+/** The season a guide without a `season` was written for: every guide before the field. */
+export const UNTAGGED_GUIDE_SEASON = 'act2autochess';
+
 /**
- * Whether a hand-written guide was written for the season the records describe. A guide or
- * a record set without a season predates the check, and counts as the same season, so it is
+ * Whether a hand-written guide was written for the season the records describe. A guide
+ * without a season was written for the Alliance season (UNTAGGED_GUIDE_SEASON); records
+ * without season.json predate the file, and are taken to be the guide's season, so they are
  * still checked name by name.
  */
 export function guideFits(guide: { season?: string }, season: { id: string } | null): boolean {
-  return !guide.season || !season || guide.season === season.id;
+  return !season || (guide.season ?? UNTAGGED_GUIDE_SEASON) === season.id;
 }
 
 /**
@@ -426,7 +433,7 @@ export function seasonOpening(data: StrongholdData, guide: OpeningGuide, season:
     assertOpening(data, guide.bands);
     return guide;
   }
-  return { season: season!.id, bands: data.tiers.map((tier) => ({ tier, rounds: '', picks: [], fallback: [], blocks: [] })) };
+  return { season: season!.id, advice: false, bands: data.tiers.map((tier) => ({ tier, rounds: '', picks: [], fallback: [], blocks: [] })) };
 }
 
 export interface OpeningRow {

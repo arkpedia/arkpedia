@@ -324,8 +324,14 @@ export function strongholdData(set: StrongholdSet = strongholdSet()): Stronghold
       })),
     /* Same code-plus-name pairing the pool faces use, so a boss opens the same record
        the handbook would. */
-    bosses: load<StrongholdBoss>('bosses.json')
-      .map((b) => ({ ...b, slug: handbookSlug(b.code, b.name) })),
+    bosses: load<StrongholdBoss & { hp_by_mode?: unknown }>('bosses.json')
+      .map((b) => {
+        /* A versioned season gives HP for each of its 26 modes as well as the four columns
+           the page shows; no page reads them, and they would cost the mode page ~8 KB. */
+        const boss = { ...b, slug: handbookSlug(b.code, b.name) };
+        delete boss.hp_by_mode;
+        return boss as StrongholdBoss & { slug: string | null };
+      }),
     tierCosts: load<TierCost>('tier_costs.json'),
     tiers: TIER_ORDER.filter((t) => present.has(t)),
   };

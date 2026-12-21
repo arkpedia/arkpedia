@@ -24,7 +24,9 @@ const hasNext = fs.existsSync('data/gamemodes/stronghold-next/season.json');
 test('a guide fits only the season it was written for; records or guides without one are checked as before', () => {
   assert.equal(guideFits({ season: 'act2autochess' }, { id: 'act2autochess' }), true);
   assert.equal(guideFits({ season: 'act2autochess' }, { id: 'act3autochess' }), false);
-  assert.equal(guideFits({}, { id: 'act3autochess' }), true);
+  // Every guide written before the field is the Alliance season's.
+  assert.equal(guideFits({}, { id: 'act3autochess' }), false);
+  assert.equal(guideFits({}, { id: 'act2autochess' }), true);
   assert.equal(guideFits({ season: 'act2autochess' }, null), true);
   assert.equal(strongholdSet(), 'current', 'nothing in a test or a release selects the CN set');
 });
@@ -33,6 +35,7 @@ test('the current records keep their guide, checked name by name, and every Isom
   const data = strongholdData('current');
   const season = strongholdSeason('current');
   assert.deepEqual(seasonOpening(data, guide, season), guide);
+  assert.notEqual(seasonOpening(data, guide, season).advice, false);
   assert.doesNotThrow(() => seasonPlaybook(data, plans, season));
   for (const alliance of Object.keys(ISOMORPH_ITEM)) assert.ok(isomorphItem(data.items, alliance), `${alliance}'s Isomorph item`);
   // A renamed item keeps its art, so the pairing survives the rename.
@@ -63,9 +66,10 @@ test('the season CN plays now builds a working companion, without the guides wri
   const empty = seasonOpening(data, guide, season);
   assert.deepEqual(empty.bands.map(b => b.tier), data.tiers);
   assert.ok(empty.bands.every(b => !b.picks.length && !b.blocks.length && !b.fallback.length));
+  assert.equal(empty.advice, false, 'the companion\'s compiled advice stands down too');
   assert.doesNotThrow(() => seasonPlaybook(data, plans, season));
   // Checked as if it were this season's, the same guide would fail: the guard is what stands aside.
-  assert.throws(() => seasonOpening(data, { bands: guide.bands }, season), /does not match the roster/);
+  assert.throws(() => seasonOpening(data, { season: 'act3autochess', bands: guide.bands }, season), /does not match the roster/);
 
   // The page's own path: picker, packing, and the companion's opening rows over empty bands.
   const picker = buildableAlliances(alliancesForPicker(data));
