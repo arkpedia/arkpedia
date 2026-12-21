@@ -47,6 +47,11 @@ test('global IS numbering and the exact variant survive a switch out of the stag
   }
 });
 
+test('a later theme\'s stage records open its planner season too', () => {
+  const slug = 'isw-no_level_obt_roguelike_ro6_level_rogue6_1-1';
+  assert.equal(stageHref(slug, true), `/game-modes/is?season=7&stage=${slug}`);
+});
+
 test('all available planner variants open the correct season', { skip: !existsSync('data/is-planner') }, () => {
   for (const season of [2, 3, 4, 5, 6]) {
     const book = JSON.parse(readFileSync(`data/is-planner/stages-${season}.json`, 'utf8'));

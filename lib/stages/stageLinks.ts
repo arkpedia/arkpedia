@@ -19,7 +19,7 @@ export function stageToolHref(slug: string, isListed: boolean): string | undefin
   if (!isListed) return;
   // The game numbers Phantom as ro1. Keep the entire slug for DLC and alternate forms.
   const topic = slug === 'level_rogue4_b-9' ? '4'
-    : /^isw-(?:no|df|sp|du)_level_obt_roguelike_ro([1-5])(?:_levelreplacers|_dlc[12])?_level_rogue\1_[a-z0-9_-]+$/.exec(slug)?.[1];
+    : /^isw-(?:no|df|sp|du)_level_obt_roguelike_ro([1-9])(?:_levelreplacers|_dlc[12])?_level_rogue\1_[a-z0-9_-]+$/.exec(slug)?.[1];
   if (topic) return `/game-modes/is?season=${Number(topic) + 1}&stage=${encodeURIComponent(slug)}`;
 }
 

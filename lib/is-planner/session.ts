@@ -126,7 +126,7 @@ export function restoreRun(book: StageBook, run: RunData, operators: string[]): 
   }
   const difficulty = book.difficulties.find(tier => tier.level === saved.difficulty)?.level ?? 0;
   const floor = book.floors.find(name => name === saved.floor) ?? book.floors[0];
-  const depth = Number(floor) || (lateFloor(floor, book) ? boundedInt(saved.depth, 6, 7) ?? 6 : boundedInt(saved.depth, 1, 6) ?? 1);
+  const depth = Number(floor) || (lateFloor(floor, book) ? (book.lateFloors ? 6 : boundedInt(saved.depth, 6, 7) ?? 6) : boundedInt(saved.depth, 1, 6) ?? 1);
   const stage = stagesForFloor(book, floor, depth, difficulty).find(row => row.id === saved.selected);
   // Resolve by stable slug. A reordered or retired variant must never silently
   // turn on another version's Emergency rules.

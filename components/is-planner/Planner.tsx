@@ -317,11 +317,13 @@ function Expedition({ book, run, icons, active, tileLegend, theme }: SeasonData 
           options={book.floors.map(item => ({ value: item, label: floorLabel(item) }))} />
         {book.floors.map(item => <button key={item} className={`btn-bare ${styles.tab}`}
           aria-pressed={item === floor} onClick={() => switchFloor(item)}>{floorLabel(item)}</button>)}
-        {!Number(floor) && <StyledSelect label={TEXT.depth} value={String(depth)}
+        {!Number(floor) && !(book.lateFloors && lateFloor(floor, book)) && <StyledSelect label={TEXT.depth} value={String(depth)}
           renderValue={option => `${TEXT.compactDepth} ${option.value}`} onChange={next => {
           if (stage && !stagesForFloor(book, floor, Number(next), difficulty).includes(stage)) select('');
           setDepth(Number(next));
         }}
+          // Older themes run a seventh depth after their late floor. A book naming its own late
+          // floors (IS7) has none, so they sit at depth 6 with nothing to choose.
           options={(lateFloor(floor, book) ? [6, 7] : [1, 2, 3, 4, 5, 6]).map(i => ({ value: String(i), label: `${TEXT.depth} · ${i}` }))} />}
       </div>}
     </div>

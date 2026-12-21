@@ -43,6 +43,8 @@ export interface Variant {
   runes?: StageRune[];
   replacements?: Partial<Record<'normal' | 'emergency', Record<string, string>>>;
   enabledGroups?: Partial<Record<'normal' | 'emergency', string[]>>;
+  /** No stage record yet (a theme only CN has): no map, playback or Stage details page. */
+  noRecord?: boolean;
 }
 
 export interface Stage {
