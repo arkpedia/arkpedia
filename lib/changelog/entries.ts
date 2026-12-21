@@ -43,7 +43,7 @@ export interface ChangelogEntry {
 // When adding a release, update only the affected editions in latest.ts.
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    at: '2026-12-21T08:45:00Z',
+    at: '2026-12-21T06:46:00Z',
     added: [{
       title: 'More ways to plot Trends',
       detail: 'Colour points by class, draw trend lines, compare groups in box plots or show dots only.',
