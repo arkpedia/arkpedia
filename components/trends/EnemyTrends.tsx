@@ -23,7 +23,7 @@ import { ENEMY_COLORS, ENEMY_GROUPS, enemyKey, keyOrder, type EnemyColor, type E
 import TrendChart, { type TrendLine } from './TrendChart';
 import {
   ActiveFilters, AxisPick, ChartFrame, ControlGroup, DisplayBar, ExcludedList, focusChart, Legend, options, Pick, PlotHighlights, PointsTable,
-  RangeFields, readExcluded, useChartFullscreen, useDismissSelection, useFiltersOpen, useLingering, writeExcluded,
+  RangeFields, readExcluded, useChartFullscreen, useDismissSelection, useLingering, writeExcluded,
   type ActiveFilter, type PlotKind,
 } from './TrendParts';
 import { TRENDS_TEXT } from './strings';
@@ -139,7 +139,6 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
   const offGroups = useMemo(() => readKeys(query.eoff), [query.eoff]);
   const colorOptions = useMemo(() => ENEMY_COLORS.map(value => ({ value, label: t(`enemies.by.${value}`) })), [t]);
   const groupOptions = useMemo(() => ENEMY_GROUPS.map(value => ({ value, label: t(`enemies.by.${value}`) })), [t]);
-  const filtersOpen = useFiltersOpen();
   const pins = useMemo(() => new Set(query.epins.split(',').filter(Boolean)), [query.epins]);
   const onlyPinned = pins.size > 0 && query.eonly === '1';
   const hidden = useMemo(() => readExcluded(query.ehide), [query.ehide]);
@@ -249,7 +248,7 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
       <div className={css.pinSearch}>
         <BuildSearch label={t('enemies.find')} placeholder={t('enemies.findPlaceholder')} choices={searchChoices} pick={selectFromList} />
       </div>
-      <details className={css.filters} open={filtersOpen.open} onToggle={filtersOpen.sync}>
+      <details className={css.filters}>
         <summary>
           {t('group.filters')}
           <span />

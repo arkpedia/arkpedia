@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject, type SyntheticEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import SearchInput from '@/components/ui/SearchInput';
 import XButton from '@/components/ui/XButton';
@@ -127,20 +127,6 @@ export function Legend({ groups, hidden, setHidden, label }: {
 export function options(values: Iterable<string | null>, any: string): SelectOption[] {
   return [{ value: '', label: any }, ...[...new Set(values)].filter((value): value is string => !!value)
     .sort((a, b) => a.localeCompare(b)).map(value => ({ value, label: value }))];
-}
-
-const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
-
-/**
- * The filters start open, so a reader sees them without looking for them. On a phone they
- * start closed, where open they would push the chart below the screen.
- */
-export function useFiltersOpen() {
-  const [open, setOpen] = useState(true);
-  useIsomorphicLayoutEffect(() => {
-    if (window.matchMedia('(max-width: 820px)').matches) setOpen(false);
-  }, []);
-  return { open, sync: (event: SyntheticEvent<HTMLDetailsElement>) => setOpen(event.currentTarget.open) };
 }
 
 /** Clear the selection when the reader presses outside the chart, its card and its controls. */

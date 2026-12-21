@@ -4,7 +4,7 @@
 
 Both views share one chart. Scroll over the plot to zoom toward the pointer, pinch to zoom on touch, and drag to pan. Zoom in and out buttons use the center of the plot. Reset view fits the results again. With the plot focused, press plus or minus to zoom, hold Shift with the arrow keys to pan, or press zero to reset. Changes to the axes or filters reset the view. Points with the same two values share a numbered marker. Choose its count to see what is at that point. Focus the plot and press Left or Right to browse, then Enter to open the selected point’s shared marker. You can also find any point in the Plotted table under the chart. Press Escape to close an open list. Click away, press Escape in the plot or use the selected card’s close button to clear the selection.
 
-Controls sit in named groups: Axes, Filters, Ranges and, for operators, Builds and skills. The filters start open on a desktop and closed on a phone, where they would push the chart below the screen. On phones each group stacks into two columns. A row under the controls lists the filters in force, each with a button that clears it, and Clear all when there are several. With nothing filtered the row says so and keeps its height, so the chart never moves as filters come and go.
+Controls sit in named groups: Axes, Filters, Ranges and, for operators, Builds and skills. The filters start collapsed, so the chart stays near the top of the page. On phones each group stacks into two columns. A row under the controls lists the filters in force, each with a button that clears it, and Clear all when there are several. With nothing filtered the row says so and keeps its height, so the chart never moves as filters come and go.
 
 ## Scales, ranges and how the chart draws
 

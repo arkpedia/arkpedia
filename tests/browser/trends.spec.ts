@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-/** Filters start open on a desktop and closed on a phone (TrendParts, useFiltersOpen): open them either way. */
+/** Filters start collapsed: open them, and leave them open if a test already did. */
 async function openFilters(page: Page) {
   const details = page.locator('details').filter({ has: page.locator('summary', { hasText: /^Filters/ }) });
   await expect(details).toBeVisible();

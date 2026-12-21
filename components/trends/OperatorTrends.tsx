@@ -42,7 +42,7 @@ import { DAY_MS, serverCalendarTime } from '@/lib/time/servers.mjs';
 import TrendChart, { type TrendLine } from './TrendChart';
 import {
   ActiveFilters, AxisPick, ChartFrame, ControlGroup, DisplayBar, ExcludedList, focusChart, Legend, options, Pick, PlotHighlights, PointsTable,
-  RangeFields, readExcluded, useChartFullscreen, useDismissSelection, useFiltersOpen, useLingering, writeExcluded,
+  RangeFields, readExcluded, useChartFullscreen, useDismissSelection, useLingering, writeExcluded,
   type ActiveFilter, type PlotKind,
 } from './TrendParts';
 import { TRENDS_TEXT } from './strings';
@@ -359,7 +359,6 @@ export default function OperatorTrends({ operators, reviewed, now }: {
   const offGroups = useMemo(() => readKeys(query.off), [query.off]);
   const colorOptions = useMemo(() => OPERATOR_COLORS.map(value => ({ value, label: t(`operators.by.${value}`) })), [t]);
   const groupOptions = useMemo(() => OPERATOR_GROUPS.map(value => ({ value, label: t(`operators.by.${value}`) })), [t]);
-  const filtersOpen = useFiltersOpen();
   const pins = useMemo(() => new Map([...readChoices(query.pins, /^[0-3]$/)].map(([id, slot]) => [id, Number(slot)])), [query.pins]);
   const sharedModules = useMemo(() => readChoices(query.modules, /^(?:none|[pat][1-3])$/) as Map<string, TrendModule>, [query.modules]);
   const moduleOverrides = accountBuilds ? accountModules[editScope] : sharedModules;
@@ -560,7 +559,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
       <div className={css.pinSearch}>
         <BuildSearch operators label={t('operators.find')} placeholder={t('operators.findPlaceholder')} choices={searchChoices} pick={selectFromList} />
       </div>
-      <details className={css.filters} open={filtersOpen.open} onToggle={filtersOpen.sync}>
+      <details className={css.filters}>
         <summary>
           {t('group.settings')}
           <span>{[hasModules && !accountBuilds && defaultModule !== 'none' && modules.find(option => option.value === defaultModule)?.label,
