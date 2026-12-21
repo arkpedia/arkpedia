@@ -11,6 +11,8 @@ export interface Theme {
   art: string;
   /** CSS object-position x for the artwork in a narrow slice, such as `50%`. */
   focus: string;
+  /** A theme Global has not run: its records come from the CN tables, in the game's Chinese. */
+  cnOnly?: boolean;
 }
 
 const art = '/content-art/integrated-strategies/';
@@ -34,13 +36,14 @@ export function parseThemes(raw: unknown): Theme[] | null {
   if (!Array.isArray(rows) || rows.length === 0 || rows.length > 20) return null;
   const themes: Theme[] = [];
   for (const row of rows as Record<string, unknown>[]) {
-    const { id, name, short, art: image, focus } = row ?? {};
+    const { id, name, short, art: image, focus, cnOnly } = row ?? {};
     if (!Number.isInteger(id) || (id as number) < 2 || (id as number) > 99) return null;
     if (!text(name, 80) || !text(short, 40)) return null;
     if (typeof image !== 'string' || !/^\/content-art\/[\w./-]+\.webp$/.test(image) || image.includes('..')) return null;
     if (typeof focus !== 'string' || !/^\d{1,3}%$/.test(focus)) return null;
+    if (cnOnly !== undefined && typeof cnOnly !== 'boolean') return null;
     if (themes.some(theme => theme.id === id)) return null;
-    themes.push({ id: id as number, name: name as string, short: short as string, art: image, focus });
+    themes.push({ id: id as number, name: name as string, short: short as string, art: image, focus, ...(cnOnly && { cnOnly: true }) });
   }
   return themes.sort((a, b) => a.id - b.id);
 }

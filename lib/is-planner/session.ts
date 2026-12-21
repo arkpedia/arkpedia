@@ -10,7 +10,8 @@ import { themeSeason, type Theme } from './themes';
 const prefix = 'arkpedia:is-planner:v1:';
 const key = (season: number) => prefix + season;
 const active = prefix + 'active';
-export const lateFloor = (name: string) => ['Dust of Eternity', 'Endless Rest', 'Laiqu Point'].includes(name);
+export const lateFloor = (name: string, book: Pick<StageBook, 'lateFloors'>) =>
+  (book.lateFloors ?? ['Dust of Eternity', 'Endless Rest', 'Laiqu Point']).includes(name);
 export const initialOperation = { index: 0, emergency: false, opening: false };
 
 // A browser link identifies a specific layout, including DLC replacements.
@@ -26,7 +27,7 @@ export function stageDestination(book: StageBook, slug: unknown,
   return {
     selected: stage.id,
     floor,
-    depth: Number(floor) || (lateFloor(floor) ? 6 : Math.min(current.depth, 6)),
+    depth: Number(floor) || (lateFloor(floor, book) ? 6 : Math.min(current.depth, 6)),
     difficulty: Math.max(current.difficulty, minDifficulty(stage) ?? -1),
     operation: { ...initialOperation, index },
   };
@@ -91,9 +92,11 @@ function read(name: string) {
   catch { return null; }
 }
 
-/** The linked theme, else the one this tab last showed, else the newest the list offers. */
-export function preferredSeason(query: unknown, themes: readonly Pick<Theme, 'id'>[]) {
-  return themeSeason(query, themes) ?? themeSeason(read(active), themes) ?? themes[themes.length - 1].id;
+/** The linked theme, else the one this tab last showed, else the newest Global has (a theme
+ *  only CN has opens by link or choice, not by default). */
+export function preferredSeason(query: unknown, themes: readonly Pick<Theme, 'id' | 'cnOnly'>[]) {
+  const global = themes.filter(theme => !theme.cnOnly);
+  return themeSeason(query, themes) ?? themeSeason(read(active), themes) ?? (global.at(-1) ?? themes[themes.length - 1]).id;
 }
 
 export function rememberSeason(season: number) {
@@ -123,7 +126,7 @@ export function restoreRun(book: StageBook, run: RunData, operators: string[]): 
   }
   const difficulty = book.difficulties.find(tier => tier.level === saved.difficulty)?.level ?? 0;
   const floor = book.floors.find(name => name === saved.floor) ?? book.floors[0];
-  const depth = Number(floor) || (lateFloor(floor) ? boundedInt(saved.depth, 6, 7) ?? 6 : boundedInt(saved.depth, 1, 6) ?? 1);
+  const depth = Number(floor) || (lateFloor(floor, book) ? boundedInt(saved.depth, 6, 7) ?? 6 : boundedInt(saved.depth, 1, 6) ?? 1);
   const stage = stagesForFloor(book, floor, depth, difficulty).find(row => row.id === saved.selected);
   // Resolve by stable slug. A reordered or retired variant must never silently
   // turn on another version's Emergency rules.

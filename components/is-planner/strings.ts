@@ -9,6 +9,8 @@ export const TEXT = {
   title: 'Integrated Strategies',
   themeName: (id: number, name: string) => `IS${id} · ${name}`,
   themeNumber: (id: number) => `IS${id}`,
+  cnServer: 'CN', cnServerLabel: 'CN server only',
+  cnNote: 'This theme is on the CN server only. Stage, relic and rule text is the game’s Chinese; floor and difficulty names are unofficial translations.',
   variants: (n: number) => `${n} variants`,
   floorEffect: (hp: number, atk: number) => `HP +${hp}% · ATK +${atk}%`,
   playbackMissing: 'No fixed enemy routes for this selection. See possible spawns below.',

@@ -75,6 +75,8 @@
   letter-spacing: .05em;
 }
 .caption b { color: var(--scrim-ink-bright); font-size: clamp(18px, 2.1vw, 30px); }
+.caption b .cn { margin-inline-start: .3em; font-size: .5em; letter-spacing: .08em; vertical-align: super; }
+.cnNote { margin: 10px 0 0; }
 .theme[aria-pressed=true] b { color: var(--scrim-teal); }
 .caption strong { display: none; white-space: normal; font-size: clamp(16px, 1.5vw, 22px); text-transform: none; letter-spacing: normal; }
 .theme[data-open] .caption span { display: none; }

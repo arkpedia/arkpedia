@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { StageBook } from '../../lib/is-planner/stageTypes';
 import type { RunData } from '../../lib/is-planner/runTypes';
-import { rememberRun, restoreRun, preferredSeason, rememberSeason, stageDestination, linkKey, plannerLink, readPlannerLink } from '../../lib/is-planner/session';
+import { rememberRun, restoreRun, preferredSeason, rememberSeason, stageDestination, linkKey, plannerLink, readPlannerLink, lateFloor } from '../../lib/is-planner/session';
 import { FALLBACK_THEMES as themes, parseThemes, themeSeason } from '../../lib/is-planner/themes';
 
 const book: StageBook = {
@@ -94,6 +94,11 @@ test('a published theme list adds a season without an app release and rejects a 
   assert.equal(themeSeason('7', listed), 7);
   assert.equal(themeSeason('7', themes), undefined, 'the build list does not offer IS7');
   assert.equal(preferredSeason(undefined, listed), 7, 'the newest theme opens first');
+  const cn = parseThemes({ themes: [...themes, { ...seven, cnOnly: true }] })!;
+  assert.equal(cn.at(-1)!.cnOnly, true);
+  assert.equal(preferredSeason(undefined, cn), 6, 'a theme only CN has opens by link or choice, not by default');
+  assert.equal(preferredSeason('7', cn), 7);
+  assert.equal(parseThemes({ themes: [{ ...seven, cnOnly: 'yes' }] }), null);
   for (const bad of [null, {}, { themes: [] }, { themes: [{ ...seven, id: 1 }] }, { themes: [seven, seven] },
     { themes: [{ ...seven, art: 'https://example.com/a.webp' }] }, { themes: [{ ...seven, art: '/content-art/../x.webp' }] },
     { themes: [{ ...seven, focus: 'left' }] }, { themes: [{ ...seven, name: ' ' }] }, { themes: [...themes, { ...seven, short: undefined }] }]) {
@@ -116,4 +121,11 @@ test('the address names the floor, the stage on the map and the open ending in t
   assert.deepEqual(readPlannerLink({ view: 'guide', ending: 'e1' }, book, run), { stage: undefined, floor: undefined, view: 'guide', ending: 'e1' });
   assert.equal(readPlannerLink({ view: 'guide', ending: 'missing' }, book, run).ending, undefined);
   assert.equal(readPlannerLink({ floor: ['1', '2'] }, book, run).floor, undefined, 'a repeated parameter is not a floor');
+});
+
+test('a stage book can name its own late floors; older books keep the built-in list', () => {
+  assert.equal(lateFloor('Laiqu Point', {}), true);
+  assert.equal(lateFloor('Source Confluence', {}), false);
+  assert.equal(lateFloor('Source Confluence', { lateFloors: ['Source Confluence'] }), true);
+  assert.equal(lateFloor('Laiqu Point', { lateFloors: ['Source Confluence'] }), false);
 });

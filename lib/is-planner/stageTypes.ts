@@ -58,10 +58,15 @@ export interface Difficulty {
   effects: string[];
   hpPerFloor: number;
   atkPerFloor: number;
+  /** Enemy multipliers of this grade alone, where the stage book carries them (IS7 on). */
+  hpScale?: number;
+  atkScale?: number;
 }
 export interface StageBook {
   season: number;
   stages: Stage[];
   difficulties: Difficulty[];
   floors: string[];
+  /** Floors without a number that sit at depth 6 or 7. Older books leave it to lateFloor's list. */
+  lateFloors?: string[];
 }

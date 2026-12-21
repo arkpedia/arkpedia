@@ -54,13 +54,13 @@ function Themes({ themes, season, choose }: { themes: Theme[]; season: number; c
     {themes.map((theme, index) => <button type="button" data-is-theme="" key={theme.id} aria-pressed={season === theme.id}
       data-open={active === theme.id || undefined}
       style={{ '--index': index, '--shift': theme.id > active ? 1 : 0 } as CSSProperties}
-      className={`btn-bare ${styles.theme}`} aria-label={TEXT.themeName(theme.id, theme.name)}
+      className={`btn-bare ${styles.theme}`} aria-label={TEXT.themeName(theme.id, theme.name) + (theme.cnOnly ? ` · ${TEXT.cnServerLabel}` : '')}
       onPointerEnter={event => { if (event.pointerType === 'mouse') setHover(theme.id); }}
       onFocus={event => { if (event.currentTarget.matches(':focus-visible')) setHover(theme.id); }}
       onClick={() => { setHover(undefined); choose(theme.id); }}>
       <span className={styles.slice} data-is-slice="">
       <ContentImg src={theme.art} width={640} height={320} alt="" style={{objectPosition: theme.focus}} />
-      <span className={styles.caption}><b>{TEXT.themeNumber(theme.id)}</b><span>{theme.short}</span><strong>{theme.name}</strong></span>
+      <span className={styles.caption}><b>{TEXT.themeNumber(theme.id)}{theme.cnOnly && <small className={styles.cn}>{TEXT.cnServer}</small>}</b><span>{theme.short}</span><strong>{theme.name}</strong></span>
       </span>
     </button>)}
   </div>;
@@ -261,7 +261,7 @@ function Expedition({ book, run, icons, active, tileLegend, theme }: SeasonData 
   function activateFloor(next: string, stageId = '') {
     setFloor(next);
     if (Number(next)) setDepth(Number(next));
-    else if (lateFloor(next)) setDepth(6);
+    else if (lateFloor(next, book)) setDepth(6);
     else setDepth(Math.min(depth, 6));
     if (stageId) beforeStage.current = 0;
     select(stageId);
@@ -295,6 +295,7 @@ function Expedition({ book, run, icons, active, tileLegend, theme }: SeasonData 
     renderValue={option => <>{TEXT.difficulty} · {Number(option.value) < 0 ? TEXT.easy : option.value}</>} />;
   const modalProps = { run, state, change: setState, close, difficulty };
   return <div ref={active ? height.ref : undefined} className={styles.body}>
+    {theme?.cnOnly && <p className={`hint ${styles.cnNote}`}>{TEXT.cnNote}</p>}
     <div ref={controls} className={styles.sticky}>
       <div className={styles.actions} data-planning={mapView || undefined}>
         {mapView ? <>
@@ -321,7 +322,7 @@ function Expedition({ book, run, icons, active, tileLegend, theme }: SeasonData 
           if (stage && !stagesForFloor(book, floor, Number(next), difficulty).includes(stage)) select('');
           setDepth(Number(next));
         }}
-          options={(lateFloor(floor) ? [6, 7] : [1, 2, 3, 4, 5, 6]).map(i => ({ value: String(i), label: `${TEXT.depth} · ${i}` }))} />}
+          options={(lateFloor(floor, book) ? [6, 7] : [1, 2, 3, 4, 5, 6]).map(i => ({ value: String(i), label: `${TEXT.depth} · ${i}` }))} />}
       </div>}
     </div>
     <div ref={content} tabIndex={-1} className={styles.content}>
