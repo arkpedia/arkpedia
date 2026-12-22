@@ -9,7 +9,7 @@ import { getEnemyBundles } from '@/lib/enemies/enemies';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { getAllOperators } from '@/lib/operators/operators';
 import { buildPlaybackPathsFor } from '@/lib/stages/stagePlayback';
-import type { MatrixArchive } from './matrix';
+import { readMatrixArchive } from './matrixArchive';
 import type { BattleplanData, BattleplanSeason, HiddenSpawn, LocalizedNames, MapDetails } from './types';
 
 const localizedSeasons = ccbLocalization.seasons as Record<string, LocalizedNames>;
@@ -86,7 +86,7 @@ export function mapDetails(stageId: string): MapDetails | null {
 
 /** Build separate CCB and HCM catalogues so each route only downloads its own mode's stages while sharing operator and tile tables. */
 export function buildBattleplanCatalogues({ warnMissing = false } = {}): { ccb: BattleplanData; matrix: BattleplanData } {
-  const matrixArchive = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'config/ccb-matrix.json'), 'utf8')) as MatrixArchive;
+  const matrixArchive = readMatrixArchive();
   const allOperators = getAllOperators();
   const operators = allOperators.map(row => row.name).sort((a, b) => a.localeCompare(b));
   const operatorIcons = Object.fromEntries(allOperators.map(row => [row.name, getOperatorIconPath(row)]));
@@ -115,7 +115,7 @@ export function buildBattleplanCatalogues({ warnMissing = false } = {}): { ccb: 
   const shared = { operators, operatorIcons, source: archive.source, hiddenSpawnsPlaced, stageTileLegend };
   return {
     ccb: { seasons, matrix: [], ...shared },
-    matrix: { seasons: [], matrix, ...shared },
+    matrix: { seasons: [], matrix, ...shared, source: matrixArchive.source },
   };
 }
 

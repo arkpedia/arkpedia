@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import archive from '../../config/ccb-archive.json';
-import matrixArchive from '../../config/ccb-matrix.json';
+import { readMatrixArchive } from '../../lib/ccb/matrixArchive';
 import { activeModifierSummaries, contractSummary, groupComplete, maximumContractScore, maximumRisk, modifiedStats, replacementId, resolvedDescription, stageModifiers, toggleContract, toggleContractGroup, totalRisk } from '../../lib/ccb/modifiers';
 import { ccbActiveModifierSummaries, ccbAreaName, ccbContractSummary, ccbEnemyName, ccbGroupName, ccbMapName, ccbSeasonName, ccbSeasonShortName } from '../../lib/ccb/localization';
 import { CCB_TEXT } from '../../components/ccb/strings';
@@ -9,7 +9,7 @@ import { STARTER_LANGUAGES } from '../../lib/i18n/languages';
 import { siteMessages } from '../../lib/i18n/catalogues';
 import { starterEntries } from '../../lib/i18n/starterPacks';
 import { textKey, translationProblem } from '../../lib/i18n/siteText';
-import { baseSelection, matrixSeasons, type MatrixBatch } from '../../lib/ccb/matrix';
+import { baseSelection, matrixSeasons } from '../../lib/ccb/matrix';
 import { canDeployOnBothTiles } from '../../lib/ccb/operatorBuild';
 import { buildBattleplanCatalogues, buildBattleplanManifestSummary } from '../../lib/ccb/server';
 import { buildBattleplanSearch, parseBattleplanUrl } from '../../lib/ccb/urlState';
@@ -306,7 +306,7 @@ test('CCB and HCM URL helpers parse, deduplicate, preserve external params, and 
   }), `?settings=profile&risks=${exclB.id}&season=${seasons[3].id}`);
 
   // HCM: Matrix URL sync handles OR-base swaps + extra indicators cleanly.
-  const batches = matrixArchive.batches as unknown as MatrixBatch[];
+  const batches = readMatrixArchive().batches;
   const mSeasons = matrixSeasons(batches.map(batch => ({
     ...batch,
     stages: batch.stages.map(stage => ({ ...stage, details: null })),

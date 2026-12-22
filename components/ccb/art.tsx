@@ -39,5 +39,6 @@ export function MatrixGlyph({ id, className }: { id: string; className?: string 
 
 /** A Matrix stage card's picture (460x200) or a batch card's (288x540), drawn behind the card's text. */
 export function MatrixPicture({ id, tall, className }: { id: string; tall?: boolean; className?: string }) {
-  return <ApplicationImage asset={asset('recalrune', lower(id))} alt="" width={tall ? 288 : 460} height={tall ? 540 : 200} className={className} />;
+  if (!id) return null;
+  return <ApplicationImage key={id} onError={event => { event.currentTarget.hidden = true; }} asset={asset('recalrune', lower(id))} alt="" width={tall ? 288 : 460} height={tall ? 540 : 200} className={className} />;
 }
