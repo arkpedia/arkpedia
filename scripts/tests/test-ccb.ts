@@ -11,7 +11,7 @@ import { starterEntries } from '../../lib/i18n/starterPacks';
 import { textKey, translationProblem } from '../../lib/i18n/siteText';
 import { baseSelection, matrixSeasons } from '../../lib/ccb/matrix';
 import { canDeployOnBothTiles } from '../../lib/ccb/operatorBuild';
-import { buildBattleplanCatalogues, buildBattleplanManifestSummary } from '../../lib/ccb/server';
+import { buildBattleplanCatalogues, buildBattleplanManifestSummary, localizeArchive } from '../../lib/ccb/server';
 import { buildBattleplanSearch, parseBattleplanUrl } from '../../lib/ccb/urlState';
 import type { BattleplanSeason, Contract } from '../../lib/ccb/types';
 import { decodeCcbPreset, encodeCcbPreset, readCcbPresets, validatePresetContents, writeCcbPresets } from '../../lib/ccb/presets';
@@ -43,6 +43,24 @@ test('starting DP contracts add together and the no-recovery rune sets natural D
   const base = { life: 3, deployment: 8, initialDp: 0, dpRecovery: 1 };
   assert.deepEqual(stageModifiers(base, selected).battle, { ...base, initialDp: 150, dpRecovery: 0, squadSize: null });
   assert.equal(contractSummary(selected[2]), 'No natural DP recovery');
+});
+
+test('client titles and secondary map labels key by season, map and stage without changing contracts', () => {
+  const [five] = seasons.filter(s => s.number === 5);
+  const main = five.maps.find(m => m.main)!;
+  const titles = { [five.id]: { en: 'Battleplan Obliteration', ja: '作戦コード「澄墨」', ko: '적묵 작전' } };
+  const label = { stage: main.stage, name: 'Ink Stained Library', area: 'Yan' };
+  const localized = (stage: string) => localizeArchive({ source: archive.source, seasons: [five] }, titles,
+    { [five.id]: { maps: { [main.id]: { ...label, stage } } } }).seasons[0];
+  const season = localized(main.stage);
+  assert.equal(ccbSeasonShortName(season, 'en'), 'Obliteration');
+  assert.equal(ccbSeasonName(season, 'ja'), titles[five.id].ja);
+  assert.equal(ccbSeasonName(season, 'ko'), titles[five.id].ko);
+  const site = season.maps.find(m => m.main)!;
+  assert.equal(site.name, label.name);
+  assert.equal(site.originalName, main.originalName);
+  assert.equal(site.groups, main.groups);
+  assert.deepEqual(localized('wrong').maps, five.maps);
 });
 
 test('archive preserves every season/map and valid contract graph references', () => {
@@ -411,11 +429,11 @@ test('buildBattleplanCatalogues splits CCB and HCM stages while sharing operator
   assert.equal(ccbContractSummary(excludeContract, {}, 'zh-CN'), '禁止使用近卫和狙击干员');
 });
 
-test('English CCB output contains zero CJK characters across all seasons, maps, groups, contracts, and enemies', () => {
+test('reviewed English CCB seasons keep their translated map, group, contract and enemy labels', () => {
   const { ccb } = buildBattleplanCatalogues();
   const CJK = /[\u3400-\u9fff\u3000-\u303f\uff00-\uffef]/;
 
-  for (const season of ccb.seasons) {
+  for (const season of ccb.seasons.filter(s => s.number <= 5)) {
     assert.ok(!CJK.test(ccbSeasonName(season, 'en')), `season ${season.id} leaked CJK`);
     assert.ok(!CJK.test(ccbSeasonShortName(season, 'en')), `season short ${season.id} leaked CJK`);
     for (const map of season.maps) {

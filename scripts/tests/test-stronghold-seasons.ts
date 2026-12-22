@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import test from 'node:test';
 import opening from '../../data/stronghold-opening.json';
 import playbook from '../../data/stronghold-playbook.json';
-import { alliancesForPicker, strongholdData, strongholdSeason, strongholdSet } from '../../lib/gamemodes/stronghold';
+import { alliancesForPicker, strongholdData, strongholdSeason, strongholdSet, strongholdIcon } from '../../lib/gamemodes/stronghold';
 import {
   ISOMORPH_ITEM, guideFits, isomorphItem, openingFor, seasonOpening, type OpeningGuide,
 } from '../../lib/gamemodes/strongholdOpening';
@@ -81,4 +81,12 @@ test('the season CN plays now builds a working companion, without the guides wri
     const rows = openingFor({ data: restored.data, band, chosen: ['Ursus'] });
     assert.deepEqual([rows.rows.length, rows.fallback.length, rows.blocks.length], [0, 0, 0]);
   }
+});
+
+test('published ID art wins after renames and absent art preserves Isomorph pairing', () => {
+  assert.match(strongholdIcon('alliance-icons', 'Yan') ?? '', /^\/alliance-icons\/yan\.webp/);
+  assert.equal(strongholdIcon('alliance-icons', '../yan'), null);
+  assert.equal(strongholdIcon('stronghold-types', 'unpublished_test_id'), null);
+  const item = { gameId: ISOMORPH_ITEM.Resilient, icon: null, name: 'Renamed' };
+  assert.equal(isomorphItem([item], 'Resilient'), item);
 });

@@ -2,12 +2,10 @@
 
 The canonical route is `/game-modes/ccb`. The original `/ccb` bookmark redirects
 there. Game Modes links to the helper regardless of the published content revision.
-The app pins `config/ccb-archive.json` from the archive and offline normalizer at
-`arkpedia-data` commit `6d03e6bb4a968b94ed6480611e383178f62a77e2`.
-
-The archive covers CCB #1–5, with all five maps
-per season, including reused rotational maps. CCB #5 has run on CN only; its season
-and new map names are unofficial translations and the page says so.
+The catalogue uses the content release's CN board archive, regional client titles
+and optional English map labels. Older releases without these records fall back to
+the app's original archive. See the Battleplan section of arkpedia-data's importer
+guide for the pinned board source and separate label refresh.
 
 ## Page
 
@@ -29,12 +27,12 @@ Regular stage pages adopt the same full-size assets through their content releas
 
 Interface art (contract glyphs, region logos, area pictures, season banners) is
 published in `arkpedia-image-assets` under `content-art/contingency-contract/` by that
-repository's daily sync and pinned in `config/ccb-art.json`. Reader-facing text is in `components/ccb/strings.ts`.
+repository's daily sync. CCB and HCM both use the page's image revision. Reader-facing text is in `components/ccb/strings.ts`.
 
 ## Sources
 
 - Contract nodes, coordinates, edges, exclusions, scores, class/tile selectors and
-  numerical effects: [pinned CN server-response snapshots](https://github.com/pfyy/OpenBachelorS/tree/5b879c824b1d2987a3b23def47a2a31945138057/data/crisisV2).
+  numerical effects: [pinned CN server-response snapshots](https://github.com/pfyy/OpenBachelorS/tree/7f092be17e877d0b41a107aed30432cb408fc3f0/data/crisisV2).
 - English map names where available: [HellaAPI's archived season records](https://awedtan.ca/api/ccb).
 - Enemy baselines: the existing stage records, geometry enemy levels and per-stage
   overrides. Replacement variants include stage-local `useDb: false` definitions.
@@ -46,19 +44,10 @@ The CN archive is not evidence of Global availability, schedules, or officially
 localized labels. English group labels and effect summaries are editorial; the
 source Chinese names and fully substituted descriptions remain available in notes.
 
-Rebuild the normalized archive from `arkpedia-data/importer/` with:
-
-```
-python3 scripts/imports/import-ccb-archive.py --input-dir <snapshot-directory>
-```
-
-The input directory holds `ccb-raw-1.json` through `ccb-raw-5.json` (from the pinned
-paths above) and, optionally, `ccb-seasons.json` from HellaAPI. Builds and browser
-visits perform no game login or game-server requests. The application build combines
-the pinned contracts with its hydrated stage and operator records in a content-hashed
-file under `public/_ccb/`. The page sends the file URL in its small Next.js payload and
-the browser downloads the catalogue once. Cold Workers read the manifest through
-their `ASSETS` binding. Each map uses the same snapshot after loading.
+The content export and app build write the hashed catalogue files, summary and
+video targets under `public/_ccb/`. The request resolves them together against
+the live release. A Worker serving an older release with no manifest loads a
+complete bundled snapshot from its static assets.
 
 ## Calculation boundary
 

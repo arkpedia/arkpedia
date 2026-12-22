@@ -48,7 +48,7 @@ function companionView({ data, picker }: StrongholdSource) {
       operators: select(data.operators, ...operatorFields),
       alliances: alliances(data),
       strategies: select(data.strategies, 'leader', 'effect', 'icon'),
-      items: select(data.items, 'name', 'icon'),
+      items: select(data.items, 'name', 'icon', 'gameId'),
       enemyGroups: select(data.enemyGroups, 'group', 'icon'),
       bosses: select(data.bosses, 'name', 'icon', 'hidden', 'hp', 'slug'),
       tiers: data.tiers,

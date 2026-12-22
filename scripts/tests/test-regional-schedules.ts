@@ -126,6 +126,10 @@ test('SSS reminders use the selected client season and never a Global reward-cyc
   const now = new Date('2026-10-15T18:00:00Z');
   const source = { ...schedule, sss: [{ id: 'season', number: 10, name: 'Season', start: Date.parse('2026-06-15T19:00Z') / 1000, end: Date.parse('2026-10-15T19:00Z') / 1000, contentIds: [], replicated: [] }] };
   const legacy = { version: 1 as const, cycleEnd: '2026-08-17T11:00:00Z', periodDays: 28 };
+  assert.match(getActiveReminders(now, legacy, 'en', source).find(row => row.id === 'sss')!.text, /SSS season ends in 1 hour/);
+  const fallback = { ...legacy, cycleEnd: '2026-10-15T19:00:00Z' };
+  assert.equal(getActiveReminders(now, fallback, 'en', { ...source, sss: [] }).some(row => row.id === 'sss'), false);
+  assert.equal(getActiveReminders(now, fallback, 'en').some(row => row.id === 'sss'), true);
   assert.match(getActiveReminders(now, legacy, 'jp', source).find(row => row.id === 'sss')!.text, /SSS season ends in 1 hour/);
   assert.equal(getActiveReminders(new Date('2026-10-15T19:00Z'), legacy, 'jp', source).some(row => row.id === 'sss'), false);
   assert.equal(getActiveReminders(now, legacy, 'kr').some(row => row.id === 'sss'), false);
