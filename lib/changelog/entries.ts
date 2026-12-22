@@ -43,6 +43,14 @@ export interface ChangelogEntry {
 // When adding a release, update only the affected editions in latest.ts.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-22T10:30:00Z',
+    added: [{
+      title: 'IS7 in the expedition planner',
+      detail: 'Plan The Black Flow of the Drowning Seekers with its CN stages, maps, artifacts and endings.',
+      href: '/game-modes/is?season=7',
+    }],
+  },
+  {
     at: '2026-12-21T06:46:00Z',
     added: [{
       title: 'More ways to plot Trends',
