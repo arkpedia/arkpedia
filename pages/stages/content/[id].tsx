@@ -15,6 +15,8 @@ import TerminalNav from '@/components/stages/TerminalNav';
 import PageHeader from '@/components/ui/PageHeader';
 import SearchInput from '@/components/ui/SearchInput';
 import StageTitle from '@/components/stages/StageTitle';
+import RaOperations from '@/components/stages/RaOperations';
+import { readOperations, type OperationBoard } from '@/lib/stages/raOperations';
 import { raMapData } from '@/lib/stages/raMap';
 import { getChallengeLabels } from '@/lib/stages/terminal';
 import { isFloor, isNodeCode } from '@/lib/stages/isNodes';
@@ -84,12 +86,13 @@ interface Props {
   /** Reclamation Algorithm only: its operations are places, so they get a map. Null
    *  for every other content, which keeps 30kB of node data off their pages. */
   ra: RaNodeData | null;
+  operations?: OperationBoard | null;
   /** The Terminal scene this content sits in, worked out on the server because the
    *  challenge modes' codes are data (data/game-modes.json). */
   scene: ReturnType<typeof sceneForContent>;
 }
 
-export default function StageContentPage({ id, label, name, kind, release, groups, poster, ra, scene }: Props) {
+export default function StageContentPage({ id, label, name, kind, release, groups, poster, ra, scene, operations }: Props) {
   const isListed = usePageVisibility().includes('is');
   const words = useStageText();
   const { t } = words;
@@ -307,7 +310,7 @@ export default function StageContentPage({ id, label, name, kind, release, group
             list is the fallback for anyone who wants to read the names. On RA the two
             are tabs of one panel; everywhere else there is no map and the list is the
             page. */}
-        {ra ? <RaMap nodes={ra} listLabel={t('ra.other')} list={body} /> : body}
+        {operations ? <RaOperations board={operations} /> : ra ? <RaMap nodes={ra} listLabel={t('ra.other')} list={body} /> : body}
       </main>
     </>
   );
@@ -398,6 +401,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/st
   // Keyed by the content: a second Reclamation Algorithm season has no survey yet and
   // draws no map, rather than season 1's (lib/stages/raMap.ts).
   const ra = content.kind === 'reclamation' ? raMapData(id) : null;
+  const operations = content.kind === 'reclamation' ? readOperations(id, cards) : null;
   if (ra) {
     // Any of the five maps counts: an operation shown on the Annihilation rift is on a
     // map even if it is not on the overworld.
@@ -437,7 +441,8 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/st
       name: content.name,
       kind: content.kind,
       release: content.release_date,
-      groups,
+      groups: operations ? [] : groups,
+      ...(operations ? { operations } : {}),
       poster: getContentPoster(id, content.kind, content.name),
       ra,
       scene: sceneForContent(content.kind, content.label || '', getChallengeLabels()),

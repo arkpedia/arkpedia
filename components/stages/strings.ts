@@ -171,6 +171,11 @@ export const STAGES_TEXT = defineText('stages', 'Stages', {
 
   // The Reclamation Algorithm map. A node's kind, in the game's own words: the top line of its label.
   'ra.view': 'View',
+  'ra.search': 'Search by operation or map',
+  'ra.openMap': 'Select a map to see the terrain, enemies and waves.',
+  'ra.pool': 'Possible maps',
+  'ra.poolUnknown': 'Random layout. The game does not list the possible maps for this operation.',
+  'ra.briefing': 'Operation details',
   'ra.other': 'Other operations',
   // ⌘ is the Mac's Command key.
   'ra.zoomHint': '⌘/ctrl + scroll to zoom',
