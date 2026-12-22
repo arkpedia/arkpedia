@@ -4,6 +4,7 @@ import { readPageListing } from '@/lib/page-visibility/store';
 import PageMeta from '@/components/layout/PageMeta';
 import ModeMark from '@/components/stages/ModeMark';
 import PageHeader from '@/components/ui/PageHeader';
+import { loadRelease } from '@/lib/content/release';
 import { readShippedTable } from '@/lib/content/shippedTable';
 import stageTileLegend from '@/data/stage-tile-legend.json';
 import { TEXT } from '@/components/is-planner/strings';
@@ -24,10 +25,16 @@ export default function IntegratedStrategies({ icons, tileLegend, listed, themes
 
 export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   res.setHeader('Cache-Control', 'private, no-store');
-  const [listed, { operators }, themes] = await Promise.all([
+  const [release, listed, { operators }, themes] = await Promise.all([
+    loadRelease(),
     readPageListing('is'),
     readShippedTable<{ operators: { name: string; icon: string }[] }>('account-catalogue.json'),
     readThemes(),
   ]);
-  return { props: { listed, themes, tileLegend: stageTileLegend, icons: Object.fromEntries(operators.map(row => [row.name, row.icon])) } };
+  return { props: {
+    listed, themes, tileLegend: stageTileLegend, icons: Object.fromEntries(operators.map(row => [row.name, row.icon])),
+    // The stages and themes come from the live release, so their art must too: at this build's own
+    // pins, IS7's maps, published after the build, were broken images (2026-12-22).
+    ...(release && { __contentRelease: release.pageContext }),
+  } };
 };
