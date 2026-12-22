@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import index from '../../public/stages-index.json';
-import { readOperations } from '../../lib/stages/raOperations';
+import { readOperations, type OperationMap } from '../../lib/stages/raOperations';
 import { raMapData } from '../../lib/stages/raMap';
 import { stageHref } from '../../lib/stages/stageLinks';
 
@@ -21,7 +21,7 @@ test('Relaunch Anchor exposes all published sublevels through their parent opera
   assert.equal(reachable.size, rows.length);
   for (const row of rows) {
     assert.ok(row.code && reachable.has(row.code));
-    const map = board.maps[row.code];
+    const map: OperationMap = board.maps[row.code];
     assert.ok(map.art || map.tiles.length);
     assert.equal(stageHref(map.slug, true), '/stages/browse?s=' + row.slug);
   }
