@@ -6,7 +6,7 @@ import ModeMark from '@/components/stages/ModeMark';
 import PageHeader from '@/components/ui/PageHeader';
 import { CCB_TEXT } from '@/components/ccb/strings';
 import BattleplanLoading from '@/components/ccb/BattleplanLoading';
-import type { BattleplanManifest, CcbOverviewSummary } from '@/lib/ccb/types';
+import type { CcbOverviewSummary } from '@/lib/ccb/types';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { gameModeJsonLd } from '@/lib/seo/structuredData';
 
@@ -46,16 +46,17 @@ export default function BattleplanPage(props: BattleplanPageProps) {
 }
 
 export const getServerSideProps: GetServerSideProps<BattleplanPageProps> = async ({ res }) => {
-  const [{ readCcbManifest }, { readPublicPageVisibility }] = await Promise.all([
-    import('@/lib/content/shippedTable'), import('@/lib/page-visibility/store'),
+  const [{ readBattleplanRelease }, { readPublicPageVisibility }] = await Promise.all([
+    import('@/lib/ccb/release'), import('@/lib/page-visibility/store'),
   ]);
-  const [manifest, visibility] = await Promise.all([
-    readCcbManifest<BattleplanManifest>(), readPublicPageVisibility(),
+  const [{ manifest, catalogueUrl, release }, visibility] = await Promise.all([
+    readBattleplanRelease('ccb'), readPublicPageVisibility(),
   ]);
   res.setHeader('Cache-Control', 'no-store');
   return {
     props: {
-      catalogueUrl: manifest.catalogueUrl,
+      catalogueUrl,
+      __contentRelease: release,
       ccbSummary: manifest.ccbSummary ?? null,
       listed: visibility.listed.includes('ccb'),
     },

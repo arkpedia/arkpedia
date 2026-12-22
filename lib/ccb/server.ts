@@ -16,7 +16,35 @@ const localizedSeasons = ccbLocalization.seasons as Record<string, LocalizedName
 const localizedAreas = ccbLocalization.areas as Record<string, LocalizedNames>;
 const localizedEnemies = ccbLocalization.enemies as Record<string, LocalizedNames>;
 
-export const archive = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'config/ccb-archive.json'), 'utf8')) as { source: string; seasons: BattleplanSeason[] };
+type Archive = { source: string; seasons: (Omit<BattleplanSeason, 'name'> & { name?: string })[] };
+type Titles = Record<string, LocalizedNames & { en?: string }>;
+type MapLabels = Record<string, { maps: Record<string, { name: string; area: string; stage: string }> }>;
+
+/** Pinned browser fixtures and earlier live releases ship only the original app archive. */
+export function readBattleplanArchive(): { source: string; seasons: BattleplanSeason[] } {
+  const file = fs.existsSync('data/ccb-archive.json') ? 'data/ccb-archive.json' : 'config/ccb-archive.json';
+  const archive: Archive = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const titles: Titles = fs.existsSync('data/ccb-titles.json') ? JSON.parse(fs.readFileSync('data/ccb-titles.json', 'utf8')) : {};
+  const labels: MapLabels = fs.existsSync('data/ccb-map-labels.json') ? JSON.parse(fs.readFileSync('data/ccb-map-labels.json', 'utf8')) : {};
+  return localizeArchive(archive, titles, labels);
+}
+
+/** The secondary English archive can label a known map but cannot supply its board. */
+export function localizeArchive(archive: Archive, titles: Titles, labels: MapLabels) {
+  const seasons = archive.seasons.map(season => {
+    const { en, ...names } = titles[season.id] ?? {};
+    return {
+      ...season,
+      name: en ?? season.name ?? names['zh-CN'] ?? season.id,
+      names: { ...localizedSeasons[season.id], ...names },
+      maps: season.maps.map(map => {
+        const row = labels[season.id]?.maps[map.id];
+        return row?.stage === map.stage ? { ...map, name: row.name, area: row.area } : map;
+      }),
+    };
+  });
+  return { source: archive.source, seasons };
+}
 const fullPreviews = new Set(ccbArt.fullStagePreviews);
 const tileDescriptions: TileLegend = stageTileLegend;
 
@@ -86,6 +114,7 @@ export function mapDetails(stageId: string): MapDetails | null {
 
 /** Build separate CCB and HCM catalogues so each route only downloads its own mode's stages while sharing operator and tile tables. */
 export function buildBattleplanCatalogues({ warnMissing = false } = {}): { ccb: BattleplanData; matrix: BattleplanData } {
+  const archive = readBattleplanArchive();
   const matrixArchive = readMatrixArchive();
   const allOperators = getAllOperators();
   const operators = allOperators.map(row => row.name).sort((a, b) => a.localeCompare(b));
@@ -94,7 +123,6 @@ export function buildBattleplanCatalogues({ warnMissing = false } = {}): { ccb: 
 
   const seasons = [...archive.seasons].reverse().map(season => ({
     ...season,
-    names: localizedSeasons[season.id],
     maps: season.maps.map(map => {
       const details = mapDetails(map.stage);
       if (warnMissing && !details) console.warn(`CCB: no stage record for ${map.stage} yet (map ${map.id})`);

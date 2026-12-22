@@ -1,22 +1,22 @@
 import type { HTMLAttributes } from 'react';
-import { ApplicationArt, ApplicationImage, type ApplicationAsset } from '@/components/content/ContentImage';
+import ContentImage, { ContentArt, ApplicationImage } from '@/components/content/ContentImage';
 import gameArt from '@/config/ccb-art.json';
 
 /*
  * Contingency Contract interface art from the game, published in arkpedia-image-assets
  * under content-art/contingency-contract/ (its sync keeps Global ahead of CN).
  */
-const ROOT = 'content-art/contingency-contract';
-const asset = (folder: string, id: string): ApplicationAsset => ({ repository: 'arkpedia-image-assets', revision: gameArt.revision, path: `${ROOT}/${folder}/${id}.webp` });
+const ROOT = '/content-art/contingency-contract';
+const asset = (folder: string, id: string) => `${ROOT}/${folder}/${id}.webp`;
 
 /** A one-colour game glyph (contract icon or region logo), painted in the surrounding ink. */
 export function CcbGlyph({ kind, id, className, ...props }: HTMLAttributes<HTMLSpanElement> & { kind: 'runeicon' | 'stagelogo'; id: string }) {
-  return <ApplicationArt {...props} asset={asset(kind, id)} className={`mode-mark${className ? ` ${className}` : ''}`} aria-hidden="true" />;
+  return <ContentArt {...props} src={asset(kind, id)} className={`mode-mark${className ? ` ${className}` : ''}`} aria-hidden="true" />;
 }
 
 /** The soft-edged area picture the game shows behind a battlefield (256x183 in the game files). */
 export function CcbArea({ id, className }: { id: string; className?: string }) {
-  return <ApplicationImage asset={asset('mapareabg', id)} alt="" width={512} height={366} className={className} priority />;
+  return <ContentImage src={asset('mapareabg', id)} alt="" width={512} height={366} className={className} priority />;
 }
 
 /** An archived battlefield capture carried by the CCB feature's immutable media pin. */
@@ -26,7 +26,7 @@ export function CcbMapImage({ path, alt, className, onError }: { path: string; a
 
 /** A season's shop banner, for seasons the content release has no wide banner for. */
 export function CcbSeasonBanner({ id }: { id: string }) {
-  return <ApplicationImage asset={asset('shopseasonback', id)} alt="" width={160} height={90} />;
+  return <ContentImage src={asset('shopseasonback', id)} alt="" width={160} height={90} />;
 }
 
 /* Holographic Combat Matrix art, in the same folder tree. The asset files are lowercase; the game's ids are not. */
@@ -40,5 +40,5 @@ export function MatrixGlyph({ id, className }: { id: string; className?: string 
 /** A Matrix stage card's picture (460x200) or a batch card's (288x540), drawn behind the card's text. */
 export function MatrixPicture({ id, tall, className }: { id: string; tall?: boolean; className?: string }) {
   if (!id) return null;
-  return <ApplicationImage key={id} onError={event => { event.currentTarget.hidden = true; }} asset={asset('recalrune', lower(id))} alt="" width={tall ? 288 : 460} height={tall ? 540 : 200} className={className} />;
+  return <ContentImage key={id} onError={event => { event.currentTarget.hidden = true; }} src={asset('recalrune', lower(id))} alt="" width={tall ? 288 : 460} height={tall ? 540 : 200} className={className} />;
 }
