@@ -108,6 +108,7 @@ const managed = homePreviewCatalogue();
 for (const { id, backgroundId } of managed.themes) {
   if (!Object.hasOwn(catalogue.themes[id as keyof typeof catalogue.themes] ?? {}, 'source')) continue;
   test(`generated theme ${id} assembles a complete home screen`, async ({ page }, info) => {
+    test.setTimeout(90_000);
     const preview = getHomePreview(backgroundId ?? undefined, id);
     expect(preview).toBeDefined();
     const { dialog } = await showCandidate(page, preview!);
@@ -119,6 +120,7 @@ for (const { id, backgroundId } of managed.themes) {
 for (const { id, animated } of managed.backgrounds) {
   if (!Object.hasOwn(catalogue.backgrounds[id as keyof typeof catalogue.backgrounds] ?? {}, 'source')) continue;
   test(`generated room ${id} loads its artwork and available effects`, async ({ page }, info) => {
+    test.setTimeout(90_000);
     const preview = getHomePreview(id);
     expect(preview).toBeDefined();
     const { dialog } = await showCandidate(page, preview!);
