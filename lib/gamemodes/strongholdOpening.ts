@@ -330,10 +330,10 @@ export const ISOMORPH_ITEM: Record<string, string> = {
 };
 
 /** The season's item an alliance's Isomorph pairing names, or null. */
-export function isomorphItem<T extends { icon?: string | null }>(items: T[], alliance: string): T | null {
+export function isomorphItem<T extends { gameId?: string | null; icon?: string | null }>(items: T[], alliance: string): T | null {
   const token = ISOMORPH_ITEM[alliance];
   if (!token) return null;
-  return items.find((item) => item.icon === `/stronghold-items/${token}.webp`) ?? null;
+  return items.find((item) => item.gameId === token || item.icon === `/stronghold-items/${token}.webp`) ?? null;
 }
 
 /** Every operator name the guide mentions, for the build-time check. */

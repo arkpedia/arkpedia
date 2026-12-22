@@ -91,6 +91,7 @@ export interface StrongholdStack {
 }
 
 export interface StrongholdAlliance {
+  gameId?: string | null;
   /** Core or Add-on. */
   alliance_type: string;
   alliance: string;
@@ -110,6 +111,7 @@ export interface StrongholdAlliance {
 }
 
 export interface StrongholdStrategy {
+  gameId?: string | null;
   leader: string;
   /** Derived: the mode's own stratagem badge, from public/stronghold-stratagems/. */
   icon?: string | null;
@@ -151,6 +153,7 @@ export interface StrongholdDecision {
 }
 
 export interface StrongholdItem {
+  gameId?: string | null;
   name: string;
   type: string;
   tier: string | null;
@@ -163,6 +166,7 @@ export interface StrongholdItem {
 }
 
 export interface StrongholdEnemyGroup {
+  gameId?: string | null;
   group: string;
   description: string | null;
   /** Derived: the pool's own glyph, which is what the game's selector shows. */
@@ -269,7 +273,7 @@ export function strongholdSeason(set: StrongholdSet = strongholdSet()): Strongho
  */
 function withIcons(rows: StrongholdDecision[], alliances: StrongholdAlliance[], art: boolean): StrongholdDecision[] {
   if (!art) return rows;
-  const picker = alliances.map((a) => ({ alliance: a.alliance, icon: allianceIcon(a.alliance) }));
+  const picker = alliances.map((a) => ({ alliance: a.alliance, icon: allianceIcon(a.alliance, a.gameId) }));
   const shared = new Set(rows.map((d) => d.name)
     .filter((n, i, all) => all.indexOf(n) !== i));
   return rows.map((d) => ({
@@ -312,14 +316,17 @@ export function strongholdData(set: StrongholdSet = strongholdSet()): Stronghold
     operators,
     alliances,
     strategies: load<StrongholdStrategy>('strategies.json')
-      .map((s) => ({ ...s, icon: stratagemIcon(s.leader) })),
+      .map((s) => ({ ...s, icon: strongholdIcon('stronghold-stratagems', s.gameId) ?? stratagemIcon(s.leader) })),
     tacticalDecisions: withIcons(load<StrongholdDecision>('tactical_decisions.json'), alliances, false),
     bountyDecisions: withIcons(load<StrongholdDecision>('bounty_decisions.json'), alliances, true),
-    items: load<StrongholdItem>('items.json'),
+    items: load<StrongholdItem>('items.json').map(item => ({
+      ...item,
+      icon: item.icon && publicFileExists(item.icon) ? item.icon : null,
+    })),
     enemyGroups: load<StrongholdEnemyGroup>('stronghold_enemies.json')
       .map((g) => ({
         ...g,
-        icon: poolIcon(g.group),
+        icon: strongholdIcon('stronghold-types', g.gameId) ?? poolIcon(g.group),
         enemies: g.enemies.map((e) => ({ ...e, slug: handbookSlug(e.code, e.name) })),
       })),
     /* Same code-plus-name pairing the pool faces use, so a boss opens the same record
@@ -373,7 +380,7 @@ export function alliancesForPicker(data: StrongholdData) {
   const rows = data.alliances.map((a) => ({
     ...a,
     operators: counts.get(a.alliance) ?? 0,
-    icon: allianceIcon(a.alliance),
+    icon: allianceIcon(a.alliance, a.gameId),
   }));
   // An alliance operators claim that the alliance list never described. It still gets a
   // column, with no effect text, because the operators are real.
@@ -401,9 +408,19 @@ export function alliancesForPicker(data: StrongholdData) {
     || a.alliance.localeCompare(b.alliance));
 }
 
+// Prefer the game's identifier once its asset is published. Older releases only have
+// the reviewed name aliases. Never form an asset URL for an unpublished file.
+export function strongholdIcon(folder: 'alliance-icons' | 'stronghold-types' | 'stronghold-stratagems', id?: string | null): string | null {
+  if (!id || !/^[a-z0-9_-]+$/i.test(id)) return null;
+  const file = `/${folder}/${id.toLowerCase()}.webp`;
+  return publicFileExists(file) ? stamped(file) : null;
+}
+
 /** null for the three alliances no source has a badge for; the page reserves the box
  *  and draws a monogram instead, so a missing icon costs no layout. */
-export function allianceIcon(name: string): string | null {
+export function allianceIcon(name: string, id?: string | null): string | null {
+  const badge = strongholdIcon('alliance-icons', id);
+  if (badge) return badge;
   const file = `${allianceSlug(name)}.webp`;
   return publicFileExists(`/alliance-icons/${file}`) ? stamped(`/alliance-icons/${file}`) : null;
 }
