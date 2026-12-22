@@ -10,7 +10,7 @@
   border-radius: var(--radius-frame);
   background: var(--panel);
 }
-.operation h3 { margin: 4px 0 10px; font-size: 15px; }
+.operation h3 { margin: 4px 0 10px; }
 .operation h3 span { color: var(--teal); font-family: var(--font-mono); }
 .operation details { margin-top: 8px; }
 .operation summary { cursor: pointer; color: var(--text); }
