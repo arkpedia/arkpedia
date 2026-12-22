@@ -111,6 +111,7 @@ export interface StrongholdAlliance {
 }
 
 export interface StrongholdStrategy {
+  artId?: string;
   gameId?: string | null;
   leader: string;
   /** Derived: the mode's own stratagem badge, from public/stronghold-stratagems/. */
@@ -316,7 +317,7 @@ export function strongholdData(set: StrongholdSet = strongholdSet()): Stronghold
     operators,
     alliances,
     strategies: load<StrongholdStrategy>('strategies.json')
-      .map((s) => ({ ...s, icon: strongholdIcon('stronghold-stratagems', s.gameId) ?? stratagemIcon(s.leader) })),
+      .map((s) => ({ ...s, icon: strongholdIcon('stronghold-stratagems', s.artId ?? s.gameId) ?? stratagemIcon(s.leader) })),
     tacticalDecisions: withIcons(load<StrongholdDecision>('tactical_decisions.json'), alliances, false),
     bountyDecisions: withIcons(load<StrongholdDecision>('bounty_decisions.json'), alliances, true),
     items: load<StrongholdItem>('items.json').map(item => ({
