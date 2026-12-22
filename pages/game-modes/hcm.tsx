@@ -7,7 +7,7 @@ import PageHeader from '@/components/ui/PageHeader';
 import BattleplanLoading from '@/components/ccb/BattleplanLoading';
 import { MATRIX_TEXT } from '@/components/matrix/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import type { BattleplanManifest, MatrixOverviewSummary } from '@/lib/ccb/types';
+import type { MatrixOverviewSummary } from '@/lib/ccb/types';
 import { gameModeJsonLd } from '@/lib/seo/structuredData';
 import { GAME_MODES_TEXT } from '@/components/game-modes/strings';
 
@@ -41,17 +41,18 @@ export default function MatrixPage({ catalogueUrl, listed, matrixSummary }: Matr
 }
 
 export const getServerSideProps: GetServerSideProps<MatrixPageProps> = async ({ res }) => {
-  const [{ readCcbManifest }, { readPublicPageVisibility }] = await Promise.all([
-    import('@/lib/content/shippedTable'), import('@/lib/page-visibility/store'),
+  const [{ readMatrixRelease }, { readPublicPageVisibility }] = await Promise.all([
+    import('@/lib/ccb/release'), import('@/lib/page-visibility/store'),
   ]);
-  const [manifest, visibility] = await Promise.all([
-    readCcbManifest<BattleplanManifest>(),
+  const [{ manifest, catalogueUrl, release }, visibility] = await Promise.all([
+    readMatrixRelease(),
     readPublicPageVisibility(),
   ]);
   res.setHeader('Cache-Control', 'no-store');
   return {
     props: {
-      catalogueUrl: manifest.matrixCatalogueUrl ?? manifest.catalogueUrl,
+      catalogueUrl,
+      __contentRelease: release,
       matrixSummary: manifest.matrixSummary ?? null,
       listed: visibility.listed.includes('matrix'),
     },

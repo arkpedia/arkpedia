@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import archive from '../../config/ccb-matrix.json';
+import { readMatrixArchive } from '../../lib/ccb/matrixArchive';
 import battleplans from '../../config/ccb-archive.json';
 import type { ContractGroup } from '../../lib/ccb/types';
 import { reviewedBattleplanVideos } from '../../lib/ccb/reviewedVideos';
 import {
   asContract, baseSelection, indicatorSlots, matrixScore, matrixSeasons, maximumMatrixScore, toggleIndicator,
-  type MatrixArchive, type MatrixCatalogue,
+  type MatrixCatalogue,
 } from '../../lib/ccb/matrix';
 import { maximumRisk, resolvedDescription } from '../../lib/ccb/modifiers';
 import {
@@ -16,19 +16,26 @@ import {
 import { TEAM_PRESET_KEY } from '../../lib/ccb/teamPreset';
 import { buildYouTubeSearchUrl, matchBattleplanVideos, type BattleplanVideoMatch } from '../../lib/ccb/videos';
 
-const { batches } = archive as unknown as MatrixArchive;
+const { batches } = readMatrixArchive();
 const patriot = batches[0].stages[0];
 
-test('the archive holds two batches of four stages with their medal thresholds', () => {
-  assert.deepEqual(batches.map(batch => batch.stages.map(stage => stage.code)), [['7-18', 'LS-4', 'H5-1', 'H9-2'], ['M8-8', '11-6', 'H6-3', 'H11-1']]);
+test('the first two batches retain their stages and each batch has reachable medal thresholds', () => {
+  assert.deepEqual(batches.slice(0, 2).map(batch => batch.stages.map(stage => stage.code)), [['7-18', 'LS-4', 'H5-1', 'H9-2'], ['M8-8', '11-6', 'H6-3', 'H11-1']]);
+  for (const stage of batches.slice(0, 2).flatMap(batch => batch.stages)) assert.deepEqual([stage.medalScore, stage.platedScore], [8, 15]);
   for (const stage of batches.flatMap(batch => batch.stages)) {
-    assert.deepEqual([stage.medalScore, stage.platedScore], [8, 15]);
+    assert.ok(stage.medalScore > 0 && stage.platedScore >= stage.medalScore);
     assert.ok(stage.indicators.some(row => row.essential && !row.exclusion), `${stage.code} has a fixed indicator`);
     assert.ok(stage.indicators.filter(row => row.essential).every(row => row.score === 0), 'base indicators give no score');
     assert.ok(maximumMatrixScore(stage) >= stage.platedScore);
   }
   assert.equal(patriot.name, 'Death of a Patriot');
-  assert.equal(batches[1].stages[0].name, null);
+  for (const batch of batches) {
+    assert.ok(batch.stages.length > 0);
+    for (const stage of batch.stages) {
+      assert.equal(Boolean(stage.name), batch.official);
+      assert.ok(stage.originalName);
+    }
+  }
 });
 
 test('base indicators: the fixed one stays, and each group always keeps exactly one', () => {
@@ -257,13 +264,13 @@ test('reviewed videos belong to their precise map and season, including repeated
     ...battleplans.seasons.flatMap(season => season.maps.map(map => ({
       mode: 'ccb' as const, seasonNumber: season.number, stageId: map.id, mapName: map.name,
     }))),
-    ...archive.batches.flatMap(batch => batch.stages.map(stage => ({
+    ...batches.flatMap(batch => batch.stages.map(stage => ({
       mode: 'matrix' as const, seasonNumber: batch.number, stageId: stage.id, mapName: stage.originalName, stageCode: stage.code,
     }))),
   ];
   for (const stage of stages) {
     const clips = reviewedBattleplanVideos(stage.stageId, stage);
-    assert.ok(clips.length > 0, stage.stageId);
+    if (stage.mode === 'ccb' || stage.seasonNumber <= 2) assert.ok(clips.length > 0, stage.stageId);
     const ids = new Set<string>();
     for (const { video, channelId } of clips) {
       assert.match(channelId ?? '', /^UC[a-zA-Z0-9_-]{22}$/, `missing verified channel ID: ${video.channelLabel}`);

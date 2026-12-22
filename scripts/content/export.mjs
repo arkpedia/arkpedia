@@ -68,6 +68,7 @@ for (const script of [
   ['scripts/build/build-dps-profiles.mjs', '--if-stale'],
   ['scripts/build/build-dps-enemies.ts'],
   ['scripts/build/build-stage-details.ts', '--force'],
+  ['scripts/build/build-ccb-catalogue.ts'],
   ['scripts/build/build-stage-guesser.ts'],
   ['scripts/build/build-operator-search.ts'],
   ['scripts/build/build-music-catalogue.ts'],
@@ -110,6 +111,7 @@ for (const name of fs.readdirSync(release).filter(name => name.startsWith('entri
 function walk(dir) { return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)]); }
 const files = {};
 const publicFiles = walk('public').filter(file => file === 'public/editorial-record-text.json'
+  || /^public\/_ccb\/(?:manifest|(?:catalogue|matrix)-[a-f0-9]{16})\.json$/.test(file)
   || /^public\/official-story-titles-(?:ja|ko|zh-CN)\.json$/.test(file)
   || /^public\/official-medal-text-(?:ja|ko|zh-CN)\.json$/.test(file)
   || /^public\/(?:stage-detail|enemy-detail|planner-data|stage-guesser|lyrics|record-text|stage-text|operator-story|enemy-text)\/.+\.json$/.test(file)

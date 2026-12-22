@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
+import { readMatrixRelease } from '../../lib/ccb/release';
 import { withContentPage } from '../../lib/content/server';
 import { CLOCK_CONTENT_REVALIDATE, DEFAULT_CONTENT_REVALIDATE } from '../../lib/content/revalidation';
 import { pageFilePath } from '../../lib/content/pagePaths.mjs';
@@ -45,19 +46,36 @@ test('approved content changes, new routes, rollback, outages and invalid data u
       documents.set(`/${revision}/release/${path}`, body);
       manifest.pages[route] = { path, bytes: Buffer.byteLength(body), sha256: sha(body) };
     }
+    const matrixCatalogueUrl = `/_ccb/matrix-${label.repeat(16)}.json`;
+    const overview = { matrixCatalogueUrl, matrixSummary: { batches: [{ number: 2, stages: [label] }] }, videoStages: [{ label }] };
+    for (const [name, body] of [['_ccb/manifest.json', JSON.stringify(overview)], [matrixCatalogueUrl.slice(1), '{}']]) {
+      const path = `public/${name}`;
+      documents.set(`/${revision}/release/${path}`, body);
+      manifest.files[name] = { path, bytes: Buffer.byteLength(body), sha256: sha(body) };
+    }
     const body = JSON.stringify(manifest);
     documents.set(`/${revision}/release/manifest.json`, body);
     return { schema: CONTENT_SCHEMA, release, revision, manifestSha256: sha(body) };
   }
   try {
+    const checkMatrix = async (label: string) => {
+      const { manifest, catalogueUrl, release } = await readMatrixRelease();
+      const base = `${process.env.ARKPEDIA_CONTENT_URL}/${label.repeat(40)}/release/public`;
+      assert.equal(catalogueUrl, `${base}/_ccb/matrix-${label.repeat(16)}.json`);
+      assert.equal(manifest.matrixSummary?.batches[0].stages[0], label);
+      assert.equal(manifest.videoStages?.[0].label, label);
+      assert.equal(contentUrl('/stage-detail/stage.json', release), `${base}/stage-detail/stage.json`);
+    };
     const first = publish('a', { '/operators/Penance': { value: 'old' } });
     pointer = first;
+    await checkMatrix('a');
     const get = withContentPage('/operators/[name]', async () => ({ props: { value: 'bundled' } }));
     const context = { params: { name: 'Penance' }, revalidateReason: 'build' as const };
     const read = async () => { const result = await get(context); assert.ok('props' in result); return await result.props; };
     assert.equal((await read()).value, 'old');
     pointer = publish('b', { '/operators/Penance': { value: 'updated' }, '/operators/New%20Operator': { value: 'new' }, [contentRoute('/operators/[name]', { name: "A/B # Wiš'adel" })]: { value: 'special' } });
     assert.equal((await read()).value, 'updated');
+    await checkMatrix('b');
     const added = await get({ ...context, params: { name: 'New Operator' } });
     assert.ok('props' in added);
     assert.equal((await added.props).value, 'new');
@@ -66,6 +84,7 @@ test('approved content changes, new routes, rollback, outages and invalid data u
     assert.equal((await special.props).value, 'special');
     assert.deepEqual(await get({ ...context, params: { name: 'Missing' } }), { notFound: true, revalidate: 1 });
     pointer = first;
+    await checkMatrix('a');
     assert.equal((await read()).value, 'old');
     pointer = { ...first, schema: 1 };
     assert.equal((await read()).value, 'old');
