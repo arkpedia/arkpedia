@@ -1,7 +1,7 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import { communityOperators } from '../community/catalogues';
 import { loadRelease, readPublishedContentPageProps } from '../content/release';
-import { readMatrixRelease } from '../ccb/release';
+import { readBattleplanRelease } from '../ccb/release';
 import { readCcbCatalogue } from '../content/shippedTable';
 import { stageVideoSource } from '../ccb/stageVideoSource';
 import type { BattleplanData } from '../ccb/types';
@@ -42,7 +42,7 @@ async function operatorTargets(): Promise<CatalogTarget[]> {
 }
 
 async function battleplanTargets(): Promise<CatalogTarget[]> {
-  const { manifest } = await readMatrixRelease();
+  const { manifest } = await readBattleplanRelease('matrix');
   // Older deployed manifests already name the complete, versioned stage catalogues.
   let stages = manifest.videoStages;
   if (!stages) {

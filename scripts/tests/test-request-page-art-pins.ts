@@ -13,8 +13,6 @@ const EXEMPT: Record<string, string> = {
   'pages/dashboard/translations.tsx': 'admin text editor, draws no game art',
   'pages/endfield/operator-build.tsx': 'endfieldProps adds the release (lib/edition/endfieldPages.ts)',
   'pages/events/index.tsx': 'a redirect',
-  'pages/game-modes/ccb.tsx': 'its catalogue ships with the build, as its art pins do',
-  'pages/game-modes/hcm.tsx': 'its catalogue ships with the build, as its art pins do',
   'pages/sitemap.xml.tsx': 'XML, no page',
 };
 

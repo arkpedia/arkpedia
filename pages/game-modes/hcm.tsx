@@ -41,11 +41,11 @@ export default function MatrixPage({ catalogueUrl, listed, matrixSummary }: Matr
 }
 
 export const getServerSideProps: GetServerSideProps<MatrixPageProps> = async ({ res }) => {
-  const [{ readMatrixRelease }, { readPublicPageVisibility }] = await Promise.all([
+  const [{ readBattleplanRelease }, { readPublicPageVisibility }] = await Promise.all([
     import('@/lib/ccb/release'), import('@/lib/page-visibility/store'),
   ]);
   const [{ manifest, catalogueUrl, release }, visibility] = await Promise.all([
-    readMatrixRelease(),
+    readBattleplanRelease('matrix'),
     readPublicPageVisibility(),
   ]);
   res.setHeader('Cache-Control', 'no-store');

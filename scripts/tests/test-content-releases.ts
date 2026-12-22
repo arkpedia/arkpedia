@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
-import { readMatrixRelease } from '../../lib/ccb/release';
+import { readBattleplanRelease } from '../../lib/ccb/release';
 import { withContentPage } from '../../lib/content/server';
 import { CLOCK_CONTENT_REVALIDATE, DEFAULT_CONTENT_REVALIDATE } from '../../lib/content/revalidation';
 import { pageFilePath } from '../../lib/content/pagePaths.mjs';
@@ -47,8 +47,9 @@ test('approved content changes, new routes, rollback, outages and invalid data u
       manifest.pages[route] = { path, bytes: Buffer.byteLength(body), sha256: sha(body) };
     }
     const matrixCatalogueUrl = `/_ccb/matrix-${label.repeat(16)}.json`;
-    const overview = { matrixCatalogueUrl, matrixSummary: { batches: [{ number: 2, stages: [label] }] }, videoStages: [{ label }] };
-    for (const [name, body] of [['_ccb/manifest.json', JSON.stringify(overview)], [matrixCatalogueUrl.slice(1), '{}']]) {
+    const catalogueUrl = `/_ccb/catalogue-${label.repeat(16)}.json`;
+    const overview = { catalogueUrl, ccbSummary: { seasons: [{ name: label }] }, matrixCatalogueUrl, matrixSummary: { batches: [{ number: 2, stages: [label] }] }, videoStages: [{ label }] };
+    for (const [name, body] of [['_ccb/manifest.json', JSON.stringify(overview)], [matrixCatalogueUrl.slice(1), '{}'], [catalogueUrl.slice(1), '{}']]) {
       const path = `public/${name}`;
       documents.set(`/${revision}/release/${path}`, body);
       manifest.files[name] = { path, bytes: Buffer.byteLength(body), sha256: sha(body) };
@@ -59,11 +60,18 @@ test('approved content changes, new routes, rollback, outages and invalid data u
   }
   try {
     const checkMatrix = async (label: string) => {
-      const { manifest, catalogueUrl, release } = await readMatrixRelease();
+      const { manifest, catalogueUrl, release } = await readBattleplanRelease('matrix');
       const base = `${process.env.ARKPEDIA_CONTENT_URL}/${label.repeat(40)}/release/public`;
       assert.equal(catalogueUrl, `${base}/_ccb/matrix-${label.repeat(16)}.json`);
       assert.equal(manifest.matrixSummary?.batches[0].stages[0], label);
       assert.equal(manifest.videoStages?.[0].label, label);
+      const ccb = await readBattleplanRelease('ccb');
+      assert.equal(ccb.catalogueUrl, `${base}/_ccb/catalogue-${label.repeat(16)}.json`);
+      assert.equal(ccb.manifest.ccbSummary?.seasons[0].name, label);
+      for (const context of [release, ccb.release]) {
+        assert.equal(contentUrl('/content-art/contingency-contract/runeicon/r_enemy_sotidm_3.webp', context),
+          delivered('arkpedia-image-assets', label.repeat(40), 'content-art/contingency-contract/runeicon/r_enemy_sotidm_3.webp'));
+      }
       assert.equal(contentUrl('/stage-detail/stage.json', release), `${base}/stage-detail/stage.json`);
     };
     const first = publish('a', { '/operators/Penance': { value: 'old' } });
