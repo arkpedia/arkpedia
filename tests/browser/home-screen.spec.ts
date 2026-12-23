@@ -1,8 +1,55 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { homePreviewCatalogue } from '../../lib/home/previews';
 import { waitForHydration } from './census-routes';
 
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] } });
+
+async function showPicker(page: Page) {
+  await page.getByRole('button', { name: 'Show picker' }).click();
+  await expect(page.getByRole('button', { name: 'Hide picker' })).toHaveAttribute('aria-expanded', 'true');
+}
+
+test('the full-width player stays in place across picker modes and Escape restores focus', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/home-screen?background=bg_p3r_1&theme=tm_rhodes_day');
+  await waitForHydration(page, 15_000);
+  const stage = page.locator('main .event-scene-stage');
+  const toggle = page.getByRole('button', { name: 'Show picker' });
+  const groups = page.getByRole('main').getByRole('radiogroup');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(groups).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Copy link' })).toHaveCount(0);
+  const before = await stage.boundingBox();
+  const available = await page.locator('main').evaluate(main => {
+    const css = getComputedStyle(main);
+    return main.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+  });
+  expect(before!.width).toBeCloseTo(available, 0);
+  await showPicker(page);
+  const modes = page.getByRole('group', { name: 'Home screen picker' });
+  await expect(modes.getByRole('button', { name: 'Both' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(groups).toHaveCount(2);
+  for (const id of ['bg_p3r_1', 'tm_rhodes_day']) {
+    const choice = page.locator(`input[value="${id}"]`);
+    await expect(choice).toBeChecked();
+    await expect(choice).toBeInViewport();
+  }
+  for (const name of ['Background', 'UI theme', 'Both']) {
+    const mode = modes.getByRole('button', { name });
+    await mode.click();
+    await expect(mode).toHaveAttribute('aria-pressed', 'true');
+    await expect(groups).toHaveCount(name === 'Both' ? 2 : 1);
+    if (name !== 'Both') await expect(groups).toHaveAccessibleName(name);
+    expect(await stage.boundingBox()).toEqual(before);
+  }
+  await page.keyboard.press('Escape');
+  await expect(toggle).toBeFocused();
+  await expect(groups).toHaveCount(0);
+  expect(await stage.boundingBox()).toEqual(before);
+  await showPicker(page);
+  await page.getByRole('button', { name: 'Hide picker' }).click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+});
 
 for (const mode of ['light', 'dark']) {
   test(`Home Screen mixes independent choices and restores a shared preview (${mode})`, async ({ page }) => {
@@ -16,6 +63,7 @@ for (const mode of ['light', 'dark']) {
     await page.reload();
     await waitForHydration(page, 15_000);
     await expect(viewport).toBeVisible({ timeout: 20_000 });
+    await showPicker(page);
     const catalogue = homePreviewCatalogue();
     const radio = (value: string) => page.locator(`input[type="radio"][value="${value}"]`);
     const pick = (value: string) => page.locator('label').filter({ has: radio(value) }).click();
@@ -29,13 +77,6 @@ for (const mode of ['light', 'dark']) {
     await expect(radio('bg_siesta_1')).toBeChecked();
     const selection = () => Object.fromEntries(new URL(page.url()).searchParams);
     await expect.poll(selection).toMatchObject({ background: 'bg_siesta_1', theme: 'tm_hunter_1' });
-    await page.evaluate(() => {
-      Object.defineProperty(navigator, 'clipboard', {
-        value: { writeText: async (url: string) => { document.body.dataset.copiedUrl = url; } },
-      });
-    });
-    await page.getByRole('button', { name: 'Copy link' }).click();
-    await expect(page.locator('body')).toHaveAttribute('data-copied-url', page.url());
     await page.reload();
     await waitForHydration(page, 15_000);
     await expect(radio('bg_siesta_1')).toBeChecked();
@@ -53,6 +94,7 @@ for (const mode of ['light', 'dark']) {
     await expect(dialog.getByRole('region', { name: 'Hunt home screen' })).toBeVisible({ timeout: 20_000 });
     await page.keyboard.press('Escape');
     await expect(full).toBeFocused();
+    await showPicker(page);
     await pick('none');
     await expect.poll(selection).toMatchObject({ background: 'bg_siesta_1', theme: 'none' });
     await page.reload();
@@ -91,6 +133,7 @@ test('Dungeon Sanity backdrop animates, respects reduced motion and follows the 
   await expect(dialog.locator('[data-value="sanity"]')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('main').locator(pot)).toBeVisible({ timeout: 20_000 });
+  await showPicker(page);
   await page.locator('input[value="none"]').click();
   await expect(pot).toHaveCount(0);
 });
@@ -112,6 +155,7 @@ test('home picker shows whole rows and fresh theme strips through the last choic
   test.setTimeout(90_000);
   await page.goto('/home-screen');
   await waitForHydration(page, 15_000);
+  await showPicker(page);
   const lists = page.getByRole('main').getByRole('radiogroup');
   await expect(lists).toHaveCount(2);
   const themes = lists.last();
@@ -138,8 +182,10 @@ test('home picker shows whole rows and fresh theme strips through the last choic
           return rect.bottom > box.top + 1 && rect.top < box.bottom - 1;
         });
         const issues: string[] = [];
-        if (visible.length < 3 || visible.length > 4 || new Set(visible.map(label => label.offsetLeft)).size !== 2
-          || new Set(visible.map(label => label.offsetTop)).size !== 2) issues.push('Expected two rows of two columns');
+        const rows = new Set(visible.map(label => label.offsetTop)).size;
+        const lastPage = grid.scrollTop + grid.clientHeight >= grid.scrollHeight - 1;
+        const expected = rows * 2 - Number(lastPage && labels.length % 2 === 1);
+        if (!rows || visible.length !== expected) issues.push('Expected complete two-column rows');
         const music = document.querySelector('.music-player.collapsed')?.getBoundingClientRect();
         const picker = grid.parentElement!.getBoundingClientRect();
         if (music && picker.right > music.left && picker.bottom > music.top && picker.top < music.bottom) {
@@ -175,6 +221,7 @@ test('home picker shows whole rows and fresh theme strips through the last choic
 test('home picker arrows page the gallery without changing the preview or losing focus', async ({ page }) => {
   await page.goto('/home-screen');
   await waitForHydration(page, 15_000);
+  await showPicker(page);
   const list = page.getByRole('radiogroup', { name: 'UI theme' });
   const up = page.getByRole('button', { name: 'Scroll back through UI theme' });
   const down = page.getByRole('button', { name: 'Scroll on through UI theme' });
@@ -183,13 +230,18 @@ test('home picker arrows page the gallery without changing the preview or losing
   await expect(down).toBeEnabled();
   const selected = list.locator('input:checked');
   const first = await selected.inputValue();
+  const perPage = await list.evaluate(grid => {
+    const labels = grid.querySelectorAll('label');
+    const rowHeight = labels[2].offsetTop - labels[0].offsetTop;
+    return 2 * Math.round(grid.clientHeight / rowHeight);
+  });
   await down.focus();
   await page.keyboard.press('Enter');
-  await expect.poll(() => list.evaluate(grid => Math.abs(grid.querySelectorAll('label')[4].offsetTop - grid.scrollTop)))
+  await expect.poll(() => list.evaluate((grid, index) => Math.abs(grid.querySelectorAll('label')[index].offsetTop - grid.scrollTop), perPage))
     .toBeLessThanOrEqual(1);
   await expect(up).toBeEnabled();
   await expect(down).toBeFocused();
-  const pages = Math.ceil(await list.getByRole('radio').count() / 4);
+  const pages = Math.ceil(await list.getByRole('radio').count() / perPage);
   for (let i = 2; i < pages; i++) await page.keyboard.press('Enter');
   await expect(down).toBeDisabled();
   await expect(down).toBeFocused();
