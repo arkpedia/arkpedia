@@ -166,6 +166,13 @@
   padding: 8px;
 }
 
+/* Leave the fixed 44px music control its own lane alongside tall galleries. */
+@media (max-width: 920px), (max-width: 1408px) and (max-height: 800px) {
+  .pickers {
+    margin-right: calc(16px + 44px + 8px - var(--page-gutter));
+  }
+}
+
 @media (max-width: 920px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr);
@@ -190,6 +197,14 @@
 }
 
 @media (max-width: 360px) {
+  .heading {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .heading span {
+    display: none;
+  }
+
   .share button {
     min-width: 0;
   }
