@@ -23,6 +23,8 @@
    --dur-2 (styles/core/shared.css). */
 
 @media (prefers-reduced-motion: no-preference) {
+  button[data-home-picker="handle"],
+  [data-home-picker="drawer"] { transition: transform var(--dur-2) var(--ease); }
   .schedule-event-art-frame { transition: opacity var(--dur-2) var(--ease); }
   .schedule-fullscreen-panel.open .schedule-event-art { animation: calendar-art-reveal calc(2 * var(--dur-2)) var(--ease); }
   @keyframes calendar-art-reveal {

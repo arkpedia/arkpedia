@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type MouseEvent, type KeyboardEvent, type PointerEvent, type ReactElement, type ReactNode } from 'react';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { HOME_TEXT } from './strings';
+import styles from './HomeCosmeticPreview.module.css';
 import { createPortal } from 'react-dom';
 import { ContentImg } from '@/components/content/ContentImage';
 import { useAssetUrl } from '@/lib/assets/assetRetry';
@@ -37,8 +38,9 @@ function positionAfterZoom(position: number, anchor: number, frame: number, art:
   return clampPosition(((anchor - previousOffset) * after / before - anchor) * 100 / overflow);
 }
 
-export default function HomeCosmeticPreview({ preview, artwork, card = false, children, onOpenChange }: {
+export default function HomeCosmeticPreview({ preview, inline = false, artwork, card = false, children, onOpenChange }: {
   preview: HomePreview;
+  inline?: boolean;
   artwork?: ReactElement;
   card?: boolean;
   children?: (action: ReactElement) => ReactNode;
@@ -54,6 +56,7 @@ export default function HomeCosmeticPreview({ preview, artwork, card = false, ch
   const [sceneArt, setSceneArt] = useState<'loading' | 'ready' | 'error'>('loading');
   const [playing, setPlaying] = useState(false);
   const [audioError, setAudioError] = useState(false);
+  const background = useRef<HTMLImageElement>(null);
   const audio = useRef<HTMLAudioElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -67,6 +70,31 @@ export default function HomeCosmeticPreview({ preview, artwork, card = false, ch
   const nativeHome = view === 'theme' && !!theme?.layout;
   const contentUrl = useContentUrl();
   const cursor = useAssetUrl(open && nativeHome ? contentUrl('/cursors/prts.png') : '', stage);
+
+  const embedded = inline && !open;
+  useEffect(() => {
+    const image = background.current;
+    if (!embedded || !image) return;
+    const ready = () => {
+      setAnimationStart(performance.now());
+      setSceneRatio(image.naturalWidth / image.naturalHeight);
+      setSceneArt('ready');
+    };
+    const failed = () => setSceneArt('error');
+    // A cached inline image can finish loading before React hydrates. Handle
+    // either a completed image or its subsequent load, never both.
+    if (image.complete) {
+      if (image.naturalWidth) ready();
+      else failed();
+      return;
+    }
+    image.addEventListener('load', ready, { once: true });
+    image.addEventListener('error', failed, { once: true });
+    return () => {
+      image.removeEventListener('load', ready);
+      image.removeEventListener('error', failed);
+    };
+  }, [embedded, scene.image]);
 
   useEffect(() => {
     const element = audio.current;
@@ -144,13 +172,17 @@ export default function HomeCosmeticPreview({ preview, artwork, card = false, ch
     setAnimationStart(performance.now());
     setOpen(true);
     onOpenChange?.(true);
-    if (getSetting('eventMusic') && (!externalBgm || readPrivacy().externalMedia)) playAudio();
+    if (!inline && getSetting('eventMusic') && (!externalBgm || readPrivacy().externalMedia)) playAudio();
   }
 
   function leave() {
-    audio.current?.pause();
-    if (audio.current) audio.current.currentTime = 0;
-    setPlaying(false);
+    if (inline) {
+      setSceneArt('loading');
+    } else {
+      audio.current?.pause();
+      if (audio.current) audio.current.currentTime = 0;
+      setPlaying(false);
+    }
     drag.current = null;
     setDragging(false);
     setOpen(false);
@@ -167,7 +199,7 @@ export default function HomeCosmeticPreview({ preview, artwork, card = false, ch
     }
     if (externalBgm) {
       requestExternalMedia(() => {
-        if (dialog.current?.open) playAudio();
+        if (inline || dialog.current?.open) playAudio();
       }, undefined, track.provider);
     } else {
       playAudio();
@@ -222,6 +254,28 @@ export default function HomeCosmeticPreview({ preview, artwork, card = false, ch
     setDragging(false);
   }
 
+  // Mount the selected scene in only one place. A second canvas would keep
+  // drawing behind the modal and duplicate texture and animation resources.
+  const sceneFrame = <>
+    {sceneArt !== 'error' && <div className="event-scene-image" style={{
+      '--scene-ratio': sceneRatio,
+      '--scene-x': camera.x / 100,
+      '--scene-y': camera.y / 100,
+      '--scene-zoom': camera.zoom,
+    } as CSSProperties}>
+      <ContentImg ref={background} eager={!embedded} className="event-scene-background" src={scene.image} alt={scene.title} draggable={false}
+        onLoad={embedded ? undefined : ({ currentTarget }) => {
+          setSceneRatio(currentTarget.naturalWidth / currentTarget.naturalHeight);
+          setSceneArt('ready');
+        }}
+        onError={embedded ? undefined : () => setSceneArt('error')} />
+      {scene.native && sceneArt === 'ready' && <EventSceneCanvas source={scene.native} background={scene.image} animationStart={animationStart} />}
+      {view === 'theme' && theme && (!inline || sceneArt === 'ready') && <EventHomeTheme theme={theme} animationStart={animationStart} />}
+    </div>}
+    {sceneArt !== 'ready' && <p className="event-scene-message" role="status">
+      {t(sceneArt === 'loading' ? 'scene.loading' : 'scene.unavailable')}
+    </p>}
+  </>;
   const audioControl = track && <button type="button" className="ghost btn-sm" onClick={toggleBgm}>
     {t(playing ? 'scene.pauseBgm' : 'scene.playBgm')}
   </button>;
@@ -234,7 +288,18 @@ export default function HomeCosmeticPreview({ preview, artwork, card = false, ch
       {card ? <span className="event-pack-art-action" aria-hidden="true">{previewLabel} ↗</span>
         : !children && <span className="btn btn-sm scrim-control event-pack-preview-label">{previewLabel}</span>}
     </button>}
-    {children ? children(action) : !artwork && action}
+    {inline ? <div className={styles.player}>
+      <div className={`event-scene-stage ${styles.stage}`} role="group" aria-label={scene.title}>
+        {!open && sceneFrame}
+      </div>
+      <div className={styles.controls}>
+        {!open && audioControl}
+        {track && <span className={styles.track} title={track.title} role={audioError ? 'status' : undefined}>
+          {audioError ? t('scene.bgmUnavailable') : track.title}
+        </span>}
+        <button type="button" className="ghost btn-sm" aria-haspopup="dialog" onClick={enter}>{t('scene.fullscreen')}</button>
+      </div>
+    </div> : children ? children(action) : !artwork && action}
     {track && <audio ref={audio} preload="none" loop onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
       onError={() => { setPlaying(false); setAudioError(true); }} />}
     {open && createPortal(
@@ -245,24 +310,7 @@ export default function HomeCosmeticPreview({ preview, artwork, card = false, ch
           data-dragging={dragging ? 'true' : undefined}
           style={cursor ? { cursor: `${cssUrl(cursor)} 6 5, ${dragging ? 'grabbing' : 'grab'}` } : undefined}
           onKeyDown={moveWithKeys} onPointerDown={beginDrag} onPointerMove={moveDrag} onLostPointerCapture={endDrag}>
-          {sceneArt !== 'error' && <div className="event-scene-image" style={{
-            '--scene-ratio': sceneRatio,
-            '--scene-x': camera.x / 100,
-            '--scene-y': camera.y / 100,
-            '--scene-zoom': camera.zoom,
-          } as CSSProperties}>
-            <ContentImg eager className="event-scene-background" src={scene.image} alt={scene.title} draggable={false}
-              onLoad={({ currentTarget }) => {
-                setSceneRatio(currentTarget.naturalWidth / currentTarget.naturalHeight);
-                setSceneArt('ready');
-              }}
-              onError={() => setSceneArt('error')} />
-            {scene.native && sceneArt === 'ready' && <EventSceneCanvas source={scene.native} background={scene.image} animationStart={animationStart} />}
-            {view === 'theme' && theme && <EventHomeTheme theme={theme} animationStart={animationStart} />}
-          </div>}
-          {sceneArt !== 'ready' && <p className="event-scene-message" role="status">
-            {t(sceneArt === 'loading' ? 'scene.loading' : 'scene.unavailable')}
-          </p>}
+          {sceneFrame}
         </div>
         <header className="event-scene-header">
           <div className="event-scene-title">

@@ -89,6 +89,7 @@ export const HOME_TEXT = defineText('home', 'Home page', {
   'scene.previewBackground': 'Preview background',
   'scene.pauseBgm': 'Pause BGM',
   'scene.playBgm': 'Play BGM',
+  'scene.fullscreen': 'Full screen',
   'scene.bgmUnavailable': 'BGM unavailable.',
   'scene.camera': 'Scene camera',
   'scene.loading': 'Loading scene artwork…',

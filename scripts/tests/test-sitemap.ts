@@ -27,7 +27,7 @@ test('without a release the static pages alone are listed, and the XML is well f
 });
 
 test('unlisted managed pages are omitted even when a release includes an old route', () => {
-  for (const id of ['is', 'endfield-operator-build'] as const) {
+  for (const id of ['is', 'endfield-operator-build', 'home-screen'] as const) {
     const { href } = managedPages[id];
     assert.ok(!sitemapRoutes([href]).includes(href));
     assert.ok(sitemapRoutes(null, [id]).includes(href));

@@ -1,3 +1,4 @@
+import { HOME_SCREEN_TEXT } from '@/components/home/homeScreenStrings';
 import { CCB_TEXT } from '@/components/ccb/strings';
 import { HOME_TEXT } from '@/components/home/strings';
 import { CHROME_TEXT } from '@/components/layout/strings';
@@ -50,7 +51,7 @@ import type { ShippedSiteText } from './shippedSiteText';
  * translated from, and what the translated share is counted against.
  */
 export const SITE_TEXT: readonly TextCatalogue[] = [
-  CHROME_TEXT, NAV_TEXT, COMMON_TEXT, HOME_TEXT, OPERATOR_TEXT, CCB_TEXT, STRONGHOLD_TEXT, SCHEDULE_TEXT,
+  CHROME_TEXT, NAV_TEXT, COMMON_TEXT, HOME_TEXT, HOME_SCREEN_TEXT, OPERATOR_TEXT, CCB_TEXT, STRONGHOLD_TEXT, SCHEDULE_TEXT,
   EVENT_TEXT, PULLS_TEXT, GACHA_TEXT, COMMUNITY_TEXT, POLLS_TEXT, TIER_LIST_TEXT, CHART_TEXT, BASE_TEXT,
   BASE_CALC_TEXT, BASE_LAB_TEXT, PLANNER_TEXT, FARMING_TEXT, RECRUITMENT_TEXT, SELECTORS_TEXT, MATRIX_TEXT, DPS_TEXT,
   DPS_MODEL_TEXT, TRENDS_TEXT, ACCOUNT_TEXT, ACCOUNT_IMPORT_TEXT, FRIENDS_TEXT, PRIVACY_TEXT, SUPPORT_TEXT, MUSIC_TEXT,

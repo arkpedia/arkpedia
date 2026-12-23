@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ContentArt, ContentImg } from '@/components/content/ContentImage';
-import PersonaHeadphones from './PersonaHeadphones';
+import HomeSpineLayer from './HomeSpineLayer';
 import PersonaMenuParticles, { type ParticleTrack } from './PersonaMenuParticles';
 import EventSceneCanvas from './EventSceneCanvas';
 import { useSiteText } from '@/lib/i18n/useSiteText';
@@ -26,6 +26,8 @@ type ProjectedLayer = {
   color?: string;
   alignment?: number;
   effect?: string;
+  spine?: string;
+  animation?: string;
   emitter?: string;
   particleMask?: string;
   particles?: ParticleTrack[];
@@ -167,15 +169,22 @@ export default function ProjectedHomeLayout({ layout, artRoot, theme, animationS
   };
   function renderLayer(layer: ProjectedLayer, index: string | number) {
     const value = layer.content ?? values[layer.text ?? ''];
+    const digits = layer.text === 'maxSanity' && layer.bitmap ? value.slice(1) : value;
     const nativeMenuLabel = theme.localized && layer.fontFace === 'Novecentowide-Medium'
       && layer.content === undefined
       && (layer.text === 'recruitment' || layer.text === 'recruit' || layer.text === 'headhunt');
     // The fixed profile and menu slots can be narrower than their localized text.
-    const characterWidth = layer.fontFace === 'AEwide' ? .61
+    const characterWidth = layer.text === 'level' ? .7
+      : layer.text === 'sanity' || layer.text === 'maxSanity' ? .6
+      : layer.text === 'sanityTitle' ? .52
       : !nativeMenuLabel && layer.fontFace === 'Novecentowide-Medium' ? .73
       : undefined;
-    const fontSize = characterWidth && value && layer.fontSize
-      ? Math.min(layer.fontSize, layer.width / (value.length * characterWidth))
+    // Leave room for the wide face's ascenders and descenders even when
+    // Unity's Best Fit was given a line taller than its RectTransform.
+    const lineHeight = layer.fontFace?.startsWith('Novecentowide-') ? 1.4
+      : layer.text === 'sanity' ? 1.28 : 1.2;
+    const fontSize = layer.fontSize && value && !nativeMenuLabel && layer.text !== 'dialogue'
+      ? Math.min(layer.fontSize, layer.height / lineHeight, characterWidth ? layer.width / (value.length * characterWidth) : Infinity)
       : layer.fontSize;
     const alignment = layer.alignment;
     const horizontal = ['start', 'center', 'end'] as const;
@@ -189,13 +198,19 @@ export default function ProjectedHomeLayout({ layout, artRoot, theme, animationS
       return <PersonaMenuParticles key={index} emitter={layer.emitter} tracks={layer.particles}
         mask={layer.particleMask} style={style} animationStart={animationStart} />;
     }
+    if (layer.effect === 'spine' && layer.spine && layer.animation && layer.bounds) {
+      const source = `${artRoot}/${layer.spine}`;
+      return <HomeSpineLayer key={source} source={source} animation={layer.animation}
+        still={`${source}-still.webp`} style={style} bounds={layer.bounds} animationStart={animationStart} />;
+    }
     if (layer.effect === 'headphones' && layer.bounds) {
       const shadowStyle = layer.shadow && {
         ...style,
         opacity: layer.shadow.opacity,
         transform: matrix(layer.shadow.matrix),
       };
-      return <PersonaHeadphones key={index} style={style} shadowStyle={shadowStyle}
+      return <HomeSpineLayer key={index} source={`${artRoot}/headphone-spine`} animation="loop"
+        style={style} shadowStyle={shadowStyle}
         bounds={layer.bounds} animationStart={animationStart} onReady={setHeadphones} />;
     }
     if (layer.effect === 'shop') return regionalShopArt ? null : <div key={index} className="event-persona-layer" style={style}>
@@ -204,14 +219,20 @@ export default function ProjectedHomeLayout({ layout, artRoot, theme, animationS
     if (layer.fallbackFor === 'headphones' && headphones) return null;
     if (layer.fallbackFor === 'shop' && shopReady && !regionalShopArt) return null;
     const bitmap = layer.bitmap;
-    if (bitmap && value && [...value].every(character => character in bitmap.glyphs)) {
+    if (bitmap && digits && [...digits].every(character => character in bitmap.glyphs)) {
       const { atlas, spacing, glyphs } = bitmap;
+      // Keep atlas coordinates in pixels. Scale the whole row about its projected
+      // origin when a glyph is taller than its slot (Ave Mujica).
+      const fit = Math.min(1, layer.height / Math.max(...[...digits].map(digit => glyphs[digit][3])));
+      const row = fit === 1 ? style : {
+        ...style, width: layer.width / fit, height: layer.height / fit, transform: `${style.transform} scale(${fit})`,
+      };
       return <span key={index} className="event-persona-layer event-home-bitmap-digits" data-value={layer.text}
-        style={style} role="img" aria-label={`${layer.label} ${value}`}>
-        {[...value].map((character, position) => {
+        style={row} role="img" aria-label={`${layer.label ?? 'Max Sanity'} ${digits}`}>
+        {[...digits].map((character, position) => {
           const [x, y, width, height, advance] = glyphs[character];
           return <ContentArt key={position} aria-hidden="true" ownColors src={`${artRoot}/${atlas}.webp`} style={{
-            width, height, marginRight: advance - width + (position === value.length - 1 ? 0 : spacing),
+            width, height, marginRight: advance - width + (position === digits.length - 1 ? 0 : spacing),
             backgroundPosition: `-${x}px -${y}px`,
           }} />;
         })}
@@ -221,7 +242,7 @@ export default function ProjectedHomeLayout({ layout, artRoot, theme, animationS
       data-value={layer.text} data-font-face={layer.fontFace}
       style={style} aria-label={layer.label ? `${layer.label} ${value}` : undefined}>
       {nativeMenuLabel ? <ContentImg src={`/event-preview/fonts/novecento-${layer.text}.webp`}
-        alt={value ?? ''} eager draggable={false} />
+        alt={value ?? ''} draggable={false} />
         : layer.fontFace === 'AEwide' ? <span>{value}</span> : value}
     </span>;
     const regional = layer.themed && theme.nativeArt?.[layer.sprite]?.image;
@@ -230,7 +251,7 @@ export default function ProjectedHomeLayout({ layout, artRoot, theme, animationS
     if (layer.children) return <ContentArt key={index} className="event-persona-layer event-home-soft-mask" src={source} style={style}>
       {layer.children.map((child, childIndex) => renderLayer(child, `${index}.${childIndex}`))}
     </ContentArt>;
-    return <ContentImg key={index} eager className="event-persona-layer" style={style}
+    return <ContentImg key={index} className="event-persona-layer" style={style}
       data-motion-layer={layer.motion ? index : undefined} src={source} alt={layer.label ?? ''} draggable={false} />;
   }
 

@@ -1,0 +1,12 @@
+{
+  "sitemap": "static",
+  "outsideRelease": "Uses bundled home preview art and siteTablesStaticProps.",
+  "nav": [
+    {
+      "group": "extras",
+      "order": 50,
+      "label": "Home Screen",
+      "icon": "theme"
+    }
+  ]
+}

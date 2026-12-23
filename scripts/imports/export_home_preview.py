@@ -183,6 +183,44 @@ def button_image_rect(slot, image, *, stretch=False):
     return Rect(slot, (*vec(image['pos'], 'xy'), 0), add(slot.size, size) if stretch else size)
 
 
+def dungeon_sanity(bundle, graphic, rect, output):
+    """Follow the SkeletonGraphic links to the rig, atlas and straight-alpha page."""
+    def local(ref):
+        if ref['m_FileID'] or not ref['m_PathID']:
+            raise ValueError('Dungeon Sanity needs a local Spine asset')
+        return bundle.objects[ref['m_PathID']]
+
+    data = local(graphic['skeletonDataAsset']).read_typetree()
+    atlas_ref, = data['atlasAssets']
+    atlas = local(atlas_ref).read_typetree()
+    material_ref, = atlas['materials']
+    material = local(material_ref).read_typetree()
+    texture = dict(material['m_SavedProperties']['m_TexEnvs'])['_MainTex']['m_Texture']
+    source = local(data['skeletonJSON']).read().m_Script
+    skeleton = json.loads(source)
+    animation = graphic['startingAnimation']
+    if (animation not in skeleton['animations'] or not graphic['startingLoop'] or graphic['timeScale'] != 1
+            or not math.isclose(data['scale'] * 100, 1, abs_tol=1e-6)):
+        raise ValueError('Unexpected Dungeon Sanity playback settings')
+
+    # The setup pose is only 245px high. The spoon reaches y=345.54 in
+    # the 14s loop. Project the complete animation about its Unity pivot.
+    bounds = [0, 336, 0, 352]
+    directory = Path(__file__).resolve().parents[2] / 'public/event-preview/tm_dungeon_1'
+    still = directory / 'sanity-spine-still.webp'
+    # The reviewed fallback is frame zero rendered by the site's Spine 3.8 player.
+    if skeleton['skeleton']['hash'] != 'udSUgu0a3TexNsNqr0U67BhGEKk':
+        raise ValueError('Review Dungeon Sanity animation bounds and fallback for the new rig')
+    if output.resolve() != directory:
+        (output / still.name).write_bytes(still.read_bytes())
+    (output / 'sanity-spine.json').write_text(json.dumps(skeleton, separators=(',', ':')) + '\n')
+    atlas_text = local(atlas['atlasFile']).read().m_Script
+    (output / 'sanity-spine.atlas.txt').write_text(atlas_text.replace('\r\n', '\n').strip() + '\n')
+    local(texture).read().image.save(output / 'sanity-spine.webp', 'WEBP', lossless=True, exact=True)
+    return Rect(rect, size=(bounds[1], bounds[3]), pivot=(0, 0)), dict(
+        effect='spine', spine='sanity-spine', animation=animation, bounds=bounds)
+
+
 def export_theme(base, common, theme, theme_id, sources, output, *, news=None, assistant=None, assistant_frame=None,
                  assistant_dialogue=None, locale=None):
     elements = {row['name']: row for row in common.asset_json(theme_id)['elements']}
@@ -269,9 +307,17 @@ def export_theme(base, common, theme, theme_id, sources, output, *, news=None, a
         if 'm_IsActive' in local and local['m_IsActive'][0]['value'] <= 0:
             return label
         behaviours = [component.read_typetree() for component in components if component.type.name == 'MonoBehaviour']
+        if theme_id == 'tm_dungeon_1' and name == 'ap_soup_spine':
+            graphic = next((data for data in behaviours if data.get('skeletonDataAsset') and data['m_Enabled']), None)
+            if not graphic:
+                raise ValueError('Missing Dungeon Sanity SkeletonGraphic')
+            rig, effect = dungeon_sanity(theme, graphic, rect, output)
+            put(rig, side, scope=scope).update(effect)
+
         group = next((data for data in behaviours if 'm_ChildControlWidth' in data), None)
-        if name == 'ap_layout' and side == 'right':
+        if name in ('ap_layout', 'num_ap') and side == 'right':
             sanity_anchor = rect
+        if name == 'ap_layout' or theme.path(node).endswith('/num_ap/viewport/content'):
             view = next((data['_viewPrefab'] for data in behaviours if '_viewPrefab' in data), None)
             if group and (bitmap := bitmap_digits(theme, view)):
                 atlas, glyphs = bitmap
@@ -280,16 +326,29 @@ def export_theme(base, common, theme, theme_id, sources, output, *, news=None, a
 
         mask = next((data['_sprite'] for data in behaviours if data.get('_source') == 1
                      and '_channelWeights' in data and data.get('m_Enabled')), None)
+        # Sanrio rotates oversized pattern tiles inside RectMask2D stencils.
+        # Use the stencil's own white mask sprite at the parent clip bounds.
+        if not mask and name == 'stencil_tile' and any(
+                data.get('m_Enabled') and 'm_Softness' in data and 'm_Padding' in data for data in behaviours):
+            mask = next((image['m_Sprite'] for child in data['m_Children']
+                         if leaf(theme.path(child['m_PathID'])) == 'mask'
+                         for component in theme.components(child['m_PathID'])
+                         if component.type.name == 'MonoBehaviour'
+                         and (image := component.read_typetree()).get('m_Sprite') and image['m_Enabled']), None)
         if mask and not mask['m_FileID'] and mask['m_PathID'] and min(rect.size) > 0:
             layer = put(rect, side, sprite=theme.objects[mask['m_PathID']], scope=scope)
             layer['children'] = []
             scope = mask_space(rect), layer['children']
 
         flow = None
-        if group and name in ('max_layout', 'layout'):
+        if group and name in ('max_layout', 'layout_sanity', 'layout'):
             child_names = {leaf(theme.path(child['m_PathID'])) for child in data['m_Children']}
             if name == 'max_layout' and {'bg_sanity', 'text_ap_max'} <= child_names:
                 flow = {'text_ap_max': 55}
+            elif name == 'layout_sanity' and {'img_sanity', 'root_point', 'text_ap_max'} <= child_names:
+                # Ave Mujica's title sprite and separator have zero serialized
+                # widths until the layout group applies their preferred sizes.
+                flow = {'img_sanity': 77, 'root_point': 9, 'text_ap_max': 60}
             elif name == 'layout' and 'prefab_progress_info' in theme.path(node):
                 flow = {'panel_progress_info': 58, 'text_operation': 220 if locale == 'en' else 136}
         if flow:
@@ -307,15 +366,29 @@ def export_theme(base, common, theme, theme_id, sources, output, *, news=None, a
                 continue
             image = component.read_typetree()
             ref = image.get('m_Sprite')
-            text_node = 'text_ap_title' if name == 'text_title' and '/panel_ap' in theme.path(node) else name
+            text_node = ('text_ap_title' if name == 'test_ap_title' or
+                         (name == 'text_title' and '/panel_ap' in theme.path(node)) else name)
             if 'm_FontData' in image and text_node in PREVIEW_TEXT:
                 value, text_label, _ = PREVIEW_TEXT[text_node]
                 font = image['m_FontData']
                 color = vec(image['m_Color'], 'rgba')
-                layer = put(rect, side, label=text_label, text=value, font=font['m_FontSize'], color=color, scope=scope)
+                size = font['m_FontSize']
+                # A non-dynamic Unity font has no point size. Use its own sprites
+                # (Ave Mujica's current value and Lone Trail's capacity).
+                digits = None
+                if not size and value in ('sanity', 'maxSanity'):
+                    digits = bitmap_digits(theme, data['m_GameObject'])
+                    if not digits:
+                        raise ValueError(f'Missing bitmap font for {name}')
+                    size = max(glyph[3] for glyph in digits[1].values())
+                layer = put(rect, side, label=text_label, text=value, font=size, color=color, scope=scope)
                 if layer:
                     layer['color'] = '#' + ''.join(f'{round(channel*255):02x}' for channel in color[:3])
                     layer['alignment'] = font['m_Alignment']
+                    if digits:
+                        atlas, glyphs = digits
+                        atlas.save(output / f'{value}-digits.webp', 'WEBP', lossless=True)
+                        layer['bitmap'] = dict(atlas=f'{value}-digits', glyphs=glyphs, spacing=0)
                     if locale == 'en':
                         face = next((data['_fontName'] for data in behaviours if '_fontName' in data), None)
                         if not face and value in ('recruitment', 'recruit', 'headhunt'):
@@ -387,23 +460,54 @@ def export_theme(base, common, theme, theme_id, sources, output, *, news=None, a
         if element := elements.get(slot):
             place(element, base.canvas_rect(base_name, 'right_canvas', element), 'right')
 
-    # A theme may leave Sanity to the shared home controller instead of
-    # serializing a replacement. Keep the controller's counters in either case.
-    for node in ('text_ap', 'text_ap_max'):
-        value, label, font = PREVIEW_TEXT[node]
-        if any(layer.get('text') == value for layer in layers):
-            continue
-        element = elements.get(node, {})
-        rect = (replace(sanity_anchor, size=vec(element['size'], 'xy'))
-                if node == 'text_ap' and sanity_anchor is not None and 'size' in element
-                else base.canvas_rect(node, 'right_canvas', element))
-        layer = put(rect, 'right', label=label, text=value, font=element.get('fontSize', font))
-        if layer and value == 'sanity' and sanity_bitmap:
-            layer['bitmap'] = sanity_bitmap
-    if not elements.get('panel_ap'):
-        node = 'test_ap_title'
-        put(base.canvas_rect(node, 'right_canvas', elements.get('text_ap_title')),
-            'right', text='sanityTitle', font=PREVIEW_TEXT['text_ap_title'][2])
+    # A null prefab still uses the shared panel. Apply overrides down the
+    # actual hierarchy: the current value is a child of its shadow, and the
+    # progress text is a child of the Current badge.
+    def shared_text(name, node, parent):
+        element = elements.get(name, {})
+        value, label, _ = PREVIEW_TEXT[node]
+        actual = 'test_ap_title' if node == 'text_ap_title' else node
+        ref = base.node(actual, 'right_canvas')
+        rect = base.rect(ref, parent, element)
+        behaviours = [c.read_typetree() for c in base.components(ref) if c.type.name == 'MonoBehaviour']
+        font = next(data['m_FontData'] for data in behaviours if 'm_FontData' in data)
+        layer = put(rect, 'right', label=label, text=value, font=element.get('fontSize') or font['m_FontSize'])
+        layer['alignment'] = font['m_Alignment']
+        if element.get('clr'):
+            layer['color'] = element['clr']
+        if locale == 'en':
+            layer['fontFace'] = next((data['_fontName'] for data in behaviours if '_fontName' in data), None)
+            if value == 'progress':
+                layer['content'] = 'All Stages Cleared'
+
+    if not elements.get('panel_ap', {}).get('prefabPath'):
+        panel = base.canvas_rect('panel_ap_container', 'right_canvas', elements.get('panel_ap'))
+        if (image := elements.get('img_battle_ap')) and image.get('spritePath'):
+            place(image, base.rect(base.node('image_bkg', '/panel_ap_default/'), panel, image), 'right')
+        shadow = base.rect(base.node('text_ap_shadow', 'right_canvas'), panel, elements.get('text_ap_shadow'))
+        shared_text('text_ap', 'text_ap', shadow)
+        shared_text('text_ap_title', 'text_ap_title', panel)
+        shared_text('text_ap_max', 'text_ap_max', panel)
+    elif sanity_anchor and sanity_bitmap:
+        element = elements.get('text_ap', {})
+        rect = replace(sanity_anchor, size=vec(element['size'], 'xy')) if 'size' in element else sanity_anchor
+        layer = put(rect, 'right', label='Sanity', text='sanity', font=element.get('fontSize', 85))
+        layer['bitmap'] = sanity_bitmap
+
+    badge = elements.get('img_battle_prg_title')
+    if badge and badge.get('spritePath') and not elements.get('battle_prg_widget', {}).get('prefabPath'):
+        holder = base.canvas_rect('panel_progress_holder', 'right_canvas', elements.get('battle_prg_widget'))
+        progress = base.rect(base.node('panel_progress_info', '/default_progress_info/'), holder, badge)
+        place(badge, progress, 'right')
+        shared_text('text_battle_prg_cur', 'text_operation', progress)
+
+    if theme_id == 'tm_dungeon_1' and not any(layer.get('spine') == 'sanity-spine' for layer in layers):
+        raise ValueError('Missing Dungeon Sanity animation')
+    # Keep the English caption clear of the printed Rhine Lab wordmark.
+    if theme_id == 'tm_lonetrail_1' and locale == 'en':
+        for layer in layers:
+            if layer.get('text') == 'progress':
+                layer.update(fontSize=17, color='#594a36', alignment=3)
 
     if news:
         sprite, label = news

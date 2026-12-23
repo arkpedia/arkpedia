@@ -1,0 +1,35 @@
+.player {
+  min-width: 0;
+  width: 100%;
+}
+
+.player .stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  touch-action: auto;
+  cursor: auto;
+  background: var(--well);
+  border-radius: var(--radius-frame);
+}
+
+.controls {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 40px;
+}
+
+@media (min-width: 720px), (max-height: 520px) {
+  .controls { padding-right: var(--music-clearance, 0px); }
+}
+
+.track {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-dim);
+}

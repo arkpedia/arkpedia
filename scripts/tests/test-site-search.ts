@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { managedPages } from '../../lib/page-visibility/settings';
+import { NAV_ORDER } from '../../lib/nav/navLinks';
 import { releaseRoutes } from '../../lib/routes/catalogue.cjs';
 import { contentUrl } from '../../lib/content/urls';
 import {
@@ -365,4 +367,14 @@ test('official names match as a reader types them: half-width kana, a prefix, Ha
   // Two characters take no typo: 源虫 is not 源石虫.
   assert.deepEqual(searchSite(zh, '源虫').map(r => r.entry.title), []);
   assert.equal(searchSite(zh, '阿米娅')[0]?.entry.title, 'Amiya');
+});
+
+test('Home Screen stays out of the public search index until listed', () => {
+  const entries = buildSiteSearchEntries({ ...SOURCES, pages: NAV_ORDER });
+  assert.equal(entries.some(entry => entry.href === '/home-screen'), false);
+  const page = managedPages['home-screen'];
+  const listed: SiteSearchEntry[] = [...entries, { ...page, kind: 'page', terms: [...page.terms] }];
+  for (const query of ['Home Screen', 'backgrounds', 'UI themes']) {
+    assert.equal(searchSite(listed, query)[0]?.entry.href, '/home-screen', query);
+  }
 });

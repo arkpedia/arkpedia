@@ -1,6 +1,10 @@
 import discovered from '@/config/discovered-home-cosmetics.json';
 import curated from '@/config/event-cosmetic-previews.json';
 
+// Picker images are cached as immutable for one year. Bump this path whenever
+// changing existing art or the recipe, then run npm run generate:home-thumbnails.
+export const HOME_THUMBNAILS = '/event-preview/home-screen/v2';
+
 export type ThemeArt = { image: string; width: number; height: number };
 
 export type HomeMenuItem = { label: string; art?: ThemeArt; caption?: ThemeArt };
