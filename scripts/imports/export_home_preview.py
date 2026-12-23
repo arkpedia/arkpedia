@@ -176,6 +176,13 @@ def mask_space(rect):
     return point_in_mask
 
 
+def button_image_rect(slot, image, *, stretch=False):
+    # Unity stretches the background across the slot, so its size is a signed
+    # delta. The centered foreground image uses absolute dimensions.
+    size = vec(image['size'], 'xy')
+    return Rect(slot, (*vec(image['pos'], 'xy'), 0), add(slot.size, size) if stretch else size)
+
+
 def export_theme(base, common, theme, theme_id, sources, output, *, news=None, assistant=None, assistant_frame=None,
                  assistant_dialogue=None, locale=None):
     elements = {row['name']: row for row in common.asset_json(theme_id)['elements']}
@@ -342,8 +349,12 @@ def export_theme(base, common, theme, theme_id, sources, output, *, news=None, a
         return label
 
     def place(element, rect, side, label=None):
+        if (background := element.get('bgData')) and background.get('spritePath'):
+            inner = button_image_rect(rect, background, stretch=True)
+            if put(inner, side, sprite=theme_sprite(background['spritePath']), label=label):
+                label = None
         if image := element.get('imgData'):
-            inner = Rect(rect, (*vec(image['pos'], 'xy'), 0), vec(image['size'], 'xy'))
+            inner = button_image_rect(rect, image)
             put(inner, side, sprite=theme_sprite(image['spritePath']), label=label)
         elif prefab_path := element.get('imgPrefab') or element.get('prefabPath'):
             root = theme.node(leaf(prefab_path))
