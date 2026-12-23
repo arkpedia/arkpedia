@@ -6,7 +6,7 @@ test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] } });
 
 async function showPicker(page: Page) {
   await page.getByRole('button', { name: 'Customize', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Customize', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('button', { name: 'Hide picker', exact: true })).toHaveAttribute('aria-expanded', 'true');
 }
 
 async function switchPicker(page: Page, name: 'Background' | 'UI theme') {
@@ -30,13 +30,24 @@ test('the full-width player stays in place across picker modes and Escape restor
     return main.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
   });
   expect(before!.width).toBeCloseTo(available, 0);
+  await expect(toggle).toHaveAttribute('title', 'Customize');
+  await expect(toggle.locator('svg')).toHaveCount(2);
+  const closed = await toggle.boundingBox();
+  expect(closed!.x + closed!.width).toBeCloseTo(before!.x + before!.width, 0);
+  expect(closed!.y + closed!.height / 2).toBeCloseTo(before!.y + before!.height / 2, 0);
+  expect(closed!.height).toBeGreaterThanOrEqual(44);
   await showPicker(page);
   const modes = page.getByRole('group', { name: 'Home screen picker' });
   await expect(modes.getByRole('button')).toHaveCount(2);
   await expect(modes.getByRole('button', { name: 'Background' })).toHaveAttribute('aria-pressed', 'true');
   await expect(groups).toHaveAccessibleName('Background');
-  const handle = await toggle.boundingBox();
-  expect(handle!.y + handle!.height).toBeLessThan(before!.y);
+  const hide = page.getByRole('button', { name: 'Hide picker', exact: true });
+  await expect(hide).toHaveAttribute('title', 'Hide picker');
+  const handle = await hide.boundingBox();
+  const drawer = await page.locator('[data-home-picker="drawer"]').boundingBox();
+  const overlaysStage = drawer!.y < before!.y + before!.height;
+  expect(handle!.x + handle!.width).toBeCloseTo(overlaysStage ? drawer!.x : before!.x + before!.width, 0);
+  expect(handle!.y).toBeCloseTo(closed!.y, 0);
   for (const button of ['Play BGM', 'Full screen']) {
     const box = await page.getByRole('button', { name: button, exact: true }).boundingBox();
     expect(box!.y - before!.y - before!.height).toBeGreaterThanOrEqual(10);
