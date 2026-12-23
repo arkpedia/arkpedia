@@ -7,7 +7,8 @@ export const HOME_SCREEN_TEXT = defineText('home-screen', 'Home Screen', {
   background: 'Background',
   theme: 'UI theme',
   none: 'Background only',
-  copy: 'Copy link',
-  copied: 'Copied',
-  failed: 'Copy the URL from your address bar.',
+  open: 'Open picker',
+  close: 'Close picker',
+  both: 'Both',
+  picker: 'Home screen picker',
 });
