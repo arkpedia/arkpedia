@@ -588,7 +588,7 @@ test('compat: today\'s file is drawn as the deployed reader draws it, and a file
 
 /* --- nothing loads with the page ------------------------------------------------------- */
 
-const PERSONA_HEADPHONES = 'components/events/PersonaHeadphones.tsx';
+const HOME_SPINE_LAYER = 'components/events/HomeSpineLayer.tsx';
 const RUNTIME = 'lib/vendor/spine-3.8/spine-webgl.js';
 const ENTRANCE_PROVIDER = 'components/events/EventEntranceProvider.tsx';
 const ENTRANCE_PLAYER = 'lib/events/gameUiPlayer.ts';
@@ -629,13 +629,13 @@ test('no page loads the Spine runtime or the animated artwork with itself: only 
   // Type-only imports (the layer renderer's) are erased from the bundle.
   const naming = ['pages', 'components', 'lib'].flatMap(walk)
     .filter((file) => /vendor\/spine-3\.8/.test(fs.readFileSync(file, 'utf8').replace(/^import type [^\n]*$/gm, '')));
-  assert.deepEqual(naming.sort(), [PERSONA_HEADPHONES, 'components/operators/ChibiCanvas.tsx', ARTWORK, 'lib/credits/spineLicense.ts', ENTRANCE_SPINE, 'lib/operators/chibiAnimations.ts']);
+  assert.deepEqual(naming.sort(), [HOME_SPINE_LAYER, 'components/operators/ChibiCanvas.tsx', ARTWORK, 'lib/credits/spineLicense.ts', ENTRANCE_SPINE, 'lib/operators/chibiAnimations.ts']);
   assert.equal(pathToTarget('pages/events/[slug].tsx', [RUNTIME])?.at(-1), RUNTIME);
   assert.deepEqual(pathToTarget(ENTRANCE_PROVIDER, [RUNTIME]), [ENTRANCE_PROVIDER, ENTRANCE_PLAYER, ENTRANCE_SPINE, RUNTIME]);
   assert.equal(pathToTarget(ENTRANCE_PLAYER, [RUNTIME], { lazy: false }), null);
-  const headphones = fs.readFileSync(PERSONA_HEADPHONES, 'utf8');
-  assert.match(headphones, /import\('@\/lib\/vendor\/spine-3\.8\/spine-webgl'\)/);
-  assert.doesNotMatch(headphones, /^import (?!type )[^\n]*spine-3\.8/m);
+  const homeSpine = fs.readFileSync(HOME_SPINE_LAYER, 'utf8');
+  assert.match(homeSpine, /import\('@\/lib\/vendor\/spine-3\.8\/spine-webgl'\)/);
+  assert.doesNotMatch(homeSpine, /^import (?!type )[^\n]*spine-3\.8/m);
   const chibiCatalogue = fs.readFileSync('lib/operators/chibiAnimations.ts', 'utf8');
   assert.match(chibiCatalogue, /import\('@\/lib\/vendor\/spine-3\.8\/spine-webgl'\)/);
   assert.doesNotMatch(chibiCatalogue, /^import (?!type )[^\n]*spine-3\.8/m);

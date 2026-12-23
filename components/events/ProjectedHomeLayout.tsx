@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ContentArt, ContentImg } from '@/components/content/ContentImage';
-import PersonaHeadphones from './PersonaHeadphones';
+import HomeSpineLayer from './HomeSpineLayer';
 import PersonaMenuParticles, { type ParticleTrack } from './PersonaMenuParticles';
 import EventSceneCanvas from './EventSceneCanvas';
 import { useSiteText } from '@/lib/i18n/useSiteText';
@@ -26,6 +26,8 @@ type ProjectedLayer = {
   color?: string;
   alignment?: number;
   effect?: string;
+  spine?: string;
+  animation?: string;
   emitter?: string;
   particleMask?: string;
   particles?: ParticleTrack[];
@@ -179,7 +181,8 @@ export default function ProjectedHomeLayout({ layout, artRoot, theme, animationS
       : undefined;
     // Leave room for the wide face's ascenders and descenders even when
     // Unity's Best Fit was given a line taller than its RectTransform.
-    const lineHeight = layer.fontFace?.startsWith('Novecentowide-') ? 1.4 : 1.2;
+    const lineHeight = layer.fontFace?.startsWith('Novecentowide-') ? 1.4
+      : layer.text === 'sanity' ? 1.28 : 1.2;
     const fontSize = layer.fontSize && value && !nativeMenuLabel && layer.text !== 'dialogue'
       ? Math.min(layer.fontSize, layer.height / lineHeight, characterWidth ? layer.width / (value.length * characterWidth) : Infinity)
       : layer.fontSize;
@@ -195,13 +198,19 @@ export default function ProjectedHomeLayout({ layout, artRoot, theme, animationS
       return <PersonaMenuParticles key={index} emitter={layer.emitter} tracks={layer.particles}
         mask={layer.particleMask} style={style} animationStart={animationStart} />;
     }
+    if (layer.effect === 'spine' && layer.spine && layer.animation && layer.bounds) {
+      const source = `${artRoot}/${layer.spine}`;
+      return <HomeSpineLayer key={source} source={source} animation={layer.animation}
+        still={`${source}-still.webp`} style={style} bounds={layer.bounds} animationStart={animationStart} />;
+    }
     if (layer.effect === 'headphones' && layer.bounds) {
       const shadowStyle = layer.shadow && {
         ...style,
         opacity: layer.shadow.opacity,
         transform: matrix(layer.shadow.matrix),
       };
-      return <PersonaHeadphones key={index} style={style} shadowStyle={shadowStyle}
+      return <HomeSpineLayer key={index} source={`${artRoot}/headphone-spine`} animation="loop"
+        style={style} shadowStyle={shadowStyle}
         bounds={layer.bounds} animationStart={animationStart} onReady={setHeadphones} />;
     }
     if (layer.effect === 'shop') return regionalShopArt ? null : <div key={index} className="event-persona-layer" style={style}>
@@ -212,8 +221,14 @@ export default function ProjectedHomeLayout({ layout, artRoot, theme, animationS
     const bitmap = layer.bitmap;
     if (bitmap && digits && [...digits].every(character => character in bitmap.glyphs)) {
       const { atlas, spacing, glyphs } = bitmap;
+      // Keep atlas coordinates in pixels. Scale the whole row about its projected
+      // origin when a glyph is taller than its slot (Ave Mujica).
+      const fit = Math.min(1, layer.height / Math.max(...[...digits].map(digit => glyphs[digit][3])));
+      const row = fit === 1 ? style : {
+        ...style, width: layer.width / fit, height: layer.height / fit, transform: `${style.transform} scale(${fit})`,
+      };
       return <span key={index} className="event-persona-layer event-home-bitmap-digits" data-value={layer.text}
-        style={style} role="img" aria-label={`${layer.label ?? 'Max Sanity'} ${digits}`}>
+        style={row} role="img" aria-label={`${layer.label ?? 'Max Sanity'} ${digits}`}>
         {[...digits].map((character, position) => {
           const [x, y, width, height, advance] = glyphs[character];
           return <ContentArt key={position} aria-hidden="true" ownColors src={`${artRoot}/${atlas}.webp`} style={{

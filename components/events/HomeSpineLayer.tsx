@@ -1,18 +1,22 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { ContentImg } from '@/components/content/ContentImage';
 import { fetchAsset, loadAssetImage } from '@/lib/assets/assetRetry';
 import { chibiAtlas } from '@/lib/operators/chibiAtlas';
 import { premultipliedTexture } from '@/lib/spine/premultipliedTexture';
 import { acquireChibiGL } from '@/lib/spine/sharedChibiGL';
 
-const DIRECTORY = '/event-preview/tm_p3r_1';
-
-export default function PersonaHeadphones({ style, shadowStyle, bounds, animationStart, onReady }: {
+/** A Spine rig in the projected UI, with its camera fixed to the full animation bounds. */
+export default function HomeSpineLayer({ source, animation, still, style, shadowStyle, bounds, animationStart, onReady }: {
+  source: string;
+  animation: string;
+  still?: string;
   style: CSSProperties;
   shadowStyle?: CSSProperties;
   bounds: number[];
   animationStart: number;
-  onReady: (ready: boolean) => void;
+  onReady?: (ready: boolean) => void;
 }) {
+  const [ready, setReady] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const shadowCanvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -27,9 +31,9 @@ export default function PersonaHeadphones({ style, shadowStyle, bounds, animatio
     async function prepare() {
       const [{ spine }, skeleton, atlasText, texture] = await Promise.all([
         import('@/lib/vendor/spine-3.8/spine-webgl'),
-        fetchAsset(`${DIRECTORY}/headphone-spine.json`, { signal: signal.signal }).then(r => r.json()),
-        fetchAsset(`${DIRECTORY}/headphone-spine.atlas.txt`, { signal: signal.signal }).then(r => r.text()),
-        loadAssetImage(`${DIRECTORY}/headphone-spine.webp`, { signal: signal.signal }),
+        fetchAsset(`${source}.json`, { signal: signal.signal }).then(r => r.json()),
+        fetchAsset(`${source}.atlas.txt`, { signal: signal.signal }).then(r => r.text()),
+        loadAssetImage(`${source}.webp`, { signal: signal.signal }),
       ]);
       if (signal.signal.aborted || !target) return;
       const shared = acquireChibiGL(spine);
@@ -39,7 +43,7 @@ export default function PersonaHeadphones({ style, shadowStyle, bounds, animatio
       const data = new spine.SkeletonJson(new spine.AtlasAttachmentLoader(atlas)).readSkeletonData(skeleton);
       const pose = new spine.Skeleton(data);
       const state = new spine.AnimationState(new spine.AnimationStateData(data));
-      const loop = state.setAnimation(0, 'loop', true);
+      const loop = state.setAnimation(0, animation, true);
       const [x0, x1, y0, y1] = bounds;
       const width = x1 - x0, height = y1 - y0;
       function draw(time: number) {
@@ -72,14 +76,17 @@ export default function PersonaHeadphones({ style, shadowStyle, bounds, animatio
       motion.addEventListener('change', change);
       release = () => { motion.removeEventListener('change', change); atlas.dispose(); shared.release(); };
       change();
-      onReady(true);
+      setReady(true);
+      onReady?.(true);
     }
     void prepare().catch(() => { release?.(); release = undefined; });
     return () => { signal.abort(); cancelAnimationFrame(frame); release?.(); };
-  }, [bounds, onReady, animationStart]);
+  }, [source, animation, bounds, onReady, animationStart]);
   return <>
+    {still && !ready && <ContentImg eager className="event-persona-layer" src={still} style={style} alt="" />}
     {shadowStyle && <canvas ref={shadowCanvas} className="event-persona-layer" data-shadow
       style={{ ...shadowStyle, filter: 'brightness(0)' }} aria-hidden="true" />}
-    <canvas ref={canvas} className="event-persona-layer" style={style} aria-hidden="true" />
+    <canvas ref={canvas} className="event-persona-layer" data-spine={ready ? animation : undefined}
+      style={style} aria-hidden="true" />
   </>;
 }
