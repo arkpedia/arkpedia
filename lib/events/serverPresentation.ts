@@ -50,3 +50,10 @@ export function serverEventArticle(window: RegionalWindow | undefined, server: G
   if (newsSource && server === 'kr' && /^https:\/\/x\.com\/ArknightsKorea\/status\/\d{19}$/.test(newsSource)) return newsSource;
   return undefined;
 }
+
+/** The regional views can show Global when their own news is missing. Global
+ * never displays another region's article or in-game board. */
+export function hasEventNews(server: GameServer, articles: Partial<Record<GameServer, string | undefined>>, news: readonly unknown[], board: readonly { server?: GameServer }[]) {
+  return !!(articles.en || articles[server] || news.length ||
+    board.some(item => !item.server || item.server === 'en' || item.server === server));
+}

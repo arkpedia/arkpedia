@@ -21,7 +21,7 @@ import { eventReleaseTiming, sourcedTiming, type ReleaseTiming } from '@/lib/tim
 import { useTimingQualifier } from '@/components/ui/useTimingQualifier';
 import { archiveEventStartCard, type EventStartCard } from '@/lib/home/eventStartTimes';
 import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
-import { serverBannerPresentation, serverEventArticle, serverEventPresentation } from '@/lib/events/serverPresentation';
+import { hasEventNews, serverBannerPresentation, serverEventArticle, serverEventPresentation } from '@/lib/events/serverPresentation';
 import { regionalSkinCollections, regionalRange, type RegionalSchedules } from '@/lib/time/regional';
 import { readShippedTable } from '@/lib/content/shippedTable';
 import { withContentPage, withPageTransport } from '@/lib/content/server';
@@ -390,7 +390,7 @@ export default function EventDetailPage({
     skins: skins.length > 0,
     furniture: extras.furniture.length > 0,
     packs: hasPacks,
-    news: !!(articles.en || articles.jp || articles.kr || news.length || board.length),
+    news: hasEventNews(server, articles, news, board),
     pvs: videos.length > 0,
   };
   const sections = EVENT_SECTIONS.filter(({ key }) => availableSections[key]);
