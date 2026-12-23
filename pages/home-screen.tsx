@@ -10,6 +10,7 @@ import PageHeader from '@/components/ui/PageHeader';
 import { siteTablesStaticProps } from '@/lib/content/server';
 import { getHomePreview, homePreviewCatalogue } from '@/lib/home/previews';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { usePageVisibility } from '@/lib/page-visibility/usePageVisibility';
 
 export const getStaticProps = siteTablesStaticProps;
 
@@ -33,6 +34,7 @@ function Chevron({ right }: { right: boolean }) {
 
 export default function HomeScreenPage() {
   const t = useSiteText(HOME_SCREEN_TEXT);
+  const listed = usePageVisibility().includes('home-screen');
   const router = useRouter();
   const panelId = useId();
   const handle = useRef<HTMLButtonElement>(null);
@@ -72,7 +74,7 @@ export default function HomeScreenPage() {
   }
 
   return <>
-    <PageMeta title={t('title')} description={t('description')} path="/home-screen" />
+    <PageMeta title={t('title')} description={t('description')} path="/home-screen" noindex={!listed} />
     <PageHeader slim compact eyebrow={t('eyebrow')} title={t('title')} />
     <main className={styles.workspace}>
       <div className={styles.frame}>

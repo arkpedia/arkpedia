@@ -20,6 +20,15 @@ const unlistedDps: PageVisibilitySetting = { ...unlisted, id: 'dps' };
 const unlistedIs = defaultPageVisibility('is');
 const unlistedBuild = defaultPageVisibility('endfield-operator-build');
 
+test('Home Screen is unlisted by default, including links to a particular scene', () => {
+  const id = 'home-screen';
+  const href = '/home-screen?background=bg_p3r_1&theme=tm_rhodes_day';
+  assert.equal(managedPageForHref(href), id);
+  assert.equal(defaultPageVisibility(id).mode, 'unlisted');
+  assert.equal(pageIsDisclosed(href, publicPageVisibility([], day)), false);
+  assert.equal(pageIsDisclosed(href, publicPageVisibility([{ ...defaultPageVisibility(id), mode: 'listed' }], day)), true);
+});
+
 test('the two planners are independently listed and stay out of the sitemap until listed', () => {
   const planners = ['is', 'endfield-operator-build'] as const;
   for (const id of planners) {
@@ -100,7 +109,7 @@ test('managed pages start unlisted and saves reject stale revisions', async () =
       first: async () => sqlite.prepare(sql).get() ?? null,
       bind: (...values: (string | number | null)[]) => ({ first: async () => sqlite.prepare(sql).get(...values) ?? null }),
     }) } as unknown as D1Database;
-    assert.deepEqual((await readPageVisibility(db)).map(row => ({ ...row })), [unlisted, unlistedMatrix, unlistedComparison, unlistedTrends, unlistedDps, unlistedIs, unlistedBuild]);
+    assert.deepEqual((await readPageVisibility(db)).map(row => ({ ...row })), [unlisted, unlistedMatrix, unlistedComparison, unlistedTrends, unlistedDps, unlistedIs, unlistedBuild, defaultPageVisibility('home-screen')]);
     const schedule = { ...unlisted, mode: 'scheduled', showAt: day, hideAt: day + 1_000 } as const;
     const saved = await savePageVisibility(db, schedule, 'test@example.org');
     assert.deepEqual({ ...saved }, { ...schedule, revision: 1 });

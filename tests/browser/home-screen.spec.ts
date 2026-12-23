@@ -18,6 +18,8 @@ test('the full-width player stays in place across picker modes and Escape restor
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/home-screen?background=bg_p3r_1&theme=tm_rhodes_day');
   await waitForHydration(page, 15_000);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+  await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
   const stage = page.locator('main .event-scene-stage');
   const toggle = page.getByRole('button', { name: 'Customize', exact: true });
   const groups = page.getByRole('main').getByRole('radiogroup');

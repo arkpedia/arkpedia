@@ -40,6 +40,11 @@ export const managedPages = {
     title: 'Operator Build Simulator',
     terms: ['Endfield', 'Operator planner', 'Gear', 'Level-up materials'],
   },
+  'home-screen': {
+    href: '/home-screen',
+    title: 'Home Screen',
+    terms: ['Home backgrounds', 'UI themes', 'Home screen preview'],
+  },
 } as const;
 
 export type ManagedPage = keyof typeof managedPages;
