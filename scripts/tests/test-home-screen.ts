@@ -4,7 +4,16 @@ import { test } from 'node:test';
 import type { ProjectedLayout } from '../../components/events/ProjectedHomeLayout';
 import imported from '../../config/discovered-home-cosmetics.json';
 import curated from '../../config/event-cosmetic-previews.json';
-import { getHomePreview, homePreviewCatalogue, type HomePreview } from '../../lib/home/previews';
+import { getHomePreview, HOME_THUMBNAILS, homePreviewCatalogue, type HomePreview } from '../../lib/home/previews';
+
+test('each background and UI theme has a bundled picker thumbnail', () => {
+  const { backgrounds, themes } = homePreviewCatalogue();
+  for (const { id } of [...backgrounds, ...themes]) {
+    const file = `public${HOME_THUMBNAILS}/${id}.webp`;
+    assert.ok(existsSync(file), `Missing ${file}. Run npm run generate:home-thumbnails`);
+    assert.equal(readFileSync(file).toString('ascii', 8, 12), 'WEBP', file);
+  }
+});
 
 test('every imported and curated background works alone and with every UI theme', () => {
   const { backgrounds, themes } = homePreviewCatalogue();

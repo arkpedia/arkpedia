@@ -188,9 +188,9 @@ test('home picker shows whole rows and fresh theme strips through the last choic
   const themes = page.getByRole('radiogroup', { name: 'UI theme' });
   const strips = themes.locator('img');
   await expect(strips).toHaveCount(homePreviewCatalogue().themes.length);
-  // The old unversioned URLs may still have immutable button art in browser caches.
-  expect(await strips.evaluateAll(images => images.filter(image =>
-    /^\/home-screen\/tm_[^/]+\.webp$/.test(new URL((image as HTMLImageElement).src).pathname)).length)).toBe(0);
+  // Only use the versioned application art, never cached previews from the old path.
+  expect(await strips.evaluateAll(images => images.every(image =>
+    /^\/event-preview\/home-screen\/v\d+\/tm_[^/]+\.webp$/.test(new URL((image as HTMLImageElement).src).pathname)))).toBe(true);
 
   const viewports = isMobile
     ? [[390, 844], [430, 932], [320, 640]]

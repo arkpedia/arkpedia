@@ -70,6 +70,7 @@ jobs:
           python scripts/imports/sync_home_previews.py \
             --versions .cache/home-preview-input/source/data/client-versions.json \
             --report .cache/home-previews/report.json
+          npm run generate:home-thumbnails
           git add -N -- public/event-preview config/discovered-home-cosmetics.json
           if ! git diff --quiet HEAD -- public/event-preview config/discovered-home-cosmetics.json; then
             echo 'changed=true' >> "$GITHUB_OUTPUT"
