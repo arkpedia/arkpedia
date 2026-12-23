@@ -134,12 +134,16 @@ test('home picker shows whole rows and fresh theme strips through the last choic
           return rect.bottom > box.top + 1 && rect.top < box.bottom - 1;
         });
         const issues: string[] = [];
-        if (!visible.length) issues.push('No choices visible');
+        if (visible.length < 3 || visible.length > 4 || new Set(visible.map(label => label.offsetLeft)).size !== 2
+          || new Set(visible.map(label => label.offsetTop)).size !== 2) issues.push('Expected two rows of two columns');
         const labelOffsets = new Set<number>();
         for (const label of visible) {
           const rect = label.getBoundingClientRect();
           const caption = label.querySelector('span')!;
           labelOffsets.add(Math.round(caption.getBoundingClientRect().top - rect.top));
+          const image = label.querySelector('img');
+          if (image && image.clientHeight < 40) issues.push('Artwork too short');
+          if (getComputedStyle(caption).alignItems !== 'center') issues.push('Caption not centered');
           if (rect.top < box.top - 1 || rect.bottom > box.bottom + 1
             || caption.scrollHeight > caption.clientHeight || caption.scrollWidth > caption.clientWidth) {
             issues.push(label.innerText);
@@ -156,4 +160,38 @@ test('home picker shows whole rows and fresh theme strips through the last choic
       await expect.poll(() => image.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([288, 96]);
     }
   }
+});
+
+test('home picker arrows page the gallery without changing the preview or losing focus', async ({ page }) => {
+  await page.goto('/home-screen');
+  await waitForHydration(page, 15_000);
+  const list = page.getByRole('radiogroup', { name: 'UI theme' });
+  const up = page.getByRole('button', { name: 'Scroll back through UI theme' });
+  const down = page.getByRole('button', { name: 'Scroll on through UI theme' });
+  await expect(up).toHaveAttribute('aria-controls', (await list.getAttribute('id'))!);
+  await expect(up).toBeDisabled();
+  await expect(down).toBeEnabled();
+  const selected = list.locator('input:checked');
+  const first = await selected.inputValue();
+  await down.focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => list.evaluate(grid => Math.abs(grid.querySelectorAll('label')[4].offsetTop - grid.scrollTop)))
+    .toBeLessThanOrEqual(1);
+  await expect(up).toBeEnabled();
+  await expect(down).toBeFocused();
+  const pages = Math.ceil(await list.getByRole('radio').count() / 4);
+  for (let i = 2; i < pages; i++) await page.keyboard.press('Enter');
+  await expect(down).toBeDisabled();
+  await expect(down).toBeFocused();
+  await expect(selected).toHaveValue(first);
+  await up.click();
+  await expect(down).toBeEnabled();
+  await expect(selected).toHaveValue(first);
+  await selected.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(list.getByRole('radio').nth(3)).toBeChecked();
+  await page.keyboard.press('End');
+  await expect(list.getByRole('radio').last()).toBeChecked();
+  await expect(list.getByRole('radio').last()).toBeFocused();
+  await expect(down).toBeDisabled();
 });
