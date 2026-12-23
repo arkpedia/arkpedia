@@ -7,8 +7,7 @@ export const HOME_SCREEN_TEXT = defineText('home-screen', 'Home Screen', {
   background: 'Background',
   theme: 'UI theme',
   none: 'Background only',
-  show: 'Show picker',
+  customize: 'Customize',
   hide: 'Hide picker',
-  both: 'Both',
   picker: 'Home screen picker',
 });
