@@ -5,8 +5,13 @@ import { waitForHydration } from './census-routes';
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] } });
 
 async function showPicker(page: Page) {
-  await page.getByRole('button', { name: 'Show picker' }).click();
-  await expect(page.getByRole('button', { name: 'Hide picker' })).toHaveAttribute('aria-expanded', 'true');
+  await page.getByRole('button', { name: 'Customize', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Customize', exact: true })).toHaveAttribute('aria-expanded', 'true');
+}
+
+async function switchPicker(page: Page, name: 'Background' | 'UI theme') {
+  await page.getByRole('group', { name: 'Home screen picker' }).getByRole('button', { name, exact: true }).click();
+  await expect(page.getByRole('main').getByRole('radiogroup')).toHaveAccessibleName(name);
 }
 
 test('the full-width player stays in place across picker modes and Escape restores focus', async ({ page }) => {
@@ -14,7 +19,7 @@ test('the full-width player stays in place across picker modes and Escape restor
   await page.goto('/home-screen?background=bg_p3r_1&theme=tm_rhodes_day');
   await waitForHydration(page, 15_000);
   const stage = page.locator('main .event-scene-stage');
-  const toggle = page.getByRole('button', { name: 'Show picker' });
+  const toggle = page.getByRole('button', { name: 'Customize', exact: true });
   const groups = page.getByRole('main').getByRole('radiogroup');
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(groups).toHaveCount(0);
@@ -27,19 +32,21 @@ test('the full-width player stays in place across picker modes and Escape restor
   expect(before!.width).toBeCloseTo(available, 0);
   await showPicker(page);
   const modes = page.getByRole('group', { name: 'Home screen picker' });
-  await expect(modes.getByRole('button', { name: 'Both' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(groups).toHaveCount(2);
-  for (const id of ['bg_p3r_1', 'tm_rhodes_day']) {
+  await expect(modes.getByRole('button')).toHaveCount(2);
+  await expect(modes.getByRole('button', { name: 'Background' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(groups).toHaveAccessibleName('Background');
+  const handle = await toggle.boundingBox();
+  expect(handle!.y + handle!.height).toBeLessThan(before!.y);
+  for (const button of ['Play BGM', 'Full screen']) {
+    const box = await page.getByRole('button', { name: button, exact: true }).boundingBox();
+    expect(box!.y - before!.y - before!.height).toBeGreaterThanOrEqual(10);
+  }
+  for (const [name, id] of [['Background', 'bg_p3r_1'], ['UI theme', 'tm_rhodes_day']] as const) {
+    await switchPicker(page, name);
+    await expect(modes.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
     const choice = page.locator(`input[value="${id}"]`);
     await expect(choice).toBeChecked();
     await expect(choice).toBeInViewport();
-  }
-  for (const name of ['Background', 'UI theme', 'Both']) {
-    const mode = modes.getByRole('button', { name });
-    await mode.click();
-    await expect(mode).toHaveAttribute('aria-pressed', 'true');
-    await expect(groups).toHaveCount(name === 'Both' ? 2 : 1);
-    if (name !== 'Both') await expect(groups).toHaveAccessibleName(name);
     expect(await stage.boundingBox()).toEqual(before);
   }
   await page.keyboard.press('Escape');
@@ -68,19 +75,23 @@ for (const mode of ['light', 'dark']) {
     const radio = (value: string) => page.locator(`input[type="radio"][value="${value}"]`);
     const pick = (value: string) => page.locator('label').filter({ has: radio(value) }).click();
     await expect(radio(catalogue.defaultBackgroundId)).toBeChecked();
-    await expect(radio(catalogue.defaultThemeId)).toBeChecked();
-    await expect(page.getByRole('main').getByRole('radio')).toHaveCount(catalogue.backgrounds.length + catalogue.themes.length + 1);
-
+    await expect(page.getByRole('main').getByRole('radio')).toHaveCount(catalogue.backgrounds.length);
     await pick('bg_siesta_1');
+    await switchPicker(page, 'UI theme');
+    await expect(page.getByRole('main').getByRole('radio')).toHaveCount(catalogue.themes.length + 1);
     await expect(radio(catalogue.defaultThemeId)).toBeChecked();
     await pick('tm_hunter_1');
+    await switchPicker(page, 'Background');
     await expect(radio('bg_siesta_1')).toBeChecked();
     const selection = () => Object.fromEntries(new URL(page.url()).searchParams);
     await expect.poll(selection).toMatchObject({ background: 'bg_siesta_1', theme: 'tm_hunter_1' });
     await page.reload();
     await waitForHydration(page, 15_000);
     await expect(radio('bg_siesta_1')).toBeChecked();
+    await showPicker(page);
+    await switchPicker(page, 'UI theme');
     await expect(radio('tm_hunter_1')).toBeChecked();
+    await page.keyboard.press('Escape');
     const background = page.locator('.event-scene-background');
     const hud = page.getByRole('region', { name: 'Hunt home screen', exact: true });
     await expect(background).toHaveAttribute('src', /bg_siesta_1\/background\.webp/);
@@ -99,6 +110,8 @@ for (const mode of ['light', 'dark']) {
     await expect.poll(selection).toMatchObject({ background: 'bg_siesta_1', theme: 'none' });
     await page.reload();
     await waitForHydration(page, 15_000);
+    await showPicker(page);
+    await switchPicker(page, 'UI theme');
     await expect(radio('none')).toBeChecked();
     await expect(background).toBeVisible();
     await expect(page.locator('.event-persona-viewport')).toHaveCount(0);
@@ -134,6 +147,7 @@ test('Dungeon Sanity backdrop animates, respects reduced motion and follows the 
   await page.keyboard.press('Escape');
   await expect(page.locator('main').locator(pot)).toBeVisible({ timeout: 20_000 });
   await showPicker(page);
+  await switchPicker(page, 'UI theme');
   await page.locator('input[value="none"]').click();
   await expect(pot).toHaveCount(0);
 });
@@ -157,8 +171,8 @@ test('home picker shows whole rows and fresh theme strips through the last choic
   await waitForHydration(page, 15_000);
   await showPicker(page);
   const lists = page.getByRole('main').getByRole('radiogroup');
-  await expect(lists).toHaveCount(2);
-  const themes = lists.last();
+  await switchPicker(page, 'UI theme');
+  const themes = page.getByRole('radiogroup', { name: 'UI theme' });
   const strips = themes.locator('img');
   await expect(strips).toHaveCount(homePreviewCatalogue().themes.length);
   // The old unversioned URLs may still have immutable button art in browser caches.
@@ -172,43 +186,46 @@ test('home picker shows whole rows and fresh theme strips through the last choic
     await page.setViewportSize({ width, height });
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.evaluate(() => document.fonts.ready);
-    for (const position of [0, .4, 1]) {
-      await lists.evaluateAll((grids, ratio) => grids.forEach(grid => { grid.scrollTop = ratio * grid.scrollHeight; }), position);
-      await expect.poll(() => lists.evaluateAll(grids => grids.flatMap(grid => {
-        const box = grid.getBoundingClientRect();
-        const labels = [...grid.querySelectorAll('label')];
-        const visible = labels.filter(label => {
-          const rect = label.getBoundingClientRect();
-          return rect.bottom > box.top + 1 && rect.top < box.bottom - 1;
-        });
-        const issues: string[] = [];
-        const rows = new Set(visible.map(label => label.offsetTop)).size;
-        const lastPage = grid.scrollTop + grid.clientHeight >= grid.scrollHeight - 1;
-        const expected = rows * 2 - Number(lastPage && labels.length % 2 === 1);
-        if (!rows || visible.length !== expected) issues.push('Expected complete two-column rows');
-        const music = document.querySelector('.music-player.collapsed')?.getBoundingClientRect();
-        const picker = grid.parentElement!.getBoundingClientRect();
-        if (music && picker.right > music.left && picker.bottom > music.top && picker.top < music.bottom) {
-          issues.push('Music player covers picker');
-        }
-        const labelOffsets = new Set<number>();
-        for (const label of visible) {
-          const rect = label.getBoundingClientRect();
-          const caption = label.querySelector('span')!;
-          labelOffsets.add(Math.round(caption.getBoundingClientRect().top - rect.top));
-          const image = label.querySelector('img');
-          if (image && image.clientHeight < 40) issues.push('Artwork too short');
-          if (getComputedStyle(caption).alignItems !== 'center') issues.push('Caption not centered');
-          if (rect.top < box.top - 1 || rect.bottom > box.bottom + 1
-            || caption.scrollHeight > caption.clientHeight || caption.scrollWidth > caption.clientWidth) {
-            issues.push(label.innerText);
+    for (const category of ['Background', 'UI theme'] as const) {
+      await switchPicker(page, category);
+      for (const position of [0, .4, 1]) {
+        await lists.evaluateAll((grids, ratio) => grids.forEach(grid => { grid.scrollTop = ratio * grid.scrollHeight; }), position);
+        await expect.poll(() => lists.evaluateAll(grids => grids.flatMap(grid => {
+          const box = grid.getBoundingClientRect();
+          const labels = [...grid.querySelectorAll('label')];
+          const visible = labels.filter(label => {
+            const rect = label.getBoundingClientRect();
+            return rect.bottom > box.top + 1 && rect.top < box.bottom - 1;
+          });
+          const issues: string[] = [];
+          const rows = new Set(visible.map(label => label.offsetTop)).size;
+          const lastPage = grid.scrollTop + grid.clientHeight >= grid.scrollHeight - 1;
+          const expected = rows * 2 - Number(lastPage && labels.length % 2 === 1);
+          if (!rows || visible.length !== expected) issues.push('Expected complete two-column rows');
+          const music = document.querySelector('.music-player.collapsed')?.getBoundingClientRect();
+          const picker = grid.parentElement!.getBoundingClientRect();
+          if (music && picker.right > music.left && picker.bottom > music.top && picker.top < music.bottom) {
+            issues.push('Music player covers picker');
           }
-        }
-        if (labelOffsets.size !== 1) issues.push('Misaligned captions');
-        return issues;
-      })), { message: `Picker at ${width}px, scroll fraction ${position}` }).toEqual([]);
+          const labelOffsets = new Set<number>();
+          for (const label of visible) {
+            const rect = label.getBoundingClientRect();
+            const caption = label.querySelector('span')!;
+            labelOffsets.add(Math.round(caption.getBoundingClientRect().top - rect.top));
+            const image = label.querySelector('img');
+            if (image && image.clientHeight < 40) issues.push('Artwork too short');
+            if (getComputedStyle(caption).alignItems !== 'center') issues.push('Caption not centered');
+            if (rect.top < box.top - 1 || rect.bottom > box.bottom + 1
+              || caption.scrollHeight > caption.clientHeight || caption.scrollWidth > caption.clientWidth) {
+              issues.push(label.innerText);
+            }
+          }
+          if (labelOffsets.size !== 1) issues.push('Misaligned captions');
+          return issues;
+        })), { message: `Picker at ${width}px, scroll fraction ${position}` }).toEqual([]);
+      }
     }
-    if (height === 640) await themes.locator('label').last().scrollIntoViewIfNeeded();
+    await themes.locator('label').last().scrollIntoViewIfNeeded();
     await expect(themes.locator('label').last()).toBeInViewport();
     for (const id of ['tm_sanrio_1', 'tm_volcano_1', 'tm_p3r_1']) {
       const image = themes.locator(`label:has(input[value="${id}"]) img`);
@@ -222,6 +239,7 @@ test('home picker arrows page the gallery without changing the preview or losing
   await page.goto('/home-screen');
   await waitForHydration(page, 15_000);
   await showPicker(page);
+  await switchPicker(page, 'UI theme');
   const list = page.getByRole('radiogroup', { name: 'UI theme' });
   const up = page.getByRole('button', { name: 'Scroll back through UI theme' });
   const down = page.getByRole('button', { name: 'Scroll on through UI theme' });
