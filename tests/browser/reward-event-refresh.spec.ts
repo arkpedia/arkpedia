@@ -139,10 +139,25 @@ test('guide swipes wrap at fitted scale and pan when enlarged', async ({page, is
   await touch('touchMove', -90, 90);
   await touch('touchEnd');
   await expect(reset).toBeEnabled();
+  const image = dialog.locator('.skin-zoom-image');
+  const transform = () => image.evaluate(el => {
+    const matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+    return { scale: matrix.a, x: matrix.e, y: matrix.f };
+  });
+  const zoom = await transform();
+  expect(zoom.scale).toBeGreaterThan(1);
   await swipe();
+  await expect.poll(async () => (await transform()).x).toBeGreaterThan(zoom.x);
   await expect(position).toHaveText('8 / 8');
-  await reset.tap();
+
+  // Keep the tap on the same Chromium input session as the pinch and pan.
+  // Let Chromium sequence finger down and up after the pan has rendered.
+  const box = (await reset.boundingBox())!;
+  await session.send('Input.synthesizeTapGesture', {
+    x: box.x + box.width / 2, y: box.y + box.height / 2, gestureSourceType: 'touch', tapCount: 1,
+  });
   await expect(reset).toBeDisabled();
+  await expect.poll(transform).toEqual({ scale: 1, x: 0, y: 0 });
   await touch('touchStart', -70);
   await touch('touchMove', 70);
   await touch('touchCancel');
