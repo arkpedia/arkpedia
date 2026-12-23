@@ -5,6 +5,8 @@ resolve materials, textures and shaders by CAB name across the supplied bundles.
 Unity's particle simulation is sampled once into deterministic tracks for the web.
 """
 import argparse
+from bisect import bisect_left
+import heapq
 from collections import Counter
 from hashlib import md5
 from pathlib import Path
@@ -313,6 +315,37 @@ class Room:
                                                                     if self.sources[cab][0] in self.used))
 
 
+class ParticleCapacity:
+    """Reserve live particles in birth order, including the repeat seam."""
+
+    def __init__(self, limit, period):
+        self.limit = limit
+        self.period = period
+        self.ends = []
+        # First time the emitter reached 1, 2, ... simultaneous particles.
+        self.first = []
+
+    def admit(self, start, life):
+        while self.ends and self.ends[0] <= start:
+            heapq.heappop(self.ends)
+        if len(self.ends) >= self.limit:
+            return False
+        end = start + life
+        if self.period and end > self.period:
+            # The tail adds one live particle from zero until the wrapped end.
+            # It fits only if this interval never reached full capacity.
+            tail = end - self.period
+            peak = bisect_left(self.first, tail)
+            if peak >= self.limit:
+                return False
+            # A new first particle at zero shifts the earlier peaks up one level.
+            self.first[:peak + 1] = [0, *self.first[:peak]]
+        heapq.heappush(self.ends, end)
+        if len(self.ends) > len(self.first):
+            self.first.append(start)
+        return True
+
+
 def tracks_for(data, times, rng, origin, basis, shape_scale, size_scale, zoom, delay):
     initial = data['InitialModule']
     velocity = data['VelocityModule']
@@ -330,6 +363,7 @@ def tracks_for(data, times, rng, origin, basis, shape_scale, size_scale, zoom, d
     prewarm = (duration / speed) if data['prewarm'] and data['looping'] else 0
     start_delay = curve(data['startDelay'], 0, rng.random()) / speed
     tracks = []
+    capacity = ParticleCapacity(initial['maxNumParticles'], cycles * duration if period else 0)
 
     for cycle in range(cycles):
         for start in times:
@@ -337,7 +371,7 @@ def tracks_for(data, times, rng, origin, basis, shape_scale, size_scale, zoom, d
             get = lambda value, t=0: curve(value, t, variation)
             t0 = start / duration
             life = get(initial['startLifetime'], t0)
-            if life <= 0:
+            if life <= 0 or not capacity.admit(start + cycle * duration, life):
                 continue
             start_speed = get(initial['startSpeed'], t0)
             start_size = get(initial['startSize'], t0)

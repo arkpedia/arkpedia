@@ -9,10 +9,35 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parents[1] / 'imports'))
 with patch.dict(sys.modules, export_persona_room=SimpleNamespace(web_shader=None)):
-    from export_home_particles import Room, builtin_quad, material_colors
+    from export_home_particles import ParticleCapacity, Room, builtin_quad, material_colors
 
 
 class ParticleTests(unittest.TestCase):
+    def test_full_period_wind_layer_is_a_single_particle(self):
+        # bg_rogue_3 emits 1,000 times a second but allows one live wind layer.
+        wind = ParticleCapacity(limit=1, period=20)
+        self.assertEqual([i for i in range(20000) if wind.admit(i / 1000, 20)], [0])
+
+    def test_later_bursts_reuse_expired_slots(self):
+        burst = ParticleCapacity(limit=2, period=0)
+        self.assertTrue(burst.admit(0, 1))
+        self.assertTrue(burst.admit(0, 2))
+        self.assertFalse(burst.admit(.5, 1))
+        self.assertTrue(burst.admit(1, .5))
+        self.assertTrue(burst.admit(2, 1))
+        self.assertTrue(burst.admit(2, 1))
+
+    def test_overlap_across_cycles_and_repeat_boundary(self):
+        # Two four-second generations in one eight-second track period.
+        looping = ParticleCapacity(limit=2, period=8)
+        self.assertTrue(looping.admit(0, 5))
+        self.assertTrue(looping.admit(4, 5))
+        self.assertFalse(looping.admit(4, 1))
+        # The previous generation is still alive at zero. Another wrapped
+        # particle would exceed capacity, but an exact boundary death fits.
+        self.assertFalse(looping.admit(6, 3))
+        self.assertTrue(looping.admit(6, 2))
+
     def test_only_unassigned_materials_are_skipped(self):
         room = Room.__new__(Room)
         room.width, room.height = 100, 100
