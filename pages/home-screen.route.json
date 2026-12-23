@@ -4,7 +4,7 @@
   "nav": [
     {
       "group": "extras",
-      "order": 15,
+      "order": 50,
       "label": "Home Screen",
       "icon": "theme"
     }

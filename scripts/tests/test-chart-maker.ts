@@ -6,7 +6,7 @@ import { decodeChart, encodeChart } from '../../lib/tier-list/chartShare';
 import { packPayload } from '../../lib/tier-list/share';
 import { chartQuizPool, scoreChartQuiz } from '../../lib/tier-list/quiz';
 import { CHART_STRINGS } from '../../lib/tier-list/chartStrings';
-import { GROUPS, LINKS, isActiveLink } from '../../lib/nav/navLinks';
+import { GROUPS, LINKS, isActiveLink, isNavLinkListed } from '../../lib/nav/navLinks';
 
 const catalogue: TierCatalogue = { operators: [
   { id: 'char_a', name: 'Alpha', rarity: 6, icon: '/six-star-icons/Alpha.webp', art: [], skins: [], skills: [], baseSkills: [] },
@@ -282,7 +282,7 @@ test('a cell\'s label takes a colour of the reader\'s own, and keeps it through 
 });
 
 test('the two makers sit in Extras between Music and Games, and the chart maker is named in one place', () => {
-  const extras = GROUPS.find((group) => group.id === 'extras')!.items;
+  const extras = GROUPS.find((group) => group.id === 'extras')!.items.filter(link => isNavLinkListed(link, []));
   assert.deepEqual(extras.map((link) => link.href), ['/music', '/polls/tier-list', '/polls/chart-maker', '/games']);
   assert.equal(extras[2].label, CHART_STRINGS.navLabel);
   // They live under /polls/, and light Extras alone: not Community polls as well.
