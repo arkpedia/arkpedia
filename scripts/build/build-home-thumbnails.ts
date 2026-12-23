@@ -1,10 +1,10 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { getSharp } from 'next/dist/server/image-optimizer/transform.js';
-import { getHomePreview, homePreviewCatalogue } from '../../lib/home/previews';
+import { getHomePreview, HOME_THUMBNAILS, homePreviewCatalogue } from '../../lib/home/previews';
 import type { ProjectedLayout } from '../../components/events/ProjectedHomeLayout';
 
 const sharp = getSharp(1, false);
-const output = 'public/home-screen';
+const output = 'public' + HOME_THUMBNAILS;
 
 async function build() {
   mkdirSync(output, { recursive: true });

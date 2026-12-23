@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
+import { HOME_THUMBNAILS } from '@/lib/home/previews';
 import styles from './HomeScreen.module.css';
 
 type Props = {
@@ -52,7 +53,7 @@ export default function HomePicker({ label, items, selected, onSelect }: Props) 
         <input type="radio" name={group} value={id} checked={selected === id} onChange={() => onSelect(id)} />
         {id === 'none' ? <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5">
           <path d="M3 3l18 18M6 6H2v12h12m4 0h4V6H10M5 15l4-4 2 2m4-4 4 4" />
-        </svg> : <ContentImg src={`/home-screen/${id}.webp`} alt="" draggable={false} />}
+        </svg> : <ContentImg src={`${HOME_THUMBNAILS}/${id}.webp`} alt="" draggable={false} />}
         <span>{name}</span>
         {selected === id && <svg aria-hidden="true" className={styles.check} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="m3 8 3 3 7-7" />
