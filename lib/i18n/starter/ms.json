@@ -1664,6 +1664,7 @@
   "events:mode.rewards": "Ganjaran",
   "events:mode.sources": "Sumber rasmi",
   "events:mode.announcement": "Pengumuman Global ↗",
+  "events:mode.originalPost": "Hantaran asal ↗",
   "events:mode.guide": "Panduan mekanik rasmi",
   "events:mode.guideHint": "Pilih panel untuk membaca versi asal pada saiz penuh.",
   "events:mode.enlarge": "Besarkan {panel}",

@@ -10,6 +10,7 @@ import { getSkinArtworkOriginal } from '@/lib/assets/skinArtwork';
 import { animationButtons } from '@/lib/skins/dynamicArt';
 import type { DynamicArtworkStatus } from './DynamicArtwork';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { horizontalSwipe } from '@/lib/ui/horizontalSwipe';
 import { SKINS_TEXT } from './strings';
 
 /* The animated artwork and the Spine runtime it draws with load only when the reader presses
@@ -31,7 +32,7 @@ interface Props {
   positionLabel?: string;
   /** Mixed artwork, from small icons to wide banners. Fit the original between
    * the caption and controls, keeping navigation clear of the picture. */
-  gallery?: { navigation: ReactNode; lightBackground: boolean };
+  gallery?: { navigation: ReactNode; lightBackground: boolean; onSwipe?: (by: -1 | 1) => void };
   onClose: () => void;
 }
 
@@ -76,6 +77,7 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
     setViewTransform(next);
   }, []);
   const dragState = useRef<{ startX: number; startY: number; startOffsetX: number; startOffsetY: number } | null>(null);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const pinchState = useRef<{ startDist: number; startScale: number; artX: number; artY: number } | null>(null);
 
   function clampScale(next: number) {
@@ -171,6 +173,10 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
 
   function handleTouchStart(e: TouchEvent) {
     const cur = viewRef.current;
+    // A pinch that returns to the minimum scale is still a pinch. Only a
+    // fresh, single-finger gesture at the fitted scale may change images.
+    swipeStart.current = gallery?.onSwipe && cur.scale === MIN_SCALE && e.touches.length === 1
+      ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
     if (e.touches.length === 2) {
       const { cx, cy } = stageCenter();
       const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - cx;
@@ -213,9 +219,18 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
       applyTransform({ scale: viewRef.current.scale, x: dragState.current.startOffsetX + dx, y: dragState.current.startOffsetY + dy });
     }
   }
-  function handleTouchEnd() {
+  function clearTouch() {
+    swipeStart.current = null;
     dragState.current = null;
     pinchState.current = null;
+  }
+  function handleTouchEnd(e: TouchEvent) {
+    const start = swipeStart.current;
+    clearTouch();
+    if (!start || e.touches.length || viewRef.current.scale !== MIN_SCALE) return;
+    const end = e.changedTouches[0];
+    const by = horizontalSwipe(end.clientX - start.x, end.clientY - start.y);
+    if (by) gallery?.onSwipe?.(by);
   }
 
   function reset() {
@@ -236,6 +251,7 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
 
   // Reset zoom, pan, and animation state when cycling to another skin in fullscreen view.
   useEffect(() => {
+    clearTouch();
     applyTransform({ scale: 1, x: 0, y: 0 });
     setVariant('original');
     setView('still');
@@ -277,6 +293,7 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
 
   return (
     <div className="skin-zoom-overlay" ref={dialogRef} role="dialog" aria-modal="true" aria-label={t('zoom.label', { name })} data-gallery={gallery ? '' : undefined}
+      onTouchStartCapture={event => { if (event.touches.length > 1) swipeStart.current = null; }}
       onKeyDown={event => {
         if (event.key !== 'Tab') return;
         const buttons = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), [tabindex="0"]') ?? []).filter(element => element.getClientRects().length);
@@ -294,6 +311,7 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
+        onTouchCancel={clearTouch}
       >
         {/* The canvas takes the still picture's box and its zoom and pan; the picture stays as the
             poster until the first frame is drawn. Skip the shared image arrival fade. */}

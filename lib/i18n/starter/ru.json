@@ -1664,6 +1664,7 @@
   "events:mode.rewards": "Награды",
   "events:mode.sources": "Официальные источники",
   "events:mode.announcement": "Объявление Global ↗",
+  "events:mode.originalPost": "Исходная публикация ↗",
   "events:mode.guide": "Официальное руководство по механикам",
   "events:mode.guideHint": "Выберите изображение, чтобы прочитать оригинал в полном размере.",
   "events:mode.enlarge": "Увеличить {panel}",

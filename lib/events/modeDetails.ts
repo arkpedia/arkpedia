@@ -7,7 +7,8 @@ export interface ModeDetails {
   globalLaunch?: string;
   poster?: string;
   panels?: { title: string; description: string; image: string; width: number; height: number }[];
-  guides?: { label: string; url: string }[];
+  guides?: { label: string; url: string; panelCount?: number }[];
+  rewardOperator?: { name: string; rarity: number };
 }
 /** The modes themselves are arkpedia-data's record: a new or returning mode is an
  *  editorial edit there, not a deploy. */

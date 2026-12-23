@@ -66,3 +66,78 @@ for (const theme of ['dark','light']) {
     if(process.env.ARKPEDIA_QA_CAPTURE)await page.screenshot({path:`${process.env.ARKPEDIA_QA_CAPTURE}/chibis-refresh-${theme}-${info.project.name}.png`});
   });
 }
+
+test('guide artwork escapes a filtered section and fits above the controls on short screens', async ({page, isMobile}) => {
+  const size = isMobile ? { width: 844, height: 320 } : { width: 1226, height: 547 };
+  await page.setViewportSize(size);
+  // Exercise the same viewer on the baseline release, which predates grouped guides.
+  await page.goto('/events/%5BReclamation%20Algorithm%5D%20Relaunch%20Anchor#overview');
+  const section = page.locator('[data-event-section="overview"]');
+  // Grouped guides have a glass panel. Its backdrop filter contains fixed descendants.
+  await section.evaluate(element => { element.style.backdropFilter = 'blur(5px)'; });
+  const button = section.locator('.event-mode-image').last();
+  await button.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await button.press('Enter');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  expect(await dialog.boundingBox()).toEqual({ x: 0, y: 0, ...size });
+  const image = dialog.locator('.skin-zoom-image');
+  await image.evaluate((img: HTMLImageElement) => img.decode());
+  await expect(image).toHaveCSS('object-fit', 'contain');
+  const bounds = (await image.boundingBox())!;
+  const controls = (await dialog.locator('.skin-zoom-controls').boundingBox())!;
+  expect(bounds.x).toBeGreaterThanOrEqual(0);
+  expect(bounds.y).toBeGreaterThanOrEqual(0);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(size.width);
+  expect(bounds.y + bounds.height).toBeLessThanOrEqual(controls.y + 1);
+  expect(controls.y + controls.height).toBeLessThanOrEqual(size.height + 1);
+  const position = dialog.locator('.skin-zoom-position');
+  await expect(position).toHaveText('8 / 8');
+  // A click in the artwork leaves the keyboard target on the body.
+  await image.click();
+  await page.keyboard.press('ArrowRight');
+  await expect(position).toHaveText('1 / 8');
+  await page.keyboard.press('ArrowLeft');
+  await expect(position).toHaveText('8 / 8');
+  await dialog.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(position).toHaveText('1 / 8');
+  await dialog.getByRole('button', { name: 'Previous', exact: true }).click();
+  await expect(position).toHaveText('8 / 8');
+  await page.keyboard.press('Escape');
+  await expect(button).toBeFocused();
+});
+
+test('guide swipes wrap at fitted scale and pan when enlarged', async ({page, isMobile}) => {
+  test.skip(!isMobile, 'Uses the touch-enabled Chromium project');
+  await page.goto('/events/%5BReclamation%20Algorithm%5D%20Relaunch%20Anchor#overview');
+  await page.locator('.event-mode-image').first().tap();
+  const dialog = page.getByRole('dialog');
+  const position = dialog.locator('.skin-zoom-position');
+  const reset = dialog.getByRole('button', { name: 'Reset' });
+  await expect(position).toHaveText('1 / 8');
+  const session = await page.context().newCDPSession(page);
+  const { width, height } = page.viewportSize()!;
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', ...xs: number[]) =>
+    session.send('Input.dispatchTouchEvent', { type, touchPoints: xs.map((dx, id) => ({ id, x: width / 2 + dx, y: height / 2 })) });
+  const swipe = async () => {
+    await touch('touchStart', -70);
+    await touch('touchMove', 70);
+    await touch('touchEnd');
+  };
+  await swipe();
+  await expect(position).toHaveText('8 / 8');
+  await touch('touchStart', -30, 30);
+  await touch('touchMove', -90, 90);
+  await touch('touchEnd');
+  await expect(reset).toBeEnabled();
+  await swipe();
+  await expect(position).toHaveText('8 / 8');
+  await reset.tap();
+  await expect(reset).toBeDisabled();
+  await touch('touchStart', -70);
+  await touch('touchMove', 70);
+  await touch('touchCancel');
+  await expect(position).toHaveText('8 / 8');
+  await swipe();
+  await expect(position).toHaveText('7 / 8');
+});

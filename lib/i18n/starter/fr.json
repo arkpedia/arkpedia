@@ -1664,6 +1664,7 @@
   "events:mode.rewards": "Récompenses",
   "events:mode.sources": "Sources officielles",
   "events:mode.announcement": "Annonce du serveur Global ↗",
+  "events:mode.originalPost": "Publication originale ↗",
   "events:mode.guide": "Guide officiel des mécaniques",
   "events:mode.guideHint": "Choisissez un panneau pour lire l’original en taille réelle.",
   "events:mode.enlarge": "Agrandir {panel}",

@@ -1664,6 +1664,7 @@
   "events:mode.rewards": "รางวัล",
   "events:mode.sources": "แหล่งข้อมูลอย่างเป็นทางการ",
   "events:mode.announcement": "ประกาศจาก Global ↗",
+  "events:mode.originalPost": "โพสต์ต้นฉบับ ↗",
   "events:mode.guide": "คู่มือกลไกอย่างเป็นทางการ",
   "events:mode.guideHint": "เลือกภาพเพื่ออ่านต้นฉบับแบบเต็มขนาด",
   "events:mode.enlarge": "ขยาย {panel}",

@@ -1664,6 +1664,7 @@
   "events:mode.rewards": "報酬",
   "events:mode.sources": "公式情報",
   "events:mode.announcement": "グローバル版の告知 ↗",
+  "events:mode.originalPost": "元の投稿 ↗",
   "events:mode.guide": "公式ゲームシステム解説",
   "events:mode.guideHint": "パネルを選ぶと元の画像を原寸で読めます。",
   "events:mode.enlarge": "{panel} を拡大",
