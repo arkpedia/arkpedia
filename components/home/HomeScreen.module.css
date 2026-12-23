@@ -11,18 +11,28 @@
   --panel-width: calc(var(--drawer-width) + var(--music-clearance));
 }
 
-button.handle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding-inline: 10px 14px;
+.frame .handle {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  top: 28.125cqw;
+  transform: translateY(-50%);
+  display: grid;
+  place-content: center;
+  gap: 2px;
+  padding-block: 8px;
+  border-radius: var(--radius-frame) 0 0 var(--radius-frame);
+  box-shadow: var(--shadow-panel);
 }
 
-@media (max-width: 360px) {
-  button.handle {
-    padding-inline: 4px 8px;
-    font-size: 12px;
+.frame .handle:focus-visible {
+  outline: 2px solid var(--teal-ink);
+  outline-offset: -4px;
+}
+
+@media (min-width: 720px) {
+  .frame .handle[aria-expanded="true"] {
+    transform: translate(calc(-1 * var(--panel-width)), -50%);
   }
 }
 
@@ -44,12 +54,6 @@ button.handle {
 .drawer[inert] {
   transform: translateX(100%);
   visibility: hidden;
-}
-
-.toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
 }
 
 .drawer .modes {

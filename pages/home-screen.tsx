@@ -73,25 +73,25 @@ export default function HomeScreenPage() {
 
   return <>
     <PageMeta title={t('title')} description={t('description')} path="/home-screen" />
-    <PageHeader slim compact eyebrow={t('eyebrow')} title={t('title')} actions={
-      <button ref={handle} type="button" data-home-picker="handle" className={`primary ${styles.handle}`}
-        aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(!open)}>
-        <Chevron right={open} />
-        {t('customize')}
-      </button>
-    } />
+    <PageHeader slim compact eyebrow={t('eyebrow')} title={t('title')} />
     <main className={styles.workspace}>
       <div className={styles.frame}>
         {preview && <HomeCosmeticPreview inline key={pair} preview={preview} />}
+        <button ref={handle} type="button" data-home-picker="handle" className={`primary btn-icon ${styles.handle}`}
+          aria-label={t(open ? 'hide' : 'customize')} title={t(open ? 'hide' : 'customize')}
+          aria-expanded={open} aria-controls={panelId} onClick={() => open ? hidePicker() : setOpen(true)}>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="2" strokeLinecap="round">
+            <path d="M3 7h4m5 0h9M3 17h9m5 0h4" />
+            <circle cx="9.5" cy="7" r="2.5" />
+            <circle cx="14.5" cy="17" r="2.5" />
+          </svg>
+          <Chevron right={open} />
+        </button>
         <div data-home-picker="drawer" className={styles.drawer} id={panelId} inert={!open}>
-          <div className={styles.toolbar}>
-            <SegmentedControl<PickerMode> className={styles.modes} label={t('picker')} value={mode}
-              options={(['background', 'theme'] as const).map(value => ({ value, label: t(value) }))}
-              onChange={setMode} />
-            <button type="button" className="ghost btn-icon" aria-label={t('hide')} title={t('hide')} onClick={hidePicker}>
-              <Chevron right />
-            </button>
-          </div>
+          <SegmentedControl<PickerMode> className={styles.modes} label={t('picker')} value={mode}
+            options={(['background', 'theme'] as const).map(value => ({ value, label: t(value) }))}
+            onChange={setMode} />
           {mode === 'background'
             ? <HomePicker key="background" label={t('background')} items={backgrounds} selected={background}
               onSelect={id => select({ background: id })} />
