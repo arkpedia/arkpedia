@@ -1,16 +1,21 @@
 import { expect, test } from '@playwright/test';
 import { homePreviewCatalogue } from '../../lib/home/previews';
-import { readOnly, waitForHydration } from './census-routes';
+import { waitForHydration } from './census-routes';
 
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] } });
 
 for (const mode of ['light', 'dark']) {
   test(`Home Screen mixes independent choices and restores a shared preview (${mode})`, async ({ page }) => {
     test.setTimeout(90_000);
-    await readOnly(page);
+    // Keep HTTP caching enabled. Playwright routing disables it, masking early image loads.
     await page.addInitScript(theme => localStorage.setItem('theme', theme), mode);
     await page.goto('/home-screen');
     await waitForHydration(page, 15_000);
+    const viewport = page.locator('.event-persona-viewport');
+    await expect(viewport).toBeVisible({ timeout: 20_000 });
+    await page.reload();
+    await waitForHydration(page, 15_000);
+    await expect(viewport).toBeVisible({ timeout: 20_000 });
     const catalogue = homePreviewCatalogue();
     const radio = (value: string) => page.locator(`input[type="radio"][value="${value}"]`);
     const pick = (value: string) => page.locator('label').filter({ has: radio(value) }).click();
