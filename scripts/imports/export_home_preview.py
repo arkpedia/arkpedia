@@ -183,6 +183,44 @@ def button_image_rect(slot, image, *, stretch=False):
     return Rect(slot, (*vec(image['pos'], 'xy'), 0), add(slot.size, size) if stretch else size)
 
 
+def dungeon_sanity(bundle, graphic, rect, output):
+    """Follow the SkeletonGraphic links to the rig, atlas and straight-alpha page."""
+    def local(ref):
+        if ref['m_FileID'] or not ref['m_PathID']:
+            raise ValueError('Dungeon Sanity needs a local Spine asset')
+        return bundle.objects[ref['m_PathID']]
+
+    data = local(graphic['skeletonDataAsset']).read_typetree()
+    atlas_ref, = data['atlasAssets']
+    atlas = local(atlas_ref).read_typetree()
+    material_ref, = atlas['materials']
+    material = local(material_ref).read_typetree()
+    texture = dict(material['m_SavedProperties']['m_TexEnvs'])['_MainTex']['m_Texture']
+    source = local(data['skeletonJSON']).read().m_Script
+    skeleton = json.loads(source)
+    animation = graphic['startingAnimation']
+    if (animation not in skeleton['animations'] or not graphic['startingLoop'] or graphic['timeScale'] != 1
+            or not math.isclose(data['scale'] * 100, 1, abs_tol=1e-6)):
+        raise ValueError('Unexpected Dungeon Sanity playback settings')
+
+    # The setup pose is only 245px high. The spoon reaches y=345.54 in
+    # the 14s loop. Project the complete animation about its Unity pivot.
+    bounds = [0, 336, 0, 352]
+    directory = Path(__file__).resolve().parents[2] / 'public/event-preview/tm_dungeon_1'
+    still = directory / 'sanity-spine-still.webp'
+    # The reviewed fallback is frame zero rendered by the site's Spine 3.8 player.
+    if skeleton['skeleton']['hash'] != 'udSUgu0a3TexNsNqr0U67BhGEKk':
+        raise ValueError('Review Dungeon Sanity animation bounds and fallback for the new rig')
+    if output.resolve() != directory:
+        (output / still.name).write_bytes(still.read_bytes())
+    (output / 'sanity-spine.json').write_text(json.dumps(skeleton, separators=(',', ':')) + '\n')
+    atlas_text = local(atlas['atlasFile']).read().m_Script
+    (output / 'sanity-spine.atlas.txt').write_text(atlas_text.replace('\r\n', '\n').strip() + '\n')
+    local(texture).read().image.save(output / 'sanity-spine.webp', 'WEBP', lossless=True, exact=True)
+    return Rect(rect, size=(bounds[1], bounds[3]), pivot=(0, 0)), dict(
+        effect='spine', spine='sanity-spine', animation=animation, bounds=bounds)
+
+
 def export_theme(base, common, theme, theme_id, sources, output, *, news=None, assistant=None, assistant_frame=None,
                  assistant_dialogue=None, locale=None):
     elements = {row['name']: row for row in common.asset_json(theme_id)['elements']}
@@ -269,6 +307,13 @@ def export_theme(base, common, theme, theme_id, sources, output, *, news=None, a
         if 'm_IsActive' in local and local['m_IsActive'][0]['value'] <= 0:
             return label
         behaviours = [component.read_typetree() for component in components if component.type.name == 'MonoBehaviour']
+        if theme_id == 'tm_dungeon_1' and name == 'ap_soup_spine':
+            graphic = next((data for data in behaviours if data.get('skeletonDataAsset') and data['m_Enabled']), None)
+            if not graphic:
+                raise ValueError('Missing Dungeon Sanity SkeletonGraphic')
+            rig, effect = dungeon_sanity(theme, graphic, rect, output)
+            put(rig, side, scope=scope).update(effect)
+
         group = next((data for data in behaviours if 'm_ChildControlWidth' in data), None)
         if name in ('ap_layout', 'num_ap') and side == 'right':
             sanity_anchor = rect
@@ -456,13 +501,8 @@ def export_theme(base, common, theme, theme_id, sources, output, *, news=None, a
         place(badge, progress, 'right')
         shared_text('text_battle_prg_cur', 'text_operation', progress)
 
-    # Dungeon's white labels rely on an animated Spine plate that is not
-    # drawn here. Use the same ink as its current value on the bare parchment.
-    if theme_id == 'tm_dungeon_1':
-        ink = next(layer['color'] for layer in layers if layer.get('text') == 'sanity')
-        for layer in layers:
-            if layer.get('text') in ('sanityTitle', 'maxSanity'):
-                layer['color'] = ink
+    if theme_id == 'tm_dungeon_1' and not any(layer.get('spine') == 'sanity-spine' for layer in layers):
+        raise ValueError('Missing Dungeon Sanity animation')
     # Keep the English caption clear of the printed Rhine Lab wordmark.
     if theme_id == 'tm_lonetrail_1' and locale == 'en':
         for layer in layers:
