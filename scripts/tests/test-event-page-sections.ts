@@ -198,6 +198,8 @@ test("Server news keeps official board titles, site-language controls and a Glob
   // A JP item whose picture was too large to load is still its notice, without a picture.
   assert.match(html, /<h3 lang="ja">10月14日 新章公開！<\/h3>/);
   const kr = column(page({ extras: extras({ board: [{ ...board[2], server: 'kr', title: '신규 에피소드 공개' }] }) }));
+  assert.match(kr, /data-event-section="news" data-news-regions="kr"/);
+  assert.doesNotMatch(html, /data-news-regions=/, 'Global fallback keeps the section available everywhere');
   assert.match(kr, /data-own-kr=""/);
   assert.match(kr, /<h3 lang="ko">신규 에피소드 공개<\/h3>/);
   assert.doesNotMatch(kr, /data-own-jp/);
