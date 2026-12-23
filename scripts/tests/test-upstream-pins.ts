@@ -26,7 +26,8 @@ test('the scheduled probe covers assets before source hydration, extending rathe
 });
 const heads: Record<string, string> = {
   'Kengxxiao/ArknightsGameData': commit('1'), 'ArknightsAssets/ArknightsGamedata': commit('2'),
-  'yuanyan3060/ArknightsGameResource': commit('3'), 'PuppiizSunniiz/ArknightsGameData_YoStar': commit('4'),
+  'yuanyan3060/ArknightsGameResource': commit('3'), 'pfyy/OpenBachelorS': commit('8'),
+  'PuppiizSunniiz/ArknightsGameData_YoStar': commit('4'),
   'ArknightsAssets/ArknightsAssets2': commit('5'),
   'ArknightsAssets/ArknightsAssets2:cn': commit('6'),
   'rmxlinux/EndfieldData': commit('7'),
@@ -39,6 +40,8 @@ test('every mirror the refresh reads is pinned to one commit, under its own vari
   assert.deepEqual(warnings, []);
   assert.deepEqual(lock.repositories['yuanyan3060/ArknightsGameResource'],
     { branch: 'main', commit: commit('3'), variable: 'ARKPEDIA_PIN_YUANYAN3060_ARKNIGHTSGAMERESOURCE', source: 'resolved' });
+  assert.deepEqual(lock.repositories['pfyy/OpenBachelorS'],
+    { branch: 'master', commit: commit('8'), variable: 'ARKPEDIA_PIN_PFYY_OPENBACHELORS', source: 'resolved' });
   assert.equal(lock.repositories['PuppiizSunniiz/ArknightsGameData_YoStar'].variable, 'ARKPEDIA_PIN_PUPPIIZSUNNIIZ_ARKNIGHTSGAMEDATA_YOSTAR');
   assert.equal(lock.repositories['ArknightsAssets/ArknightsGamedata'].variable, 'ARKPEDIA_PIN_ARKNIGHTSASSETS_ARKNIGHTSGAMEDATA');
   assert.equal(lock.repositories['Kengxxiao/ArknightsGameData'].variable, 'ARKPEDIA_PIN_KENGXXIAO_ARKNIGHTSGAMEDATA');
