@@ -107,3 +107,53 @@ test('Dungeon keeps its static Sanity backdrop if the animation cannot load', as
   await expect(page.locator('[data-value="sanity"]')).toBeVisible();
   await expect(page.locator('canvas[data-spine="looping"]')).toHaveCount(0);
 });
+
+test('home picker shows whole rows and fresh theme strips through the last choice', async ({ page, isMobile }) => {
+  test.setTimeout(90_000);
+  await page.goto('/home-screen');
+  await waitForHydration(page, 15_000);
+  const lists = page.getByRole('main').getByRole('radiogroup');
+  await expect(lists).toHaveCount(2);
+  const themes = lists.last();
+  const strips = themes.locator('img');
+  await expect(strips).toHaveCount(homePreviewCatalogue().themes.length);
+  // The old unversioned URLs may still have immutable button art in browser caches.
+  expect(await strips.evaluateAll(images => images.filter(image =>
+    /^\/home-screen\/tm_[^/]+\.webp$/.test(new URL((image as HTMLImageElement).src).pathname)).length)).toBe(0);
+
+  for (const width of isMobile ? [390, 320] : [1440, 1200, 801]) {
+    await page.setViewportSize({ width, height: isMobile ? 844 : 900 });
+    await page.evaluate(() => document.fonts.ready);
+    for (const position of [0, .4, 1]) {
+      await lists.evaluateAll((grids, ratio) => grids.forEach(grid => { grid.scrollTop = ratio * grid.scrollHeight; }), position);
+      await expect.poll(() => lists.evaluateAll(grids => grids.flatMap(grid => {
+        const box = grid.getBoundingClientRect();
+        const labels = [...grid.querySelectorAll('label')];
+        const visible = labels.filter(label => {
+          const rect = label.getBoundingClientRect();
+          return rect.bottom > box.top + 1 && rect.top < box.bottom - 1;
+        });
+        const issues: string[] = [];
+        if (!visible.length) issues.push('No choices visible');
+        const labelOffsets = new Set<number>();
+        for (const label of visible) {
+          const rect = label.getBoundingClientRect();
+          const caption = label.querySelector('span')!;
+          labelOffsets.add(Math.round(caption.getBoundingClientRect().top - rect.top));
+          if (rect.top < box.top - 1 || rect.bottom > box.bottom + 1
+            || caption.scrollHeight > caption.clientHeight || caption.scrollWidth > caption.clientWidth) {
+            issues.push(label.innerText);
+          }
+        }
+        if (labelOffsets.size !== 1) issues.push('Misaligned captions');
+        return issues;
+      })), { message: `Picker at ${width}px, scroll fraction ${position}` }).toEqual([]);
+    }
+    await expect(themes.locator('label').last()).toBeInViewport();
+    for (const id of ['tm_sanrio_1', 'tm_volcano_1', 'tm_p3r_1']) {
+      const image = themes.locator(`label:has(input[value="${id}"]) img`);
+      await expect(image).toHaveCSS('object-fit', 'contain');
+      await expect.poll(() => image.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([288, 96]);
+    }
+  }
+});
