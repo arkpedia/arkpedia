@@ -29,12 +29,19 @@ export function serverBannerPresentation(window: RegionalWindow | undefined, glo
   return { ...own, name: `${own.name} #${jointOperation[1]}` };
 }
 
+/** Keep the source label and the list of accepted Global announcement links in sync. */
+export function globalNewsSite(source: string) {
+  if (/^https:\/\/(?:www\.)?arknights\.global\/news\/\d+\/?$/.test(source)) return 'arknights.global';
+  if (/^https:\/\/x\.com\/ArknightsEN\/status\/\d+\/?$/.test(source)) return 'X';
+  return undefined;
+}
+
 /** An event window may come from the client tables or an official bulletin. Only link
  *  to a publisher article here. The in-game board is rendered separately. */
 export function serverEventArticle(window: RegionalWindow | undefined, server: GameServer): string | undefined {
   if (!window?.timingSource) return undefined;
   const source = window.timingSource;
-  if (server === 'en' && /^https:\/\/(?:www\.)?arknights\.global\/news\/\d+\/?$/.test(source)) return source;
+  if (server === 'en' && globalNewsSite(source)) return source;
   if (server === 'jp' && /^https:\/\/(?:www\.)?arknights\.jp\/news\/\d+\/?$/.test(source)) return source;
   if (server === 'kr' && /^https:\/\/cafe\.naver\.com\/(?:f-e\/cafes\/\d+\/articles\/\d+|arknightskr\/\d+)\/?$/.test(source)) return source;
   return undefined;

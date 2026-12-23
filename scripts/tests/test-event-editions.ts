@@ -45,6 +45,14 @@ test('a permanent launch has an accessible detail listing without a fictitious c
   assert.equal(modeDetails(event.name)?.source, 'https://www.arknights.global/news/4980');
 });
 
+test('a published mode guide supersedes the bundled snapshot, which still fills missing guides', () => {
+  const name = '[Reclamation Algorithm] Relaunch Anchor';
+  const bundled = modeDetails(name)!;
+  const released = { ...bundled, source: 'https://www.arknights.global/news/9999', description: ['Updated guide'] };
+  assert.equal(modeDetails(name, released), released);
+  assert.equal(modeDetails(name, null), bundled);
+});
+
 test('a complete Global inventory supersedes CN rotations for the same run', () => {
   const result = eventSkins(rerun, skins, names, { confirmed: { entries: [{ event: rerun, kind: 'shop', label: 'Outfits', startAt: '2026-01-01T00:00:00Z', endAt: '2026-01-15T00:00:00Z', skinIds: ['Operator / Rerun debut'], inventoryComplete: true }] }, rotations: { entries: [{ event: rerun, eventStart: '2026-01-01', rotations: [{ label: 'Shop', start: '2026-01-01', end: '2026-01-15', new: [], returning: ['Operator / Original shop'] }] }] } });
   assert.deepEqual(result.map(s => s.name), ['Rerun debut']);

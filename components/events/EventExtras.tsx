@@ -8,12 +8,14 @@ import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import { PackButton } from './RewardTriggers';
 import HomeCosmeticPreview from '@/components/home/HomeCosmeticPreview';
 import { RewardTile } from './RewardTile';
+import { globalNewsSite } from '@/lib/events/serverPresentation';
 import { packDay } from '@/lib/events/packDay';
 import { announcedPackName, regionalPackOffer, regionalRewardNotice } from '@/lib/events/announcedPacks';
 import { useSiteServer } from '@/lib/time/siteServer';
 import { packCosmeticPreview, type CosmeticEventExtras, type CosmeticPack, type CosmeticPreview } from '@/lib/events/cosmeticPreviews';
 import { withNodes } from '@/lib/i18n/messageNodes';
 import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
+import { EventGallery } from './EventModeOverview';
 import { EVENT_TEXT } from './strings';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import DormPreviewBox, { DormBackdrop } from './DormPreviewBox';
@@ -206,6 +208,10 @@ const newsDay = (iso: string | null) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ?
 /** A section's lines with the post's pictures where the post has them: each above the line `at`. */
 function NewsBody({ section }: { section: EventExtras['news'][number] }) {
   const art = [...(section.art ?? [])].filter((picture) => picture.at >= 0).sort((a, b) => a.at - b.at);
+  if (art.length && globalNewsSite(section.source) === 'X') {
+    const panels = art.map(({ url }, index) => ({ image: url, title: `${section.title} · ${index + 1} / ${art.length}` }));
+    return <><NewsLines lines={section.lines} /><EventGallery panels={panels} grouped /></>;
+  }
   const parts: JSX.Element[] = [];
   let from = 0;
   for (const [i, picture] of art.entries()) {
@@ -235,6 +241,12 @@ function RegionalBoardItem({ item, server }: { item: EventExtras['board'][number
       </p>
     </article>
   );
+}
+
+function GlobalNewsLink({ source }: { source: string }) {
+  const text = useSiteText(EVENT_TEXT);
+  const site = globalNewsSite(source);
+  return site ? <a href={source} target="_blank" rel="noopener noreferrer">{text('news.read', { site })} <ExternalLinkIcon /></a> : null;
 }
 
 /** Selected-server news from the compiled event and its recorded announcement. Use the
@@ -280,7 +292,7 @@ export function EventNews({ news, board, articles }: {
       <div className="event-news-server" data-server="en">
         {globalArticle && !posts.some(([source]) => source === globalArticle) && (
           <p className="hint event-news-from">
-            <a href={globalArticle} target="_blank" rel="noopener noreferrer">{text('news.read')} <ExternalLinkIcon /></a>
+            <GlobalNewsLink source={globalArticle} />
           </p>
         )}
         {globalBoard.length > 0 && (
@@ -304,7 +316,7 @@ export function EventNews({ news, board, articles }: {
           <div key={source} className="event-news-post">
             <p className="hint event-news-from">
               {newsDay(first.published) ? text('news.fromOn', { date: newsDay(first.published)! }) : text('news.from')}{' '}
-              <a href={source} target="_blank" rel="noopener noreferrer">{text('news.read')}</a>
+              <GlobalNewsLink source={source} />
             </p>
             {first.postArt && <ContentImg className="event-news-art" src={first.postArt} alt="" />}
             {news.filter((section) => section.source === source).map((section) => (

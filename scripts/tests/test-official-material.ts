@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import { materialServer, officialBanner, officialEvent } from '../../lib/i18n/officialMaterial';
-import { serverBannerPresentation, serverEventArticle, serverEventPresentation } from '../../lib/events/serverPresentation';
+import { globalNewsSite, serverBannerPresentation, serverEventArticle, serverEventPresentation } from '../../lib/events/serverPresentation';
 import type { RegionalSchedules, RegionalWindow } from '../../lib/time/regional';
 
 const window = (rest: Partial<RegionalWindow>): RegionalWindow => ({ startAt: '2026-11-30T07:00:00.000Z', endAt: '2026-12-14T10:59:59.000Z', timingSource: '', ...rest });
@@ -31,6 +31,19 @@ test('an event can provide its selected server title, official original art and 
   assert.equal(serverEventArticle(kr, 'kr'), kr.timingSource);
   assert.equal(serverEventArticle(kr, 'jp'), undefined);
 });
+
+test('Global news links identify the official website or a direct ArknightsEN post', () => {
+  const post = 'https://x.com/ArknightsEN/status/2134936932098707795';
+  assert.equal(globalNewsSite('https://www.arknights.global/news/4814'), 'arknights.global');
+  assert.equal(globalNewsSite(post), 'X');
+  assert.equal(serverEventArticle(window({ timingSource: post }), 'en'), post);
+  assert.equal(serverEventArticle(window({ timingSource: post }), 'jp'), undefined);
+  for (const source of [post.replace('ArknightsEN', 'Other'), post.replace('x.com', 'x.com.example'), post + '/photo/1']) {
+    assert.equal(globalNewsSite(source), undefined);
+    assert.equal(serverEventArticle(window({ timingSource: source }), 'en'), undefined);
+  }
+});
+
 const table: RegionalSchedules = { version: 1, servers: {
   en: { sources: {},
     events: { '[Rerun] A Flurry to the Flame Rerun': window({ activityId: 'act24sre', localName: 'A Flurry to the Flame' }), 'Global Only': window({ activityId: 'act1global' }),

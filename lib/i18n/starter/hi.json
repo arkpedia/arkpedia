@@ -1647,7 +1647,7 @@
   "events:news.inGame": "इन-गेम सूचना",
   "events:news.fromOn": "{date} की आधिकारिक घोषणा से।",
   "events:news.from": "आधिकारिक घोषणा से।",
-  "events:news.read": "arknights.global पर पढ़ें",
+  "events:news.read": "{site} पर पढ़ें",
   "events:skins.cnNote": "CN पर उपलब्ध आउटफ़िट की सूची। Global पर इनकी उपलब्धता की पुष्टि बाक़ी है।",
   "events:skins.search": "आउटफ़िट खोजें",
   "events:skins.placeholder": "ऑपरेटर या आउटफ़िट…",

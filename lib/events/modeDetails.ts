@@ -3,7 +3,7 @@ import type { ScheduleEvent } from '../schedule/scheduleTypes';
 import { eventReleaseTiming, isReleaseEstimate } from '@/lib/time/releaseTiming';
 import DETAILS_RECORD from '@/data/mode-details.json';
 export interface ModeDetails {
-  title: string; description: string[]; unlock: string; rewards: string; cnLaunch: string; source: string;
+  title: string; description: string[]; unlock?: string; rewards?: string; cnLaunch: string; source: string;
   globalLaunch?: string;
   poster?: string;
   panels?: { title: string; description: string; image: string; width: number; height: number }[];
@@ -13,7 +13,8 @@ export interface ModeDetails {
 /** The modes themselves are arkpedia-data's record: a new or returning mode is an
  *  editorial edit there, not a deploy. */
 const DETAILS = DETAILS_RECORD.modes as Record<string, ModeDetails>;
-export const modeDetails = (name: string): ModeDetails | null => DETAILS[name] ?? null;
+/** A newer release can add guide panels or replace the initial social announcement. */
+export const modeDetails = (name: string, released?: ModeDetails | null): ModeDetails | null => released ?? DETAILS[name] ?? null;
 /** Detail routes exist for permanent launches without inventing an event end date. */
 export function permanentEventListing(event: ScheduleEvent): GameEventListing | null {
   if (!event.modeId) return null;

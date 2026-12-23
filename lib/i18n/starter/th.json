@@ -1647,7 +1647,7 @@
   "events:news.inGame": "ประกาศในเกม",
   "events:news.fromOn": "จากประกาศอย่างเป็นทางการเมื่อวันที่ {date}",
   "events:news.from": "จากประกาศอย่างเป็นทางการ",
-  "events:news.read": "อ่านบน arknights.global",
+  "events:news.read": "อ่านบน {site}",
   "events:skins.cnNote": "รายการสกินของ CN ส่วน Global ยังรอยืนยันว่าจะเปิดให้รับสกินใดบ้าง",
   "events:skins.search": "ค้นหาสกิน",
   "events:skins.placeholder": "โอเปอเรเตอร์หรือสกิน…",

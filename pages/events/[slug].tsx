@@ -1641,7 +1641,7 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/events/
     }
     const ordered = await withMaterialOrder(props, (page) => page.rewardStores.flatMap((store) => store.items.map((item) => item.name)));
     const { skins: eventOutfits, shops, sales } = await publishedEventShopInventory(props.name, skins, props.skins);
-    const withOps = await withEventOperators({ ...ordered, outfitShops: shops, skins: await withSkinArtwork(eventOutfits), mode: modeDetails(props.name) ?? props.mode ?? null });
+    const withOps = await withEventOperators({ ...ordered, outfitShops: shops, skins: await withSkinArtwork(eventOutfits), mode: modeDetails(props.name, props.mode) });
     const withIcons = {
       ...withOps,
       ...(withOps.extras?.furniture?.length ? {

@@ -14,7 +14,7 @@ import { horizontalSwipe } from '@/lib/ui/horizontalSwipe';
 import { EVENT_TEXT } from './strings';
 import styles from './EventModeOverview.module.css';
 
-type Panel = NonNullable<ModeDetails['panels']>[number];
+type Panel = { image: string; title: string; description?: string; width?: number; height?: number };
 
 type Step = (by: -1 | 1) => void;
 
@@ -37,7 +37,7 @@ function arrowStep(event: KeyboardEvent) {
 }
 
 /** Official illustrations stay readable at full size; captions provide a text alternative. */
-function Gallery({ panels, grouped = false }: { panels: Panel[]; grouped?: boolean }) {
+export function EventGallery({ panels, grouped = false }: { panels: Panel[]; grouped?: boolean }) {
   const text = useSiteText(EVENT_TEXT);
   const [index, setIndex] = useState<number | null>(null);
   const opened = index === null ? null : panels[index];
@@ -66,7 +66,7 @@ function Gallery({ panels, grouped = false }: { panels: Panel[]; grouped?: boole
             <path d="M15 15l6 6M10 6v8M6 10h8" />
           </svg>}
         </button>
-        <figcaption><h3>{panel.title}</h3><p>{panel.description}</p></figcaption>
+        {panel.description !== undefined && <figcaption><h3>{panel.title}</h3>{panel.description && <p>{panel.description}</p>}</figcaption>}
       </figure>)}
     </div>
     {/* The glass panel's backdrop filter would otherwise contain the fixed viewer. */}
@@ -129,16 +129,16 @@ export default function EventModeOverview({ mode }: { mode: ModeDetails }) {
   const announcement = <a className="ghost btn-sm" href={mode.source} target="_blank" rel="noopener noreferrer">{text('mode.announcement')}</a>;
 
   if (topic) return <div className={styles.overview}>
-    <div className={`panel event-section-card artwork-glass ${styles.summary}`}>
+    <div className={`panel event-section-card artwork-glass ${mode.rewards ? styles.summary : ''}`}>
       <div>
         <div className={styles.head}>
           <h2>{text('section.overview')}</h2>
           {announcement}
         </div>
         <p>{mode.description[0]}</p>
-        <p className={styles.unlock}><strong>{text('mode.unlock')}</strong> {mode.unlock}</p>
+        {mode.unlock && <p className={styles.unlock}><strong>{text('mode.unlock')}</strong> {mode.unlock}</p>}
       </div>
-      <div className={styles.reward}>
+      {mode.rewards && <div className={styles.reward}>
         {operator && <Link className="directory-card lift" href={operatorHref(operator.name, null)} prefetch={false}>
           <ContentImg src={getOperatorIconPath(operator)} alt={operator.name} width={92} height={92} />
         </Link>}
@@ -146,7 +146,7 @@ export default function EventModeOverview({ mode }: { mode: ModeDetails }) {
           <h2>{text('mode.rewards')}</h2>
           <p>{mode.rewards}</p>
         </div>
-      </div>
+      </div>}
     </div>
     <div className={`panel event-section-card artwork-glass ${styles.guide}`} ref={hold.ref} style={hold.style}
       onTouchStart={event => {
@@ -175,7 +175,7 @@ export default function EventModeOverview({ mode }: { mode: ModeDetails }) {
       <SegmentedControl label={text('mode.guide')} value={current}
         options={topics.map(({ label }, value) => ({ label, value }))}
         onChange={choose} />
-      <Gallery panels={topic.panels} grouped />
+      <EventGallery panels={topic.panels} grouped />
     </div>
   </div>;
 
@@ -183,11 +183,10 @@ export default function EventModeOverview({ mode }: { mode: ModeDetails }) {
     <p>{mode.description[0]}</p>
     <dl className="event-mode-facts">
       {mode.globalLaunch && <div><dt>{text('mode.globalLaunch')}</dt><dd>{mode.globalLaunch}</dd></div>}
-      <div><dt>{text('mode.unlock')}</dt><dd>{mode.unlock}</dd></div>
+      {mode.unlock && <div><dt>{text('mode.unlock')}</dt><dd>{mode.unlock}</dd></div>}
       <div><dt>{text('mode.availability')}</dt><dd>{text('mode.permanent')}</dd></div>
     </dl>
-    <h3>{text('mode.rewards')}</h3>
-    <p>{mode.rewards}</p>
+    {mode.rewards && <><h3>{text('mode.rewards')}</h3><p>{mode.rewards}</p></>}
     <div className="event-mode-links" aria-label={text('mode.sources')}>
       {announcement}
       {mode.guides?.map(guide => <a className="ghost" key={guide.url} href={guide.url} target="_blank" rel="noopener noreferrer">{guide.label} ↗</a>)}
@@ -195,7 +194,7 @@ export default function EventModeOverview({ mode }: { mode: ModeDetails }) {
     {mode.panels?.length ? <>
       <h2>{text('mode.guide')}</h2>
       <p className="hint">{text('mode.guideHint')}</p>
-      <Gallery panels={mode.panels} />
+      <EventGallery panels={mode.panels} />
     </> : mode.description.slice(1).map(line => <p key={line}>{line}</p>)}
   </>;
 }

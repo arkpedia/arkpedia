@@ -199,7 +199,7 @@ export const EVENT_TEXT = joinText(ENTRANCE_TEXT, defineText('events', 'Events',
   'news.inGame': 'In-game notice',
   'news.fromOn': 'From the official announcement of {date}.',
   'news.from': 'From the official announcement.',
-  'news.read': 'Read it on arknights.global',
+  'news.read': 'Read it on {site}',
 
   // Outfits.
   'skins.cnNote': 'CN outfit inventory; Global availability awaits confirmation.',

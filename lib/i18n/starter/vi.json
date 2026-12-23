@@ -1647,7 +1647,7 @@
   "events:news.inGame": "Thông báo trong game",
   "events:news.fromOn": "Từ thông báo chính thức ngày {date}.",
   "events:news.from": "Từ thông báo chính thức.",
-  "events:news.read": "Đọc trên arknights.global",
+  "events:news.read": "Đọc trên {site}",
   "events:skins.cnNote": "Danh sách trang phục CN; tình trạng mở bán trên Global đang chờ xác nhận.",
   "events:skins.search": "Tìm trang phục",
   "events:skins.placeholder": "Operator hoặc trang phục…",
