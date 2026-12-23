@@ -13,7 +13,6 @@ import math
 import random
 
 from PIL import Image
-from UnityPy.helpers.MeshHelper import MeshHandler
 
 from client_bundles import load
 from export_persona_home import add, cross, multiply, rotate, vec
@@ -126,6 +125,30 @@ def sprite(texture, width, height, material=None):
                 color=[1, 1, 1, 1], type=0, preserveAspect=False, fill=1, fillMethod=0, clockwise=True, origin=0)
 
 
+def builtin_quad(renderer, ref, size_scale):
+    # Unity's default Quad is a centred unit square. Tracks store only the
+    # longest axis, so bake the remaining aspect ratio into the vertices.
+    if ref['m_PathID'] != 10210 or not ref['m_FileID']:
+        return None
+    if renderer.assets_file.externals[ref['m_FileID'] - 1].name.lower() != 'unity default resources':
+        return None
+    x, y = size_scale[:2]
+    axis = max(abs(x), abs(y)) or 1
+    return [value for u, v in ((0, 0), (0, 1), (1, 1), (0, 0), (1, 1), (1, 0))
+            for value in (round((u - .5) * x / axis, 6), round((v - .5) * y / axis, 6), 0, u, v)]
+
+
+def material_colors(colors, shader):
+    for name, color in colors:
+        value = vec(color, 'rgba')
+        # Some unused saved fade ranges have a reciprocal width of infinity.
+        # Keep strict JSON validation for live uniforms and any other values.
+        if (name == '_CameraFadeParams' and value == (0, math.inf, 0, 0)
+                and name not in shader['vertex'] and name not in shader['fragment']):
+            continue
+        yield name, value
+
+
 class Room:
     def __init__(self, room_path, dependencies, output):
         self.output = output
@@ -190,7 +213,7 @@ class Room:
                 self.shaders.append(web_shader(shader, list(keywords)))
             saved = data['m_SavedProperties']
             values = dict(saved['m_Floats'])
-            values.update({name: vec(color, 'rgba') for name, color in saved['m_Colors']})
+            values.update(material_colors(saved['m_Colors'], self.shaders[self.shader_ids[shader_key]]))
             textures = {}
             for name, tex in saved['m_TexEnvs']:
                 textures[name] = self.texture(self.resolve(obj, tex['m_Texture']))
@@ -237,7 +260,9 @@ class Room:
             if not data['EmissionModule']['enabled']:
                 continue
             renderer = renderer_obj.read_typetree()
-            if not renderer['m_Enabled'] or not renderer['m_Materials']:
+            # Elite Lounge's glitch01 has an empty material slot. Keep reporting
+            # non-null references that cannot be resolved.
+            if not renderer['m_Enabled'] or not any(ref['m_PathID'] for ref in renderer['m_Materials']):
                 continue
             rng = random.Random(data['randomSeed'] or name)
             times = sorted(event_times(data, rng))
@@ -256,22 +281,26 @@ class Room:
             tex = self.textures[texture]
             art = sprite(texture, tex['width'], tex['height'], material)
             node = default_node(name, [1, 1], art)
+            size_scale = {0: scale, 1: local_scale, 2: (1, 1, 1)}[data['scalingMode']]
+            if name.rsplit('/', 1)[-1] in room_scaled:
+                size_scale = scale
             if renderer['m_RenderMode'] == 4:
-                mesh_obj = self.resolve(renderer_obj, renderer['m_Mesh'])
-                if not mesh_obj:
-                    self.report[f'{name}: missing particle mesh bundle'] += 1
-                    continue
-                mesh = MeshHandler(mesh_obj.read())
-                mesh.process()
-                node['mesh'] = [round(value, 6) for i in mesh.m_IndexBuffer
-                                for value in (*mesh.m_Vertices[i], *mesh.m_UV0[i][:2])]
+                ref = renderer['m_Mesh']
+                node['mesh'] = builtin_quad(renderer_obj, ref, size_scale)
+                if node['mesh'] is None:
+                    mesh_obj = self.resolve(renderer_obj, ref)
+                    if not mesh_obj:
+                        self.report[f'{name}: missing particle mesh bundle'] += 1
+                        continue
+                    from UnityPy.helpers.MeshHelper import MeshHandler
+                    mesh = MeshHandler(mesh_obj.read())
+                    mesh.process()
+                    node['mesh'] = [round(value, 6) for i in mesh.m_IndexBuffer
+                                    for value in (*mesh.m_Vertices[i], *mesh.m_UV0[i][:2])]
                 node['rotation'] = basis
             tiles = data['UVModule']
             if tiles['enabled'] and tiles['mode'] == 0:
                 node['particleTiles'] = [max(1, tiles['tilesX']), max(1, tiles['tilesY'])]
-            size_scale = {0: scale, 1: local_scale, 2: (1, 1, 1)}[data['scalingMode']]
-            if name.rsplit('/', 1)[-1] in room_scaled:
-                size_scale = scale
             tracks = tracks_for(data, times, rng, origin, basis, scale, size_scale, zoom, delay)
             node['particleTracks'] = tracks
             nodes.append(node)
