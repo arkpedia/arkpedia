@@ -41,7 +41,15 @@ test('home sponsor keeps the full widget on desktop and opens it on demand on ph
     await page.setViewportSize({ width: 320, height: 640 });
     await expect(slot.getByRole('link')).toHaveAttribute('href', campaign.url!);
   } else {
-    expect((await slot.boundingBox())!.height).toBeLessThan(300);
+    const panel = (await slot.boundingBox())!;
+    const widget = (await frame.boundingBox())!;
+    expect(widget.height).toBeLessThan(300);
+    expect(widget.y - panel.y).toBeCloseTo(11, 0);
+    expect(panel.y + panel.height - widget.y - widget.height).toBeCloseTo(11, 0);
+    const disclosure = slot.locator('.sponsored-slot-tag:visible');
+    await expect(disclosure).toHaveText('Ad');
+    await expect(disclosure).toHaveCSS('padding', '4px 5px');
+    await expect(disclosure).toHaveCSS('text-transform', 'none');
     await expect(opener).toHaveCount(0);
   }
 });

@@ -18,7 +18,14 @@
 }
 
 @media (width > 720px) {
-  aside:has(> .frame) { padding-block: 0; }
+  /* Align the disclosure with the inset product row and footer action. */
+  .frame > span {
+    left: 12px;
+    bottom: 12px;
+    padding: 4px 5px;
+    text-transform: none;
+    letter-spacing: normal;
+  }
   .mobile { display: none; }
 }
 
