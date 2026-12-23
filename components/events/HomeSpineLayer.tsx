@@ -83,7 +83,7 @@ export default function HomeSpineLayer({ source, animation, still, style, shadow
     return () => { signal.abort(); cancelAnimationFrame(frame); release?.(); };
   }, [source, animation, bounds, onReady, animationStart]);
   return <>
-    {still && !ready && <ContentImg eager className="event-persona-layer" src={still} style={style} alt="" />}
+    {still && !ready && <ContentImg className="event-persona-layer" src={still} style={style} alt="" />}
     {shadowStyle && <canvas ref={shadowCanvas} className="event-persona-layer" data-shadow
       style={{ ...shadowStyle, filter: 'brightness(0)' }} aria-hidden="true" />}
     <canvas ref={canvas} className="event-persona-layer" data-spine={ready ? animation : undefined}

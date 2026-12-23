@@ -7,7 +7,7 @@ import { useSiteText } from '@/lib/i18n/useSiteText';
 import { EVENT_TEXT } from './strings';
 
 function ThemeImage({ art, label = '', className }: { art: ThemeArt; label?: string; className?: string }) {
-  return <ContentImg eager src={art.image} width={art.width} height={art.height}
+  return <ContentImg src={art.image} width={art.width} height={art.height}
     alt={label} className={className} draggable={false} />;
 }
 

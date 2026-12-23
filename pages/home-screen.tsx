@@ -76,7 +76,7 @@ export default function HomeScreenPage() {
   return <>
     <PageMeta title={t('title')} description={t('description')} path="/home-screen" noindex={!listed} />
     <PageHeader slim compact eyebrow={t('eyebrow')} title={t('title')} />
-    <main className={styles.workspace}>
+    <main>
       <div className={styles.frame}>
         {preview && <HomeCosmeticPreview inline key={pair} preview={preview} />}
         <button ref={handle} type="button" data-home-picker="handle" className={`primary btn-icon ${styles.handle}`}

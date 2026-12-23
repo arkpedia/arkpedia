@@ -242,7 +242,7 @@ export default function ProjectedHomeLayout({ layout, artRoot, theme, animationS
       data-value={layer.text} data-font-face={layer.fontFace}
       style={style} aria-label={layer.label ? `${layer.label} ${value}` : undefined}>
       {nativeMenuLabel ? <ContentImg src={`/event-preview/fonts/novecento-${layer.text}.webp`}
-        alt={value ?? ''} eager draggable={false} />
+        alt={value ?? ''} draggable={false} />
         : layer.fontFace === 'AEwide' ? <span>{value}</span> : value}
     </span>;
     const regional = layer.themed && theme.nativeArt?.[layer.sprite]?.image;
@@ -251,7 +251,7 @@ export default function ProjectedHomeLayout({ layout, artRoot, theme, animationS
     if (layer.children) return <ContentArt key={index} className="event-persona-layer event-home-soft-mask" src={source} style={style}>
       {layer.children.map((child, childIndex) => renderLayer(child, `${index}.${childIndex}`))}
     </ContentArt>;
-    return <ContentImg key={index} eager className="event-persona-layer" style={style}
+    return <ContentImg key={index} className="event-persona-layer" style={style}
       data-motion-layer={layer.motion ? index : undefined} src={source} alt={layer.label ?? ''} draggable={false} />;
   }
 
