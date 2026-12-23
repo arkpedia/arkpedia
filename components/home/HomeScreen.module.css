@@ -84,8 +84,6 @@
 
 .choice:has(input[value^="tm_"]) img {
   object-fit: contain;
-  padding: 4px;
-  background: var(--scrim-ground);
 }
 
 .choice svg:not(.check) {

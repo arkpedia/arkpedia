@@ -1,20 +1,10 @@
-// Bundle small picker images with the app. A new theme's Terminal sprite comes
-// from its checked layout, except where that layer is a mask or a plain fill.
-import { mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { getSharp } from 'next/dist/server/image-optimizer/transform.js';
 import { getHomePreview, homePreviewCatalogue } from '../../lib/home/previews';
 import type { ProjectedLayout } from '../../components/events/ProjectedHomeLayout';
 
 const sharp = getSharp(1, false);
 const output = 'public/home-screen';
-const art: Record<string, string> = {
-  tm_hunter_1: 'btn_squad',
-  tm_lonetrail_1: 'btn_squad_day_front',
-  tm_rainbowsix_1: 'btn_store',
-  tm_redvelvet_1: 'btn_shop_title',
-  tm_sanrio_1: 'icon_sanrio_logo',
-  tm_volcano_1: 'btn_squad_day',
-};
 
 async function build() {
   mkdirSync(output, { recursive: true });
@@ -25,19 +15,17 @@ async function build() {
   for (const { id } of themes) {
     const layout = getHomePreview(undefined, id)?.theme?.layout;
     if (!layout) throw new Error(`Missing UI layout for ${id}`);
-    const { layers }: ProjectedLayout = JSON.parse(readFileSync('public' + layout.manifest, 'utf8'));
-    const sprite = art[id] ?? layers.find(layer => layer.label === 'Terminal')?.sprite;
-    if (!sprite) throw new Error(`Missing UI artwork for ${id}`);
-    const image = (name: string) => sharp(`public${layout.artRoot}/${name}.webp`);
-    // These labels are dark ink on separate background sprites.
-    const backing = id === 'tm_lonetrail_1' ? 'btn_squad_day'
-      : id === 'tm_rainbowsix_1' ? 'sprite_white_border_f8ba24' : null;
-    const thumbnail = backing
-      ? image(backing).resize(288, 128, { fit: 'fill' }).composite([
-        { input: await image(sprite).resize(264, 112, { fit: 'inside' }).png().toBuffer() },
-      ])
-      : image(sprite).resize(288, 128, { fit: 'inside' });
-    await thumbnail.webp().toFile(`${output}/${id}.webp`);
+    // The client supplies UI_HOMETHEME_PREVIEW strips independently of the
+    // animated HUD. For a newly imported theme, use its Terminal until a strip
+    // is available from export_home_theme_icons.py.
+    let image = `public${layout.artRoot}/preview.webp`;
+    if (!existsSync(image)) {
+      const { layers }: ProjectedLayout = JSON.parse(readFileSync('public' + layout.manifest, 'utf8'));
+      const sprite = layers.find(layer => layer.label === 'Terminal')?.sprite;
+      if (!sprite) throw new Error(`Missing UI artwork for ${id}`);
+      image = `public${layout.artRoot}/${sprite}.webp`;
+    }
+    await sharp(image).resize(288, 128, { fit: 'inside' }).webp().toFile(`${output}/${id}.webp`);
   }
 }
 
