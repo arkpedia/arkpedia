@@ -58,6 +58,34 @@ class HomeThemeArtTests(unittest.TestCase):
             self.assertAlmostEqual(cy, y, delta=2)
             self.assertAlmostEqual(cx, x, delta=6 if key == 'sanity' else 30)
 
+    def test_rainbow_six_panels_include_foreground_art(self):
+        root = ART / 'tm_rainbowsix_1'
+        layers = json.loads((root / 'layout.json').read_text())['layers']
+        stripe = 'img_shop_back_move_origin'
+        self.assertFalse(any(layer.get('sprite') == stripe for layer in layers))
+        mask, = [layer for layer in layers if layer.get('sprite') == 'shop-clip']
+        self.assertEqual([child['sprite'] for child in mask['children']], [stripe, stripe])
+        self.assertTrue((root / 'shop-clip.webp').is_file())
+        panels = {
+            'Terminal': ('terminal_icon', 'title_terminal'),
+            'Squads': ('icon_squads', 'title_squads'),
+            'Operators': ('icon_operators', 'title_operators'),
+            'Missions': ('icon_mission', 'title_mission'),
+            'Base': ('basement_icon', 'base_new'),
+        }
+        for label, sprites in panels.items():
+            with self.subTest(panel=label):
+                panel, = [layer for layer in layers if layer.get('label') == label]
+                self.assertTrue(panel['sprite'].startswith('block_sprite_'))
+                with Image.open(root / (panel['sprite'] + '.webp')) as image:
+                    self.assertEqual(image.size, (panel['width'], panel['height']))
+                for sprite in sprites:
+                    layer, = [row for row in layers if row.get('sprite') == sprite]
+                    self.assertGreater(layers.index(layer), layers.index(panel))
+                    self.assertEqual(layer['camera'], 'right')
+                    with Image.open(root / f'{sprite}.webp') as image:
+                        self.assertIsNotNone(image.getbbox())
+
     def test_sanrio_tiles_are_clipped(self):
         layers = json.loads((ART / 'tm_sanrio_1/layout.json').read_text())['layers']
         patterns = {'bg_tile', 'recruit_tile'}

@@ -83,7 +83,7 @@ def sprite_canvas(sprite):
     return canvas
 
 
-def tiled_sprite(sprite, size):
+def nine_slice(sprite, size, *, tiled):
     image = sprite_canvas(sprite)
     border = sprite.read().m_Border
     left, bottom, right, top = (round(getattr(border, axis)) for axis in 'xyzw')
@@ -97,6 +97,10 @@ def tiled_sprite(sprite, size):
         for column in range(3):
             tile = image.crop((xs[column], ys[row], xs[column+1], ys[row+1]))
             if min(tile.size) <= 0:
+                continue
+            if not tiled:
+                area = (target_xs[column+1] - target_xs[column], target_ys[row+1] - target_ys[row])
+                canvas.paste(tile.resize(area), (target_xs[column], target_ys[row]))
                 continue
             for y in range(target_ys[row], target_ys[row+1], tile.height):
                 for x in range(target_xs[column], target_xs[column+1], tile.width):
@@ -250,7 +254,7 @@ def export_theme(base, common, theme, theme_id, sources, output, *, news=None, a
         layers.append(dict(width=width, height=height, matrix=projection(rect, canvas),
                            camera='front', sprite='assistant', label=name))
 
-    def put(rect, side, *, sprite=None, label=None, color=(1, 1, 1, 1), text=None, font=None, motion=None, scope=None, tiled=False):
+    def put(rect, side, *, sprite=None, label=None, color=(1, 1, 1, 1), text=None, font=None, motion=None, scope=None, tiled=False, sliced=False):
         width, height = rect.size
         if width <= 0 and text in AUTO_TEXT_WIDTH:
             # Unity sizes these counters from the actual text. Empty serialized
@@ -270,8 +274,10 @@ def export_theme(base, common, theme, theme_id, sources, output, *, news=None, a
             rgb = tuple(round(value * 255) for value in color[:3])
             if rgb != (255, 255, 255):
                 name += '_' + ''.join(f'{value:02x}' for value in rgb)
+            if sliced:
+                name += f'_{round(width)}x{round(height)}'
             if name not in written:
-                image = tiled_sprite(sprite, rect.size) if tiled else sprite_canvas(sprite)
+                image = nine_slice(sprite, rect.size, tiled=tiled) if tiled or sliced else sprite_canvas(sprite)
                 if rgb != (255, 255, 255):
                     tinted = ImageChops.multiply(image, Image.new('RGBA', image.size, (*rgb, 255)))
                     image = tinted
@@ -326,10 +332,19 @@ def export_theme(base, common, theme, theme_id, sources, output, *, news=None, a
 
         mask = next((data['_sprite'] for data in behaviours if data.get('_source') == 1
                      and '_channelWeights' in data and data.get('m_Enabled')), None)
+        # RectMask2D clips the R6S store stripes to the recruitment row.
+        # Its mask has no sprite, so use an opaque pixel over the clip bounds.
+        rect_mask = any(data.get('m_Enabled') and 'm_Softness' in data and 'm_Padding' in data
+                        for data in behaviours)
+        if name == 'group_shop_back_move' and rect_mask and min(rect.size) > 0:
+            Image.new('L', (1, 1), 255).save(output / 'shop-clip.webp', 'WEBP', lossless=True)
+            layer = put(rect, side, scope=scope)
+            layer.update(sprite='shop-clip', children=[])
+            scope = mask_space(rect), layer['children']
+
         # Sanrio rotates oversized pattern tiles inside RectMask2D stencils.
         # Use the stencil's own white mask sprite at the parent clip bounds.
-        if not mask and name == 'stencil_tile' and any(
-                data.get('m_Enabled') and 'm_Softness' in data and 'm_Padding' in data for data in behaviours):
+        if not mask and name == 'stencil_tile' and rect_mask:
             mask = next((image['m_Sprite'] for child in data['m_Children']
                          if leaf(theme.path(child['m_PathID'])) == 'mask'
                          for component in theme.components(child['m_PathID'])
@@ -428,8 +443,14 @@ def export_theme(base, common, theme, theme_id, sources, output, *, news=None, a
                 label = None
         if image := element.get('imgData'):
             inner = button_image_rect(rect, image)
-            put(inner, side, sprite=theme_sprite(image['spritePath']), label=label)
-        elif prefab_path := element.get('imgPrefab') or element.get('prefabPath'):
+            sliced = image.get('imgType') == 'Sliced' and bool(element.get('imgPrefab'))
+            if put(inner, side, sprite=theme_sprite(image['spritePath']), label=label, sliced=sliced):
+                label = None
+            # A sliced R6S block supplies only the panel. Its foreground icons
+            # and titles live in imgPrefab. Simple images are complete buttons.
+            if not sliced:
+                return
+        if prefab_path := element.get('imgPrefab') or element.get('prefabPath'):
             root = theme.node(leaf(prefab_path))
             # The Terminal's AP and progress panels mount in anchored slots.
             # The button artwork keeps its position relative to the slot origin.

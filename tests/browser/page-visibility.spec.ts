@@ -89,7 +89,11 @@ test('admin can schedule a page to appear and disappear from public discovery', 
   await page.route('**/api/page-visibility', route => route.fulfill({ json: publicPageVisibility([setting], serverTime) }));
   await page.route('**/_next/data/**/dashboard/campaigns.json*', route => route.fulfill({ json: { pageProps: { catalog: null }, __N_SSP: true } }));
   await page.route('**/api/dashboard/page-visibility', route => {
-    if (route.request().method() === 'GET') return route.fulfill({ json: [setting, { ...setting, id: 'dps' }] });
+    if (route.request().method() === 'GET') return route.fulfill({ json: [
+      setting, { ...setting, id: 'dps' }, { ...setting, id: 'home-screen' },
+      // The server may have shipped a new managed page before the dashboard was refreshed.
+      { ...setting, id: 'future-page' },
+    ] });
     const draft: PageVisibilitySetting = route.request().postDataJSON();
     expect(draft.revision).toBe(setting.revision);
     setting = { ...draft, revision: draft.revision + 1 };
@@ -100,6 +104,8 @@ test('admin can schedule a page to appear and disappear from public discovery', 
   await page.evaluate(() => (window as unknown as { next: { router: { push: (url: string) => Promise<void> } } })
     .next.router.push('/dashboard/campaigns?tab=visibility'));
   await expect(page.getByRole('form', { name: managedPages.dps.title }).getByText('Unlisted now', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open Home Screen' })).toHaveAttribute('href', 'https://www.arkpedia.net/home-screen');
+  await expect(page.getByRole('link', { name: 'Open future-page' })).toHaveAttribute('href', 'https://www.arkpedia.net/future-page');
   const editor = page.getByRole('form', { name: title });
   await expect(editor.getByRole('link', { name: `Open ${title}` })).toHaveAttribute('href', `https://www.arkpedia.net${href}`);
   const save = editor.getByRole('button', { name: 'Save visibility' });
