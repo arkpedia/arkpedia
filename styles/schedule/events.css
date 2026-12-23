@@ -817,12 +817,19 @@ button.reward-summary-tile:focus-visible { border-color: var(--teal); }
   font-weight: 700;
   line-height: 1;
 }
+.event-persona-text[data-value]:not([data-value="dialogue"]) {
+  white-space: nowrap;
+  line-height: 1;
+}
 .event-persona-text[data-value="sanity"] {
   letter-spacing: -.05em;
   color: var(--scrim-ink-bright);
 }
 .event-persona-text:is([data-value="sanity"], [data-value="maxSanity"], [data-value="lmd"], [data-value="orundum"], [data-value="originite"]) {
   text-shadow: .055em .06em var(--scrim-ground);
+}
+.event-persona-text[data-value="sanityTitle"] {
+  text-shadow: 0 .04em .09em var(--scrim-ground), 0 0 .16em var(--scrim-ground);
 }
 .event-persona-camera:has(.event-home-bitmap-digits) .event-persona-text[data-value="maxSanity"] {
   font-family: "Home Screen Body", var(--font-body);
@@ -845,12 +852,13 @@ button.reward-summary-tile:focus-visible { border-color: var(--teal); }
   font-weight: 500;
 }
 .event-persona-text[data-font-face="AEwide"] > span { transform: scaleX(1.15); }
-.event-persona-text[data-font-face="Novecentowide-Medium"] {
+.event-persona-text[data-font-face^="Novecentowide-"] {
   font-family: "Home Screen Menu", var(--font-body);
   font-weight: 500;
   text-transform: uppercase;
   white-space: nowrap;
 }
+.event-persona-text[data-font-face="Novecentowide-Bold"] { font-weight: 700; }
 .event-persona-text[data-font-face="Novecentowide-Medium"] > img {
   display: block;
   height: 1em;
@@ -859,7 +867,7 @@ button.reward-summary-tile:focus-visible { border-color: var(--teal); }
   object-fit: contain;
 }
 .event-persona-text[data-font-face][data-value="doctor"] {
-  align-items: end;
+  align-items: center;
   text-shadow: .04em .06em var(--scrim-ground);
 }
 @media (max-width: 680px) {
