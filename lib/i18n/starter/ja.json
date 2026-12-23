@@ -1647,7 +1647,7 @@
   "events:news.inGame": "ゲーム内お知らせ",
   "events:news.fromOn": "{date} の公式告知より。",
   "events:news.from": "公式告知より。",
-  "events:news.read": "arknights.global で読む",
+  "events:news.read": "{site} で読む",
   "events:skins.cnNote": "大陸版のコーデ一覧です。グローバル版での販売は確認待ちです。",
   "events:skins.search": "コーデを検索",
   "events:skins.placeholder": "オペレーターまたはコーデ…",

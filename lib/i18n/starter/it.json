@@ -1647,7 +1647,7 @@
   "events:news.inGame": "Avviso in gioco",
   "events:news.fromOn": "Dall'annuncio ufficiale del {date}.",
   "events:news.from": "Dall'annuncio ufficiale.",
-  "events:news.read": "Leggi su arknights.global",
+  "events:news.read": "Leggi su {site}",
   "events:skins.cnNote": "Elenco dei costumi del server CN. La disponibilità su Global è ancora da confermare.",
   "events:skins.search": "Cerca costumi",
   "events:skins.placeholder": "Operatore o costume…",

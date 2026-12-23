@@ -1647,7 +1647,7 @@
   "events:news.inGame": "게임 내 공지",
   "events:news.fromOn": "{date} 공식 공지 기준",
   "events:news.from": "공식 공지 기준",
-  "events:news.read": "arknights.global에서 읽기",
+  "events:news.read": "{site}에서 읽기",
   "events:skins.cnNote": "중국 서버 스킨 목록입니다. 글로벌 출시 여부는 아직 확정되지 않았습니다.",
   "events:skins.search": "스킨 검색",
   "events:skins.placeholder": "오퍼레이터 또는 스킨…",

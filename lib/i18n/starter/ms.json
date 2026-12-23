@@ -1647,7 +1647,7 @@
   "events:news.inGame": "Notis dalam permainan",
   "events:news.fromOn": "Daripada pengumuman rasmi pada {date}.",
   "events:news.from": "Daripada pengumuman rasmi.",
-  "events:news.read": "Baca di arknights.global",
+  "events:news.read": "Baca di {site}",
   "events:skins.cnNote": "Inventori kostum CN; ketersediaan Global menunggu pengesahan.",
   "events:skins.search": "Cari kostum",
   "events:skins.placeholder": "Operator atau kostum…",

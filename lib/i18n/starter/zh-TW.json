@@ -1647,7 +1647,7 @@
   "events:news.inGame": "遊戲內公告",
   "events:news.fromOn": "來自 {date} 的官方公告。",
   "events:news.from": "來自官方公告。",
-  "events:news.read": "在 arknights.global 閱讀",
+  "events:news.read": "在 {site} 閱讀",
   "events:skins.cnNote": "國服時裝列表；國際服上架情況待確認。",
   "events:skins.search": "搜尋時裝",
   "events:skins.placeholder": "幹員或時裝…",

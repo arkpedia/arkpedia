@@ -43,6 +43,14 @@ export interface ChangelogEntry {
 // When adding a release, update only the affected editions in latest.ts.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-23T12:42:29Z',
+    added: [{
+      title: 'Official event posts on X',
+      detail: 'When an event has no website announcement, its News tab can show the official Arknights post and full-size images.',
+      href: '/schedule',
+    }],
+  },
+  {
     at: '2026-12-23T10:36:41Z',
     added: [{
       title: 'IS7 illustrated guide',

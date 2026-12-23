@@ -1647,7 +1647,7 @@
   "events:news.inGame": "Внутриигровое объявление",
   "events:news.fromOn": "Из официального объявления от {date}.",
   "events:news.from": "Из официального объявления.",
-  "events:news.read": "Читать на arknights.global",
+  "events:news.read": "Читать на {site}",
   "events:skins.cnNote": "Облики с сервера CN. Доступность на Global пока не подтверждена.",
   "events:skins.search": "Поиск обликов",
   "events:skins.placeholder": "Оператор или облик…",
