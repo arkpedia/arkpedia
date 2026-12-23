@@ -352,6 +352,7 @@ export default function EventDetailPage({
   const launchAction = launchCard && <button type="button" className="btn-sm event-launch-time" aria-haspopup="dialog"
     onClick={() => setOpenLaunchCard(launchCard)}>{text('page.launchTime')}</button>;
   // The regional key art replaces only a poster. Event entrance scenes and CG sets stay intact.
+  const launchDate = server === 'en' && mode?.globalLaunch?.startsWith(dateRange) ? mode.globalLaunch : dateRange;
   const modeImages = mode?.poster ? [mode.poster] : images;
   const entrance = useEventEntranceArt(name, server);
   const lobby = eventMusic(name, pageMusic);
@@ -921,7 +922,7 @@ export default function EventDetailPage({
         back={{ href: '/schedule', label: text('page.events') }}
         eyebrow={<><Link prefetch={false} href="/schedule">{text('page.events')}</Link>{activeImage && eventKind ? ` // ${eventKind}` : ''}</>}
         title={eventName ? <span lang={eventLang}>{eventName}</span> : activeImage ? displayTitle : name}
-        sub={<MetaParts parts={[text(mode ? 'page.launch' : 'page.release', { date: dateRange }), qualifier(releaseTiming), mode ? text('page.permanentMode') : null]} />}
+        sub={<MetaParts parts={[text(mode ? 'page.launch' : 'page.release', { date: launchDate }), qualifier(releaseTiming), mode ? text('page.permanentMode') : null]} />}
       />
 
       <main className="event-detail-layout">
@@ -961,7 +962,7 @@ export default function EventDetailPage({
 
           {availableSections.overview && mode && (
             <section id="event-section-panel-overview" data-event-section="overview" className="op-section">
-              <EventModeOverview mode={mode} />
+              <EventModeOverview key={name} mode={mode} />
             </section>
           )}
 

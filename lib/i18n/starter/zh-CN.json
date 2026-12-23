@@ -1664,6 +1664,7 @@
   "events:mode.rewards": "奖励",
   "events:mode.sources": "官方来源",
   "events:mode.announcement": "国际服公告 ↗",
+  "events:mode.originalPost": "原帖 ↗",
   "events:mode.guide": "官方玩法说明",
   "events:mode.guideHint": "选择任意一张图片即可查看原图。",
   "events:mode.enlarge": "放大 {panel}",

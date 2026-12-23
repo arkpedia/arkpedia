@@ -43,6 +43,14 @@ export interface ChangelogEntry {
 // When adding a release, update only the affected editions in latest.ts.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-23T10:36:41Z',
+    added: [{
+      title: 'IS7 illustrated guide',
+      detail: 'Find the IS7 launch in Schedule, browse six topics and swipe or use the arrow keys to move through each set of images.',
+      href: '/schedule',
+    }],
+  },
+  {
     at: '2026-12-22T10:30:00Z',
     added: [{
       title: 'IS7 in the expedition planner',

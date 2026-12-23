@@ -1664,6 +1664,7 @@
   "events:mode.rewards": "Phần thưởng",
   "events:mode.sources": "Nguồn chính thức",
   "events:mode.announcement": "Thông báo Global ↗",
+  "events:mode.originalPost": "Bài đăng gốc ↗",
   "events:mode.guide": "Hướng dẫn cơ chế chính thức",
   "events:mode.guideHint": "Chọn một khung hình để đọc bản gốc kích thước đầy đủ.",
   "events:mode.enlarge": "Phóng to {panel}",

@@ -1664,6 +1664,7 @@
   "events:mode.rewards": "보상",
   "events:mode.sources": "공식 자료",
   "events:mode.announcement": "글로벌 공지 ↗",
+  "events:mode.originalPost": "원문 보기 ↗",
   "events:mode.guide": "공식 시스템 가이드",
   "events:mode.guideHint": "패널을 선택하면 원본을 원래 크기로 볼 수 있습니다.",
   "events:mode.enlarge": "{panel} 확대",

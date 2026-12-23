@@ -1664,6 +1664,7 @@
   "events:mode.rewards": "Hadiah",
   "events:mode.sources": "Sumber resmi",
   "events:mode.announcement": "Pengumuman Global ↗",
+  "events:mode.originalPost": "Postingan asli ↗",
   "events:mode.guide": "Panduan mekanik resmi",
   "events:mode.guideHint": "Pilih panel untuk membaca aslinya dalam ukuran penuh.",
   "events:mode.enlarge": "Perbesar {panel}",

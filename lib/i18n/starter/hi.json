@@ -1664,6 +1664,7 @@
   "events:mode.rewards": "रिवॉर्ड",
   "events:mode.sources": "आधिकारिक स्रोत",
   "events:mode.announcement": "Global की घोषणा ↗",
+  "events:mode.originalPost": "मूल पोस्ट ↗",
   "events:mode.guide": "गेम मैकेनिक्स की आधिकारिक गाइड",
   "events:mode.guideHint": "मूल इमेज को पूरे आकार में पढ़ने के लिए कोई पैनल चुनें।",
   "events:mode.enlarge": "{panel} बड़ा करें",
