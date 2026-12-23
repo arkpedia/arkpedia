@@ -80,7 +80,16 @@ test('guide artwork escapes a filtered section and fits above the controls on sh
   await button.press('Enter');
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
-  expect(await dialog.boundingBox()).toEqual({ x: 0, y: 0, ...size });
+  // A stable scrollbar gutter can narrow the viewport available to fixed elements.
+  const viewport = await page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position: fixed; inset: 0';
+    document.body.append(probe);
+    const { width, height } = probe.getBoundingClientRect();
+    probe.remove();
+    return { width, height };
+  });
+  expect(await dialog.boundingBox()).toEqual({ x: 0, y: 0, ...viewport });
   const image = dialog.locator('.skin-zoom-image');
   await image.evaluate((img: HTMLImageElement) => img.decode());
   await expect(image).toHaveCSS('object-fit', 'contain');
@@ -88,9 +97,9 @@ test('guide artwork escapes a filtered section and fits above the controls on sh
   const controls = (await dialog.locator('.skin-zoom-controls').boundingBox())!;
   expect(bounds.x).toBeGreaterThanOrEqual(0);
   expect(bounds.y).toBeGreaterThanOrEqual(0);
-  expect(bounds.x + bounds.width).toBeLessThanOrEqual(size.width);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width);
   expect(bounds.y + bounds.height).toBeLessThanOrEqual(controls.y + 1);
-  expect(controls.y + controls.height).toBeLessThanOrEqual(size.height + 1);
+  expect(controls.y + controls.height).toBeLessThanOrEqual(viewport.height + 1);
   const position = dialog.locator('.skin-zoom-position');
   await expect(position).toHaveText('8 / 8');
   // A click in the artwork leaves the keyboard target on the body.
