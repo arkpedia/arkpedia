@@ -88,7 +88,10 @@ export function buildSiteSearchEntries(sources: SiteSearchSources): SiteSearchEn
   const entries: SiteSearchEntry[] = [];
 
   entries.push(row({ kind: 'page', title: 'Home', href: '/' }));
-  for (const page of sources.pages) entries.push(row({ kind: 'page', title: page.label, href: page.href }));
+  for (const page of sources.pages) {
+    const terms = page.href === '/home-screen' ? ['Home backgrounds', 'UI themes', 'Home screen preview'] : undefined;
+    entries.push(row({ kind: 'page', title: page.label, href: page.href, terms }));
+  }
 
   for (const op of sources.operators) {
     entries.push(row({
