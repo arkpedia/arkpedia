@@ -121,8 +121,12 @@ test('home picker shows whole rows and fresh theme strips through the last choic
   expect(await strips.evaluateAll(images => images.filter(image =>
     /^\/home-screen\/tm_[^/]+\.webp$/.test(new URL((image as HTMLImageElement).src).pathname)).length)).toBe(0);
 
-  for (const width of isMobile ? [390, 320] : [1440, 1200, 801]) {
-    await page.setViewportSize({ width, height: isMobile ? 844 : 900 });
+  const viewports = isMobile
+    ? [[390, 844], [430, 932], [320, 640]]
+    : [[1440, 900], [1200, 720], [852, 900], [801, 900]];
+  for (const [width, height] of viewports) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.evaluate(() => document.fonts.ready);
     for (const position of [0, .4, 1]) {
       await lists.evaluateAll((grids, ratio) => grids.forEach(grid => { grid.scrollTop = ratio * grid.scrollHeight; }), position);
@@ -136,6 +140,11 @@ test('home picker shows whole rows and fresh theme strips through the last choic
         const issues: string[] = [];
         if (visible.length < 3 || visible.length > 4 || new Set(visible.map(label => label.offsetLeft)).size !== 2
           || new Set(visible.map(label => label.offsetTop)).size !== 2) issues.push('Expected two rows of two columns');
+        const music = document.querySelector('.music-player.collapsed')?.getBoundingClientRect();
+        const picker = grid.parentElement!.getBoundingClientRect();
+        if (music && picker.right > music.left && picker.bottom > music.top && picker.top < music.bottom) {
+          issues.push('Music player covers picker');
+        }
         const labelOffsets = new Set<number>();
         for (const label of visible) {
           const rect = label.getBoundingClientRect();
@@ -153,6 +162,7 @@ test('home picker shows whole rows and fresh theme strips through the last choic
         return issues;
       })), { message: `Picker at ${width}px, scroll fraction ${position}` }).toEqual([]);
     }
+    if (height === 640) await themes.locator('label').last().scrollIntoViewIfNeeded();
     await expect(themes.locator('label').last()).toBeInViewport();
     for (const id of ['tm_sanrio_1', 'tm_volcano_1', 'tm_p3r_1']) {
       const image = themes.locator(`label:has(input[value="${id}"]) img`);
