@@ -83,7 +83,6 @@ export default function HomePicker({ label, items, selected, onSelect }: Props) 
   const activeName = items.find(item => item.id === selected)?.name;
   return <div className={styles.picker}>
     <div className={styles.heading}>
-      <h2 className="section-title">{label}</h2>
       <span title={activeName}>{activeName}</span>
       <div className={styles.arrows}>{arrow(-1)}{arrow(1)}</div>
     </div>

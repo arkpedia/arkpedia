@@ -11,26 +11,25 @@
   --panel-width: calc(var(--drawer-width) + var(--music-clearance));
 }
 
-.frame .handle {
-  position: absolute;
-  z-index: 2;
-  right: 0;
-  top: 28.125cqw;
-  transform: translateY(-50%);
-  display: grid;
-  place-content: center;
-  padding: 0;
-  border-radius: var(--radius-frame) 0 0 var(--radius-frame);
-  outline-offset: -4px;
+button.handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding-inline: 10px 14px;
 }
 
-.frame .handle[aria-expanded="true"] {
-  transform: translate(calc(-1 * var(--panel-width)), -50%);
+@media (max-width: 360px) {
+  button.handle {
+    padding-inline: 4px 8px;
+    font-size: 12px;
+  }
 }
 
 .drawer {
   position: absolute;
-  inset: 0 0 40px auto;
+  inset: 0 0 auto auto;
+  height: 56.25cqw;
   width: var(--panel-width);
   z-index: 1;
   display: grid;
@@ -47,9 +46,15 @@
   visibility: hidden;
 }
 
+.toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
 .drawer .modes {
   display: grid;
-  grid-template-columns: 1.4fr 1.1fr .8fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .modes button {
@@ -69,14 +74,10 @@
 
 .heading {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   min-width: 0;
   gap: 8px;
-}
-
-.picker .heading h2 {
-  margin: 0;
 }
 
 .arrows {
@@ -90,9 +91,9 @@
 }
 
 .heading span {
-  text-align: right;
-  color: var(--text-dim);
-  font-size: 13px;
+  color: var(--teal);
+  font-size: 15px;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -211,18 +212,13 @@
   .frame { --music-clearance: calc(16px + 44px + 8px - var(--page-gutter)); }
 }
 
-/* A narrow scene cannot fit two usable lists. Slide into the space immediately
-   below the controls, keeping the handle on the same edge of the preview. */
+/* Preserve the whole preview on phones by sliding the picker below it. */
 @media (max-width: 719px) {
-  .frame .handle[aria-expanded="true"] {
-    transform: translateY(-50%);
-  }
-
   .drawer {
     position: relative;
     inset: auto;
     width: 100%;
-    height: clamp(324px, 100svh - 56.25cqw - 210px, 510px);
+    height: clamp(324px, 100svh - 56.25cqw - 220px, 510px);
     padding: 8px var(--music-clearance) 0 0;
     background: transparent;
     gap: 8px;
@@ -231,15 +227,5 @@
   .drawer[inert] {
     position: absolute;
     top: 100%;
-  }
-}
-
-@container (max-width: 250px) {
-  .heading {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .heading span {
-    display: none;
   }
 }
