@@ -1,6 +1,8 @@
-import { useId, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import { HOME_THUMBNAILS } from '@/lib/home/previews';
+import { COMMON_TEXT } from '@/components/ui/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 import styles from './HomeScreen.module.css';
 
 type Props = {
@@ -11,8 +13,28 @@ type Props = {
 };
 
 export default function HomePicker({ label, items, selected, onSelect }: Props) {
+  const t = useSiteText(COMMON_TEXT);
   const group = useId();
+  const [ends, setEnds] = useState({ top: true, bottom: false });
   const grid = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const list = grid.current;
+    if (!list) return;
+    function measure() {
+      if (!list) return;
+      const top = list.scrollTop <= 1;
+      const bottom = list.scrollTop + list.clientHeight >= list.scrollHeight - 1;
+      setEnds(current => current.top === top && current.bottom === bottom ? current : { top, bottom });
+    }
+    const resize = new ResizeObserver(measure);
+    resize.observe(list);
+    list.addEventListener('scroll', measure);
+    return () => {
+      list.removeEventListener('scroll', measure);
+      resize.disconnect();
+    };
+  }, []);
 
   // Reveal a linked or keyboard-selected tile without scrolling the player off screen.
   useLayoutEffect(() => {
@@ -43,12 +65,29 @@ export default function HomePicker({ label, items, selected, onSelect }: Props) 
     onSelect(items[index].id);
   }
 
+  function arrow(direction: -1 | 1) {
+    const up = direction === -1;
+    const end = up ? ends.top : ends.bottom;
+    const title = t(up ? 'scroll.back' : 'scroll.on', { label });
+    return <button type="button" className="ghost btn-icon" title={title} aria-label={title}
+      aria-controls={group} aria-disabled={end} onClick={() => {
+        const list = grid.current;
+        if (list && !end) list.scrollTop += direction * (list.clientHeight + parseFloat(getComputedStyle(list).rowGap));
+      }}>
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6">
+        <path d={up ? 'm5 12 5-5 5 5' : 'm5 8 5 5 5-5'} />
+      </svg>
+    </button>;
+  }
+
+  const activeName = items.find(item => item.id === selected)?.name;
   return <div className={styles.picker}>
     <div className={styles.heading}>
       <h2 className="section-title">{label}</h2>
-      <span>{items.find(item => item.id === selected)?.name}</span>
+      <span title={activeName}>{activeName}</span>
+      <div className={styles.arrows}>{arrow(-1)}{arrow(1)}</div>
     </div>
-    <div className={styles.grid} ref={grid} role="radiogroup" aria-label={label} onKeyDown={navigate}>
+    <div id={group} className={styles.grid} ref={grid} role="radiogroup" aria-label={label} onKeyDown={navigate}>
       {items.map(({ id, name }) => <label key={id} className={styles.choice} title={name}>
         <input type="radio" name={group} value={id} checked={selected === id} onChange={() => onSelect(id)} />
         {id === 'none' ? <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5">
