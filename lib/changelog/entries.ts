@@ -43,6 +43,14 @@ export interface ChangelogEntry {
 // When adding a release, update only the affected editions in latest.ts.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-23T14:16:00Z',
+    added: [{
+      title: 'More Japanese and Korean event news',
+      detail: 'The News tab links to official launch notices on the Japanese site and Naver Cafe, with posts on X as a fallback.',
+      href: '/schedule',
+    }],
+  },
+  {
     at: '2026-12-23T12:42:29Z',
     added: [{
       title: 'Official event posts on X',

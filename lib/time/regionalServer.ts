@@ -13,7 +13,7 @@ export async function regionalTable(route: string): Promise<RegionalSchedules> {
   const all = await allSchedules();
   const fields: Record<string, string[]> = {
     '/': ['events', 'banners', 'weekly', 'forceOpen', 'skinWindows', 'skinReleases', 'farming', 'sss'],
-    '/gacha': ['banners'], '/schedule': ['events', 'banners'], '/events/[slug]': ['events', 'banners'],
+    '/gacha': ['banners'], '/schedule': ['events', 'banners'], '/events/[slug]': ['events', 'banners', 'newsSource'],
     '/pulls': ['events', 'banners', 'skinWindows'], '/skin-planner': ['skinWindows'], '/skins': ['events', 'skinWindows', 'skinReleases'],
     '/farming': ['events'], '/free-op': ['rewardWindows', 'releases'],
     '/stages/supplies': ['weekly', 'forceOpen'], '/stages/regular': ['annihilation', 'sss'],

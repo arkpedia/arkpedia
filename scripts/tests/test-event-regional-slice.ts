@@ -91,3 +91,10 @@ test('event delivery keeps lobby variants and each server’s evidence, leaving 
   }
   assert.deepEqual(shared, before);
 });
+
+test('event article survives the final page slice without a regional window', () => {
+  const newsSource = { IS7: 'https://cafe.naver.com/arknightskor/1251551', other: 'unused' };
+  const table = { version: 1, servers: { kr: { sources: {}, newsSource } } } as RegionalSchedules;
+  const page = withRegionalSlice({ name: 'IS7', bannerName: null, __contentTables: { 'regional-schedules': table } });
+  assert.deepEqual(page.__contentTables['regional-schedules'].servers.kr?.newsSource, { IS7: newsSource.IS7 });
+});

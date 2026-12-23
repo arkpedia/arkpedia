@@ -377,8 +377,8 @@ export default function EventDetailPage({
   const regionalSchedules = useReleaseTable<RegionalSchedules>('regional-schedules');
   const articles = {
     en: serverEventArticle(globalSchedule?.events?.[name], 'en'),
-    jp: serverEventArticle(regionalSchedules.servers.jp?.events?.[name], 'jp'),
-    kr: serverEventArticle(regionalSchedules.servers.kr?.events?.[name], 'kr'),
+    jp: serverEventArticle(regionalSchedules.servers.jp?.events?.[name], 'jp', regionalSchedules.servers.jp?.newsSource?.[name]),
+    kr: serverEventArticle(regionalSchedules.servers.kr?.events?.[name], 'kr', regionalSchedules.servers.kr?.newsSource?.[name]),
   };
   const stageWindow = farming && regionalFarmingEvent(farming, schedule, server);
   const availableSections: Record<SectionKey, boolean> = {
