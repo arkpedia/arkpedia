@@ -21,7 +21,7 @@ import { eventReleaseTiming, sourcedTiming, type ReleaseTiming } from '@/lib/tim
 import { useTimingQualifier } from '@/components/ui/useTimingQualifier';
 import { archiveEventStartCard, type EventStartCard } from '@/lib/home/eventStartTimes';
 import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
-import { serverBannerPresentation, serverEventArticle, serverEventPresentation } from '@/lib/events/serverPresentation';
+import { hasEventNews, serverBannerPresentation, serverEventArticle, serverEventPresentation } from '@/lib/events/serverPresentation';
 import { regionalSkinCollections, regionalRange, type RegionalSchedules } from '@/lib/time/regional';
 import { readShippedTable } from '@/lib/content/shippedTable';
 import { withContentPage, withPageTransport } from '@/lib/content/server';
@@ -377,9 +377,15 @@ export default function EventDetailPage({
   const regionalSchedules = useReleaseTable<RegionalSchedules>('regional-schedules');
   const articles = {
     en: serverEventArticle(globalSchedule?.events?.[name], 'en'),
-    jp: serverEventArticle(regionalSchedules.servers.jp?.events?.[name], 'jp'),
-    kr: serverEventArticle(regionalSchedules.servers.kr?.events?.[name], 'kr'),
+    jp: serverEventArticle(regionalSchedules.servers.jp?.events?.[name], 'jp', regionalSchedules.servers.jp?.newsSource?.[name]),
+    kr: serverEventArticle(regionalSchedules.servers.kr?.events?.[name], 'kr', regionalSchedules.servers.kr?.newsSource?.[name]),
   };
+  // Server rendering cannot know the saved region. Include regional-only
+  // news in the prepaint markup, then use the selected server for navigation.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => { setHydrated(true); }, []);
+  const regionalNews = hasEventNews('en', articles, news, board) ? undefined
+    : (['jp', 'kr'] as const).filter(region => hasEventNews(region, articles, news, board)).join(' ');
   const stageWindow = farming && regionalFarmingEvent(farming, schedule, server);
   const availableSections: Record<SectionKey, boolean> = {
     overview: !!mode,
@@ -390,7 +396,7 @@ export default function EventDetailPage({
     skins: skins.length > 0,
     furniture: extras.furniture.length > 0,
     packs: hasPacks,
-    news: !!(articles.en || articles.jp || articles.kr || news.length || board.length),
+    news: regionalNews === undefined || (hydrated ? hasEventNews(server, articles, news, board) : !!regionalNews),
     pvs: videos.length > 0,
   };
   const sections = EVENT_SECTIONS.filter(({ key }) => availableSections[key]);
@@ -940,6 +946,7 @@ export default function EventDetailPage({
                           key={section.key}
                           type="button"
                           id={`event-section-tab-${section.key}`}
+                          data-news-regions={section.key === 'news' ? regionalNews : undefined}
                           className="btn-bare event-jump-link"
                           aria-current={activeSection === section.key ? 'true' : undefined}
                           onClick={() => jumpToSection(section.key)}
@@ -1206,7 +1213,7 @@ export default function EventDetailPage({
           )}
 
           {availableSections.news && (
-            <section id="event-section-panel-news" data-event-section="news" className="op-section">
+            <section id="event-section-panel-news" data-event-section="news" data-news-regions={regionalNews} className="op-section">
               <div className="panel event-section-card artwork-glass">
                 <div className="event-section-head"><h3 className="entity-title entity-title-name">{text('section.news')}</h3></div>
                 <EventNews news={news} board={board} articles={articles} />

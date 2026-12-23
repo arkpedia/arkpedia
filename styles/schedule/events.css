@@ -1189,6 +1189,11 @@ button.reward-summary-tile:focus-visible { border-color: var(--teal); }
 .event-news-board-item h3 { margin: 8px 0 4px; }
 .event-news-board-art { display: block; width: 100%; height: auto; aspect-ratio: 1650 / 900; object-fit: cover; border-radius: 6px; background: var(--panel-2); }
 /* The prepaint server selection controls which section contributes to layout. */
+/* Before hydration, only expose a regional-only News tab and panel to readers
+   who have news on the server selected by the boot script. */
+html:not([data-site-server="jp"]):not([data-site-server="kr"]) [data-news-regions],
+html[data-site-server="jp"] [data-news-regions]:not([data-news-regions~="jp"]),
+html[data-site-server="kr"] [data-news-regions]:not([data-news-regions~="kr"]) { display: none; }
 .event-news-server { display: flex; flex-direction: column; gap: 14px; }
 html:not([data-site-server="jp"]) .event-news-server[data-server="jp"],
 html:not([data-site-server="kr"]) .event-news-server[data-server="kr"],

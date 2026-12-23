@@ -36,13 +36,24 @@ export function globalNewsSite(source: string) {
   return undefined;
 }
 
-/** An event window may come from the client tables or an official bulletin. Only link
- *  to a publisher article here. The in-game board is rendered separately. */
-export function serverEventArticle(window: RegionalWindow | undefined, server: GameServer): string | undefined {
-  if (!window?.timingSource) return undefined;
-  const source = window.timingSource;
-  if (server === 'en' && globalNewsSite(source)) return source;
-  if (server === 'jp' && /^https:\/\/(?:www\.)?arknights\.jp\/news\/\d+\/?$/.test(source)) return source;
-  if (server === 'kr' && /^https:\/\/cafe\.naver\.com\/(?:f-e\/cafes\/\d+\/articles\/\d+|arknightskr\/\d+)\/?$/.test(source)) return source;
+/** Prefer the publisher notice used to date the event. A separately matched
+ * announcement can also cover a launch without a regional time window. */
+export function serverEventArticle(window: RegionalWindow | undefined, server: GameServer, newsSource?: string): string | undefined {
+  const timing = window?.timingSource;
+  if (server === 'en') return timing && globalNewsSite(timing) ? timing : undefined;
+  for (const source of [timing, newsSource]) {
+    if (!source) continue;
+    if (server === 'jp' && /^https:\/\/(?:www\.)?arknights\.jp\/news\/\d+\/?$/.test(source)) return source;
+    if (server === 'kr' && /^https:\/\/cafe\.naver\.com\/(?:f-e\/cafes\/29703924\/articles|arknightskor)\/\d+\/?$/.test(source)) return source;
+  }
+  if (newsSource && server === 'jp' && /^https:\/\/x\.com\/ArknightsStaff\/status\/\d{19}$/.test(newsSource)) return newsSource;
+  if (newsSource && server === 'kr' && /^https:\/\/x\.com\/ArknightsKorea\/status\/\d{19}$/.test(newsSource)) return newsSource;
   return undefined;
+}
+
+/** The regional views can show Global when their own news is missing. Global
+ * never displays another region's article or in-game board. */
+export function hasEventNews(server: GameServer, articles: Partial<Record<GameServer, string | undefined>>, news: readonly unknown[], board: readonly { server?: GameServer }[]) {
+  return !!(articles.en || articles[server] || news.length ||
+    board.some(item => !item.server || item.server === 'en' || item.server === server));
 }

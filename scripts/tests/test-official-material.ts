@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import { materialServer, officialBanner, officialEvent } from '../../lib/i18n/officialMaterial';
-import { globalNewsSite, serverBannerPresentation, serverEventArticle, serverEventPresentation } from '../../lib/events/serverPresentation';
+import { globalNewsSite, hasEventNews, serverBannerPresentation, serverEventArticle, serverEventPresentation } from '../../lib/events/serverPresentation';
 import type { RegionalSchedules, RegionalWindow } from '../../lib/time/regional';
 
 const window = (rest: Partial<RegionalWindow>): RegionalWindow => ({ startAt: '2026-11-30T07:00:00.000Z', endAt: '2026-12-14T10:59:59.000Z', timingSource: '', ...rest });
@@ -153,4 +153,31 @@ test('Global uses announced event art and title without renaming numbered pools 
   assert.equal(serverEventPresentation({ ...event, art: undefined }, 'en').name, undefined);
   assert.equal(serverEventPresentation({ ...event, status: 'datamined' }, 'en').name, undefined);
   assert.equal(serverEventPresentation({ ...event, poolId: 'NORM_EN_42_0_8' }, 'en').name, undefined);
+});
+
+test('regional news keeps publisher links first and accepts only the matching server without a timing window', () => {
+  const jp = 'https://x.com/ArknightsStaff/status/2135720736790814899';
+  const kr = 'https://x.com/ArknightsKorea/status/2135714752685093269';
+  const cafe = 'https://cafe.naver.com/arknightskor/1251551';
+  const article = 'https://www.arknights.jp/news/5365';
+  assert.equal(serverEventArticle(undefined, 'jp', jp), jp);
+  assert.equal(serverEventArticle(undefined, 'kr', kr), kr);
+  assert.equal(serverEventArticle(undefined, 'kr', cafe), cafe);
+  assert.equal(serverEventArticle(window({ timingSource: cafe }), 'kr', kr), cafe);
+  assert.equal(serverEventArticle(window({ timingSource: article }), 'jp', jp), article);
+  assert.equal(serverEventArticle(undefined, 'jp', kr), undefined);
+  for (const source of [jp, kr + '/photo/1', kr.replace('Korea', 'Korea2'), 'https://cafe.naver.com/f-e/cafes/1/articles/1251551']) {
+    assert.equal(serverEventArticle(undefined, 'kr', source), undefined);
+  }
+});
+
+test('a regional-only article never opens an empty News section on another server', () => {
+  const articles = { jp: 'https://www.arknights.jp/news/5365' };
+  assert.equal(hasEventNews('en', articles, [], []), false);
+  assert.equal(hasEventNews('jp', articles, [], []), true);
+  assert.equal(hasEventNews('kr', articles, [], []), false);
+  assert.equal(hasEventNews('en', {}, [], [{ server: 'kr' }]), false);
+  assert.equal(hasEventNews('kr', {}, [], [{ server: 'kr' }]), true);
+  assert.equal(hasEventNews('kr', articles, [{}], []), true);
+  assert.equal(hasEventNews('jp', {}, [], [{}]), true);
 });

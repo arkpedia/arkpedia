@@ -25,6 +25,8 @@ export interface RegionalSchedule {
   rewardWindows?: Record<string, RegionalWindow>;
   activities?: Record<string, RegionalWindow>;
   events?: Record<string, RegionalWindow>;
+  /** Event articles can also cover permanent modes without a timed window. */
+  newsSource?: Record<string, string>;
   banners?: Record<string, RegionalWindow>;
   contents?: Record<string, number[]>;
   weekly?: Record<string, number[]>;
@@ -59,6 +61,7 @@ export function regionalScheduleSlice(table: RegionalSchedules, keep: RegionalSe
   return { ...table, servers: Object.fromEntries(Object.entries(table.servers ?? {}).map(([server, schedule]) => [server, schedule && {
     ...schedule,
     ...shopSales(server, schedule),
+    ...(schedule.newsSource && keep.events ? { newsSource: pick(schedule.newsSource, keep.events) } : {}),
     ...(schedule.events && keep.events ? { events: pick(schedule.events, keep.events) } : {}),
     ...(schedule.banners && keep.banners ? { banners: pick(schedule.banners, keep.banners) } : {}),
     ...(schedule.rewardWindows && keep.rewardIds ? { rewardWindows: pick(schedule.rewardWindows, keep.rewardIds) } : {}),
