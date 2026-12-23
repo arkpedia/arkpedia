@@ -6,7 +6,39 @@
         "Vision"
       ],
       "packs": {},
-      "animated": false
+      "globalName": "Vision",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_rhodes_day.ab": "13e3dda242d2314fdeb29365d6262bf4",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9",
+          "audio/sound_beta_2/music/beta1_180603/m_sys_void.ab": "ecfaa5c5180c562ac1fbf2b44781717a"
+        }
+      },
+      "animated": true,
+      "music": {
+        "id": "music_bg_default",
+        "name": "Lifeflow",
+        "bank": "sys.ON_MUSIC.bg_void"
+      }
     },
     "bg_hunter_1": {
       "names": [
@@ -36,24 +68,24 @@
       "globalName": "Startrail",
       "source": {
         "region": "en",
-        "version": "26-11-19-09-03-43_d30fff",
+        "version": "26-12-16-05-34-31_3914a8",
         "bundles": {
           "arts/ui/homebackground/wrapper/bg_lonetrail_1.ab": "810c709112dbf89720f0c35a5a31f63f",
-          "[uc]shaders.ab": "1b57de587474563a0a7c3e8cab7f682c",
-          "refs/fx/material.ab": "b730d64b72464b45586b58dd1bf9fcfc",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
           "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
-          "refs/fx/texture/color.ab": "9c06bd26101da434649f509b14fd991f",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
           "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
-          "refs/fx/texture/flipbook.ab": "65efe2f6ec69c914b1a415c7b138fda0",
-          "refs/fx/texture/flow.ab": "f6fcc077cb1366c3b25f1c2733c2f7e3",
-          "refs/fx/texture/lighting.ab": "379ef6545a9bab705c296aeae2904f5e",
-          "refs/fx/texture/mask.ab": "c699918684a5d07ec577568c7b1b8e31",
-          "refs/fx/texture/object.ab": "aa8ba0a17ad0bf78a697c36ac991cf0e",
-          "refs/fx/texture/pattern.ab": "c51d264fae65844a21c65e06b58a3847",
-          "refs/fx/texture/ray.ab": "367ca6e21164c715b4c6b97fa0cea197",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
           "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
-          "refs/fx/texture/star.ab": "d9da139e0cf49a46c866d4f4442bb9b9",
-          "refs/fx/texture/trail.ab": "e4e6ce3d878fb4224296aa8e86c47945",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
           "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
           "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
           "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9",
@@ -79,24 +111,24 @@
       "globalName": "Green Buds",
       "source": {
         "region": "en",
-        "version": "26-11-19-09-03-43_d30fff",
+        "version": "26-12-16-05-34-31_3914a8",
         "bundles": {
           "arts/ui/homebackground/wrapper/bg_sui_1.ab": "850c3a6112bc3dbe659da0610964fc17",
-          "[uc]shaders.ab": "1b57de587474563a0a7c3e8cab7f682c",
-          "refs/fx/material.ab": "b730d64b72464b45586b58dd1bf9fcfc",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
           "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
-          "refs/fx/texture/color.ab": "9c06bd26101da434649f509b14fd991f",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
           "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
-          "refs/fx/texture/flipbook.ab": "65efe2f6ec69c914b1a415c7b138fda0",
-          "refs/fx/texture/flow.ab": "f6fcc077cb1366c3b25f1c2733c2f7e3",
-          "refs/fx/texture/lighting.ab": "379ef6545a9bab705c296aeae2904f5e",
-          "refs/fx/texture/mask.ab": "c699918684a5d07ec577568c7b1b8e31",
-          "refs/fx/texture/object.ab": "aa8ba0a17ad0bf78a697c36ac991cf0e",
-          "refs/fx/texture/pattern.ab": "c51d264fae65844a21c65e06b58a3847",
-          "refs/fx/texture/ray.ab": "367ca6e21164c715b4c6b97fa0cea197",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
           "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
-          "refs/fx/texture/star.ab": "d9da139e0cf49a46c866d4f4442bb9b9",
-          "refs/fx/texture/trail.ab": "e4e6ce3d878fb4224296aa8e86c47945",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
           "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
           "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
           "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9",
@@ -108,6 +140,1074 @@
         "id": "music_bg_sui",
         "name": "Journey to Dahuang",
         "bank": "sys.ON_ACTIVITY_LOADED.act31side"
+      }
+    },
+    "bg_avemujica_1": {
+      "names": [
+        "聚光",
+        "Spotlight"
+      ],
+      "packs": {
+        "人偶梦呓礼包": "聚光",
+        "a Dolls' Somniloquy Pack": "Spotlight"
+      },
+      "globalName": "Spotlight",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_avemujica_1.ab": "1d7af99fa89e3b27057ef84f8194eb5b",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9",
+          "audio/sound_beta_2/music/avemujica/m_sys3_avemujica.ab": "3e9e2775e23fd56309da6992c04c6397"
+        }
+      },
+      "animated": true,
+      "music": {
+        "id": "music_bg_avemujica",
+        "name": "Georgette Me, Georgette You (Arknights Piano Arrangement)",
+        "bank": "sys.ON_MUSIC.bg_avemujica_1"
+      }
+    },
+    "bg_dungeon_1": {
+      "names": [
+        "地城",
+        "The City"
+      ],
+      "packs": {
+        "层叠地城奇谈礼包": "地城",
+        "a Tales of Stratopolis Pack": "The City"
+      },
+      "globalName": "The City",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_dungeon_1.ab": "3595028ee5a5212338ac1314bda75c57",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9"
+        }
+      },
+      "animated": true
+    },
+    "bg_elitelounge_1": {
+      "names": [
+        "执着",
+        "Resolve"
+      ],
+      "packs": {},
+      "globalName": "Resolve",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_elitelounge_1.ab": "1a67015842f8c692a52e0898e00a2223",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9",
+          "audio/sound_beta_2/music/act4mainss/m_sys_elitelounge_1.ab": "7faed269b84181af129a44b3ce60974b"
+        }
+      },
+      "animated": true,
+      "music": {
+        "id": "music_elitelounge_1",
+        "name": "(Believed Believes) Believing (Instrumental)",
+        "bank": "sys.ON_MUSIC.bg_elitelounge_1"
+      }
+    },
+    "bg_iberia_1": {
+      "names": [
+        "秘海",
+        "Mystic Sea"
+      ],
+      "packs": {},
+      "globalName": "Mystic Sea",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_iberia_1.ab": "dc4c1baa8f366662be509a70fb0a4405",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9"
+        }
+      },
+      "animated": true
+    },
+    "bg_kalts_1": {
+      "names": [
+        "足迹",
+        "Footprints"
+      ],
+      "packs": {},
+      "globalName": "Footprints",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_kalts_1.ab": "85ab3a9a5a96b58f732a58f09cfc2b10",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9"
+        }
+      },
+      "animated": true
+    },
+    "bg_kazimierz_1": {
+      "names": [
+        "商业",
+        "Business"
+      ],
+      "packs": {},
+      "globalName": "Business",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_kazimierz_1.ab": "03289207795819ec754e6a17e0392e92",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9",
+          "audio/sound_beta_2/music/beta3_181101/m_dia_street.ab": "ffbcf43d0035c7fbd6254b977f235d11"
+        }
+      },
+      "animated": true,
+      "music": {
+        "id": "music_bg_street",
+        "name": "City",
+        "bank": "sys.ON_MUSIC.bg_street"
+      }
+    },
+    "bg_laterano_1": {
+      "names": [
+        "澄空",
+        "Clear Sky"
+      ],
+      "packs": {},
+      "globalName": "Clear Sky",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_laterano_1.ab": "1fb70feaecee30cfac201f23fac44083",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9",
+          "audio/sound_beta_2/music/act16side/m_sys_act16side.ab": "398f1891fc993a6d2ce5561056f587d6"
+        }
+      },
+      "animated": true,
+      "music": {
+        "id": "music_bg_laterano",
+        "name": "Everyday Life in the Holy City",
+        "bank": "sys.ON_MUSIC.bg_laterano"
+      }
+    },
+    "bg_little_pony_1": {
+      "names": [
+        "金橡树图书馆",
+        "Golden Oak Library"
+      ],
+      "packs": {
+        "真挚友谊组合包": "金橡树图书馆",
+        "Genuine Friendship Pack": "Golden Oak Library"
+      },
+      "globalName": "Golden Oak Library",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_little_pony_1.ab": "97f348dd2667cd6f045e8064f68bb5f7",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9",
+          "audio/sound_beta_2/music/act74d8d0/m_sys_littlepony.ab": "b12e6582f75b576895e23b7172a9d7c1"
+        }
+      },
+      "animated": true,
+      "music": {
+        "id": "music_bg_little_pony",
+        "name": "My Little Pony Theme Song (instrumental)",
+        "bank": "sys.ON_MUSIC.bg_little_pony_1"
+      }
+    },
+    "bg_main_victoria_1": {
+      "names": [
+        "阴云",
+        "Cloudy"
+      ],
+      "packs": {},
+      "globalName": "Cloudy",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_main_victoria_1.ab": "eb88e89e45152c6a5e6f07654315e26c",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9",
+          "audio/sound_beta_2/music/avg/m_avg_ghosthunter.ab": "1c9085a35ae407754feac6011d31df2c"
+        }
+      },
+      "animated": true,
+      "music": {
+        "id": "music_bg_ghosthunter",
+        "name": "Ghost Hunter",
+        "bank": "sys.ON_MUSIC.bg_ghosthunter"
+      }
+    },
+    "bg_rainbowsix_1": {
+      "names": [
+        "显扬",
+        "Prestige"
+      ],
+      "packs": {
+        "安全演习纪念礼包": "显扬",
+        "a Safety Drill Memorial Pack": "Prestige"
+      },
+      "globalName": "Prestige",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_rainbowsix_1.ab": "45b057b3313d90ddc99a0c84929c73b1",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9",
+          "audio/sound_beta_2/music/act32side/m_act32side_sys.ab": "2267adf4ed673fdffb58301fbba7a119"
+        }
+      },
+      "animated": true,
+      "music": {
+        "id": "music_bg_rainbowsix",
+        "name": "Translucent",
+        "bank": "sys.ON_MUSIC.bg_rainbowsix"
+      }
+    },
+    "bg_recalrune_1": {
+      "names": [
+        "密约",
+        "Covert Contract"
+      ],
+      "packs": {},
+      "globalName": "Covert Contract",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_recalrune_1.ab": "af66e0e9138a092a501b8bb04163174c",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9",
+          "audio/sound_beta_2/music/recalrune/m_sys_recalrune_reward1.ab": "d89f049e8d0f8af6631de9c7ad846f69"
+        }
+      },
+      "animated": true,
+      "music": {
+        "id": "music_bg_recalrune",
+        "name": "Operation Blade",
+        "bank": "sys.ON_MUSIC.bg_recalrune_1"
+      }
+    },
+    "bg_recalrune_2": {
+      "names": [
+        "覆尘",
+        "Covered in Dust"
+      ],
+      "packs": {},
+      "globalName": "Covered in Dust",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_recalrune_2.ab": "fdc552eb818ebefcda67904c56a3f64c",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9",
+          "audio/sound_beta_2/music/recalrune/m_sys_recalrune_reward2.ab": "f72f514ece96a9e52a0466508b4e21c3"
+        }
+      },
+      "animated": true,
+      "music": {
+        "id": "music_bg_recalrune2",
+        "name": "Operation Ashring",
+        "bank": "sys.ON_MUSIC.bg_recalrune_2"
+      }
+    },
+    "bg_rhine_1": {
+      "names": [
+        "林野",
+        "Arboretum"
+      ],
+      "packs": {},
+      "globalName": "Arboretum",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_rhine_1.ab": "8946b015d8655425145000e539c4d345",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9",
+          "audio/sound_beta_2/music/act19side/m_sys_act19side.ab": "ed77573ce5e75cca21d70748c2c97f42"
+        }
+      },
+      "animated": true,
+      "music": {
+        "id": "music_bg_rhine",
+        "name": "Journey",
+        "bank": "sys.ON_MUSIC.bg_rhine"
+      }
+    },
+    "bg_rhodes_flower_1": {
+      "names": [
+        "花圃",
+        "Flowerbed"
+      ],
+      "packs": {},
+      "globalName": "Flowerbed",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_rhodes_flower_1.ab": "e08262c183c8d35151c3bc321c8bd61c",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9",
+          "audio/sound_beta_2/music/act16mini/m_sys_act16mini.ab": "8afdd9c507b2cc113196f37fa15e5c4a"
+        }
+      },
+      "animated": true,
+      "music": {
+        "id": "music_bg_act16mini",
+        "name": "In Vastness",
+        "bank": "sys.ON_ACTIVITY_LOADED.act16mini"
+      }
+    },
+    "bg_rhodes_night": {
+      "names": [
+        "夜幕",
+        "Nighttime"
+      ],
+      "packs": {},
+      "globalName": "Nighttime",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_rhodes_night.ab": "f9403d8008fa53ef3866e4805803c009",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9"
+        }
+      },
+      "animated": true
+    },
+    "bg_rogue_1": {
+      "names": [
+        "残垣",
+        "Ruins"
+      ],
+      "packs": {},
+      "globalName": "Ruins",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_rogue_1.ab": "b89337ddf01768d3d16984e006929b22",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9",
+          "audio/sound_beta_2/music/rogue_1/m_avg_rglk1secretevent.ab": "4064375f803e27514052e390fb30b922"
+        }
+      },
+      "animated": true,
+      "music": {
+        "id": "music_rogue_1_8",
+        "name": "Omen",
+        "bank": "sys.ON_ROGUELIKE_SECRET_EVENT.rogue_1"
+      }
+    },
+    "bg_rogue_2": {
+      "names": [
+        "彼端",
+        "Other Side"
+      ],
+      "packs": {},
+      "globalName": "Other Side",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_rogue_2.ab": "ab0c2c56f8d3a60f093802295f81e8ed",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9",
+          "audio/sound_beta_2/music/rogue_2/m_sys_rglk2dlc.ab": "980bce78bd0778a405bb2646ca6e7c0b"
+        }
+      },
+      "animated": true,
+      "music": {
+        "id": "music_rogue_2_12",
+        "name": "Seawishes",
+        "bank": "sys.ON_ROGUELIKE_BACKGROUND.rogue_2"
+      }
+    },
+    "bg_rogue_3": {
+      "names": [
+        "始发",
+        "Genesis"
+      ],
+      "packs": {},
+      "globalName": "Genesis",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_rogue_3.ab": "a64e14fbe6ceb02a6b16cd616cf8b645",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9",
+          "audio/sound_beta_2/music/rogue_3/m_bat_rglk3dlc.ab": "a26c19612beb296a8bfaf4ac55e5d8e4"
+        }
+      },
+      "animated": true,
+      "music": {
+        "id": "music_rogue_3_12",
+        "name": "Sovereign",
+        "bank": "battle.ON_GAME_READY.rl3boss4"
+      }
+    },
+    "bg_rogue_4": {
+      "names": [
+        "意塑",
+        "Ideas Taken Form"
+      ],
+      "packs": {},
+      "globalName": "Ideas Taken Form",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_rogue_4.ab": "28d7e297af161fb726c7427f757136fa",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9",
+          "audio/sound_beta_2/music/act17mini/m_sys_act17mini.ab": "2e94424a713b7039300562082099af4a"
+        }
+      },
+      "animated": true,
+      "music": {
+        "id": "music_rogue_4_1",
+        "name": "Resolutely Burns the Fire of Lives",
+        "bank": "sys.ON_ROGUELIKE_MAPLOW.rogue_4"
+      }
+    },
+    "bg_rogue_5": {
+      "names": [
+        "游园",
+        "Garden Visit"
+      ],
+      "packs": {},
+      "globalName": "Garden Visit",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_rogue_5.ab": "7b08c6082d53aca539084506c3ea695e",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9",
+          "audio/sound_beta_2/music/rogue_5/m_sys_rouge5_svtheme1.ab": "d9dae87474e745e4bc9dc854283d9e5a"
+        }
+      },
+      "animated": true,
+      "music": {
+        "id": "music_rogue_5_4",
+        "name": "The Climes of Sui",
+        "bank": "sys.ON_ROGUELIKE_MAPSKY.rogue_5"
+      }
+    },
+    "bg_sandboxv2_1": {
+      "names": [
+        "旷漠",
+        "Vast Sands"
+      ],
+      "packs": {},
+      "globalName": "Vast Sands",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_sandboxv2_1.ab": "e1a7c5a079b0e961d91fa15c7166e01a",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9",
+          "audio/sound_beta_2/music/sandbox_1/m_sys_sandbox_1_map.ab": "f4b33c158859483fb39a9948a3ad8a08"
+        }
+      },
+      "animated": true,
+      "music": {
+        "id": "music_sandbox_v2_2",
+        "name": "Fine Sand",
+        "bank": "sys.ON_SANDBOX_MAP.sandbox_1"
+      }
+    },
+    "bg_sandboxv3_1": {
+      "names": [
+        "再启",
+        "Relaunch"
+      ],
+      "packs": {},
+      "globalName": "Relaunch",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_sandboxv3_1.ab": "9ecfeba99eb7960877e2589e2405cd76",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9",
+          "audio/sound_beta_2/music/sandbox_2/m_sys_sandbox_2_main2.ab": "30ad8f515a7a75269f0c4b15d2748203"
+        }
+      },
+      "animated": true,
+      "music": {
+        "id": "music_sandboxv3_1",
+        "name": "Dawn in the Wastes",
+        "bank": "sys.ON_SANDBOX_MAP.sandbox_2"
+      }
+    },
+    "bg_sanrio_1": {
+      "names": [
+        "甜度",
+        "Sweetness"
+      ],
+      "packs": {
+        "甜蜜派对组合包": "甜度",
+        "Honey Party Pack": "Sweetness"
+      },
+      "globalName": "Sweetness",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_sanrio_1.ab": "98db05d35bf0aebabef6d290de8ccde6",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9",
+          "audio/sound_beta_2/music/act27side/m_avg_siestacity.ab": "2b76af0cf5fc4ea4a6ece59a2cc0d846"
+        }
+      },
+      "animated": true,
+      "music": {
+        "id": "music_bg_sanrio",
+        "name": "Our Life",
+        "bank": "sys.ON_MUSIC.bg_sanrio"
+      }
+    },
+    "bg_siesta_1": {
+      "names": [
+        "假日",
+        "Vacation"
+      ],
+      "packs": {},
+      "globalName": "Vacation",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_siesta_1.ab": "3583bad9644f4f62dcc1b8fd5735d15f",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9",
+          "audio/sound_beta_2/music/obt/m_sys_ddd.ab": "f9398ea3348343650b9347005a3de17f"
+        }
+      },
+      "animated": true,
+      "music": {
+        "id": "music_bg_ddd",
+        "name": "Ready？",
+        "bank": "sys.ON_MUSIC.bg_ddd"
+      }
+    },
+    "bg_ursus_1": {
+      "names": [
+        "严冬",
+        "Winter"
+      ],
+      "packs": {},
+      "globalName": "Winter",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_ursus_1.ab": "19b5415464c326e72f5ab00e8a45b190",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9"
+        }
+      },
+      "animated": true
+    },
+    "bg_volcano_1": {
+      "names": [
+        "泉湾",
+        "Springbay"
+      ],
+      "packs": {
+        "梦港泉湾组合包": "泉湾",
+        "Springbay Dreams Pack": "Springbay"
+      },
+      "globalName": "Springbay",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_volcano_1.ab": "1551ba7c22cee06c98fae5be5fee6da9",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9",
+          "audio/sound_beta_2/music/act27side/m_sys_act27side_night.ab": "e737e5f329b45f3cc6671c9182d77573"
+        }
+      },
+      "animated": true,
+      "music": {
+        "id": "music_bg_volcano_night",
+        "name": "Misty Memory (Night Version)",
+        "bank": "sys.ON_ACTIVITY_LOADED.act27side.night"
+      }
+    },
+    "bg_yan_1": {
+      "names": [
+        "山岳",
+        "Peaks"
+      ],
+      "packs": {},
+      "globalName": "Peaks",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/homebackground/wrapper/bg_yan_1.ab": "ccf93d54b5a577e9c75f026b6aecd585",
+          "[uc]shaders.ab": "0ee923cc3c73d050f3667a13de15da0f",
+          "refs/fx/material.ab": "1fb6ed44d8fbb74260caa2122da4a39a",
+          "refs/fx/texture/blood.ab": "32e34d771281e16c0be664ee783a3241",
+          "refs/fx/texture/color.ab": "7e05b7aeafacc96a113f743cb718e0df",
+          "refs/fx/texture/fire.ab": "d58a888487ec7351697601739ca1dd76",
+          "refs/fx/texture/flipbook.ab": "bcc6fd8605c2135c2216f071b6954370",
+          "refs/fx/texture/flow.ab": "bc9fa6d1cb573b9cc2d7844c03dee9ca",
+          "refs/fx/texture/lighting.ab": "44dd6faf6f95fcafc47ce2a3df1a827e",
+          "refs/fx/texture/mask.ab": "75c20e3e3014021bec04d1da78a8a5f8",
+          "refs/fx/texture/object.ab": "733c4a3619e3fec85152263d402385f9",
+          "refs/fx/texture/pattern.ab": "54af491bd735e16ec90eb3c1dca81480",
+          "refs/fx/texture/ray.ab": "c4de390b4af6a5c2440377b6c4178cee",
+          "refs/fx/texture/smoke.ab": "8e062f5ac5732f1edcfda94c823b3020",
+          "refs/fx/texture/star.ab": "20caf743c4dd4dbe96c006b81a814ea4",
+          "refs/fx/texture/trail.ab": "62c596e2732e6f8b4e12438bbd69afd5",
+          "refs/fx/texture/ui.ab": "de2edc6db924006fb54e69e5c4edf6c4",
+          "refs/fx/texture/vein.ab": "5200a9337d833e5ab9ecf191bf7c3f18",
+          "refs/fx/texture/water.ab": "d75935a1b559363a1b488f966d698ca9",
+          "audio/sound_beta_2/music/act15side/m_sys_bitw.ab": "3843d598fcee3a437b4b648b334c5591"
+        }
+      },
+      "animated": true,
+      "music": {
+        "id": "music_bg_yan",
+        "name": "A Toast to Spring Mounts",
+        "bank": "sys.ON_MUSIC.bg_yan"
       }
     }
   },
@@ -134,12 +1234,12 @@
       "globalName": "Envisioning",
       "source": {
         "region": "en",
-        "version": "26-11-19-09-03-43_d30fff",
+        "version": "26-12-16-05-34-31_3914a8",
         "bundles": {
-          "arts/ui/hometheme/[uc]tm_lonetrail_1.ab": "f82adee9ed95d465e4221c7702eb7955",
-          "ui/pages/home_page.ab": "3ada8ce4bfbc18dc54875f0ac3a8a879",
+          "arts/ui/hometheme/[uc]tm_lonetrail_1.ab": "95c75edb81cc22544cc6ecdf84d5fa6b",
+          "ui/pages/home_page.ab": "9377ed8f4f5d21ef612ede7092d5481f",
           "arts/ui/hometheme/common.ab": "41597cc435091d3ee98f7731e7d66a54",
-          "spritepack/ui_home_act_banner_shop_h2_0.ab": "5af49c8c245fc2019b4634829575409e"
+          "spritepack/ui_home_act_banner_shop_h2_0.ab": "8608e774d8a3481854bcd6f7a0c35599"
         }
       }
     },
@@ -152,12 +1252,12 @@
       "globalName": "Night",
       "source": {
         "region": "en",
-        "version": "26-11-19-09-03-43_d30fff",
+        "version": "26-12-16-05-34-31_3914a8",
         "bundles": {
           "arts/ui/hometheme/[uc]tm_rhodes_night.ab": "25604d11b681a208e76008e63052b80d",
-          "ui/pages/home_page.ab": "3ada8ce4bfbc18dc54875f0ac3a8a879",
+          "ui/pages/home_page.ab": "9377ed8f4f5d21ef612ede7092d5481f",
           "arts/ui/hometheme/common.ab": "41597cc435091d3ee98f7731e7d66a54",
-          "spritepack/ui_home_act_banner_shop_h2_0.ab": "5af49c8c245fc2019b4634829575409e"
+          "spritepack/ui_home_act_banner_shop_h2_0.ab": "8608e774d8a3481854bcd6f7a0c35599"
         }
       }
     },
@@ -173,16 +1273,247 @@
       "globalName": "Dahuang",
       "source": {
         "region": "en",
-        "version": "26-11-19-09-03-43_d30fff",
+        "version": "26-12-16-05-34-31_3914a8",
         "bundles": {
           "arts/ui/hometheme/[uc]tm_sui_1.ab": "0608658829a1fedbd64c54aedcdf5b98",
-          "ui/pages/home_page.ab": "3ada8ce4bfbc18dc54875f0ac3a8a879",
+          "ui/pages/home_page.ab": "9377ed8f4f5d21ef612ede7092d5481f",
           "arts/ui/hometheme/common.ab": "41597cc435091d3ee98f7731e7d66a54",
-          "spritepack/ui_home_act_banner_shop_h2_0.ab": "5af49c8c245fc2019b4634829575409e"
+          "spritepack/ui_home_act_banner_shop_h2_0.ab": "8608e774d8a3481854bcd6f7a0c35599"
+        }
+      }
+    },
+    "tm_arcade_1": {
+      "names": [
+        "视相",
+        "Poly Vision"
+      ],
+      "packs": {},
+      "globalName": "Poly Vision",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/hometheme/[uc]tm_arcade_1.ab": "2c44af47ffbeaa3445d8061e3c717092",
+          "ui/pages/home_page.ab": "9377ed8f4f5d21ef612ede7092d5481f",
+          "arts/ui/hometheme/common.ab": "41597cc435091d3ee98f7731e7d66a54",
+          "spritepack/ui_home_act_banner_shop_h2_0.ab": "8608e774d8a3481854bcd6f7a0c35599"
+        }
+      }
+    },
+    "tm_avemujica_1": {
+      "names": [
+        "命运",
+        "Destiny"
+      ],
+      "packs": {
+        "人偶梦呓礼包": "命运",
+        "a Dolls' Somniloquy Pack": "Destiny"
+      },
+      "globalName": "Destiny",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/hometheme/[uc]tm_avemujica_1.ab": "8a6662155b2d3607b264c79d7226cea0",
+          "ui/pages/home_page.ab": "9377ed8f4f5d21ef612ede7092d5481f",
+          "arts/ui/hometheme/common.ab": "41597cc435091d3ee98f7731e7d66a54",
+          "spritepack/ui_home_act_banner_shop_h2_0.ab": "8608e774d8a3481854bcd6f7a0c35599"
+        }
+      }
+    },
+    "tm_dungeon_1": {
+      "names": [
+        "滋味",
+        "Flavors"
+      ],
+      "packs": {
+        "层叠地城奇谈礼包": "滋味",
+        "a Tales of Stratopolis Pack": "Flavors"
+      },
+      "globalName": "Flavors",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/hometheme/[uc]tm_dungeon_1.ab": "db3864a8dc58e7f812c6d58cc5177e83",
+          "ui/pages/home_page.ab": "9377ed8f4f5d21ef612ede7092d5481f",
+          "arts/ui/hometheme/common.ab": "41597cc435091d3ee98f7731e7d66a54",
+          "spritepack/ui_home_act_banner_shop_h2_0.ab": "8608e774d8a3481854bcd6f7a0c35599"
+        }
+      }
+    },
+    "tm_kaltsit_1": {
+      "names": [
+        "重构",
+        "Reconstruction"
+      ],
+      "packs": {},
+      "globalName": "Reconstruction",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/hometheme/[uc]tm_kaltsit_1.ab": "0fca8cca8d51a25341adbf199d5c9ff8",
+          "ui/pages/home_page.ab": "9377ed8f4f5d21ef612ede7092d5481f",
+          "arts/ui/hometheme/common.ab": "41597cc435091d3ee98f7731e7d66a54",
+          "spritepack/ui_home_act_banner_shop_h2_0.ab": "8608e774d8a3481854bcd6f7a0c35599"
+        }
+      }
+    },
+    "tm_mainline_1": {
+      "names": [
+        "迷城",
+        "Misty City"
+      ],
+      "packs": {},
+      "globalName": "Misty City",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/hometheme/[uc]tm_mainline_1.ab": "8c893c02d1ff99a39bd32da9573a31a3",
+          "ui/pages/home_page.ab": "9377ed8f4f5d21ef612ede7092d5481f",
+          "arts/ui/hometheme/common.ab": "41597cc435091d3ee98f7731e7d66a54",
+          "spritepack/ui_home_act_banner_shop_h2_0.ab": "8608e774d8a3481854bcd6f7a0c35599"
+        }
+      }
+    },
+    "tm_rainbowsix_1": {
+      "names": [
+        "围攻",
+        "Siege"
+      ],
+      "packs": {
+        "安全演习纪念礼包": "围攻",
+        "a Safety Drill Memorial Pack": "Siege"
+      },
+      "globalName": "Siege",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/hometheme/[uc]tm_rainbowsix_1.ab": "f8d01507e929f4a22fe5c77a21f7aa90",
+          "ui/pages/home_page.ab": "9377ed8f4f5d21ef612ede7092d5481f",
+          "arts/ui/hometheme/common.ab": "41597cc435091d3ee98f7731e7d66a54",
+          "spritepack/ui_home_act_banner_shop_h2_0.ab": "8608e774d8a3481854bcd6f7a0c35599"
+        }
+      }
+    },
+    "tm_rhodes_day": {
+      "names": [
+        "日间",
+        "Daytime"
+      ],
+      "packs": {},
+      "globalName": "Daytime",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/hometheme/[uc]tm_rhodes_day.ab": "9133fda519cc5e1863f702119b882868",
+          "ui/pages/home_page.ab": "9377ed8f4f5d21ef612ede7092d5481f",
+          "arts/ui/hometheme/common.ab": "41597cc435091d3ee98f7731e7d66a54",
+          "spritepack/ui_home_act_banner_shop_h2_0.ab": "8608e774d8a3481854bcd6f7a0c35599"
+        }
+      }
+    },
+    "tm_rogue_3": {
+      "names": [
+        "银凇",
+        "Silverfrost"
+      ],
+      "packs": {},
+      "globalName": "Silverfrost",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/hometheme/[uc]tm_rogue_3.ab": "8d1d763fbef75c26b247252760b124ce",
+          "ui/pages/home_page.ab": "9377ed8f4f5d21ef612ede7092d5481f",
+          "arts/ui/hometheme/common.ab": "41597cc435091d3ee98f7731e7d66a54",
+          "spritepack/ui_home_act_banner_shop_h2_0.ab": "8608e774d8a3481854bcd6f7a0c35599"
+        }
+      }
+    },
+    "tm_rogue_4": {
+      "names": [
+        "词祭",
+        "Offerings of Oath"
+      ],
+      "packs": {},
+      "globalName": "Offerings of Oath",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/hometheme/[uc]tm_rogue_4.ab": "1e568881fe04a64089672adf111f505f",
+          "ui/pages/home_page.ab": "9377ed8f4f5d21ef612ede7092d5481f",
+          "arts/ui/hometheme/common.ab": "41597cc435091d3ee98f7731e7d66a54",
+          "spritepack/ui_home_act_banner_shop_h2_0.ab": "8608e774d8a3481854bcd6f7a0c35599"
+        }
+      }
+    },
+    "tm_rogue_5": {
+      "names": [
+        "悬想",
+        "Imagination"
+      ],
+      "packs": {},
+      "globalName": "Imagination",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/hometheme/[uc]tm_rogue_5.ab": "5a2623b9dd3eab0443e4e64fe8df5d85",
+          "ui/pages/home_page.ab": "9377ed8f4f5d21ef612ede7092d5481f",
+          "arts/ui/hometheme/common.ab": "41597cc435091d3ee98f7731e7d66a54",
+          "spritepack/ui_home_act_banner_shop_h2_0.ab": "8608e774d8a3481854bcd6f7a0c35599"
+        }
+      }
+    },
+    "tm_sanrio_1": {
+      "names": [
+        "齐聚",
+        "Gathered Together"
+      ],
+      "packs": {
+        "暖心相聚组合包": "齐聚",
+        "Heart-warming Reunion Pack": "Gathered Together"
+      },
+      "globalName": "Gathered Together",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/hometheme/[uc]tm_sanrio_1.ab": "c4555e3162c0b69624a0ea17756fca48",
+          "ui/pages/home_page.ab": "9377ed8f4f5d21ef612ede7092d5481f",
+          "arts/ui/hometheme/common.ab": "41597cc435091d3ee98f7731e7d66a54",
+          "spritepack/ui_home_act_banner_shop_h2_0.ab": "8608e774d8a3481854bcd6f7a0c35599"
+        }
+      }
+    },
+    "tm_volcano_1": {
+      "names": [
+        "梦乡",
+        "Old Dream"
+      ],
+      "packs": {
+        "梦港泉湾组合包": "梦乡",
+        "Springbay Dreams Pack": "Old Dream"
+      },
+      "globalName": "Old Dream",
+      "source": {
+        "region": "en",
+        "version": "26-12-16-05-34-31_3914a8",
+        "bundles": {
+          "arts/ui/hometheme/[uc]tm_volcano_1.ab": "8219d05fb3365d8c8fe2153f8f432984",
+          "ui/pages/home_page.ab": "9377ed8f4f5d21ef612ede7092d5481f",
+          "arts/ui/hometheme/common.ab": "41597cc435091d3ee98f7731e7d66a54",
+          "spritepack/ui_home_act_banner_shop_h2_0.ab": "8608e774d8a3481854bcd6f7a0c35599"
         }
       }
     }
   },
   "defaultBackgroundId": "bg_rhodes_day",
-  "defaultThemeId": null
+  "defaultThemeId": "tm_rhodes_day"
 }
