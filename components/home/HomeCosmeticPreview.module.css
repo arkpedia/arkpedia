@@ -20,6 +20,10 @@
   min-height: 40px;
 }
 
+@media (min-width: 720px), (max-height: 520px) {
+  .controls { padding-right: var(--music-clearance, 0px); }
+}
+
 .track {
   flex: 1;
   min-width: 0;

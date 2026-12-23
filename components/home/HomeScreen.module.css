@@ -1,21 +1,66 @@
 .workspace {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(294px, 30%, 380px);
-  gap: 18px;
-  padding-top: 16px;
+  padding-top: 12px;
 }
 
-.pickers {
-  min-width: 0;
+.frame {
+  position: relative;
+  container-type: inline-size;
+  overflow: clip;
+  --drawer-width: clamp(304px, 31cqw, 388px);
+  --music-clearance: 0px;
+  --panel-width: calc(var(--drawer-width) + var(--music-clearance));
+}
+
+.frame .handle {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  top: 28.125cqw;
+  transform: translateY(-50%);
   display: grid;
-  gap: 16px;
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  /* Size both lists to the player. Long catalogues scroll within the picker. */
-  contain: size;
-  min-height: 446px;
+  place-content: center;
+  padding: 0;
+  border-radius: var(--radius-frame) 0 0 var(--radius-frame);
+  outline-offset: -4px;
+}
+
+.frame .handle[aria-expanded="true"] {
+  transform: translate(calc(-1 * var(--panel-width)), -50%);
+}
+
+.drawer {
+  position: absolute;
+  inset: 0 0 40px auto;
+  width: var(--panel-width);
+  z-index: 1;
+  display: grid;
+  grid-template-rows: auto;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px calc(12px + var(--music-clearance)) 12px 12px;
+  background: var(--panel);
+  border-radius: var(--radius-frame);
+}
+
+.drawer[inert] {
+  transform: translateX(100%);
+  visibility: hidden;
+}
+
+.drawer .modes {
+  display: grid;
+  grid-template-columns: 1.4fr 1.1fr .8fr;
+}
+
+.modes button {
+  padding: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  letter-spacing: .04em;
 }
 
 .picker {
+  container-type: size;
   display: grid;
   min-width: 0;
   grid-template-rows: auto minmax(0, 1fr);
@@ -60,7 +105,8 @@
   /* A whole number of rows fits between the heading and the next picker,
      including when the last row has only one choice. */
   --gap: 10px;
-  grid-auto-rows: calc((100% + var(--gap)) / 2 - var(--gap));
+  --rows: 1;
+  grid-auto-rows: calc((100% + var(--gap)) / var(--rows) - var(--gap));
   gap: var(--gap);
   scroll-snap-type: y mandatory;
   overflow-y: auto;
@@ -143,73 +189,57 @@
   background: var(--teal-fill);
 }
 
-.share {
-  position: relative;
+@container (min-height: 214px) {
+  .grid { --rows: 2; }
 }
 
-.share button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 112px;
-  justify-content: center;
+@container (min-height: 312px) {
+  .grid { --rows: 3; }
 }
 
-.error {
-  position: absolute;
-  right: 0;
-  z-index: 1;
-  top: 100%;
-  width: min(250px, 80vw);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  padding: 8px;
+@container (min-height: 420px) {
+  .grid { --rows: 4; }
 }
 
-/* Leave the fixed 44px music control its own lane alongside tall galleries. */
-@media (max-width: 920px), (max-width: 1408px) and (max-height: 800px) {
-  .pickers {
-    margin-right: calc(16px + 44px + 8px - var(--page-gutter));
+@container (min-height: 530px) {
+  .grid { --rows: 5; }
+}
+
+/* The player keeps the full frame width. Leave room for the site's floating
+   44px music tile when the gallery reaches the bottom of the screen. */
+@media (max-width: 1408px) and (max-height: 980px) {
+  .frame { --music-clearance: calc(16px + 44px + 8px - var(--page-gutter)); }
+}
+
+/* A narrow scene cannot fit two usable lists. Slide into the space immediately
+   below the controls, keeping the handle on the same edge of the preview. */
+@media (max-width: 719px) {
+  .frame .handle[aria-expanded="true"] {
+    transform: translateY(-50%);
+  }
+
+  .drawer {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: clamp(324px, 100svh - 56.25cqw - 210px, 510px);
+    padding: 8px var(--music-clearance) 0 0;
+    background: transparent;
+    gap: 8px;
+  }
+
+  .drawer[inert] {
+    position: absolute;
+    top: 100%;
   }
 }
 
-@media (max-width: 920px) {
-  .workspace {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-    padding-top: 10px;
-  }
-
-  .pickers {
-    contain: none;
-    min-height: 0;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: clamp(238px, 32svh, 296px);
-  }
-}
-
-@media (max-width: 640px) {
-  .pickers {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: repeat(2, clamp(218px, 25svh, 260px));
-    gap: 12px;
-  }
-}
-
-@media (max-width: 360px) {
+@container (max-width: 250px) {
   .heading {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
   .heading span {
-    display: none;
-  }
-
-  .share button {
-    min-width: 0;
-  }
-
-  .share button svg {
     display: none;
   }
 }
