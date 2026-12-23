@@ -62,3 +62,48 @@ for (const mode of ['light', 'dark']) {
     await expect(page.locator('.event-persona-viewport')).toHaveCount(0);
   });
 }
+
+test('Dungeon Sanity backdrop animates, respects reduced motion and follows the active player', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/home-screen?theme=tm_dungeon_1');
+  const pot = page.locator('canvas[data-spine="looping"]');
+  await expect(pot).toBeVisible({ timeout: 20_000 });
+  const pose = () => pot.evaluate((canvas: HTMLCanvasElement) => {
+    const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+    let hash = 0;
+    for (const byte of pixels) hash = (Math.imul(hash, 31) + byte) | 0;
+    return hash;
+  });
+  const still = await pose();
+  expect(still).not.toBe(0);
+  await pot.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await pose()).toBe(still);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect.poll(pose).not.toBe(still);
+  const playing = await pose();
+  await expect.poll(pose).not.toBe(playing);
+
+  await page.getByRole('button', { name: 'Full screen', exact: true }).click();
+  const dialog = page.locator('dialog.event-scene-dialog[open]');
+  await expect(dialog.locator(pot)).toBeVisible({ timeout: 20_000 });
+  await expect(pot).toHaveCount(1);
+  await expect(dialog.locator('[data-value="sanity"]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('main').locator(pot)).toBeVisible({ timeout: 20_000 });
+  await page.locator('input[value="none"]').click();
+  await expect(pot).toHaveCount(0);
+});
+
+test('Dungeon keeps its static Sanity backdrop if the animation cannot load', async ({ page }) => {
+  const path = '/event-preview/tm_dungeon_1/sanity-spine.json';
+  await page.route(url => url.pathname === path, route => route.fulfill({ status: 404, body: 'missing' }));
+  const blocked = page.waitForResponse(response => response.url().endsWith(path));
+  await page.goto('/home-screen?theme=tm_dungeon_1');
+  expect((await blocked).status()).toBe(404);
+  const still = page.locator('img[src$="/sanity-spine-still.webp"]');
+  await expect(still).toBeVisible();
+  await expect.poll(() => still.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.locator('[data-value="sanity"]')).toBeVisible();
+  await expect(page.locator('canvas[data-spine="looping"]')).toHaveCount(0);
+});

@@ -38,6 +38,12 @@ async function hud(dialog: Locator, assistant: string) {
     await expect(screen.locator(`[data-value="${field}"]`)).toBeVisible();
   }
   await expect(screen.locator('[data-value="sanity"]')).toBeVisible();
+  const overflow = await screen.locator('[data-value]').evaluateAll(async fields => {
+    await document.fonts.ready;
+    return fields.filter(el => el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth)
+      .map(el => [el.getAttribute('data-value'), el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]);
+  });
+  expect(overflow, 'HUD fields must fit the exported slots').toEqual([]);
   return screen;
 }
 
