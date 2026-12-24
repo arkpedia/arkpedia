@@ -57,6 +57,7 @@ const toggle = (ids: string[], id: string) => ids.includes(id) ? ids.filter(v =>
 
 interface PickerProps {
   options: RunItem[];
+  initialId?: string;
   chosen: string[];
   multiple: boolean;
   update: (ids: string[]) => void;
@@ -66,10 +67,13 @@ interface PickerProps {
   automatic?: string;
 }
 
-function Picker({ options, chosen, multiple, update, description, ingots, onIngots, automatic }: PickerProps) {
-  const [query, search] = useState('');
+function Picker({ options, initialId, chosen, multiple, update, description, ingots, onIngots, automatic }: PickerProps) {
+  const [query, search] = useState(() => options.find(item => item.id === initialId)?.name ?? '');
   const [selected, filter] = useState(false);
   const items = options.filter(item => (!selected || chosen.includes(item.id)) && matches(item, query));
+  // Keep the linked item first even when another artifact mentions it in its effect.
+  const target = items.findIndex(item => item.id === initialId && item.name === query);
+  if (target > 0) items.unshift(...items.splice(target, 1));
   const pick = (id: string) => {
     if (id === automatic) return;
     const next = multiple ? toggle(chosen, id) : chosen.includes(id) ? [] : [id];
@@ -135,12 +139,12 @@ export function Settings({ run, state, change, close, difficulty }: Props) {
   </BattleplanDialog>;
 }
 
-export function Artifacts({ run, state, change, close, difficulty }: Props) {
+export function Artifacts({ run, state, change, close, difficulty, initialId }: Props & { initialId?: string }) {
   const automatic = automaticArtifact(run.season, difficulty);
   return <BattleplanDialog wide label={TEXT.artifacts} onClose={close} className={controls.picker}
     headerAction={<button className="btn primary" onClick={close}>{TEXT.apply}</button>}>
     <section className={controls.panel}>
-      <Picker options={run.artifacts} chosen={state.artifacts} multiple automatic={automatic}
+      <Picker initialId={initialId} options={run.artifacts} chosen={state.artifacts} multiple automatic={automatic}
         update={artifacts => change({ ...state, artifacts })}
         ingots={state.ingots} onIngots={ingots => change({ ...state, ingots })} />
     </section>

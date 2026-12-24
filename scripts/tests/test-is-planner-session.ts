@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { StageBook } from '../../lib/is-planner/stageTypes';
 import type { RunData } from '../../lib/is-planner/runTypes';
-import { rememberRun, restoreRun, preferredSeason, rememberSeason, stageDestination, linkKey, plannerLink, readPlannerLink, lateFloor } from '../../lib/is-planner/session';
+import { rememberRun, restoreRun, preferredSeason, stageDestination, linkKey, plannerLink, readPlannerLink, lateFloor } from '../../lib/is-planner/session';
 import { FALLBACK_THEMES as themes, parseThemes, themeSeason } from '../../lib/is-planner/themes';
 
 const book: StageBook = {
@@ -61,8 +61,12 @@ test('tab sessions isolate runs, recover by variant slug and drop stale choices 
   assert.deepEqual(load(), example);
   const key = [...data.keys()][0];
   const saved = JSON.parse(data.get(key)!);
-  rememberSeason(4);
-  assert.equal(preferredSeason(undefined, themes), 4);
+  const translated = { ...run, endings: [{ id: 'e', name: 'Ending', steps: ['New wording'], stepKeys: ['Original'], source: '' }] };
+  data.set(key, JSON.stringify({ ...saved, progress: { e: { open: true, checked: ['Original', 'Removed'] } } }));
+  assert.deepEqual(restoreRun(book, translated, []).progress.e.checked, ['Original']);
+  data.set(key, JSON.stringify(saved));
+  data.set('arkpedia:is-planner:v1:active', '4');
+  assert.equal(preferredSeason(undefined, themes), 7);
   assert.equal(preferredSeason('3', themes), 3);
   assert.deepEqual(restoreRun({ ...book, season: 5 }, run, []), cleared);
   const reordered = { ...book, stages: [{ ...book.stages[0], variants: [...book.stages[0].variants].reverse() }] };
@@ -79,29 +83,33 @@ test('tab sessions isolate runs, recover by variant slug and drop stale choices 
   }
   rememberRun(book, cleared);
   assert.equal(data.has(key), false);
-  assert.equal(preferredSeason(undefined, themes), 4);
+  assert.equal(preferredSeason(undefined, themes), 7);
   Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, get() { throw new Error('Blocked'); } });
   assert.deepEqual(load(), cleared);
   rememberRun(book, example);
-  rememberSeason(4);
-  assert.equal(preferredSeason(undefined, themes), 6);
+  assert.equal(preferredSeason(undefined, themes), 7);
 });
 
 test('a published theme list adds a season without an app release and rejects a malformed list whole', () => {
-  const seven = { id: 7, name: 'The Black Flow of the Drowning Seekers', short: 'Black Flow', art: '/content-art/integrated-strategies/cg/pic_rogue_6_1.webp', focus: '50%' };
-  const listed = parseThemes({ themes: [seven, ...themes] })!;
-  assert.deepEqual(listed.map(theme => theme.id), [2, 3, 4, 5, 6, 7], 'sorted by number');
-  assert.equal(themeSeason('7', listed), 7);
-  assert.equal(themeSeason('7', themes), undefined, 'the build list does not offer IS7');
-  assert.equal(preferredSeason(undefined, listed), 7, 'the newest theme opens first');
-  const cn = parseThemes({ themes: [...themes, { ...seven, cnOnly: true }] })!;
+  const next = { id: 8, name: 'New theme', short: 'New', art: '/content-art/integrated-strategies/cg/example.webp', focus: '50%' };
+  const listed = parseThemes({ themes: [next, ...themes] })!;
+  assert.deepEqual(listed.map(theme => theme.id), [2, 3, 4, 5, 6, 7, 8], 'sorted by number');
+  assert.equal(themeSeason('7', themes), 7);
+  assert.ok(themes.every(theme => theme.art && !theme.art.includes('/cg/')));
+  const legacy = parseThemes({ themes: [{ ...next, id: 3 }, next] })!;
+  assert.equal(legacy[0].art, themes[1].art);
+  assert.equal(legacy[0].rightArt, themes[1].rightArt);
+  assert.equal(legacy[0].foreground, themes[1].foreground);
+  assert.equal(legacy[1].art, '', 'future themes cannot accidentally show an ending');
+  assert.equal(preferredSeason(undefined, listed), 8, 'the newest theme opens first');
+  const cn = parseThemes({ themes: [...themes, { ...next, cnOnly: true }] })!;
   assert.equal(cn.at(-1)!.cnOnly, true);
-  assert.equal(preferredSeason(undefined, cn), 6, 'a theme only CN has opens by link or choice, not by default');
-  assert.equal(preferredSeason('7', cn), 7);
-  assert.equal(parseThemes({ themes: [{ ...seven, cnOnly: 'yes' }] }), null);
-  for (const bad of [null, {}, { themes: [] }, { themes: [{ ...seven, id: 1 }] }, { themes: [seven, seven] },
-    { themes: [{ ...seven, art: 'https://example.com/a.webp' }] }, { themes: [{ ...seven, art: '/content-art/../x.webp' }] },
-    { themes: [{ ...seven, focus: 'left' }] }, { themes: [{ ...seven, name: ' ' }] }, { themes: [...themes, { ...seven, short: undefined }] }]) {
+  assert.equal(preferredSeason(undefined, cn), 7, 'a theme only CN has opens by link or choice, not by default');
+  assert.equal(preferredSeason('8', cn), 8);
+  assert.equal(parseThemes({ themes: [{ ...next, cnOnly: 'yes' }] }), null);
+  for (const bad of [null, {}, { themes: [] }, { themes: [{ ...next, id: 1 }] }, { themes: [next, next] },
+    { themes: [{ ...next, art: 'https://example.com/a.webp' }] }, { themes: [{ ...next, art: '/content-art/../x.webp' }] },
+    { themes: [{ ...next, focus: 'left' }] }, { themes: [{ ...next, name: ' ' }] }, { themes: [...themes, { ...next, short: undefined }] }]) {
     assert.equal(parseThemes(bad), null, JSON.stringify(bad));
   }
   for (const value of ['1', '07', '07x', '', 7, '100', '../6']) assert.equal(themeSeason(value, listed), undefined, String(value));
@@ -125,7 +133,7 @@ test('the address names the floor, the stage on the map and the open ending in t
 
 test('a stage book can name its own late floors; older books keep the built-in list', () => {
   assert.equal(lateFloor('Laiqu Point', {}), true);
-  assert.equal(lateFloor('Source Confluence', {}), false);
-  assert.equal(lateFloor('Source Confluence', { lateFloors: ['Source Confluence'] }), true);
-  assert.equal(lateFloor('Laiqu Point', { lateFloors: ['Source Confluence'] }), false);
+  assert.equal(lateFloor('Bestia Aristócrata', {}), false);
+  assert.equal(lateFloor('Bestia Aristócrata', { lateFloors: ['Bestia Aristócrata'] }), true);
+  assert.equal(lateFloor('Laiqu Point', { lateFloors: ['Bestia Aristócrata'] }), false);
 });

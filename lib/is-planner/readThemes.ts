@@ -15,5 +15,11 @@ export async function readThemes(): Promise<Theme[]> {
     const shipped = parseThemes(await readShippedFile(`data/${THEMES_FILE}`, `_tables/${THEMES_FILE}`));
     if (shipped) return shipped;
   } catch { /* Builds before the list existed ship none. */ }
-  return [...FALLBACK_THEMES];
+  // Older releases without a theme list may also lack IS7 records.
+  try {
+    await readShippedFile('data/is-planner/runs-7.json', '_tables/is-planner/runs-7.json');
+    return [...FALLBACK_THEMES];
+  } catch {
+    return FALLBACK_THEMES.filter(theme => theme.id < 7);
+  }
 }
