@@ -2,6 +2,7 @@
 // Main-based build for the existing migration pilot. No deploy/DNS/database action.
 import { readFileSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import { DASHBOARD_VARS } from './pilot-release-provider.mjs';
@@ -54,6 +55,27 @@ export function readPilotBuild(expectedCommit, expectedFingerprint, file = '.ope
   return info;
 }
 
+// Private review has no planner API. Check the actual production assets after
+// OpenNext packages them, independently of older records used by browser tests.
+export function verifyPlannerBundle(directory = '.open-next/assets/_tables/is-planner') {
+  const read = name => JSON.parse(readFileSync(join(directory, name), 'utf8'));
+  const archive = read('theme-1.json');
+  const { themes } = read('themes.json');
+  if (archive.id !== 1 || !Array.isArray(themes)) throw new Error('Invalid IS planner theme records');
+  const seasons = new Set([archive.id, ...themes.map(theme => theme.id)]);
+  for (const id of [1, 2, 3, 4, 5, 6, 7]) {
+    if (!seasons.has(id)) throw new Error(`IS${id} missing from the production planner`);
+  }
+  for (const id of seasons) {
+    if (!Number.isInteger(id) || id < 1) throw new Error('Invalid IS planner season');
+    const book = read(`stages-${id}.json`);
+    const run = read(`runs-${id}.json`);
+    if (book.season !== id || run.season !== id || !book.stages?.length || !book.difficulties?.length || !run.artifacts?.length) {
+      throw new Error(`Incomplete IS${id} production planner records`);
+    }
+  }
+}
+
 function main() {
   const action = process.argv[2] || 'check';
   if (!['check', 'build'].includes(action)) throw new Error('Use check or build; deployment remains owned by the provider pipeline');
@@ -67,6 +89,7 @@ function main() {
   process.exitCode = result.status ?? 1;
   if (process.exitCode !== 0) return;
   readPilotBuild(commit, fingerprint);
+  verifyPlannerBundle();
   console.log('Verified native JS/CSS files:', recordStaticAssets(commit));
   const audit = spawnSync(process.execPath, ['scripts/audits/check-worker-bundle.mjs'], { stdio: 'inherit' });
   if (audit.error) throw audit.error;
