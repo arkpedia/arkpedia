@@ -173,6 +173,17 @@ precision highp float; in vec4 color; in vec2 uv; uniform sampler2D _MainTex; ou
 void main() { result=texture(_MainTex,uv)*color; if(result.a<0.001)discard; }`;
 type Program = { handle: WebGLProgram; attributes: number[]; uniforms: { name: string; type: number; size: number; location: WebGLUniformLocation }[] };
 
+// Particle UV transforms are supplied by the prefab, outside the shader's
+// property defaults. An all-ones matrix samples only the texture diagonal.
+const UV_DEFAULTS: Record<string, number | Vec> = {
+  arkMainUVOffset: [0, 0],
+  _HG_UV_ROTATION: 0,
+  _Rotation0: [1, 0, 0, 1],
+  _Rotation1: [1, 0, 0, 1],
+  _Rotation2: [1, 0, 0, 1],
+  _Rotation3: [1, 0, 0, 1],
+};
+
 export class GameUiPlayer {
   /** The share of the canvas width that is the frame the scene covers, centred. A canvas wider
    *  than its frame (the entrance beside a page scrollbar) draws the same artwork at the same
@@ -392,7 +403,9 @@ ${output}.a*=coverage; ${output}.rgb*=mix(1.0,coverage,arkPremultiplied); }`;
             : u.name === '_ScreenParams' ? [width, height, 1 + 1 / width, 1 + 1 / height]
             : u.name === '_SinTime' ? [Math.sin(time / 8), Math.sin(time / 4), Math.sin(time / 2), Math.sin(time)]
             : u.name === '_CosTime' ? [Math.cos(time / 8), Math.cos(time / 4), Math.cos(time / 2), Math.cos(time)]
-            : u.name === '_Time' ? [time / 20, time, time * 2, time * 3] : n.uniforms?.[u.name] ?? mat?.values[u.name] ?? shader?.defaults[u.name] ?? (u.name.endsWith('_ST') ? [1, 1, 0, 0] : [1, 1, 1, 1]);
+            : u.name === '_Time' ? [time / 20, time, time * 2, time * 3]
+            : n.uniforms?.[u.name] ?? mat?.values[u.name] ?? shader?.defaults[u.name] ?? UV_DEFAULTS[u.name]
+              ?? (u.name.endsWith('_ST') ? [1, 1, 0, 0] : [1, 1, 1, 1]);
           if (u.type === gl.FLOAT) gl.uniform1f(u.location, Array.isArray(value) ? value[0] : value);
           else if (u.type === gl.FLOAT_VEC4) gl.uniform4fv(u.location, Array.isArray(value) ? value.slice(0, u.size * 4) : [value, value, value, value]);
           else if (u.type === gl.FLOAT_VEC3) gl.uniform3fv(u.location, Array.isArray(value) ? value.slice(0, u.size * 3) : [value, value, value]);

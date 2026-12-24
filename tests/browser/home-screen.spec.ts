@@ -203,6 +203,32 @@ for (const mode of ['light', 'dark']) {
   });
 }
 
+test('Garden Visit keeps the pavilion and sky distinct when the second scene fades in', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/home-screen?background=bg_rogue_5&theme=none');
+  const canvas = page.locator('main .event-scene-native');
+  await expect(page.getByAltText('Garden Visit', { exact: true })).toBeVisible();
+  await expect(canvas).toBeVisible({ timeout: 20_000 });
+  // The full-frame particle is opaque by 3s. The first frame alone looks
+  // correct even if the shader samples a single diagonal of that texture.
+  await page.clock.fastForward(10_000);
+  const [pavilion, sky] = await canvas.evaluate((element: HTMLCanvasElement) => {
+    const gl = element.getContext('webgl2')!;
+    const patch = (x: number, y: number) => {
+      const size = Math.round(element.height * .04);
+      const pixels = new Uint8Array(size * size * 4);
+      gl.readPixels(Math.round(element.width * x - size / 2), Math.round(element.height * (1 - y) - size / 2),
+        size, size, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      let redMinusBlue = 0;
+      for (let i = 0; i < pixels.length; i += 4) redMinusBlue += pixels[i] - pixels[i + 2];
+      return redMinusBlue / (size * size);
+    };
+    return [patch(.16, .18), patch(.52, .27)];
+  });
+  expect(pavilion).toBeLessThan(-50);
+  expect(sky).toBeGreaterThan(50);
+});
+
 test('Dungeon Sanity backdrop animates, respects reduced motion and follows the active player', async ({ page }) => {
   test.setTimeout(90_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
