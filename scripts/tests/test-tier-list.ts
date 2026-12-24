@@ -375,7 +375,7 @@ test('mergeTierCatalogue fills all 12 new keys from bundled while preserving liv
     efMusic: [['endfield-abc', 'Nightmare Without Veil', "Thunder's Legacy", 'endfield-thunder-s-legacy_cover.webp']],
     efPatches: [['1.0', '1.0', 'Zeroth Directive', '/endfield/patches/1.0-zeroth-directive.webp']],
     efStories: [['1.0-valley-iv', '1.0 Valley IV', '/endfield/stories/1.0-valley-iv.webp']],
-    efCharStories: [['story-laevatain', 'Laevatain']],
+    efCharStories: [['story-rossi', 'Rossi', '/endfield/events/the-red-knight.webp', 'The Red Knight']],
     efGamemodes: [['aic-factory', 'AIC Factory']],
     efMaps: [['dijiang', 'Dijiang']],
   };
@@ -409,6 +409,23 @@ test('mergeTierCatalogue fills all 12 new keys from bundled while preserving liv
   const mergedPartial = mergeTierCatalogue(partialLive, bundledFull);
   assert.deepEqual(mergedPartial.archetypes, bundledFull.archetypes);
   assert.deepEqual(mergedPartial.npcs, ['LiveNPC']);
+
+  // The old compiler supplies a nonempty portrait category even with the updated source.
+  const legacy: TierCatalogue = { ...merged, efCharStories: [
+    ['story-rossi', 'Rossi'], ['story-mimino', 'Mimino', '/endfield/character-stories/Mimino.webp'],
+  ] };
+  assert.deepEqual(missingTierCatalogueKeys(legacy), ['efCharStories']);
+  const upgraded = mergeTierCatalogue(legacy, bundledFull);
+  assert.equal(upgraded.efCharStories, bundledFull.efCharStories);
+  assert.equal(upgraded.operators, legacy.operators);
+  const storyNames = (data: TierCatalogue) => catalogueItems(data).filter(item => item.kind === 'efCharStories').map(item => item.name);
+  assert.deepEqual(storyNames(upgraded), ['Rossi - The Red Knight']);
+  assert.deepEqual(storyNames(mergeTierCatalogue(legacy, legacy)), []);
+  const newer: TierCatalogue = { ...merged, efCharStories: [
+    ['story-kay', 'Kay', '/endfield/events/i-dream-of-honey-waffles.webp', 'I Dream of Honey Waffles'], ['story-mimino', 'Mimino'],
+  ] };
+  assert.equal(mergeTierCatalogue(newer, bundledFull), newer);
+  assert.deepEqual(storyNames(newer), ['Kay - I Dream of Honey Waffles']);
 
   // A complete live catalogue is returned as-is without copying.
   assert.equal(mergeTierCatalogue(merged, bundledFull), merged);

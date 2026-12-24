@@ -139,8 +139,16 @@ const OPTIONAL_TIER_CATALOGUE_KEY_MAP: Record<OptionalTierCatalogueKey, true> = 
 
 export const OPTIONAL_TIER_CATALOGUE_KEYS = Object.keys(OPTIONAL_TIER_CATALOGUE_KEY_MAP) as OptionalTierCatalogueKey[];
 
+// Older compilers used the same category for portrait cutouts. Only an event
+// title and its own picture are usable by the story picker.
+type StoryRow = NonNullable<TierCatalogue['efCharStories']>[number];
+function hasStoryArt(row: StoryRow): row is [string, string, string, string] {
+  return !!row[2] && !!row[3] && !row[2].includes('/character-stories/');
+}
+
 export function missingTierCatalogueKeys(catalogue: TierCatalogue): OptionalTierCatalogueKey[] {
-  return OPTIONAL_TIER_CATALOGUE_KEYS.filter((key) => !catalogue[key]?.length);
+  return OPTIONAL_TIER_CATALOGUE_KEYS.filter(key => key === 'efCharStories'
+    ? !catalogue.efCharStories?.some(hasStoryArt) : !catalogue[key]?.length);
 }
 
 function copyCatalogueKey<K extends OptionalTierCatalogueKey>(target: TierCatalogue, source: TierCatalogue, key: K): void {
@@ -149,7 +157,7 @@ function copyCatalogueKey<K extends OptionalTierCatalogueKey>(target: TierCatalo
 }
 
 /** Fill any optional TierCatalogue keys that an older live content release omitted (or left
- *  empty) from the deployment's bundled catalogue, preserving every non-empty live key. */
+ *  unusable) from the deployment's bundled catalogue, preserving every usable live key. */
 export function mergeTierCatalogue(live: TierCatalogue, bundled: TierCatalogue): TierCatalogue {
   const missing = missingTierCatalogueKeys(live);
   const needsOperators = !live.operators?.length && Boolean(bundled.operators?.length);
@@ -252,9 +260,9 @@ export function catalogueItems(catalogue: TierCatalogue): TierItem[] {
     ...(catalogue.efMusic ?? []).map(([id, songName, albumName, cover]): TierItem => ({ id: efMusicItemId(id), kind: 'efMusic', rarity: 0, operator: songName, name: `${songName} - ${albumName}`, label: songName, sub: albumName, image: efAlbumCoverPath(cover) })),
     ...(catalogue.efPatches ?? []).map(([id, version, title, image]): TierItem => ({ id: efPatchItemId(id), kind: 'efPatches', rarity: 0, operator: title, name: `${version} — ${title}`, label: version, sub: title, image })),
     ...(catalogue.efStories ?? []).map(([id, name, image]): TierItem => ({ id: efStoryItemId(id), kind: 'efStories', rarity: 0, operator: name, name, label: name, image })),
-    ...(catalogue.efCharStories ?? []).flatMap(([id, operator, image, title]): TierItem[] => image && title ? [{
+    ...(catalogue.efCharStories ?? []).filter(hasStoryArt).map(([id, operator, image, title]): TierItem => ({
       id: efCharStoryItemId(id), kind: 'efCharStories', rarity: 0, operator, name: `${operator} - ${title}`, label: operator, sub: title, image,
-    }] : []),
+    })),
     ...(catalogue.efGamemodes ?? []).map(([id, name, image]): TierItem => ({ id: efGamemodeItemId(id), kind: 'efGamemodes', rarity: 0, operator: name, name, label: name, image: image ?? efGamemodeArtPath(name) })),
     ...(catalogue.efMaps ?? []).map(([id, name, image]): TierItem => ({ id: efMapItemId(id), kind: 'efMaps', rarity: 0, operator: name, name, label: name, image: image ?? efMapArtPath(name) })),
   ];
