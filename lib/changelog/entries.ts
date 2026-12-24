@@ -43,6 +43,18 @@ export interface ChangelogEntry {
 // When adding a release, update only the affected editions in latest.ts.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-24T12:52:00Z',
+    changed: [{
+      title: 'IS7 opens first in Integrated Strategies',
+      detail: 'Choose a season by its menu artwork and open linked items from any ending guide in the Artifacts list.',
+      href: '/game-modes/is',
+    }, {
+      title: 'Ending artwork stays hidden until you choose',
+      detail: 'Reveal or hide each illustration separately, and your browser remembers your choices on future visits.',
+      href: '/game-modes/is?view=guide',
+    }],
+  },
+  {
     at: '2026-12-24T10:49:00Z',
     added: [{
       edition: 'endfield',
