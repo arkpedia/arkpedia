@@ -27,15 +27,15 @@
 }
 
 /* Leave the Operators label visible while keeping a 44px tap target. */
-@container (max-width: 580px) {
+@container (max-width: 880px) {
   .frame .handle {
-    width: min(7cqw, 30px);
+    width: min(4.5cqw, 32px);
     min-width: 0;
     padding-block: 5px;
   }
 
   .handle svg {
-    width: 16px;
+    width: min(4cqw, 16px);
     height: 16px;
   }
 

@@ -124,6 +124,26 @@ CURRENCY_SLOTS = (
     ('text_diamondShard', 'orundum', 'Orundum', 'diamond_shard_icon'),
     ('text_crystal', 'originite', 'Originite Prime', 'diamond_icon'),
 )
+# In the mixer the shared status row would cover the top of these themes'
+# Sanity gauges. Offsets are pixels in the 1280 x 720 projected canvas.
+CURRENCY_OFFSETS = {
+    'tm_redvelvet_1': (76, -8), 'tm_avemujica_1': (70, -8),
+    'tm_lonetrail_1': (40, -5), 'tm_rogue_5': (40, -5), 'tm_sanrio_1': (40, -5),
+}
+
+
+def position_currency_row(theme_id, layers):
+    if theme_id not in CURRENCY_OFFSETS:
+        return
+    dx, dy = CURRENCY_OFFSETS[theme_id]
+    for layer in layers:
+        # Apply a screen translation after the perspective divide.
+        matrix = layer['matrix']
+        for column in (0, 4, 12):
+            matrix[column] = round(matrix[column] + dx * matrix[column+3], 7)
+            matrix[column+1] = round(matrix[column+1] + dy * matrix[column+3], 7)
+
+
 AUTO_TEXT_WIDTH = {'maxSanity': 2.5, 'lmd': 3, 'orundum': 3, 'originite': 2}
 
 # Unity's rectangular masks can contain animated subtrees with hidden idle states.
@@ -302,6 +322,10 @@ def export_theme(base, common, theme, theme_id, sources, output, *, news=None, a
         name = game_object['m_Name']
         if not game_object['m_IsActive'] or name in IDLE_ALTERNATES:
             return label
+        # Sui's stencil and sweep are shader inputs. Drawing the raw
+        # textures would put opaque circles and a magenta line over the HUD.
+        if theme_id == 'tm_sui_1' and name == 'stencil_flow':
+            return label
         components = list(theme.components(node))
         # A clip's paths are relative to the object that owns its Animation component.
         for component in components:
@@ -332,14 +356,15 @@ def export_theme(base, common, theme, theme_id, sources, output, *, news=None, a
 
         mask = next((data['_sprite'] for data in behaviours if data.get('_source') == 1
                      and '_channelWeights' in data and data.get('m_Enabled')), None)
-        # RectMask2D clips the R6S store stripes to the recruitment row.
-        # Its mask has no sprite, so use an opaque pixel over the clip bounds.
+        # RectMask2D has no sprite. Clip oversized decorations to the same
+        # local rectangle as the client, including nested Sui panels.
         rect_mask = any(data.get('m_Enabled') and 'm_Softness' in data and 'm_Padding' in data
                         for data in behaviours)
-        if name == 'group_shop_back_move' and rect_mask and min(rect.size) > 0:
-            Image.new('L', (1, 1), 255).save(output / 'shop-clip.webp', 'WEBP', lossless=True)
+        if rect_mask and min(rect.size) > 0 and (name == 'group_shop_back_move' or theme_id in ('tm_sui_1', 'tm_avemujica_1')):
+            clip = 'shop-clip' if name == 'group_shop_back_move' else 'panel-clip'
+            Image.new('L', (1, 1), 255).save(output / f'{clip}.webp', 'WEBP', lossless=True)
             layer = put(rect, side, scope=scope)
-            layer.update(sprite='shop-clip', children=[])
+            layer.update(sprite=clip, children=[])
             scope = mask_space(rect), layer['children']
 
         # Sanrio rotates oversized pattern tiles inside RectMask2D stencils.
@@ -414,6 +439,8 @@ def export_theme(base, common, theme, theme_id, sources, output, *, news=None, a
                             layer['content'] = 'All Stages Cleared'
             if not ref or ref['m_FileID'] or not ref['m_PathID'] or not image['m_Enabled']:
                 continue
+            if theme_id == 'tm_sui_1' and theme.objects[ref['m_PathID']].peek_name().startswith('brain_above_add_'):
+                continue
             color = list(vec(image['m_Color'], 'rgba'))
             if 'm_Color.a' in local:
                 color[3] = local['m_Color.a'][0]['value']
@@ -446,9 +473,9 @@ def export_theme(base, common, theme, theme_id, sources, output, *, news=None, a
             sliced = image.get('imgType') == 'Sliced' and bool(element.get('imgPrefab'))
             if put(inner, side, sprite=theme_sprite(image['spritePath']), label=label, sliced=sliced):
                 label = None
-            # A sliced R6S block supplies only the panel. Its foreground icons
-            # and titles live in imgPrefab. Simple images are complete buttons.
-            if not sliced:
+            # The foreground prefab is independent of the panel's image
+            # type. Even Simple panels can carry a separate title or emblem.
+            if not element.get('imgPrefab'):
                 return
         if prefab_path := element.get('imgPrefab') or element.get('prefabPath'):
             root = theme.node(leaf(prefab_path))
@@ -565,7 +592,8 @@ def export_theme(base, common, theme, theme_id, sources, output, *, news=None, a
     skin = elements.get('img_name_icon')
     if skin and skin.get('spritePath'):
         rect = top_rect('panel_back', skin, 'panel_player_profile')
-        put(rect, None, sprite=theme_sprite(skin['spritePath']))
+        rgba = bytes.fromhex((skin.get('clr') or '#FFFFFFFF').lstrip('#'))
+        put(rect, None, sprite=theme_sprite(skin['spritePath']), color=tuple(channel / 255 for channel in rgba))
     for node, sprite in (
         ('image_menu', 'image_profile_bkg'), ('image_exp_empty', 'image_exp_circle_empty'),
         ('btn_setting', 'icon_setting'), ('btn_announcement', 'icon_annoucement'), ('btn_mailbox', 'icon_mailbox'),
@@ -577,6 +605,7 @@ def export_theme(base, common, theme, theme_id, sources, output, *, news=None, a
         if layer and face:
             layer['fontFace'] = face
 
+    currency_start = len(layers)
     for node, value, label, sprite in CURRENCY_SLOTS:
         rect = base.canvas_rect(node, 'right_canvas', parent='/panel_status/group_info/')
         icon = replace(rect, center=add(rect.center, (-rect.size[0]/2 - 25, 0, 0)), size=(54, 44))
@@ -587,6 +616,7 @@ def export_theme(base, common, theme, theme_id, sources, output, *, news=None, a
         if layer and face:
             layer['fontFace'] = face
 
+    position_currency_row(theme_id, layers[currency_start:])
     (output / 'layout.json').write_text(json.dumps(dict(
         width=WIDTH, height=HEIGHT, sources=sources, layers=layers,
         motion={'left': left_motion, 'right': right_motion},

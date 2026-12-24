@@ -40,7 +40,7 @@ test('the full-width player stays in place across picker modes and Escape restor
   expect(closed!.height).toBeGreaterThanOrEqual(44);
   if (before!.width <= 580) {
     // Keep the Operators label clear, but let a tap just left of the tab open it.
-    expect(closed!.width).toBeLessThanOrEqual(before!.width * 0.07 + 0.1);
+    expect(closed!.width).toBeLessThanOrEqual(before!.width * 0.045 + 0.1);
     const edge = before!.x + before!.width - 43;
     await page.touchscreen.tap(edge, closed!.y + closed!.height / 2);
     await expect(groups).toBeVisible();
@@ -77,6 +77,49 @@ test('the full-width player stays in place across picker modes and Escape restor
   await showPicker(page);
   await page.getByRole('button', { name: 'Hide picker' }).click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('Home Screen leaves theme artwork clear of the counters and Customize tab', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/home-screen?background=bg_rhodes_night&theme=none');
+  await waitForHydration(page, 15_000);
+  const handle = (await page.locator('[data-home-picker="handle"]').boundingBox())!;
+  await showPicker(page);
+  await switchPicker(page, 'UI theme');
+  const hud = page.locator('main .event-persona-viewport');
+  for (const { id } of homePreviewCatalogue().themes) {
+    await page.locator(`label:has(input[value="${id}"])`).click();
+    await expect(hud.locator(`img[src*="/${id}/"]`).first(), id).toBeAttached({ timeout: 20_000 });
+    const bounds = await hud.evaluate(async screen => {
+      await document.fonts.ready;
+      const art = (name: string) => screen.querySelector(`img[src$="/${name}.webp"]`)?.getBoundingClientRect();
+      const slot = screen.querySelector('[data-value="sanity"]')!;
+      const range = document.createRange();
+      range.selectNodeContents(slot);
+      const sanity = range.getBoundingClientRect();
+      const viewport = screen.getBoundingClientRect();
+      const currency = ['lmd', 'orundum', 'originite'].map(key => {
+        range.selectNodeContents(screen.querySelector(`[data-value="${key}"]`)!);
+        return range.getBoundingClientRect();
+      });
+      return {
+        inset: (sanity.left - slot.getBoundingClientRect().left) / slot.getBoundingClientRect().width,
+        terminal: art('battle_terminal')?.left, valueEnd: sanity.right,
+        operator: art('operator_title')?.right ?? art('title_operators')?.right,
+        money: art('money_icon')!.left, tv: art('tv_frame')?.right, arrow: art('ap_arrow_upper')?.right,
+        fits: currency.every(rect => rect.width > 0 && rect.right <= viewport.right && rect.top >= viewport.top),
+      };
+    });
+    expect(bounds.fits, id).toBe(true);
+    if (['tm_rhodes_day', 'tm_rhodes_night', 'tm_mainline_1', 'tm_rogue_3', 'tm_rogue_4', 'tm_sui_1'].includes(id)) {
+      expect(bounds.inset, id).toBeGreaterThan(.5);
+    }
+    if (id === 'tm_p3r_1') expect(bounds.terminal, id).toBeGreaterThan(bounds.valueEnd);
+    if (id === 'tm_p3r_1' || id === 'tm_rainbowsix_1') expect(bounds.operator, id).toBeLessThan(handle.x);
+    if (id === 'tm_redvelvet_1') expect(bounds.tv, id).toBeLessThan(bounds.money);
+    if (id === 'tm_lonetrail_1') expect(bounds.arrow, id).toBeLessThan(bounds.money);
+  }
 });
 
 for (const mode of ['light', 'dark']) {

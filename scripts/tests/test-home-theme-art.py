@@ -86,6 +86,101 @@ class HomeThemeArtTests(unittest.TestCase):
                     with Image.open(root / f'{sprite}.webp') as image:
                         self.assertIsNotNone(image.getbbox())
 
+    def test_all_theme_panels_have_visible_art_and_their_own_foregrounds(self):
+        # Single-image buttons already include their captions. Composite panels
+        # must also have the foregrounds from their own idle prefab, after the
+        # backing image and before the next panel, including masked children.
+        labels = 'Terminal Squads Operators Store Recruit Headhunt Missions Base Inventory Friends Archives'.split()
+        single = {'tm_arcade_1', 'tm_kaltsit_1', 'tm_mainline_1', 'tm_rhodes_day', 'tm_rhodes_night',
+                  'tm_rogue_3', 'tm_rogue_4', 'tm_rogue_5'}
+        # The single-image themes use these client spellings. Reject a
+        # substituted backing plate even when its alpha and label look valid.
+        complete = {
+            'Terminal': {'btn_battle'}, 'Squads': {'btn_squad'}, 'Operators': {'btn_char_repo'},
+            'Store': {'btn_shop'}, 'Recruit': {'btn_recruit_normal', 'img_recruit_normal', 'btn_normal_recruit'},
+            'Headhunt': {'btn_recruit_advance', 'btn_recruit_advanced', 'img_recruit_advance', 'btn_advance_recruit'},
+            'Missions': {'btn_mission'}, 'Base': {'btn_building'}, 'Inventory': {'btn_inventory', 'btn_invectory'},
+            'Friends': {'btn_friend'}, 'Archives': {'btn_handbook', 'btn_handlbook'},
+        }
+        foregrounds = {
+            'tm_avemujica_1': dict(Squads='deco_chess ring_squad fx_star', Operators='deco_squad_2 ring_squad fx_star',
+                                   Missions='deco_mission fx_star2', Base='fx_star2'),
+            'tm_dungeon_1': dict(Store='btn_shop_title'),
+            'tm_hunter_1': dict(Terminal='btn_battle', Squads='btn_squad squad_icon_tent',
+                                Operators='btn_char_repo char_repo_bag', Store='btn_shop_icon_1',
+                                Missions='btn_mission mission_icon_grass_book', Base='btn_building building_icon_fire'),
+            'tm_lonetrail_1': dict(Terminal='btn_battle_title_day', Squads='btn_squad_day_front',
+                                   Operators='btn_char_repo_day_front', Store='btn_shop_day_front',
+                                   Missions='btn_mission_day_front', Base='btn_building_day_front'),
+            'tm_p3r_1': dict(Squads='squad_title', Operators='operator_title', Store='text_shop',
+                             Missions='mission_title', Base='building_title', Inventory='inventory_title',
+                             Friends='friend_title', Archives='handbook_title'),
+            'tm_rainbowsix_1': dict(Terminal='terminal_icon title_terminal', Squads='icon_squads title_squads',
+                                    Operators='icon_operators title_operators', Store='btn_store',
+                                    Recruit='btn_recuit', Headhunt='btn_headhunt',
+                                    Missions='icon_mission title_mission', Base='basement_icon base_new'),
+            'tm_redvelvet_1': dict(Terminal='terminal_t terminal_e terminal_r terminal_m terminal_i terminal_n terminal_a terminal_l',
+                                   Squads='squad_s1 squad_q squad_u squad_a squad_d squad_s2',
+                                   Operators='operator_o1 operator_p operator_e operator_ra operator_t operator_o2 operator_r',
+                                   Store='btn_shop_title store_s store_t store_o store_r store_e',
+                                   Missions='mission_m mission_i1 mission_s1 mission_s2 mission_i2 mission_o mission_n',
+                                   Base='base_b base_a base_s base_e'),
+            'tm_sanrio_1': dict(Terminal='text_terminal', Squads='text_squad char_03', Operators='text_char_repo char_04',
+                                Store='text_store_en', Recruit='btn_recruit_normal', Headhunt='btn_recruit_advance',
+                                Missions='text_mission char_05', Base='text_building char_06', Inventory='text_inventory'),
+            'tm_sui_1': dict(Squads='deco_squad', Operators='deco_repo', Missions='deco_mission deco_mission_2',
+                             Base='deco_building'),
+            'tm_volcano_1': dict(Terminal='battle_title_terminal_day', Squads='btn_squad_text',
+                                 Operators='btn_char_repo_text', Store='img_car_front',
+                                 Missions='btn_mission_text', Base='btn_building_text'),
+        }
+
+        def sprites(layer):
+            # A mask or a transparent parent is not visible artwork.
+            if layer.get('opacity', 1) <= 0 or min(layer['width'], layer['height']) <= 0:
+                return
+            if 'children' in layer:
+                for child in layer['children']:
+                    yield from sprites(child)
+            elif layer.get('sprite'):
+                yield layer['sprite']
+
+        self.assertEqual({f.parent.name for f in ART.glob('tm_*/layout.json')}, single | set(foregrounds))
+        for theme in sorted(single | set(foregrounds)):
+            root = ART / theme
+            layers = json.loads((root / 'layout.json').read_text())['layers']
+            for label in labels:
+                with self.subTest(theme=theme, panel=label):
+                    start, = [i for i, row in enumerate(layers) if row.get('label') == label]
+                    panel = layers[start]
+                    self.assertEqual(panel['camera'], 'left' if label in ('Friends', 'Archives') else 'right')
+                    self.assertIn(panel.get('sprite'), list(sprites(panel)))
+                    if theme in single:
+                        self.assertIn(panel['sprite'], complete[label])
+                    self.assertGreater(min(panel['width'], panel['height']), 0)
+                    after = set()
+                    for layer in layers[start+1:]:
+                        if layer.get('label') in labels:
+                            break
+                        if layer.get('camera') == panel['camera']:
+                            after.update(sprites(layer))
+                    required = set(foregrounds.get(theme, {}).get(label, '').split())
+                    self.assertFalse(required - after, required - after)
+                    for name in required | {panel['sprite']}:
+                        with Image.open(root / f'{name}.webp') as image:
+                            self.assertIsNotNone(image.convert('RGBA').getchannel('A').getbbox(), name)
+
+    def test_profile_tints_and_sui_effect_inputs(self):
+        for theme in ('tm_rhodes_day', 'tm_rhodes_night', 'tm_mainline_1', 'tm_rogue_3'):
+            layers = json.loads((ART / theme / 'layout.json').read_text())['layers']
+            icon, = [row for row in layers if row.get('sprite') == 'icon_rhodes_787878']
+            self.assertAlmostEqual(icon['opacity'], 187 / 255, places=3)
+            self.assertTrue((ART / theme / 'icon_rhodes_787878.webp').is_file())
+        layout = (ART / 'tm_sui_1/layout.json').read_text()
+        for shader_input in ('mask_circle', 'fx_deco_', 'brain_above_add_'):
+            self.assertNotIn(shader_input, layout)
+        self.assertIn('brain_bg', layout)
+
     def test_sanrio_tiles_are_clipped(self):
         layers = json.loads((ART / 'tm_sanrio_1/layout.json').read_text())['layers']
         patterns = {'bg_tile', 'recruit_tile'}

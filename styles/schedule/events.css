@@ -868,7 +868,9 @@ button.reward-summary-tile:focus-visible { border-color: var(--teal); }
 }
 .event-persona-text[data-font-face][data-value="doctor"] {
   align-items: center;
-  text-shadow: .04em .06em var(--scrim-ground);
+}
+.event-persona-text:is([data-value="doctor"], [data-value="level"]) {
+  text-shadow: 0 0 .08em var(--scrim-ground), 0 0 .12em var(--scrim-ground), .04em .06em var(--scrim-ground);
 }
 @media (max-width: 680px) {
   .event-scene-dialog[data-native-home] .event-scene-stage { inset-block-end: 130px; }
