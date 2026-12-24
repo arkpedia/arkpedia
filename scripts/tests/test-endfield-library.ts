@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import source from '../../data/endfield-albums.json';
 import records from '../../data/endfield-tier-list.json';
 import { filterArt, interactiveMap, sectionKeys } from '../../endfield/lib/archive';
+import { archiveData, operatorData, searchIndex, type PageRecords } from '../../endfield/lib/pageData';
+import { snapshotRecords } from '../../endfield/lib/files';
 import { endfieldAlbums } from '../../endfield/lib/music';
 import { songsFromAlbums } from '../../lib/music/albumsData';
 import { projectMusicCatalogue } from '../../lib/music/musicCatalogue';
@@ -24,6 +26,39 @@ test('Archive links resolve in their own sections and preserve in-game aliases',
   for (const item of records.stories) assert.ok(records.patches.some(patch => patch.id === item.version));
   assert.equal(filterArt(records.maps, 'Aburrey Quarry')[0]?.id, 'map01_lv003');
   assert.equal(filterArt(records.bosses, 'unmatched boss name').length, 0);
+});
+
+test('Operator stories use only mapped Narrative Event covers across operator, archive and search', async () => {
+  const operatorId = 'chr_0028_wulfa';
+  const eventId = '1-1-the-red-knight';
+  const cover = '/endfield/events/the-red-knight.webp';
+  const name = 'The Red Knight';
+  const start = '2026-03-29T04:00:00Z';
+  const event = { id: eventId, name, cover, kind: 'Narrative Event', group: 'event', start: { asia: start, americas: start }, end: null };
+  const source = (image = cover, kind = event.kind, linked = true): PageRecords => ({
+    art: async () => path => path === cover,
+    read: async <T,>(file: string) => (file === 'endfield-patches.json'
+      ? { versions: [], operatorStories: linked ? [{ operatorId, eventId }] : [] }
+      : file === 'endfield-events.json'
+        ? { versions: [{ version: '1.1', start, end: '2026-04-16T22:00:00Z', entries: [{ ...event, cover: image, kind }] }] }
+        : await snapshotRecords.read(file)) as T | null,
+  });
+  const art = { id: 'story-rossi', name, image: cover };
+  assert.deepEqual((await operatorData(source(), 'rossi'))?.story, art);
+  assert.equal((await operatorData(source(), 'laevatain'))?.story, null);
+  const archive = (await archiveData(source(), undefined))!.sections.characterStories;
+  assert.deepEqual(archive, [{ ...art, operatorId, operator: 'Rossi' }]);
+  assert.deepEqual(filterArt(archive, 'Rossi'), archive);
+  assert.deepEqual((await searchIndex(source())).filter(row => row.href.includes('section=characterStories')),
+    [{ name, image: cover, owner: 'Rossi', type: 'Operator story art', href: '/archive?section=characterStories&item=story-rossi' }]);
+  const official = 'https://web-static.hg-cdn.com/upload/image/example.png';
+  assert.equal((await operatorData(source(official), 'rossi'))?.story?.image, official);
+  for (const missing of [source(cover, event.kind, false), source(cover, 'Challenge Event'),
+    source('/endfield/events/missing.webp'), source('/endfield/character-stories/Rossi.webp'), source('https://example.org/art')]) {
+    assert.equal((await operatorData(missing, 'rossi'))?.story, null);
+    assert.deepEqual((await archiveData(missing, undefined))?.sections.characterStories, []);
+    assert.ok(!(await searchIndex(missing)).some(row => row.href.includes('section=characterStories')));
+  }
 });
 
 test('Only the interactive Maps view loads SKPORT, including when opening old location bookmarks', () => {

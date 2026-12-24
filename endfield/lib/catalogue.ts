@@ -29,7 +29,3 @@ export function facesOf(operators: Operator[]): Record<string, Face> {
   return Object.fromEntries(operators.map(({ id, name, rarity, image, details }) =>
     [id, { name, href: operatorPath(name), image, rarity, profession: details.profession, element: details.element }]));
 }
-
-export function storyPath(id: string) {
-  return `/archive?section=characterStories&item=${encodeURIComponent(id)}`;
-}

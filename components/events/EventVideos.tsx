@@ -44,13 +44,14 @@ export function visibleEventVideos(videos: readonly EventVideo[]): EventVideo[] 
 
 /** `run`: the page's own run. Where the list holds another run's videos too (a rerun's page lists
  *  its launch's trailer, PVs and EPs), each video says which run it was released for. */
-export function EventVideos({ videos, run, className = '' }: { videos: EventVideo[]; run: EventVideoRun; className?: string }) {
+export function EventVideos({ videos, run, className = '', large = false }: { videos: EventVideo[]; run: EventVideoRun; className?: string; large?: boolean }) {
   const shown = visibleEventVideos(videos);
   const mixed = shown.some((video) => video.run && video.run !== run);
   const music = useMusicPlayer();
   const text = useSiteText(EVENT_TEXT);
   const locale = useSiteLocale();
   const [playing, setPlaying] = useState<string | null>(null);
+  const [smallThumbnail, setSmallThumbnail] = useState<string | null>(null);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const songOn = music.isPlaying || music.buffering;
   const songWasOn = useRef(songOn);
@@ -112,12 +113,14 @@ export function EventVideos({ videos, run, className = '' }: { videos: EventVide
                 </button>
               ) : (
                 <button type="button" className="btn-bare event-video-play" onClick={() => play(key)} aria-label={text('video.play', { title: video.title })}>
-                  <Image src={`https://i.ytimg.com/vi/${video.videoId}/hqdefault.jpg`} alt="" fill sizes="(max-width: 700px) 100vw, 400px" style={{ objectFit: 'cover' }} />
+                  <Image src={`https://i.ytimg.com/vi/${video.videoId}/${large && smallThumbnail !== video.videoId ? 'maxresdefault' : 'hqdefault'}.jpg`}
+                    onError={large ? () => setSmallThumbnail(video.videoId) : undefined}
+                    alt="" fill sizes={large ? '100vw' : '(max-width: 700px) 100vw, 400px'} style={{ objectFit: 'cover' }} />
                   <span className="event-video-play-icon" aria-hidden="true" />
                 </button>
               )}
             </div>
-            <figcaption className="event-video-copy">
+            {!large && <figcaption className="event-video-copy">
               <span className="event-video-meta">
                 {label}
                 {video.creator ? ` · ${video.creator}` : ''}
@@ -130,7 +133,7 @@ export function EventVideos({ videos, run, className = '' }: { videos: EventVide
               <a className="event-video-title" href={watchUrl} target="_blank" rel="noopener noreferrer">
                 {video.title}{bilibili ? ' ↗' : ''}
               </a>
-            </figcaption>
+            </figcaption>}
           </figure>
         );
       })}

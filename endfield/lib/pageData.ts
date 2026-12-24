@@ -1,12 +1,13 @@
 import { SKILL_KINDS } from '@/lib/tier-list/endfieldPreview';
 import type { BuildData, BuildSkill } from './build';
-import { versionPath, versionSlug, type Highlight, type Patch } from './versions';
+import { versionPath, versionSlug, versionUpdate, videoThumbnail, type VersionVideo, type Highlight, type Patch } from './versions';
 import { skportTools } from './skport';
 import type albums from '@/data/endfield-albums.json';
 import { encodeAssetPath } from '@/lib/assets/assetUrl';
 import { archiveSections, sectionKeys, type Artwork, type Section } from './archive';
+import { narrativeArtwork, type StoryLink } from './operatorStories';
 import { bannersOnly, readCalendar, type Calendar, type Face } from './calendar';
-import { facesOf, operatorsOf, storyPath, type Catalogue } from './catalogue';
+import { facesOf, operatorsOf, type Catalogue } from './catalogue';
 import { cleanNews, type NewsPost } from './news';
 import { operatorPath, operatorSlug, summary, type Operator, type OperatorSummary } from './operators';
 import { actorPack, operatorPageRecord, type Captions, type OperatorRecord, type TranslationPack } from './records';
@@ -58,24 +59,47 @@ const featuredAlbums = (list: typeof albums) => list.map(({ albumId, albumName, 
   image: coverFilename ? encodeAssetPath(`/album-covers/${coverFilename}`) : coverUrl,
 })).reverse();
 
+const patchGuide = (records: PageRecords) => records.read<{ versions: Patch[]; videos?: VersionVideo[]; operatorStories?: StoryLink[] }>('endfield-patches.json');
+type Guide = Awaited<ReturnType<typeof patchGuide>>;
+const videoFor = (guide: Guide, version: string) =>
+  guide?.videos?.find(video => video.version === version && /^[a-zA-Z0-9_-]{11}$/.test(video.youtubeId)) ?? null;
+
+// An announced title, image or preview alone never creates a detail route.
+// Keep the sitemap, search, version arrows and direct requests in agreement.
+async function versionRows(records: PageRecords, catalogue: Catalogue, news?: NewsPost[], saved?: Guide) {
+  const [guide, posts] = await Promise.all([saved === undefined ? patchGuide(records) : saved, news ?? newsOf(records)]);
+  return catalogue.patches.map(patch => {
+    const changes = guide?.versions.find(x => x.version === patch.version);
+    const update = changes ? null : versionUpdate(patch.title, posts);
+    return { patch, changes, update, published: !!(changes || update), video: videoFor(guide, patch.version) };
+  });
+}
+
 export interface HomeProps {
   news: NewsPost[];
   calendar: Calendar | null;
   faces: Record<string, Face>;
-  patches: Catalogue['patches'];
-  version: string;
+  patches: { version: string; title: string; image: string; published: boolean; video: VersionVideo | null }[];
   music: { name: string; href: string; image: string }[];
-  archive: { section: Section; name: string; image: string; href: string }[];
+  archive: { section: Section; name: string; item: Artwork; href: string }[];
 }
 export const homeData: PageBuilder<HomeProps> = async records => {
   const [catalogue, list, news, events] = await Promise.all([catalogueOf(records), albumsOf(records), newsOf(records), eventsOf(records)]);
+  const [guide, hasArt] = await Promise.all([patchGuide(records), records.art()]);
+  const rows = await versionRows(records, catalogue, news, guide);
+  const pending = (guide?.videos ?? []).filter(video => !rows.some(row => row.patch.version === video.version)
+    && /^\d+\.\d+$/.test(video.version) && videoFor(guide, video.version) === video);
   return {
     news: news.slice(0, 3), calendar: bannersOnly(events), faces: facesOf(operatorsOf(catalogue)),
-    patches: [...catalogue.patches].reverse(), version: catalogue.dataVersion,
+    patches: [...pending.map(video => ({ version: video.version, title: '', image: '', published: false, video })),
+      ...rows.reverse().map(({ patch, published, video, update }) => ({
+        version: patch.version, title: patch.title, published, video,
+        image: hasArt(patch.image) ? patch.image : update?.cover || (video ? videoThumbnail(video) : ''),
+      }))],
     music: featuredAlbums(list).slice(0, 3),
     archive: (['stories', 'maps', 'bosses', 'gamemodes'] as const).map(section => ({
       section, name: section === 'maps' ? 'Interactive map' : archiveSections[section],
-      image: encodeAssetPath(catalogue[section][0].image), href: `/archive?section=${section}`,
+      item: { ...catalogue[section][0], image: encodeAssetPath(catalogue[section][0].image) }, href: `/archive?section=${section}`,
     })),
   };
 };
@@ -96,18 +120,23 @@ export const calendarData: PageBuilder<CalendarProps> = async records => {
     weapons: Object.fromEntries(weaponsOf(reference).map(({ id, name, image }) => [id, { name, image }])) };
 };
 
+async function operatorStories(records: PageRecords, catalogue: Catalogue, hasArt: (path: string) => boolean, saved?: Guide) {
+  const guide = saved === undefined ? await patchGuide(records) : saved;
+  if (!guide?.operatorStories?.length) return [];
+  const calendar = await eventsOf(records);
+  return narrativeArtwork(catalogue, guide.operatorStories, calendar, hasArt);
+}
+
 export interface ArchiveProps { sections: Record<Section, Artwork[]> }
 export const archiveData: PageBuilder<ArchiveProps> = async records => {
   const catalogue = await catalogueOf(records);
-  const operators = new Map(catalogue.operators.map(op => [op.id, op.name]));
+  const hasArt = await records.art();
   const sections = {} as ArchiveProps['sections'];
   for (const section of sectionKeys) {
-    sections[section] = catalogue[section].map(item => {
-      const operator = 'operatorId' in item ? operators.get(item.operatorId) : null;
-      return { ...item, image: encodeAssetPath(item.image), ...(operator && { operator }) };
-    });
+    sections[section] = section === 'characterStories' ? await operatorStories(records, catalogue, hasArt)
+      : catalogue[section].map(item => ({ ...item, image: encodeAssetPath(item.image) }));
   }
-  sections.patches.reverse();
+  sections.patches = sections.patches.filter(item => hasArt(item.image)).reverse();
   return { sections };
 };
 
@@ -169,7 +198,7 @@ export interface OperatorProps {
   operator: Operator;
   profile: OperatorProfile | null;
   record: OperatorRecord | null;
-  story: string | null;
+  story: Artwork | null;
   directory: Pick<Operator, 'name' | 'image'>[];
   /** The skills whose game icon is there to show. */
   icons: string[];
@@ -181,10 +210,11 @@ export const operatorData: PageBuilder<OperatorProps, string> = async (records, 
   const operator = operators.find(op => operatorSlug(op.name) === slug);
   if (!operator) return null;
   const [reference, record, has] = await Promise.all([referenceOf(records), archiveOf(records, operator.id), records.art()]);
-  const story = catalogue.characterStories.find(entry => entry.operatorId === operator.id);
+  const story = (await operatorStories(records, catalogue, has)).find(entry => entry.operatorId === operator.id);
   return {
     operator, profile: profileOf(reference, operator.id, has), record: record && operatorPageRecord(record),
-    directory: operators.map(({ name, image }) => ({ name, image })), story: story ? storyPath(story.id) : null,
+    directory: operators.map(({ name, image }) => ({ name, image })),
+    story: story ? { id: story.id, name: story.name, image: story.image } : null,
     icons: operator.details.skills.map(({ id }) => id).filter(id => has(`/endfield/skill/${id}.webp`)),
   };
 };
@@ -217,10 +247,18 @@ export async function searchIndex(records: PageRecords): Promise<Destination[]> 
   const weapons = weaponsOf(reference).map(({ id, name, image }) => ({
     name, href: `/weapons?item=${encodeURIComponent(id)}`, type: 'Weapon', image,
   }));
-  const archive = sectionKeys.flatMap(section =>
-    catalogue[section].map(({ name, id, image }) => ({
+  const hasArt = await records.art();
+  const guide = await patchGuide(records);
+  const stories = await operatorStories(records, catalogue, hasArt, guide);
+  const published = new Map((await versionRows(records, catalogue, undefined, guide)).filter(row => row.published).map(({ patch, update, video }) =>
+    [patch.id, hasArt(patch.image) ? encodeAssetPath(patch.image) : update?.cover || (video ? videoThumbnail(video) : '/essential-icons/Arkpedia.webp')]));
+  const archive = sectionKeys.flatMap<Destination>(section => section === 'characterStories'
+    ? stories.map(({ id, name, operator, image }) => ({
+      href: `/archive?section=${section}&item=${encodeURIComponent(id)}`, name, owner: operator, image, type: archiveSections[section],
+    }))
+    : catalogue[section].filter(item => section !== 'patches' || published.has(item.id)).map(({ name, id, image }) => ({
       href: section === 'patches' ? versionPath(id) : `/archive?section=${section}&item=${encodeURIComponent(id)}`, name,
-      image: encodeAssetPath(image), type: section === 'maps' ? 'Map art' : archiveSections[section],
+      image: section === 'patches' ? published.get(id)! : encodeAssetPath(image), type: section === 'maps' ? 'Map art' : archiveSections[section],
     })));
   const map = {
     name: 'Interactive map', type: 'Maps', href: '/archive?section=maps', image: encodeAssetPath(catalogue.maps[0].image),
@@ -238,10 +276,14 @@ export async function searchIndex(records: PageRecords): Promise<Destination[]> 
   return [...operators, ...weapons, ...featuredAlbums(list), map, ...tools, ...archive, ...gear];
 }
 
-export const versionSlugs = async (records: PageRecords) => (await catalogueOf(records)).patches.map(patch => versionSlug(patch.version));
+export const versionSlugs = async (records: PageRecords) =>
+  (await versionRows(records, await catalogueOf(records))).filter(row => row.published).map(row => versionSlug(row.patch.version));
 
 export interface VersionProps {
   patch: Catalogue['patches'][number];
+  video: VersionVideo | null;
+  update: NewsPost | null;
+  hasArtwork: boolean;
   previous: string | null;
   next: string | null;
   calendar: Calendar | null;
@@ -258,14 +300,13 @@ export interface VersionProps {
 
 export const versionData: PageBuilder<VersionProps, string> = async (records, slug) => {
   const catalogue = await catalogueOf(records);
-  const index = catalogue.patches.findIndex(x => versionSlug(x.version) === slug);
-  const patch = catalogue.patches[index];
-  if (!patch) return null;
-  const [guide, calendar, reference] = await Promise.all([
-    records.read<{ versions: Patch[] }>('endfield-patches.json'), eventsOf(records), referenceOf(records),
-  ]);
-  const changes = guide?.versions.find(x => x.version === patch.version);
+  const rows = (await versionRows(records, catalogue)).filter(row => row.published);
+  const index = rows.findIndex(row => versionSlug(row.patch.version) === slug);
+  if (index < 0) return null;
+  const { patch, video, changes, update } = rows[index];
+  const [calendar, reference, hasArt] = await Promise.all([eventsOf(records), referenceOf(records), records.art()]);
   const schedule = calendar?.versions.find(x => x.version === patch.version);
+  const hasArtwork = hasArt(patch.image);
   const faces = facesOf(operatorsOf(catalogue));
   const weapons = weaponsOf(reference);
   const findArt = (art: Artwork[], id: string) => {
@@ -274,9 +315,10 @@ export const versionData: PageBuilder<VersionProps, string> = async (records, sl
   };
   const stories = catalogue.stories.filter(x => x.version === patch.version);
   return {
-    patch: { ...patch, image: encodeAssetPath(patch.image) },
-    previous: catalogue.patches[index - 1]?.version ?? null,
-    next: catalogue.patches[index + 1]?.version ?? null,
+    patch: { ...patch, image: !hasArtwork && video ? videoThumbnail(video) : encodeAssetPath(patch.image) },
+    video, hasArtwork, update,
+    previous: rows[index - 1]?.patch.version ?? null,
+    next: rows[index + 1]?.patch.version ?? null,
     calendar: schedule ? { versions: [schedule] } : null,
     start: changes?.start ?? null, end: changes?.end ?? null,
     notice: changes?.notice?.startsWith('https://endfield.gryphline.com/') ? changes.notice : null,

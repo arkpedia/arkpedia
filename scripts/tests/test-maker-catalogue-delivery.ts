@@ -65,7 +65,7 @@ function sample(): TierCatalogue {
     efMusic: [['endfield-abcdefghijk', 'One', 'Snow', 'endfield-snow_cover.webp'],
       ['endfield-lmnopqrstuv', 'Two', 'Snow', 'endfield-snow_cover.webp'], ['endfield-0123456789_', 'Two', 'Snow', 'other.webp']],
     efPatches: [['1.0', '1.0', 'Day', '/endfield/patches/1.0-day.webp']],
-    efStories: [['first', 'First', '/endfield/stories/first.webp']], efCharStories: [['story-alpha', 'Alpha']],
+    efStories: [['first', 'First', '/endfield/stories/first.webp']], efCharStories: [['story-alpha', 'Alpha', '/endfield/events/arrival.webp', 'Arrival']],
     efGamemodes: [['alphas-mode', "Alpha's Mode"], ['special', 'Mode', '/art.webp']], efMaps: [['map', 'Map']],
   };
 }

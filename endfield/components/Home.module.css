@@ -2,7 +2,7 @@
 .heading, .arrows, .tools { display: flex; align-items: center; gap: 8px; }
 .heading { min-height: var(--control-h); margin-bottom: var(--heading-gap); justify-content: space-between; }
 .heading h2 { margin: 0; }
-.poster { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--radius); }
+.poster { display: block; object-fit: cover; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--radius); }
 /* The version poster's frame, which a step cuts open (motion.css) so the picture itself is
    never animated; the number and title are boxes a step can move. Static, so the boxes are
    the same with motion on and off. */
@@ -38,3 +38,11 @@
   .tiles { gap: 8px; }
   .name > span:last-child { display: none; }
 }
+.player:global(.event-videos) { grid-template-columns: 100%; }
+.byline a::after { display: none; }
+.byline, .dates { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.byline { justify-content: space-between; margin-bottom: 10px; }
+.dates { font-size: 13px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.dates b { color: var(--teal); }
+.art { width: 100%; display: block; }
+.archiveGrid a { white-space: normal; overflow-wrap: anywhere; }

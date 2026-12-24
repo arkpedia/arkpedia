@@ -1,4 +1,7 @@
 import fs from 'node:fs';
+import { narrativeArtwork, type StoryLink } from '../../endfield/lib/operatorStories';
+import { readCalendar } from '../../endfield/lib/calendar';
+import { readRecord } from '../../endfield/lib/files';
 import path from 'node:path';
 import { ENDFIELD_PREVIEWS, isEndfieldDetails, type EndfieldPreviews } from '../../lib/tier-list/endfieldPreview';
 import { getAllOperators } from '../../lib/operators/operators';
@@ -21,7 +24,7 @@ import { loadAllEventYears } from '../../lib/events/loadEventsData';
 import { eventTitle, isRerun } from '../../lib/events/eventName.mjs';
 import {
   archetypeItemId, artPath, baseSkillPath,
-  efBossIconPath, efBossItemId, efCharStoryArtPath, efCharStoryItemId,
+  efBossIconPath, efBossItemId, efCharStoryItemId,
   efGamemodeArtPath, efGamemodeItemId, efMapArtPath, efMapItemId,
   efMusicItemId, efOperatorIconPath, efOperatorItemId, efPatchItemId, efStoryItemId,
   enemyIconPath, enemyItemId, eventItemId, factionItemId, gamemodeItemId, npcItemId,
@@ -230,7 +233,7 @@ interface EndfieldTierData {
   bosses?: { id: string; name: string; image: string }[];
   patches?: { id: string; version: string; title: string; image: string }[];
   stories?: { id: string; name: string; image: string }[];
-  characterStories?: { id: string; name: string; image: string }[];
+  characterStories?: { id: string; operatorId: string }[];
   gamemodes?: { id: string; name: string; image: string }[];
   maps?: { id: string; name: string; image: string }[];
 }
@@ -269,10 +272,10 @@ const tierEfStories = (efData.stories ?? []).flatMap((story): [string, string, s
   if (!published(story.image)) { console.warn(`[tier list catalogue] missing Endfield story art ${story.image}`); return []; }
   return [[tierId(efStoryItemId(story.id)).slice(9), story.name, story.image]];
 });
-const tierEfCharStories = (efData.characterStories ?? []).flatMap((story): [string, string, string?][] => {
-  if (!published(story.image)) { console.warn(`[tier list catalogue] missing Endfield char story art ${story.image}`); return []; }
-  return [[tierId(efCharStoryItemId(story.id)).slice(10), story.name, ...lean(story.image, efCharStoryArtPath(story.name))]];
-});
+const storyLinks = readRecord<{ operatorStories?: StoryLink[] }>('endfield-patches.json')?.operatorStories ?? [];
+const tierEfCharStories = narrativeArtwork(efData, storyLinks, readCalendar(readRecord('endfield-events.json')), published)
+  .map(({ id, operator, image, name }): [string, string, string, string] =>
+    [tierId(efCharStoryItemId(id)).slice(10), operator, image, name]);
 const tierEfGamemodes = (efData.gamemodes ?? []).flatMap((mode): [string, string, string?][] => {
   if (!published(mode.image)) { console.warn(`[tier list catalogue] missing Endfield gamemode art ${mode.image}`); return []; }
   return [[tierId(efGamemodeItemId(mode.id)).slice(8), mode.name, ...lean(mode.image, efGamemodeArtPath(mode.name))]];

@@ -1,0 +1,27 @@
+.viewer { --dialog-w: 1240px; }
+.portrait { --dialog-w: 460px; }
+.viewer .image, .portrait .image {
+  min-height: 0;
+  flex: 1 1 auto;
+  display: flex;
+  justify-content: center;
+}
+.image img {
+  display: block;
+  max-width: 100%;
+  min-height: 0;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+.controls, .sequence {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.controls { flex-wrap: wrap; justify-content: space-between; margin-top: var(--heading-gap); }
+.sequence { flex: 1; justify-content: center; }
+.position { font-variant-numeric: tabular-nums; min-width: 7ch; text-align: center; }
+@media (max-width: 520px) {
+  .controls { justify-content: center; }
+}

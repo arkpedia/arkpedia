@@ -91,7 +91,12 @@ address, drawn in the edition its route says (`lib/edition/routes.ts`, the one l
   saved playlists show whole.
 - **Makers.** The Endfield makers offer Endfield only and keep their own saved board
   (`lib/tier-list/store.ts`, `chartStore.ts`). Until they have one they open with an Endfield board
-  made in the Arknights maker, and never write over it.
+  made in the Arknights maker, and never write over it. The tier list and chart use
+  `endfield/lib/operatorStories.ts` with the Archive and operator pages. The content build
+  joins `operatorStories` in `endfield-patches.json` to each Narrative Event in
+  `endfield-events.json`. Launch entries supply their own titles and covers. Published
+  cover art and a confirmed operator link are both required. Older portrait IDs preserve
+  saved placements, but the cutouts themselves never supply a story picture.
 - **Community.** The Community link opens `/endfield/community` in the main app from both
   sites. The page loads the Endfield Twitch category from `/api/twitch-streams?edition=endfield`
   and recent Endfield uploads from `/api/endfield/community-videos`. Each feed has its own
@@ -167,16 +172,23 @@ rules: those are in `endfield/lib/gacha.ts`, with the sources of what the tables
 
 - Open site search from the header with the search button, `/`, Ctrl+K or Command+K.
   The standalone index `endfield-search.json` loads on demand and covers operators,
-  skills, voice actors, equipment, albums and archive records. The home version
-  carousel starts with the catalogue version. Its poster and title open that update’s
-  overview at `/versions/1-7` (main app `/endfield/versions/1-7`). The slug uses hyphens
-  because a dotted filename under `/endfield/` goes to the media host.
-- Version pages use the catalogue’s ordered patch list for routes and navigation.
-  `endfield-patches.json` identifies the new operators, weapons, areas, bosses and story
-  images by ID and supplies the highlights. The calendar supplies server dates and
-  activities. Rate-ups can be reruns, so they never determine who is new. An earlier
-  release without the patch guide still has artwork and available calendar entries.
-  The overview poster opens the original archive item.
+  skills, voice actors, equipment, albums and archive records.
+- The home version carousel shows the newest preview in place. It reads saved videos
+  from `endfield-patches.json` and shares the [official broadcast checker](../development/official-broadcasts.md)
+  with Arknights. Only a verified Global Endfield programme with a unique version or
+  catalogue title qualifies. A saved video pins the ID while a matching broadcast
+  can update its start time. A scheduled preview counts down in the selected server
+  time zone. The player loads after external media consent and stays available as a
+  replay until matching news or a guide arrives. The standalone export links to YouTube.
+- A version needs a patch guide or matching official update notice to appear in the
+  route list, sitemap, search and neighboring version links. On a published update,
+  the title opens the overview at `/versions/1-7` (main app `/endfield/versions/1-7`).
+  Slugs use hyphens because dotted filenames under `/endfield/` go to the media host.
+  Its video remains linked from the overview. Version posters, area, boss and story
+  art open in a dialog on the current page. Closing returns focus to the image button.
+- `endfield-patches.json` identifies new operators, weapons, areas, bosses and story
+  images by ID and supplies highlights. The calendar supplies server dates and
+  activities. Rate-ups can be reruns, so they never determine who is new.
 - Desktop navigation uses the Arkpedia menu groups. On phones the menu opens
   in a left drawer. Settings retains the local theme and server choice. The
   server clock toggles between Americas / Europe (UTC−5) and Asia (UTC+8).

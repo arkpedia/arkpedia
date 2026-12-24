@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { readRecord } from '../../endfield/lib/files';
 import { readOnly } from './census-routes';
 
 /* The Tier List maker (/polls/tier-list): the pool the checkboxes choose, popped out into a
@@ -62,6 +63,32 @@ async function copyLink(page: Page, kind: 'Full tier list' | 'Template' | 'Quiz'
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   return page.evaluate(() => navigator.clipboard.readText());
 }
+
+test('Endfield narrative event art stays on placed and reloaded story tiles', async ({ page }, info) => {
+  await readOnly(page);
+  await page.goto('/endfield/tier-list');
+  await expect(page.locator('output')).toHaveText('100%');
+  await page.getByRole('checkbox', { name: 'Endfield operators', exact: true }).uncheck();
+  await page.getByRole('checkbox', { name: 'Endfield operator stories', exact: true }).check();
+  const tiles = page.locator('[data-pool-list] [data-kind="efCharStories"]');
+  const links = readRecord<{ operatorStories?: { eventId: string }[] }>('endfield-patches.json')?.operatorStories;
+  if (!links?.length) {
+    await expect(tiles).toHaveCount(0);
+    return;
+  }
+  const rossi = tiles.filter({ hasText: 'The Red Knight' });
+  await expect(rossi).toHaveAccessibleName('Rossi - The Red Knight');
+  await expect(rossi.locator('img')).toHaveAttribute('src', /events\/the-red-knight\.webp/);
+  await expect(tiles.locator('img[src*="character-stories"]')).toHaveCount(0);
+  const first = tiles.first();
+  await expect(first.locator('img')).toHaveCSS('object-fit', 'contain');
+  const id = await first.getAttribute('data-item');
+  await place(page, info, 0);
+  const placed = row(page, 0).locator(`[data-item="${id}"] img`);
+  await expect(placed).toHaveCSS('object-fit', 'contain');
+  await page.reload();
+  await expect(placed).toHaveCSS('object-fit', 'contain');
+});
 
 test('the polls list links to three populated maker samples after previous results', async ({ page }) => {
   test.setTimeout(90000);
