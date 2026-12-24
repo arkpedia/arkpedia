@@ -127,7 +127,7 @@ CURRENCY_SLOTS = (
 # In the mixer the shared status row would cover the top of these themes'
 # Sanity gauges. Offsets are pixels in the 1280 x 720 projected canvas.
 CURRENCY_OFFSETS = {
-    'tm_redvelvet_1': (76, -8), 'tm_avemujica_1': (70, -8),
+    'tm_avemujica_1': (70, -8),
     'tm_lonetrail_1': (40, -5), 'tm_rogue_5': (40, -5), 'tm_sanrio_1': (40, -5),
 }
 
