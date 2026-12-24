@@ -5,7 +5,7 @@ import PersonaMenuParticles, { type ParticleTrack } from './PersonaMenuParticles
 import EventSceneCanvas from './EventSceneCanvas';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { EVENT_TEXT } from './strings';
-import type { HomeTheme } from '@/lib/home/previews';
+import type { HomePreview } from '@/lib/home/previews';
 
 type ProjectedLayer = {
   camera?: string;
@@ -45,6 +45,8 @@ export type ProjectedLayout = {
   motion: { left: CameraMotion; right: CameraMotion };
 };
 
+// Keep the counter beside the emblem in these right-aligned Sanity slots.
+const insetSanityThemes = new Set(['tm_rhodes_day', 'tm_rhodes_night', 'tm_mainline_1', 'tm_rogue_3', 'tm_rogue_4', 'tm_sui_1']);
 const matrix = (values: number[]) => `matrix3d(${values.join(',')})`;
 const clamp = (value: number) => Math.min(1, Math.max(-1, value));
 // Screen-relative travel measured in the PC client against its fixed profile overlay.
@@ -53,7 +55,7 @@ const frontTravel = { x: .65, y: 1.25 };
 export default function ProjectedHomeLayout({ layout, artRoot, theme, animationStart }: {
   layout: ProjectedLayout;
   artRoot: string;
-  theme: HomeTheme;
+  theme: NonNullable<HomePreview['theme']>;
   animationStart: number;
 }) {
   const { layers } = layout;
@@ -183,8 +185,10 @@ export default function ProjectedHomeLayout({ layout, artRoot, theme, animationS
     // Unity's Best Fit was given a line taller than its RectTransform.
     const lineHeight = layer.fontFace?.startsWith('Novecentowide-') ? 1.4
       : layer.text === 'sanity' ? 1.28 : 1.2;
+    const insetSanity = layer.text === 'sanity' && insetSanityThemes.has(theme.gameData?.id ?? '');
+    const availableSize = insetSanity ? layer.height * .45 : layer.height / lineHeight;
     const fontSize = layer.fontSize && value && !nativeMenuLabel && layer.text !== 'dialogue'
-      ? Math.min(layer.fontSize, layer.height / lineHeight, characterWidth ? layer.width / (value.length * characterWidth) : Infinity)
+      ? Math.min(layer.fontSize, availableSize, characterWidth ? layer.width / (value.length * characterWidth) : Infinity)
       : layer.fontSize;
     const alignment = layer.alignment;
     const horizontal = ['start', 'center', 'end'] as const;
@@ -245,6 +249,10 @@ export default function ProjectedHomeLayout({ layout, artRoot, theme, animationS
         alt={value ?? ''} draggable={false} />
         : layer.fontFace === 'AEwide' ? <span>{value}</span> : value}
     </span>;
+    // Reserve the first quarter of the P3R terminal banner for the current Sanity value.
+    if (layer.sprite === 'battle_terminal' && theme.gameData?.id === 'tm_p3r_1') {
+      style.transform += ' translateX(25%) scaleX(.75)';
+    }
     const regional = layer.themed && theme.nativeArt?.[layer.sprite]?.image;
     if (theme.localized && layer.fixedCN && !regional) return null;
     const source = regional || `${artRoot}/${layer.sprite}.webp`;
