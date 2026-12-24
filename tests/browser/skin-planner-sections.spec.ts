@@ -3,6 +3,9 @@ import { expect, test } from '@playwright/test';
 test.setTimeout(120000);
 for (const fashion of [false, true]) {
   test(`${fashion ? 'Fashion Review' : 'Normal'} shows open sections and defers distant artwork`, async ({ page }, testInfo) => {
+    // At the browser data pin, a short first shop precedes the 15-outfit shop
+    // and more events remain beyond the initial six. Both checks need that window.
+    await page.clock.setFixedTime(new Date('2026-12-18T12:00:00Z'));
     await page.goto('/skin-planner');
     if (fashion) await page.getByRole('button', { name: 'Fashion Review', exact: true }).click();
     const events = page.locator('h2.skin-plan-event');
