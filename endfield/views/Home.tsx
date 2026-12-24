@@ -46,16 +46,16 @@ function Premiere({ startsAt, server }: { startsAt: string; server: Server }) {
 function Preview({ video }: { video: VersionVideo }) {
   const server = useServer();
   const title = TEXT.title(video.version);
-  const href = `https://www.youtube.com/watch?v=${video.youtubeId}`;
+  const youtubeUrl = `https://www.youtube.com/watch?v=${video.youtubeId}`;
   return <>
     <div className={styles.byline}>
       {video.startsAt && <Premiere startsAt={video.startsAt} server={server} />}
-      <a className="front-panel-link" target="_blank" rel="noopener noreferrer" href={href}>
+      <a className="front-panel-link" target="_blank" rel="noopener noreferrer" href={youtubeUrl}>
         {TEXT.watch} <ExternalLinkIcon />
       </a>
     </div>
     {SITE_EDITION === 'endfield' ?
-      <a href={href} aria-label={title}><GameArt className={styles.poster} width={1200} height={675} src={videoThumbnail(video)} alt="" /></a> :
+      <a href={youtubeUrl} aria-label={title}><GameArt className={styles.poster} width={1200} height={675} src={videoThumbnail(video)} alt="" /></a> :
       <EventVideos className={styles.player} large run="launch" videos={[{
         videoId: video.youtubeId, title, kind: 'special', published: '',
       }]} />}
