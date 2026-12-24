@@ -5,7 +5,7 @@ import PersonaMenuParticles, { type ParticleTrack } from './PersonaMenuParticles
 import EventSceneCanvas from './EventSceneCanvas';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { EVENT_TEXT } from './strings';
-import type { HomeTheme } from '@/lib/home/previews';
+import type { HomePreview } from '@/lib/home/previews';
 
 type ProjectedLayer = {
   camera?: string;
@@ -55,7 +55,7 @@ const frontTravel = { x: .65, y: 1.25 };
 export default function ProjectedHomeLayout({ layout, artRoot, theme, animationStart }: {
   layout: ProjectedLayout;
   artRoot: string;
-  theme: HomeTheme;
+  theme: NonNullable<HomePreview['theme']>;
   animationStart: number;
 }) {
   const { layers } = layout;
