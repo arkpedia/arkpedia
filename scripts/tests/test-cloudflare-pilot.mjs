@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import yaml from 'js-yaml';
-import { readPilotBuild, readPilotConfig, pilotBuildEnvironment } from '../deploy/cloudflare-pilot.mjs';
+import { verifyPlannerBundle, readPilotBuild, readPilotConfig, pilotBuildEnvironment } from '../deploy/cloudflare-pilot.mjs';
 
 test('ready PRs check the real production Worker before merge without publication permissions', () => {
   const workflow = yaml.load(readFileSync('.github/workflows/check.yml', 'utf8'));
@@ -109,4 +109,33 @@ test('production enables accounts independently from the Preview-only optimizer'
   const wrapper = readFileSync('scripts/deploy/production-worker.mjs', 'utf8');
   assert.match(wrapper, /protectPreviewRequest\(request, env/);
   assert.match(wrapper, /export \{ DOQueueHandler \}/);
+});
+
+test('production planner requires historical IS1 and matching snapshots for every advertised season', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'arkpedia-planner-test-'));
+  const files = new Set();
+  t.after(() => {
+    for (const file of files) unlinkSync(join(dir, file));
+    rmdirSync(dir);
+  });
+  const write = (file, value) => {
+    writeFileSync(join(dir, file), JSON.stringify(value));
+    files.add(file);
+  };
+  const themes = [2, 3, 4, 5, 6, 7].map(id => ({ id }));
+  write('themes.json', { themes });
+  assert.throws(() => verifyPlannerBundle(dir), /theme-1.json/);
+  write('theme-1.json', { id: 1 });
+  for (const season of [1, 2, 3, 4, 5, 6, 7]) {
+    write(`stages-${season}.json`, { season, stages: [{}], difficulties: [{}] });
+    write(`runs-${season}.json`, { season, artifacts: [{}] });
+  }
+  verifyPlannerBundle(dir);
+  write('themes.json', { themes: themes.slice(1) });
+  assert.throws(() => verifyPlannerBundle(dir), /IS2 missing/);
+  write('themes.json', { themes: [...themes, { id: 8 }] });
+  assert.throws(() => verifyPlannerBundle(dir), /stages-8.json/);
+  write('stages-8.json', { season: 8, stages: [{}], difficulties: [{}] });
+  write('runs-8.json', { season: 7, artifacts: [{}] });
+  assert.throws(() => verifyPlannerBundle(dir), /Incomplete IS8/);
 });
