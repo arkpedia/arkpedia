@@ -45,6 +45,8 @@ export interface Variant {
   enabledGroups?: Partial<Record<'normal' | 'emergency', string[]>>;
   /** No stage record yet (a theme only CN has): no map, playback or Stage details page. */
   noRecord?: boolean;
+  map?: string[][];
+  tileKinds?: Record<string, import('@/lib/stages/stageTypes').StageTileKind>;
 }
 
 export interface Stage {

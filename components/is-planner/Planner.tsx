@@ -7,6 +7,7 @@ import { ContentImg } from '@/components/content/ContentImage';
 import type { TeamDeployOverride } from '@/components/stages/StageDeployBar';
 import OperatorComparison from '@/components/ccb/OperatorComparison';
 import BattleplanDialog from '@/components/ccb/BattleplanDialog';
+import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import StyledSelect from '@/components/ui/StyledSelect';
 import { useHeightFloor } from '@/components/ui/useHeightFloor';
 import type { StageBook } from '@/lib/is-planner/stageTypes';
@@ -74,7 +75,9 @@ function Themes({ themes, season, choose }: { themes: Theme[]; season: number; c
 
 export default function Planner({ icons, tileLegend, themes }: { icons: Roster; tileLegend: unknown; themes: Theme[] }) {
   const router = useRouter();
-  const [season, setSeason] = useState(() => preferredSeason(router.query.season, themes));
+  // A late default-season response must not replace a season the reader just requested.
+  const [switching, setSwitching] = useState<number>();
+  const season = switching ?? preferredSeason(router.query.season, themes);
   const [cache, setCache] = useState<Record<number, SeasonData>>({});
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -82,13 +85,11 @@ export default function Planner({ icons, tileLegend, themes }: { icons: Roster; 
 
   useEffect(() => {
     if (!router.isReady) return;
-    const next = preferredSeason(router.query.season, themes);
-    setSeason(next);
     // A link to a theme the list does not offer opens another one: show its address instead.
     if (router.query.season !== undefined && themeSeason(router.query.season, themes) === undefined) {
-      void router.replace({ query: { season: next } }, undefined, { shallow: true, scroll: false });
+      void router.replace({ query: { season } }, undefined, { shallow: true, scroll: false });
     }
-  }, [router, router.isReady, router.query.season, themes]);
+  }, [router, router.isReady, router.query.season, season, themes]);
   useEffect(() => {
     if (data) return;
     const controller = new AbortController();
@@ -104,15 +105,16 @@ export default function Planner({ icons, tileLegend, themes }: { icons: Roster; 
     <Themes themes={themes} season={season} choose={next => {
       if (season === next) return;
       setFailed(false);
-      setSeason(next);
-      void router.replace({ query: { season: next } }, undefined, { shallow: true, scroll: false });
+      setSwitching(next);
+      void router.replace({ query: { season: next } }, undefined, { shallow: true, scroll: false })
+        .finally(() => setSwitching(current => current === next ? undefined : current));
     }} />
     {!data && <div className={styles.pending} role="status">
       {failed ? <>{TEXT.unavailable} <button type="button" className="btn" onClick={() => { setFailed(false); setRetry(value => value + 1); }}>{TEXT.retry}</button></> : TEXT.loading}
     </div>}
     {/* Keep a reader's squad and run choices while comparing other seasons. */}
     {Object.values(cache).map(records => <div hidden={records.book.season !== season} key={records.book.season}>
-      <Expedition {...records} theme={themes.find(theme => theme.id === records.book.season)} tileLegend={tileLegend} active={records.book.season === season} icons={icons} />
+      <Expedition {...records} theme={themes.find(theme => theme.id === records.book.season)} tileLegend={tileLegend} active={!switching && records.book.season === season} icons={icons} />
     </div>)}
   </div>;
 }
@@ -297,9 +299,14 @@ function Expedition({ book, run, icons, active, tileLegend, theme }: SeasonData 
     }}
     menuMinWidth={190} menuMaxHeight={340}
     options={book.difficulties.map(row => ({ value: String(row.level), label: row.name }))}
-    renderValue={option => <>{TEXT.difficulty} · {Number(option.value) < 0 ? TEXT.easy : option.value}</>} />;
+    renderValue={option => book.season === 1 ? option.label : <>{TEXT.difficulty} · {Number(option.value) < 0 ? TEXT.easy : option.value}</>} />;
   const modalProps = { run, state, change: setState, close, difficulty };
   return <div ref={active ? height.ref : undefined} className={styles.body}>
+    {book.season === 1 && <p className={`hint ${styles.cnNote}`}>
+      {theme?.noticeUrl ? <a href={theme.noticeUrl} target="_blank" rel="noopener noreferrer">{TEXT.history} <ExternalLinkIcon /></a> : TEXT.history}
+      {' · '}{TEXT.historicalNote}
+      {theme?.sourceUrl && <> <a href={theme.sourceUrl} target="_blank" rel="noopener noreferrer">{TEXT.source} <ExternalLinkIcon /></a></>}
+    </p>}
     {theme?.cnOnly && <p className={`hint ${styles.cnNote}`}>{TEXT.cnNote}</p>}
     <div ref={controls} className={styles.sticky}>
       <div className={styles.actions} data-planning={mapView || undefined}>

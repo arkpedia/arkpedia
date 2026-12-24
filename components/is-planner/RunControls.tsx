@@ -153,7 +153,7 @@ export function Artifacts({ run, state, change, close, difficulty, initialId }: 
 
 export function Archive({ book, run, difficulty, open }: { difficulty: number; book: StageBook; run: RunData; open: (stage: Stage) => void }) {
   const [query, search] = useState('');
-  const tabs = [TEXT.stages, TEXT.artifacts, TEXT.bonus, TEXT.mechanics];
+  const tabs = [TEXT.stages, TEXT.artifacts, TEXT.bonus, ...(run.mechanics.length ? [TEXT.mechanics] : [])];
   const [tab, choose] = useState(0);
   const rows = tab === 1 ? run.artifacts : tab === 2 ? run.squads : run.mechanics.flatMap(control => [control, ...control.options]);
   const items = rows.filter(item => matches(item, query));
@@ -161,7 +161,7 @@ export function Archive({ book, run, difficulty, open }: { difficulty: number; b
   return <section className={styles.stack}>
     <div className={styles.row}>
       <h2 className="section-title">{TEXT.archive}</h2>
-      <Link className="btn ghost" href={`/stages/content/rogue_${book.season - 1}`}>{TEXT.fullArchive} ↗</Link>
+      {book.season !== 1 && <Link className="btn ghost" href={`/stages/content/rogue_${book.season - 1}`}>{TEXT.fullArchive} ↗</Link>}
     </div>
     <div className={styles.row}>
       {tabs.map((name, index) => <button className="btn" aria-pressed={tab === index} key={name}

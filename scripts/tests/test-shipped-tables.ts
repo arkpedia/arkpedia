@@ -203,13 +203,14 @@ test('IS ships matched season pairs only and drops obsolete snapshots on rebuild
   const root = tempRoot({
     ...Object.fromEntries(SHIPPED.map(file => [`data/${file}`, '[]'])),
     [`${GUIDE_DRAFTS}/sources.json`]: '{}', [`${STARTER_PACKS}/ja.json`]: '{}', [`${RECORD_DRAFTS}/ja.json`]: '{}',
+    'data/is-planner/theme-1.json': '{"id":1}',
     'data/is-planner/stages-2.json': '{"season":2}',
     'data/is-planner/stages-6.json': '{"season":6}',
     'data/is-planner/runs-6.json': '{"season":6}',
     'public/_tables/is-planner/runs-2.json': '{"season":2}',
   });
   shipTables(root);
-  assert.deepEqual(fs.readdirSync(path.join(root, 'public/_tables/is-planner')).sort(), ['runs-6.json', 'stages-6.json']);
+  assert.deepEqual(fs.readdirSync(path.join(root, 'public/_tables/is-planner')).sort(), ['runs-6.json', 'stages-6.json', 'theme-1.json']);
   fs.writeFileSync(path.join(root, 'data/is-planner/runs-2.json'), '{"season":4}');
   assert.throws(() => shipTables(root), /Wrong season/);
   const result = await build({ entryPoints: ['pages/api/is-planner/[season].ts'], bundle: true, write: false,

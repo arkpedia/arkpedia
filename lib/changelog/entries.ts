@@ -43,6 +43,14 @@ export interface ChangelogEntry {
 // When adding a release, update only the affected editions in latest.ts.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-24T14:21:00Z',
+    added: [{
+      title: 'IS1 · Ceobe’s Fungimist',
+      detail: 'Explore 32 historical stage maps, try squads and artifacts, and follow all three ending guides in the planner.',
+      href: '/game-modes/is?season=1',
+    }],
+  },
+  {
     at: '2026-12-24T12:52:00Z',
     changed: [{
       title: 'IS7 opens first in Integrated Strategies',

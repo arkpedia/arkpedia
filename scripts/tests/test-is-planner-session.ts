@@ -90,6 +90,17 @@ test('tab sessions isolate runs, recover by variant slug and drop stale choices 
   assert.equal(preferredSeason(undefined, themes), 7);
 });
 
+test('historical IS1 opens by link only when supplied, leaving the latest Global theme first', () => {
+  const archive = { id: 1, name: 'Fungimist', short: 'Ceobe', art: '/content-art/rogue_0.webp', focus: '72%',
+    noticeUrl: 'https://www.arknights.global/news/431', sourceUrl: 'javascript:void(0)' };
+  const listed = parseThemes({ themes: [...themes, archive] })!;
+  assert.equal(listed[0].noticeUrl, archive.noticeUrl);
+  assert.equal(listed[0].sourceUrl, undefined);
+  assert.equal(themeSeason('1', themes), undefined);
+  assert.equal(preferredSeason('1', listed), 1);
+  assert.equal(preferredSeason(undefined, listed), 7);
+});
+
 test('a published theme list adds a season without an app release and rejects a malformed list whole', () => {
   const next = { id: 8, name: 'New theme', short: 'New', art: '/content-art/integrated-strategies/cg/example.webp', focus: '50%' };
   const listed = parseThemes({ themes: [next, ...themes] })!;
@@ -107,7 +118,7 @@ test('a published theme list adds a season without an app release and rejects a 
   assert.equal(preferredSeason(undefined, cn), 7, 'a theme only CN has opens by link or choice, not by default');
   assert.equal(preferredSeason('8', cn), 8);
   assert.equal(parseThemes({ themes: [{ ...next, cnOnly: 'yes' }] }), null);
-  for (const bad of [null, {}, { themes: [] }, { themes: [{ ...next, id: 1 }] }, { themes: [next, next] },
+  for (const bad of [null, {}, { themes: [] }, { themes: [{ ...next, id: 0 }] }, { themes: [next, next] },
     { themes: [{ ...next, art: 'https://example.com/a.webp' }] }, { themes: [{ ...next, art: '/content-art/../x.webp' }] },
     { themes: [{ ...next, focus: 'left' }] }, { themes: [{ ...next, name: ' ' }] }, { themes: [...themes, { ...next, short: undefined }] }]) {
     assert.equal(parseThemes(bad), null, JSON.stringify(bad));

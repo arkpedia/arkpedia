@@ -230,3 +230,6 @@
   .player :global(.stage-map-tools) { display: grid; grid-template-columns: repeat(2, fit-content(48%)); }
   .player :global(.stage-map-tools) button { white-space: normal; }
 }
+
+.layout { display: block; width: 100%; max-height: 48vh; background: var(--scrim-ground); }
+.preview .layout { position: absolute; inset: 0; height: 100%; }
