@@ -9,7 +9,6 @@ import { themeSeason, type Theme } from './themes';
 // A tab remembers each expedition independently. No account snapshot or generated stats.
 const prefix = 'arkpedia:is-planner:v1:';
 const key = (season: number) => prefix + season;
-const active = prefix + 'active';
 export const lateFloor = (name: string, book: Pick<StageBook, 'lateFloors'>) =>
   (book.lateFloors ?? ['Dust of Eternity', 'Endless Rest', 'Laiqu Point']).includes(name);
 export const initialOperation = { index: 0, emergency: false, opening: false };
@@ -92,16 +91,10 @@ function read(name: string) {
   catch { return null; }
 }
 
-/** The linked theme, else the one this tab last showed, else the newest Global has (a theme
- *  only CN has opens by link or choice, not by default). */
+/** A bare visit always starts with the newest Global theme. Each run remains independent. */
 export function preferredSeason(query: unknown, themes: readonly Pick<Theme, 'id' | 'cnOnly'>[]) {
   const global = themes.filter(theme => !theme.cnOnly);
-  return themeSeason(query, themes) ?? themeSeason(read(active), themes) ?? (global.at(-1) ?? themes[themes.length - 1]).id;
-}
-
-export function rememberSeason(season: number) {
-  try { sessionStorage.setItem(active, String(season)); }
-  catch { /* Private browsing may disallow session storage. */ }
+  return themeSeason(query, themes) ?? (global.at(-1) ?? themes[themes.length - 1]).id;
 }
 
 function restoreTeam(raw: unknown, operators: string[]) {
@@ -150,10 +143,11 @@ export function restoreRun(book: StageBook, run: RunData, operators: string[]): 
   };
   // Match checked steps by their content, so inserting a new step doesn't mark it complete.
   const progress: GuideProgress = {};
-  for (const { id, steps } of run.endings) {
+  for (const { id, steps, stepKeys } of run.endings) {
     const entry = saved.progress?.[id];
     const open = entry?.open === true;
-    const checked = Array.isArray(entry?.checked) ? steps.filter(step => entry.checked.includes(step)) : [];
+    const keys = stepKeys?.length === steps.length ? stepKeys : steps;
+    const checked = Array.isArray(entry?.checked) ? keys.filter(step => entry.checked.includes(step)) : [];
     if (open || checked.length) progress[id] = { open, checked };
   }
   return { progress, difficulty, floor, depth, selected: stage?.id ?? '', operation, state, members: restoreTeam(saved.members, operators) };

@@ -46,7 +46,7 @@ test('IS stage links open gated bosses at their minimum difficulty and release s
 });
 
 test('IS6 separates layouts, enemy pools, difficulty and emergency, and keeps the run across guide views', async ({ page }) => {
-  await page.goto(path);
+  await page.goto(path + '?season=6');
   await expect(page.locator('meta[name=robots]').first()).toHaveAttribute('content', /noindex/);
   await button(page, /Whack-A-Mus/).click();
   const table = page.getByRole('table', { name: 'Enemies' });
@@ -86,7 +86,7 @@ test('IS6 separates layouts, enemy pools, difficulty and emergency, and keeps th
 });
 
 test('IS squad builds reflect owned artifacts, reset clears the run', async ({ page }) => {
-  await page.goto(path);
+  await page.goto(path + '?season=6');
   await button(page, 'Squad').click();
   await page.getByRole('combobox', { name: 'Search operators', exact: true }).fill('Hoshiguma');
   await page.getByRole('option', { name: 'Hoshiguma', exact: true }).click();
@@ -119,7 +119,7 @@ test('IS retry, global numbering, season rules, archive lookup and return to an 
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/api/is-planner/6', route => route.fulfill({ status: 503 }), { times: 1 });
-  await page.goto(path);
+  await page.goto(path + '?season=6');
   await button(page, 'Try again').click();
   await button(page, /Whack-A-Mus/).click();
   await button(page, /IS2 · Phantom/).click();
@@ -143,7 +143,7 @@ test('IS retry, global numbering, season rules, archive lookup and return to an 
 
 test('the tab keeps an edited run through stage navigation, reload and season switches, until reset', async ({ page, isMobile }) => {
   if (isMobile) await page.addInitScript(() => localStorage.setItem('theme', 'light'));
-  await page.goto(path);
+  await page.goto(path + '?season=6');
   await button(page, /Whack-A-Mus/).click();
   await choose(page, 'Difficulty', 'Guided Tour 5');
   await choose(page, 'Variant', 'Variant 2');
@@ -173,6 +173,9 @@ test('the tab keeps an edited run through stage navigation, reload and season sw
   await button(page, /IS2 · Phantom/).click();
   await button(page, /Accident/).click();
   await page.goto(path);
+  // The newest Global season opens on a bare visit. Choosing an older one restores its run.
+  await expect(page.locator('[data-is-theme]').filter({ hasNotText: 'CN' }).last()).toHaveAttribute('aria-pressed', 'true');
+  await button(page, /IS2 · Phantom/).click();
   await expect(page.getByRole('heading', { name: 'Accident' })).toBeVisible();
   await button(page, /IS6 · Sui/).click();
   await expect(stage).toBeVisible();
@@ -215,7 +218,7 @@ test('IS4 archive keeps locked bosses unavailable until Braving Nature 12', asyn
 });
 
 test('ending checklists stay with their theme through a return to the run and reset', async ({ page }) => {
-  await page.goto(path);
+  await page.goto(path + '?season=6');
   const guide = button(page, 'Ending guide');
   const back = button(page, /Back to run/);
   const title = page.locator('main summary').filter({ hasText: 'Orderly Placation' });
@@ -249,7 +252,7 @@ test('ending checklists stay with their theme through a return to the run and re
 
 test('ending artwork and route items reveal their details without changing progress', async ({ page, isMobile }) => {
   if (isMobile) await page.addInitScript(() => localStorage.setItem('theme', 'light'));
-  await page.goto(path);
+  await page.goto(path + '?season=6');
   await button(page, 'Ending guide').click();
   const title = page.locator('main summary').filter({ hasText: 'Orderly Placation' });
   const art = button(page, /View artwork · Orderly Placation/);
@@ -257,6 +260,14 @@ test('ending artwork and route items reveal their details without changing progr
   await expect(art).toHaveCount(0);
   await expect(scroll).toHaveCount(0);
   await title.click();
+  const reveal = button(page, /Spoiler · Reveal artwork · Orderly Placation/);
+  await expect(reveal.locator('img')).toHaveCSS('filter', /blur/);
+  await expect(art).toHaveCount(0);
+  if (isMobile) await reveal.tap();
+  else await reveal.press('Enter');
+  await expect(art).toBeFocused();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(art.locator('img')).toHaveCSS('filter', 'none');
   await expect(art.locator('img')).toHaveAttribute('src', /pic_rogue_5_47\.webp/);
   await expect(scroll.locator('img')).toHaveAttribute('src', /rogue_5_relic_final_6\.webp/);
   if (isMobile) await scroll.tap();
@@ -265,6 +276,15 @@ test('ending artwork and route items reveal their details without changing progr
   await expect(details.getByText('Inkless Scroll', { exact: true })).toBeVisible();
   await expect(details).toContainText('Unsealed Case');
   await expect(details).toContainText('+3 Hope');
+  const link = details.getByRole('button', { name: 'View in Artifacts' });
+  await link.click();
+  const picker = page.getByRole('dialog', { name: 'Artifacts' });
+  await expect(picker.getByRole('searchbox', { name: 'Search by name or effect' })).toHaveValue('Inkless Scroll');
+  const match = picker.getByRole('button', { name: /Inkless Scroll/ }).first();
+  await expect(match).toHaveAttribute('aria-pressed', 'false');
+  await expect(match).toContainText('+3 Hope');
+  await page.keyboard.press('Escape');
+  await expect(link).toBeFocused();
   await button(page, /Avoid Cloud & Paint/i).click();
   await expect(details).toBeHidden();
   await expect(scroll).toHaveAttribute('aria-expanded', 'false');
@@ -284,6 +304,16 @@ test('ending artwork and route items reveal their details without changing progr
   await expect(page.locator('main details[open] input:checked')).toHaveCount(0);
   await title.click();
   await expect(scroll).toHaveCount(0);
+  await title.click();
+  await expect(art).toBeVisible();
+  await page.locator('main summary').filter({ hasText: 'Scroll of Scars' }).click();
+  await expect(button(page, /Spoiler · Reveal artwork · Scroll of Scars/)).toBeVisible();
+  await page.reload();
+  await expect(art).toBeVisible();
+  await button(page, /Hide artwork · Orderly Placation/).click();
+  await expect(reveal).toBeFocused();
+  await page.reload();
+  await expect(reveal).toBeVisible();
 });
 
 test('an older asset pin falls back to labeled theme art for Impeccable Day', async ({ page }) => {
@@ -296,7 +326,8 @@ test('an older asset pin falls back to labeled theme art for Impeccable Day', as
   await button(page, 'Ending guide').click();
   await page.locator('main summary').filter({ hasText: 'Impeccable Day' }).click();
   const fallback = button(page, /View artwork · Theme artwork · Sarkaz/);
-  await expect(fallback.locator('img')).toHaveAttribute('src', /pic_rogue_4_34\.webp/);
+  await button(page, /Spoiler · Reveal artwork · Theme artwork · Sarkaz/).click();
+  await expect(fallback.locator('img')).toHaveAttribute('src', /rogue_4_update.*bg\.webp/);
   expect(requested).toBe(true);
   await expect(page.getByText(/Theme artwork · Sarkaz/)).toBeVisible();
   await fallback.click();
@@ -305,7 +336,7 @@ test('an older asset pin falls back to labeled theme art for Impeccable Day', as
 
 test('the CCB viewer plays the selected IS stage, accepts squad members and returns focus to its card', async ({ page, isMobile }) => {
   if (isMobile) await page.addInitScript(() => localStorage.setItem('theme', 'light'));
-  await page.goto(path);
+  await page.goto(path + '?season=6');
   if (isMobile) await choose(page, 'Floor', 'Floor 3');
   else await button(page, 'Floor 3').click();
   const card = button(page, /Sword, Glaive, Spear/);
@@ -348,7 +379,7 @@ test('the CCB viewer plays the selected IS stage, accepts squad members and retu
 
 test('IS6 shows individual stats separately from spawns in both operation modes', async ({ page, isMobile }) => {
   if (isMobile) await page.addInitScript(() => localStorage.setItem('theme', 'light'));
-  await page.goto(path);
+  await page.goto(path + '?season=6');
   if (isMobile) await choose(page, 'Floor', 'Floor 3');
   else await button(page, 'Floor 3').click();
   await button(page, /Hook, Line, and Sinker/).click();
@@ -391,7 +422,7 @@ test('Weight shows artifact changes separately from conditional Weightless effec
     await button(page, new RegExp(name)).click();
     await button(page, 'Done').click();
   }
-  await page.goto(path);
+  await page.goto(path + '?season=6');
   await button(page, /Whack-A-Mus/).click();
   const weight = enemyCells(page, 'Fieldmus').nth(7);
   await expect(weight.getByText('1', { exact: true })).toBeVisible();
@@ -414,7 +445,7 @@ test('Weight shows artifact changes separately from conditional Weightless effec
 });
 
 test('IS6 variant shortcuts inspect the selected random draw and keep flavour text optional', async ({ page }) => {
-  await page.goto(path);
+  await page.goto(path + '?season=6');
   await button(page, /Whack-A-Mus/).click();
   const viewer = page.locator('[data-is-operation]');
   const enemies = page.getByRole('table', { name: 'Enemies' });

@@ -1887,7 +1887,7 @@
 /* The IS themes share one fixed-height strip. Only the divisions inside it move. */
 @media (prefers-reduced-motion: no-preference) {
   [data-is-slice] { transition: transform .36s var(--ease), clip-path .36s var(--ease); }
-  [data-is-theme] img { transition: transform .36s var(--ease), opacity var(--dur-2) var(--ease); }
+  [data-is-art] { transition: transform .36s var(--ease), opacity var(--dur-2) var(--ease); }
   [data-is-operation] { animation: open-is-stage .2s ease-out; transform-origin: top; }
   @keyframes open-is-stage { from { opacity: .25; transform: translateY(-4px) scale(.99); } }
 }

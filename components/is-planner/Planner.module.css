@@ -41,17 +41,23 @@
 .theme:first-child .slice { --edge: 0px; }
 .theme:last-child .slice { --end: calc(var(--unit) + var(--slant)); }
 .theme:last-child[data-open] .slice { --end: calc(var(--unit) + var(--slant) + var(--extra)); }
-.slice img {
+.banner {
+  display: flex;
   position: absolute;
   inset: 0;
   width: calc(var(--unit) * var(--ratio) + var(--slant));
   max-width: none;
   height: 100%;
-  object-fit: cover;
-  transform: translateX(calc(-50% + 50% / var(--ratio) - var(--slant) / 2 / var(--ratio)));
+  transform: translateX(calc(var(--crop, 0%) - 50% + 50% / var(--ratio) - var(--slant) / 2 / var(--ratio)));
   opacity: .72;
 }
-.theme[data-open] img { transform: translateX(calc(var(--slant) / -2)); opacity: 1; }
+.banner img { flex: 1 1 0; min-width: 0; width: 100%; height: 100%; object-fit: cover; }
+.banner .foreground { position: absolute; inset: 0; object-fit: contain; }
+/* Keep Phantom's baked-in title outside the collapsed slice on wide screens. */
+@media (min-width: 861px) {
+  .theme[data-is-theme="2"]:not([data-open]) .banner { --crop: -6%; }
+}
+.theme[data-open] .banner { transform: translateX(calc(var(--slant) / -2)); opacity: 1; }
 .slice::before, .slice::after { position: absolute; content: ''; inset: 0; inset-inline-start: calc(-1 * var(--slant)); z-index: 1; }
 .slice::before {
   background: linear-gradient(0deg, var(--scrim-ground), color-mix(in srgb, var(--scrim-ground) 70%, transparent) 20%, transparent 68%);

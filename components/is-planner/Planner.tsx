@@ -11,7 +11,7 @@ import StyledSelect from '@/components/ui/StyledSelect';
 import { useHeightFloor } from '@/components/ui/useHeightFloor';
 import type { StageBook } from '@/lib/is-planner/stageTypes';
 import type { RunData, RunState } from '@/lib/is-planner/runTypes';
-import { preferredSeason, rememberSeason, restoreRun, rememberRun, lateFloor, initialOperation, stageDestination, linkKey, plannerLink, readPlannerLink, type GuideProgress } from '@/lib/is-planner/session';
+import { preferredSeason, restoreRun, rememberRun, lateFloor, initialOperation, stageDestination, linkKey, plannerLink, readPlannerLink, type GuideProgress } from '@/lib/is-planner/session';
 import { stagesForFloor, hasOpeningBonus, minDifficulty } from '@/lib/is-planner/stages';
 import { defaultRunState, runBuffs, allowedSquads, selectedOptions } from '@/lib/is-planner/runs';
 import { TEXT, formatRunStat } from './strings';
@@ -41,17 +41,19 @@ async function loadSeason(season: number, signal: AbortSignal): Promise<SeasonDa
 }
 
 type Surface = 'planner' | 'archive' | 'guide';
-type Dialog = 'artifacts' | 'settings' | 'reset';
+type Dialog = { artifact?: string } | 'settings' | 'reset';
 type Roster = Record<string, string>;
 
 function Themes({ themes, season, choose }: { themes: Theme[]; season: number; choose: (id: number) => void }) {
   const [hover, setHover] = useState<number>();
   const active = hover ?? season;
+  const [missingArt, setMissingArt] = useState<number[]>([]);
+  const missing = (id: number) => setMissingArt(previous => [...previous, id]);
   return <div role="group" aria-label={TEXT.seasons} className={styles.themes} style={{ '--count': themes.length } as CSSProperties}
     onPointerLeave={() => setHover(undefined)} onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) setHover(undefined);
     }}>
-    {themes.map((theme, index) => <button type="button" data-is-theme="" key={theme.id} aria-pressed={season === theme.id}
+    {themes.map((theme, index) => <button type="button" data-is-theme={theme.id} key={theme.id} aria-pressed={season === theme.id}
       data-open={active === theme.id || undefined}
       style={{ '--index': index, '--shift': theme.id > active ? 1 : 0 } as CSSProperties}
       className={`btn-bare ${styles.theme}`} aria-label={TEXT.themeName(theme.id, theme.name) + (theme.cnOnly ? ` · ${TEXT.cnServerLabel}` : '')}
@@ -59,7 +61,11 @@ function Themes({ themes, season, choose }: { themes: Theme[]; season: number; c
       onFocus={event => { if (event.currentTarget.matches(':focus-visible')) setHover(theme.id); }}
       onClick={() => { setHover(undefined); choose(theme.id); }}>
       <span className={styles.slice} data-is-slice="">
-      <ContentImg src={theme.art} width={640} height={320} alt="" style={{objectPosition: theme.focus}} />
+      {theme.art && !missingArt.includes(theme.id) && <span data-is-art="" className={styles.banner}>
+        <ContentImg src={theme.art} onError={() => missing(theme.id)} width={640} height={320} alt="" style={{ objectPosition: theme.rightArt ? 'right' : theme.focus }} />
+        {theme.rightArt && <ContentImg src={theme.rightArt} onError={() => missing(theme.id)} width={640} height={320} alt="" style={{ objectPosition: 'left' }} />}
+        {theme.foreground && <ContentImg className={styles.foreground} src={theme.foreground} onError={() => missing(theme.id)} width={640} height={320} alt="" />}
+      </span>}
       <span className={styles.caption}><b>{TEXT.themeNumber(theme.id)}{theme.cnOnly && <small className={styles.cn}>{TEXT.cnServer}</small>}</b><span>{theme.short}</span><strong>{theme.name}</strong></span>
       </span>
     </button>)}
@@ -84,7 +90,6 @@ export default function Planner({ icons, tileLegend, themes }: { icons: Roster; 
     }
   }, [router, router.isReady, router.query.season, themes]);
   useEffect(() => {
-    rememberSeason(season);
     if (data) return;
     const controller = new AbortController();
     loadSeason(season, controller.signal)
@@ -301,7 +306,7 @@ function Expedition({ book, run, icons, active, tileLegend, theme }: SeasonData 
         {mapView ? <>
           {chooseDifficulty}
           <button className="btn" onClick={() => setDialog('settings')}>{TEXT.setting}</button>
-          <button className="btn" onClick={() => setDialog('artifacts')}>{TEXT.artifacts}{state.artifacts.length ? ` · ${state.artifacts.length}` : ''}</button>
+          <button className="btn" onClick={() => setDialog({})}>{TEXT.artifacts}{state.artifacts.length ? ` · ${state.artifacts.length}` : ''}</button>
           <button className="btn" onClick={() => {
             jump(team.current);
             team.current?.querySelector('input')?.focus({preventScroll: true});
@@ -328,7 +333,7 @@ function Expedition({ book, run, icons, active, tileLegend, theme }: SeasonData 
       </div>}
     </div>
     <div ref={content} tabIndex={-1} className={styles.content}>
-      {surface === 'guide' && <Guide run={run} theme={theme} progress={progress} change={openGuide} anchor={id => endingAnchor(book.season, id)} />}
+      {surface === 'guide' && <Guide openArtifact={artifact => setDialog({ artifact })} run={run} theme={theme} progress={progress} change={openGuide} anchor={id => endingAnchor(book.season, id)} />}
       {surface === 'archive' && <Archive book={book} run={run} difficulty={difficulty} open={value => {
         if (difficulty < (minDifficulty(value) ?? -1)) return;
         activateFloor(value.floors[0], value.id);
@@ -349,7 +354,7 @@ function Expedition({ book, run, icons, active, tileLegend, theme }: SeasonData 
       </div>
     </div>
     {dialog === 'settings' && <Settings {...modalProps} />}
-    {dialog === 'artifacts' && <Artifacts {...modalProps} />}
+    {typeof dialog === 'object' && <Artifacts {...modalProps} initialId={dialog.artifact} />}
     {dialog === 'reset' && <BattleplanDialog label={TEXT.confirm} onClose={close}>
       <p>{TEXT.resetDetail}</p>
       <div className={styles.row}>

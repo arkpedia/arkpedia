@@ -30,7 +30,12 @@ export interface RunControl {
 export interface Ending {
   id: string;
   name: string;
+  art?: string;
   steps: string[];
+  /** Original checklist text, kept as storage keys when a release translates the steps. */
+  stepKeys?: string[];
+  /** Route instructions reference this season’s artifacts by ID. */
+  stepItems?: { id: string; how: string; kind?: 'optional' | 'avoid' }[][];
   source: string;
 }
 
