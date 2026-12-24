@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { archiveData } from '../../endfield/lib/pageData';
+import { readRecord, snapshotRecords } from '../../endfield/lib/files';
+import { publicFileExists } from '../../lib/assets/publicAssets';
 import {
   archetypeItemId, ARKNIGHTS_OPERATOR_KINDS, artItemId, baseSkillItemId, catalogueItems, defaultKindsForGame,
   efBossItemId, efCharStoryItemId, efGamemodeItemId, efMapItemId, efMusicItemId, efOperatorItemId, efPatchItemId, efStoryItemId,
@@ -181,12 +184,26 @@ test('the built catalogue has stable ids and published art for every rarity', as
   assert.equal(new Set(ids(built)).size, built.length);
   const least: Partial<Record<string, number>> = {
     factions: 30, stories: 60, archetypes: 70, npcs: 300, gamemodes: 45, events: 150,
-    efOperators: 30, efBosses: 10, efMusic: 200, efPatches: 7, efStories: 10, efCharStories: 10, efGamemodes: 6, efMaps: 15,
+    efOperators: 30, efBosses: 10, efMusic: 200, efPatches: 7, efStories: 10, efGamemodes: 6, efMaps: 15,
   };
-  for (const kind of TIER_KINDS) assert.ok(built.filter((item) => item.kind === kind).length >= (least[kind] ?? 300), kind);
+  // Only the verified events with a published cover belong in the maker. Older
+  // releases have no story links, and a new cover can arrive after its event.
+  const archive = await archiveData({ ...snapshotRecords, art: async () => publicFileExists }, undefined);
+  const stories = archive!.sections.characterStories;
+  const links = readRecord<{ operatorStories?: { eventId: string }[] }>('endfield-patches.json')?.operatorStories;
+  if (links?.some(link => link.eventId === '1-1-the-red-knight') && publicFileExists('/endfield/events/the-red-knight.webp')) {
+    assert.ok(stories.some(item => item.id === 'story-rossi' && item.name === 'The Red Knight'));
+  }
+  const tiles = built.filter(item => item.kind === 'efCharStories');
+  assert.deepEqual(tiles.map(item => [item.id, item.operator, item.sub, item.image]),
+    stories.map(item => [efCharStoryItemId(item.id), item.operator, item.name, item.image]));
+  for (const kind of TIER_KINDS) {
+    if (kind !== 'efCharStories') assert.ok(built.filter((item) => item.kind === kind).length >= (least[kind] ?? 300), kind);
+  }
   // A path in the image repository, or a pinned asset URL at its repository commit.
   assert.ok(built.every((item) => (
     item.image.startsWith('/')
+    || (item.kind === 'efCharStories' && item.image.startsWith('https://web-static.hg-cdn.com/'))
     || item.image.startsWith('https://raw.githubusercontent.com/arkpedia/arkpedia-skin-assets/')
     || item.image.startsWith('https://raw.githubusercontent.com/arkpedia/arkpedia-image-assets/')
   ) && item.name && item.rarity >= 0 && item.rarity <= 6));
@@ -294,7 +311,7 @@ test('new Arknights and Endfield kinds expand cleanly, filter Endfield rarities,
     efMusic: [['endfield-abc', 'Nightmare Without Veil', "Thunder's Legacy", 'endfield-thunder-s-legacy_cover.webp']],
     efPatches: [['1.0', '1.0', 'Zeroth Directive', '/endfield/patches/1.0-zeroth-directive.webp']],
     efStories: [['1.0-valley-iv', '1.0 Valley IV', '/endfield/stories/1.0-valley-iv.webp']],
-    efCharStories: [['story-laevatain', 'Laevatain']],
+    efCharStories: [['story-laevatain', 'Laevatain', '/endfield/events/let-fire-consume-the-ashen-past.webp', 'Let Fire Consume the Ashen Past'], ['story-mimino', 'Mimino']],
     efGamemodes: [['aic-factory', 'AIC Factory']],
     efMaps: [['dijiang', 'Dijiang']],
   };
@@ -358,7 +375,7 @@ test('mergeTierCatalogue fills all 12 new keys from bundled while preserving liv
     efMusic: [['endfield-abc', 'Nightmare Without Veil', "Thunder's Legacy", 'endfield-thunder-s-legacy_cover.webp']],
     efPatches: [['1.0', '1.0', 'Zeroth Directive', '/endfield/patches/1.0-zeroth-directive.webp']],
     efStories: [['1.0-valley-iv', '1.0 Valley IV', '/endfield/stories/1.0-valley-iv.webp']],
-    efCharStories: [['story-laevatain', 'Laevatain']],
+    efCharStories: [['story-rossi', 'Rossi', '/endfield/events/the-red-knight.webp', 'The Red Knight']],
     efGamemodes: [['aic-factory', 'AIC Factory']],
     efMaps: [['dijiang', 'Dijiang']],
   };
@@ -392,6 +409,23 @@ test('mergeTierCatalogue fills all 12 new keys from bundled while preserving liv
   const mergedPartial = mergeTierCatalogue(partialLive, bundledFull);
   assert.deepEqual(mergedPartial.archetypes, bundledFull.archetypes);
   assert.deepEqual(mergedPartial.npcs, ['LiveNPC']);
+
+  // The old compiler supplies a nonempty portrait category even with the updated source.
+  const legacy: TierCatalogue = { ...merged, efCharStories: [
+    ['story-rossi', 'Rossi'], ['story-mimino', 'Mimino', '/endfield/character-stories/Mimino.webp'],
+  ] };
+  assert.deepEqual(missingTierCatalogueKeys(legacy), ['efCharStories']);
+  const upgraded = mergeTierCatalogue(legacy, bundledFull);
+  assert.equal(upgraded.efCharStories, bundledFull.efCharStories);
+  assert.equal(upgraded.operators, legacy.operators);
+  const storyNames = (data: TierCatalogue) => catalogueItems(data).filter(item => item.kind === 'efCharStories').map(item => item.name);
+  assert.deepEqual(storyNames(upgraded), ['Rossi - The Red Knight']);
+  assert.deepEqual(storyNames(mergeTierCatalogue(legacy, legacy)), []);
+  const newer: TierCatalogue = { ...merged, efCharStories: [
+    ['story-kay', 'Kay', '/endfield/events/i-dream-of-honey-waffles.webp', 'I Dream of Honey Waffles'], ['story-mimino', 'Mimino'],
+  ] };
+  assert.equal(mergeTierCatalogue(newer, bundledFull), newer);
+  assert.deepEqual(storyNames(newer), ['Kay - I Dream of Honey Waffles']);
 
   // A complete live catalogue is returned as-is without copying.
   assert.equal(mergeTierCatalogue(merged, bundledFull), merged);

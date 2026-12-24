@@ -43,6 +43,26 @@ export interface ChangelogEntry {
 // When adding a release, update only the affected editions in latest.ts.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-24T10:49:00Z',
+    added: [{
+      edition: 'endfield',
+      title: 'Version previews and replays',
+      detail: 'See when the next preview starts and watch the broadcast or its replay from the home page.',
+      href: '/endfield',
+    }],
+    changed: [{
+      edition: 'endfield',
+      title: 'Open artwork without leaving the page',
+      detail: 'Enlarge artwork on the home page, version guides and operator pages without losing your place.',
+      href: '/endfield/operators',
+    }, {
+      edition: 'endfield',
+      title: 'Operator stories in the archive and makers',
+      detail: 'Find stories by operator or title and use their Event Center artwork in tier lists and charts.',
+      href: '/endfield/tier-list',
+    }],
+  },
+  {
     at: '2026-12-23T14:16:00Z',
     added: [{
       title: 'More Japanese and Korean event news',

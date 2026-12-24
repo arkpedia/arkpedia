@@ -6,8 +6,11 @@ import { operatorsOf } from '../../endfield/lib/catalogue';
 import { readRecord, snapshotRecords } from '../../endfield/lib/files';
 import { defaults, matchedSkill, operatorPath, roster, stats, statNames, summary } from '../../endfield/lib/operators';
 import { operatorPageRecord, voiceCatalogue, type OperatorRecord } from '../../endfield/lib/records';
-import { versionPath, type Patch } from '../../endfield/lib/versions';
+import { homeVersions } from '../../endfield/lib/preview';
+import type { OfficialBroadcast } from '../../lib/home/officialBroadcasts';
+import { versionPath, versionSlug, versionUpdate, type Patch, type VersionVideo } from '../../endfield/lib/versions';
 import { homeData, operatorData, operatorSlugs, searchIndex, versionData, versionSlugs } from '../../endfield/lib/pageData';
+import type { NewsPost } from '../../endfield/lib/news';
 import type { Reference } from '../../endfield/lib/reference';
 
 const operators = operatorsOf(data);
@@ -151,16 +154,23 @@ test('SKPORT selects a fixed official page, never an arbitrary frame URL', () =>
   assert.equal(selectedTool('wiki').url, 'https://wiki.skport.com/endfield?header=0');
 });
 
-test('each version has one page, ordered neighbors and the exact additions from its guide', async () => {
-  const guides = readRecord<{ versions: Patch[] }>('endfield-patches.json');
+test('published versions share one route set, ordered neighbors and the exact additions from each guide', async () => {
+  const guides = readRecord<{ versions: Patch[]; videos?: VersionVideo[] }>('endfield-patches.json');
   const slugs = await versionSlugs(snapshotRecords);
   const search = await searchIndex(snapshotRecords);
   assert.equal(slugs.length, new Set(slugs).size);
-  for (const [i, patch] of data.patches.entries()) {
+  const published = data.patches.filter(p => slugs.includes(versionSlug(p.version)));
+  assert.ok(published.length);
+  for (const patch of data.patches.filter(p => !published.includes(p))) {
+    assert.equal(await versionData(snapshotRecords, versionSlug(patch.version)), null);
+    assert.ok(!search.some(x => x.href === versionPath(patch.version)));
+  }
+  for (const [i, patch] of published.entries()) {
     const page = await versionData(snapshotRecords, slugs[i]);
     assert.equal(page?.patch.version, patch.version);
-    assert.equal(page?.previous, data.patches[i - 1]?.version ?? null);
-    assert.equal(page?.next, data.patches[i + 1]?.version ?? null);
+    assert.deepEqual(page?.video, guides?.videos?.find(v => v.version === patch.version) ?? null);
+    assert.equal(page?.previous, published[i - 1]?.version ?? null);
+    assert.equal(page?.next, published[i + 1]?.version ?? null);
     assert.match(slugs[i], /^[0-9]+(?:-[0-9]+)+$/);
     assert.equal(search.find(x => x.name === patch.name)?.href, versionPath(patch.version));
     assert.equal(page?.calendar?.versions[0].version ?? patch.version, patch.version);
@@ -175,13 +185,45 @@ test('each version has one page, ordered neighbors and the exact additions from 
   assert.equal(await versionData(snapshotRecords, 'nobody'), null);
 });
 
-test('a new version with art alone has a page without treating rate-ups as new releases', async () => {
-  const slug = (await versionSlugs(snapshotRecords)).at(-1)!;
-  const page = await versionData({ ...snapshotRecords, read: async <T>(file: string) =>
-    file === 'endfield-tier-list.json' ? data as T : null }, slug);
-  assert.equal(page?.patch.title, data.patches.at(-1)?.title);
-  assert.deepEqual(page?.operators, []);
-  assert.deepEqual(page?.weapons, []);
-  assert.equal(page?.calendar, null);
-  assert.equal(page?.start, null);
+test('art alone never publishes a version, and exact notes enable it before a guide arrives', async () => {
+  const patch = data.patches.at(-1)!;
+  const slug = versionSlug(patch.version);
+  const posts: NewsPost[] = [];
+  const records = { ...snapshotRecords, read: async <T>(file: string) =>
+    file === 'endfield-tier-list.json' ? data as T : file === 'endfield-news.json' ? { posts } as T : null };
+  assert.equal(await versionData(records, slug), null);
+  posts.push({ id: '123', title: `[${patch.title}] Version Update Notes`, date: '2026-12-29', category: 'notices',
+    url: 'https://endfield.gryphline.com/en-us/news/123', cover: '', sticky: false });
+  assert.deepEqual(await versionSlugs(records), [slug]);
+  assert.equal((await versionData(records, slug))?.update?.url, posts[0].url);
+});
+
+test('the home preview uses only unambiguous official broadcasts and keeps saved replays', async () => {
+  const saved = { version: '98.1', kind: 'livestream', youtubeId: 'test1234567', startsAt: '2030-01-01T00:00:00Z' };
+  const records = { ...snapshotRecords, read: async <T>(file: string) =>
+    file === 'endfield-patches.json' ? { versions: [], videos: [saved] } as T : snapshotRecords.read<T>(file) };
+  const { patches } = (await homeData(records, undefined))!;
+  assert.equal(homeVersions(patches, [], [])[0].video?.youtubeId, saved.youtubeId);
+  const row: OfficialBroadcast = { id: 'youtube:test1234567', source: 'endfield-global', region: 'global', game: 'endfield',
+    title: 'Version 98.1 Preview Special Program', url: 'https://www.youtube.com/watch?v=test1234567',
+    status: 'ended', thumbnail: null, startsAt: '2030-01-02T00:00:00Z', verifiedAt: '2030-01-03T00:00:00Z', groupKey: 'preview' };
+  assert.equal(homeVersions(patches, [row], [])[0].video?.startsAt, row.startsAt);
+  for (const title of ['New Version & 99.1 Reveal Special Program', 'Version 99.2 and Version 99.3 Preview', 'Version 99.1 Trailer']) {
+    assert.equal(homeVersions(patches, [{ ...row, title }], [])[0].version, saved.version);
+  }
+  const named = [{ version: '98.2', title: "The Pallid's End", published: false, image: '', video: null }];
+  assert.equal(homeVersions(named, [{ ...row, title: '[The Pallid’s End] Preview Program' }], [])[0].version, '98.2');
+  assert.deepEqual(homeVersions(named, [{ ...row, title: 'Version 98.2 Preview', source: 'other' }], []), []);
+});
+
+test('only official update posts for the same title replace a preview, preferring the patch notes', () => {
+  const post = (title: string): NewsPost => ({ title, id: '123', date: '2026-12-28', category: 'news', cover: '', url: 'https://endfield.gryphline.com/en-us/news/123', sticky: false });
+  const title = "The Pallid's End";
+  const guide = post('[The Pallid’s End] New Version Guide Page Release Details');
+  const notice = post('[The Pallid’s End] Version Update & Maintenance Preview');
+  const notes = post('[The Pallid’s End] Version Update Notes');
+  assert.equal(versionUpdate(title, [post('[Other] Version Update Notes'), post('[The Pallid’s End] Livestream')]), null);
+  assert.equal(versionUpdate(title, [guide]), guide);
+  assert.equal(versionUpdate(title, [guide, notice]), notice);
+  assert.equal(versionUpdate(title, [guide, notice, notes]), notes);
 });

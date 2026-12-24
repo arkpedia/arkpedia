@@ -103,8 +103,8 @@ export function drawTile(
   c.textBaseline = 'middle';
   c.fillStyle = svgMark ? 'rgb(230 236 242)' : (emblem || modeMark) ? 'rgb(20 27 34)' : inks.ground;
   c.fillRect(x, top, w, h);
-  if (image && (emblem || svgMark || modeMark)) {
-    const pad = h * (svgMark ? 0.14 : modeMark ? 0.1 : 0.12);
+  if (image && (emblem || svgMark || modeMark || item.kind === 'efCharStories')) {
+    const pad = item.kind === 'efCharStories' ? 0 : h * (svgMark ? 0.14 : modeMark ? 0.1 : 0.12);
     const availW = Math.max(1, w - pad * 2);
     const availH = Math.max(1, h - pad * 2);
     const scale = Math.min(availW / image.naturalWidth, availH / image.naturalHeight);

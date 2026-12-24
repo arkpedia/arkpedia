@@ -18,6 +18,9 @@ test('recruitment translations keep selections and font size through reload', as
   await expect(page.getByRole('button', { name: '近卫干员', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 test('skin events stay open with lazy artwork and a separate detail viewer', async ({ page }) => {
+  // At the browser data pin, a short first shop precedes the 15-outfit shop
+  // and more events remain beyond the initial six. Both checks need that window.
+  await page.clock.setFixedTime(new Date('2026-12-18T12:00:00Z'));
   await page.goto('/skin-planner');
   const cards = page.locator('.skin-plan-card');
   await expect.poll(() => cards.count()).toBeGreaterThan(0);

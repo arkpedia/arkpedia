@@ -11,9 +11,9 @@
 .heading h2:has([data-glyph])::before { display: none; }
 .heading [data-glyph] { color: var(--teal); width: 22px; height: 22px; }
 .cover { max-width: 860px; }
-.cover > a, .story > a { color: var(--teal); }
+.cover > button, .story > button { display: block; width: 100%; }
 .spread > :only-child { grid-column: 1 / -1; }
-.cover img, .story img { display: block; width: 100%; height: auto; border-radius: var(--radius); aspect-ratio: 16 / 9; object-fit: cover; }
+.cover > button img, .story > button img { display: block; width: 100%; height: auto; border-radius: var(--radius); aspect-ratio: 16 / 9; object-fit: cover; }
 .byline { margin-top: 12px; }
 .dates, .date { font-size: 13px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .dates b, .date b { color: var(--teal); }
@@ -22,7 +22,7 @@
 .roster { gap: 18px; }
 .people, .places, .landscapes, .weapons { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .people > :only-child, .places > :only-child, .landscapes > :only-child { grid-column: 1 / -1; }
-.operator, .weapon, .landscapes a, .event { text-decoration: none; color: var(--text-bright); min-width: 0; overflow-wrap: anywhere; }
+.operator, .weapon, .landscapes button, .event { text-decoration: none; color: var(--text-bright); min-width: 0; overflow-wrap: anywhere; }
 .operator { display: grid; grid-template-rows: auto 1fr; }
 .portrait { position: relative; height: clamp(126px, 12vw, 175px); isolation: isolate; overflow: hidden; }
 .portrait::before { content: ''; position: absolute; z-index: -1; inset: 15% 0 0; background: var(--panel-2); clip-path: polygon(0 14%, 100% 0, 100% 100%, 0% 100%); }
@@ -40,12 +40,12 @@
 .more summary { color: var(--teal); cursor: pointer; font-size: 14px; padding-block: 7px; }
 .more .portrait { height: 112px; }
 .more > div { max-height: 25rem; overflow-y: auto; padding: 4px; }
-.landscapes a { display: grid; gap: 6px; align-content: start; }
+.landscapes button { display: grid; gap: 6px; align-content: start; }
 .bosses a img { object-fit: contain; }
 .landscapes img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius); background: var(--panel); }
 .story, .event { display: flex; align-items: center; gap: 16px; }
 .story + .story, .event + .event { border-top: 1px solid var(--line-soft); margin-top: 12px; padding-top: 12px; }
-.story a { flex: none; width: 32%; }
+.story > button { flex: none; width: 32%; }
 .story h3, .story p { margin: 0; }
 .story p { margin-top: 4px; font-size: 14px; }
 .event { gap: 12px; }
@@ -59,8 +59,8 @@
 .date { display: block; margin-top: 4px; }
 .date b { margin-right: 8px; }
 @media (hover: hover) {
-  .page a:hover strong { color: var(--teal); }
-  .page a:hover > img, .operator:hover .portrait { outline: 1px solid var(--teal); outline-offset: 2px; }
+  .page button:hover strong, .page a:hover strong { color: var(--teal); }
+  .page button:hover > img, .page a:hover > img, .operator:hover .portrait { outline: 1px solid var(--teal); outline-offset: 2px; }
 }
 @media (min-width: 831px) {
   .weapons:has(> :nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
@@ -79,11 +79,11 @@
   .people, .places, .landscapes, .weapons { gap: 8px; }
   .weapons { grid-template-columns: repeat(auto-fit, minmax(min(100px, 29%), 1fr)); }
   .story { align-items: start; gap: 12px; }
-  .story a { width: 26%; }
+  .story > button { width: 26%; }
 }
 @media (max-width: 520px) {
   .story { flex-direction: column; }
-  .story a { width: 100%; }
+  .story > button { width: 100%; }
   .landscapes { grid-template-columns: 100%; }
   .meta { gap: 2px 6px; }
   .header > :global(.page-header-trail) { display: contents; }

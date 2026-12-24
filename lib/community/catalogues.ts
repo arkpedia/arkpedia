@@ -26,8 +26,7 @@ export const tierListCatalogue = async ():Promise<TierCatalogue> => process.env.
   : (await import('@/data/tier-list-catalogue.json')).default as unknown as TierCatalogue;
 
 /** Server-side fallback for live content releases compiled before newer TierCatalogue categories
- *  existed: fills missing or empty keys from this deployment's bundled catalogue while keeping
- *  every non-empty key the live release already carries. */
+ *  existed or held only portraits. Keep each usable live category ahead of its bundled copy. */
 export async function completeTierCatalogue(live: TierCatalogue): Promise<TierCatalogue> {
   if (live.operators?.length && !missingTierCatalogueKeys(live).length) return live;
   return mergeTierCatalogue(live, await tierListCatalogue());

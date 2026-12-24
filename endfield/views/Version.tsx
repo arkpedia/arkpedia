@@ -9,13 +9,15 @@ import Picture from '../components/CalendarPicture';
 import GameArt, { shareArt } from '../components/GameArt';
 import GameIcon from '../components/GameIcon';
 import { useServer } from '../components/Server';
-import type { Artwork, Section } from '../lib/archive';
+import type { Artwork } from '../lib/archive';
+import ArtworkButton from '../components/ArtworkButton';
 import { dateLabel, dayLabel, endOf, startOf, statusOf, type Version } from '../lib/calendar';
+import NewsCard, { NewsSource } from '../components/NewsCard';
 import { useLiveCalendar } from '../lib/live';
 import type { VersionProps } from '../lib/pageData';
 import { serverZone, type Server } from '../lib/server';
 import { siteHref } from '../lib/siteHref';
-import { activities, versionPath } from '../lib/versions';
+import { activities, versionPath, type VersionVideo } from '../lib/versions';
 import styles from '../components/Version.module.css';
 
 const TEXT = {
@@ -28,9 +30,9 @@ const TEXT = {
   story: 'Story', highlights: 'More highlights', events: 'Events & activities',
   more: (title: string) => `More ${title.replace(/^New /, '').toLowerCase()}`,
   permanent: 'Permanent',
+  program: 'Preview program', trailer: 'Trailer', video: (id: string, kind: string) => `Version ${id} ${kind}`,
 };
 
-const artLink = (section: Section, id: string) => siteHref(`/archive?section=${section}&item=${encodeURIComponent(id)}`);
 const calendarLink = (version: string) => siteHref(`/calendar?version=${encodeURIComponent(version)}`);
 
 function Heading({ title, icon, children }: { title: string; icon: string; children?: ReactNode }) {
@@ -78,10 +80,10 @@ function Roster({ operators, weapons }: Pick<VersionProps, 'operators' | 'weapon
 function Landscapes({ items, section }: { items: Artwork[]; section: 'maps' | 'bosses' }) {
   return <Collection title={section === 'maps' ? TEXT.areas : TEXT.bosses} icon={section === 'maps' ? 'maps' : 'archive'}
     layout={section === 'maps' ? styles.landscapes : `${styles.landscapes} ${styles.bosses}`} limit={2}>
-    {items.map(item => <Link key={item.id} prefetch={false} href={artLink(section, item.id)}>
+    {items.map(item => <ArtworkButton key={item.id} item={item} section={section} label={item.inGameName || item.name}>
       <GameArt src={item.image} width={560} height={315} alt="" />
       <strong className="entity-title entity-title-sm">{item.inGameName || item.name}</strong>
-    </Link>)}
+    </ArtworkButton>)}
   </Collection>;
 }
 
@@ -115,7 +117,10 @@ function Events({ schedule, server, now, operators, weapons }: Pick<VersionProps
   </section>;
 }
 
-export default function Overview({ patch, previous, next, areas, bosses, operators, weapons, stories, highlights, calendar, ...details }: VersionProps) {
+const videoName = (video: VersionVideo) => TEXT.video(video.version, video.kind === 'trailer' ? TEXT.trailer : TEXT.program);
+const watchUrl = (video: VersionVideo) => `https://www.youtube.com/watch?v=${video.youtubeId}`;
+
+export default function Overview({ patch, video, update, hasArtwork, previous, next, areas, bosses, operators, weapons, stories, highlights, calendar, ...details }: VersionProps) {
   const server = useServer();
   const now = useReaderClock(0, { tickMs: 60_000, onFocus: true });
   const { value } = useLiveCalendar(calendar);
@@ -128,8 +133,8 @@ export default function Overview({ patch, previous, next, areas, bosses, operato
   const roster = operators.length || weapons.length;
   const hasWorld = areas.length || bosses.length || stories.length || highlights.length;
   return <>
-    <PageMeta title={`Version ${patch.version} · ${patch.title}`} path={`/endfield${versionPath(patch.version)}`} image={shareArt(patch.image)}
-      description={TEXT.description(patch.title)} />
+    <PageMeta title={`Version ${patch.version} · ${patch.title}`} path={`/endfield${versionPath(patch.version)}`} image={update?.cover || shareArt(patch.image)}
+      description={update?.title ?? TEXT.description(patch.title)} />
     <PageHeader slim compact inlineTrail className={styles.header} back={{ href: siteHref('/'), label: TEXT.home }} eyebrow={TEXT.heading(patch.version)} title={patch.title}
       actions={<nav className={styles.nav} aria-label={TEXT.versions}>
         {previous && <Link className="ghost" prefetch={false} aria-label={`${TEXT.previous} ${previous}`} href={siteHref(versionPath(previous))}>‹ {previous}</Link>}
@@ -138,10 +143,14 @@ export default function Overview({ patch, previous, next, areas, bosses, operato
     <main key={patch.version} id="main" className={styles.page}>
       <div className={styles.spread}>
         <div className={styles.cover}>
-          <Link prefetch={false} aria-label={TEXT.art} href={artLink('patches', patch.id)}>
-            <GameArt width={1200} height={675} src={patch.image} alt="" />
-          </Link>
+          {update ? <NewsCard post={update} /> : hasArtwork ?
+            <ArtworkButton item={patch} label={TEXT.art} section="patches">
+              <GameArt width={1200} height={675} src={patch.image} alt="" />
+            </ArtworkButton> : !notice && <NewsSource />}
           <div className={styles.byline}>
+            {video && <a className="front-panel-link" target="_blank" rel="noopener noreferrer" href={watchUrl(video)}>
+              {videoName(video)} <ExternalLinkIcon />
+            </a>}
             {start && <div className={styles.dates}>
               {state && <b>{state}</b>}
               <span>{dateLabel(Date.parse(start), server)}{end && ` – ${schedule?.endExpected ? TEXT.about : ''}${dateLabel(Date.parse(end), server)}`}</span>
@@ -154,7 +163,7 @@ export default function Overview({ patch, previous, next, areas, bosses, operato
         </div>
         {!!roster && <Roster operators={operators} weapons={weapons} />}
       </div>
-      <div className={styles.spread}>
+      {(!!hasWorld || schedule) && <div className={styles.spread}>
         {!!hasWorld && <div className={styles.world}>
           {(areas.length > 0 || bosses.length > 0) && <div className={styles.places}>
             <Landscapes items={areas} section="maps" />
@@ -163,9 +172,9 @@ export default function Overview({ patch, previous, next, areas, bosses, operato
           {!!stories.length && <section>
             <Heading title={TEXT.story} icon="news" />
             {stories.map(({ title, description, art }) => <article className={styles.story} key={title}>
-              {art && <Link href={artLink('stories', art.id)} aria-label={art.name} prefetch={false}>
+              {art && <ArtworkButton item={art}>
                 <GameArt width={360} height={202} src={art.image} alt="" />
-              </Link>}
+              </ArtworkButton>}
               <div><h3 className="entity-title entity-title-sm">{title}</h3>{description && <p>{description}</p>}</div>
             </article>)}
           </section>}
@@ -177,7 +186,7 @@ export default function Overview({ patch, previous, next, areas, bosses, operato
           </section>}
         </div>}
         {schedule && <Events schedule={schedule} operators={operators} weapons={weapons} server={server} now={now} />}
-      </div>
+      </div>}
     </main>
   </>;
 }

@@ -1,9 +1,35 @@
+import type { NewsPost } from './news';
 import { endOf, startOf, statusOf, type Version } from './calendar';
 import type { Server } from './server';
 
 // Dotted paths below /endfield/ are media URLs on the main site.
 export const versionSlug = (version: string) => version.replaceAll('.', '-');
 export const versionPath = (version: string) => `/versions/${encodeURIComponent(versionSlug(version))}`;
+
+export interface VersionVideo {
+  version: string;
+  youtubeId: string;
+  kind: 'livestream' | 'preview' | 'trailer';
+  startsAt?: string;
+}
+
+export const videoThumbnail = (video: VersionVideo) => `https://i.ytimg.com/vi/${video.youtubeId}/hqdefault.jpg`;
+
+// A broadcast announcement isn't the update. Prefer the notes, even when a
+// lower-priority article was pinned or published later.
+const updateKinds = [
+  'Version Update Notes', 'Version Pre-Download & Update Notice',
+  'Version Update & Maintenance Preview', 'New Version Guide Page Release Details',
+];
+const normalize = (text: string) => text.replaceAll('’', "'").toLowerCase().trim();
+export function versionUpdate(title: string, posts: NewsPost[]) {
+  for (const kind of updateKinds) {
+    const expected = normalize(`[${title}] ${kind}`);
+    const match = posts.find(post => normalize(post.title) === expected);
+    if (match) return match;
+  }
+  return null;
+}
 
 export interface Highlight { title: string; description: string }
 

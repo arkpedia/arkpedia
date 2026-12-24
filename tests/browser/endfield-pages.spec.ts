@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readRecord } from '../../endfield/lib/files';
 import { stubYouTube } from './youtube-stub';
 import { openMusicMenu } from './music-navigation-helpers';
 
@@ -16,6 +17,42 @@ const push = (page: Page, href: string) => page.evaluate(to => (window as unknow
 
 test.beforeEach(async ({ page }) => {
   await stubYouTube(page);
+});
+
+test('Story art opens on the operator page and the archive keeps shareable artwork links', async ({ page }) => {
+  const links = readRecord<{ operatorStories?: { eventId?: string }[] }>('endfield-patches.json')?.operatorStories;
+  await page.goto('/endfield/operators/rossi');
+  const story = page.getByRole('button', { name: 'Story art', exact: true });
+  if (!links?.some(link => link.eventId === '1-1-the-red-knight')) {
+    await expect(story).toHaveCount(0);
+    return;
+  }
+  await story.scrollIntoViewIfNeeded();
+  const before = page.url();
+  const position = () => story.evaluate(button => button.getBoundingClientRect().top);
+  const top = await position();
+  await story.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toHaveAccessibleName('The Red Knight');
+  await expect(dialog.locator('img')).toHaveAttribute('src', /events\/the-red-knight\.webp/);
+  await expect(page).toHaveURL(before);
+  await page.keyboard.press('Escape');
+  await expect(story).toBeFocused();
+  await expect(page).toHaveURL(before);
+  expect(await position()).toBeCloseTo(top, 0);
+
+  const shared = '/endfield/archive?section=characterStories&item=story-rossi';
+  await page.goto(shared);
+  await expect(dialog).toHaveAccessibleName('The Red Knight');
+  await expect(dialog.getByRole('link', { name: 'View operator' })).toHaveAttribute('href', '/endfield/operators/rossi');
+  if (links.length > 1) {
+    await page.keyboard.press('ArrowRight');
+    await expect(page).not.toHaveURL(shared);
+    await dialog.getByRole('button', { name: 'Previous artwork' }).click();
+    await expect(page).toHaveURL(shared);
+  }
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL('/endfield/archive?section=characterStories');
 });
 
 test('the server draws each page in the Endfield edition, under its own address and header', async ({ page }) => {

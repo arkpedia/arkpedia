@@ -132,7 +132,7 @@ export default function ChartMaker({ catalogue, edition, onGameChange }: { catal
   // A quiz from another address is another quiz: its marks go with it.
   useEffect(() => { setScore(null); }, [quiz]);
   const shown = useMemo(() => (query.trim() ? pool.filter((item) => matchesSearch(item.name, query)) : pool), [pool, query]);
-  const placed = useMemo(() => chartPlaced(state), [state]);
+  const placed = useMemo(() => chartPlaced(state).filter(id => byId.has(id)), [state, byId]);
   const placedCount = placed.length;
   const placedOrder = useMemo(() => new Map(placed.map((id, index) => [id, index])), [placed]);
   const resize = !quiz && state.kind === 'grid';
@@ -276,6 +276,7 @@ export default function ChartMaker({ catalogue, edition, onGameChange }: { catal
                               alt=""
                               width={isWideTile(item) ? 114 : 64}
                               height={64}
+                              data-kind={item.kind}
                               data-wide={isWideTile(item) ? '' : undefined}
                               data-mode-mark={isModeMark(item) ? '' : undefined}
                               data-svg-mark={isSvgMark(item) ? '' : undefined}

@@ -13,7 +13,7 @@ const reference = existsSync(resolve(here, '../data/endfield-reference.json')) ?
 const output = resolve(here, 'public');
 const { captionLocales, captionsData, searchIndex } = await tsImport('./lib/pageData.ts', import.meta.url);
 const { snapshotRecords } = await tsImport('./lib/files.ts', import.meta.url);
-const { readCalendar } = await tsImport('./lib/calendar.ts', import.meta.url);
+const { officialArt, readCalendar } = await tsImport('./lib/calendar.ts', import.meta.url);
 const calendar = readCalendar(await snapshotRecords.read('endfield-events.json'));
 
 // Only bundle files referenced by this snapshot. Do not import the main app's public/ tree.
@@ -43,6 +43,11 @@ for (const { entries } of calendar?.versions ?? []) {
   for (const { cover } of entries) {
     if (cover?.startsWith('/endfield/events/') && existsSync(resolve(source, cover.slice(1)))) files.add(cover);
   }
+}
+// Launch narrative events predate the calendar.
+const patches = await snapshotRecords.read('endfield-patches.json');
+for (const { cover } of patches?.operatorStories ?? []) {
+  if (officialArt(cover).startsWith('/endfield/events/') && existsSync(resolve(source, cover.slice(1)))) files.add(cover);
 }
 for (const { id } of catalogue.operators) {
   if (!/^chr_[a-z0-9_]+$/.test(id)) throw new Error(`Invalid operator id ${id}`);

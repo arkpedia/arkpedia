@@ -143,7 +143,7 @@ export default function TierListMaker({ catalogue, edition, onGameChange }: { ca
   const quiz = shared?.mode === 'quiz' ? shared.solution ?? null : null;
   const pool = useMemo(() => (quiz ? quizPool(items, state, quiz) : poolItems(items, state)), [items, state, quiz]);
   const shown = useMemo(() => (query.trim() ? pool.filter((item) => matchesSearch(item.name, query)) : pool), [pool, query]);
-  const placed = useMemo(() => state.rows.flatMap(row => row.items), [state.rows]);
+  const placed = useMemo(() => state.rows.flatMap(row => row.items).filter(id => byId.has(id)), [state.rows, byId]);
   const placedCount = placed.length;
   const placedOrder = useMemo(() => new Map(placed.map((id, index) => [id, index])), [placed]);
   const editingIndex = state.rows.findIndex((row) => row.id === editing);

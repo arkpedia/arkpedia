@@ -31,10 +31,10 @@
   background-clip: padding-box;
 }
 .art img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.gallery[data-section="characterStories"] .art,
 .gallery[data-section="patches"] .art,
 .gallery[data-section="gamemodes"] .art { aspect-ratio: 16/9; }
 .gallery[data-section="bosses"] .art { aspect-ratio: 1; }
-.gallery[data-section="characterStories"] .art { aspect-ratio: 900/352; }
 /* The record's card sits on the page's own ground, its words on the picture's edge. On hover and
    focus the picture alone takes the yellow edge, and the name the yellow (as on /news). */
 .gallery > a { overflow: visible; background: transparent; border: 0; }
@@ -45,35 +45,9 @@
   .gallery > a:hover [data-ef-rule-ink] { color: var(--teal); }
 }
 .caption { display: grid; gap: 4px; padding: 10px 0; overflow-wrap: anywhere; }
-
-.viewer { --dialog-w: 1240px; }
-.portrait { --dialog-w: 460px; }
-.viewer .image, .portrait .image {
-  min-height: 0;
-  flex: 1 1 auto;
-  display: flex;
-  justify-content: center;
-}
-.image img {
-  display: block;
-  max-width: 100%;
-  min-height: 0;
-  width: auto;
-  height: auto;
-  object-fit: contain;
-}
-.controls, .sequence {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.controls { flex-wrap: wrap; justify-content: space-between; margin-top: var(--heading-gap); }
-.sequence { flex: 1; justify-content: center; }
-.position { font-variant-numeric: tabular-nums; min-width: 7ch; text-align: center; }
 @media (max-width: 850px) {
   .search { max-width: 100%; }
 }
 @media (max-width: 520px) {
   .tools nav { column-gap: 14px; }
-  .controls { justify-content: center; }
 }

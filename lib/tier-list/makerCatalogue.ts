@@ -23,7 +23,7 @@ export interface MakerCatalogue extends Omit<TierCatalogue, Field | 'operators'>
   efMusic: { ids: string | string[]; titles: Names; albums: Album[] };
   efPatches: (Source['efPatches'][number] | [version: string, title: string])[];
   efStories: (Source['efStories'][number] | [id: string, title: string])[];
-  efCharStories: (NamesWithArt | string)[];
+  efCharStories: (Source['efCharStories'][number] | string)[];
   efGamemodes: (NamesWithArt | string)[];
 }
 

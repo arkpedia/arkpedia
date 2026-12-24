@@ -14,6 +14,7 @@ import { foldForSearch, searchRelevance } from '@/lib/search/searchNormalize';
 import { SKILL_KINDS } from '@/lib/tier-list/endfieldPreview';
 import preview from '@/components/community/EndfieldOperatorPreview.module.css';
 import page from '@/components/operators/OperatorPage.module.css';
+import ArtworkButton from '../components/ArtworkButton';
 import GameIcon from '../components/GameIcon';
 import OperatorMedia from '../components/OperatorMedia';
 import OperatorSkills, { Traits } from '../components/OperatorSkills';
@@ -150,7 +151,7 @@ function Workspace({ operator, story, profile, record, icons, operatorReturn = r
                 {profile && <Link className="ghost btn-sm" prefetch={false} href={siteHref(`/weapons?type=${encodeURIComponent(profile.weaponType)}`)}>
                   <GameIcon kind="weapon" value={profile.weaponType} />{profile.weaponType}
                 </Link>}
-                {story && <Link prefetch={false} href={siteHref(story)} className="ghost btn-sm">Story art</Link>}
+                {story && <ArtworkButton item={story} bare={false} label="Story art" className="ghost btn-sm">Story art</ArtworkButton>}
               </div>
               <OperatorCredits artwork={{ illustrator: null, originalDesigner: null }} variants={[]} voicePacks={voices.data.packs}
                 onVoiceLines={record?.lines.length ? voiceLines : undefined} />
