@@ -1,3 +1,5 @@
+import { tileStyle, stageTileMark } from '@/lib/stages/stageTiles';
+import type { Variant } from '@/lib/is-planner/stageTypes';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
@@ -251,7 +253,7 @@ function Operation({ tileLegend, playingSurface, teamOperators, book, depth, sta
           : <span className="hint">{STAGE.single}</span>}
       </div>
       <div className={`panel ${player.playerWrap} ${styles.player}`}>
-        {playingSurface && <StageView key={variant.slug} slug={variant.slug} tileLegend={tileLegend}
+        {variant.map ? <HistoricalMap variant={variant} /> : playingSurface && <StageView key={variant.slug} slug={variant.slug} tileLegend={tileLegend}
           embedded rules={{ teamOperators }} prepare={detail => {
             const { timed, total, data } = expeditionPlayback(detail, variant, report.enemies, emergency);
             const note = !total ? TEXT.playbackMissing : timed < total ? TEXT.playbackPartial(timed, total)
@@ -296,6 +298,25 @@ function Operation({ tileLegend, playingSurface, teamOperators, book, depth, sta
   </div>;
 }
 
+function HistoricalMap({ variant, preview = false }: { variant: Variant; preview?: boolean }) {
+  const { map, tileKinds } = variant;
+  if (!map?.length || !tileKinds) return null;
+  return <svg className={styles.layout} viewBox={`0 0 ${map[0].length * 24} ${map.length * 24}`}
+    role="img" aria-hidden={preview} aria-label={TEXT.map}>
+    {map.map((row, y) => row.map((key, x) => {
+      const kind = tileKinds[key];
+      if (!kind) return null;
+      const tile = tileStyle(kind);
+      return <g key={`${x}-${y}`} transform={`translate(${x * 24} ${y * 24})`}>
+        {!preview && <title>{tile.label}</title>}
+        <rect x={1} y={1} width={22} height={22} fill={tile.fill} stroke={tile.stroke} />
+        {tile.box && <path d="M5 5h14v14H5zM5 5l14 14M5 19L19 5" fill="none" stroke={tile.box} />}
+        {tile.mark && <path d={stageTileMark(tile.mark, 0, 0, 24)} fill="none" stroke="var(--scrim-ink-bright)" />}
+      </g>;
+    }))}
+  </svg>;
+}
+
 export function Stages(props: Props) {
   const { book, floor, stage, select, reveal, difficulty, buffs } = props;
   const rows = stagesForFloor(book, floor, props.depth, difficulty);
@@ -329,7 +350,7 @@ export function Stages(props: Props) {
             requestAnimationFrame(reveal);
           }}>
           <span className={styles.preview}>
-            {art ? <ContentImg src={art} alt="" width={400} height={225} /> : TEXT.mapUnavailable}
+            {art ? <ContentImg src={art} alt="" width={400} height={225} /> : item.variants[0].map ? <HistoricalMap variant={item.variants[0]} preview /> : TEXT.mapUnavailable}
             {item.variants.length > 1 && <small>{TEXT.variants(item.variants.length)}</small>}
           </span>
           <span className={styles.cardCaption}>

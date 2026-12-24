@@ -69,14 +69,15 @@ export function shipTables(root = process.cwd()) {
       shipped.push(`public/_tables/${planner}/${file}`);
     }
   }
-  // The theme list the planner falls back to when the release has none.
-  const themes = path.join(folder, 'themes.json');
-  if (fs.existsSync(themes)) {
-    const bytes = fs.readFileSync(themes);
+  // Standalone references, independent of the paired playable seasons.
+  for (const name of ['themes.json', 'theme-1.json']) {
+    const file = path.join(folder, name);
+    if (!fs.existsSync(file)) continue;
+    const bytes = fs.readFileSync(file);
     JSON.parse(bytes);
     fs.mkdirSync(target, { recursive: true });
-    fs.writeFileSync(path.join(target, 'themes.json'), bytes);
-    shipped.push(`public/_tables/${planner}/themes.json`);
+    fs.writeFileSync(path.join(target, name), bytes);
+    shipped.push(`public/_tables/${planner}/${name}`);
   }
   return shipped;
 }

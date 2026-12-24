@@ -6,6 +6,10 @@ export function formatRunStat(value: number | null) {
 }
 
 export const TEXT = {
+  history: 'Historical · 2021',
+  historicalNote: 'Static maps. Enemy stats exclude unmodeled difficulty, Emergency and relic effects.',
+  source: 'English game data',
+  map: 'Stage layout',
   title: 'Integrated Strategies',
   themeName: (id: number, name: string) => `IS${id} · ${name}`,
   themeNumber: (id: number) => `IS${id}`,
