@@ -1,4 +1,4 @@
-import { test, expect } from './request-diagnostics';
+import { test, expect, type Page } from './request-diagnostics';
 import { unpackPageProps } from '../../lib/content/pageRows';
 import { restoreRewardPage } from '../../lib/pulls/rewardTrackerPage';
 
@@ -116,52 +116,75 @@ test('guide artwork escapes a filtered section and fits above the controls on sh
   await expect(button).toBeFocused();
 });
 
-test('guide swipes wrap at fitted scale and pan when enlarged', async ({page, isMobile}) => {
-  test.skip(!isMobile, 'Uses the touch-enabled Chromium project');
+async function openTouchGuide(page: Page) {
   await page.goto('/events/%5BReclamation%20Algorithm%5D%20Relaunch%20Anchor#overview');
   await page.locator('.event-mode-image').first().tap();
   const dialog = page.getByRole('dialog');
   const position = dialog.locator('.skin-zoom-position');
   const reset = dialog.getByRole('button', { name: 'Reset' });
-  await expect(position).toHaveText('1 / 8');
-  const session = await page.context().newCDPSession(page);
-  const { width, height } = page.viewportSize()!;
-  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', ...xs: number[]) =>
-    session.send('Input.dispatchTouchEvent', { type, touchPoints: xs.map((dx, id) => ({ id, x: width / 2 + dx, y: height / 2 })) });
-  const swipe = async () => {
-    await touch('touchStart', -70);
-    await touch('touchMove', 70);
-    await touch('touchEnd');
-  };
-  await swipe();
-  await expect(position).toHaveText('8 / 8');
-  await touch('touchStart', -30, 30);
-  await touch('touchMove', -90, 90);
-  await touch('touchEnd');
-  await expect(reset).toBeEnabled();
   const image = dialog.locator('.skin-zoom-image');
+  await expect(position).toHaveText('1 / 8');
+  await expect(reset).toBeDisabled();
   const transform = () => image.evaluate(el => {
     const matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform);
     return { scale: matrix.a, x: matrix.e, y: matrix.f };
   });
+
+  // Give each gesture its own touch sequence, released before using Playwright controls.
+  async function gesture(start: number[], end: number[], cancel = false) {
+    const box = (await dialog.locator('.skin-zoom-viewport').boundingBox())!;
+    const points = (offsets: number[]) => offsets.map((dx, id) => ({
+      id, x: box.x + box.width / 2 + dx, y: box.y + box.height / 2,
+    }));
+    const session = await page.context().newCDPSession(page);
+    try {
+      await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(start) });
+      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(end) });
+      await session.send('Input.dispatchTouchEvent', { type: cancel ? 'touchCancel' : 'touchEnd', touchPoints: [] });
+    } finally {
+      await session.detach();
+    }
+  }
+  async function pinch() {
+    await gesture([-30, 30], [-90, 90]);
+    await expect(reset).toBeEnabled();
+    await expect.poll(async () => (await transform()).scale).toBeGreaterThan(1);
+  }
+  async function expectFitted() {
+    await expect(reset).toBeDisabled();
+    await expect.poll(transform).toEqual({ scale: 1, x: 0, y: 0 });
+  }
+  return { position, reset, transform, pinch, swipe: (cancel = false) => gesture([-70], [70], cancel), expectFitted };
+}
+
+test('guide swipes wrap at fitted scale and pan when enlarged', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Uses the touch-enabled Chromium project');
+  const { position, reset, transform, pinch, swipe, expectFitted } = await openTouchGuide(page);
+  await swipe();
+  await expect(position).toHaveText('8 / 8');
+  await pinch();
   const zoom = await transform();
-  expect(zoom.scale).toBeGreaterThan(1);
   await swipe();
   await expect.poll(async () => (await transform()).x).toBeGreaterThan(zoom.x);
   await expect(position).toHaveText('8 / 8');
 
-  // Keep the tap on the same Chromium input session as the pinch and pan.
-  // Let Chromium sequence finger down and up after the pan has rendered.
-  const box = (await reset.boundingBox())!;
-  await session.send('Input.synthesizeTapGesture', {
-    x: box.x + box.width / 2, y: box.y + box.height / 2, gestureSourceType: 'touch', tapCount: 1,
-  });
-  await expect(reset).toBeDisabled();
-  await expect.poll(transform).toEqual({ scale: 1, x: 0, y: 0 });
-  await touch('touchStart', -70);
-  await touch('touchMove', 70);
-  await touch('touchCancel');
+  // Return to fitted scale between swipes. Exercise the touch button separately
+  // so a tap immediately after the synthetic pan cannot be consumed by a fling.
+  await expect(reset).toBeInViewport({ ratio: 1 });
+  await reset.click();
+  await expectFitted();
+  await swipe(true);
   await expect(position).toHaveText('8 / 8');
   await swipe();
   await expect(position).toHaveText('7 / 8');
+});
+
+test('guide Reset fits a pinched image with one tap', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Uses the touch-enabled Chromium project');
+  const { position, reset, pinch, expectFitted } = await openTouchGuide(page);
+  await pinch();
+  await expect(reset).toBeInViewport({ ratio: 1 });
+  await reset.tap();
+  await expectFitted();
+  await expect(position).toHaveText('1 / 8');
 });
