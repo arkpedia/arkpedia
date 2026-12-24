@@ -99,15 +99,30 @@ test('Home Screen leaves theme artwork clear of the counters and Customize tab',
       range.selectNodeContents(slot);
       const sanity = range.getBoundingClientRect();
       const viewport = screen.getBoundingClientRect();
-      const currency = ['lmd', 'orundum', 'originite'].map(key => {
+      const text = (key: string) => {
         range.selectNodeContents(screen.querySelector(`[data-value="${key}"]`)!);
         return range.getBoundingClientRect();
-      });
+      };
+      const currency = ['lmd', 'orundum', 'originite'].map(text);
+      const tv = art('tv_frame');
+      const deck = art('matte_sanity');
+      const contains = (outer: DOMRect, inner: DOMRect) => inner.left >= outer.left && inner.right <= outer.right
+        && inner.top >= outer.top && inner.bottom <= outer.bottom;
       return {
         inset: (sanity.left - slot.getBoundingClientRect().left) / slot.getBoundingClientRect().width,
         terminal: art('battle_terminal')?.left, valueEnd: sanity.right,
         operator: art('operator_title')?.right ?? art('title_operators')?.right,
-        money: art('money_icon')!.left, tv: art('tv_frame')?.right, arrow: art('ap_arrow_upper')?.right,
+        money: art('money_icon')!.left, arrow: art('ap_arrow_upper')?.right,
+        theatre: tv && deck && {
+          // The projected TV's bounding box on the original 1280 × 720 canvas.
+          x: (tv.left - viewport.left) * 1280 / viewport.width,
+          y: (tv.top - viewport.top) * 720 / viewport.height,
+          screen: contains(tv, sanity),
+          labels: contains(deck, text('sanityTitle')) && contains(deck, text('maxSanity')),
+          currencyAbove: Math.max(art('money_icon')!.bottom, ...currency.map(rect => rect.bottom)) < tv.top,
+          titleClear: art('terminal_t')!.left > tv.right,
+          progressClear: art('bg_current')!.left > tv.right && text('progress').left > deck.right,
+        },
         fits: currency.every(rect => rect.width > 0 && rect.right <= viewport.right && rect.top >= viewport.top),
       };
     });
@@ -117,7 +132,13 @@ test('Home Screen leaves theme artwork clear of the counters and Customize tab',
     }
     if (id === 'tm_p3r_1') expect(bounds.terminal, id).toBeGreaterThan(bounds.valueEnd);
     if (id === 'tm_p3r_1' || id === 'tm_rainbowsix_1') expect(bounds.operator, id).toBeLessThan(handle.x);
-    if (id === 'tm_redvelvet_1') expect(bounds.tv, id).toBeLessThan(bounds.money);
+    if (id === 'tm_redvelvet_1') {
+      expect(bounds.theatre).toMatchObject({
+        screen: true, labels: true, currencyAbove: true, titleClear: true, progressClear: true,
+      });
+      expect(bounds.theatre!.x).toBeCloseTo(733.6, 0);
+      expect(bounds.theatre!.y).toBeCloseTo(109.8, 0);
+    }
     if (id === 'tm_lonetrail_1') expect(bounds.arrow, id).toBeLessThan(bounds.money);
   }
 });

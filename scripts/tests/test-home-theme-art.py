@@ -58,6 +58,35 @@ class HomeThemeArtTests(unittest.TestCase):
             self.assertAlmostEqual(cy, y, delta=2)
             self.assertAlmostEqual(cx, x, delta=6 if key == 'sanity' else 30)
 
+    def test_red_velvet_tv_and_deck_are_anchored_to_terminal(self):
+        layers = json.loads((ART / 'tm_redvelvet_1/layout.json').read_text())['layers']
+
+        def project(layer, x, y):
+            m = layer['matrix']
+            return [(m[i]*x + m[4+i]*y + m[12+i]) / (m[3]*x + m[7]*y + m[15]) for i in (0, 1)]
+
+        terminal, = [layer for layer in layers if layer.get('sprite') == 'bg_terminal']
+        # Client prefab_panel_ap is centered in the 277 x 168 top-left
+        # slot, not at its origin. Its root offset is (-42.6, 4.3), and
+        # group_tv adds (36, 0). Check centers in Terminal's 828 x 236
+        # plane so a translated but internally aligned group still fails.
+        centers = {
+            'tv_back': (130, 102), 'tv': (129, 104),
+            'tv_frame': (128, 62), 'sanity': (128, 62),
+            'matte_sanity': (123, 175), 'deco_sanity': (125, 186),
+            'sanityTitle': (70, 164), 'maxSanity': (172, 164),
+            'plus_circle': (-12, 104), 'icon_plus': (-12, 104),
+            'bg_current': (313, 183), 'progress': (538, 183),
+            'money_icon': (61, -41), 'lmd': (144, -41),
+        }
+        for name, point in centers.items():
+            with self.subTest(layer=name):
+                layer, = [row for row in layers if (row.get('sprite') or row.get('text')) == name]
+                self.assertEqual(layer['camera'], 'right')
+                actual = project(layer, layer['width']/2, layer['height']/2)
+                for observed, expected in zip(actual, project(terminal, *point)):
+                    self.assertAlmostEqual(observed, expected, delta=1)
+
     def test_rainbow_six_panels_include_foreground_art(self):
         root = ART / 'tm_rainbowsix_1'
         layers = json.loads((root / 'layout.json').read_text())['layers']
