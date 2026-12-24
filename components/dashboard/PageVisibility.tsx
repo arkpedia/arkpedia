@@ -124,9 +124,12 @@ function PageVisibilityRow({
   const [conflict, setConflict] = useState(false);
   const [now, setNow] = useState(Date.now);
   const id = saved.id;
+  // A newer visibility API can return a slug this dashboard does not know yet.
   const page = isManagedPage(id) ? managedPages[id] : {
-    href: id, title: defaultNavigation.items.find(item => visibilityId(item.href) === id)?.label ?? id,
+    href: `/${id.replace(/^\/+/, '')}`,
+    title: defaultNavigation.items.find(item => visibilityId(item.href) === id)?.label ?? id,
   };
+  const publicHref = publicSiteOrigin(sample) + page.href;
   const draft = {
     ...saved, mode,
     showAt: mode === 'scheduled' ? utcTime(show) : null,
@@ -224,7 +227,7 @@ function PageVisibilityRow({
         title: nextSaved.mode === 'scheduled' ? TEXT.noticeScheduled(page.title)
           : pageIsListed(nextSaved, at) ? TEXT.noticeListed(page.title) : TEXT.noticeUnlisted(page.title),
         detail: result.refreshed === false ? TEXT.noticeUnconfirmed : undefined,
-        link: { href: publicSiteOrigin(sample) + page.href, label: TEXT.open },
+        link: { href: publicHref, label: TEXT.open },
       });
       window.dispatchEvent(new CustomEvent<PageVisibilitySetting>(PAGE_VISIBILITY_SAVED_EVENT, { detail: nextSaved }));
       window.dispatchEvent(new Event('arkpedia:navigation-saved'));
@@ -254,7 +257,7 @@ function PageVisibilityRow({
         <code>{page.href}</code>
       </div>
       <StatusPill tone={listed ? 'live' : 'muted'}>{listed ? TEXT.listedNow : TEXT.unlistedNow}</StatusPill>
-      <a className="ghost btn-sm" href={publicSiteOrigin(sample) + page.href} target="_blank" rel="noreferrer"
+      <a className="ghost btn-sm" href={publicHref} target="_blank" rel="noreferrer"
         aria-label={`Open ${page.title}`}>{TEXT.open} <ExternalLinkIcon /></a>
     </div>
     <p className={`sub ${styles.means}`}>{listed ? TEXT.listedMeans : TEXT.unlistedMeans}</p>

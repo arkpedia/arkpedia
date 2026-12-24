@@ -255,30 +255,31 @@ test('regional reward labels use the server calendar and manual claims survive c
 test('a row that is live only on the reader\'s saved server keeps its height', async ({ page }) => {
   // A live event is a poster tile, and JP and KR start hours before Global: drawn from the saved
   // server, which arrives after the HTML's first paint, the row grew by 173px under the reader.
-  let html = '', name = '';
+  const response = await page.request.get('/schedule');
+  expect(response.ok()).toBeTruthy();
+  const html = await response.text();
+  const script = /(<script id="__NEXT_DATA__" type="application\/json"[^>]*>)([\s\S]*?)(<\/script>)/;
+  const data = JSON.parse(html.match(script)![2]);
+  data.props.pageProps = restoreSchedulePage(unpackPageProps(data.props.pageProps));
+  const props = data.props.pageProps;
+  const { eventRows }: { eventRows: {
+    name: string; bannerName?: string; modeId?: string; isPredicted?: boolean; start?: number;
+  }[] } = props;
+  const next = eventRows.find(row =>
+    !row.bannerName && !row.modeId && !row.isPredicted && (row.start ?? 0) > props.now + 60_000);
+  test.skip(!next, 'this build lists no confirmed event ahead');
+  const name = next!.name;
+  // Isolate one newly live row. Other events and banners may already have
+  // ended on JP while their Global poster tiles are still in the HTML.
+  const { en, jp } = props.__contentTables['regional-schedules'].servers;
+  const at = (ms: number) => new Date(props.now + ms).toISOString();
+  jp.events = { ...en.events, [name]: { startAt: at(-3_600_000), endAt: at(10 * 86_400_000), status: 'announced' } };
+  jp.banners = en.banners;
+  await page.clock.setFixedTime(new Date(props.now));
   await page.addInitScript(() => localStorage.setItem('arkpedia-site-server', 'jp'));
-  await page.route(url => url.pathname === '/schedule', async route => {
-    html = await (await route.fetch()).text();
-    const body = html.replace(/(<script id="__NEXT_DATA__" type="application\/json"[^>]*>)([\s\S]*?)(<\/script>)/, (_, open: string, json: string, close: string) => {
-      const data = JSON.parse(json);
-      data.props.pageProps = restoreSchedulePage(unpackPageProps(data.props.pageProps));
-      const props = data.props.pageProps;
-      const { eventRows }: { eventRows: {
-        name: string; bannerName?: string; modeId?: string; isPredicted?: boolean; start?: number;
-      }[] } = props;
-      const next = eventRows.find(row =>
-        !row.bannerName && !row.modeId && !row.isPredicted && (row.start ?? 0) > props.now + 60_000);
-      if (next) {
-        name = next.name;
-        const at = (ms: number) => new Date(props.now + ms).toISOString();
-        props.__contentTables['regional-schedules'].servers.jp.events[name] = { startAt: at(-3_600_000), endAt: at(10 * 86_400_000), status: 'announced' };
-      }
-      return open + JSON.stringify(data).replace(/</g, '\\u003c') + close;
-    });
-    await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body });
-  });
+  const body = html.replace(script, (_, open, _json, close) => open + JSON.stringify(data).replace(/</g, '\\u003c') + close);
+  await page.route(url => url.pathname === '/schedule', route => route.fulfill({ response, body }));
   await page.goto('/schedule');
-  test.skip(!name, 'this build lists no confirmed event ahead');
   const row = page.locator('.events-row').filter({ has: page.locator(`a[href="/events/${encodeURIComponent(name)}"]`) });
   await expect(row.locator('.badge-live')).toBeVisible();
   await expect(row).not.toHaveClass(/is-live/);

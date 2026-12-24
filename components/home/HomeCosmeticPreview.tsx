@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type MouseEvent, type KeyboardEvent, type PointerEvent, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState, type CSSProperties, type MouseEvent, type KeyboardEvent, type PointerEvent, type RefObject, type ReactElement, type ReactNode } from 'react';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { HOME_TEXT } from './strings';
 import styles from './HomeCosmeticPreview.module.css';
@@ -38,9 +38,10 @@ function positionAfterZoom(position: number, anchor: number, frame: number, art:
   return clampPosition(((anchor - previousOffset) * after / before - anchor) * 100 / overflow);
 }
 
-export default function HomeCosmeticPreview({ preview, inline = false, artwork, card = false, children, onOpenChange }: {
+export default function HomeCosmeticPreview({ preview, inline = false, bgmEnabled, artwork, card = false, children, onOpenChange }: {
   preview: HomePreview;
   inline?: boolean;
+  bgmEnabled?: RefObject<boolean>;
   artwork?: ReactElement;
   card?: boolean;
   children?: (action: ReactElement) => ReactNode;
@@ -49,7 +50,7 @@ export default function HomeCosmeticPreview({ preview, inline = false, artwork, 
   const t = useSiteText(HOME_TEXT);
   const [open, setOpen] = useState(false);
   const [animationStart, setAnimationStart] = useState(0);
-  const [view, setView] = useState<SceneView>(preview.theme ? 'theme' : 'room');
+  const [view, setView] = useState<SceneView>(inline || preview.theme ? 'theme' : 'room');
   const [camera, setCamera] = useState(WIDE);
   const [sceneRatio, setSceneRatio] = useState(16 / 9);
   const [dragging, setDragging] = useState(false);
@@ -98,20 +99,23 @@ export default function HomeCosmeticPreview({ preview, inline = false, artwork, 
 
   useEffect(() => {
     const element = audio.current;
-    const pause = () => element?.pause();
+    const pause = () => {
+      if (bgmEnabled) bgmEnabled.current = false;
+      element?.pause();
+    };
     window.addEventListener(MAIN_AUDIO_START, pause);
     window.addEventListener('pagehide', pause);
     return () => {
       window.removeEventListener(MAIN_AUDIO_START, pause);
       window.removeEventListener('pagehide', pause);
-      pause();
       if (element) {
+        element.pause();
         element.removeAttribute('src');
         element.load();
       }
       onOpenChange?.(false);
     };
-  }, [onOpenChange]);
+  }, [bgmEnabled, onOpenChange]);
 
   useEffect(() => {
     if (!open) return;
@@ -155,6 +159,7 @@ export default function HomeCosmeticPreview({ preview, inline = false, artwork, 
   function playAudio() {
     const player = audio.current;
     if (!track || !player) return;
+    if (bgmEnabled) bgmEnabled.current = true;
     setAudioError(false);
     if (music.isPlaying || music.starting || music.buffering) music.pausePlayback();
     if (!player.src || player.error) player.src = track.preview;
@@ -165,6 +170,13 @@ export default function HomeCosmeticPreview({ preview, inline = false, artwork, 
       setAudioError(!(error instanceof DOMException && error.name === 'NotAllowedError'));
     });
   }
+
+  // The mixer mounts a fresh player per background. Silent rooms preserve
+  // the choice, and external tracks still require permission.
+  const resumeBgm = useEffectEvent(() => {
+    if (bgmEnabled?.current && (!externalBgm || readPrivacy().externalMedia)) playAudio();
+  });
+  useEffect(() => { resumeBgm(); }, []);
 
   function enter(event: MouseEvent<HTMLButtonElement>) {
     launch.current = event.currentTarget;
@@ -186,7 +198,7 @@ export default function HomeCosmeticPreview({ preview, inline = false, artwork, 
     drag.current = null;
     setDragging(false);
     setOpen(false);
-    setView(theme ? 'theme' : 'room');
+    setView(inline || theme ? 'theme' : 'room');
     setCamera(WIDE);
     onOpenChange?.(false);
   }
@@ -194,6 +206,7 @@ export default function HomeCosmeticPreview({ preview, inline = false, artwork, 
   function toggleBgm() {
     if (!track) return;
     if (audio.current && !audio.current.paused) {
+      if (bgmEnabled) bgmEnabled.current = false;
       audio.current.pause();
       return;
     }
@@ -270,7 +283,7 @@ export default function HomeCosmeticPreview({ preview, inline = false, artwork, 
         }}
         onError={embedded ? undefined : () => setSceneArt('error')} />
       {scene.native && sceneArt === 'ready' && <EventSceneCanvas source={scene.native} background={scene.image} animationStart={animationStart} />}
-      {view === 'theme' && theme && (!inline || sceneArt === 'ready') && <EventHomeTheme theme={theme} animationStart={animationStart} />}
+      {view === 'theme' && theme && (!inline || sceneArt === 'ready') && <EventHomeTheme key={theme.gameData?.id} theme={theme} animationStart={animationStart} />}
     </div>}
     {sceneArt !== 'ready' && <p className="event-scene-message" role="status">
       {t(sceneArt === 'loading' ? 'scene.loading' : 'scene.unavailable')}

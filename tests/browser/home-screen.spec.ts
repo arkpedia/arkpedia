@@ -38,6 +38,14 @@ test('the full-width player stays in place across picker modes and Escape restor
   expect(closed!.x + closed!.width).toBeCloseTo(before!.x + before!.width, 0);
   expect(closed!.y + closed!.height / 2).toBeCloseTo(before!.y + before!.height / 2, 0);
   expect(closed!.height).toBeGreaterThanOrEqual(44);
+  if (before!.width <= 580) {
+    // Keep the Operators label clear, but let a tap just left of the tab open it.
+    expect(closed!.width).toBeLessThanOrEqual(before!.width * 0.07 + 0.1);
+    const edge = before!.x + before!.width - 43;
+    await page.touchscreen.tap(edge, closed!.y + closed!.height / 2);
+    await expect(groups).toBeVisible();
+    await page.getByRole('button', { name: 'Hide picker' }).click();
+  }
   await showPicker(page);
   const modes = page.getByRole('group', { name: 'Home screen picker' });
   await expect(modes.getByRole('button')).toHaveCount(2);
@@ -287,4 +295,85 @@ test('home picker arrows page the gallery without changing the preview or losing
   await expect(list.getByRole('radio').last()).toBeChecked();
   await expect(list.getByRole('radio').last()).toBeFocused();
   await expect(down).toBeDisabled();
+});
+
+for (const theme of ['light', 'dark']) {
+  test(`Home Screen keeps BGM across backgrounds and dismisses the picker outside (${theme})`, async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await page.addInitScript(value => localStorage.setItem('theme', value), theme);
+    await page.goto('/home-screen?background=bg_rhodes_day');
+    await waitForHydration(page, 15_000);
+    const closed = page.getByRole('button', { name: 'Customize', exact: true });
+    const pick = async (id: string) => {
+      const radio = page.locator(`input[value="${id}"]`);
+      await page.locator('label').filter({ has: radio }).click();
+      await expect(radio).toBeChecked();
+      await expect(page.getByRole('button', { name: 'Hide picker' })).toBeVisible();
+    };
+    const audio = page.locator('main audio[loop]');
+    const playing = async (id: string) => {
+      await expect(audio).toHaveAttribute('src', `/event-preview/${id}/music.m4a`);
+      await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => !el.paused && el.currentTime > 0)).toBe(true);
+    };
+    const play = page.getByRole('button', { name: 'Play BGM' });
+    await showPicker(page);
+    await play.click();
+    await expect(closed).toBeVisible();
+    await playing('bg_rhodes_day');
+    await showPicker(page);
+    await pick('bg_siesta_1');
+    await playing('bg_siesta_1');
+    const sameTrack = await audio.elementHandle();
+    await switchPicker(page, 'UI theme');
+    await pick('none');
+    await pick('tm_rhodes_day');
+    await expect(page.locator('main .event-persona-viewport')).toBeVisible();
+    expect(await sameTrack.evaluate(el => el.isConnected)).toBe(true);
+    await switchPicker(page, 'Background');
+    await pick('bg_rhodes_night');
+    await expect(audio).toHaveCount(0);
+    await pick('bg_redvelvet_1');
+    await expect(play).toBeVisible();
+    await expect(audio).not.toHaveAttribute('src');
+    await pick('bg_rhodes_day');
+    await playing('bg_rhodes_day');
+    const stage = page.locator('main .event-scene-stage');
+    if (info.project.name === 'mobile') await stage.tap();
+    else await stage.click();
+    await expect(closed).toBeVisible();
+    await showPicker(page);
+    const full = page.getByRole('button', { name: 'Full screen', exact: true });
+    await full.click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Pause BGM' }).click();
+    await page.keyboard.press('Escape');
+    await expect(full).toBeFocused();
+    await expect(closed).toBeVisible();
+    await showPicker(page);
+    await pick('bg_siesta_1');
+    await expect(play).toBeVisible();
+    await expect(audio).not.toHaveAttribute('src');
+    await page.getByRole('heading', { name: 'Home Screen', level: 1 }).click();
+    await expect(closed).toBeVisible();
+  });
+}
+
+test('Home Screen recovers after an unavailable track and yields to site music', async ({ page }) => {
+  await page.route('**/bg_siesta_1/music.m4a', route => route.fulfill({ status: 404 }));
+  await page.goto('/home-screen?background=bg_rhodes_day&theme=none');
+  await waitForHydration(page, 15_000);
+  const play = page.getByRole('button', { name: 'Play BGM' });
+  const pause = page.getByRole('button', { name: 'Pause BGM' });
+  await play.click();
+  await expect(pause).toBeVisible();
+  await showPicker(page);
+  const pick = (id: string) => page.locator('label').filter({ has: page.locator(`input[value="${id}"]`) }).click();
+  await pick('bg_siesta_1');
+  await expect(page.getByText('BGM unavailable.')).toBeVisible();
+  await pick('bg_rhodes_day');
+  await expect(pause).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event('arkpedia:main-audio-start')));
+  await expect(play).toBeVisible();
+  await pick('bg_p3r_1');
+  await expect(page.locator('input[value="bg_p3r_1"]')).toBeChecked();
+  await expect(page.locator('main audio[loop]')).not.toHaveAttribute('src');
 });

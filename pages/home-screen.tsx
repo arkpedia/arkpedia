@@ -38,6 +38,8 @@ export default function HomeScreenPage() {
   const router = useRouter();
   const panelId = useId();
   const handle = useRef<HTMLButtonElement>(null);
+  const drawer = useRef<HTMLDivElement>(null);
+  const bgmEnabled = useRef(false);
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<PickerMode>('background');
 
@@ -52,8 +54,16 @@ export default function HomeScreenPage() {
       if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog[open]')) return;
       hidePicker();
     }
+    function outside(event: MouseEvent) {
+      if (!(event.target instanceof Node) || drawer.current?.contains(event.target) || handle.current?.contains(event.target)) return;
+      setOpen(false);
+    }
+    document.addEventListener('click', outside, true);
     document.addEventListener('keydown', dismiss);
-    return () => document.removeEventListener('keydown', dismiss);
+    return () => {
+      document.removeEventListener('click', outside, true);
+      document.removeEventListener('keydown', dismiss);
+    };
   }, [open]);
 
   // Check a radio immediately, even while the shallow URL update is in flight.
@@ -62,7 +72,6 @@ export default function HomeScreenPage() {
   const theme = pending?.theme ?? (router.query.theme === 'none' ? 'none' :
     themes.find(item => item.id === router.query.theme)?.id ?? catalogue.defaultThemeId);
   const preview = getHomePreview(background, theme === 'none' ? undefined : theme);
-  const pair = `${background}:${theme}`;
 
   function select(next: { background: string } | { theme: string }) {
     const selection = { background, theme, ...next };
@@ -78,7 +87,7 @@ export default function HomeScreenPage() {
     <PageHeader slim compact eyebrow={t('eyebrow')} title={t('title')} />
     <main>
       <div className={styles.frame}>
-        {preview && <HomeCosmeticPreview inline key={pair} preview={preview} />}
+        {preview && <HomeCosmeticPreview inline key={background} bgmEnabled={bgmEnabled} preview={preview} />}
         <button ref={handle} type="button" data-home-picker="handle" className={`primary btn-icon ${styles.handle}`}
           aria-label={t(open ? 'hide' : 'customize')} title={t(open ? 'hide' : 'customize')}
           aria-expanded={open} aria-controls={panelId} onClick={() => open ? hidePicker() : setOpen(true)}>
@@ -90,7 +99,7 @@ export default function HomeScreenPage() {
           </svg>
           <Chevron right={open} />
         </button>
-        <div data-home-picker="drawer" className={styles.drawer} id={panelId} inert={!open}>
+        <div ref={drawer} data-home-picker="drawer" className={styles.drawer} id={panelId} inert={!open}>
           <SegmentedControl<PickerMode> className={styles.modes} label={t('picker')} value={mode}
             options={(['background', 'theme'] as const).map(value => ({ value, label: t(value) }))}
             onChange={setMode} />

@@ -26,6 +26,27 @@
   outline-offset: -4px;
 }
 
+/* Leave the Operators label visible while keeping a 44px tap target. */
+@container (max-width: 580px) {
+  .frame .handle {
+    width: min(7cqw, 30px);
+    min-width: 0;
+    padding-block: 5px;
+  }
+
+  .handle svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .handle::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 44px;
+  }
+}
+
 @media (min-width: 720px) {
   .frame .handle[aria-expanded="true"] {
     transform: translate(calc(-1 * var(--panel-width)), -50%);
