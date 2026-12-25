@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import type { SQLInputValue } from 'node:sqlite';
 import r2Cache from '@opennextjs/cloudflare/overrides/incremental-cache/r2-incremental-cache';
 import { getRouteCacheKey } from 'next/dist/server/lib/route-cache-key';
 import { decodePathParams } from 'next/dist/server/lib/router-utils/decode-path-params';
@@ -29,8 +30,8 @@ test('Admin edits acknowledge only verified HTML and data, preserving committed 
   for (const name of ['0026_operator_guides', '0032_page_visibility', '0039_offline_events', '0041_video_placements', '0047_youtube_channels']) {
     sqlite.exec(readFileSync('migrations/accounts/' + name + '.sql', 'utf8'));
   }
-  const statement = (sql: string, args: unknown[] = []) => ({
-    bind: (...values: unknown[]) => statement(sql, values),
+  const statement = (sql: string, args: SQLInputValue[] = []) => ({
+    bind: (...values: SQLInputValue[]) => statement(sql, values),
     first: async () => sqlite.prepare(sql).get(...args) ?? null,
     all: async () => ({ results: sqlite.prepare(sql).all(...args) }),
     run: async () => ({ meta: sqlite.prepare(sql).run(...args) }),

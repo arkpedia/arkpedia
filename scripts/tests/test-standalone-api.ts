@@ -78,7 +78,7 @@ test('idle and playing heartbeats, ordered commands, lease takeover and offline 
   await command('play', 409);
   const { state, lease } = await load();
   const sync = { action: 'sync', source, lease, state, ack: 0 };
-  const revision = () => sqlite.prepare('SELECT revision FROM music_standalone').get().revision;
+  const revision = () => Number(sqlite.prepare('SELECT revision FROM music_standalone').get()?.revision);
   assert.equal((await read()).online, true);
   assert.deepEqual((await read(true)).settings, settings);
   assert.equal((await read()).settings, undefined);

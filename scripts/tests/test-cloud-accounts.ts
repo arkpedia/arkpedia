@@ -6,8 +6,6 @@ import path from 'node:path';
 import { acquireReplayPermit, cancelReplayPermit, REPLAY_QUEUE_LEASE } from '../../lib/replays/pacing-server';
 import { createPermitHandler } from '../../pages/api/account-import/replay-permit';
 import { allowAccountRequest, ACCOUNT_LIMITS } from '../../lib/cloud-account/limits';
-// Runtime is Node 24; the application's older @types/node does not declare this module.
-// @ts-expect-error node:sqlite is available in the supported CI runtime.
 import { DatabaseSync, backup } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
 import type { NextApiRequest, NextApiResponse } from 'next';
@@ -381,7 +379,7 @@ test('production accounts require explicit enablement and canonical origin; unkn
 test('migration matches the installed Better Auth tables', () => {
   const { sqlite } = database();
   for (const table of Object.values(getAuthTables({ rateLimit: { storage: 'database' } }))) {
-    const columns = sqlite.prepare(`PRAGMA table_info("${table.modelName}")`).all().map((c: { name: string }) => c.name);
+    const columns = sqlite.prepare(`PRAGMA table_info("${table.modelName}")`).all().map(c => String(c.name));
     for (const field of ['id', ...Object.keys(table.fields)]) assert.ok(columns.includes(field), `${table.modelName}.${field}`);
   }
   sqlite.close();
@@ -400,7 +398,7 @@ test('archive migration preserves opted-in legacy histories and duplicates, incl
   assert.equal(sqlite.prepare('SELECT sum(count) AS n FROM pull_archive_row WHERE userId = ?').get('u')?.n, 4);
   assert.equal(sqlite.prepare('SELECT count(*) AS n FROM pull_archive_account WHERE uid = ?').get('unknown')?.n, 1);
   assert.equal(sqlite.prepare('SELECT count(*) AS n FROM pull_archive_row WHERE userId = ?').get('private')?.n, 0);
-  assert.match(sqlite.prepare('SELECT updatedAt FROM pull_archive_account LIMIT 1').get()?.updatedAt, /Z$/);
+  assert.match(String(sqlite.prepare('SELECT updatedAt FROM pull_archive_account LIMIT 1').get()?.updatedAt), /Z$/);
   assert.deepEqual({ ...sqlite.prepare('SELECT revision, personalSync, historySync, gameSync, payload FROM cloud_save WHERE userId = ?').get('u') }, { revision: 9, personalSync: 1, historySync: 1, gameSync: 1, payload });
   sqlite.close();
 });
@@ -941,7 +939,7 @@ test('auto-deploy API isolates owners, enforces consent and CAS, avoids stale fi
   assert.equal((await call('GET')).result.records.length,1);
   assert.equal((await call('GET',{namespace:'jp:1'})).result.records.length,0);
   assert.equal((await call('PUT',{...row,namespace:'en:2',payload:JSON.stringify({...JSON.parse(payload),secret:'private'})})).status,400);
-  const before=sqlite.prepare('SELECT bytes FROM auto_deploy_usage WHERE userId=?').get(user.id)?.bytes;
+  const before=sqlite.prepare('SELECT bytes FROM auto_deploy_usage WHERE userId=?').get(user.id)?.bytes ?? null;
   sqlite.prepare('UPDATE auto_deploy_usage SET bytes=33554432 WHERE userId=?').run(user.id);
   assert.equal((await call('PUT',{...row,namespace:'en:2'})).status,413);
   assert.equal(sqlite.prepare('SELECT count(*) AS n FROM auto_deploy').get()?.n,1,'quota rollback retains prior replay');
@@ -1087,7 +1085,7 @@ test('native OAuth requires provider callback ticket and native proof; cookies n
       // Emulate the successful provider return. The extra ticket is stored server-side
       // inside Better Auth's OAuth state; start/failed returns never disclose it.
       const record = sqlite.prepare("SELECT identifier FROM verification WHERE identifier LIKE ?").get('native-complete:' + state + ':%');
-      const ticket = String(record.identifier).split(':')[2];
+      const ticket = String(record?.identifier).split(':')[2];
       assert.ok(!start.location.includes(ticket));
       const completed = await call('complete', {}, { state, ticket });
       assert.equal(completed.location, 'net.arkpedia.mobile://auth?state=' + state);
@@ -1117,13 +1115,13 @@ test('native OAuth requires provider callback ticket and native proof; cookies n
     const confirmState = confirmation.result.state as string;
     await call('start', {}, { state: confirmState });
     const confirmRecord = sqlite.prepare("SELECT identifier FROM verification WHERE identifier LIKE ?").get('native-complete:' + confirmState + ':%');
-    const confirmTicket = String(confirmRecord.identifier).split(':')[2];
+    const confirmTicket = String(confirmRecord?.identifier).split(':')[2];
     assert.match((await call('complete', {}, { state: confirmState, ticket: confirmTicket }, { cookie: otherCookie })).location, /error=account/);
     assert.equal((await call('redeem', { state: confirmState, verifier })).status, 401);
     const timed = await call('begin', body), timedState = timed.result.state as string;
     await call('start', {}, { state: timedState });
     const timedRecord = sqlite.prepare("SELECT identifier FROM verification WHERE identifier LIKE ?").get('native-complete:' + timedState + ':%');
-    await call('complete', {}, { state: timedState, ticket: String(timedRecord.identifier).split(':')[2] });
+    await call('complete', {}, { state: timedState, ticket: String(timedRecord?.identifier).split(':')[2] });
     sqlite.prepare("UPDATE verification SET expiresAt = 0 WHERE identifier LIKE ?").run('native-handoff:' + timedState + ':%');
     assert.equal((await call('redeem', { state: timedState, verifier })).status, 401);
     const generate = await auth.handler(new Request(env.ARKPEDIA_AUTH_URL + '/api/auth/one-time-token/generate', { headers: { cookie } }));

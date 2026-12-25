@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-// @ts-expect-error Available in the supported Node runtime.
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
 import { applyGuideEdits, guideFields, validGuideValue, type GuideValue } from '../../lib/dashboard/operatorGuide';
 import { readGuideEdits, saveGuideEdit } from '../../lib/dashboard/operatorGuideStore';
@@ -12,7 +11,7 @@ test('mastery overrides preserve independent skills, new source data and concurr
   const sqlite = new DatabaseSync(':memory:');
   try {
     sqlite.exec(readFileSync('migrations/accounts/0026_operator_guides.sql', 'utf8'));
-    const db = { prepare: (sql: string) => ({ bind: (...args: unknown[]) => ({
+    const db = { prepare: (sql: string) => ({ bind: (...args: SQLInputValue[]) => ({
       run: async () => ({ meta: sqlite.prepare(sql).run(...args) }),
       all: async () => ({ results: sqlite.prepare(sql).all(...args) }),
     }) }) } as unknown as D1Database;

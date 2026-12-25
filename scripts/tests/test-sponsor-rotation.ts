@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-// @ts-expect-error Available in the supported Node runtime.
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
 import { EditConflict, InvalidEdit, readRotationPlans, saveRotation } from '../../lib/dashboard/campaignStore';
 import { sponsorCampaignsFor, type SponsorCampaignTable } from '../../lib/sponsors/campaigns';
@@ -14,7 +13,7 @@ test('placement rotations survive reload, preserve event eligibility, and reject
     sql.exec(readFileSync('migrations/accounts/0027_sponsor_rotations.sql', 'utf8'));
     const db = { prepare: (query: string) => ({
       all: async () => ({ results: sql.prepare(query).all() }),
-      bind: (...args: unknown[]) => ({ run: async () => ({ meta: sql.prepare(query).run(...args) }) }),
+      bind: (...args: SQLInputValue[]) => ({ run: async () => ({ meta: sql.prepare(query).run(...args) }) }),
     }) } as unknown as D1Database;
     const turns = [{ id: 'archive', seconds: 70, enabled: true }, { id: 'violet', seconds: 4, enabled: false }];
     await saveRotation(db, 'editor', 'header', 0, turns);

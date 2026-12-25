@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
-// @ts-expect-error Available in the supported Node runtime.
 import { DatabaseSync } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
 import type { NextApiRequest, NextApiResponse } from 'next';
@@ -114,10 +113,10 @@ test('explicit account submission replaces this browser’s anonymous entry; del
     await h.call(null,'PUT',{owner:null,revision:0,choices});
     h.sqlite.prepare('INSERT INTO "user"(id,name,email,createdAt,updatedAt)VALUES(?,?,?,?,?)').run('u','Test','u@example.invalid','2026-01-01','2026-01-01');
     assert.equal((await h.call('u','PUT',{owner:'u',revision:0,choices})).status,200);
-    assert.equal(h.sqlite.prepare('SELECT count(*) n FROM pull_poll_ballot').get().n,1);
+    assert.equal(h.sqlite.prepare('SELECT count(*) n FROM pull_poll_ballot').get()?.n,1);
     assert.equal((await h.call('u')).result.revision,1);
     h.sqlite.prepare('DELETE FROM "user" WHERE id=?').run('u');
-    assert.equal(h.sqlite.prepare('SELECT count(*) n FROM pull_poll_ballot').get().n,0);
+    assert.equal(h.sqlite.prepare('SELECT count(*) n FROM pull_poll_ballot').get()?.n,0);
   }finally{h.sqlite.close();}
 });
 

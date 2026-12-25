@@ -72,7 +72,7 @@ test('stale playback hides, the same source can resume, and inactivity expires b
     assert.deepEqual(await store(250).read(reader), { state, ageMs: 250 });
     assert.deepEqual(await store(OVERLAY_STALE_MS).read(reader), { state: null, ageMs: OVERLAY_STALE_MS });
     await store(OVERLAY_STALE_MS).start();
-    if (backend) assert.equal(sqlite.prepare('SELECT count(*) AS snapshots FROM music_overlay WHERE snapshot IS NOT NULL').get().snapshots, 0);
+    if (backend) assert.equal(sqlite.prepare('SELECT count(*) AS snapshots FROM music_overlay WHERE snapshot IS NOT NULL').get()?.snapshots, 0);
     const day = 86_400_000;
     assert.equal(await store(day).update(writer, state, 2), true);
     assert.deepEqual(await store(day).read(reader), { state, ageMs: 0 });

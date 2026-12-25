@@ -37,7 +37,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: '24'
+          node-version: '26'
       - run: npm ci --ignore-scripts --no-audit --no-fund
       # Game records live in arkpedia-data; this repository keeps code only. The live release's
       # records, the ones www serves (scripts/content/pull-data.mjs).
@@ -115,7 +115,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: '24'
+          node-version: '26'
       - run: npm ci --ignore-scripts --no-audit --no-fund
       # The deploy checks the reader against the live release's image pin
       # (data/assets/revisions.json), which arkpedia-data keeps, not this repository.

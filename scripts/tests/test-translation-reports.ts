@@ -136,18 +136,18 @@ test('only scoped reviewers see individual reports, exact version confirmations 
     assert.deepEqual(await publicList(), { confirmed: [operator] }, 'review alone preserves this wording');
     const row = sqlite.prepare('SELECT updated_at FROM content_translations').get();
     await storeChanges(db, language, operator.document, [{ key: operator.key, source: english, value: 'Alle Ziele',
-      origin: 'manual', reviewed: true, previous: row.updated_at }], 'translator@example.org');
+      origin: 'manual', reviewed: true, previous: row?.updated_at == null ? null : String(row.updated_at) }], 'translator@example.org');
     assert.deepEqual(await publicList(), { confirmed: [] });
     const storage = JSON.stringify(['translation_reports', 'translation_report_receipts', 'translation_report_limits']
       .map(table => sqlite.prepare('SELECT * FROM ' + table).all()));
     assert.doesNotMatch(storage, /192\.0\.2\.|translator@|synthetic-tests|Second suggestion|cf-access|admin\.test/);
     const hashes = sqlite.prepare('SELECT digest FROM translation_report_receipts').all();
-    assert.equal(new Set(hashes.map((row: { digest: string }) => row.digest)).size, 4, 'no receipt joins across versions or keys');
+    assert.equal(new Set(hashes.map(row => String(row.digest))).size, 4, 'no receipt joins across versions or keys');
     sqlite.exec("UPDATE site_languages SET status='hidden'");
     assert.deepEqual(await publicList(), { confirmed: [] });
     assert.equal((await post(refreshed)).status, 409);
     sqlite.exec('DELETE FROM site_languages');
-    assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM translation_report_receipts').get().n, 0);
+    assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM translation_report_receipts').get()?.n, 0);
   } finally {
     process.chdir(cwd);
     fs.rmSync(dir, { recursive: true, force: true });
@@ -180,7 +180,7 @@ test('reader input stays narrow, rejects forwarded identity, fails closed, and t
       '/account?uid=123456', '/my-profile?key=abc', '@player42', 'Authorization: test', 'uid=123456']) {
       assert.equal((await submit({ suggestion })).status, 422);
     }
-    assert.equal(t.sqlite.prepare('SELECT COUNT(*) AS n FROM translation_report_limits').get().n, 0);
+    assert.equal(t.sqlite.prepare('SELECT COUNT(*) AS n FROM translation_report_limits').get()?.n, 0);
     Object.assign(t.env, { ACCOUNT_IP_LIMIT: { limit: async () => ({ success: false }) } });
     const limited = await submit();
     assert.equal(limited.status, 429);
@@ -192,8 +192,8 @@ test('reader input stays narrow, rejects forwarded identity, fails closed, and t
     for (let i = 0; i < 12; i++) assert.equal(typeof await check(i), 'object');
     assert.equal(await check(12), 'limited');
     assert.equal(typeof await check(60_000), 'object');
-    assert.equal(t.sqlite.prepare('SELECT COUNT(*) AS n FROM translation_report_limits').get().n, 1);
-    assert.equal(t.sqlite.prepare('SELECT COUNT(*) AS n FROM translation_reports').get().n, 0);
+    assert.equal(t.sqlite.prepare('SELECT COUNT(*) AS n FROM translation_report_limits').get()?.n, 1);
+    assert.equal(t.sqlite.prepare('SELECT COUNT(*) AS n FROM translation_reports').get()?.n, 0);
   } finally { t.close(); }
 });
 
@@ -224,6 +224,6 @@ test('same-time reports page without duplicates and expired receipts and reports
     assert.deepEqual(fresh.suggestions, ['New']);
     assert.equal(fresh.count, 1);
     assert.notEqual(fresh.revision, old.revision);
-    assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM translation_report_receipts').get().n, 1);
+    assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM translation_report_receipts').get()?.n, 1);
   } finally { sqlite.close(); }
 });

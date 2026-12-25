@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-// @ts-expect-error Available in the supported Node runtime.
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
 import { getAllOperators } from '../../lib/operators/operators';
 import { getSkillList } from '../../lib/operators/operatorTypes';
@@ -22,8 +21,8 @@ function database(migrations = ['0026_operator_guides', '0037_navigation_setting
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON');
   for (const name of migrations) sqlite.exec(fs.readFileSync(`migrations/accounts/${name}.sql`, 'utf8'));
-  const statement = (sql: string, values: unknown[] = []) => ({
-    bind: (...bound: unknown[]) => statement(sql, bound),
+  const statement = (sql: string, values: SQLInputValue[] = []) => ({
+    bind: (...bound: SQLInputValue[]) => statement(sql, bound),
     all: async () => ({ results: sqlite.prepare(sql).all(...values) }),
     first: async () => sqlite.prepare(sql).get(...values) ?? null,
     run: () => sqlite.prepare(sql).all(...values),
@@ -254,7 +253,7 @@ test('the store files lines per language and document, and Fill keeps what stand
     assert.equal(await readerGuideText(db, 'xx-bad!', 'char_002_amiya', true), null);
     // Removing a language removes its guides too.
     assert.ok(await removeLanguage(db, 'ja', language.revision));
-    assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM content_translations').get().n, 0);
+    assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM content_translations').get()?.n, 0);
   } finally { sqlite.close(); }
 });
 

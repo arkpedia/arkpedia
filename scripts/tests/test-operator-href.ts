@@ -26,7 +26,6 @@ test('a section read off the page is one only when the page has a name for it', 
 
 /** Every source file under `dirs` the scans below read, as a path from the repository root. */
 function sourceFiles(...dirs: string[]): string[] {
-  // Paths as strings: Dirent.parentPath is newer than the Node 20 package.json allows.
   return dirs.flatMap(dir => (readdirSync(join(root, dir), { recursive: true }) as string[])
     .filter(rel => /\.(?:tsx?|jsx?|mjs)$/.test(rel))
     .map(rel => join(dir, rel)));

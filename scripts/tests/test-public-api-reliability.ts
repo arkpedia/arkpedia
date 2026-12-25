@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
-// @ts-expect-error Available in the supported Node runtime.
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { apiResolver } from 'next/dist/server/api-utils/node/api-resolver.js';
 import updates from '@/pages/api/site-updates';
 import visibility from '@/pages/api/page-visibility';
@@ -51,14 +50,14 @@ test('public feeds isolate editions and previews, do not cache faults and recove
     db.exec(readFileSync('migrations/accounts/' + file, 'utf8'));
   }
   let fail = '', queries = 0;
-  const prepare = (sql: string, args: unknown[] = []) => {
+  const prepare = (sql: string, args: SQLInputValue[] = []) => {
     const run = (one: boolean) => {
       queries++;
       if (fail && sql.includes(fail)) throw Error('D1_ERROR: D1 DB is overloaded: SELECT ' + secret);
       const statement = db.prepare(sql);
       return one ? statement.get(...args) : { results: statement.all(...args) };
     };
-    return { bind: (...values: unknown[]) => prepare(sql, values), first: async () => run(true), all: async () => run(false) };
+    return { bind: (...values: SQLInputValue[]) => prepare(sql, values), first: async () => run(true), all: async () => run(false) };
   };
   const env = { ARKPEDIA_ACCOUNTS_DB: {prepare} as unknown as D1Database, ARKPEDIA_DEPLOYMENT_ROLE: role, ARKPEDIA_DASHBOARD_ORIGIN: 'https://admin.arkpedia.net' };
   const scope = globalThis as unknown as Record<symbol, unknown>, key = Symbol.for('__cloudflare-context__');

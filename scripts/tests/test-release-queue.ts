@@ -3,8 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { build } from 'esbuild';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
-// @ts-expect-error Available in the supported Node runtime.
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
 import { releaseGateway, type ReleaseGateway } from '../../lib/release-queue/github';
 import { inferReviewPaths } from '../../lib/release-queue/paths';
@@ -105,10 +104,10 @@ function database() {
   for (const migration of ['0033_site_updates', '0034_release_queue', '0036_staged_app_releases']) {
     sqlite.exec(readFileSync('migrations/accounts/' + migration + '.sql', 'utf8'));
   }
-  function prepare(sql: string, args: unknown[] = []) {
+  function prepare(sql: string, args: SQLInputValue[] = []) {
     const stmt = sqlite.prepare(sql);
     return {
-      bind: (...args: unknown[]) => prepare(sql, args),
+      bind: (...args: SQLInputValue[]) => prepare(sql, args),
       first: async () => stmt.get(...args) ?? null,
       all: async () => ({ results: stmt.all(...args) }),
       run: () => stmt.run(...args),
