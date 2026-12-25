@@ -43,14 +43,17 @@ const campaign: SponsorCampaign = {
 };
 // A second banner in the page slot, so the sample's rotation has a loop to show.
 const second: SponsorCampaign = {
-  id: 'lootbar-azure-dream', sponsor: 'LootBar', status: 'active', url: campaign.url, startAt: null, endAt: null, placements: ['header'],
+  id: 'lootbar-azure-dream', bannerPoolId: 'SINGLE_EN_43_0_1', sponsor: 'LootBar', status: 'active', url: campaign.url, startAt: null, endAt: null, placements: ['header'],
   image: '/advertisements/lootbar/violet-orchid-main.webp', alt: 'LootBar Azure Dream page artwork', width: 1920, height: 640,
 };
 const change = { id: campaign.id, sponsor: campaign.sponsor, revision: 1, actor: 'Sample editor',
   updatedAt: '2026-11-27T12:00:00Z', cleared: false, changes: ['Page artwork'] };
 const catalog: Catalog = {
   base: [campaign, second], edits: [{ id: campaign.id, revision: 1, followsRelease: true, campaign }],
-  events: [], groups: { [campaign.id]: 'Live now', [second.id]: 'Live now' },
+  events: [], banners: [
+    { id: 'LINKAGE_EN_42_0_5', name: 'Hunters of the Umbral Wilds', startAt: '2026-11-16T15:00:00Z', endAt: '2026-11-30T11:00:00Z', datamined: false },
+    { id: 'SINGLE_EN_43_0_1', name: 'Deterministic Chaos', startAt: '2026-12-17T15:00:00Z', endAt: '2026-12-31T11:00:00Z', datamined: false },
+  ], groups: { [campaign.id]: 'Live now', [second.id]: 'Live now' },
 };
 
 interface SampleCampaignSave {
@@ -101,7 +104,8 @@ function createSampleCampaigns() {
     if (url.searchParams.get('view') === 'rotation') {
       const live = current.base.map(row => current.edits.find(edit => edit.id === row.id)?.campaign ?? row)
         .concat(current.edits.flatMap(edit => (edit.campaign && !current.base.some(row => row.id === edit.id) ? [edit.campaign] : [])))
-        .filter(row => row.status === 'active');
+        // The sample rotation always demonstrates a loop, independent of today's date.
+        .filter(row => row.status === 'active').map(({ bannerPoolId: _pool, ...row }) => row);
       return Response.json({ table: { version: 1, campaigns: live }, plans });
     }
     if (url.searchParams.get('view') === 'recent') {

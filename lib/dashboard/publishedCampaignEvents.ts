@@ -1,5 +1,7 @@
-import { readPublishedContentPageProps } from '../content/release';
-import { campaignEventOptions, type CampaignEvent, type SponsorEvent } from '../sponsors/campaignSchedule';
+import { readPublishedContentPageProps, readReleaseSource } from '../content/release';
+import { isLootBar } from '../sponsors/lootBar';
+import type { SponsorCampaign } from '../sponsors/campaigns';
+import { campaignBannerOptions, type CampaignSchedule, campaignEventOptions, type CampaignEvent, type SponsorEvent } from '../sponsors/campaignSchedule';
 import { regionalEvents, type RegionalSchedules } from '../time/regional';
 import type { ScheduleEvent } from '../schedule/scheduleTypes';
 
@@ -18,4 +20,20 @@ export async function publishedCampaignEvents() {
   if (process.env.NODE_ENV === 'production' && process.env.ARKPEDIA_CONTENT_DISABLED !== '1') return lastPublished;
   const { loadAllEventYears } = await import('../events/loadEventsData');
   return campaignEventOptions(loadAllEventYears() as SponsorEvent[]);
+}
+
+// Read the complete catalogue. Schedule's UI table can omit standalone pools.
+async function publishedCampaignBanners() {
+  const records = await readReleaseSource('headhunting_banners.json', 2_000_000).catch(() => null);
+  if (Array.isArray(records)) return campaignBannerOptions(records);
+  if (process.env.NODE_ENV === 'production' && process.env.ARKPEDIA_CONTENT_DISABLED !== '1') return [];
+  return campaignBannerOptions((await import('../../data/headhunting_banners.json')).default);
+}
+
+export async function publishedCampaignSchedule(campaigns: SponsorCampaign[], forEditor = false): Promise<CampaignSchedule> {
+  const [events, banners] = await Promise.all([
+    forEditor || campaigns.some(c => c.eventActivityId && c.status === 'active' && !isLootBar(c)) ? publishedCampaignEvents() : [],
+    forEditor || campaigns.some(c => isLootBar(c) && c.status === 'active') ? publishedCampaignBanners() : [],
+  ]);
+  return { events, banners };
 }

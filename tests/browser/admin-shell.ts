@@ -1,9 +1,12 @@
 import { expect, type Page } from '@playwright/test';
+import { waitForHydration } from './census-routes';
 
 /** Opens `/dashboard/campaigns` at `query` the way a signed-in editor arrives: by a
  *  client-side route change from a public page, so the stubbed page data answers it. */
 export async function openAdmin(page: Page, query: string, from = '/game-modes') {
   await page.goto(from);
+  // Pushing before the public page hydrates can render Admin against its HTML.
+  await waitForHydration(page, 15_000);
   await pushAdmin(page, query);
 }
 

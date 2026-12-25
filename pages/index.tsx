@@ -166,7 +166,7 @@ export default function HomePage({
         {/* Two columns that stack independently; current farming stays outside the carousel. */}
         <div className="front-page-left">
           <EventsPanel ongoing={deserializedEvents} upcoming={deserializedUpcoming} now={now} server={server} regionalEvents={schedule?.events} showHeaderLink={disclosed('/schedule')} />
-          {/* Directly under Events. Nothing when no campaign runs. */}
+          {/* The LootBar widget stays under Events between campaigns. */}
           <SponsoredSlot placement="home" className="front-panel front-home-panel front-sponsored-panel" />
           <FarmableMaterialsPanel materials={farmableMaterials} now={now} canFarmEventCurrency={canFarmEventCurrency} showHeaderLink={disclosed('/farming')} />
           <SkinsCarousel skins={ongoingSkins} showHeaderLink={disclosed('/skins')} />

@@ -5,7 +5,7 @@ import type { ContentRelease } from '@/lib/content/types';
 import { readSponsorSource } from '../content/release';
 import { checkSponsorCampaigns, unifiedLootBarCampaigns, type SponsorCampaignTable } from '@/lib/sponsors/campaigns';
 import { dashboardDatabase, dashboardEnv } from './access';
-import { publishedCampaignEvents } from './publishedCampaignEvents';
+import { publishedCampaignSchedule } from './publishedCampaignEvents';
 import { scheduledCampaigns } from '../sponsors/campaignSchedule';
 import { readCampaignSettings, mergeCampaigns } from './campaignStore';
 import type { ApiMetrics } from '@/lib/server/apiMetrics';
@@ -20,20 +20,19 @@ async function campaignCatalog(forEditor = false, metric?: ApiMetrics) {
   if (db) metric?.phase('d1.campaigns');
   const { edits, plans } = db ? await readCampaignSettings(db) : { edits: [], plans: {} };
   const merged = mergeCampaigns(base.campaigns, edits);
-  const useEvents = forEditor || merged.some(c => c.eventActivityId && c.status === 'active');
-  if (useEvents) metric?.phase('content.events');
-  const events = useEvents ? await publishedCampaignEvents() : [];
-  return { base, edits, events, plans, campaigns: scheduledCampaigns(merged, events), release: props.__contentRelease };
+  metric?.phase('content.events');
+  const schedule = await publishedCampaignSchedule(merged, forEditor);
+  return { base, edits, ...schedule, plans, campaigns: scheduledCampaigns(merged, schedule), release: props.__contentRelease };
 }
 
 export async function editorCatalog() {
-  const { base, edits, events, campaigns, release } = await campaignCatalog(true);
+  const { base, edits, events, banners, campaigns, release } = await campaignCatalog(true);
   const source = release ? await readSponsorSource(release.release) : (await import('../../data/sponsor-campaigns.json')).default;
   const definitions = unifiedLootBarCampaigns(checkSponsorCampaigns(source)).campaigns;
   const publishedIds = new Set(base.campaigns.map(c => c.id));
   // Only the private catalogue includes these definitions. An artwork override
   // following the release becomes eligible when its original ID is published.
-  const editorBase = [...base.campaigns, ...definitions.filter(c => c.eventActivityId && !publishedIds.has(c.id))];
+  const editorBase = [...base.campaigns, ...definitions.filter(c => (c.eventActivityId || c.bannerPoolId) && !publishedIds.has(c.id))];
   const now = Date.now();
   const groups: Record<string, string> = Object.create(null);
   for (const c of mergeCampaigns(editorBase, edits)) {
@@ -45,7 +44,7 @@ export async function editorCatalog() {
     else if (effective.startAt && Date.parse(effective.startAt) > now) groups[c.id] = 'Up next';
     else groups[c.id] = 'Live now';
   }
-  return { base: editorBase, edits, events, groups, release: release ?? null };
+  return { base: editorBase, edits, events, banners, groups, release: release ?? null };
 }
 
 function publicTable({ campaigns, release, plans }: Awaited<ReturnType<typeof campaignCatalog>>, includeDrafts: boolean): SponsorCampaignTable {

@@ -35,7 +35,7 @@ function revisionChanges(current: SponsorCampaign | null, previous: SponsorCampa
   if (current.url !== previous.url) changes.push('Destination');
   if (current.status !== previous.status) changes.push('Status');
   if (timingChanged || current.startAt !== previous.startAt || current.endAt !== previous.endAt ||
-      current.eventActivityId !== previous.eventActivityId || current.replacesCampaignId !== previous.replacesCampaignId) changes.push('Timing');
+      current.bannerPoolId !== previous.bannerPoolId || current.eventActivityId !== previous.eventActivityId || current.replacesCampaignId !== previous.replacesCampaignId) changes.push('Timing');
   if (current.edition !== previous.edition) changes.push('Site');
   if (current.sponsor !== previous.sponsor) changes.push('Sponsor name');
   if (current.placements.join() !== previous.placements.join()) changes.push('Placements');
@@ -108,7 +108,10 @@ export function mergeCampaigns(base: SponsorCampaign[], edits: CampaignEdit[]) {
     if (!campaign) continue;
     const source = byId.get(id);
     if (followsRelease) {
-      if (source) byId.set(id, { ...campaign, startAt: source.startAt, endAt: source.endAt });
+      if (source) byId.set(id, { ...campaign, startAt: source.startAt, endAt: source.endAt,
+        ...(source.bannerPoolId && { bannerPoolId: source.bannerPoolId }),
+        ...(source.eventActivityId && { eventActivityId: source.eventActivityId, replacesCampaignId: source.replacesCampaignId }),
+      });
     } else if (source) byId.set(id, campaign);
     else added.push(campaign);
   }
@@ -139,7 +142,8 @@ export async function saveCampaign(db: D1Database, actor: string, body: {
   const writes: D1PreparedStatement[] = [];
   let campaign = body.campaign;
   if (campaign !== null) {
-    if (!campaign || campaign.id !== body.id || (campaign.eventActivityId && body.followsRelease)) throw new InvalidEdit('Invalid campaign.');
+    if (!campaign || campaign.id !== body.id || ((campaign.eventActivityId || campaign.bannerPoolId) && body.followsRelease)
+      || (campaign.bannerPoolId && (campaign.startAt !== null || campaign.endAt !== null))) throw new InvalidEdit('Invalid campaign.');
     if (body.mainUpload && campaign.mainArtwork) campaign.mainArtwork.image = storeImage(db, body.mainUpload, writes);
     if (body.desktopUpload) campaign.image = storeImage(db, body.desktopUpload, writes);
     if (body.mobileUpload && campaign.mobileArtwork) campaign.mobileArtwork.image = storeImage(db, body.mobileUpload, writes);
