@@ -53,3 +53,41 @@ test('home sponsor keeps the full widget on desktop and opens it on demand on ph
     await expect(opener).toHaveCount(0);
   }
 });
+
+for (const theme of ['dark', 'light']) {
+  test(`home keeps the shop between campaigns and beside unrelated artwork (${theme})`, async ({ page, isMobile }) => {
+    await page.addInitScript(value => localStorage.setItem('theme', value), theme);
+    let offers: SponsorCampaign[] = [];
+    await page.route('**/api/sponsor-campaigns', route => route.fulfill({ json: { version: 1, campaigns: offers, now: Date.now() } }));
+    await page.route('https://lootbar.gg/embed.html*', route => route.fulfill({ contentType: 'text/html', body: '<p>Products</p>' }));
+    const feed = page.waitForResponse('**/api/sponsor-campaigns');
+    await page.goto('/');
+    await feed;
+    const slot = page.locator('.front-sponsored-panel').filter({ has: page.locator('[aria-label*="LootBar"], iframe') });
+    const frame = slot.locator('iframe');
+    const opener = slot.getByRole('button', { name: /LootBar/ });
+    await expect(slot).toHaveCount(1);
+    await expect(slot).not.toHaveAttribute('data-sponsor-campaign');
+    await expect(slot.locator('.sponsored-slot-tag:visible')).toHaveText('Ad');
+    if (isMobile) {
+      await expect(opener).toContainText('LootBar · Arknights');
+      await expect(frame).toHaveCount(0);
+      await opener.tap();
+      await expect(slot.getByRole('dialog').getByRole('link')).toHaveAttribute('href', campaign.url!);
+    }
+    await expect(frame).toBeVisible();
+    await expect(frame).toHaveAttribute('src', 'https://lootbar.gg/embed.html?game=arknights&theme=' +
+      (theme === 'dark' ? 'dark' : 'default') + '&aff_short=kukkikaze');
+    if (isMobile) {
+      await page.keyboard.press('Escape');
+      await expect(opener).toBeFocused();
+    }
+    offers = [{ ...campaign, id: 'music', sponsor: 'Arkpedia', url: '/music/discover' }, { ...campaign, mainArtwork: null }];
+    await page.reload();
+    await expect(page.locator('.front-sponsored-panel[data-sponsor-campaign="music"] a')).toHaveAttribute('href', '/music/discover');
+    await expect(slot).toHaveAttribute('data-sponsor-campaign', campaign.id);
+    if (isMobile) await expect(opener.locator('img')).toHaveAttribute('width', '900');
+    else await expect(frame).toHaveCount(1);
+    await expect(page.locator('.front-sponsored-panel')).toHaveCount(2);
+  });
+}

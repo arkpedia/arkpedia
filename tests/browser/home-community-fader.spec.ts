@@ -8,13 +8,14 @@ import { test, expect } from '@playwright/test';
  */
 test('the Community panel keeps its height as its slides turn, and holds still under the pointer', async ({ page }) => {
   await page.clock.install();
+  await page.route('https://lootbar.gg/embed.html*', route => route.fulfill({ contentType: 'text/html', body: '<p>Products</p>' }));
   await page.goto('/');
   const panel = page.locator('.front-community-panel');
   const dots = panel.locator('.front-community-dot');
   test.skip((await dots.count()) < 2, 'one slide to feature today: nothing turns');
   // Measured once the page has settled: fonts and late pictures still move it for a moment
   // after load, which is not a slide turning.
-  await page.waitForLoadState('networkidle');
+  await expect(panel.locator('.front-community-item:visible')).toHaveCount(1);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(1000);
   const height = await panel.evaluate((e) => e.getBoundingClientRect().height);
@@ -26,7 +27,7 @@ test('the Community panel keeps its height as its slides turn, and holds still u
   }
   // Under the pointer the slide does not turn away (the rotation is six seconds), and its card
   // lifts on a shadow as every picture card does (motion.spec.ts leaves the turning panel out).
-  const item = panel.locator('.front-community-slide[data-current] .front-community-item');
+  const item = panel.locator('.front-community-slide[data-current] .front-community-item:visible');
   const rest = await item.evaluate((e) => getComputedStyle(e).boxShadow);
   await item.hover();
   await page.waitForTimeout(300);

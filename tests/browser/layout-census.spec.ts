@@ -178,7 +178,7 @@ async function pictures(page: Page, t: Target, theme: 'dark' | 'light', p: strin
   const route = t.route;
   const least = t.pictures!;
   // Measure once the cards themselves have rendered. External media requests can outlive the layout.
-  if (route === '/music/discover') {
+  if (route === '/music/discover' || t.home) {
     await expect.poll(async () => (await pictureCards(page)).length, { timeout: 30_000 }).toBeGreaterThanOrEqual(least);
   } else {
     await page.waitForLoadState('networkidle', { timeout: 30_000 });
@@ -225,7 +225,8 @@ async function pictureHover(page: Page, cards: Awaited<ReturnType<typeof picture
     let card = tagged;
     // The sponsored link can turn even between count() and hover(). As in the motion
     // checks, follow the slot's current link so replacing the tagged one cannot stall it.
-    let target = card.name === 'a.sponsored-slot-art'
+    const carousel = card.name === 'a.front-events-main' || card.name === 'a.front-community-item';
+    let target = carousel ? page.locator(card.name).filter({ visible: true }).first() : card.name === 'a.sponsored-slot-art'
       ? page.locator('.sponsored-slot--header a.sponsored-slot-art')
       : page.locator(`[data-picture-card="${card.id}"]`);
     if (!(await target.count())) {
@@ -266,8 +267,9 @@ async function homeCards(page: Page, theme: 'dark' | 'light', desktop: boolean, 
   const teal = await tokenColour(page, '--teal');
   let checked = 0;
   for (const selector of HOME_CARDS) {
-    const card = page.locator(selector).first();
-    if (!(await card.count()) || !(await card.isVisible())) continue;
+    // Events and Community keep inactive slides (including alternate videos) mounted.
+    const card = page.locator(selector).filter({ visible: true }).first();
+    if (!(await card.count())) continue;
     const rest = await card.evaluate((el) => getComputedStyle(el).borderTopColor);
     expect.soft(rest, `${p}${selector} has no visible border at rest`).toMatch(/rgba\(\d+, \d+, \d+, 0\)|transparent/);
     checked += 1;
@@ -348,6 +350,8 @@ async function run(page: Page, info: TestInfo, t: Target, theme: 'dark' | 'light
   const width = await censusWidth(page);
   const p = (check: string) => at(check, t.key, width, theme);
   await page.addInitScript((mode) => { try { localStorage.setItem('theme', mode); } catch { /* none */ } }, theme);
+  // Keep the real widget frame and its geometry without waiting on third-party product requests.
+  if (t.home) await page.route('https://lootbar.gg/embed.html*', route => route.fulfill({ contentType: 'text/html', body: '<p>Products</p>' }));
   const dark = theme === 'dark';
   // Page bounds and the states' first-gap measured with reduced motion from the first paint.
   const reduced = dark && (t.bounds || !!t.state);

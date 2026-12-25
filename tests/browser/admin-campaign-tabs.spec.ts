@@ -11,7 +11,7 @@ const campaign: SponsorCampaign = {
 };
 const catalog: Catalog = {
   base: [campaign], edits: [{ id: campaign.id, revision: 1, followsRelease: true, campaign }],
-  events: [], groups: {},
+  events: [], banners: [], groups: {},
 };
 const change: RecentCampaignChange = {
   id: campaign.id, sponsor: campaign.sponsor, revision: 1, actor: 'Fixture editor',
@@ -120,7 +120,7 @@ test('the campaign rail lists what runs first and what ended last, and opens on 
   const named = (id: string, sponsor: string): SponsorCampaign => ({ ...campaign, id, sponsor });
   // The catalogue's own order puts the ended campaign first.
   const mixed: Catalog = {
-    base: [named('over', 'Over'), named('unlisted', 'Unlisted'), named('waiting', 'Waiting'), named('running', 'Running'), named('written', 'Written')], edits: [], events: [],
+    base: [named('over', 'Over'), named('unlisted', 'Unlisted'), named('waiting', 'Waiting'), named('running', 'Running'), named('written', 'Written')], edits: [], events: [], banners: [],
     groups: { over: 'Ended', waiting: 'Waiting for Global dates', running: 'Live now', written: 'Drafts' },
   };
   await page.route('**/_next/data/**/dashboard/campaigns.json*', route => route.fulfill({ json: { pageProps: { catalog: mixed }, __N_SSP: true } }));
@@ -131,3 +131,36 @@ test('the campaign rail lists what runs first and what ended last, and opens on 
   await expect(rail).toHaveText([/Running.*Live now/, /Waiting.*Waiting for Global dates/, /Written.*Drafts/, /Unlisted/, /Over.*Ended/]);
   await expect(rail.first()).toHaveAttribute('aria-pressed', 'true');
 });
+
+for (const theme of ['dark', 'light']) {
+  test(`LootBar schedules use Global headhunting even for a duplicated event ad (${theme})`, async ({ page }) => {
+    await page.addInitScript(value => localStorage.setItem('theme', value), theme);
+    const ad = { ...campaign, id: 'lootbar-aphrissa', sponsor: 'Lootbar', url: 'https://www.lootbar.com/shop/kukkikaze', eventActivityId: 'act21mini' };
+    const banners = [
+      { id: 'SINGLE_EN_43_0_1', name: 'Deterministic Chaos', startAt: '2026-12-17T15:00:00Z', endAt: '2026-12-31T11:00:00Z', datamined: false },
+      { id: 'SINGLE_EN_43_0_3', name: 'Dithyramb Unending Rerun', startAt: '2026-12-26T15:00:00Z', endAt: '2027-01-09T11:00:00Z', datamined: true },
+    ];
+    const sample: Catalog = { base: [ad], edits: [], events: [], banners, groups: { [ad.id]: 'Live now' } };
+    await page.route('**/_next/data/**/dashboard/campaigns.json*', route => route.fulfill({ json: { pageProps: { catalog: sample }, __N_SSP: true } }));
+    await page.route('**/api/dashboard/campaigns', route => route.fulfill({ json: sample }));
+    await openAdmin(page, '?tab=campaigns');
+    const picker = page.getByRole('combobox', { name: 'Global headhunting banner' });
+    await expect(picker).toContainText('Deterministic Chaos');
+    await expect(page.getByText(/31 Dec 2026 11:00:00/)).toBeVisible();
+    await page.getByRole('button', { name: 'Duplicate' }).click();
+    await expect(picker).toContainText('Choose a banner');
+    const save = page.getByRole('button', { name: 'Schedule campaign' });
+    await expect(save).toBeDisabled();
+    await picker.click();
+    await page.getByRole('option', { name: 'Dithyramb Unending Rerun' }).click();
+    await expect(page.getByText(/Datamined.*09 Jan 2027 11:00:00/)).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Global event' })).toHaveCount(0);
+    const post = page.waitForRequest(request => request.url().endsWith('/api/dashboard/campaigns') && request.method() === 'POST');
+    await save.click();
+    const body = (await post).postDataJSON();
+    expect(body.followsRelease).toBe(false);
+    expect(body.campaign).toMatchObject({ bannerPoolId: banners[1].id, startAt: null, endAt: null, status: 'active' });
+    expect(body.campaign.eventActivityId).toBeUndefined();
+    expect(body.campaign.replacesCampaignId).toBeUndefined();
+  });
+}

@@ -5,7 +5,7 @@ import { packPageProps, type PackedPage, type RowField, type RowPackingOptions }
 import { REGIONAL_ROUTES, missingPageTables, pageTables } from './tables.mjs';
 import { operatorPageRoute } from '../operators/operatorPagePaths';
 import { loadRelease, readPageProps } from './release';
-import { applyLootBarHandoff, checkSponsorCampaigns, unifiedLootBarCampaigns, type SponsorCampaignTable } from '../sponsors/campaigns';
+import { checkSponsorCampaigns, unifiedLootBarCampaigns, type SponsorCampaignTable } from '../sponsors/campaigns';
 export { contentChannel } from './release';
 import type { GetStaticProps, GetStaticPropsContext, GetStaticPropsResult, Redirect } from 'next';
 import { contentRoute, type ContentRelease } from './types';
@@ -39,28 +39,27 @@ async function attachTables<P extends object>(template: string, props: P, loader
 
 async function readSponsors(value?: unknown): Promise<SponsorCampaignTable> {
   const table = unifiedLootBarCampaigns(checkSponsorCampaigns(value ?? (await import('../../data/sponsor-campaigns.json')).default));
-  if (!table.campaigns.some(campaign => campaign.eventActivityId)) return applyLootBarHandoff(table);
-  return applyLootBarHandoff((await import('../sponsors/eventCampaigns')).resolveSponsorEvents(table));
+  // Runtime uses the published catalogue after merging editor artwork. A
+  // content export instead resolves against its own source before publication.
+  if (process.env.ARKPEDIA_EXPORT_CONTENT !== '1') return table;
+  return (await import('../sponsors/eventCampaigns')).resolveSponsorEvents(table);
 }
 
 async function readerOverrides(table: SponsorCampaignTable): Promise<SponsorCampaignTable> {
   const { dashboardEnv, dashboardDatabase } = await import('../dashboard/access');
   const db = dashboardDatabase(dashboardEnv());
-  if (!db) return table;
   const { mergeCampaigns, cachedCampaignSettings } = await import('../dashboard/campaignStore');
   const includeDrafts = process.env.NODE_ENV !== 'production' || process.env.ARKPEDIA_PREVIEW === '1';
-  const { edits, plans } = await cachedCampaignSettings(db);
-  let campaigns = mergeCampaigns(table.campaigns, edits)
+  const { edits, plans } = db ? await cachedCampaignSettings(db) : { edits: [], plans: {} };
+  const merged = mergeCampaigns(table.campaigns, edits)
     .filter(c => c.status === 'active' || (includeDrafts && c.status === 'draft'));
-  if (campaigns.some(c => c.eventActivityId && c.status === 'active')) {
-    const { publishedCampaignEvents } = await import('../dashboard/publishedCampaignEvents');
-    const { scheduledCampaigns } = await import('../sponsors/campaignSchedule');
-    campaigns = scheduledCampaigns(campaigns, await publishedCampaignEvents());
-  }
+  const { publishedCampaignSchedule } = await import('../dashboard/publishedCampaignEvents');
+  const { scheduledCampaigns } = await import('../sponsors/campaignSchedule');
+  const campaigns = scheduledCampaigns(merged, await publishedCampaignSchedule(merged));
   return { ...table, campaigns, rotations: publicRotations(campaigns, plans) };
 }
 
-/** A release compiles confirmed event windows once and carries them without a clock.
+/** A release compiles event and banner windows once and carries them without a clock.
  * A request adds its render time for hydration, keeping future windows for an open tab. */
 async function attachSponsors<P extends object>(props: P): Promise<P> {
   const tables = (props as { __contentTables?: Record<string, unknown> }).__contentTables ?? {};

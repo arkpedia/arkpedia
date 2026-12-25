@@ -1,4 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { ContentImg } from '@/components/content/ContentImage';
+import { CHROME_TEXT } from '@/components/layout/strings';
+import { useRecordEditorialText } from '@/lib/i18n/useRecordEditorialText';
+import { HOME_AFFILIATE, HOME_SHOP } from '@/lib/sponsors/lootBar';
+import type { SponsorCampaign } from '@/lib/sponsors/campaigns';
+import { ChevronGlyph } from '@/components/ui/StyledSelect';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import ModalDialog from '@/components/ui/ModalDialog';
 import XButton from '@/components/ui/XButton';
@@ -12,16 +18,13 @@ const SHOP_NAME = 'LootBar · Arknights';
 const isolatedFrame = { credentialless: true };
 
 interface Props {
-  affiliate: string;
   title: string;
-  shopUrl: string;
   tag: ReactNode;
   art: ReactNode;
   box: CSSProperties | undefined;
-  children: ReactNode;
 }
 
-function ProductFrame({ affiliate, title, loading }: Pick<Props, 'affiliate' | 'title'> & { loading: 'eager' | 'lazy' }) {
+function ProductFrame({ title, loading }: Pick<Props, 'title'> & { loading: 'eager' | 'lazy' }) {
   const [theme, setTheme] = useState<'default' | 'dark' | null>(null);
   useEffect(() => {
     const root = document.documentElement;
@@ -33,13 +36,13 @@ function ProductFrame({ affiliate, title, loading }: Pick<Props, 'affiliate' | '
   }, []);
 
   if (!theme) return null;
-  const params = new URLSearchParams({ game: 'arknights', theme, aff_short: affiliate });
+  const params = new URLSearchParams({ game: 'arknights', theme, aff_short: HOME_AFFILIATE });
   return <iframe {...isolatedFrame} title={title} src={`https://lootbar.gg/embed.html?${params}`}
     width="100%" height={426} tabIndex={0} loading={loading} referrerPolicy="no-referrer"
     sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" />;
 }
 
-function MobileBanner({ affiliate, title, shopUrl, tag, art, box }: Omit<Props, 'children'>) {
+function MobileBanner({ title, tag, art, box }: Props) {
   const t = useSiteText(COMMON_TEXT);
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDivElement>(null);
@@ -54,27 +57,44 @@ function MobileBanner({ affiliate, title, shopUrl, tag, art, box }: Omit<Props, 
     {open && <ModalDialog onClose={() => setOpen(false)} ariaLabel={title} overlayClassName={styles.overlay}
       className={styles.dialog} boxRef={dialog} initialFocusRef={dialog} boxTabIndex={-1}>
       <div className={`${styles.head} reading-copy`}>
-        <a className="entity-title entity-title-sm" href={shopUrl} target="_blank" rel="sponsored noopener noreferrer">
+        <a className="entity-title entity-title-sm" href={HOME_SHOP} target="_blank" rel="sponsored noopener noreferrer">
           {SHOP_NAME} <ExternalLinkIcon />
         </a>
         <XButton label={t('dialog.close', { label: 'LootBar' })} onClick={() => setOpen(false)} />
       </div>
-      <ProductFrame affiliate={affiliate} title={title} loading="eager" />
+      <ProductFrame title={title} loading="eager" />
     </ModalDialog>}
   </>;
 }
 
-export default function LootBarWidget({ children, ...props }: Props) {
+export default function LootBarWidget({ campaign, className }: { campaign?: SponsorCampaign; className: string }) {
   const desktop = useMediaQuery('(width > 720px)');
   // The dialog needs the provider's 320 × 426 minimum plus a header, border and gutters.
   const fits = useMediaQuery('(min-width: 342px) and (max-width: 720px) and (min-height: 510px)');
-  return <>
+  const t = useSiteText(CHROME_TEXT);
+  const copy = useRecordEditorialText('record-sponsors');
+  const [failed, setFailed] = useState<string>();
+  const title = t('sponsor.region', { sponsor: SHOP_NAME });
+  const tag = <span className="sponsored-slot-tag">{t('sponsor.tag')}</span>;
+  const image = campaign?.mobileArtwork ?? campaign;
+  const alt = campaign && image && copy(campaign.id, 'alt', image.alt);
+  const art = image && alt && failed !== image.image
+    ? <ContentImg alreadyPinned={/^https?:\/\//.test(image.image)} src={image.image} alt={alt.text} lang={alt.lang}
+        width={image.width} height={image.height} referrerPolicy="no-referrer" onError={() => setFailed(image.image)} />
+    : <span className="entity-title entity-title-sm">{SHOP_NAME} {fits ? <ChevronGlyph /> : <ExternalLinkIcon />}</span>;
+  const box = { aspectRatio: image ? image.width / image.height : 4.5, maxWidth: image?.width ?? 900 };
+  return <aside className={`sponsored-slot sponsored-slot--home ${className}`.trim()} aria-label={title} data-sponsor-campaign={campaign?.id}>
     <div className={styles.frame}>
-      {desktop && <ProductFrame affiliate={props.affiliate} title={props.title} loading="lazy" />}
-      {props.tag}
+      {desktop && <ProductFrame title={title} loading="lazy" />}
+      {tag}
     </div>
     <div className={styles.mobile}>
-      {fits ? <MobileBanner {...props} /> : children}
+      {fits ? <MobileBanner title={title} tag={tag} art={art} box={box} /> : (
+        <a className="sponsored-slot-art" style={box} href={HOME_SHOP} target="_blank" rel="sponsored noopener noreferrer"
+          aria-label={t('sponsor.link', { alt: alt?.text ?? SHOP_NAME, sponsor: 'LootBar' })}>
+          {art}{tag}
+        </a>
+      )}
     </div>
-  </>;
+  </aside>;
 }

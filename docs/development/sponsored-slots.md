@@ -9,7 +9,7 @@ image and link, except for the LootBar product panel described below.
 | `header` | Beside a page title on desktop, or below the server clock inside the shared mobile navigation menu | 436.5 × 97 px on viewports wider than 1000 px. The slot sits 16 px from the top and on the right gutter of the page header. The mobile banner scales to fit the drawer. |
 | `support` | The "Our sponsor" section of `/support` | at the artwork's own width |
 
-Page content shows at most one slot besides `/support`'s section. The mobile navigation
+Each campaign placement shows at most one banner at a time. The mobile navigation
 menu uses the same `header` campaign and can show its dedicated `mobileArtwork` below the clock.
 On desktop the shared header reserves room for the banner beside its title and controls.
 Headers with longer titles or descriptions can wrap within the remaining width.
@@ -17,15 +17,18 @@ The home page, which has its own layout, uses its separate campaign panel.
 
 ## LootBar home panel
 
-On Arknights Home, the selected active LootBar campaign can show a product
-carousel when its HTTPS shop URL matches `/shop/<affiliate>` on lootbar.com or
-lootbar.gg. The campaign still needs its Home placement and eligible artwork.
-The shop slug supplies `aff_short` to LootBar’s sandboxed Arknights iframe.
-The widget follows the site theme. Desktop scales its 426px viewport to about
-290px. Phones up to 720px wide use the campaign’s mobile artwork when present,
-otherwise the selected home image. Tapping the banner loads the unscaled widget
-in a dialog with a direct shop link. Below 342px wide or 510px tall, the phone
-banner links directly to the shop. Other placements keep their normal images.
+On Arknights Home, the LootBar product widget always appears under Events.
+Its shop and affiliate are defined in `lib/sponsors/lootBar.ts`. Campaigns
+cannot change that destination. Other sponsors can still use the Home placement.
+
+Desktop scales the sandboxed, theme-aware Arknights iframe from 426px to
+about 290px. Phones up to 720px wide show a LootBar button. An active Home
+campaign for the same shop can supply the button’s artwork. Mobile artwork
+takes priority, even when main artwork is empty. With neither image, the
+button shows the shop name. Tapping opens the full-size widget in a dialog
+with a direct shop link. Below 342px wide or 510px tall, the button links
+directly to the shop. The desktop widget and open dialog stay mounted when
+campaigns change.
 
 ## Taking turns, and Arkpedia's own banners
 
@@ -54,14 +57,22 @@ banners: it opens in the same tab, is not marked `rel="sponsored"` and carries n
 ## What a reader sees
 
 A campaign is shown only while its `status` is `active`, it has an https `url`, and the clock is
-inside `startAt`..`endAt`. Without one the slot renders nothing, and `/support` drops the whole
+inside `startAt`..`endAt`. Without one, only the independent Home widget remains, and `/support` drops the whole
 section. The link opens in a new tab with `rel="sponsored noopener noreferrer"`.
 
 The box takes the artwork's aspect ratio before the image loads. If the image never loads (a
 content blocker, a failed request) the box keeps its size and holds a line of text, so nothing
 below it moves.
 
-An `eventActivityId` takes its window from the corresponding Global event in the content release.
+Arknights LootBar campaigns use `bannerPoolId`, the Global pool ID in
+`headhunting_banners.json`. Only exact Global opening and closing times
+qualify. These include datamined client windows, marked in Admin. Estimated,
+withdrawn or incomplete windows stay pending. Every campaign ends at its own
+banner close even if another banner overlaps or opens later. Legacy campaign
+IDs map to their pools in `lib/sponsors/lootBar.ts` so old releases and editor
+overrides also follow current banner times.
+
+For other Arknights sponsors, an `eventActivityId` takes its window from the corresponding Global event in the content release.
 The release compiler includes it once the event has confirmed opening and closing times.
 Leave `startAt` and `endAt` null in source for these campaigns.
 
@@ -87,7 +98,9 @@ outside `/advertisements/`.
 
 1. Add the files to arkpedia-image-assets as its `ADDING-ASSETS.md` describes, and merge.
 2. Add the campaign to `sponsor-campaigns.json` as `draft`; review it locally.
-3. Fill in `url` and either the fixed dates or the `eventActivityId`, set `status` to `active`, and release the data.
+3. Fill in `url`. For Arknights LootBar artwork, set `bannerPoolId` and leave
+   both dates null. For other campaigns choose fixed dates or an Arknights
+   `eventActivityId`. Set `status` to `active` and release the data.
 
 ## Campaign dashboard
 
@@ -95,13 +108,8 @@ Open [Arkpedia Admin](https://admin.arkpedia.net). On your first visit, choose p
 upload main, page and mobile PNG, JPEG or WebP artwork (600 KiB each), add sponsored
 HTTPS links and Arkpedia links, schedule or pause a campaign, restore the data
 release version, and refresh the cached homepage, About, Support or Schedule.
-The reader checks for campaign changes while the page is visible. A campaign
-set to follow the published schedule inherits new event timings automatically.
-Violet Orchid's page, menu and homepage artwork stays eligible through the
-confirmed opening of Kirin R Yato. Each event owns one campaign and one history.
-The main slot accepts artwork later while the event's page and mobile artwork follow
-the confirmed window. An explicitly empty main slot skips the homepage. Support
-uses that campaign’s mobile artwork when present.
+The reader checks for campaign changes while the page is visible. Published
+schedule corrections apply automatically.
 
 Use the environment's accounts D1 database with migration
 `0025_campaign_editor.sql`. Configure a Cloudflare Access self-hosted
@@ -113,14 +121,16 @@ policy in Cloudflare Zero Trust. Select only **Passkeys** for the application. C
 `ARKPEDIA_DASHBOARD_ACCESS_AUD`. Use separate audiences and databases for
 Preview and production. Missing Access configuration denies editor requests.
 
-### Preparing the next event
+### Scheduling LootBar artwork
 
-For an existing event campaign such as LootBar Kirin Yato or LootBar Aphrissa,
-open the **Campaign** dropdown and look under **Waiting for Global dates**.
-Select the original, preview or replace **Page artwork** and **Mobile menu artwork**,
-and choose **Save campaign**. **Follow published campaign schedule** keeps both
-variants tied to the original event opening. **Restore published version** removes
-the saved override.
+In **Campaigns**, select an existing LootBar campaign or choose **Duplicate**.
+Set **Global headhunting banner** and review both times. Duplicating clears the
+previous pool. A new Arknights draft shows this selector when the sponsor
+name is LootBar. Choose **Save draft** to keep it private or **Schedule
+campaign** to run it for the selected banner. **Restore published version**
+removes saved overrides for a published campaign.
+
+### Preparing an event campaign for another sponsor
 
 For a new campaign, select a campaign and choose **Duplicate**, or start with **New draft**. Choose
 **Follow a Global event** and select the event by name. Under **At event opening**,
@@ -148,8 +158,7 @@ records the action without an artwork snapshot.
 
 **Restore artwork** loads the selected images and descriptions into the editor.
 Use the form’s save button to apply them and record a new revision under your
-signed-in email. This keeps the campaign’s other settings, including its event
-timing. Switching campaigns before saving discards the staged restoration.
+signed-in email. This keeps the campaign’s other settings, including its schedule. Switching campaigns before saving discards the staged restoration.
 
 ### Refreshing a public page
 

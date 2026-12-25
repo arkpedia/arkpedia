@@ -43,6 +43,14 @@ export interface ChangelogEntry {
 // When adding a release, update only the affected editions in latest.ts.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-25T08:24:00Z',
+    fixed: [{
+      title: 'LootBar stays on the home page between campaigns',
+      detail: 'Sponsored artwork now follows the opening and closing times of each Global headhunting banner.',
+      href: '/',
+    }],
+  },
+  {
     at: '2026-12-24T14:21:00Z',
     added: [{
       title: 'IS1 · Ceobe’s Fungimist',

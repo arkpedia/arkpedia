@@ -13,7 +13,7 @@ const campaign: SponsorCampaign = {
   image: '/site-updates/tools-menu-desktop.png', alt: 'Sample artwork', width: 588, height: 602,
   placements: ['header'], startAt: null, endAt: null,
 };
-const catalog: Catalog = { base: [campaign], edits: [], events: [], groups: {} };
+const catalog: Catalog = { base: [campaign], edits: [], events: [], banners: [], groups: {} };
 const entry = (rest: Pick<ReleaseEntry, 'source' | 'pullRequest' | 'title' | 'state'> & Partial<ReleaseEntry>): ReleaseEntry => ({
   base: 'b'.repeat(40), fingerprint: 'c'.repeat(64), paths: ['/schedule'], note: null, target: null, revision: 1, ...rest,
 });

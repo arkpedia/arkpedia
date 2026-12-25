@@ -1,3 +1,4 @@
+import { isLootBar } from './lootBar';
 import { SITE_EDITION, type Edition } from '../edition/editions';
 import { isRotationSlot, rotationTurns, type RotationTurn, type RotationSlot } from './rotation';
 
@@ -6,8 +7,8 @@ import { isRotationSlot, rotationTurns, type RotationTurn, type RotationSlot } f
  *
  * The record is arkpedia-data's sponsor-campaigns.json and reaches the browser as the
  * `sponsor-campaigns` release table (lib/content/tables.mjs), so a campaign starts, is
- * swapped or ends with a data release and no deploy. The home slot can display a product widget for
- * a selected LootBar shop (lib/sponsors/lootBar.ts).
+ * swapped or ends with a data release and no deploy. The independent home widget can borrow
+ * active LootBar artwork on phones (lib/sponsors/lootBar.ts).
  */
 
 /** Where a slot stands: the home page's panel under Events, the free space beside a page's
@@ -43,6 +44,8 @@ export interface SponsorCampaign extends SponsorArtwork {
   edition?: 'endfield';
   /** The confirmed Global event window supplies both dates during content preparation. */
   eventActivityId?: string;
+  /** Arknights LootBar artwork follows this Global headhunting pool. */
+  bannerPoolId?: string;
   /** An armed event campaign keeps this campaign running until the confirmed handoff. */
   replacesCampaignId?: string;
   /** Explicit null leaves the homepage empty until its artwork is ready. Older records used their primary image. */
@@ -116,6 +119,10 @@ export function checkSponsorCampaigns(value: unknown): SponsorCampaignTable {
       if (!Array.isArray(c.placements) || !c.placements.includes('header')) fail('mobileArtwork requires the header placement');
       checkArtwork(c.mobileArtwork, problem => fail(`mobileArtwork: ${problem}`));
     }
+    if (c.bannerPoolId !== undefined) {
+      if (!isLootBar(c as unknown as SponsorCampaign) || typeof c.bannerPoolId !== 'string' || !/^[A-Za-z0-9_]+$/.test(c.bannerPoolId)) fail('bannerPoolId must identify a Global LootBar banner');
+      if (c.eventActivityId !== undefined || (c.startAt === null) !== (c.endAt === null)) fail('a banner campaign takes its dates from the banner');
+    }
     if (c.eventActivityId !== undefined) {
       if (typeof c.eventActivityId !== 'string' || !/^[a-z0-9_]+$/.test(c.eventActivityId)) fail('eventActivityId must identify a game activity');
       if (c.startAt !== null || c.endAt !== null) fail('an event campaign takes its dates from the event');
@@ -150,9 +157,9 @@ export function sponsorCampaignsFor(table: SponsorCampaignTable, slot: SponsorSl
   const placement = mobile ? 'header' : slot;
   const eligible = table.campaigns.filter(campaign => {
     if (campaignEdition(campaign) !== edition) return false;
-    if (!campaign.placements.includes(placement) || (slot === 'home' && campaign.mainArtwork === null)) return false;
+    if (!campaign.placements.includes(placement) || (slot === 'home' && campaign.mainArtwork === null && !(isLootBar(campaign) && campaign.mobileArtwork))) return false;
     if (campaign.status === 'draft') return drafts;
-    if (campaign.status !== 'active' || !campaign.url || campaign.eventActivityId) return false;
+    if (campaign.status !== 'active' || !campaign.url || campaign.eventActivityId || (campaign.bannerPoolId && (!campaign.startAt || !campaign.endAt))) return false;
     return nowMs === null || inWindow(campaign, nowMs);
   });
   const turns = isRotationSlot(slot) && table.rotations?.[slot];
@@ -187,13 +194,4 @@ export function unifiedLootBarCampaigns(table: SponsorCampaignTable): SponsorCam
       ? { image: art.image, width: art.width, height: art.height, alt: art.alt } : null }];
   });
   return { ...table, campaigns };
-}
-
-/** Older published tables already contain Violet's event closing. Bridge both of
- * its placements to the confirmed Kirin opening even when reading those tables. */
-export function applyLootBarHandoff(table: SponsorCampaignTable): SponsorCampaignTable {
-  const kirin = table.campaigns.find(c => c.id === 'lootbar-kirin-yato' && c.status !== 'draft' && !c.eventActivityId);
-  return { ...table, campaigns: table.campaigns.map(c =>
-    c.id === 'lootbar-violet-orchid' || c.id === 'lootbar-violet-orchid-main'
-      ? { ...c, endAt: kirin?.startAt ?? null } : c) };
 }

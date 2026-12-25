@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { acceptDashboardWrite, dashboardDatabase, dashboardRequest } from '@/lib/dashboard/access';
 import maintenance from './maintenance';
+import { isLootBar, lootBarPool } from '@/lib/sponsors/lootBar';
 import { samePlacements } from '@/lib/sponsors/campaignSchedule';
 import { editorCatalog, expireReaderCampaigns, rotationCatalog } from '@/lib/dashboard/campaignCatalog';
 import { campaignHistory, EditConflict, InvalidEdit, invalidateCampaignEdits, recentCampaignChanges, saveCampaign, saveRotation } from '@/lib/dashboard/campaignStore';
@@ -36,12 +37,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (['lootbar-violet-orchid-main', 'lootbar-top-up'].includes(req.body?.id)) {
         throw new InvalidEdit('These banners now belong to Violet Orchid. Reload the campaign editor.');
       }
-      if (req.body?.creating || req.body?.campaign?.eventActivityId) {
-        const { base, edits, events } = await editorCatalog();
+      const incoming = req.body?.campaign;
+      if (req.body?.creating || incoming?.eventActivityId || (incoming && isLootBar(incoming))) {
+        const { base, edits, events, banners } = await editorCatalog();
         const id = req.body.id;
-        const incoming = req.body.campaign;
         if (req.body.creating && (base.some(c => c.id === id) || edits.some(edit => edit.id === id))) {
           throw new InvalidEdit('This campaign ID is already in use. Choose a new ID.');
+        }
+        if (incoming && isLootBar(incoming)) {
+          const prior = edits.find(e => e.id === id)?.campaign ?? base.find(c => c.id === id);
+          if (!incoming.bannerPoolId || (!banners.some(b => b.id === incoming.bannerPoolId) && (!prior || lootBarPool(prior) !== incoming.bannerPoolId))) {
+            throw new InvalidEdit('Choose a banner from the Global headhunting schedule.');
+          }
         }
         if (incoming?.eventActivityId) {
           const prior = edits.find(e => e.id === id)?.campaign;
@@ -50,7 +57,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           }
           if (incoming.replacesCampaignId) {
             const outgoing = edits.find(e => e.id === incoming.replacesCampaignId)?.campaign ?? base.find(c => c.id === incoming.replacesCampaignId);
-            if (!outgoing || !Array.isArray(incoming.placements) || !samePlacements(outgoing, incoming)) {
+            if (!outgoing || isLootBar(outgoing) || !Array.isArray(incoming.placements) || !samePlacements(outgoing, incoming)) {
               throw new InvalidEdit('Choose a campaign with the same placements to replace.');
             }
           }

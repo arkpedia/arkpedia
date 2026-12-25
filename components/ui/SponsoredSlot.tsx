@@ -1,7 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import LootBarWidget from '@/components/home/LootBarWidget';
-import { lootBarAffiliate } from '@/lib/sponsors/lootBar';
+import { HOME_AFFILIATE, isLootBar, lootBarAffiliate } from '@/lib/sponsors/lootBar';
 import { ContentImg } from '@/components/content/ContentImage';
 import { loadAssetImage } from '@/lib/assets/assetRetry';
 import { ContentTablesContext, useContentUrl } from '@/lib/content/context';
@@ -99,9 +99,20 @@ function useTurn(ref: React.RefObject<HTMLElement | null>, campaigns: SponsorCam
 /** The page header reserves a fixed desktop slot. Other placements
  * reserve space using the first campaign's artwork dimensions. */
 export default function SponsoredSlot({ placement, className = '' }: { placement: SponsorSlot; className?: string }) {
-  const inMobileMenu = placement === 'mobile-menu';
-  // Beside a title (and in the phone menu) the campaigns take turns; elsewhere the first shows.
   const all = useSponsorCampaigns(placement);
+  const edition = usePageEdition();
+  if (placement === 'home' && edition === 'arknights') {
+    const artwork = all.find(c => lootBarAffiliate(placement, c) === HOME_AFFILIATE);
+    return <>
+      <LootBarWidget campaign={artwork} className={className} />
+      <CampaignSlot placement={placement} className={className} all={all.filter(c => !isLootBar(c))} />
+    </>;
+  }
+  return <CampaignSlot placement={placement} className={className} all={all} />;
+}
+
+function CampaignSlot({ placement, className, all }: { placement: SponsorSlot; className: string; all: SponsorCampaign[] }) {
+  const inMobileMenu = placement === 'mobile-menu';
   const turning = placement === 'header' || inMobileMenu;
   const [failed, setFailed] = useState<string | null>(null);
   const ref = useRef<HTMLElement>(null);
@@ -112,20 +123,17 @@ export default function SponsoredSlot({ placement, className = '' }: { placement
   const t = useSiteText(CHROME_TEXT);
   if (!campaign || !first) return null;
   // The box keeps the first campaign's shape through every turn, so a turn moves nothing.
-  const affiliate = lootBarAffiliate(placement, campaign);
-  const artwork = (affiliate && campaign.mobileArtwork) || campaign;
-  const size = affiliate ? artwork : first;
-  const ratio = size.width / size.height;
+  const ratio = first.width / first.height;
   const own = sitePath(campaign.url);
   const box = placement === 'header' ? undefined : {
     aspectRatio: ratio,
-    maxWidth: size.width,
+    maxWidth: first.width,
     ...(inMobileMenu && { '--sponsored-menu-ratio': ratio }),
   } as CSSProperties;
-  const alt = copy(campaign.id, 'alt', artwork.alt);
-  const art = failed === artwork.image
+  const alt = copy(campaign.id, 'alt', campaign.alt);
+  const art = failed === campaign.image
     ? <span className="sponsored-slot-fallback">{t('sponsor.fallback', { sponsor: campaign.sponsor })}</span>
-    : <ContentImg alreadyPinned={/^https?:\/\//.test(artwork.image)} src={artwork.image} alt={alt.text} lang={alt.lang} width={artwork.width} height={artwork.height} referrerPolicy="no-referrer" onError={() => setFailed(artwork.image)} />;
+    : <ContentImg alreadyPinned={/^https?:\/\//.test(campaign.image)} src={campaign.image} alt={alt.text} lang={alt.lang} width={campaign.width} height={campaign.height} referrerPolicy="no-referrer" onError={() => setFailed(campaign.image)} />;
   // Arkpedia's own banner is not an advertisement: no "Ad" tag, and it opens in this tab.
   const tag = own ? null : <span className="sponsored-slot-tag">{t('sponsor.tag')}</span>;
   const banner = !own && campaign.url && (
@@ -139,11 +147,6 @@ export default function SponsoredSlot({ placement, className = '' }: { placement
         <Link key={campaign.id} className="sponsored-slot-art" style={box} href={campaign.url!} prefetch={false} aria-label={alt.text}>
           {art}
         </Link>
-      ) : affiliate && campaign.url ? (
-        <LootBarWidget key={campaign.id} art={art} box={box} affiliate={affiliate} shopUrl={campaign.url}
-          title={t('sponsor.region', { sponsor: 'LootBar · Arknights' })} tag={tag}>
-          {banner}
-        </LootBarWidget>
       ) : banner || (
         <div key={campaign.id} className="sponsored-slot-art" style={box}>{art}{tag}</div>
       )}

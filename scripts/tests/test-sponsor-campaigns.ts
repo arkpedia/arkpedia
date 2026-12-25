@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { applyLootBarHandoff, unifiedLootBarCampaigns, checkSponsorCampaigns, sitePath, sponsorCampaignFor, sponsorCampaignsFor, type SponsorCampaign } from '../../lib/sponsors/campaigns';
+import { unifiedLootBarCampaigns, checkSponsorCampaigns, sitePath, sponsorCampaignFor, sponsorCampaignsFor, type SponsorCampaign } from '../../lib/sponsors/campaigns';
+import { campaignBannerOptions, scheduledCampaigns } from '../../lib/sponsors/campaignSchedule';
+import { mergeCampaigns } from '../../lib/dashboard/campaignStore';
 import { resolveSponsorEvents } from '../../lib/sponsors/eventCampaigns';
 import { lootBarAffiliate } from '../../lib/sponsors/lootBar';
 import record from '../../data/sponsor-campaigns.json';
@@ -88,30 +90,52 @@ test('a link is an https address or a path on this site, never another scheme or
   assert.equal(sitePath('https://example.com/a'), false);
 });
 
-test('Violet bridges a delayed Kirin opening on both page and mobile and ends there permanently', () => {
-  const violet = campaign({ id: 'lootbar-violet-orchid', placements: ['header'] });
-  const home = { ...violet, id: 'lootbar-violet-orchid-main', placements: ['home'] as SponsorCampaign['placements'] };
-  const support = campaign({ id: 'lootbar-top-up', placements: ['support'] });
-  const pending = applyLootBarHandoff(unifiedLootBarCampaigns(table(home, violet, support)));
-  assert.deepEqual(pending.campaigns.map(c => c.id), [violet.id]);
-  const opening = '2026-12-10T15:00:00Z';
-  const kirin = campaign({ id: 'lootbar-kirin-yato', placements: ['header'], startAt: opening,
-    endAt: '2026-12-20T11:00:00Z', mobileArtwork: { ...violet, image: '/advertisements/acme/mobile.webp' } });
-  const confirmed = applyLootBarHandoff(unifiedLootBarCampaigns(table(home, violet, kirin)));
-  for (const slot of ['header', 'mobile-menu'] as const) {
-    assert.equal(sponsorCampaignFor(pending, slot, at(opening))?.id, violet.id);
-    assert.equal(sponsorCampaignFor(confirmed, slot, at(opening) - 1)?.id, violet.id);
-    assert.equal(sponsorCampaignFor(confirmed, slot, at(opening))?.id, kirin.id);
-    assert.equal(sponsorCampaignFor(confirmed, slot, at(kirin.endAt!)), null);
+test('legacy LootBar source, pre-resolved releases and Admin revisions follow the five Global pools without handoffs', () => {
+  const ids = ['lootbar-violet-orchid', 'lootbar-kirin-yato', 'lootbar-joint-operation-lemuen-nymph', 'lootbar-aphrissa', 'lootbar-tragodia-rerun'];
+  const pools = ['LINKAGE_EN_42_0_5', 'LINKAGE_EN_42_0_7', 'NORM_EN_42_0_8', 'SINGLE_EN_43_0_1', 'SINGLE_EN_43_0_3'];
+  const startAt = '2026-12-26T15:00:00Z', endAt = '2027-01-09T11:00:00Z';
+  const banners = campaignBannerOptions(pools.map(id => ({ name: id, globalPoolId: id,
+    global_window: { startAt, endAt }, globalScheduleStatus: 'datamined' })));
+  const records = ids.map(id => campaign({ id, sponsor: 'Lootbar', placements: ['header', 'home', 'support'] }));
+  const tableBeforeMerge = table(...records, { ...records[0], id: 'lootbar-violet-orchid-main' }, { ...records[0], id: 'lootbar-top-up' });
+  const base = unifiedLootBarCampaigns(tableBeforeMerge).campaigns;
+  assert.deepEqual(base.map(c => c.id), ids);
+  const edits = [
+    { id: ids[3], followsRelease: true, revision: 1, campaign: { ...records[3], alt: 'Saved override' } },
+    { id: ids[4], followsRelease: false, revision: 1, campaign: { ...records[4], eventActivityId: 'evt', replacesCampaignId: ids[3], startAt: null, endAt: null } },
+  ];
+  const events = [{ id: 'evt', name: 'Event', startAt: '2026-12-26T11:00:00Z', endAt: '2027-01-05T11:00:00Z' }];
+  const resolved = scheduledCampaigns(mergeCampaigns(base, edits), { banners, events });
+  assert.deepEqual(resolved.map(c => c.bannerPoolId), pools);
+  assert.equal(resolved[3].alt, 'Saved override');
+  assert.ok(resolved.every(c => c.startAt === startAt && c.endAt === endAt && !c.eventActivityId && !c.replacesCampaignId));
+  for (const slot of ['header', 'mobile-menu', 'support'] as const) {
+    const published = table(...resolved);
+    assert.equal(sponsorCampaignFor(published, slot, at(startAt) - 1), null);
+    assert.deepEqual(sponsorCampaignsFor(published, slot, at(startAt)).map(c => c.id), ids);
+    assert.deepEqual(sponsorCampaignsFor(published, slot, at(endAt) - 1).map(c => c.id), ids);
+    assert.equal(sponsorCampaignFor(published, slot, at(endAt)), null);
   }
-  assert.equal(sponsorCampaignFor(confirmed, 'mobile-menu', at(opening))?.image, kirin.mobileArtwork?.image);
-  assert.equal(sponsorCampaignFor(confirmed, 'home', at(opening) - 1)?.id, violet.id);
-  assert.equal(sponsorCampaignFor(confirmed, 'home', at(opening)), null);
-  assert.equal(sponsorCampaignFor(confirmed, 'support', at(opening))?.image, kirin.image);
-  const updated = { ...confirmed, campaigns: confirmed.campaigns.map(c => c.id === kirin.id ? { ...c, mainArtwork: home } : c) };
-  assert.equal(sponsorCampaignFor(updated, 'home', at(opening))?.id, kirin.id);
-  assert.equal(sponsorCampaignFor(updated, 'home', at(opening))?.image, home.image);
-  assert.deepEqual(unifiedLootBarCampaigns(updated), updated);
+  assert.deepEqual(scheduledCampaigns(base, { banners: [], events }), []);
+});
+
+test('only exact Global banner windows activate newly scheduled LootBar artwork', () => {
+  const startAt = '2027-01-01T15:00:00Z', endAt = '2027-01-15T11:00:00Z';
+  const source = { name: 'Selected', globalPoolId: 'SINGLE_EN_44', global_window: { startAt, endAt } };
+  const next = campaign({ sponsor: ' LootBar ', bannerPoolId: source.globalPoolId, startAt: null, endAt: null });
+  const schedule = (banners: ReturnType<typeof campaignBannerOptions>) => scheduledCampaigns(table(next).campaigns, { banners, events: [] });
+  assert.equal(sponsorCampaignFor(table(next), 'home', at(startAt)), null);
+  for (const change of [{ global_date_estimated: true }, { globalForecastWithdrawn: true }, { global_window: { startAt } },
+    { global_window: { startAt: endAt, endAt: startAt } }, { globalPoolId: undefined }, { globalPoolId: 'OTHER' }]) {
+    assert.deepEqual(schedule(campaignBannerOptions([{ ...source, ...change }])), []);
+  }
+  const [resolved] = schedule(campaignBannerOptions([source]));
+  assert.equal(resolved.startAt, startAt);
+  assert.equal(resolved.endAt, endAt);
+  assert.throws(() => table({ ...next, eventActivityId: 'evt' }), /banner campaign/);
+  assert.throws(() => table({ ...next, edition: 'endfield' }), /bannerPoolId/);
+  assert.throws(() => table({ ...next, sponsor: 'Other' }), /bannerPoolId/);
+  assert.throws(() => table({ ...next, bannerPoolId: 'invalid pool' }), /bannerPoolId/);
 });
 
 test('an editor handoff keeps both predecessor placements through delays and switches them together', () => {
@@ -142,7 +166,7 @@ test('an editor handoff keeps both predecessor placements through delays and swi
   assert.equal(sponsorCampaignFor(delayed, 'header', at(opening))?.id, previous.id);
 });
 
-test('the live Lootbar spelling activates only the eligible Arknights home shop', () => {
+test('the home widget borrows artwork only from an eligible Arknights shop', () => {
   const shop = campaign({ id: 'lootbar-joint-operation-lemuen-nymph', sponsor: 'Lootbar',
     url: 'https://www.lootbar.com/shop/kukkikaze', placements: ['home', 'header', 'support'] });
   assert.equal(lootBarAffiliate('home', shop), 'kukkikaze');
@@ -157,5 +181,6 @@ test('the live Lootbar spelling activates only the eligible Arknights home shop'
   }
   const start = at(shop.startAt!);
   assert.equal(sponsorCampaignFor(table({ ...shop, mainArtwork: null }), 'home', start), null);
+  assert.equal(sponsorCampaignFor(table({ ...shop, mainArtwork: null, mobileArtwork: shop }), 'home', start)?.id, shop.id);
   assert.equal(sponsorCampaignFor(table({ ...shop, placements: ['header'] }), 'home', start), null);
 });
