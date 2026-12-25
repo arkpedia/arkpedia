@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
-// @ts-expect-error Available in the supported Node runtime.
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
 import { adminFeed, adminSummary } from '../../lib/dashboard/summary';
 import { guideRoster } from '../../lib/dashboard/operatorGuide';
@@ -22,8 +21,8 @@ function database(skip: string[] = []) {
   // The seeded announcement is published by a later migration step in production; here it
   // would count as a draft, so the fixture starts from an empty table.
   if (!skip.includes('0033_site_updates')) sqlite.exec('DELETE FROM site_updates');
-  const statement = (sql: string, values: unknown[] = []) => ({
-    bind: (...bound: unknown[]) => statement(sql, bound),
+  const statement = (sql: string, values: SQLInputValue[] = []) => ({
+    bind: (...bound: SQLInputValue[]) => statement(sql, bound),
     all: async () => ({ results: sqlite.prepare(sql).all(...values) }),
     first: async () => sqlite.prepare(sql).get(...values) ?? null,
   });

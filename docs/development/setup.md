@@ -2,7 +2,7 @@
 
 ## Run locally
 
-Run commands from the repository root. Use Node.js 22.12 or newer for local development; deployment builds use Node.js 24:
+Run commands from the repository root. Use Node.js 26 or later for local development and deployment builds (standardized and tested on Node 26 LTS; older Node versions are no longer supported, and later majors are not tested):
 
 ```sh
 npm ci

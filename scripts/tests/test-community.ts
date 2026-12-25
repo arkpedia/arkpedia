@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
-// @ts-expect-error Available in the supported Node runtime.
 import { DatabaseSync } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
 import type { NextApiRequest, NextApiResponse } from 'next';
@@ -337,11 +336,11 @@ test('public card appearance is bounded, opt-in, backward compatible and removed
     h.user('cards');assert.equal((await h.publish('cards','100',all,{appearance})).status,200);
     assert.deepEqual((await h.call('supports',null)).result.listings[0].appearance,appearance);
     assert.equal((await h.call('sharing','cards','PUT',{revision:1,choices:statsOnly})).status,200);
-    assert.equal(h.sqlite.prepare('SELECT appearance FROM community_account WHERE userId=?').get('cards').appearance,null);
+    assert.equal(h.sqlite.prepare('SELECT appearance FROM community_account WHERE userId=?').get('cards')?.appearance,null);
     assert.equal((await h.call('supports',null)).result.listings.length,0);
     assert.equal((await h.call('sharing','cards','PUT',{revision:2,action:'consent',choices:all,snapshot:{...snapshot(),appearance}})).status,200);
     await h.call('sharing','cards','DELETE',{});
-    assert.equal(h.sqlite.prepare('SELECT appearance FROM community_account WHERE userId=?').get('cards').appearance,null);
+    assert.equal(h.sqlite.prepare('SELECT appearance FROM community_account WHERE userId=?').get('cards')?.appearance,null);
   }finally{h.sqlite.close();}
 });
 
@@ -467,7 +466,7 @@ test('community rankings include existing replay consent, current runs, stage co
       h.user('rank'+i);await h.publish('rank'+i,String(i+1000),statsOnly,{operators:[{operator:'Thorns',elite:2,level:90,m0:3,m1:3,m2:3,modules:{}}]});
       add('rank'+i,`en:${i+1000}`);
     }
-    const summary=JSON.parse(h.sqlite.prepare('SELECT units FROM auto_deploy_summary LIMIT 1').get().units);
+    const summary=JSON.parse(String(h.sqlite.prepare('SELECT units FROM auto_deploy_summary LIMIT 1').get()?.units));
     assert.equal(summary.length,2);assert.equal(summary.find((v:any)=>v.charId==='char_293_thorns').deployments,2);
     const result=(await h.call('rankings',null,'GET',undefined,{server:'all'})).result;
     assert.equal(result.contributors,10);assert.equal(result.replayContributors,10);assert.equal(result.replays,10);
@@ -505,9 +504,9 @@ test('community rankings include existing replay consent, current runs, stage co
     await h.call('sharing','rank2','DELETE',{});
     const removed=(await h.call('rankings',null)).result;
     assert.equal(removed.replayContributors,9);assert.equal(removed.battles,null);assert.equal(removed.stageClears,null);assert.equal(removed.stageCoverage,null);
-    assert.equal(h.sqlite.prepare('SELECT count(*) n FROM auto_deploy WHERE userId=?').get('rank2').n,1);
+    assert.equal(h.sqlite.prepare('SELECT count(*) n FROM auto_deploy WHERE userId=?').get('rank2')?.n,1);
     h.sqlite.prepare('DELETE FROM auto_deploy WHERE userId=?').run('rank3');
-    assert.equal(h.sqlite.prepare('SELECT count(*) n FROM auto_deploy_summary WHERE userId=?').get('rank3').n,0);
+    assert.equal(h.sqlite.prepare('SELECT count(*) n FROM auto_deploy_summary WHERE userId=?').get('rank3')?.n,0);
   }finally{h.sqlite.close();}
 });
 
@@ -515,7 +514,7 @@ test('statistics epoch reacts to removal, not normal imported upgrades or privat
   const h=harness();
   try{
     h.user('epoch');await h.publish('epoch','8100',statsOnly);
-    const revision=()=>h.sqlite.prepare('SELECT revision FROM community_statistics_epoch WHERE id=1').get().revision;
+    const revision=()=>Number(h.sqlite.prepare('SELECT revision FROM community_statistics_epoch WHERE id=1').get()?.revision);
     const before=revision();
     const replay=JSON.stringify({journal:{squad:[],logs:[]}});
     h.sqlite.prepare('INSERT INTO auto_deploy(userId,namespace,stageId,fingerprint,hash,payload,bytes) VALUES(?,?,?,?,?,?,?)').run('epoch','en:8100','main_00-01','[1,1,1,0,2]','epoch-run',replay,replay.length);
@@ -587,10 +586,10 @@ test('production ranking reads share work and immediately drop withdrawn contrib
     queries=0;assert.equal((await h.call('rankings',null,'GET',undefined,{server:'all'})).result.replays,0);
     assert.equal(queries,1,'upload batches do not invalidate the shared daily snapshot');
     assert.equal((await h.call('rankings',null,'GET',undefined,{server:'all'})).result.source,'daily-snapshot');
-    const epoch=()=>h.sqlite.prepare('SELECT revision FROM community_statistics_epoch WHERE id=1').get().revision;
+    const epoch=()=>Number(h.sqlite.prepare('SELECT revision FROM community_statistics_epoch WHERE id=1').get()?.revision);
     const before=epoch();
     assert.equal((await h.call('sharing','cached0','PUT',{action:'refresh',revision:1,choices:statsOnly,snapshot:{...snapshot('8000'),operators:[{...snapshot().operators[0],level:90}]}})).status,200);
-    assert.equal(h.sqlite.prepare('SELECT level FROM community_operator WHERE userId=?').get('cached0').level,90);
+    assert.equal(h.sqlite.prepare('SELECT level FROM community_operator WHERE userId=?').get('cached0')?.level,90);
     assert.equal(epoch(),before,'an ordinary import does not invalidate daily totals');
     h.user('cached-new');await h.publish('cached-new','8999',statsOnly);
     assert.equal((await h.call('rankings',null,'GET',undefined,{server:'all'})).result.contributors,10,'new contributions wait for the daily refresh');
@@ -618,17 +617,17 @@ test('bounded replay backfill resumes without changing archives and skips unknow
     sqlite.prepare('INSERT INTO auto_deploy(userId,namespace,stageId,fingerprint,hash,payload,bytes) VALUES(?,?,?,?,?,?,?)').run('old','en:100','main_00-01','[]','hash',payload,payload.length);
     sqlite.exec(fs.readFileSync('migrations/accounts/0015_community_rankings_polls.sql','utf8'));
     for(const f of files.filter(f=>f>'0015_community_rankings_polls.sql'))sqlite.exec(fs.readFileSync(`migrations/accounts/${f}`,'utf8'));
-    assert.equal(sqlite.prepare('SELECT count(*) n FROM auto_deploy_summary').get().n,0);
+    assert.equal(sqlite.prepare('SELECT count(*) n FROM auto_deploy_summary').get()?.n,0);
     const backfill=fs.readFileSync('scripts/community/backfill-replay-summaries.sql','utf8');
     assert.match(backfill,/LIMIT 250/);
     sqlite.exec(backfill);
     const first=sqlite.prepare('SELECT * FROM auto_deploy_summary').get();
     sqlite.exec(backfill);
     assert.deepEqual(sqlite.prepare('SELECT * FROM auto_deploy_summary').get(),first);
-    assert.equal(sqlite.prepare('SELECT payload FROM auto_deploy').get().payload,payload);
-    const rows=JSON.parse(sqlite.prepare('SELECT units FROM auto_deploy_summary').get().units);
+    assert.equal(sqlite.prepare('SELECT payload FROM auto_deploy').get()?.payload,payload);
+    const rows=JSON.parse(String(sqlite.prepare('SELECT units FROM auto_deploy_summary').get()?.units));
     assert.equal(rows.length,1);assert.equal(rows[0].squad,1);assert.equal(rows[0].activations,1);assert.equal(rows[0].skill,2);
-    assert.equal(sqlite.prepare('SELECT count(*) n FROM community_account').get().n,0);
+    assert.equal(sqlite.prepare('SELECT count(*) n FROM community_account').get()?.n,0);
     // A later upload is summarized by the live trigger, and the backfill leaves it intact.
     sqlite.prepare('INSERT INTO auto_deploy(userId,namespace,stageId,fingerprint,hash,payload,bytes) VALUES(?,?,?,?,?,?,?)').run('old','en:100','main_00-02','[]','hash',payload,payload.length);
     const live=sqlite.prepare('SELECT * FROM auto_deploy_summary WHERE stageId=?').get('main_00-02');
@@ -636,7 +635,7 @@ test('bounded replay backfill resumes without changing archives and skips unknow
     assert.deepEqual(sqlite.prepare('SELECT * FROM auto_deploy_summary WHERE stageId=?').get('main_00-02'),live);
     const malformed=JSON.stringify({journal:{squad:['text'],logs:[2,'text',null]}});
     sqlite.prepare('UPDATE auto_deploy SET payload=?').run(malformed);
-    assert.deepEqual(JSON.parse(sqlite.prepare('SELECT units FROM auto_deploy_summary').get().units),[]);
+    assert.deepEqual(JSON.parse(String(sqlite.prepare('SELECT units FROM auto_deploy_summary').get()?.units)),[]);
   }finally{sqlite.close();}
 });
 
@@ -785,7 +784,7 @@ test('Friends publication is owner-bound, same-origin, revision-bound and separa
   assert.equal((await h.call('friends','alice','DELETE',{revision:1})).status,200);
   assert.equal((await h.call('sharing','alice')).result.profileLink,false);
   assert.equal((await h.call('friends',null,'GET',undefined,{id:mine.id})).result.profile,null);
-  assert.equal(h.sqlite.prepare('SELECT COUNT(*) AS n FROM community_friend_operator').get().n,0);
+  assert.equal(h.sqlite.prepare('SELECT COUNT(*) AS n FROM community_friend_operator').get()?.n,0);
   assert.equal((await h.call('friends','alice','PUT',{...body,revision:1,action:'refresh'})).status,409);
   assert.equal((await h.call('friends','alice','PUT',{...body,revision:2,action:'refresh'})).status,409);
 });
@@ -799,8 +798,8 @@ test('support withdrawal and game-owner changes atomically revoke profiles and i
     else await h.call('sharing','alice','PUT',{revision:1,action:'consent',choices:all,snapshot:snapshot('200')});
     assert.equal((await h.call('friends',null,'GET',undefined,{id:mine.id})).status,404);
     const stored=h.sqlite.prepare('SELECT enabled,snapshot,revision FROM community_friend_profile').get();
-    assert.equal(stored.enabled,0);assert.equal(stored.snapshot,null);assert.equal(stored.revision,2);
-    assert.equal(h.sqlite.prepare('SELECT COUNT(*) AS n FROM community_friend_operator').get().n,0);
+    assert.equal(stored?.enabled,0);assert.equal(stored?.snapshot,null);assert.equal(stored?.revision,2);
+    assert.equal(h.sqlite.prepare('SELECT COUNT(*) AS n FROM community_friend_operator').get()?.n,0);
     assert.equal((await h.call('friends','alice','PUT',{revision:1,communityRevision:1,action:'refresh',profile:publicFriendFixture()})).status,409);
   }
 });
@@ -812,8 +811,8 @@ test('racing full-profile publications cannot replace newer consent or resurrect
   assert.deepEqual(initial.map(r=>r.status).sort(),[200,409]);
   await Promise.all([h.call('friends','alice','PUT',{...body,revision:1,action:'refresh'}),h.call('sharing','alice','DELETE',{})]);
   const profile=h.sqlite.prepare('SELECT enabled,snapshot FROM community_friend_profile').get();
-  assert.equal(profile.enabled,0);assert.equal(profile.snapshot,null);
-  assert.equal(h.sqlite.prepare('SELECT COUNT(*) AS n FROM community_friend_operator').get().n,0);
+  assert.equal(profile?.enabled,0);assert.equal(profile?.snapshot,null);
+  assert.equal(h.sqlite.prepare('SELECT COUNT(*) AS n FROM community_friend_operator').get()?.n,0);
 });
 
 test('saved friend references revalidate in one bounded request without downloading collections',async()=>{
@@ -846,8 +845,8 @@ test('following and support searchability are independent in all consent combina
     assert.equal(shown.result.player.supports.length,supports?1:0);
     assert.equal(shown.result.player.slots,supports?3:0);
     assert.equal((await h.call('friends',null,'GET',undefined,{operator:'Thorns'})).result.listings.length,supports?1:0);
-    assert.equal(h.sqlite.prepare('SELECT COUNT(*) AS n FROM community_operator').get().n,0);
-    assert.equal(h.sqlite.prepare('SELECT COUNT(*) AS n FROM community_skin').get().n,0);
+    assert.equal(h.sqlite.prepare('SELECT COUNT(*) AS n FROM community_operator').get()?.n,0);
+    assert.equal(h.sqlite.prepare('SELECT COUNT(*) AS n FROM community_skin').get()?.n,0);
   }
 });
 
@@ -861,8 +860,8 @@ test('following discovery ignores in-game slots, support reports and import age'
     h.sqlite.prepare('INSERT INTO community_availability(targetId,reporterId,snapshotAt,isFull,createdAt) VALUES(?,?,?,?,?)').run('alice','reporter'+i,old,1,new Date(clock).toISOString());
   }
   assert.equal((await h.call('friends',null)).result.listings.length,1);
-  assert.equal((await h.call('friends',null,'GET',undefined,{id:row.listingId})).status,200);
-  assert.equal((await h.call('friends',null,'GET',undefined,{ids:row.listingId})).result.profiles.length,1);
+  assert.equal((await h.call('friends',null,'GET',undefined,{id:String(row?.listingId)})).status,200);
+  assert.equal((await h.call('friends',null,'GET',undefined,{ids:String(row?.listingId)})).result.profiles.length,1);
   assert.equal((await h.call('supports',null,'GET',undefined,{server:'en',operator:'Thorns'})).result.listings.length,0);
 });
 
@@ -885,9 +884,9 @@ test('following, direct links and supports can each be withdrawn independently',
   assert.equal((await h.call('friends',null,'GET',undefined,{id:mine.id,link:'1'})).status,404);
   assert.equal((await h.call('supports',null,'GET',undefined,{server:'en',operator:'Thorns'})).result.listings.length,1);
   const stored=h.sqlite.prepare('SELECT * FROM community_friend_profile').get();
-  assert.equal(stored.enabled,0);assert.equal(stored.snapshot,null);
-  assert.equal(h.sqlite.prepare('SELECT COUNT(*) AS n FROM community_friend_operator').get().n,0);
-  assert.equal((await h.call('friends','alice','PUT',{revision:stored.revision,communityRevision:4,action:'consent',profile:publicFriendFixture()})).status,409);
+  assert.equal(stored?.enabled,0);assert.equal(stored?.snapshot,null);
+  assert.equal(h.sqlite.prepare('SELECT COUNT(*) AS n FROM community_friend_operator').get()?.n,0);
+  assert.equal((await h.call('friends','alice','PUT',{revision:stored?.revision,communityRevision:4,action:'consent',profile:publicFriendFixture()})).status,409);
   assert.equal((await h.call('sharing','alice','PUT',{revision:4,action:'refresh',choices:{...all,profileLink:true},snapshot:snapshot()})).status,409);
 });
 
@@ -906,8 +905,8 @@ test('following migration preserves explicit publication only and defaults suppo
   assert.deepEqual(sqlite.prepare('SELECT userId,allowFollowing FROM community_account ORDER BY userId').all().map((r:any)=>[r.userId,r.allowFollowing]),[['published',1],['supportOnly',0],['withdrawn',0]]);
   sqlite.exec(fs.readFileSync('migrations/accounts/0024_profile_auto_update.sql','utf8'));
   const migrated=sqlite.prepare("SELECT enabled,autoUpdate FROM community_friend_profile WHERE userId='published'").get();
-  assert.equal(migrated.enabled,1);
-  assert.equal(migrated.autoUpdate,0);
+  assert.equal(migrated?.enabled,1);
+  assert.equal(migrated?.autoUpdate,0);
   sqlite.close();h.sqlite.close();
 });
 
@@ -956,7 +955,7 @@ test('republishing updated builds only changes operator-index rows when ownershi
     CREATE TEMP TRIGGER count_follow_delete AFTER DELETE ON community_friend_operator BEGIN INSERT INTO index_writes VALUES('delete'); END;`);
   const updated=publicFriendFixture();updated.roster.Thorns.level=70;
   assert.equal((await publish(1,updated)).status,200);
-  assert.equal(h.sqlite.prepare('SELECT COUNT(*) AS n FROM index_writes').get().n,0);
+  assert.equal(h.sqlite.prepare('SELECT COUNT(*) AS n FROM index_writes').get()?.n,0);
   updated.account.operators=['Thorns','Kroos'];
   assert.equal((await publish(2,updated)).status,200);
   assert.deepEqual(h.sqlite.prepare('SELECT kind,COUNT(*) AS n FROM index_writes GROUP BY kind ORDER BY kind').all().map((r:any)=>[r.kind,r.n]),[['delete',1],['insert',1]]);
@@ -998,7 +997,7 @@ test('opted-in imports replace the collection at the existing direct link',async
   assert.equal(readLatest.status,200);
   assert.equal(readLatest.result.profile.account.importedAt,latest.importedAt);
   assert.equal(readLatest.result.profile.roster.Thorns.level,70);
-  assert.equal(h.sqlite.prepare('SELECT COUNT(*) AS n FROM community_friend_profile').get().n,1);
+  assert.equal(h.sqlite.prepare('SELECT COUNT(*) AS n FROM community_friend_profile').get()?.n,1);
   assert.equal((await call(5,'refresh',automatic,next,profileAt(next.importedAt,65))).status,409);
   assert.equal((await h.call('sharing','alice','PUT',{revision:5,choices})).result.profileAutoUpdate,false);
   assert.equal((await read()).result.profile.roster.Thorns.level,70);
@@ -1020,7 +1019,7 @@ test('withdrawal clears automatic consent and a pending import cannot revive the
   ]);
   assert.equal(withdrawal.status,200);
   assert.equal(withdrawal.result.profileAutoUpdate,false);
-  assert.equal(h.sqlite.prepare('SELECT autoUpdate FROM community_friend_profile').get().autoUpdate,0);
+  assert.equal(h.sqlite.prepare('SELECT autoUpdate FROM community_friend_profile').get()?.autoUpdate,0);
   assert.equal((await h.call('sharing','alice','PUT',{...refresh,revision:withdrawal.result.revision})).status,409);
   assert.equal((await h.call('friends',null,'GET',undefined,{id:mine.id,link:'1'})).status,404);
 });
@@ -1223,7 +1222,7 @@ test('replay coverage agrees with ranked winners across duplicate, regional, emp
       ) SELECT count(DISTINCT namespace) contributors,count(*) replays FROM eligible WHERE pick=1`).get(...args);
       const {status,result}=await h.call('rankings',null,'GET',undefined,{server,stage});
       assert.equal(status,200);
-      assert.deepEqual([result.replayContributors,result.replays],[old.contributors,old.replays]);
+      assert.deepEqual([result.replayContributors,result.replays],[old?.contributors,old?.replays]);
     }
   };
   await compare();
@@ -1255,7 +1254,7 @@ test('rater groups match distinct accounts and count no tombstones, and refresh 
     now+=FRESH_MS;
     const old=h.sqlite.prepare('SELECT count(DISTINCT userId) raters,count(*) ratings FROM skin_poll_rating WHERE poll=? AND rating IS NOT NULL').get(SKIN_RATING_POLL_ID);
     const {result}=await h.call('skin-poll',null,'GET',undefined,{mode:'ratings',view:'results'});
-    assert.deepEqual([result.raters,result.ratings],[old.raters,old.ratings]);
+    assert.deepEqual([result.raters,result.ratings],[old?.raters,old?.ratings]);
   };
   await compare();
   await compare();

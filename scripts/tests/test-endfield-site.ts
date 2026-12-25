@@ -74,7 +74,7 @@ test('Profiles and equipment join by operator ID and type when the extended refe
     assert.ok(reference);
     const types = new Set(reference.weapons.map(weapon => weapon.type));
     for (const operator of operators) {
-      const profile = reference.operators[operator.id];
+      const profile: Reference['operators'][string] | undefined = reference.operators[operator.id];
       assert.ok(profile && types.has(profile.weaponType), operator.id);
       assert.ok(Object.values(statNames).includes(profile.primary));
       assert.ok(Object.values(statNames).includes(profile.secondary));

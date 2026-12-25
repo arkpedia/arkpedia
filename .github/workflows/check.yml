@@ -37,7 +37,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: '22'
+          node-version: '26'
       - name: Look for a green pull request Check of this exact code
         id: seen
         env:
@@ -60,7 +60,7 @@ jobs:
         run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: '22'
+          node-version: '26'
           cache: npm
           package-manager-cache: true
       - name: Cache node_modules
@@ -68,7 +68,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: node_modules
-          key: ${{ runner.os }}-node-modules-v1-node22-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
+          key: ${{ runner.os }}-node-modules-v1-node26-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
       - if: steps.node-modules.outputs.cache-hit != 'true'
         run: npm ci
       - name: Pull the live game records
@@ -121,7 +121,7 @@ jobs:
         run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: '24'
+          node-version: '26'
           cache: npm
           package-manager-cache: true
       - name: Cache node_modules
@@ -129,7 +129,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: node_modules
-          key: ${{ runner.os }}-node-modules-v1-node24-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
+          key: ${{ runner.os }}-node-modules-v1-node26-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
       - if: steps.node-modules.outputs.cache-hit != 'true'
         run: npm ci
       - name: Pull the live game records
@@ -157,7 +157,7 @@ jobs:
         run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: '22'
+          node-version: '26'
           cache: npm
           package-manager-cache: true
       - name: Cache node_modules
@@ -165,7 +165,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: node_modules
-          key: ${{ runner.os }}-node-modules-v1-node22-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
+          key: ${{ runner.os }}-node-modules-v1-node26-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
       - if: steps.node-modules.outputs.cache-hit != 'true'
         run: npm ci
       - name: Pull the live game records
@@ -201,7 +201,7 @@ jobs:
         run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: '22'
+          node-version: '26'
           cache: npm
           package-manager-cache: true
       - name: Cache node_modules
@@ -209,7 +209,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: node_modules
-          key: ${{ runner.os }}-node-modules-v1-node22-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
+          key: ${{ runner.os }}-node-modules-v1-node26-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
       - if: steps.node-modules.outputs.cache-hit != 'true'
         run: npm ci
       - name: Pull the live game records
@@ -255,7 +255,7 @@ jobs:
         run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: '22'
+          node-version: '26'
           cache: npm
           package-manager-cache: true
       - name: Cache node_modules
@@ -263,7 +263,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: node_modules
-          key: ${{ runner.os }}-node-modules-v1-node22-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
+          key: ${{ runner.os }}-node-modules-v1-node26-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
       - if: steps.node-modules.outputs.cache-hit != 'true'
         run: npm ci
       - name: Pull the live game records for runtime fixtures
@@ -286,8 +286,8 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .next-live/cache
-          key: ${{ runner.os }}-next-content-node22-${{ hashFiles('package-lock.json', 'tests/browser/data-pin.json', 'next.config.js') }}-${{ github.sha }}
-          restore-keys: ${{ runner.os }}-next-content-node22-${{ hashFiles('package-lock.json', 'tests/browser/data-pin.json', 'next.config.js') }}-
+          key: ${{ runner.os }}-next-content-node26-${{ hashFiles('package-lock.json', 'tests/browser/data-pin.json', 'next.config.js') }}-${{ github.sha }}
+          restore-keys: ${{ runner.os }}-next-content-node26-${{ hashFiles('package-lock.json', 'tests/browser/data-pin.json', 'next.config.js') }}-
       - name: Pages render the live content release
         run: |
           npx next build --webpack
@@ -328,7 +328,7 @@ jobs:
         run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: '22'
+          node-version: '26'
           cache: npm
           package-manager-cache: true
       - name: Cache node_modules
@@ -336,7 +336,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: node_modules
-          key: ${{ runner.os }}-node-modules-v1-node22-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
+          key: ${{ runner.os }}-node-modules-v1-node26-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
       - if: steps.node-modules.outputs.cache-hit != 'true'
         run: npm ci
       - name: Pull the pinned game records for the browser specs
@@ -352,8 +352,8 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .next/cache
-          key: ${{ runner.os }}-next-browser-node22-${{ hashFiles('package-lock.json', 'tests/browser/data-pin.json', 'next.config.js') }}-${{ github.sha }}
-          restore-keys: ${{ runner.os }}-next-browser-node22-${{ hashFiles('package-lock.json', 'tests/browser/data-pin.json', 'next.config.js') }}-
+          key: ${{ runner.os }}-next-browser-node26-${{ hashFiles('package-lock.json', 'tests/browser/data-pin.json', 'next.config.js') }}-${{ github.sha }}
+          restore-keys: ${{ runner.os }}-next-browser-node26-${{ hashFiles('package-lock.json', 'tests/browser/data-pin.json', 'next.config.js') }}-
       - name: Build
         run: npm run --ignore-scripts build && npm run postbuild
         env:
@@ -411,7 +411,7 @@ jobs:
         run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: '22'
+          node-version: '26'
           cache: npm
           package-manager-cache: true
       - name: Cache node_modules
@@ -419,7 +419,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: node_modules
-          key: ${{ runner.os }}-node-modules-v1-node22-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
+          key: ${{ runner.os }}-node-modules-v1-node26-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
       - if: steps.node-modules.outputs.cache-hit != 'true'
         run: npm ci
       - name: Download checked browser site
@@ -503,7 +503,7 @@ jobs:
         run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: '22'
+          node-version: '26'
           cache: npm
           package-manager-cache: true
       - name: Cache node_modules
@@ -511,7 +511,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: node_modules
-          key: ${{ runner.os }}-node-modules-v1-node22-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
+          key: ${{ runner.os }}-node-modules-v1-node26-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
       - if: steps.node-modules.outputs.cache-hit != 'true'
         run: npm ci
       - name: Require parallel checks
@@ -632,7 +632,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: '24'
+          node-version: '26'
       - name: Report a red Check on main
         if: needs.seen.result == 'failure' || needs.check.result == 'failure' || needs.production-build.result == 'failure' || needs.validation.result == 'failure' || needs.validation-static.result == 'failure' || needs.content-check.result == 'failure' || needs.browser-build.result == 'failure' || needs.browser-tests.result == 'failure' || needs.seen.result == 'cancelled' || needs.check.result == 'cancelled' || needs.production-build.result == 'cancelled' || needs.validation.result == 'cancelled' || needs.validation-static.result == 'cancelled' || needs.content-check.result == 'cancelled' || needs.browser-build.result == 'cancelled' || needs.browser-tests.result == 'cancelled'
         env:

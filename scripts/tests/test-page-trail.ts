@@ -46,7 +46,6 @@ test('BackLink is imported by PageHeader alone, so every page Back sits in a .pa
   const root = join(__dirname, '..', '..');
   const importers: string[] = [];
   for (const dir of ['pages', 'components', 'lib']) {
-    // Paths as strings: Dirent.parentPath is newer than the Node 20 package.json allows.
     for (const rel of readdirSync(join(root, dir), { recursive: true }) as string[]) {
       if (!/\.(?:tsx?|jsx?|mjs)$/.test(rel)) continue;
       const path = join(root, dir, rel);

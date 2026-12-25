@@ -7,6 +7,9 @@ The optional [shared Preview](native-preview.md) has its own cache, queue and
 
 ## What the Worker build needs
 
+- Node.js 26 LTS (`.nvmrc`, `engines.node: ">=26"`) for local development, CI, and builds
+  (older Node versions are no longer supported; this build-tooling version is separate from
+  the Cloudflare Workers runtime `compatibility_date` and `nodejs_compat` flags below).
 - Next 16 and React 19 (this repo's versions), built with webpack: `npm run build` is
   `next build --webpack`, because the ClientDataGuard plugin in `next.config.js` is a webpack
   plugin and Next 16 builds with Turbopack by default.

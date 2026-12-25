@@ -1,6 +1,6 @@
 # Consolidated release status
 
-Run `npm run release:status` with Node 24 and an authenticated GitHub CLI for a
+Run `npm run release:status` with Node 26 and an authenticated GitHub CLI for a
 read-only snapshot of www. Add `-- --json` for machine-readable results.
 The **Release status** workflow also runs on manual dispatch or completion of
 **Release production**. Run the report after [Admin publication](release-execution.md)

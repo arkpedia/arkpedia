@@ -5,7 +5,8 @@ focused and explain the problem, resulting behavior and checks you ran.
 
 ## Local development
 
-Use Node.js 22.12 or newer, then run `npm ci` and `npm run dev`. The development
+Use Node.js 26 or later (tested on Node 26 LTS; older Node versions are no longer
+supported, and later majors are not tested), then run `npm ci` and `npm run dev`. The development
 server loads the published game records; no production credentials are needed for
 reference pages or local planners. See [Setup](docs/development/setup.md).
 

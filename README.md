@@ -75,7 +75,7 @@ under **Import / export**.
 
 ## Local development
 
-Use Node.js 22.12 or newer; deployment builds and hosted functions use Node.js 24. From the repository root:
+Use Node.js 26 or later (standardized and tested on Node 26 LTS; older Node versions are no longer supported, and later majors are not tested). From the repository root:
 
 ```sh
 npm ci

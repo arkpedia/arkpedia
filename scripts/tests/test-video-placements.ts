@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-// @ts-expect-error Available in the supported Node runtime.
 import { DatabaseSync } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
 import { applyVideoEdits, parseVideoLink, validVideoValue, type VideoDocument, type VideoValue } from '../../lib/dashboard/videoPlacements';

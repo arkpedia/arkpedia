@@ -1,8 +1,7 @@
 import fs from 'node:fs';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import type { D1Database } from '@cloudflare/workers-types';
-// @ts-expect-error Provided by the Node test runtime.
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 
 /** SQLite executes the actual D1 migrations and the statements run by the handlers. */
 export function translationDatabase() {
@@ -10,8 +9,8 @@ export function translationDatabase() {
   for (const migration of ['0037_navigation_settings', '0043_site_languages', '0044_content_translations', '0049_translation_access']) {
     sqlite.exec(fs.readFileSync('migrations/accounts/' + migration + '.sql', 'utf8'));
   }
-  const statement = (sql: string, values: unknown[] = []) => ({
-    bind: (...bound: unknown[]) => statement(sql, bound),
+  const statement = (sql: string, values: SQLInputValue[] = []) => ({
+    bind: (...bound: SQLInputValue[]) => statement(sql, bound),
     first: async () => sqlite.prepare(sql).get(...values) ?? null,
     all: async () => ({ results: sqlite.prepare(sql).all(...values) }),
     run: () => ({ results: sqlite.prepare(sql).all(...values) }),

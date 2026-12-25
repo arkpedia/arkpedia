@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-// @ts-expect-error Available in the supported Node runtime.
 import { DatabaseSync } from 'node:sqlite';
 
 const migrate = readFileSync('migrations/accounts/0052_skin_rating_buckets.sql', 'utf8');
@@ -24,9 +23,9 @@ test('0052 covers active buckets and can be reversed after further edits and acc
     const data = () => db.prepare('SELECT * FROM skin_poll_rating ORDER BY poll,userId,skin').all();
     const counts = () => db.prepare(buckets).all('one');
     const indexes = () => db.prepare("SELECT name FROM sqlite_schema WHERE type='index' AND tbl_name='skin_poll_rating' AND sql IS NOT NULL").all()
-      .map(({name}: {name: string}) => name);
+      .map(row => String(row.name));
     const plan = (sql: string, ...args: string[]) => db.prepare('EXPLAIN QUERY PLAN ' + sql).all(...args)
-      .map(({detail}: {detail: string}) => detail).join(' ');
+      .map(row => String(row.detail)).join(' ');
     const before = data(), totals = counts();
     assert.deepEqual(indexes(), ['skin_poll_rating_results']);
     assert.match(plan(buckets, 'one'), /TEMP B-TREE/);
@@ -40,7 +39,7 @@ test('0052 covers active buckets and can be reversed after further edits and acc
     const change = db.prepare("UPDATE skin_poll_rating SET rating=?,revision=revision+1 WHERE poll='one' AND userId='a' AND skin='coat' AND revision=?");
     assert.equal(change.run(null, 1).changes, 1);
     assert.equal(change.run(9, 1).changes, 0);
-    assert.equal(counts().reduce((n: number, row: {ratings: number}) => n + row.ratings, 0), 2);
+    assert.equal(counts().reduce((n, row) => n + Number(row.ratings), 0), 2);
     assert.equal(change.run(9, 2).changes, 1);
     db.exec("DELETE FROM user WHERE id='b'");
     assert.deepEqual(db.prepare(mine).all('one', 'b'), []);

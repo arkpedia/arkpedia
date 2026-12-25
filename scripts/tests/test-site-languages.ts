@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
-// @ts-expect-error Available in the supported Node runtime.
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
 import { shippedSiteText, siteMessages } from '../../lib/i18n/catalogues';
 import { applyEdits, editProblem, effectiveMessages, languageProgress, languageRows, plannedEdits, plannedImport, readerPack, textState, translatedShare,
@@ -37,8 +36,8 @@ process.env.ARKPEDIA_CONTENT_DISABLED = '1';
 function database(migrations = ['0037_navigation_settings', '0043_site_languages']) {
   const sqlite = new DatabaseSync(':memory:');
   for (const name of migrations) sqlite.exec(fs.readFileSync(`migrations/accounts/${name}.sql`, 'utf8'));
-  const statement = (sql: string, values: unknown[] = []) => ({
-    bind: (...bound: unknown[]) => statement(sql, bound),
+  const statement = (sql: string, values: SQLInputValue[] = []) => ({
+    bind: (...bound: SQLInputValue[]) => statement(sql, bound),
     all: async () => ({ results: sqlite.prepare(sql).all(...values) }),
     first: async () => sqlite.prepare(sql).get(...values) ?? null,
     run: () => sqlite.prepare(sql).all(...values),

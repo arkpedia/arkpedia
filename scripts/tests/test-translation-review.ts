@@ -199,7 +199,7 @@ test('real migrations and signed API calls preserve grouped uses, editorial stat
     const stale = keys.slice(0, 2).map((key, index) => ({ key, previous: index ? 'stale' : null, value: 'Kept', reviewed: false,
       origin: 'manual' as const, source: english }));
     await assert.rejects(storeChanges(db, 'de', 'operator:char_qa', stale, 'editor@example.org'), /changed/);
-    assert.equal(sqlite.prepare("SELECT count(*) AS n FROM content_translations WHERE document = 'operator:char_qa'").get().n, 0);
+    assert.equal(sqlite.prepare("SELECT count(*) AS n FROM content_translations WHERE document = 'operator:char_qa'").get()?.n, 0);
   } finally {
     process.chdir(cwd);
     context.close();
