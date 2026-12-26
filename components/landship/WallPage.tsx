@@ -88,6 +88,7 @@ html {--nav-h:0px!important;}
 
 export default function WallPage({ href, close }: { href: string; close: () => void }) {
   const t = useSiteText(LANDSHIP_TEXT);
+  const router = useRouter();
   const ref = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const [title, setTitle] = useState('');
@@ -114,7 +115,7 @@ export default function WallPage({ href, close }: { href: string; close: () => v
           close();
         } else if (!roomPath(link.pathname)) {
           event.preventDefault();
-          window.location.assign(link.href);
+          void router.push(link.pathname + link.search + link.hash);
         }
       };
       // Let Next and its Back link handle their own transitions first. A
@@ -124,9 +125,7 @@ export default function WallPage({ href, close }: { href: string; close: () => v
         if (!link || link.origin !== location.origin) return;
         if (link.pathname === doc.location.pathname && link.search === doc.location.search) return;
         const page = roomPath(link.pathname + link.search + link.hash);
-        if (!page) return;
-        event.preventDefault();
-        doc.location.assign(frameSource(page));
+        if (page) link.href = frameSource(page);
       };
       doc.addEventListener('click', guard, true);
       doc.addEventListener('click', follow);
@@ -153,7 +152,7 @@ export default function WallPage({ href, close }: { href: string; close: () => v
       frame.removeEventListener(CLOSE_WALL, close);
       cleanup();
     };
-  }, [close]);
+  }, [close, router]);
 
   return (
     <section className={s.frame} aria-label={t('wall.display')}>

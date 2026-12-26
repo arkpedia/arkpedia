@@ -43,8 +43,7 @@ export default devOnlyApi(
     try {
       const response = await fetch('https://www.arkpedia.net/api/twitch-streams', {
         cache: 'no-store',
-        credentials: 'omit',
-        redirect: 'error',
+        redirect: 'manual',
         signal: AbortSignal.timeout(8000),
       });
       if (response.ok) {
