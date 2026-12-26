@@ -2,8 +2,7 @@
 
 [OpenNext](https://opennext.js.org/cloudflare) builds the application for Workers.
 Production uses [staged Admin Releases](admin-release-queue.md#staged-app-builds).
-The optional [shared Preview](native-preview.md) has its own cache, queue and
-[account storage](cloud-accounts.md).
+Shared preview has been retired.
 
 ## What the Worker build needs
 
@@ -187,7 +186,7 @@ less per cold start.
 
 ## Which content it reads
 
-Production and shared Preview read the `live` content channel. The
+Production reads the `live` content channel. The
 [content workflow](runtime-content.md) compiles records with the app commit
 serving www, even while a newer version awaits publication.
 
@@ -198,7 +197,7 @@ The code, settings and deployment scripts live in arkpedia/arkpedia-relay (`clou
 The container handles outbound connections because Worker `connect()` sockets cannot connect to
 Cloudflare addresses, and the game's Global and JP servers are behind Cloudflare.
 
-`config/relay.json` sets one [relay hostname](relay-domains.md) for production and Preview.
+`config/relay.json` sets one [relay hostname](relay-domains.md).
 The relay's `cloudflare.siteOrigins` allowlist must include each exact site origin.
 The browser has no alternate host or query override.
 
