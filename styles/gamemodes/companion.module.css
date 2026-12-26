@@ -2,18 +2,33 @@
    portal. Scope the existing gm-* hooks to that root with :where() so the
    component keeps its original specificity against shared controls. */
 
-/* Selection off, throughout. Every face, chip and tile on this screen is a press
-   target, and a press that travels a pixel is a drag -- so playing a run left the
-   window streaked with half-selected portraits and headings. Nothing here is text you
-   would copy: the guide panels are the only prose, and they are read, not quoted.
+.header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding-block: 14px;
+}
+.header :global(h1) { margin: 4px 0 0; }
+.banner {
+  position: absolute;
+  z-index: -1;
+  inset: 0 24px 0 auto;
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.8vw, 36px);
+  width: 62%;
+  justify-content: end;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, black 23%);
+}
+.banner img { flex: none; object-fit: contain; }
+.banner img:not(:last-child) { opacity: 0.43; }
+:global(:root[data-theme="light"]) .banner img { filter: invert(1); }
+@media (max-width: 900px) { .banner { display: none; } }
 
-   The minimum width does NOT belong here. This element carries the reader's zoom, so
-   a floor written on it would be multiplied by that zoom -- 384px would demand 461
-   real pixels at 120% and more as they zoomed further, which is precisely backwards.
-   It lives on .gm-co-dials instead, which is inverse-zoomed and therefore measured in
-   real pixels whatever the reader has chosen. */
 .screen {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   gap: 8px;
   user-select: none;
@@ -27,7 +42,7 @@
    Leave enough gap for the scroll rails between rows. */
 :where(.screen) :global(.gm-co-topbar) {
   position: sticky;
-  top: 0;
+  top: calc(var(--nav-h, 56px) / var(--gm-zoom, 1));
   z-index: 4;
   display: flex;
   flex-direction: column;
@@ -39,6 +54,8 @@
   view-transition-name: gm-co-topbar;
 }
 
+:global(body.gm-popout) :where(.screen) :global(.gm-co-topbar),
+:global(body.gm-pipbody) :where(.screen) :global(.gm-co-topbar) { top: 0; }
 :where(.screen) :global(.gm-co-block) { display: flex; flex-direction: column; gap: 4px; }
 /* The alliance heading. It was 9px -- the same size as a caption -- for a line
    that names the thing every block under it belongs to, and its parts sat on
@@ -131,26 +148,25 @@
    made each one 63px of a window where the header above it already takes a third.
    Laid on their side they are half that, and the glyph reads exactly as well beside
    the words as above them. */
-/* Setup's own tiles, as against the drawn ones below. These are the thing the step is
-   FOR -- seven glyphs to recognise and pick between -- and they were drawing a 24px
-   mark in a tile with room for far more, with the space going to padding. The glyphs
-   were reissued at 128px to carry it (they were 64, which is soft above 32 on a 2x
-   screen).
-
-   34 rather than the 40 this first went to: the ban step two screens later draws its
-   alliance emblems at 30, and 40 against 30 made stepping between them feel like a
-   change of scale rather than a change of subject. Setting them six apart keeps the
-   groups the larger thing -- they are what step one is about -- without the jump. */
-/* Capped, and packed from the left. 1fr as the upper bound meant the seven groups
-   divided whatever width there was between them, which was fine inside a 1040px page and
-   silly once the companion was allowed the whole window: each tile stretched to 200px
-   around a 24px glyph. Width buys more columns now, not fatter ones. */
+/* The grid follows the available space after the reader's zoom. */
 :where(.screen) :global(.gm-co-step .gm-co-threats) {
-  grid-template-columns: repeat(auto-fit, minmax(70px, 118px));
-  justify-content: start;
-  gap: 4px;
+  grid-template-columns: repeat(auto-fit, minmax(min(72px, 100%), 1fr));
 }
-:where(.screen) :global(.gm-co-step .gm-co-threat) { gap: 3px; padding: 5px 3px; --gm-badge: 24px; }
+:where(.screen) :global(.gm-co-step .gm-co-threat),
+:where(.screen) :global(.gm-co-boss) {
+  position: relative;
+  gap: 4px;
+  padding: 6px 3px;
+  border-color: var(--card-border);
+  --gm-badge: 33px;
+}
+:where(.screen) :global(.gm-co-step .gm-co-threat:hover),
+:where(.screen) :global(.gm-co-step .gm-co-threat.on),
+:where(.screen) :global(.gm-co-boss.on) {
+  border-color: var(--teal);
+  color: var(--teal);
+  background: var(--teal-dim);
+}
 
 /* One row, whether the run drew two pools or three.
    A grid of `minmax(112px, 1fr)` fitted three only while the window was wide enough
@@ -294,7 +310,7 @@
   /* One row, all six. There were four bands when this said four; adding Tier V and VI
      wrapped it to two rows, and a control bar that changes height makes the list
      underneath jump every time you switch. */
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 2px;
 }
 /* Stacked: "Tier III" over "4-7". Laying them side by side saved a few pixels of
@@ -323,11 +339,11 @@
   font-size: 9px;
   letter-spacing: 0;
   white-space: nowrap;
-  color: var(--text-faint);
+  color: var(--text-dim);
 }
 :where(.screen) :global(.gm-co-band:hover) { border-color: var(--teal); }
-:where(.screen) :global(.gm-co-band.current) { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 7%, transparent); }
-:where(.screen) :global(.gm-co-band.current b) { color: var(--teal); }
+:where(.screen) :global(.gm-co-band.current) { border-color: var(--teal); background: var(--teal-dim); box-shadow: inset 0 -2px var(--teal); }
+:where(.screen) :global(.gm-co-band.current b) { color: var(--teal); font-weight: 700; }
 
 /* --- the alliance strip ---------------------------------------------------------- */
 
@@ -359,18 +375,15 @@
   gap: 6px;
   margin-bottom: 4px;
 }
-/* As wide as its eight chips, and the first to give: the Core row already knows how
-   to be narrower than its contents, since it can scroll and the add-ons cannot. */
-:where(.screen) :global(.gm-co-allrow > .gm-co-corewrap) { flex: 0 1 auto; min-width: 0; margin-bottom: 0; }
+/* Fixed flex bases keep the measured row widths independent of whether
+   the overflow arrows have mounted. Intrinsic sizing oscillates near the cutoff. */
+:where(.screen) :global(.gm-co-allrow > .gm-co-corewrap) { flex: 2 1 0; min-width: 0; margin-bottom: 0; }
 :where(.screen) :global(.gm-co-allrow > .gm-co-allys) {
-  flex: 1 1 auto;
+  flex: 3 1 0;
   min-width: 0;
   padding-left: 7px;
   border-left: 1px solid var(--line-soft);
 }
-/* A committed run has no open Cores, so the Core row is not drawn at all and the
-   divider would be a line hanging off the left of the strip with nothing in front of
-   it. Keyed on being first rather than with :has(), so it holds without it. */
 :where(.screen) :global(.gm-co-allrow > .gm-co-allys:first-child) { padding-left: 0; border-left: 0; }
 /* CORE and ADD-ON, naming the two halves the divider separates. Mono caps at the
    size the rest of this header's small print uses, and faint: it is a heading for a
@@ -391,7 +404,7 @@
 :where(.screen) :global(.gm-co-corerow) {
   display: flex;
   flex-wrap: nowrap;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   gap: 3px;
   min-width: 0;
   overflow-x: auto;
@@ -409,7 +422,7 @@
 :where(.screen) :global(.gm-co-addonrow) {
   display: flex;
   flex-wrap: nowrap;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   gap: 3px;
   min-width: 0;
   overflow-x: auto;
@@ -424,7 +437,7 @@
    alliance's roster. Full strength under the pointer, so the one being read is never
    the dim one. Hidden outright in the compact block, where the width for fifteen
    maybes genuinely is not there. */
-:where(.screen) :global(.gm-co-ally.quiet) { opacity: 0.45; }
+:where(.screen) :global(.gm-co-ally.quiet) { opacity: 0.82; }
 :where(.screen) :global(.gm-co-ally.quiet:hover),
 :where(.screen) :global(.gm-co-ally.quiet:focus-visible) { opacity: 1; }
 /* Emblem and a fraction, nothing else. The names made each chip four times the
@@ -441,8 +454,8 @@
   align-items: center;
   justify-content: center;
   gap: 1px;
-  min-width: 34px;
-  padding: 2px 2px;
+  min-width: 30px;
+  padding: 2px;
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-control);
   /* The restricted slash is absolutely positioned against this. */
@@ -471,7 +484,7 @@
    competing with the one the run actually picked. Also worn by an ordinary
    (non-advised, not yet filled) add-on now, for the same reason: neither is
    the thing to be looking at right now. */
-:where(.screen) :global(.gm-co-ally.dimmed) { opacity: 0.4; filter: saturate(0.4); }
+:where(.screen) :global(.gm-co-ally.dimmed) { opacity: 0.62; filter: saturate(0.45); }
 :where(.screen) :global(.gm-co-ally.dimmed:hover) { opacity: 0.85; filter: none; }
 /* Status borders: yellow for an advised add-on still short of its count,
    green for an advised add-on that has filled it (or a Core that has hit
@@ -566,11 +579,6 @@
 }
 :where(.screen) :global(.gm-co-bundle.restricted) { border-color: rgb(240 102 90 / 0.4); }
 
-/* Setup, once the pools are picked: still there, no longer shouting. The run
-   only needs it again for a mid-run ban, and a control at rest should look it. */
-:where(.screen) :global(.gm-co-footbtn.done) { opacity: 0.5; }
-:where(.screen) :global(.gm-co-footbtn.done:hover),
-:where(.screen) :global(.gm-co-footbtn.done:focus-visible) { opacity: 1; }
 
 /* --- board actions ------------------------------------------------------------ */
 
@@ -589,7 +597,7 @@
   gap: 6px;
   padding: 5px 6px;
   border: 1px solid var(--line-soft);
-  background: var(--bg);
+  background: var(--well);
   border-radius: var(--radius-control);
   --gm-badge: 40px;
 }
@@ -643,6 +651,7 @@
    control with padding and letter-spacing, which is right for a page CTA and wrong for
    a 30px face. */
 :where(.screen) :global(.gm-co-face) {
+  scroll-margin-block: 230px 60px;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -734,7 +743,6 @@
 :where(.screen) :global(.gm-co-banbtn.current) { border-color: var(--amber); color: var(--amber); }
 
 /* A step's own rows sit flush: the step head above them is the air. */
-:where(.screen) :global(.gm-co-step .gm-pickrow) { margin: 0; }
 /* Core and Add-on are two different limits -- three of one, four of the other -- and
    they ran together as one list of 23 with a label floating beside each block. A rule
    between them, so the second group reads as a second group rather than as more of the
@@ -767,36 +775,52 @@
 /* Spent: the cap is reached and this one was not among them. Legible, plainly dead --
    the same treatment the enemy-pool tiles use once a run has its three. */
 :where(.screen) :global(.gm-co-banpick.spent) { opacity: 0.4; cursor: not-allowed; }
-/* Tiles, not chips, in the data file's (= the game's) order, so the block reads like
-   the strategy screen the player has open beside this.
-   It was five fixed columns, chosen to match that screen exactly. At 1040px that is a
-   200px tile; given a whole monitor it became a 490px portrait, and thirty-six of them
-   turned a picker into a gallery. Twelve now, so the 36 read as three rows of twelve at
-   every width, with a ceiling on the tile instead of on the count -- see below. */
-/* Twelve columns, so the thirty-six are three rows of twelve and stay three rows.
-   A count is what was actually wanted here, and auto-fill cannot promise one: the
-   same minmax floor that gave twelve columns in a 1450px tab gave eight at the 140%
-   the reader had the size dial on, and would give fifteen on a monitor -- so the
-   shape of the picker moved with the dial, which is the one thing a picker meant to
-   read like the game's own strategy screen must not do.
-   The cap is the other half. Twelve columns of 1fr on a very wide screen is the
-   gallery of 200px portraits this grid started as, so the tiles share the width up
-   to 132px each and the grid stops growing there. Under that they simply divide it.
-   Below 700px the compact block at the foot of this file takes over with five. */
+/* Keep the game's data order while fitting all leaders in a wide window. */
+.strategySearch {
+  zoom: calc(1 / var(--gm-zoom) / var(--setup-zoom, 1));
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.strategySearch :global(.search-input-wrap) { width: min(100%, 288px); }
+.strategySearch :global(.gm-co-stepsay) { font-size: 13px; flex: 1 1 220px; margin: 0; }
+.strategySearch strong, .runSummary strong { color: var(--amber); }
+.runSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 13px;
+  --gm-badge: 32px;
+}
+.runSummary > span { display: inline-flex; align-items: center; gap: 6px; }
+.runSummary .season { flex-direction: row; font-size: 15px; }
+.bossFallback { font-size: 11px; white-space: normal; overflow-wrap: anywhere; margin-block: auto; }
 :where(.screen) :global(.gm-co-strats) {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  /* 12 tiles at their 132px ceiling, plus the 11 gaps .gm-picks sets. */
-  max-width: calc(12 * 132px + 11 * 4px);
+  grid-template-columns: repeat(auto-fill, minmax(min(72px, 100%), 1fr));
+}
+.leader {
+  font: 500 11px/1.15 var(--font-body);
+  width: 100%;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 :where(.screen) :global(.gm-co-strats .gm-pick) {
-  padding: 4px;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 3px;
   min-width: 0;
   position: relative;
 }
-/* The face takes the whole cell -- names live in the label and tooltip. */
+/* Keep a full square portrait on narrow screens. */
 :where(.screen) :global(.gm-co-strats .gm-badge) {
-  width: 100%;
+  width: min(100%, 50px);
   height: auto;
   aspect-ratio: 1;
   margin-right: 0;
@@ -818,6 +842,8 @@
   background: color-mix(in srgb, var(--teal) 16%, transparent);
   box-shadow: 0 0 12px color-mix(in srgb, var(--teal) 45%, transparent);
 }
+:where(.screen) :global(.gm-co-step .gm-co-threat.on::after),
+:where(.screen) :global(.gm-co-boss.on::after),
 :where(.screen) :global(.gm-co-strats .gm-pick.current::after) {
   content: '\2713';
   position: absolute;
@@ -829,16 +855,16 @@
   width: 15px;
   height: 15px;
   background: var(--teal);
-  color: var(--bg);
+  color: var(--teal-ink);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1;
 }
 /* Once one is chosen the rest are the grid it was chosen out of, not 35 equal offers.
    :has() only: without it every tile simply stays at full strength, which is exactly
    where this started and no worse than it was. */
-:where(.screen) :global(.gm-co-strats):has(:global(.gm-pick.current)) :global(.gm-pick):not(:global(.current)) :global(.gm-badge img) { opacity: 0.35; }
+:where(.screen) :global(.gm-co-strats):has(:global(.gm-pick.current)) :global(.gm-pick):not(:global(.current)) :global(.gm-badge img) { opacity: 0.8; }
 :where(.screen) :global(.gm-co-strats):has(:global(.gm-pick.current)) :global(.gm-pick):not(:global(.current)):hover :global(.gm-badge img) { opacity: 0.9; }
 /* A squad whose alliance you restricted. Red edge and a slash, the same two marks the
    alliance chips use for the same fact -- one vocabulary for "ruled out", and never
@@ -861,47 +887,53 @@
   pointer-events: none;
 }
 
-/* --- setup's enemy tiles ---------------------------------------------------------
-
-   Glyph above, name below, at every width. They lay on their side for a while to save
-   a row, and it cost more than it saved: beside the glyph a name gets whatever is left
-   of the tile, which dragged narrow was four letters and a dot (FREQU..., SPECI...)
-   and dragged wide was a name spilling out of its own tile into the next one. Under
-   the glyph it gets the whole width, wraps when it needs to, and reads the same at
-   every size the window is ever put at. */
 :where(.screen) :global(.gm-co-step .gm-co-threatname) {
   max-width: 100%;
-  text-align: center;
-  white-space: normal;
-  overflow: hidden;
   line-height: 1.25;
-  font-size: 9px;
-  letter-spacing: 0.04em;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
-
-/* The ban lists as as many even columns as the width allows, with the alliance marks
-   grown from chip size to readable.
-   Two fixed columns before this, which was two comfortable buttons inside a 1040px page
-   and two 600px slabs once the companion was given the whole window: a 30px mark and one
-   word, in a button wide enough for a paragraph. auto-fill spends width on columns
-   instead, so a wide window shows more of the 23 alliances at once, which is the reason
-   to have the width. The floor is set by the longest name -- ASSIST OPERATOR -- not by
-   taste. */
+:where(.screen) :global(.gm-co-step .gm-pickrow) {
+  margin: 0;
+  flex-direction: column;
+  gap: 5px;
+  align-items: stretch;
+}
 :where(.screen) :global(.gm-co-step .gm-pickrow .gm-picks) {
-  flex: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(108px, 100%), 1fr));
 }
-/* Up from 26, to meet the enemy glyphs of step one rather than sit well under them. */
 :where(.screen) :global(.gm-co-step .gm-co-banpick) {
-  --gm-badge: 30px;
+  --gm-badge: 24px;
+  border-color: var(--card-border);
+  padding: 4px;
   min-width: 0;
+  font-size: 11px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  letter-spacing: 0.02em;
+  justify-content: flex-start;
 }
+:where(.screen) :global(.gm-co-banpick:hover) { border-color: var(--amber); }
 :where(.screen) :global(.gm-co-banpick.current) {
   border-color: var(--amber);
   color: var(--amber);
-  background: rgb(255 176 61 / 0.12);
+  background: color-mix(in srgb, var(--amber) 12%, transparent);
 }
+:where(.screen) :global(.gm-co-banpick.current .gm-badge) { position: relative; }
+:where(.screen) :global(.gm-co-banpick.current .gm-badge::after) {
+  content: '';
+  position: absolute;
+  inset: 50% -2px auto;
+  height: 2px;
+  background: var(--amber);
+  transform: rotate(-45deg);
+}
+
 /* The page puts the sticky bar on a panel. The pop-out uses the document background. */
 body:global(.gm-companionpage):not(:global(.gm-popout)) :where(.screen) :global(.gm-co-topbar) { background: var(--panel); }
 
@@ -1206,30 +1238,59 @@ body:global(.gm-companionpage):not(:global(.gm-popout)) :where(.screen) :global(
   text-transform: none;
   color: var(--text-faint);
 }
+:where(.screen) :global(.gm-co-substep small) {
+  color: var(--text-dim);
+  font: 500 11px var(--font-body);
+  text-transform: none;
+  letter-spacing: 0;
+}
 :where(.screen) :global(.gm-co-substep em.set) { color: var(--teal); }
-/* Faces in a row, sized like the alliance chips. Seven of them fit two lines at any
-   width the window is ever dragged to, which the named tiles could not manage. */
-:where(.screen) :global(.gm-co-bosses) { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+:where(.screen) :global(.gm-co-bosses) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+  gap: 5px;
+}
 :where(.screen) :global(.gm-co-boss) {
-  box-sizing: border-box;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 3px;
-  border: 1px solid var(--line-soft);
+  padding: 4px;
+  gap: 6px;
+  border: 1px solid var(--card-border);
   border-radius: var(--radius-control);
-  background: var(--panel);
-  cursor: pointer;
-  --gm-badge: 38px;
+  --gm-badge: 45px;
 }
 :where(.screen) :global(.gm-co-boss:hover),
 :where(.screen) :global(.gm-co-boss:focus-visible) { border-color: var(--teal); }
-:where(.screen) :global(.gm-co-boss.on) { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 10%, transparent); }
-/* Dimmed until chosen, so the one that IS chosen is the only bright face in the row.
-   Seven boss portraits at full strength read as seven things to do. */
-:where(.screen) :global(.gm-co-boss .gm-badge img) { opacity: 0.55; }
-:where(.screen) :global(.gm-co-boss.on .gm-badge img),
-:where(.screen) :global(.gm-co-boss:hover .gm-badge img) { opacity: 1; }
+.bossInfo {
+  min-width: 0;
+  padding-right: 10px;
+  text-align: left;
+  font: 500 11px/1.26 var(--font-body);
+  overflow-wrap: anywhere;
+}
+.bossInfo b {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-dim);
+  font: 500 10px/1.2 var(--font-mono);
+}
+@media (max-width: 700px) {
+  :where(.screen) :global(.gm-co-step) {
+    --setup-zoom: max(0.76, min(1, calc(1 / var(--gm-zoom))));
+    zoom: var(--setup-zoom);
+  }
+  :where(.screen) :global(.gm-co-bosses) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  :where(.screen) :global(.gm-co-boss) {
+    gap: 4px;
+    --gm-badge: 32px;
+    padding: 3px;
+  }
+  .bossInfo { font-size: 11px; }
+  .bossInfo b { margin-top: 1px; font-size: 11px; }
+}
 /* On the run screen it stands in the drawn-pool row, so it takes the same shape as a
    pool but is not pressable: the boss is a fact, not a choice you revisit mid-run. */
 /* Amber, so it is plainly not one of the pools. The art is drawn as tall as the tile
@@ -1276,6 +1337,7 @@ body:global(.gm-companionpage):not(:global(.gm-popout)) :where(.screen) :global(
    column reads as part of the roster's own furniture. .gm-co-act stacks into a
    column once it has a .gm-co-tierpick child (same shape the tagged rows already
    use), which is what puts this on its own full-width line above .gm-co-actbody. */
+:where(.screen) :global(.gm-co-act):has(> :global(.gm-co-tip)),
 :where(.screen) :global(.gm-co-act):has(> :global(.gm-co-tierpick)),
 :where(.screen) :global(.gm-co-act):has(> :global(.gm-co-tierrow)) {
   flex-direction: column;
@@ -1322,7 +1384,7 @@ body:global(.gm-companionpage):not(:global(.gm-popout)) :where(.screen) :global(
    Dimmed and desaturated rather than hidden -- the shop deals what it deals, and a
    face you cannot mark is a face you cannot record. Never dimmed so far that the
    portrait stops being recognisable; this is "not the plan", not "unavailable". */
-:where(.screen) :global(.gm-co-face.unadvised .gm-badge img) { opacity: 0.4; filter: saturate(0.4); }
+:where(.screen) :global(.gm-co-face.unadvised .gm-badge img) { opacity: 0.62; filter: saturate(0.45); }
 :where(.screen) :global(.gm-co-face.unadvised .gm-co-acttier) { color: var(--text-faint); }
 :where(.screen) :global(.gm-co-face.unadvised:hover .gm-badge img) { opacity: 0.85; filter: none; }
 /* A marked one comes back to full strength whatever the guide thinks: you own it, and
@@ -1336,7 +1398,7 @@ body:global(.gm-companionpage):not(:global(.gm-popout)) :where(.screen) :global(
    anything, because the run has moved past the Core it was for, and owning the
    operator does not make that true again. The got-ring still shows; the portrait
    stays dim underneath it. */
-:where(.screen) :global(.gm-co-face.gm-co-stale .gm-badge img) { opacity: 0.4; filter: saturate(0.4); }
+:where(.screen) :global(.gm-co-face.gm-co-stale .gm-badge img) { opacity: 0.62; filter: saturate(0.45); }
 :where(.screen) :global(.gm-co-face.gm-co-stale .gm-co-acttier) { color: var(--text-faint); }
 :where(.screen) :global(.gm-co-face.gm-co-stale:hover .gm-badge img) { opacity: 0.85; filter: none; }
 
@@ -1409,7 +1471,7 @@ body:global(.gm-companionpage):not(:global(.gm-popout)) :where(.screen) :global(
   padding: 6px 10px;
   border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent);
   border-radius: var(--radius);
-  background: rgb(245 166 35 / 0.06);
+  background: color-mix(in srgb, var(--amber) 6%, transparent);
   font-size: 11px;
   line-height: 1.55;
   color: var(--text-dim);
@@ -1417,6 +1479,17 @@ body:global(.gm-companionpage):not(:global(.gm-popout)) :where(.screen) :global(
 /* The "2 Committed operators, remove one" tip -- a conflict to resolve
    rather than routine advice, so it wears --danger instead of the amber
    every other tip shares. */
+.archive summary,
+:where(.screen) :global(.gm-co-tip summary) {
+  cursor: pointer;
+  color: var(--text);
+}
+.archive summary {
+  color: var(--text-dim);
+  font-size: 11px;
+  padding-block: 6px;
+}
+:where(.screen) :global(.gm-co-tip summary::marker) { color: var(--amber); }
 :where(.screen) :global(.gm-co-tip-danger) { border-color: color-mix(in srgb, var(--danger) 60%, transparent); color: var(--danger); }
 /* New Player mode's overflow note, under the capped roster. */
 :where(.screen) :global(.gm-co-newplayer-overflow) {
@@ -1443,42 +1516,24 @@ body:global(.gm-companionpage):not(:global(.gm-popout)) :where(.screen) :global(
    than stretched across the window. `flex: 1 1 0` was what made it a bar -- the last
    trace of the row it used to own -- and in a row of ordinary buttons it would have
    eaten every pixel the others did not claim. */
-/* --- and the two things that say a row scrolls ---------------------
-   A cut-off control at the edge reads as a layout fault as often as it reads as an
-   invitation, and on a touch screen there is nothing else to go on: no cursor to
-   change shape, and no scrollbar, because iOS draws overlay scrollbars and ignores
-   ::-webkit-scrollbar -- styling the native one is not available on the device this
-   is for.
-
-   Not phone-only: the Core alliance row scrolls at every width, and ScrollRow only
-   dresses a row whose computed overflow-x makes it a scroller, so the rows that only
-   scroll on a phone stay bare everywhere else.
-
-   The fade says there is more. It is a mask rather than a gradient laid over the
-   top, so it fades the CONTENT and not a rectangle of background colour: these rows
-   sit on two different grounds (the topbar's --bg and the panel's) and a painted
-   fade would be visibly the wrong colour on one of them. Only on the end that has
-   something past it, which is why the classes are measured and not permanent -- a
-   row scrolled fully right with its last button dimmed would be telling the reader
-   there is more when there is not.
-
-   The rail says how much more, and where in it you are, which the fade cannot. Its
-   thumb is sized by the visible share of the row and placed by the scroll position,
-   both from components/ui/ScrollRow.tsx; it is only rendered when the row actually
-   overflows, so a row that fits has nothing under it at any width. */
-:where(.screen) :global(.gm-co-railwrap) { position: relative; }
-:where(.screen) :global(.gm-co-railwrap.at-end > .gm-co-scroller) {
-  -webkit-mask-image: linear-gradient(to right, black calc(100% - 26px), transparent);
-  mask-image: linear-gradient(to right, black calc(100% - 26px), transparent);
+/* Draw the thumb on touch devices and keep arrows reachable by keyboard. */
+:where(.screen) :global(.gm-co-railwrap) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
 }
-:where(.screen) :global(.gm-co-railwrap.at-start > .gm-co-scroller) {
-  -webkit-mask-image: linear-gradient(to right, transparent, black 26px);
-  mask-image: linear-gradient(to right, transparent, black 26px);
+:where(.screen) :global(.gm-co-arrow) {
+  flex: 0 0 auto;
+  width: max(20px, calc(28px / var(--gm-zoom)));
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  background: var(--well);
+  border-radius: var(--radius-control);
 }
-:where(.screen) :global(.gm-co-railwrap.at-start.at-end > .gm-co-scroller) {
-  -webkit-mask-image: linear-gradient(to right, transparent, black 26px, black calc(100% - 26px), transparent);
-  mask-image: linear-gradient(to right, transparent, black 26px, black calc(100% - 26px), transparent);
-}
+:where(.screen) :global(.gm-co-arrow:hover) { color: var(--teal); }
+:where(.screen) :global(.gm-co-arrow[aria-disabled=true]) { color: var(--text-faint); }
+
 /* 2px and a 3px gap. The tier bands' own comment is that a control bar which changes
    height makes the list underneath jump, so this has to be a constant -- which it is:
    the rail is either there for the whole life of a row that overflows, or never. */
@@ -1486,6 +1541,7 @@ body:global(.gm-companionpage):not(:global(.gm-popout)) :where(.screen) :global(
    two-pixel bar is a hairline you notice rather than a control you aim at. The
    transparent child below still doubles the target on top of this. */
 :where(.screen) :global(.gm-co-rail) {
+  flex: 1 0 100%;
   display: block;
   position: relative;
   height: 4px;
@@ -1518,7 +1574,7 @@ body:global(.gm-companionpage):not(:global(.gm-popout)) :where(.screen) :global(
      same family without competing with the controls above it for the same glance.
      color-mix rather than an rgb() literal so the light theme's teal is the one that
      gets thinned, not the dark theme's. */
-  background: color-mix(in srgb, var(--teal) 38%, transparent);
+  background: var(--text-faint);
 }
 /* And full strength while it is being used, which is the one moment it IS the thing
    you are doing. */
@@ -1528,7 +1584,6 @@ body:global(.gm-companionpage):not(:global(.gm-popout)) :where(.screen) :global(
 /* The rail belongs under the whole Core row, so the wrapper takes the flex sizing the
    row itself used to carry as a child of .gm-co-corewrap. */
 :where(.screen) :global(.gm-co-corewrap > .gm-co-railwrap) { flex: 1 1 auto; min-width: 0; }
-:where(.screen) :global(.gm-co-corewrap > .gm-co-railwrap > .gm-co-corerow) { flex: 1 1 auto; }
 /* And the same for the add-on row. Without a zero minimum the wrapper was as wide as its
    fifteen chips, so the row never scrolled: on a 390px phone it ran out to 672px and the
    whole companion page scrolled sideways. */
@@ -1600,14 +1655,12 @@ body:global(.gm-companionpage):not(:global(.gm-popout)) :where(.screen) :global(
 :where(.screen) :global(.gm-co-footbtn.current) { border-color: var(--teal); color: var(--teal); }
 :where(.screen) :global(.gm-co-footbtn:disabled) { opacity: 0.35; cursor: default; }
 :where(.screen) :global(.gm-co-footbtn:disabled:hover) { border-color: var(--line-soft); color: var(--text-dim); }
-/* Green/red ON/OFF, for the Tips and Alliance Icons switches -- a literal
-   traffic light rather than the neutral teal "current" treatment the rest
-   of this button shares, since these two specifically read as a state pair
-   (on or off) rather than as "pressed" or "the active choice among several". */
-:where(.screen) :global(.gm-co-footbtn.gm-co-on) { border-color: var(--gm-status-green); color: var(--gm-status-green); background: rgb(34 197 94 / 0.1); }
-:where(.screen) :global(.gm-co-footbtn.gm-co-on:hover) { border-color: var(--gm-status-green); color: var(--gm-status-green); background: rgb(34 197 94 / 0.18); }
-:where(.screen) :global(.gm-co-footbtn.gm-co-off) { border-color: var(--danger); color: var(--danger); }
-:where(.screen) :global(.gm-co-footbtn.gm-co-off:hover) { border-color: var(--danger); color: var(--danger); }
+:where(.screen) :global(.gm-co-footbtn.gm-co-on) {
+  border-color: var(--teal);
+  color: var(--teal);
+  background: var(--teal-dim);
+}
+:where(.screen) :global(.gm-co-footbtn.gm-co-off) { color: var(--text-dim); }
 
 /* Narrow, and the only thing on this screen that throws work away, so it is given no
    more room than the word needs and none of the teal the others share. */
@@ -1652,58 +1705,73 @@ body:global(.gm-companionpage):not(:global(.gm-popout)) :where(.screen) :global(
   flex-direction: column;
   gap: 10px;
 }
-/* As a page rather than a pop-out there is no height to inherit, so the wizard claims
-   one. Without it the three steps are each as tall as their own content and the foot
-   buttons jump up the screen between them. */
-:global(.gm-co-page) :where(.screen) :global(.gm-co-setup) { min-height: 70dvh; }
-
+/* The zoom controls stay put as the reader resizes the board. */
 :where(.screen) :global(.gm-co-steptop) {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding-bottom: 7px;
-  border-bottom: 1px solid var(--line-soft);
-}
-/* Beside the step count, dimmer than it: a build number is for a bug report, not
-   something the reader needs while working through setup. */
-:where(.screen) :global(.gm-co-version) {
-  font-weight: 400;
-  color: var(--text-faint);
-  opacity: 0.75;
-}
-/* Two pieces, the count and the build, as flex items: when the row is short of room the build
-   drops under the count instead of the line breaking inside the count. */
-:where(.screen) :global(.gm-co-stepof) {
-  display: inline-flex;
+  gap: 8px;
   flex-wrap: wrap;
-  column-gap: 7px;
-  min-width: 0;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.14em;
+}
+.season {
+  display: flex;
+  flex-direction: column;
+  font: 700 18px/1.2 var(--font-display);
   text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.season small {
+  font: 500 11px/1.4 var(--font-body);
   color: var(--amber);
+  text-transform: none;
+  letter-spacing: normal;
 }
-:where(.screen) :global(.gm-co-stepdots) { display: flex; gap: 4px; }
-/* The size dial takes the auto margin now, and the language picker follows it -- two
-   auto margins in a flex row SPLIT the free space rather than stacking, which would
-   open a gap between the two controls instead of clustering them at the end. */
-:where(.screen) :global(.gm-co-steptop .gm-co-stepsize) { margin-left: auto; display: inline-flex; }
-:where(.screen) :global(.gm-co-stepdots i) {
-  width: 6px;
-  height: 6px;
-  border: 1px solid var(--line);
+:where(.screen) :global(.gm-co-version) {
+  color: var(--text-faint);
+  font: 400 11px var(--font-mono);
 }
-:where(.screen) :global(.gm-co-stepdots i.done) { border-color: var(--teal-dim); background: var(--teal-dim); }
-:where(.screen) :global(.gm-co-stepdots i.current) { border-color: var(--teal); background: var(--teal); }
+:where(.screen) :global(.gm-co-stepsize) { display: inline-flex; margin-left: auto; }
+:where(.screen) :global(.gm-co-stepsize button) { min-height: var(--control-h); min-width: 32px; }
+:where(.screen) :global(.gm-co-stepdots) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  flex: 1;
+  gap: 4px;
+  margin-inline: 16px;
+}
+:where(.screen) :global(.gm-co-stepdots button) {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 2px solid var(--control-border);
+  min-height: var(--control-h);
+  padding-block: 4px;
+  color: var(--text-dim);
+  font: 600 15px/1.2 var(--font-body);
+  overflow-wrap: anywhere;
+}
+:where(.screen) :global(.gm-co-stepdots button b) {
+  color: var(--text-dim);
+  font: 500 12px var(--font-mono);
+}
+:where(.screen) :global(.gm-co-stepdots button[aria-current]),
+:where(.screen) :global(.gm-co-stepdots button:enabled:hover) {
+  border-color: var(--teal);
+  color: var(--teal);
+  background: var(--teal-dim);
+}
+:where(.screen) :global(.gm-co-stepdots button[aria-current] b) { color: inherit; }
+:where(.screen) :global(.gm-co-stepdots button:disabled) { cursor: default; }
+@media (max-width: 950px) {
+  :where(.screen) :global(.gm-co-stepdots) { order: 1; flex: 1 0 100%; margin-inline: 0; }
+  :where(.screen) :global(.gm-co-stepdots button) { font-size: 12px; gap: 4px; text-align: center; }
+  :where(.screen) :global(.gm-co-stepdots button b) { display: none; }
+  :where(.screen) :global(.gm-co-version) { display: none; }
+}
 
-/* The step's own body scrolls, not the window: the head says where you are and the
-   foot is how you leave, and neither should be able to scroll out of reach -- least
-   of all on the strategy step, which is 36 portraits tall. */
 :where(.screen) :global(.gm-co-step) {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1745,30 +1813,16 @@ body:global(.gm-companionpage):not(:global(.gm-popout)) :where(.screen) :global(
 }
 :where(.screen) :global(.gm-co-stepsay b) { font-weight: 400; color: var(--text); }
 
-/* margin-top:auto pins it to the foot of a step that does not fill the window, and
-   sits it under one that does. Same place either way, which is the point.
-
-   Sticky as well, for the one context where that is not enough. As a pop-out the whole
-   height chain is bounded -- body, mount, .gm-co, .gm-co-setup -- so .gm-co-step
-   scrolls inside itself and the foot never moves. As a PAGE there is no cap: the
-   70dvh below is a floor, so the step grows to its content, overflow-y never engages,
-   and it is the document that scrolls -- taking the buttons with it. On the strategy
-   step that is 36 portraits between the reader and the only way forward. Sticky costs
-   the pop-out nothing (the foot is already at rest there) and gives the page the same
-   guarantee: Back and Next are always on screen.
-
-   The background is not decoration -- without it the rows scrolling underneath show
-   through the bar. */
+/* Back and Next sit below short steps and stay visible on long grids. */
 :where(.screen) :global(.gm-co-stepfoot) {
   position: sticky;
   bottom: 0;
   z-index: 2;
   display: flex;
   gap: 6px;
-  margin-top: auto;
-  padding-top: 9px;
-  padding-bottom: 8px;
-  background: var(--bg);
+  margin-top: 0;
+  padding-block: 8px;
+  background: var(--panel);
   border-top: 1px solid var(--line-soft);
 }
 /* Back and Next are the site's own buttons -- class="ghost" and class="primary" in the
@@ -1812,7 +1866,7 @@ body:global(.gm-companionpage):not(:global(.gm-popout)) :where(.screen) :global(
    two can be disabled is ours. */
 :where(.screen) :global(.gm-co-stepback:disabled),
 :where(.screen) :global(.gm-co-stepnext:disabled) {
-  opacity: 0.32;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
@@ -1931,54 +1985,36 @@ body:global(.gm-companionpage):not(:global(.gm-popout)) :where(.screen) :global(
   font-variant-numeric: tabular-nums;
 }
 
-/* Alliances and Ban travel together at the right end of the dials row. The PAIR is what
-   is pushed over: margin-left:auto on each of them puts one at either end of the gap
-   between them. */
-/* The top row of the header: the size control, the guide, and the collapse at its
-   right-hand end. */
-/* Never wraps. Collapse dropping to a second line moved every row under it down by
-   34px, mid-run, because the window was dragged twenty pixels narrower -- and the
-   companion's whole job is to hold still beside the game. The floor below keeps the
-   window wide enough that nowrap does not simply become a clipped row instead. */
-:where(.screen) :global(.gm-co-dialswrap) {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 5px;
-}
+:where(.screen) :global(.gm-co-dialswrap),
 :where(.screen) :global(.gm-co-dials) {
   display: flex;
-  flex-wrap: nowrap;
   align-items: center;
-  gap: 6px;
-  /* max-content, not a number: the floor is exactly what these buttons need, and it
-     stays right when one of them is renamed. Narrower than this and the window scrolls
-     sideways -- which is the honest answer, because the row cannot be made to fit
-     without either wrapping or shrinking the words to nothing. */
-  min-width: max-content;
+  gap: 4px;
+  flex-wrap: wrap;
 }
+:where(.screen) :global(.gm-co-dialswrap) { justify-content: space-between; }
+:where(.screen) :global(.gm-co-dials) { flex: 1 1 auto; }
+:where(.screen) :global(.gm-co-dials) .season { margin-right: 8px; }
+:where(.screen) :global(.gm-co-modes:empty) { display: none; }
+
 /* Bigger, per request -- these were sized to disappear next to the run, and the
    row now has a second line of its own room to spend on being easier to hit. */
 :where(.screen) :global(.gm-co-dials .gm-co-banbtn),
 :where(.screen) :global(.gm-co-dials .gm-co-footbtn),
 :where(.screen) :global(.gm-co-dials .gm-co-reset) {
-  padding: 0 10px;
+  padding: 0 7px;
   font-size: 11px;
   white-space: nowrap;
+  letter-spacing: 0.02em;
+  border-color: var(--card-border);
 }
 :where(.screen) :global(.gm-co-dials .gm-co-langselect > button[role="combobox"]) {
-  padding: 0 10px;
+  padding: 0 7px;
   font-size: 11px;
 }
 :where(.screen) :global(.gm-co-dials .gm-co-size button) { min-width: 30px; font-size: 13px; }
 :where(.screen) :global(.gm-co-dials .gm-co-size button.gm-co-sizenow) { font-size: 11px; min-width: 40px; }
-/* The second row -- tip controls and the overlay toggle, previously floating over
-   the run. No min-width floor of its own: three buttons here are never as wide as
-   row one's five-plus-Collapse, so forcing the same floor just left blank room.
-   width:100% explicitly, rather than trusting align-items:stretch alone to reach
-   through the column wrapper -- Language's margin-left:auto needs this row to
-   actually BE as wide as row one for there to be any space to push it into. */
-:where(.screen) :global(.gm-co-dials2) { min-width: 0; width: 100%; }
+:where(.screen) :global(.gm-co-dials2) { flex-grow: 0; }
 
 :where(.screen) :global(.gm-co-modes) {
   /* No auto margin of its own any more. Reset now sits just before this and carries
@@ -2023,48 +2059,17 @@ body:global(.gm-companionpage):not(:global(.gm-popout)) :where(.screen) :global(
 :where(.screen) :global(.gm-co-langpush) { margin-left: auto; }
 :where(.screen) :global(.gm-co-langcode) { letter-spacing: 0.1em; }
 
-/* Keep the compact rules after the wide layout so equally specific phone
-   rules win. PipWindow copies these styles into a separate document where
-   the body class keeps the compact grid even when the window grows. */
-:global(body.gm-pipbody) :where(.screen) :global(.gm-co-step .gm-pickrow .gm-picks) {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-:global(body.gm-pipbody) :where(.screen) :global(.gm-co-strats) {
-  grid-template-columns: repeat(5, 1fr);
-}
-/* The seven enemy groups share the width again: in a window this narrow there is none
-   spare to leave at the end of the row. */
-:global(body.gm-pipbody) :where(.screen) :global(.gm-co-step .gm-co-threats) {
-  grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
-}
-/* Five columns splitting the width, which is the right answer where the width is a
-   glance wide: a face packed at 44px in a 300px strip leaves the row ragged, and
-   there is no second alliance to get onto the line by packing it. */
-:global(body.gm-pipbody) :where(.screen) :global(.gm-co-roster) {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-/* A row each again, and no divider: there is no width to share across. */
-:global(body.gm-pipbody) :where(.screen) :global(.gm-co-allrow) { display: block; }
-:global(body.gm-pipbody) :where(.screen) :global(.gm-co-allrow > .gm-co-corewrap) { margin-bottom: 4px; }
-:global(body.gm-pipbody) :where(.screen) :global(.gm-co-allrow > .gm-co-allys) { padding-left: 0; border-left: 0; }
-/* Quiet add-ons used to be hidden here (and below the width breakpoint) --
-   before the add-on strip scrolled sideways, a long one wrapped and grew,
-   which is what "buried" the row this comment used to describe. Now it
-   scrolls instead of wrapping, so there's no more reason the pop-out (or a
-   narrow window) should show a shorter list than the windowed version. */
-:global(body.gm-pipbody) :where(.screen) :global(.gm-co-allylabel) { display: none; }
-/* One pairing per line: there is no width here for two rosters abreast. */
-:global(body.gm-pipbody) :where(.screen) :global(.gm-co-pairings) { grid-template-columns: minmax(0, 1fr); }
-
-@media (max-width: 700px) {
-  :where(.screen) :global(.gm-co-step .gm-pickrow .gm-picks) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  :where(.screen) :global(.gm-co-strats) {
-    grid-template-columns: repeat(5, 1fr);
-  }
-  :where(.screen) :global(.gm-co-step .gm-co-threats) {
-    grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+@media (max-width: 950px) {
+  :where(.screen) :global(.gm-co-dials) { flex-basis: 100%; }
+  :where(.screen) :global(.gm-co-dials) .season { display: none; }
+  :where(.screen) :global(.gm-co-dials) .season:has(small) {
+    display: flex;
+    flex: 1 0 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 15px;
+    margin-right: 0;
   }
   :where(.screen) :global(.gm-co-roster) {
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -2074,61 +2079,34 @@ body:global(.gm-companionpage):not(:global(.gm-popout)) :where(.screen) :global(
   :where(.screen) :global(.gm-co-allrow > .gm-co-allys) { padding-left: 0; border-left: 0; }
   :where(.screen) :global(.gm-co-allylabel) { display: none; }
   :where(.screen) :global(.gm-co-pairings) { grid-template-columns: minmax(0, 1fr); }
-  /* --- the control rows scroll sideways ------------------------------------
-     The three rows at the top of the companion -- the dials, the toggles, and the six
-     tier bands -- do not fit a phone and never could. What they did instead was push
-     the whole DOCUMENT sideways: .gm-co-dials carries `min-width: max-content`, whose
-     own comment calls the resulting page scroll "the honest answer, because the row
-     cannot be made to fit without either wrapping or shrinking the words to nothing".
-     Honest, and on a phone it means the page slides under your thumb while you are
-     reading the list, and the row you were reaching for is off the side of a page that
-     is now also off-centre.
-
-     A row that scrolls in itself is the same answer without the collateral: the words
-     keep their size, nothing wraps, the page holds still. The floor moves from the row
-     to its children -- max-content on the scroller is exactly what stops it shrinking,
-     which is what made the page scroll instead of the row -- so the row takes
-     min-width:0 and every child takes flex:none.
-
-     No scrollbar, like the Core row, which has scrolled this way since it was written:
-     a trough that appears and disappears changes the bar's height, and .gm-co-bands'
-     own comment is about precisely that -- a control bar that changes height makes the
-     list underneath jump. The cut-off button at the edge is the affordance.
-
-     THE PHONE ONLY, and the two :not()s are what make that true rather than the
-     absence of a body.gm-pipbody twin. Everything else in this block is written twice,
-     by class for the pop-out and by width for the phone, because a PiP window can be
-     dragged wider than 700px and is still a glance. That is the case the class catches;
-     it is not this one. A PiP opens at 390x844 (StrongholdCompanion's usePipWindow) and
-     the window.open fallback is the same shape, so both are UNDER the width here and
-     would take these rules from the media query alone. Excluded on purpose: a window
-     you sized yourself is not a screen you are holding, and dragging a row with a mouse
-     is not dragging it with a thumb. The pop-out keeps the sideways page scroll it has
-     always had. */
-  body:not(:global(.gm-pipbody)):not(:global(.gm-popout)) :where(.screen) :global(.gm-co-dials) {
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
+  :where(.screen) :global(.gm-co-drawn .gm-co-threat) { padding-block: 2px; --gm-badge: 20px; }
+  :where(.screen) :global(.gm-co-topbar) { gap: 5px; }
+  :where(.screen) :global(.gm-co-stephead),
+  :where(.screen) :global(.gm-co-substep) { gap: 4px; }
+  :where(.screen) :global(.gm-co-setup) { gap: 6px; }
+  :where(.screen) :global(.gm-co-step .gm-co-threat) {
+    --gm-badge: 24px;
+    padding: 3px;
+    gap: 1px;
   }
-  body:not(:global(.gm-pipbody)):not(:global(.gm-popout)) :where(.screen) :global(.gm-co-dials::-webkit-scrollbar) { display: none; }
-  body:not(:global(.gm-pipbody)):not(:global(.gm-popout)) :where(.screen) :global(.gm-co-dials > *) { flex: none; }
-  /* All six share the width, the same way they do in the pop-out -- which is the
-     answer a scroller is not: six buttons that fit are better than five that fit and
-     a gesture for the sixth. They were floored at 78px here, wide enough to read
-     comfortably and 40px too wide to all fit, so the row scrolled for no gain.
-     The overflow below stays as the floor's replacement: at 320px six columns come to
-     about 48px each, and if a longer numeral or a bigger system font ever pushes past
-     that the row scrolls rather than clipping -- with the rail, because ScrollRow only
-     draws one when there is really something past the edge. */
-  body:not(:global(.gm-pipbody)):not(:global(.gm-popout)) :where(.screen) :global(.gm-co-bands) {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    overflow-x: auto;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
+  :where(.screen) :global(.gm-co-step .gm-co-threatname) { font-size: 11px; }
+  :where(.screen) :global(.gm-co-strats) { grid-template-columns: repeat(auto-fill, minmax(min(58px, 100%), 1fr)); }
+  :where(.screen) :global(.gm-co-band b) { white-space: normal; overflow-wrap: anywhere; }
+}
+@media (max-width: 369px), (max-width: 430px) and (display-mode: picture-in-picture) {
+  :where(.screen) :global(.gm-co-dials) { gap: 2px; }
+  :where(.screen) :global(.gm-co-dials .gm-co-banbtn),
+  :where(.screen) :global(.gm-co-dials .gm-co-footbtn),
+  :where(.screen) :global(.gm-co-dials .gm-co-reset),
+  :where(.screen) :global(.gm-co-dials .gm-co-langselect > button[role="combobox"]) {
+    padding-inline: 3px;
+    letter-spacing: 0;
   }
-  body:not(:global(.gm-pipbody)):not(:global(.gm-popout)) :where(.screen) :global(.gm-co-bands::-webkit-scrollbar) { display: none; }
-
+  :where(.screen) :global(.gm-co-dials .gm-co-size button) { min-width: 24px; }
+  :where(.screen) :global(.gm-co-dials .gm-co-size button.gm-co-sizenow) { min-width: 34px; }
+}
+@media (max-height: 680px) {
+  :where(.screen) :global(.gm-co-topbar) { position: static; }
 }
 
 /* --- the onboarding hints --------------------------------------------------------- */

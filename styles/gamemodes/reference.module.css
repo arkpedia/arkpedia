@@ -1,0 +1,148 @@
+/* The rulebook and the companion share an entrance. Keep the launch actions
+   beside the title when they fit and directly below it on a phone. */
+.header {
+  display: grid;
+  grid-template-columns: minmax(400px, 1fr) minmax(0, 1.25fr);
+  column-gap: 20px;
+  align-items: center;
+}
+.header > :global(.page-header-actions) {
+  margin: 0;
+  grid-column: 2;
+  grid-row: 1 / 3;
+  justify-content: flex-end;
+}
+.header :global(.eyebrow) { flex: 1 1 180px; }
+@media (1000px < width < 1260px) {
+  .header:has(> :global(.sponsored-slot--header)) { grid-template-columns: minmax(0, 1fr); }
+  .header:has(> :global(.sponsored-slot--header)) > :global(.page-header-actions) {
+    grid-column: 1;
+    grid-row: auto;
+    justify-content: flex-start;
+  }
+}
+
+/* The same diagonal cut as the IS themes. Keep the hit boxes stationary
+   across searches and changes of section. The shared tab indicator still
+   follows keyboard, pointer and touch selection. */
+.sections[role=tablist] {
+  --cut: clamp(12px, 2.5vw, 40px);
+  --height: clamp(90px, 12svh, 136px);
+  container-type: inline-size;
+  flex-wrap: wrap;
+  gap: 4px;
+  overflow: clip;
+  mask-image: none;
+  border-radius: var(--radius);
+}
+.sections > [role=tab] {
+  --span: 7;
+  outline-offset: -3px;
+  scroll-margin-top: 0;
+  --teal: var(--scrim-teal);
+}
+.slice {
+  display: flex;
+  position: relative;
+  width: calc((100cqw + 4px) / var(--span) - 4px + var(--cut));
+  height: var(--height);
+  margin: -6px calc(var(--cut) / -2);
+  clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+  align-items: flex-end;
+  padding: 0 calc(var(--cut) * .7) 10px;
+  color: var(--scrim-ink-bright);
+  font: 700 clamp(14px, 1.3vw, 19px)/1.1 var(--font-display);
+  letter-spacing: .04em;
+  white-space: normal;
+  text-align: start;
+  background: linear-gradient(145deg, var(--scrim-control-border), transparent 66%), var(--scrim-ground);
+  pointer-events: none;
+}
+/* Square outer edges, diagonal joins. The label and illustration define
+   the tab size, including the overhang shared with its neighbour. */
+.sections > :first-child .slice {
+  width: calc((100cqw + 4px) / var(--span) - 4px + var(--cut) / 2);
+  margin-inline-start: 0;
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+  padding-inline-start: 10px;
+}
+.sections > :last-of-type .slice {
+  width: calc((100cqw + 4px) / var(--span) - 4px + var(--cut) / 2);
+  margin-inline-end: 0;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%);
+}
+.slice img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 78%;
+  opacity: .78;
+}
+.slice img:is([src*="stronghold-items"], [src*="stronghold-stratagems"]) {
+  object-position: 50% 50%;
+}
+.slice img.emblem { inset: 6px auto auto 18%; width: 28%; height: 38%; object-fit: contain; }
+.sections > [aria-selected=true] .slice {
+  background: linear-gradient(130deg, var(--scrim-teal), transparent 80%), var(--scrim-ground);
+}
+.slice::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 18%, color-mix(in srgb, var(--scrim-ground) 25%, transparent) 48%, var(--scrim-ground) 100%);
+}
+.sections > :is(:hover, :focus-visible, [aria-selected=true]) .slice img { opacity: 1; }
+.sections > :is(:hover, :focus-visible, [aria-selected=true]) .caption { color: var(--scrim-teal); }
+.caption, .count { position: relative; z-index: 1; overflow-wrap: anywhere; }
+.count {
+  position: absolute;
+  top: 5px;
+  right: calc(var(--cut) * .65);
+  padding: 3px 5px;
+  background: var(--scrim-ground);
+  color: var(--scrim-ink-bright);
+  font: 600 12px/1 var(--font-mono);
+}
+.facets { display: flex; gap: 6px; flex: 3 1 0; min-width: 0; }
+.section > :global(.stage-section-head) { flex-wrap: wrap; }
+.section > :global(.stage-section-head) .results:last-child { margin-inline-start: auto; }
+.section { min-width: 0; overflow-wrap: anywhere; }
+.section + .section[data-tab=Bosses] { margin-top: var(--section-gap); }
+.results { color: var(--text-dim); font: 12px/1.3 var(--font-mono); flex: none; }
+.hp { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 236px), 1fr)); gap: 2px 16px; margin-bottom: 8px; }
+.hp > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding-block: 4px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--line-soft);
+}
+@media (max-width: 900px) {
+  .header { grid-template-columns: minmax(0, 1fr); }
+  .header > :global(.page-header-actions) { grid-column: 1; grid-row: auto; justify-content: flex-start; }
+  .sections[role=tablist] { --cut: 12px; --height: clamp(44px, 6.6svh, 65px); }
+  .sections > [role=tab] { --span: 4; }
+  .sections > [role=tab]:nth-child(n+5) { --span: 3; }
+  .sections > :first-child .slice { padding-inline-start: 4px; }
+  .slice { padding: 0 8px 6px; font-size: 13px; letter-spacing: .01em; }
+  .slice::after { background: linear-gradient(transparent, var(--scrim-ground)); }
+  .count { top: 1px; right: 7px; font-size: 11px; }
+}
+@media (max-width: 720px) {
+  .facets, .facets :global(.filter-bar) { display: contents; }
+  .facets :global(.filter-bar-chips) { flex-basis: 100%; order: 1; }
+  .facets :global(.filter-bar-chips):empty { display: none; }
+}
+@media (max-height: 660px) {
+  .sections[role=tablist] { --height: 66px; }
+}
+@media (max-height: 660px) and (max-width: 900px) {
+  .sections[role=tablist] { --height: 44px; }
+}
+@media (max-width: 379px) {
+  .slice { font-size: 11px; letter-spacing: normal; padding-inline: 6px; }
+}

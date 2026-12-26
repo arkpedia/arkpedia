@@ -1,33 +1,14 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { COMMON_TEXT } from '@/components/ui/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useId, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
-/**
- * The Stronghold companion's own sideways row: an edge fade plus a DRAWN rail.
- *
- * Not the site's row primitive -- that is components/ui/ScrollRow, which dresses the
- * native bar with .sidescroll. This one exists because the companion is used on
- * phones in a pop-out beside the game, iOS ignores ::-webkit-scrollbar entirely, and
- * the companion's rows need a bar you can see and drag there. New pages use ScrollRow.
- *
- * A row that scrolls sideways, wearing the two things that say so.
- *
- * A row which simply overflows says nothing at all. The reader sees a control cut off
- * at the edge, which reads as a layout fault as often as it reads as an invitation, and
- * on a touch screen there is no cursor to change shape and no scrollbar to appear --
- * iOS draws overlay scrollbars and ignores ::-webkit-scrollbar entirely, so styling the
- * native one is not an option on the device this is for.
- *
- * So: a fade at whichever end has content past it, and a rail underneath. The fade says
- * there is more; the rail says how much more and where in it you are, which is the part
- * a cut-off edge cannot tell you. Both are measured rather than assumed -- the rail is
- * only rendered when the row actually overflows, so a row that fits is a row with
- * nothing under it, at any width and in any window.
- *
- * The ResizeObserver watches the row AND its children, not the window: the companion's
- * zoom dial resizes this row through CSS zoom without the window's pixel dimensions
- * moving at all, so a window 'resize' listener never fires for it. That is the same
- * trap the Core row's arrows hit, and the comment there is where this one is from.
- */
-export default function CompanionScrollRow({ className, children }: { className: string; children: ReactNode }) {
+/** The companion uses a draggable rail for touch browsers that hide scrollbars.
+ * Measure the wrapper before accounting for arrows, so they disappear when
+ * the content would fit without them. CSS zoom resizes the row and chips
+ * independently of the window. */
+export default function CompanionScrollRow({ label, className, children }: { label: string; className: string; children: ReactNode }) {
+  const t = useSiteText(COMMON_TEXT);
+  const id = useId();
   const ref = useRef<HTMLDivElement>(null);
   /** `len` is the visible share of the row, 0-1; `pos` is how far through the scrollable
    *  part we are, 0-1. Together they place the thumb without the CSS needing pixels.
@@ -37,26 +18,16 @@ export default function CompanionScrollRow({ className, children }: { className:
   const read = useCallback(() => {
     const el = ref.current;
     if (!el) return;
-    /* Whether the row is SCROLLABLE, which is not the same question as whether its
-       content is wider than its box -- and getting those two confused is what put a
-       rail under the toggles row in the pop-out. .gm-co-dials carries
-       `min-width: max-content`, so its box grows with its content and nothing
-       overflows; .gm-co-dials2 overrides that with `min-width: 0; width: 100%`, so its
-       content overflows a box that is not a scroller, and the page carries the
-       overflow instead. Only the stylesheet knows which of those is in force -- the
-       phone gets `overflow-x: auto` and the pop-out deliberately does not -- so this
-       asks it rather than inferring from the numbers. */
     const ox = getComputedStyle(el).overflowX;
     const on = ox === 'auto' || ox === 'scroll';
+    const fits = el.scrollWidth <= (el.parentElement?.clientWidth ?? el.clientWidth) + 1;
     const max = el.scrollWidth - el.clientWidth;
     const next = {
       on,
-      /* 4px of slack at each end. Sub-pixel layout and momentum scrolling both leave
-         scrollLeft a fraction short of the end, and a fade that never quite goes out
-         says there is more when there is not. */
+      // Leave enough slack for fractional scroll positions.
       start: on && el.scrollLeft > 4,
       end: on && el.scrollLeft < max - 4,
-      len: el.scrollWidth > 0 ? Math.min(1, el.clientWidth / el.scrollWidth) : 1,
+      len: !fits && el.scrollWidth > 0 ? Math.min(1, el.clientWidth / el.scrollWidth) : 1,
       pos: max > 0 ? Math.min(1, Math.max(0, el.scrollLeft / max)) : 0,
     };
     /* Returning the previous object unchanged makes React skip the render. A scroll
@@ -82,20 +53,16 @@ export default function CompanionScrollRow({ className, children }: { className:
     el.addEventListener('scroll', read, { passive: true });
     const ro = new ResizeObserver(read);
     ro.observe(el);
+    if (el.parentElement) ro.observe(el.parentElement);
     Array.from(el.children).forEach((c) => ro.observe(c));
     return () => {
       cancelAnimationFrame(soon);
       el.removeEventListener('scroll', read);
       ro.disconnect();
     };
-  }, [read]);
+  }, [read, children]);
 
-  /* The rail is a scrollbar, so it can be dragged like one. A phone swipes the row
-     itself and never needs this; a mouse has no swipe, and in the pop-out -- a 390px
-     window with no room for the row -- dragging the rail is the only way along it that
-     does not involve a modifier key. The mapping is exact rather than approximate: the
-     thumb's travel is the track less the thumb, and the scroll's travel is the content
-     less the viewport, so a pixel of thumb is (max / travel) pixels of scroll. */
+  // Convert pointer travel in screen pixels to the row's zoomed scroll units.
   const railRef = useRef<HTMLSpanElement>(null);
   const [dragging, setDragging] = useState(false);
   const onRailDown = useCallback((e: React.PointerEvent<HTMLSpanElement>) => {
@@ -103,7 +70,7 @@ export default function CompanionScrollRow({ className, children }: { className:
     const track = railRef.current;
     if (!el || !track) return;
     const max = el.scrollWidth - el.clientWidth;
-    const travel = track.clientWidth * (1 - (el.clientWidth / el.scrollWidth));
+    const travel = track.getBoundingClientRect().width * (1 - (el.clientWidth / el.scrollWidth));
     if (max <= 0 || travel <= 0) return;
     const startX = e.clientX;
     const startScroll = el.scrollLeft;
@@ -129,10 +96,32 @@ export default function CompanionScrollRow({ className, children }: { className:
   }, []);
 
   const overflows = rail.on && rail.len < 0.999;
-  const edges = `${rail.start ? ' at-start' : ''}${rail.end ? ' at-end' : ''}`;
+  function arrow(direction: -1 | 1) {
+    const back = direction < 0;
+    const end = back ? !rail.start : !rail.end;
+    return (
+      <button
+        type="button"
+        className="btn-bare gm-co-arrow"
+        aria-label={t(back ? 'scroll.back' : 'scroll.on', { label })}
+        aria-controls={id}
+        aria-disabled={end}
+        onClick={() => {
+          const el = ref.current;
+          if (el && !end) el.scrollLeft += direction * el.clientWidth * 0.85;
+        }}
+      >
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d={back ? 'm12 5-5 5 5 5' : 'm8 5 5 5-5 5'} />
+        </svg>
+      </button>
+    );
+  }
   return (
-    <div className={`gm-co-railwrap${edges}`}>
-      <div className={`${className} gm-co-scroller`} ref={ref}>{children}</div>
+    <div className="gm-co-railwrap">
+      {overflows && arrow(-1)}
+      <div id={id} className={className} ref={ref}>{children}</div>
+      {overflows && arrow(1)}
       {overflows && (
         /* aria-hidden: it reports the scroll position of a box the reader can already
            scroll, which assistive tech announces on its own. */

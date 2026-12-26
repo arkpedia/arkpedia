@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
-import { publicFileExists, publicFileVersion } from '@/lib/assets/publicAssets';
+import { assetFileName } from '@/lib/assets/assetUrl';
+import { operatorPortraitFile } from '@/lib/operators/operatorIcon';
+import { publicFileExists, publicFileVersion, servedAssetExists } from '@/lib/assets/publicAssets';
 import { TierCost, allianceSlug, foldName, stratagemSlug } from './strongholdPrice';
 import { getEnemySummaries } from '../enemies/enemies';
 
@@ -91,6 +93,7 @@ export interface StrongholdStack {
 }
 
 export interface StrongholdAlliance {
+  noStack?: boolean;
   gameId?: string | null;
   /** Core or Add-on. */
   alliance_type: string;
@@ -111,6 +114,8 @@ export interface StrongholdAlliance {
 }
 
 export interface StrongholdStrategy {
+  alliances?: string[];
+  inactive_modes?: string[];
   artId?: string;
   gameId?: string | null;
   leader: string;
@@ -154,6 +159,9 @@ export interface StrongholdDecision {
 }
 
 export interface StrongholdItem {
+  /** Alliance granted when paired with Damazti Isomorph. */
+  alliance?: string;
+  can_give_bond?: boolean;
   gameId?: string | null;
   name: string;
   type: string;
@@ -184,6 +192,9 @@ export interface StrongholdEnemyGroup {
 }
 
 export interface StrongholdBoss {
+  /** Versioned simulations have separate solo and co-op difficulties. */
+  hp_by_mode?: Record<string, number>;
+  round_by_mode?: Record<string, number>;
   name: string;
   /** The site-wide enemy code. */
   code: string | null;
@@ -207,6 +218,8 @@ export interface StrongholdBoss {
 }
 
 export interface StrongholdData {
+  season?: StrongholdSeason | null;
+  modes?: { id: string; name: string; type: string; pool_count?: number }[];
   operators: StrongholdOperator[];
   /** What each dispatch tier costs, from the game's own shop table. */
   tierCosts: TierCost[];
@@ -230,6 +243,7 @@ const TIER_ORDER = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
  */
 export interface StrongholdSeason {
   client: 'en' | 'cn';
+  borrowCount?: number;
   /** The game's activity id: act2autochess, act3autochess. */
   id: string;
   /** The content version of a versioned season (V3_1_1), null for a seasonal one. */
@@ -301,6 +315,14 @@ function decisionEnemy(effect: string): string | null {
   return null;
 }
 
+// Mode-only enemies can reach the art manifest ahead of the handbook.
+// Match only an exact published filename. Leave the handbook slug independent.
+function withStrongholdIcon<T extends { icon: string | null; name: string; code: string | null }>(enemy: T) {
+  const file = enemy.icon ?? `/enemies-icons/${assetFileName(enemy.name)}.webp`;
+  const icon = servedAssetExists(file) ? file : null;
+  return { ...enemy, icon, slug: handbookSlug(enemy.code, enemy.name) };
+}
+
 export function strongholdData(set: StrongholdSet = strongholdSet()): StrongholdData {
   const load = <T,>(file: string): T[] => read<T[]>(set, file) ?? [];
   const operators = load<StrongholdOperator>('stronghold_operators.json')
@@ -313,7 +335,14 @@ export function strongholdData(set: StrongholdSet = strongholdSet()): Stronghold
       .sort((x, y) => x - y),
   }));
   const present = new Set(operators.map((o) => o.tier));
+  const season = strongholdSeason(set);
   return {
+    season,
+    ...(season?.version ? {
+      modes: load<NonNullable<StrongholdData['modes']>[number]>('modes.json').map(({ id, name, type, pool_count }) => ({
+        id, name, type, ...(pool_count != null && { pool_count }),
+      })),
+    } : {}),
     operators,
     alliances,
     strategies: load<StrongholdStrategy>('strategies.json')
@@ -328,18 +357,10 @@ export function strongholdData(set: StrongholdSet = strongholdSet()): Stronghold
       .map((g) => ({
         ...g,
         icon: strongholdIcon('stronghold-types', g.gameId) ?? poolIcon(g.group),
-        enemies: g.enemies.map((e) => ({ ...e, slug: handbookSlug(e.code, e.name) })),
+        enemies: g.enemies.map(withStrongholdIcon),
       })),
-    /* Same code-plus-name pairing the pool faces use, so a boss opens the same record
-       the handbook would. */
-    bosses: load<StrongholdBoss & { hp_by_mode?: unknown }>('bosses.json')
-      .map((b) => {
-        /* A versioned season gives HP for each of its 26 modes as well as the four columns
-           the page shows; no page reads them, and they would cost the mode page ~8 KB. */
-        const boss = { ...b, slug: handbookSlug(b.code, b.name) };
-        delete boss.hp_by_mode;
-        return boss as StrongholdBoss & { slug: string | null };
-      }),
+    bosses: load<StrongholdBoss>('bosses.json')
+      .map(withStrongholdIcon),
     tierCosts: load<TierCost>('tier_costs.json'),
     tiers: TIER_ORDER.filter((t) => present.has(t)),
   };
@@ -641,7 +662,15 @@ const portraits = (() => {
 })();
 
 export function operatorPortrait(name: string): string | null {
-  return portraits.get(foldName(name)) ?? null;
+  const portrait = portraits.get(foldName(name));
+  if (portrait) return portrait;
+  // The CN roster can precede the simulator's deploy index. Only use an
+  // exact filename the pinned manifest lists in a served portrait folder.
+  for (let rarity = 6; rarity >= 1; rarity--) {
+    const file = operatorPortraitFile({ name, rarity });
+    if (servedAssetExists(file)) return '/' + file;
+  }
+  return null;
 }
 
 /**
