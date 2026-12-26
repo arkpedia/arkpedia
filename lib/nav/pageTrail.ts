@@ -25,6 +25,13 @@ function wallFrame(): WallFrame | null {
   return frame?.hasAttribute('data-wall-page') ? frame : null;
 }
 
+// Opt in only the child document. The outer share URL stays clean.
+export function frameSource(href: string) {
+  const url = new URL(href, window.location.origin);
+  url.searchParams.set('wall', 'landship');
+  return url.pathname + url.search + url.hash;
+}
+
 export const CLOSE_WALL = 'arkpedia:close-wall';
 
 export function closeWallPage(): boolean {
@@ -77,8 +84,19 @@ function write(trail: string[]) {
 
 /** Records the page the router has just shown (pages/_app.tsx, on load and each route change). */
 export function recordPage(url: string) {
-  const page = pageOf(url);
-  if (pathOf(page) === '/landship' && wallFrame()) return;
+  let page = pageOf(url);
+  if (wallFrame()) {
+    if (pathOf(page) === '/landship') return;
+    // A client-side change can later become a document request when the
+    // browser restores this entry after a full navigation. Keep the opt-in
+    // on that entry, preserving the router's own state and history length.
+    if (window.history) {
+      const current = frameSource(window.location.href);
+      if (current !== window.location.pathname + window.location.search + window.location.hash)
+        window.history.replaceState(window.history.state, '', current);
+      page = pageOf(current);
+    }
+  }
   const trail = read();
   const last = trail[trail.length - 1];
   if (last !== undefined && pathOf(last) === pathOf(page)) trail[trail.length - 1] = page;

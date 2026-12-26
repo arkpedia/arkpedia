@@ -2,35 +2,26 @@ import { LANDSHIP_TEXT } from './strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
-import { LINKS } from '@/lib/nav/navLinks';
-import { CLOSE_WALL } from '@/lib/nav/pageTrail';
+import { canFramePath } from '@/lib/nav/wallPage.mjs';
+import { CLOSE_WALL, frameSource } from '@/lib/nav/pageTrail';
 import s from './WallPage.module.css';
 
-const destinations = new Set([
-  ...LINKS.map(({ href }) => href.split('?')[0]),
-  '/world',
-  '/events',
-  '/schedule',
-  '/gacha-simulator',
-  '/story',
-  '/operators',
-  '/skins',
-  '/farming',
-  '/support',
-]);
-
-// Only ordinary Arkpedia pages can occupy the lobby display. Service endpoints,
-// external links, dashboards and the room itself are never framing targets.
+// The client and Worker use the same allowlist. The old Events address
+// redirects to Schedule, so open its destination directly.
 function roomPath(href: unknown) {
   if (typeof href !== 'string' || !/^\/[\w-]/.test(href)) return null;
   const url = new URL(href, window.location.origin);
-  if (
-    url.origin !== window.location.origin ||
-    url.pathname === '/landship' ||
-    !(destinations.has(url.pathname) || /^\/(events|operators)\/[^/]+$/.test(url.pathname))
-  )
-    return null;
+  if (url.pathname === '/events') url.pathname = '/schedule';
+  if (url.origin !== window.location.origin || !canFramePath(url.pathname)) return null;
   return url.pathname + url.search + url.hash;
+}
+
+function ordinaryLink(event: MouseEvent, selector = 'a[href]') {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+    return null;
+  const link = (event.target as Element).closest<HTMLAnchorElement>(selector);
+  if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return null;
+  return link;
 }
 
 export function useWallPage(lobby: boolean) {
@@ -57,19 +48,10 @@ export function useWallPage(lobby: boolean) {
   useEffect(() => {
     if (!lobby) return;
     const follow = (event: MouseEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      )
-        return;
-      const link = (event.target as Element).closest<HTMLAnchorElement>(
+      const link = ordinaryLink(event,
         '.site-nav a,.mobile-nav-bar a,.mobile-nav-drawer a,[data-display] a,dialog[open] a',
       );
-      if (!link || link.target || link.hasAttribute('download') || link.origin !== location.origin) return;
+      if (!link || link.origin !== location.origin) return;
       if (link.pathname === '/' || link.pathname === '/landship') {
         event.preventDefault();
         close();
@@ -122,12 +104,40 @@ export default function WallPage({ href, close }: { href: string; close: () => v
       const onKey = (event: KeyboardEvent) => {
         if (event.key === 'Escape' && !event.defaultPrevented && !doc.querySelector('dialog[open]')) close();
       };
+      // Guard before Next handles links. Private or unrelated destinations
+      // must open as ordinary top pages even during a client-side transition.
+      const guard = (event: MouseEvent) => {
+        const link = ordinaryLink(event);
+        if (!link || link.origin !== location.origin) return;
+        if (link.pathname === '/landship' || link.pathname === '/') {
+          event.preventDefault();
+          close();
+        } else if (!roomPath(link.pathname)) {
+          event.preventDefault();
+          window.location.assign(link.href);
+        }
+      };
+      // Let Next and its Back link handle their own transitions first. A
+      // plain reader link that still needs a document must opt in again.
+      const follow = (event: MouseEvent) => {
+        const link = ordinaryLink(event);
+        if (!link || link.origin !== location.origin) return;
+        if (link.pathname === doc.location.pathname && link.search === doc.location.search) return;
+        const page = roomPath(link.pathname + link.search + link.hash);
+        if (!page) return;
+        event.preventDefault();
+        doc.location.assign(frameSource(page));
+      };
+      doc.addEventListener('click', guard, true);
+      doc.addEventListener('click', follow);
       doc.addEventListener('keydown', onKey);
       const update = () => setTitle(doc.title.replace(/\s+[—–|•]\s+Arkpedia.*$/i, ''));
       const observer = new MutationObserver(update);
       observer.observe(doc.head, { childList: true, subtree: true, characterData: true });
       cleanup = () => {
         observer.disconnect();
+        doc.removeEventListener('click', guard, true);
+        doc.removeEventListener('click', follow);
         doc.removeEventListener('keydown', onKey);
         css.remove();
       };
@@ -164,7 +174,7 @@ export default function WallPage({ href, close }: { href: string; close: () => v
           {t('wall.loading')}
         </div>
       )}
-      <iframe ref={ref} data-wall-page="" title={title || t('wall.page')} src={href} style={{ opacity: ready ? 1 : 0 }} />
+      <iframe ref={ref} data-wall-page="" title={title || t('wall.page')} src={frameSource(href)} style={{ opacity: ready ? 1 : 0 }} />
     </section>
   );
 }

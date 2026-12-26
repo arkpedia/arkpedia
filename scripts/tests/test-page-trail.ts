@@ -69,6 +69,29 @@ test('a lobby display has its own Back trail and never returns to a nested room'
   assert.equal(previousPage(), '/operators');
 });
 
+test('a client-side page in the wall keeps its document opt-in for browser history restoration', async () => {
+  tab();
+  const { recordPage, previousPage } = await import('../../lib/nav/pageTrail');
+  const location = new URL('https://example.test/schedule?region=jp#events');
+  const state = { key: 'saved' };
+  const entries: string[] = [];
+  Object.assign(window, {
+    frameElement: { hasAttribute: () => true },
+    location,
+    history: { state, replaceState(saved: unknown, _title: string, url: string) {
+      assert.equal(saved, state);
+      entries.push(url);
+      location.href = new URL(url, location).href;
+    } },
+  });
+  recordPage('/schedule?region=jp');
+  recordPage('/schedule?region=jp');
+  location.href = 'https://example.test/events/X?wall=landship';
+  recordPage('/events/X?wall=landship');
+  assert.deepEqual(entries, ['/schedule?region=jp&wall=landship#events']);
+  assert.equal(previousPage(), '/schedule?region=jp&wall=landship');
+});
+
 test('wall Back traverses only a previous matching frame entry and replaces when none is available', async () => {
   tab();
   const { backInWall } = await import('../../lib/nav/pageTrail');
