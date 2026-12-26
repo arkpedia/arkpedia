@@ -4,7 +4,33 @@
 :global(body):has(.viewport) :global(nextjs-portal) {
   display: none;
 }
-main.viewport {
+div.viewport {
+  /* Physical displays stay backlit in either theme. Only the projected surfaces
+     consume this palette. Dialogs use the standard site theme. */
+  --screen-black: rgb(8 11 19);
+  --screen-ink: rgb(234 248 255);
+  --screen-soft: rgb(189 217 234);
+  --screen-paper: rgb(217 245 252);
+  --screen-dim: rgb(163 193 206);
+  --screen-aqua: rgb(132 243 255);
+  --screen-amber: rgb(255 203 126);
+  --screen-gold: rgb(255 223 159);
+  --screen-glass: rgb(8 22 37);
+  --screen-rim: rgb(131 219 242 / 29%);
+  --screen-rule: rgb(114 193 218 / 47%);
+  --screen-border: rgb(66 100 115);
+  --screen-surface: rgb(13 32 47);
+  --screen-panel: rgb(16 39 56);
+  --screen-raised: rgb(26 64 84);
+  --screen-bezel: rgb(11 18 25);
+  --screen-fill: rgb(19 69 87);
+  --screen-shadow: rgb(6 19 34 / 93%);
+  --screen-strip: rgb(4 8 20 / 90%);
+  --screen-shade: rgb(5 24 39 / 69%);
+  --screen-highlight: rgb(232 250 255 / 5%);
+  --screen-scan: rgb(8 24 43 / 8%);
+  --screen-depth: color-mix(in srgb, var(--screen-black) 37%, transparent);
+  --screen-header: linear-gradient(105deg, var(--screen-raised), var(--screen-surface));
   position: fixed;
   inset: var(--nav-h, 54px) 0 0;
   max-width: none;
@@ -12,8 +38,8 @@ main.viewport {
   margin: 0;
   overflow: hidden;
   color-scheme: dark;
-  background: #101724;
-  color: #c1e7ec;
+  background: var(--screen-glass);
+  color: var(--screen-soft);
 }
 .stage,
 .stage canvas {
@@ -28,12 +54,12 @@ main.viewport {
   isolation: isolate;
   user-select: none;
 }
-main.viewport[data-lobby] {
+div.viewport[data-lobby] {
   display: flex;
   flex-direction: column;
   padding: 0;
 }
-:global(body):has(:global(.music-player-bottombar)) main.viewport[data-lobby] {
+:global(body):has(:global(.music-player-bottombar)) div.viewport[data-lobby] {
   bottom: var(--music-bar-height, 180px);
 }
 .viewport[data-lobby] > :global(.ticker-bar) {
@@ -57,10 +83,10 @@ main.viewport[data-lobby] {
   pointer-events: none;
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 80% 75% at 50% 43%, transparent 52%, #05101b38 78%, #03091790);
+  background: radial-gradient(ellipse 80% 75% at 50% 43%, transparent 52%, color-mix(in srgb, var(--screen-black) 22%, transparent) 78%, color-mix(in srgb, var(--screen-black) 56%, transparent));
 }
 button.screen {
-  --glow: #78eaff;
+  --glow: var(--screen-aqua);
   all: unset;
   display: block;
   position: absolute;
@@ -72,15 +98,14 @@ button.screen {
   will-change: transform;
   isolation: isolate;
   width: 470px;
-  height: 456px;
+  aspect-ratio: 470 / 456;
   cursor: pointer;
-  background: #081922;
-  color: #f1fcff;
+  background: var(--screen-glass);
+  color: var(--screen-ink);
   font:
-    600 30px/1 'Rajdhani',
-    sans-serif;
+    600 30px/1 var(--font-display);
   text-align: left;
-  text-shadow: 0 0 9px #87e7ff42;
+  text-shadow: 0 0 9px var(--screen-rim);
   -webkit-tap-highlight-color: transparent;
 }
 .stage:not([data-ready]) .screen {
@@ -96,19 +121,16 @@ button.screen {
 }
 .screen::before {
   background:
-    linear-gradient(114deg, #e8faff1c, transparent 40%, #c4ecff0b 41%, transparent 47%),
-    repeating-linear-gradient(transparent 0 3px, #08182b1a 3px 4px);
-  box-shadow: inset 0 0 50px #01102188;
+    linear-gradient(114deg, color-mix(in srgb, var(--screen-ink) 11%, transparent), transparent 40%, var(--screen-highlight) 41%, transparent 47%),
+    repeating-linear-gradient(transparent 0 3px, var(--screen-scan) 3px 4px);
+  box-shadow: inset 0 0 50px color-mix(in srgb, var(--screen-black) 53%, transparent);
 }
 .screen::after {
-  border: 2px solid #83dbf24a;
-  transition:
-    box-shadow 0.2s,
-    border-color 0.2s;
+  border: 2px solid var(--screen-rim);
 }
 .screen:is(:hover, :focus-visible)::after {
   border-color: var(--glow);
-  box-shadow: inset 0 0 32px #71c6f74d;
+  box-shadow: inset 0 0 32px var(--screen-rim);
 }
 .topline {
   position: absolute;
@@ -118,10 +140,10 @@ button.screen {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: linear-gradient(90deg, #14334b, #13314282);
-  border-bottom: 1px solid #72c1da79;
+  background: linear-gradient(90deg, var(--screen-raised), color-mix(in srgb, var(--screen-raised) 51%, transparent));
+  border-bottom: 1px solid var(--screen-rule);
   padding: 0 29px;
-  color: #daf7ff;
+  color: var(--screen-paper);
   text-transform: uppercase;
   letter-spacing: 0.09em;
   font-size: 30px;
@@ -141,17 +163,17 @@ button.screen {
   color: var(--glow);
 }
 .screen[data-display='operators'] {
-  background: radial-gradient(ellipse at 69% 30%, #2f7695, #102434 64%, #0d1c2a);
+  background: radial-gradient(ellipse at 69% 30%, color-mix(in srgb, var(--screen-raised) 60%, var(--screen-aqua)), var(--screen-panel) 64%, var(--screen-surface));
 }
 .operatorArt {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, #051827b0, transparent 67%),
-    linear-gradient(0deg, #0918279c, transparent 40%),
+    linear-gradient(90deg, var(--screen-shade), transparent 67%),
+    linear-gradient(0deg, var(--screen-shade), transparent 40%),
     url(/landship/amiya.webp) right -6px top 32px / 273px auto no-repeat,
-    repeating-linear-gradient(#b7f9ff12 0 1px, transparent 1px 36px),
-    repeating-linear-gradient(90deg, #b7f9ff12 0 1px, transparent 1px 36px);
+    repeating-linear-gradient(var(--screen-highlight) 0 1px, transparent 1px 36px),
+    repeating-linear-gradient(90deg, var(--screen-highlight) 0 1px, transparent 1px 36px);
 }
 .name,
 .rank,
@@ -163,15 +185,15 @@ button.screen {
   left: 29px;
 }
 .name {
-  font-size: 78px;
+  font-size: 2.6em;
   font-weight: 700;
   top: 179px;
   letter-spacing: -0.045em;
 }
 .rank {
   top: 146px;
-  color: #ffe39b;
-  font-size: 27px;
+  color: var(--screen-gold);
+  font-size: .9em;
 }
 .job {
   top: 265px;
@@ -193,7 +215,7 @@ button.screen {
   bottom: 54px;
   font-size: 22px;
   letter-spacing: 0.18em;
-  color: #a3c1ce;
+  color: var(--screen-dim);
 }
 .barcode {
   bottom: 29px;
@@ -201,36 +223,37 @@ button.screen {
   width: 119px;
   background: repeating-linear-gradient(
     90deg,
-    #adc8d6 0 2px,
+    var(--screen-dim) 0 2px,
     transparent 2px 4px,
-    #adc8d6 4px 10px,
+    var(--screen-dim) 4px 10px,
     transparent 10px 15px,
-    #adc8d6 15px 18px,
+    var(--screen-dim) 15px 18px,
     transparent 18px 20px
   );
 }
 .screen[data-display='story'] {
   width: 960px;
+  aspect-ratio: 960 / 456;
 }
 .storyArt {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(0deg, #081725cf, transparent 36%),
-    linear-gradient(95deg, #04111fee 0%, #081e30cf 26%, transparent 72%),
+    linear-gradient(0deg, var(--screen-shade), transparent 36%),
+    linear-gradient(95deg, var(--screen-shadow) 0%, var(--screen-shade) 26%, transparent 72%),
     url(/landship/ursus.webp) 0 37% / cover;
 }
 .screen[data-display='story'] .topline {
   padding-inline: 43px;
-  background: #071927bb;
+  background: var(--screen-shade);
 }
 .topline small {
-  color: #c5e8f6;
+  color: var(--screen-soft);
   font-size: 22px;
   letter-spacing: 0.2em;
 }
 .edition,
-.title,
+.chapterName,
 .part,
 .read,
 .city {
@@ -242,12 +265,12 @@ button.screen {
   color: var(--glow);
   text-transform: uppercase;
   letter-spacing: 0.19em;
-  font-size: 27px;
+  font-size: .9em;
 }
-.title {
+.chapterName {
   top: 152px;
   font:
-    500 105px/0.96 Georgia,
+    500 3.5em/0.96 Georgia,
     serif;
   letter-spacing: -0.038em;
 }
@@ -255,8 +278,8 @@ button.screen {
   top: 267px;
   letter-spacing: 0.11em;
   text-transform: uppercase;
-  font-size: 32px;
-  color: #e0eef4;
+  font-size: 1.067em;
+  color: var(--screen-ink);
 }
 .read {
   bottom: 38px;
@@ -266,14 +289,14 @@ button.screen {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  color: #082233;
-  background: #b5f1ff;
-  font-size: 32px;
+  color: var(--screen-surface);
+  background: color-mix(in srgb, var(--screen-aqua), white 40%);
+  font-size: 1.067em;
   font-weight: 700;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
 }
 .screen:is(:hover, :focus-visible) .read {
-  background: #f4fdff;
+  background: white;
 }
 .city {
   left: auto;
@@ -281,8 +304,8 @@ button.screen {
   bottom: 33px;
   letter-spacing: 0.13em;
   text-transform: uppercase;
-  font-size: 21px;
-  color: #c6e6f4;
+  font-size: 22px;
+  color: var(--screen-soft);
 }
 .city i {
   display: inline-block;
@@ -298,18 +321,18 @@ button.screen {
   height: 32px;
   width: 32px;
   transform: rotate(45deg);
-  border: 3px solid #fff;
-  box-shadow: 0 0 9px #0a233a;
+  border: 3px solid white;
+  box-shadow: 0 0 9px var(--screen-surface);
 }
 .target::after {
   content: '';
   position: absolute;
   inset: 6px;
-  background: #fff;
+  background: white;
 }
 .screen[data-display='schedule'] {
-  --glow: #ffcb80;
-  background: linear-gradient(120deg, #102535, #0b1724);
+  --glow: var(--screen-amber);
+  background: linear-gradient(120deg, var(--screen-panel), var(--screen-glass));
 }
 .eventArt {
   display: block;
@@ -323,9 +346,9 @@ button.screen {
   display: block;
   position: relative;
   padding: 18px 24px 16px 45px;
-  font-size: 37px;
+  font-size: 1.23em;
   font-weight: 700;
-  border-bottom: 1px solid #b7f5ff32;
+  border-bottom: 1px solid var(--screen-rim);
 }
 .event::before {
   content: '';
@@ -340,8 +363,7 @@ button.screen {
 .event small {
   display: block;
   font:
-    500 22px/1 'JetBrains Mono Variable',
-    monospace;
+    500 22px/1 var(--font-mono);
   letter-spacing: 0.07em;
   color: var(--glow);
   margin-top: 10px;
@@ -365,17 +387,16 @@ button.screen {
     cursor: pointer;
     white-space: nowrap;
     padding: 14px 3%;
-    background: #0c202ee6;
-    color: #b3ccda;
+    background: color-mix(in srgb, var(--screen-surface) 90%, transparent);
+    color: var(--screen-soft);
     font:
-      600 16px 'Rajdhani',
-      sans-serif;
-    border-bottom: 2px solid #80daff36;
+      600 15px var(--font-display);
+    border-bottom: 2px solid var(--screen-rim);
   }
   .dial button[aria-pressed='true'] {
-    color: #fff;
-    border-color: #78eaff;
-    background: #124664ed;
+    color: white;
+    border-color: var(--screen-aqua);
+    background: var(--screen-fill);
   }
   .dial button:focus-visible {
     outline: 2px solid white;
@@ -398,7 +419,7 @@ button.screen {
   pointer-events: none;
 }
 .stage[data-dragging] .screen::after {
-  border-color: #83dbf24a;
+  border-color: var(--screen-rim);
   box-shadow: none;
 }
 .stage .dial {
@@ -410,21 +431,6 @@ button.screen {
     position: absolute;
     inset: -4px;
     border: 2px solid white;
-    animation: ping 3.5s ease-out infinite;
-  }
-  @keyframes ping {
-    0% {
-      transform: scale(0.8);
-      opacity: 0;
-    }
-    10% {
-      opacity: 0.75;
-    }
-    65%,
-    100% {
-      transform: scale(2);
-      opacity: 0;
-    }
   }
 }
 .home {
@@ -437,7 +443,7 @@ button.screen {
   z-index: 3;
   cursor: auto;
   visibility: hidden;
-  background: #090f18;
+  background: var(--screen-black);
 }
 .stage[data-reading] .readout {
   visibility: visible;

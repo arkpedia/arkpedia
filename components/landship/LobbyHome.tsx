@@ -22,6 +22,7 @@ export default function LobbyHome({ open, home }: Props) {
           now={now}
           server={home.server}
           regionalEvents={home.schedule?.events}
+          priorityPoster={false}
           showHeaderLink={disclosed('/schedule')}
         />
         <div className={s.shop}>
@@ -35,6 +36,7 @@ export default function LobbyHome({ open, home }: Props) {
           onSelect={select}
           portraits={home.portraits}
           now={now}
+          priorityPoster={false}
           showHeaderLink={disclosed('/gacha-simulator')}
         />
         <div data-swipe className={s.skins}>

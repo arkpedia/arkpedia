@@ -1,3 +1,5 @@
+import { LANDSHIP_TEXT } from '@/components/landship/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 import PageMeta from '@/components/layout/PageMeta';
 import { usePageVisibility } from '@/lib/page-visibility/usePageVisibility';
 import { closeWallPage } from '@/lib/nav/pageTrail';
@@ -15,6 +17,7 @@ export const getStaticProps: GetStaticProps<HomePageProps> = async (context) => 
 };
 
 export default function LandshipPage(props: HomePageProps) {
+  const t = useSiteText(LANDSHIP_TEXT);
   const router = useRouter();
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -32,12 +35,15 @@ export default function LandshipPage(props: HomePageProps) {
   return (
     <>
       <PageMeta
-        title="Rhodes Island Lobby"
-        description="Explore Arkpedia’s events, banners, operators and community updates from inside the 3D Rhodes Island lobby."
+        title={t('title')}
+        description={t('description')}
         path="/landship"
         noindex={!listed || !lobby}
       />
-      {ready && <Landship key={lobby ? 'lobby' : 'bridge'} lobby={lobby} pageProps={props} />}
+      <main aria-label={t(lobby ? 'lobby' : 'bridge')}>
+        <h1 className="visually-hidden">{t(lobby ? 'title' : 'bridge')}</h1>
+        {ready && <Landship key={lobby ? 'lobby' : 'bridge'} lobby={lobby} pageProps={props} />}
+      </main>
     </>
   );
 }

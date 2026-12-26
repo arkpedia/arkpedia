@@ -1,3 +1,5 @@
+import { LANDSHIP_TEXT } from './strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { LINKS } from '@/lib/nav/navLinks';
@@ -103,6 +105,7 @@ html {--nav-h:0px!important;}
 `;
 
 export default function WallPage({ href, close }: { href: string; close: () => void }) {
+  const t = useSiteText(LANDSHIP_TEXT);
   const ref = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const [title, setTitle] = useState('');
@@ -143,25 +146,25 @@ export default function WallPage({ href, close }: { href: string; close: () => v
   }, [close]);
 
   return (
-    <section className={s.frame} aria-label="Lobby display">
+    <section className={s.frame} aria-label={t('wall.display')}>
       <div className={s.bar}>
-        <button className="btn-bare" onClick={close} aria-label="Return to lobby">
+        <button className="btn-bare" onClick={close} aria-label={t('wall.return')}>
           <svg viewBox="0 0 28 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
             <path d="M26 10H2l8-8M2 10l8 8" />
           </svg>
-          Lobby
+          {t('wall.lobby')}
         </button>
-        <span>{title || 'Rhodes Island'}</span>
-        <button className="btn-bare" onClick={close} aria-label="Close display">
+        <span>{title || t('wall.title')}</span>
+        <button className="btn-bare" onClick={close} aria-label={t('wall.close')}>
           <kbd>Esc</kbd> ×
         </button>
       </div>
       {!ready && (
         <div className={s.wait} role="status">
-          Loading page…
+          {t('wall.loading')}
         </div>
       )}
-      <iframe ref={ref} data-wall-page="" title={title || 'Arkpedia page'} src={href} style={{ opacity: ready ? 1 : 0 }} />
+      <iframe ref={ref} data-wall-page="" title={title || t('wall.page')} src={href} style={{ opacity: ready ? 1 : 0 }} />
     </section>
   );
 }

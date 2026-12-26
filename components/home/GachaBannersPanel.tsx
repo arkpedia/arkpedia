@@ -30,6 +30,8 @@ interface Props {
   now: number;
   /** The small link to the simulator beside the heading (pageIsDisclosed on the home page). */
   showHeaderLink?: boolean;
+  /** The first poster is a hero on the homepage. Embedded panels load it in view. */
+  priorityPoster?: boolean;
 }
 
 type BannerState = { kind: 'live' } | { kind: 'upcoming'; startsIn: string; startsInShort: string } | null;
@@ -59,7 +61,7 @@ function choiceTitle(name: string, state: BannerState, t: SiteText<typeof HOME_T
   return state.kind === 'live' ? t('banners.name.live', { banner: name }) : t('banners.name.starts', { banner: name, time: state.startsIn });
 }
 
-export default function GachaBannersPanel({ banners, activeIndex, onSelect, portraits, now, showHeaderLink = true }: Props) {
+export default function GachaBannersPanel({ banners, activeIndex, onSelect, portraits, now, showHeaderLink = true, priorityPoster = true }: Props) {
   // The request's clock first, so the markup and the first client paint agree; the reader's
   // after mount, re-read each minute and on focus (a tab left open sees a banner open or end),
   // as /gacha reads it for its LIVE NOW.
@@ -146,7 +148,7 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, port
           aria-label={shownName(active)}
           data-front-reveal={revealing ? '' : undefined} onAnimationEnd={event => { if (event.animationName === 'front-art-reveal') setRevealing(false); }}>
           {art
-            ? <Image src={art} alt={shownName(active)} width={1024} height={328} sizes="600px" priority={activeIndex === 0} onLoad={artLoaded} />
+            ? <Image src={art} alt={shownName(active)} width={1024} height={328} sizes="600px" priority={priorityPoster && activeIndex === 0} onLoad={artLoaded} />
             : <span className="art-placeholder front-gacha-art-placeholder">{t('banners.noArtYet')}</span>}
         </Link>
         <div className="front-gacha-info">

@@ -104,7 +104,8 @@ function reception(scene: THREE.Scene, { group, bevel, box, light, glow }: Shop)
   }
   const farming = group(desk, [-0.38, 0.936, 0]);
   farming.scale.set(0.85, 0.194, 1);
-  const laptop = group(scene, [0.524, 0, -1.659], -0.127);
+  // Keep both sides of the laptop toolbar level within the perspective projection.
+  const laptop = group(scene, [0.524, 0, -1.659], -0.075);
   const lid = group(laptop, [0, 1.267, 0]);
   lid.rotation.x = -0.12;
   bevel(lid, stone, [0, 0, -0.014], [0.801, 0.416, 0.022]);

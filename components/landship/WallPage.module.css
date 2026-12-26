@@ -4,12 +4,12 @@
   display: flex;
   flex-direction: column;
   isolation: isolate;
-  background: #0b1219;
-  border: 3px solid #101a24;
+  background: var(--screen-bezel);
+  border: 3px solid var(--screen-bezel);
   box-shadow:
-    0 0 0 1px #536473,
-    0 0 0 6px #080b13,
-    0 0 20px 8px #060f1a;
+    0 0 0 1px var(--screen-border),
+    0 0 0 6px var(--screen-black),
+    0 0 20px 8px var(--screen-black);
   cursor: auto;
   user-select: text;
 }
@@ -19,19 +19,17 @@
   min-height: 0;
   flex: 1;
   border: 0;
-  transition: opacity 0.15s;
 }
 .bar {
   display: flex;
   align-items: stretch;
   min-height: 36px;
   justify-content: space-between;
-  background: linear-gradient(105deg, #1a4356, #0d2131 45%, #0c1d29);
-  border-block: 1px solid #6adffc77;
-  color: #d9f5fc;
+  background: linear-gradient(105deg, var(--screen-raised), var(--screen-surface) 45%, var(--screen-surface));
+  border-block: 1px solid var(--screen-rule);
+  color: var(--screen-paper);
   font:
-    700 16px/1 Rajdhani,
-    sans-serif;
+    700 15px/1 var(--font-display);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -43,29 +41,28 @@
   min-width: 0;
 }
 .bar button {
-  color: #96ebff;
+  color: var(--screen-aqua);
   display: flex;
   align-items: center;
   gap: 9px;
   padding: 0 16px;
   letter-spacing: 0.11em;
-  font-size: 17px;
+  font-size: 18px;
   text-transform: uppercase;
 }
 .bar button:last-child {
-  font-size: 24px;
+  font-size: 22px;
 }
 .bar button:is(:hover, :focus-visible) {
-  background: #83eeff27;
-  color: #fff;
+  background: color-mix(in srgb, var(--screen-aqua) 15%, transparent);
+  color: white;
 }
 .bar svg {
   width: 22px;
 }
 .bar kbd {
   font:
-    600 13px 'JetBrains Mono Variable',
-    monospace;
+    600 13px var(--font-mono);
   opacity: 0.9;
 }
 .wait {
@@ -73,17 +70,16 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  color: #8ee1fb;
+  color: var(--screen-aqua);
   font:
-    600 20px Rajdhani,
-    sans-serif;
+    600 18px var(--font-display);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 @media (max-width: 540px) {
   .bar {
     min-height: 42px;
-    font-size: 14px;
+    font-size: 13px;
   }
   .bar button {
     padding-inline: 10px;

@@ -1,3 +1,5 @@
+import { LANDSHIP_TEXT } from './strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 import { useEffect, useRef, useState } from 'react';
 import AnnouncementTicker from '@/components/layout/AnnouncementTicker';
 import MaintenanceNotice from '@/components/home/MaintenanceNotice';
@@ -13,9 +15,9 @@ import { mountBridge, type Station } from './mountBridge';
 import styles from './Landship.module.css';
 
 const stations: Station[] = ['operators', 'story', 'schedule'];
-const names = { operators: 'Operators', story: 'Story archive', schedule: 'Events' };
+const names = { operators: 'operators', story: 'story', schedule: 'events' } as const;
 const lobbyViews: Station[] = ['schedule', 'story', 'operators'];
-const lobbyNames = { schedule: 'Events', story: 'Reception', operators: 'Operators' };
+const lobbyNames = { schedule: 'events', story: 'reception', operators: 'operators' } as const;
 
 function CornerArrow() {
   return (
@@ -33,21 +35,22 @@ function CornerArrow() {
 }
 
 function Displays({ open }: { open: (station: Station) => void }) {
+  const t = useSiteText(LANDSHIP_TEXT);
   return (
     <>
       <button
         className={`btn-bare ${styles.screen}`}
         data-display="operators"
-        aria-label="Open operator files for Amiya"
+        aria-label={t('files.open')}
         onClick={() => open('operators')}
       >
         <span className={styles.operatorArt} />
         <span className={styles.topline}>
-          Operator files <CornerArrow />
+          {t('files.title')} <CornerArrow />
         </span>
         <span className={styles.rank}>★★★★★</span>
-        <span className={styles.name}>Amiya</span>
-        <span className={styles.job}>Caster</span>
+        <span className={styles.name}>{t('files.name')}</span>
+        <span className={styles.job}>{t('files.class')}</span>
         <span className={styles.badge} />
         <span className={styles.identity}>R001</span>
         <span className={styles.barcode} />
@@ -55,35 +58,35 @@ function Displays({ open }: { open: (station: Station) => void }) {
       <button
         className={`btn-bare ${styles.screen}`}
         data-display="story"
-        aria-label="Open Story archive, Evil Time Part 1"
+        aria-label={t('story.open')}
         onClick={() => open('story')}
       >
         <span className={styles.storyArt} />
         <span className={styles.topline}>
-          Story archive <small>MAIN THEME</small>
+          {t('story')} <small>{t('story.theme')}</small>
         </span>
-        <span className={styles.edition}>Chapter 00</span>
-        <span className={styles.title}>Evil Time</span>
-        <span className={styles.part}>Part 1</span>
+        <span className={styles.edition}>{t('story.chapter')}</span>
+        <span className={styles.chapterName}>{t('story.name')}</span>
+        <span className={styles.part}>{t('story.part')}</span>
         <span className={styles.read}>
-          Read prologue{' '}
+          {t('story.read')}{' '}
           <svg viewBox="0 0 32 24" width="36" fill="none" stroke="currentColor" strokeWidth="2.5">
             <path d="M1 12H30L19 1m11 11L19 23" />
           </svg>
         </span>
-        <span className={styles.target} />
+        <span className={styles.target} data-bridge-target="" />
         <span className={styles.city}>
-          Chernobog <i /> Ursus
+          {t('story.city')} <i /> {t('story.country')}
         </span>
       </button>
       <button
         className={`btn-bare ${styles.screen}`}
         data-display="schedule"
-        aria-label="Open event schedule"
+        aria-label={t('events.open')}
         onClick={() => open('schedule')}
       >
         <span className={styles.topline}>
-          Event schedule <CornerArrow />
+          {t('events.title')} <CornerArrow />
         </span>
         <span className={styles.eventArt} style={{ backgroundImage: 'url(' + events[0].image + ')' }} />
         <span className={styles.event}>
@@ -116,6 +119,7 @@ function LobbyPanels({ pageProps, open }: { pageProps: HomePageProps; open: (hre
 }
 
 export default function Landship({ lobby, pageProps }: { lobby: boolean; pageProps: HomePageProps }) {
+  const t = useSiteText(LANDSHIP_TEXT);
   const stage = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState<WristModule | null>(null);
   const wall = useWallPage(lobby);
@@ -133,10 +137,9 @@ export default function Landship({ lobby, pageProps }: { lobby: boolean; pagePro
   }, [lobby, contentUrl]);
 
   return (
-    <main
+    <div
       className={styles.viewport}
       data-lobby={lobby || undefined}
-      aria-label={lobby ? 'Rhodes Island lobby' : 'Rhodes Island command bridge'}
     >
       {lobby && <LobbyNotices pageProps={pageProps} reading={!!wall.href} />}
       <div
@@ -161,12 +164,12 @@ export default function Landship({ lobby, pageProps }: { lobby: boolean; pagePro
           <Displays open={setCurrent} />
         )}
         {failed ? (
-          <p role="alert">Enable WebGL 2 to visit Rhodes Island.</p>
+          <p role="alert">{t('webgl')}</p>
         ) : (
-          <div className={styles.dial} data-stations="" role="group" aria-label="Turn to screen">
+          <div className={styles.dial} data-stations="" role="group" aria-label={t('turn')}>
             {(lobby ? lobbyViews : stations).map((key) => (
               <button type="button" key={key} aria-pressed={station === key} onClick={() => setStation(key)}>
-                {(lobby ? lobbyNames : names)[key]}
+                {t((lobby ? lobbyNames : names)[key])}
               </button>
             ))}
           </div>
@@ -175,6 +178,6 @@ export default function Landship({ lobby, pageProps }: { lobby: boolean; pagePro
       {current && (
         <WristDisplay module={current} lobby={lobby} onModule={setCurrent} onClose={() => setCurrent(null)} />
       )}
-    </main>
+    </div>
   );
 }

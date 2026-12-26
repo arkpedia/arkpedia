@@ -1,3 +1,6 @@
+import { ContentArt } from '@/components/content/ContentImage'
+import { useSiteText } from '@/lib/i18n/useSiteText'
+import { WRIST_TEXT } from './WristStrings'
 import { useState } from 'react'
 import { operators, skins, campaigns, farming, directories, banners } from './WristLobby'
 import { events } from './WristEvents'
@@ -6,20 +9,21 @@ import styles from './WristDisplay.module.css'
 type Page = { index: number }
 
 export function Personnel({ index }: Page) {
+  const t = useSiteText(WRIST_TEXT)
   const op = operators[index]
   const fields = [
-    ['Class', op.branch],
-    ['Birthplace', op.birthplace],
-    ['Experience', op.experience],
-    ['Birthday', op.birthday],
+    [t('class'), op.branch],
+    [t('birthplace'), op.birthplace],
+    [t('experience'), op.experience],
+    [t('birthday'), op.birthday],
   ]
   return <>
-    <div className={styles.portrait} style={{backgroundImage: `url("${op.image}")`}} />
+    <ContentArt className={styles.portrait} src={op.image} ownColors aria-hidden />
     <div className={styles.file} aria-live="polite">
       <span>{op.id}　/　{op.faction}</span>
-      <h2>{op.name}</h2>
+      <h2 className="entity-title entity-title-name">{op.name}</h2>
       <strong>{'★'.repeat(op.rarity)}</strong>
-      <h3>Profile</h3>
+      <h3>{t('profile')}</h3>
       <dl>{fields.map(([label, value]) =>
         <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
       )}</dl>
@@ -28,28 +32,30 @@ export function Personnel({ index }: Page) {
 }
 
 export function Wardrobe({ index }: Page) {
+  const t = useSiteText(WRIST_TEXT)
   const [original, setOriginal] = useState(false)
   const skin = skins[index]
   const base = operators[index]
   return <>
-    <div className={styles.portrait} style={{backgroundImage: `url("${original ? base.image : skin.image}")`}} />
+    <ContentArt className={styles.portrait} src={original ? base.image : skin.image} ownColors aria-hidden />
     <div className={`${styles.file} ${styles.wardrobe}`} aria-live="polite">
       <span>{skin.model}</span>
-      <h2>{original ? 'Standard' : skin.name}</h2>
-      <h3>{original ? 'Base uniform' : skin.series}</h3>
+      <h2 className="entity-title entity-title-name">{original ? t('standard') : skin.name}</h2>
+      <h3>{original ? t('uniform') : skin.series}</h3>
       <p>{original ? base.branch : skin.source}</p>
       <p>{original ? base.faction : skin.cost}</p>
-      <button onClick={() => setOriginal(!original)}>{original ? 'View skin' : 'View original'}</button>
+      <button onClick={() => setOriginal(!original)}>{t(original ? 'viewSkin' : 'viewOriginal')}</button>
     </div>
   </>
 }
 
 export function Headhunting({ index }: Page) {
+  const t = useSiteText(WRIST_TEXT)
   const banner = banners[index]
   return <div className={`${styles.schedule} ${styles.banner}`} aria-live="polite">
-    <span>Global　/　{banner.date}</span>
-    <h2>{banner.name}</h2>
-    <div className={styles.poster} style={{backgroundImage: `url("${banner.image}")`}} />
+    <span>{t('global', { detail: banner.date })}</span>
+    <h2 className="entity-title entity-title-name">{banner.name}</h2>
+    <ContentArt className={styles.poster} src={banner.image} ownColors aria-hidden />
     <p><b>6★</b> {banner.six}</p>
     <small><b>5★</b> {banner.five}</small>
   </div>
@@ -64,23 +70,25 @@ export function Community({ index }: Page) {
       <path d="M3 30H57M7 16Q30 23 53 16M7 44Q30 37 53 44M30 3V57"/>
     </svg>
     <span>{page.sub}</span>
-    <h2>{page.name}</h2>
+    <h2 className="entity-title entity-title-name">{page.name}</h2>
     <dl>{page.entries.map(([name, detail]) => <div key={name}><dt>{name}</dt><dd>{detail}</dd></div>)}</dl>
   </div>
 }
 
 export function Sponsor({ index }: Page) {
+  const t = useSiteText(WRIST_TEXT)
   const campaign = campaigns[index]
   return <div className={`${styles.schedule} ${styles.campaign}`} aria-live="polite">
-    <span>Sponsored　/　Archive</span>
-    <h2>LootBar</h2>
-    <div className={styles.poster} style={{backgroundImage: `url("${campaign.image}")`}} />
+    <span>{t('sponsor')}</span>
+    <h2 className="entity-title entity-title-name">{t('lootbar')}</h2>
+    <ContentArt className={styles.poster} src={campaign.image} ownColors aria-hidden />
     <p>{campaign.name}</p>
-    <small>Top-up campaign preview</small>
+    <small>{t('preview')}</small>
   </div>
 }
 
 export function Farm({ index }: Page) {
+  const t = useSiteText(WRIST_TEXT)
   const drop = farming[index]
   const event = events[0]
   const key = 'landship:runs:' + drop.stage
@@ -94,13 +102,13 @@ export function Farm({ index }: Page) {
   }
   return <div className={styles.drop} aria-live="polite">
     <span>{event.name}　/　{event.date}</span>
-    <h2>{drop.stage}</h2>
-    <div style={{backgroundImage: `url("${drop.image}")`}} />
+    <h2 className="entity-title entity-title-name">{drop.stage}</h2>
+    <ContentArt className={styles.dropArt} src={drop.image} ownColors aria-hidden />
     <h3>{drop.name}</h3>
-    <section aria-label="Session run counter">
-      <button aria-label="Subtract run" disabled={!runs} onClick={()=>adjust(-1)}>−</button>
-      <output>{runs} {runs === 1 ? 'run' : 'runs'}</output>
-      <button aria-label="Add run" onClick={()=>adjust(1)}>+</button>
+    <section aria-label={t('counter')}>
+      <button aria-label={t('subtract')} disabled={!runs} onClick={()=>adjust(-1)}>−</button>
+      <output>{t('runs', {count: runs})}</output>
+      <button aria-label={t('add')} onClick={()=>adjust(1)}>+</button>
     </section>
   </div>
 }

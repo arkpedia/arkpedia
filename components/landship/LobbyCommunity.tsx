@@ -1,3 +1,4 @@
+import { LANDSHIP_TEXT } from './strings';
 import { useEffect, useRef, useState } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import { HOME_TEXT } from '@/components/home/strings';
@@ -27,7 +28,6 @@ function Slot({ platform, clips, empty, browse }: SlotProps) {
   const [selected, select] = useState<string>();
   const [hovered, hover] = useState(false);
   const [focused, focus] = useState(false);
-  const [visible, show] = useState(true);
   const [broken, fail] = useState('');
   const index = Math.max(
     0,
@@ -38,23 +38,21 @@ function Slot({ platform, clips, empty, browse }: SlotProps) {
   const current = clip?.id;
   const live = platform === 'Twitch';
   const t = useSiteText(HOME_TEXT);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const watch = new IntersectionObserver(([entry]) => show(entry.isIntersecting));
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, []);
+  const room = useSiteText(LANDSHIP_TEXT);
 
   useEffect(() => {
     if (current !== selected) select(current);
-    if (!next || hovered || focused || !visible) return;
+    if (!next || hovered || focused) return;
     const timer = window.setInterval(() => {
-      if (!document.hidden && !ref.current?.closest('[inert]')) select(next);
+      // Only check at the six-second turn. The community monitor can be
+      // outside the camera's view on a phone or while zoomed into the wall.
+      const slot = ref.current;
+      if (!slot || document.hidden || slot.closest('[inert]')) return;
+      const box = slot.getBoundingClientRect();
+      if (box.bottom > 0 && box.right > 0 && box.top < innerHeight && box.left < innerWidth) select(next);
     }, 6000);
     return () => window.clearInterval(timer);
-  }, [current, selected, next, hovered, focused, visible]);
+  }, [current, selected, next, hovered, focused]);
 
   const description = clip && [clip.creator, clip.title, platform].join(' · ');
   return (
@@ -85,13 +83,13 @@ function Slot({ platform, clips, empty, browse }: SlotProps) {
             title={t(live ? 'community.moreTwitch' : 'community.moreVideos')}
             aria-label={t(live ? 'community.moreTwitch' : 'community.moreVideos')}
           >
-            {live ? 'Twitch ● LIVE' : '▶ YouTube'}
+            {room(live ? 'community.live' : 'community.video')}
           </button>
           {next && (
             <button
               type="button"
               className={s.next}
-              aria-label={live ? 'Next Twitch stream' : 'Next YouTube video'}
+              aria-label={room(live ? 'community.nextStream' : 'community.nextVideo')}
               onClick={() => select(next)}
             >
               <svg viewBox="0 0 24 24" width="28" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
@@ -101,7 +99,7 @@ function Slot({ platform, clips, empty, browse }: SlotProps) {
           )}
         </>
       ) : (
-        <button type="button" className={s.empty} disabled={!browse} onClick={browse}>
+        <button type="button" className={s.feedStatus} disabled={!browse} onClick={browse}>
           <b>{platform}</b>
           {empty}
         </button>
@@ -112,6 +110,7 @@ function Slot({ platform, clips, empty, browse }: SlotProps) {
 
 export default function LobbyCommunity({ open, home }: { open: (href: string) => void; home: HomePanels }) {
   const t = useSiteText(HOME_TEXT);
+  const room = useSiteText(LANDSHIP_TEXT);
   const { streams, loading, available } = useLiveTwitchStreams(
     'arknights',
     process.env.NODE_ENV === 'development' ? loadDevStreams : undefined,
@@ -131,10 +130,10 @@ export default function LobbyCommunity({ open, home }: { open: (href: string) =>
             type="button"
             className={s.event}
             title={event.name}
-            aria-label={'Offline event · ' + event.name}
+            aria-label={room('community.event', { name: event.name })}
             onClick={() => open('/world?section=offline')}
           >
-            <span>Offline events</span>
+            <span>{room('community.events')}</span>
             <Arrow />
           </button>
         )}
@@ -142,7 +141,7 @@ export default function LobbyCommunity({ open, home }: { open: (href: string) =>
       <div className={s.media}>
         <Slot
           platform="YouTube"
-          empty="No videos"
+          empty={room('community.noVideos')}
           browse={world ? () => open('/world?section=youtube') : undefined}
           clips={videos.map((v) => ({
             id: v.videoId,
@@ -154,7 +153,7 @@ export default function LobbyCommunity({ open, home }: { open: (href: string) =>
         />
         <Slot
           platform="Twitch"
-          empty={loading ? 'Checking streams…' : available ? 'No live streams' : 'Feed unavailable'}
+          empty={room(loading ? 'community.loading' : available ? 'community.empty' : 'community.unavailable')}
           browse={world ? () => open('/world?section=twitch') : undefined}
           clips={streams.map((v) => ({
             id: v.userLogin,
@@ -169,7 +168,7 @@ export default function LobbyCommunity({ open, home }: { open: (href: string) =>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
           <path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2ZM12 6v15" />
         </svg>
-        Story archive <Arrow />
+        {room('story')} <Arrow />
       </button>
     </div>
   );
