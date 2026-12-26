@@ -86,7 +86,7 @@ The site Worker's own requests from here carry `x-arkpedia-edge: miss` or `refre
 
 1. Record the current edge and app versions. Deploy the compatible `arkpedia-edge`
    reader first using this directory's existing Wrangler configuration. Keep the
-   catch-all routes, static exception, bindings, Preview isolation and credentials intact.
+   catch-all routes, static exception, bindings and credentials intact.
    Check a canonical page and its data on the old app before activating the new writer.
 2. Publish the checked app through Admin Releases. The next five-minute tick queues
    the deployed Next build and content release. After the propagation wait, verify
@@ -112,7 +112,7 @@ for the two-location simulation and compatibility checks. See the
 |---|---|
 | `edge.mjs` | Every decision above, with no Cloudflare imports, so the site's tests run it in Node (`scripts/tests/test-edge-worker.ts`). |
 | `worker.mjs` | The Worker: hands `edge.mjs` `caches.default`, the `SITE` binding and the refresh record in `PAGE_CACHE`. |
-| `wrangler.jsonc` | The Worker `arkpedia-edge`: canonical, apex and Preview catch-all routes, with separate `SITE` and `SHARED_PREVIEW` bindings. The more-specific static route is managed separately. It has no workers.dev address. |
+| `wrangler.jsonc` | `arkpedia-edge` handles the www and apex catch-all routes. Its only service binding is `SITE` → `arkpedia`. The more-specific static route is managed separately. It has no workers.dev address. |
 
 ## Deployment ownership and routing
 
@@ -124,7 +124,7 @@ Do not add a second build owner or change the production source branch.
 The production static route is `www.arkpedia.net/_next/static/*` → `arkpedia`.
 Matching files use native asset-first serving. Missing files fall through to the application,
 so missing-file responses can still invoke it. Other paths keep the catch-all `arkpedia-edge`
-route. Preview retains its isolated upstream and must not receive this production route.
+route. Private review copies use their own authenticated hosts outside this router.
 
 Keep the static route out of this edge Worker's Wrangler routes: those entries all point to
 `arkpedia-edge`. It is managed with `scripts/deploy/static-asset-routes.mjs`; see the linked

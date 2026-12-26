@@ -99,10 +99,15 @@ test('review isolates resources and refuses a public or mutable deployment URL',
   assert.equal(config.workers_dev, false);
   assert.equal(config.preview_urls, true);
   assert.equal(config.assets.run_worker_first, true);
-  assert.equal(config.previews.d1_databases, undefined);
-  assert.equal(config.previews.services, undefined);
-  assert.equal(config.previews.vars.ARKPEDIA_ACCOUNTS_ENABLED, undefined);
-  assert.equal(config.previews.r2_buckets[0].bucket_name, 'arkpedia-preview-cache');
+  assert.match(config.main, /app-review-worker\.mjs$/);
+  for (const key of ['services', 'd1_databases', 'routes', 'queues', 'env', 'ratelimits']) {
+    assert.equal(config[key], undefined);
+    assert.equal(config.previews[key], undefined);
+  }
+  assert.deepEqual(config.previews.vars, { ARKPEDIA_CONTENT_CHANNEL: 'live', ARKPEDIA_DEPLOYMENT_ROLE: 'staging' });
+  assert.deepEqual(config.previews.r2_buckets, [{ binding: 'NEXT_INC_CACHE_R2_BUCKET', bucket_name: 'arkpedia-preview-cache' }]);
+  assert.deepEqual(config.previews.durable_objects.bindings, [{ name: 'NEXT_CACHE_DO_QUEUE', class_name: 'DOQueueHandler' }]);
+  assert.deepEqual(config.migrations, [{ tag: 'v1', new_sqlite_classes: ['DOQueueHandler'] }]);
   const origin = 'https://immutable-release-review-arkpedia.cloudflare-1ff.workers.dev';
   const run = (_command, _args, { env }) => {
     writeFileSync(env.WRANGLER_OUTPUT_FILE_PATH, JSON.stringify({
@@ -134,12 +139,12 @@ test('review isolates resources and refuses a public or mutable deployment URL',
 test('private review serves static assets only after authenticating and keeps dynamic routes working', async () => {
   const { outputFiles } = await build({
     entryPoints: ['scripts/deploy/app-review-worker.mjs'],
-    bundle: true, platform: 'node', format: 'esm', write: false,
+    bundle: true, platform: 'node', format: 'esm', write: false, external: ['cloudflare:workers'],
+    // Use the real review, runtime and security wrappers. Stub only OpenNext's generated build.
     plugins: [{ name: 'isolated-next-server-fixture', setup(builder) {
-      builder.onResolve({ filter: /^\.\/preview-worker\.mjs$/ }, () => ({ path: 'next-server', namespace: 'review-fixture' }));
+      builder.onResolve({ filter: /\.open-next\/worker\.js$/ }, () => ({ path: 'next-server', namespace: 'review-fixture' }));
       builder.onLoad({ filter: /.*/, namespace: 'review-fixture' }, () => ({ contents: `
         export class DOQueueHandler {}
-        export class PreviewSelf {}
         export default { fetch: request => new Response('Next page: ' + new URL(request.url).pathname) };` }));
     } }],
   });
@@ -157,6 +162,9 @@ test('private review serves static assets only after authenticating and keeps dy
     assert.equal((await mf.dispatchFetch(origin + assetPath)).status, 403);
     const cookie = REVIEW_COOKIE + '=' + await signReview(key, origin, 'session', '/', 60);
     const options = { headers: { cookie } };
+    for (const path of ['/api/cloud-account', '/api/auth/get-session', '/dashboard/campaigns']) {
+      assert.equal((await mf.dispatchFetch(origin + path, options)).status, 404);
+    }
     const asset = await mf.dispatchFetch(origin + assetPath, options);
     assert.equal(asset.status, 200);
     assert.equal(asset.headers.get('content-type'), 'application/javascript');
@@ -164,6 +172,9 @@ test('private review serves static assets only after authenticating and keeps dy
     assert.equal(await asset.text(), '/* browser script */');
     const page = await mf.dispatchFetch(origin + '/skin-planner', options);
     assert.equal(page.status, 200);
+    assert.equal(page.headers.get('cache-control'), 'private, no-store');
+    assert.equal(page.headers.get('x-robots-tag'), 'noindex, nofollow');
+    assert.match(page.headers.get('content-security-policy'), /frame-ancestors 'none'/);
     assert.equal(await page.text(), 'Next page: /skin-planner');
   } finally { await mf.dispose(); }
 });

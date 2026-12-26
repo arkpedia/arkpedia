@@ -59,10 +59,10 @@ actually run in the PR.
 ## Accounts
 
 Google/Discord accounts, profiles and cloud saves are approved for production as of
-2026-11-02. Canonical production uses only `arkpedia-prod-accounts`; native Preview uses
-only `arkpedia-preview-accounts`. Keep both identities, data, credentials and sessions
-isolated. The base optimizer remains Preview-only. Preserve retained account data and
-secrets; a code rollback must not restore an old database over newer writes.
+2026-11-02. Canonical production uses only `arkpedia-prod-accounts`; the private
+review copy has no account database, provider credentials or live sign-in.
+Keep the base optimizer out of production. Preserve retained account data and
+secrets. A code rollback must not restore an old database over newer writes.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

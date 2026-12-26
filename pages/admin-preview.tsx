@@ -29,7 +29,6 @@ import { STORY_MAP_REFRESH_PATH, STORY_MAP_RUN_TITLE, storyMapPhaseMoving, type 
 import { defaultNavigation, type NavigationSettings } from '@/lib/nav/navigationSettings';
 import { defaultPageVisibility, managedPages, type ManagedPage, type PageVisibilitySetting } from '@/lib/page-visibility/settings';
 import { defaultPollSettings, type PollSettings } from '@/lib/polls/settings';
-import { PREVIEW_ORIGIN } from '@/lib/release-queue/types';
 import type { AdminSummary, SummaryFeedRow } from '@/lib/dashboard/summary';
 import type { ShopReviewStatus } from '@/lib/skin-shop-review/model';
 import { parseStreamSafeChange, type StreamSafeEdit } from '@/lib/dashboard/musicStreamSafe';
@@ -203,7 +202,7 @@ function createSampleRequest(): typeof fetch {
     historyAvailable: true,
     pages: REFRESH_PAGES.map((route, idx) => ({
       route,
-      href: `${PREVIEW_ORIGIN}${route}`,
+      href: route,
       served: checkedSet.has(route) ? (idx === 1 ? SAMPLE_STALE_SHA : SAMPLE_PUBLISHED_SHA) : null,
       lastRefresh: idx === 0 ? new Date(Date.now() - 3_600_000).toISOString() : null,
       versionChecked: checkedSet.has(route),
@@ -273,7 +272,7 @@ function createSampleRequest(): typeof fetch {
   const feed = sampleFeed(Date.now());
   const record = (row: Omit<SummaryFeedRow, 'at' | 'actor'>) => { feed.unshift({ ...row, at: Date.now(), actor: SAMPLE_ACTOR }); };
   return async (input, init) => {
-    const url = new URL(String(input), 'https://preview.arkpedia.net');
+    const url = new URL(String(input), window.location.origin);
     // What waits in the sample, counted from the same in-tab state its views edit, so a
     // save in one moves the sidebar's badge and the overview. Offline events keep their
     // sample inside their own view, so the summary names them as not read.

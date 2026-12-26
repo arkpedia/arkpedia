@@ -7,8 +7,8 @@ It does not introduce a second asset release: the files stay attached to the che
 application version and change with its normal release/rollback.
 
 Only this prefix on the canonical hostname is covered. HTML, Next page data, image processing,
-account APIs and the apex redirect retain their existing routing. Preview keeps its isolated
-upstream; routing Preview to the production application would serve the wrong build.
+account APIs and the apex redirect retain their existing routing. Private review hosts
+require authentication even for static assets.
 `assets.arkpedia.net` and its R2 delivery are outside this change.
 
 ## Verify and apply
@@ -33,7 +33,7 @@ snapshot records the application version, prior routes and probes. Keep it for r
 After propagation, inspect the provider's route inventory and check the actual browser:
 home → operator page, account/login/import dialogs, desktop and mobile. Check anonymous account
 API responses still use `private, no-store`, missing assets return 404, apex redirects remain
-canonical, and Preview's build identity is unchanged. Run `npm run release:status`.
+canonical, and the production build identity is unchanged. Run `npm run release:status`.
 HTTP 200 or a missing `x-arkpedia-edge` header alone is not proof of bypass: the front Worker
 also omits that header for pass-through files. Verify the more-specific route and deployed
 `resources.script_runtime.assets` (`serve_directly: true`, `raw_run_worker_first: false`).
@@ -88,7 +88,7 @@ node scripts/deploy/schedule-static-rule.mjs verify "$SERVING_COMMIT"
 Check `verified.json` and repeat a warm visit, filter change, old-tab navigation, lazy
 import and hard reload. Query variants of an exact path qualify with the same bytes.
 Confirm ranges, Authorization, POST, redirects, errors, manifests, fonts, HTML, APIs,
-Next data, Preview and private review never receive the pilot header. Watch static
+Next data and private review never receive the pilot header. Watch static
 404s and chunk errors. Carry the merged `ledger.json` into `config/schedule-static-ledger.json`
 on the next app change. Keep entries for all browser-fresh and rollback builds.
 

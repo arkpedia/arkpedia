@@ -15,7 +15,7 @@ import relayConfig from '@/config/relay.json';
 import { connectionDiagnostics, type WispDiagnosticsAPI } from './connectionDiagnostics';
 import { closeRelaySession, createRelaySessionPool, type RelayWispConnection } from './relaySession';
 
-/** Production and Preview use one fixed custom hostname on the same relay Worker.
+/** Account imports use one fixed custom hostname for the relay Worker.
  * Never retry sign-in against a different endpoint. */
 export const RELAY_URL = relayConfig.url;
 

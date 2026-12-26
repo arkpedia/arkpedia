@@ -17,7 +17,7 @@ Public projections exclude game UID, biography, resources, pull history, registr
 
 ## Migration and release
 
-`0023_allow_following.sql` adds independent flags and changes the publication-withdrawal trigger. Only existing explicitly published profiles retain following and direct-link consent; support-only users default to off. Apply and verify this additive migration against Preview with a recovery bookmark before publishing code there, and separately against production before production promotion. Never copy databases between environments or restore old account data for a code rollback.
+`0023_allow_following.sql` adds independent flags and changes the publication-withdrawal trigger. Only existing explicitly published profiles retain following and direct-link consent; support-only users default to off. Verify the migration locally with synthetic data. Confirm a production recovery bookmark before applying the migration ahead of publication. Never copy databases between environments or restore old account data for a code rollback.
 
 ## Cost boundaries
 

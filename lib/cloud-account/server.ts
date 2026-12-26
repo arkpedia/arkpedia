@@ -19,16 +19,17 @@ export interface AccountsEnv {
 export function accountsEnv(): AccountsEnv | null {
   try {
     const env = getCloudflareContext().env as unknown as AccountsEnv;
-    // Production needs explicit enablement and the canonical auth origin. Preview
-    // retains its own bindings, cookies and database. Unknown roles fail closed.
+    // Only production and loopback account tests can sign in. Private release
+    // review uses the staging role but has no account database or auth origin.
     const production = env.ARKPEDIA_DEPLOYMENT_ROLE === 'production'
       && env.ARKPEDIA_ACCOUNTS_ENABLED === '1'
       && env.ARKPEDIA_AUTH_URL === 'https://www.arkpedia.net';
-    if (env.ARKPEDIA_DEPLOYMENT_ROLE !== 'staging' && !production) return null;
     if (!env.ARKPEDIA_ACCOUNTS_DB || !env.ARKPEDIA_AUTH_URL || !env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32) return null;
+    if (production) return env;
     const url = new URL(env.ARKPEDIA_AUTH_URL);
-    if (url.origin !== env.ARKPEDIA_AUTH_URL || (url.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(url.hostname))) return null;
-    return env;
+    const local = env.ARKPEDIA_DEPLOYMENT_ROLE === 'staging' && url.origin === env.ARKPEDIA_AUTH_URL
+      && ['http:', 'https:'].includes(url.protocol) && ['localhost', '127.0.0.1'].includes(url.hostname);
+    return local ? env : null;
   } catch { return null; }
 }
 

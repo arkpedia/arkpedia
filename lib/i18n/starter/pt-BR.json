@@ -2665,7 +2665,7 @@
   "community:statistics.waiting.battleRegion": "Aguardando {count} contribuidores de implantação automática na região selecionada.",
   "community:statistics.waiting.roster": "Aguardando {count} contribuidores de elenco na região selecionada.",
   "community:statistics.howLabel": "Como funcionam os rankings da comunidade",
-  "community:statistics.how.production": "A prévia usa totais anônimos de produção capturados em {time}. Esses totais ficam fixos durante este teste. Contas e votos da prévia usam um armazenamento separado.",
+  "community:statistics.how.production": "A prévia usa totais anônimos de produção capturados em {time}. Esses totais ficam fixos durante este teste.",
   "community:statistics.how.daily": "As estatísticas são atualizadas diariamente. Novas importações aparecem após a próxima atualização. Desativar a participação ou excluir os dados enviados os remove dos totais.",
   "community:statistics.how.current": "Os rankings usam as contribuições anônimas atuais. Recarregue a página para atualizar os totais.",
   "community:statistics.how.optIn": "Só contam contribuições autorizadas. Cada conta de jogo contribui com um elenco atual. “Uso de operadores” usa apenas dados de implantação automática enviados: fases que não podem salvar uma implantação automática não entram, mesmo concluídas. Cada conta de jogo contribui com uma run salva atual por fase. As conclusões de fases usam contadores vitalícios desses registros, com envios duplicados contados uma vez. A cobertura de fases de um operador conta fases concluídas distintas com uma implantação registrada; ela não reconstrói esquadrões históricos de farm.",

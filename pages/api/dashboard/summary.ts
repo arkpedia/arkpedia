@@ -30,7 +30,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!db) return res.status(503).json({ error: 'Admin storage is unavailable.' });
   const production = env.ARKPEDIA_DEPLOYMENT_ROLE === 'production';
   try {
-    const summary = await adminSummary(db, { production, staged: !!env.ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN });
+    const summary = await adminSummary(db, { production });
     if (req.query.feed !== '1') return res.json(summary);
     return res.json({ ...summary, feed: await adminFeed(db, await targetNames(), production) });
   } catch {

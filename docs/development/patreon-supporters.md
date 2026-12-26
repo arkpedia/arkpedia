@@ -14,7 +14,7 @@ Set these **runtime secrets** on the production `arkpedia` Cloudflare Worker:
 
 Use the campaign creator's credentials, with access to the campaign and its members.
 Do not put credentials in build variables, public variables, source files or chat.
-Preview and local development never contact Patreon. An unconfigured deployment uses
+Private review and local development never contact Patreon. An unconfigured deployment uses
 the existing published `config/patreon_supporters.json` acknowledgements as a fallback.
 
 `lib/patreon/sync.mjs` requests only tier titles/amounts, membership status and display

@@ -2665,7 +2665,7 @@
   "community:statistics.waiting.battleRegion": "Esperando {count} contribuyentes de despliegue automático en la región seleccionada.",
   "community:statistics.waiting.roster": "Esperando {count} contribuyentes de plantilla en la región seleccionada.",
   "community:statistics.howLabel": "Cómo funcionan las clasificaciones de la comunidad",
-  "community:statistics.how.production": "La vista previa usa totales anónimos de producción capturados el {time}. Estos totales no cambian durante esta prueba. Las cuentas y los votos de la vista previa usan un almacenamiento aparte.",
+  "community:statistics.how.production": "La vista previa usa totales anónimos de producción capturados el {time}. Estos totales no cambian durante esta prueba.",
   "community:statistics.how.daily": "Las estadísticas se actualizan a diario. Las nuevas importaciones aparecen tras la próxima actualización. Al darte de baja o borrar los datos aportados, se eliminan de los totales.",
   "community:statistics.how.current": "Las clasificaciones usan las contribuciones anónimas actuales. Recarga la página para actualizar los totales.",
   "community:statistics.how.optIn": "Solo cuentan las contribuciones con consentimiento. Cada cuenta de juego aporta una plantilla actual. «Uso de operadores» solo usa datos de despliegue automático subidos: no se incluyen las fases que no pueden guardar un despliegue automático, aunque se hayan superado. Cada cuenta de juego aporta una partida guardada actual por fase. Las fases superadas usan los contadores de por vida de esos registros, y las subidas duplicadas cuentan una vez. La cobertura de fases de un operador cuenta las fases superadas distintas con un despliegue registrado; no reconstruye escuadrones de farmeo históricos.",

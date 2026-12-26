@@ -273,7 +273,7 @@ function harness({ token = true, staleAfterDeploy = 0, missingMetadataReads = 0,
       return Response.json(session ? null : { error: 'Sign in', providers }, { status: session || publicCommunity ? 200 : 401,
         headers: { 'cache-control': session ? sessionCache : savedDataCache } });
     }
-    if (path.startsWith('/api/')) return Response.json({ error: 'Arkpedia accounts are available on Preview only.' }, { status: 503,
+    if (path.startsWith('/api/')) return Response.json({ error: 'Arkpedia accounts are unavailable.' }, { status: 503,
       headers: { 'cache-control': path === '/api/auth/get-session' ? sessionCache : savedDataCache } });
     return new Response('page');
   };

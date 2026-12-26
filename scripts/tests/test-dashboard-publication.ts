@@ -152,7 +152,7 @@ test('Admin edits acknowledge only verified HTML and data, preserving committed 
   assert.deepEqual(evicted, []);
 });
 
-test('a missing public origin or production store leaves edits pending, and Preview stays isolated', async () => {
+test('edits stay pending without a production origin and store, including on private review copies', async () => {
   const routes = ['/community/videos', '/community', '/'];
   const req = { headers: { host: 'admin.test' } };
   const rendered: string[] = [];
@@ -160,12 +160,8 @@ test('a missing public origin or production store leaves edits pending, and Prev
   assert.deepEqual(await refreshAfterSave(routes, {}, req, run), routes);
   assert.deepEqual(await refreshAfterSave(routes, production, req, run), routes);
   assert.equal(rendered.length, 0);
-  const staging = { ARKPEDIA_DEPLOYMENT_ROLE: 'staging', ARKPEDIA_AUTH_URL: 'https://preview.arkpedia.net' };
-  assert.deepEqual(await refreshAfterSave(routes, staging, req, async path => {
-    assert.deepEqual(req.headers, { host: 'preview.arkpedia.net' });
-    rendered.push(path);
-    if (path === '/world') throw Error('Render unavailable');
-  }), ['/community']);
-  assert.deepEqual(rendered, ['/world/videos', '/world', '/']);
+  const staging = { ARKPEDIA_DEPLOYMENT_ROLE: 'staging', ARKPEDIA_AUTH_URL: 'https://review.example.invalid' };
+  assert.deepEqual(await refreshAfterSave(routes, staging, req, run), routes);
+  assert.equal(rendered.length, 0);
   assert.deepEqual(req.headers, { host: 'admin.test' });
 });

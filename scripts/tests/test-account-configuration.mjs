@@ -28,6 +28,7 @@ test('account configuration requires explicit local target and never replaces an
     assert.equal(readFileSync(target, 'utf8'), configured);
     for (const [name, text] of [
       ['wrangler.staging.jsonc', initial],
+      ['wrangler.preview.jsonc', initial],
       ['alternate.jsonc', '{"d1_databases": [], "vars": {"ARKPEDIA_DEPLOYMENT_ROLE": "staging"}}'],
       ['different-origin.jsonc', '{"d1_databases": [], "vars": {"ARKPEDIA_AUTH_URL": "https://other.example.invalid"}}'],
     ]) {

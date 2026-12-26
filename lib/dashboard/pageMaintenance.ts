@@ -3,6 +3,7 @@ import { refreshStorage, regeneratePages } from '../cloudflare/pageRefresh';
 import { publishedContentPointer } from '../content/release';
 import { RELEASE_REFRESH_ROUTES } from '../content/releaseRefresh';
 import { canonicalPublicHref } from '../nav/publicRoutes';
+import { LIVE_ORIGIN } from '../release-queue/types';
 import {
   REFRESH_PAGES,
   VERSION_CHECK_PAGES,
@@ -25,9 +26,7 @@ interface RefreshHistory {
 }
 
 export function publicPageOrigin(role?: string, configured?: string) {
-  const expected = role === 'production' ? 'https://www.arkpedia.net'
-    : role === 'staging' ? 'https://preview.arkpedia.net' : null;
-  return expected && expected === configured ? expected : null;
+  return role === 'production' && configured === LIVE_ORIGIN ? LIVE_ORIGIN : null;
 }
 
 /** The content release a public page serves to an ordinary visitor, or null. */
@@ -128,7 +127,7 @@ export async function refreshAfterSave(
   try {
     if (searchFeeds) await evictEdgePageCache('/api/search-feeds', origin);
     const store = refreshStorage(origin);
-    if (!store && env.ARKPEDIA_DEPLOYMENT_ROLE === 'production') return [...routes];
+    if (!store) return [...routes];
     // Regenerate one path at a time while revalidatePublicPath borrows req.headers.
     const result = await regeneratePages(routes, path => revalidatePublicPath(path, origin, req, revalidate), { store, verify: true });
     for (const route of result.succeeded) await evictEdgePageCache(route, origin);

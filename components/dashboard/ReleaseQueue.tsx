@@ -3,7 +3,7 @@ import ImportDialog from '@/components/account/ImportDialog';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import UpdateEdition from './UpdateEdition';
 import SiteUpdateContent from '@/components/site-updates/SiteUpdateContent';
-import { LIVE_ORIGIN, PREVIEW_ORIGIN, RELEASE_STEPS as PIPELINE, liveRelease, releaseRowStatus, releaseStanding, reviewPaths, suggestedRelease, type ReleaseCommand, type ReleaseEntry, type ReleaseQueueData, type ReleaseStandingStep } from '@/lib/release-queue/types';
+import { LIVE_ORIGIN, RELEASE_STEPS as PIPELINE, liveRelease, releaseRowStatus, releaseStanding, reviewPaths, suggestedRelease, type ReleaseCommand, type ReleaseEntry, type ReleaseQueueData, type ReleaseStandingStep } from '@/lib/release-queue/types';
 import { UPDATE_BODY_LENGTH, UPDATE_TITLE_LENGTH, type UpdateContent } from '@/lib/site-updates/types';
 import { createAdminClient, type ReleaseQueueClient } from './releaseQueueClient';
 import { useDashboardRequest, useUnsavedChangesGuard } from './DashboardRequest';
@@ -27,10 +27,10 @@ const labels = {
 const HEADLINE: Record<ReleaseStandingStep, string> = {
   publishing: 'Publishing now', ready: 'Ready to publish', suggested: 'New build ready to queue',
   checking: labels.checking, staging: labels.staging, build_needs_review: labels.needs_review,
-  queued: 'Queued for review', needs_review: 'Needs review', up_to_date: 'Up to date',
+  queued: 'Queued for review', needs_review: 'Needs review', up_to_date: 'Up to date', unavailable: 'Status unavailable',
 };
-type PipelineKind = 'running' | 'next' | 'stuck' | 'done';
-const STEP_NOTE: Record<PipelineKind | 'idle', string> = { done: ', done', running: ', in progress', next: ', next', stuck: ', needs attention', idle: '' };
+type PipelineKind = 'running' | 'next' | 'stuck' | 'done' | 'idle';
+const STEP_NOTE: Record<PipelineKind, string> = { done: ', done', running: ', in progress', next: ', next', stuck: ', needs attention', idle: '' };
 const TICK = <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>;
 const emptyNote: UpdateContent = { title: '', body: '', major: false, images: [] };
 const publicationCheckInterval = 15_000;
@@ -129,8 +129,8 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
   const publishingSource = active?.source;
   const publishingRevision = active?.revision;
   const current = !!entry && entry.source === data?.previewSource;
-  const ready = !!entry && entry.source === data?.readySource;
-  const reviewOrigin = entry?.state === 'superseded' ? null : data?.staged ? entry?.reviewOrigin : current ? PREVIEW_ORIGIN : null;
+  const canReview = entry?.state !== 'superseded' && (demo || !!(data?.publicationEnabled && entry?.version && entry.reviewOrigin));
+  const ready = canReview && current && entry.source === data?.readySource;
   const suggested = data ? suggestedRelease(data) : null;
 
   function openQueueDialog() {
@@ -379,7 +379,9 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
           <p className="sub">Deploy merged code updates to Arkpedia after GitHub Check and Cloudflare staging pass.</p>
         </div>
         <div className={styles.row}>
-          <button type="button" className="ghost btn-sm" disabled={busy} onClick={openQueueDialog}>{data.staged ? 'Queue checked build' : 'Queue Preview'}</button>
+          {data.publicationEnabled
+            ? <button type="button" className="ghost btn-sm" disabled={busy} onClick={openQueueDialog}>Queue checked build</button>
+            : <p className="sub">Production publication has not been configured.</p>}
           <button type="button" className="ghost btn-sm" disabled={busy} aria-label="Refresh queue" onClick={async () => {
             if (!dirty || await confirm({ title: 'Discard the unsaved release note?', body: <p>The update note has edits that were not saved. Discarding them cannot be undone.</p>, confirmLabel: 'Discard note', cancelLabel: 'Keep editing', tone: 'danger' })) void load();
           }}>Refresh</button>
@@ -387,11 +389,11 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
       </div>
 
       <div className={styles.overviewGrid}>
-        <section className={`panel release-status-panel ${styles.statusCard} ${styles.sweep}`} data-release-status="published" aria-label="Currently live"
+        <section className={`panel release-status-panel ${styles.statusCard} ${styles.sweep}`} data-release-status={liveEntry || data.liveSource ? 'published' : 'unavailable'} aria-label="Currently live"
           data-release-celebrate={(landed?.sweep && liveEntry?.source === landed.source) || undefined} onAnimationEnd={endSweep}>
           <div className={styles.cardHeader}>
             <span className={styles.cardEyebrow}>Currently live</span>
-            <span className="badge-live">Live now</span>
+            {(liveEntry || data.liveSource) && <span className="badge-live">Live now</span>}
           </div>
           {liveEntry ? (
             <div className={styles.cardBody}>
@@ -423,7 +425,7 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
 
         <section
           className={`panel release-status-panel ${styles.statusCard} ${styles.pipeline}`}
-          data-release-status={pipelineStatus}
+          data-release-status={standing?.step === 'unavailable' ? 'unavailable' : pipelineStatus}
           aria-label={suggested && !active && !readyEntry ? 'Detected staged build' : 'Pipeline status'}
         >
           <div className={styles.cardHeader}>
@@ -444,6 +446,8 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
               <p className={styles.cardTitle}><strong>PR #{active.pullRequest}</strong> — {active.title}</p>
               <p className="sub">Activating on Cloudflare production. Status refreshes automatically.</p>
             </div>
+          ) : !data.publicationEnabled ? (
+            <p className="sub">Admin cannot check for staged builds while publication is disabled.</p>
           ) : readyEntry ? (
             <div className={styles.cardBody}>
               <p className={styles.cardTitle}><strong>PR #{readyEntry.pullRequest}</strong> — {readyEntry.title}</p>
@@ -481,8 +485,7 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
               <p className={styles.cardTitle}><strong>PR #{visible[0].pullRequest}</strong> — {visible[0].title}</p>
               <p className="sub">{!reviewable
                 ? 'Production or main changed since this build was queued. Review the newer build before queuing it.'
-                : data.staged ? 'Review its pages below. Publish appears once this is the current checked build.'
-                  : 'Review its pages below. Publish appears once Preview has a full Check against main.'}</p>
+                : 'Review its pages below. Publish appears once this is the current checked build.'}</p>
             </div>
           ) : (
             <p className="sub">Production is serving the latest checked build on <code>main</code>.</p>
@@ -495,7 +498,8 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
           <section className={styles.active} aria-label="Active releases">
             {visible.length
               ? releaseList(visible)
-              : <p className="sub">{data.build ? 'Build in progress — queue it once checks finish.' : 'No pending releases — production is up to date.'}</p>}
+              : <p className="sub">{!data.publicationEnabled ? 'No releases in the queue.'
+                : data.build ? 'Build in progress — queue it once checks finish.' : 'No pending releases — production is up to date.'}</p>}
           </section>
           {history.length > 0 && <details className={styles.history}>
             <summary><span>Release history</span> <span className="sub">({history.length})</span></summary>
@@ -554,20 +558,20 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
           </div>}
           <section aria-labelledby={`${detailsId}-pages`}>
             <h3 id={`${detailsId}-pages`}>{archived(entry) ? 'Release pages' : 'Pages to review'}</h3>
-            {!archived(entry) && (
+            {!archived(entry) && canReview && (
               <p className="hint">Open Review build to test the private pre-release copy before publishing, or Live to compare with production.</p>
             )}
             <ul className={styles.pages}>{entry.paths.map(path => <li key={path}>
               <code>{path}</code>
               <div className={styles.row}>
-                {reviewOrigin && <a className="ghost btn-sm" href={data.staged && !demo
-                  ? '/api/dashboard/release-review?' + new URLSearchParams({ source: entry.source, path })
-                  : reviewOrigin + path} target="_blank" rel="noreferrer" aria-label={`${data.staged ? 'Review' : 'Preview'} ${path}`}>{data.staged ? 'Review build' : 'Preview'} <ExternalLinkIcon /></a>}
+                {canReview && <a className="ghost btn-sm" href={demo ? path
+                  : '/api/dashboard/release-review?' + new URLSearchParams({ source: entry.source, path })}
+                  target="_blank" rel="noopener noreferrer" aria-label={'Review ' + path}>Review build <ExternalLinkIcon /></a>}
                 <a className="ghost btn-sm" href={LIVE_ORIGIN + path} target="_blank" rel="noreferrer" aria-label={'Live ' + path}>Live <ExternalLinkIcon /></a>
               </div>
             </li>)}</ul>
           </section>
-          {entry.state === 'queued' && !current && <p className="notice">{data.staged ? 'This build is no longer ready to publish. Queue the current checked build.' : 'Preview is serving a different build. Restore this build on Preview before publishing it.'}</p>}
+          {entry.state === 'queued' && !current && data.publicationEnabled && <p className="notice">This build is no longer ready to publish. Queue the current checked build.</p>}
           {entry.state === 'needs_review' && <p className="notice">Production or main changed. Review the newer build before queuing it.</p>}
           {entry.state === 'superseded' && <p className="notice">A published build includes or replaces this release.</p>}
           {entry.state === 'queued' ? <fieldset className={styles.note} disabled={busy || entry.source === unconfirmed?.source}>
@@ -590,9 +594,8 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
               {statusMessage && <span role="status" className="hint">{statusMessage}</span>}
             </div>}
           </fieldset> : entry.note && <button type="button" className="ghost btn-sm" onClick={() => { setNote(entry.note); setDialog('note'); }}>View update note</button>}
-          {entry.state === 'queued' && !data.publicationEnabled && <p className="sub">Production publication has not been configured.</p>}
           {entry.state === 'queued' && current && data.publicationEnabled && !ready && <p className="sub" role="status">
-            {active ? 'Another release is publishing.' : data.staged ? 'Queue the current version to review and publish it.' : 'Publish appears after the current Preview has a reusable full Check against main.'}
+            {active ? 'Another release is publishing.' : 'Queue the current version to review and publish it.'}
           </p>}
           {dirty && <p className="sub">Save the update note before publishing the release.</p>}
         </section> : <section className={'panel ' + styles.emptyDetail} aria-label="Release details">
@@ -604,7 +607,7 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
       <div className={styles.overviewGrid}><Skeleton height={132} /><Skeleton height={132} /></div>
       <div className={styles.layout}><Skeleton height={88} /><Skeleton height={260} /></div>
     </div>}
-    {dialog === 'queue' && <ImportDialog title={data?.staged ? 'Queue a checked build' : 'Queue the current Preview'} onClose={() => setDialog(null)} dismissible={!busy}>
+    {dialog === 'queue' && <ImportDialog title="Queue a checked build" onClose={() => setDialog(null)} dismissible={!busy}>
       <form className={styles.note} onSubmit={queue}>
         {message}
         <p className="sub">Choose a merged PR whose GitHub Check and Cloudflare build succeeded. Paths are auto-filled when a new build is detected.</p>

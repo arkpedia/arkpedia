@@ -2665,7 +2665,7 @@
   "community:statistics.waiting.battleRegion": "A aguardar {count} contribuidores de implantação automática na região selecionada.",
   "community:statistics.waiting.roster": "A aguardar {count} contribuidores de plantel na região selecionada.",
   "community:statistics.howLabel": "Como funcionam as classificações da comunidade",
-  "community:statistics.how.production": "A pré-visualização usa totais anónimos de produção recolhidos a {time}. Estes totais mantêm-se fixos durante este teste. As contas e os votos da pré-visualização usam um armazenamento separado.",
+  "community:statistics.how.production": "A pré-visualização usa totais anónimos de produção recolhidos a {time}. Estes totais mantêm-se fixos durante este teste.",
   "community:statistics.how.daily": "As estatísticas são atualizadas diariamente. As novas importações aparecem após a próxima atualização. Desistir da participação ou eliminar os dados contribuídos remove-os dos totais.",
   "community:statistics.how.current": "As classificações usam as contribuições anónimas atuais. Recarregue a página para atualizar os totais.",
   "community:statistics.how.optIn": "Só contam as contribuições autorizadas. Cada conta de jogo contribui com um plantel atual. «Utilização de operadores» usa apenas dados de implantação automática enviados: os níveis que não permitem guardar uma implantação automática não são incluídos, mesmo que concluídos. Cada conta de jogo contribui com uma run guardada atual por nível. As conclusões de níveis usam contadores vitalícios desses registos, com envios duplicados contados uma vez. A cobertura de níveis de um operador conta níveis concluídos distintos com uma colocação registada; não reconstrói esquadrões de farm históricos.",

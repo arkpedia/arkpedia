@@ -57,7 +57,7 @@ jobs:
           node-version: '26'
           cache: npm
           package-manager-cache: true
-      # Only main publishes data main and live. Feature Previews consume live content.
+      # Only main publishes data main and live. Private review builds consume live content.
       - name: Choose the content channel
         id: channel
         run: |

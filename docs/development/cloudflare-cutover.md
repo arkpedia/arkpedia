@@ -1,5 +1,7 @@
 # Cloudflare public-domain cutover
 
+> Historical record. Shared Preview is retired. Follow [staged Admin Releases](admin-release-queue.md#staged-app-builds) for current deployment and review.
+
 Current retirement decision: [Vercel retirement and Cloudflare recovery](vercel-retirement.md)
 supersedes the historical Vercel-retention instructions below.
 

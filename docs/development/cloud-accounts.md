@@ -7,7 +7,6 @@ and music also work without an Arkpedia account.
 | Environment | Account access |
 | --- | --- |
 | Production | `https://www.arkpedia.net` uses only `arkpedia-prod-accounts`. |
-shared preview (retired) | no longer available
 | [Private staged review](admin-release-queue.md#staged-app-builds) | Review copies have no account database, provider credentials or live sign-in. |
 
 Arkpedia uses Better Auth with Cloudflare D1. Keep identities, credentials,
@@ -80,7 +79,7 @@ URL with its provider. A different hostname's cookies do not transfer sessions.
 
 `accountsEnv()` in `lib/cloud-account/server.ts` accepts production only with
 the production role, `ARKPEDIA_ACCOUNTS_ENABLED=1` and the canonical www auth
-origin. `wrangler.jsonc` binds the production database. Shared preview has been retired. Production changes use
+origin. `wrangler.jsonc` binds the production database. Production changes use
 [staged Admin Releases](admin-release-queue.md#staged-app-builds).
 
 For a reviewed account-enabled configuration with an empty D1 array, the helper
@@ -102,7 +101,7 @@ The [cost and security review](account-cost-security-review.md) and
 [promotion review](account-main-promotion-review.md) describe the earlier
 Preview-only rollout. The pilot hostname `arkpedia-cf.mocchibird.com` is
 retired. Preserve existing identities, databases and secrets. Never bind
-retained pilot data to Preview or copy its users there.
+retained pilot data to a review copy or copy its users there.
 
 ## Verification
 
@@ -148,7 +147,7 @@ space. Existing over-quota records survive migration unchanged; new growth is
 refused and the reader can export before deleting cloud data. No old migration is
 rerun and no existing identity, provider link or secret is replaced.
 
-Preview responses enforce a seven-day HSTS policy without `includeSubDomains` or
+The production Worker enforces a seven-day HSTS policy without `includeSubDomains` or
 preload, plus CSP restrictions on objects, framing, base URLs and form targets.
 Script restrictions are **report-only**, observed during browser QA; they are not
 an enforced XSS barrier yet. No CSP reports or reader URLs are sent to a third party.
@@ -158,18 +157,16 @@ on auth endpoints, including after Next's shared headers.
 
 ### Recovery and acceptance
 
-The Preview publication workflow verifies a D1 Time Travel bookmark through its dedicated API endpoint before applying
-pending migrations to the fixed isolated Preview database, then publishes the same
-checked source. The bookmark stays in the runner's temporary recovery file; do not
-log account data or credentials. A temporary migration-only configuration exposes exactly the verified Preview binding to Wrangler, whose migration command does not read nested `previews` bindings. If recovery verification fails, migration and
-publication stop. Inspect the provider's current Time Travel retention before an
-incident; do not assume backups last forever.
+Verify the D1 Time Travel bookmark for the intended database before applying
+pending migrations. Keep the bookmark private and exclude account data and
+credentials from logs. Stop if recovery verification fails. Check the current
+[recovery window](account-backup-retention.md) before an incident.
 
 A code rollback may leave the additive schema in place. Do not restore the active
 database merely to roll back code: doing so can discard later saves. An intentional
 incident restore needs a chosen recovery point and preservation of subsequent data.
 Keep the auth encryption secret available; replacing it can invalidate sessions or
-make stored provider tokens unreadable. Do not copy Preview data into production.
+make stored provider tokens unreadable. Keep retired test data out of production.
 
 The SQLite/D1-adapter tests exercise limits, quota rollback, preservation of old data,
 session expiry/revocation and restoration of a synthetic database backup with its

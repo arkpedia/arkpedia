@@ -1,6 +1,5 @@
 import type { UpdateContent } from '@/lib/site-updates/types';
 
-export const PREVIEW_ORIGIN = 'https://preview.arkpedia.net';
 export const LIVE_ORIGIN = 'https://www.arkpedia.net';
 
 export interface ReleaseCandidate {
@@ -31,6 +30,7 @@ export interface SuggestedRelease {
 
 export interface ReleaseQueueData {
   entries: ReleaseEntry[];
+  /** Commit of the private review build. Retain the wire name for existing Admin tabs. */
   previewSource: string | null;
   readySource: string | null;
   liveSource?: string | null;
@@ -42,10 +42,10 @@ export interface ReleaseQueueData {
 
 /**
  * Queued and needs-review builds a later publication has overtaken, as far as the table alone
- * shows: in staged mode a build without a staged version, and any build last touched before
+ * shows: a build without a staged version, and any build last touched before
  * the latest publication. `current` is the build staged for review now, which is never one.
  */
-export function overtakenReleases(entries: readonly ReleaseEntry[], current: string | undefined, staged: boolean): Set<string> {
+export function overtakenReleases(entries: readonly ReleaseEntry[], current?: string): Set<string> {
   const latestPublishedAt = entries.reduce<number | null>(
     (latest, row) => row.state === 'published' && typeof row.updatedAt === 'number'
       ? (latest === null ? row.updatedAt : Math.max(latest, row.updatedAt))
@@ -55,7 +55,7 @@ export function overtakenReleases(entries: readonly ReleaseEntry[], current: str
   const overtaken = new Set<string>();
   for (const row of entries) {
     if (row.source === current || !['queued', 'needs_review'].includes(row.state)) continue;
-    if ((staged && !row.version) || (latestPublishedAt !== null && typeof row.updatedAt === 'number' && row.updatedAt < latestPublishedAt)) {
+    if (!row.version || (latestPublishedAt !== null && typeof row.updatedAt === 'number' && row.updatedAt < latestPublishedAt)) {
       overtaken.add(row.source);
     }
   }
@@ -67,13 +67,13 @@ export const RELEASE_STEPS = ['Merged', 'Checked', 'Staged', 'Queued', 'Live'] a
 
 export type ReleaseStandingStep =
   | 'publishing' | 'ready' | 'suggested' | 'checking' | 'staging' | 'build_needs_review'
-  | 'queued' | 'needs_review' | 'up_to_date';
+  | 'queued' | 'needs_review' | 'up_to_date' | 'unavailable';
 
 export interface ReleaseStanding {
-  /** The step of RELEASE_STEPS the newest build stands on; every step before it is done. */
+  /** The step of RELEASE_STEPS the newest build stands on; every step before it is done. -1 leaves the track idle. */
   at: number;
   /** `running`: a machine is working. `next`: it waits for a person. `stuck`: it stopped. */
-  kind: 'running' | 'next' | 'stuck' | 'done';
+  kind: 'running' | 'next' | 'stuck' | 'done' | 'idle';
   step: ReleaseStandingStep;
   /** The build it is about, where the queue holds one. */
   entry?: ReleaseEntry;
@@ -130,6 +130,7 @@ export function suggestedRelease(data: ReleaseQueueData): SuggestedRelease | nul
 export function releaseStanding(data: ReleaseQueueData): ReleaseStanding {
   const publishing = data.entries.find(row => row.state === 'publishing');
   if (publishing) return { at: 4, kind: 'running', step: 'publishing', entry: publishing };
+  if (!data.publicationEnabled) return { at: -1, kind: 'idle', step: 'unavailable' };
   const ready = data.readySource ? data.entries.find(row => row.state === 'queued' && row.source === data.readySource) : undefined;
   if (ready) return { at: 4, kind: 'next', step: 'ready', entry: ready };
   const suggested = suggestedRelease(data);
@@ -166,9 +167,9 @@ export function reviewPaths(value: unknown): string[] {
     if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//') || path.length > 256 || /[\\\x00-\x20]/.test(path)) {
       throw Error('Use paths on Arkpedia, such as /pulls.');
     }
-    const url = new URL(path, PREVIEW_ORIGIN);
+    const url = new URL(path, LIVE_ORIGIN);
     const decoded = decodeURIComponent(url.pathname);
-    if (url.origin !== PREVIEW_ORIGIN || decoded.startsWith('//') || decoded.includes('\\') ||
+    if (url.origin !== LIVE_ORIGIN || decoded.startsWith('//') || decoded.includes('\\') ||
         /^\/(?:api|dashboard|dev|_next)(?:\/|$)/i.test(decoded)) throw Error('Use paths to reader-facing pages.');
     return url.pathname + url.search + url.hash;
   });

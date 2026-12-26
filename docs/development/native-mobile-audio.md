@@ -5,7 +5,7 @@ system media controls and Favourite/Don't autoplay actions. Since 0.3, iOS uses
 only the system Now Playing card; Apple chooses its favourite icon and layout.
 
 `lib/music/nativeAudio.ts` selects the native bridge only on the canonical
-production origin when the app exposes `ArkpediaAudio`. Browser playback, Preview,
+production origin when the app exposes `ArkpediaAudio`. Browser playback, private review,
 and older app builds retain the existing web engines. YouTube playback stays in
 its iframe. Native queue snapshots preserve the current chosen order and stop at
 YouTube boundaries, rather than silently skipping unavailable tracks.

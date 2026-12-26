@@ -2665,7 +2665,7 @@
   "community:statistics.waiting.battleRegion": "正在等待所选地区的 {count} 名代理指挥贡献者。",
   "community:statistics.waiting.roster": "正在等待所选地区的 {count} 名练度贡献者。",
   "community:statistics.howLabel": "社区排名如何运作",
-  "community:statistics.how.production": "预览版使用 {time} 采集的匿名正式环境总计。测试期间这些总计保持不变。预览版的账号和投票使用单独的存储。",
+  "community:statistics.how.production": "预览版使用 {time} 采集的匿名正式环境总计。测试期间这些总计保持不变。",
   "community:statistics.how.daily": "统计每日更新。新的导入会在下次更新后显示。退出或删除贡献的数据会将其从总计中移除。",
   "community:statistics.how.current": "排名使用当前的匿名贡献数据。重新载入页面即可刷新总计。",
   "community:statistics.how.optIn": "只统计选择参与的数据。每个游戏账号贡献一份当前练度。“干员使用”只使用已上传的代理指挥数据：无法保存代理指挥的关卡即使已通关也不计入。每个游戏账号在每个关卡贡献一份当前保存的作战。关卡通关使用这些代理指挥记录中的累计次数，重复上传只计一次。干员关卡覆盖统计有部署记录的已通关不同关卡，并不还原过去的刷图阵容。",
