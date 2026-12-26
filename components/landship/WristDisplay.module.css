@@ -1,0 +1,419 @@
+.overlay {
+  /* The dial is lit by the yellow projector in WristProjector. Keep this
+     physical display on the scrim palette in either site theme. */
+  --lemon: hsl(52 100% 66%);
+  --ice: color-mix(in srgb, var(--scrim-ink-bright), white 32%);
+  --glass: hsl(201 45% 16%);
+  --depth: color-mix(in srgb, var(--glass), black 48%);
+  --glow: color-mix(in srgb, var(--lemon) 42%, transparent);
+  --sky: hsl(199 39% 41%);
+  --text: var(--ice);
+  --text-dim: var(--lemon);
+  --diameter: min(75dvh, 62vw);
+  --center: 40%;
+  --lens: 87%;
+  --mono: var(--font-mono);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: var(--ice);
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--glass) 55%, transparent), color-mix(in srgb, var(--depth) 60%, transparent) 70%, color-mix(in srgb, var(--depth) 85%, transparent));
+  font: 500 15px/1.25 var(--font-body);
+  color-scheme: dark;
+}
+.overlay::backdrop { background: color-mix(in srgb, var(--scrim-ground) 12%, transparent); backdrop-filter: blur(4px) }
+.overlay button {
+  color: inherit;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+}
+.overlay button:disabled { cursor: default; opacity: .46 }
+.overlay button:focus-visible { outline: 2px solid white; outline-offset: -4px }
+.overlay button:not(:disabled):hover { filter: brightness(1.18); color: white }
+.hardware {
+  position: absolute;
+  top: var(--lens);
+  width: 100%;
+  pointer-events: none;
+}
+.hardware canvas {
+  display: block;
+  position: absolute;
+  width: 100%;
+  height: min(43dvh, 68vw);
+  transform: translateY(-50%);
+}
+.light, .beams { position: absolute; left: 50%; mix-blend-mode: screen }
+.light {
+  transform: translate(-50%,-50%);
+  width: min(38dvh,52vw);
+  aspect-ratio: 2;
+  background: radial-gradient(closest-side,var(--ice) 1%,color-mix(in srgb, var(--lemon) 44%, transparent) 24%,color-mix(in srgb, var(--lemon) 15%, transparent) 60%,transparent);
+}
+.beams {
+  width: var(--diameter);
+  height: calc(var(--diameter)*.55);
+  bottom: 0;
+  transform: translateX(-50%);
+  background:
+    linear-gradient(0deg,color-mix(in srgb, var(--lemon) 63%, transparent),transparent 75%),
+    repeating-conic-gradient(from -60deg at center bottom,color-mix(in srgb, var(--ice) 1%, transparent) 0 1.5deg,var(--glow) 1.68deg, transparent 1.8deg 5deg);
+  mask-image: linear-gradient(to top,black,transparent 79%);
+  clip-path: polygon(48.3% 100%,0 0,100% 0,51.7% 100%);
+}
+.projection {
+  position: absolute;
+  width: var(--diameter);
+  height: var(--diameter);
+  left: 50%;
+  top: var(--center);
+  margin: calc(var(--diameter)*-.5);
+  transform-origin: center bottom;
+  container-type: inline-size;
+}
+.dial {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  color: var(--lemon);
+  filter: drop-shadow(0 0 6px var(--glow));
+  z-index: 1;
+  pointer-events: none;
+}
+.screen {
+  position: absolute;
+  inset: 7.4%;
+  background: radial-gradient(circle at 43% 26%, color-mix(in srgb, var(--sky) 85%, transparent), color-mix(in srgb, var(--glass) 93%, transparent) 62%, color-mix(in srgb, var(--depth) 92%, transparent));
+  clip-path: circle(50%);
+  box-shadow: 0 0 32px var(--glow);
+  overflow: hidden;
+}
+.screen::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(color-mix(in srgb, var(--ice) 4%, transparent) 0 1px, transparent 1px 4px);
+}
+.storyArt, .portrait, .poster {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+}
+.storyArt {
+  background: linear-gradient(color-mix(in srgb, var(--glass) 13%, transparent), color-mix(in srgb, var(--glass) 15%, transparent) 35%, var(--depth) 63%),
+    url('/landship/prologue.webp') center 62% / 103% auto no-repeat;
+}
+.speakerArt {
+  position: absolute;
+  inset: 0;
+  background: url('/landship/amiya.webp') center 22% / auto 95% no-repeat, radial-gradient(circle at 50% 30%,var(--sky),var(--glass));
+  mask-image: linear-gradient(black 43%,transparent 59%);
+}
+.chapter, .reading, .file, .schedule {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+}
+.chapter, .reading span, .file span, .schedule span {
+  color: var(--lemon);
+  font: bold max(10px,1.93cqw)/1.2 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .12em;
+}
+.chapter {
+  top: 13%;
+  background: color-mix(in srgb, var(--depth) 87%, transparent);
+  padding: .8cqw 1.4cqw;
+  white-space: nowrap;
+}
+.reading {
+  top: 58%;
+  width: 74%;
+  display: grid;
+  gap: 1.35cqw;
+  justify-items: center;
+}
+.reading p, .schedule p {
+  padding: 0;
+  margin: 0;
+  color: var(--ice);
+  font: 500 clamp(15px,3.55cqw,30px)/1.3 Arial,sans-serif;
+  letter-spacing: .005em;
+  text-wrap: balance;
+}
+.reading:has(button) { top: 50%; gap: .65cqw }
+.reading button {
+  border: 1px solid var(--glow);
+  background: color-mix(in srgb, var(--depth) 91%, transparent);
+  padding: .9cqw 2cqw;
+  font: 500 max(12px,2.55cqw)/1.2 Arial,sans-serif;
+  text-transform: none;
+  letter-spacing: 0;
+  min-height: min(var(--control-h),9cqw);
+  min-width: 54%;
+  text-wrap: balance;
+}
+.reading button:hover { background: color-mix(in srgb, var(--lemon), black 56%) }
+.portrait {
+  background-image: url('/landship/amiya.webp');
+  background-size: 56% auto;
+  background-position: -7% 44%;
+  mask-image: linear-gradient(90deg,black 39%,transparent 54%);
+}
+.file {
+  width: 43%;
+  left: 66%;
+  text-align: left;
+  top: 22%;
+}
+.file span { font-size: max(9px,1.55cqw); letter-spacing: .05em }
+.file h2, .schedule h2 { margin: .5cqw 0 }
+.file strong { font-size: 3cqw; color: var(--lemon) }
+.file h3 { margin: 3cqw 0 1cqw }
+.file dl { margin: 0; width: 100% }
+.file dl div {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid var(--scrim-control-border);
+  padding: 1.2cqw 0;
+  font-size: max(11px,2.15cqw);
+  white-space: nowrap;
+}
+.file dt { color: var(--scrim-ink) }
+.file dd { margin: 0; font-weight: bold }
+.schedule { top: 18%; width: 84% }
+.schedule h2 { margin: 1.5cqw 0 3cqw }
+.schedule .poster { display: block; position: relative; aspect-ratio: 1024/328; background-size: contain }
+.schedule p { margin: 3cqw 0 1cqw; font-size: max(13px,2.8cqw) }
+.schedule small { color: var(--scrim-ink); font-size: max(12px,2.3cqw) }
+
+.tabs, .pager {
+  display: grid;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  gap: 1.3cqw;
+}
+.tabs { right: 104%; perspective: 680px }
+.tabs button, .pager button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .32em;
+  font-size: clamp(14px,2.8cqw,24px);
+  font-weight: 700;
+  color: var(--glass);
+  background: linear-gradient(105deg,color-mix(in srgb, var(--ice) 95%, transparent),color-mix(in srgb, var(--ice), var(--scrim-ink) 38%));
+  border: 1px solid color-mix(in srgb, var(--ice) 86%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, white 9%, transparent), inset 0 0 0 4px var(--ice), inset 0 0 0 5px var(--scrim-ink-dim);
+  min-width: 22cqw;
+  height: 10cqw;
+  letter-spacing: -.025em;
+}
+.tabs button { flex-direction: column; height: 16cqw; transform: rotateY(12deg) }
+.tabs button:first-child { transform: translateX(13%) rotateY(12deg) skew(-12deg) }
+.tabs button:last-child { transform: translateX(13%) rotateY(12deg) skew(12deg) }
+.tabs button[aria-pressed=true], .pager button:first-of-type {
+  background: linear-gradient(120deg,color-mix(in srgb, var(--lemon), white 36%), color-mix(in srgb, var(--lemon), gold 60%));
+  border-color: var(--lemon);
+  box-shadow: 0 0 25px var(--glow), inset 0 0 0 4px var(--lemon), inset 0 0 0 5px var(--scrim-amber);
+}
+.tabs button:not(:disabled):hover, .pager button:not(:disabled):hover { color: var(--scrim-ground); background: color-mix(in srgb, var(--lemon), white 58%) }
+.tabs svg { width: 5cqw }
+.pager { left: 104%; transform: translateY(-50%) perspective(680px) rotateY(-12deg) }
+.pager button:last-child { transform: skew(6deg) translateX(4%) }
+.pager svg { width: 4cqw }
+.pager output {
+  font: 600 5cqw/1.2 var(--mono);
+  letter-spacing: -.04em;
+  color: var(--lemon);
+}
+.pager i { color: var(--scrim-ink-bright); font: normal 3cqw var(--mono) }
+.overlay .close, .overlay .restart {
+  position: absolute;
+  right: 2.7vw;
+  top: 3dvh;
+  display: flex;
+  align-items: center;
+  gap: .75em;
+  font-weight: 600;
+  font-size: clamp(13px,1.25vw,18px);
+  padding: .5em;
+}
+.overlay .restart { right: auto; left: 2.7vw }
+.restart svg { width: 1.3em }
+.close kbd { font: bold .85em var(--mono); padding: .24em .46em; border: 1px solid color-mix(in srgb, var(--ice) 60%, transparent); border-radius: var(--radius-frame) }
+.overlay .close:hover { background: color-mix(in srgb, var(--ice) 14%, transparent) }
+@media (max-aspect-ratio: 1/1) {
+  .overlay { --diameter: min(99vw,58dvh); --center: 46%; --lens: 89% }
+  .tabs, .pager {
+    display: flex;
+    top: auto;
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    align-items: center;
+    width: max-content;
+    gap: 2cqw;
+  }
+  .tabs { bottom: 102% }
+  .pager { top: 102% }
+  .tabs button, .pager button { min-width: 27cqw; height: max(var(--control-h),10cqw); flex-direction: row }
+  .tabs button:nth-child(n), .pager button:nth-child(n) { transform: none }
+  .pager button:last-child { order: -1 }
+  .pager output { min-width: 23cqw; text-align: center }
+  .overlay .close, .overlay .restart { top: 1dvh; font-size: clamp(11px,3vw,14px) }
+  .tabs button { min-width: 30cqw; font-size: clamp(10px,3.16cqw,15px) }
+  .pager button { font-size: clamp(11px,3.16cqw,15px) }
+  .reading p { font-size: max(12px,3.8cqw) }
+  .file dl div { font-size: max(9px,2.78cqw) }
+  .reading:has(button) { top: 47% }
+  .hardware canvas { height: min(36dvh,69vw) }
+}
+@media (max-height: 540px) and (orientation:landscape) {
+  .overlay .close { font-size: 12px; top: 1dvh; right: 1vw }
+  .reading p { font-size: max(12px,3.9cqw) }
+  .file dl div { font-size: max(9px,2.15cqw) }
+}
+@media (orientation: landscape) and (max-aspect-ratio: 4/3) {
+  .overlay .close, .overlay .restart { top: .8dvh; font-size: 12px }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .tabs button, .pager button { font-size: max(10px,3.3cqw); min-width: 27cqw }
+  .reading:has(button) { top: 43%; gap: .5cqw }
+  .reading button { font-size: max(10px,3cqw) }
+}
+/* Lobby uses the same projection, with all wall modules in reach. */
+.overlay[data-lobby] .tabs {
+  gap: .92cqw;
+  right: 102%;
+}
+.overlay[data-lobby] .tabs button {
+  height: 8cqw;
+  width: 26cqw;
+  min-width: 0;
+  padding: 0 1.4cqw;
+  justify-content: flex-start;
+  flex-direction: row;
+  gap: 1.1cqw;
+  font-size: clamp(10px,2.27cqw,21px);
+  transform: perspective(700px) rotateY(11deg);
+}
+.overlay[data-lobby] .tabs svg { width: 4cqw; flex-shrink: 0 }
+.overlay[data-lobby] .tabs button:is(:first-child,:last-child) { margin-left: 5cqw }
+.overlay[data-lobby] .tabs button:is(:nth-child(2),:nth-child(7)) { margin-left: 2cqw }
+.overlay[data-lobby] .tabs button:nth-child(-n+4) { transform: rotateY(11deg) skew(-5deg) }
+.overlay[data-lobby] .tabs button:nth-child(n+5) { transform: rotateY(11deg) skew(5deg) }
+.overlay[data-lobby] { --center: 41%; --diameter: min(74dvh,58vw) }
+
+.wardrobe h2 { margin-top: 2cqw }
+.wardrobe p { font-size: max(11px,2.4cqw); min-height: 1.25em; margin: 1cqw 0 }
+.wardrobe button, .drop button {
+  margin-top: 1.4cqw;
+  padding: 1.5cqw 2cqw;
+  background: var(--lemon);
+  color: var(--scrim-ground);
+  font: 700 max(10px,2cqw)/1.2 Arial,sans-serif;
+}
+.wardrobe button:not(:disabled):hover, .drop button:not(:disabled):hover { background: white; color: var(--scrim-ground) }
+.banner { top: 14% }
+.banner h2 { margin-bottom: 1.5cqw }
+.banner .poster { background-position: center; aspect-ratio: auto; height: 29cqw }
+.banner p { margin: 1.45cqw 0 .45cqw }
+.banner small { font-size: max(10px,2.2cqw) }
+.banner b { color: var(--lemon) }
+.campaign { top: 22% }
+.campaign .poster { aspect-ratio: 4.5 }
+.directory, .drop {
+  position: absolute;
+  width: 74%;
+  top: 14%;
+  left: 13%;
+  text-align: center;
+}
+.directory svg {
+  width: 11cqw;
+  margin: 0 auto 1.6cqw;
+  display: block;
+  color: var(--lemon);
+}
+.directory span, .drop span {
+  font: 700 max(9px,1.9cqw)/1.2 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--lemon);
+}
+.directory h2, .drop h2, .drop h3 { margin: 1cqw 0 }
+.directory dl { margin: 3cqw 0 0 }
+.directory dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1cqw;
+  border-top: 1px solid var(--scrim-control-border);
+  padding: 1.75cqw .75cqw;
+  font-size: max(10px,2.6cqw);
+}
+.directory dt { font-weight: bold; text-align: left }
+.directory dd { margin: 0; color: var(--scrim-ink); text-align: right }
+.drop { top: 16% }
+.drop .dropArt { display: block; width: 23cqw; aspect-ratio: 1; background: center / contain no-repeat; margin: auto }
+.drop section { display: flex; align-items: center; justify-content: center; gap: 1cqw; margin-top: 2cqw }
+.drop output { min-width: 17cqw; font: bold max(12px,3.1cqw) var(--mono) }
+.drop button { margin: 0; width: 8cqw; height: 8cqw; font-size: 4cqw; padding: 0 }
+
+@media (max-aspect-ratio: 1/1) {
+  .overlay[data-lobby] { --diameter: min(98vw,51dvh); --center: 48% }
+  .overlay[data-lobby] .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, max-content);
+    width: max-content;
+    gap: min(1.4vw,.75dvh);
+  }
+  .overlay[data-lobby] .tabs button:nth-child(n) {
+    transform: none;
+    margin: 0;
+    justify-content: center;
+    flex-direction: column;
+    width: min(23vw,18dvh);
+    padding: 0;
+    gap: .25cqw;
+    height: min(13vw,6.55dvh);
+    font-size: min(3.05vw,1.83dvh);
+    letter-spacing: -.035em;
+  }
+  .overlay[data-lobby] .tabs svg { width: min(4.7vw,2.5dvh) }
+}
+@media (max-height: 525px) and (orientation:landscape) {
+  .overlay[data-lobby] .tabs button:nth-child(n) {
+    width: 31cqw;
+    font-size: 2.85cqw;
+  }
+  .banner p { font-size: 3cqw }
+  .banner small, .directory dl div { font-size: 2.7cqw }
+}
+@container (max-width: 460px) {
+  .overlay[data-lobby] .file { width: 46%; left: 64%; top: 21% }
+  .overlay[data-lobby] .file span { display: block; font-size: 2.5cqw; letter-spacing: 0 }
+  .overlay[data-lobby] .file:not(.wardrobe) h3 { display: none }
+  .overlay[data-lobby] .file strong { display: block; margin-bottom: 1cqw }
+  .overlay[data-lobby] .file dl div { font-size: 2.96cqw; padding: 1.24cqw 0 }
+  .overlay[data-lobby] .wardrobe button { min-height: 9.5cqw }
+  .overlay[data-lobby] .wardrobe p { font-size: 3.2cqw }
+}
+.overlay[data-lobby] .portrait {
+  mask-image: linear-gradient(90deg, black 31%, transparent 45%);
+}
+.overlay[data-lobby] .file { text-shadow: 0 1px 3px var(--depth) }

@@ -45,6 +45,11 @@ export const managedPages = {
     title: 'Home Screen',
     terms: ['Home backgrounds', 'UI themes', 'Home screen preview'],
   },
+  landship: {
+    href: '/landship',
+    title: 'Rhodes Island Lobby',
+    terms: ['Landship', '3D lobby', '3D homepage'],
+  },
 } as const;
 
 export type ManagedPage = keyof typeof managedPages;

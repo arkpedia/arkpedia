@@ -1,25 +1,20 @@
-import { useRegionalTime } from '@/lib/time/useRegionalTime';
 import { SITE_DESCRIPTION } from '@/lib/seo/site';
 import { websiteJsonLd } from '@/lib/seo/structuredData';
 import PageMeta from '@/components/layout/PageMeta';
-import { regionalBanners, regionalGameEvents, regionalScheduleSlice, regionalSkinWindows, stripRegionalTimingSources } from '@/lib/time/regional';
-import { useReaderClock } from '@/lib/time/readerClock';
-import { parseBannerWindow } from '@/lib/gacha/realGachaBanners';
+import { regionalGameEvents, regionalScheduleSlice, regionalSkinWindows, stripRegionalTimingSources } from '@/lib/time/regional';
 import { getEventFarmingMaterials } from '@/lib/farming/eventFarming';
 import { withContentPage } from '@/lib/content/server';
 import { readShippedTable } from '@/lib/content/shippedTable';
 import SponsoredSlot from '@/components/ui/SponsoredSlot';
-import { eventShopEnd, parseGameWindow } from '@/lib/schedule/gameWindow';
-import { eventHasStore } from '@/lib/schedule/countdownWindows';
+import { parseGameWindow } from '@/lib/schedule/gameWindow';
 import { getEventCalendar, loadGameEvents } from '@/lib/home/frontPageContent';
-import { buildHomeSkinSchedule, selectHomeCarouselSkins, type HomeSkinSchedule } from '@/lib/home/homeSkinSchedule';
+import { buildHomeSkinSchedule } from '@/lib/home/homeSkinSchedule';
 import { getAllSkins } from '@/lib/skins/skins';
-import { availableSkins, getSkinWindows, type EventRewardCatalogue, type EventStoreCatalogue, type SkinWindow } from '@/lib/skins/skinAvailability';
+import { availableSkins, getSkinWindows, type EventRewardCatalogue, type EventStoreCatalogue } from '@/lib/skins/skinAvailability';
 import { getAllEvents } from '@/lib/schedule/schedule';
-import type { HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
 import { getBannersSortedByDate } from '@/lib/gacha/headhuntingBannerData';
 import { GetStaticProps, type GetStaticPropsContext } from 'next';
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import AnnouncementTicker from '@/components/layout/AnnouncementTicker';
 import { useReleaseTable } from '@/lib/content/context';
 import { checkSssCycle, type SssCycle } from '@/lib/schedule/sssCycle';
@@ -31,127 +26,39 @@ import CommunityFader from '@/components/home/CommunityFader';
 import MaintenanceNotice from '@/components/home/MaintenanceNotice';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { HOME_TEXT } from '@/components/home/strings';
-import { pageIsDisclosed } from '@/lib/page-visibility/settings';
-import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
-import { currentRegionalMaintenance, type RegionalMaintenance } from '@/lib/home/maintenance';
+import { currentRegionalMaintenance } from '@/lib/home/maintenance';
 import { readMaintenanceWindows } from '@/lib/home/maintenanceServer';
 import {
   GameEvent,
-  GachaBannerWithWindow,
   getOngoingEvents,
   getUpcomingEvents,
   getHomeGachaBanners,
   getOngoingSkins,
 } from '@/lib/home/frontPageContent';
-import { featuredPortraits, type FeaturedPortrait } from '@/lib/home/featuredPortraits';
-import { Skin } from '@/lib/skins/skinTypes';
+import { featuredPortraits } from '@/lib/home/featuredPortraits';
 import { withSkinArtwork } from '@/lib/skins/dynamicArtFallback';
-import { FarmingMaterial } from '@/lib/farming/farmingTypes';
-import type { YouTubeVideo } from '@/lib/music/youtube';
 import { placedCommunityVideos } from '@/lib/dashboard/readerVideoPlacements';
 import { communityVideoSource } from '@/lib/music/communityVideoSource';
 import { featuredChannelVideos } from '@/lib/music/youtubeDiscovery';
 import { loadVideoDiscoveryContext } from '@/lib/music/youtubeContextServer';
-import type { VideoDiscoveryContext } from '@/lib/music/youtubeRelevance';
-import type { TwitchStream } from '@/lib/community/twitch';
 import { EVENTS } from '@/lib/schedule/eventsConfig';
-import { CommunityEvent } from '@/lib/schedule/eventTypes';
+import { useHomePanels, type HomePageProps as Props } from '@/lib/home/useHomePanels';
 
-// Serialized variants -- getStaticProps can only return JSON-safe data,
-// so start/end travel as ISO strings and get converted back to real
-// Date objects client-side before being handed to the panels below.
-type SerializedGameEvent = Omit<GameEvent, 'start' | 'end'> & { start: string; end: string };
-type SerializedGachaBanner = Omit<GachaBannerWithWindow, 'start' | 'end'> & { start: string; end: string };
-
-interface Props {
-  ongoingEvents: SerializedGameEvent[];
-  upcomingEvents: SerializedGameEvent[];
-  ongoingBanners: SerializedGachaBanner[];
-  /** The featured operators' portraits by name, which finalizeHome adds for the banners shown. */
-  portraits?: Record<string, FeaturedPortrait>;
-  ongoingSkins: Skin[];
-  /** Per-server direct skin windows (open now or unlocking within 48h) so the carousel
-   *  tracks regional clocks and mid-event unlock boundaries without waiting for ISR. */
-  skinSchedule?: HomeSkinSchedule;
-  farmableMaterials: FarmingMaterial[];
-  featuredStream: TwitchStream | null;
-  featuredVideo: YouTubeVideo | null;
-  featuredVideos?: YouTubeVideo[];
-  videoContext?: VideoDiscoveryContext;
-  earliestCommunityEvent: CommunityEvent | null;
-  /** Each server's maintenance announced in game and not over (lib/home/maintenance.ts): the
-   *  notice above the panels and the ticker. Absent from releases before it, so finalize fills it. */
-  maintenance: RegionalMaintenance;
-  /** The request's clock (epoch ms, to the minute), which contentPageClock adds
-   *  (lib/content/pageClock.ts). finalizeHome picks the panels' rows by it, and the
-   *  Events panel's first paint uses it too, so the server markup and hydration agree. */
-  now: number;
-  __calendar?: {
-    events: (Omit<GameEvent, 'start' | 'end'> & { start: string; end: string })[]; banners: HeadhuntingBanner[]; skins: Skin[];
-    /** CN date ranges by event name so finalizeHome preserves CN start-day offsets for unconfirmed linked banners. */
-    eventCnDates?: Record<string, string>;
-    /** Every outfit's acquisition windows, from the release's tables, as /skins has them
-     *  (getSkinWindows). Absent in releases from before the carousel read them. */
-    skinWindows?: SkinWindow[];
-  };
-}
-
-export default function HomePage({
-  ongoingEvents: globalOngoing,
-  upcomingEvents: globalUpcoming,
-  ongoingBanners: globalBanners,
-  portraits,
-  ongoingSkins: globalSkins,
-  skinSchedule,
-  farmableMaterials: globalMaterials,
-  featuredVideo,
-  featuredVideos,
-  videoContext,
-  earliestCommunityEvent,
-  maintenance,
-  now: requestNow,
-}: Props) {
-  const { server, schedule } = useRegionalTime();
+export default function HomePage(props: Props) {
   const t = useSiteText(HOME_TEXT);
-  const now = useReaderClock(requestNow, { tickMs: 1000, onFocus: true });
-  /* JP and KR show Global's panels one to one, in Global's order, on the server's own dates
-     where it has them (lib/time/regional.ts). Only a server window that has already closed takes
-     an item off, as Global's own close would. This path once picked and sorted its own items
-     from the whole calendar: CN-predicted events and banners vanished, and the banners lost
-     the panel's category order. */
-  const selected = useMemo(() => {
-    const ongoingSkins = selectHomeCarouselSkins(globalSkins, skinSchedule, server, now);
-    if (server === 'en') return { ongoingEvents: globalOngoing, upcomingEvents: globalUpcoming, ongoingBanners: globalBanners, ongoingSkins };
-    const ongoingEvents = regionalGameEvents(globalOngoing, schedule, server).filter(event => now < Date.parse(event.shopEndAt ?? event.end));
-    const upcomingEvents = regionalGameEvents(globalUpcoming, schedule, server).filter(event => now < Date.parse(event.shopEndAt ?? event.end));
-    const ongoingBanners = regionalBanners(globalBanners, schedule, server).map(banner => {
-      const window = parseBannerWindow(banner);
-      return window ? { ...banner, start: window.start.toISOString(), end: window.end.toISOString() } : banner;
-    }).filter(banner => now < Date.parse(banner.end));
-    return { ongoingEvents, upcomingEvents, ongoingBanners, ongoingSkins };
-  }, [server, schedule, now, globalOngoing, globalUpcoming, globalBanners, globalSkins, skinSchedule]);
-  const { ongoingEvents, upcomingEvents, ongoingBanners, ongoingSkins } = selected;
-  const farmableMaterials = useMemo(() => server === 'en' ? globalMaterials : getEventFarmingMaterials(schedule?.farming ?? []), [globalMaterials, server, schedule]);
+  const { maintenance } = props;
+  const {
+    server, schedule, now, disclosed, portraits, ongoingSkins, farmableMaterials, canFarmEventCurrency,
+    ongoingEvents, upcomingEvents, ongoingBanners, videos, videoContext, earliestCommunityEvent,
+  } = useHomePanels(props);
   useEffect(() => {
     document.body.classList.add('front-page-no-scroll');
     return () => document.body.classList.remove('front-page-no-scroll');
   }, []);
 
-  const withDates = (e: SerializedGameEvent): GameEvent => ({ ...e, start: new Date(e.start), end: new Date(e.end) });
-  const deserializedEvents = ongoingEvents.map(withDates);
-  const deserializedUpcoming = upcomingEvents.map(withDates);
-  const canFarmEventCurrency = [...deserializedEvents, ...deserializedUpcoming].some(event =>
-    event.start.getTime() <= now && now < event.end.getTime()
-    && eventHasStore(event.name, eventShopEnd(event) !== null));
-  const deserializedBanners: GachaBannerWithWindow[] = ongoingBanners.map((b) => ({ ...b, start: new Date(b.start), end: new Date(b.end) }));
-
   const [activeBannerIndex, setActiveBannerIndex] = useState(0);
   /* The release's SSS cycle, for the ticker's countdown (lib/content/tables.mjs). */
   const sssCycle = useReleaseTable<SssCycle>('sss-cycle');
-  /* Each panel's small head link names a page; a page the reader's navigation hides is not offered. */
-  const discovery = usePageDiscovery();
-  const disclosed = (href: string) => pageIsDisclosed(href, discovery);
-
   return (
     <>
       <PageMeta fullTitle="Arkpedia — Arknights operators, planners and schedule" title="Arkpedia" description={SITE_DESCRIPTION} path="/" jsonLd={websiteJsonLd()} />
@@ -165,7 +72,7 @@ export default function HomePage({
         <MaintenanceNotice maintenance={maintenance} now={now} />
         {/* Two columns that stack independently; current farming stays outside the carousel. */}
         <div className="front-page-left">
-          <EventsPanel ongoing={deserializedEvents} upcoming={deserializedUpcoming} now={now} server={server} regionalEvents={schedule?.events} showHeaderLink={disclosed('/schedule')} />
+          <EventsPanel ongoing={ongoingEvents} upcoming={upcomingEvents} now={now} server={server} regionalEvents={schedule?.events} showHeaderLink={disclosed('/schedule')} />
           {/* The LootBar widget stays under Events between campaigns. */}
           <SponsoredSlot placement="home" className="front-panel front-home-panel front-sponsored-panel" />
           <FarmableMaterialsPanel materials={farmableMaterials} now={now} canFarmEventCurrency={canFarmEventCurrency} showHeaderLink={disclosed('/farming')} />
@@ -174,8 +81,8 @@ export default function HomePage({
               they have content (decision of 2026-09-25). */}
         </div>
         <div className="front-page-right">
-          <GachaBannersPanel banners={deserializedBanners} activeIndex={activeBannerIndex} onSelect={setActiveBannerIndex} portraits={portraits} now={now} showHeaderLink={disclosed('/gacha-simulator')} />
-          <CommunityFader videos={featuredVideos ?? (featuredVideo ? [featuredVideo] : [])} context={videoContext} now={now} event={earliestCommunityEvent} showHeaderLink={disclosed('/world')} />
+          <GachaBannersPanel banners={ongoingBanners} activeIndex={activeBannerIndex} onSelect={setActiveBannerIndex} portraits={portraits} now={now} showHeaderLink={disclosed('/gacha-simulator')} />
+          <CommunityFader videos={videos} context={videoContext} now={now} event={earliestCommunityEvent} showHeaderLink={disclosed('/world')} />
         </div>
       </main>
     </>

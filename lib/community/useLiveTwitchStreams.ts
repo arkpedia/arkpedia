@@ -3,7 +3,7 @@ import type { Edition } from '@/lib/edition/editions';
 import type { TwitchStream } from './twitch';
 
 /** Live status is verified separately from the page's static content release. */
-export function useLiveTwitchStreams(edition: Edition = 'arknights') {
+export function useLiveTwitchStreams(edition: Edition = 'arknights', loadArknights?: (options: RequestInit) => Promise<Response>) {
   const [state, setState] = useState<{ edition: Edition; streams: TwitchStream[]; available: boolean } | null>(null);
   useEffect(() => {
     let disposed = false;
@@ -19,7 +19,7 @@ export function useLiveTwitchStreams(edition: Edition = 'arknights') {
         const options: RequestInit = { cache: 'no-store', signal: controller.signal };
         const response = edition === 'endfield'
           ? await fetch('/api/twitch-streams?edition=endfield', options)
-          : await fetch('/api/twitch-streams', options);
+          : await (loadArknights ? loadArknights(options) : fetch('/api/twitch-streams', options));
         if (!response.ok) throw new Error('Live feed unavailable');
         const data = await response.json();
         if (data.available !== true || !Array.isArray(data.streams)) throw new Error('Invalid live feed');
@@ -56,7 +56,7 @@ export function useLiveTwitchStreams(edition: Edition = 'arknights') {
       document.removeEventListener('visibilitychange', visibility);
       window.removeEventListener('focus', refresh);
     };
-  }, [edition]);
+  }, [edition, loadArknights]);
   // Never flash the last edition's live cards while the new request is in flight.
   return state?.edition === edition
     ? { streams: state.streams, available: state.available, loading: false }

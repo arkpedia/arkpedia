@@ -1,0 +1,558 @@
+[
+  {
+    "speaker": "",
+    "text": "Ah, it's you."
+  },
+  {
+    "speaker": "",
+    "text": "It's been a long time since we've last seen each other."
+  },
+  {
+    "speaker": "",
+    "text": "During this time... you've been teetering on the edge of a cliff."
+  },
+  {
+    "speaker": "",
+    "text": "You may have forgotten who you are, but just remembering your name is enough."
+  },
+  {
+    "speaker": "",
+    "text": "...It's time. Don't linger here for too long."
+  },
+  {
+    "speaker": "",
+    "text": "After all, you aren't my guest yet, nor should you even be here."
+  },
+  {
+    "speaker": "",
+    "text": "She still needs you."
+  },
+  {
+    "speaker": "",
+    "text": "December 23rd."
+  },
+  {
+    "speaker": "",
+    "text": "You may not remember what this date means to you."
+  },
+  {
+    "speaker": "",
+    "text": "And this will thrust you into peril."
+  },
+  {
+    "speaker": "",
+    "text": "......"
+  },
+  {
+    "speaker": "",
+    "text": "No..."
+  },
+  {
+    "speaker": "",
+    "text": "You must try to remember."
+  },
+  {
+    "speaker": "Distant Voice",
+    "text": "...consciousness..."
+  },
+  {
+    "speaker": "Distant Voice",
+    "text": "Circulation resumed... vitals stabilized... cardioplegia solution injected..."
+  },
+  {
+    "speaker": "Distant Voice",
+    "text": "Body temperature low... administering Hexamethasone 20 c.c., now..."
+  },
+  {
+    "speaker": "Distant Voice",
+    "text": "Get the hemostat!"
+  },
+  {
+    "speaker": "Distant Voice",
+    "text": "...Conditions stable... beginning resection... be careful of VFib..."
+  },
+  {
+    "speaker": "Distant Voice",
+    "text": "...Sorry..."
+  },
+  {
+    "speaker": "Distant Voice",
+    "text": "For making you suffer again..."
+  },
+  {
+    "speaker": "???",
+    "text": "......"
+  },
+  {
+    "speaker": "???",
+    "text": "Doctor..."
+  },
+  {
+    "speaker": "???",
+    "text": "...hand!"
+  },
+  {
+    "speaker": "???",
+    "text": "Take my..."
+  },
+  {
+    "speaker": "???",
+    "text": "Take my hand!!"
+  },
+  {
+    "speaker": "???",
+    "text": "......"
+  },
+  {
+    "speaker": "???",
+    "text": "Emergency..."
+  },
+  {
+    "speaker": "???",
+    "text": "...Help..."
+  },
+  {
+    "speaker": "???",
+    "text": "...It's done...!"
+  },
+  {
+    "speaker": "???",
+    "text": "Doctor, Doctor!"
+  },
+  {
+    "speaker": "???",
+    "text": "Medic, how's Doctor doing?"
+  },
+  {
+    "speaker": "???",
+    "text": "But, just a moment ago... we were holding hands..."
+  },
+  {
+    "speaker": "???",
+    "text": "So why... why is Doctor still not waking up...?"
+  },
+  {
+    "speaker": "Medic",
+    "text": "Amiya! Don't panic, just calm down first!"
+  },
+  {
+    "speaker": "Amiya",
+    "text": "Ah... S-sorry."
+  },
+  {
+    "speaker": "Medic",
+    "text": "You always get so flustered when it comes to the doctor."
+  },
+  {
+    "speaker": "Medic",
+    "text": "But, Amiya, if the worst came to pass... what would you do then?"
+  },
+  {
+    "speaker": "Amiya",
+    "text": "...I'm already mentally prepared for that. We would continue to follow the plan."
+  },
+  {
+    "speaker": "Medic",
+    "text": "...I understand. Anyway, I'll do what you requested."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "All right... I appreciate it."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "About the Doctor..."
+  },
+  {
+    "speaker": "Medic",
+    "text": "Don't worry, Amiya. All the vital signs are stable now."
+  },
+  {
+    "speaker": "Medic",
+    "text": "I'll do one more inspection, just for you."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "Thank you... Thank you very much!"
+  },
+  {
+    "speaker": "Medic",
+    "text": "Mhm. Breathing is slightly shallow, but blood pressure is normal. There should be no cause for concern."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "...!"
+  },
+  {
+    "speaker": "Medic",
+    "text": "..."
+  },
+  {
+    "speaker": "Medic",
+    "text": "Are you awake?"
+  },
+  {
+    "speaker": "Medic",
+    "text": "Amiya, it's a success! The Doctor has woken up!"
+  },
+  {
+    "speaker": "Amiya",
+    "text": "Doctor...?"
+  },
+  {
+    "speaker": "Amiya",
+    "text": "I'm so happy... Doctor..."
+  },
+  {
+    "speaker": "Medic",
+    "text": "Ah, careful! You mustn't do that..."
+  },
+  {
+    "speaker": "Medic",
+    "text": "Don't try to move yet. Your body still hasn't fully adapted to this."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "Doctor...?"
+  },
+  {
+    "speaker": "Doctor",
+    "text": "1. Who... are you?"
+  },
+  {
+    "speaker": "Doctor",
+    "text": "Choice: Who... are you?"
+  },
+  {
+    "speaker": "Amiya",
+    "text": "Ah, Doctor... It's me..."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "..."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "It's me, Amiya."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "We've come to rescue you."
+  },
+  {
+    "speaker": "Doctor",
+    "text": "1. ...Who... am I...?"
+  },
+  {
+    "speaker": "Doctor",
+    "text": "Choice: ...Who... am I...?"
+  },
+  {
+    "speaker": "Amiya",
+    "text": "You..."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "You're a member of Rhodes Island, just like us..."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "...as well as my partner."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "...Doctor."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "You're the most important person to me."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "Doctor... you don't remember?"
+  },
+  {
+    "speaker": "Doctor",
+    "text": "1. ...Can I trust you?\n2. ...\n3. I see... Pleased to meet you, Amiya."
+  },
+  {
+    "speaker": "Doctor",
+    "text": "Choice: ...Can I trust you?"
+  },
+  {
+    "speaker": "Amiya",
+    "text": "..."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "I understand. I know this is a bit much to take in right now."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "I don't expect you to remember everything right away, and I'm not asking you to trust me right now."
+  },
+  {
+    "speaker": "Doctor",
+    "text": "Choice: ..."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "Doctor, do you really not remember me at all...?"
+  },
+  {
+    "speaker": "Amiya",
+    "text": "..."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "Even if that's the case... I won't give up."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "We've already sacrificed so much, just to find you..."
+  },
+  {
+    "speaker": "Doctor",
+    "text": "Choice: I see... Pleased to meet you, Amiya."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "Ah, um, hello."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "..."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "I, I don't know how to put this, but so many things have changed from before."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "That includes me as well."
+  },
+  {
+    "speaker": "Doctor",
+    "text": "Choice: ...Can I trust you? / ... / I see... Pleased to meet you, Amiya."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "However, you'll always be the most important person to me, Doctor. No matter what happens, this will never change."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "So that's why, please... give me a little more time."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "However little it might be..."
+  },
+  {
+    "speaker": "Doctor",
+    "text": "1. ......"
+  },
+  {
+    "speaker": "Doctor",
+    "text": "Choice: ......"
+  },
+  {
+    "speaker": "Medic",
+    "text": "Does the doctor... really have amnesia?"
+  },
+  {
+    "speaker": "Amiya",
+    "text": "..."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "I'm sure everything will be fine if we give Doctor some space..."
+  },
+  {
+    "speaker": "Doctor",
+    "text": "1. Where is this..."
+  },
+  {
+    "speaker": "Doctor",
+    "text": "Choice: Where is this..."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "It's safe here—"
+  },
+  {
+    "speaker": "Amiya",
+    "text": "Huh? What's happening—"
+  },
+  {
+    "speaker": "Heavily-Armed Man",
+    "text": "Amiya, we've got a problem!"
+  },
+  {
+    "speaker": "Heavily-Armed Man",
+    "text": "Someone broke into the facility!"
+  },
+  {
+    "speaker": "Heavily-Armed Man",
+    "text": "The way they're dressed... they don't look like Ursus soldiers!"
+  },
+  {
+    "speaker": "Reunion Member",
+    "text": "..."
+  },
+  {
+    "speaker": "Heavily-Armed Man",
+    "text": "What's the meaning of this?!"
+  },
+  {
+    "speaker": "Heavily-Armed Man",
+    "text": "They're attacking! Amiya, they're heavily equipped with weapons!"
+  },
+  {
+    "speaker": "Medic",
+    "text": "Aaaahh!"
+  },
+  {
+    "speaker": "Amiya",
+    "text": "Be careful, everyone! Take cover, and protect Doctor!"
+  },
+  {
+    "speaker": "Amiya",
+    "text": "These outfits... are they from the Reunion Movement? But how is that possible..."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "Guards, prepare for battle!"
+  },
+  {
+    "speaker": "Guard",
+    "text": "Roger!"
+  },
+  {
+    "speaker": "Guard",
+    "text": "Curses... Are they after the Doctor?!"
+  },
+  {
+    "speaker": "Amiya",
+    "text": "No... Nobody else should know about the Doctor being here."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "Are you able to reach Kal'tsit?"
+  },
+  {
+    "speaker": "Guard",
+    "text": "I'm not sure why, but the equipment isn't working!"
+  },
+  {
+    "speaker": "Amiya",
+    "text": "...Someone has cut off our communications."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "Have we been discovered by the Ursus government?"
+  },
+  {
+    "speaker": "Guard",
+    "text": "What do we do now?"
+  },
+  {
+    "speaker": "Amiya",
+    "text": "Kal'tsit won't be able to command the battle as we had originally planned."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "..."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "...Doctor."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "I hope that... you'll be able to take command."
+  },
+  {
+    "speaker": "Medic",
+    "text": "Isn't that a bit too risky? The Doctor only just came to..."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "I'd like... to give it a try."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "Even without memories, Doctor has..."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "...fought alongside us before."
+  },
+  {
+    "speaker": "???",
+    "text": "Thank you for all of your guidance..."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "..."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "We've been through so much together..."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "Doctor... I just know that you'll be able to do it."
+  },
+  {
+    "speaker": "???",
+    "text": "I know that you'll lead us to victory."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "I understand that asking you to do this is very sudden and inconsiderate."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "But... Please, lend us your aid."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "We'll be supporting you!"
+  },
+  {
+    "speaker": "Doctor",
+    "text": "1. Let's push them back first!\n2. ...\n3. We have no choice but to fight back, right?"
+  },
+  {
+    "speaker": "Doctor",
+    "text": "Choice: Let's push them back first! / ... / We have no choice but to fight back, right?"
+  },
+  {
+    "speaker": "Amiya",
+    "text": "Mm... I don't want to drag you into this."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "But right now, we need your wisdom more than ever, Doctor."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "I hope that a part of you will reawaken during combat."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "Even though you might have doubts about yourself..."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "But I believe in you."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "I know you can do this."
+  },
+  {
+    "speaker": "Amiya",
+    "text": "Please take command... of Rhodes Island!"
+  }
+]
