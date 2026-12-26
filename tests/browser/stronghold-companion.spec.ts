@@ -76,7 +76,9 @@ test('a filtered strategy, operator and Isomorph survive reload and clear togeth
   await search.fill('Warfarin');
   await page.locator('.gm-co-strats button').first().click();
   await next.click();
-  await page.locator('.gm-co-acts .gm-co-face').first().click();
+  // A third Yan member would activate the alliance and open the onboarding
+  // hints. In Regulation the first operator on the shelf belongs to Yan.
+  await page.locator('.gm-co-acts .gm-co-face:not([aria-label*="Yan"])').first().click();
   const owned = page.locator('.gm-co-ownedbtn');
   await expect(owned).toContainText('1');
   const yan = page.locator('.gm-co-ally[aria-label*="Yan"]');

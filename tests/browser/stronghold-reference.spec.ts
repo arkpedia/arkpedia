@@ -2,8 +2,12 @@ import { expect, test } from '@playwright/test';
 
 const reference = '/game-modes/stronghold-protocol';
 
-test('Stronghold searches across sections without mounting their hidden records', async ({ page }) => {
+test('Stronghold searches across sections without mounting their hidden records', async ({ page, isMobile }) => {
+  if (!isMobile) await page.setViewportSize({ width: 1366, height: 820 });
   await page.goto(reference);
+  const rows = await page.locator('[id^="gm-section-tab-"]').evaluateAll(tabs =>
+    new Set(tabs.map(tab => tab.getBoundingClientRect().top)).size);
+  expect(rows).toBe(isMobile ? 2 : 1);
   const search = page.getByLabel('Search the whole mode', { exact: true });
   await expect(page.locator('[role="tabpanel"][hidden] *')).toHaveCount(0);
   const operator = page.locator('.gm-oprow').first();

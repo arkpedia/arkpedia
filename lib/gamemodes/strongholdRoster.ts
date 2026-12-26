@@ -108,7 +108,8 @@ export function rosterBorrows(data: Roster, selected: string[], banned: string[]
   const member = (op: CompanionOperator) => op.alliances.some(a => cores.includes(a));
   return data.operators
     .filter(op => op.icon && rarityFromIconPath(op.icon) === 6)
-    .filter(op => !op.alliances.some(a => banned.includes(a)))
+    // Both lists already exclude restricted alliances. One eligible membership
+    // is enough, just as when marking an operator on the board.
     .filter(op => member(op) || op.alliances.some(a => addons.has(a)))
     .sort((a, b) => Number(member(b)) - Number(member(a))
       || data.tiers.indexOf(a.tier) - data.tiers.indexOf(b.tier) || a.operator.localeCompare(b.operator));

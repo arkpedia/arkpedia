@@ -29,14 +29,17 @@
   --cut: clamp(12px, 2.5vw, 40px);
   --height: clamp(90px, 12svh, 136px);
   container-type: inline-size;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 4px;
   overflow: clip;
   mask-image: none;
   border-radius: var(--radius);
 }
 .sections > [role=tab] {
+  /* Leave one pixel across the row for rounding the diagonal cuts. A
+     fractional overhang otherwise sends the final tab to its own row. */
   --span: 7;
+  --slice-width: calc((100cqw + 3px) / var(--span) - 4px);
   outline-offset: -3px;
   scroll-margin-top: 0;
   --teal: var(--scrim-teal);
@@ -44,7 +47,7 @@
 .slice {
   display: flex;
   position: relative;
-  width: calc((100cqw + 4px) / var(--span) - 4px + var(--cut));
+  width: calc(var(--slice-width) + var(--cut));
   height: var(--height);
   margin: -6px calc(var(--cut) / -2);
   clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
@@ -61,13 +64,13 @@
 /* Square outer edges, diagonal joins. The label and illustration define
    the tab size, including the overhang shared with its neighbour. */
 .sections > :first-child .slice {
-  width: calc((100cqw + 4px) / var(--span) - 4px + var(--cut) / 2);
+  width: calc(var(--slice-width) + var(--cut) / 2);
   margin-inline-start: 0;
   clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
   padding-inline-start: 10px;
 }
 .sections > :last-of-type .slice {
-  width: calc((100cqw + 4px) / var(--span) - 4px + var(--cut) / 2);
+  width: calc(var(--slice-width) + var(--cut) / 2);
   margin-inline-end: 0;
   clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%);
 }
@@ -124,7 +127,7 @@
 @media (max-width: 900px) {
   .header { grid-template-columns: minmax(0, 1fr); }
   .header > :global(.page-header-actions) { grid-column: 1; grid-row: auto; justify-content: flex-start; }
-  .sections[role=tablist] { --cut: 12px; --height: clamp(44px, 6.6svh, 65px); }
+  .sections[role=tablist] { flex-wrap: wrap; --cut: 12px; --height: clamp(44px, 6.6svh, 65px); }
   .sections > [role=tab] { --span: 4; }
   .sections > [role=tab]:nth-child(n+5) { --span: 3; }
   .sections > :first-child .slice { padding-inline-start: 4px; }

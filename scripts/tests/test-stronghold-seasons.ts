@@ -150,7 +150,10 @@ test('Regulation choices and strategy restrictions reflect the current roster', 
   assert.ok(copiers.every(c => data.operators.some(op => c.reads(op)) && c.operator !== 'Civilight Eterna'));
   const borrows = rosterBorrows(data, ['Ursus'], []);
   assert.ok(borrows.some(op => op.operator === 'Hellagur'));
-  assert.ok(!rosterBorrows(data, ['Ursus'], ['Kazimierz']).some(op => op.alliances.includes('Kazimierz')));
+  const restricted = rosterBorrows(data, ['Ursus'], ['Marvel', 'Kazimierz', 'Raid']);
+  assert.ok(restricted.some(op => op.operator === 'Zima the Raging Tide'), 'Zima still belongs to Ursus');
+  assert.ok(restricted.some(op => op.operator === 'Flametail'), 'Flametail still shares Swift');
+  assert.ok(!restricted.some(op => op.operator === 'Blemishine'), 'both Kazimierz and Raid are restricted');
   assert.ok(borrows[0].alliances.includes('Ursus'));
   assert.ok(borrows.every(op => op.icon?.startsWith('/six-star-icons/')));
   assert.deepEqual(rosterBorrows(data, ['Ursus'], ['Ursus']), []);
