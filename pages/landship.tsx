@@ -3,11 +3,14 @@ import { useSiteText } from '@/lib/i18n/useSiteText';
 import PageMeta from '@/components/layout/PageMeta';
 import { usePageVisibility } from '@/lib/page-visibility/usePageVisibility';
 import { closeWallPage } from '@/lib/nav/pageTrail';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 import type { GetStaticProps } from 'next';
 import type { HomePageProps } from '@/lib/home/useHomePanels';
-import Landship from '@/components/landship/Landship';
+
+// Only the client renders WebGL. Keep Three.js out of the Worker bundle.
+const Landship = dynamic(() => import('@/components/landship/Landship'), { ssr: false });
 
 // Use the homepage loader with its own route key, release, tables and clock.
 // Keep those props at the top level for the site's content and sponsor providers.
