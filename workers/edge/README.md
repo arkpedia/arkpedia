@@ -1,9 +1,7 @@
 # The site's front Worker
 
 A small front Worker on `www.arkpedia.net`, with `SITE` bound to the production application `arkpedia`.
-It also redirects the apex and sends `preview.arkpedia.net` requests through the
-`SHARED_PREVIEW` binding to the isolated `arkpedia-shared-preview` Worker.
-Preview pages, OAuth callbacks and deploy checks keep the same public hostname.
+It also redirects the apex to `www.arkpedia.net`.
 The canonical `/_next/static/*` route goes directly to the application's native asset handler;
 it does not invoke this front Worker. See [static routing](../../docs/development/static-asset-routing.md).
 It answers pages from Cloudflare's cache in the data centre the reader reached. The site Worker
