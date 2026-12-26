@@ -1,0 +1,105 @@
+div.laptop {
+  --ice: #84f3ff;
+  --line: #96ebff56;
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: grid;
+  width: 600px;
+  height: 293px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 63px 166px 64px;
+  overflow: hidden;
+  transform-origin: 0 0;
+  will-change: transform;
+  isolation: isolate;
+  background: #081625;
+  color: #edfbff;
+  text-align: left;
+  font: 600 34px/1 'Rajdhani', sans-serif;
+  text-shadow: 0 0 9px #87e7ff42;
+}
+.laptop::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  inset: 0;
+  border: 2px solid #83dbf24a;
+  box-shadow: inset 0 0 34px #01102163;
+  background:
+    linear-gradient(114deg,#e8faff0e,transparent 40%,#c4ecff09 41%,transparent 47%),
+    repeating-linear-gradient(transparent 0 4px,#08182b14 4px 5px);
+}
+.laptop :where(button,a) {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.laptop :is(button,a):is(:hover,:focus-visible):not(:disabled) {
+  outline: 4px solid var(--ice);
+  outline-offset: -4px;
+  filter: brightness(1.16);
+}
+.laptop button:disabled { cursor: default }
+.header, .media { display: flex; border-bottom: 2px solid var(--line) }
+.header { background: linear-gradient(110deg,#1a4054,#0a2031) }
+.arrow { width: 28px; color: var(--ice); flex-shrink: 0 }
+.header button:first-child {
+  position: relative;
+  padding: 0 22px;
+  flex: 1 0 auto;
+  gap: 18px;
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  justify-content: space-between;
+}
+.header button:first-child::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  height: 32px;
+  width: 8px;
+  background: var(--ice);
+}
+.header .event { gap: 10px; padding: 0 16px; border-left: 2px solid var(--line); color: #ffce85; font-size: 28px }
+.header .event span, .creator { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.media { gap: 4px }
+.slot { flex: 1; min-width: 0; position: relative; isolation: isolate; background: linear-gradient(140deg,#1b4356,#101829) }
+.slot + .slot { background: linear-gradient(140deg,#473675,#161d36) }
+.slot a { height: 100%; isolation: isolate; align-items: flex-end }
+.slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1 }
+.slot b { font-weight: 700 }
+.slot .live, .slot .video, .slot button.next {
+  position: absolute;
+  top: 8px;
+  padding: 6px 10px;
+  border-radius: 3px;
+  font-size: 23px;
+  color: white;
+  background: #040814e6;
+}
+.slot .live, .slot .video { left: 8px; font-weight: 700 }
+.slot .live { background: #642cb8 }
+.slot button.next { right: 8px; padding: 0; width: 45px; height: 45px; justify-content: center }
+.creator {
+  width: 100%;
+  font-size: 32px;
+  font-weight: 700;
+  padding: 23px 12px 8px;
+  background: linear-gradient(transparent,#030613e6 65%);
+}
+.slot .empty { width: 100%; height: 100%; flex-direction: column; justify-content: center; gap: 8px; font-size: 26px }
+.slot .empty b { font-size: 34px }
+.laptop .story { padding: 0 23px; gap: 18px; font-size: 36px; background: #102939 }
+.story svg:first-child { width: 34px; color: var(--ice) }
+.story .arrow { margin-left: auto }
+@media (max-aspect-ratio: 6/5), (max-width: 760px) {
+  :global([data-facing="story"]) .slot button.next { width: 66px; height: 66px }
+  :global([data-facing="story"]) .slot button.next svg { width: 38px; height: 38px }
+}

@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react';
 import Router from 'next/router';
-import { previousPage } from '@/lib/nav/pageTrail';
+import { backInWall, previousPage } from '@/lib/nav/pageTrail';
 import { restoreScrollOnReturn } from '@/lib/nav/scrollRestoration';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { COMMON_TEXT } from '@/components/ui/strings';
@@ -22,7 +22,12 @@ export default function BackLink({ href, label }: { href: string; label: string 
   function goBack(event: MouseEvent<HTMLAnchorElement>) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    const destination = previousPage() ?? href;
+    const previous = previousPage();
+    if (backInWall(previous, (url) => {
+      restoreScrollOnReturn(url);
+      void Router.replace(url);
+    })) return;
+    const destination = previous ?? href;
     restoreScrollOnReturn(destination);
     void Router.push(destination);
   }

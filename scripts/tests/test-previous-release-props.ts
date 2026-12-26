@@ -607,6 +607,17 @@ test('the fixtures are the live release\'s own pages, and name content routes', 
   }
 });
 
+test('/landship regenerates from the published homepage without a separate release entry', async () => {
+  const lobby = await pageModule('/landship');
+  await withRelease(['/'], async release => {
+    const { result: { props }, unexpected } = await withStubbedFeeds(() => readerProps(lobby, undefined, 'stale'));
+    assert.deepEqual(unexpected, []);
+    assert.equal((props.__contentRelease as { release: string }).release, release);
+    assert.ok(Array.isArray(props.ongoingSkins));
+    assert.ok(props.portraits);
+  }, { VERCEL: '1' });
+});
+
 for (const route of Object.keys(PREVIOUS.pages)) {
   test(`${route} renders the previous release's props, and they carry every field this code's do`, async () => {
     const run = async () => {

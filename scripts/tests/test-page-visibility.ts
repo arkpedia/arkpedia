@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
+import { GROUPS, isNavLinkListed } from '../../lib/nav/navLinks';
 import { sitemapRoutes } from '../../lib/seo/sitemap';
 import { defaultPageVisibility, isPlannerPage, managedPages, managedPageForHref, pageIsDisclosed, pageIsListed, publicPageVisibility, validPageVisibility, type PageVisibilitySetting } from '../../lib/page-visibility/settings';
 import { readPageVisibility, savePageVisibility } from '../../lib/page-visibility/store';
@@ -26,6 +27,20 @@ test('Home Screen is unlisted by default, including links to a particular scene'
   assert.equal(defaultPageVisibility(id).mode, 'unlisted');
   assert.equal(pageIsDisclosed(href, publicPageVisibility([], day)), false);
   assert.equal(pageIsDisclosed(href, publicPageVisibility([{ ...defaultPageVisibility(id), mode: 'listed' }], day)), true);
+});
+
+test('Rhodes Island Lobby is disclosed only during its scheduled occasion', () => {
+  const initial = defaultPageVisibility('landship');
+  assert.equal(initial.mode, 'unlisted');
+  const link = GROUPS.find(group => group.id === 'extras')?.items.find(item => item.href === '/landship');
+  assert.ok(link);
+  const window: PageVisibilitySetting = { ...initial, mode: 'scheduled', showAt: day, hideAt: day + 1_000 };
+  for (const [now, visible] of [[day - 1, false], [day, true], [day + 1_000, false]] as const) {
+    const listing = publicPageVisibility([window], now);
+    assert.equal(pageIsDisclosed('/landship?scene=lobby', listing), visible);
+    assert.equal(isNavLinkListed(link, listing.listed), visible);
+    assert.equal(sitemapRoutes(null, listing.listed).includes(link.href), visible);
+  }
 });
 
 test('the two planners are independently listed and stay out of the sitemap until listed', () => {
@@ -108,7 +123,7 @@ test('managed pages start unlisted and saves reject stale revisions', async () =
       first: async () => sqlite.prepare(sql).get() ?? null,
       bind: (...values: (string | number | null)[]) => ({ first: async () => sqlite.prepare(sql).get(...values) ?? null }),
     }) } as unknown as D1Database;
-    assert.deepEqual((await readPageVisibility(db)).map(row => ({ ...row })), [unlisted, unlistedMatrix, unlistedComparison, unlistedTrends, unlistedDps, unlistedIs, unlistedBuild, defaultPageVisibility('home-screen')]);
+    assert.deepEqual((await readPageVisibility(db)).map(row => ({ ...row })), [unlisted, unlistedMatrix, unlistedComparison, unlistedTrends, unlistedDps, unlistedIs, unlistedBuild, defaultPageVisibility('home-screen'), defaultPageVisibility('landship')]);
     const schedule = { ...unlisted, mode: 'scheduled', showAt: day, hideAt: day + 1_000 } as const;
     const saved = await savePageVisibility(db, schedule, 'test@example.org');
     assert.deepEqual({ ...saved }, { ...schedule, revision: 1 });
@@ -119,11 +134,11 @@ test('managed pages start unlisted and saves reject stale revisions', async () =
     assert.deepEqual({ ...await savePageVisibility(db, listedDps, 'test@example.org') }, { ...listedDps, revision: 1 });
     assert.equal(await savePageVisibility(db, unlistedDps, 'other@example.org'), null);
     assert.deepEqual(publicPageVisibility(await readPageVisibility(db), day).listed, ['ccb', 'dps']);
-    for (const planner of [unlistedIs, unlistedBuild]) {
-      const savedPlanner = await savePageVisibility(db, { ...planner, mode: 'listed' }, 'test@example.org');
-      assert.ok(savedPlanner);
-      assert.deepEqual(publicPageVisibility(await readPageVisibility(db), day).listed, ['ccb', 'dps', planner.id]);
-      assert.ok(await savePageVisibility(db, { ...savedPlanner, mode: 'unlisted' }, 'test@example.org'));
+    for (const setting of [unlistedIs, unlistedBuild, defaultPageVisibility('landship')]) {
+      const savedSetting = await savePageVisibility(db, { ...setting, mode: 'listed' }, 'test@example.org');
+      assert.ok(savedSetting);
+      assert.deepEqual(publicPageVisibility(await readPageVisibility(db), day).listed, ['ccb', 'dps', setting.id]);
+      assert.ok(await savePageVisibility(db, { ...savedSetting, mode: 'unlisted' }, 'test@example.org'));
       assert.deepEqual(publicPageVisibility(await readPageVisibility(db), day).listed, ['ccb', 'dps']);
     }
     const operators = { ...unlisted, id: '/operators' } as const;

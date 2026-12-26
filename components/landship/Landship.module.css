@@ -1,0 +1,457 @@
+/* The room keeps the site nav and fills the rest of the viewport. */
+:global(body):has(.viewport) :global([data-site-footer]),
+:global(body):has(.viewport:not([data-lobby])) :global(.statistics-prompt),
+:global(body):has(.viewport) :global(nextjs-portal) {
+  display: none;
+}
+main.viewport {
+  position: fixed;
+  inset: var(--nav-h, 54px) 0 0;
+  max-width: none;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  color-scheme: dark;
+  background: #101724;
+  color: #c1e7ec;
+}
+.stage,
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+.stage {
+  overflow: clip;
+  isolation: isolate;
+  user-select: none;
+}
+main.viewport[data-lobby] {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+:global(body):has(:global(.music-player-bottombar)) main.viewport[data-lobby] {
+  bottom: var(--music-bar-height, 180px);
+}
+.viewport[data-lobby] > :global(.ticker-bar) {
+  position: relative;
+  top: auto;
+  flex: none;
+}
+.viewport[data-lobby] .stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.stage > p {
+  position: absolute;
+  top: 50%;
+  text-align: center;
+  width: 100%;
+}
+.stage::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 80% 75% at 50% 43%, transparent 52%, #05101b38 78%, #03091790);
+}
+button.screen {
+  --glow: #78eaff;
+  all: unset;
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  transform-origin: 0 0;
+  will-change: transform;
+  isolation: isolate;
+  width: 470px;
+  height: 456px;
+  cursor: pointer;
+  background: #081922;
+  color: #f1fcff;
+  font:
+    600 30px/1 'Rajdhani',
+    sans-serif;
+  text-align: left;
+  text-shadow: 0 0 9px #87e7ff42;
+  -webkit-tap-highlight-color: transparent;
+}
+.stage:not([data-ready]) .screen {
+  visibility: hidden;
+}
+.screen::before,
+.screen::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.screen::before {
+  background:
+    linear-gradient(114deg, #e8faff1c, transparent 40%, #c4ecff0b 41%, transparent 47%),
+    repeating-linear-gradient(transparent 0 3px, #08182b1a 3px 4px);
+  box-shadow: inset 0 0 50px #01102188;
+}
+.screen::after {
+  border: 2px solid #83dbf24a;
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+.screen:is(:hover, :focus-visible)::after {
+  border-color: var(--glow);
+  box-shadow: inset 0 0 32px #71c6f74d;
+}
+.topline {
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  height: 75px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(90deg, #14334b, #13314282);
+  border-bottom: 1px solid #72c1da79;
+  padding: 0 29px;
+  color: #daf7ff;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  font-size: 30px;
+  font-weight: 700;
+}
+.topline::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 24px;
+  bottom: 24px;
+  width: 7px;
+  background: var(--glow);
+}
+.arrow {
+  width: 28px;
+  color: var(--glow);
+}
+.screen[data-display='operators'] {
+  background: radial-gradient(ellipse at 69% 30%, #2f7695, #102434 64%, #0d1c2a);
+}
+.operatorArt {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #051827b0, transparent 67%),
+    linear-gradient(0deg, #0918279c, transparent 40%),
+    url(/landship/amiya.webp) right -6px top 32px / 273px auto no-repeat,
+    repeating-linear-gradient(#b7f9ff12 0 1px, transparent 1px 36px),
+    repeating-linear-gradient(90deg, #b7f9ff12 0 1px, transparent 1px 36px);
+}
+.name,
+.rank,
+.job,
+.badge,
+.identity,
+.barcode {
+  position: absolute;
+  left: 29px;
+}
+.name {
+  font-size: 78px;
+  font-weight: 700;
+  top: 179px;
+  letter-spacing: -0.045em;
+}
+.rank {
+  top: 146px;
+  color: #ffe39b;
+  font-size: 27px;
+}
+.job {
+  top: 265px;
+  padding-left: 39px;
+  background: url(/landship/caster.webp) left center / 29px no-repeat;
+  color: var(--glow);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.badge {
+  left: auto;
+  right: 24px;
+  bottom: 22px;
+  width: 71px;
+  height: 71px;
+  background: url(/landship/island.webp) center/contain no-repeat;
+}
+.identity {
+  bottom: 54px;
+  font-size: 22px;
+  letter-spacing: 0.18em;
+  color: #a3c1ce;
+}
+.barcode {
+  bottom: 29px;
+  height: 18px;
+  width: 119px;
+  background: repeating-linear-gradient(
+    90deg,
+    #adc8d6 0 2px,
+    transparent 2px 4px,
+    #adc8d6 4px 10px,
+    transparent 10px 15px,
+    #adc8d6 15px 18px,
+    transparent 18px 20px
+  );
+}
+.screen[data-display='story'] {
+  width: 960px;
+}
+.storyArt {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(0deg, #081725cf, transparent 36%),
+    linear-gradient(95deg, #04111fee 0%, #081e30cf 26%, transparent 72%),
+    url(/landship/ursus.webp) 0 37% / cover;
+}
+.screen[data-display='story'] .topline {
+  padding-inline: 43px;
+  background: #071927bb;
+}
+.topline small {
+  color: #c5e8f6;
+  font-size: 22px;
+  letter-spacing: 0.2em;
+}
+.edition,
+.title,
+.part,
+.read,
+.city {
+  position: absolute;
+  left: 43px;
+}
+.edition {
+  top: 116px;
+  color: var(--glow);
+  text-transform: uppercase;
+  letter-spacing: 0.19em;
+  font-size: 27px;
+}
+.title {
+  top: 152px;
+  font:
+    500 105px/0.96 Georgia,
+    serif;
+  letter-spacing: -0.038em;
+}
+.part {
+  top: 267px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  font-size: 32px;
+  color: #e0eef4;
+}
+.read {
+  bottom: 38px;
+  width: 303px;
+  height: 70px;
+  padding-inline: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #082233;
+  background: #b5f1ff;
+  font-size: 32px;
+  font-weight: 700;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+}
+.screen:is(:hover, :focus-visible) .read {
+  background: #f4fdff;
+}
+.city {
+  left: auto;
+  right: 32px;
+  bottom: 33px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  font-size: 21px;
+  color: #c6e6f4;
+}
+.city i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: var(--glow);
+  margin: 0 7px 3px;
+}
+.target {
+  position: absolute;
+  top: 44%;
+  left: 66%;
+  height: 32px;
+  width: 32px;
+  transform: rotate(45deg);
+  border: 3px solid #fff;
+  box-shadow: 0 0 9px #0a233a;
+}
+.target::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  background: #fff;
+}
+.screen[data-display='schedule'] {
+  --glow: #ffcb80;
+  background: linear-gradient(120deg, #102535, #0b1724);
+}
+.eventArt {
+  display: block;
+  margin: 75px 0 0;
+  width: 100%;
+  height: 150px;
+  background-size: cover;
+  background-position: center;
+}
+.event {
+  display: block;
+  position: relative;
+  padding: 18px 24px 16px 45px;
+  font-size: 37px;
+  font-weight: 700;
+  border-bottom: 1px solid #b7f5ff32;
+}
+.event::before {
+  content: '';
+  position: absolute;
+  left: 21px;
+  top: 30px;
+  width: 10px;
+  height: 10px;
+  background: var(--glow);
+  transform: rotate(45deg);
+}
+.event small {
+  display: block;
+  font:
+    500 22px/1 'JetBrains Mono Variable',
+    monospace;
+  letter-spacing: 0.07em;
+  color: var(--glow);
+  margin-top: 10px;
+}
+.dial {
+  display: none;
+}
+@media (max-aspect-ratio: 6/5), (max-width: 760px) {
+  .dial {
+    position: absolute;
+    z-index: 2;
+    bottom: calc(22px + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    width: min(94%, 430px);
+    justify-content: center;
+  }
+  .dial button {
+    all: unset;
+    cursor: pointer;
+    white-space: nowrap;
+    padding: 14px 3%;
+    background: #0c202ee6;
+    color: #b3ccda;
+    font:
+      600 16px 'Rajdhani',
+      sans-serif;
+    border-bottom: 2px solid #80daff36;
+  }
+  .dial button[aria-pressed='true'] {
+    color: #fff;
+    border-color: #78eaff;
+    background: #124664ed;
+  }
+  .dial button:focus-visible {
+    outline: 2px solid white;
+  }
+}
+:global(body):has(.viewport:not([data-lobby])) :global(.site-brand-mark-img) {
+  content: url(/landship/pedia.webp);
+}
+:global(body):has(.viewport:not([data-lobby])) :global([data-music-widget]) {
+  display: none;
+}
+.stage {
+  cursor: grab;
+}
+.stage[data-dragging],
+.stage[data-dragging] .screen {
+  cursor: grabbing;
+}
+.stage[data-dragging] .screen {
+  pointer-events: none;
+}
+.stage[data-dragging] .screen::after {
+  border-color: #83dbf24a;
+  box-shadow: none;
+}
+.stage .dial {
+  cursor: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .screen .target::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border: 2px solid white;
+    animation: ping 3.5s ease-out infinite;
+  }
+  @keyframes ping {
+    0% {
+      transform: scale(0.8);
+      opacity: 0;
+    }
+    10% {
+      opacity: 0.75;
+    }
+    65%,
+    100% {
+      transform: scale(2);
+      opacity: 0;
+    }
+  }
+}
+.home {
+  display: contents;
+}
+.readout {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  z-index: 3;
+  cursor: auto;
+  visibility: hidden;
+  background: #090f18;
+}
+.stage[data-reading] .readout {
+  visibility: visible;
+}
+.stage[data-reading] .home [data-display='main'],
+.stage[data-reading] .dial {
+  visibility: hidden;
+}
+.stage[data-reading] {
+  cursor: auto;
+}
+.stage[data-reading] .readout > section {
+  inset: clamp(6px, 1vw, 16px);
+}
+.stage:not([data-ready]) .home [data-display] {
+  visibility: hidden;
+}
