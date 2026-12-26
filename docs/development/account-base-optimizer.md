@@ -1,4 +1,4 @@
-# Account Base optimizer (Preview)
+# Account Base optimizer (local testing)
 
 Open **Base → Optimize base**. The optimizer runs in a browser Worker; imported
 rosters stay in the browser. It can be opened before choosing a manual layout.
@@ -118,8 +118,7 @@ the UI shows working, resting and unassigned counts. Drone use remains outside s
   plus integer programming is a possible stronger search approach; its README limits
   the current model to one shift.
 
-The Preview release uses the native Preview workflow only. This work does not request
-promotion to main or www.
+Keep this feature disabled in production. Use local fixtures to test it.
 
 ## Focused verification
 

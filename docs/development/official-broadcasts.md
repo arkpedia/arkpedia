@@ -17,7 +17,7 @@ below the hero. All-ended groups leave the carousel.
 
 GET /api/home/broadcasts exposes public metadata only. It reuses the existing
 server-side YOUTUBE_API_KEY and page-cache R2 bucket, with a conditional global
-refresh lease. No new secret is needed and Preview receives no production secret.
+refresh lease. No new secret is needed and private review receives no production secret.
 YouTube upcoming/live searches run at most every six hours (four channels, two
 searches each: 3,200 search units/day). At most 12 IDs per channel are retained and
 verified together with videos.list. Provider errors back off. Stream status refreshes

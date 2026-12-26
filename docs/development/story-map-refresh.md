@@ -56,11 +56,8 @@ The buttons stay disabled ("Not set up") until the Worker has this secret:
   Or set it in Cloudflare's dashboard, under the Worker's Settings → Variables and Secrets, as type
   Secret.
 
-Preview: the content pipeline is shared, so a refresh or compile started from Preview's Admin
-imports and publishes for production too. The release-queue rule against copying production
-credentials to Preview applies. Leave the secret off the Preview Worker unless you want
-Preview's buttons to do the real refresh/compile, in which case use a separate token. Admin Preview
-(`/admin-preview`) simulates the whole flow without a token.
+Keep the production secret out of private review. The `/admin-preview` demo
+simulates the whole flow without a token.
 
 The token can start only the two fixed workflows. The API route hardcodes `import.yml` on
 `arkpedia/arkpedia-data` (`ref: main`, `stages: story-map`) and `prepare-content.yml` on

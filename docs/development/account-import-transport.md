@@ -105,7 +105,7 @@ Browser account responses are fixtures; no test sends a real email or signs in t
 The browser observes libcurl.js 0.7.5's exported Wisp lifecycle methods, without reading
 message packets or changing encryption, routing, retries or relay logging. A bounded report
 of the last 12 relay attempts stays only in page memory. To opt in, open
-`/account?importDiagnostics=1` on `www.arkpedia.net`, `arkpedia.net`, `preview.arkpedia.net`,
+`/account?importDiagnostics=1` on `www.arkpedia.net`, `arkpedia.net`,
 `localhost` or `127.0.0.1`. In **Import / export → Game import**, select the game server.
 Readers can copy a report from **Connection diagnostics** after a transport failure or an
 HTTP error (status 400 or higher). Arkpedia never uploads or saves the report.
@@ -134,9 +134,9 @@ Protocol reasons: https://github.com/MercuryWorkshop/wisp-protocol/blob/main/pro
 Dependency integration: https://github.com/ading2210/libcurl.js (pinned 0.7.5).
 
 
-## Preview stage metadata comparison
+## Local stage metadata comparison
 
-Open `https://preview.arkpedia.net/account?stageDiagnostics=1`, then Import / export.
+On localhost open `/account?stageDiagnostics=1`, then Import / export.
 Stage metadata test is hidden without this explicit URL option and on production hosts.
 Capture next import arms one import for the selected region. It observes the existing
 `readAccount` result; it never requests replays or additional game data. Reports keep
@@ -181,8 +181,8 @@ cooldown. Any uncertain/authentication response invalidates the game session; th
 is no automatic game-request retry or relogin.
 
 Before each actual game replay fetch, the downloader asks the same-origin
-`/api/account-import/replay-permit` endpoint for admission. Production and Preview
-use their own isolated database and aggregate budget. Migration 0007 provides the
+`/api/account-import/replay-permit` endpoint for admission. Production enforces
+an aggregate budget in its accounts database. Migration 0007 provides the
 atomic counter: at most one grant every 500 ms and one every 3 seconds per anonymous
 browser identifier. Migration 0012 adds a bounded FIFO waiting queue. Repeated polls
 renew the same place; eligible older waiters win before newcomers. A browser still
@@ -235,8 +235,8 @@ IndexedDB checkpoints successful replays by server, game UID and stage. Fingerpr
 use hasBattleReplay/start/completion/practice counters and state. A login-only
 sample left the metadata unchanged; changing one known stage changed only that
 stage's start/completion counters. These are conservative hints, not an authoritative
-replay revision contract. Manual per-stage refresh is a Preview/local testing tool,
-available only with `?importDiagnostics=1`. Counter changes
+replay revision contract. Manual per-stage refresh is available on production
+and local hosts only with `?importDiagnostics=1`. Counter changes
 may fetch an unchanged replay; canonical content hashes then avoid uploading it
 again (only its marker changes). Failed saves retain the old checkpoint.
 
@@ -246,7 +246,7 @@ outside the normal snapshot; it never calls Yostar. Matching cloud fingerprints
 restore local copies before any game fetch. Conflicts stop for a fresh comparison;
 older counters cannot overwrite newer cloud markers. Origin, account rate limits,
 request size, per-user archive quotas, exact stage identity and credential-field
-checks are enforced server-side. Existing account and Preview ingress guards cover
+checks are enforced server-side. Existing account ingress guards cover
 the nested API path. Migration 0006 adds only isolated archive/usage tables and
 triggers; withdrawing gameSync or deleting the user removes their cloud replays.
 
@@ -278,7 +278,7 @@ coverage remain unverified; metadata-only capture does not establish those paths
 
 ### Relay hostname
 
-Production and Preview use `config/relay.json`'s single `url`,
+Production uses `config/relay.json`'s single `url`,
 `wss://preview-relay.arkpedia.net/wisp/`.
 The custom hostname is attached to the existing `arkpedia-relay` Cloudflare Worker
 (Workers custom domain ID `487858e34998f381648fd960daaea7246a749e98`), with the same

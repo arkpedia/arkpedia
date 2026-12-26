@@ -367,9 +367,15 @@ test('production accounts require explicit enablement and canonical origin; unkn
       runtime[key] = { env: { ...production, ...patch } };
       assert.equal(accountsEnv(), null);
     }
-    const preview = { ...env, ARKPEDIA_DEPLOYMENT_ROLE: 'staging' };
-    runtime[key] = { env: preview };
-    assert.equal(accountsEnv(), preview);
+    for (const origin of ['https://preview.arkpedia.net', 'https://www.arkpedia.net', 'https://localhost.example', 'http://localhost/path', 'ftp://localhost']) {
+      runtime[key] = { env: { ...env, ARKPEDIA_DEPLOYMENT_ROLE: 'staging', ARKPEDIA_AUTH_URL: origin } };
+      assert.equal(accountsEnv(), null);
+    }
+    for (const origin of ['http://localhost:8787', 'https://127.0.0.1:8787']) {
+      const local = { ...env, ARKPEDIA_DEPLOYMENT_ROLE: 'staging', ARKPEDIA_AUTH_URL: origin };
+      runtime[key] = { env: local };
+      assert.equal(accountsEnv(), local);
+    }
   } finally {
     if (previous === undefined) delete runtime[key];
     else runtime[key] = previous;

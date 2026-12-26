@@ -2,8 +2,7 @@
 
 [OpenNext](https://opennext.js.org/cloudflare) builds the application for Workers.
 Production uses [staged Admin Releases](admin-release-queue.md#staged-app-builds).
-The optional [shared Preview](native-preview.md) has its own cache, queue and
-[account storage](cloud-accounts.md).
+[Private review](native-preview.md#private-review-dependencies) uses an isolated cache and queue.
 
 ## What the Worker build needs
 
@@ -85,7 +84,7 @@ The Worker caches Pages Router HTML and data together in R2
   precede a failed R2 write. Its SQLite success suppresses the same stale version
   for at most a minute, so the next eligible visit can retry. A different version already
   queued for the same route still refreshes. A cold start can then restore
-  the remaining retries without rendering the same pages again. Production and Preview
+  the remaining retries without rendering the same pages again. Production and private review
   keep their existing freshness intervals, concurrency and retry limits. Check
   `node --test scripts/tests/test-queue-duration.mjs` when upgrading OpenNext and
   remove each fix once the upstream queue handles it.
@@ -187,7 +186,7 @@ less per cold start.
 
 ## Which content it reads
 
-Production and shared Preview read the `live` content channel. The
+Production reads the `live` content channel. The
 [content workflow](runtime-content.md) compiles records with the app commit
 serving www, even while a newer version awaits publication.
 
@@ -198,15 +197,14 @@ The code, settings and deployment scripts live in arkpedia/arkpedia-relay (`clou
 The container handles outbound connections because Worker `connect()` sockets cannot connect to
 Cloudflare addresses, and the game's Global and JP servers are behind Cloudflare.
 
-`config/relay.json` sets one [relay hostname](relay-domains.md) for production and Preview.
+`config/relay.json` sets one [relay hostname](relay-domains.md).
 The relay's `cloudflare.siteOrigins` allowlist must include each exact site origin.
 The browser has no alternate host or query override.
 
 ## Analytics
 
 The production Worker counts visits with Cloudflare Web Analytics
-(`components/layout/SiteAnalytics.tsx`). The Worker build flag selects the provider;
-Preview builds disable analytics. The existing public beacon identifier is in
+(`components/layout/SiteAnalytics.tsx`). The Worker build flag selects the provider. The existing public beacon identifier is in
 `config/web-analytics.json`. Verify its allowed hostname and actual ingestion when
 changing hostnames.
 

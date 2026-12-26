@@ -3,7 +3,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 const PUBLIC_HOST = 'www.arkpedia.net';
 
 /** Only the published English feed and production sponsor tables are anonymous.
- * Keep the host's normal credentials on Preview, including Access-protected sites. */
+ * Keep same-origin credentials for private review and Access-protected sites. */
 export function publicFeedOptions(signal: AbortSignal, localizedOrPreview = false, origin = location.origin): RequestInit {
   return { signal, credentials: !localizedOrPreview && origin === 'https://' + PUBLIC_HOST ? 'omit' : 'same-origin' };
 }

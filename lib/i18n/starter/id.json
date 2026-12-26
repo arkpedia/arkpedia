@@ -2665,7 +2665,7 @@
   "community:statistics.waiting.battleRegion": "Menunggu {count} kontributor auto-deploy di region yang dipilih.",
   "community:statistics.waiting.roster": "Menunggu {count} kontributor roster di region yang dipilih.",
   "community:statistics.howLabel": "Cara kerja peringkat komunitas",
-  "community:statistics.how.production": "Pratinjau memakai total anonim produksi yang diambil {time}. Total ini tetap selama uji coba ini. Akun dan suara pratinjau memakai penyimpanan terpisah.",
+  "community:statistics.how.production": "Pratinjau memakai total anonim produksi yang diambil {time}. Total ini tetap selama uji coba ini.",
   "community:statistics.how.daily": "Statistik diperbarui setiap hari. Impor baru muncul setelah pembaruan berikutnya. Berhenti ikut serta atau menghapus data yang disumbangkan akan mengeluarkannya dari total.",
   "community:statistics.how.current": "Peringkat memakai kontribusi anonim saat ini. Muat ulang halaman untuk menyegarkan total.",
   "community:statistics.how.optIn": "Hanya kontribusi yang ikut serta yang dihitung. Setiap akun game menyumbang satu roster terkini. “Pemakaian Operator” hanya memakai data auto-deploy yang diunggah: stage yang tidak bisa menyimpan auto-deploy tidak dihitung, meski sudah di-clear. Setiap akun game menyumbang satu run tersimpan terkini per stage. Clear stage memakai penghitung seumur akun dari catatan auto-deploy itu, dengan unggahan ganda dihitung sekali. Cakupan stage operator menghitung stage berbeda yang sudah di-clear dengan deploy tercatat; ini tidak merekonstruksi skuad farming lama.",

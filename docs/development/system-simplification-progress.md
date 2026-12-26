@@ -1,5 +1,7 @@
 # Arkpedia system simplification progress
 
+> Historical record. Shared Preview is retired. Follow [staged Admin Releases](admin-release-queue.md#staged-app-builds) for current deployment and review.
+
 ## Current checkpoint — 2026-10-25, first checked-main pilot release
 
 PR775 merged as8ee3f3dc under explicit maintainer approval. Main Check40208662540

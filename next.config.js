@@ -59,7 +59,7 @@ const nextConfig = {
   // Count only live production traffic: a Worker build reading the live content channel.
   // ARKPEDIA_CONTENT_CHANNEL: the content pointer this build reads (lib/content/server.ts,
   // scripts/content/content-channel.cjs), inlined so the bundle needs no build env at runtime.
-  // The base optimizer stays a Preview feature (owner, 2026-10-28): www builds leave it out.
+  // Only the staging build role enables the base optimizer (owner, 2026-10-28).
   env: { ARKPEDIA_BUNDLED_MEDIA_DELIVERY: JSON.stringify(mediaMaps), ARKPEDIA_CLOUD_ACCOUNTS: '1', ARKPEDIA_PREVIEW: stagingBuild ? '1' : '', ARKPEDIA_BASE_OPTIMIZER: stagingBuild ? '1' : '', ARKPEDIA_WEB_ANALYTICS: !stagingBuild && productionAnalytics && contentPointer() === 'live' ? '1' : '', ARKPEDIA_CONTENT_CHANNEL: contentPointer(), ARKPEDIA_WORKER: workerBuild ? '1' : '', NEXT_PUBLIC_ENDFIELD_ICONS: endfieldIcons, NEXT_PUBLIC_ENDFIELD_REFERENCE: fs.existsSync(`${__dirname}/data/endfield-reference.json`) ? '1' : '' },
   // The browser bundle may not carry a game record the content release publishes (such as
   // data/albums.json): the build fails, naming the import chain. See the guard's header.

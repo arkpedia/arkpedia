@@ -1,4 +1,4 @@
-// Shared Preview and production ingress controls. Never log account URLs, cookies or request bodies.
+// Private release review and production ingress controls. Never log account URLs, cookies or request bodies.
 export const PREVIEW_CSP = "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'";
 // Observe script restrictions before enforcing them across the static/ISR site.
 // No remote report endpoint: violations are inspected in browser QA, not sent with reader URLs.
@@ -30,7 +30,7 @@ export async function protectPreviewRequest(request, env, run) {
   response ??= await run();
   const headers = new Headers(response.headers);
   // Only a compatible front Worker consumes the internal ISR receipt.
-  // Keep direct Worker, shared Preview and legacy-reader responses clean.
+  // Keep direct Worker, private review and legacy-reader responses clean.
   if (headers.has('x-arkpedia-edge-generation') &&
       (new URL(request.url).origin !== 'https://www.arkpedia.net' || request.headers.get('x-arkpedia-edge-receipts') !== '2')) {
     headers.delete('x-arkpedia-edge-generation');

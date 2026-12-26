@@ -41,8 +41,12 @@ test('cancel prevents capture and malformed stage data is harmless', () => {
   assert.deepEqual(stageMetadata({ dungeon: { stages: { invalid: null, list: [] } } }, 'en').stages, {});
 });
 
-test('diagnostic controls require explicit URL opt-in on Preview', () => {
-  assert.equal(stageDiagnosticsAvailable('preview.arkpedia.net', '?stageDiagnostics=1'), true);
-  for (const host of ['arkpedia.net', 'www.arkpedia.net', 'preview.arkpedia.net.attacker.example']) assert.equal(stageDiagnosticsAvailable(host, '?stageDiagnostics=1'), false);
-  assert.equal(stageDiagnosticsAvailable('preview.arkpedia.net', ''), false);
+test('stage diagnostics require local development and explicit URL opt-in', () => {
+  for (const host of ['localhost', '127.0.0.1']) {
+    assert.equal(stageDiagnosticsAvailable(host, '?stageDiagnostics=1'), true);
+    assert.equal(stageDiagnosticsAvailable(host, ''), false);
+  }
+  for (const host of ['arkpedia.net', 'www.arkpedia.net', 'preview.arkpedia.net', 'localhost.attacker.example']) {
+    assert.equal(stageDiagnosticsAvailable(host, '?stageDiagnostics=1'), false);
+  }
 });

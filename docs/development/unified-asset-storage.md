@@ -133,7 +133,7 @@ storage across retained URL-shaped media revisions in the ongoing cost estimate.
 `ARKPEDIA_NATIVE_MEDIA_REUSE=true` enables reuse in both unified publishers. The
 flag defaults off. Enable it only after a clean production build advertises
 `nativeMediaDelivery: 1`; apply mode independently checks that public capability.
-Deploy the compatible app first, verify its checked-source Preview and production
+Deploy the compatible app first, verify its private review and production
 journeys, then enable both repository flags and run the normal data publication.
 Keep the existing 5,000,000,000-byte/run and 60,000,000,000-byte total limits.
 Small media files publish with up to 16 concurrent transfers, reserving each body

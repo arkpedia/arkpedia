@@ -13,9 +13,8 @@ of pre-creation restore points.
 
 Source: https://developers.cloudflare.com/d1/reference/time-travel/
 
-The Preview workflow checks a real recovery bookmark with the dedicated D1 token
-before migrations. It saves only the bookmark and fixed database identity in the
-runner's private temporary directory, never account rows or tokens in artifacts.
+Before migrating, verify a Time Travel recovery bookmark for the intended D1
+database. Keep it private and exclude account rows and credentials from artifacts.
 The code/build artifacts retained by Actions are not account-data backups.
 
 Operational rules:

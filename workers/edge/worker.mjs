@@ -7,7 +7,7 @@ const answer = createEdge();
 
 const worker = {
   async fetch(request, env, ctx) {
-    const domain = await domainResponse(request, env.SHARED_PREVIEW);
+    const domain = await domainResponse(request);
     if (domain) return domain;
     // The Cache API may be unavailable for just this request.
     let cache;

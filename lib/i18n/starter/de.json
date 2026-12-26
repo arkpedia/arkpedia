@@ -2665,7 +2665,7 @@
   "community:statistics.waiting.battleRegion": "Warte auf {count} Auto-Deploy-Beitragende in der gewählten Region.",
   "community:statistics.waiting.roster": "Warte auf {count} Roster-Beitragende in der gewählten Region.",
   "community:statistics.howLabel": "So funktionieren die Community-Rankings",
-  "community:statistics.how.production": "Die Vorschau verwendet anonyme Produktions-Gesamtwerte, erfasst am {time}. Diese Werte bleiben während dieses Tests unverändert. Konten und Stimmen der Vorschau werden getrennt gespeichert.",
+  "community:statistics.how.production": "Die Vorschau verwendet anonyme Produktions-Gesamtwerte, erfasst am {time}. Diese Werte bleiben während dieses Tests unverändert.",
   "community:statistics.how.daily": "Statistiken werden täglich aktualisiert. Neue Importe erscheinen nach der nächsten Aktualisierung. Wer sich abmeldet oder beigetragene Daten löscht, wird aus den Gesamtwerten entfernt.",
   "community:statistics.how.current": "Rankings verwenden aktuelle anonyme Beiträge. Lade die Seite neu, um die Gesamtwerte zu aktualisieren.",
   "community:statistics.how.optIn": "Nur Beiträge mit Zustimmung zählen. Jedes Spielkonto trägt ein aktuelles Roster bei. „Operator-Nutzung“ verwendet nur hochgeladene Auto-Deploy-Daten: Stages, die kein Auto-Deploy speichern können, sind nicht enthalten, auch wenn sie abgeschlossen wurden. Jedes Spielkonto trägt pro Stage einen aktuellen gespeicherten Durchlauf bei. Stage-Clears verwenden lebenslange Zähler aus diesen Auto-Deploy-Daten, doppelte Uploads zählen einmal. Die Stage-Abdeckung eines Operators zählt verschiedene abgeschlossene Stages mit einem erfassten Einsatz; frühere Farm-Trupps werden nicht rekonstruiert.",

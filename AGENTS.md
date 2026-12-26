@@ -16,8 +16,7 @@ is the authoritative production procedure. Follow the
 - After merge, verify the exact `main` push Check and Workers Builds success before
   reporting the build staged. The maintainer uses **Queue checked build** and
   **Publish release** in Admin Releases to activate the exact inactive version.
-  Never bypass the gate. Shared [Preview](docs/development/native-preview.md)
-  is only for a requested demo or isolated sign-in test.
+  Never bypass the gate. Shared Preview is retired.
 - Follow identified runs with `gh run watch RUN_ID --exit-status`. Inspect failures
   before retrying and retain valid evidence for unchanged inputs.
 - Before reporting a release live, verify `https://www.arkpedia.net/build-info.json`,
@@ -60,10 +59,10 @@ actually run in the PR.
 ## Accounts
 
 Google/Discord accounts, profiles and cloud saves are approved for production as of
-2026-11-02. Canonical production uses only `arkpedia-prod-accounts`; native Preview uses
-only `arkpedia-preview-accounts`. Keep both identities, data, credentials and sessions
-isolated. The base optimizer remains Preview-only. Preserve retained account data and
-secrets; a code rollback must not restore an old database over newer writes.
+2026-11-02. Canonical production uses only `arkpedia-prod-accounts`; the private
+review copy has no account database, provider credentials or live sign-in.
+Keep the base optimizer out of production. Preserve retained account data and
+secrets. A code rollback must not restore an old database over newer writes.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

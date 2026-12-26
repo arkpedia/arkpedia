@@ -1,7 +1,7 @@
 # Community sharing
 
 Community statistics and support listings are available in production.
-[Shared Preview uses separate account storage](cloud-accounts.md). Apply approved
+[Private review copies have no account storage](cloud-accounts.md). Apply approved
 migrations only to the intended environment. The API requires both
 `ACCOUNT_TRAFFIC_LIMIT` and `ACCOUNT_IP_LIMIT`. Missing bindings fail closed.
 

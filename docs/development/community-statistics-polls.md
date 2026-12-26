@@ -33,7 +33,7 @@ update, then a deterministic user-ID tie break. Identities stay private. Migrati
 0015 creates the summary table and installs insert/update triggers. Existing
 archives are backfilled separately with `scripts/community/backfill-replay-summaries.py`
 in resumable batches of at most 250; the original all-row backfill exceeded production
-D1 CPU limits. This extraction leaves the already-applied Preview schema unchanged. Action codes 0, 1 and 2 mean deploy, retreat and manual skill activation.
+D1 CPU limits. Action codes 0, 1 and 2 mean deploy, retreat and manual skill activation.
 Summaries hold at most 64 known character IDs. Automatic/passive skill triggers are
 not inferred. Archive deletion cascades to its summary. Migration 0017 adds covering indexes for
 cohort and counter reads. Queries deduplicate compact keys before reading units and
@@ -45,8 +45,8 @@ its own service binding, then refreshes the four cohorts one at a time and runs
 Patreon sync last. It waits 20 seconds after each snapshot attempt to spread out D1 work.
 Larger scheduled ranking rebuilds also pause between expensive replay query
 phases. A day/cohort-scoped HMAC authenticates
-that internal refresh; public clients cannot force expensive aggregation. Preview
-has no cron or production database access and keeps its approved fixed QA snapshot.
+that internal refresh; public clients cannot force expensive aggregation. Private
+review has no cron or production database access.
 
 Migration 0018 adds a one-row consent/removal epoch, maintained by triggers. Each
 public read checks that single row, rather than scanning account revisions. Normal
@@ -90,7 +90,7 @@ those counters. Bench presence counts squad appearances without a deployment.
 
 The staging role may serve the explicitly approved anonymous production snapshot in
 `config/preview-community-statistics.json`. Its capture time is shown in help.
-Production ignores it; Preview has no production database binding. The SELECT-only
+Production ignores it. The SELECT-only
 exporter returns public operator/stage identities and closed aggregate counts, never
 user IDs, namespaces, rosters or replay payloads. It parses archives in small disjoint
 stage batches to stay within D1 resource limits.
@@ -136,9 +136,8 @@ control, artwork and podium primitives provide both themes and reduced-motion su
 
 ## Publication and verification
 
-Apply additive migrations only to the matching isolated database. Preview account
-sessions, private saves and ratings stay in `arkpedia-preview-accounts`; production
-uses `arkpedia-prod-accounts`. Production reads shared daily aggregates of opted-in contributions;
+Production uses `arkpedia-prod-accounts`. Private review has no account database.
+Production reads shared daily aggregates of opted-in contributions;
 the approved fixed QA snapshot remains staging-only. Migration 0018 is additive;
 apply it to production after verifying its recovery bookmark and before deploying
 the daily reader. Existing private account/save/replay rows are untouched. Code
@@ -146,7 +145,7 @@ rollback ignores the new epoch table and uses the old v1 cache namespace. The us
 2026-11-05 production release request authorizes additive migrations 0015–0017, followed
 by a complete bounded backfill and the checked-main production release owner. Capture the database recovery bookmark
 privately before applying the additive migrations. Code recovery must preserve newer
-database writes. The base optimizer remains Preview-only.
+database writes. The base optimizer stays disabled in production.
 
 SQLite regressions cover authentication, validation, averages, independent saves,
 per-skin revisions, clearing, stale writes, account isolation/deletion and preservation
@@ -158,7 +157,7 @@ desktop/mobile sizes. Fixture votes are not real account writes.
 
 The production Worker reads public operator, stage, poll and account catalogues from
 its ASSETS binding through `readShippedTable`. Build generation precedes static-table
-shipping. Production compiles out the Preview snapshot; its size is not loaded by
+shipping. Production compiles out the staging snapshot; its size is not loaded by
 every cold isolate. The Worker size budget remains unchanged.
 
 Rating-popup artwork opens the shared full-screen still/animated viewer. Closing it

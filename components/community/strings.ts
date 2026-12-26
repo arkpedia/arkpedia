@@ -302,7 +302,7 @@ export const COMMUNITY_TEXT = defineText('community', 'Community', {
   'statistics.waiting.battleRegion': 'Waiting for {count} auto-deploy contributors in the selected region.',
   'statistics.waiting.roster': 'Waiting for {count} roster contributors in the selected region.',
   'statistics.howLabel': 'How community rankings work',
-  'statistics.how.production': 'Preview uses anonymous production totals captured {time}. These totals stay fixed during this test. Preview accounts and votes use separate storage.',
+  'statistics.how.production': 'Preview uses anonymous production totals captured {time}. These totals stay fixed during this test.',
   'statistics.how.daily': 'Statistics update daily. New imports appear after the next update. Opting out or deleting contributed data removes it from the totals.',
   'statistics.how.current': 'Rankings use current anonymous contributions. Reload the page to refresh the totals.',
   'statistics.how.optIn': 'Only opted-in contributions count. Each game account contributes one current roster. Operator Usage uses uploaded auto-deploy data only: stages that cannot save an auto-deploy are not included, even if cleared. Each game account contributes one current saved run per stage. Stage clears use lifetime counters from those auto-deploy records, with duplicate uploads counted once. Operator stage coverage counts distinct cleared stages with a recorded deployment; it does not reconstruct historical farming squads.',

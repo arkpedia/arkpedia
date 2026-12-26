@@ -17,8 +17,8 @@ with the pull plan and are included only when selected.
 
 Event Skins uses the same compiled collections and approved CN shop snapshot as the
 Skin Planner and Pull Planner. Production still follows the existing Hold and Zurich
-noon policy. On shared Preview the current candidate is visible for testing. After an
-approved change the event detail uses its ordinary one-minute revalidation.
+noon policy. After an approved change the event detail uses its ordinary
+one-minute revalidation.
 
 ## Media maps in page props
 
@@ -155,8 +155,8 @@ NODE
 
 ## Compile with the code serving production
 
-`main` publishes to data main and the `live` pointer. Shared Preview reads the
-same content. A newer app commit can be staged or queued while www still runs
+`main` publishes to data main and the `live` pointer. Private review uses the
+same channel. A newer app commit can be staged or queued while www still runs
 the previous one.
 
 **Prepare content release** selects the clean app commit serving production
@@ -374,7 +374,7 @@ publisher still fails the final conditional write if it races after preflight.
 Rollback uses the same operation with a retained candidate; its
 generation increases, so a writer from before the rollback cannot overwrite it.
 The caller must use a dedicated pilot bucket with write access restricted to its
-publisher. Preview readers will need read-only access and a snapshot pinned per visit.
+publisher. Review readers will need read-only access and a snapshot pinned per visit.
 
 Nine Node cases cover publication, rollback, concurrent writers past preflight,
 missing/corrupt payloads and manifests, invalid source paths/metadata, deduplication,
@@ -550,7 +550,7 @@ path, query or fragment. The existing local test flag allows HTTP only for local
 or 127.0.0.1. The production role refuses this setting before making a request.
 No deployment currently sets it; www and the Cloudflare migration pilot retain
 their existing GitHub delivery. This data pilot is distinct from the migration
-site at arkpedia-cf.mocchibird.com and the temporary feature-preview site.
+site at arkpedia-cf.mocchibird.com and the retired feature-preview site.
 
 The delivery adapter exposes `/__content/pilot/current.json` only when its caller
 explicitly enables `serveStagingPointer`. It validates the stored pointer and its
@@ -596,7 +596,7 @@ proof and retention/reachability policy are still required before activation.
 
 The first remote experiment publishes only the two already verified real snapshots
 to one dedicated private pilot bucket. Do not enable a daily publisher, mirror every
-preview's data, copy the media corpus or move a production pointer for this experiment.
+review build's data, copy the media corpus or move a production pointer for this experiment.
 The measured retained union is 9,057 objects / 382,474,086 bytes; 207 new objects account
 for 121,201,650 bytes in the second snapshot. These are logical object bytes, not a
 provider invoice or a guarantee that the account's free allowances have headroom.
@@ -652,8 +652,8 @@ to pick up announced Global sales, including sales without a CN rotation or a
 curated shop entry. Only outfits with an Originite Prime price join the plan.
 `lib/time/servers.mjs` owns server offsets/resets, and `contentPageClock` with
 `useReaderClock` decides live/upcoming state at request/view time. Export guards
-reject frozen countdown fields. Preview consumes the same `live` content pointer
-while retaining its isolated application/account environment.
+reject frozen countdown fields. Private review uses the same `live` content pointer
+with an isolated cache and no accounts database.
 
 Timed skin windows have no browser-bundled emergency override. The gallery and
 homepage use their published windows and regional table; the current official

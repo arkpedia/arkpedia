@@ -2665,7 +2665,7 @@
   "community:statistics.waiting.battleRegion": "In attesa di {count} contributori auto-deploy nella regione selezionata.",
   "community:statistics.waiting.roster": "In attesa di {count} contributori di roster nella regione selezionata.",
   "community:statistics.howLabel": "Come funzionano le classifiche della community",
-  "community:statistics.how.production": "L'anteprima usa totali anonimi di produzione rilevati il {time}. Questi totali restano fissi durante questo test. Account e voti dell'anteprima usano un archivio separato.",
+  "community:statistics.how.production": "L'anteprima usa totali anonimi di produzione rilevati il {time}. Questi totali restano fissi durante questo test.",
   "community:statistics.how.daily": "Le statistiche si aggiornano ogni giorno. Le nuove importazioni compaiono dopo il prossimo aggiornamento. Revocare l'adesione o eliminare i dati forniti li rimuove dai totali.",
   "community:statistics.how.current": "Le classifiche usano i contributi anonimi attuali. Ricarica la pagina per aggiornare i totali.",
   "community:statistics.how.optIn": "Contano solo i contributi con adesione. Ogni account di gioco contribuisce con un roster attuale. «Uso degli operatori» usa solo i dati auto-deploy caricati: i livelli che non possono salvare un auto-deploy non sono inclusi, anche se completati. Ogni account di gioco contribuisce con una run salvata attuale per livello. I clear dei livelli usano i contatori complessivi di quei dati auto-deploy, con i caricamenti duplicati contati una volta. La copertura dei livelli di un operatore conta i livelli completati distinti con uno schieramento registrato; non ricostruisce le squadre di farm storiche.",

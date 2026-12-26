@@ -8,7 +8,7 @@ Domain registration/renewal and unrelated Vercel projects are separate decisions
 ## Release and content ownership
 
 [Staged Admin Releases](admin-release-queue.md#staged-app-builds) own production
-publication. Native Preview retains its separate isolated publication workflow.
+publication and private review.
 `config/production.json` lists only content readers. The legacy upload workflow,
 the Vercel deployment-target code, `vercel.json`, `.vercelignore` and the
 `@vercel/analytics` package were removed on 2026-12-15.
@@ -33,10 +33,10 @@ If ownership differs, reconcile the live version rather than forcing recovery.
 Do not restore D1, reset R2, change secrets or move content pointers for code recovery.
 Subsequent user writes must survive. See the pilot release guide for details.
 
-For an edge regression, keep the apex/www/Preview routes and custom domains in
+For an edge regression, keep the apex/www routes and custom domains in
 place and restore a compatible retained `arkpedia-edge` version through Cloudflare
-version deployment. Review the version's SITE binding and Preview isolation before
-activation. Removing routes is no longer a Vercel fallback procedure.
+version deployment. Check that the version binds only the `SITE` service and leaves
+retired routes disabled. Removing routes is no longer a Vercel fallback procedure.
 
 Read-only provider inventory on 2026-10-27 confirmed application version
 `ef4afe11-496f-4fa6-a6da-b7eaeef83abe` recorded previous version
@@ -48,7 +48,7 @@ any recovery. No deliberate production rollback was performed for retirement.
 ## Provider cleanup
 
 Remove any Vercel DNS origin and the no-Worker www `.well-known` verification
-exception only after confirming Cloudflare serves apex/www/Preview independently.
+exception only after confirming Cloudflare serves apex and www independently.
 Preserve relay, assets, mail, certificates and domain registration/renewal. Check
 all other team projects, paid add-ons and membership effects before downgrading
 Vercel Pro. Preserve project settings/history unless separately authorized for deletion.

@@ -2665,7 +2665,7 @@
   "community:statistics.waiting.battleRegion": "선택한 지역의 대리 지휘 제공자가 {count}명 모이기를 기다리는 중입니다.",
   "community:statistics.waiting.roster": "선택한 지역의 육성 정보 제공자가 {count}명 모이기를 기다리는 중입니다.",
   "community:statistics.howLabel": "커뮤니티 순위 방식",
-  "community:statistics.how.production": "미리보기는 {time}에 수집한 운영 환경의 익명 합계를 사용합니다. 이 합계는 테스트 동안 고정됩니다. 미리보기 계정과 투표는 별도 저장소를 사용합니다.",
+  "community:statistics.how.production": "미리보기는 {time}에 수집한 운영 환경의 익명 합계를 사용합니다. 이 합계는 테스트 동안 고정됩니다.",
   "community:statistics.how.daily": "통계는 매일 갱신됩니다. 새 가져오기는 다음 갱신 후 반영됩니다. 제공을 중단하거나 제공한 데이터를 삭제하면 합계에서 빠집니다.",
   "community:statistics.how.current": "순위는 현재의 익명 제공 데이터를 사용합니다. 합계를 새로 고치려면 페이지를 다시 불러오세요.",
   "community:statistics.how.optIn": "제공에 동의한 데이터만 집계됩니다. 각 게임 계정은 현재 육성 정보를 하나 제공합니다. 오퍼레이터 사용률은 업로드된 대리 지휘 데이터만 사용하며, 대리 지휘를 저장할 수 없는 스테이지는 클리어했더라도 포함되지 않습니다. 각 게임 계정은 스테이지마다 현재 저장된 작전을 하나 제공합니다. 스테이지 클리어는 이 대리 지휘 기록의 누적 횟수를 사용하며, 중복 업로드는 한 번만 셉니다. 오퍼레이터 스테이지 범위는 배치가 기록된 클리어한 고유 스테이지를 세는 것으로, 과거의 파밍 편성을 재구성하지 않습니다.",

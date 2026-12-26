@@ -2665,7 +2665,7 @@
   "community:statistics.waiting.battleRegion": "Đang chờ {count} người đóng góp tự động triển khai ở khu vực đã chọn.",
   "community:statistics.waiting.roster": "Đang chờ {count} người đóng góp danh sách Operator ở khu vực đã chọn.",
   "community:statistics.howLabel": "Cách xếp hạng cộng đồng hoạt động",
-  "community:statistics.how.production": "Bản xem trước dùng số tổng ẩn danh của bản chính thức, chụp lúc {time}. Các số tổng này giữ nguyên trong suốt đợt thử nghiệm. Tài khoản và phiếu bầu của bản xem trước được lưu riêng.",
+  "community:statistics.how.production": "Bản xem trước dùng số tổng ẩn danh của bản chính thức, chụp lúc {time}. Các số tổng này giữ nguyên trong suốt đợt thử nghiệm.",
   "community:statistics.how.daily": "Thống kê được cập nhật hằng ngày. Lần nhập mới sẽ xuất hiện sau lần cập nhật kế tiếp. Rút khỏi chương trình hoặc xóa dữ liệu đã đóng góp sẽ loại chúng khỏi số tổng.",
   "community:statistics.how.current": "Bảng xếp hạng dùng các đóng góp ẩn danh hiện tại. Tải lại trang để làm mới số tổng.",
   "community:statistics.how.optIn": "Chỉ tính dữ liệu của người đồng ý tham gia. Mỗi tài khoản game đóng góp một danh sách Operator hiện tại. “Mức độ sử dụng Operator” chỉ dựa trên dữ liệu tự động triển khai đã tải lên. Các màn không hỗ trợ lưu tự động triển khai sẽ không được tính dù đã vượt. Mỗi tài khoản đóng góp một bản ghi hiện tại cho mỗi màn. Số lần vượt màn dựa trên bộ đếm tích lũy trong các bản ghi đó. Bản tải lên bị trùng chỉ được tính một lần. Độ phủ màn chơi của Operator là số màn khác nhau đã vượt có ghi nhận triển khai Operator đó, không tái dựng các đội hình từng dùng để farm.",

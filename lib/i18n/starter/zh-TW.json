@@ -2665,7 +2665,7 @@
   "community:statistics.waiting.battleRegion": "正在等待所選地區的 {count} 名代理指揮貢獻者。",
   "community:statistics.waiting.roster": "正在等待所選地區的 {count} 名練度貢獻者。",
   "community:statistics.howLabel": "社群排名如何運作",
-  "community:statistics.how.production": "預覽版使用 {time} 採集的匿名正式環境總計。測試期間這些總計保持不變。預覽版的賬號和投票使用單獨的儲存。",
+  "community:statistics.how.production": "預覽版使用 {time} 採集的匿名正式環境總計。測試期間這些總計保持不變。",
   "community:statistics.how.daily": "統計每日更新。新的匯入會在下次更新後顯示。退出或刪除貢獻的資料會將其從總計中移除。",
   "community:statistics.how.current": "排名使用當前的匿名貢獻資料。重新載入頁面即可重新整理總計。",
   "community:statistics.how.optIn": "只統計選擇參與的資料。每個遊戲賬號貢獻一份當前練度。“幹員使用”只使用已上傳的代理指揮資料：無法儲存代理指揮的關卡即使已通關也不計入。每個遊戲賬號在每個關卡貢獻一份當前儲存的作戰。關卡通關使用這些代理指揮記錄中的累計次數，重複上傳只計一次。幹員關卡覆蓋統計有部署記錄的已通關不同關卡，並不還原過去的刷圖陣容。",

@@ -551,12 +551,10 @@ test('the front Worker is set up as the README says: in front of the site Worker
   assert.equal(edge.main, 'worker.mjs');
   assert.deepEqual(edge.services, [
     { binding: 'SITE', service: jsonc('wrangler.jsonc').name },
-    { binding: 'SHARED_PREVIEW', service: 'arkpedia-shared-preview' },
   ]);
   assert.deepEqual(edge.routes, [
     { pattern: 'www.arkpedia.net/*', zone_name: 'arkpedia.net' },
     { pattern: 'arkpedia.net/*', zone_name: 'arkpedia.net' },
-    { pattern: 'preview.arkpedia.net/*', zone_name: 'arkpedia.net' },
   ]);
   assert.equal(edge.workers_dev, false);
   assert.equal(edge.compatibility_date, jsonc('wrangler.jsonc').compatibility_date);
