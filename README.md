@@ -3,13 +3,11 @@
 Arknights reference pages, operator, skin and pull planners, account imports for Global, Japan and Korea, recruitment, music, and guessing games. Built with Next.js (Pages Router), React and TypeScript.
 
 [www.arkpedia.net](https://www.arkpedia.net) runs on Cloudflare Workers. The apex
-redirects to www. [Shared Preview](docs/development/native-preview.md) is available
-for a requested demo or isolated sign-in test. Production recovery uses
+redirects to www.  Production recovery uses
 [retained Cloudflare versions](docs/development/vercel-retirement.md).
 
 Google/Discord accounts and cloud saves are available on the live site. Local
-imports and planner data also work without signing in. Preview uses separate
-accounts and storage.
+imports and planner data also work without signing in.
 
 ## Start here
 
