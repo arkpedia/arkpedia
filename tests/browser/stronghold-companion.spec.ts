@@ -58,3 +58,94 @@ test('Stronghold loads its companion layout on entry and keeps it in each window
   await checkCompanion(tab);
   await tab.close();
 });
+
+test('a filtered strategy, operator and Isomorph survive reload and clear together on reset', async ({ page }) => {
+  await page.goto(`${mode}/stronghold-companion`);
+  const next = page.locator('.gm-co-stepnext');
+  const pools = page.locator('.gm-co-threats .gm-co-threat');
+  await pools.nth(0).click();
+  await pools.nth(1).click();
+  await page.locator('.gm-co-boss').first().click();
+  await next.click();
+  await page.locator('.gm-co-banpick').nth(1).click();
+  await next.click();
+
+  const search = page.getByRole('searchbox', { name: 'Find a leader or effect' });
+  await search.fill('nomatchzz');
+  await expect(page.locator('.gm-co-step [role="status"]')).toHaveText('No matching strategies');
+  await search.fill('Warfarin');
+  await page.locator('.gm-co-strats button').first().click();
+  await next.click();
+  // A third Yan member would activate the alliance and open the onboarding
+  // hints. In Regulation the first operator on the shelf belongs to Yan.
+  await page.locator('.gm-co-acts .gm-co-face:not([aria-label*="Yan"])').first().click();
+  const owned = page.locator('.gm-co-ownedbtn');
+  await expect(owned).toContainText('1');
+  const yan = page.locator('.gm-co-ally[aria-label*="Yan"]');
+  await yan.click();
+  await page.locator('.gm-co-labeliso').first().click();
+  const count = page.locator('.gm-co-isocount').first();
+  await count.click();
+  await expect(count).toHaveText('x2');
+
+  await page.reload();
+  await expect(owned).toContainText('1');
+  await expect(page.locator('main')).toContainText('Warfarin');
+  await yan.click();
+  await expect(count).toHaveText('x2');
+  const reset = page.locator('.gm-co-reset');
+  await reset.click();
+  await reset.click();
+  await expect(next).toBeDisabled();
+  await page.locator('.gm-co-stepskip').click();
+  await expect(owned).toContainText('0');
+  await yan.click();
+  await expect(count).toHaveCount(0);
+});
+
+test('setup keeps selections while finding a strategy and revisiting restrictions', async ({ page }) => {
+  await page.goto(`${mode}/stronghold-companion`);
+  const progress = page.locator('.gm-co-stepdots button');
+  const strategy = progress.last();
+  await expect(strategy).toBeDisabled();
+  await page.locator('.gm-co-threat').first().click();
+  await page.locator('.gm-co-threat').nth(1).click();
+  const boss = page.locator('.gm-co-boss').first();
+  await boss.click();
+  await expect(boss).toContainText('HP');
+  await strategy.click();
+  const search = page.locator('.gm-co-step input');
+  const leaders = page.locator('.gm-co-strats button');
+  const first = leaders.first();
+  await expect(first).toBeVisible();
+  const all = await leaders.count();
+  const name = (await first.getAttribute('aria-label'))!.split(/[,·]/)[0].trim();
+  await search.fill('xxxxx-no-matches');
+  await expect(leaders).toHaveCount(0);
+  await search.press('Escape');
+  await expect(leaders).toHaveCount(all);
+  await search.fill(name);
+  await first.click();
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await progress.nth(1).click();
+  await page.locator('.gm-co-banpick').first().click();
+  await progress.first().click();
+  await expect(boss).toHaveAttribute('aria-pressed', 'true');
+  await strategy.click();
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await expect(leaders).toHaveCount(all);
+  await page.locator('.gm-co-stepnext').click();
+  await expect(page.locator('.gm-co-allrow .gm-co-ally.out')).toHaveCount(1);
+  await expect(page.locator('.gm-co-band')).toHaveCount(6);
+});
+
+test('the companion defaults to 120% and respects an existing zoom preference', async ({ page }) => {
+  await page.goto(`${mode}/stronghold-companion`);
+  const size = page.locator('.gm-co-sizenow');
+  await expect(size).toHaveText('120%');
+  await page.evaluate(() => localStorage.setItem('gm-co-zoom', '1.5'));
+  await page.reload();
+  await expect(size).toHaveText('150%');
+  await size.click();
+  await expect(size).toHaveText('120%');
+});

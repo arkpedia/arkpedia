@@ -26,7 +26,7 @@ const pickerFields = ['alliance_type', 'alliance', 'effect', 'operators_to_activ
 // The picker has the effect text. The companion consults the season's own
 // alliance list (which can differ from the picker) for activation milestones.
 function alliances(data: StrongholdData) {
-  return select(data.alliances, 'alliance_type', 'alliance', 'milestones');
+  return select(data.alliances, 'alliance_type', 'alliance', 'milestones', 'noStack');
 }
 
 /** The guide also hosts the embedded and picture-in-picture companion. */
@@ -45,10 +45,11 @@ function guideView({ data, picker }: StrongholdSource) {
 function companionView({ data, picker }: StrongholdSource) {
   return {
     data: {
+      ...('season' in data ? { season: data.season } : {}),
       operators: select(data.operators, ...operatorFields),
       alliances: alliances(data),
-      strategies: select(data.strategies, 'leader', 'effect', 'icon'),
-      items: select(data.items, 'name', 'icon', 'gameId'),
+      strategies: select(data.strategies, 'leader', 'effect', 'icon', 'alliances', 'inactive_modes'),
+      items: select(data.items, 'name', 'icon', 'gameId', 'alliance', 'can_give_bond'),
       enemyGroups: select(data.enemyGroups, 'group', 'icon'),
       bosses: select(data.bosses, 'name', 'icon', 'hidden', 'hp', 'slug'),
       tiers: data.tiers,
