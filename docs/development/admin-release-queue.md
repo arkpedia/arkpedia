@@ -54,10 +54,12 @@ To enable staged mode after validating the bootstrap build, follow these steps.
 3. Provision `release-review-arkpedia` with Native Preview URLs enabled and a
    deny-all base with no production routes. The checked build owner needs access
    to upload isolated review copies. The Admin token remains scoped to `arkpedia`.
-4. Set `ARKPEDIA_APP_RELEASE_MODE=staged` in Workers Builds. Merge a checked candidate,
-   verify the private review site through Admin, and queue it. Leave it pending for
-   the maintainer to publish. Changes to routes, schedules, or database schemas use
-   the applicable configuration or migration procedure.
+4. Set `ARKPEDIA_APP_RELEASE_MODE=staged` in Workers Builds. Merge a checked candidate
+   and verify that the `main` push Check passed and Workers Builds staged that commit.
+   In Admin Releases, use **Queue checked build** with the merged PR number and
+   affected paths. Then open **Review build** from the queue to verify those paths.
+   Leave the release pending for the maintainer to publish. Changes to routes,
+   schedules, or database schemas use the applicable configuration or migration procedure.
 
 A docs-only merge (`config/docs-only-paths.json`) skips Check and has nothing to stage. Its
 Workers Build ends green with `"action": "unchanged"` when production already serves the same
