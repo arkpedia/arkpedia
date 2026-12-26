@@ -10,7 +10,9 @@ import type { GetStaticProps } from 'next';
 import type { HomePageProps } from '@/lib/home/useHomePanels';
 
 // Only the client renders WebGL. Keep Three.js out of the Worker bundle.
-const Landship = dynamic(() => import('@/components/landship/Landship'), { ssr: false });
+const Landship = typeof window === 'undefined'
+  ? () => null
+  : dynamic(() => import('@/components/landship/Landship'), { ssr: false });
 
 // Use the homepage loader with its own route key, release, tables and clock.
 // Keep those props at the top level for the site's content and sponsor providers.
