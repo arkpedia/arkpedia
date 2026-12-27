@@ -4,7 +4,10 @@ import { readCalendar } from '../../endfield/lib/calendar';
 import { readRecord } from '../../endfield/lib/files';
 import path from 'node:path';
 import { ENDFIELD_PREVIEWS, isEndfieldDetails, type EndfieldPreviews } from '../../lib/tier-list/endfieldPreview';
-import { getAllOperators } from '../../lib/operators/operators';
+import { DIRECTORY_PATH, type OperatorDirectory } from '../../lib/operators/operatorDirectory';
+import { buildTechniqueDirectory } from '../../lib/techniques/buildTechniqueGroups';
+import { temporaryIdentity } from '../../lib/operators/temporaryOperators';
+import { getAllOperators, getTemporaryOperators } from '../../lib/operators/operators';
 import { getSkillList } from '../../lib/operators/operatorTypes';
 import { baseSkillDisplayName, getBaseSkillIconPath, getSkillIconPath } from '../../lib/operators/operatorIconPaths';
 import { getOperatorIconPath } from '../../lib/operators/operatorIcon';
@@ -34,8 +37,17 @@ import {
 
 const operators = getAllOperators();
 const aliases = buildOperatorNameAliases(operators);
+const records = getTemporaryOperators();
+const directory: OperatorDirectory = {
+  records,
+  related: operators.map(({ name, branch, rarity, portraitPending }) => ({ name, branch, rarity, portraitPending })),
+  passive: buildTechniqueDirectory().find(group => group.name === 'Passive') ?? null,
+};
+fs.mkdirSync(path.dirname('public/' + DIRECTORY_PATH), { recursive: true });
+fs.writeFileSync('public/' + DIRECTORY_PATH, JSON.stringify(directory));
 const output = {
   operatorNameAliasesVersion: OPERATOR_NAME_ALIASES_VERSION,
+  temporary: records.map(temporaryIdentity),
   operators: operators.map((operator) => ({
     name: operator.name,
     rarity: operator.rarity,

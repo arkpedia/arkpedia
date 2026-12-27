@@ -22,7 +22,8 @@ import { restoreTechniquePage, techniqueSources } from '@/lib/techniques/techniq
 import { matchesSearch } from '@/lib/search/searchNormalize';
 import { sortClasses } from '@/lib/operators/classOrder';
 import { getClassIconPath } from '@/lib/operators/classBranchIcons';
-import { buildTechniqueGroups, TechniqueGroup, TechniqueEntry } from '@/lib/techniques/buildTechniqueGroups';
+import { shippedOperatorDirectory } from '@/lib/operators/operatorDirectory';
+import { buildTechniqueDirectory, TechniqueGroup, TechniqueEntry } from '@/lib/techniques/buildTechniqueGroups';
 import { TECHNIQUE_KINDS, techniqueKind, type TechniqueKind } from '@/lib/techniques/techniqueKinds';
 import { useTechniqueText } from '@/components/techniques/useTechniqueText';
 
@@ -272,9 +273,15 @@ async function readBranchClasses(): Promise<Record<string, string>> {
 TechniquesPage.restorePageProps = restoreTechniquePage;
 
 export const getStaticProps = withPageTransport(withContentPage<Props>('/techniques', async () => {
-  return { props: { groups: buildTechniqueGroups(), branchClasses: await readBranchClasses() } };
+  return { props: { groups: buildTechniqueDirectory(), branchClasses: await readBranchClasses() } };
 }, {
   // A release compiled before the Class filter has no branchClasses: read them where the
   // roster is on disk, else leave the map empty and the filter hidden.
-  finalize: async (props) => (props.branchClasses ? props : { ...props, branchClasses: await readBranchClasses().catch(() => ({})) }),
+  finalize: async (props) => {
+    if (!props.groups.some(group => group.name === 'Passive')) {
+      const { passive } = await shippedOperatorDirectory();
+      if (passive) props = { ...props, groups: [...props.groups, passive] };
+    }
+    return props.branchClasses ? props : { ...props, branchClasses: await readBranchClasses().catch(() => ({})) };
+  },
 }), packTechniquePage);

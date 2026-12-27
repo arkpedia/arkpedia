@@ -44,8 +44,8 @@ test('concrete summon stats interpolate within the selected promotion and clamp 
 });
 test('recovery techniques use the skill recovery field rather than words in its description', () => {
   const op = { name: 'Example', rarity: 6, branch: 'Lord', class: 'Guard' };
-  for (const recoveryType of ['Offensive Recovery', 'Defensive Recovery']) assert.ok(skillTechniques(op, { levels: [], recoveryType }).some(tech => tech.name === recoveryType));
-  assert.ok(!skillTechniques(op, { levels: [], recoveryType: 'Auto Recovery' }).some(tech => tech.name?.includes('Recovery')));
+  for (const recoveryType of ['Offensive Recovery', 'Defensive Recovery']) assert.ok(skillTechniques(op, { levels: [], activationType: 'Auto', recoveryType }).some(tech => tech.name === recoveryType));
+  assert.ok(!skillTechniques(op, { levels: [], activationType: 'Auto', recoveryType: 'Auto Recovery' }).some(tech => tech.name?.includes('Recovery')));
 });
 test('reviewed acquisition corrections keep Steward out of pure recruitment', () => {
   for (const [name, folder, head] of [['Steward', '3star', 'Yes'], ['Adnachiel', '3star', 'No'], ['Purestream', '4star', 'No'], ['Estelle', '4star', 'No']]) {

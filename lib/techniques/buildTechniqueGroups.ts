@@ -1,8 +1,10 @@
-import { getAllOperators } from '@/lib/operators/operators';
+import { portraitPath, skillIconPath } from '@/lib/account/portraits';
+import { temporaryHref } from '@/lib/operators/temporaryOperators';
+import { getAllOperators, getTemporaryOperators } from '@/lib/operators/operators';
 import { getSkillList } from '@/lib/operators/operatorTypes';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { getSkillIconPath } from '@/lib/operators/operatorIconPaths';
-import { detectAutoTechniqueMatches, mergeTechniques, MEMBER_TO_UMBRELLA, AutoTechniqueMatch } from '@/lib/techniques/autoTechniques';
+import { detectAutoTechniqueMatches, mergeTechniques, skillMetadataTechniques, MEMBER_TO_UMBRELLA, AutoTechniqueMatch } from '@/lib/techniques/autoTechniques';
 import { getBranchIconPath } from '@/lib/operators/classBranchIcons';
 import techniqueDefinitionsData from '@/data/techniques_definitions.json';
 
@@ -39,6 +41,7 @@ export interface TechniqueGroup {
   name: string;
   definition: string | null;
   entries: TechniqueEntry[];
+  temporaryLinks?: Record<string, string>;
   umbrellaNames: string[]; // e.g. "RES Down" -> ["Stats Debuff", "Enhance Arts Damage"] -- a technique can belong to multiple umbrella sections at once, or none (empty array) if standalone
 }
 
@@ -211,8 +214,11 @@ export function buildTechniqueGroups(): TechniqueGroup[] {
       }
       // A technique the record already names on this skill by hand is not listed again: the
       // record's entry wins, as on the operator page (mergeTechniques).
-      if (skill.recoveryType === 'Offensive Recovery' || skill.recoveryType === 'Defensive Recovery') {
-        autoTechs.push({ name: skill.recoveryType, description: skill.recoveryType === 'Offensive Recovery' ? 'Gains SP when attacking.' : 'Gains SP when taking a hit.', viaBranch: false, matchedKeyword: null, matchedKeywordEnd: null, highlightSeparately: false, sourceText: skill.recoveryType });
+      for (const tech of skillMetadataTechniques(skill)) {
+        autoTechs.push({
+          ...tech, viaBranch: false, matchedKeyword: null, matchedKeywordEnd: null, highlightSeparately: false,
+          sourceText: tech.name === 'Passive' ? skill.levels.at(-1)?.description ?? tech.name : tech.name,
+        });
       }
       const skillTechs = mergeTechniques(manualTechs, autoTechs);
       const listedSkillNames = new Set(skillTechs.map((t) => t.name));
@@ -326,4 +332,29 @@ export function buildTechniqueGroups(): TechniqueGroup[] {
 
   cachedGroups = groups;
   return groups;
+}
+
+/** The directory can link to mode-specific records. The related-operator lists
+ * on collectible pages only support ordinary operator links, so keep the
+ * shared, memoized groups unchanged. */
+export function buildTechniqueDirectory(): TechniqueGroup[] {
+  const entries: TechniqueEntry[] = [];
+  const temporaryLinks: Record<string, string> = {};
+  for (const op of getTemporaryOperators()) {
+    const badges = op.skills.flatMap((skill, index) => skill.activation === 'Passive' ? [{
+      label: skill.name, skillNumber: index + 1, skillIconPath: skillIconPath(skill.id, undefined),
+      talentLabel: null, sourceText: skill.description,
+      matchedKeyword: null, matchedKeywordEnd: null, highlightSeparately: false,
+    }] : []);
+    if (!badges.length) continue;
+    const operatorName = `${op.name} · Temporary · ${op.mode}`;
+    temporaryLinks[operatorName] = temporaryHref(op);
+    entries.push({
+      operatorName, operatorIconPath: portraitPath(op.id + '#1'), branchIconPath: getBranchIconPath(op.branch),
+      branchName: op.branch, viaBranch: false, rarity: op.rarity, badges, hasM3MainPriority: false,
+    });
+  }
+  return buildTechniqueGroups().map(group => group.name === 'Passive' && entries.length
+    ? { ...group, entries: [...group.entries, ...entries], temporaryLinks }
+    : group);
 }

@@ -48,6 +48,7 @@ const NAME_KIND: Record<string, TechniqueKind> = {
   'Hit Reduction': 'Defense',
   Revival: 'Defense',
   'Block 5': 'Defense',
+  Passive: 'SP & skills',
   'SP Charging': 'SP & skills',
   'SP Recovery Booster': 'SP & skills',
   'Hold Charges': 'SP & skills',

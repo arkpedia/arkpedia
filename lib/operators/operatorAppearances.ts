@@ -1,7 +1,8 @@
 import skins from '@/data/skins.json';
 import type { Skin } from '@/lib/skins/skinTypes';
 import type { Operator } from './operatorTypes';
-import { publicFiles } from '@/lib/assets/publicAssets';
+import { portraitPath } from '@/lib/account/portraits';
+import { publicFileExists, publicFiles } from '@/lib/assets/publicAssets';
 
 const RARITY_WORDS: Record<number, string> = {
   6: 'six', 5: 'five', 4: 'four', 3: 'three', 2: 'two', 1: 'one',
@@ -11,6 +12,21 @@ export interface Appearance {
   label: string;
   iconPath: string | null;
   fullPath: string | null;
+}
+
+/**
+ * Temporary forms have a single illustration, keyed by game ID because their
+ * display names repeat. Profile portraits are thumbnails, not promotion art.
+ * An older asset index can still display the base portrait until the full
+ * illustration and its responsive variants are published.
+ */
+export function temporaryOperatorAppearances({ id, rarity }: { id: string; rarity: number }, exists = publicFileExists): Appearance[] {
+  const portrait = portraitPath(id + '#1');
+  const iconPath = exists(portrait) ? portrait : null;
+  const folder = RARITY_WORDS[rarity] + '-star-skins';
+  const filename = `Temporary ${id}.webp`;
+  const fullPath = exists(`${folder}/${filename}`) ? `/${folder}/${encodeURIComponent(filename)}` : iconPath;
+  return fullPath ? [{ label: 'Base', iconPath, fullPath }] : [];
 }
 
 /**

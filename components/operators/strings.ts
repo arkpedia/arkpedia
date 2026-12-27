@@ -121,6 +121,16 @@ export const OPERATOR_TEXT = joinText(joinText(OPERATOR_CHIBI_TEXT, OPERATOR_CLA
   'guides.startsAt': 'Starts at {time}',
 
   // The roster.
+  'temporary.filter': 'Temporary',
+  'temporary.title': 'Temporary operators',
+  'temporary.elite': 'Rhodes Island Elite Operator',
+  'temporary.reserve': 'Reserve Operator',
+  'temporary.guest': 'Guest Operator',
+  'temporary.vouchers': 'Recruitment vouchers',
+  'temporary.also': 'Also appears in',
+  'temporary.base': 'Base stats before mode bonuses',
+  'temporary.forms': 'Other forms',
+  'temporary.none': 'No skills or talents',
   'roster.title': 'Operator roster',
   'roster.metaTitle': 'Operator Roster',
   'roster.eyebrow': 'Rhodes Island // Personnel Archive',

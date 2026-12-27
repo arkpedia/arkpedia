@@ -1,8 +1,9 @@
+import type { TemporaryIdentity } from './temporaryOperators';
 import { foldForSearch, lookalikeForSearch, normalizeForSearch, withinEdits } from '../search/searchNormalize';
 import { operatorReadingMatcher } from './operatorNameReadings';
 
 export const OPERATOR_SEARCH_PATH = '/operator-search.json';
-export const OPERATOR_NAME_ALIASES_VERSION = 2;
+export const OPERATOR_NAME_ALIASES_VERSION = 3;
 
 interface OperatorNames {
   name: string;
@@ -17,7 +18,8 @@ export interface SearchableOperatorRecord extends OperatorNames {
 
 type FetchOperatorSearch = (input: string, init?: RequestInit) => Promise<Pick<Response, 'ok' | 'status' | 'json'>>;
 
-interface OperatorSearchIndex {
+export interface OperatorSearchIndex {
+  temporary?: TemporaryIdentity[];
   operators: SearchableOperatorRecord[];
   operatorNameAliasesVersion?: number;
 }
@@ -34,28 +36,34 @@ async function fetchOperatorSearch(url: string, signal: AbortSignal | undefined,
  * Prefer the active content release, but keep the bundled catalogue as a
  * fail-safe. A partially published release must never disable page navigation.
  */
-export async function loadOperatorSearch(
+export async function loadOperatorSearchIndex(
   releaseUrl: string,
   signal?: AbortSignal,
   fetcher: FetchOperatorSearch = fetch,
-): Promise<SearchableOperatorRecord[]> {
+): Promise<OperatorSearchIndex> {
   let index: OperatorSearchIndex;
   try {
     index = await fetchOperatorSearch(releaseUrl, signal, fetcher);
   } catch (error) {
     if (signal?.aborted || releaseUrl === OPERATOR_SEARCH_PATH) throw error;
-    return (await fetchOperatorSearch(OPERATOR_SEARCH_PATH, signal, fetcher)).operators;
+    return fetchOperatorSearch(OPERATOR_SEARCH_PATH, signal, fetcher);
   }
-  if (releaseUrl === OPERATOR_SEARCH_PATH || index.operatorNameAliasesVersion === OPERATOR_NAME_ALIASES_VERSION) return index.operators;
+  if (releaseUrl === OPERATOR_SEARCH_PATH || index.operatorNameAliasesVersion === OPERATOR_NAME_ALIASES_VERSION) return index;
 
   // During rollout, a published catalogue can predate the alias index. Keep
   // its roster and add the deployment's aliases for the records it knows.
   const bundled = await fetchOperatorSearch(OPERATOR_SEARCH_PATH, signal, fetcher).catch(() => null);
   const aliases = new Map(bundled?.operators.map(op => [op.name, op.aliases]));
-  return index.operators.map(op => {
+  const operators = index.operators.map(op => {
     const current = aliases.get(op.name);
     return current?.length ? { ...op, aliases: [...new Set([...(op.aliases ?? []), ...current])] } : op;
   });
+  return { ...index, operators, temporary: index.temporary ?? bundled?.temporary };
+}
+
+/** Account and planner searches always receive the collectible list alone. */
+export async function loadOperatorSearch(...args: Parameters<typeof loadOperatorSearchIndex>): Promise<SearchableOperatorRecord[]> {
+  return (await loadOperatorSearchIndex(...args)).operators;
 }
 
 export type OperatorAliasLookup = ReadonlyMap<string, readonly string[]>;

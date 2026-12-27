@@ -12,7 +12,8 @@ import { OPERATOR_TEXT } from './strings';
 const eliteOf = (row: TalentRow) => Number(row.stage?.match(/\d+/)?.[0] ?? 0);
 const potentialOf = (row: TalentRow) => Number(row.potential?.match(/\d+/)?.[0] ?? 1);
 
-export default function OperatorTalents({ talents, elites, renderDetails, note }: {
+export default function OperatorTalents({ talents, elites, renderDetails, note, temporary }: {
+  temporary?: boolean;
   talents: Talent[];
   note?: ReactNode;
   elites: number[];
@@ -36,12 +37,12 @@ export default function OperatorTalents({ talents, elites, renderDetails, note }
             <OperatorGameIcon essential={`Elite ${level}`} label={text('statsPanel.elite', { elite: level })} size={28} />
           </button>)}
         </div>
-        <div className={styles.talentOptions} role="group" aria-label={text('talents.potential')}
+        {!temporary && <div className={styles.talentOptions} role="group" aria-label={text('talents.potential')}
           style={potentials.length > 3 ? { display: 'grid', gridTemplateColumns: `repeat(${Math.ceil(potentials.length / 2)}, 44px)` } : undefined}>
           {potentials.map(rank => <button type="button" className="filter-chip" key={rank} title={text('potential.level', { level: rank })} aria-label={text('potential.level', { level: rank })} aria-pressed={potential === rank} onClick={() => setPotential(rank)}>
             <OperatorGameIcon essential={`Potential ${rank}`} label={text('potential.level', { level: rank })} size={32} color />
           </button>)}
-        </div>
+        </div>}
       </div>
     </div>
     {note}
