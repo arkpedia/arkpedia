@@ -115,14 +115,13 @@ export const PULL_TYPE_TO_MECHANIC: Record<string, BannerType> = {
  * pure Recruitment operators never appear in any banner pool.
  *
  * excludeSixStarNames: for Celebration banners, the operators the
- * player has marked as already-owned -- removed from the pool entirely,
- * matching the real game's behavior of not offering ones you already have. */
+ * player has marked as already owned, excluded until the first 6★. */
 /** Determines which six-stars are the TRUE featured ones for display
  * purposes (e.g. the sidebar banner list) -- same logic buildRealBannerConfig
  * uses internally, extracted so both stay in sync rather than the UI
  * showing raw scraped order while the simulator uses the corrected one. */
 export function getDisplayFeaturedSixStars(banner: HeadhuntingBanner, releaseLookup: ReleaseDateLookup): string[] {
-  if (banner.pull_type === 'celebration') return [banner.name];
+  if (getMechanicType(banner) === 'celebration') return [banner.name];
   const isLimitedCrossover = banner.pull_type === 'limited' && bannerSeriesFromName(banner.name) === 'crossover';
   if (banner.pull_type !== 'limited' || isLimitedCrossover) {
     return banner.six_stars;
@@ -152,7 +151,7 @@ export function getDisplayFeaturedSixStarsWithRerun(banner: HeadhuntingBanner, r
   // Celebration's display value IS the banner's own name, which
   // already includes "Rerun" if it's a rerun -- marking it again would
   // produce "... Rerun Rerun". The page words the mark (components/gacha/strings.ts).
-  return { names, rerun: banner.pull_type !== 'celebration' && /\bRerun\b/i.test(banner.name) };
+  return { names, rerun: getMechanicType(banner) !== 'celebration' && /\bRerun\b/i.test(banner.name) };
 }
 
 /** Determines the actual pull mechanic for a banner -- a Limited banner
@@ -164,7 +163,13 @@ export function getDisplayFeaturedSixStarsWithRerun(banner: HeadhuntingBanner, r
  * itself uses, rather than a second copy that can silently drift out
  * of sync. */
 export function getMechanicType(banner: HeadhuntingBanner): BannerType {
-  if (banner.pull_type === 'kernel' && /^Kernel Locating #\d+/.test(banner.name)) return 'kernelLocating';
+  if (banner.pull_type === 'kernel') {
+    // CLASSIC_ATTAIN uses the Kernel roster with Celebration's first-unowned rule.
+    // Older simulator releases omitted the client pool IDs.
+    const pool = banner.globalPoolId ?? banner.cnPoolId;
+    if (pool ? pool.startsWith('CLASSIC_ATTAIN_') : /^Celebration - Kernel #\d+/.test(banner.name)) return 'celebration';
+    if (/^Kernel Locating #\d+/.test(banner.name)) return 'kernelLocating';
+  }
   if (/^The Front That Was #\d+/i.test(banner.name)) return 'trio';
   const isLimitedCrossover = banner.pull_type === 'limited' && bannerSeriesFromName(banner.name) === 'crossover';
   return isLimitedCrossover ? 'crossover' : PULL_TYPE_TO_MECHANIC[banner.pull_type] || 'standard';
@@ -193,6 +198,15 @@ function sixStarGuarantee(banner: HeadhuntingBanner, mechanic: BannerType): Bann
   return selection ? 'selection' : undefined;
 }
 
+/** Apply ownership only to the first 6★. Owning everyone leaves the full pool open. */
+export function celebrationSelection(banner: BannerConfig, isMissing: (name: string) => boolean): BannerConfig {
+  const full = banner.sixStarFeatured;
+  const missing = full.filter(op => isMissing(op.name));
+  return missing.length && missing.length < full.length
+    ? { ...banner, sixStarFeatured: missing, celebrationFullPool: full }
+    : banner;
+}
+
 export function buildRealBannerConfig(
   banner: HeadhuntingBanner,
   pools: GachaIconPools,
@@ -212,7 +226,20 @@ export function buildRealBannerConfig(
   const bannerDate = parseBannerDate(banner);
   const bannerEnd = parseBannerEndDate(banner);
 
-  let featuredSixNames = banner.six_stars.filter((name) => !excludeSet.has(name));
+  // Kernel celebrations have no rate-ups. Derive every tier from the run
+  // before limiting the first 6★ to the reader's missing operators.
+  if (mechanicType === 'celebration' && banner.pull_type === 'kernel') {
+    const run = { start: bannerDate, end: bannerEnd };
+    const eligible = (pool: GachaItem[]) => buildEligiblePool(pool, howToObtainLookup, releaseLookup, kernelLookup, run, true);
+    return celebrationSelection({
+      label: banner.name, description: '', type: mechanicType,
+      sixStarFeatured: eligible(pools.six), otherSixStarPool: [],
+      fiveStarFeatured: [], otherFiveStarPool: eligible(pools.five),
+      fourStarPool: eligible(pools.four), threeStarPool: eligible(pools.three),
+    }, name => !excludeSet.has(name));
+  }
+
+  let featuredSixNames = mechanicType === 'celebration' ? banner.six_stars : banner.six_stars.filter(name => !excludeSet.has(name));
   let rateUpSixNames = (banner.rate_up_six_stars || []).filter((name) => !excludeSet.has(name));
 
   if (mechanicType === 'limited') {
@@ -223,7 +250,7 @@ export function buildRealBannerConfig(
   }
 
   const sixStarFeatured = featuredSixNames
-    .filter((name) => (mechanicType === 'kernel' || mechanicType === 'kernelLocating' ? kernelEligible(name) : true))
+    .filter(name => banner.pull_type !== 'kernel' || kernelEligible(name))
     .map((name) => findIcon(name, pools.six));
   const rateUpSixStars = rateUpSixNames.map((name) => findIcon(name, pools.six));
 
@@ -236,18 +263,10 @@ export function buildRealBannerConfig(
     ? sixStarFeatured.find((item) => !historicallyStandard(item.name)) || sixStarFeatured[0]
     : undefined;
 
-  const fiveStarFeatured = (
-    banner.five_stars.length > 0
-      ? banner.five_stars.filter((name) => (mechanicType === 'kernel' || mechanicType === 'kernelLocating' ? kernelEligible(name) : true))
-      : []
-  ).map((name) => findIcon(name, pools.five));
-  // Celebration banners legitimately have zero featured five-stars --
-  // only fall back to a placeholder for banner types that always
-  // genuinely need one, where an empty list means a real data gap
-  // rather than "this banner just doesn't have one."
-  const fiveStarFeaturedFinal = fiveStarFeatured.length > 0 || mechanicType === 'celebration'
-    ? fiveStarFeatured
-    : [findIcon(pools.five[0]?.name || 'Featured 5★', pools.five)]; // fallback if a banner listed no valid 5-star at all
+  // An empty rate-up list leaves the whole 5★ chance to the eligible pool.
+  const fiveStarFeatured = banner.five_stars
+    .filter(name => banner.pull_type !== 'kernel' || kernelEligible(name))
+    .map(name => findIcon(name, pools.five));
 
   // Limited banners specifically require an operator to have existed
   // for at least 10 months before they're eligible to show up in a
@@ -267,7 +286,7 @@ export function buildRealBannerConfig(
   }
 
   let rawOtherSixStarPool = without(pools.six, [...sixStarFeatured, ...rateUpSixStars]);
-  let rawOtherFiveStarPool = without(pools.five, fiveStarFeaturedFinal);
+  let rawOtherFiveStarPool = without(pools.five, fiveStarFeatured);
 
   // Series matching: Limited banners draw "other" six-stars from their
   // OWN series (Festival stays with Festival, etc.) PLUS the general
@@ -344,7 +363,7 @@ export function buildRealBannerConfig(
     description: '',
     sixStarGuarantee: sixStarGuarantee(banner, mechanicType),
     sixStarFeatured,
-    fiveStarFeatured: fiveStarFeaturedFinal,
+    fiveStarFeatured,
     fourStarFeatured: fourStarFeatured.length > 0 ? fourStarFeatured : undefined,
     fourStarPool: otherFourStarPool,
     threeStarPool: chronologicallyAvailable(pools.three),
@@ -372,8 +391,7 @@ export function buildRealBannerConfig(
       // category for Celebration at all, so the "others" pool being
       // populated is the only way ANY five-star is obtainable -- they
       // all share the chance equally amongst themselves.
-      return { ...base, type: mechanicType, otherSixStarPool: [], otherFiveStarPool,
-        celebrationFullPool: excludeSet.size ? banner.six_stars.map(name => findIcon(name, pools.six)) : undefined };
+      return celebrationSelection({ ...base, type: mechanicType, otherSixStarPool: [], otherFiveStarPool }, name => !excludeSet.has(name));
     case 'limited':
       return { ...base, type: mechanicType, otherSixStarPool, otherFiveStarPool, rateUpSixStars, limitedExclusiveSixStar };
     case 'crossover':
@@ -405,9 +423,10 @@ export function simulatorBannerConfig(
   operatorSeriesMap: Record<string, OperatorSeries>
 ): BannerConfig {
   const base = buildRealBannerConfig(banner, pools, excludeSixStarNames, kernelLookup, releaseLookup, kernelExclusiveNames, howToObtainLookup, operatorSeriesMap);
+  const mechanicType = base.type;
+  const isKernelMechanic = banner.pull_type === 'kernel';
+  if (isKernelMechanic && mechanicType === 'celebration') return base; // Already built with buildEligiblePool for all four tiers.
   const run = { start: parseBannerDate(banner), end: parseBannerEndDate(banner) };
-  const mechanicType = getMechanicType(banner);
-  const isKernelMechanic = mechanicType === 'kernel' || mechanicType === 'kernelLocating';
   const featuredSixNames = new Set(base.sixStarFeatured.map((o) => o.name));
   const featuredFiveNames = new Set(base.fiveStarFeatured.map((o) => o.name));
   const featuredFourNames = new Set((base.fourStarFeatured || []).map((o) => o.name));

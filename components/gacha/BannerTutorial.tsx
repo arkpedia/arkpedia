@@ -1198,8 +1198,8 @@ const BANNER_TUTORIAL_PAGES = {
 export function bannerTutorialPages(banner: BannerConfig | null): TutorialPage[] | null {
   if (!banner) return null;
   if (banner.type === 'crossover') return crossoverGuide(banner);
-  if (banner.type === 'kernel' && banner.label.startsWith('Celebration - Kernel')) return [
-    { Visual: CelebrationPagePool, text: 'celebrationKernel.pool' },
+  if (banner.type === 'celebration' && banner.label.startsWith('Celebration - Kernel')) return [
+    { Visual: CelebrationPagePool, text: 'celebration.pool' },
     { Visual: () => <IsolatedPityFlowDemo type="celebration" />, text: 'celebrationKernel.pity' },
   ];
   const pages = BANNER_TUTORIAL_PAGES[banner.type];
