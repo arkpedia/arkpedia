@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { ExpandGlyph, HudBar, HudChip, HudDp, StatLabel } from '@/components/stages/StageHud';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import StageDeployBar, { DeployData, DeployOperator, phaseAt, type TeamDeployOverride } from '@/components/stages/StageDeployBar';
+import SpawnPaths, { type PathFocus } from './SpawnPaths';
 import StagePlaybackBar, { type TimelineMarker } from '@/components/stages/StagePlaybackBar';
 import { dpAt, type DpEvent } from '@/lib/stages/deployDp';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -230,6 +231,8 @@ export interface StageRules {
     deployment?: number | null;
     life?: number | null;
   };
+  /** Opt into numbered spawn paths. A new key starts playback at the beginning. */
+  pathBreakdown?: { key: string; pinnedBottom: () => number };
   /** CCB/HCM Operator Team members with contract-modified DP cost and promotion. */
   teamOperators?: ReadonlyMap<string, TeamDeployOverride>;
 }
@@ -600,6 +603,17 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
     () => Object.keys(playback?.paths || {}).length <= ROUTE_LINE_LIMIT
   );
 
+  const [pathFocus, setPathFocus] = useState<PathFocus | null>(null);
+  const pathBreakdown = rules?.pathBreakdown;
+  // Keep the deployed team when the run changes the set of spawns.
+  useClientLayoutEffect(() => {
+    if (pathBreakdown?.key) {
+      setPathFocus(null);
+      scrub(0);
+    }
+  }, [pathBreakdown?.key, scrub]);
+  const focusedStart = pathFocus && playback?.paths[pathFocus.routeIndex]?.points[0];
+
   const map = useMemo(() => {
     if (!geometry?.tileGrid?.length) return null;
     const rows = geometry.rows;
@@ -617,6 +631,9 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
     };
   }, [geometry]);
 
+  // A phone's DP counter otherwise obscures the focused spawn in the lower right.
+  const moveDpLeft = map && focusedStart && focusedStart[0] >= map.cols / 2 && focusedStart[1] < map.rows / 2;
+
   // A tile map to draw, versus the game's own photograph. A stage can have the
   // photo and no schematic (a variant borrowing its base's render), so "showing
   // the photo" is not the same as "the reader pressed In-game view".
@@ -633,6 +650,20 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
    * the path and the drop found no tile at all.
    */
   const mapSvg = useRef<SVGSVGElement | null>(null);
+  const selectPath = useCallback((path: PathFocus | null, button?: HTMLButtonElement) => {
+    setPathFocus(path);
+    if (!path) return;
+    scrub(path.at);
+    // Reveal the map as far as the selected button allows, retaining keyboard focus.
+    if (!button || fullscreen || !mapSvg.current || !pathBreakdown) return;
+    const covered = pathBreakdown.pinnedBottom() + 4 - mapSvg.current.getBoundingClientRect().top;
+    const { left, right, bottom } = button.getBoundingClientRect();
+    // Leave the corner clear for the floating music control.
+    const room = window.innerHeight - bottom - (left < 64 || right > window.innerWidth - 64 ? 68 : 16);
+    const shift = Math.min(covered, room);
+    if (shift > 1) window.scrollBy({ top: -shift, behavior: 'instant' });
+  }, [fullscreen, pathBreakdown, scrub]);
+
   const localAt = useCallback((clientX: number, clientY: number) => {
     const svg = mapSvg.current;
     const ctm = svg?.getScreenCTM();
@@ -1387,7 +1418,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                     type="button"
                     className="filter-chip"
                     aria-pressed={showingBriefing}
-                    onClick={() => setBriefingOpen((v) => !v)}
+                    onClick={() => { setPathFocus(null); setBriefingOpen((v) => !v); }}
                   >
                     {embedded && shownPreview ? t('detail.inGame') : t('detail.description')}
                   </button>
@@ -1399,10 +1430,11 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                   <button
                     type="button"
                     className="filter-chip"
-                    aria-pressed={showRoutes && !showingBriefing}
+                    aria-pressed={(showRoutes || !!pathFocus) && !showingBriefing}
                     onClick={() => {
                       setBriefingOpen(false);
-                      setShowRoutes((v) => (showingBriefing ? true : !v));
+                      setPathFocus(null);
+                      setShowRoutes(showingBriefing || (!showRoutes && !pathFocus));
                     }}
                   >
                     {t('detail.paths')}
@@ -1686,8 +1718,8 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                       what the browser was rejecting. Using the same paths the
                       timeline animates also means the line on the map is the
                       route the enemy actually walks. */}
-                  {showRoutes &&
-                    routeIndices.map((i) => {
+                  {(showRoutes || pathFocus) &&
+                    (pathFocus ? [pathFocus.routeIndex] : routeIndices).map((i) => {
                       const path = playback?.paths?.[i];
                       if (!path || path.points.length < 2) return null;
                       const colour = ROUTE_COLORS[i % ROUTE_COLORS.length];
@@ -1730,7 +1762,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                                   points={one.map(([c, r]) => `${cx(c)},${cy(r)}`).join(' ')}
                                   fill="none"
                                   stroke={colour}
-                                  strokeWidth={2}
+                                  strokeWidth={pathFocus ? 4 : 2}
                                   strokeLinecap="butt"
                                   strokeLinejoin="round"
                                   opacity={0.9}
@@ -1809,6 +1841,15 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                       </g>
                     );
                   })}
+
+                  {/* Label only the focused start. Several routes can share a tile. */}
+                  {pathFocus && focusedStart && (
+                    <g pointerEvents="none" data-stage-path-number={pathFocus.number}
+                      transform={`translate(${map.x(focusedStart[0]) + CELL - 3} ${map.y(focusedStart[1]) + (focusedStart[1] === map.rows - 1 ? CELL - 3 : 3)})`}>
+                      <circle r={12} fill="var(--scrim-ground)" stroke={ROUTE_COLORS[pathFocus.routeIndex % ROUTE_COLORS.length]} strokeWidth={2} />
+                      <text textAnchor="middle" dominantBaseline="central" fontSize={16} fontWeight={700} fill="var(--scrim-ink-bright)">{pathFocus.number}</text>
+                    </g>
+                  )}
 
                   {/* Deployed operators, over everything: the ground each covers, then
                       the operator itself. Drawn last so a range never hides under a
@@ -2047,7 +2088,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                     reserved={!hud.recommended}
                   />
                 </div>
-                <div className="stage-hud-corner br">
+                <div className="stage-hud-corner br" style={moveDpLeft && !hud.sanity && !hud.recommended ? { gridArea: 'bl', alignItems: 'flex-start' } : undefined}>
                   {/* The stats list below keeps the INITIAL figure either way -- that is
                       a stated fact about the stage, where this is a reading of the
                       moment. */}
@@ -2264,6 +2305,10 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                 onScrub={scrub}
                 onRate={setRate}
               />
+            )}
+
+            {pathBreakdown?.key && playback && playback.spawns.length > 0 && !showingBriefing && (
+              <SpawnPaths spawns={playback.spawns} enemies={enemyDetails} focus={pathFocus} select={selectPath} />
             )}
 
             {/* Said only where the form has no level file of its own. A Challenge

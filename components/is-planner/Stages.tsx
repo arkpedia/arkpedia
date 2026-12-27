@@ -19,9 +19,12 @@ import type { runBuffs } from '@/lib/is-planner/runs';
 import { TEXT, formatRunStat } from './strings';
 import styles from './Planner.module.css';
 import ui from './Stages.module.css';
+import { FLOOR } from './floorStrings';
 
 interface Props {
+  returnToMap?: () => void;
   playingSurface: boolean;
+  pinnedBottom: () => number;
   tileLegend: unknown;
   teamOperators: ReadonlyMap<string, TeamDeployOverride>;
   operation: typeof initialOperation;
@@ -228,7 +231,7 @@ function List({ title, lines }: { title: string; lines: string[] }) {
   </div>;
 }
 
-function Operation({ tileLegend, playingSurface, teamOperators, book, depth, stage, difficulty, buffs, close, operation, setOperation }: Props & { stage: Stage; close: () => void }) {
+function Operation({ returnToMap, tileLegend, playingSurface, pinnedBottom, teamOperators, book, depth, stage, difficulty, buffs, close, operation, setOperation }: Props & { stage: Stage; close: () => void }) {
   const { index, emergency, opening } = operation;
   const choose = (next: number) => setOperation({ ...operation, index: next,
     emergency: emergency && hasEmergency(stage.variants[next]) });
@@ -241,7 +244,7 @@ function Operation({ tileLegend, playingSurface, teamOperators, book, depth, sta
   return <div className={styles.stack}>
     <div className={styles.operation} data-is-operation="">
       <div className={styles.row}>
-        <button type="button" className="btn ghost" onClick={close}>← {TEXT.backToStages}</button>
+        <button type="button" className="btn ghost" onClick={close}>← {returnToMap ? FLOOR.back : TEXT.backToStages}</button>
         <h2 className="section-title">{stage.name}</h2>
         {stage.variants.length > 1 && <VariantPicker stage={stage} index={index} choose={choose} />}
         {hasOpeningBonus(book, difficulty) && <button type="button" className="btn" aria-pressed={opening}
@@ -254,7 +257,10 @@ function Operation({ tileLegend, playingSurface, teamOperators, book, depth, sta
       </div>
       <div className={`panel ${player.playerWrap} ${styles.player}`}>
         {variant.map ? <HistoricalMap variant={variant} /> : playingSurface && <StageView key={variant.slug} slug={variant.slug} tileLegend={tileLegend}
-          embedded rules={{ teamOperators }} prepare={detail => {
+          embedded rules={{
+            teamOperators,
+            pathBreakdown: book.season === 7 ? { key: `${difficulty}/${emergency}`, pinnedBottom } : undefined,
+          }} prepare={detail => {
             const { timed, total, data } = expeditionPlayback(detail, variant, report.enemies, emergency);
             const note = !total ? TEXT.playbackMissing : timed < total ? TEXT.playbackPartial(timed, total)
               : report.enemies.some(row => row.condition) ? TEXT.playbackFixed : undefined;
@@ -323,6 +329,7 @@ export function Stages(props: Props) {
   const rules = book.difficulties.filter(row => row.level === difficulty || (row.level > 0 && row.level < difficulty));
   const tier = rules.at(-1);
   if (stage) return <Operation key={stage.id} {...props} stage={stage} close={() => {
+    if (props.returnToMap) return props.returnToMap();
     select('');
     requestAnimationFrame(() => {
       props.restore();

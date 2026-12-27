@@ -1,0 +1,37 @@
+@import '@fontsource/rajdhani/latin-500.css';
+@import '@fontsource/rajdhani/latin-600.css';
+@import '@fontsource/rajdhani/latin-700.css';
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-weight: 100 900;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono Variable';
+  font-weight: 100 800;
+  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
+}
+
+#root { --frame-max: 1100px; }
+#root main { padding-block: 14px; }
+.portable-head, .portable-head label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.portable-head { justify-content: space-between; }
+.portable-head.page-header h1 { margin: 0; }
+.portable-head label, .portable-credits { font-size: 13px; color: var(--text-dim); }
+.portable-credits { margin-top: 10px; }
+.portable-credits pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.portable-credits summary { cursor: pointer; width: fit-content; color: var(--teal); }
+.portable-selectors { display: flex; gap: 12px; margin-inline-start: auto; }
+@media (max-width: 800px) {
+  .portable-selectors { order: 1; flex: 1 0 100%; gap: 8px; }
+  .portable-selectors label { display: grid; gap: 3px; min-width: 0; }
+  .portable-selectors select { min-width: 0; }
+  .portable-head h1 { font-size: 22px; }
+  .portable-head .eyebrow { letter-spacing: .06em; }
+}
+@media (max-width: 360px) {
+  .portable-head { padding-inline: 12px; }
+  .portable-head .btn { padding-inline: 6px; }
+  .portable-head select { padding-inline: 4px; }
+}

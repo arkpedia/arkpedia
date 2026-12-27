@@ -1,0 +1,45 @@
+import { expect, test } from '@playwright/test';
+
+const slug = 'isw-no_level_obt_roguelike_ro6_level_rogue6_1-1';
+
+test('IS7 numbered paths seek the shared clock and follow the selected operation', async ({ page, isMobile }) => {
+  if (isMobile) await page.addInitScript(() => localStorage.setItem('theme', 'light'));
+  await page.goto('/game-modes/is?season=7&stage=' + slug);
+  const player = page.locator('.stage-embedded');
+  const summary = player.getByText('Spawns by path', { exact: true });
+  const paths = player.getByRole('button', { name: 'Paths', exact: true });
+  const caster = player.getByRole('button', { name: /Mercenary Sarkaz Caster Leader ×1, first spawn 27s/ });
+  const marker = player.locator('[data-stage-path-number]');
+  const clock = player.locator('.stage-scrub');
+  await expect(summary).toBeVisible();
+  await expect(caster).toBeHidden();
+  await summary.press('Enter');
+  await expect(player.getByText('Null ×12')).toBeVisible();
+  await expect(player.getByText('Butcher ×2')).toBeVisible();
+  await expect(player.getByRole('button', { name: /Hound proto/ })).toHaveCount(0);
+  await caster.evaluate(button => button.scrollIntoView({ block: 'center' }));
+  await caster.press('Enter');
+  await expect(caster).toBeFocused();
+  await expect(caster).toHaveAttribute('aria-pressed', 'true');
+  await expect(marker).toHaveText('14');
+  await expect(marker).toBeInViewport({ ratio: 1 });
+  await expect(caster).toBeInViewport({ ratio: 1 });
+  await expect(player.locator('[data-stage-route]')).toHaveCount(1);
+  await expect(clock).toHaveValue('27');
+  await paths.click();
+  await expect(marker).toHaveCount(0);
+  await expect(player.locator('[data-stage-route]')).toHaveCount(0);
+  await paths.click();
+  await expect(player.locator('[data-stage-route]')).toHaveCount(14);
+  await caster.click();
+  await summary.click();
+  await expect(marker).toHaveCount(0);
+  await summary.click();
+  await caster.click();
+  await page.getByRole('button', { name: 'Emergency', exact: true }).click();
+  await expect(marker).toHaveCount(0);
+  await expect(clock).toHaveValue('0');
+  await expect(caster).toHaveCount(0);
+  await expect(player.getByText('Mercenary Sarkaz Caster Leader ×3')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+});

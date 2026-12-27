@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { readReleaseSource } from '@/lib/content/release';
 import { readShippedFile } from '@/lib/content/shippedTable';
 import type { StageBook } from '@/lib/is-planner/stageTypes';
+import { withGuide, type FieldGuide } from '@/lib/is-planner/guide';
 import type { RunData } from '@/lib/is-planner/runTypes';
 import { readThemes } from '@/lib/is-planner/readThemes';
 import { themeSeason } from '@/lib/is-planner/themes';
@@ -9,18 +10,23 @@ import { themeSeason } from '@/lib/is-planner/themes';
 async function loadSeason(season: number) {
   const stages = `is-planner/stages-${season}.json`;
   const runs = `is-planner/runs-${season}.json`;
+  const guide = 'is-planner/guide-7.json';
   // Read the matching pair. Never combine a newly published stage with an old relic table.
   try {
     const [book, run] = await Promise.all([stages, runs].map(file => readReleaseSource(file, 6_000_000, false))) as [StageBook | null, RunData | null];
-    if (book?.season === season && run?.season === season) return { book, run };
+    if (book?.season === season && run?.season === season) {
+      const extra = season === 7 ? await readReleaseSource(guide, 2_000_000, false).catch(() => null) : null;
+      return { book, run: withGuide(run, extra as FieldGuide | null) };
+    }
   } catch (error) {
     console.warn('[is-planner] Using shipped season', season, error instanceof Error && error.message);
   }
-  const [book, run] = await Promise.all([
+  const [book, run, extra] = await Promise.all([
     readShippedFile<StageBook>(`data/${stages}`, `_tables/${stages}`),
     readShippedFile<RunData>(`data/${runs}`, `_tables/${runs}`),
+    season === 7 ? readShippedFile<FieldGuide>(`data/${guide}`, `_tables/${guide}`).catch(() => null) : null,
   ]);
-  return { book, run };
+  return { book, run: withGuide(run, extra) };
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {

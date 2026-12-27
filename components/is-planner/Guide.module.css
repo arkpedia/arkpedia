@@ -100,3 +100,14 @@
   .items .item { flex: 1 0 min(100%, 156px); }
   .item img { width: 38px; height: 38px; }
 }
+.ending .pinned { color: var(--teal); }
+.ending .danger { color: var(--danger); }
+.ending .link { margin-top: 6px; }
+.aside > button { grid-column: 1 / -1; }
+.tabs[role=tablist] { column-gap: clamp(8px, 3.5vw, 22px); }
+@media (max-width: 500px) {
+  .tabs[role=tablist] > button { font-size: 13px; letter-spacing: .015em; }
+  .ending summary { gap: 6px; flex-wrap: wrap; }
+  .ending summary span { font-size: 11px; }
+}
+.guide { min-height: calc(100svh - var(--nav-h, 60px)); align-content: start; }

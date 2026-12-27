@@ -1,0 +1,28 @@
+.details { container-type: inline-size; margin-top: 6px; min-height: var(--control-h); }
+.details summary { line-height: var(--control-h); color: var(--text-bright); font-size: 13px; font-weight: 600; }
+.details p { margin: 0 0 6px; }
+.list { max-height: min(32vh, 285px); overflow-y: auto; padding-inline: 4px; }
+.row {
+  display: grid;
+  grid-template-columns: 6em minmax(0, 1fr) minmax(0, 2.2fr);
+  align-items: center;
+  gap: 4px 8px;
+  padding-block: 5px;
+  font-size: 13px;
+  border-top: 1px solid var(--line-soft);
+}
+.time { font-family: var(--font-mono); color: var(--text-dim); }
+.enemy, .paths { display: flex; align-items: center; gap: 6px; }
+.enemy { overflow-wrap: anywhere; }
+.enemy img { flex: none; }
+.enemy strong { color: var(--text-bright); white-space: nowrap; }
+.paths { flex-wrap: wrap; gap: 4px; }
+.paths button { min-width: var(--control-h); padding-inline: 8px; }
+.paths small { font-size: 11px; }
+@container (max-width: 590px) {
+  .row { grid-template-columns: minmax(3em, max-content) minmax(0, 1fr) auto; }
+  .row:has(button:nth-child(3)) .paths { grid-column: 1 / -1; }
+}
+@container (max-width: 275px) {
+  .paths { grid-column: 1 / -1; }
+}

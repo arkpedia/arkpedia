@@ -54,3 +54,4 @@
 }
 
 .results .choice > span > span { flex: 1; }
+.warning { color: var(--danger); font-size: 13px; }

@@ -1,0 +1,46 @@
+.events, .columns, .bossPanel { display: grid; gap: 12px; min-width: 0; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.columns { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 24px; }
+.columns strong, .choice strong, .boss strong, .tile span{ font: 600 18px/1.2 var(--font-display); color: var(--text-bright); }
+.columns h2, .bossPanel h2 { margin: 0; }
+.columns p, .bossPanel p, .events p { margin: 3px 0; }
+.task, .node, .choice { padding-block: 10px; border-bottom: 1px solid var(--line); }
+.task strong { display: block; margin-bottom: 4px; }
+.columns .task { display: flex; align-items: start; }
+.task :checked + span { color: var(--text-dim); }
+.nodes { max-height: min(60vh, 620px); overflow: auto; scrollbar-gutter: stable; }
+.node, .row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.node { align-items: start; padding-inline-end: 8px; }
+.row { flex-wrap: wrap; }
+.row > :global(.btn)[aria-pressed=true] { color: var(--teal); background: var(--teal-dim); border-color: var(--teal); }
+.row > :global(.btn)[data-avoid] { color: var(--danger); }
+.icon { width: 48px; height: 48px; flex: none; object-fit: contain; }
+.node .icon { background: var(--scrim-ground); border-radius: var(--radius); }
+.bosses { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 24px; }
+.boss { display: flex; flex-direction: column; gap: 4px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.boss .row > div { flex: 1; }
+.boss .row:last-child { margin-top: auto; }
+.final summary, .overview summary { cursor: pointer; color: var(--teal); padding-block: 8px; font: 600 18px/1.2 var(--font-display); }
+.final { background: var(--panel); padding: 4px 12px; border-radius: var(--radius); }
+.search { flex: 1 1 250px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(160px, 100%),1fr)); gap: 8px; }
+.grid .tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 0 0 6px; background: var(--panel); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--card-border); }
+.grid .tile:is(:hover, :focus-visible) { border-color: var(--teal); }
+.tile span { font-size: 15px; text-align: center; padding-inline: 4px; }
+.tile .flag { position: absolute; inset: 4px auto auto 4px; background: var(--scrim-ground); color: var(--scrim-teal); padding: 3px 5px; margin: 0; border-radius: var(--radius); }
+.wide { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.decision { display: grid; grid-template-columns: 32% minmax(0, 1fr); align-items: start; gap: 20px; }
+.overview { display: grid; gap: 6px; }
+.flag { font: 500 12px/1.25 var(--font-body); color: var(--teal); margin-inline-start: 7px; }
+.choice .row:not(:empty) { margin-top: 5px; }
+.choice .cost { color: var(--amber); }
+@media (max-width: 720px) {
+  .columns, .bosses, .decision { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .nodes { max-height: none; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .overview { grid-template-columns: 35% minmax(0, 1fr); align-items: center; }
+  .overview > button, .overview > details { grid-column: 1 / -1; }
+  .overview > .wide { grid-row: span 2; }
+  .overview .icon { width: 32px; height: 32px; }
+  .row > :global(.btn) { min-height: var(--control-h); }
+}
+.tile .flag[data-risk] { color: var(--scrim-danger); }

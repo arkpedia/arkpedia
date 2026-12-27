@@ -1,3 +1,6 @@
+import type { RouteStatus } from '@/lib/is-planner/guide';
+import { routeLabel } from './RouteTracker';
+import { GUIDE } from './guideStrings';
 import { useState } from 'react';
 import Link from 'next/link';
 import { ContentImg } from '@/components/content/ContentImage';
@@ -65,12 +68,15 @@ interface PickerProps {
   ingots?: number;
   onIngots?: (count?: number) => void;
   automatic?: string;
+  route?: RouteStatus;
 }
 
-function Picker({ options, initialId, chosen, multiple, update, description, ingots, onIngots, automatic }: PickerProps) {
+function Picker({ options, initialId, chosen, multiple, update, description, ingots, onIngots, automatic, route }: PickerProps) {
   const [query, search] = useState(() => options.find(item => item.id === initialId)?.name ?? '');
   const [selected, filter] = useState(false);
-  const items = options.filter(item => (!selected || chosen.includes(item.id)) && matches(item, query));
+  const [routeOnly, filterRoute] = useState(false);
+  const routeItems = route?.steps.flatMap(step => step.items.map(item => item.id));
+  const items = options.filter(item => (!routeOnly || routeItems?.includes(item.id)) && (!selected || chosen.includes(item.id)) && matches(item, query));
   // Keep the linked item first even when another artifact mentions it in its effect.
   const target = items.findIndex(item => item.id === initialId && item.name === query);
   if (target > 0) items.unshift(...items.splice(target, 1));
@@ -93,19 +99,25 @@ function Picker({ options, initialId, chosen, multiple, update, description, ing
           <input type="number" min={0} max={9999} step={1} value={ingots ?? ''} placeholder="0"
             onChange={e => onIngots(e.target.value ? Math.min(9999, Math.max(0, Math.trunc(e.target.valueAsNumber))) : undefined)} />
         </label>}
+      {!!routeItems?.length && <button className="btn btn-sm" aria-pressed={routeOnly}
+        onClick={() => { filterRoute(!routeOnly); filter(false); search(''); }}>{GUIDE.route}</button>}
       {hasSearch && <button className="btn btn-sm" aria-pressed={selected} disabled={!chosen.length}
-        onClick={() => { filter(!selected); search(''); }}>
+        onClick={() => { filter(!selected); filterRoute(false); search(''); }}>
         {selected ? T.all : TEXT.selected} · {chosen.length}
       </button>}
       <button className="btn btn-sm ghost" disabled={!chosen.length} onClick={() => {
         update([]); filter(false);
       }}>{TEXT.clear}</button>
     </div>
-    <div className={`${styles.items} ${controls.results}`} key={query + selected}>
+    {route?.conflict && <strong className={controls.warning} role="status">
+      {options.find(item => item.id === route.conflict?.id)?.name} · {GUIDE.conflict} {route.ending.name}
+    </strong>}
+    <div className={`${styles.items} ${controls.results}`} key={query + selected + routeOnly}>
       {!items.length && <p className="hint">{TEXT.noResults}</p>}
       {items.map(item => <button key={item.id} className={`btn-bare ${styles.pick} ${controls.choice}`}
         disabled={item.id === automatic} aria-pressed={item.id === automatic || chosen.includes(item.id)}
         onClick={() => pick(item.id)}>
+        {route && routeLabel(route, item.id, chosen.includes(item.id))}
         <Item item={item} selected={item.id === automatic || chosen.includes(item.id)} ingots={ingots} automatic={item.id === automatic} />
       </button>)}
     </div>
@@ -139,12 +151,12 @@ export function Settings({ run, state, change, close, difficulty }: Props) {
   </BattleplanDialog>;
 }
 
-export function Artifacts({ run, state, change, close, difficulty, initialId }: Props & { initialId?: string }) {
+export function Artifacts({ run, state, change, close, difficulty, initialId, route }: Props & { initialId?: string; route?: RouteStatus }) {
   const automatic = automaticArtifact(run.season, difficulty);
   return <BattleplanDialog wide label={TEXT.artifacts} onClose={close} className={controls.picker}
     headerAction={<button className="btn primary" onClick={close}>{TEXT.apply}</button>}>
     <section className={controls.panel}>
-      <Picker initialId={initialId} options={run.artifacts} chosen={state.artifacts} multiple automatic={automatic}
+      <Picker route={route} initialId={initialId} options={run.artifacts} chosen={state.artifacts} multiple automatic={automatic}
         update={artifacts => change({ ...state, artifacts })}
         ingots={state.ingots} onIngots={ingots => change({ ...state, ingots })} />
     </section>

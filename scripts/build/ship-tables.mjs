@@ -61,6 +61,8 @@ export function shipTables(root = process.cwd()) {
   for (const season of seasons) {
     const files = [`stages-${season}.json`, `runs-${season}.json`];
     if (!files.every(file => fs.existsSync(path.join(folder, file)))) continue;
+    const guide = `guide-${season}.json`;
+    if (fs.existsSync(path.join(folder, guide))) files.push(guide);
     fs.mkdirSync(target, { recursive: true });
     for (const file of files) {
       const bytes = fs.readFileSync(path.join(folder, file));

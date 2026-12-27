@@ -1,0 +1,17 @@
+export const GUIDE = {
+  risk: 'Risk', target: 'Target ending', choose: 'Choose ending', none: 'No target', pin: 'Pin to run', unpin: 'Unpin',
+  sections: 'Run guide', endings: 'Endings', basics: 'First runs', bosses: 'Bosses', encounters: 'Event choices',
+  checklist: 'Checklist', complete: 'Required steps complete', owned: 'In run', fromRun: 'Checked from Artifacts',
+  next: 'Next required step', done: 'Mark done', route: 'Route items', alternative: 'Either model', conflict: 'Conflicts with',
+  needed: 'Required', held: 'Selected', optional: 'Optional', missing: 'Missing from Artifacts',
+  availability: 'Choices include variants and follow-ups. Your run may offer fewer options.',
+  conditional: 'Conditional', follow: 'Follow-up', prompt: 'Search events or choices', search: 'Search encounters or choices in EN, JP or KR',
+  language: 'Game text', priority: 'Node priorities', first: 'First clear', details: 'Scene text',
+  related: 'Related artifacts', detailsLabel: 'View stage', cost: 'Cost', requirement: 'Requires',
+  noMatch: 'No encounters match your search.', all: 'All encounters', routeOnly: 'On route',
+  sameRoute: 'On this route', open: 'Open checklist', forRoute: 'For', any: 'One of', view: 'See choices',
+  current: 'Next required step', final: 'Final bosses', middle: 'Floor 3', options: 'Choices',
+  showBoss: 'Reveal final bosses', hideBoss: 'Hide final bosses', clear: 'Clear search',
+  note: 'Pin an ending to track its next step and spot conflicting artifacts during your run.',
+  tabs: 'Guide sections', optionalProgress: 'Optional items', alternativeRoute: 'Alternative',
+};

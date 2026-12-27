@@ -40,6 +40,7 @@ export interface Ending {
 }
 
 export interface RunData {
+  guide?: import('./guide').FieldGuide;
   season: number;
   artifacts: RunItem[];
   squads: RunItem[];

@@ -233,3 +233,11 @@
 
 .layout { display: block; width: 100%; max-height: 48vh; background: var(--scrim-ground); }
 .preview .layout { position: absolute; inset: 0; height: 100%; }
+.floors .floorView { flex: none; margin-inline-start: auto; }
+@media (max-width: 1060px) {
+  .floors:has(.floorView) .tab { padding-inline: 4px; font-size: 12px; }
+}
+@media (max-width: 860px) {
+  .floors:has(.floorView) .floorSelect { min-width: 0; }
+  .floorView :global(.filter-chip) { padding-inline: 8px; }
+}

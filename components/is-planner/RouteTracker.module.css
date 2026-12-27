@@ -1,0 +1,28 @@
+.tracker { margin-bottom: 12px; }
+.tools, .step, .group, .item, .block { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.target { width: 160px; }
+.tools > :global(.btn) { min-height: var(--control-h); }
+.route { margin-top: 8px; border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius); padding: 8px 12px; }
+.step { gap: 10px; font-size: 13px; line-height: 1.45; }
+.step > span { flex: 1 1 220px; }
+.step > strong, .related { color: var(--teal); }
+.step > strong, .block { font: 600 18px/1.2 var(--font-display); }
+.block, .warning { color: var(--danger); }
+.block { text-align: left; }
+.warning, .related { font-size: 12px; font-weight: 600; }
+.route .tools { margin-top: 6px; gap: 6px 14px; }
+.group { color: var(--text-dim); font-size: 12px; }
+.group .item { flex-wrap: nowrap; border: 1px solid var(--card-border); padding: 1px 7px 1px 3px; border-radius: var(--radius); color: var(--text); text-align: left; }
+.group .item:is(:hover, :focus-visible, [data-owned]), .block:hover { border-color: var(--teal); color: var(--teal); }
+.group[data-avoid] .item { border-color: var(--danger); color: var(--danger); }
+@media (max-width: 620px) {
+  .tools > * { flex: 1 1 auto; }
+  .tools .target { width: auto; min-width: 115px; }
+  .tools > :global(.btn) { padding-inline: 5px; font-size: 12px; letter-spacing: .02em; }
+  .route { padding: 8px; }
+  .step { gap: 6px; }
+  .step > span { order: 1; flex-basis: 100%; }
+  .step > strong { margin-right: auto; }
+  .group { gap: 4px; }
+  .group .item { min-height: var(--control-h); }
+}

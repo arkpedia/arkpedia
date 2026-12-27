@@ -1,0 +1,11 @@
+.capture { display: grid; gap: 10px; font-size: 13px; line-height: 1.45; }
+.capture p { margin: 0; }
+.capture canvas { width: 100%; max-height: 35dvh; object-fit: contain; background: var(--well); }
+.controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.tracking { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; }
+.tracking > strong { color: var(--teal); }
+.status { margin: 0; color: var(--text-dim); font-size: 12px; }
+.status[data-lost] { color: var(--text-bright); }
+.coords { display: grid; gap: 3px; }
+.coords :global(.filter-chip) { min-height: var(--control-h); justify-content: center; padding-inline: 1px; font-size: 12px; }
+.coords :global(.filter-chip:disabled) { opacity: .35; }
