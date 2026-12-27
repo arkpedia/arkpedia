@@ -26,8 +26,8 @@ export function narrativeArtwork(catalogue: StoryCatalogue, links: StoryLink[], 
     if (!operator || (event && (event.group !== 'event' || event.kind !== 'Narrative Event'))) return [];
     const story = event ?? (eventId.startsWith('1-0-') ? link : null);
     const cover = officialArt(story?.cover);
-    if (!story?.name || !cover || (cover.startsWith('/') && (!cover.startsWith('/endfield/events/') || !hasArt(cover)))) return [];
+    if (!story?.name || (!cover.startsWith('/endfield/events/') && !cover.startsWith('/content-art/endfield-')) || !hasArt(cover)) return [];
     const id = catalogue.characterStories?.find(item => item.operatorId === operatorId)?.id ?? 'story-' + operatorSlug(operator.name);
-    return [{ id, operatorId, operator: operator.name, name: story.name, image: cover.startsWith('/') ? encodeAssetPath(cover) : cover }];
+    return [{ id, operatorId, operator: operator.name, name: story.name, image: encodeAssetPath(cover) }];
   });
 }

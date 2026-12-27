@@ -43,6 +43,23 @@ export interface ChangelogEntry {
 // When adding a release, update only the affected editions in latest.ts.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-27T09:16:00Z',
+    changed: [{
+      title: 'Endfield Pull or Skip results',
+      detail: 'See the top three picks, compare Pull, Maybe and Skip for each illustration, and export the results.',
+      href: '/polls/endfield-pull-or-skip?view=results',
+    }],
+    fixed: [{
+      title: 'Artwork on polls, events and guides',
+      detail: 'Arkpedia now hosts the artwork so you can still see it when the original posts are unavailable.',
+    }, {
+      edition: 'endfield',
+      title: 'News and calendar artwork',
+      detail: 'View covers hosted by Arkpedia and follow the original announcements from each entry.',
+      href: '/endfield/news',
+    }],
+  },
+  {
     at: '2026-12-25T08:24:00Z',
     fixed: [{
       title: 'LootBar stays on the home page between campaigns',

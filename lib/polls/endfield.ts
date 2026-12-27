@@ -1,3 +1,4 @@
+import { interfaceArt } from '@/lib/assets/interfaceArt';
 import type { PollBanner } from './pull-poll';
 
 export const ENDFIELD_BALLOT_ID = 'endfield-pull-or-skip-v1';
@@ -18,7 +19,7 @@ export const endfieldCards = [
   {id:'HXpPPCZacAA6Bp4', description:'White-haired operator holding a blue stringed instrument'},
 ];
 export function endfieldArt(id: string, size: 'medium' | 'orig') {
-  return `https://pbs.twimg.com/media/${id}.jpg?name=${size}`;
+  return interfaceArt(size === 'orig' ? `endfield/polls/${id}.jpg` : `endfield/polls/thumb/${id}.webp`);
 }
 export const endfieldBanners: PollBanner[] = endfieldCards.map(({id,description}, index) => ({
   id, name: `Artwork ${index + 1}`, aliases: [], operators: [],

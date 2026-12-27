@@ -35,12 +35,13 @@ test('Operator stories use only mapped Narrative Event covers across operator, a
   const name = 'The Red Knight';
   const start = '2026-03-29T04:00:00Z';
   const event = { id: eventId, name, cover, kind: 'Narrative Event', group: 'event', start: { asia: start, americas: start }, end: null };
-  const source = (image = cover, kind = event.kind, linked = true): PageRecords => ({
-    art: async () => path => path === cover,
+  const mirrored = '/content-art/endfield-' + 'a'.repeat(64) + '.webp';
+  const source = (image = cover, kind = event.kind, linked = true, coverPath?: string): PageRecords => ({
+    art: async () => path => path === cover || path === mirrored,
     read: async <T,>(file: string) => (file === 'endfield-patches.json'
       ? { versions: [], operatorStories: linked ? [{ operatorId, eventId }] : [] }
       : file === 'endfield-events.json'
-        ? { versions: [{ version: '1.1', start, end: '2026-04-16T22:00:00Z', entries: [{ ...event, cover: image, kind }] }] }
+        ? { versions: [{ version: '1.1', start, end: '2026-04-16T22:00:00Z', entries: [{ ...event, cover: image, coverPath, kind }] }] }
         : await snapshotRecords.read(file)) as T | null,
   });
   const art = { id: 'story-rossi', name, image: cover };
@@ -52,8 +53,10 @@ test('Operator stories use only mapped Narrative Event covers across operator, a
   assert.deepEqual((await searchIndex(source())).filter(row => row.href.includes('section=characterStories')),
     [{ name, image: cover, owner: 'Rossi', type: 'Operator story art', href: '/archive?section=characterStories&item=story-rossi' }]);
   const official = 'https://web-static.hg-cdn.com/upload/image/example.png';
-  assert.equal((await operatorData(source(official), 'rossi'))?.story?.image, official);
-  for (const missing of [source(cover, event.kind, false), source(cover, 'Challenge Event'),
+  const mapped = source(official, event.kind, true, mirrored);
+  assert.equal((await operatorData(mapped, 'rossi'))?.story?.image, mirrored);
+  assert.equal((await archiveData(mapped, undefined))?.sections.characterStories[0].image, mirrored);
+  for (const missing of [source(official), source(official, event.kind, true, mirrored.replace('aaaa', 'bbbb')), source(cover, event.kind, false), source(cover, 'Challenge Event'),
     source('/endfield/events/missing.webp'), source('/endfield/character-stories/Rossi.webp'), source('https://example.org/art')]) {
     assert.equal((await operatorData(missing, 'rossi'))?.story, null);
     assert.deepEqual((await archiveData(missing, undefined))?.sections.characterStories, []);

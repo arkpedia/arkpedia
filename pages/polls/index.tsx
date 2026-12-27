@@ -49,6 +49,7 @@ export default function Polls({skins=[],previousLeaders=[],pullBanners=[],pullPo
   function closedCard(id: typeof closed[number]) {
     const poll = polls?.[id];
     if (!poll) return null;
+    if (id === ENDFIELD_POLL) return <PullPollIndexCard key={id} endfield policy={poll} banners={endfieldBanners} portraits={{}} now={now}/>;
     const votePath = votePaths[id];
     return <section className={`panel ${styles.closedCard}`} key={id} aria-label={text(`name.${id}`)}>
       <div><span className="label-tag">{text('card.closed')}</span><h3 className="entity-title">{text(`name.${id}`)}</h3>

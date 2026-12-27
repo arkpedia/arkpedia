@@ -1,5 +1,7 @@
+import {endfieldResults} from '@/lib/polls/endfield-results';
+import {EndfieldResultGrid} from './EndfieldPollResults';
 import {ENDFIELD_POLL} from '@/lib/polls/endfield';
-import {useMemo,useState} from 'react';
+import {useMemo,useState,type ReactNode} from 'react';
 import Link from 'next/link';
 import {usePullPollResults} from '@/lib/polls/usePullPollResults';
 import {stampKey,type Ballot,type PollBanner,type PollPortrait,type PollBannerResult,type Stamp,type PollOperatorResult,type OwnedPotentials} from '@/lib/polls/pull-poll';
@@ -25,7 +27,7 @@ export function ResultSplit({row,label}:{row:PollBannerResult;label?:string}){
   return <div className="poll-result-split" role="img" aria-label={label?text('split.labelled',{label,description}):description}>
     {choices.map(({choice,count})=><span key={choice} data-choice={choice} style={{width:`${row.answers?count/row.answers*100:0}%`}}/>)}</div>;
 }
-export default function PullPollResults({banners,portraits,ballot,detailed=false,owned={},ownedBanners,edition='pull-or-skip'}:{edition?:'pull-or-skip' | typeof ENDFIELD_POLL;banners:PollBanner[];portraits:Record<string,PollPortrait>;ballot:Ballot;detailed?:boolean;owned?:OwnedPotentials;ownedBanners:string[]}){
+export default function PullPollResults({banners,portraits,ballot,detailed=false,owned={},ownedBanners,edition,closed,displayControl}:{closed:boolean;displayControl:ReactNode;edition:'pull-or-skip' | typeof ENDFIELD_POLL;banners:PollBanner[];portraits:Record<string,PollPortrait>;ballot:Ballot;detailed?:boolean;owned?:OwnedPotentials;ownedBanners:string[]}){
   const [selected,setSelected]=useState<PollOperatorResult|null>(null);
   const {result,error,retry}=usePullPollResults(edition);
   const [exportOpen,setExportOpen]=useState(false);
@@ -39,20 +41,27 @@ export default function PullPollResults({banners,portraits,ballot,detailed=false
   const max=[...operatorRows].filter(r=>r.answers&&r.maxPotential).sort((a,b)=>b.maxPotential/b.answers-a.maxPotential/a.answers)[0];
   const answered=result?.banners.filter(r=>ids.has(r.id)&&r.answers)??[];
   const skipped=answered.filter(r=>r.skip>0).sort((a,b)=>b.skip/b.answers-a.skip/a.answers)[0];
+  const ranked=endfield&&result?endfieldResults(banners,result.banners):null;
   return <div className={styles.results}>
-    <div className={styles.resultsIntro}><p>{result?text(endfield?'results.introPlayers':'results.introDoctors',{ballots:result.ballots,n:result.ballots.toLocaleString('en-US')}):text('results.loading')} <span className="hint">{text('results.updates')}</span></p>
+    <div className={styles.resultsIntro} data-reveal={endfield || undefined}>
+      {endfield && displayControl}
+      {(!error || result) && <p>{result?text(endfield?'results.introPlayers':'results.introDoctors',{ballots:result.ballots,n:result.ballots.toLocaleString(locale)}):text('results.loading')}
+        {endfield && !!answered.length && <span className="hint">{text('results.hintEndfield')}</span>}
+        {(!closed || !endfield) && <span className="hint">{text('results.updates')}</span>}
+      </p>}
       <button className="ghost btn-sm" disabled={!answered.length} onClick={()=>setExportOpen(true)} aria-haspopup="dialog">{text('results.export')}</button>
     </div>
-    {exportOpen&&result&&<PullPollShareImage banners={banners} results={result} initialDetailed={detailed} portraits={portraits} onClose={()=>setExportOpen(false)}/>}
+    {exportOpen&&result&&<PullPollShareImage banners={ranked?.map(({banner,rank})=>rank ? {...banner,name:text('results.pullRank',{rank})} : banner)??banners} results={result} initialDetailed={detailed} portraits={portraits} onClose={()=>setExportOpen(false)}/>}
     {error&&<p className="notice notice-danger notice-action" role="status"><span>{'kind' in error?text(`resultsError.${error.kind}`):error.text}</span><button className="ghost btn-sm" onClick={retry}>{text('results.retry')}</button></p>}
-    {result&&result.ballots===0&&<p className="notice">{text(endfield?'results.emptyPlayer':'results.emptyDoctor')}</p>}
+    {result&&(endfield?!answered.length:!result.ballots)&&<p className="notice">{text(closed?'results.noEntries':endfield?'results.emptyPlayer':'results.emptyDoctor')}</p>}
     {detailed&&!endfield&&result&&result.ballots>0&&<div className={styles.resultHighlights}>
       {most&&<div className={styles.resultHighlight}><OperatorTile name={most.name} portraits={portraits}/><div><span className="label-tag">{text('results.mostWanted')}</span><strong>{operatorName(most.name)}</strong><span className="hint">{text('results.wantCopy',{percent:percent(most.want,most.answers)})}</span></div></div>}
       {skipped&&<div className={styles.resultHighlight}><div><span className="label-tag">{text('results.mostSkipped')}</span><strong>{bannerTitle(banners.find(b=>b.id===skipped.id)!)}</strong><span className="hint">{text('results.skipShare',{percent:percent(skipped.skip,skipped.answers)})}</span></div></div>}
       {max&&<div className={styles.resultHighlight}><OperatorTile name={max.name} portraits={portraits}/><div><span className="label-tag">{text('results.whale')}</span><strong>{operatorName(max.name)}</strong><span className="hint">{text('results.p6',{percent:percent(max.maxPotential,max.answers)})}</span></div></div>}
     </div>}
+    {endfield ? ranked && answered.length>0 && <EndfieldResultGrid rows={ranked} detailed={detailed} ballot={ballot}/> : <>
     {detailed&&<><h2 className="section-title">{text('results.byBanner')}</h2>
-    <p className="hint">{endfield ? text('results.hintEndfield') : text('results.hint')}</p></>}
+    <p className="hint">{text('results.hint')}</p></>}
     <div className={detailed?styles.banners:styles.simpleGrid}>{banners.map(banner=>{
       const row=result?.banners.find(r=>r.id===banner.id),mine=ownedBanners.includes(banner.id)?'owned':stampKey(ballot[banner.id],banner,portraits,owned);
       return <article key={banner.id} className={detailed?`${styles.resultBanner} poll-banner-surface`:`${styles.simpleBanner} panel`} aria-label={text('results.bannerLabel',{banner:bannerTitle(banner)})}>
@@ -64,6 +73,7 @@ export default function PullPollResults({banners,portraits,ballot,detailed=false
       </article>;
     })}</div>
     {selected&&<PullPollOperatorResults row={operatorRows.find(row=>row.banner===selected.banner&&row.name===selected.name)??selected} portrait={portraits[selected.name]} onClose={()=>setSelected(null)}/>}
+    </>}
     <Link className="ghost btn-sm" href="/polls">{text('results.back')}</Link>
   </div>;
 }

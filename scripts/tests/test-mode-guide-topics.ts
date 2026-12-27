@@ -25,7 +25,13 @@ test('legacy links and inconsistent group sizes fall back to the full gallery', 
   }
 });
 
-test('only X media originals use the small preview variant', () => {
+test('reviewed mode panels have first-party previews without changing other artwork', () => {
+  const base = '/content-art/mode-guides/example';
+  assert.equal(guideThumbnail(base + '.jpg'), base + '-thumb.webp');
+  assert.equal(guideThumbnail('/content-art/other.jpg'), '/content-art/other.jpg');
+});
+
+test('legacy X media originals use the small preview variant', () => {
   const image = 'https://pbs.twimg.com/media/example.jpg';
   assert.equal(guideThumbnail(image + '?name=orig'), image + '?name=small');
   assert.equal(guideThumbnail(image + '?format=jpg&name=orig'), image + '?format=jpg&name=small');

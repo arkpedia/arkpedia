@@ -93,17 +93,20 @@ test('a record from www is checked before it is drawn', () => {
 
 test('a shared notice keeps its weapon strip but never repeats the operator poster on an issue', () => {
   const notice = 'https://endfield.gryphline.com/en-us/news/0733';
-  const cover = 'https://web-static.hg-cdn.com/operator.png';
-  const strip = 'https://web-static.hg-cdn.com/weapon.png';
+  const cover = '/content-art/endfield-' + 'a'.repeat(64) + '.webp';
+  const strip = '/content-art/endfield-' + 'b'.repeat(64) + '.webp';
   const entries = [
-    entry('operator', '2030-02-12', null, { notice, cover }),
-    entry('duplicate', '2030-02-12', null, { group: 'issue', notice, cover }),
+    entry('operator', '2030-02-12', null, { notice, cover: 'https://web-static.hg-cdn.com/operator.png', coverPath: cover }),
+    entry('duplicate', '2030-02-12', null, { group: 'issue', notice, cover: 'https://web-static.hg-cdn.com/operator.png', coverPath: cover }),
     entry('weapon', '2030-02-12', null, { group: 'issue', notice, cover: strip, coverWidth: 1650, coverHeight: 300 }),
   ];
   const read = readCalendar({ versions: [{ ...two, entries }] })!.versions[0].entries;
   assert.deepEqual(read.map(e => e.cover), [cover, '', strip]);
   assert.deepEqual([read[2].coverWidth, read[2].coverHeight, read[2].notice], [1650, 300, notice]);
   assert.ok(wideCover(read[2]));
+  assert.equal(artAt(cover, 640), cover.replace('.webp', '-thumb.webp'));
+  assert.equal(artAt(cover, 1200), cover);
+  assert.equal(officialArt('https://web-static.hg-cdn.com/operator.png'), '');
 });
 
 test('event and mode covers use their own paths without the Gryphline image resizing query', () => {
