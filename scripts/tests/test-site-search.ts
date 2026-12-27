@@ -388,3 +388,10 @@ test('Rhodes Island Lobby is searchable by name and route only when listed', () 
     assert.equal(searchSite(listed, query)[0]?.entry.href, page.href, query);
   }
 });
+
+test('searching for passive skills opens the activation record in Techniques', () => {
+  const entries = buildSiteSearchEntries({ ...SOURCES, pages: NAV_ORDER });
+  for (const query of ['Passive', 'Passive skills', 'Passive activation']) {
+    assert.equal(siteSearchJump(searchSite(entries, query))?.href, '/techniques?q=Passive&t=Passive');
+  }
+});

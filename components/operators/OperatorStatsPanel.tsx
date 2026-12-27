@@ -15,7 +15,7 @@ const secondary: { key: StatKey; seconds?: boolean }[] = [
 const format = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 3 });
 
 /** Parent keys this by operator so client navigation cannot carry over an invalid elite/level. */
-export default function OperatorStatsPanel({ stats, modules = [], hidden }: { stats: OperatorStats; modules?: OperatorModule[]; hidden?: boolean }) {
+export default function OperatorStatsPanel({ stats, modules = [], hidden, temporary }: { temporary?: boolean; stats: OperatorStats; modules?: OperatorModule[]; hidden?: boolean }) {
   const id = useId();
   const text = useSiteText(OPERATOR_TEXT);
   const levelId = `${id}-level`, trustId = `${id}-trust`, helpId = `${id}-trust-help`;
@@ -119,7 +119,7 @@ export default function OperatorStatsPanel({ stats, modules = [], hidden }: { st
         )}
       </div>
 
-      <div className={styles.controls}>
+      <div className={`${styles.controls}${temporary ? ` ${styles.controlsSingle}` : ''}`}>
         <div className={styles.control}>
           <label htmlFor={levelId}>{text('statsPanel.level')}</label>
           <div className={styles.numeric}>
@@ -131,7 +131,7 @@ export default function OperatorStatsPanel({ stats, modules = [], hidden }: { st
           <input className={styles.slider} type="range" aria-label={text('statsPanel.levelSlider')} min={phase.minLevel} max={phase.maxLevel}
             value={level} onChange={event => { drag(); setLevelInput(event.target.value); }} disabled={phase.minLevel === phase.maxLevel} />
         </div>
-        <div className={styles.control}>
+        {!temporary && <div className={styles.control}>
           <label htmlFor={trustId}>{text('statsPanel.trust')}</label>
           <div className={styles.numeric}>
             <input id={trustId} type="number" min="0" max="200" step="1" aria-describedby={helpId}
@@ -141,12 +141,12 @@ export default function OperatorStatsPanel({ stats, modules = [], hidden }: { st
           </div>
           <input className={styles.slider} type="range" aria-label={text('statsPanel.trustSlider')} min="0" max="200"
             value={trust} onChange={event => { drag(); setTrustInput(event.target.value); }} aria-describedby={helpId} />
-        </div>
+        </div>}
       </div>
-      <span id={helpId} className="visually-hidden">{text('statsPanel.trustHelp')}</span>
+      {!temporary && <span id={helpId} className="visually-hidden">{text('statsPanel.trustHelp')}</span>}
 
       <StatReadout primary={primaryRows} secondary={secondaryCells} fresh={fresh} />
-      <p className={styles.help}>{activeModuleStage ? text('statsPanel.withModule', { module: moduleLabel(activeModule!, moduleIndex!), stage: moduleStageIndex + 1 }) : text('statsPanel.baseTrust')}</p>
+      <p className={styles.help}>{temporary ? text('temporary.base') : activeModuleStage ? text('statsPanel.withModule', { module: moduleLabel(activeModule!, moduleIndex!), stage: moduleStageIndex + 1 }) : text('statsPanel.baseTrust')}</p>
     </section>
   );
 }

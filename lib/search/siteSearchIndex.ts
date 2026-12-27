@@ -1,6 +1,6 @@
 import { operatorHref } from '../operators/operatorHref';
 import type { NavLink } from '../nav/navLinks';
-import { enemyIconFor, type SiteSearchEntry } from './siteSearch';
+import { enemyIconFor, passiveSearchEntry, type SiteSearchEntry } from './siteSearch';
 import { ENDFIELD_SEARCH_NAMES } from '../music/songFilter';
 
 /*
@@ -88,7 +88,10 @@ export function buildSiteSearchEntries(sources: SiteSearchSources): SiteSearchEn
   const entries: SiteSearchEntry[] = [];
 
   entries.push(row({ kind: 'page', title: 'Home', href: '/' }));
-  for (const page of sources.pages) entries.push(row({ kind: 'page', title: page.label, href: page.href }));
+  for (const page of sources.pages) {
+    entries.push(row({ kind: 'page', title: page.label, href: page.href }));
+    if (page.href === '/techniques') entries.push(passiveSearchEntry(page.label));
+  }
 
   for (const op of sources.operators) {
     entries.push(row({

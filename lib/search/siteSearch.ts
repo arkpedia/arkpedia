@@ -1,6 +1,7 @@
 import { foldForSearch, lookalikeForSearch, normalizeForSearch, withinEdits } from './searchNormalize';
 import { canonicalPublicHref } from '@/lib/nav/publicRoutes';
-import { hasOperatorFormNumber, loadOperatorSearch, OPERATOR_NAME_ALIASES_VERSION, OPERATOR_SEARCH_PATH } from '@/lib/operators/operatorSearch';
+import { hasOperatorFormNumber, loadOperatorSearchIndex, OPERATOR_NAME_ALIASES_VERSION, OPERATOR_SEARCH_PATH } from '@/lib/operators/operatorSearch';
+import { temporaryMatch, temporarySearchEntry } from '@/lib/operators/temporaryOperators';
 import { operatorReadingMatcher } from '@/lib/operators/operatorNameReadings';
 
 /*
@@ -68,6 +69,7 @@ export interface SiteSearchEntry {
   /** Operators: what getOperatorIconPath draws the portrait from. */
   rarity?: number | null;
   portraitPending?: true;
+  temporary?: true;
   /** Enemies: the handbook icon, when it is not the usual file (enemyIconFor). Videos and
    *  streams: the thumbnail the community page's card draws. */
   icon?: string;
@@ -155,6 +157,13 @@ export function withOfficialNames(entries: readonly SiteSearchEntry[], names: Si
 
 export const SITE_SEARCH_PATH = '/site-search.json';
 
+export function passiveSearchEntry(label: string): SiteSearchEntry {
+  return {
+    kind: 'page', title: 'Passive', href: '/techniques?q=Passive&t=Passive', sub: label,
+    terms: ['Passive skills', 'Passive activation'],
+  };
+}
+
 type FetchSiteSearch = (input: string, init?: RequestInit) => Promise<Pick<Response, 'ok' | 'status' | 'json'>>;
 
 async function fetchSiteSearch(url: string, signal: AbortSignal | undefined, fetcher: FetchSiteSearch): Promise<SiteSearchIndex> {
@@ -185,12 +194,21 @@ export async function loadSiteSearch(
   }
   if (releaseUrl === SITE_SEARCH_PATH || index.operatorNameAliasesVersion === OPERATOR_NAME_ALIASES_VERSION) return index.entries;
   // Older snapshots still own their non-operator results and operator roster.
-  const bundled = await loadOperatorSearch(OPERATOR_SEARCH_PATH, signal, fetcher).catch(() => []);
-  const aliases = new Map(bundled.map(operator => [operator.name, operator.aliases]));
-  return index.entries.map(entry => {
+  const bundled = await loadOperatorSearchIndex(OPERATOR_SEARCH_PATH, signal, fetcher).catch(() => null);
+  const aliases = new Map(bundled?.operators.map(operator => [operator.name, operator.aliases]));
+  const entries = index.entries.map(entry => {
     const names = entry.kind === 'operator' ? aliases.get(entry.title) : undefined;
     return names?.length ? { ...entry, terms: [...new Set([...(entry.terms ?? []), ...names])] } : entry;
   });
+  const techniques = entries.find(entry => entry.href === '/techniques');
+  if (techniques) {
+    const passive = passiveSearchEntry(techniques.title);
+    if (!entries.some(entry => entry.href === passive.href)) entries.push(passive);
+  }
+  if (bundled?.temporary && !entries.some(entry => entry.temporary)) {
+    entries.push(...bundled.temporary.map(temporarySearchEntry));
+  }
+  return entries;
 }
 
 /** The deployment's own route, not the release's: the feeds are fetched live, never exported. */
@@ -339,6 +357,14 @@ const LOOSE_KINDS = (kind: SiteSearchKind) => kind !== 'video' && kind !== 'stre
    is "Amiya" sits under Amiya (Guard), whose title only starts with it. */
 function scoreEntry(entry: SiteSearchEntry, query: string, words: string[], keepHyphens: boolean, loose: LooseQuery | null): SiteSearchResult | null {
   const best = (scores: (number | null)[]) => scores.reduce<number | null>((low, s) => (s !== null && (low === null || s < low) ? s : low), null);
+  if (entry.kind === 'operator' && entry.temporary) {
+    if (!temporaryMatch(query, [entry.title, siteSearchLabel(entry)], entry.terms ?? [])) return null;
+    // An IS prefix selects the mode. Match the rest against the record's own aliases.
+    if (query.startsWith('is ')) {
+      query = query.slice(3);
+      words = words.slice(1);
+    }
+  }
   const { titles, terms } = normalizedNamesOf(entry, keepHyphens);
   let onTitle = best(titles.map((title) => termScore(title, query, words)));
   let onTerm = best(terms.map((term) => termScore(term, query, words)));

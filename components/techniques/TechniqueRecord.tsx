@@ -108,7 +108,7 @@ export default function TechniqueRecord({ group, kind, shown, filterSummary, bra
           const clsIcon = getClassIconPath(cls);
           return (
             <li key={e.operatorName} className="technique-row">
-              <Link prefetch={false} href={operatorHref(e.operatorName, null)} className="technique-row-op">
+              <Link prefetch={false} href={group.temporaryLinks?.[e.operatorName] ?? operatorHref(e.operatorName, null)} className="technique-row-op">
                 <OperatorFace face={e} size={48} />
                 <span className="technique-row-who">
                   <span className="technique-row-name">{official.operatorName(e.operatorName)}</span>

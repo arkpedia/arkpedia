@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { detectAutoTechniques } from '../../lib/techniques/autoTechniques';
+import { detectAutoTechniques, skillTechniques } from '../../lib/techniques/autoTechniques';
 import { findSynergyMatches } from '../../lib/techniques/synergyDetection';
 import { buildTechniqueGroups } from '../../lib/techniques/buildTechniqueGroups';
 import { buildEnemyStatusOperatorMap, ENEMY_STATUS_TECHNIQUES, ENEMY_STATUSES } from '../../lib/enemies/statusOperators';
+import { getSkillList } from '../../lib/operators/operatorTypes';
+import { techniqueKind } from '../../lib/techniques/techniqueKinds';
 import { getAllOperators } from '../../lib/operators/operators';
 import { appliesEnemyStatus } from '../../lib/enemies/statusSources';
 import { isOperatorReleased } from '../../lib/operators/operatorAvailability';
@@ -161,4 +163,19 @@ test('Disarm and Paralysis sources exclude synergy and amplification', () => {
   assert.ok(appliesEnemyStatus('Paralysis', 'When enemies attack, they take 70 points of Nervous Impairment'));
   assert.ok(!appliesEnemyStatus('Paralysis', 'Targets receive 1.8 x more Nervous Impairment during the Bind'));
   assert.ok(!appliesEnemyStatus('Paralysis', 'Enemies under the burst effect of Nervous Impairment have ASPD -16'));
+});
+
+test('Passive lists every passive activation by slot, independent of skill wording', () => {
+  const group = buildTechniqueGroups().find(g => g.name === 'Passive');
+  assert.ok(group);
+  assert.equal(techniqueKind(group.name, group.umbrellaNames), 'SP & skills');
+  const actual = group.entries.flatMap(entry => entry.badges.map(b => entry.operatorName + ' S' + b.skillNumber));
+  for (const name of ['Provence', 'Ethan']) assert.ok(actual.includes(name + ' S1'));
+  const expected = getAllOperators().flatMap(op => getSkillList(op).flatMap((skill, i) => {
+    const passive = skill.activationType === 'Passive';
+    assert.equal(skillTechniques(op, skill).some(t => t.name === 'Passive'), passive, op.name);
+    return passive ? [op.name + ' S' + (i + 1)] : [];
+  }));
+  assert.deepEqual(actual.sort(), expected.sort());
+  assert.ok(!techniques(['Passive: Gains ATK when deployed.']).includes('Passive'));
 });
