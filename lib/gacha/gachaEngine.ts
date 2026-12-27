@@ -59,8 +59,7 @@ function normalise<T extends { weight: number }>(pool: T[]): T[] {
  * Featured slots at their stated share, and the rest of the pool sharing what is left.
  *
  * A slot's share belongs to the operator in it. A slot the lineup does not fill -- a
- * Standard banner out before its two rate-ups are named, a Celebration Kernel banner
- * with no 6★ rate-up at all, a kernel banner whose listed operator is not
+ * Standard banner out before its two rate-ups are named, a Kernel banner whose listed operator is not
  * kernel-eligible -- has no one to land on, so its share goes back to the rest of the
  * pool, in the rest's own proportions (a Limited banner's 5x rate-ups keep their 5x).
  * It does not go to the other featured operator: one rate-up on a Standard banner is
@@ -81,9 +80,9 @@ function allocate(
   return normalise([...featured, ...shared]);
 }
 
-/** Every one of `items` at an equal share: the featured-only banner types. */
-function evenly(items: GachaItem[]): WeightedSixStar[] {
-  return normalise(items.filter(Boolean).map((item) => ({ item, weight: 1, tag: 'featured' as const })));
+/** Every operator in a fixed roster at an equal share. */
+function evenly(items: GachaItem[], tag: SixStarTag = 'featured'): WeightedSixStar[] {
+  return normalise(items.filter(Boolean).map(item => ({ item, weight: 1, tag })));
 }
 
 /**
@@ -145,8 +144,7 @@ export function sixStarWeightedPool(banner: BannerConfig): WeightedSixStar[] {
     case 'kernelLocating':
       return allocate(feat.map((item) => ({ item, share: 0.5 / Math.max(1, feat.length) })), others);
     case 'celebration':
-    default:
-      return evenly(feat);
+      return evenly(feat, 'other');
   }
 }
 
@@ -155,7 +153,7 @@ function pickSixStar(banner: BannerConfig, state: GachaState, rand: number): { i
 
   // A ten-pull can contain both the first unowned 6★ and a later repeat.
   if (banner.celebrationFullPool && feat.some(op => state.obtainedCounts[op.name])) {
-    return { item: pickFromPool(banner.celebrationFullPool, rand), isFeatured: true, isRateUp: false };
+    return { item: pickFromPool(banner.celebrationFullPool, rand), isFeatured: false, isRateUp: false };
   }
   // A guarantee grants the featured operator, so there must be one to grant.
   if (banner.sixStarGuarantee === 'focused' && feat[0] && !state.featuredGuaranteeUsed && state.pullsSinceFeatured6Star > 150) {
@@ -263,9 +261,8 @@ function pickFiveStar(banner: BannerConfig, state: GachaState, rand: number): { 
  * pending: the banner is announced but its rate-ups are not named, and a
  * simulation without them would show every operator at the wrong rate -- the
  * whole point of a banner is who it features. Not when no 6★ can drop at all
- * either. A banner whose featured list is merely short (a Celebration Kernel
- * banner lists no 6★ rate-up) is pullable: the unfilled slots' share goes to the
- * rest of the pool (allocate). */
+ * either. A known banner without rate-ups, such as a Kernel celebration,
+ * can still offer its eligible roster. */
 export function simulatorPullable(source: Pick<HeadhuntingBanner, 'lineupSource'>, banner: BannerConfig): boolean {
   return !isLineupPending(source) && sixStarWeightedPool(banner).length > 0;
 }
