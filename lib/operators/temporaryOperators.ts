@@ -2,8 +2,7 @@ import { portraitPath, skillIconPath } from '@/lib/account/portraits';
 import type { SiteSearchEntry } from '@/lib/search/siteSearch';
 import { normalizeForSearch } from '@/lib/search/searchNormalize';
 import { operatorHref } from './operatorHref';
-import type { SkillRangeChange } from './operatorAttackRanges';
-import type { Operator, SkillLevel } from './operatorTypes';
+import type { Operator, SkillLevel, SkillRangeChange } from './operatorTypes';
 import type { StatValues } from './operatorStats';
 
 export interface TemporaryIdentity {
