@@ -1,3 +1,5 @@
+import { noticeArt } from './noticeArt';
+export { artAt } from './noticeArt';
 import { DAY_MS, HOUR_MS } from '@/lib/time/servers.mjs';
 import { servers, type Server } from './server';
 
@@ -33,6 +35,7 @@ export interface Entry {
   weapons?: { name: string; id?: string }[];
   notice?: string;
   cover?: string;
+  coverPath?: string;
   /** The issue strip in a combined notice can be much wider than a regular poster. */
   coverWidth?: number;
   coverHeight?: number;
@@ -45,6 +48,7 @@ export interface Version {
   endExpected?: boolean;
   notice: string;
   cover: string;
+  coverPath?: string;
   entries: Entry[];
 }
 /** Newest version first. */
@@ -61,13 +65,8 @@ export function bannerFaces({ operators = [], earlier = [] }: Entry) {
 }
 
 const officialPage = (url: unknown) => typeof url === 'string' && url.startsWith('https://endfield.gryphline.com/') ? url : '';
-const imageHost = 'https://web-static.hg-cdn.com/';
 export const officialArt = (url: unknown) => typeof url === 'string' &&
-  (url.startsWith(imageHost) || /^\/endfield\/(?:events|gamemodes)\/[a-zA-Z0-9_ !'-]+\.webp$/.test(url)) ? url : '';
-
-/** Gryphline's image host scales a picture on request: its 2.7 MB banner is 52 KB at 640 wide. */
-export const artAt = (url: string, width: number) => url.startsWith(imageHost)
-  ? `${url}?x-oss-process=image/resize,w_${width}/format,webp` : url;
+  /^\/endfield\/(?:events|gamemodes)\/[a-zA-Z0-9_ !'-]+\.webp$/.test(url) ? url : noticeArt(url);
 
 export const wideCover = ({ coverWidth, coverHeight }: Entry) =>
   !!coverWidth && !!coverHeight && coverWidth > 3 * coverHeight;
@@ -99,14 +98,14 @@ export function readCalendar(value: unknown): Calendar | null {
   const { versions, next } = (value ?? {}) as Partial<Calendar>;
   if (!Array.isArray(versions)) return null;
   const read = versions.flatMap(version => !version?.version || !isInstant(version.start) || !isInstant(version.end) || !Array.isArray(version.entries) ? [] : [{
-    ...version, notice: officialPage(version.notice), cover: officialArt(version.cover),
+    ...version, notice: officialPage(version.notice), cover: officialArt(version.coverPath ?? version.cover),
     entries: version.entries.filter(entry => entry?.id && entry.name && Object.hasOwn(groupNames, entry.group)
       && isMoments(entry.start) && (entry.end === null || isMoments(entry.end)))
       .map(entry => {
         // Older releases repeated the operator poster on both parts of a combined notice.
         const repeated = entry.group === 'issue' && entry.cover &&
           version.entries.some(other => other?.group === 'headhunting' && other.cover === entry.cover);
-        return { ...entry, notice: officialPage(entry.notice), cover: repeated ? '' : officialArt(entry.cover) };
+        return { ...entry, notice: officialPage(entry.notice), cover: repeated ? '' : officialArt(entry.coverPath ?? entry.cover) };
       }),
   }]);
   return read.length ? { versions: read, ...(next && isInstant(next.start) && { next }) } : null;

@@ -1,3 +1,5 @@
+import { interfaceArt } from '@/lib/assets/interfaceArt';
+
 export interface ChibiAnimation { name: string; duration: number }
 export type ChibiActivity = 'sit' | 'sleep' | 'idle' | 'special' | 'tap' | 'trust-tap' | 'animation' | 'walking';
 export interface ChibiBreak { activity: ChibiActivity; clip: string; duration: number; once?: boolean }
@@ -48,10 +50,9 @@ export function chooseChibiBreak(animations: readonly ChibiAnimation[], random =
   return { activity: activity as ChibiActivity, clip: chosen.name, duration };
 }
 
-// Unmodified game-client furniture renders, pinned to the same reviewed dump used by event art.
-// The UI clips their baked catalogue backdrop around the furniture silhouette.
-const furnitureRoot = 'https://raw.githubusercontent.com/ArknightsAssets/ArknightsAssets2/404cf368572a4f346f66614612c40fd7779012b5/assets/dyn/arts/ui/furnitureicons/';
+// The UI clips the catalogue backdrop around the original furniture silhouette.
+const furnitureRoot = 'content-art/furniture/';
 export const CHIBI_FURNITURE = {
-  sit: { name: 'Black Retro Chair', image: furnitureRoot + 's2_01/furni_s2_chair_l_01.png', id: 'furni_s2_chair_L_01' },
-  sleep: { name: 'Porcelain Bed', image: furnitureRoot + 's1_01/furni_s1_bed_01.png', id: 'furni_s1_bed_01' },
+  sit: { name: 'Black Retro Chair', image: interfaceArt(furnitureRoot + 'furni_s2_chair_l_01.png'), id: 'furni_s2_chair_L_01' },
+  sleep: { name: 'Porcelain Bed', image: interfaceArt(furnitureRoot + 'furni_s1_bed_01.png'), id: 'furni_s1_bed_01' },
 } as const;

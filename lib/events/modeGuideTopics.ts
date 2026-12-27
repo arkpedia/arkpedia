@@ -13,8 +13,9 @@ export function modeGuideTopics({ guides, panels }: ModeDetails) {
   return start === panels.length ? topics : [];
 }
 
-/** X serves smaller copies for the grid. The zoom viewer keeps the original URL. */
+/** Only the gallery grid uses a smaller copy. Older releases carry X URLs. */
 export function guideThumbnail(image: string) {
+  if (image.startsWith('/content-art/mode-guides/')) return image.replace(/\.jpg$/, '-thumb.webp');
   return image.startsWith('https://pbs.twimg.com/media/')
     ? image.replace(/([?&])name=orig(?=&|$)/, '$1name=small')
     : image;

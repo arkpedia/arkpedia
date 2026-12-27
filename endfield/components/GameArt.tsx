@@ -1,5 +1,6 @@
 import { forwardRef } from 'react';
 import { ContentImg, type ContentImgProps } from '@/components/content/ContentImage';
+import { noticeArt } from '../lib/noticeArt';
 import { useContentUrl } from '@/lib/content/context';
 import { EDITION_URL, SITE_EDITION } from '@/lib/edition/editions';
 
@@ -9,7 +10,8 @@ const STAGED = SITE_EDITION === 'endfield';
 
 /** A picture of the edition, by its path in the image repository. */
 const GameArt = forwardRef<HTMLImageElement, Omit<ContentImgProps, 'alreadyPinned'>>(function GameArt(props, ref) {
-  return <ContentImg {...props} alreadyPinned={STAGED} ref={ref} />;
+  const live = typeof props.src === 'string' && props.src.startsWith('https:') && !!noticeArt(props.src);
+  return <ContentImg {...props} alreadyPinned={STAGED || live} ref={ref} />;
 });
 export default GameArt;
 

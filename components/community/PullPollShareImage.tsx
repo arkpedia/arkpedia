@@ -34,8 +34,9 @@ export default function PullPollShareImage(props:ShareProps){
   const words=useRef({text,bannerTitle,operator:officialNames.operatorName});words.current={text,bannerTitle,operator:officialNames.operatorName};
   const [ready,setReady]=useState(false),[message,setMessage]=useState<Notice<PollsKey>|null>(null),[retry,setRetry]=useState(0),[display,setDisplay]=useState(props.initialDetailed?'detailed':'simple'),[bannerStamps,setBannerStamps]=useState(false),[includeOffBanner,setIncludeOffBanner]=useState(true),[showLegend,setShowLegend]=useState(true);
   const [showOwned,setShowOwned]=useState(false);
-  const endfieldPlan = !results && !!banners[0]?.artwork;
-  const detailed=!endfieldPlan && display==='detailed';
+  const endfield = !!banners[0]?.artwork;
+  const endfieldPlan = !results && endfield;
+  const detailed=!endfield && display==='detailed';
   const resultRows=results?resultImageRows(banners,results,detailed,includeOffBanner):[];
   const [layout,setLayout]=useState('sheet'),[cardIndex,setCardIndex]=useState(0);
   const cards=socialResultCards(resultRows),index=Math.min(cardIndex,Math.max(0,cards.length-1));
@@ -139,13 +140,14 @@ export default function PullPollShareImage(props:ShareProps){
         centeredLabel(value,0,0,font,paint.color);c.restore();
       };
       const danger=ink('--danger'),line=ink('--line');
+      const resultColors={text:bright,dim,pull:teal,maybe:endfield?ink('--cat-blue'):amber,skip:danger,owned:bright};
       if(social){
-        drawSocialResult(c,social,bannerTitle(social.banner),images.get(artPath(social.banner)??''),`${index+1} / ${cards.length}`,{bg,text:bright,dim,pull:teal,maybe:amber,skip:danger,owned:bright,panel},drawPortrait,imageWords);
+        drawSocialResult(c,social,bannerTitle(social.banner),images.get(artPath(social.banner)??''),`${index+1} / ${cards.length}`,{bg,...resultColors,panel},drawPortrait,imageWords);
         abort.abort();setReady(true);setMessage({key:'image.socialReady',params:{banner:bannerTitle(social.banner)}});return;
       }
       c.fillStyle=bg;c.fillRect(0,0,1200,height);
-      label(text(results?'image.headerResults':banners[0]?.artwork?'image.headerEndfield':'image.headerPlan'),24,72,'700 64px Rajdhani',bright);
-      label(banners[0]?.artwork?'arkpedia.net/polls/endfield-pull-or-skip':'arkpedia.net/polls/pull-or-skip',24,122,canvasFont('mono', 400, 28),teal);
+      label(text(results?(endfield?'image.headerEndfieldResults':'image.headerResults'):endfield?'image.headerEndfield':'image.headerPlan'),24,72,'700 64px Rajdhani',bright);
+      label(endfield?'arkpedia.net/polls/endfield-pull-or-skip':'arkpedia.net/polls/pull-or-skip',24,122,canvasFont('mono', 400, 28),teal);
       if(results){
         c.save();c.textAlign='right';label(text('image.submissions',{ballots:results.ballots,n:results.ballots.toLocaleString('en-US')}),1176,122,canvasFont('mono', 400, 28),dim);c.restore();
       }else if(showLegend){
@@ -162,7 +164,7 @@ export default function PullPollShareImage(props:ShareProps){
         const choice=ownedLabel?'owned':v==='maybe'?'maybe':v==='skip'?'skip':'pull',accent=ownedLabel?bright:v==='maybe'?amber:v==='skip'?danger:pullInk;
         c.fillStyle=panel;c.fillRect(0,y,1200,rowHeight);c.strokeRect(1,y,1198,rowHeight);if(!stamped){c.beginPath();c.moveTo(artWidth,y);c.lineTo(artWidth,y+rowHeight);c.stroke();}
         if(!draw(artPath(b),4,y+4,artWidth-8,rowHeight-8,v==='skip'&&tags))label(bannerTitle(b),20,y+rowHeight/2,'700 25px Rajdhani',dim,artWidth-40);
-        if(resultRow){drawResultPanel(c,resultRow,bannerTitle(b),y,rowHeight,{text:bright,dim,pull:teal,maybe:amber,skip:danger,owned:bright},label,drawPortrait,imageWords);return;}
+        if(resultRow){drawResultPanel(c,resultRow,bannerTitle(b),y,rowHeight,resultColors,label,drawPortrait,imageWords);return;}
         if(stamped){drawStamp(b,y,rowHeight);return;}
         if(!detailed){verdict(choice,(artWidth+1200)/2,y+rowHeight/2,ownedLabel||v==='pull'?80:v==='maybe'?Math.min(240,rowHeight*1.15):Math.min(180,rowHeight*.9),accent);return;}
         drawStamp(b,y,rowHeight);
@@ -193,9 +195,9 @@ export default function PullPollShareImage(props:ShareProps){
     else{const image=await blob(),address=URL.createObjectURL(image),link=document.createElement('a');link.href=address;link.download=results?'arkpedia-pull-or-skip-results-'+display+(social?'-card-'+(index+1):'')+'.png':'arkpedia-pull-plan.png';link.click();setTimeout(()=>URL.revokeObjectURL(address),1000);setMessage({key:'image.downloaded'});}
   }catch(e){setMessage(noticeOf<PollsKey>(e,'image.exportFailed'));}}
   return <ImportDialog title={results?text('image.titleResults'):text('image.titlePlan')} className={styles.imageDialog} onClose={onClose}>
-    {!endfieldPlan&&<SegmentedControl label={text('image.display')} value={display} onChange={setDisplay} options={[{value:'simple',label:text('page.simple')},{value:'detailed',label:text('page.detailed')}]}/>}
+    {!endfield&&<SegmentedControl label={text('image.display')} value={display} onChange={setDisplay} options={[{value:'simple',label:text('page.simple')},{value:'detailed',label:text('page.detailed')}]}/>}
     {results&&<div className={styles.imageOptions}>
-      <SegmentedControl label={text('image.layout')} value={layout} onChange={setLayout} options={[{value:'sheet',label:text('image.sheet')},{value:'square',label:text('image.single')}]}/>
+      <SegmentedControl label={text('image.layout')} value={layout} onChange={setLayout} options={[{value:'sheet',label:text('image.sheet')},{value:'square',label:text(endfield?'image.singleArt':'image.single')}]}/>
       {social&&cards.length>1&&<>
         <button className="ghost btn-sm" aria-label={text('image.previousLabel')} disabled={index===0} onClick={()=>setCardIndex(index-1)}>{text('image.previous')}</button>
         <span className="hint" aria-live="polite">{text('image.card',{index:index+1,total:cards.length})}</span>

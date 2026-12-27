@@ -1,3 +1,4 @@
+import { endfieldPercent } from '@/lib/polls/endfield-results';
 import { canvasFont } from '@/lib/ui/canvasFont';
 import type {PollBanner,PullPollResults} from '@/lib/polls/pull-poll';
 import {pollPercent,resultChoices,type PollResultChoice} from '@/lib/polls/pull-poll-share';
@@ -15,8 +16,9 @@ export function resultImageRows(banners:PollBanner[],results:PullPollResults,det
   return banners.flatMap(banner=>{
     const row=rows.get(banner.id);
     if(!row?.answers)return [];
+    const percent=banner.artwork ? endfieldPercent : pollPercent;
     const split=resultChoices(row).map(({choice,count})=>({
-      choice,fraction:count/row.answers,value:pollPercent(count,row.answers)+'%',
+      choice,fraction:count/row.answers,value:percent(count,row.answers)+'%',
     }));
     const operators=detailed?banner.operators.filter(name=>includeOffBanner||!banner.returningOperators?.includes(name)).map(name=>{
       const op=results.operators.find(entry=>entry.banner===banner.id&&entry.name===name);

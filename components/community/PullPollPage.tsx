@@ -245,16 +245,18 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
   function markOwned(id:string,name:string,checked:boolean){
     setOwnership(previous=>({...previous,[id]:checked?[...(previous[id]??[]),name]:(previous[id]??[]).filter(operator=>operator!==name)}));
   }
+  const displayControl = <SegmentedControl label={text('page.display')} value={detailed?'detailed':'simple'} onChange={display=>{hold.capture();setFilters({display});}} options={[{value:'simple',label:text('page.simple')},{value:'detailed',label:text('page.detailed')}]}/>;
+  const closedEndfield = endfield && !policy.open;
   return <>
     {children}
-    <PageHeader className={endfield ? 'endfield-poll' : undefined} slim back={{href:'/polls',label:text('gate.back')}} eyebrow={endfield ? text('page.eyebrowEndfield') : text('gate.eyebrow')} title={text(`name.${edition}`)} sub={endfield ? text('page.subEndfield') : text('page.sub')}/>
+    <PageHeader className={endfield ? 'endfield-poll' : undefined} slim back={{href:'/polls',label:text('gate.back')}} eyebrow={endfield ? text('page.eyebrowEndfield') : text('gate.eyebrow')} title={text(`name.${edition}`)} sub={closedEndfield ? text(policy.results ? 'page.closed' : 'gate.closed') : endfield ? text('page.subEndfield') : text('page.sub')}/>
     <main className={endfield ? `${styles.page} endfield-poll` : styles.page}>
       {policy.open && <PollTiming poll={policy}/>}
       {policy.open && filters.view === 'results' && !policy.results && <p className="notice">{text('page.resultsHidden')}</p>}
-      {!policy.open && <p className="notice">{text(policy.results ? 'page.closed' : 'gate.closed')}</p>}
+      {!policy.open && !endfield && <p className="notice">{text(policy.results ? 'page.closed' : 'gate.closed')}</p>}
       {policy.results && <Tabs label={text('page.sections')} id="pull-poll" value={results?'results':'vote'} onChange={view=>{hold.capture();setFilters({view:policy.open&&view==='vote'?'':view});}} options={[{value:'vote',label:text('page.yourPicks')},{value:'results',label:text('page.results')}]}/>}
-      {results&&<div className={styles.viewTools}><SegmentedControl label={text('page.display')} value={detailed?'detailed':'simple'} onChange={display=>{hold.capture();setFilters({display});}} options={[{value:'simple',label:text('page.simple')},{value:'detailed',label:text('page.detailed')}]}/></div>}
-      {results?<section {...(policy.results ? tabPanelProps('pull-poll','results') : {})}><PullPollResults banners={visible} portraits={portraits} ballot={ballot} detailed={detailed} owned={owned} ownedBanners={ownedBanners} edition={edition}/></section>:<section {...(policy.results ? tabPanelProps('pull-poll','vote') : {})}>
+      {results&&!endfield&&<div className={styles.viewTools}>{displayControl}</div>}
+      {results?<section {...(policy.results ? tabPanelProps('pull-poll','results') : {})}><PullPollResults banners={visible} portraits={portraits} ballot={ballot} detailed={detailed} owned={owned} ownedBanners={ownedBanners} edition={edition} closed={!policy.open} displayControl={displayControl}/></section>:<section {...(policy.results ? tabPanelProps('pull-poll','vote') : {})}>
         <div className={styles.key} aria-label={text('page.howToVote')}>
           <span data-choice="pull"><PollItemIcon endfield={endfield} item="permit"/><b>{text('choice.pull')}</b>{endfield ? text('key.pullEndfield') : text('key.pull')}</span>
           <span data-choice="maybe"><b>{text('choice.maybe')}</b>{text('key.maybe')}</span>

@@ -204,7 +204,7 @@ for (const theme of ['dark', 'light'] as const) for (const [activity, choice, cl
     const pet = page.locator('.chibi-roaming');
     await expect(pet.locator('canvas')).toHaveAttribute('data-animation', /.+/);
     // Preloaded game furniture is required before choosing a sitting/sleeping pose.
-    await expect.poll(() => page.evaluate(() => performance.getEntriesByType('resource').filter(entry => entry.name.includes('/furnitureicons/')).length)).toBe(2);
+    await expect.poll(() => page.evaluate(() => performance.getEntriesByType('resource').filter(entry => /^https:\/\/assets\.arkpedia\.net\/arkpedia\/arkpedia-image-assets\/[a-f0-9]{40}\/content-art\/furniture\//.test(entry.name)).length)).toBe(2);
     // The scripted draws start at the drop, not now: the pet is still walking, and on a
     // loaded runner it could reach a target between this line and the drag and spend the
     // first draws, shifting the pick (CI 2026-10-13: idle with no break, special never

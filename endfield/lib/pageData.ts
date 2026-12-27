@@ -91,10 +91,10 @@ export const homeData: PageBuilder<HomeProps> = async records => {
     && /^\d+\.\d+$/.test(video.version) && videoFor(guide, video.version) === video);
   return {
     news: news.slice(0, 3), calendar: bannersOnly(events), faces: facesOf(operatorsOf(catalogue)),
-    patches: [...pending.map(video => ({ version: video.version, title: '', image: '', published: false, video })),
+    patches: [...pending.map(video => ({ version: video.version, title: '', image: videoThumbnail(video, hasArt), published: false, video })),
       ...rows.reverse().map(({ patch, published, video, update }) => ({
         version: patch.version, title: patch.title, published, video,
-        image: hasArt(patch.image) ? patch.image : update?.cover || (video ? videoThumbnail(video) : ''),
+        image: hasArt(patch.image) ? patch.image : update?.cover || (video ? videoThumbnail(video, hasArt) : ''),
       }))],
     music: featuredAlbums(list).slice(0, 3),
     archive: (['stories', 'maps', 'bosses', 'gamemodes'] as const).map(section => ({
@@ -251,7 +251,7 @@ export async function searchIndex(records: PageRecords): Promise<Destination[]> 
   const guide = await patchGuide(records);
   const stories = await operatorStories(records, catalogue, hasArt, guide);
   const published = new Map((await versionRows(records, catalogue, undefined, guide)).filter(row => row.published).map(({ patch, update, video }) =>
-    [patch.id, hasArt(patch.image) ? encodeAssetPath(patch.image) : update?.cover || (video ? videoThumbnail(video) : '/essential-icons/Arkpedia.webp')]));
+    [patch.id, hasArt(patch.image) ? encodeAssetPath(patch.image) : update?.cover || (video ? videoThumbnail(video, hasArt) : '/essential-icons/Arkpedia.webp')]));
   const archive = sectionKeys.flatMap<Destination>(section => section === 'characterStories'
     ? stories.map(({ id, name, operator, image }) => ({
       href: `/archive?section=${section}&item=${encodeURIComponent(id)}`, name, owner: operator, image, type: archiveSections[section],
@@ -315,7 +315,7 @@ export const versionData: PageBuilder<VersionProps, string> = async (records, sl
   };
   const stories = catalogue.stories.filter(x => x.version === patch.version);
   return {
-    patch: { ...patch, image: !hasArtwork && video ? videoThumbnail(video) : encodeAssetPath(patch.image) },
+    patch: { ...patch, image: !hasArtwork && video ? videoThumbnail(video, hasArt) : encodeAssetPath(patch.image) },
     video, hasArtwork, update,
     previous: rows[index - 1]?.patch.version ?? null,
     next: rows[index + 1]?.patch.version ?? null,

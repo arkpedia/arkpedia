@@ -19,6 +19,7 @@ export async function collectMediaPins() {
   for (const path of ['data/dynamic-art.json', 'data/chibi-art.json', 'data/medal-set-layouts.json']) {
     absolute(await readFile(path, 'utf8'));
   }
+  add(await json('config/interface-art.json'));
   const project = await json('config/community-project-art.json');
   add(project);
   const ccb = await json('config/ccb-art.json');
