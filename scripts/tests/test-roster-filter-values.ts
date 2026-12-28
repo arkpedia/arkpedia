@@ -9,3 +9,10 @@ test('single-value bookmarks remain valid and selecting another option retains e
   assert.equal(toggleFilter(value, '5'), 'all');
   assert.deepEqual(filterValues('all'), []);
 });
+
+test('IS, RA, Main Story is one welfare subtype alongside other selections', () => {
+  const source = 'welfare:IS, RA, Main Story';
+  const mixed = toggleFilter(source, 'welfare:Credit Shop');
+  assert.deepEqual(filterValues(mixed), [source, 'welfare:Credit Shop']);
+  assert.equal(toggleFilter(mixed, source), 'welfare:Credit Shop');
+});

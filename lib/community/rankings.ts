@@ -1,11 +1,12 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import type { ApiMetrics } from '@/lib/server/apiMetrics';
-import { communityOperators, communityStages } from './catalogues';
+import { communityStages } from './catalogues';
+import { ownershipQueries, statisticsOperators, type OwnershipSample } from './ownership';
 import { COMMUNITY_MIN_SAMPLE } from './model';
 
 export interface StageClear {stageId:string;clears:number;slug:string;code:string;name:string;image:string|null}
 interface RosterProgress { built:number|null; module:number|null; m3:number|null; full:number|null; max:number|null }
-export interface RosterRanking { operator:string; owned:number; builds:number; e2:number; m9:number; m3?:number[]; unraised:number; maxed:number; progress?:RosterProgress }
+export interface RosterRanking { operator:string; contributors?:number; owned:number; builds:number; e2:number; m9:number; m3?:number[]; unraised:number; maxed:number; progress?:RosterProgress }
 interface RosterAggregate extends Omit<RosterRanking,'m3'|'progress'> {
   m3_0:number;m3_1:number;m3_2:number;promotionKnown:number;e1:number;anyM3:number;m6:number;
   moduleKnown:number;anyModule:number;max30:number;max55:number;max70:number;max80:number;
@@ -31,15 +32,12 @@ function rosterRanking(row:RosterAggregate, rarity:number|null|undefined):Roster
 }
 
 /** The same grouped opt-in aggregates used by the full daily snapshot. */
-export async function readCommunityRoster(db:D1Database,server:string,operators?:Awaited<ReturnType<typeof communityOperators>>,metric?:ApiMetrics):Promise<CommunityRosterRankings & {rosterProgressReady:true}>{
-  metric?.phase('d1.roster');
-  const region=server==='all'?'':' AND a.server=?',args=server==='all'?[]:[server];
-  const contributors=(await db.prepare(`SELECT count(*) n FROM community_account a WHERE stats=1${region}`).bind(...args).first<{n:number}>())?.n??0;
-  if(contributors<COMMUNITY_MIN_SAMPLE)return {contributors,roster:null,rosterProgressReady:true};
+export async function readCommunityRoster(db:D1Database,server:string,operators?:Awaited<ReturnType<typeof statisticsOperators>>,metric?:ApiMetrics):Promise<CommunityRosterRankings & {rosterProgressReady:true}>{
   if(!operators)metric?.phase('content.catalogue');
-  const rarityByName=new Map((operators??await communityOperators()).map(op=>[op.name,op.rarity]));
+  const catalogue=operators??await statisticsOperators();
+  const {samples,owners}=ownershipQueries(db,server,catalogue);
   metric?.phase('d1.roster');
-  const roster=(await db.prepare(`SELECT o.operator,count(*) owned,count(CASE WHEN o.elite IS NOT NULL AND o.level IS NOT NULL THEN 1 END) builds,
+  const [population,aggregates]=await db.batch<OwnershipSample | RosterAggregate>([samples,owners(`o.operator,count(*) owned,count(CASE WHEN o.elite IS NOT NULL AND o.level IS NOT NULL THEN 1 END) builds,
     count(o.elite) promotionKnown,
     sum(CASE WHEN o.elite=1 THEN 1 ELSE 0 END) e1,
     sum(CASE WHEN o.elite=2 THEN 1 ELSE 0 END) e2,
@@ -56,15 +54,24 @@ export async function readCommunityRoster(db:D1Database,server:string,operators?
     sum(CASE WHEN o.elite=1 AND o.level=55 THEN 1 ELSE 0 END) max55,
     sum(CASE WHEN o.elite=2 AND o.level=70 THEN 1 ELSE 0 END) max70,
     sum(CASE WHEN o.elite=2 AND o.level=80 THEN 1 ELSE 0 END) max80,
-    sum(CASE WHEN o.elite=2 AND o.level=90 THEN 1 ELSE 0 END) maxed
-    FROM community_operator o JOIN community_account a ON a.userId=o.userId WHERE a.stats=1${region} GROUP BY o.operator`).bind(...args).all<RosterAggregate>()).results.map(row=>rosterRanking(row,rarityByName.get(row.operator)));
+    sum(CASE WHEN o.elite=2 AND o.level=90 THEN 1 ELSE 0 END) maxed`,true)]);
+  const counts=new Map((population.results as OwnershipSample[]).map(row=>[row.operator,row.contributors]));
+  const contributors=counts.get('')??0;
+  if(contributors<COMMUNITY_MIN_SAMPLE)return {contributors,roster:null,rosterProgressReady:true};
+  const builds=new Map((aggregates.results as RosterAggregate[]).map(row=>[row.operator,row]));
+  const roster=catalogue.map(({name,rarity})=>{
+    const row=builds.get(name);
+    return {contributors:counts.get(name)??0,...(row?rosterRanking(row,rarity):{
+      operator:name,owned:0,builds:0,e2:0,m9:0,m3:[0,0,0],unraised:0,maxed:0,
+    })};
+  });
   return {contributors,roster,rosterProgressReady:true};
 }
 
 /** Fixed aggregate projections only. Private replay payloads and identities never leave D1. */
 export async function communityRankings(db:D1Database,server:string,stage:string,{paceBulkReads=false,metric}:{paceBulkReads?:boolean;metric?:ApiMetrics}={}):Promise<CommunityRankings>{
   metric?.phase('content.catalogue');
-  const [stages,operators]=await Promise.all([communityStages(),communityOperators()]);
+  const [stages,operators]=await Promise.all([communityStages(),statisticsOperators()]);
   const args=server==='all'?[]:[server];
   // Existing community consent includes archived game accounts. Deduplicate each
   // game-account/stage pair even if it was uploaded by multiple Arkpedia users.

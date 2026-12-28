@@ -36,8 +36,8 @@ export const metricText=(metric:StatisticsMetric):{label:`metric.${StatisticsMet
 });
 /** The message and values for the line under a ranking's number; numbers as the page writes them. */
 export const rankingDetail=(detail:RankingDetail):{key:`detail.share.${Extract<RankingDetail,{kind:'share'}>['of']}`|`detail.${Exclude<RankingDetail['kind'],'share'>}`;params:Record<string,string>}=>detail.kind==='share'
-  ? {key:`detail.share.${detail.of}`,params:{count:number(detail.count),total:number(detail.total)}}
-  : {key:`detail.${detail.kind}`,params:{count:number(detail.count)}};
+  ? {key:`detail.share.${detail.of}`,params:{count:number(detail.count),total:number(detail.total),size:String(detail.total)}}
+  : {key:`detail.${detail.kind}`,params:{count:number(detail.count),size:String(detail.count)}};
 export const formatRankingValue=(value:number,metric:StatisticsMetric)=>metric.relative?`${(value*100).toFixed(1)}%`:number(value);
 type RankingFilters={class:string;rarity:string;relative?:boolean;order?:string};
 type UnrankedRow=Omit<RankingRow,'rank'>;
@@ -94,13 +94,15 @@ export function statisticsRankingRows(operators:StatisticsOperator[],data:Commun
         if(metric.value==='activations')return [0,1,2].filter(skill=>skill<op.skills).flatMap(skill=>make(b.skills.get(skill)??0,activationTotal,'recordedActivations',null,skill));
         return make(b[metric.value as 'squads'|'deployed'|'benched'],metric.value==='squads'?data.replays:b.squads,metric.value==='squads'?'savedRuns':'squadAppearances',{kind:'squadAppearances',count:b.squads});
       }
-      if(!r)return [];
+      // No eligible imports means no ranking. With imports but no owners, only
+      // ownership has a meaningful zero. Replay rankings above are independent.
+      if(!r||r.contributors===0||(!r.owned&&metric.value!=='owned'))return [];
       if(metric.value==='m3'){
         const counts=r.m3;
         if(op.rarity<4||!counts)return [];
         return counts.slice(0,Math.min(3,op.skills)).flatMap((count,skill)=>count==null?[]:make(count,r.owned,'owners',{kind:'owners',count:r.owned},skill));
       }
-      const denominator=metric.value==='owned'?data.contributors:metric.value==='unraised'?r.builds:r.owned;
+      const denominator=metric.value==='owned'?(r.contributors??data.contributors):metric.value==='unraised'?r.builds:r.owned;
       const of=metric.value==='owned'?'contributors':metric.value==='unraised'?'knownBuilds':'owners';
       return make(r[metric.value as 'e2'|'m9'|'owned'|'unraised'|'maxed'],denominator,of,{kind:'owners',count:r.owned});
     });

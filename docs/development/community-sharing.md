@@ -16,8 +16,9 @@ a local game import and leaves a minimal tombstone so an in-flight publication c
 [Community statistics](community-statistics-polls.md#community-statistics) cover
 ownership, builds, outfits and aggregate activity from saved auto-deploys.
 Public results exclude individual replay files. Each roster or replay group needs ten
-contributing game accounts. Roster statistics use each account’s latest import,
-regardless of age. Owner, E2 and equipped-outfit groups have no additional minimum. Module percentages use all E2 owners, including low or unknown character levels.
+contributing game accounts. For each operator, count only accounts whose latest import is on or after
+that operator’s release on their server. Outfit statistics still use each account’s latest import
+regardless of age. Operator, owner, E2 and equipped-outfit groups have no additional minimum. Module percentages use all E2 owners, including low or unknown character levels.
 The API and operator panel use exact, mutually exclusive levels. Stacked bars and legends show the same
 non-overlapping distributions without a counting-mode toggle. Each section has one icon legend and its denominator;
 hover, keyboard focus or tapping a bar opens exact percentages and counts, including zero levels.

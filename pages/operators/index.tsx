@@ -12,11 +12,11 @@ import { useReaderClock } from '@/lib/time/readerClock';
 import { DAY_MS, serverCalendarTime } from '@/lib/time/servers.mjs';
 import { useSiteServer } from '@/lib/time/siteServer';
 import { TemporaryCards } from '@/components/operators/TemporaryOperators';
-import { searchTemporaryOperators, temporaryHref, temporaryRosterRow, type TemporaryRosterRow } from '@/lib/operators/temporaryOperators';
+import { searchTemporaryOperators, temporaryHref, temporaryRecruits, temporaryRosterRow, type TemporaryRosterRow } from '@/lib/operators/temporaryOperators';
 import { shippedOperatorDirectory } from '@/lib/operators/operatorDirectory';
 import { getAllOperators, getTemporaryOperators } from '@/lib/operators/operators';
 import { portraitStatus } from '@/lib/operators/operatorPortrait';
-import { useQueryState } from '@/lib/hooks/useQueryState';
+import { useQueryRecord, useQueryState } from '@/lib/hooks/useQueryState';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { getClassIconPath, getBranchIconPath } from '@/lib/operators/classBranchIcons';
 import { isDebutAvailable, operatorRelease, operatorReleaseLabel } from '@/lib/operators/operatorAvailability';
@@ -81,6 +81,7 @@ function defaultSortDirection(field: string): SortDir {
 
 const NO_LIMITED: Record<string, LimitedOperatorInfo> = {};
 const NO_DATES: string[] = [];
+const OBTAIN_DEFAULTS = { obtain: '', 'obtain-type': 'all', temporary: '' };
 const STAT_FORMAT = new Intl.NumberFormat('en', { maximumFractionDigits: 2 });
 
 const COMING_SOON_WINDOW_DAYS = 10;
@@ -136,8 +137,6 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
   // doesn't carry -- an explicit query string always wins over whatever
   // this browser happened to have saved last time.
   const [search, setSearch] = useQueryState('q');
-  const [temporary, setTemporary] = useQueryState('temporary');
-  const temporaryOnly = temporary === '1' && temporaryOperators.length > 0;
   const searchInput = useRef<HTMLInputElement>(null);
   const { aliases, loading: searchLoading } = useOperatorSearchCatalogue(!!search.trim());
   const searchRank = useMemo(() => operatorSearchMatcher(search, aliases), [search, aliases]);
@@ -150,17 +149,26 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
   // How the operator is obtained (lib/operators/obtainMethods), with the sub-type of the two
   // methods that have one: Limited's banner type, and Welfare's source. Not in the saved
   // preferences below: it is a question asked of the list, not a view the reader keeps.
-  const [obtainRaw, setObtainRaw] = useQueryState('obtain', '');
-  const [obtainTypeRaw, setObtainType] = useQueryState('obtain-type', 'all');
+  const [methods, setMethods] = useQueryRecord(OBTAIN_DEFAULTS);
+  const temporaryPool = useMemo(() => temporaryRecruits(temporaryOperators, operators), [temporaryOperators, operators]);
+  // Old links used a standalone toggle. The next edit writes only the Obtain selection.
+  const obtainRaw = methods.temporary === '1' ? 'temporary' : methods.obtain;
+  const obtainTypeRaw = methods['obtain-type'];
   const rarityValues = useMemo(() => filterValues(rarityFilter), [rarityFilter]);
   const classValues = useMemo(() => filterValues(classFilter), [classFilter]);
   const branchValues = useMemo(() => filterValues(branchFilter), [branchFilter]);
   const factionValues = useMemo(() => filterValues(factionFilter), [factionFilter]);
-  const obtainValues = useMemo(() => filterValues(obtainRaw).filter(value => OBTAIN_METHODS.some(method => method.key === value)), [obtainRaw]);
+  const obtainValues = useMemo(() => filterValues(obtainRaw).filter(value =>
+    value === 'temporary' ? temporaryPool.length > 0 : hasObtain && obtainFilter(value)), [obtainRaw, temporaryPool, hasObtain]);
+  const temporaryOnly = obtainValues.length === 1 && obtainValues[0] === 'temporary';
   const subtypeValues = useMemo(() => filterValues(obtainTypeRaw)
     .map(value => value.includes(':') ? value : LIMITED_SUBTYPES.some(type => type === value) ? `limited:${value}` : `welfare:${value}`)
-    .filter(value => LIMITED_SUBTYPES.some(type => value === `limited:${type}`) || WELFARE_SUBTYPES.some(source => value === `welfare:${source.label}`)), [obtainTypeRaw]);
-  const obtain = obtainValues.length === 1 ? obtainFilter(obtainValues[0]) : null;
+    .filter(value => (obtainValues.includes('limited') && LIMITED_SUBTYPES.some(type => value === `limited:${type}`))
+      || (obtainValues.includes('welfare') && WELFARE_SUBTYPES.some(source => value === `welfare:${source.label}`))), [obtainTypeRaw, obtainValues]);
+  function changeObtain(values: string[]) {
+    const subtypes = subtypeValues.filter(value => values.includes(value.split(':')[0]));
+    setMethods({ obtain: values.join(','), 'obtain-type': subtypes.join(',') || 'all', temporary: '' });
+  }
   // Owned or not, by the imported account (lib/account/accountStore); ignored without one.
   const [ownedRaw, setOwned] = useQueryState('owned', 'all');
   const owned = ownedFilter(ownedRaw);
@@ -215,6 +223,10 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
   const official = useOfficialRecordNames();
   const text = useSiteText(OPERATOR_TEXT);
   const accountText = useSiteText(ACCOUNT_TEXT);
+  const obtainOptions = [
+    ...(hasObtain ? OBTAIN_METHODS.map(method => ({ value: method.key, label: text(`obtain.${method.key}`) })) : []),
+    ...(temporaryPool.length ? [{ value: 'temporary', label: text('temporary.filter') }] : []),
+  ];
   const classWord = useClassWord();
   const limitedNoteText = useLimitedNoteText();
   const locale = useSiteLocale();
@@ -296,10 +308,9 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
     if (factionValues.length) list = list.filter(op => factionValues.some(faction => operatorBelongsToFaction(op, faction)));
     if (genderFilter !== 'all') list = list.filter(op => (op.bio?.gender ?? 'Unknown') === genderFilter);
     if (obtainValues.length) list = list.filter(op => obtainValues.some(method => {
-      if (!op.obtain?.methods.includes(method as typeof OBTAIN_METHODS[number]['key'])) return false;
-      const types = subtypeValues.filter(value => value.startsWith(`${method}:`)).map(value => value.slice(method.length + 1));
-      const legacy = subtypeValues.filter(value => !value.includes(':'));
-      const selected = [...types, ...legacy];
+      const key = obtainFilter(method);
+      if (!key || !op.obtain?.methods.includes(key)) return false;
+      const selected = subtypeValues.filter(value => value.startsWith(`${method}:`)).map(value => value.slice(method.length + 1));
       if (!selected.length) return true;
       if (method === 'limited') return selected.includes(limitedBannerInfo[op.name]?.type ?? '');
       if (method === 'welfare') return selected.some(type => welfareMatches(op.obtain?.welfare, type));
@@ -383,17 +394,18 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
   // Temporary records are reference-only. Never feed them into owned counts,
   // imported builds or the community rankings, even when names coincide.
   const recruits = useMemo(() => {
-    if (!temporaryOnly && (!search.trim() || obtainValues.length || genderFilter !== 'all' || (account && owned !== 'all'))) return [];
-    const pool = temporaryOperators.filter(op =>
+    if (obtainValues.length ? !obtainValues.includes('temporary') : !search.trim()) return [];
+    if (genderFilter !== 'all' || (account && owned !== 'all')) return [];
+    const pool = temporaryPool.filter(op =>
       (!rarityValues.length || rarityValues.includes(String(op.rarity)))
       && (!classValues.length || classValues.includes(op.profession))
       && (!branchValues.length || branchValues.includes(op.branch))
-      && (temporaryOnly || !factionValues.length || (op.group === 'elite' && factionValues.some(f => f === 'Elite Op' || f === 'Rhodes Island'))));
+      && (!factionValues.length || (op.group === 'elite' && factionValues.some(f => f === 'Elite Op' || f === 'Rhodes Island'))));
     const stat = statSort?.value;
     const value = (op: TemporaryRosterRow) => stat ? op.max[stat] : op.rarity;
     pool.sort((a, b) => (value(a) - value(b)) * (sortDir === 'asc' ? 1 : -1) || a.name.localeCompare(b.name));
     return searchTemporaryOperators(pool, search);
-  }, [temporaryOnly, temporaryOperators, search, rarityValues, classValues, branchValues, factionValues, genderFilter, obtainValues, account, owned, statSort, sortDir]);
+  }, [temporaryPool, search, rarityValues, classValues, branchValues, factionValues, genderFilter, obtainValues, account, owned, statSort, sortDir]);
   /* A chip filter the reader presses slides the cards that stay on screen to their new places
      (lib/ui/useGridFlip). Not the search, which reorders on every key, nor the sort, which
      reshuffles the whole roster so almost nothing stays on screen. Deferred with the list,
@@ -405,24 +417,20 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
   // and a hold over the list so a filter pressed in the sheet cannot clamp the reader.
   const hold = useSwitchHold('operators');
   const activeFilters: ActiveFilter[] = [
-    ...(temporaryOnly ? [{ key: 'temporary', label: text('temporary.filter'), remove: () => setTemporary('') }] : []),
     ...rarityValues.map(value => ({ key: `rarity:${value}`, label: `${value}★`, remove: () => setRarityFilter(toggleFilter(rarityFilter, value)) })),
     ...classValues.map(value => ({ key: `class:${value}`, label: classWord(value), remove: () => setClassFilter(toggleFilter(classFilter, value)) })),
     ...branchValues.map(value => ({ key: `branch:${value}`, label: value, remove: () => setBranchFilter(toggleFilter(branchFilter, value)) })),
-    ...(temporaryOnly ? [] : [
-      ...factionValues.map(value => ({ key: `faction:${value}`, label: official.factionName(value), remove: () => setFactionFilter(toggleFilter(factionFilter, value)) })),
-      ...(genderFilter !== 'all' ? [{ key: 'gender', label: genderFilter, remove: () => setGender('all') }] : []),
-      ...obtainValues.map(value => ({ key: `obtain:${value}`, label: OBTAIN_METHODS.find(method => method.key === value)?.label ?? value, remove: () => setObtainRaw(filterValues(toggleFilter(obtainRaw, value)).join(',')) })),
-      ...subtypeValues.map(value => ({ key: `subtype:${value}`, label: value.slice(value.indexOf(':') + 1), remove: () => setObtainType(subtypeValues.filter(type => type !== value).join(',') || 'all') })),
-      ...(showUnreleased ? [{ key: 'cn', label: text('roster.showCn'), remove: () => setShowUnreleased(false) }] : []),
-      ...(account && owned !== 'all' ? [{ key: 'owned', label: accountText(owned === 'owned' ? 'owned.owned' : 'owned.missing'), remove: () => setOwned('all') }] : []),
-    ]),
+    ...factionValues.map(value => ({ key: `faction:${value}`, label: official.factionName(value), remove: () => setFactionFilter(toggleFilter(factionFilter, value)) })),
+    ...(genderFilter !== 'all' ? [{ key: 'gender', label: genderFilter, remove: () => setGender('all') }] : []),
+    ...obtainValues.map(value => ({ key: `obtain:${value}`, label: obtainOptions.find(option => option.value === value)?.label ?? value, remove: () => changeObtain(obtainValues.filter(method => method !== value)) })),
+    ...subtypeValues.map(value => ({ key: `subtype:${value}`, label: value.slice(value.indexOf(':') + 1), remove: () => setMethods({ 'obtain-type': subtypeValues.filter(type => type !== value).join(',') || 'all' }) })),
+    ...(showUnreleased ? [{ key: 'cn', label: text('roster.showCn'), remove: () => setShowUnreleased(false) }] : []),
+    ...(account && owned !== 'all' ? [{ key: 'owned', label: accountText(owned === 'owned' ? 'owned.owned' : 'owned.missing'), remove: () => setOwned('all') }] : []),
   ];
   /** The sheet's Reset: every filter a chip shows (the search keeps its own ×). */
   function resetSheet() {
-    setTemporary('');
     setRarityFilter('all'); setClassFilter('all'); setBranchFilter('all'); setFactionFilter('all'); setGender('all');
-    setObtainRaw(''); setObtainType('all'); setShowUnreleased(false); setOwned('all');
+    setMethods(OBTAIN_DEFAULTS); setShowUnreleased(false); setOwned('all');
   }
 
   function resetFilters() {
@@ -564,23 +572,18 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
               .sort((a, b) => classes.indexOf(a.group) - classes.indexOf(b.group) || a.label.localeCompare(b.label))}
             renderOption={option => <>{getBranchIconPath(option.value) && <span aria-hidden="true"><OperatorGameIcon src={getBranchIconPath(option.value)!} label={option.label} size={20} /></span>}<span>{option.label}</span></>} />
 
-          {temporaryOperators.length > 0 && <button type="button" className="filter-chip" aria-pressed={temporaryOnly}
-            onClick={() => { hold.capture(); setTemporary(temporaryOnly ? '' : '1'); }}>
-            {text('temporary.filter')}
-          </button>}
-          {!temporaryOnly && <>
           <StyledSelect multiple className="roster-faction" label={text('roster.faction')} value={factionValues}
             onChange={values => setFactionFilter(values.join(',') || 'all')} placeholder={text('roster.allFactions')}
             options={factions.map(f => ({ value: f, label: official.factionName(f), lang: official.faction(f) ? official.lang : 'en' }))}
             renderOption={option => <span lang={option.lang}>{option.label}</span>} />
           <StyledSelect label={text('roster.gender')} value={genderFilter} onChange={setGender}
             options={[{ value: 'all', label: text('roster.allGenders') }, ...ROSTER_GENDERS.map(value => ({ value, label: text(`gender.${value}`) }))]} />
-          {hasObtain && <StyledSelect multiple className="roster-obtain" label={text('roster.obtain')} value={obtainValues}
-            onChange={values => setObtainRaw(values.join(','))} placeholder={text('roster.anyObtain')}
-            options={OBTAIN_METHODS.map(method => ({ value: method.key, label: text(`obtain.${method.key}`) }))} />}
+          {obtainOptions.length > 0 && <StyledSelect multiple className="roster-obtain" label={text('roster.obtain')} value={obtainValues}
+            onChange={changeObtain} placeholder={text('roster.anyObtain')}
+            options={obtainOptions} />}
           {hasObtain && obtainValues.some(value => value === 'limited' || value === 'welfare') && (
             <StyledSelect multiple className="roster-obtain" label={text('roster.subtype')} value={subtypeValues}
-              onChange={values => setObtainType(values.join(',') || 'all')} placeholder={text('roster.anySubtype')}
+              onChange={values => setMethods({ 'obtain-type': values.join(',') || 'all' })} placeholder={text('roster.anySubtype')}
               options={[
                 ...(obtainValues.includes('limited') ? LIMITED_SUBTYPES.map(type => ({ value: `limited:${type}`, label: text(`limited.${type}`), group: text('roster.limitedType') })) : []),
                 ...(obtainValues.includes('welfare') ? WELFARE_SUBTYPES.map(source => ({ value: `welfare:${source.label}`, label: WELFARE_KEYS[source.label] ? text(WELFARE_KEYS[source.label]) : source.label, group: text('roster.welfareSource') })) : []),
@@ -597,7 +600,6 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
           </button>
 
           <OwnedFilter label={text('roster.owned')} value={owned} onChange={setOwned} account={account} counts={ownedCounts} />
-          </>}
           </div>
 
           <div className="roster-sort-row" role="group" aria-label={text('roster.sortGroup')}>
@@ -646,7 +648,6 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
                 : communitySort !== 'community-owned' && !rankings.roster.some(row => row.progress) ? text('roster.community.snapshot')
                   : text('roster.community.contributors', { count: rankings.contributors.toLocaleString(locale) })}
         </p>}
-        {recruits.length > 0 && <TemporaryCards operators={recruits} />}
         {!shown.length && !recruits.length ? (
           <div className="waiting-box">
             <h2>{searchLoading ? text('roster.loading') : text('roster.noMatch')}</h2>
@@ -692,9 +693,9 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
                     })() : null;
                                     // Under a Limited or Welfare pick, where the operator comes from and
                   // when a Limited one may return; no other method has a line.
-                  const limited = obtain === 'limited' ? limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, clock) : null;
+                  const limited = obtainValues.includes('limited') && op.obtain?.methods.includes('limited') ? limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, clock) : null;
                   const obtainNote = limited ? limitedNoteText(limited)
-                    : obtain === 'welfare' ? op.obtain?.welfare?.note ?? null : null;
+                    : obtainValues.includes('welfare') ? op.obtain?.welfare?.note ?? null : null;
                     return <OperatorCard
                       name={official.operator(op.name) ?? op.name} lang={official.operator(op.name) ? official.lang : undefined}
                       rarity={upcoming ? null : op.rarity} portrait={portraits?.[op.name]} icon={getOperatorIconPath(op)}
@@ -724,6 +725,7 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
             <LoadOnScroll shown={visibleCount} total={shown.length} onMore={() => setVisibleCount((c) => c + PAGE_SIZE)} />
           </>
         )}
+        {recruits.length > 0 && <TemporaryCards operators={recruits} />}
         </div>
       </main>
     </>

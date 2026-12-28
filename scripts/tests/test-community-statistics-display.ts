@@ -3,6 +3,7 @@ import test from 'node:test';
 import { statisticsRankings,displayStatisticsMetric,statisticsMetrics,formatRankingValue,metricText,rankingDetail,type RankingRow,type StatisticsOperator } from '../../components/community/statisticsModel';
 import { COMMUNITY_TEXT } from '../../components/community/strings';
 import { formatMessage } from '../../lib/i18n/siteText';
+import { rosterCommunityValue } from '../../lib/operators/rosterSort';
 import type { CommunityRankings } from '../../lib/community/rankings';
 
 const operators:StatisticsOperator[]=[
@@ -43,6 +44,25 @@ test('ownership, squad and activation shares keep the full cohort denominator un
   assert.equal(filtered.get('squads')![0].value,2/20);
   assert.equal(filtered.get('activations')![0].value,2/15);
   assert.equal(detail(filtered.get('activations')![0]),'2 / 15 recorded activations');
+});
+
+test('operator samples drive rankings, roster and Trends while totals and replay denominators stay global',()=>{
+  const data=sample();
+  data.contributors=100;
+  const one={operator:'A',contributors:1,owned:1,builds:1,e2:1,m9:0,unraised:0,maxed:0};
+  const none={...one,operator:'B',contributors:0,owned:0,builds:0,e2:0};
+  data.roster=[one,none];
+  const rows=()=>statisticsRankings(operators,data,{class:'',rarity:'',relative:true});
+  assert.deepEqual(rows().get('owned')!.map(row=>[row.entity.name,row.value,detail(row)]),[['A',1,'1 / 1 contributor']]);
+  assert.equal(rows().get('squads')![0].value,10/20);
+  assert.equal(rosterCommunityValue('community-owned',{},one,100),100);
+  assert.equal(rosterCommunityValue('community-owned',{},none,100),undefined);
+  assert.equal(rosterCommunityValue('community-owned',{},undefined,100),undefined);
+  none.contributors=1;
+  assert.equal(rosterCommunityValue('community-owned',{},none,100),0);
+  assert.equal(rows().get('owned')![1].value,0);
+  assert.equal(detail(rows().get('owned')![1]),'0 / 1 contributor');
+  assert.equal(detail(rows().get('e2')![0]),'1 / 1 owner');
 });
 
 test('relative rankings omit unknown denominators and stay finite with no sample or activations',()=>{

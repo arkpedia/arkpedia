@@ -1093,7 +1093,7 @@ export default function OperatorDetailPage({ temporary, relatedForms, chibis = {
           (artwork | information) filling what is left, so on a desktop the page itself
           never scrolls and the information panel scrolls inside it. */}
       <div className={`${pageStyles.frame}${infoExpanded ? ` ${pageStyles.infoExpanded}` : ''}`} ref={frameRef}>
-      <PageHeader slim eyebrow={<>{text('page.eyebrow')} <Link prefetch={false} href={temporary ? '/operators?temporary=1' : '/operators'}>{temporary ? text('temporary.title') : text('page.roster')}</Link></>}
+      <PageHeader slim eyebrow={<>{text('page.eyebrow')} <Link prefetch={false} href={temporary ? '/operators?obtain=temporary' : '/operators'}>{temporary ? text('temporary.title') : text('page.roster')}</Link></>}
         title={ownName ? <span lang={official.lang}>{ownName}</span> : temporary?.name ?? operator.name} actions={<OperatorSearch section={activeSection} />} />
 
       <main className={pageStyles.page} onClick={(event) => {

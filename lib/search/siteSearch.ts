@@ -171,7 +171,11 @@ async function fetchSiteSearch(url: string, signal: AbortSignal | undefined, fet
   if (!response.ok) throw new Error(`Site search data returned ${response.status}`);
   const data = await response.json() as SiteSearchIndex | null;
   if (!data || !Array.isArray(data.entries)) throw new Error('Site search data is invalid');
-  return { ...data, entries: data.entries.map(entry => ({ ...entry, href: canonicalPublicHref(entry.href) })) };
+  // Published indexes can predate the exclusion of collectible mode variants.
+  const collectible = new Set(data.entries.filter(entry => entry.kind === 'operator' && !entry.temporary).map(entry => entry.title));
+  return { ...data, entries: data.entries
+    .filter(entry => !entry.temporary || !collectible.has(entry.title))
+    .map(entry => ({ ...entry, href: canonicalPublicHref(entry.href) })) };
 }
 
 /**
@@ -406,7 +410,14 @@ export function searchSite(entries: readonly SiteSearchEntry[], query: string): 
     const result = scoreEntry(entry, q, words, keepHyphens, loose);
     if (result) results.push(result);
   }
-  return results.sort(compare);
+  results.sort(compare);
+  // Keep every other kind in its ranked position. Within the operator
+  // slots put collectibles first, before the popup cuts the list to ten.
+  if (!results.some(row => row.entry.temporary)) return results;
+  const operators = results.filter(row => row.entry.kind === 'operator')
+    .sort((a, b) => Number(!!a.entry.temporary) - Number(!!b.entry.temporary));
+  let next = 0;
+  return results.map(row => row.entry.kind === 'operator' ? operators[next++] : row);
 }
 
 /**

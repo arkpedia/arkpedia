@@ -119,7 +119,11 @@ export function rosterBirthdayLabel(date: number | undefined, today: number, wor
 
 export function rosterCommunityValue(field: CommunitySort, operator: { isFuture?: boolean; hasUpgradeModule?: boolean }, row: RosterRanking | undefined, contributors: number): number | undefined {
   switch (field) {
-    case 'community-owned': return contributors && (row || !operator.isFuture) ? (row?.owned ?? 0) * 100 / contributors : undefined;
+    case 'community-owned': {
+      // Only legacy snapshots lack a per-operator sample. Zero means no eligible imports.
+      const eligible = row?.contributors ?? contributors;
+      return row && eligible ? row.owned * 100 / eligible : undefined;
+    }
     case 'community-built': return row?.progress?.built ?? undefined;
     case 'community-module': return operator.hasUpgradeModule ? row?.progress?.module ?? undefined : undefined;
     case 'community-m3': return row?.progress?.m3 ?? undefined;
