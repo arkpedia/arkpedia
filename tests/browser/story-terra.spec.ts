@@ -1163,7 +1163,14 @@ test('a selected local story preserves fine detail on neighboring cities', async
   await expect(subject).toHaveAttribute('data-state', 'ready');
   await expect(neighbor).toHaveAttribute('data-state', 'ready');
   await expect(neighbor).toBeInViewport();
-  // The selected tile and the underlying terrain must be dimmed together.
+  // Neighbours keep their detail beneath the shade. The selected tile
+  // sits above it even when the user disables all movement.
+  const shade = page.locator('[data-terra-shade]');
+  await expect(shade).toHaveCSS('opacity', '0.77');
+  await expect(shade).toHaveCSS('transition-duration', '0s');
+  const level = await shade.evaluate(el => +getComputedStyle(el).zIndex);
+  expect(await subject.evaluate(el => +getComputedStyle(el).zIndex)).toBeGreaterThan(level);
+  expect(await neighbor.evaluate(el => +getComputedStyle(el).zIndex)).toBeLessThan(level);
   await expect(page.locator('[data-terra-relief]')).toHaveCSS('opacity', '1');
   await expect(page.locator('[data-local-landmark], [data-local-grid], canvas[data-terra-motion]')).toHaveCount(0);
   await page.locator('[data-inspect]').click();

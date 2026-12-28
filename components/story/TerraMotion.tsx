@@ -14,6 +14,7 @@ interface Props {
   id: string;
   pixels: number;
   moving?: boolean;
+  selected?: boolean;
   onRunning: (id: string, effects: string) => void;
   atlas?: Atlas;
 }
@@ -71,7 +72,7 @@ function playSingle(el: HTMLCanvasElement, mesh: ArrayBuffer, projection: number
   };
 }
 
-export const TerraMotion = memo(function TerraMotion({ id, pixels, onRunning, atlas, moving = false }: Props) {
+export const TerraMotion = memo(function TerraMotion({ id, pixels, onRunning, atlas, selected, moving = false }: Props) {
   const { size, x, y } = TERRA_LANDMARKS[id];
   const holder = useRef<HTMLSpanElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -150,7 +151,7 @@ export const TerraMotion = memo(function TerraMotion({ id, pixels, onRunning, at
     return stop;
   }, [id, size, onRunning, atlas]);
 
-  return <span ref={holder} aria-hidden="true" style={{ position: 'absolute', pointerEvents: 'none', zIndex: 3,
+  return <span ref={holder} aria-hidden="true" style={{ position: 'absolute', pointerEvents: 'none', zIndex: selected ? 7 : 3,
     visibility: 'hidden', width: size, height: size,
     left: 0, top: 0, transform: tileTransform({ x, y, size }), backgroundSize: '100% 100%' }}>
     <canvas ref={canvas} data-renderer={atlas ? 'shared' : undefined} width={1} height={1}
@@ -158,7 +159,8 @@ export const TerraMotion = memo(function TerraMotion({ id, pixels, onRunning, at
   </span>;
 });
 
-export const TerraMotionAtlas = memo(function TerraMotionAtlas({ sites, onRunning, moving, panning }: {
+export const TerraMotionAtlas = memo(function TerraMotionAtlas({ sites, onRunning, moving, panning, subject }: {
+  subject?: string;
   panning: boolean;
   moving: boolean;
   sites: readonly { id: string; pixels: number }[];
@@ -174,5 +176,5 @@ export const TerraMotionAtlas = memo(function TerraMotionAtlas({ sites, onRunnin
     } catch { /* Keep the full relief and fallback accents without WebGL. */ }
   }, []);
   useClientLayoutEffect(() => { atlas?.setMoving(moving, panning); }, [atlas, moving, panning]);
-  return atlas && sites.map(site => <TerraMotion key={site.id} {...site} atlas={atlas} onRunning={onRunning} />);
+  return atlas && sites.map(site => <TerraMotion key={site.id} selected={site.id === subject} {...site} atlas={atlas} onRunning={onRunning} />);
 });

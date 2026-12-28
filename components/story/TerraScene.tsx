@@ -68,6 +68,16 @@ export function TerraScene({ recenter, marks, graph, selectExtra, extras, standa
     : art.atlas === 'ready' || art.atlas === 'fallback';
   const [inspection, setInspection] = useState('');
   const inspecting = !!model && active.id === inspection;
+  const shaded = focused && !inspecting && !intro;
+  // Keep the opening and subject together until the shade has faded
+  // out. Dropping either first darkens the selection on dismissal.
+  const [lastSubject, setLastSubject] = useState<string>();
+  useClientLayoutEffect(() => {
+    if (shaded || !motion) setLastSubject(shaded ? model?.key : undefined);
+  }, [shaded, model, motion]);
+  const subject = shaded ? model?.key : motion ? lastSubject : undefined;
+  // The relief image starts 400 atlas units above the map origin.
+  const spot = subject ? TERRA_LANDMARKS[subject].focus : undefined;
   const { frame, surface } = useTerraFrame(focused, inspecting);
   const observeStop = useTerraStops(frame);
   const compact = frame.width < 560;
@@ -309,10 +319,15 @@ export function TerraScene({ recenter, marks, graph, selectExtra, extras, standa
       <div ref={plane} className={styles.layers}>
         <div className={styles.world} data-terra-motion="atlas" data-focused={focused}
           style={{ width: TERRA_WIDTH, height: TERRA_HEIGHT, opacity: interactive ? .56 : undefined }}>
-          <TerraAtlas moving={moving} panning={panning} inspecting={inspecting} motion={motion && !interactive && !intro} budget={budget} setArt={setArt} detail={requested?.key} automatic={world} regional={!!area} observe={observe} live={live} frame={frame}
+          <TerraAtlas subject={subject} moving={moving} panning={panning} inspecting={inspecting} motion={motion && !interactive && !intro} budget={budget} setArt={setArt} detail={requested?.key} automatic={world} regional={!!area} observe={observe} live={live} frame={frame}
             center={center} magnification={magnification} />
           {(!world || !!area) && art.atlas === 'ready' && <TerraEnvironment moving={moving} motion={motion && !intro && !inspecting} budget={budget}
-            ready={art.ready} scanning={art.scanning} world={world} regional={!!area} />}
+            ready={art.ready} scanning={art.scanning} world={world} regional={!!area} subject={subject} />}
+          <div aria-hidden="true" className={styles.shade} data-terra-shade={shaded} data-fade={motion}
+            onTransitionEnd={() => { if (!shaded) setLastSubject(undefined); }}
+            data-spotlight={subject} style={spot ? {
+              '--spot-x': spot.x + 'px', '--spot-y': 400 + spot.y + 'px', '--spot-radius': spot.radius + 'px',
+            } as CSSProperties : undefined} />
           {/* The targets ride on the same projection as their artwork, even mid-flight. */}
           {world && !!area && <TerraLayerPins marks={marks.sites} ready={art.ready} scale={scale} />}
           {world && <TerraLocal observeStop={observeStop} marks={marks} area={area} setArea={setArea} ready={art.ready}

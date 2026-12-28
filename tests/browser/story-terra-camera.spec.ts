@@ -13,15 +13,86 @@ const settle = async (page: Page) =>
 async function emptyTerrain(page: Page) {
   return map(page).evaluate(surface => {
     const rect = surface.getBoundingClientRect();
-    for (let y = rect.top + 45; y < rect.bottom - 20; y += 20) {
+    // Chromium can retarget a touch near the edge of a card. Verify
+    // the whole fingertip fits on open terrain before tapping.
+    const clear = (x: number, y: number) => {
+      const hit = document.elementFromPoint(x, y);
+      return hit && surface.contains(hit) && !hit.closest('button,a,[data-region]');
+    };
+    const offsets = [-22, 0, 22];
+    for (let y = rect.top + 45; y < rect.bottom - 22; y += 20) {
       for (let x = 30; x < innerWidth - 80; x += 20) {
-        const hit = document.elementFromPoint(x, y);
-        if (hit && surface.contains(hit) && !hit.closest('button,a,[data-region]')) return { x, y };
+        if (offsets.every(dx => offsets.every(dy => clear(x + dx, y + dy)))) return { x, y };
       }
     }
     throw new Error('No visible open terrain');
   });
 }
+
+test('story focus shades the map behind the selected model, scans and story cards', async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => localStorage.setItem('arkpedia:terra:animation', 'high'));
+  await page.goto('/story?story=main_10');
+  const world = atlas(page);
+  const shade = world.locator('[data-terra-shade]');
+  await expect(world.locator('[data-detail=victoria][data-state=ready]').first()).toBeAttached();
+  await expect(shade).toHaveCSS('opacity', '0.77');
+  const spotlight = async (id: string) => {
+    await expect(shade).toHaveAttribute('data-spotlight', id);
+    const { focus } = sites.find(site => site.key === id)!;
+    const spot = await shade.evaluate(el => {
+      const css = getComputedStyle(el);
+      const read = (key: string) => parseFloat(css.getPropertyValue('--spot-' + key));
+      return { radial: css.backgroundImage.startsWith('radial-gradient('),
+        x: read('x'), y: read('y') - 400, radius: read('radius') };
+    });
+    expect(spot.radial).toBe(true);
+    expect(spot.x).toBeCloseTo(focus.x);
+    expect(spot.y).toBeCloseTo(focus.y);
+    expect(spot.radius).toBeCloseTo(focus.radius);
+  };
+  await spotlight('victoria');
+  await expect(shade).toHaveCSS('pointer-events', 'none');
+  await expect(shade).toHaveCSS('transition-property', 'opacity');
+  await expect(world).toHaveCSS('opacity', '1');
+  const over = async (selector: string) => world.locator(selector).first().evaluate(el =>
+    +getComputedStyle(el).zIndex > +getComputedStyle(document.querySelector('[data-terra-shade]')!).zIndex);
+  expect(await over('[data-detail=victoria]')).toBe(true);
+  await expect(world.locator('[data-route], [data-node], [data-reticle], [data-inspect]')).toHaveCount(0);
+  await map(page).locator('[data-node][data-story-id=main_11]').dispatchEvent('click');
+  await page.waitForFunction(() => document.querySelector('[data-story-build=in][data-hologram=highbury]'));
+  expect(await over('[data-story-build=in]')).toBe(true);
+  await spotlight('highbury');
+  await expect(world.locator('[data-story-build]')).toHaveCount(0);
+  expect(await over('[data-detail=highbury]')).toBe(true);
+  // A solid backdrop for even one frame darkens the subject on exit.
+  // Observe both fades at the mutation, before the next browser paint.
+  const fades = await shade.evaluateHandle(el => {
+    const openings: (string | null)[] = [];
+    const observer = new MutationObserver(() => {
+      if (el.getAttribute('data-terra-shade') === 'false' && Number(getComputedStyle(el).opacity) > 0) {
+        openings.push(el.getAttribute('data-spotlight'));
+      }
+    });
+    observer.observe(el, { attributes: true, attributeFilter: ['data-terra-shade', 'data-spotlight'] });
+    return { openings, observer };
+  });
+  await page.locator('[data-inspect]').press('Enter');
+  await expect(shade).toHaveCSS('opacity', '0');
+  await page.keyboard.press('Escape');
+  await expect(shade).toHaveCSS('opacity', '0.77');
+  await settle(page);
+  const { x, y } = await emptyTerrain(page);
+  if (isMobile) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+  await expect(shade).toHaveCSS('opacity', '0');
+  await expect(world).toHaveAttribute('data-focused', 'false');
+  await expect(shade).not.toHaveAttribute('data-spotlight');
+  expect(await fades.evaluate(({ openings, observer }) => {
+    observer.disconnect();
+    return openings;
+  })).toEqual(['highbury', 'highbury']);
+});
 
 test('open terrain drops the storyline in place, including an inherited close-up and the first map gesture', async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion:'no-preference' });

@@ -17,6 +17,7 @@ interface Props {
   scanning?: string[];
   regional: boolean;
   world: boolean;
+  subject?: string;
 }
 
 export const patches = [city, yan, scroll, coast, tides, eye, ...north, ...atmosphere];
@@ -65,7 +66,8 @@ function paintStill(host: HTMLElement, density: number, seconds: number) {
 
 // All patches ride the same transform as the atlas. One clock, no React
 // updates per frame, and no sampling of layout or the live camera.
-const Environment = memo(function Environment({ visible, density, fps, moving }: {
+const Environment = memo(function Environment({ visible, density, fps, moving, subject }: {
+  subject?: string;
   visible: string; density: number; fps: number; moving: boolean;
 }) {
   const still = !fps && density === 3;
@@ -162,16 +164,16 @@ const Environment = memo(function Environment({ visible, density, fps, moving }:
   }, [density, fps, still]);
   useClientLayoutEffect(() => { updatePatches.current?.(); }, [visible]);
 
-  return <div ref={host} aria-hidden="true" style={{ position: 'absolute', inset: 0, zIndex: 3, pointerEvents: 'none' }}>
+  return <div ref={host} aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
     {patches.map(({ name, anchor, bounds: [left, top, width, height] }, i) => visible[i] === '1' &&
       <span key={still ? 'still-' + name : name} data-still={still ? i : undefined} style={{ position: 'absolute', left: 0, top: 0,
-        width, height, transform: `translate(${left}px, ${top}px)` }}>
+        width, height, zIndex: subject && subject === anchor ? 7 : 3, transform: `translate(${left}px, ${top}px)` }}>
         {!still && <canvas width={1} height={1} style={canvasStyle} data-index={i} data-anchor={anchor} data-terra-environment={name} />}
       </span>)}
   </div>;
 });
 
-export function TerraEnvironment({ motion, budget, ready, scanning, regional, world, moving }: Props) {
+export function TerraEnvironment({ motion, budget, ready, scanning, regional, world, moving, subject }: Props) {
   if (world && !regional) return null;
   const fps = motion && budget.meshes ? budget.all ? 18 : 12 : 0;
   const density = budget.limited ? 3 : budget.quality === 'ultra' ? 8 : budget.quality === 'high' ? 6 : 4;
@@ -179,5 +181,5 @@ export function TerraEnvironment({ motion, budget, ready, scanning, regional, wo
   // must wait for a decoded tile, especially on entering a focused story.
   const visible = patches.map(({ anchor }) =>
     !anchor || (!scanning?.includes(anchor) && (!TERRA_LANDMARKS[anchor].localOnly || ready.includes(anchor))) ? '1' : '0').join('');
-  return <Environment visible={visible} density={density} fps={fps} moving={moving} />;
+  return <Environment subject={subject} visible={visible} density={density} fps={fps} moving={moving} />;
 }

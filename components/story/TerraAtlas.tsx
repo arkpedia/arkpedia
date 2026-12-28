@@ -48,6 +48,7 @@ interface Props {
   budget: TerraBudget;
   inspecting: boolean;
   detail?: string;
+  subject?: string;
   setArt: (state: TerraArt) => void;
   automatic: boolean;
   regional: boolean;
@@ -107,7 +108,7 @@ function useArrival(atlas: RefObject<HTMLImageElement | null>, viewport: Frame, 
   return !panning && arrived?.target === target && arrived.viewport === viewport;
 }
 
-export const TerraAtlas = memo(function TerraAtlas({ moving: cameraMoving, panning, detail, setArt, automatic, regional, observe, live, frame, center, magnification, motion, budget, inspecting }: Props) {
+export const TerraAtlas = memo(function TerraAtlas({ moving: cameraMoving, panning, detail, subject, setArt, automatic, regional, observe, live, frame, center, magnification, motion, budget, inspecting }: Props) {
   const { limited, quality, meshes, accents, all } = budget;
   const url = useContentUrl();
   const atlas = useRef<HTMLImageElement>(null);
@@ -371,7 +372,7 @@ export const TerraAtlas = memo(function TerraAtlas({ moving: cameraMoving, panni
       data-level={level} data-state={state} data-shown=""
       style={{ position: 'absolute', left: 0, top: 0, transform: tileTransform(model),
         visibility: model.localOnly && (building || scanning.includes(id)) ? 'hidden' : undefined,
-        zIndex: model.localOnly ? 3 : full ? 2 : 1, opacity: state === 'ready' ? 1 : 0 }}
+        zIndex: id === subject ? 6 : model.localOnly ? 3 : full ? 2 : 1, opacity: state === 'ready' ? 1 : 0 }}
       onError={() => finish(tile, 'failed')}
       onLoad={async e => {
         const image = e.currentTarget;
@@ -435,17 +436,17 @@ export const TerraAtlas = memo(function TerraAtlas({ moving: cameraMoving, panni
       if (!departing && ((animate && requiresMapBacking(running[id])) || layers.some(t => t.id === id && t.state === 'ready'))) return null;
       const { tileSpan: size, columns, rows } = grid;
       return <span key={id} data-preview={automatic ? id : undefined} data-carry={carry} aria-hidden="true" style={{
-        position: 'absolute', zIndex: 3, width: size, height: size, left: 0, top: 0, transform: tileTransform(model),
+        position: 'absolute', zIndex: id === subject ? 6 : 3, width: size, height: size, left: 0, top: 0, transform: tileTransform(model),
         backgroundImage: cssUrl(source), backgroundSize: `${columns * size}px ${rows * size}px`,
         backgroundPosition: `${-(index % columns) * size}px ${-Math.floor(index / columns) * size}px`,
       }} />;
     })}
     {stable && layers.filter(t => automatic || t.id === detail).map(renderTile)}
     {story.scans.map(scan => (!scan.waiting || !scan.opening) && <TerraStoryConstruction key={scan.id} scan={scan} finish={story.finish} />)}
-    {animate && all && <TerraMotionAtlas moving={cameraMoving} panning={panning} sites={sharedSites} onRunning={onRunning} />}
+    {animate && all && <TerraMotionAtlas moving={cameraMoving} panning={panning} sites={sharedSites} subject={subject} onRunning={onRunning} />}
     {animate && !all && (!automatic || regional) && moving.slice(0, meshes).map(({ id, pixels }) =>
       !scanning.includes(id) && (!building || !TERRA_LANDMARKS[id].localOnly) && (automatic ? inView.includes(id) : id === detail) && layers.some(t => t.id === id && t.state === 'ready') &&
-      <TerraMotion moving={cameraMoving} key={id} id={id} pixels={pixels} onRunning={onRunning} />)}
+      <TerraMotion moving={cameraMoving} selected={id === subject} key={id} id={id} pixels={pixels} onRunning={onRunning} />)}
     {stable && motion && effects.map(key => {
       const [id, index] = key.split(':');
       const model = TERRA_LANDMARKS[id];
@@ -464,7 +465,7 @@ export const TerraAtlas = memo(function TerraAtlas({ moving: cameraMoving, panni
       const phase = kind === 'steam' ? (x * .2 + y * .01) % 3.3 + (secondPuff ? 1.65 : 0) : (x + y * 2) % 4;
       // Keep fractional coordinates in the transform. Rounding left/top
       // to whole map pixels can displace an entire stream at high zoom.
-      return <span key={key} aria-hidden="true" className={styles.effect} data-effect-site={id} data-cascade={cascade} style={{
+      return <span key={key} aria-hidden="true" className={styles.effect} data-effect-site={id} data-subject={id === subject || undefined} data-cascade={cascade} style={{
         left: 0, top: 0, width: width * 12, height: height * 12, color,
         opacity: !automatic && id !== detail ? .48 : undefined,
         transformOrigin: beacon ? 'left center' : undefined,

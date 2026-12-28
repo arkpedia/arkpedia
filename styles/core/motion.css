@@ -2020,7 +2020,7 @@
   [data-terra-fade] { animation: reveal-terra 200ms 160ms ease-out backwards; }
   [data-terra-motion=""]:not([data-instant] *) { transition: transform 640ms cubic-bezier(.22,.7,.24,1), opacity 260ms ease; }
   [data-terra-motion="atlas"]:not([data-instant] *) { transition: transform 420ms cubic-bezier(.3,.08,.22,1); }
-  [data-terra-relief] { transition: opacity 240ms ease; }
+  [data-terra-relief], [data-terra-shade][data-fade="true"] { transition: opacity 240ms ease; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

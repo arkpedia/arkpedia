@@ -122,6 +122,6 @@ export function TerraStoryConstruction({ scan, finish }: { scan: Scan; finish: (
   const model = TERRA_LANDMARKS[id];
   return <canvas ref={canvas} aria-hidden="true" data-story-build={waiting ? undefined : opening ? 'in' : 'out'} data-hologram={waiting ? undefined : id}
     data-delay-ms={0} data-duration-ms={span}
-    style={{ position: 'absolute', top: 0, left: 0, pointerEvents: 'none', zIndex: 3,
+    style={{ position: 'absolute', top: 0, left: 0, pointerEvents: 'none', zIndex: opening ? 6 : 3,
       width: model.size, height: model.size, transform: tileTransform(model) }} />;
 }

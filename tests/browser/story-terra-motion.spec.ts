@@ -144,6 +144,8 @@ for (const [key, story, effect, hotspot] of [
     await expect(canvas).toHaveAttribute('data-effects', new RegExp(effect));
     await expect(canvas).toHaveAttribute('data-advanced', 'yes');
     await expect(tile).toHaveCSS('visibility', 'hidden');
+    expect(await canvas.evaluate(el => +getComputedStyle(el.parentElement!).zIndex >
+      +getComputedStyle(document.querySelector('[data-terra-shade]')!).zIndex)).toBe(true);
     await page.locator('[data-inspect]').press('Enter');
     const model = page.locator('canvas[data-terra-model="' + key + '"]');
     await expect(model).toHaveAttribute('data-advanced', 'yes');

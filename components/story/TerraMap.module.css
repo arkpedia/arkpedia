@@ -90,9 +90,23 @@ main.workspace[data-terra] {
    fade would expose bare ground during the first frames of every swap. */
 .world img { image-rendering: optimizeQuality; animation: none; }
 .world img[data-replaced] { visibility: hidden; }
-/* A sharper city tile includes a feathered patch of the surrounding terrain.
-   Dim the composite so the same hex has one brightness across the seam. */
-.world[data-focused="true"] { opacity: .9; }
+/* Shade the entire 1200 × 1600 relief once. Its selected tile, mesh
+   and accents occupy levels 6–8, above all other world artwork. The
+   route and interaction plane remains independent of this stack. */
+.shade {
+  position: absolute; left: 0; top: -400px; width: 100%; height: 1600px;
+  --shadow: color-mix(in srgb, var(--scrim-ground) 40%, black);
+  z-index: 5; background: var(--shadow); opacity: 0; pointer-events: none;
+}
+.shade[data-terra-shade="true"] { opacity: .77; }
+.shade[data-spotlight] {
+  background: radial-gradient(ellipse calc(2 * var(--spot-radius)) calc(1.6 * var(--spot-radius)) at var(--spot-x) var(--spot-y),
+    transparent 23%, color-mix(in srgb, var(--shadow) 10%, transparent) 40%,
+    color-mix(in srgb, var(--shadow) 52%, transparent) 64%,
+    color-mix(in srgb, var(--shadow) 92%, transparent) 88%, var(--shadow));
+}
+.effect[data-subject] { z-index: 8; }
+.scene[data-inspecting="true"] .world[data-focused="true"] { opacity: .9; }
 .world[data-focused="true"] .relief { isolation: isolate; }
 .routes { overflow: visible; pointer-events: none; filter: drop-shadow(0 1px 2px var(--scrim-ground)); }
 .zoom { position: absolute; z-index: 3; right: var(--edge); bottom: max(var(--edge), env(safe-area-inset-bottom)); flex-direction: column; background: var(--plate); }
