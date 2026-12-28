@@ -161,7 +161,7 @@ export const OPERATOR_TEXT = joinText(joinText(OPERATOR_CHIBI_TEXT, OPERATOR_CLA
   'roster.showCn': 'Show CN',
   'roster.metaDescription': 'Every Arknights operator with class, rarity, faction and release date, filterable and searchable.',
   'compare.metaDescription': 'Compare Arknights operators side by side and see how their base stats differ from a baseline operator.',
-  'roster.owned': 'Operators you own',
+  'roster.owned': 'Operator ownership',
   'roster.nextOwnership': 'Show {next}',
   'roster.sortGroup': 'Sort operators',
   'roster.sortBy': 'Sort by',

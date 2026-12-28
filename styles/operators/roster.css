@@ -113,10 +113,11 @@
 .roster-search { flex: 1 1 200px; min-width: 160px; width: auto; }
 .roster-faction { flex: 0 1 220px; min-width: 160px; }
 .roster-module { flex: 0 1 152px; min-width: 144px; }
-.roster-class-toggles, .roster-ownership, .roster-count { margin-inline-start: auto; }
+.roster-class-toggles, .roster-account { margin-inline-start: auto; }
 .roster-class-toggles { justify-content: flex-end; }
 /* Four icons per line on narrow sheets, avoiding a single orphan on the last line. */
 @media (max-width: 405px) { .roster-class-toggles { max-width: 162px; } }
+.roster-account { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .roster-ownership { min-width: 150px; }
 .roster-count { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; min-height: var(--control-h); min-width: 46px; }
 .roster-obtain, .roster-branch { flex: 0 1 200px; min-width: 160px; }

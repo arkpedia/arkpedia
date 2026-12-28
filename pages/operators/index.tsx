@@ -603,19 +603,21 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
             {text('roster.showCn')}
           </button>
 
-          {account ? (
-            <button type="button" className={`filter-chip roster-ownership${owned === 'all' ? '' : ' active'}`}
-              title={nextOwnership} aria-label={`${accountText(`owned.${owned}`)} ${total}. ${nextOwnership}`}
-              onClick={() => update({ owned: nextOwned })}>
-              {accountText(`owned.${owned}`)} <span className="filter-chip-count">{total}</span>
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <path d="M3 11a9 9 0 0 1 16-5l2 3m0-6v6h-6M21 13a9 9 0 0 1-16 5l-2-3m0 6v-6h6" />
-              </svg>
-            </button>
-          ) : <>
-            <DataLink />
-            <span className="roster-count hint" role="status">{accountText('owned.all')} <span className="filter-chip-count">{total}</span></span>
-          </>}
+          <div className="roster-account" role="group" aria-label={text('roster.owned')}>
+            {account ? (
+              <button type="button" className={`filter-chip roster-ownership${owned === 'all' ? '' : ' active'}`}
+                title={nextOwnership} aria-label={`${accountText(`owned.${owned}`)} ${total}. ${nextOwnership}`}
+                onClick={() => update({ owned: nextOwned })}>
+                {accountText(`owned.${owned}`)} <span className="filter-chip-count">{total}</span>
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <path d="M3 11a9 9 0 0 1 16-5l2 3m0-6v6h-6M21 13a9 9 0 0 1-16 5l-2-3m0 6v-6h6" />
+                </svg>
+              </button>
+            ) : <>
+              <DataLink />
+              <span className="roster-count hint" role="status">{accountText('owned.all')} <span className="filter-chip-count">{total}</span></span>
+            </>}
+          </div>
           </div>
 
           <div className="roster-sort-row" role="group" aria-label={text('roster.sortGroup')}>
