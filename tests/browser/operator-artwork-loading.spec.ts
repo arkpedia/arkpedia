@@ -24,10 +24,21 @@ const SKIN_ART = /-star-skins\//;
 const ANIMATED_ART = /spine|DynamicArtwork|arkpedia-l2d-assets|\/model\.json/i;
 
 const shown = (page: Page) => page.locator('.op-carousel-img-enter img').evaluate((img: HTMLImageElement) => decodeURIComponent(img.currentSrc));
-const frame = (page: Page) => page.evaluate(() => {
-  const box = (selector: string) => { const r = document.querySelector(selector)!.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(','); };
-  return { artwork: box('.op-carousel-main'), picker: box('[aria-label="Operator outfits"]'), document: document.documentElement.scrollHeight };
-});
+async function settledFrame(page: Page) {
+  // The outgoing picture sits outside the zoom button. It can paint during the wipe
+  // even when the button and its fully decoded picture have collapsed to zero.
+  await expect(page.locator('.op-carousel-img-exit')).toHaveCount(0);
+  const picture = page.locator('.op-carousel-main-btn img');
+  await expect(picture).toBeVisible();
+  await expect(picture).toHaveCSS('opacity', '1');
+  const artwork = await page.locator('.op-carousel-main').boundingBox();
+  expect(await picture.boundingBox(), 'the selected artwork fills the pane at rest').toEqual(artwork);
+  return {
+    artwork,
+    picker: await page.getByRole('group', { name: 'Operator outfits', exact: true }).boundingBox(),
+    document: await page.evaluate(() => document.documentElement.scrollHeight),
+  };
+}
 const arrived = (page: Page) => expect.poll(() => page.locator('.op-carousel-img-enter img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), { timeout: 20_000 }).toBe(true);
 
 test('the operator artwork fetches the outfit on screen, and another only when the reader switches to it', async ({ page }) => {
@@ -73,7 +84,11 @@ test('the operator artwork fetches the outfit on screen, and another only when t
     return Math.round(img.getBoundingClientRect().top - button.getBoundingClientRect().top - parseFloat(cs.borderTopWidth) - parseFloat(cs.paddingTop));
   }));
   expect([...new Set(stamps)], 'every thumbnail\'s stamp starts at its tile\'s top padding').toEqual([0]);
-  const before = await frame(page);
+  const before = await settledFrame(page);
+
+  // Model older Firefox's shrink-wrapped absolute buttons even on Chromium.
+  // Zero specificity lets the page's explicit sizing win over this default.
+  await page.addStyleTag({ content: ':where(.op-carousel-main-btn) { width: fit-content; height: fit-content; }' });
 
   // The reader moves to the next outfit: its artwork is fetched then, and only it.
   const next = page.getByRole('button', { name: 'Show next outfit' });
@@ -86,15 +101,13 @@ test('the operator artwork fetches the outfit on screen, and another only when t
   expect(await page.locator('[aria-label="Operator outfits"] button[aria-pressed="true"]').first().getAttribute('aria-label'), 'the picture shown is the outfit picked')
     .toBe(await page.locator('.op-carousel-img-enter img').getAttribute('alt'));
   // The switch keeps the frame: the artwork's box, the picker and the page's height.
-  await page.waitForTimeout(600);
-  expect(await frame(page), 'switching outfits moves no box and does not shorten the page').toEqual(before);
+  expect(await settledFrame(page), 'switching outfits moves no box and does not shorten the page').toEqual(before);
 
   // Back to the first: in the browser already, so nothing more is fetched.
   await page.getByRole('button', { name: 'Show previous outfit' }).click();
   await expect.poll(() => shown(page)).toBe(first);
-  await page.waitForTimeout(600);
+  expect(await settledFrame(page)).toEqual(before);
   expect(fullArt(), 'going back fetches nothing').toEqual([first, second]);
-  expect(await frame(page)).toEqual(before);
   expect(animated, 'nothing of the animated art loads with the page or an outfit switch').toEqual([]);
   expect(errors, 'no hydration error').toEqual([]);
 });
