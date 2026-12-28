@@ -27,6 +27,8 @@ import Image from '@/components/content/ContentImage';
 import ResponsiveSkinArtwork from '@/components/skins/ResponsiveSkinArtwork';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { previousPage } from '@/lib/nav/pageTrail';
+import { restoreScrollOnReturn } from '@/lib/nav/scrollRestoration';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useReaderValue } from '@/lib/time/readerClock';
 import { getAllOperators, getOperatorByName, getTemporaryOperators } from '@/lib/operators/operators';
@@ -1093,7 +1095,15 @@ export default function OperatorDetailPage({ temporary, relatedForms, chibis = {
           (artwork | information) filling what is left, so on a desktop the page itself
           never scrolls and the information panel scrolls inside it. */}
       <div className={`${pageStyles.frame}${infoExpanded ? ` ${pageStyles.infoExpanded}` : ''}`} ref={frameRef}>
-      <PageHeader slim eyebrow={<>{text('page.eyebrow')} <Link prefetch={false} href={temporary ? '/operators?obtain=temporary' : '/operators'}>{temporary ? text('temporary.title') : text('page.roster')}</Link></>}
+      <PageHeader slim eyebrow={<>{text('page.eyebrow')} <Link prefetch={false} href={temporary ? '/operators?obtain=temporary' : '/operators'}
+        onNavigate={event => {
+          // A roster search and ownership choice are in its URL, not in saved preferences.
+          const previous = previousPage();
+          if (!previous?.startsWith('/operators?')) return;
+          event.preventDefault();
+          restoreScrollOnReturn(previous);
+          void router.push(previous);
+        }}>{temporary ? text('temporary.title') : text('page.roster')}</Link></>}
         title={ownName ? <span lang={official.lang}>{ownName}</span> : temporary?.name ?? operator.name} actions={<OperatorSearch section={activeSection} />} />
 
       <main className={pageStyles.page} onClick={(event) => {

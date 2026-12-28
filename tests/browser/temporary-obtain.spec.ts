@@ -62,6 +62,7 @@ for (const theme of ['dark', 'light'] as const) {
     await expect(temporary.locator('a[href*="Mechanist"], a[href*="Raidian"]')).toHaveCount(0);
 
     await openFilters(page);
+    await expect(page.locator('.roster-count .filter-chip-count')).toHaveText(String(await temporary.locator('a.roster-card').count()));
     await obtain.click();
     await checkbox('Welfare').check();
     await expect(checkbox('Temporary')).toBeChecked();

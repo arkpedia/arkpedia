@@ -1,6 +1,6 @@
 import { withContentPage, withPageRows } from '@/lib/content/server';
 import PageMeta from '@/components/layout/PageMeta';
-import { filterValues, toggleFilter } from '@/lib/operators/rosterFilters';
+import { filterValues, MODULE_FILTERS, moduleFilterValues, toggleFilter } from '@/lib/operators/rosterFilters';
 import { sortClasses } from '@/lib/operators/classOrder';
 import path from 'path';
 import CatalogueLink from '@/components/ui/CatalogueLink';
@@ -16,7 +16,7 @@ import { searchTemporaryOperators, temporaryHref, temporaryRecruits, temporaryRo
 import { shippedOperatorDirectory } from '@/lib/operators/operatorDirectory';
 import { getAllOperators, getTemporaryOperators } from '@/lib/operators/operators';
 import { portraitStatus } from '@/lib/operators/operatorPortrait';
-import { useQueryRecord, useQueryState } from '@/lib/hooks/useQueryState';
+import { useQueryRecord } from '@/lib/hooks/useQueryState';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { getClassIconPath, getBranchIconPath } from '@/lib/operators/classBranchIcons';
 import { isDebutAvailable, operatorRelease, operatorReleaseLabel } from '@/lib/operators/operatorAvailability';
@@ -38,7 +38,7 @@ import OperatorCard from '@/components/operators/OperatorCard';
 import SearchInput from '@/components/ui/SearchInput';
 import StyledSelect from '@/components/ui/StyledSelect';
 import InfoPopover from '@/components/ui/InfoPopover';
-import OwnedFilter, { countOwned } from '@/components/account/OwnedFilter';
+import DataLink from '@/components/account/DataLink';
 import { ACCOUNT_TEXT } from '@/components/account/strings';
 import { ownedFilter, useAccount } from '@/lib/account/accountStore';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
@@ -81,7 +81,11 @@ function defaultSortDirection(field: string): SortDir {
 
 const NO_LIMITED: Record<string, LimitedOperatorInfo> = {};
 const NO_DATES: string[] = [];
-const OBTAIN_DEFAULTS = { obtain: '', 'obtain-type': 'all', temporary: '' };
+const FILTER_DEFAULTS = {
+  rarity: 'all', class: 'all', branch: 'all', faction: 'all', module: 'all', gender: 'all',
+  obtain: '', 'obtain-type': 'all', temporary: '', owned: 'all', cn: '',
+};
+const ROSTER_DEFAULTS = { ...FILTER_DEFAULTS, q: '', sort: 'rarity', dir: '' };
 const STAT_FORMAT = new Intl.NumberFormat('en', { maximumFractionDigits: 2 });
 
 const COMING_SOON_WINDOW_DAYS = 10;
@@ -136,24 +140,23 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
   // localStorage blob (loaded further down) only fills in keys the URL
   // doesn't carry -- an explicit query string always wins over whatever
   // this browser happened to have saved last time.
-  const [search, setSearch] = useQueryState('q');
+  const [query, update] = useQueryRecord(ROSTER_DEFAULTS, 'immediate');
+  const {
+    q: search, rarity: rarityFilter, class: classFilter, branch: branchFilter, faction: factionFilter,
+    module: moduleFilter, gender: genderRaw, owned: ownedRaw, dir: sortDirRaw, sort: sortFieldRaw,
+  } = query;
   const searchInput = useRef<HTMLInputElement>(null);
   const { aliases, loading: searchLoading } = useOperatorSearchCatalogue(!!search.trim());
   const searchRank = useMemo(() => operatorSearchMatcher(search, aliases), [search, aliases]);
-  const [rarityFilter, setRarityFilter] = useQueryState('rarity', 'all');
-  const [classFilter, setClassFilter] = useQueryState('class', 'all');
-  const [branchFilter, setBranchFilter] = useQueryState('branch', 'all');
-  const [factionFilter, setFactionFilter] = useQueryState('faction', 'all');
-  const [genderRaw, setGender] = useQueryState('gender', 'all');
+  const moduleValues = useMemo(() => moduleFilterValues(filterValues(moduleFilter)), [moduleFilter]);
   const genderFilter = ROSTER_GENDERS.find(gender => gender === genderRaw) ?? 'all';
   // How the operator is obtained (lib/operators/obtainMethods), with the sub-type of the two
   // methods that have one: Limited's banner type, and Welfare's source. Not in the saved
   // preferences below: it is a question asked of the list, not a view the reader keeps.
-  const [methods, setMethods] = useQueryRecord(OBTAIN_DEFAULTS);
   const temporaryPool = useMemo(() => temporaryRecruits(temporaryOperators, operators), [temporaryOperators, operators]);
   // Old links used a standalone toggle. The next edit writes only the Obtain selection.
-  const obtainRaw = methods.temporary === '1' ? 'temporary' : methods.obtain;
-  const obtainTypeRaw = methods['obtain-type'];
+  const obtainRaw = query.temporary === '1' ? 'temporary' : query.obtain;
+  const obtainTypeRaw = query['obtain-type'];
   const rarityValues = useMemo(() => filterValues(rarityFilter), [rarityFilter]);
   const classValues = useMemo(() => filterValues(classFilter), [classFilter]);
   const branchValues = useMemo(() => filterValues(branchFilter), [branchFilter]);
@@ -167,16 +170,13 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
       || (obtainValues.includes('welfare') && WELFARE_SUBTYPES.some(source => value === `welfare:${source.label}`))), [obtainTypeRaw, obtainValues]);
   function changeObtain(values: string[]) {
     const subtypes = subtypeValues.filter(value => values.includes(value.split(':')[0]));
-    setMethods({ obtain: values.join(','), 'obtain-type': subtypes.join(',') || 'all', temporary: '' });
+    update({ obtain: values.join(','), 'obtain-type': subtypes.join(',') || 'all', temporary: '' });
   }
   // Owned or not, by the imported account (lib/account/accountStore); ignored without one.
-  const [ownedRaw, setOwned] = useQueryState('owned', 'all');
   const owned = ownedFilter(ownedRaw);
   const account = useAccount();
   const ownedNames = useMemo(() => new Set(account?.operators ?? []), [account]);
   // Normalize saved and shared sort values against the available options.
-  const [sortDirRaw, setSortDir] = useQueryState('dir');
-  const [sortFieldRaw, setSortField] = useQueryState('sort', 'rarity');
   const selectedSort = sortOption(sortFieldRaw);
   const sortField: RosterSort = selectedSort.value;
   const defaultSortDir = defaultSortDirection(sortField);
@@ -201,9 +201,7 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
   }, [rankings, rankingsRetry, useCommunitySort]);
   const rankingsByName = useMemo(() => new Map(rankings?.roster?.map(row => [row.operator, row])), [rankings]);
   // Show CN (?cn=1) adds unreleased operators to the usual roster and search results.
-  const [showUnreleasedRaw, setShowUnreleasedRaw] = useQueryState('cn');
-  const showUnreleased = showUnreleasedRaw === '1';
-  const setShowUnreleased = (v: boolean) => setShowUnreleasedRaw(v ? '1' : '');
+  const showUnreleased = query.cn === '1';
   // Whole rows at eight, six, four and three to a row.
   const PAGE_SIZE = 48;
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -291,8 +289,7 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
     return 3; // shouldn't happen post-filter, but a safe fallback either way
   }
 
-  /* Every filter but Owned, so the Owned filter can count what each of its options would
-     show (components/account/OwnedFilter). */
+  // Collectible operators under every filter except account ownership.
   const matching = useMemo(() => {
     let list = operators;
     if (!showUnreleased) {
@@ -306,6 +303,8 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
     if (classValues.length) list = list.filter((op) => classValues.includes(op.class ?? ''));
     if (branchValues.length) list = list.filter((op) => branchValues.includes(op.branch ?? ''));
     if (factionValues.length) list = list.filter(op => factionValues.some(faction => operatorBelongsToFaction(op, faction)));
+    if (moduleValues.length) list = list.filter(op => moduleValues.some(value =>
+      value === 'any' ? op.hasUpgradeModule : op.moduleTypes?.includes(value)));
     if (genderFilter !== 'all') list = list.filter(op => (op.bio?.gender ?? 'Unknown') === genderFilter);
     if (obtainValues.length) list = list.filter(op => obtainValues.some(method => {
       const key = obtainFilter(method);
@@ -320,8 +319,7 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
       list = list.filter((op) => Number.isFinite(searchRank(op)));
     }
     return list;
-  }, [operators, showUnreleased, rarityValues, classValues, branchValues, factionValues, genderFilter, obtainValues, subtypeValues, limitedBannerInfo, search, searchRank, clock]);
-  const ownedCounts = useMemo(() => countOwned(matching, (op) => ownedNames.has(op.name)), [matching, ownedNames]);
+  }, [operators, showUnreleased, rarityValues, classValues, branchValues, factionValues, moduleValues, genderFilter, obtainValues, subtypeValues, limitedBannerInfo, search, searchRank, clock]);
 
   const filtered = useMemo(() => {
     const list = account && owned !== 'all' ? matching.filter((op) => ownedNames.has(op.name) === (owned === 'owned')) : matching;
@@ -395,7 +393,7 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
   // imported builds or the community rankings, even when names coincide.
   const recruits = useMemo(() => {
     if (obtainValues.length ? !obtainValues.includes('temporary') : !search.trim()) return [];
-    if (genderFilter !== 'all' || (account && owned !== 'all')) return [];
+    if (moduleValues.length || genderFilter !== 'all' || (account && owned !== 'all')) return [];
     const pool = temporaryPool.filter(op =>
       (!rarityValues.length || rarityValues.includes(String(op.rarity)))
       && (!classValues.length || classValues.includes(op.profession))
@@ -405,37 +403,39 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
     const value = (op: TemporaryRosterRow) => stat ? op.max[stat] : op.rarity;
     pool.sort((a, b) => (value(a) - value(b)) * (sortDir === 'asc' ? 1 : -1) || a.name.localeCompare(b.name));
     return searchTemporaryOperators(pool, search);
-  }, [temporaryPool, search, rarityValues, classValues, branchValues, factionValues, genderFilter, obtainValues, account, owned, statSort, sortDir]);
+  }, [temporaryPool, search, rarityValues, classValues, branchValues, factionValues, moduleValues, genderFilter, obtainValues, account, owned, statSort, sortDir]);
+  const total = filtered.length + recruits.length;
+  const nextOwned = owned === 'all' ? 'owned' : owned === 'owned' ? 'missing' : 'all';
+  const nextOwnership = text('roster.nextOwnership', { next: accountText(`owned.${nextOwned}`) });
   /* A chip filter the reader presses slides the cards that stay on screen to their new places
      (lib/ui/useGridFlip). Not the search, which reorders on every key, nor the sort, which
      reshuffles the whole roster so almost nothing stays on screen. Deferred with the list,
      so it changes in the render that draws the new grid. */
   const rosterGrid = useRef<HTMLDivElement>(null);
-  useGridFlip(rosterGrid, useDeferredValue(JSON.stringify([rarityFilter, classFilter, branchFilter, factionFilter, genderFilter, obtainRaw, obtainTypeRaw, showUnreleased, ownedRaw])));
+  useGridFlip(rosterGrid, useDeferredValue(JSON.stringify([rarityFilter, classFilter, branchFilter, factionFilter, moduleFilter, genderFilter, obtainRaw, obtainTypeRaw, showUnreleased, ownedRaw])));
 
   // The phone's Filters sheet (components/ui/FilterSheet): one chip per filter that is on,
   // and a hold over the list so a filter pressed in the sheet cannot clamp the reader.
   const hold = useSwitchHold('operators');
   const activeFilters: ActiveFilter[] = [
-    ...rarityValues.map(value => ({ key: `rarity:${value}`, label: `${value}★`, remove: () => setRarityFilter(toggleFilter(rarityFilter, value)) })),
-    ...classValues.map(value => ({ key: `class:${value}`, label: classWord(value), remove: () => setClassFilter(toggleFilter(classFilter, value)) })),
-    ...branchValues.map(value => ({ key: `branch:${value}`, label: value, remove: () => setBranchFilter(toggleFilter(branchFilter, value)) })),
-    ...factionValues.map(value => ({ key: `faction:${value}`, label: official.factionName(value), remove: () => setFactionFilter(toggleFilter(factionFilter, value)) })),
-    ...(genderFilter !== 'all' ? [{ key: 'gender', label: genderFilter, remove: () => setGender('all') }] : []),
+    ...rarityValues.map(value => ({ key: `rarity:${value}`, label: `${value}★`, remove: () => update({ rarity: toggleFilter(rarityFilter, value) }) })),
+    ...classValues.map(value => ({ key: `class:${value}`, label: classWord(value), remove: () => update({ class: toggleFilter(classFilter, value) }) })),
+    ...branchValues.map(value => ({ key: `branch:${value}`, label: value, remove: () => update({ branch: toggleFilter(branchFilter, value) }) })),
+    ...factionValues.map(value => ({ key: `faction:${value}`, label: official.factionName(value), remove: () => update({ faction: toggleFilter(factionFilter, value) }) })),
+    ...moduleValues.map(value => ({ key: `module:${value}`, label: text(`roster.module.${value}`), remove: () => update({ module: moduleValues.filter(type => type !== value).join(',') || 'all' }) })),
+    ...(genderFilter !== 'all' ? [{ key: 'gender', label: genderFilter, remove: () => update({ gender: 'all' }) }] : []),
     ...obtainValues.map(value => ({ key: `obtain:${value}`, label: obtainOptions.find(option => option.value === value)?.label ?? value, remove: () => changeObtain(obtainValues.filter(method => method !== value)) })),
-    ...subtypeValues.map(value => ({ key: `subtype:${value}`, label: value.slice(value.indexOf(':') + 1), remove: () => setMethods({ 'obtain-type': subtypeValues.filter(type => type !== value).join(',') || 'all' }) })),
-    ...(showUnreleased ? [{ key: 'cn', label: text('roster.showCn'), remove: () => setShowUnreleased(false) }] : []),
-    ...(account && owned !== 'all' ? [{ key: 'owned', label: accountText(owned === 'owned' ? 'owned.owned' : 'owned.missing'), remove: () => setOwned('all') }] : []),
+    ...subtypeValues.map(value => ({ key: `subtype:${value}`, label: value.slice(value.indexOf(':') + 1), remove: () => update({ 'obtain-type': subtypeValues.filter(type => type !== value).join(',') || 'all' }) })),
+    ...(showUnreleased ? [{ key: 'cn', label: text('roster.showCn'), remove: () => update({ cn: '' }) }] : []),
+    ...(account && owned !== 'all' ? [{ key: 'owned', label: accountText(owned === 'owned' ? 'owned.owned' : 'owned.missing'), remove: () => update({ owned: 'all' }) }] : []),
   ];
   /** The sheet's Reset: every filter a chip shows (the search keeps its own ×). */
   function resetSheet() {
-    setRarityFilter('all'); setClassFilter('all'); setBranchFilter('all'); setFactionFilter('all'); setGender('all');
-    setMethods(OBTAIN_DEFAULTS); setShowUnreleased(false); setOwned('all');
+    update(FILTER_DEFAULTS);
   }
 
   function resetFilters() {
-    setSearch('');
-    resetSheet();
+    update({ ...FILTER_DEFAULTS, q: '' });
   }
 
   // Loads saved filter/sort preferences once the router is ready --
@@ -452,7 +452,7 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
   // following a shared "?class=Sniper" link should see Snipers, not
   // whatever this browser filtered by last month. Keys the URL is
   // silent on fall back to the saved blob, and applying them through
-  // the useQueryState setters means the restored view also lands in
+  // the query update means the restored view also lands in
   // the address bar, ready to share.
   const router = useRouter();
   // Preserve links to the former quick-view dialog.
@@ -464,7 +464,7 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
   useEffect(() => {
     if (!router.isReady || savedPrefsAppliedRef.current) return;
     // A client navigation can mount this page before routeChangeComplete.
-    // useQueryState consumes that landing event; restore saved choices after
+    // useQueryRecord consumes that landing event; restore saved choices after
     // it, so the bare roster link cannot overwrite them with its defaults.
     const timer = window.setTimeout(() => {
       savedPrefsAppliedRef.current = true;
@@ -473,20 +473,21 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
         if (!saved) return;
         const parsed = JSON.parse(saved);
         const inUrl = (key: string) => typeof router.query[key] === 'string' && router.query[key] !== '';
-        if (!inUrl('rarity') && parsed.rarityFilter) setRarityFilter(parsed.rarityFilter);
-        if (!inUrl('class') && parsed.classFilter) setClassFilter(parsed.classFilter);
-        if (!inUrl('branch') && parsed.branchFilter) setBranchFilter(parsed.branchFilter);
-        if (!inUrl('faction') && parsed.factionFilter) setFactionFilter(parsed.factionFilter);
-        if (!inUrl('gender') && parsed.genderFilter) setGender(parsed.genderFilter);
-        if (!inUrl('dir') && !inUrl('sort') && parsed.sortDir) setSortDir(parsed.sortDir);
-        if (!inUrl('sort') && parsed.sortField) setSortField(parsed.sortField);
-        if (!inUrl('cn') && typeof parsed.showUnreleased === 'boolean') setShowUnreleased(parsed.showUnreleased);
+        const preferences: Partial<typeof ROSTER_DEFAULTS> = {};
+        for (const key of ['rarity', 'class', 'branch', 'faction', 'module', 'gender'] as const) {
+          const value = parsed[`${key}Filter`];
+          if (!inUrl(key) && typeof value === 'string' && value) preferences[key] = value;
+        }
+        if (!inUrl('dir') && !inUrl('sort') && parsed.sortDir) preferences.dir = parsed.sortDir;
+        if (!inUrl('sort') && parsed.sortField) preferences.sort = parsed.sortField;
+        if (!inUrl('cn') && typeof parsed.showUnreleased === 'boolean') preferences.cn = parsed.showUnreleased ? '1' : '';
+        if (Object.keys(preferences).length) update(preferences);
       } catch {
         // Corrupted or unavailable -- just fall back to defaults.
       }
     }, 0);
     return () => window.clearTimeout(timer);
-    // The setters from useQueryState are stable; router.query is read
+    // The update function is stable; router.query is read
     // fresh on the run that matters (the one where isReady flips).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router.isReady]);
@@ -511,12 +512,12 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
     try {
       localStorage.setItem(
         'operatorsFilters',
-        JSON.stringify({ rarityFilter, classFilter, branchFilter, factionFilter, genderFilter, sortDir: sortDirRaw, sortField, showUnreleased })
+        JSON.stringify({ rarityFilter, classFilter, branchFilter, factionFilter, moduleFilter, genderFilter, sortDir: sortDirRaw, sortField, showUnreleased })
       );
     } catch {
       // Not persisted this session -- not worth failing over.
     }
-  }, [search, rarityFilter, classFilter, branchFilter, factionFilter, genderFilter, sortDirRaw, sortField, showUnreleased]);
+  }, [search, rarityFilter, classFilter, branchFilter, factionFilter, moduleFilter, genderFilter, sortDirRaw, sortField, showUnreleased]);
 
   return (
     <>
@@ -525,7 +526,7 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
       <PageHeader stickyActions eyebrow={text('roster.eyebrow')} title={text('roster.title')}
 
         actions={<div className="roster-controls operator-roster-controls">
-          <SearchInput inputRef={searchInput} className="roster-search" label={text('roster.search')} name="operator-search" placeholder={text('roster.searchPlaceholder')} value={search} onChange={setSearch} />
+          <SearchInput inputRef={searchInput} className="roster-search" label={text('roster.search')} name="operator-search" placeholder={text('roster.searchPlaceholder')} value={search} onChange={q => update({ q })} />
 
           {/* On a phone everything but the search folds into the Filters sheet. */}
           <FilterSheet controlsClassName="roster-controls" active={activeFilters} onReset={resetSheet} hold={hold} controls={<>
@@ -539,14 +540,14 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
                   className="filter-chip"
                   aria-label={text('roster.stars', { count: r })}
                   aria-pressed={rarityValues.includes(String(r))}
-                  onClick={() => setRarityFilter(toggleFilter(rarityFilter, String(r)))}
+                  onClick={() => update({ rarity: toggleFilter(rarityFilter, String(r)) })}
                 >
                   {r}★
                 </button>
               ))}
             </div>
 
-            <div className="roster-button-group" role="group" aria-label={text('roster.class')}>
+            <div className="roster-button-group roster-class-toggles" role="group" aria-label={text('roster.class')}>
               {classes.map((c) => {
                 const iconPath = getClassIconPath(c);
                 return (
@@ -556,7 +557,7 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
                     className="filter-chip roster-icon-chip"
                     aria-label={classWord(c)}
                     aria-pressed={classValues.includes(c)}
-                    onClick={() => setClassFilter(toggleFilter(classFilter, c))}
+                    onClick={() => update({ class: toggleFilter(classFilter, c) })}
                   >
                     {iconPath && <OperatorGameIcon src={iconPath} label={classWord(c)} size={24} />}
                   </button>
@@ -567,23 +568,26 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
 
           <div className="roster-filter-row">
           <StyledSelect multiple className="roster-branch" label={text('roster.subclass')} value={branchValues}
-            onChange={values => setBranchFilter(values.join(',') || 'all')} placeholder={text('roster.allSubclasses')}
+            onChange={values => update({ branch: values.join(',') || 'all' })} placeholder={text('roster.allSubclasses')}
             options={branches.map(branch => ({ value: branch, label: official.branchName(branch), group: operators.find(op => op.branch === branch)?.class ?? '' }))
               .sort((a, b) => classes.indexOf(a.group) - classes.indexOf(b.group) || a.label.localeCompare(b.label))}
             renderOption={option => <>{getBranchIconPath(option.value) && <span aria-hidden="true"><OperatorGameIcon src={getBranchIconPath(option.value)!} label={option.label} size={20} /></span>}<span>{option.label}</span></>} />
 
           <StyledSelect multiple className="roster-faction" label={text('roster.faction')} value={factionValues}
-            onChange={values => setFactionFilter(values.join(',') || 'all')} placeholder={text('roster.allFactions')}
+            onChange={values => update({ faction: values.join(',') || 'all' })} placeholder={text('roster.allFactions')}
             options={factions.map(f => ({ value: f, label: official.factionName(f), lang: official.faction(f) ? official.lang : 'en' }))}
             renderOption={option => <span lang={option.lang}>{option.label}</span>} />
-          <StyledSelect label={text('roster.gender')} value={genderFilter} onChange={setGender}
+          <StyledSelect label={text('roster.gender')} value={genderFilter} onChange={gender => update({ gender })}
             options={[{ value: 'all', label: text('roster.allGenders') }, ...ROSTER_GENDERS.map(value => ({ value, label: text(`gender.${value}`) }))]} />
+          <StyledSelect multiple className="roster-module" label={text('roster.module')} placeholder={text('section.modules')} value={moduleValues}
+            onChange={values => update({ module: moduleFilterValues(values).join(',') || 'all' })}
+            options={MODULE_FILTERS.map(value => ({ value, label: text(`roster.module.${value}`) }))} />
           {obtainOptions.length > 0 && <StyledSelect multiple className="roster-obtain" label={text('roster.obtain')} value={obtainValues}
             onChange={changeObtain} placeholder={text('roster.anyObtain')}
             options={obtainOptions} />}
           {hasObtain && obtainValues.some(value => value === 'limited' || value === 'welfare') && (
             <StyledSelect multiple className="roster-obtain" label={text('roster.subtype')} value={subtypeValues}
-              onChange={values => setMethods({ 'obtain-type': values.join(',') || 'all' })} placeholder={text('roster.anySubtype')}
+              onChange={values => update({ 'obtain-type': values.join(',') || 'all' })} placeholder={text('roster.anySubtype')}
               options={[
                 ...(obtainValues.includes('limited') ? LIMITED_SUBTYPES.map(type => ({ value: `limited:${type}`, label: text(`limited.${type}`), group: text('roster.limitedType') })) : []),
                 ...(obtainValues.includes('welfare') ? WELFARE_SUBTYPES.map(source => ({ value: `welfare:${source.label}`, label: WELFARE_KEYS[source.label] ? text(WELFARE_KEYS[source.label]) : source.label, group: text('roster.welfareSource') })) : []),
@@ -594,25 +598,36 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
             type="button"
             className="filter-chip"
             aria-pressed={showUnreleased}
-            onClick={() => setShowUnreleased(!showUnreleased)}
+            onClick={() => update({ cn: showUnreleased ? '' : '1' })}
           >
             {text('roster.showCn')}
           </button>
 
-          <OwnedFilter label={text('roster.owned')} value={owned} onChange={setOwned} account={account} counts={ownedCounts} />
+          {account ? (
+            <button type="button" className={`filter-chip roster-ownership${owned === 'all' ? '' : ' active'}`}
+              title={nextOwnership} aria-label={`${accountText(`owned.${owned}`)} ${total}. ${nextOwnership}`}
+              onClick={() => update({ owned: nextOwned })}>
+              {accountText(`owned.${owned}`)} <span className="filter-chip-count">{total}</span>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path d="M3 11a9 9 0 0 1 16-5l2 3m0-6v6h-6M21 13a9 9 0 0 1-16 5l-2-3m0 6v-6h6" />
+              </svg>
+            </button>
+          ) : <>
+            <DataLink />
+            <span className="roster-count hint" role="status">{accountText('owned.all')} <span className="filter-chip-count">{total}</span></span>
+          </>}
           </div>
 
           <div className="roster-sort-row" role="group" aria-label={text('roster.sortGroup')}>
             <StyledSelect className="roster-sort-picker" label={text('roster.sortBy')} value={temporaryOnly && !statSort ? 'rarity' : sortField}
               options={ROSTER_SORT_OPTIONS.filter(option => !temporaryOnly || option.value === 'rarity' || ('group' in option && option.group === 'Stats')).map(option => ({ ...option, label: text(`sort.${option.value}`), ...('group' in option ? { group: text(`sort.group.${option.group as 'Stats' | 'Profile' | 'Community'}`) } : {}) }))} menuMaxHeight={720} onChange={value => {
-              setSortField(value);
-              if (value === 'birthday' || defaultSortDirection(value) !== defaultSortDir) setSortDir('');
+              update({ sort: value, dir: value === 'birthday' || defaultSortDirection(value) !== defaultSortDir ? '' : sortDirRaw });
             }} />
             <button
               type="button"
               className="ghost roster-sort-direction"
               data-dir={sortDir}
-              onClick={() => setSortDir(sortDir === 'desc' ? 'asc' : 'desc')}
+              onClick={() => update({ dir: sortDir === 'desc' ? 'asc' : 'desc' })}
               aria-label={sortDir === 'desc' ? text('roster.sortDesc') : text('roster.sortAsc')}
               title={sortDir === 'desc' ? text('roster.sortDesc') : text('roster.sortAsc')}
             >
@@ -656,7 +671,7 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
               {/* One press back to a list: the search when there is one (it hides the most),
                   else the filters; then the search field, to type again. */}
               <button type="button" className="primary btn-sm" onClick={() => {
-                if (search) setSearch('');
+                if (search) update({ q: '' });
                 else resetSheet();
                 searchInput.current?.focus();
               }}>{search ? text('roster.clearSearch') : text('roster.reset')}</button>
@@ -818,8 +833,8 @@ export const getStaticProps = withPageRows(withContentPage<Props>("/operators", 
     props = { ...props, temporaryOperators: records.map(temporaryRosterRow) };
   }
   // Workers ship the same public roster fields as a static asset so an older live
-  // content release can use the new sorts before its next scheduled export.
-  if (props.operators.some(op => !op.bio || op.stats === undefined || op.combatBonuses === undefined || op.hasUpgradeModule === undefined)) {
+  // content release can use new filters and sorts before its next scheduled export.
+  if (props.operators.some(op => !op.bio || op.stats === undefined || op.combatBonuses === undefined || op.hasUpgradeModule === undefined || op.moduleTypes === undefined)) {
     const { communityOperators } = await import('@/lib/community/catalogues');
     const catalogue = new Map((await communityOperators()).map(op => [op.name, op.roster]));
     props = { ...props, operators: props.operators.map(op => {

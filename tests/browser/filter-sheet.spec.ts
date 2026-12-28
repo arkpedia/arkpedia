@@ -174,7 +174,7 @@ for (const theme of ['dark', 'light'] as const) {
     const direction = group.getByRole('button', { name: /^Sort (ascending|descending)$/ });
     const reset = group.locator('.filter-reset-inline');
     await expect(sort).toHaveText('Rarity');
-    await expect(page.getByRole('group', { name: 'Operators you own' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^All \d+\. Show Owned$/ })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await group.scrollIntoViewIfNeeded();
     const filters = (await page.locator('.roster-filter-row').boundingBox())!;

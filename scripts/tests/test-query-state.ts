@@ -85,6 +85,21 @@ test('edits discarded on navigation, error or unmount never reappear in a later 
   assert.deepEqual(changes, [{ q: 'before', sort: 'level', rarity: '3' }, { q: 'fresh' }]);
 });
 
+test('an immediate filter replaces pending typing and still respects navigation cancellation', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const writer = createQueryWriter();
+  const writes: string[] = [];
+  writer.schedule(() => writes.push('stale search'));
+  writer.schedule(() => writes.push('search and module'), 'immediate');
+  assert.deepEqual(writes, ['search and module']);
+  writer.start('/operators?musicQueue=1');
+  writer.schedule(() => writes.push('cancelled filter'), 'immediate');
+  writer.cancel();
+  writer.complete('/operators?musicQueue=1');
+  t.mock.timers.tick(250);
+  assert.deepEqual(writes, ['search and module']);
+});
+
 test('a search due during a shallow transition merges into the committed query exactly once', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const writer = createQueryWriter();
