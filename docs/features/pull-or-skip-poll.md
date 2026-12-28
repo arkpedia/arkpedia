@@ -1,6 +1,6 @@
 # Pull or Skip poll
 
-Review `/polls/pull-or-skip` and `/polls` on isolated native Preview. Keep this PR
+Review `/polls/pull-or-skip` and `/polls` locally. Keep this PR
 unmerged until the maintainer accepts the design. Results default to Simple: banner artwork, the community verdict and answer count.
 Detailed results reveal the full breakdown. Voting keeps the supplied `pull-or-skip-mockup.html` as its visual reference: artwork-led banner rows,
 rarity-striped operator portraits, per-banner expanders, joined potential buttons,
@@ -48,8 +48,8 @@ Potential averages include positive copy goals only. Visible results refresh eve
 30 seconds and on focus. Empty and unavailable results are labelled.
 
 Migration `0021_pull_poll.sql` is additive and uses the deployment’s accounts DB.
-Native Preview’s existing recovery/migration workflow applies it only to isolated
-Preview. Migration `0037_pull_poll_owned.sql` stores ownership with the ballot.
+Verify the recovery point before applying approved migrations.
+Migration `0037_pull_poll_owned.sql` stores ownership with the ballot.
 Submitted operator ownership is checked against skipped choices in that banner's lineup.
 Legacy banner-only ownership applies to featured operators only.
 Worker fallbacks read shipped static catalogues, preserving bundle limits.

@@ -57,7 +57,7 @@ It mirrors that release's media pins and compiled JSON revision; a mirror failur
 keeps the existing live pointer. Rollbacks use the same check and retained bytes.
 Application deployments run `scripts/deploy/check-public-assets-ready.mjs` after the
 build has adopted its pins. It checks bundled/live sources and referenced animation
-commits against the public reader before either www or Preview is published.
+commits against the public reader before publication on www.
 
 The `public-assets` GitHub environment permits main only. Its R2 S3 credentials are
 restricted to object read/write in this bucket. The separate deploy credential edits
@@ -85,8 +85,7 @@ USD 0.36/million, with account-wide monthly allowances of 10 GB, 1 million A and
 allowances. These are estimates, not a spend cap or a guarantee of zero cost.
 See [Cloudflare pricing](https://developers.cloudflare.com/r2/pricing/).
 
-Before switching www and Preview, require remote receipts for every active pin,
+Before switching www, require remote receipts for every active pin,
 byte-identical image/original/variant/audio/JSON samples, range/ETag/cache/error tests,
 real browser requests on both sites and a reversible origin-only application change.
 Record the GitHub source commits, reader version and receipts with release evidence.
-The broader Preview redesign and isolated account storage remain separate.

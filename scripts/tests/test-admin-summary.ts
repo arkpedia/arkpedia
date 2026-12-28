@@ -69,7 +69,7 @@ test('the summary counts what waits, and leaves out builds a later publication o
   const { sqlite, db } = database();
   try {
     fill(sqlite);
-    const staged = await adminSummary(db, { production: true, staged: true, now: NOW });
+    const staged = await adminSummary(db, { production: true, now: NOW });
     // Of the three queued builds, one predates the latest publication and one has no staged version.
     assert.deepEqual(staged.releases, { queued: 1, publishing: 0, needsReview: 1 });
     assert.deepEqual(staged.announcements, { drafts: 1 });
@@ -81,11 +81,9 @@ test('the summary counts what waits, and leaves out builds a later publication o
     assert.deepEqual(staged.unavailable, []);
     assert.equal(staged.checkedAt, NOW);
     assert.equal('feed' in staged, false);
-    // Outside staged mode a build without a staged version still waits.
-    assert.equal((await adminSummary(db, { production: true, staged: false, now: NOW })).releases?.queued, 2);
 
     // Releases and the skin review exist on production only: elsewhere they are named, not counted.
-    const preview = await adminSummary(db, { production: false, staged: true, now: NOW });
+    const preview = await adminSummary(db, { production: false, now: NOW });
     assert.equal(preview.releases, undefined);
     assert.equal(preview.skinPlanner, undefined);
     assert.deepEqual(preview.unavailable.sort(), ['releases', 'skinPlanner']);
@@ -96,7 +94,7 @@ test('the summary counts what waits, and leaves out builds a later publication o
 test('a table that cannot be read is named and the other sections still answer', async () => {
   const { sqlite, db } = database(['0039_offline_events', '0041_video_placements']);
   try {
-    const summary = await adminSummary(db, { production: true, staged: true, now: NOW });
+    const summary = await adminSummary(db, { production: true, now: NOW });
     assert.deepEqual(summary.unavailable, ['offlineEvents']);
     assert.equal(summary.offlineEvents, undefined);
     assert.deepEqual(summary.announcements, { drafts: 0 });

@@ -28,6 +28,8 @@ test('build and mirror collect the same independently pinned event, poll and CCB
   for (const name of ['dynamic-art', 'chibi-art', 'medal-set-layouts']) await writeFile(join(root, `data/${name}.json`), '{}');
   await writeFile(join(root, 'config/community-project-art.json'), JSON.stringify({ repository: image, revision: a }));
   await writeFile(join(root, 'config/pull-poll-art.json'), JSON.stringify({ banner: { repository: image, revision: c, path: 'headhunting-banner-images/banner.webp' } }));
+  const interfaceRevision = '1'.repeat(40);
+  await writeFile(join(root, 'config/interface-art.json'), JSON.stringify({ repository: image, revision: interfaceRevision }));
   const itemRevision = 'e'.repeat(40), previewRevision = 'f'.repeat(40);
   await writeFile(join(root, 'config/endfield-poll-items.json'), JSON.stringify({ currency: { repository: image, revision: itemRevision, path: 'item-icons/endfield/Oroberyl.png' } }));
   const ccbRevision = 'd'.repeat(40);
@@ -61,7 +63,7 @@ test('build and mirror collect the same independently pinned event, poll and CCB
   const plan = JSON.parse(execFileSync(process.execPath, ['--import', pathToFileURL(mock).href, fileURLToPath(new URL('../content/asset-mirror-plan.mjs', import.meta.url))], {
     cwd: root, encoding: 'utf8',
   }));
-  const expected = [a, c, itemRevision, ccbRevision, previewRevision].map(revision => `${image}/${revision}`).concat(`${art}/${b}`);
+  const expected = [a, c, interfaceRevision, itemRevision, ccbRevision, previewRevision].map(revision => `${image}/${revision}`).concat(`${art}/${b}`);
   assert.deepEqual(Object.keys(evidence).sort(), expected.sort());
   assert.deepEqual(plan.map(pin => `${pin.repository}/${pin.revision}`).sort(), [...expected, `arkpedia-data/${a}`].sort());
   assert.equal(evidence[`${image}/${a}`], 'materialized');

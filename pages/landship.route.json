@@ -1,0 +1,12 @@
+{
+  "sitemap": "static",
+  "outsideRelease": "Shares the homepage loader and its published / props, tables and clock.",
+  "nav": [
+    {
+      "group": "extras",
+      "order": 60,
+      "label": "Rhodes Island Lobby",
+      "icon": "grid"
+    }
+  ]
+}

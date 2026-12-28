@@ -4,7 +4,7 @@ import { tableRewardStores, TABLE_REWARD_LABEL, type TableRewardGroup } from './
 
 const event = '[Side Story ‐ Crossover] Sur le lac lune vivante';
 // Replayed by the event-mail importer from Hypergryph's notice, section four.
-// Shared Preview reads the live catalogue while the first mail import is pending.
+// A staging build can read the live catalogue while the first mail import is pending.
 const previewMail: TableRewardGroup = {
   kind: 'mail',
   title: 'Daily mail rewards',

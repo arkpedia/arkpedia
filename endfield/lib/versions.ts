@@ -13,7 +13,9 @@ export interface VersionVideo {
   startsAt?: string;
 }
 
-export const videoThumbnail = (video: VersionVideo) => `https://i.ytimg.com/vi/${video.youtubeId}/hqdefault.jpg`;
+export const previewPath = (video: VersionVideo) => `/endfield/previews/${video.youtubeId}.webp`;
+export const videoThumbnail = (video: VersionVideo, hasArt?: (path: string) => boolean) =>
+  hasArt?.(previewPath(video)) ? previewPath(video) : `https://i.ytimg.com/vi/${video.youtubeId}/hqdefault.jpg`;
 
 // A broadcast announcement isn't the update. Prefer the notes, even when a
 // lower-priority article was pinned or published later.

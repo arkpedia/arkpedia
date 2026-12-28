@@ -24,9 +24,9 @@ export function VerdictStamp({value,label}:{value:Stamp;label?:string}){
 }
 export function BannerArt({banner,choices,portraits,stamp,owned={}}:{banner:PollBanner;choices?:Record<string,Want>;portraits:Record<string,PollPortrait>;stamp?:{value:Stamp;label:string};owned?:OwnedPotentials}){
   const value=stamp?.value??stampKey(choices,banner,portraits,owned),applicationArt=applicationBannerArt(banner),text=useSiteText(POLLS_TEXT);
-  return <div className={styles.art}>
+  return <div className={styles.art} data-reveal={banner.artwork ? true : undefined}>
     {banner.artwork && banner.image ? <a href={banner.artwork.original} target="_blank" rel="noreferrer" aria-label={text('art.viewFull',{description:banner.artwork.description})}>
-      <ContentImg alreadyPinned src={banner.image} width={3840} height={1634} alt={banner.artwork.description}/>
+      <ContentImg alreadyPinned src={banner.image} width={3840} height={1634} alt={banner.artwork.description} onError={e=>{e.currentTarget.style.visibility='hidden';}} onLoad={e=>{e.currentTarget.style.visibility='visible';}}/>
     </a> : applicationArt?<ApplicationImage asset={applicationArt} alt="" width={1024} height={559}/>:banner.image?<ContentImg src={banner.image} alt="" width="1024" height="559" onError={e=>{e.currentTarget.style.visibility='hidden';}} onLoad={e=>{e.currentTarget.style.visibility='visible';}}/>:<span className={styles.artFallback}>{text('art.pending')}</span>}
     {value&&<VerdictStamp value={value} label={stamp?.label ?? (banner.artwork ? text(`stamp.artwork.${value}`) : undefined)}/>}
   </div>;

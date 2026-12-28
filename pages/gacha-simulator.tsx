@@ -16,7 +16,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { GachaIconPools } from '@/lib/gacha/gachaIconPools';
 import type { HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
 import { bundledSimulatorCatalogue, simulatorObtainFlags } from '@/lib/gacha/catalogueServer';
-import { getDisplayFeaturedSixStarsWithRerun, getMechanicType, HowToObtainLookup, parseBannerDate, simulatorBannerConfig, visibleOtherSixStars } from '@/lib/gacha/realGachaBanners';
+import { celebrationSelection, getDisplayFeaturedSixStarsWithRerun, getMechanicType, HowToObtainLookup, parseBannerDate, simulatorBannerConfig, visibleOtherSixStars } from '@/lib/gacha/realGachaBanners';
 import { isBannerLive } from '@/lib/gacha/upcomingBanners';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { OperatorSeries } from '@/lib/operators/operatorSeries';
@@ -470,25 +470,17 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
     });
   }
 
-  /* Only this yes/no of the pulls so far reaches the banner's pools: keyed on every pull's
-     counts, the memo rebuilt every pool (four eligibility passes over every operator) on
-     each pull, which is most of what a ten-pull press cost (2026-10-27). */
-  const hasObtainedAnyCelebrationSix = isCelebration && !!selectedBanner && selectedBanner.six_stars.some((n) => (state.obtainedCounts[n] || 0) > 0);
+  // Keep the roster stable while the reader chooses. Kernel celebrations
+  // derive their candidates from the banner dates, not a list of rate-ups.
+  const withEligibility = useMemo(() => selectedBanner && category !== 'other'
+    ? simulatorBannerConfig(selectedBanner, pools, [], kernelLookup, releaseLookup, new Set(kernelExclusiveNames), howToObtainLookup, operatorSeriesMap)
+    : null, [selectedBanner, category, pools, kernelLookup, releaseLookup, kernelExclusiveNames, howToObtainLookup, operatorSeriesMap]);
+  const hasObtainedAnyCelebrationSix = isCelebration && withEligibility?.sixStarFeatured.some(op => state.obtainedCounts[op.name]);
   const banner: BannerConfig | null = useMemo(() => {
-    if (!selectedBanner || category === 'other') return null;
-    // Celebration's pool isn't static once pulling starts: the player's
-    // initial "I already own this" marks (missingSixStars) only govern
-    // the pool BEFORE they've obtained anything from this banner. The
-    // moment they land any new six-star from this specific banner, the
-    // real game reopens the pool to ALL six of them -- including the
-    // one they just obtained, which is exactly why continuing to pull
-    // risks landing a duplicate of what you just got. So once that
-    // happens, nothing is excluded at all.
-    const celebrationExcludeNames = isCelebration && selectedBanner && missingSixStars.size > 0 && !hasObtainedAnyCelebrationSix
-      ? selectedBanner.six_stars.filter((n) => !missingSixStars.has(n))
-      : [];
-    const withEligibility = simulatorBannerConfig(selectedBanner, pools, celebrationExcludeNames, kernelLookup, releaseLookup, new Set(kernelExclusiveNames), howToObtainLookup, operatorSeriesMap);
-
+    if (!withEligibility) return null;
+    if (isCelebration && missingSixStars.size && !hasObtainedAnyCelebrationSix) {
+      return celebrationSelection(withEligibility, name => missingSixStars.has(name));
+    }
     if (isOrienteering && orienteeringConfirmed && orienteeringSelected.length === 3 && orienteeringFiveSelected.length === 3) {
       // Six-stars stay fully exclusive (only the chosen 3 are pullable
       // at all), but five-stars aren't anymore -- the 3 NOT chosen
@@ -518,9 +510,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
     }
     return withEligibility;
   }, [
-    selectedBanner,
-    pools,
-    category,
+    withEligibility,
     isCelebration,
     missingSixStars,
     hasObtainedAnyCelebrationSix,
@@ -535,11 +525,6 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
     kernelLocatingFiveSelected,
     kernelLocatingSixCandidates,
     kernelLocatingFiveCandidates,
-    kernelLookup,
-    releaseLookup,
-    kernelExclusiveNames,
-    howToObtainLookup,
-    operatorSeriesMap,
   ]);
 
   // A banner with its own tutorial asks whether the reader knows the basics first; one
@@ -718,18 +703,18 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                       {say('choose.celebrationHint')}
                     </p>
                     <div className="gacha-owned-grid">
-                      {selectedBanner?.six_stars.map((name) => {
-                        const found = pools.six.find((i) => i.name === name);
+                      {withEligibility?.sixStarFeatured.map(({ name, icon }) => {
                         const missing = missingSixStars.has(name);
                         return (
                           <button
                             key={name}
                             type="button"
                             className={`gacha-owned-card${missing ? ' owned' : ''}`}
+                            aria-pressed={missing}
                             onClick={() => toggleMissingSixStar(name)}
                           >
-                            {found?.icon ? (
-                              <Image src={found.icon} alt={name} width={44} height={44} />
+                            {icon ? (
+                              <Image src={icon} alt="" width={44} height={44} />
                             ) : (
                               <div className="gacha-pull-icon-placeholder">6★</div>
                             )}
@@ -1018,7 +1003,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                     beside an h2); its groups below are h3. */}
                 <section className="op-section gacha-roster-section">
                     <div className="gacha-content-group">
-                    <h2>{say('roster.featured')}</h2>
+                    <h2>{isCelebration ? say('details.availableSix') : say('roster.featured')}</h2>
                     {isLineupPending(selectedBanner) ? (
                       <div className="gacha-lineup-pending" style={featuredRowHeight.current ? { minHeight: featuredRowHeight.current } : undefined}>
                         <p className="hint">{lineupNote(say, selectedBanner)}</p>

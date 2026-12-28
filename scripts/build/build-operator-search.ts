@@ -4,11 +4,18 @@ import { readCalendar } from '../../endfield/lib/calendar';
 import { readRecord } from '../../endfield/lib/files';
 import path from 'node:path';
 import { ENDFIELD_PREVIEWS, isEndfieldDetails, type EndfieldPreviews } from '../../lib/tier-list/endfieldPreview';
-import { getAllOperators } from '../../lib/operators/operators';
+import { DIRECTORY_PATH, type OperatorDirectory } from '../../lib/operators/operatorDirectory';
+import { buildTechniqueDirectory } from '../../lib/techniques/buildTechniqueGroups';
+import { temporaryIdentity, temporaryRecruits } from '../../lib/operators/temporaryOperators';
+import { getAllOperators, getTemporaryOperators } from '../../lib/operators/operators';
 import { getSkillList } from '../../lib/operators/operatorTypes';
 import { baseSkillDisplayName, getBaseSkillIconPath, getSkillIconPath } from '../../lib/operators/operatorIconPaths';
 import { getOperatorIconPath } from '../../lib/operators/operatorIcon';
 import map from '../../data/game-account-map.json';
+import banners from '../../data/headhunting_banners.json';
+import type { HeadhuntingBanner } from '../../lib/gacha/headhuntingBanners';
+import type { RegionalSchedules } from '../../lib/time/regional';
+import { ownershipSince } from '../lib/community-debut';
 import { portraitStatus } from '../../lib/operators/operatorPortrait';
 import { FINAL_STATS_ROWS } from '../../lib/results/finalPollResults';
 import { getAllSkins,skinImagePath } from '../../lib/skins/skins';
@@ -34,8 +41,17 @@ import {
 
 const operators = getAllOperators();
 const aliases = buildOperatorNameAliases(operators);
+const records = getTemporaryOperators();
+const directory: OperatorDirectory = {
+  records,
+  related: operators.map(({ name, branch, rarity, portraitPending }) => ({ name, branch, rarity, portraitPending })),
+  passive: buildTechniqueDirectory().find(group => group.name === 'Passive') ?? null,
+};
+fs.mkdirSync(path.dirname('public/' + DIRECTORY_PATH), { recursive: true });
+fs.writeFileSync('public/' + DIRECTORY_PATH, JSON.stringify(directory));
 const output = {
   operatorNameAliasesVersion: OPERATOR_NAME_ALIASES_VERSION,
+  temporary: temporaryRecruits(records, operators).map(temporaryIdentity),
   operators: operators.map((operator) => ({
     name: operator.name,
     rarity: operator.rarity,
@@ -63,12 +79,13 @@ const artFor = (op: { name: string; rarity: number | null }) => {
 };
 // `noPortrait`: the game's portrait (profile-portraits/) is not in the index, as an operator's is
 // not until the image repository's sync takes it. The home page's featured operators draw the icon instead.
+const regional = JSON.parse(fs.readFileSync('data/regional-schedules.json', 'utf8')) as RegionalSchedules;
 fs.writeFileSync(path.join(process.cwd(), 'data/community-operator-catalogue.json'), JSON.stringify(operators.map(op=>{
   const charIds=Object.entries(map.chars).filter(([,v])=>v.name===op.name).map(([id])=>id);
   return {
   name:op.name,charIds,...(charIds[0]&&!publicFileExists(portraitPath(`${charIds[0]}#1`))?{noPortrait:true}:{}),
   rarity:op.rarity??0,className:op.class??'',...(op.branch?{branch:op.branch}:{}),icon:getOperatorIconPath(op),skills:getSkillList(op).length,skillIcons:getSkillList(op).map(skill=>skill.icon || getSkillIconPath(op.name,skill.name)),art:artFor(op),
-  roster:rosterMetadata(op),
+  roster:rosterMetadata(op),ownershipSince:ownershipSince(op,banners as HeadhuntingBanner[],regional),
 };}))+'\n');
 
 // Polls can be Preview-only and absent from the published content release. Bundle

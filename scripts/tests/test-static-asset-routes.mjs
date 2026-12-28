@@ -5,13 +5,13 @@ import { planStaticRoute, STATIC_ROUTE } from '../deploy/static-asset-routes.mjs
 const routes = [
   { pattern: 'www.arkpedia.net/*', script: 'arkpedia-edge' },
   { pattern: 'arkpedia.net/*', script: 'arkpedia-edge' },
-  { pattern: 'preview.arkpedia.net/*', script: 'arkpedia-edge' },
 ];
 const version = { resources: { script_runtime: { assets: { serve_directly: true, raw_run_worker_first: false } }, bindings: [{ type: 'assets', name: 'ASSETS' }] } };
-test('targets only canonical compiled assets, retaining isolated Preview and page routing', () => {
+test('targets only canonical compiled assets and leaves www and apex routes intact', () => {
+  const before = structuredClone(routes);
   assert.deepEqual(planStaticRoute(routes, version).desired, STATIC_ROUTE);
   assert.equal(planStaticRoute([...routes, STATIC_ROUTE], version).action, 'unchanged');
-  assert.equal(routes.length, 3);
+  assert.deepEqual(routes, before);
 });
 test('rejects destinations that invoke script before assets', () => {
   for (const assets of [undefined, {}, { serve_directly: false }, { serve_directly: true, raw_run_worker_first: true }]) {

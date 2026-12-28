@@ -38,9 +38,11 @@ interface Props {
   /** The small link to /schedule beside the heading; the home page passes whether the page is
    *  disclosed (pageIsDisclosed). */
   showHeaderLink?: boolean;
+  /** The first poster is a hero on the homepage. Embedded panels load it in view. */
+  priorityPoster?: boolean;
 }
 
-export default function EventsPanel({ ongoing, upcoming, now, server = 'en', regionalEvents, showHeaderLink = true }: Props) {
+export default function EventsPanel({ ongoing, upcoming, now, server = 'en', regionalEvents, showHeaderLink = true, priorityPoster = true }: Props) {
   const t = useSiteText(HOME_TEXT);
   // An event's official name and key art in the reader's language, where the game has them
   // (lib/i18n/officialMaterial.ts). The link and the slide's key stay the English name.
@@ -139,7 +141,7 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
           return <div key={slide.key} className="front-events-slide" data-current={current ? '' : undefined} inert={!current}>
             {slide.broadcast ? <BroadcastSlide group={slide.broadcast} now={clock} showArtwork={current} /> : <Link prefetch={false} href={`/events/${encodeURIComponent(slide.event.name)}`} className="front-events-main">
               <div className="front-events-poster-wrap">
-                {current && poster && <Image src={poster} alt={shownName(slide.event)} fill sizes="600px" style={{ objectFit: 'contain' }} priority={index === 0} />}
+                {current && poster && <Image src={poster} alt={shownName(slide.event)} fill sizes="600px" style={{ objectFit: 'contain' }} priority={priorityPoster && index === 0} />}
               </div>
               <div className="front-events-info">
                 <span className="front-events-name" lang={own?.name ? official.lang : undefined}>{shownName(slide.event)}</span>

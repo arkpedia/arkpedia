@@ -1,0 +1,343 @@
+/* The home panels keep their controls and data. Only their geometry changes
+   to fit the two fixed-size surfaces projected by the lobby camera. */
+/* Keep the projected palette local to the controls. Native dialogs inherit
+   the user's ordinary light or dark theme and reading typography. */
+.panel :global(:is(.front-panel-head,.front-events-slides,.front-events-dots,.front-gacha-tabs,.front-gacha-poster-wrap,.front-gacha-info,.front-featured-ops,.front-returning-ops,.skin-shelf,.front-featured-note)),
+.panel :global(.front-home-panel) > :global(.hint),
+.farm {
+  --teal: var(--screen-aqua);
+  --text: var(--screen-ink);
+  --heading: var(--screen-ink);
+  --text-dim: var(--screen-soft);
+  --text-bright: white;
+  --line-soft: var(--screen-rim);
+  --panel-2: var(--screen-panel);
+  --well: var(--screen-surface);
+  --amber: var(--screen-amber);
+  color: var(--text);
+}
+.panel {
+  /* Render the shared type scale at the resolution of the 1920px wall. */
+  --wall-scale: 1.9;
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+  isolation: isolate;
+  background: var(--screen-glass);
+}
+.panel dialog { color: var(--text) }
+.panel::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  inset: 0;
+  border: 2px solid var(--screen-rim);
+  box-shadow: inset 0 0 22px var(--screen-depth);
+  background: linear-gradient(114deg,var(--screen-highlight),transparent 40%,var(--screen-highlight) 41%,transparent 47%),
+    repeating-linear-gradient(transparent 0 4px,var(--screen-scan) 4px 5px);
+}
+.main {
+  width: 1920px;
+  height: 675px;
+  display: grid;
+  grid-template-columns: 838px 1fr;
+  gap: 3px;
+  background: var(--screen-border);
+}
+.left, .right {
+  display: grid;
+  min-width: 0;
+  background: var(--screen-glass);
+}
+.left { grid-template-rows: 310px 365px }
+.right { grid-template-rows: 436px 239px }
+.panel :global(.front-home-panel) {
+  order: 0;
+  display: grid;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  min-height: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.panel :global(.front-panel-head), .skins :global(.skin-shelf-head) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--screen-header);
+  padding: 0 22px 0 29px;
+  height: 53px;
+  margin: 0;
+  border-block: 2px solid var(--line-soft);
+}
+.panel :global(.section-title) { zoom: var(--wall-scale); line-height: 1; margin: 0 }
+.panel :global(.front-panel-link) {
+  color: var(--teal);
+  font: 600 30px/1 var(--font-display);
+  gap: 14px;
+}
+.panel :global(.front-panel-link)::after { width: 13px; height: 13px; border-width: 3px 3px 0 0 }
+.panel :global(.front-home-panel) > :global(.hint) {
+  font-size: calc(13px * var(--wall-scale));
+  text-align: center;
+  align-self: center;
+}
+.panel :global(.countdown-timer) {
+  line-height: 1.2;
+  font-size: calc(11px * var(--wall-scale));
+  font-weight: 600;
+  margin: 0;
+  color: var(--amber);
+}
+
+/* Events sit beside the schedule shortcuts, with the current slide's title
+   and countdown over its poster. Keep the original start-time button. */
+.left :global(.front-events-panel) {
+  grid-template-columns: minmax(0,1fr) 263px;
+  grid-template-rows: 53px minmax(0,1fr);
+}
+.left :global(.front-panel-head), .left :global(.front-events-panel) > p { grid-column: 1/-1 }
+.left :global(.front-events-slides) { overflow: hidden }
+.left :global(.front-events-slides):not(:has(+ div)) { grid-column: 1/-1 }
+.left :global(.front-events-slide) { position: relative; display: block; height: 257px }
+.left :global(.front-events-main) { position: absolute; inset: 0; padding: 0; margin: 0; border-radius: 0 }
+.left :global(.front-events-poster-wrap) { height: 185px; width: 100%; aspect-ratio: auto; border-radius: 0 }
+.left :global(.front-events-info) {
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: center;
+  padding: 0 12px;
+  margin: 0;
+  gap: 10px;
+  height: 68px;
+  background: linear-gradient(110deg,var(--screen-panel),var(--screen-surface));
+}
+.left :global(.front-events-info) :global(.front-events-name) {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font: 700 calc(13px * var(--wall-scale))/1.11 var(--font-display);
+  overflow: hidden;
+}
+.left :global(.front-events-info) :global(.countdown-timer) {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 18px;
+}
+.left :global(.front-events-info:has(.countdown-timer-closed)) {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+}
+.left :global(.front-events-info) :global(.countdown-timer-closed) { margin-left: 0 }
+.left :global(.front-events-slides) :global(.front-events-slide) :global(.front-event-actions) {
+  position: absolute;
+  bottom: 71px;
+  right: 4px;
+  max-width: 70%;
+  margin: 0;
+  z-index: 1;
+}
+.left :global(.front-event-actions) button { font-size: calc(10px * var(--wall-scale)); line-height: 1.2; padding: 6px 12px; color: var(--teal); background: var(--screen-shadow) }
+.left :global(.front-events-slides) :global(.front-events-slide:has(.front-event-actions)) :global(.front-events-info) { padding-inline-end: 12px }
+.left :global(.front-events-slides) :global(.front-events-slide:has(.front-event-actions)) :global(.countdown-timer) { padding-inline-end: 0 }
+.left :global(.front-broadcast-regions) { position: absolute; right: 6px; top: 6px; z-index: 1 }
+.left :global(.front-events-dots) {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.left :global(button.front-events-dot) {
+  width: 100%;
+  flex: 1 0 25%;
+  min-height: 0;
+  padding: 0 9px;
+  border-radius: 0;
+  border: 1px solid var(--line-soft);
+  gap: 7px;
+}
+.left :global(.front-events-dot[aria-current=true]) { background: var(--screen-fill); border-color: var(--teal) }
+.left :global(.front-events-dot-title) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 18px;
+  line-height: 1.04;
+  overflow: hidden;
+}
+.left :global(.front-events-dot-meta) { font: 600 15px/1 var(--font-display); white-space: nowrap }
+.left :global(.front-events-dot-body) { flex-flow: column nowrap; min-width: 0; gap: 3px }
+
+/* The provider still receives the full 426px frame and handles its own
+   responsive product count. */
+.shop { position: relative; width: 100%; background: var(--screen-glass); overflow-y: auto; display: grid; align-items: center }
+.shop .products { width: 100%; padding: 0; margin: 0; line-height: 1.25 }
+.shop .products > div:first-child { --widget-scale: .855 }
+.shop .products :global(.sponsored-slot-tag) {
+  font: 700 calc(13px * var(--wall-scale))/1.1 var(--font-display);
+  background: var(--screen-shadow);
+  border: 1px solid var(--screen-rule);
+  padding: 3px 12px;
+  bottom: 8px;
+  left: 14px;
+  letter-spacing: .02em;
+}
+@media (width <= 720px) {
+  .shop .products :global(.sponsored-slot-art) {
+    width: 100%;
+    gap: 20px;
+    background: linear-gradient(115deg, color-mix(in srgb, var(--screen-amber) 20%, var(--screen-glass)),var(--screen-panel) 55%,var(--screen-bezel));
+    color: color-mix(in srgb, var(--screen-gold), white 50%);
+    border: 2px solid color-mix(in srgb, var(--screen-gold) 33%, transparent);
+  }
+  .shop .products :global(.sponsored-slot-art) > span:first-child { color: var(--screen-gold); font-size: calc(26px * var(--wall-scale)); gap: 25px }
+  .shop .products :global(.sponsored-slot-art) svg { width: 33px; height: 33px }
+}
+
+/* Keep the exact home tab controls and roster cards, sharing the panel width
+   between the selected banner and its featured operators. */
+.right :global(.front-gacha-panel) { grid-template-rows: 53px auto minmax(0,1fr) }
+.right :global(.front-gacha-panel .front-gacha-tabs[role=tablist]) {
+  display: flex;
+  flex-wrap: nowrap;
+  margin: 0;
+  gap: 8px;
+  padding: 7px 10px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+/* The shared sliding underline measures screen coordinates. A border and
+   caption on the selected tab stay aligned through camera perspective. */
+.right :global(.front-gacha-tabs > .tabs-indicator),
+.right :global(.front-gacha-tabs > .tab)::after { display: none }
+.right :global(.front-gacha-tabs > [role=tab]) {
+  display: grid;
+  grid-template-rows: 56px 30px;
+  grid-template-columns: minmax(0,1fr);
+  flex: none;
+  width: clamp(150px, calc((100% + 8px) / var(--columns, 4) - 8px), 345px);
+  padding: 0;
+  gap: 0;
+  border: 2px solid var(--screen-border);
+  background: var(--screen-panel);
+  color: var(--screen-ink);
+  font: 700 calc(12px * var(--wall-scale))/1 var(--font-display);
+  text-align: center;
+}
+.right :global(.front-gacha-tabs > [role=tab]:is(:hover,:focus-visible)) { border-color: white }
+.right :global(.front-gacha-tabs > [aria-selected=true]) {
+  border-color: var(--teal);
+  background: var(--teal);
+  color: var(--screen-glass);
+}
+.right :global(.front-gacha-tabs .front-gacha-preview) {
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+  outline: none;
+}
+.right :global(.front-gacha-choice) { padding: 0 6px }
+.right :global(.front-gacha-soon) { font-size: 15px; padding: 2px 6px }
+.right :global(.front-gacha-preview .front-gacha-empty) {
+  justify-content: flex-start;
+  padding: 0 10px;
+  color: var(--text-dim);
+  font-size: calc(9px * var(--wall-scale));
+}
+.right :global(.front-gacha-panel) > div:last-child {
+  display: grid;
+  min-height: 0;
+  min-width: 0;
+  grid-template-columns: 44% minmax(0,1fr);
+  grid-template-rows: minmax(0,1fr) auto;
+  gap: 0 8px;
+  padding: 7px 10px;
+}
+.right :global(.front-gacha-panel) > div:last-child:nth-child(2) { grid-row: 2/4 }
+.right :global(.front-gacha-poster-wrap) { position: relative; padding: 0; margin: 0; overflow: hidden }
+.right :global(.front-gacha-poster-wrap img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain }
+.right :global(.front-gacha-info) { margin: 4px 0; gap: 5px 11px }
+.right :global(.front-gacha-name) { font: 700 calc(15px * var(--wall-scale))/1.1 var(--font-display) }
+.right :global(.front-gacha-time) { margin: 0 }
+.right :global(.front-gacha-info .badge-live) { zoom: 1.5 }
+.right :global(.front-featured-lineup) { grid-column: 2; grid-row: 1/3; margin: 0; padding: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin }
+.right :global(.front-featured-ops:not([data-rows])) {
+  --portrait-width: 172px;
+  --secondary: 138px;
+  --gap: 6px;
+  align-items: stretch;
+  height: 100%;
+  gap: 7px;
+}
+.right :global(.front-featured-ops:not([data-rows]) .front-featured-rarity) { max-width: none }
+.right :global(.front-featured-ops:not([data-rows]) .front-featured-op) { aspect-ratio: auto }
+.right :global(.op-card) { --name: 28px; --name-line: 34px; --name-min: 16px; --edge: 5px; width: 100%; height: 100%; aspect-ratio: auto }
+.right :global(.op-card-art img) { object-position: 50% 25% }
+.right :global(.op-card-branch) { font-size: calc(9px * var(--wall-scale)) }
+.right :global(.op-card-stars) { font-size: calc(9px * var(--wall-scale)) }
+
+/* The real shelf owns the automatic loop, drag rail and outfit previews. */
+.skins { min-width: 0; background: var(--screen-surface) }
+.skins :global(.skin-shelf) { display: grid; grid-template-rows: 49px 165px 25px }
+.skins :global(.skin-shelf-head) { height: 49px }
+.skins :global(.skin-shelf-track) { gap: 10px; height: 163px }
+.skins :global(.skin-shelf-card) {
+  position: relative;
+  width: 204px;
+  height: 163px;
+  padding: 0;
+  overflow: hidden;
+  grid-template-rows: 1fr;
+  isolation: isolate;
+  background: var(--screen-panel);
+}
+.skins :global(.skin-shelf-art) { position: absolute; inset: 0; z-index: -1 }
+.skins :global(.skin-shelf-art img) { object-position: center 28% }
+.skins :global(.skin-shelf-model), .skins :global(.skin-shelf-name) {
+  display: block;
+  position: absolute;
+  color: white;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 3px 8px;
+  text-align: left;
+  background: var(--screen-shadow);
+  line-height: 1.06;
+}
+.skins :global(.skin-shelf-model) { bottom: 30px; background: linear-gradient(transparent,var(--screen-shadow)); font: 700 calc(12px * var(--wall-scale))/1 var(--font-display); padding-top: 17px }
+.skins :global(.skin-shelf-name) { height: 30px; overflow: hidden; font-size: calc(10px * var(--wall-scale)); text-overflow: ellipsis; white-space: nowrap }
+.skins :global(.skin-shelf-price) {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: var(--screen-shadow);
+  font-size: calc(11px * var(--wall-scale));
+  padding: 4px;
+}
+.skins :global(.scroll-row-rail) { width: 100%; height: 23px; margin: 0; align-self: center }
+
+/* The desk readout has the regular guide link and stage/material labels. */
+.farm { width: 550px; height: 126px; background: var(--screen-header) }
+.farm :global(.front-farmable-panel) { height: 100%; grid-template-columns: 195px minmax(0,1fr); align-items: center }
+.farm :global(.front-panel-head) { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; padding: 0 0 0 13px; border: none; height: auto; background: transparent }
+.farm :global(.section-title) { zoom: 1.55; line-height: 1.02 }
+.farm :global(.front-panel-link) { font-size: calc(11px * var(--wall-scale)) }
+.farm :global(.front-materials-grid) { flex-wrap: nowrap; align-items: center; gap: 4px; overflow-x: auto }
+.farm :global(.front-material-item) { flex: 1 0 74px; max-width: none; padding: 0; background: none; border: none; gap: 0 }
+.farm :global(.front-material-item img) { width: 85px !important; height: 85px !important }
+.farm :global(.front-material-item span) { font-size: calc(11px * var(--wall-scale)); color: var(--teal) }
+.farm :global(.hint) { font-size: calc(11px * var(--wall-scale)) }

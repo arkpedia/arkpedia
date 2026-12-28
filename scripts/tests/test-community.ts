@@ -140,6 +140,64 @@ test('All pools regional counts for operators and skins with one combined contri
   }finally{h.sqlite.close();}
 });
 
+test('only imports at or after debut count for ownership, builds and rankings',async t=>{
+  const debut=Date.parse('2026-12-17T15:00:00Z');
+  const h=harness(()=>debut+86_400_000);
+  t.after(()=>h.sqlite.close());
+  const operator='Aphrissa',owner={...snapshot().operators[0],operator};
+  const at=(time:number)=>new Date(time).toISOString();
+  const detail=async(server='en')=>(await h.call('stats',null,'GET',undefined,{server,operator})).result;
+  const ranking=async(server='en',view='roster')=>{
+    const {result}=await h.call('rankings',null,'GET',undefined,{server,...(view?{view}:{})});
+    return result.roster.find((row:{operator:string})=>row.operator===operator);
+  };
+  for(let i=0;i<100;i++){
+    const id='debut'+i;
+    h.user(id);
+    // A stale claimed owner must not leak into any owner-derived aggregate.
+    assert.equal((await h.publish(id,String(1000+i),statsOnly,{importedAt:at(debut-1),operators:i===0?[owner]:[]})).status,200);
+  }
+  const refresh=async(i:number,operators:CommunitySnapshot['operators'])=>{
+    const next={...snapshot(String(1000+i)),importedAt:at(debut),operators};
+    assert.equal((await h.call('sharing','debut'+i,'PUT',{revision:1,action:'refresh',choices:statsOnly,snapshot:next})).status,200);
+  };
+  const check=async(contributors:number,owned:number,server='en')=>{
+    const result=await detail(server);
+    assert.equal(result.contributors,contributors);
+    for(const value of [result.owned,result.builds,result.e2,result.skills[2],result.modules[0][2]])assert.equal(value,owned);
+    const row=await ranking(server);
+    assert.equal(row.contributors,contributors);
+    for(const value of [row.owned,row.e2,row.builds,row.m3[2]])assert.equal(value,owned);
+    assert.doesNotMatch(JSON.stringify([result,row]),/debut\d|importedAt|userId|gameKey|ownershipSince/);
+  };
+  await check(0,0);
+  await refresh(1,[owner]);
+  await check(1,1);
+  assert.deepEqual(await ranking('all',''),await ranking());
+  const other=(await h.call('stats',null,'GET',undefined,{server:'en',operator:'Thorns'})).result;
+  assert.deepEqual([other.contributors,other.owned],[100,0]);
+  const skin=(await h.call('stats',null,'GET',undefined,{server:'en',skin:'char_293_thorns@test#1'})).result;
+  assert.deepEqual([skin.contributors,skin.owned],[100,100]);
+  await refresh(2,[]);
+  await check(2,1);
+  // Both local openings precede EN. The all-server result uses each account's server.
+  for(const server of ['jp','kr'] as const){
+    for(let i=0;i<10;i++){
+      const id=server+'debut'+i;
+      h.user(id);
+      assert.equal((await h.publish(id,String(2000+i),statsOnly,{server,importedAt:at(debut-8*3_600_000-(i?1:0)),operators:[owner]})).status,200);
+    }
+    await check(1,1,server);
+  }
+  await check(2,1);
+  await check(4,3,'all');
+  await h.call('sharing','debut1','DELETE',{});
+  await check(1,0);
+  await check(3,2,'all');
+  await h.call('sharing','jpdebut0','DELETE',{});
+  assert.deepEqual(await detail('jp'),{contributors:9,owned:null});
+});
+
 test('statistics retain older latest imports, replace rather than duplicate them, and keep supports fresh',async()=>{
   const h=harness(),oldDate=new Date(clock-365*86400_000).toISOString();
   try{
@@ -473,7 +531,8 @@ test('community rankings include existing replay consent, current runs, stage co
     assert.equal(result.clearContributors,10);assert.equal(result.clearRecords,10);assert.equal(result.clearedStages,1);
     assert.equal(result.stageClears.find((v:any)=>v.stageId==='main_00-01').clears,30);
     assert.deepEqual(result.stageCoverage.map((v:any)=>[v.operator,v.stages]),[['Thorns',1]]);
-    assert.deepEqual(result.roster[0].m3,[10,10,10]);assert.equal(result.roster[0].m9,10);assert.equal(result.roster[0].maxed,10);
+    const thornsRoster=result.roster.find((v:any)=>v.operator==='Thorns');
+    assert.deepEqual(thornsRoster.m3,[10,10,10]);assert.equal(thornsRoster.m9,10);assert.equal(thornsRoster.maxed,10);
     h.sqlite.prepare('UPDATE community_operator SET m0=0,m1=1 WHERE userId=?').run('rank0');
     h.sqlite.prepare('UPDATE community_operator SET elite=1,m0=0,m1=0,m2=0 WHERE userId=?').run('rank1');
     assert.deepEqual((await h.call('rankings',null)).result.roster.find((v:any)=>v.operator==='Thorns').m3,[8,8,9],'M3 counts each skill separately and requires E2');
@@ -650,8 +709,8 @@ test('newly published poll skin IDs are accepted without changing the applicatio
 });
 
 test('production aggregate snapshots are Preview-only, thresholded and expose a closed projection',()=>{
-  const snapshot={schema:1,capturedAt:'2026-11-03T23:00:00Z',cohorts:{all:{contributors:20,replayContributors:12,replays:120,
-    roster:[{operator:'Thorns',owned:20,builds:20,e2:10,m9:3,m3:[4,5,6,999],unraised:2,maxed:1,userId:'PRIVATE'}],
+  const snapshot={schema:1,capturedAt:'2026-11-03T23:00:00Z',cohorts:{all:{contributors:22,replayContributors:12,replays:120,
+    roster:[{operator:'Thorns',contributors:21,owned:20,builds:20,e2:10,m9:3,m3:[4,5,6,999],unraised:2,maxed:1,userId:'PRIVATE'}],
     battles:[{charId:'char_293_thorns',skill:2,squads:20,deployed:18,deployments:18,activations:30,benched:2,namespace:'PRIVATE'}],
     clearContributors:12,clearRecords:120,clearedStages:3,
     stageClears:[{stageId:'main_00-01',clears:100,code:'0-1',name:'Collapse',slug:'0-1',image:null,userId:'PRIVATE'}],
@@ -660,6 +719,7 @@ test('production aggregate snapshots are Preview-only, thresholded and expose a 
   assert.equal(previewStatistics(undefined,'all','',snapshot),null);
   assert.equal(previewStatistics('staging','jp','',snapshot),null);
   const publicData=previewStatistics('staging','all','',snapshot)!;
+  assert.equal(publicData.roster![0].contributors,21);
   assert.deepEqual(publicData.roster![0].m3,[4,5,6]);assert.equal(publicData.source,'production-snapshot');assert.equal(publicData.replays,120);
   assert.ok(!JSON.stringify(publicData).includes('PRIVATE'));
   assert.throws(()=>previewStatistics('staging','all','main_00-01',snapshot),/covers all stages/);
@@ -1192,7 +1252,7 @@ test('production roster-only reads run four cold statements, follow full results
   for(const region of ['en','all'])assert.deepEqual((await read(region)).result,{contributors:9,roster:null});
   assert.deepEqual((await read('jp')).result,{contributors:0,roster:null});
   assert.equal((await h.call('rankings',null,'GET',undefined,{stage:'main_00-01',view:'roster'})).status,400);
-  const slot='community-rankings/v2/'+encodeURIComponent(JSON.stringify(['kr','']));
+  const slot='community-rankings/v3/'+encodeURIComponent(JSON.stringify(['kr','']));
   await h.bucket.put(slot,JSON.stringify({retry:{stamp:'1',until:Date.now()+30_000}}));
   const deferred=await h.call('rankings',null,'GET',undefined,{server:'kr'});
   assert.equal(deferred.status,503);

@@ -89,3 +89,59 @@ test('banner guides explain both selection milestones and the other special form
     await expect(guide).toContainText(rule);
   }
 });
+
+test('Kernel Celebration offers its historical roster and reopens it after the first missing 6★', async ({ page }) => {
+  await page.goto('/gacha-simulator?banner=' + encodeURIComponent('Celebration - Kernel #1'));
+  const picker = page.locator('.gacha-owned-grid');
+  const roster = page.locator('.gacha-roster-section');
+  await expect(page.locator('.gacha-category-row [aria-pressed="true"]')).toHaveText('Celebration');
+  await expect(picker.getByRole('button')).toHaveCount(23);
+  await expect(picker).not.toContainText('Weedy');
+  await picker.getByRole('button', { name: 'Suzuran', exact: true }).click();
+  await expect(picker.getByRole('button', { pressed: true })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Confirm selection' }).click();
+  await expect(roster).toContainText('Available 6★');
+  await expect(roster).not.toContainText('Absinthe');
+  await expect(roster.locator('.gacha-featured-name')).toHaveText(['Suzuran']);
+  // Force the next rarity roll to 6★ without relying on random luck or hitting pity.
+  await page.evaluate(() => { Math.random = () => 0; });
+  await page.getByRole('button', { name: 'Pull one operator' }).click();
+  await expect(page.locator('.gacha-pull-grid').getByRole('button', { name: 'Suzuran, 6 stars' })).toBeVisible();
+  await expect(roster.locator('.gacha-featured-name')).toHaveCount(23);
+});
+
+test('a mixed ten-pull keeps every rarity in the same size frame throughout the reveal', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/gacha-simulator?banner=' + encodeURIComponent('Kernel #63 (Global)'));
+  await expect(page.locator('.gacha-featured-section h2')).toContainText('Kernel #63');
+  const samples = await page.getByRole('button', { name: 'Pull ten operators' }).evaluate(async button => {
+    const original = Math.random;
+    const rolls = [.9, .2, .05, 0, .9, .2, .05, 0, .9, .2].flatMap(roll => [roll, .65]);
+    Math.random = () => rolls.shift() ?? original();
+    try { (button as HTMLButtonElement).click(); } finally { Math.random = original; }
+    await Promise.resolve();
+    const grid = document.querySelector('.gacha-pull-grid')!;
+    const tiles = Array.from(grid.querySelectorAll('button'));
+    const animations = grid.getAnimations({ subtree: true });
+    for (const animation of animations) animation.pause();
+    return [0, 150, 400, 1000].map(ms => {
+      for (const animation of animations) animation.currentTime = ms;
+      return tiles.map(tile => {
+        const box = tile.getBoundingClientRect();
+        const face = tile.querySelector('.gacha-pull-face')!.getBoundingClientRect();
+        const style = getComputedStyle(tile);
+        return { rarity: tile.dataset.rarity, size: [box.width, box.height, face.width, face.height],
+          border: style.borderColor, shadow: style.boxShadow, overflow: style.overflow };
+      });
+    });
+  });
+  expect(samples[0]).toHaveLength(10);
+  expect(new Set(samples[0].map(tile => tile.rarity))).toEqual(new Set(['3', '4', '5', '6']));
+  expect(new Set(samples[0].map(tile => tile.border)).size).toBe(1);
+  for (const sample of samples) for (const tile of sample) {
+    // A second, protruding rarity frame can enlarge a tile even when its DOM box is unchanged.
+    expect(tile.overflow).toBe('hidden');
+    expect(tile.shadow).toBe('none');
+    tile.size.forEach((side, i) => expect(Math.abs(side - samples[0][0].size[i])).toBeLessThan(0.1));
+  }
+});

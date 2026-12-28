@@ -23,7 +23,7 @@ const sample: ReleaseQueueData = {
 function readDemo(): ReleaseQueueData {
   try {
     const data: ReleaseQueueData = JSON.parse(sessionStorage.getItem(releaseQueueDemoKey) ?? 'null') ?? sample;
-    return { ...data, readySource: data.previewSource, entries: data.entries.map(entry => ({ ...entry, reviewOrigin: location.origin })) };
+    return { ...data, readySource: data.previewSource };
   }
   catch { return sample; }
 }

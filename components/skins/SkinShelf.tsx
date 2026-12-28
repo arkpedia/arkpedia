@@ -88,9 +88,10 @@ export default function SkinShelf({ skins, label, empty, actions, active = true,
       input.value = String(range ? 1000 * Math.min(offset, range) / range : 0);
     };
     const measure = () => {
-      const card = cards.firstElementChild?.getBoundingClientRect();
+      // Keep the period in the same layout coordinates as clientWidth and scrollLeft, even under a transform.
+      const card = cards.firstElementChild as HTMLElement | null;
       const gutter = parseFloat(getComputedStyle(cards).columnGap);
-      const step = card ? card.width + gutter : 0;
+      const step = card ? card.offsetWidth + gutter : 0;
       const width = step * skins.length;
       const overflows = step > 0 && width - gutter > row.clientWidth + 1;
       period = overflows && !match.matches ? width : 0;

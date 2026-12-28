@@ -1,6 +1,6 @@
 # Privacy surfaces and release review
 
-The privacy surfaces are maintained on main; new account/community changes still require Preview acceptance before production. The source records
+Test account and community changes locally with synthetic data. Private review copies have no live sign-in. The source records
 JungerMin as current maintainer and privacy contact, using the
 user-provided jungermin@arkpedia.net address. Kukkikaze is credited as founder.
 Do not infer a legal name, postal address or country from usernames or machine data.

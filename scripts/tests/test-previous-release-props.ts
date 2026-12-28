@@ -617,6 +617,17 @@ test('the fixtures are the live release\'s own pages, and name content routes', 
   }
 });
 
+test('/landship regenerates from the published homepage without a separate release entry', async () => {
+  const lobby = await pageModule('/landship');
+  await withRelease(['/'], async release => {
+    const { result: { props }, unexpected } = await withStubbedFeeds(() => readerProps(lobby, undefined, 'stale'));
+    assert.deepEqual(unexpected, []);
+    assert.equal((props.__contentRelease as { release: string }).release, release);
+    assert.ok(Array.isArray(props.ongoingSkins));
+    assert.ok(props.portraits);
+  }, { VERCEL: '1' });
+});
+
 for (const route of Object.keys(PREVIOUS.pages)) {
   test(`${route} renders the previous release's props, and they carry every field this code's do`, async () => {
     const run = async () => {
@@ -729,6 +740,35 @@ test('/base retains all fallback slots if even one upgrade lacks a slot or phase
       assert.ok(renderPage(page.default, wire).length > 1000);
     }, {}, { '/base': JSON.stringify({ props: { ...exported, operators } }) });
   }
+});
+
+test('/operators and /techniques serve the shipped directory before the first release with temporary pages', async () => {
+  const operators = await pageModule('/operators');
+  const detail = await pageModule('/operators/[name]');
+  const techniques = await pageModule('/techniques');
+  const roster = await exportedProps(operators);
+  const records = roster.temporaryOperators as { name: string; id: string; mode: string }[];
+  const groups = (await exportedProps(techniques)).groups as { name: string }[];
+  const old = {
+    '/operators': JSON.stringify({ props: { ...roster, temporaryOperators: undefined } }),
+    '/techniques': JSON.stringify({ props: { groups: groups.filter(group => group.name !== 'Passive') } }),
+  };
+  await withRelease([], async () => {
+    const list = await readerProps(operators, {}, 'stale');
+    assert.deepEqual(list.props.temporaryOperators, records);
+    const directory = await readerProps(techniques, {}, 'stale');
+    assert.deepEqual((directory.props.groups as { name: string }[]).filter(g => g.name === 'Passive'), groups.filter(g => g.name === 'Passive'));
+    assert.ok('notFound' in await detail.getStaticProps({ params: { name: 'Missing operator' }, revalidateReason: 'stale' }));
+    const sharp = records.find(op => op.name === 'Sharp' && op.mode === 'Integrated Strategies');
+    if (sharp) {
+      const { props } = await readerProps(detail, { name: sharp.name }, 'stale');
+      assert.equal((props.operator as { internalName: string }).internalName, sharp.id);
+    }
+  }, { VERCEL: '1' }, old);
+  // Once a compiler publishes an explicit list, do not resurrect removed forms.
+  await withRelease([], async () => {
+    assert.ok('notFound' in await detail.getStaticProps({ params: { name: 'Sharp' }, revalidateReason: 'stale' }));
+  }, {}, { '/operators': JSON.stringify({ props: { ...roster, temporaryOperators: [] } }) });
 });
 
 test('/techniques restores all sources, highlights and icons before rendering a pre-Class-filter release', async () => {

@@ -131,8 +131,8 @@ lease or mutate the target bucket.
 
 ## Isolated infrastructure canary
 
-Request an explicit checked-source isolated Cloudflare preview after the PR checks
-pass, following `AGENTS.md` (approval received in this chat on 2026-11-04).
+Follow [staged Admin Releases](admin-release-queue.md#staged-app-builds) for app changes.
+Keep infrastructure changes separately authorized.
 Attach **only** `assets-native.arkpedia.net` to the new
 bucket. Keep `r2.dev` disabled. Before public access, verify the target inventory
 contains only approved public file keys, public receipts and the publisher lease;
@@ -194,7 +194,7 @@ Pause asset/content publication during the hostname move, take a final inventory
 and record the current Worker version/domain, DNS, routes, bucket-domain settings
 and rule IDs. Move only `assets.arkpedia.net` from the Worker custom domain to the
 new bucket; apply the same scoped rules for that host. Do not touch `www`, apex,
-Preview, account storage or the application release owner. Repeat the canary checks
+private review, account storage or the application release owner. Repeat the canary checks
 on production, inspect browser journeys, and run `npm run release:status` before
 declaring it live. Expect TLS/DNS/domain-ownership propagation: preflight provider
 support for the move and roll back if the canonical host becomes unhealthy.

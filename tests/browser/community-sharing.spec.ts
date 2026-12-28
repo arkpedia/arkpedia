@@ -219,6 +219,27 @@ for(const theme of ['dark','light']){
       await stats.scrollIntoViewIfNeeded();await capture(page,`upgrade-limits-${name}-${theme}`,info);
     }
   });
+  test(`operator ownership after release distinguishes a single import, no imports and a small region (${theme})`,async({page},info)=>{
+    await fixture(page,theme);
+    await page.route('**/api/community/stats?**',route=>{
+      const server=new URL(route.request().url()).searchParams.get('server');
+      return route.fulfill({json:server==='jp'?{contributors:9,owned:null}:server==='kr'?{contributors:0,owned:0}:
+        {contributors:1,owned:1,builds:1,e1:0,e2:1,masteryOwners:1,moduleOwners:1,skills:[0,0,1],modules:[[0,0,1]]}});
+    });
+    await page.goto('/operators/Thorns#community');
+    const stats=page.locator('#operator-community'),owned=stats.locator('[data-community-metric="Owned"]');
+    await expect(owned.locator('strong')).toHaveText('100.0%');
+    await expect(owned).toContainText('1 of 1 contributor since release');
+    await expect(owned.getByRole('img',{name:'Owned: 1 of 1',exact:true})).toBeVisible();
+    await expect(stats.getByText('Of 1 owner with a known build',{exact:true})).toBeVisible();
+    await stats.scrollIntoViewIfNeeded();
+    await capture(page,`ownership-since-release-${theme}`,info);
+    await choose(page,'Community stats server','KR');
+    await expect(stats.getByRole('status')).toContainText('No imports since');
+    await expect(owned).toHaveCount(0);
+    await choose(page,'Community stats server','JP');
+    await expect(stats.getByText('Waiting for at least 10 contributors in this region.',{exact:true})).toBeVisible();
+  });
   test(`small community groups show real zeroes and distinguish empty denominators (${theme})`,async({page},info)=>{
     await fixture(page,theme);let empty=false;
     await page.route('**/api/community/stats?**',route=>route.fulfill({json:empty

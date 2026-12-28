@@ -13,6 +13,8 @@ const reference = existsSync(resolve(here, '../data/endfield-reference.json')) ?
 const output = resolve(here, 'public');
 const { captionLocales, captionsData, searchIndex } = await tsImport('./lib/pageData.ts', import.meta.url);
 const { snapshotRecords } = await tsImport('./lib/files.ts', import.meta.url);
+const { previewPath } = await tsImport('./lib/versions.ts', import.meta.url);
+const { artAt, noticeArt } = await tsImport('./lib/noticeArt.ts', import.meta.url);
 const { officialArt, readCalendar } = await tsImport('./lib/calendar.ts', import.meta.url);
 const calendar = readCalendar(await snapshotRecords.read('endfield-events.json'));
 
@@ -27,9 +29,28 @@ const files = new Set([
 // and its potential, material and upgrade icons belong to the gated main app.
 const builds = await snapshotRecords.read('endfield-builds.json');
 for (const { image } of builds?.gear ?? []) files.add(image);
+// Include current covers for first paint and offline use. Newer live replies
+// carry an absolute R2 URL pinned by the API.
+const news = await snapshotRecords.read('endfield-news.json');
+for (const row of [...(news?.posts ?? []), ...(calendar?.versions ?? []).flatMap(version => [version, ...version.entries])]) {
+  const cover = noticeArt(row.coverPath);
+  if (!cover.startsWith('/')) continue;
+  files.add(cover);
+  files.add(artAt(cover, 640));
+}
+// Preview broadcasts can arrive before a version's key art. The homepage
+// already uses the broadcast thumbnail for these unreleased versions.
+const patches = await snapshotRecords.read('endfield-patches.json');
+for (const video of patches?.videos ?? []) {
+  if (!/^[\w-]{11}$/.test(video.youtubeId) || !existsSync(resolve(source, previewPath(video).slice(1)))) continue;
+  files.add(previewPath(video));
+  const patch = catalogue.patches.find(row => row.version === video.version);
+  if (patch && !patches.versions.some(guide => guide.version === video.version) &&
+      !existsSync(resolve(source, patch.image.slice(1)))) files.delete(patch.image);
+}
 const missing = [];
 for (const path of files) {
-  if (!/^\/(?:essential-icons|endfield|album-covers)\/[^\\]+\.webp$/.test(path) || path.split('/').includes('..')) {
+  if ((!/^\/(?:essential-icons|endfield|album-covers)\/[^\\]+\.webp$/.test(path) && !/^\/content-art\/endfield-[a-f0-9]{64}(?:-thumb)?\.webp$/.test(path)) || path.split('/').includes('..')) {
     throw new Error(`Invalid Endfield asset path ${path}`);
   }
   if (!existsSync(resolve(source, path.slice(1)))) missing.push(path);
@@ -45,7 +66,6 @@ for (const { entries } of calendar?.versions ?? []) {
   }
 }
 // Launch narrative events predate the calendar.
-const patches = await snapshotRecords.read('endfield-patches.json');
 for (const { cover } of patches?.operatorStories ?? []) {
   if (officialArt(cover).startsWith('/endfield/events/') && existsSync(resolve(source, cover.slice(1)))) files.add(cover);
 }
@@ -93,7 +113,7 @@ for (const [kind, values] of Object.entries(icons)) {
 if (existsSync(output)) {
   for (const file of readdirSync(output, { recursive: true })) {
     const path = '/' + file.replaceAll('\\', '/');
-    if (/^\/(?:endfield|album-covers|essential-icons)\/.+\.webp$/.test(path) && !files.has(path)) {
+    if (/^\/(?:endfield|album-covers|essential-icons|content-art)\/.+\.webp$/.test(path) && !files.has(path)) {
       unlinkSync(resolve(output, file));
     }
   }

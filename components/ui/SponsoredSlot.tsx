@@ -12,7 +12,7 @@ import { usePageEdition } from '@/lib/edition/pageEdition';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { CHROME_TEXT } from '@/components/layout/strings';
 
-/* Draft campaigns show in `next dev` and on the Preview site (ARKPEDIA_PREVIEW, which
+/* Draft campaigns show in `next dev` and in staging builds (ARKPEDIA_PREVIEW, which
    next.config.js sets for the staging build role), never on the public site. */
 const DRAFTS = process.env.NODE_ENV !== 'production' || process.env.ARKPEDIA_PREVIEW === '1';
 

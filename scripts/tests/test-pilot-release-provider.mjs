@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { PILOT, DASHBOARD_VARS, MEDIA_SECRET_UPDATE, PATREON_SECRET_UPDATE, CONTENT_REFRESH_SECRET_UPDATE, PRE_CUTOVER_VERSION, assertPilotBindings, assertPilotIdentity, pilotReleaseMessage, readPilotIdentity,
-  createPilotProvider } from '../deploy/pilot-release-provider.mjs';
+import { PILOT, DASHBOARD_VARS, MEDIA_SECRET_UPDATE, PATREON_SECRET_UPDATE, CONTENT_REFRESH_SECRET_UPDATE, QUEUE_CREDENTIAL_UPDATE,
+  PRE_CUTOVER_VERSION, assertPilotBindings, assertPilotIdentity, pilotReleaseMessage, readPilotIdentity, createPilotProvider } from '../deploy/pilot-release-provider.mjs';
 import { publishPilotRelease } from '../deploy/pilot-release.mjs';
 
 const nextVersion = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -118,6 +118,38 @@ test('Patreon setup accepts only the complete secret set and exact authorized da
   for (const mutate of [x => { x.resources.script.etag = 'changed'; }, x => { x.annotations['workers/message'] = 'manual change'; }, x => { x.id = foreignVersion; }]) {
     const invalid = structuredClone(v); mutate(invalid);
     assert.throws(() => assertPilotBindings(invalid), /code\/provenance changed|unrecognized pilot release owner/);
+  }
+});
+
+test('the release queue credential rotation retains only the verified #505 identity', () => {
+  const pin = QUEUE_CREDENTIAL_UPDATE;
+  const v = enableAccounts(version(pin.version));
+  const key = 'ARKPEDIA_RELEASE_QUEUE_GITHUB_TOKEN';
+  v.resources.bindings.push(
+    ...Object.entries(DASHBOARD_VARS).map(([name, text]) => ({ name, type: 'plain_text', text })),
+    { name: key, type: 'secret_text' },
+  );
+  v.resources.script = { etag: pin.etag };
+  v.annotations = { 'workers/triggered_by': 'version_upload', 'workers/message': 'Updated secret: ARKPEDIA_RELEASE_QUEUE_GITHUB_T...' };
+  assert.equal(assertPilotBindings(v, { requireDashboard: true }), v);
+  assert.deepEqual(createPilotProvider().owner(v), {
+    source: pin.source, fingerprint: pin.fingerprint, checkRun: pin.checkRun, previousVersion: pin.baseline,
+  });
+  const build = { ...identity(nextVersion), commit: pin.source, codeFingerprint: pin.fingerprint };
+  assert.equal(assertPilotIdentity(build, v), build);
+  assert.throws(() => assertPilotIdentity({ ...build, commit: owner.source }, v), /public identity differs/);
+  for (const mutate of [
+    x => { x.resources.script.etag = 'changed'; },
+    x => { x.annotations['workers/message'] = 'manual change'; },
+    x => { x.annotations['workers/triggered_by'] = 'other'; },
+    x => { x.id = foreignVersion; },
+    x => { binding(x, key).type = 'plain_text'; },
+    x => { x.resources.bindings = x.resources.bindings.filter(b => b.name !== key); },
+  ]) {
+    const invalid = structuredClone(v);
+    mutate(invalid);
+    assert.throws(() => assertPilotBindings(invalid, { requireDashboard: true }),
+      /code\/provenance changed|unrecognized pilot release owner|missing preserved ARKPEDIA_RELEASE_QUEUE_GITHUB_TOKEN binding/);
   }
 });
 
@@ -273,7 +305,7 @@ function harness({ token = true, staleAfterDeploy = 0, missingMetadataReads = 0,
       return Response.json(session ? null : { error: 'Sign in', providers }, { status: session || publicCommunity ? 200 : 401,
         headers: { 'cache-control': session ? sessionCache : savedDataCache } });
     }
-    if (path.startsWith('/api/')) return Response.json({ error: 'Arkpedia accounts are available on Preview only.' }, { status: 503,
+    if (path.startsWith('/api/')) return Response.json({ error: 'Arkpedia accounts are unavailable.' }, { status: 503,
       headers: { 'cache-control': path === '/api/auth/get-session' ? sessionCache : savedDataCache } });
     return new Response('page');
   };

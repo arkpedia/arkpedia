@@ -59,13 +59,21 @@ test('live alias propagation retries mismatched identities and succeeds only on 
   assert.ok(urls.every(url=>new URL(url).pathname==='/build-info.json'&&new URL(url).searchParams.has('identity')));
 });
 
-test('Preview identity requires an explicit staging contract without weakening production checks', async () => {
+test('retired identity commands are rejected before checking a build', () => {
+  for (const action of ['preview', 'preview-local']) {
+    assert.throws(() => execFileSync(process.execPath, ['scripts/deploy/check-build-identity.mjs', action], {
+      stdio: 'pipe',
+    }), /Use local or live/);
+  }
+});
+
+test('staging identity requires an explicit role without weakening production checks', async () => {
   const preview = { ...expected, deploymentRole: 'staging' };
   assert.throws(() => validateBuildIdentity(preview, preview), /Invalid expected/);
   assert.equal(validateBuildIdentity(preview, preview, { role: 'staging' }), preview);
   assert.throws(() => validateBuildIdentity(expected, preview, { role: 'staging' }), /deploymentRole/);
   const replies = [expected, { ...preview, commit: 'c'.repeat(40) }, preview];
-  assert.equal(await waitForBuildIdentity('https://preview.arkpedia.net', preview, {
+  assert.equal(await waitForBuildIdentity('https://staging.example.invalid', preview, {
     role: 'staging', attempts: 3, delayMs: 0, read: async () => replies.shift(), wait: async () => {},
   }), preview);
 });

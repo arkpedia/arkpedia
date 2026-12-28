@@ -1,3 +1,4 @@
+import type { TemporaryOperator } from './temporaryOperators';
 import type { BaseSkillGlossary } from './baseSkillGlossary';
 import fs from 'fs';
 import path from 'path';
@@ -10,6 +11,15 @@ import { getCurrentOperatorVoiceCredits } from './operatorVoices';
 import { isPortraitPending } from './operatorPortrait';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
+
+// Reference only. Keep temporary forms outside getAllOperators and its account,
+// planner and banner consumers. Older source snapshots have no such record.
+let cachedTemporary: TemporaryOperator[] | null = null;
+export function getTemporaryOperators(): TemporaryOperator[] {
+  if (cachedTemporary) return cachedTemporary;
+  const file = path.join(DATA_DIR, 'temporary-operators.json');
+  return cachedTemporary = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : [];
+}
 
 const RARITY_FOLDERS = [
   'operators-6star',

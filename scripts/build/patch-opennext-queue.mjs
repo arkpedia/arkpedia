@@ -1,6 +1,6 @@
 // OpenNext 1.20.16 leaves a timeout alive after a refresh and restores completed
 // retries from SQLite on every cold start. Waiters can also start duplicate work
-// after the queue fills. Both production and Preview compile this module.
+// after the queue fills. Production and private review share this build.
 // Recheck these fixes against upstream when upgrading OpenNext.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';

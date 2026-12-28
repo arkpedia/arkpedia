@@ -1,4 +1,4 @@
 {
   "sitemap": "exclude",
-  "outsideRelease": "Preview-only review of Admin changes with browser-local sample data."
+  "outsideRelease": "Admin demo for development, staging and private release review with browser-local sample data."
 }

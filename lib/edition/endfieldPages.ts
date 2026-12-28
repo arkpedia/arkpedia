@@ -18,7 +18,7 @@ const keptFor = (file: string) => !file.startsWith(`${ARCHIVES}/`);
 /** The edition's pictures in the release's image index, which lists every picture of the site. */
 function published(index: unknown): Set<string> {
   const { files } = index as { files: string[] };
-  return new Set(files.flatMap(file => /^\/?(endfield\/.+)$/.exec(file)?.[1] ?? []).map(file => `/${file}`));
+  return new Set(files.flatMap(file => /^\/?(endfield\/.+|content-art\/endfield-[a-f0-9]{64}\.webp)$/.exec(file)?.[1] ?? []).map(file => `/${file}`));
 }
 
 export const releaseRecords: PageRecords = {

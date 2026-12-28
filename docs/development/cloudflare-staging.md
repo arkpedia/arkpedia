@@ -1,10 +1,5 @@
 # Retired isolated staging setup
 
-The separate `arkpedia-staging` Worker and checked-source staging-slot controller
-have been superseded by [native Worker Previews](native-preview.md). Use the
-native Preview workflow and `wrangler.preview.jsonc` for new review builds.
+The separate `arkpedia-staging` Worker, checked-source staging-slot controller, and Shared Preview workflow have been retired. Use [staged Admin Releases](admin-release-queue.md#staged-app-builds) for review builds and production releases.
 
-Historical controller/proof records remain in Git history before the native
-Preview migration. Their old staging commands, ownership records and API token
-are no longer active deployment interfaces. Production publication remains
-independent; previewing a redesign does not authorize merging it into main.
+Historical controller and proof records remain in Git history. Old staging commands, ownership records and API tokens are no longer active deployment interfaces. Review does not authorize merging into main or publishing to production.

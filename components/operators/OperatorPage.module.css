@@ -357,6 +357,7 @@
   .page { flex: none; grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .gallery, .details { grid-column: 1; }
   .gallery { height: var(--operator-mobile-art-height, min(70svh, 600px)); }
+  .gallery[data-square-art] { width: 100%; height: auto; aspect-ratio: 1; max-height: var(--operator-mobile-art-height, min(70svh, 600px)); }
   .splitRail { display: none; }
   .details { display: block; height: auto; overflow: visible; --panel-inset: 14px; }
   .hero { padding: 14px var(--panel-inset); }

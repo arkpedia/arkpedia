@@ -76,18 +76,16 @@ async function section<T>(name: SummarySection, unavailable: SummarySection[], r
 export interface SummaryOptions {
   /** Releases and the skin review exist on production only; elsewhere they are unavailable. */
   production: boolean;
-  /** Staged releases are on: a queued build without a staged version is one a later build replaced. */
-  staged: boolean;
   now?: number;
 }
 
-export async function adminSummary(db: D1Database, { production, staged, now = Date.now() }: SummaryOptions): Promise<AdminSummary> {
+export async function adminSummary(db: D1Database, { production, now = Date.now() }: SummaryOptions): Promise<AdminSummary> {
   const unavailable: SummarySection[] = [];
   const offProduction = async (): Promise<never> => { throw Error('production only'); };
   const [releases, announcements, offlineEvents, skinPlanner, campaigns, pages] = await Promise.all([
     section('releases', unavailable, production ? async () => {
       const entries = await releaseStore(db).list();
-      const overtaken = overtakenReleases(entries, undefined, staged);
+      const overtaken = overtakenReleases(entries);
       const waiting = entries.filter(row => !overtaken.has(row.source));
       const count = (state: string) => waiting.filter(row => row.state === state).length;
       return { queued: count('queued'), publishing: count('publishing'), needsReview: count('needs_review') };

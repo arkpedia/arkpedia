@@ -1,8 +1,8 @@
 # How Arkpedia works
 
 Arkpedia's public app runs on Cloudflare Workers through OpenNext. [Staged Admin Releases](development/admin-release-queue.md#staged-app-builds)
-activate checked versions on `www.arkpedia.net`. Native Preview
-has its own Worker, cache, queue and accounts at `preview.arkpedia.net`.
+activate checked versions on `www.arkpedia.net`. Each staged version has a private review
+copy on `release-review-arkpedia` with a separate cache and queue.
 
 ## Application and page registration
 
@@ -29,8 +29,8 @@ their revisions, and the asset delivery layer serves them from Cloudflare. See
 
 The edge Worker forwards requests to the site Worker. Shared HTML caching is an
 explicit policy for eligible public routes. The site reads the release for page
-data and uses D1 for account and community writes. Production and Preview have
-separate D1 databases, credentials and sessions. The account-import relay is a
+data and uses D1 for account and community writes. Private review copies have
+no D1 database, production credentials or sign-in. The account-import relay is a
 separate service for game-server requests. See [Cloud accounts](development/cloud-accounts.md)
 and [account import transport](development/account-import-transport.md).
 

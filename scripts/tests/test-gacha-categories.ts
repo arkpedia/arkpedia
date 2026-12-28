@@ -23,6 +23,22 @@ test('Limited includes every crossover and limited record once without changing 
   assert.equal(JSON.stringify(banners), original);
 });
 
+test('Kernel celebrations follow the first-unowned mechanic with or without a client pool ID', () => {
+  const banners = fixture.props.banners as unknown as HeadhuntingBanner[];
+  const groups = groupSimulatorBanners(banners, Date.parse('2026-09-25T00:00:00Z'));
+  const runs = banners.filter(b => b.name.startsWith('Celebration - Kernel'));
+  assert.equal(runs.length, 3);
+  for (const run of runs) {
+    assert.ok(groups.celebration.includes(run) && !groups.kernel.includes(run));
+    assert.equal(run.pull_type, 'kernel');
+  }
+  const renamed = { ...runs[0], name: 'Renamed', globalPoolId: 'CLASSIC_ATTAIN_EN_40_0_1' };
+  assert.equal(displayCategory(renamed), 'celebration');
+  assert.equal(displayCategory({ ...renamed, globalPoolId: 'CLASSIC_DOUBLE_EN_40_0_1' }), 'kernel');
+  assert.ok(groups.kernelLocating.some(b => b.name.includes('Kernel Locating')));
+  assert.ok(groups.limited.some(b => b.name.startsWith('[Celebration]')));
+});
+
 test('timing labels distinguish client datamines, estimates, official windows and CN', () => {
   const b = { global_date: '2026/10/30–2026/11/13', cn_date: '2026/05/15–2026/05/29' } as HeadhuntingBanner;
   assert.equal(bannerTimingLabel({ ...b, globalScheduleStatus: 'datamined' }), `Datamined Global · ${b.global_date}`);

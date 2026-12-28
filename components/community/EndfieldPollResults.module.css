@@ -1,0 +1,39 @@
+.preview {
+  display: grid;
+  gap: 8px;
+  align-content: center;
+  min-width: 0;
+  padding: 20px var(--page-gutter);
+}
+.leaders { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+.leaders figure { margin: 0; }
+.leaders figcaption, .meta { display: flex; align-items: center; gap: 8px; }
+.leaders figcaption { margin-top: 6px; justify-content: center; font: 13px var(--font-mono); color: var(--text-dim); }
+.leaders strong, .meta strong { color: var(--teal); }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: var(--card-inset); margin-bottom: var(--heading-gap); }
+.card { display: flex; flex-direction: column; min-width: 0; }
+.card:focus-within, .leaders figure:focus-within { outline: 2px solid var(--teal); outline-offset: 2px; }
+.bar { height: 6px; display: flex; }
+.card [data-choice="pull"] { --choice: var(--teal); }
+.card [data-choice="maybe"] { --choice: var(--cat-blue); }
+.card [data-choice="skip"] { --choice: var(--danger); }
+.bar span, .split dt::before { background: var(--choice); }
+.split { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); margin: 0; padding: var(--card-inset) 0; text-align: center; }
+.split > div + div { border-left: 1px solid var(--line); }
+.split dt { color: var(--text-dim); font-size: 13px; overflow-wrap: anywhere; }
+.split dt::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; }
+.split dd { display: grid; margin: 3px 0 0; font: 12px var(--font-mono); color: var(--text-dim); }
+.split strong { font-size: 18px; color: var(--text-bright); }
+.meta { padding: 7px var(--card-inset); border-top: 1px solid var(--line-soft); flex-wrap: wrap; }
+.meta strong { font: 600 13px var(--font-mono); }
+.answers { margin-right: auto; }
+@media (max-width: 920px) {
+  .grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 720px) {
+  .preview { padding: 0 20px 20px; }
+  .leaders figcaption { font-size: 12px; gap: 4px; }
+}
+@media (max-width: 600px) {
+  .grid { grid-template-columns: minmax(0,1fr); }
+}

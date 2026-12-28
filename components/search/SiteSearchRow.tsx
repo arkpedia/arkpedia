@@ -17,7 +17,7 @@ const MONOGRAM: Record<SiteSearchKind, string> = {
  */
 export default function SiteSearchRow({ entry }: { entry: SiteSearchEntry }) {
   const art = entry.kind === 'operator'
-    ? getOperatorIconPath({ name: entry.title, rarity: entry.rarity ?? null, portraitPending: entry.portraitPending })
+    ? entry.icon ?? getOperatorIconPath({ name: entry.title, rarity: entry.rarity ?? null, portraitPending: entry.portraitPending })
     : siteSearchIcon(entry);
   return (
     <>

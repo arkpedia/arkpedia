@@ -75,7 +75,7 @@ function reachable(source: HeadhuntingBanner): [string, BannerConfig][] {
   }
   if (base.type === 'celebration') {
     // The reader already owns all but one: only that one is featured.
-    shapes.push([`${source.name} (one missing)`, config(source, source.six_stars.slice(1))]);
+    shapes.push([`${source.name} (one missing)`, config(source, base.sixStarFeatured.slice(1).map(op => op.name))]);
   }
   return shapes;
 }
@@ -183,7 +183,7 @@ test('pulling 300 times on every banner shape never yields an operator without a
 });
 
 test('an empty 6★ lineup pulls from the rest of the pool, and an empty pool does not throw', () => {
-  const pending = config(banner('Celebration - Kernel #3'));
+  const pending = config(banner('Standard Pool #176 (Global)'));
   const { items } = seeded(7, () => doPulls(pending, createInitialState(), 300));
   const sixes = items.filter(item => item.rarity === 6);
   assert.ok(sixes.length > 0);
@@ -353,6 +353,42 @@ test('original crossover protection stops after the first copy and allows an off
   assert.equal(items[50].rarity, 5);
   assert.equal(items[50].isFeatured, false);
   assert.deepEqual(items.flatMap((item, i) => item.rarity === 6 && item.isFeatured ? [i + 1] : []), [120]);
+});
+
+test('Kernel celebrations derive all rarities from their run and never invent a 5★ rate-up', () => {
+  for (const n of [1, 2, 3]) {
+    const source = banner(`Celebration - Kernel #${n}`);
+    const built = simulated(source.name);
+    assert.equal(built.type, 'celebration');
+    assert.deepEqual(built.fiveStarFeatured, []);
+    assert.deepEqual(built.otherSixStarPool, []);
+    assert.ok(names(built.sixStarFeatured).has('Suzuran'));
+    assert.equal(names(built.sixStarFeatured).has('Weedy'), n >= 2);
+    assert.equal(names(built.sixStarFeatured).has('Gnosis'), n === 3);
+    assert.equal(names(built.otherFiveStarPool).has('Elysium'), n >= 2);
+    assert.equal(names(built.otherFiveStarPool).has('Aurora'), n === 3);
+    assert.equal(names(built.fourStarPool).has('Windscoot'), n === 3);
+    assert.ok(names(built.threeStarPool).has('Kroos'));
+    const five = fiveStarWeightedPool(built);
+    assert.ok(five.length > 1 && five.every(row => row.item.name !== 'Absinthe'));
+    near(five.map(row => row.weight), five.map(() => 1 / five.length), source.name);
+    const six = sixStarWeightedPool(built);
+    near(six.map(row => row.weight), six.map(() => 1 / six.length), source.name);
+    const all = built.sixStarFeatured.map(op => op.name);
+    assert.deepEqual(config(source, all).sixStarFeatured, built.sixStarFeatured, 'all owned');
+    const oneMissing = config(source, all.slice(1));
+    assert.deepEqual(oneMissing.sixStarFeatured, built.sixStarFeatured.slice(0, 1));
+    const batch = scripted(i => i % 2 ? .999 : 0, () => doPulls(oneMissing, createInitialState(), 10));
+    assert.equal(batch.items[0].name, all[0]);
+    assert.equal(batch.items[1].name, all.at(-1));
+    assert.ok(batch.items.every(item => !item.isFeatured && !item.isRateUp));
+  }
+});
+
+test('an empty 5★ lineup never turns the first icon into a rate-up', () => {
+  const short = config({ ...banner('Kernel #38 (Global)'), five_stars: [] });
+  assert.deepEqual(short.fiveStarFeatured, []);
+  assert.ok(fiveStarWeightedPool(short).every(row => row.item.name !== 'Absinthe'));
 });
 
 test('Celebration reopens the full roster when the first two 6★ fall in the same batch', () => {

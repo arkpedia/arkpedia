@@ -86,8 +86,7 @@ The error pages and the development-only pages carry none and show no slot.
 
 ## Reviewing a draft
 
-`draft` campaigns render in `npm run dev` and on the Preview site (the staging build role sets
-`ARKPEDIA_PREVIEW`), with or without a link and whatever their dates. The public site never
+`draft` campaigns render in `npm run dev` and in builds with `ARKPEDIA_PREVIEW`, with or without a link and whatever their dates. The public site never
 shows them.
 
 A malformed record throws when a page's tables are attached (`checkSponsorCampaigns`), which stops the
@@ -118,8 +117,8 @@ hostname with the same audience. The production application protects the entire 
 administrator manages the exact email allowlist in the **Arkpedia campaign editors**
 policy in Cloudflare Zero Trust. Select only **Passkeys** for the application. Configure the worker's `ARKPEDIA_DASHBOARD_ORIGIN`,
 `ARKPEDIA_DASHBOARD_ACCESS_ISSUER` (team HTTPS origin) and
-`ARKPEDIA_DASHBOARD_ACCESS_AUD`. Use separate audiences and databases for
-Preview and production. Missing Access configuration denies editor requests.
+`ARKPEDIA_DASHBOARD_ACCESS_AUD`. Keep production Access configuration and account
+data out of private review. Missing Access configuration denies editor requests.
 
 ### Scheduling LootBar artwork
 

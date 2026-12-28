@@ -1,13 +1,70 @@
 import { expect, test } from '@playwright/test';
 import type { ReleaseCommand, ReleaseEntry } from '@/lib/release-queue/types';
 import { offlineEventsDemo } from '@/components/dashboard/offlineEventsDemo';
-import { adminNotices as announced } from './admin-shell';
+import { adminNotices as announced, openAdmin } from './admin-shell';
+import { waitForHydration } from './census-routes';
 import { setTheme } from './overlay-checks';
+
+const stagedBuild = {
+  version: '510147a0-207c-46f8-9e97-e1bdb11bd61f',
+  reviewOrigin: 'https://immutable-release-review-arkpedia.cloudflare-1ff.workers.dev',
+};
+
+test('the private Admin demo reviews local pages and simulates publication without dashboard requests', async ({ page }) => {
+  // A production build returns 404 here. Supply only the private Worker's page data,
+  // leaving the real demo, its links and its browser-local release client in place.
+  await page.route('**/_next/data/**/admin-preview.json*', route => route.fulfill({ json: { pageProps: {}, __N_SSP: true } }));
+  const requests: string[] = [];
+  await page.route('**/api/dashboard/**', route => {
+    requests.push(route.request().url());
+    return route.abort();
+  });
+  await page.goto('/game-modes');
+  await waitForHydration(page, 15_000);
+  await page.evaluate(() => (window as unknown as { next: { router: { push: (path: string) => Promise<void> } } })
+    .next.router.push('/admin-preview?tab=releases'));
+  const details = page.getByRole('region', { name: 'Release details' });
+  const origin = new URL(page.url()).origin;
+  for (const theme of ['dark', 'light'] as const) {
+    await setTheme(page, theme);
+    await expect(page.locator('a[aria-label="Open live site"]')).toHaveAttribute('href', origin);
+    for (const path of ['/pull-planner', '/schedule']) {
+      await expect(details.getByRole('link', { name: 'Review ' + path })).toHaveJSProperty('href', origin + path);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  await page.getByRole('button', { name: 'Queue checked build' }).click();
+  const queue = page.getByRole('dialog', { name: 'Queue a checked build' });
+  await queue.getByLabel('Pull request number').fill('180');
+  await queue.getByLabel('Page paths, one per line').fill('/schedule?view=calendar');
+  await queue.getByRole('button', { name: 'Queue checked build' }).click();
+  await expect(details.getByRole('link', { name: 'Review /schedule?view=calendar' })).toHaveJSProperty('href', origin + '/schedule?view=calendar');
+  await details.getByRole('button', { name: 'Publish release' }).click();
+  await page.getByRole('dialog', { name: 'Publish this release?' }).getByRole('button', { name: 'Publish', exact: true }).click();
+  await details.getByRole('button', { name: 'Check status' }).click();
+  await expect(details.getByRole('status')).toHaveText('Published');
+  expect(requests).toEqual([]);
+});
+
+test('an unconfigured queue cannot claim the latest build is live', async ({ page }) => {
+  await page.route('**/_next/data/**/dashboard/campaigns.json*', route => route.fulfill({ json: { pageProps: { catalog: null }, __N_SSP: true } }));
+  await page.route('**/api/dashboard/releases', route => route.fulfill({ json: {
+    entries: [], previewSource: null, readySource: null, liveSource: null, publicationEnabled: false, staged: true,
+  } }));
+  await openAdmin(page, '?tab=releases');
+  const queue = page.getByRole('region', { name: 'Release queue', exact: true });
+  const pipeline = page.getByRole('region', { name: 'Pipeline status' });
+  await expect(pipeline).toContainText('Status unavailable');
+  await expect(pipeline.locator('[data-release-step="idle"]')).toHaveCount(5);
+  await expect(page.getByRole('region', { name: 'Active releases' })).toContainText('No releases in the queue.');
+  await expect(queue).not.toContainText(/up to date|latest checked build|live now/i);
+  await expect(page.getByRole('button', { name: /Queue checked build|Publish release/ })).toHaveCount(0);
+});
 
 test('review existing pages, save an optional major note, and approve a release', async ({ page }, info) => {
   const source = 'a'.repeat(40);
   let entry: ReleaseEntry = {
-    source, base: 'b'.repeat(40), fingerprint: 'c'.repeat(64), pullRequest: 172,
+    ...stagedBuild, source, base: 'b'.repeat(40), fingerprint: 'c'.repeat(64), pullRequest: 172,
     title: 'Planner and schedule update', paths: ['/pulls', '/schedule?view=calendar'],
     note: null, state: 'queued', target: null, revision: 1,
   };
@@ -40,7 +97,7 @@ test('review existing pages, save an optional major note, and approve a release'
       return route.fulfill({ status: 503, json: { error: 'Queue temporarily unavailable.' } });
     }
     const older = { ...entry, source: 'f'.repeat(40), title: 'Earlier planner build', state: 'superseded' };
-    return route.fulfill({ json: { entries: [entry, older], previewSource: source, readySource: ready ? source : null, publicationEnabled: true } });
+    return route.fulfill({ json: { entries: [entry, older], previewSource: source, readySource: ready ? source : null, publicationEnabled: true, staged: true } });
   });
   await page.goto('/game-modes');
   await setTheme(page, info.project.name === 'mobile' ? 'light' : 'dark');
@@ -58,10 +115,14 @@ test('review existing pages, save an optional major note, and approve a release'
   await row.press('Enter');
   const details = page.getByRole('region', { name: 'Release details' });
   if (info.project.name === 'mobile') await expect(details.getByRole('heading', { name: 'Planner and schedule update' })).toBeFocused();
-  await expect(details.getByRole('link', { name: 'Preview /pulls' })).toHaveAttribute('href', 'https://preview.arkpedia.net/pulls');
+  await expect(page.getByRole('button', { name: 'Queue checked build' })).toBeVisible();
+  for (const path of entry.paths) {
+    await expect(details.getByRole('link', { name: 'Review ' + path })).toHaveAttribute('href',
+      '/api/dashboard/release-review?' + new URLSearchParams({ source, path }));
+  }
   await expect(details.getByRole('link', { name: 'Live /schedule?view=calendar' })).toHaveAttribute('href', 'https://www.arkpedia.net/schedule?view=calendar');
   await expect(details.getByRole('button', { name: 'Publish release' })).toHaveCount(0);
-  await expect(details.getByText(/reusable full Check/)).toBeVisible();
+  await expect(details.getByText(/Queue the current version/)).toBeVisible();
   const step = page.getByRole('list', { name: 'Release pipeline' }).locator('[aria-current="step"]');
   await expect(step).toContainText('Queued');
   ready = true;
@@ -136,7 +197,7 @@ test('review existing pages, save an optional major note, and approve a release'
 test('a publish that production refuses says so and can be tried again', async ({ page }) => {
   const source = 'a'.repeat(40);
   let entry: ReleaseEntry = {
-    source, base: 'b'.repeat(40), fingerprint: 'c'.repeat(64), pullRequest: 181,
+    ...stagedBuild, source, base: 'b'.repeat(40), fingerprint: 'c'.repeat(64), pullRequest: 181,
     title: 'Stage list filters', paths: ['/stages'], note: null, state: 'queued', target: null, revision: 1,
   };
   let attempts = 0;
@@ -150,7 +211,7 @@ test('a publish that production refuses says so and can be tried again', async (
       if (command.action === 'publish') entry = { ...entry, state: 'publishing', revision: entry.revision + 1 };
       if (command.action === 'refresh') entry = { ...entry, state: 'published', revision: entry.revision + 1 };
     }
-    return route.fulfill({ json: { entries: [entry], previewSource: source, readySource: source, publicationEnabled: true } });
+    return route.fulfill({ json: { entries: [entry], previewSource: source, readySource: source, publicationEnabled: true, staged: true } });
   });
   await page.goto('/game-modes');
   await page.evaluate(() => (window as unknown as { next: { router: { push: (path: string) => Promise<void> } } })
@@ -185,7 +246,7 @@ test('a publish that production refuses says so and can be tried again', async (
 test('a retry that production refuses is reported once', async ({ page }) => {
   const source = 'a'.repeat(40);
   let entry: ReleaseEntry = {
-    source, base: 'b'.repeat(40), fingerprint: 'c'.repeat(64), pullRequest: 190,
+    ...stagedBuild, source, base: 'b'.repeat(40), fingerprint: 'c'.repeat(64), pullRequest: 190,
     title: 'Base planner layout', paths: ['/base'], note: null, state: 'publishing', target: null, revision: 4,
   };
   await page.route('**/_next/data/**/dashboard/campaigns.json*', route => route.fulfill({ json: { pageProps: { catalog: null }, __N_SSP: true } }));
@@ -195,7 +256,7 @@ test('a retry that production refuses is reported once', async ({ page }) => {
       entry = { ...entry, state: 'queued', revision: entry.revision + 1 };
       return route.fulfill({ status: 409, json: { error: 'Production rolled this build back.' } });
     }
-    return route.fulfill({ json: { entries: [entry], previewSource: source, readySource: source, publicationEnabled: true } });
+    return route.fulfill({ json: { entries: [entry], previewSource: source, readySource: source, publicationEnabled: true, staged: true } });
   });
   await page.goto('/game-modes');
   await page.evaluate(() => (window as unknown as { next: { router: { push: (path: string) => Promise<void> } } })

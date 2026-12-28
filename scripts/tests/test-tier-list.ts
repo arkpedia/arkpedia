@@ -203,7 +203,6 @@ test('the built catalogue has stable ids and published art for every rarity', as
   // A path in the image repository, or a pinned asset URL at its repository commit.
   assert.ok(built.every((item) => (
     item.image.startsWith('/')
-    || (item.kind === 'efCharStories' && item.image.startsWith('https://web-static.hg-cdn.com/'))
     || item.image.startsWith('https://raw.githubusercontent.com/arkpedia/arkpedia-skin-assets/')
     || item.image.startsWith('https://raw.githubusercontent.com/arkpedia/arkpedia-image-assets/')
   ) && item.name && item.rarity >= 0 && item.rarity <= 6));

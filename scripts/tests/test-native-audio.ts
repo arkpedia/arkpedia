@@ -38,10 +38,10 @@ test('chosen additions take priority while an autoplay track is playing', () => 
   assert.deepEqual(result.tracks.map(track => [track.id, track.autoplay]), [['msr:4', true], ['msr:3', false], ['msr:1', true]]);
 });
 
-test('the native bridge is absent in ordinary browsers and on Preview', () => {
+test('the native bridge is absent in ordinary browsers and in private release review', () => {
   const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
   try {
-    Object.defineProperty(globalThis, 'window', { configurable: true, value: { location: { origin: 'https://preview.arkpedia.net' }, Capacitor: { Plugins: { ArkpediaAudio: {} } } } });
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: { location: { origin: 'https://cde91234-release-review-arkpedia.cloudflare-1ff.workers.dev' }, Capacitor: { Plugins: { ArkpediaAudio: {} } } } });
     assert.equal(nativeAudioPlugin(), null);
     Object.defineProperty(globalThis, 'window', { configurable: true, value: { location: { origin: 'https://www.arkpedia.net' } } });
     assert.equal(nativeAudioPlugin(), null);

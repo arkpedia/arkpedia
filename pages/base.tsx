@@ -252,8 +252,8 @@ export default function BasePage({ operators }: Props) {
   const [baseSource, setBaseSource] = useState<'planner' | 'account'>('planner');
   const [showRotationPlan, setShowRotationPlan] = useState(false);
   const [showOptimizer, setShowOptimizer] = useState(false);
-  /* The optimizer is a Preview feature for now (next.config.js ARKPEDIA_BASE_OPTIMIZER): a
-     production build draws neither its button nor its dialog. */
+  // next.config.js enables the optimizer button and dialog only in staging builds.
+  // Production builds omit both controls.
   const optimizerAvailable = process.env.ARKPEDIA_BASE_OPTIMIZER === '1';
   const [calculationSource, setCalculationSource] = useState<'current' | 'rotation'>('current');
   const editLayoutButtonRef = useRef<HTMLButtonElement>(null);

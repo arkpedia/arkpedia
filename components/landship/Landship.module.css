@@ -1,0 +1,463 @@
+/* The room keeps the site nav and fills the rest of the viewport. */
+:global(body):has(.viewport) :global([data-site-footer]),
+:global(body):has(.viewport:not([data-lobby])) :global(.statistics-prompt),
+:global(body):has(.viewport) :global(nextjs-portal) {
+  display: none;
+}
+div.viewport {
+  /* Physical displays stay backlit in either theme. Only the projected surfaces
+     consume this palette. Dialogs use the standard site theme. */
+  --screen-black: rgb(8 11 19);
+  --screen-ink: rgb(234 248 255);
+  --screen-soft: rgb(189 217 234);
+  --screen-paper: rgb(217 245 252);
+  --screen-dim: rgb(163 193 206);
+  --screen-aqua: rgb(132 243 255);
+  --screen-amber: rgb(255 203 126);
+  --screen-gold: rgb(255 223 159);
+  --screen-glass: rgb(8 22 37);
+  --screen-rim: rgb(131 219 242 / 29%);
+  --screen-rule: rgb(114 193 218 / 47%);
+  --screen-border: rgb(66 100 115);
+  --screen-surface: rgb(13 32 47);
+  --screen-panel: rgb(16 39 56);
+  --screen-raised: rgb(26 64 84);
+  --screen-bezel: rgb(11 18 25);
+  --screen-fill: rgb(19 69 87);
+  --screen-shadow: rgb(6 19 34 / 93%);
+  --screen-strip: rgb(4 8 20 / 90%);
+  --screen-shade: rgb(5 24 39 / 69%);
+  --screen-highlight: rgb(232 250 255 / 5%);
+  --screen-scan: rgb(8 24 43 / 8%);
+  --screen-depth: color-mix(in srgb, var(--screen-black) 37%, transparent);
+  --screen-header: linear-gradient(105deg, var(--screen-raised), var(--screen-surface));
+  position: fixed;
+  inset: var(--nav-h, 54px) 0 0;
+  max-width: none;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  color-scheme: dark;
+  background: var(--screen-glass);
+  color: var(--screen-soft);
+}
+.stage,
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+.stage {
+  overflow: clip;
+  isolation: isolate;
+  user-select: none;
+}
+div.viewport[data-lobby] {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+:global(body):has(:global(.music-player-bottombar)) div.viewport[data-lobby] {
+  bottom: var(--music-bar-height, 180px);
+}
+.viewport[data-lobby] > :global(.ticker-bar) {
+  position: relative;
+  top: auto;
+  flex: none;
+}
+.viewport[data-lobby] .stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.stage > p {
+  position: absolute;
+  top: 50%;
+  text-align: center;
+  width: 100%;
+}
+.stage::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 80% 75% at 50% 43%, transparent 52%, color-mix(in srgb, var(--screen-black) 22%, transparent) 78%, color-mix(in srgb, var(--screen-black) 56%, transparent));
+}
+button.screen {
+  --glow: var(--screen-aqua);
+  all: unset;
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  transform-origin: 0 0;
+  will-change: transform;
+  isolation: isolate;
+  width: 470px;
+  aspect-ratio: 470 / 456;
+  cursor: pointer;
+  background: var(--screen-glass);
+  color: var(--screen-ink);
+  font:
+    600 30px/1 var(--font-display);
+  text-align: left;
+  text-shadow: 0 0 9px var(--screen-rim);
+  -webkit-tap-highlight-color: transparent;
+}
+.stage:not([data-ready]) .screen {
+  visibility: hidden;
+}
+.screen::before,
+.screen::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.screen::before {
+  background:
+    linear-gradient(114deg, color-mix(in srgb, var(--screen-ink) 11%, transparent), transparent 40%, var(--screen-highlight) 41%, transparent 47%),
+    repeating-linear-gradient(transparent 0 3px, var(--screen-scan) 3px 4px);
+  box-shadow: inset 0 0 50px color-mix(in srgb, var(--screen-black) 53%, transparent);
+}
+.screen::after {
+  border: 2px solid var(--screen-rim);
+}
+.screen:is(:hover, :focus-visible)::after {
+  border-color: var(--glow);
+  box-shadow: inset 0 0 32px var(--screen-rim);
+}
+.topline {
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  height: 75px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(90deg, var(--screen-raised), color-mix(in srgb, var(--screen-raised) 51%, transparent));
+  border-bottom: 1px solid var(--screen-rule);
+  padding: 0 29px;
+  color: var(--screen-paper);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  font-size: 30px;
+  font-weight: 700;
+}
+.topline::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 24px;
+  bottom: 24px;
+  width: 7px;
+  background: var(--glow);
+}
+.arrow {
+  width: 28px;
+  color: var(--glow);
+}
+.screen[data-display='operators'] {
+  background: radial-gradient(ellipse at 69% 30%, color-mix(in srgb, var(--screen-raised) 60%, var(--screen-aqua)), var(--screen-panel) 64%, var(--screen-surface));
+}
+.operatorArt {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, var(--screen-shade), transparent 67%),
+    linear-gradient(0deg, var(--screen-shade), transparent 40%),
+    url(/landship/amiya.webp) right -6px top 32px / 273px auto no-repeat,
+    repeating-linear-gradient(var(--screen-highlight) 0 1px, transparent 1px 36px),
+    repeating-linear-gradient(90deg, var(--screen-highlight) 0 1px, transparent 1px 36px);
+}
+.name,
+.rank,
+.job,
+.badge,
+.identity,
+.barcode {
+  position: absolute;
+  left: 29px;
+}
+.name {
+  font-size: 2.6em;
+  font-weight: 700;
+  top: 179px;
+  letter-spacing: -0.045em;
+}
+.rank {
+  top: 146px;
+  color: var(--screen-gold);
+  font-size: .9em;
+}
+.job {
+  top: 265px;
+  padding-left: 39px;
+  background: url(/landship/caster.webp) left center / 29px no-repeat;
+  color: var(--glow);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.badge {
+  left: auto;
+  right: 24px;
+  bottom: 22px;
+  width: 71px;
+  height: 71px;
+  background: url(/landship/island.webp) center/contain no-repeat;
+}
+.identity {
+  bottom: 54px;
+  font-size: 22px;
+  letter-spacing: 0.18em;
+  color: var(--screen-dim);
+}
+.barcode {
+  bottom: 29px;
+  height: 18px;
+  width: 119px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--screen-dim) 0 2px,
+    transparent 2px 4px,
+    var(--screen-dim) 4px 10px,
+    transparent 10px 15px,
+    var(--screen-dim) 15px 18px,
+    transparent 18px 20px
+  );
+}
+.screen[data-display='story'] {
+  width: 960px;
+  aspect-ratio: 960 / 456;
+}
+.storyArt {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(0deg, var(--screen-shade), transparent 36%),
+    linear-gradient(95deg, var(--screen-shadow) 0%, var(--screen-shade) 26%, transparent 72%),
+    url(/landship/ursus.webp) 0 37% / cover;
+}
+.screen[data-display='story'] .topline {
+  padding-inline: 43px;
+  background: var(--screen-shade);
+}
+.topline small {
+  color: var(--screen-soft);
+  font-size: 22px;
+  letter-spacing: 0.2em;
+}
+.edition,
+.chapterName,
+.part,
+.read,
+.city {
+  position: absolute;
+  left: 43px;
+}
+.edition {
+  top: 116px;
+  color: var(--glow);
+  text-transform: uppercase;
+  letter-spacing: 0.19em;
+  font-size: .9em;
+}
+.chapterName {
+  top: 152px;
+  font:
+    500 3.5em/0.96 Georgia,
+    serif;
+  letter-spacing: -0.038em;
+}
+.part {
+  top: 267px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  font-size: 1.067em;
+  color: var(--screen-ink);
+}
+.read {
+  bottom: 38px;
+  width: 303px;
+  height: 70px;
+  padding-inline: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--screen-surface);
+  background: color-mix(in srgb, var(--screen-aqua), white 40%);
+  font-size: 1.067em;
+  font-weight: 700;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+}
+.screen:is(:hover, :focus-visible) .read {
+  background: white;
+}
+.city {
+  left: auto;
+  right: 32px;
+  bottom: 33px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  font-size: 22px;
+  color: var(--screen-soft);
+}
+.city i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: var(--glow);
+  margin: 0 7px 3px;
+}
+.target {
+  position: absolute;
+  top: 44%;
+  left: 66%;
+  height: 32px;
+  width: 32px;
+  transform: rotate(45deg);
+  border: 3px solid white;
+  box-shadow: 0 0 9px var(--screen-surface);
+}
+.target::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  background: white;
+}
+.screen[data-display='schedule'] {
+  --glow: var(--screen-amber);
+  background: linear-gradient(120deg, var(--screen-panel), var(--screen-glass));
+}
+.eventArt {
+  display: block;
+  margin: 75px 0 0;
+  width: 100%;
+  height: 150px;
+  background-size: cover;
+  background-position: center;
+}
+.event {
+  display: block;
+  position: relative;
+  padding: 18px 24px 16px 45px;
+  font-size: 1.23em;
+  font-weight: 700;
+  border-bottom: 1px solid var(--screen-rim);
+}
+.event::before {
+  content: '';
+  position: absolute;
+  left: 21px;
+  top: 30px;
+  width: 10px;
+  height: 10px;
+  background: var(--glow);
+  transform: rotate(45deg);
+}
+.event small {
+  display: block;
+  font:
+    500 22px/1 var(--font-mono);
+  letter-spacing: 0.07em;
+  color: var(--glow);
+  margin-top: 10px;
+}
+.dial {
+  display: none;
+}
+@media (max-aspect-ratio: 6/5), (max-width: 760px) {
+  .dial {
+    position: absolute;
+    z-index: 2;
+    bottom: calc(22px + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    width: min(94%, 430px);
+    justify-content: center;
+  }
+  .dial button {
+    all: unset;
+    cursor: pointer;
+    white-space: nowrap;
+    padding: 14px 3%;
+    background: color-mix(in srgb, var(--screen-surface) 90%, transparent);
+    color: var(--screen-soft);
+    font:
+      600 15px var(--font-display);
+    border-bottom: 2px solid var(--screen-rim);
+  }
+  .dial button[aria-pressed='true'] {
+    color: white;
+    border-color: var(--screen-aqua);
+    background: var(--screen-fill);
+  }
+  .dial button:focus-visible {
+    outline: 2px solid white;
+  }
+}
+:global(body):has(.viewport:not([data-lobby])) :global(.site-brand-mark-img) {
+  content: url(/landship/pedia.webp);
+}
+:global(body):has(.viewport:not([data-lobby])) :global([data-music-widget]) {
+  display: none;
+}
+.stage {
+  cursor: grab;
+}
+.stage[data-dragging],
+.stage[data-dragging] .screen {
+  cursor: grabbing;
+}
+.stage[data-dragging] .screen {
+  pointer-events: none;
+}
+.stage[data-dragging] .screen::after {
+  border-color: var(--screen-rim);
+  box-shadow: none;
+}
+.stage .dial {
+  cursor: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .screen .target::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border: 2px solid white;
+  }
+}
+.home {
+  display: contents;
+}
+.readout {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  z-index: 3;
+  cursor: auto;
+  visibility: hidden;
+  background: var(--screen-black);
+}
+.stage[data-reading] .readout {
+  visibility: visible;
+}
+.stage[data-reading] .home [data-display='main'],
+.stage[data-reading] .dial {
+  visibility: hidden;
+}
+.stage[data-reading] {
+  cursor: auto;
+}
+.stage[data-reading] .readout > section {
+  inset: clamp(6px, 1vw, 16px);
+}
+.stage:not([data-ready]) .home [data-display] {
+  visibility: hidden;
+}

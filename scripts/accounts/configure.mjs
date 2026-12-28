@@ -20,7 +20,7 @@ if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id) || !/^[a-z0-9-]+$
 const url = new URL(origin);
 if (url.protocol !== 'https:' || url.origin !== origin) throw new Error('Pass the exact HTTPS account origin, without a path or trailing slash.');
 let text = fs.readFileSync(filename, 'utf8');
-if (/"ARKPEDIA_DEPLOYMENT_ROLE"\s*:\s*"staging"/.test(text) || /wrangler\.staging\.jsonc$/.test(filename)) throw new Error('Isolated staging must remain account-free.');
+if (/"ARKPEDIA_DEPLOYMENT_ROLE"\s*:\s*"staging"/.test(text) || /wrangler\.(?:staging|preview)\.jsonc$/.test(filename)) throw new Error('Isolated staging must remain account-free.');
 if (!/"d1_databases":\s*\[\s*\]/.test(text)) throw new Error('D1 is absent or already configured. Review an existing binding rather than replacing it.');
 if (/"vars"\s*:/.test(text) && !text.includes(`"ARKPEDIA_AUTH_URL": "${origin}"`)) throw new Error('Set ARKPEDIA_AUTH_URL in the existing vars block to the exact reviewed origin first.');
 text = text.replace(/"d1_databases":\s*\[\s*\]/, `"d1_databases": ${JSON.stringify([{

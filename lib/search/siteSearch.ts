@@ -1,6 +1,7 @@
 import { foldForSearch, lookalikeForSearch, normalizeForSearch, withinEdits } from './searchNormalize';
 import { canonicalPublicHref } from '@/lib/nav/publicRoutes';
-import { hasOperatorFormNumber, loadOperatorSearch, OPERATOR_NAME_ALIASES_VERSION, OPERATOR_SEARCH_PATH } from '@/lib/operators/operatorSearch';
+import { hasOperatorFormNumber, loadOperatorSearchIndex, OPERATOR_NAME_ALIASES_VERSION, OPERATOR_SEARCH_PATH } from '@/lib/operators/operatorSearch';
+import { temporaryMatch, temporarySearchEntry } from '@/lib/operators/temporaryOperators';
 import { operatorReadingMatcher } from '@/lib/operators/operatorNameReadings';
 
 /*
@@ -68,6 +69,7 @@ export interface SiteSearchEntry {
   /** Operators: what getOperatorIconPath draws the portrait from. */
   rarity?: number | null;
   portraitPending?: true;
+  temporary?: true;
   /** Enemies: the handbook icon, when it is not the usual file (enemyIconFor). Videos and
    *  streams: the thumbnail the community page's card draws. */
   icon?: string;
@@ -155,6 +157,13 @@ export function withOfficialNames(entries: readonly SiteSearchEntry[], names: Si
 
 export const SITE_SEARCH_PATH = '/site-search.json';
 
+export function passiveSearchEntry(label: string): SiteSearchEntry {
+  return {
+    kind: 'page', title: 'Passive', href: '/techniques?q=Passive&t=Passive', sub: label,
+    terms: ['Passive skills', 'Passive activation'],
+  };
+}
+
 type FetchSiteSearch = (input: string, init?: RequestInit) => Promise<Pick<Response, 'ok' | 'status' | 'json'>>;
 
 async function fetchSiteSearch(url: string, signal: AbortSignal | undefined, fetcher: FetchSiteSearch): Promise<SiteSearchIndex> {
@@ -162,7 +171,11 @@ async function fetchSiteSearch(url: string, signal: AbortSignal | undefined, fet
   if (!response.ok) throw new Error(`Site search data returned ${response.status}`);
   const data = await response.json() as SiteSearchIndex | null;
   if (!data || !Array.isArray(data.entries)) throw new Error('Site search data is invalid');
-  return { ...data, entries: data.entries.map(entry => ({ ...entry, href: canonicalPublicHref(entry.href) })) };
+  // Published indexes can predate the exclusion of collectible mode variants.
+  const collectible = new Set(data.entries.filter(entry => entry.kind === 'operator' && !entry.temporary).map(entry => entry.title));
+  return { ...data, entries: data.entries
+    .filter(entry => !entry.temporary || !collectible.has(entry.title))
+    .map(entry => ({ ...entry, href: canonicalPublicHref(entry.href) })) };
 }
 
 /**
@@ -185,12 +198,21 @@ export async function loadSiteSearch(
   }
   if (releaseUrl === SITE_SEARCH_PATH || index.operatorNameAliasesVersion === OPERATOR_NAME_ALIASES_VERSION) return index.entries;
   // Older snapshots still own their non-operator results and operator roster.
-  const bundled = await loadOperatorSearch(OPERATOR_SEARCH_PATH, signal, fetcher).catch(() => []);
-  const aliases = new Map(bundled.map(operator => [operator.name, operator.aliases]));
-  return index.entries.map(entry => {
+  const bundled = await loadOperatorSearchIndex(OPERATOR_SEARCH_PATH, signal, fetcher).catch(() => null);
+  const aliases = new Map(bundled?.operators.map(operator => [operator.name, operator.aliases]));
+  const entries = index.entries.map(entry => {
     const names = entry.kind === 'operator' ? aliases.get(entry.title) : undefined;
     return names?.length ? { ...entry, terms: [...new Set([...(entry.terms ?? []), ...names])] } : entry;
   });
+  const techniques = entries.find(entry => entry.href === '/techniques');
+  if (techniques) {
+    const passive = passiveSearchEntry(techniques.title);
+    if (!entries.some(entry => entry.href === passive.href)) entries.push(passive);
+  }
+  if (bundled?.temporary && !entries.some(entry => entry.temporary)) {
+    entries.push(...bundled.temporary.map(temporarySearchEntry));
+  }
+  return entries;
 }
 
 /** The deployment's own route, not the release's: the feeds are fetched live, never exported. */
@@ -339,6 +361,14 @@ const LOOSE_KINDS = (kind: SiteSearchKind) => kind !== 'video' && kind !== 'stre
    is "Amiya" sits under Amiya (Guard), whose title only starts with it. */
 function scoreEntry(entry: SiteSearchEntry, query: string, words: string[], keepHyphens: boolean, loose: LooseQuery | null): SiteSearchResult | null {
   const best = (scores: (number | null)[]) => scores.reduce<number | null>((low, s) => (s !== null && (low === null || s < low) ? s : low), null);
+  if (entry.kind === 'operator' && entry.temporary) {
+    if (!temporaryMatch(query, [entry.title, siteSearchLabel(entry)], entry.terms ?? [])) return null;
+    // An IS prefix selects the mode. Match the rest against the record's own aliases.
+    if (query.startsWith('is ')) {
+      query = query.slice(3);
+      words = words.slice(1);
+    }
+  }
   const { titles, terms } = normalizedNamesOf(entry, keepHyphens);
   let onTitle = best(titles.map((title) => termScore(title, query, words)));
   let onTerm = best(terms.map((term) => termScore(term, query, words)));
@@ -380,7 +410,14 @@ export function searchSite(entries: readonly SiteSearchEntry[], query: string): 
     const result = scoreEntry(entry, q, words, keepHyphens, loose);
     if (result) results.push(result);
   }
-  return results.sort(compare);
+  results.sort(compare);
+  // Keep every other kind in its ranked position. Within the operator
+  // slots put collectibles first, before the popup cuts the list to ten.
+  if (!results.some(row => row.entry.temporary)) return results;
+  const operators = results.filter(row => row.entry.kind === 'operator')
+    .sort((a, b) => Number(!!a.entry.temporary) - Number(!!b.entry.temporary));
+  let next = 0;
+  return results.map(row => row.entry.kind === 'operator' ? operators[next++] : row);
 }
 
 /**

@@ -22,7 +22,7 @@ test('only published anonymous requests on the public host omit incidental cooki
   const { signal } = new AbortController();
   assert.deepEqual(publicFeedOptions(signal, false, 'https://' + host), { signal, credentials: 'omit' });
   assert.equal(publicFeedOptions(signal, true, 'https://' + host).credentials, 'same-origin');
-  for (const origin of ['https://preview.arkpedia.net', 'https://admin.arkpedia.net', 'http://localhost:3000']) {
+  for (const origin of ['https://cde91234-release-review-arkpedia.cloudflare-1ff.workers.dev', 'https://admin.arkpedia.net', 'http://localhost:3000']) {
     assert.equal(publicFeedOptions(signal, false, origin).credentials, 'same-origin');
   }
 });

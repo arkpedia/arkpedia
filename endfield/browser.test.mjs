@@ -56,8 +56,6 @@ for (const width of [1440, 390]) {
       page.on('pageerror', error => errors.push(error.message));
       page.on('request', request => {
         if (!request.url().startsWith('https://') || new URL(request.url()).origin === new URL(baseURL).origin || live.test(request.url())) return;
-        if (new URL(page.url()).pathname === '/' && request.resourceType() === 'image' &&
-          request.url().startsWith('https://web-static.hg-cdn.com/') && !request.headers().referer) return;
         errors.push(request.url());
       });
       await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
@@ -241,11 +239,12 @@ for (const [width, theme] of [[1360, 'dark'], [360, 'light']]) {
     const page = await browser.newPage({ baseURL, viewport: { width, height: 844 }, reducedMotion: 'reduce' });
     t.after(() => page.close());
     await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
-    const referrers = [];
+    const thirdParty = [];
     await page.route('https://web-static.hg-cdn.com/**', route => {
-      if (route.request().headers().referer) referrers.push(route.request().headers().referer);
+      thirdParty.push(route.request().url());
       return route.abort();
     });
+    await page.route('**/content-art/endfield-*.webp', route => route.abort());
     await page.goto('/');
     await expect(page.getByRole('link', { name: 'Story art', exact: true })).toHaveAttribute('href', '/archive?section=stories');
     await expect(page.getByRole('link', { name: 'Interactive map' })).toHaveAttribute('href', '/archive?section=maps');
@@ -272,7 +271,7 @@ for (const [width, theme] of [[1360, 'dark'], [360, 'light']]) {
     await page.getByRole('button', { name: 'Clear search and filters' }).click();
     await expect(page.getByRole('tab', { name: 'All' })).toHaveAttribute('aria-selected', 'true');
     await expect(search).toHaveValue('');
-    assert.deepEqual(referrers, []);
+    assert.deepEqual(thirdParty, []);
   });
 }
 

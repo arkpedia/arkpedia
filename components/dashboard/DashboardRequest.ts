@@ -1,15 +1,11 @@
 import { createContext, useContext, useEffect } from 'react';
-import { LIVE_ORIGIN, PREVIEW_ORIGIN } from '@/lib/release-queue/types';
+import { LIVE_ORIGIN } from '@/lib/release-queue/types';
 
 export const DashboardRequest = createContext<typeof fetch | null>(null);
 
 export function publicSiteOrigin(sample = false): string {
-  if (sample) return PREVIEW_ORIGIN;
-  if (typeof window !== 'undefined') {
-    const host = window.location.hostname.toLowerCase();
-    if (host.includes('preview') || host.includes('staging')) return PREVIEW_ORIGIN;
-  }
-  return LIVE_ORIGIN;
+  // The sample runs in the browser on the private review copy or local dev.
+  return sample ? window.location.origin : LIVE_ORIGIN;
 }
 
 export function useDashboardRequest() {

@@ -44,7 +44,7 @@ const TEXT = {
     step: {
       publishing: 'Publishing now', ready: 'Ready to publish', suggested: 'New build ready to queue',
       checking: 'Checks running', staging: 'Staging build', build_needs_review: 'Latest build needs review',
-      queued: 'Queued for review', needs_review: 'Needs review', up_to_date: 'Up to date',
+      queued: 'Queued for review', needs_review: 'Needs review', up_to_date: 'Up to date', unavailable: 'Status unavailable',
     } satisfies Record<ReleaseStandingStep, string>,
     body: {
       publishing: 'Cloudflare is activating it. Nothing to do until it lands.',
@@ -56,6 +56,7 @@ const TEXT = {
       queued: 'Open its review copy from the queue, then publish.',
       needs_review: 'A queued build cannot be published as it stands.',
       up_to_date: 'Every merged change is live. Nothing waits.',
+      unavailable: 'Admin cannot check for staged builds while publication is disabled.',
     } satisfies Record<ReleaseStandingStep, string>,
   },
   attention: {
@@ -145,7 +146,7 @@ const FEED_KIND: Record<SummaryFeedKind, { view: AdminViewKey; tone: 'done' | 'w
 /** The global release card colours (shared.css) for each standing. */
 const STANDING_STATUS: Record<ReleaseStandingStep, string> = {
   publishing: 'publishing', ready: 'ready', suggested: 'ready', checking: 'checking', staging: 'staging',
-  build_needs_review: 'needs_review', queued: 'queued', needs_review: 'needs_review', up_to_date: 'published',
+  build_needs_review: 'needs_review', queued: 'queued', needs_review: 'needs_review', up_to_date: 'published', unavailable: 'unavailable',
 };
 
 const stamp = (at: number) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(at));
@@ -281,7 +282,7 @@ export default function AdminOverview({ active, sample = false, releases, campai
     ...(queue.state === 'unavailable' && !summary?.unavailable.includes('releases') ? [TEXT.section.releases] : []),
   ];
   const settled = state !== 'loading' && queue.state !== 'loading' && pages.state !== 'loading';
-  const everythingRead = state === 'ready' && !notRead.length && pages.state === 'ready';
+  const everythingRead = state === 'ready' && !notRead.length && pages.state === 'ready' && standing?.step !== 'unavailable';
 
   const steps: TrackStep[] = RELEASE_STEPS.map((label, index) => ({
     label,
@@ -320,10 +321,10 @@ export default function AdminOverview({ active, sample = false, releases, campai
     {!settled && <p role="status" className="visually-hidden">{TEXT.loading}</p>}
 
     <div className={styles.hero}>
-      <section className={`panel release-status-panel ${styles.card}`} data-release-status="published" aria-label={TEXT.live.label}>
+      <section className={`panel release-status-panel ${styles.card}`} data-release-status={live || data?.liveSource ? 'published' : 'unavailable'} aria-label={TEXT.live.label}>
         <div className={styles.cardHead}>
           <h2 className="section-title">{TEXT.live.heading}</h2>
-          <span className="badge-live">{TEXT.live.pill}</span>
+          {(live || data?.liveSource) && <span className="badge-live">{TEXT.live.pill}</span>}
         </div>
         {queue.state === 'loading' ? <Skeleton height={52} />
           : live ? <div className={styles.cardBody}>

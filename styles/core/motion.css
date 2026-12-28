@@ -23,6 +23,29 @@
    --dur-2 (styles/core/shared.css). */
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Room displays. The bridge projector and its wrist terminal are local
+     demonstrations. Only the lobby's display fade is used on the live page. */
+  iframe[data-wall-page] { transition: opacity var(--dur-2); }
+  button[data-display]::after { transition: box-shadow var(--dur-2), border-color var(--dur-2); }
+  [data-bridge-target]::before { animation: bridge-ping 3.5s ease-out infinite; }
+  @keyframes bridge-ping {
+    0% { transform: scale(.8); opacity: 0; }
+    10% { opacity: .75; }
+    65%, 100% { transform: scale(2); opacity: 0; }
+  }
+  [data-wrist] button { transition: filter var(--dur-2), color var(--dur-2), background-color var(--dur-2); }
+  [data-wrist-part="light"] { animation: wrist-ignite .6s both; }
+  [data-wrist-part="beams"] { animation: wrist-ignite .52s .16s both; }
+  [data-wrist-part="projection"] { animation: wrist-project .48s .18s both; }
+  [data-wrist-part="scan"] { animation: wrist-rotate 85s linear infinite; }
+  [data-wrist-part="screen"] { animation: wrist-ignite .24s both; }
+  @keyframes wrist-rotate { to { transform: rotate(360deg); } }
+  @keyframes wrist-project {
+    from { transform: perspective(900px) rotateX(67deg) scale(.18); opacity: 0; }
+    to { transform: perspective(900px) rotateX(0) scale(1); opacity: 1; }
+  }
+  @keyframes wrist-ignite { from { opacity: 0; } to { opacity: 1; } }
+
   button[data-home-picker="handle"],
   [data-home-picker="drawer"] { transition: transform var(--dur-2) var(--ease); }
   .schedule-event-art-frame { transition: opacity var(--dur-2) var(--ease); }

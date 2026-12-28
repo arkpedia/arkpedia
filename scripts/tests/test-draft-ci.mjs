@@ -11,6 +11,18 @@ function condition(source, github, checked = 'false', cancelled = false) {
   return new Function('github', 'needs', 'cancelled', `return (${expression});`)(github, { seen: { outputs: { checked } } }, () => cancelled);
 }
 
+test('Check jobs running PR code have no issue-write permission', () => {
+  assert.deepEqual(workflow.permissions, { contents: 'read' });
+  for (const [name, job] of Object.entries(workflow.jobs)) {
+    if (name === 'main-report') continue;
+    assert.ok(Object.values(job.permissions ?? {}).every(value => value === 'read'));
+  }
+  const report = workflow.jobs['main-report'];
+  assert.equal(report.if, "always() && github.event_name == 'push' && github.ref == 'refs/heads/main'");
+  assert.equal(report.permissions.issues, 'write');
+  assert.equal(report.steps.find(s => s.uses?.startsWith('actions/checkout@')).with.ref, '${{ github.sha }}');
+});
+
 test('only same-repository drafts take quick feedback; ready/manual/push/fork use the full gate', () => {
   assert.equal(condition(draft.if, context()), true);
   assert.equal(condition(check.if, context()), false);

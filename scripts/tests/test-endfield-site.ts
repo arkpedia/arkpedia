@@ -227,3 +227,16 @@ test('only official update posts for the same title replace a preview, preferrin
   assert.equal(versionUpdate(title, [guide, notice]), notice);
   assert.equal(versionUpdate(title, [guide, notice, notes]), notes);
 });
+
+test('an archived broadcast poster does not unlock patch art or publish a version', async () => {
+  const patch = data.patches.at(-1)!;
+  const video = { version: patch.version, youtubeId: 'test1234567', kind: 'preview' };
+  const image = '/endfield/previews/test1234567.webp';
+  const records = { ...snapshotRecords, art: async () => (path: string) => path === image,
+    read: async <T>(file: string) => (file === 'endfield-patches.json' ? { versions: [], videos: [video] }
+      : file === 'endfield-news.json' ? { posts: [] } : await snapshotRecords.read(file)) as T | null };
+  const row = (await homeData(records, undefined))!.patches.find(p => p.version === patch.version)!;
+  assert.equal(row.image, image);
+  assert.equal(row.published, false);
+  assert.equal(await versionData(records, versionSlug(patch.version)), null);
+});

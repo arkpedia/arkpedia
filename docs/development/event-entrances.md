@@ -66,8 +66,8 @@ their animations do not receive an invented sound association or timing.
 5. Add only reviewed entries to `config/event-entrances.json`, using the published
    revision. Keep this support list code-owned: its URLs are included in the asset
    mirror plan. Never enable a source solely because its clip name looks promising.
-6. Run curve/matching tests, entrance and page-audio browser tests, then the checked
-   source Preview and deployed journey, including silent, skip, reduced motion,
+6. Run curve/matching tests, entrance and page-audio browser tests, then verify the
+   private review copy and deployed journey, including silent, skip, reduced motion,
    loading failure and Back/Forward. Confirm the CDN serves the actual pack.
 
 ## Events with multiple entrances
@@ -141,7 +141,7 @@ Masses' Travels rerun also passed real production playback: its SFX starts at th
 recorded 0.016667-second cue and official Monster Siren music reaches playing,
 without provider mocks. Desktop dark and mobile light checks passed fullscreen,
 docking, Back/Forward, Escape, reduced motion and media opt-out. The expanded
-catalogue still requires its own checked-source Preview and deployed acceptance.
+catalogue still requires its own private review and deployed acceptance.
 
 The Till the Lands Become an Orange opening relies on an invisible stencil writer
 and an outside-only black matte. Treating that matte as an ordinary image hid the

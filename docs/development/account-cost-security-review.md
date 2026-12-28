@@ -1,5 +1,7 @@
 # Account design and cost review — 2026-10-30
 
+> Historical review. See [Cloud accounts](cloud-accounts.md) for current production sign-in and private review boundaries.
+
 Recommendation: retain **Better Auth + direct Google/Discord OAuth + Cloudflare Workers/D1**. This is already implemented and fits Arkpedia's current hosting. Avoid a second account backend, a new per-user authentication subscription, password handling and a transactional-email dependency for the initial release. This is a recommendation based on the existing code and published prices, not a claim that every alternative is more expensive.
 
 Accounts remain **Preview-only**. Production sign-in and cloud saves stay disabled. The separate native Preview database must never be replaced with a production binding. This review creates no database, copies no users, changes no OAuth registration and enables no production login.

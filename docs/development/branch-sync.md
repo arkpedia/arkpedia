@@ -1,8 +1,7 @@
 # Retired dev branch and preserved work
 
-The maintainer authorized retirement on 2026-10-26. Native Cloudflare Worker
-Previews replace the old Vercel dev site. New work branches from main and uses
-focused PRs and explicit isolated Previews.
+The maintainer authorized retirement on 2026-10-26. New work branches from main
+and uses focused PRs and [staged Admin Releases](admin-release-queue.md#staged-app-builds).
 
 ## Recovery refs
 
@@ -24,7 +23,7 @@ simulator data or implementation is removed by this retirement. Its old PR base
 must be retired with dev; future producer updates should be ported as a focused
 main-based PR. The producer head branch remains available for that extraction.
 
-## Retirement boundaries
+## Historical retirement boundaries
 
 - Remove dev from Vercel deploy targets and publishing channels.
 - Remove main-to-dev and dev-to-cloudflare synchronization and its Check callback.

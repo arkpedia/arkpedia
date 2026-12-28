@@ -426,7 +426,7 @@ test('the endpoints add a language from the AI text, save, publish, fill and rem
     assert.equal(busy.status, 503);
     assert.doesNotMatch(JSON.stringify(busy.body), /D1|locked|messages/);
     delete env.ARKPEDIA_ACCOUNTS_DB;
-    assert.equal((await read('preview.arkpedia.net')).status, 503);
+    assert.equal((await read('www.arkpedia.net')).status, 503);
     assert.equal((await read('127.0.0.1:3000')).status, 200);
     env.ARKPEDIA_DEPLOYMENT_ROLE = 'production';
     assert.equal((await read('alternate.test')).status, 503);

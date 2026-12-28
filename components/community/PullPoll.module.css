@@ -14,13 +14,14 @@
 .banners { display:grid; gap:10px; margin-top:10px; }
 .banner { display:grid; grid-template-columns:232px minmax(0,1fr) auto; min-width:0; }
 .art { position:relative; aspect-ratio:1024 / 559; width:100%; align-self:center; background:var(--well); overflow:hidden; }
+.art[data-reveal] { aspect-ratio:3840 / 1634; }
 .art > a { display:block; width:100%; height:100%; }
 .art > img, .art > a > img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
 .artFallback { display:grid; place-items:center; position:absolute; inset:0; font:11px var(--font-mono); color:var(--text-faint); }
 .banner[data-artwork-only] .bannerActions { grid-column: -2 / -1; }
 @media (min-width:821px) {
   .banner[data-artwork-only] { grid-template-columns:minmax(232px, 1fr) auto; }
-  .banner[data-artwork-only] .art { max-width: 420px; aspect-ratio:3840 / 1634; grid-row:auto; }
+  .banner[data-artwork-only] .art { max-width: 420px; grid-row:auto; }
 }
 .identity { padding:12px 16px; min-width:0; display:flex; flex-direction:column; gap:8px; }
 .identity h2 { margin:0 0 4px; }
@@ -43,6 +44,9 @@
 .saveStatus { font:11px var(--font-mono); text-transform:uppercase; color:var(--text-faint); }
 .results { margin-top:18px; }
 .resultsIntro { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:20px; }
+.resultsIntro[data-reveal] { margin-bottom: var(--heading-gap); }
+.resultsIntro[data-reveal] p { display: grid; gap: 4px; }
+.resultsIntro[data-reveal] p > span { margin: 0; }
 .resultsIntro p { margin:0; }
 .resultsIntro p > span { margin-left:10px; }
 .resultHighlights { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:10px; margin-bottom:28px; }
@@ -72,6 +76,7 @@
 .imagePreview[aria-busy="true"] .imageCanvas { visibility:hidden; }
 .imageActions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:10px; }
 @media (max-width:1100px) {
+  .resultsIntro[data-reveal] p { order:1; flex-basis:100%; }
   .banner { grid-template-columns:200px minmax(0,1fr); }
   .bannerActions { grid-column:2; padding-top:0; }
   .art { grid-row:1 / span 2; }
@@ -80,7 +85,6 @@
 @media (max-width:820px) {
   .banner, .resultBanner { grid-template-columns:minmax(0,1fr); }
   .banner .art { grid-row:auto; }
-  .banner[data-artwork-only] .art { aspect-ratio:3840 / 1634; }
   .bannerActions { grid-column:auto; padding:0 var(--card-inset) 12px; }
   .identity { padding:12px var(--card-inset); }
   .bannerActions > div { flex:1; }

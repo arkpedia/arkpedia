@@ -1,5 +1,7 @@
 # Navigation and account redesign plan
 
+> Historical record. Shared Preview is retired. Follow [staged Admin Releases](admin-release-queue.md#staged-app-builds) for current deployment and review.
+
 Status: implemented locally on PR778; preview/release acceptance pending, 2026-10-25.
 This records the target experience, implementation and remaining acceptance work. Infrastructure migration remains tracked separately in
 [system simplification](system-simplification-plan.md).

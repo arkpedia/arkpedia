@@ -11,7 +11,8 @@ This covers `full`, `targeted` and `none`. Manual runs cannot replace this Check
 
 Workers Builds verifies the push Check before staging. From one OpenNext
 build it uploads an inactive production version and a private, immutable review
-copy on `release-review-arkpedia`. The review Worker has the Preview cache and
+copy on `release-review-arkpedia`. The review Worker has an
+[isolated cache and queue](native-preview.md#private-review-dependencies) and
 no production routes, account database or production credentials. Native
 review URLs are enabled there while production version URLs stay disabled.
 
@@ -42,7 +43,8 @@ still checks the exact deployed compiler again before changing the live pointer.
 
 To enable staged mode after validating the bootstrap build, follow these steps.
 
-1. Verify the production D1 recovery point and apply `0036_staged_app_releases.sql`.
+1. Verify the production D1 recovery point. Apply the approved migrations in order,
+   including `0034_release_queue.sql` and `0036_staged_app_releases.sql`.
 2. Put an account API token with Editor permission scoped to just the `arkpedia`
    Worker in the trusted production build environment as the secret
    `ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN`. Deploy the bootstrap build through its
@@ -52,10 +54,12 @@ To enable staged mode after validating the bootstrap build, follow these steps.
 3. Provision `release-review-arkpedia` with Native Preview URLs enabled and a
    deny-all base with no production routes. The checked build owner needs access
    to upload isolated review copies. The Admin token remains scoped to `arkpedia`.
-4. Set `ARKPEDIA_APP_RELEASE_MODE=staged` in Workers Builds. Merge a checked candidate,
-   verify the private review site through Admin, and queue it. Leave it pending for
-   the maintainer to publish. Changes to routes, schedules, or database schemas use
-   the applicable configuration or migration procedure.
+4. Set `ARKPEDIA_APP_RELEASE_MODE=staged` in Workers Builds. Merge a checked candidate
+   and verify that the `main` push Check passed and Workers Builds staged that commit.
+   In Admin Releases, use **Queue checked build** with the merged PR number and
+   affected paths. Then open **Review build** from the queue to verify those paths.
+   Leave the release pending for the maintainer to publish. Changes to routes,
+   schedules, or database schemas use the applicable configuration or migration procedure.
 
 A docs-only merge (`config/docs-only-paths.json`) skips Check and has nothing to stage. Its
 Workers Build ends green with `"action": "unchanged"` when production already serves the same
@@ -87,23 +91,7 @@ For changes to Admin itself, queue `/admin-preview` with the relevant `tab` and
 `view` query parameters. The private build renders the Admin demo with sample
 data. Its controls do not write to the production dashboard.
 
-## Preview-based queue during rollout
-
-This earlier mode applies only to the Preview queue. In staged mode use
-[Staged app builds](#staged-app-builds) above. The open PR and full artifact
-requirements below are specific to the earlier mode.
-
-The release candidate is an open, ready, checked PR in the canonical app repository.
-Keep its code on the PR branch until the editor approves it. Publish that exact commit
-to isolated Preview with the existing Preview workflow. In Admin → Releases, use
-Queue Preview, enter the PR number, and list the affected reader-facing paths (for
-example, `/pull-planner` and `/schedule?view=calendar`). Each candidate has Live and Preview
-links. Preview can hold one checked source at a time. The queue shows when the source
-to review has been replaced.
-
-In this mode Publish requires an unexpired full Check artifact
-(`checked-tree-<tree>`) for the exact merge tree against current main. Main can then reuse that Check, and its
-normal production build and health checks still run.
+## Release notes and history
 
 The editor can add, preview, and save an optional update note. Marking it as a major
 update also makes it eligible for the public pop-up after publication. The note stays
@@ -114,8 +102,8 @@ the Announcements history and public feed in the same database transaction as
 the release completion.
 
 The active queue shows candidates that can still be acted on. Release history
-contains published releases, earlier builds of the same PR, legacy non-versioned
-Preview-queue entries in staged mode, stale builds older than the latest
+contains published releases, earlier builds of the same PR, entries from the retired
+Preview queue, stale builds older than the latest
 published release, and stale builds whose exact commit GitHub confirms is
 already included in production. Archived entries retain their draft notes and
 metadata.
@@ -125,34 +113,13 @@ image attachments, and published history. Saving a draft keeps it private until
 you choose Publish update. To publish a note with a code release, attach it to
 that release in Queue.
 
-## Review and activation
+## Publication safeguards
 
-This section covers the earlier Preview queue's demo, setup and PR merge path.
-
-The Preview-only `/release-queue-preview` demo runs the same UI with per-browser
-sample data and simulated publication. It can be tested without production admin
-credentials, account data, or repository writes. The real API always requires the
-production Cloudflare Access assertion and a same-origin JSON write.
-
-Production activation is a separate maintainer-approved rollout:
-
-1. Apply `0034_release_queue.sql` to the correct environment database after its usual
-   recovery check. Never copy the production account database or credentials to Preview.
-2. Configure the optional server-only `ARKPEDIA_RELEASE_QUEUE_GITHUB_TOKEN` using the
-   approved production secret handoff. A fine-grained token for `arkpedia/arkpedia`
-   needs Pull requests and Actions read access and Contents read and write. Cloudflare's
-   public GitHub build check is read without a token. Keep repository
-   protection rules in force. Without this credential, production Publish is disabled.
-3. Make Admin publication the normal merge path for queued candidates. Keep the
-   current checked-main Workers Builds owner and its deployment validation in place.
-
-Publication revalidates the exact open PR, its checked Preview identity, and the
-current main base. It verifies the two parents and tree of GitHub's computed PR
-merge commit, then advances the main ref without force. A conflicting update or
-repository rule fails the publication. GitHub can record an indirect PR merge when
-its reviewed head is now on the target branch. A main Check still controls Cloudflare
-production. Validate the indirect merge and matched Workers build in an approved
-release before depending on the new path.
+Admin requires a production Cloudflare Access assertion and same-origin JSON
+writes. Keep `ARKPEDIA_RELEASE_QUEUE_GITHUB_TOKEN` server-side for repository
+reads. The release queue cannot merge PRs or advance Git refs. Without staged
+release credentials, publication is unavailable. Entries from the retired
+Preview queue are historical records only.
 
 Only one release can be publishing at a time. Retry uses the same immutable commit
 after a lost response. If main or the served build diverges, the queue marks the
@@ -177,10 +144,10 @@ the reviewed candidate and resumes the regular schedule. Publishing changes a
 single D1 record for both planners. New app deployments and confirmed Global
 shop data follow their existing processes.
 
-Admin Preview uses the recorded nightly replay in browser-local state. To enable
+The `/admin-preview` demo uses the recorded nightly replay in browser-local state. To enable
 the real controls, deploy the app and apply `0035_skin_shop_review.sql` before
 merging the importer handoff. An old database continues serving the base
-planner catalogue. Preview rehearsal does not require a production migration.
+planner catalogue. A demo rehearsal does not require a production migration.
 
 ## Navigation and page listing
 
@@ -190,9 +157,8 @@ stay reachable at their original URLs. The Unlisted pages view links directly
 to them. Home and account utilities are outside the
 menu editor.
 
-The Preview workflow applies `0037_navigation_settings.sql` to its isolated
-accounts database. Apply the same migration through the production account
-migration workflow before using the editor on production. With an older
+Apply `0037_navigation_settings.sql` to the production accounts database after
+verifying the recovery point and before using the editor. With an older
 database, the public menu falls back to its built-in layout.
 
 Admin → Music searches the published music catalogue and sets each song's
@@ -200,7 +166,6 @@ Stream-safe behaviour: Auto (the built-in rules in `lib/music/claimRisk.ts`),
 Hidden or Plays. Verdicts are stored in the accounts database
 (`0046_music_stream_safe.sql`) and reach readers through
 `/api/music/stream-safe`, which the player loads once Stream-safe is on; a save
-evicts its edge copy. The Preview workflow applies the migration to its
-isolated database. Apply it through the production account migration workflow
+evicts its edge copy. Verify the production recovery point and apply the migration
 before using the tab on production. Until then the tab reports that music
 storage is unavailable, and the player keeps the built-in rules.

@@ -1,5 +1,7 @@
 # Arkpedia system simplification plan
 
+> Historical record. Shared Preview is retired. Follow [staged Admin Releases](admin-release-queue.md#staged-app-builds) for current deployment and review.
+
 Planning date: 2026-10-24. This is the target and migration backlog, not a claim that
 the current deployment already works this way. Read alongside [current architecture](../architecture.md).
 

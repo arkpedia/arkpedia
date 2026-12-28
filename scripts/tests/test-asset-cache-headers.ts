@@ -9,6 +9,7 @@ import { getSharp } from 'next/dist/server/image-optimizer/transform';
 import { getContentType } from 'next/dist/server/serve-static';
 import { getPathMatch } from 'next/dist/shared/lib/router/utils/path-match';
 import { modifyRouteRegex } from 'next/dist/lib/redirect-status';
+import type { MediaDeliveryMaps } from '../../lib/assets/mediaDelivery.mjs';
 import { pageCatalogue } from '../../lib/routes/catalogue.cjs';
 
 /*
@@ -23,7 +24,11 @@ type Rule = { source: string; headers: { key: string; value: string }[]; has?: u
 type Redirect = { source: string; destination: string };
 const require = createRequire(import.meta.url);
 // Any phase but build or dev: the factory then skips the public asset index it writes.
-const config = require('../../next.config.js')('phase-test') as { headers(): Promise<Rule[]>; redirects(): Promise<Redirect[]> };
+const config = require('../../next.config.js')('phase-test') as {
+  env: { ARKPEDIA_BUNDLED_MEDIA_DELIVERY: string };
+  headers(): Promise<Rule[]>;
+  redirects(): Promise<Redirect[]>;
+};
 
 /** The matcher Next's own router builds for a custom route (router-utils/filesystem.js). */
 const matcher = (source: string, type: 'header' | 'redirect') => getPathMatch(source, {
@@ -57,6 +62,12 @@ const maxAge = (value = '') => Number(/max-age=(\d+)/.exec(value)?.[1] ?? NaN);
 test('asset redirects are cacheable only briefly, whatever the image extension', async () => {
   const rules = await config.headers();
   const redirects = (await config.redirects()).filter(redirect => /^https:\/\//.test(redirect.destination));
+  const maps: MediaDeliveryMaps = JSON.parse(config.env.ARKPEDIA_BUNDLED_MEDIA_DELIVERY);
+  const pins = require('../../data/assets/revisions.json') as Record<string, string>;
+  // The external index omits some originals and variants. Include file overrides
+  // from the same pinned delivery maps Next used to generate the redirects.
+  const groups = ['arkpedia-image-assets', 'arkpedia-skin-assets'].flatMap(repository =>
+    Object.values(maps[repository]?.[pins[repository]]?.files ?? {}));
   // Every skin and image folder, plus the originals and responsive variants.
   assert.ok(redirects.length >= 40, `found ${redirects.length} asset redirects`);
   for (const redirect of redirects) {
@@ -68,9 +79,11 @@ test('asset redirects are cacheable only briefly, whatever the image extension',
     if (redirect.source.includes('/:file(') && !paths.some(matches)) {
       const { files } = require('../../data/assets/external-asset-index.json') as { files: string[] };
       const folder = redirect.source.split('/:file(')[0].replace(/\\(.)/g, '$1');
-      const prefix = folder.slice(1).replace(/^skin-(originals|variants)\b/, '$1') + '/';
-      paths = files.filter(file => file.startsWith(prefix))
-        .map(file => folder + '/' + encodeURIComponent(file.slice(prefix.length))).filter(matches);
+      const group = folder.slice(1).replace(/^skin-(originals|variants)\b/, '$1');
+      const prefix = group + '/';
+      const names = new Set(files.filter(file => file.startsWith(prefix)).map(file => file.slice(prefix.length)));
+      for (const filesByGroup of groups) for (const name of filesByGroup[group] ?? []) names.add(name);
+      paths = [...names].map(name => folder + '/' + encodeURIComponent(name)).filter(matches);
       assert.ok(paths.length, redirect.source);
     }
     for (const pathname of paths) {

@@ -1,4 +1,4 @@
-import { versionPath, videoThumbnail, type VersionVideo } from '../lib/versions';
+import { previewPath, versionPath, videoThumbnail, type VersionVideo } from '../lib/versions';
 import { EventVideos } from '@/components/events/EventVideos';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import { useOfficialBroadcasts } from '@/lib/home/useOfficialBroadcasts';
@@ -43,7 +43,8 @@ function Premiere({ startsAt, server }: { startsAt: string; server: Server }) {
   </div>;
 }
 
-function Preview({ video }: { video: VersionVideo }) {
+function Preview({ video, image }: { video: VersionVideo; image: string }) {
+  const poster = image === previewPath(video) ? image : undefined;
   const server = useServer();
   const title = TEXT.title(video.version);
   const youtubeUrl = `https://www.youtube.com/watch?v=${video.youtubeId}`;
@@ -55,9 +56,9 @@ function Preview({ video }: { video: VersionVideo }) {
       </a>
     </div>
     {SITE_EDITION === 'endfield' ?
-      <a href={youtubeUrl} aria-label={title}><GameArt className={styles.poster} width={1200} height={675} src={videoThumbnail(video)} alt="" /></a> :
+      <a href={youtubeUrl} aria-label={title}><GameArt className={styles.poster} width={1200} height={675} src={poster ?? videoThumbnail(video)} alt="" /></a> :
       <EventVideos className={styles.player} large run="launch" videos={[{
-        videoId: video.youtubeId, title, kind: 'special', published: '',
+        videoId: video.youtubeId, title, kind: 'special', published: '', poster,
       }]} />}
   </>;
 }
@@ -115,7 +116,7 @@ function Versions({ patches }: { patches: ReturnType<typeof homeVersions> }) {
       </div>
     </div>
     {patch.update ? <NewsCard post={patch.update} /> : !patch.published && patch.video ?
-      <Preview key={patch.video.youtubeId} video={patch.video} /> :
+      <Preview key={patch.video.youtubeId} video={patch.video} image={patch.image} /> :
       <>
         {patch.image && <ArtworkButton item={{ id: patch.version, name: patch.title, image: patch.image }} className={styles.art}>
           <span className={styles.posterFrame} ref={frame}>

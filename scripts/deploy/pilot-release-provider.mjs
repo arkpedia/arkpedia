@@ -71,6 +71,17 @@ export const CONTENT_REFRESH_SECRET_UPDATE = Object.freeze({
   fingerprint: '9c537a7c4d7d64962fb1cbfe3334b87513871688b2901fe30ebf2d9b8296daf3',
   checkRun: 47830427886,
 });
+// This credential-only version retains the checked #505 module and binding names.
+// Cloudflare truncated the credential annotation at 50 characters and replaced
+// the release receipt. Retain the last deployed baseline recorded by v534.
+export const QUEUE_CREDENTIAL_UPDATE = Object.freeze({
+  version: '4322ebef-64e0-4c8e-9d56-3deb3cb67090',
+  baseline: '42ae494c-d2dd-4cb8-921b-9d83b124fa08',
+  etag: 'b4c98b52891e63c20587afc78f30217e6addca36ff207201441be4f490acb52e',
+  source: '211eef29e288cda8f76375bd4d84b4b32832c56d',
+  fingerprint: '7805b5f0d7ef25bd20534704402edec7f9cf934f7452abe6ec7c8e70a7d960c8',
+  checkRun: 52276548697,
+});
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 const SHA = /^[a-f0-9]{40}$/;
 const HASH = /^[a-f0-9]{64}$/;
@@ -83,6 +94,15 @@ const wrangler = fileURLToPath(new URL('../../node_modules/wrangler/bin/wrangler
 export const pilotReleaseMessage = releaseMessage;
 
 function releaseOwner(version) {
+  if (version.id === QUEUE_CREDENTIAL_UPDATE.version) {
+    requireValue(version.resources.script?.etag === QUEUE_CREDENTIAL_UPDATE.etag
+      && version.annotations?.['workers/triggered_by'] === 'version_upload'
+      && version.annotations?.['workers/message'] === 'Updated secret: ARKPEDIA_RELEASE_QUEUE_GITHUB_T...'
+      && version.resources.bindings.some(binding => binding.name === 'ARKPEDIA_RELEASE_QUEUE_GITHUB_TOKEN' && binding.type === 'secret_text'),
+    'release queue credential update code/provenance changed');
+    return { source: QUEUE_CREDENTIAL_UPDATE.source, fingerprint: QUEUE_CREDENTIAL_UPDATE.fingerprint,
+      checkRun: QUEUE_CREDENTIAL_UPDATE.checkRun, previousVersion: QUEUE_CREDENTIAL_UPDATE.baseline };
+  }
   if (version.id === CONTENT_REFRESH_SECRET_UPDATE.version) {
     requireValue(version.resources.script?.etag === CONTENT_REFRESH_SECRET_UPDATE.etag
       && version.annotations?.['workers/triggered_by'] === 'version_upload'

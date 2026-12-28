@@ -59,6 +59,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /endfield/
+            /content-art/endfield-*.webp
             /essential-icons/Arkpedia.webp
             /album-covers/
       - run: npm ci

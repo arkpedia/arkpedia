@@ -124,43 +124,23 @@ function database() {
   return { db, sqlite, close: () => sqlite.close() };
 }
 
-test('a note is private until the confirmed release fingerprint is live', async () => {
+test('an older publication already in flight can still confirm its live fingerprint without a new deployment', async () => {
   const { db, close } = database();
   try {
     const store = releaseStore(db);
-    let main = B;
+    await store.queue(candidate, actor);
+    await store.saveNote((await store.read(A))!, note, actor);
+    await store.start((await store.read(A))!, C, actor);
     let live = { source: B, fingerprint: 'a'.repeat(64) };
-    let reviewed = candidate;
-    let writes = 0;
     let healthy = false;
-    let reusableCheck = false;
     const gateway: ReleaseGateway = {
-      enabled: true,
-      identity: async role => role === 'staging' ? reviewed : live,
+      identity: async () => live,
       deployment: async () => healthy ? 'success' : 'pending',
-      review: async () => ({ candidate: reviewed, target: C, reusableCheck }),
-      main: async () => main,
-      advance: async target => { assert.equal(target, C); writes++; main = target; },
+      main: async () => C,
       includesRelease: async () => false,
       rejected: () => false,
     };
     const queue = releaseQueue(store, gateway);
-    const pending = await queue.run({ action: 'queue', pullRequest: 172, paths: ['/pulls'] }, actor);
-    assert.equal(pending.readySource, null);
-    assert.equal(pending.liveSource, B);
-    assert.equal(writes, 0);
-    await queue.run({ action: 'save-note', source: A, revision: 1, note }, actor);
-    await assert.rejects(queue.run({ action: 'publish', source: A, revision: 2 }, actor), /reusable Check/);
-    reusableCheck = true;
-    assert.equal((await queue.snapshot()).readySource, A);
-    await assert.rejects(queue.run({ action: 'publish', source: A, revision: 1 }, actor), /changed/);
-    reviewed = { ...candidate, base: T };
-    assert.equal((await queue.snapshot()).readySource, null);
-    await assert.rejects(queue.run({ action: 'publish', source: A, revision: 2 }, actor), /base changed/);
-    assert.equal(writes, 0);
-    reviewed = candidate;
-    await queue.run({ action: 'publish', source: A, revision: 2 }, actor);
-    assert.equal(writes, 1);
     assert.equal((await store.read(A))?.state, 'publishing');
     await queue.run({ action: 'refresh', source: A, revision: 3 }, actor);
     assert.deepEqual(await readPublishedUpdates(db, false), []);
@@ -216,12 +196,10 @@ test('staged publication distinguishes a rejection from a lost response and veri
     let verifications = 0;
     const rejection = new Error('Cloudflare rejected the deployment');
     const activated: string[] = [];
-    const legacy = async () => { throw Error('The legacy Preview path must not run.'); };
+    const unused = async () => { throw Error('Unexpected lookup.'); };
     const gateway: ReleaseGateway = {
-      enabled: true, identity: async role => {
-        assert.equal(role, 'production');
-        return { source: B, fingerprint: candidate.fingerprint };
-      }, deployment: legacy, review: legacy, main: legacy, advance: legacy, rejected: error => error === rejection,
+      identity: async () => ({ source: B, fingerprint: candidate.fingerprint }),
+      deployment: unused, main: unused, rejected: error => error === rejection,
       includesRelease: async (source, live) => source === T && live === B,
       staged: {
         buildStatus: async () => ({ source: A, state: 'checking' }),
@@ -250,7 +228,11 @@ test('staged publication distinguishes a rejection from a lost response and veri
     assert.deepEqual(checking.build, { source: A, state: 'checking' });
     ready = checked;
     await queue.run({ action: 'save-note', source: A, revision: 1, note }, actor);
-    ready = { ...ready, version: previousVersion };
+    await assert.rejects(queue.run({ action: 'publish', source: A, revision: 1 }, actor), /changed/);
+    ready = { ...ready, reviewOrigin: 'https://different-release-review-arkpedia.cloudflare-1ff.workers.dev' };
+    assert.equal((await queue.snapshot()).readySource, null);
+    await assert.rejects(queue.run({ action: 'publish', source: A, revision: 2 }, actor), /staged build or its production base changed/);
+    ready = { ...ready, reviewOrigin, version: previousVersion };
     await assert.rejects(queue.run({ action: 'publish', source: A, revision: 2 }, actor), /staged build or its production base changed/);
     assert.deepEqual(activated, []);
     ready = { ...ready, version };
@@ -396,61 +378,31 @@ test('release links preserve reader routes and exclude other origins and private
   }
 });
 
-test('GitHub uses the exact reviewed test merge and a non-forced update', async () => {
-  const repo = { id: 1455377998, full_name: 'arkpedia/arkpedia' };
-  const path = '.github/workflows/check.yml';
-  const pr = { number: 172, title: candidate.title, state: 'open', draft: false, mergeable: true,
-    merge_commit_sha: C, base: { ref: 'main', sha: B, repo }, head: { sha: A, repo } };
-  let writes = 0;
-  let targetTree = T;
-  let expired = false;
-  const fetcher: typeof fetch = async (input, init) => {
-    const url = new URL(String(input));
-    const resource = url.pathname.replace('/repos/arkpedia/arkpedia/', '');
-    if (url.origin === 'https://preview.arkpedia.net') return Response.json({ version: 1, dirty: false, deploymentRole: 'staging', commit: A, codeFingerprint: fingerprint });
-    if (resource === 'branches/main') return Response.json({ commit: { sha: B } });
-    if (resource === 'pulls/172') return Response.json(pr);
-    if (resource === 'actions/workflows/check.yml') return Response.json({ id: 101, path, state: 'active' });
-    if (resource === 'actions/workflows/check.yml/runs') return Response.json({ workflow_runs: [{
-      id: 102, workflow_id: 101, path, head_sha: A, status: 'completed', conclusion: 'success',
-      repository: repo, head_repository: repo, pull_requests: [{ number: 172 }], event: 'pull_request',
-    }] });
-    if (resource === 'actions/runs/102/jobs') return Response.json({ total_count: 2, jobs: [
-      { name: 'check', steps: [{ name: 'Validate browser execution evidence', status: 'completed', conclusion: 'success' }] },
-      { name: 'production-build', steps: [{ name: 'Compile and check the production Worker', status: 'completed', conclusion: 'success' }] },
-    ].map(job => ({ ...job, run_id: 102, status: 'completed', conclusion: 'success' })) });
-    if (resource === 'git/commits/' + A) return Response.json({ sha: A, tree: { sha: T }, parents: [] });
-    if (resource === 'git/commits/' + C) return Response.json({ sha: C, tree: { sha: targetTree }, parents: [{ sha: B }, { sha: A }] });
-    if (resource === 'actions/artifacts') {
-      assert.equal(url.searchParams.get('name'), 'checked-tree-' + T);
-      return Response.json({ artifacts: [
-        { name: 'checked-tree-' + T, expired: false, workflow_run: { id: 103 } },
-        { name: 'checked-tree-' + T, expired, workflow_run: { id: 102 } },
-      ] });
-    }
-    if (resource === 'commits/' + C + '/check-runs') {
-      assert.equal(new Headers(init?.headers).has('authorization'), false);
-      return Response.json({ check_runs: [{
-        id: 20, name: 'Workers Builds: arkpedia', head_sha: C, app: { id: 85455 }, status: 'completed', conclusion: 'success',
-      }] });
-    }
-    assert.equal(resource, 'git/refs/heads/main');
-    assert.equal(init?.method, 'PATCH');
-    assert.equal(new Headers(init?.headers).get('authorization'), 'Bearer test-token');
-    assert.deepEqual(JSON.parse(String(init?.body)), { sha: C, force: false });
-    writes++;
-    return Response.json({ object: { sha: C } });
-  };
-  const gateway = releaseGateway('test-token', fetcher);
-  assert.deepEqual(await gateway.review(172, ['/pulls']), { candidate, target: C, reusableCheck: true });
-  expired = true;
-  assert.equal((await gateway.review(172, ['/pulls'])).reusableCheck, false);
-  assert.equal(await gateway.deployment(C), 'success');
-  targetTree = B;
-  await assert.rejects(gateway.review(172, ['/pulls']), /merge tree differs/);
-  assert.equal(writes, 0);
-  await gateway.advance(C);
-  assert.equal(writes, 1);
+test('GitHub credentials alone cannot queue or publish, and legacy drafts remain in history', async () => {
+  const { db, close } = database();
+  try {
+    const store = releaseStore(db);
+    await store.queue(candidate, actor);
+    await store.saveNote((await store.read(A))!, note, actor);
+    const calls: string[] = [];
+    const fetcher: typeof fetch = async (input, init) => {
+      calls.push(`${init?.method ?? 'GET'} ${input}`);
+      return Response.json({ version: 1, dirty: false, deploymentRole: 'production', commit: B, codeFingerprint: fingerprint });
+    };
+    const queue = releaseQueue(store, releaseGateway('fixture-github', fetcher));
+    const history = await queue.snapshot();
+    assert.equal(history.publicationEnabled, false);
+    assert.equal(history.liveSource, B);
+    assert.equal(history.previewSource, null);
+    assert.equal(history.readySource, null);
+    assert.equal(history.entries[0].state, 'superseded');
+    assert.deepEqual(history.entries[0].note, note);
+    await assert.rejects(queue.run({ action: 'queue', pullRequest: 172, paths: ['/pulls'] }, actor), /publication is unavailable/);
+    await assert.rejects(queue.run({ action: 'publish', source: A, revision: 2 }, actor), /publication is unavailable/);
+    assert.deepEqual(calls, ['GET https://www.arkpedia.net/build-info.json']);
+    assert.deepEqual(await readPublishedUpdates(db, false), []);
+    assert.equal((await store.read(A))?.state, 'queued');
+  } finally { close(); }
 });
 
 test('inferReviewPaths maps changed repo files to deduplicated reader-facing routes', () => {
@@ -600,11 +552,10 @@ test('stale needs_review rows from earlier PRs archive once a newer release is p
       [oldFailed, 'superseded'],
     ]);
 
-    const legacy = async () => { throw Error('The legacy Preview path must not run.'); };
+    const unused = async () => { throw Error('Unexpected lookup.'); };
     const gateway: ReleaseGateway = {
-      enabled: true,
       identity: async () => ({ source: publishedSrc, fingerprint }),
-      deployment: legacy, review: legacy, main: legacy, advance: legacy, rejected: () => false,
+      deployment: unused, main: unused, rejected: () => false,
       // Simulate pre-rebase/amended SHAs that are NOT git ancestors of live main.
       includesRelease: async () => false,
       staged: {
@@ -654,11 +605,10 @@ test('staged snapshot archives legacy preview and older queued builds while keep
     sqlite.prepare('UPDATE release_queue SET updated_at = ? WHERE source = ?').run(3_000, currentReady);
 
     let compareCalls = 0;
-    const legacy = async () => { throw Error('The legacy Preview path must not run.'); };
+    const unused = async () => { throw Error('Unexpected lookup.'); };
     const gateway: ReleaseGateway = {
-      enabled: true,
       identity: async () => ({ source: publishedSrc, fingerprint }),
-      deployment: legacy, review: legacy, main: legacy, advance: legacy, rejected: () => false,
+      deployment: unused, main: unused, rejected: () => false,
       includesRelease: async () => { compareCalls++; return false; },
       staged: {
         buildStatus: async () => undefined,
@@ -687,6 +637,8 @@ test('where the newest build stands is one rule for the queue and the overview',
   const suggested = { source: C, pullRequest: 175, title: 'A staged build', paths: ['/pulls'] };
   const stands = (rest: Partial<ReleaseQueueData>) => { const { at, kind, step } = releaseStanding(data(rest)); return { at, kind, step }; };
 
+  assert.deepEqual(stands({ publicationEnabled: false }), { at: -1, kind: 'idle', step: 'unavailable' });
+  assert.deepEqual(stands({ publicationEnabled: false, entries: [row(T, 'published')] }), { at: -1, kind: 'idle', step: 'unavailable' });
   assert.deepEqual(stands({}), { at: 5, kind: 'done', step: 'up_to_date' });
   assert.deepEqual(stands({ entries: [row(T, 'published')] }), { at: 5, kind: 'done', step: 'up_to_date' });
   // A publication in flight comes before everything else the answer holds.

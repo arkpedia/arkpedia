@@ -17,7 +17,9 @@ import BaseSkillText from '@/components/operators/BaseSkillText';
 import { getModuleStageEffects } from '@/lib/operators/moduleEffects';
 import { useContentUrl } from '@/lib/content/context';
 import { cssUrl } from '@/lib/content/urls';
-import { withContentPage } from '@/lib/content/server';
+import { readPublishedContentPageProps } from '@/lib/content/release';
+import { shippedOperatorDirectory, type OperatorDirectory } from '@/lib/operators/operatorDirectory';
+import { withSiteTables, withContentPage } from '@/lib/content/server';
 import { readDataTable } from '@/lib/content/dataTable';
 import { completeOperatorExtras } from '@/lib/operators/operatorExtras';
 import { GetStaticPaths, GetStaticProps } from 'next';
@@ -27,7 +29,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useReaderValue } from '@/lib/time/readerClock';
-import { getAllOperators, getOperatorByName } from '@/lib/operators/operators';
+import { getAllOperators, getOperatorByName, getTemporaryOperators } from '@/lib/operators/operators';
+import { temporaryDetail, temporaryIdentity, temporaryPageName, type TemporaryOperator, type TemporaryIdentity } from '@/lib/operators/temporaryOperators';
 import { operatorPageNames } from '@/lib/operators/operatorPagePaths';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { portraitStatus } from '@/lib/operators/operatorPortrait';
@@ -52,6 +55,7 @@ import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
 import type { SearchableOperatorRecord as SearchableOperator } from '@/lib/operators/operatorSearch';
 import type { Operator } from '@/lib/operators/operatorTextTypes';
+import type { SkillRangeChange } from '@/lib/operators/skillRangeChange';
 import { GuideEntry, SkillTechnique, getSkillList, getSkillCost, CostGroup, getWelfareInfo } from '@/lib/operators/operatorTypes';
 import { SynergyPortrait, SynergySources } from '@/components/techniques/SynergySources';
 import { useQuotedEffects } from '@/lib/i18n/useQuotedEffects';
@@ -67,6 +71,7 @@ import { fetchVideoOEmbedInfo } from '@/lib/music/youtube';
 import {
   canonicalOperatorAppearances,
   getOperatorAppearances,
+  temporaryOperatorAppearances,
   Appearance,
 } from '@/lib/operators/operatorAppearances';
 import SKILL_RANGES from '@/data/skill-ranges.json';
@@ -79,7 +84,6 @@ import SkinZoomOverlay from '@/components/skins/SkinZoomOverlay';
 import { appearanceSkinId, operatorDynamicArt } from '@/lib/skins/dynamicArt';
 import { withOperatorDynamicArt, loadDynamicArtIndex } from '@/lib/skins/dynamicArtFallback';
 import { highlightStats } from '@/components/ui/HighlightedText';
-import { CroppedRange } from '@/lib/operators/operatorAttackRanges';
 import { applyModuleAttackRange, getOperatorAttackRanges, OperatorAttackRange as AttackRangeChoice } from '@/lib/operators/operatorAttackRanges';
 import OperatorAttackRange from '@/components/operators/OperatorAttackRange';
 import RangeComparison, { MeleeRedeploymentArea } from '@/components/operators/OperatorRangeComparison';
@@ -154,6 +158,8 @@ interface OperatorForm {
 }
 
 interface Props {
+  temporary?: TemporaryIdentity;
+  relatedForms?: { page: string; label: string }[];
   chibis?: Record<string, ChibiFacings>;
   summons?: Summon[];
   epTrack?: { id: string; title: string; copyright: boolean } | null;
@@ -186,23 +192,6 @@ interface Props {
    *  lib/skins/dynamicArt.ts): only the artworks that have one. Absent from a release compiled
    *  before animated art, where every artwork then opens as a still picture, as it did. */
   dynamicArt?: Record<string, string>;
-}
-
-/** One skill's effect on the range, from data/skill-ranges.json. */
-interface SkillRangeChange {
-  skillName: string | null;
-  baseRangeId: string | null;
-  baseRange: CroppedRange | null;
-  /** One rangeId per skill level, indexed by the level's own position: 0-6 are levels
-   *  1-7 and 7-9 are M1-M3. Always the full array, so it is read the same way whether
-   *  or not the skill's range actually changes. */
-  levelRangeIds: string[];
-  /** The distinct grids those ids name -- one for all but four skills. Every id in
-   *  levelRangeIds has an entry here; the build script fails rather than leave a hole. */
-  grids: Record<string, CroppedRange>;
-  /** Levels where the range differs from the level below ("M1", "Level 7"). Empty for
-   *  a skill that holds one range throughout, which is all but four of them. */
-  changesAt: string[];
 }
 
 /** "M1", or "Level 7 and M2" -- the levels a skill's range changes at. Every skill that
@@ -507,14 +496,15 @@ function GuideVideoCard({ guide, operatorName }: { guide: EditorialGuideEntry; o
   );
 }
 
-export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack, operator, appearances, skinObtainByLabel, synergyMatches, autoSynergyGroups, techniqueUnitIcons, techniqueBranchOperators, techniqueGroupOperators, techniqueRelatedOperators, forms, skillRanges, skillTimings, factionEmblem, artworkCredits, overviewRanges, voiceData, branchRelatedOperators = [], relatedByArtist = {}, relatedByVoiceActor = {}, materialOrder, dynamicArt = {} }: Props) {
+export default function OperatorDetailPage({ temporary, relatedForms, chibis = {}, summons = [], epTrack, operator, appearances, skinObtainByLabel, synergyMatches, autoSynergyGroups, techniqueUnitIcons, techniqueBranchOperators, techniqueGroupOperators, techniqueRelatedOperators, forms, skillRanges, skillTimings, factionEmblem, artworkCredits, overviewRanges, voiceData, branchRelatedOperators = [], relatedByArtist = {}, relatedByVoiceActor = {}, materialOrder, dynamicArt = {} }: Props) {
   const music = useMusicPlayer();
   const contentUrl = useContentUrl();
   // The game's own names in the reader's language, for the heading and the branch label only:
   // the page's title, address, links and search keep the English name.
   const official = useOfficialRecordNames();
   const appearanceName = useAppearanceName();
-  const draft = useOperatorDraft(operator.internalName);
+  const translatedId = temporary ? null : operator.internalName;
+  const draft = useOperatorDraft(translatedId);
   const chrome = useSiteText(CHROME_TEXT);
   const reviewText = useSiteText(REPORT_TEXT);
   const { lang } = useContext(SiteTextContext);
@@ -522,10 +512,10 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   // Comparing the game text keeps the site's controls, guides and recordings unchanged.
   const [original, setOriginal] = useState(false);
   const shownDraft = original ? null : draft;
-  const recordText = useOperatorRecordText(operator.internalName, shownDraft);
+  const recordText = useOperatorRecordText(translatedId, shownDraft);
   const quotes = useOperatorDraft((lang === 'en' || original) && autoSynergyGroups?.length ? 'synergies' : null, 'en');
   const quoted = useMemo(() => recordTextLookups(null, quotes), [quotes]);
-  const story = useOperatorStory(operator.internalName, shownDraft);
+  const story = useOperatorStory(translatedId, shownDraft);
   const profile = operator.review?.official ? story.profile(operator.review.official) : null;
   const text = useSiteText(OPERATOR_TEXT);
   const classWord = useClassWord();
@@ -544,7 +534,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
     },
   }), [official, operator, recordText]);
   const recordLines = useRecordLineWords(recordLineNames);
-  const ownName = official.operator(operator.name);
+  const ownName = temporary ? null : official.operator(operator.name);
   const ownBranch = official.branch(operator.branch);
   const positionWord = (position: string) => position === 'Melee' || position === 'Ranged' ? text(`position.${position}`) : position;
   const tagRow = (
@@ -752,7 +742,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   if (operator.stats?.phases.length) availableSections.push({ key: 'stats', label: text('section.stats') });
   if (skillList.length > 0) availableSections.push({ key: 'skills', label: text('section.skills') });
   if (operator.talents && operator.talents.length > 0) availableSections.push({ key: 'talents', label: text('section.talents') });
-  availableSections.push({ key: 'community', label: text('section.community') });
+  if (!temporary) availableSections.push({ key: 'community', label: text('section.community') });
   if (operator.modules?.some(module => module.type !== 'Original')) availableSections.push({ key: 'modules', label: text('section.modules') });
   if (operator.synergies && operator.synergies.length > 0) availableSections.push({ key: 'synergy', label: text('section.synergy') });
   else if (autoSynergyGroups && autoSynergyGroups.length > 0) availableSections.push({ key: 'synergy', label: text('section.synergy') });
@@ -1067,6 +1057,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   const releaseClock = useReaderValue<number | null>(null, (readerMs) => readerMs, { tickMs: 60_000, onFocus: true });
   const releaseLabel = releaseClock === null ? null : operatorReleaseLabel(operator, releaseClock);
 
+  const recruitment = temporary ? `${text('temporary.filter')} · ${temporary.mode}` : null;
   const welfareInfo = getWelfareInfo(operator.howToObtain);
   const howToObtainDisplay =
     typeof operator.howToObtain === 'string'
@@ -1086,9 +1077,13 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
 
   /* What a tab, a search result and a share card say about this operator. The picture is the
      default appearance, not the one the reader has picked: a card is fetched by someone else. */
-  const metaDescription = `${operator.name}, ${operator.rarity ? `a ${operator.rarity}★ ` : 'an '}${[operator.class, operator.branch].filter(Boolean).join(' · ') || 'operator'} in Arknights: skills, talents, modules, base skills, outfits and voice lines.`;
+  const metaDescription = temporary
+    ? [temporary.name, text('temporary.filter'), temporary.mode, `${temporary.rarity}★ ${temporary.profession}`, temporary.branch, operator.trait].filter(Boolean).join(' · ')
+    : `${operator.name}, ${operator.rarity ? `a ${operator.rarity}★ ` : 'an '}${[operator.class, operator.branch].filter(Boolean).join(' · ') || 'operator'} in Arknights: skills, talents, modules, base skills, outfits and voice lines.`;
   const metaPath = operatorHref(operator.name, null);
   const metaImage = appearances[0]?.fullPath ?? null;
+  // IS uses square canvases. Stronghold artwork and the portrait fallback are tall.
+  const squareArt = temporary?.mode === 'Integrated Strategies' && metaImage !== appearances[0]?.iconPath;
   const metaPicture = metaImage ? (/^https?:\/\//.test(metaImage) ? metaImage : contentUrl(metaImage)) : null;
   return (
     <CombatKeywords keywords={operator.combatKeywords} marks={recordText.marks}>
@@ -1098,8 +1093,8 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
           (artwork | information) filling what is left, so on a desktop the page itself
           never scrolls and the information panel scrolls inside it. */}
       <div className={`${pageStyles.frame}${infoExpanded ? ` ${pageStyles.infoExpanded}` : ''}`} ref={frameRef}>
-      <PageHeader slim eyebrow={<>{text('page.eyebrow')} <Link prefetch={false} href="/operators">{text('page.roster')}</Link></>}
-        title={ownName ? <span lang={official.lang}>{ownName}</span> : operator.name} actions={<OperatorSearch section={activeSection} />} />
+      <PageHeader slim eyebrow={<>{text('page.eyebrow')} <Link prefetch={false} href={temporary ? '/operators?obtain=temporary' : '/operators'}>{temporary ? text('temporary.title') : text('page.roster')}</Link></>}
+        title={ownName ? <span lang={official.lang}>{ownName}</span> : temporary?.name ?? operator.name} actions={<OperatorSearch section={activeSection} />} />
 
       <main className={pageStyles.page} onClick={(event) => {
         const link = (event.target as HTMLElement).closest('a[href^="#"]');
@@ -1107,7 +1102,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
         event.preventDefault();
         selectView(link.getAttribute('href')!.slice(1), true);
       }}>
-          <section id="operator-artwork" tabIndex={-1} aria-label={text('page.artwork')} className={pageStyles.gallery}>
+          <section id="operator-artwork" tabIndex={-1} aria-label={text('page.artwork')} className={pageStyles.gallery} data-square-art={squareArt || undefined}>
             <div className="op-carousel-main" ref={artRef}>
               {factionEmblem && <span ref={emblemRef} aria-hidden="true" className={pageStyles.artworkEmblem} style={{ maskImage: cssUrl(emblem), WebkitMaskImage: cssUrl(emblem) }} />}
               {warmAppearance?.fullPath && (
@@ -1133,7 +1128,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                 >
                   <div key={`current-img-${shownAppearance.label}`} className="op-carousel-main-img op-carousel-img-enter" data-art-turn={artMotion}>
                     {/* The page's hero (its LCP): fetched at once and first. */}
-                    <ResponsiveSkinArtwork src={shownAppearance.fullPath} alt={appearanceName(shownAppearance.label, operator.name)} fill priority sizes={ARTWORK_SIZES} />
+                    <ResponsiveSkinArtwork src={shownAppearance.fullPath} alt={temporary?.name ?? appearanceName(shownAppearance.label, operator.name)} fill priority sizes={ARTWORK_SIZES} />
                   </div>
                 </button>
               ) : (
@@ -1142,16 +1137,16 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
               {prevAppearance && shownTurn?.wipe && <span key={shownTurn.seq} className="op-carousel-glint" data-art-glint={shownTurn.dir} aria-hidden="true" />}
             </div>
 
-            <OperatorChibi key={`chibi-${operator.name}`} voiceData={voiceData} appearance={shownAppearance?.label ?? 'Base'} onOpen={() => setRotating(false)} models={chibis[shownAppearance?.label ?? ''] ?? null} label={`${operator.name} — ${shownAppearance?.label ?? ''}`} />
-            <div className={pageStyles.artworkCaptionRow}>
-              <OperatorArtworkCaption operator={operator.name} appearances={appearances} activeIndex={shownIndex} prices={skinObtainByLabel} />
-              {epTrack && <button type="button" className="ghost btn-sm" title={epTrack.title} disabled={music.excludeCopyrighted && hasMusicClaimRisk({ id: epTrack.id, copyright: epTrack.copyright }, music.streamSafe)} onClick={() => music.playFirst(epTrack.id)}>{text('page.playEp')}</button>}
-            </div>
-            <OperatorAppearancePicker key={operator.name} operator={operator.name} appearances={appearances} activeIndex={activeIndex}
-              onSelect={selectAppearance} onWarm={setWarmIndex} rotating={rotating} onRotationChange={setRotating}
-              countdown={rotating && motionOn && appearances.length > 1 ? { key: `${operator.name}:${activeIndex}`, end: advanceArt } : null} />
-
-
+            {!temporary && <>
+              <OperatorChibi key={`chibi-${operator.name}`} voiceData={voiceData} appearance={shownAppearance?.label ?? 'Base'} onOpen={() => setRotating(false)} models={chibis[shownAppearance?.label ?? ''] ?? null} label={`${operator.name} — ${shownAppearance?.label ?? ''}`} />
+              <div className={pageStyles.artworkCaptionRow}>
+                <OperatorArtworkCaption operator={operator.name} appearances={appearances} activeIndex={shownIndex} prices={skinObtainByLabel} />
+                {epTrack && <button type="button" className="ghost btn-sm" title={epTrack.title} disabled={music.excludeCopyrighted && hasMusicClaimRisk({ id: epTrack.id, copyright: epTrack.copyright }, music.streamSafe)} onClick={() => music.playFirst(epTrack.id)}>{text('page.playEp')}</button>}
+              </div>
+              <OperatorAppearancePicker key={operator.name} operator={operator.name} appearances={appearances} activeIndex={activeIndex}
+                onSelect={selectAppearance} onWarm={setWarmIndex} rotating={rotating} onRotationChange={setRotating}
+                countdown={rotating && motionOn && appearances.length > 1 ? { key: `${operator.name}:${activeIndex}`, end: advanceArt } : null} />
+            </>}
           </section>
 
           <div className={pageStyles.splitRail}>
@@ -1195,6 +1190,8 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                       onChange={view => selectView(view, true)} />
                   </nav>
                 </div>
+
+                {recruitment && <span className="hint">{recruitment}</span>}
 
                 {draft && nativeName && Object.keys(draft.text).length > 0 && (
                   <SegmentedControl label={chrome('settings.language')} value={original ? 'en' : draft.lang} onChange={lang => setOriginal(lang === 'en')}
@@ -1258,11 +1255,21 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                   credit={(needsReviewCredit ? operator.translationCredits?.review : undefined) ?? (needsTraitCredit ? operator.translationCredits?.trait : undefined)}
                   text={[needsReviewCredit && operator.review?.official, needsTraitCredit && operator.trait]} />
                 <div>
+                  {temporary && <>
+                    <b>{text(`temporary.${temporary.group}`)}</b>
+                    {temporary.vouchers && <p className={pageStyles.obtain}>{text('temporary.vouchers')} · {temporary.vouchers.map(v => classWord(v)).join(', ')}</p>}
+                    {temporary.additionalModes && <p className={pageStyles.obtain}>{text('temporary.also')} · {temporary.additionalModes.join(', ')}</p>}
+                    {!skillList.length && !operator.talents?.length && <p className={pageStyles.obtain}>{text('temporary.none')}</p>}
+                  </>}
                   {profile && <p className={pageStyles.review} lang={profile.lang}>{highlightStats(profile.text)}</p>}
                   {overviewRanges.length > 0 && <div className={pageStyles.range}><OperatorAttackRange key={operator.internalName ?? operator.name} ranges={overviewRanges} /></div>}
                   {traitLines.length > 0 && <p className={pageStyles.trait}><OperatorTraitLines lines={traitLines} highlight /></p>}
                   {tagRow}
                   {howToObtainDisplay && <p className={pageStyles.obtain}>{howToObtainDisplay}</p>}
+                  {!!relatedForms?.length && <nav className={pageStyles.obtain} aria-label={text('temporary.forms')}>
+                    <b>{text('temporary.forms')}</b>
+                    {relatedForms.map(form => <span key={form.page}> · <Link prefetch={false} href={operatorHref(form.page, activeSection)}>{form.label}</Link></span>)}
+                  </nav>}
                   <OperatorCredits
                     artwork={artworkCredits[shownAppearance?.label ?? 'Base'] ?? artworkCredits.Base}
                     variants={Object.values(artworkCredits)}
@@ -1276,7 +1283,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
             )}
             {operator.stats?.phases.length ? (
               <div id="operator-stats" data-operator-section="stats" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
-                <OperatorStatsPanel key={`stats-${operator.name}`} stats={operator.stats} modules={operator.modules} />
+                <OperatorStatsPanel key={`stats-${operator.name}`} stats={operator.stats} modules={operator.modules} temporary={!!temporary} />
                 {summons.length > 0 && (
                   /* Folded by default: the operator's own numbers are what the tab opens on; the
                      summon's wait a click away, in the same stat block (OperatorSummons). */
@@ -1378,7 +1385,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                           />
                         )}
 
-                        {(
+                        {!temporary && (
                           <div className={pageStyles.costs}>
                             <label htmlFor="skill-cost-scope">{text('costs.label')}</label>
                             <StyledSelect id="skill-cost-scope" align="end" label={text('costs.skill')} className={pageStyles.costSelect}
@@ -1415,7 +1422,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
 
             {sectionVisible('talents') && operator.talents && (
               <section id="operator-talents" data-operator-section="talents" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
-                <OperatorTalents key={operator.name} talents={recordText.talents(operator.talents)}
+                <OperatorTalents key={operator.name} temporary={!!temporary} talents={recordText.talents(operator.talents)}
                   note={<TranslationNote region={operator.sourceRegion} native={recordText.native.talents(operator.talents)} credit={operator.translationCredits?.talents} text={operator.talents} />}
                   elites={operator.stats?.phases.map(phase => phase.elite) ?? []}
                   renderDetails={(_, unlocked, index) => {
@@ -1428,9 +1435,9 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
               </section>
             )}
 
-            <section id="operator-community" data-operator-section="community" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
+            {sectionVisible('community') && <section id="operator-community" data-operator-section="community" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
               <CommunityStats maxElite={operator.stats?.phases.length?Math.max(...operator.stats.phases.map(phase=>phase.elite)):(operator.rarity??0)<=2?0:operator.rarity===3?1:2} operator={operator.name} rarity={operator.rarity??0} skills={skillList.length} skillNames={skillList.map((skill, index) => recordText.skillName(index, skill.name))} skillIcons={skillList.map(skill => skill.icon || getSkillIconPath(operator.name, skill.name))} modules={modules.map((m,index)=>({index,label:m.badgeText||m.name?.split(':')[0]||text('modules.fallback', { number: index+1 })}))} />
-            </section>
+            </section>}
 
             {priorityGuideGroups.length > 0 && (
               <section id="operator-mastery" data-operator-section="mastery" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
@@ -1724,7 +1731,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                         {traitLines.length ? <OperatorTraitLines lines={traitLines} highlight={false} /> : '—'}
                       </span>
                       <span>
-                        <b>{text('profile.obtain')}</b> {howToObtainDisplay ?? text('page.unknown')}
+                        <b>{text('profile.obtain')}</b> {recruitment ?? howToObtainDisplay ?? text('page.unknown')}
                         {releaseLabel && (
                           <span className="op-release-countdown"> ({releaseLabel})</span>
                         )}
@@ -1797,9 +1804,9 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
         };
         return (
           <SkinZoomOverlay
-            voiceOperator={operator.name}
+            voiceOperator={temporary ? undefined : operator.name}
             image={shownAppearance.fullPath}
-            name={shownAppearance.label}
+            name={temporary?.name ?? shownAppearance.label}
             dynamic={dynamicArt[shownAppearance.label] ?? null}
             alternate={dynamicArt[`${shownAppearance.label}^sp_dyn`] ?? null}
             onPrev={canCycle ? () => step(-1) : undefined}
@@ -1816,7 +1823,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
 export const getStaticPaths: GetStaticPaths = async () => {
   const operators = getAllOperators();
   return {
-    paths: operatorPageNames(operators).map(name => ({ params: { name } })),
+    paths: [...operatorPageNames(operators), ...getTemporaryOperators().map(temporaryPageName)].map(name => ({ params: { name } })),
     fallback: 'blocking',
   };
 };
@@ -1880,11 +1887,41 @@ function withCanonicalAppearances(props: Props): Props {
   };
 }
 
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/operators/[name]", async ({ params }) => {
-  const operator = getOperatorByName(params?.name as string);
+function otherForms(records: TemporaryOperator[], name: string) {
+  const family = (label: string) => label.replace(/^Lord\//, '');
+  const base = family(name);
+  return records.filter(op => family(op.name) === base)
+    .map(op => ({ page: temporaryPageName(op), label: op.name === base ? op.mode : op.name }));
+}
+
+function temporaryProps(recruit: TemporaryOperator, records: TemporaryOperator[], related: OperatorDirectory['related']): Props {
+  const detail = temporaryDetail(recruit);
+  const emblem = getFactionIconPath(detail.faction);
+  const relatedForms = otherForms(records.filter(op => op !== recruit), recruit.name);
+  if (related.some(op => op.name === recruit.name)) relatedForms.unshift({ page: recruit.name, label: recruit.name });
+  const branchRelatedOperators = related.filter(op => op.branch === recruit.branch)
+    .map(op => ({ name: op.name, rarity: op.rarity, ...portraitStatus(op) }))
+    .sort((a, b) => (b.rarity ?? 0) - (a.rarity ?? 0) || a.name.localeCompare(b.name));
+  return {
+    operator: detail, temporary: temporaryIdentity(recruit), relatedForms, appearances: temporaryOperatorAppearances(recruit),
+    overviewRanges: getOperatorAttackRanges(detail, OPERATOR_DEPLOY.ranges),
+    factionEmblem: emblem && publicFileExists(emblem) ? emblem : null,
+    skillRanges: recruit.skillRanges ?? null, skillTimings: [], branchRelatedOperators,
+    artworkCredits: {}, skinObtainByLabel: {}, relatedByArtist: {}, relatedByVoiceActor: {},
+    forms: null, voiceData: null, synergyMatches: [], autoSynergyGroups: [], materialOrder: [],
+    techniqueUnitIcons: {}, techniqueBranchOperators: {}, techniqueGroupOperators: {}, techniqueRelatedOperators: {},
+  };
+}
+
+const readOperatorPage = withContentPage<Props>("/operators/[name]", async ({ params }) => {
+  const name = params?.name as string;
+  const operator = getOperatorByName(name);
+  const records = getTemporaryOperators();
   if (!operator) {
-    return { notFound: true };
+    const recruit = records.find(op => temporaryPageName(op) === name);
+    return recruit ? { props: temporaryProps(recruit, records, getAllOperators()) } : { notFound: true };
   }
+  const relatedForms = otherForms(records, operator.name);
   const appearances = getOperatorAppearances(operator);
   const skins = getAllSkins();
   const artworkCredits = getOperatorArtworkCredits(operator, appearances, skins);
@@ -2105,11 +2142,13 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/op
   const summonTable = process.env.ARKPEDIA_WORKER === '1' ? readDataTable<Record<string, Summon[]>>('operator-summons.json') : (await import('@/data/operator-summons.json')).default as unknown as Record<string, Summon[]>;
   const chibiIndex = process.env.ARKPEDIA_WORKER === '1' ? readDataTable<Record<string, ChibiFacings>>('chibi-art.json') : (await import('@/data/chibi-art.json')).default as unknown as Record<string, ChibiFacings>;
   const chibis = Object.fromEntries(appearances.flatMap(appearance => { const id = appearanceSkinId(operator, appearance, skins); return id && chibiIndex[id] ? [[appearance.label, chibiIndex[id]]] : []; }));
-  return { props: { chibis, summons: summonTable[operator.internalName ?? ''] ?? [], epTrack: operatorEP(operator), artworkCredits, factionEmblem, skillTimings, operator, appearances, skinObtainByLabel, synergyMatches, autoSynergyGroups, techniqueUnitIcons, techniqueBranchOperators, techniqueGroupOperators, techniqueRelatedOperators, forms, skillRanges, overviewRanges, voiceData, branchRelatedOperators, relatedByArtist, relatedByVoiceActor, materialOrder, dynamicArt } };
+  return { props: { ...(relatedForms.length && { relatedForms }), chibis, summons: summonTable[operator.internalName ?? ''] ?? [], epTrack: operatorEP(operator), artworkCredits, factionEmblem, skillTimings, operator, appearances, skinObtainByLabel, synergyMatches, autoSynergyGroups, techniqueUnitIcons, techniqueBranchOperators, techniqueGroupOperators, techniqueRelatedOperators, forms, skillRanges, overviewRanges, voiceData, branchRelatedOperators, relatedByArtist, relatedByVoiceActor, materialOrder, dynamicArt } };
 }, {
   // A release exported before cost rows carried their order: this deployment's catalogue fills it in.
   // And one exported before animated art: this deployment's data/dynamic-art.json fills the pointers in.
-  finalize: (props) => completeOperatorText(withCanonicalAppearances(props)).then(props => withMaterialOrder(props, (page) => plannerCostNames(page.operator))).then(withOperatorDynamicArt).then(page => completeOperatorExtras(page, {
+  finalize: (props) => props.temporary
+    ? Promise.resolve({ ...props, appearances: props.appearances.filter(appearance => appearance.label === 'Base') })
+    : completeOperatorText(withCanonicalAppearances(props)).then(props => withMaterialOrder(props, (page) => plannerCostNames(page.operator))).then(withOperatorDynamicArt).then(page => completeOperatorExtras(page, {
     chibis: async () => {
       const chibiIndex = process.env.ARKPEDIA_WORKER === '1' ? readDataTable<Record<string, ChibiFacings>>('chibi-art.json') : (await import('@/data/chibi-art.json')).default as unknown as Record<string, ChibiFacings>;
       const skins = (await import('@/data/skins.json')).default as import('@/lib/skins/skinTypes').Skin[];
@@ -2125,3 +2164,17 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/op
     },
   })).then(withOperatorGuides),
 });
+
+// Previous compilers know only the collectible routes. Use the same deploy's
+// directory as the roster until a release publishes its own temporary forms.
+// Preserve 404s for other names and for forms a newer release has removed.
+export const getStaticProps: GetStaticProps<Props> = async context => {
+  const result = await readOperatorPage(context);
+  if (!('notFound' in result) || process.env.ARKPEDIA_EXPORT_CONTENT === '1') return result;
+  const { records, related } = await shippedOperatorDirectory();
+  const recruit = records.find(op => temporaryPageName(op) === context.params?.name);
+  if (!recruit) return result;
+  const roster = await readPublishedContentPageProps<{ temporaryOperators?: unknown }>('/operators');
+  if (!roster || roster.temporaryOperators !== undefined) return result;
+  return { props: await withSiteTables(temporaryProps(recruit, records, related)), revalidate: 900 };
+};

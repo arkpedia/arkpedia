@@ -1,3 +1,4 @@
+import { noticeArt } from './noticeArt';
 import { foldForSearch } from '@/lib/search/searchNormalize';
 
 export const newsSource = 'https://endfield.gryphline.com/en-us/news';
@@ -8,6 +9,7 @@ export interface NewsPost {
   category: keyof typeof categories;
   date: string;
   cover: string;
+  coverPath?: string;
   url: string;
   sticky: boolean;
 }
@@ -18,13 +20,13 @@ export function newestFirst(posts: NewsPost[]) {
 }
 
 /** Posts as a page may use them, newest first: a link only to the official site, a cover only from
- *  its image host. Anything else is left out, so one bad record cannot take the page with it. */
+ *  the image repository. Anything else is left out, so one bad record cannot take the page with it. */
 export function cleanNews(posts: unknown[]): NewsPost[] {
   return newestFirst(posts.flatMap(value => {
     const post = value as NewsPost;
     if (!post || !/^\d+$/.test(post.id) || !post.title || !/^\d{4}-\d{2}-\d{2}$/.test(post.date) || !Object.hasOwn(categories, post.category)
       || !post.url?.startsWith('https://endfield.gryphline.com/')) return [];
-    return [{ ...post, cover: post.cover?.startsWith('https://web-static.hg-cdn.com/') ? post.cover : '' }];
+    return [{ ...post, cover: noticeArt(post.coverPath ?? post.cover) }];
   }));
 }
 

@@ -904,10 +904,23 @@ export function mergeTechniques<M extends SkillTechnique, A extends SkillTechniq
 
 type TechniqueOwner = Pick<Operator, 'rarity' | 'name' | 'branch' | 'class'>;
 
+/** The directory and the operator record must agree even when the description
+ * mentions a passive effect on a manually or automatically activated skill. */
+export function skillMetadataTechniques({ activationType, recoveryType }: Pick<Skill, 'activationType' | 'recoveryType'>) {
+  const techniques = [];
+  if (activationType === 'Passive') {
+    techniques.push({ name: activationType, description: 'Takes effect without spending SP or pressing a skill button.' });
+  }
+  if (recoveryType === 'Offensive Recovery' || recoveryType === 'Defensive Recovery') {
+    techniques.push({ name: recoveryType, description: recoveryType === 'Offensive Recovery' ? 'Gains SP when attacking.' : 'Gains SP when taking a hit.' });
+  }
+  return techniques;
+}
+
 /** What the operator page lists under a skill: its own techniques and every rule its levels match. */
-export function skillTechniques(operator: TechniqueOwner, skill: Pick<Skill, 'techniques' | 'levels'> & Partial<Pick<Skill, 'recoveryType'>>): SkillTechnique[] {
+export function skillTechniques(operator: TechniqueOwner, skill: Pick<Skill, 'techniques' | 'levels' | 'recoveryType' | 'activationType'>): SkillTechnique[] {
   const auto = detectAutoTechniques(operator.rarity, skill.levels.map((level) => level.description), operator.name, operator.branch, operator.class);
-  if (skill.recoveryType === 'Offensive Recovery' || skill.recoveryType === 'Defensive Recovery') auto.push({ name: skill.recoveryType, description: skill.recoveryType === 'Offensive Recovery' ? 'Gains SP when attacking.' : 'Gains SP when taking a hit.' });
+  auto.push(...skillMetadataTechniques(skill));
   return mergeTechniques(skill.techniques, auto);
 }
 

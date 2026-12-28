@@ -38,7 +38,7 @@ export class RankingConsentChanged extends Error {
   constructor() { super('Community statistics consent changed during refresh.'); }
 }
 
-const objectKey = (key: string) => `community-rankings/v2/${key}`;
+const objectKey = (key: string) => `community-rankings/v3/${key}`;
 
 async function read<T>(bucket: RankingBucket, key: string, stamp: string, metric?: ApiMetrics) {
   metric?.phase('r2.snapshot');

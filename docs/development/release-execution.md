@@ -1,9 +1,6 @@
 # Release execution
 
-Production uses [staged Admin Releases](admin-release-queue.md#staged-app-builds).
-Keep the PR head, merge tree, merged commit and staged version identifiable
-through each step. Shared [Preview](native-preview.md) is only for a requested
-demo or isolated sign-in test.
+Production uses [staged Admin Releases](admin-release-queue.md#staged-app-builds). Keep the PR head, merge tree, merged commit and staged version identifiable through each step. Shared Preview has been retired.
 
 1. **Prepare the PR.** Branch from current `main`, finish focused validation
    and open a PR into `main`. Record the affected paths and

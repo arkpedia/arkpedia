@@ -50,7 +50,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // review reasons; errors from storage can contain unpublished draft content.
     const message = error instanceof Error && (
       error instanceof ReleaseConflict || /^(?:GitHub|Cloudflare) (?:returned HTTP|did not confirm|has not confirmed)\b/.test(error.message) ||
-      /^(?:Preview must match|Preview refused:|Pilot release refused:|The merge tree differs|The build identity |Queue the merged pull request)/.test(error.message)
+      /^(?:Pilot release refused:|The build identity |Queue the merged pull request)/.test(error.message)
     ) ? error.message : 'Could not confirm the release action. Refresh to check the queue.';
     return res.status(error instanceof ReleaseConflict ? 409 : 503).json({ error: message });
   }
