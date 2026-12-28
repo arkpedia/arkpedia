@@ -1,4 +1,5 @@
-import { useEffect, useRef, type MouseEvent } from 'react';
+import { useRef, type MouseEvent } from 'react';
+import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { readerKeyBlocked } from './StoryReaderTools';
 
 /** Scroll gestures are bounded to the displayed scene. A flick cannot complete
@@ -11,7 +12,8 @@ export function useStoryTurns(index: number, count: number, move: (line:number) 
   const last = index === count - 1;
   const advance = () => last ? finish() : move(index + 1);
 
-  useEffect(() => {
+  // A turn sent on the first visible frame must target the line already on screen.
+  useClientLayoutEffect(() => {
     const node = stage.current;
     if (!node) return;
     function keydown(event: KeyboardEvent) {

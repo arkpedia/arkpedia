@@ -62,9 +62,11 @@ function ScriptReaderPage({ restoring, pending }: { restoring: boolean; pending:
     }
   }, [key, part, router, selected, loading, pending]);
   const library = key ? '/story?view=list&chapter=' + encodeURIComponent(key) : '/story?view=list';
+  const title = chapter ? t('reader.titleNamed', { title: chapter.title }) : t('reader.title');
   return <>
-    <PageMeta title={chapter ? t('reader.titleNamed', { title: chapter.title }) : t('reader.title')} description={t('reader.description')} path="/story/read" noindex />
+    <PageMeta title={title} description={t('reader.description')} path="/story/read" noindex />
     <main className={tools.shell}>
+      <h1 className="story-access-title">{title}</h1>
       {(loading || !chapter || !selected) && <div className={tools.notice}><ReaderExit back={library} origin={back} /><ReaderExit /></div>}
       {loading ? <p role="status">{t('reader.loading')}</p> : chapter && selected
         ? <StoryReader key={key + '/' + selected.index} id={key} chapter={chapter} section={selected} settings={settings} origin={back} />

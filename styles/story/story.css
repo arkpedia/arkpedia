@@ -1,3 +1,6 @@
+/* The map and readers scroll inside their own frame. Keep the whole viewport on classic-scrollbar browsers. */
+html:has(.story-site-header) { scrollbar-gutter: auto; }
+
 /* The fixed site navigation already reserves its measured height in flow.
    Immersive views reclaim the whole screen, including the top safe area. */
 .story-site-header + #page-content {
@@ -108,9 +111,11 @@ main.story-archive[data-view="list"] {
 .story-archive[data-view="list"] > p[role="status"] { margin: 12px var(--gutter); }
 .story-library { padding: 0 var(--gutter) 32px; }
 .story-library-tools {
-  position: sticky; top: calc(var(--site-bar) + var(--head-size)); z-index: 4; display: flex; align-items: center;
+  margin-top: 0; border: 0; display: flex; align-items: center;
   padding-block: 12px; gap: 14px; background: var(--paper);
 }
+.story-library .story-library-tools[data-sticky="true"] { top: calc(var(--site-bar) + var(--head-size)); z-index: 4; }
+.story-list-section h2[id] { scroll-margin-top: calc(var(--site-bar) + var(--head-size) + var(--sticky-controls-h, 0px) + 12px); }
 .story-library-tools .story-category-menu { width: min(36%, 250px); }
 .story-library .story-category-menu [role="combobox"], .story-library .story-library-search input {
   background: transparent; border: 0; border-radius: 0; color: var(--title);
@@ -176,7 +181,7 @@ main.story-archive[data-view="list"] {
 }
 @media (max-height: 460px) {
   .story-archive[data-view="list"] [data-story-nav] { position: static; }
-  .story-library-tools { top: var(--site-bar); padding-block: 4px; }
+  .story-library-tools { padding-block: 4px; }
 }
 
 /* Public hooks shared by the map and list. Keep these scoped to the active chapter. */

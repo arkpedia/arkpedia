@@ -179,6 +179,13 @@
   .viewer[data-wings] .modes button > span, .viewer[data-wings] .modes button[aria-pressed='true']::after { display: none; }
   .viewer[data-wings] .pager { grid-template-columns: auto minmax(0, 1fr) auto; }
 }
+/* Leave room for the site header and all three pager rows in landscape.
+   Tighten the gutters before reducing any touch targets. */
+@media (max-height: 360px) {
+  .viewer[data-wings] { --pad: 3px; }
+  .viewer[data-wings] .modes { margin-top: 0; }
+  .viewer[data-wings] .direction { margin-bottom: 0; }
+}
 .viewer[data-wings] .pageHint { display: none; }
 .viewer:not([data-wings]) .pageHint {
 

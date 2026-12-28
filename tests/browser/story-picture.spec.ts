@@ -82,7 +82,11 @@ test('IS7 keeps the Maylander portrait and stages the silent characters only on 
   }
   await expect(page.locator('link[rel="preload"][href*="avg_npc_127"]')).toHaveCount(2);
   for (const mode of ['Scene','Script']) {
-    if (mode === 'Script') await page.getByRole('button', { name:mode, exact:true }).click();
+    if (mode === 'Script') {
+      await page.getByRole('button', { name:mode, exact:true }).click();
+      // These are two ordinary turns. The reader skips animation for taps within 115 ms.
+      await page.waitForTimeout(125);
+    }
     await next.click();
     await expect(page).toHaveURL(/#line-32$/);
     await expect(flashes).toHaveCount(2);

@@ -229,9 +229,11 @@ export default function MangaReader({ id, source, restoring }: { id:string; sour
   const progress = useStoryProgress();
   const place = series && resolveMangaChapter(series.chapters, router.query.chapter, router.query.page, saved, progress[mangaProgressKey(id)]);
   const back = mangaId(id) && (series || source) ? '/manga?manga=' + encodeURIComponent(id) : '/manga';
+  const title = series ? t('comic.title', { title:series.title }) : t('comic.reader');
   return <>
-    <PageMeta title={series ? t('comic.title', { title:series.title }) : t('comic.reader')} description={t('comic.description')} path="/story/read" noindex />
+    <PageMeta title={title} description={t('comic.description')} path="/story/read" noindex />
     <main className={tools.shell}>
+      <h1 className="story-access-title">{title}</h1>
       {(!series || !place) && <div className={tools.notice}><ReaderExit back={back} manga /><ReaderExit /></div>}
       {series === undefined || restoring ? <p role="status">{t('comic.loading')}</p> : series && place
         ? <Viewer series={series} chapter={place.chapter} start={place.page} />

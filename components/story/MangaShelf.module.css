@@ -143,7 +143,7 @@ dialog.dialog {
 }
 @media (max-width: 740px) {
   .tools { gap: 6px; padding-block: 6px; }
-  .tools h1 { display: none; }
+  .tools h1 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
   .tools .search { min-width: 0; flex: 1; }
   .tools .search input { font-size: 15px; }
   .shelf { grid-template-columns: repeat(auto-fill, minmax(min(188px, 47%), 1fr)); }

@@ -219,7 +219,7 @@ main.workspace[data-terra] {
 .open:hover, .open:focus-visible { background: var(--ink); color: var(--scrim-ground); }
 .connection { color: var(--teal); text-align: left; cursor: pointer; }
 .connection:hover { text-decoration: underline; }
-:global(body[data-opening-view="story"]) .workspace img { display: none; }
+:global(body[data-opening-view="story"]) .workspace :is(picture, img) { display: none; }
 
 @media (max-width: 885px) {
   .ribbon { position: absolute; left: var(--edge); top: calc(100% + var(--edge)); background: var(--plate); }

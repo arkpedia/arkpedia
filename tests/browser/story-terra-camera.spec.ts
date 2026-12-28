@@ -1,4 +1,5 @@
 import sites from '../../lib/story/terraSites.json';
+import { standardTerraDevice } from './story-views';
 import { expect, test, type Page } from '@playwright/test';
 
 const map = (page: Page) => page.locator('[data-terra] [role="region"]');
@@ -9,6 +10,11 @@ const projection = (page: Page) => atlas(page).evaluate(el => {
 });
 const settle = async (page: Page) =>
   expect.poll(() => atlas(page).evaluate(el => el.getAnimations().filter(a => a.playState === 'running').length)).toBe(0);
+
+async function enableHolograms(page: Page) {
+  await page.addInitScript(standardTerraDevice);
+  await page.addInitScript(() => localStorage.setItem('arkpedia:terra:animation', 'high'));
+}
 
 async function emptyTerrain(page: Page) {
   return map(page).evaluate(surface => {
@@ -31,7 +37,7 @@ async function emptyTerrain(page: Page) {
 
 test('story focus shades the map behind the selected model, scans and story cards', async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.addInitScript(() => localStorage.setItem('arkpedia:terra:animation', 'high'));
+  await enableHolograms(page);
   await page.goto('/story?story=main_10');
   const world = atlas(page);
   const shade = world.locator('[data-terra-shade]');
@@ -215,7 +221,7 @@ test('the projected landmark cursor follows its footprint through zoom and inspe
 
 test('only an incoming hologram lifts the cursor, in step with the illuminated rows', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.addInitScript(() => localStorage.setItem('arkpedia:terra:animation', 'high'));
+  await enableHolograms(page);
   await page.goto('/story?story=act13d0');
   const sweep = page.locator('[data-orbit-lift]');
   await expect(page.locator('[data-site="crisscrossing-shadows"] [data-reticle]')).toBeVisible();
@@ -344,7 +350,7 @@ for (const [main, city, next, local] of [
   ['act13side', 'kazimierz', 'act12mini', 'wanderer-hamlet'],
 ]) test(city + ' stays drawn while ' + local + ' builds and clears on a Story switch', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.addInitScript(() => localStorage.setItem('arkpedia:terra:animation', 'high'));
+  await enableHolograms(page);
   await page.goto('/story?story=' + main);
   const site = page.locator('[data-site]');
   const scan = page.locator('canvas[data-story-build]');
@@ -392,7 +398,7 @@ for (const [main, city, next, local] of [
 
 test('a standalone story gets the selection orbit and keeps its camera when dismissed on terrain', async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.addInitScript(() => localStorage.setItem('arkpedia:terra:animation', 'high'));
+  await enableHolograms(page);
   await page.goto('/story?place=azure-dream');
   const target = page.locator('[data-landmark=azure-dream]');
   await expect(target).toBeInViewport();
@@ -436,7 +442,7 @@ test('a standalone story gets the selection orbit and keeps its camera when dism
 
 test('the main_4 cursor and first visible scan rows overlap the tail of the atlas flight', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.addInitScript(() => localStorage.setItem('arkpedia:terra:animation', 'high'));
+  await enableHolograms(page);
   // Exercise camera timing independently of a cold download. The
   // renderer cannot start a scan until the sprite has decoded.
   await page.goto('/story?story=main_4');
@@ -471,7 +477,7 @@ test('the main_4 cursor and first visible scan rows overlap the tail of the atla
 
 test('the Katorga cursor waits for a retargeted flight, cancels obsolete builds and still allows inspection', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.addInitScript(() => localStorage.setItem('arkpedia:terra:animation', 'high'));
+  await enableHolograms(page);
   await page.goto('/story?story=main_16');
   const select = (id: string) => map(page).locator('[data-node][data-story-id="' + id + '"]').dispatchEvent('click');
   await expect(page.locator('[data-site=ursus]')).toBeVisible();

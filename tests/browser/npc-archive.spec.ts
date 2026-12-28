@@ -13,7 +13,9 @@ const details = async (page: Page) => {
 };
 
 test.beforeEach(async ({ page }) => {
-  await page.route('https://assets.arkpedia.net/**', route => route.fulfill(figure));
+  // The NPC index and its portraits now share the same CDN.
+  await page.route('https://assets.arkpedia.net/**', route =>
+    route.request().resourceType() === 'image' ? route.fulfill(figure) : route.fallback());
   await page.route(fullArt, route => route.fulfill(figure));
   await page.emulateMedia({ reducedMotion: 'reduce' });
 });
@@ -81,7 +83,7 @@ test('story, type, variant and bio filters intersect and expose sourced informat
   await dialog.getByText('Official bio · spoilers').click();
   await expect(source).toBeVisible();
   await expect(dialog.getByRole('link', { name: /Mansfield Break/ })).toHaveAttribute('href', '/story/read?chapter=act15d0&part=10#line-7');
-  await expect(dialog.getByRole('link', { name: /in People/ })).toHaveCount(0);
+  await expect(dialog.getByRole('link', { name: /in People/ })).toHaveAttribute('href', '/story/people?person=act15d0_Jesselton');
   await page.keyboard.press('Escape');
   await expect(npc(page, 'Jesselton Williams')).toBeFocused();
   if (phone) await filters.click();
@@ -112,6 +114,7 @@ test('Jun opens one image at a time and keeps the archive and People selection i
   await expect(dialog.getByRole('img')).toHaveCSS('object-fit', 'contain');
   await page.keyboard.press('ArrowRight');
   await expect(dialog.getByRole('img', { name: 'Jun artwork 2' })).toBeVisible();
+  await expect(viewport).toHaveAttribute('aria-busy', 'false');
   expect(requests).toHaveLength(2);
   await viewport.focus();
   await page.keyboard.press('+');

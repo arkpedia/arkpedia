@@ -1,6 +1,6 @@
 import sites from '../../lib/story/terraSites.json';
 import { terraYaw } from '../../lib/story/terraAtlas';
-import { switchFromTerra } from './story-views';
+import { standardTerraDevice, switchFromTerra } from './story-views';
 import { expect, test } from '@playwright/test';
 
 test('Terra links the map, story art, real chapter dialog and authored crosslinks', async ({ page }) => {
@@ -387,6 +387,7 @@ test('the Arknights mark leads home and story navigation keeps its fixed-dark ac
 });
 
 test('world zoom sharpens neighboring sites before selection and keeps a decoded tile on failure', async ({ page }) => {
+  await page.addInitScript(standardTerraDevice);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const image = { contentType: 'image/png', body: Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1kAAAAASUVORK5CYII=', 'base64') };
@@ -599,6 +600,7 @@ test('the Yan painting is a local story target only, never visible or clickable 
   await page.setViewportSize({ width: 1366, height: 768 });
   const requests: string[] = [];
   page.on('request', req => { if (req.url().includes('who-is-real.webp')) requests.push(req.url()); });
+  await page.addInitScript(standardTerraDevice);
   await page.addInitScript(() => localStorage.setItem('arkpedia.story-progress.v1', JSON.stringify({
     act16d5: Array.from({ length: 17 }, (_, i) => i),
   })));
@@ -800,7 +802,8 @@ test('the visible atlas animates within budget and native terrain arrives only u
   const screen = page.locator('[data-effect-site="lungmen-new-year"] [data-terra-cue="scan"]');
   await expect(screen).toBeInViewport();
   await expect(screen).toHaveCSS('animation-name', 'terra-scan');
-  await page.route('**/map-motion-v17/crimson-castle.bin*', route => route.abort());
+  // The local review serves binary meshes; the published atlas wraps them in JSON.
+  await page.route(/\/map-motion-v17\/crimson-castle\.(?:bin|json)(?:\?|$)/, route => route.abort());
   await page.goto('/story?place=crimson-castle');
   const candles = page.locator('[data-effect-site="crimson-castle"] [data-terra-cue="flicker"]');
   await expect(candles).toHaveCount(2);

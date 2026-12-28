@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import ListThumbnail from '@/components/content/ListThumbnail';
+import StickyControls from '@/components/ui/StickyControls';
 import SearchInput from '@/components/ui/SearchInput';
 import StyledSelect from '@/components/ui/StyledSelect';
 import type { useQueryState } from '@/lib/hooks/useQueryState';
@@ -34,7 +35,7 @@ export default function StoryLibrary({ entries, map, chapters, query: [query, se
   const latest = chapters.bookmarks.values().next().value;
   const resume = latest && groups.flatMap(group => group.entries).find(entry => entry.id === latest[0]);
   return <div className="story-library" data-dense={dense}>
-    <div className="story-library-tools">
+    <StickyControls className="story-library-tools">
       <StyledSelect menuMinWidth={288} className="story-category-menu" label={t('library.category')} value={category} onChange={setCategory} options={options}
         renderValue={option => option.value ? t(`category.${option.value as typeof STORY_CATEGORIES[number][0]}`) : t('library.categories')} />
       <SearchInput className="story-library-search" label={t('library.search')} value={query} onChange={setQuery} placeholder={t('library.find')} />
@@ -46,7 +47,7 @@ export default function StoryLibrary({ entries, map, chapters, query: [query, se
           <path d={dense ? 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z' : 'M3 5h4m3 0h11M3 12h4m3 0h11M3 19h4m3 0h11'} />
         </svg>
       </button>
-    </div>
+    </StickyControls>
     {resume && latest && <Link prefetch={false} className={styles.resume} href={nativeReaderUrl(resume.id, latest[1])}>
       <strong>{t('chapter.continue')}</strong>
       <span>{officialStories.group(resume.id) ?? officialNames.eventName(resume.title)}</span>

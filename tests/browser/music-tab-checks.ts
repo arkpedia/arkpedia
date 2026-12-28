@@ -1,9 +1,11 @@
 import { expect, type Page } from '@playwright/test';
+import { STORY_WORKSPACES } from './story-views';
 
 // The maintainer requested the desktop square on phones too (2026-11-09).
 // It floats above ordinary pages and steps aside for modal dialogs.
 export const WIDTHS = [412, 390, 360];
 export const NO_WIDGET = new Set([
+  ...STORY_WORKSPACES,
   '/music', '/music/discover', '/endfield/music', '/endfield/music/discover', '/games/music-guesser',
   // OBS renders just the browser source or controller, with no second music player.
   '/music-overlay', '/music-dock',

@@ -72,7 +72,7 @@ test('Story category anchors clear the sticky search controls', async ({ page })
   await page.goto('/story?view=list');
   const bar = page.locator('.story-library-tools');
   await expect(bar).toHaveAttribute('data-sticky', 'true');
-  const category = page.locator('.story-list-section h3[id]').nth(1);
+  const category = page.locator('.story-list-section h2[id]').nth(1);
   await category.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
   const heading = await category.boundingBox(), toolbar = await bar.boundingBox();
   expect(heading!.y).toBeGreaterThanOrEqual(toolbar!.y + toolbar!.height);
