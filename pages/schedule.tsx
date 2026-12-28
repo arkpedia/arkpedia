@@ -164,6 +164,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
   const [showOfficialEvents, setShowOfficialEvents] = useState(true);
   const [showOtherGames, setShowOtherGames] = useState(false);
   const [month, setMonth] = useState(today.month); // 0-11
+  const [hoveredEvent, setHoveredEvent] = useState<string | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<ScheduleEvent | null>(null);
   // Keeps the last-viewed event's data around during the close animation,
   // so the panel's content doesn't vanish mid-slide-out -- only the
@@ -572,6 +573,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
 
                       {bars.map((bar) => {
                         const barKey = `${bar.key}-${wi}`;
+                        const isHovered = hoveredEvent === bar.key;
                         const isSelected = selectedEvent?.name === bar.key;
                         const extractedColor = getEventColor(bar.key, colors);
                         // Named as the list names it: the server's own name, or a banner without its [jo] tag.
@@ -581,7 +583,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                           <button
                             key={barKey}
                             type="button"
-                            className={`btn-bare timeline-bar ${bar.colorClass} schedule-bar${isSelected ? ' selected' : ''}`}
+                            className={`btn-bare timeline-bar ${bar.colorClass} schedule-bar${isHovered ? ' hovered' : ''}${isSelected ? ' selected' : ''}`}
                             /* The poster's colour as an ACCENT, not a fill.
                                It used to be the bar's whole background at full
                                saturation, so a month with six events was six solid
@@ -599,6 +601,8 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                                 ? ({ '--bar-accent': extractedColor.background } as CSSProperties)
                                 : {}),
                             } as CSSProperties}
+                            onPointerEnter={event => { if (event.pointerType !== 'touch') setHoveredEvent(bar.key); }}
+                            onPointerLeave={() => setHoveredEvent(null)}
                             onClick={event => openEvent(eventByName.get(bar.key)!, event.currentTarget)}
                           >
                             {[barEvent?.externalGame ? text('calendar.collabTag', { name: barName }) : barName, scheduleTimingLabel(barEvent, qualifier)].filter(Boolean).join(' · ')}

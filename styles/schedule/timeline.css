@@ -189,23 +189,32 @@
      (a 45% accent measured 1.2:1 on the dark posters). */
   border: 1px solid color-mix(in srgb, var(--bar-accent, var(--teal)) 55%, var(--text));
   color: var(--text);
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  /* The label and fill swap together so the text stays legible throughout. */
+  transition: border-color 0.15s ease;
+  --bar-highlight: color-mix(in srgb, var(--bar-accent, var(--teal)) 36%, var(--text-bright));
 }
-/* On hover the accent comes up, so the bar being pointed at is the loud one rather than
-   all of them being loud at once. */
+/* Keep the poster hue, even for very dark or pale artwork. The highlighted
+   fill sits opposite the panel in each theme so the panel can serve as ink. */
+@supports (color: oklch(from currentColor 78% min(0.16, c * 1.5) h)) {
+  .timeline-bar {
+    --bar-lightness: 78%;
+    --bar-highlight: oklch(from var(--bar-accent, var(--teal)) var(--bar-lightness) min(0.16, c * 1.5) h);
+  }
+  :root[data-theme="light"] .timeline-bar { --bar-lightness: 42%; }
+}
+/* Carry the hovered bar's accent across the weeks of the same event. */
 @media (hover: hover) {
-  .timeline-bar:hover {
-    background: color-mix(in srgb, var(--bar-accent, var(--teal)) 48%, var(--panel));
+  .timeline-bar:hover,
+  .timeline-bar.hovered {
+    background: var(--bar-highlight);
+    color: var(--panel);
     border-color: var(--teal);
   }
 }
-.timeline-bar:focus-visible {
-  background: color-mix(in srgb, var(--bar-accent, var(--teal)) 48%, var(--panel));
-  border-color: var(--teal);
-}
-/* The open event is the current one: its edge goes teal, the fill keeps its hue. */
+.timeline-bar:focus-visible,
 .timeline-bar.selected {
-  background: color-mix(in srgb, var(--bar-accent, var(--teal)) 58%, var(--panel));
+  background: var(--bar-highlight);
+  color: var(--panel);
   border-color: var(--teal);
 }
 /* In-game against community: the kind of thing, which the bar falls back to when the

@@ -1,6 +1,43 @@
 import { expect, test } from '@playwright/test';
 import { eventTitle } from '../../lib/events/eventName.mjs';
 
+test('calendar highlights every week of one event on hover and selects it only on activation', async ({ page, hasTouch }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/schedule?view=calendar');
+  for (const [label, value] of [['Year', '2026'], ['Month', 'December']]) {
+    await page.getByRole('combobox', { name: label, exact: true }).click();
+    await page.getByRole('option', { name: value, exact: true }).click();
+  }
+  const name = 'Contingency Contract Obliteration';
+  const bars = page.locator('.schedule-bar');
+  const event = bars.filter({ hasText: name });
+  await expect(event).toHaveCount(3);
+  const middle = event.nth(1);
+  if (!hasTouch) {
+    const colors = () => bars.evaluateAll(nodes => nodes.map(node => {
+      const { backgroundColor, color } = getComputedStyle(node);
+      return { backgroundColor, color };
+    }));
+    const resting = await colors();
+    const matches = (await bars.allTextContents()).map(text => text.includes(name));
+    await middle.hover();
+    // The fill and its contrasting label change together across the three weeks.
+    for (const property of ['backgroundColor', 'color'] as const) {
+      await expect.poll(async () => (await colors()).map((bar, i) => bar[property] !== resting[i][property])).toEqual(matches);
+    }
+    await expect(page.locator('.schedule-bar.selected, .schedule-fullscreen-panel.open')).toHaveCount(0);
+    await page.mouse.move(0, 0);
+    await expect.poll(colors).toEqual(resting);
+    await middle.click();
+  } else {
+    await middle.tap();
+  }
+  await expect(page.locator('.schedule-bar.selected')).toHaveCount(3);
+  await expect(page.getByRole('dialog', { name })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(middle).toBeFocused();
+});
+
 for (const theme of ['dark', 'light']) test(`outside collaborations are opt-in and independent of events in ${theme}`, async ({ page }) => {
   await page.goto('/schedule?view=calendar');
   await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
