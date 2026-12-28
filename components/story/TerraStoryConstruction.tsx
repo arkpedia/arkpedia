@@ -88,17 +88,25 @@ export function TerraStoryConstruction({ scan, finish }: { scan: Scan; finish: (
   const { id, opening, source, waiting } = scan;
   const canvas = useRef<HTMLCanvasElement>(null);
   const current = useRef(scan);
+  const painter = useRef<ReturnType<typeof prepare> | null>(null);
   // Stagger the regional sheet only. A single selection starts with the flight tail.
   const { span } = constructionTiming(id);
   useClientLayoutEffect(() => { current.current = scan; }, [scan]);
+  // Read the decoded art and compute the silhouette while the camera is
+  // travelling. Keep the prepared pixels local to this keyed canvas.
   useClientLayoutEffect(() => {
-    let draw: ReturnType<typeof prepare>;
-    try { draw = prepare(canvas.current!, current.current); }
+    try { painter.current = prepare(canvas.current!, current.current); }
     catch { finish(current.current); return; }
-    let phase = current.current.opening ? 0 : 1;
+    return () => { painter.current = null; };
+  }, [source, finish]);
+  useClientLayoutEffect(() => {
+    const draw = painter.current;
+    if (!draw || waiting) return;
+    // Paint the first row and its matching cursor on the arrival frame,
+    // without waiting for another animation frame on a busy device.
+    let phase = current.current.opening ? 1 / canvas.current!.height : 1;
     let last = performance.now();
     draw(phase);
-    if (waiting) return;
     let returning = 0;
     const tick = (now: number) => {
       const active = current.current;
@@ -123,5 +131,6 @@ export function TerraStoryConstruction({ scan, finish }: { scan: Scan; finish: (
   return <canvas ref={canvas} aria-hidden="true" data-story-build={waiting ? undefined : opening ? 'in' : 'out'} data-hologram={waiting ? undefined : id}
     data-delay-ms={0} data-duration-ms={span}
     style={{ position: 'absolute', top: 0, left: 0, pointerEvents: 'none', zIndex: opening ? 6 : 3,
+      visibility: waiting && opening ? 'hidden' : undefined,
       width: model.size, height: model.size, transform: tileTransform(model) }} />;
 }

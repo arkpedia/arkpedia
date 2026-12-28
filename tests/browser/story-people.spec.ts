@@ -629,12 +629,17 @@ test('profile artwork contains the complete pose above or beside the name and ne
 
 test('People opens the operator panel from the pose, expand icon, keyboard and Bio', async ({ page, isMobile }) => {
   await page.goto('/story/people?person=char_4132_ascln');
-  const profile = page.locator('section[data-operator="true"]');
+  // The default operator can appear before the router applies the deep link.
+  const profile = page.locator('section[data-operator="true"][aria-label="Ascalon"]');
   const trigger = profile.getByRole('button', { name: 'Preview Ascalon' });
   const pose = profile.locator('img');
-  await expect.poll(() => pose.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-  const box = (await pose.boundingBox())!;
-  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  await expect(trigger).toBeVisible();
+  await expect(pose).toBeVisible();
+  await expect.poll(() => pose.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  const { x, y } = await pose.evaluate(img => {
+    const box = img.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  });
   if (isMobile) await page.touchscreen.tap(x, y);
   else await page.mouse.click(x, y);
   const dialog = page.getByRole('dialog', { name: 'Ascalon' });
@@ -747,6 +752,8 @@ test('NPC artwork opens inset, pans to every edge and restores the original fit'
       width: image.width, height: image.height,
     };
   });
+  // Compare fitted geometry at rest, after the dialog's opening scale animation.
+  await dialog.locator('.modal-box').evaluate(box => Promise.all(box.getAnimations().map(anim => anim.finished)).then(() => undefined));
   await expect.poll(async () => (await bounds()).margin).toBeGreaterThanOrEqual(7);
   const initial = await bounds();
   expect(initial.width).toBeCloseTo(initial.height, 0);
