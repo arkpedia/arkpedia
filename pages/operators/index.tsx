@@ -529,7 +529,7 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
           <SearchInput inputRef={searchInput} className="roster-search" label={text('roster.search')} name="operator-search" placeholder={text('roster.searchPlaceholder')} value={search} onChange={q => update({ q })} />
 
           {/* On a phone everything but the search folds into the Filters sheet. */}
-          <FilterSheet controlsClassName="roster-controls" active={activeFilters} onReset={resetSheet} hold={hold} controls={<>
+          <FilterSheet controlsClassName="roster-controls operator-roster-sheet" active={activeFilters} onReset={resetSheet} hold={hold} controls={<>
           {/* Independent filter chips: pressing the lit one clears it. */}
           <div className="roster-rarity-class-row">
             <div className="roster-button-group" role="group" aria-label={text('roster.rarity')}>

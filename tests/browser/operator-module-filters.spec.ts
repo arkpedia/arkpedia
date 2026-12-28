@@ -25,6 +25,20 @@ for (const theme of ['dark', 'light']) {
     const count = page.locator('.roster-count .filter-chip-count');
     await expect(page.locator('.roster-filter-row .data-link')).toBeVisible();
     await expect(count).toBeVisible();
+    if (info.project.name === 'mobile') {
+      // Compare edges in one frame, including while the sheet animates in.
+      const { row, groups } = await page.locator('.operator-roster-sheet').evaluate(sheet => ({
+        row: sheet.querySelector('.roster-filter-row')!.getBoundingClientRect(),
+        groups: Array.from(sheet.querySelectorAll('.roster-button-group'), group =>
+          Array.from(group.querySelectorAll('button'), button => button.getBoundingClientRect())),
+      }));
+      expect(groups.map(tiles => tiles.length)).toEqual([6, 8]);
+      for (const tiles of groups) {
+        expect(new Set(tiles.map(tile => tile.y)).size).toBe(1);
+        expect(Math.abs(tiles[0].left - row.x)).toBeLessThan(1);
+        expect(Math.abs(tiles.at(-1)!.right - row.x - row.width)).toBeLessThan(1);
+      }
+    }
     const global = Number(await count.textContent());
     expect(global).toBeGreaterThan(48);
     const cn = page.getByRole('button', { name: 'Show CN', exact: true });
@@ -82,6 +96,11 @@ for (const theme of ['dark', 'light']) {
     await expect(cycle).toHaveAccessibleName(`All ${all.length}. Show Owned`);
     await cycle.scrollIntoViewIfNeeded();
     const before = await cycle.boundingBox();
+    if (test.info().project.name === 'mobile') {
+      const cn = (await page.getByRole('button', { name: 'Show CN', exact: true }).boundingBox())!;
+      expect(before).toMatchObject({ y: cn.y, width: cn.width });
+      expect(before!.x).toBeGreaterThan(cn.x + cn.width);
+    }
     await cycle.click();
     await expect(cycle).toHaveAccessibleName('Owned 2. Show Not owned');
     await expect(names).toHaveText(['Ebenholz', 'Ifrit']);

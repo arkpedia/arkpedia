@@ -115,8 +115,6 @@
 .roster-module { flex: 0 1 152px; min-width: 144px; }
 .roster-class-toggles, .roster-account { margin-inline-start: auto; }
 .roster-class-toggles { justify-content: flex-end; }
-/* Four icons per line on narrow sheets, avoiding a single orphan on the last line. */
-@media (max-width: 405px) { .roster-class-toggles { max-width: 162px; } }
 .roster-account { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .roster-ownership { min-width: 150px; }
 .roster-count { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; min-height: var(--control-h); min-width: 46px; }
@@ -170,10 +168,41 @@
 .roster-sort-direction > span { display: inline-block; line-height: 1; }
 .roster-sort-direction[data-dir="asc"] > span { rotate: 180deg; }
 .roster-sort-help { flex: 0 0 var(--control-h); }
-@media (max-width: 355px) {
-  .roster-sort-row { display: grid; grid-template-columns: minmax(0, 184px) var(--control-h); }
-  .roster-sort-help { grid-column: 2; min-height: var(--control-h); }
+/* The roster sheet uses the full width of the phone for touch targets. */
+.operator-roster-sheet .roster-rarity-class-row { gap: 8px; }
+.operator-roster-sheet .roster-button-group { width: 100%; gap: 4px; }
+.operator-roster-sheet .roster-button-group > button { width: calc((100% - 20px) / 6); padding-inline: 0; }
+.operator-roster-sheet .roster-class-toggles { gap: 3px; }
+.operator-roster-sheet .roster-class-toggles > button { width: calc((100% - 21px) / 8); }
+@media (max-width: 365px) {
+  .operator-roster-sheet .roster-class-toggles > button { width: calc((100% - 9px) / 4); }
 }
+
+.operator-roster-sheet .roster-filter-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-top: 0; }
+.operator-roster-sheet .roster-filter-row > * { min-width: 0; }
+/* Allow a second line inside the same 40px control, e.g. Delta on a 320px phone. */
+.operator-roster-sheet .btn-bare[aria-haspopup] { padding: 2px 8px; gap: 4px; }
+.operator-roster-sheet .btn-bare[aria-haspopup] > span > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+/* With an import, pair Show CN with the ownership button. Without one,
+   pair it with the last picker and keep Import / export and All together. */
+.operator-roster-sheet .roster-filter-row:has(.roster-ownership):not(:has(.roster-obtain + .roster-obtain)) .roster-obtain,
+.operator-roster-sheet .roster-filter-row:has(.roster-count) .roster-obtain:has(+ .roster-obtain),
+.operator-roster-sheet .roster-account:has(.roster-count) { grid-column: 1 / -1; }
+.operator-roster-sheet .roster-account { margin: 0; }
+.operator-roster-sheet .roster-ownership { min-width: 0; width: 100%; padding-inline: 4px; gap: 4px; }
+.operator-roster-sheet .roster-count { margin-inline-start: auto; color: var(--text); }
+
+.operator-roster-sheet .roster-sort-row { position: relative; }
+.operator-roster-sheet .roster-sort-picker { flex: 1; }
+.operator-roster-sheet .roster-sort-help { position: absolute; inset-inline-end: calc(var(--control-h) + 8px); }
+/* The optional help trigger sits beside the chevron without moving the direction button. */
+.operator-roster-sheet .roster-sort-row:has(.roster-sort-help > button) .btn-bare[role="combobox"] { padding-inline-end: var(--control-h); }
 /* The reference pages beside the roster, in the header's lede. */
 .roster-reference a { color: var(--teal); }
 
