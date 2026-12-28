@@ -87,6 +87,7 @@ export default function CommunityStatistics({operators}:Props){
     <main>
       <div className={styles.sample}>{sample}<InfoPopover label={text('statistics.howLabel')}>
         {data?.source==='production-snapshot'&&data.capturedAt?<p>{withNodes(params=>text('statistics.how.production',params),{time:<LocalTime iso={data.capturedAt} precision="minute"/>})}</p>:data?.source==='daily-snapshot'?<p>{text('statistics.how.daily')}</p>:<p>{text('statistics.how.current')}</p>}
+        {!battle&&<p>{text('stats.how.operator')}</p>}
         <p>{text('statistics.how.optIn')}</p>
         <p>{text('statistics.how.skills')}</p>
         <p>{text('statistics.how.modes')}</p>
@@ -131,20 +132,21 @@ function StatisticsLeaderboard({metric,rows,query,onQuery,onClose,controls,sampl
     </>)}
   </ImportDialog>;
 }
-function rankingOperators(operators:StatisticsOperator[]):StatisticsOperator[]{
-  return operators.map(({name,charIds,rarity,className,icon,skills,skillIcons,art})=>({
+function rankingOperator({name,charIds,rarity,className,icon,skills,skillIcons,art}:StatisticsOperator):StatisticsOperator{
+  return {
     name,charIds,rarity,className,icon,skills,
     ...(skillIcons!==undefined?{skillIcons}:{}),...(art!==undefined?{art}:{}),
-  }));
+  };
 }
 
 CommunityStatistics.restorePageProps = restoreStatisticsProps;
 
 export const getStaticProps = withPageTransport(withContentPage<Props>('/community/statistics',async()=>{
   const {communityOperators}=await import('@/lib/community/catalogues');
-  return {props:{operators:rankingOperators(await communityOperators())}};
+  // The rankings API reads release dates from the published catalogue. Keep
+  // them in the content release and project only display fields in finalize.
+  return {props:{operators:(await communityOperators()).map(op=>({...rankingOperator(op),ownershipSince:op.ownershipSince}))}};
 },{
   bundledWhenUnpublished:true,
-  // Existing content releases still carry the full catalogue records.
-  finalize:async props=>({...props,operators:rankingOperators(props.operators)}),
+  finalize:async props=>({...props,operators:props.operators.map(rankingOperator)}),
 }), encodeStatisticsProps);

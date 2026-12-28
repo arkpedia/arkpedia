@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { temporarySearchEntry } from '../../lib/operators/temporaryOperators';
+import { temporarySearchEntry, temporaryRecruits } from '../../lib/operators/temporaryOperators';
 import { getAllOperators, getTemporaryOperators } from '../../lib/operators/operators';
 import { portraitStatus } from '../../lib/operators/operatorPortrait';
 import { buildAliasMap } from '../../lib/operators/operatorAliases';
@@ -55,7 +55,7 @@ const entries = buildSiteSearchEntries({
   people,
 });
 
-entries.push(...getTemporaryOperators().map(temporarySearchEntry));
+entries.push(...temporaryRecruits(getTemporaryOperators(), operators).map(temporarySearchEntry));
 
 const counts = entries.reduce<Record<string, number>>((acc, e) => ({ ...acc, [e.kind]: (acc[e.kind] ?? 0) + 1 }), {});
 for (const kind of ['page', 'operator', 'artist', 'voice-actor', 'event', 'stage', 'enemy', 'creator']) {

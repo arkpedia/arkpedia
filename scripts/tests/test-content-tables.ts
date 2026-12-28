@@ -148,3 +148,17 @@ test('the release validator refuses a page without its declared tables', () => {
   // Every route that declares tables is one the export publishes.
   for (const route of Object.keys(PAGE_TABLES)) assert.ok(releaseRoutes.includes(route), route);
 });
+
+test('community ownership reads released cutoffs and falls back for earlier published page shapes', async () => {
+  const { statisticsOperators } = await import('../../lib/community/ownership');
+  await withRelease(async publish => {
+    const added = {name:'New operator',charIds:['char_001_new'],rarity:6};
+    publish({operators:[added]});
+    assert.ok((await statisticsOperators()).find(op => op.name === 'Thorns')?.ownershipSince?.en);
+    const operators = [{...added,ownershipSince:{en:100,jp:90,kr:80}}];
+    publish({operators});
+    assert.deepEqual(await statisticsOperators(),operators);
+    publish({operators:[{...added,ownershipSince:null}]});
+    assert.equal((await statisticsOperators())[0].ownershipSince,null);
+  }, '/community/statistics');
+});

@@ -1,4 +1,4 @@
-import type { TemporaryIdentity } from './temporaryOperators';
+import { temporaryRecruits, type TemporaryIdentity } from './temporaryOperators';
 import { foldForSearch, lookalikeForSearch, normalizeForSearch, withinEdits } from '../search/searchNormalize';
 import { operatorReadingMatcher } from './operatorNameReadings';
 
@@ -29,6 +29,7 @@ async function fetchOperatorSearch(url: string, signal: AbortSignal | undefined,
   if (!response.ok) throw new Error(`Operator search data returned ${response.status}`);
   const data = await response.json() as OperatorSearchIndex | null;
   if (!data || !Array.isArray(data.operators)) throw new Error('Operator search data is invalid');
+  if (data.temporary) return { ...data, temporary: temporaryRecruits(data.temporary, data.operators) };
   return data;
 }
 
@@ -58,7 +59,8 @@ export async function loadOperatorSearchIndex(
     const current = aliases.get(op.name);
     return current?.length ? { ...op, aliases: [...new Set([...(op.aliases ?? []), ...current])] } : op;
   });
-  return { ...index, operators, temporary: index.temporary ?? bundled?.temporary };
+  const temporary = index.temporary ?? bundled?.temporary;
+  return { ...index, operators, temporary: temporary && temporaryRecruits(temporary, operators) };
 }
 
 /** Account and planner searches always receive the collectible list alone. */

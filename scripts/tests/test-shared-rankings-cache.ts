@@ -88,7 +88,7 @@ test('overload fallback is recent, consent-matched and bounded rather than exten
 });
 test('different filters stay separate and an abandoned lease can be recovered',async()=>{
   const {store}=bucket(),options={now:()=>20_000};
-  await store.put('community-rankings/v2/all',JSON.stringify({lease:{expires:10_000,nonce:'abandoned'}}));
+  await store.put('community-rankings/v3/all',JSON.stringify({lease:{expires:10_000,nonce:'abandoned'}}));
   assert.deepEqual(await sharedRankingResult(store,'all','same',async()=>result(12),options),result(12));
   assert.deepEqual(await sharedRankingResult(store,'jp','same',async()=>result(3),options),result(3));
 });
@@ -163,7 +163,7 @@ test('consent changes during an R2 throttle stop publication and leave the new e
       if (withdrawn) throw Object.assign(Error('withdrawn'), { code: 'COMMUNITY_CONSENT_CHANGED' });
     },
   }), /withdrawn/);
-  assert.deepEqual(JSON.parse(objects.get('community-rankings/v2/en')!.body), {});
+  assert.deepEqual(JSON.parse(objects.get('community-rankings/v3/en')!.body), {});
   assert.deepEqual(await sharedRankingResult(store, 'en', '2', async () => result(9)), result(9));
 });
 
@@ -181,7 +181,7 @@ test('only repeated cold overload defers the same cohort and epoch, and expiry, 
       await assert.rejects(call(), (e: unknown) => e instanceof RankingBusy && e.retryAfter === 30);
       assert.equal(loads, attempts);
     }
-    assert.deepEqual(JSON.parse(objects.get('community-rankings/v2/en')!.body), { retry: { stamp: '1', until: time + 30_000 } });
+    assert.deepEqual(JSON.parse(objects.get('community-rankings/v3/en')!.body), { retry: { stamp: '1', until: time + 30_000 } });
     time += 29_500;
     await assert.rejects(call(), (e: unknown) => e instanceof RankingBusy && e.retryAfter === 1);
     assert.equal(loads, 2);
@@ -203,7 +203,7 @@ test('only repeated cold overload defers the same cohort and epoch, and expiry, 
 test('lease waiters bound R2 reads, check consent after waiting, and see a late scheduled result', async () => {
   for (const finish of [34_000, 40_000]) {
     const {store} = bucket();
-    const key = 'community-rankings/v2/all';
+    const key = 'community-rankings/v3/all';
     let time = 1000, polls = 0, checks = 0;
     await store.put(key, JSON.stringify({ lease: { stamp: '1', expires: time + 120_000, nonce: 'old' } }));
     const waiter = sharedRankingResult({ ...store, get: async key => { polls++; return store.get(key); } }, 'all', '1',
@@ -229,7 +229,7 @@ test('lease waiters bound R2 reads, check consent after waiting, and see a late 
 });
 
 test('a waiter whose epoch changed never adopts old totals or replaces a newer lease', async () => {
-  const {store, objects} = bucket(), key = 'community-rankings/v2/en';
+  const {store, objects} = bucket(), key = 'community-rankings/v3/en';
   const lease = (stamp: string) => JSON.stringify({ lease: { stamp, expires: 121_000, nonce: 'kept' } });
   await store.put(key, lease('1'));
   await assert.rejects(sharedRankingResult(store, 'en', '1', async () => assert.fail('withdrawn'), {
@@ -241,7 +241,7 @@ test('a waiter whose epoch changed never adopts old totals or replaces a newer l
 });
 
 test('a waiting split reader checks consent again when only the daily slot saw the withdrawal', async () => {
-  const {store} = bucket(), key = 'community-rankings/v2/roster-en';
+  const {store} = bucket(), key = 'community-rankings/v3/roster-en';
   const now = () => 1000;
   let epoch = '1';
   await store.put(key, JSON.stringify({ lease: { stamp: epoch, expires: 121_000, nonce: 'old' } }));
@@ -268,7 +268,7 @@ test('the independent roster lease never populates the full snapshot, and follow
   }, options);
   assert.deepEqual((await Promise.all([readRoster(), readRoster(), readRoster()])).map(row => row.contributors), [11,11,11]);
   assert.equal(loads, 1);
-  assert.deepEqual([...objects.keys()], ['community-rankings/v2/roster-en']);
+  assert.deepEqual([...objects.keys()], ['community-rankings/v3/roster-en']);
   assert.equal((await readRoster()).contributors, 11);
   const full = await sharedRankingResult(store, 'en', '1', async () => ({ ...result(21), rosterProgressReady: true, replays: 78 }), options);
   assert.equal(full.replays, 78);
@@ -276,7 +276,7 @@ test('the independent roster lease never populates the full snapshot, and follow
   assert.equal(loads, 1, 'a fresh full snapshot wins over a partial one');
   time += RANKING_SNAPSHOT_DAY;
   assert.equal((await readRoster()).contributors, 12, 'the partial view refreshes without rebuilding replays');
-  assert.equal(JSON.parse(objects.get('community-rankings/v2/en')!.body).kept.result.replays, 78);
+  assert.equal(JSON.parse(objects.get('community-rankings/v3/en')!.body).kept.result.replays, 78);
   assert.equal(loads, 2);
 });
 
@@ -292,11 +292,11 @@ test('later kept, lease and retry epochs invalidate older totals before either s
     ]) {
       for (const newerSlot of ['en','roster-en']) {
         const {store, objects} = bucket();
-        const key = 'community-rankings/v2/' + newerSlot;
+        const key = 'community-rankings/v3/' + newerSlot;
         // One direction has a warm roster. The reverse direction has a
         // stale full-slot projection eligible for a background refresh.
-        await store.put('community-rankings/v2/roster-en', JSON.stringify({ kept: old }));
-        await store.put('community-rankings/v2/en', JSON.stringify({ kept: { ...old, expires: now - 1 } }));
+        await store.put('community-rankings/v3/roster-en', JSON.stringify({ kept: old }));
+        await store.put('community-rankings/v3/en', JSON.stringify({ kept: { ...old, expires: now - 1 } }));
         await store.put(key, JSON.stringify(envelope));
         const before = [...objects];
         const options = { now: () => now, background: () => assert.fail('old background refresh') };
@@ -311,7 +311,7 @@ test('later kept, lease and retry epochs invalidate older totals before either s
 test('a newer publication wins during a conditional write of fresh or fallback totals', async () => {
   for (const fallback of [false, true]) {
     const {store, objects} = bucket();
-    const key = 'community-rankings/v2/en';
+    const key = 'community-rankings/v3/en';
     const time = RANKING_SNAPSHOT_DAY + 1;
     await store.put(key, JSON.stringify({ kept: { stamp: '1', builtAt: 0, expires: time - 1, result: result() } }));
     const latest = JSON.stringify({ kept: { stamp: '2', builtAt: time, expires: time + 1000, result: result(9) } });

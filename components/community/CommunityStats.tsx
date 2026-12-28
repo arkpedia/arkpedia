@@ -26,7 +26,7 @@ export default function CommunityStats({operator,skin,skills=0,skillNames=[],ski
   return <div className={`${styles.stats} ${compact?styles.compact:''} reading-copy`}>
     <div className={styles.statsHeader}><div className="account-shortcuts"><h2 className={compact?'entity-title entity-title-sm':undefined}>{text('stats.title')}</h2>
       <InfoPopover label={text('stats.howLabel')}>
-        <p>{text('stats.how.latest')}</p>
+        <p>{text(operator?'stats.how.operator':'stats.how.latest')}</p>
         <ul>
           <li>{text('stats.how.owned')}</li>
           {operator&&<>
@@ -46,11 +46,11 @@ export default function CommunityStats({operator,skin,skills=0,skillNames=[],ski
     </div>
     {error?<p role="status">{say(error)} <button type="button" className="ghost btn-sm" onClick={()=>setRetry(v=>v+1)}>{text('stats.retry')}</button></p>:!data?<p role="status">{text('stats.loading')}</p>:<>
       {skin&&<p>{data.owned!==null?text('stats.contributorsOwners',{contributors:data.contributors,owners:data.owned}):text('stats.contributors',{contributors:data.contributors})}</p>}
-      {data.owned===null?<p>{server==='all'?text('stats.waitingAll',{count:COMMUNITY_MIN_SAMPLE}):text('stats.waitingRegion',{count:COMMUNITY_MIN_SAMPLE})}</p>:operator?<OperatorStatsBars data={data} operator={operator} skillNames={skillNames} skillIcons={skillIcons} skills={skills} maxElite={maxElite} modules={modules}/>:<dl className={styles.metrics}>
+      {data.owned===null?<p>{server==='all'?text('stats.waitingAll',{count:COMMUNITY_MIN_SAMPLE}):text('stats.waitingRegion',{count:COMMUNITY_MIN_SAMPLE})}</p>:operator&&!data.contributors?<p role="status">{text('stats.noImports')}</p>:operator?<OperatorStatsBars data={data} operator={operator} skillNames={skillNames} skillIcons={skillIcons} skills={skills} maxElite={maxElite} modules={modules}/>:<dl className={styles.metrics}>
         {metric(text('stats.owned'),data.owned,data.contributors)}
         {skin&&metric(text('stats.equipped'),data.equipped,data.equipmentOwners)}
       </dl>}
-      {data.owned!==null&&((operator&&(!data.builds||maxElite>=2&&skills>0&&!data.masteryOwners||modules.length>0&&!data.moduleOwners))||(skin&&!data.equipmentOwners))&&<p>{text('stats.dash')}</p>}
+      {data.owned!==null&&data.contributors>0&&((operator&&(!data.builds||maxElite>=2&&skills>0&&!data.masteryOwners||modules.length>0&&!data.moduleOwners))||(skin&&!data.equipmentOwners))&&<p>{text('stats.dash')}</p>}
     </>}
     <CommunityContributionFooter />
   </div>;

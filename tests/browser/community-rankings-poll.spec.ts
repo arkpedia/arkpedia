@@ -39,6 +39,26 @@ async function podiumSteps(root:Locator){
   }
 }
 for(const theme of ['dark','light']){
+  test(`ownership rankings and roster sort use each operator’s sample (${theme})`,async({page},info)=>{
+    await setup(page,theme,false);
+    const row={operator:'Thorns',owned:1,contributors:1,builds:1,e2:1,m9:0,unraised:0,maxed:0};
+    await page.route('**/api/community/rankings?**',route=>route.fulfill({json:{
+      contributors:100,roster:[row,{...row,operator:'SilverAsh',contributors:100,owned:90},{...row,operator:'Exusiai',contributors:0,owned:0,builds:0,e2:0}],
+      replayContributors:0,replays:0,battles:null,
+    }}));
+    await page.goto('/community/statistics?metric=owned&mode=relative');
+    const dialog=page.getByRole('dialog',{name:'6★ ownership'});
+    await expect(dialog.getByRole('listitem')).toHaveCount(2);
+    const top=dialog.getByRole('listitem').first();
+    await expect(top).toContainText('Thorns');
+    await expect(top).toContainText('100.0%');
+    await expect(top).toContainText('1 / 1 contributor');
+    await expect(dialog.getByText('100 contributors total',{exact:true})).toBeVisible();
+    await capture(page,`ownership-rankings-${theme}`,info);
+    await page.goto('/operators?sort=community-owned');
+    await expect(page.locator('main a[href*="/operators/Thorns"]').first()).toContainText('100.0% Owned');
+    await expect(page.locator('main a[href*="/operators/SilverAsh"]').first()).toContainText('90.0% Owned');
+  });
   test(`statistics filters, replay metrics and keyboard help (${theme})`,async({page},info)=>{
     await setup(page,theme);await page.goto('/community/statistics');await expect(page.getByRole('button',{name:'Elite 2 promotion',exact:true})).toContainText('17');await expect(page.getByRole('heading',{name:'Community statistics',exact:true})).toHaveCount(1);await expect(page.getByRole('list',{name:'Operator rankings',exact:true}).getByRole('button')).toHaveCount(6);await capture(page,`statistics-cards-roster-${theme}`,info);await page.getByRole('group',{name:'Ranking mode',exact:true}).getByRole('button',{name:'Relative',exact:true}).click();await expect(page.getByRole('button',{name:'Elite 2 promotion',exact:true})).toContainText('94.4%');await expect(page.getByRole('region',{name:'Community totals',exact:true}).locator('dd').last()).toHaveText('27');await expect.poll(()=>new URL(page.url()).searchParams.get('mode')).toBe('relative');await page.reload();await expect(page.getByRole('group',{name:'Ranking mode',exact:true}).getByRole('button',{name:'Relative',exact:true})).toHaveAttribute('aria-pressed','true');await page.getByRole('group',{name:'Ranking mode',exact:true}).getByRole('button',{name:'Absolute',exact:true}).click();
     const data = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!);

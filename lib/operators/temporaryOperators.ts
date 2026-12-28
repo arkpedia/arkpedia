@@ -123,6 +123,13 @@ export function temporaryMatch(query: string, names: readonly string[], terms: r
   return [...names, ...terms].some(term => (' ' + key(term).replaceAll('/', ' ')).includes(' ' + q));
 }
 
+// Keep mode variants of collectible operators on their profile and out of
+// Temporary results. Always compare with the complete, unfiltered roster.
+export function temporaryRecruits<T extends TemporaryIdentity>(records: T[], operators: readonly { name: string }[]): T[] {
+  const collectible = new Set(operators.map(op => op.name));
+  return records.filter(op => !collectible.has(op.name));
+}
+
 export function searchTemporaryOperators<T extends TemporaryIdentity>(operators: T[], query: string) {
   if (!query.trim()) return operators;
   return operators.filter(op => temporaryMatch(query, [op.name], aliases(op)));

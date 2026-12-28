@@ -12,7 +12,7 @@ import { temporaryOperatorAppearances } from '../../lib/operators/operatorAppear
 import { servedAssetExists } from '../../lib/assets/publicAssets';
 import { getClassIconPath, getBranchIconPath } from '../../lib/operators/classBranchIcons';
 import { getAllOperators, getTemporaryOperators } from '../../lib/operators/operators';
-import { searchTemporaryOperators, temporaryHref, temporaryIdentity, temporaryPageName, temporaryRosterRow, temporarySearchEntry, type TemporaryOperator } from '../../lib/operators/temporaryOperators';
+import { searchTemporaryOperators, temporaryHref, temporaryIdentity, temporaryPageName, temporaryRecruits, temporaryRosterRow, temporarySearchEntry, type TemporaryOperator } from '../../lib/operators/temporaryOperators';
 import { loadSiteSearch, searchSite, siteSearchJump } from '../../lib/search/siteSearch';
 import { buildTechniqueDirectory, buildTechniqueGroups } from '../../lib/techniques/buildTechniqueGroups';
 import { packTechniquePage } from '../../lib/techniques/packTechniquePage';
@@ -45,6 +45,39 @@ test('temporary aliases and exact names reach individual mode records in both se
   assert.equal(siteSearchJump(searchSite(rows, 'Sharp')), null);
   assert.equal(searchTemporaryOperators(fixture, 'IS Sharp')[0].id, 'Sharp0');
   assert.deepEqual(searchTemporaryOperators([], 'Reserve'), []);
+});
+
+test('collectible rewards keep their own result in both searches, including older published indexes', async () => {
+  const operators = ['Mechanist', 'Raidian'].map(name => ({ name, rarity: 6 }));
+  const forms = operators.map(({ name }) => ({ ...base, name, id: name, mode: 'Stronghold Protocol' }));
+  const temporary = [...fixture, ...forms];
+  assert.deepEqual(temporaryRecruits(temporary, operators), fixture);
+  const entries = [
+    ...operators.map(({ name }) => ({ kind: 'operator', title: name, href: '/operators/' + name })),
+    ...temporary.map(temporarySearchEntry),
+  ];
+  const fetcher = async () => ({ ok: true, status: 200, json: async () => ({ entries, operators, temporary }) });
+  const site = await loadSiteSearch('/site-search.json', undefined, fetcher);
+  const jump = await loadOperatorSearchIndex('/operator-search.json', undefined, fetcher);
+  assert.deepEqual(jump.temporary, fixture);
+  for (const { name } of operators) {
+    assert.deepEqual(searchSite(site, name).map(row => row.entry.href), ['/operators/' + name]);
+  }
+});
+
+test('collectible matches precede temporary prefixes while exact temporary names still work', () => {
+  const rows = [
+    ...fixture.map(temporarySearchEntry),
+    { kind: 'operator' as const, title: 'Toddifons', href: '/operators/Toddifons' },
+    { kind: 'operator' as const, title: 'de Toledo', href: '/operators/de%20Toledo' },
+    { kind: 'operator' as const, title: 'Fang the Fire-Sharpened', href: '/operators/Fang' },
+    { kind: 'page' as const, title: 'Tools', href: '/tools' },
+  ];
+  assert.deepEqual(searchSite(rows, 'To').map(row => row.entry.title), ['Tools', 'Toddifons', 'de Toledo', 'Touch', 'Touch']);
+  const sharp = searchSite(rows, 'Sharp');
+  assert.deepEqual(sharp.map(row => row.entry.title), ['Fang the Fire-Sharpened', 'Sharp', 'Sharp']);
+  assert.equal(siteSearchJump(sharp), null);
+  assert.equal(siteSearchJump(searchSite(rows, 'IS Sharp'))?.href, '/operators/Sharp');
 });
 
 test('temporary records never enter the collectible roster and have distinct links and published art', () => {

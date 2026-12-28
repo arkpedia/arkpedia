@@ -15,6 +15,10 @@ The existing **Contribute to community stats** choice covers roster and replay
 aggregates. Private saving alone does not enable statistics. Withdrawal is checked on
 every aggregate read. Each roster/replay cohort needs ten contributing game accounts.
 
+Each operator’s sample includes only accounts whose latest import is on or after that
+operator’s release on their server. This applies after the ten-account threshold for
+the selected region or All. The overall contributor count stays unchanged. Zero owners
+among eligible imports means 0% ownership. No eligible imports means no ranking.
 Roster imports supply upgrade counts. Ownership ranks only six-star operators.
 Levelling and Elite 2 rankings use regular Amiya; Guard and Medic forms are excluded
 rather than added to her ownership or promotion count. Skill and operator-usage
@@ -39,7 +43,7 @@ not inferred. Archive deletion cascades to its summary. Migration 0017 adds cove
 cohort and counter reads. Queries deduplicate compact keys before reading units and
 union deployments per public stage before resolving operator names, avoiding an
 expensive per-unit catalogue join at production volume. Production serves four shared daily ranking snapshots (All regions, Global, JP, KR)
-from the existing private R2 page-cache bucket under `community-rankings/v2/`.
+from the existing private R2 page-cache bucket under `community-rankings/v3/`.
 The production Worker's **04:17 UTC** daily trigger refreshes music first through
 its own service binding, then refreshes the four cohorts one at a time and runs
 Patreon sync last. It waits 20 seconds after each snapshot attempt to spread out D1 work.

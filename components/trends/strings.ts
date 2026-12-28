@@ -241,7 +241,7 @@ export const TRENDS_TEXT = defineText('trends', 'Trends', {
   'operators.status.skillDataUnavailable': 'Community skill data unavailable: using each operator’s last skill',
   'operators.status.waiting': 'Waiting for enough community contributors',
   // {shown} is the count as written.
-  'operators.status.contributors': '{count, plural, one {{shown} opted-in accounts} other {{shown} opted-in accounts}}',
+  'operators.status.contributors': '{count, plural, one {{shown} opted-in account total} other {{shown} opted-in accounts total}}',
   'operators.help': 'How Operator Trends works',
   'operators.help.1': 'Portrait underlines and dots show rarity, or what Colour by names; the legend under the chart says which colour is which. Pinned operators keep a teal outline. Use the table or arrow keys to reach overlapping points. Release dates use the Global calendar. Stat axes include the build’s level, trust, potential and module.',
   'operators.help.2': 'Max-level builds start at the highest promotion and level, full trust, potential 1 and no module. Imported builds use the saved account. Select an operator to edit its build.',

@@ -9,8 +9,8 @@ export function previewStatistics(role:string|undefined,server:string,stage:stri
   if(stage)throw Error('Preview statistics snapshot covers all stages.');
   const cohort=value.cohorts[server];
   return {contributors:cohort.contributors,replayContributors:cohort.replayContributors,replays:cohort.replays,
-    roster:cohort.contributors<COMMUNITY_MIN_SAMPLE?null:cohort.roster?.map(({operator,owned,builds,e2,m9,m3,unraised,maxed,progress})=>({
-      operator,owned,builds,e2,m9,...(m3?{m3:m3.slice(0,3)}:{}),unraised,maxed,
+    roster:cohort.contributors<COMMUNITY_MIN_SAMPLE?null:cohort.roster?.map(({operator,contributors,owned,builds,e2,m9,m3,unraised,maxed,progress})=>({
+      operator,...(typeof contributors==='number'?{contributors}:{}),owned,builds,e2,m9,...(m3?{m3:m3.slice(0,3)}:{}),unraised,maxed,
       ...(progress?{progress:{built:progress.built,module:progress.module,m3:progress.m3,full:progress.full,max:progress.max}}:{}),
     }))??null,
     battles:cohort.replayContributors<COMMUNITY_MIN_SAMPLE?null:cohort.battles?.map(({charId,skill,squads,deployed,deployments,activations,benched})=>({charId,skill,squads,deployed,deployments,activations,benched}))??null,
