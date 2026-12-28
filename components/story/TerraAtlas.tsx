@@ -1,5 +1,6 @@
 import dynamic from 'next/dynamic';
 import { memo, useCallback, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 import { ContentImg } from '@/components/content/ContentImage';
 import { useContentUrl } from '@/lib/content/context';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
@@ -85,7 +86,9 @@ function useArrival(atlas: RefObject<HTMLImageElement | null>, viewport: Frame, 
           previous = '';
           if (!flight.pending && flight.playState === 'running' && flight.playbackRate > 0 &&
             Number(flight.effect?.getComputedTiming().endTime) - Number(flight.currentTime) <= scanLead * flight.playbackRate) {
-            setArrived({ target, viewport });
+            // Commit once on this frame. A deferred update can miss the
+            // entire flight tail even when the sprite is already prepared.
+            flushSync(() => setArrived({ target, viewport }));
             return;
           }
         } else {

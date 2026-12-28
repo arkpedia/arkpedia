@@ -236,6 +236,9 @@ test('People returns keyboard focus to the graph if an exchange count disappears
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/story/people?person=char_002_amiya');
   const graph = page.locator('[data-network]');
+  // The graph can render the default profile before the router applies
+  // the deep link. Zoom the requested character only after that switch.
+  await expect(graph.locator('[aria-current]')).toHaveAttribute('data-person', 'char_002_amiya');
   await graph.focus();
   await page.keyboard.press('0');
   await expect(page.getByRole('button', { name: 'Zoom out', exact: true })).toHaveAttribute('aria-disabled', 'true');

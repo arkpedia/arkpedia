@@ -89,6 +89,15 @@ export function useTerraCamera(scene: string, surface: RefObject<HTMLDivElement 
   const origin = useRef<Point>({ x: 0, y: 0 });
   const pointers = useRef(new Map<number, Point>());
   const moved = useRef(false);
+  const panEnd = useRef(-Infinity);
+  const tap = useRef<{ button: HTMLButtonElement; start: number } | null>(null);
+  const activation = useRef<number | undefined>(undefined);
+  const cancelActivation = useCallback(() => {
+    if (activation.current !== undefined) cancelAnimationFrame(activation.current);
+    activation.current = undefined;
+    tap.current = null;
+  }, []);
+  useClientLayoutEffect(() => cancelActivation, [cancelActivation, scene, suspended]);
   const previous = useRef<string | undefined>(undefined);
   const lastRoute = useRef('');
   const observe = useRef<((gesture?: 'pan' | 'end') => void) | null>(null);
@@ -194,8 +203,16 @@ export function useTerraCamera(scene: string, surface: RefObject<HTMLDivElement 
     home: () => apply(identity), apply, observe, live, updateStories, events: {
     onPointerDown(event: PointerEvent) {
       if (event.button !== 0) return;
+      cancelActivation();
       if (suspended) { moved.current = false; return; }
       moved.current = !!pointers.current.size || !!document.querySelector('[aria-expanded="true"][aria-haspopup], [aria-modal="true"]');
+      // Chromium can consume the first tap after a swipe to stop a fling,
+      // even though this canvas pans without inertia.
+      if (event.pointerType === 'touch' && event.isPrimary && !moved.current && event.timeStamp - panEnd.current < 400) {
+        const button = (event.target as Element).closest<HTMLButtonElement>('button[data-node]:not([aria-current])');
+        if (button) tap.current = { button, start: event.timeStamp };
+      }
+      panEnd.current = -Infinity;
       pointers.current.set(event.pointerId, position(event));
       (event.target as Element).setPointerCapture(event.pointerId);
     },
@@ -216,11 +233,30 @@ export function useTerraCamera(scene: string, surface: RefObject<HTMLDivElement 
       if (other) zoom(distance(to, other) / Math.max(1, distance(from, other)), midpoint(from, other), midpoint(to, other), true);
       else zoom(1, from, to, true);
     },
-    onPointerUp: end, onPointerCancel: end,
+    onPointerUp(event: PointerEvent) {
+      const from = pointers.current.get(event.pointerId);
+      if (from && event.pointerType === 'touch' && event.isPrimary && surface.current?.hasAttribute('data-drag')) {
+        panEnd.current = event.timeStamp;
+      }
+      end(event);
+      const target = tap.current;
+      if (!from || !target || moved.current || event.defaultPrevented || event.timeStamp - target.start >= 400 ||
+        distance(from, position(event)) >= 5 || !target.button.contains(document.elementFromPoint(event.clientX, event.clientY))) return;
+      // Give the native click first refusal. If it never arrives, select
+      // the card once and consume a late compatibility click as for a drag.
+      activation.current = requestAnimationFrame(() => {
+        activation.current = undefined;
+        if (!target.button.isConnected || target.button.hasAttribute('aria-current')) return;
+        moved.current = true;
+        target.button.click();
+      });
+    },
+    onPointerCancel: end,
     onLostPointerCapture(event: PointerEvent) {
       if (!event.currentTarget.hasPointerCapture(event.pointerId)) end(event);
     },
     onClickCapture(event: React.MouseEvent) {
+      cancelActivation();
       if (event.detail && moved.current) { event.preventDefault(); event.stopPropagation(); }
     },
     onKeyDown(event: React.KeyboardEvent) {

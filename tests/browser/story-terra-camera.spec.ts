@@ -443,30 +443,53 @@ test('a standalone story gets the selection orbit and keeps its camera when dism
 test('the main_4 cursor and first visible scan rows overlap the tail of the atlas flight', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await enableHolograms(page);
-  // Exercise camera timing independently of a cold download. The
-  // renderer cannot start a scan until the sprite has decoded.
+  // Discover the actual asset, then keep a decoded copy in the document
+  // under test. Navigation alone need not preserve Chrome's image cache.
   await page.goto('/story?story=main_4');
-  await expect(page.locator('[data-detail=extinguished-flames][data-state=ready]').first()).toBeAttached();
+  const tile = page.locator('[data-detail=extinguished-flames][data-state=ready]').first();
+  await expect(tile).toBeAttached();
+  const url = await tile.evaluate((image: HTMLImageElement) => image.currentSrc);
   await page.goto('/story?story=main_5');
   await expect(page.locator('[data-site=lungmen] [data-reticle]')).toBeVisible();
+  const warm = await page.evaluateHandle(async url => {
+    const image = new Image();
+    image.crossOrigin = 'anonymous';
+    image.src = url;
+    await image.decode();
+    return image;
+  }, url);
   await settle(page);
-  const first = await atlas(page).evaluate(async world => {
+  const first = await atlas(page).evaluate(world => {
     const button = document.querySelector<HTMLElement>('[data-node][data-story-id=main_4]')!;
-    button.click();
-    const end = performance.now() + 4000;
-    while (performance.now() < end) {
-      await new Promise(requestAnimationFrame);
+    const sample = () => {
       const scan = world.querySelector<HTMLCanvasElement>('[data-story-build=in][data-hologram=extinguished-flames]');
-      if (!scan || !(Number(scan.dataset.progress) > 0)) continue;
+      if (!scan || !(Number(scan.dataset.progress) > 0)) return;
       const pixels = scan.getContext('2d')!.getImageData(0, 0, scan.width, scan.height).data;
-      if (!pixels.some((value, index) => index % 4 === 3 && value > 0)) continue;
+      if (!pixels.some((value, index) => index % 4 === 3 && value > 0)) return;
       const flight = world.getAnimations().find(a => 'transitionProperty' in a && a.transitionProperty === 'transform');
       return { remaining: flight ? Number(flight.effect!.getComputedTiming().endTime) - Number(flight.currentTime) : 0,
         delay: Number(scan.dataset.delayMs), duration: Number(scan.dataset.durationMs), progress: scan.dataset.progress,
         cursor: document.querySelector<SVGElement>('[data-site=extinguished-flames] [data-orbit-lift]')?.dataset.progress };
-    }
-    throw new Error('No visible scan on the satellite town');
+    };
+    // Capture the first painted rows as their progress is published.
+    // The next animation frame may already be past the end of the flight.
+    return new Promise<NonNullable<ReturnType<typeof sample>>>((resolve, reject) => {
+      const observer = new MutationObserver(() => {
+        const first = sample();
+        if (!first) return;
+        observer.disconnect();
+        clearTimeout(timeout);
+        resolve(first);
+      });
+      const timeout = setTimeout(() => {
+        observer.disconnect();
+        reject(new Error('No visible scan on the satellite town'));
+      }, 4000);
+      observer.observe(world, { subtree: true, attributes: true, attributeFilter: ['data-progress'] });
+      button.click();
+    });
   });
+  await warm.dispose();
   expect(first.delay).toBe(0);
   expect(first.duration).toBeGreaterThanOrEqual(540);
   expect(first.duration).toBeLessThanOrEqual(756);
