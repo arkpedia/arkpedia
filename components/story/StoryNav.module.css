@@ -1,0 +1,195 @@
+.nav {
+  --rail-h: 60px;
+  --route-ink: rgb(245 243 232);
+  --route-muted: rgb(182 196 205);
+  --route-mark: var(--scrim-teal);
+  display: flex;
+  align-items: center;
+  isolation: isolate;
+  z-index: 6;
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  background: rgb(10 16 21);
+  color: var(--route-ink);
+  padding-inline: clamp(6px, 1.7vw, 38px);
+}
+.nav .exit, .routes > :is(button,a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  white-space: nowrap;
+  color: var(--route-muted);
+  font: 500 15px/1.2 var(--font-body);
+  min-width: 40px;
+  height: var(--rail-h);
+}
+.nav .exit {
+  color: var(--route-ink);
+  gap: 9px;
+  margin-inline-end: clamp(12px, 3vw, 56px);
+}
+.exit span { text-transform: uppercase; color: inherit; }
+.routes { display: flex; gap: clamp(8px, 1.8vw, 38px); }
+.routes > :is(button,a) { position: relative; padding-inline: 2px; }
+.routes > :is(button,a)::after {
+  content: ''; position: absolute; bottom: 0; left: 5%; right: 5%;
+  height: 2px; background: currentColor; opacity: 0;
+}
+.nav .exit:hover, .routes > :is(button,a):hover { color: var(--route-ink); }
+.routes > :is(button,a)[aria-current] { color: var(--route-mark); }
+.routes > [aria-current]::after { opacity: 1; }
+.tools { display: flex; align-items: center; margin-left: auto; min-width: 0; justify-content: flex-end; }
+.nav :is(button,a):focus-visible { outline: 2px solid var(--route-mark); outline-offset: -3px; }
+@media (max-width: 1140px) {
+  .nav .exit span { display: none; }
+  .routes { gap: 12px; }
+}
+@media (max-width: 990px) {
+  .routes > :is(button,a) { gap: 4px; }
+  .routes svg { display: none; }
+}
+@media (max-width: 839px) {
+  .nav { --rail-h: 52px; }
+  .nav[data-wrap="true"] { flex-wrap: wrap; }
+  .nav[data-wrap="true"] .tools { flex-basis: 100%; }
+  .nav .exit { margin-inline-end: 6px; }
+  .routes { gap: 10px; }
+}
+@media (max-width: 650px) {
+  .routes { gap: 2px; justify-content: space-evenly; flex: 1; }
+  .routes > :is(button,a) { flex-direction: column; gap: 2px; flex: 1; padding: 0; font-size: 11px; }
+  .routes svg { display: block; }
+  .nav .exit { margin: 0; }
+  .nav { padding-inline: 2px; }
+}
+@media (max-width: 368px) {
+  .routes { gap: 0; }
+  .routes > :is(a,button) { min-width: 38px; flex: 1 1 auto; letter-spacing: -.035em; }
+  .nav .exit { min-width: 38px; }
+}
+@media (max-width: 334px) {
+  .nav { padding-inline: 0; }
+  .routes > :is(a,button) { flex: 1; }
+  .routes span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 315px) {
+  .nav .routes > :not([aria-current]) span { display: none; }
+}
+@media (max-height: 460px) { .nav { --rail-h: 44px; } }
+.nav .more, .nav .diagram, .menu > :is(a,button) {
+  color: var(--route-ink); min-width: var(--control-h); gap: 9px;
+  display: inline-flex; align-items: center; justify-content: center;
+  height: var(--control-h); font: 500 15px/1.3 var(--font-body);
+}
+.nav .diagram { padding-inline: 12px; }
+.menu { padding: 10px; overflow: auto; overscroll-behavior: contain; background: rgb(10 16 21 / .98); z-index: 3; box-shadow: var(--shadow-lift); }
+.menu > :is(a,button) { text-align: left; justify-content: flex-start; width: 100%; text-decoration: none; padding-inline: 10px; gap: 14px; }
+.menu > :is(button,a):hover, .nav .more:hover, .nav .diagram:hover { color: var(--route-mark); }
+.menu .small { display: none; }
+@media (max-width: 1050px) {
+  .diagram span { display: none; }
+  .nav .diagram { padding: 0; }
+}
+@media (max-width: 760px) {
+  .nav .diagram { display: none; }
+  .menu .small { display: flex; }
+}
+
+.mapSettings {
+  margin: 0 6px 5px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--route-muted) 24%, transparent);
+  text-align: left;
+}
+.settingName {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: var(--control-h);
+  font: 600 14px/1.2 var(--font-body);
+  color: var(--route-ink);
+}
+.settingName button {
+  display: grid;
+  place-items: center;
+  color: var(--route-muted);
+  width: var(--control-h);
+  height: var(--control-h);
+}
+.settingName button:hover { color: var(--route-mark); }
+.mapSettings [role="radiogroup"] {
+  display: flex;
+  padding: 2px;
+  gap: 2px;
+  background: color-mix(in srgb, var(--route-muted) 10%, transparent);
+  border-radius: var(--radius-control);
+}
+.mapSettings label { position: relative; flex: 1; }
+.mapSettings input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+.mapSettings span {
+  display: grid;
+  place-items: center;
+  min-height: calc(var(--control-h) - 4px);
+  font: 500 14px/1 var(--font-body);
+  border-radius: var(--radius-control);
+  color: var(--route-muted);
+}
+.mapSettings input:hover + span { color: var(--route-ink); }
+.mapSettings input:checked + span {
+  background: color-mix(in srgb, var(--route-mark) 15%, transparent);
+  box-shadow: inset 0 -2px var(--route-mark);
+  color: var(--route-mark);
+  font-weight: 700;
+}
+.mapSettings input:focus-visible + span { outline: 2px solid var(--route-ink); outline-offset: -2px; }
+.mapSettings input:disabled { cursor: default; }
+.mapSettings input:disabled + span { opacity: .68; }
+.mapSettings p { min-height: 2.8em; margin: 8px 2px 0; color: var(--route-muted); font: 400 12px/1.4 var(--font-body); }
+.mapSettings .ultra {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 10px;
+  min-height: var(--control-h);
+  text-align: left;
+  border: 1px solid color-mix(in srgb, var(--route-mark) 36%, transparent);
+  border-radius: var(--radius-control);
+  color: var(--route-mark);
+}
+.ultra strong { white-space: nowrap; min-width: 3.9em; font: 700 16px/1 var(--font-body); }
+.ultra small { font: 400 12px/1.3 var(--font-body); color: var(--route-muted); }
+.mapSettings .ultra:hover, .mapSettings .ultra[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--route-mark) 15%, transparent);
+  border-color: var(--route-mark);
+}
+.ultra[aria-pressed="true"] strong::before { content: '✓ '; }
+.mapSettings .ultra:disabled { opacity: .68; }
+
+.nav .return {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--control-h);
+  flex: none;
+  color: var(--route-mark);
+  font: 600 14px/1.25 var(--font-body);
+  margin-inline: 6px 18px;
+  white-space: nowrap;
+}
+.nav .return:hover { text-decoration: underline; }
+@media (max-width: 839px) {
+  .nav .return { margin: 0 0 8px 8px; font-size: 13px; }
+  .nav .return + * { min-width: 0; }
+}

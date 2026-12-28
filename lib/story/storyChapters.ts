@@ -9,6 +9,18 @@ export type SectionTag = 'before' | 'after' | 'intro' | '';
 export type Section = [index: number, code: string, name: string, tag: SectionTag];
 export type StoryChapters = Record<string, Section[]>;
 
+/** An English script can arrive before its chapter index. Only for those
+ * missing groups, follow the native file's order. Existing indices, gaps
+ * and explicitly empty entries remain authoritative. */
+export function nativeChapterRows(chapters: StoryChapters, id: string,
+  source: { code: string; title: string; tag: string }[]): Section[] {
+  if (Object.hasOwn(chapters, id)) return chapters[id];
+  return source.map(({ code, title, tag }, index) => {
+    if (tag !== '' && tag !== 'before' && tag !== 'after' && tag !== 'intro') throw Error('Invalid native story tag in ' + id);
+    return [index, code, title, tag];
+  });
+}
+
 /** Pre-library releases contain only canvas chapters. Complete catalogues own omissions. */
 export function storyChaptersForRelease(published: StoryChapters, bundled: StoryChapters, complete: boolean): StoryChapters {
   return complete ? published : { ...bundled, ...published };
@@ -41,9 +53,13 @@ export function chapterRows(sections: Section[]): ChapterRow[] {
   return rows;
 }
 
+/** Native chapters can precede their listing in the external reader. */
+export const nativeOnlyChapter = (url: string) => url.startsWith('/story/read?chapter=');
+
 /** A section's address in Timo's reader, from the chapter's own link on the map
  *  ("https://arknights.timo.beer/story.html#main&main_3&0"): the same category and group, at `index`. */
 export function readerLink(chapterUrl: string, index: number): string {
+  if (nativeOnlyChapter(chapterUrl)) return chapterUrl + '&part=' + index;
   const [base, hash = ''] = chapterUrl.split('#');
   const [category, group] = hash.split('&');
   return `${base}#${category}&${group}&${index}`;

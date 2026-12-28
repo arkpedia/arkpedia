@@ -9,6 +9,8 @@ import { ROSTER_STORAGE_KEY, parseRosterExport } from '@/lib/planner/roster';
 import { DEPOT_STORAGE_KEY } from '@/lib/planner/depot';
 import { PULL_PLAN_KEY, parsePullPlan } from '@/lib/pulls/plan';
 import { PAST_PROGRESS_KEY, parsePastProgress } from '@/lib/pulls/pastProgress';
+import { legacyReplyKeys } from '@/lib/story/storyReplies';
+import { READER_SETTINGS_KEY, legacyReaderKeys, readerSettingsSnapshot } from '@/lib/story/readerSettings';
 import { SETTINGS_KEY, parseSettings } from '@/lib/settings/siteSettings';
 import { CLOUD_RESTORED_EVENT } from './events';
 import { EDITION_COLOR } from '@/lib/edition/pageDocument';
@@ -134,7 +136,8 @@ export function collectCloudData(storage: Pick<Storage, 'getItem'>, gameSync: bo
   for (const key of CLOUD_KEYS) {
     if (!gameSync && GAME_KEYS.has(key)) continue;
     if (!personalSync && !GAME_KEYS.has(key)) continue;
-    const raw = key === materialKey ? materialSnapshot(storage) : storage.getItem(key);
+    const raw = key === materialKey ? materialSnapshot(storage)
+      : key === READER_SETTINGS_KEY ? readerSettingsSnapshot(storage) : storage.getItem(key);
     if (raw === null) continue;
     try {
       data[key] = JSON.parse(raw);
@@ -170,8 +173,8 @@ export function fingerprint(data: CloudData): string {
 export function restoreCloudData(data: CloudData, gameSync: boolean, storage: Storage = window.localStorage, personalSync = true): void {
   const valid = validateCloudData(data, gameSync, personalSync);
   const keys = CLOUD_KEYS.filter(key => GAME_KEYS.has(key) ? gameSync : personalSync);
-  // Also retire unconverted local plans on explicit replacement or deletion.
-  const replace = personalSync ? [...keys, ...legacyMaterialKeys] : keys;
+  // Old plans and split reader preferences must not reappear after a deletion.
+  const replace = personalSync ? [...keys, ...legacyMaterialKeys, ...legacyReaderKeys, ...legacyReplyKeys(storage)] : keys;
   const previous = replace.map(key => [key, storage.getItem(key)] as const);
   const backup: ParsedBackup = { savedAt: null, stores: [] };
   for (const key of keys) {

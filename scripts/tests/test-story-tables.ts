@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -143,4 +144,35 @@ test('the stage writes the library only when it changes, and reports a chapter l
   const text = fs.readFileSync(path.join(root, 'data/story-library.json'), 'utf8');
   importStoryTables({ root, en: path.join(root, 'en'), now: NOW });
   assert.equal(fs.readFileSync(path.join(root, 'data/story-library.json'), 'utf8'), text);
+});
+
+
+test('external refreshes and game table merges preserve native IS scripts and links, even on ID collisions', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'story-rogue-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const tb = tables();
+  const ops = Object.fromEntries(Object.entries(tb.characters).map(([id, c]) => [id, [c.name, c.appellation]]));
+  const catalog = {
+    review: tb.review, ops, equip: tb.uniequip,
+    rogue: { topics: { rogue_6: { name: 'Partial story' } }, details: { rogue_6: { endings: { ending_1: { name: 'Ending' } } } } },
+    extras: { extra: { name: 'An extra', scripts: [{ txt: 'extra/entry', kind: 'intro' }] } },
+    sandbox: { basicInfo: { sandbox_1: { topicName: 'A season' } } }, storyKeys: ['Obt/SandboxPerm/sandbox_1/sandbox_1_entry'],
+  };
+  const entries = ['rogue_6', 'rogue_6_month_team_1'].map(id => ({ id, title: id, category:'rogue', from:'tables', url: '/story/read?chapter=' + id }));
+  const chapters = { rogue_6:[[0, '', 'Prologue', ''], [1, '', 'Ending', '']], rogue_6_month_team_1:[[0, '', 'Floor 1', '']] };
+  fs.mkdirSync(path.join(root, 'data'));
+  const write = (name: string, value: unknown) => fs.writeFileSync(path.join(root, name), JSON.stringify(value));
+  write('data/story-library.json', { entries });
+  write('data/story-chapters.json', { chapters });
+  write('catalog.json', catalog);
+  execFileSync(process.execPath, [path.resolve('scripts/imports/import-story-chapters.mjs')], {
+    cwd:root, env:{ ...process.env, ARKPEDIA_STORY_CATALOG:path.join(root, 'catalog.json') },
+  });
+  const read = (name: string) => JSON.parse(fs.readFileSync(path.join(root, 'data', name), 'utf8'));
+  const current = { entries:read('story-library.json').entries, chapters:read('story-chapters.json').chapters };
+  for (const library of [current, libraryFromTables(current, tb, operators(tb), NOW)]) {
+    assert.deepEqual(library.entries.filter((e: { id:string }) => e.id.startsWith('rogue_6')), entries);
+    assert.deepEqual(library.chapters.rogue_6, chapters.rogue_6);
+    assert.deepEqual(library.chapters.rogue_6_month_team_1, chapters.rogue_6_month_team_1);
+  }
 });

@@ -8,7 +8,7 @@ type OperatorNames = Pick<Operator, 'name' | 'internalName' | 'aliases' | 'other
 
 // These names are documented in the operator profiles and archive files. Keep
 // search names keyed by stable operator ID so codename localization preserves them.
-const BIOGRAPHICAL_NAMES: Readonly<Record<string, readonly string[]>> = {
+export const BIOGRAPHICAL_NAMES: Readonly<Record<string, readonly string[]>> = {
   char_194_leto: ['Rosalind Tatyanovna Larina'], // Profile
   char_261_sddrag: ['Loughshinny', 'Loughshinny Dublinn'], // Necrass, Archive File 4
   char_291_aglina: ['Angelina Ajimu'], // Profile

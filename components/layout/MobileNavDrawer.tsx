@@ -164,6 +164,11 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
   // actually needs.
   useEffect(() => {
     function handleTouchStart(e: TouchEvent) {
+      // The Story canvas and readers own horizontal drags, including edge swipes.
+      if (!open && barRef.current?.closest('.story-site-header') && e.target instanceof Element && e.target.closest('#page-content')) {
+        touchStartRef.current = null;
+        return;
+      }
       const t = e.touches[0];
       touchStartRef.current = { x: t.clientX, y: t.clientY };
     }
@@ -270,7 +275,8 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
         ref={drawerRef}
         className={`mobile-nav-drawer${open ? ' open' : ''}`}
         role="dialog"
-        aria-modal="true"
+        aria-modal={open || undefined}
+        inert={!open}
         aria-label={t('menu.dialog')}
       >
         <div className="mobile-nav-drawer-header">

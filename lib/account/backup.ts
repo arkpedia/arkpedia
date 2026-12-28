@@ -44,6 +44,8 @@ import { loadoutKey, compactLoadouts } from './endfieldLoadouts';
 import { parseBoardLibrary } from '@/lib/tier-list/savedBoards';
 import { parseTierList } from '@/lib/tier-list/state';
 import { parseChart } from '@/lib/tier-list/chart';
+import { readerStores } from './readerStores';
+import { READER_SETTINGS_KEY, legacyReaderKeys, readerSettingsSnapshot } from '@/lib/story/readerSettings';
 import { STORY_PROGRESS_EVENT, STORY_PROGRESS_KEY, parseStoryProgress } from '@/lib/story/storyProgress';
 import { PULL_ARCHIVE_KEY, PULL_ARCHIVE_EVENT, parsePullArchives } from './pullArchive';
 
@@ -114,6 +116,7 @@ export const BACKUP_STORES: readonly Store[] = [
   { key: ENDFIELD_TIER_KEY, label: 'Endfield tier list', valid: raw => parseTierList(raw) !== null, event: ENDFIELD_TIER_EVENT },
   { key: ENDFIELD_CHART_KEY, label: 'Endfield chart', valid: raw => parseChart(raw) !== null, event: ENDFIELD_CHART_EVENT },
   { key: STORY_PROGRESS_KEY, label: 'story progress', valid: (raw) => parseStoryProgress(raw) !== null, event: STORY_PROGRESS_EVENT },
+  ...readerStores,
 ];
 
 type ReadStorage = Pick<Storage, 'getItem'>;
@@ -123,7 +126,8 @@ export function formatBackup(storage: ReadStorage, now = new Date(), keys?: read
   const stores: Record<string, unknown> = {};
   for (const store of BACKUP_STORES) {
     if (keys && !keys.includes(store.key)) continue;
-    const raw = store.key === materialKey ? materialSnapshot(storage) : storage.getItem(store.key);
+    const raw = store.key === materialKey ? materialSnapshot(storage)
+      : store.key === READER_SETTINGS_KEY ? readerSettingsSnapshot(storage) : storage.getItem(store.key);
     if (raw === null) continue;
     try {
       const value = JSON.parse(raw);
@@ -171,8 +175,10 @@ export function parseBackup(text: string): ParsedBackup | null | 'invalid' {
 export function applyBackup(backup: ParsedBackup, storage: Pick<Storage, 'setItem'> & Partial<Pick<Storage, 'getItem' | 'removeItem'>> = window.localStorage,
   target: Pick<EventTarget, 'dispatchEvent'> | null = typeof window === 'undefined' ? null : window): void {
   const previous = storage.getItem && storage.removeItem ? backup.stores.map(store => ({ key: store.key, raw: storage.getItem!(store.key) })) : null;
-  const retired = previous && backup.stores.some(store => store.key === materialKey)
-    ? legacyMaterialKeys.map(key => ({ key, raw: storage.getItem!(key) })).filter(item => item.raw !== null) : [];
+  const retired = previous ? [
+    ...(backup.stores.some(store => store.key === materialKey) ? legacyMaterialKeys : []),
+    ...(backup.stores.some(store => store.key === READER_SETTINGS_KEY) ? legacyReaderKeys : []),
+  ].map(key => ({ key, raw: storage.getItem!(key) })).filter(item => item.raw !== null) : [];
   let written = 0;
   try {
     for (const { key } of retired) storage.removeItem!(key);

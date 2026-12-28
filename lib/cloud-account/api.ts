@@ -4,6 +4,8 @@ import { fromNodeHeaders } from 'better-auth/node';
 import { accountAuth, accountsEnv, type AccountsEnv } from './server';
 import { materialKey } from '@/lib/account/endfieldMaterials';
 import { loadoutKey } from '@/lib/account/endfieldLoadouts';
+import { needsStoryReader } from '@/lib/account/readerStores';
+import { READER_BOOKMARKS_KEY } from '@/lib/story/readerBookmarks';
 import { BOARD_LIBRARY_KEY, TIER_LIST_KEY, CHART_KEY, ENDFIELD_TIER_KEY, ENDFIELD_CHART_KEY } from '@/lib/tier-list/boardKeys';
 import { assertNoCredentials, GAME_KEYS, validateCloudData, type CloudData } from './data';
 import { archiveStatements, readArchives } from './archive';
@@ -105,6 +107,12 @@ return withApiMetrics('cloud-account', async (req, res, metric) => {
     else if (req.method === 'PUT') {
       // PUT replaces the whole snapshot. Only a client that knows about each
       // generation of personal stores may delete them by omission.
+      if (req.body.storyReader !== true && needsStoryReader(data)) {
+        return res.status(428).json({ error: 'Reload Arkpedia before syncing saved lines, map bookmarks and reader preferences.' });
+      }
+      if (req.body.readerBookmarks !== true && READER_BOOKMARKS_KEY in data && !Object.hasOwn(req.body.data ?? {}, READER_BOOKMARKS_KEY)) {
+        return res.status(428).json({ error: 'Reload Arkpedia to sync your reader bookmarks.' });
+      }
       if (req.body.endfieldMaterials !== true && materialKey in data && !Object.hasOwn(req.body.data ?? {}, materialKey)) {
         return res.status(428).json({ error: 'Reload Arkpedia to sync your Endfield material plans.' });
       }

@@ -161,6 +161,13 @@ export const ICONS: Record<string, JSX.Element> = {
       <path d="M10 5.5V17" />
     </svg>
   ),
+  npcs: (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <path d="M6 2.5h11.5v13H6zM3 5v13h11" strokeLinejoin="round" />
+      <circle cx="11.75" cy="7.25" r="2.15" />
+      <path d="M8.4 13.1a3.4 3 0 0 1 6.7 0" strokeLinecap="round" />
+    </svg>
+  ),
   base: (
     <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6">
       <rect x="2.5" y="7" width="6" height="10" />

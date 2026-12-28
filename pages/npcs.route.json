@@ -1,0 +1,11 @@
+{
+  "release": true,
+  "nav": [
+    {
+      "group": "database",
+      "order": 85,
+      "label": "NPC Archive",
+      "icon": "npcs"
+    }
+  ]
+}

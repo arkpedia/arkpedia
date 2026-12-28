@@ -1,78 +1,91 @@
+import { StoryArtwork } from '@/components/story/StoryArtwork';
 import { useEffect, useState } from 'react';
 import type { GetStaticProps } from 'next';
 import { useRouter } from 'next/router';
-import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import PageMeta from '@/components/layout/PageMeta';
-import PageHeader from '@/components/ui/PageHeader';
-import StyledSelect from '@/components/ui/StyledSelect';
-import { fetchAsset } from '@/lib/assets/assetRetry';
+import { ReaderExit } from '@/components/story/StoryReaderTools';
+import tools from '@/components/story/StoryReaderTools.module.css';
 import { withContentPage } from '@/lib/content/server';
 import { nativeStoryData } from '@/lib/story/nativeStoryData';
-import { nativeScriptUrl, parseNativeStory, type NativeStories, type StoryLine } from '@/lib/story/nativeStory';
-import { setStoryPart, readStoryProgress, writeStoryProgress, useStoryProgress } from '@/lib/story/storyProgress';
-import styles from '@/components/story/StoryReader.module.css';
+import { nativeOnlyChapter } from '@/lib/story/storyChapters';
+import { nativeReaderUrl, useStoryStats, type NativeStories } from '@/lib/story/nativeStory';
+import { useStoryTrail } from '@/lib/story/storyTrail';
+import { useStoryProgress } from '@/lib/story/storyProgress';
+import { resumeStory, useReaderBookmarks } from '@/lib/story/readerBookmarks';
+import { useCloudSync } from '@/lib/cloud-account/SyncProvider';
+import StoryReader, { useStoryReaderSettings } from '@/components/story/StoryReader';
 import { STORY_TEXT } from '@/components/story/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { SaidError, saidOf, type Said } from '@/lib/i18n/said';
 
-interface Props { chapters: NativeStories }
-export default function StoryReader({ chapters }: Props) {
+const MangaReader = dynamic(() => import('@/components/story/MangaReader'));
+interface Props { chapters?: NativeStories; comics?: Record<string, string> }
+export default function StoryReaderPage({ comics }: Props) {
+  const { query } = useRouter();
+  // Let an initial account restore settle before fixing a chapter-only link
+  // or writing the manga's opening page. A stalled account request must never block reading.
+  const { status } = useCloudSync();
+  const [elapsed, setElapsed] = useState(false);
+  useEffect(() => {
+    if (status !== 'loading') return;
+    const timer = window.setTimeout(() => setElapsed(true), 900);
+    return () => window.clearTimeout(timer);
+  }, [status]);
+  const restoring = status === 'loading' && !elapsed;
+  if (query.manga !== undefined) {
+    const id = typeof query.manga === 'string' ? query.manga : '';
+    return <StoryArtwork><MangaReader key={id} id={id} restoring={restoring} source={comics && Object.hasOwn(comics, id) ? comics[id] : undefined} /></StoryArtwork>;
+  }
+  return <StoryArtwork><ScriptReaderPage restoring={restoring} pending={status === 'loading'} /></StoryArtwork>;
+}
+
+function ScriptReaderPage({ restoring, pending }: { restoring: boolean; pending: boolean }) {
   const router = useRouter();
+  const settings = useStoryReaderSettings();
+  const back = useStoryTrail();
   const t = useSiteText(STORY_TEXT);
   const key = typeof router.query.chapter === 'string' ? router.query.chapter : '';
-  const chapter = Object.hasOwn(chapters, key) ? chapters[key] : undefined;
-  const position = typeof router.query.part === 'string' ? chapter?.sections.findIndex(section => String(section.index) === router.query.part) ?? -1 : 0;
-  const selected = position < 0 ? undefined : chapter?.sections[position];
-  const [loaded, setLoaded] = useState<{ url: string; lines: StoryLine[] }>({url:'',lines:[]});
-  const [error, setError] = useState<Said<'loadFailed' | 'empty'> | null>(null);
-  const [note, setNote] = useState('');
-  const [attempt, setAttempt] = useState(0);
+  const chapter = useStoryStats(key);
   const progress = useStoryProgress();
-  const url = selected && chapter ? nativeScriptUrl(chapter.revision, selected.path) : '';
-  const loading = !!url && loaded.url !== url && !error;
+  const bookmarks = useReaderBookmarks();
+  const part = router.query.part;
+  const saved = chapter && part === undefined ? resumeStory(bookmarks, key, chapter.sections.map(section => section.index), progress[key]) : undefined;
+  const selected = part === undefined
+    ? chapter?.sections.find(section => saved ? section.index === saved[1] : !progress[key]?.includes(section.index)) ?? chapter?.sections[0]
+    : chapter?.sections.find(section => String(section.index) === part);
+  const loading = !router.isReady || chapter === undefined || restoring;
   useEffect(() => {
-    setError(null);
-    if (!url) return;
-    const controller = new AbortController();
-    void fetchAsset(url, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]) }).then(async response => {
-      if (!response.ok) throw new SaidError('loadFailed', 'The story could not load.');
-      const lines = parseNativeStory(await response.text());
-      if (!lines.length) throw new SaidError('empty', 'This script has no readable text.');
-      if (!controller.signal.aborted) setLoaded({url,lines});
-    }).catch(reason => {if (!controller.signal.aborted) setError(saidOf(reason, 'loadFailed'));});
-    return () => controller.abort();
-  }, [url, attempt]);
-  const choose = (index: number) => {
-    const section = chapter?.sections[index];
-    if (section) void router.push({ pathname: '/story/read', query: {chapter:key,part:section.index} }, undefined, {shallow:true});
-  };
-  const read = !!selected && !!progress[`native_${key}`]?.includes(selected.index);
+    // A chapter-only link resolves to a fixed part before the reader starts toggling progress.
+    if (!loading && !pending && selected && part === undefined) {
+      const line = /^#line-\d+$/.test(location.hash) ? location.hash : '';
+      void router.replace(nativeReaderUrl(key, selected.index) + line, undefined, { shallow:true, scroll:false });
+    }
+  }, [key, part, router, selected, loading, pending]);
+  const library = key ? '/story?view=list&chapter=' + encodeURIComponent(key) : '/story?view=list';
   return <>
     <PageMeta title={chapter ? t('reader.titleNamed', { title: chapter.title }) : t('reader.title')} description={t('reader.description')} path="/story/read" noindex />
-    <PageHeader className={styles.reader} eyebrow={t('reader.eyebrow')} title={chapter?.title ?? t('reader.title')} sub={t('reader.sub')} />
-    <main className={styles.reader}>
-      <Link className="ghost btn-sm" href={{pathname:'/story',query:{view:'list',q:chapter?.title??''}}}>{t('reader.library')}</Link>
-      {!chapter || !selected ? <div className="waiting-box"><h2>{t('reader.choose')}</h2><p>{t('reader.unavailable')}</p></div> : <>
-        <div className={styles.controls}>
-          <button className="ghost btn-sm" disabled={position === 0} onClick={() => choose(position - 1)}>{t('reader.previous')}</button>
-          <StyledSelect label={t('reader.section')} value={String(selected.index)} onChange={value => choose(chapter.sections.findIndex(section => String(section.index) === value))} options={chapter.sections.map(section => ({value:String(section.index),label:[section.code,section.title,section.tag==='before'?t('chapter.before'):section.tag==='after'?t('chapter.after'):''].filter(Boolean).join(' · ')}))} />
-          <button className="ghost btn-sm" disabled={position === chapter.sections.length-1} onClick={() => choose(position + 1)}>{t('reader.next')}</button>
-        </div>
-        <h2>{[selected.code,selected.title].filter(Boolean).join(' · ')}</h2>
-        {loading && <p role="status">{t('reader.loading')}</p>}
-        {error && <p role="alert">{'text' in error ? error.text : t(`reader.${error.kind}`)} <button className="ghost btn-sm" onClick={() => setAttempt(value=>value+1)}>{t('reader.retry')}</button></p>}
-        {loaded.url === url && !error && <article aria-label={t('reader.text')}>{loaded.lines.map((line,index) => <p className={styles.line} key={index}>{line.speaker && <strong className={styles.speaker}>{line.speaker}</strong>}{line.kind === 'choice' ? <em>{line.text}</em> : line.text}</p>)}</article>}
-        <div className={styles.controls}>
-          <button type="button" className="ghost btn-sm" aria-pressed={read} disabled={loading || !!error} onClick={() => {
-            try {setNote('');writeStoryProgress(setStoryPart(readStoryProgress(localStorage),`native_${key}`,selected.index,!read));}
-            catch {setNote(t('reader.saveFailed'));}
-          }}>{t(read?'reader.markUnread':'reader.markRead')}</button>
-          {position < chapter.sections.length-1 && <button className="primary btn-sm" onClick={() => choose(position + 1)}>{t('reader.nextSection')}</button>}
-          <a href={url} target="_blank" rel="noopener noreferrer">{t('reader.source')}</a>
-        </div>
-        {note && <p role="status">{note}</p>}
-      </>}
+    <main className={tools.shell}>
+      {(loading || !chapter || !selected) && <div className={tools.notice}><ReaderExit back={library} origin={back} /><ReaderExit /></div>}
+      {loading ? <p role="status">{t('reader.loading')}</p> : chapter && selected
+        ? <StoryReader key={key + '/' + selected.index} id={key} chapter={chapter} section={selected} settings={settings} origin={back} />
+        : <div className="waiting-box"><h2>{t('reader.choose')}</h2><p>{t('reader.unavailable')}</p>
+          {(!chapter || !nativeOnlyChapter(chapter.url)) && <a className="ghost btn-sm" href={chapter?.url ?? 'https://arknights.timo.beer/'} target="_blank" rel="noopener noreferrer">{t('page.openReader')}</a>}
+        </div>}
     </main>
   </>;
 }
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/story/read', async () => ({props:{chapters:nativeStoryData()}}), {bundledWhenUnpublished:true});
+StoryReaderPage.siteHeaderOnly = true;
+
+async function readerCatalogue(): Promise<Props> {
+  const { packagedStory, storyCatalogueMap } = await import('@/lib/story/storyCatalogue');
+  const comics = Object.fromEntries(((await storyCatalogueMap()).manga ?? []).map(comic => [comic.id, comic.url]));
+  return packagedStory ? { comics } : { chapters: nativeStoryData(), comics };
+}
+
+export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/story/read', async () => ({
+  props: await readerCatalogue(),
+}), { bundledWhenUnpublished: true, finalize: async props => {
+  if (!('__contentRelease' in props)) return props;
+  const { packagedStory } = await import('@/lib/story/storyCatalogue');
+  return packagedStory ? { ...props, ...await readerCatalogue() } : props;
+} });

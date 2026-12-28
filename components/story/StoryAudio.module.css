@@ -1,0 +1,22 @@
+button.trigger {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 36px; height: var(--control-h); color: var(--quiet);
+  border: 0; background: transparent;
+}
+button.trigger:is(.active, :hover, [aria-expanded="true"]) { color: var(--signal); background: transparent; }
+.panel { padding: 4px; font: 500 13px/1.45 var(--font-body); overflow-wrap: anywhere; }
+.panel strong { display: block; color: var(--text); font-size: 15px; margin-block: 0 6px; }
+.panel p { margin: 0; color: var(--text-dim); }
+.panel button { min-height: var(--control-h); color: var(--teal); font-weight: 600; cursor: pointer; }
+.lane { display: grid; align-items: center; grid-template-columns: minmax(126px, 1.35fr) minmax(48px, 1fr) 38px; gap: 8px; }
+.lane input { min-width: 0; width: 100%; height: var(--control-h); margin: 0; cursor: pointer; accent-color: var(--teal); }
+.lane span { color: var(--text-dim); font-variant-numeric: tabular-nums; text-align: end; }
+.panel .toggle { display: flex; gap: 8px; align-items: center; color: var(--text); text-align: start; }
+.toggle i { display: flex; width: 29px; height: 17px; flex: none; padding: 3px; box-sizing: border-box; border-radius: var(--radius-control); background: var(--text-dim); }
+.toggle i::before { content: ''; width: 11px; height: 11px; border-radius: var(--radius-control); background: var(--panel); }
+.toggle[aria-checked="true"] i { justify-content: flex-end; background: var(--teal); }
+.master { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.master strong { margin: 0; }
+@media (pointer: coarse) {
+  .panel button, .lane input { min-height: 40px; }
+}

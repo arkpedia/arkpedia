@@ -1891,3 +1891,213 @@
   [data-is-operation] { animation: open-is-stage .2s ease-out; transform-origin: top; }
   @keyframes open-is-stage { from { opacity: .25; transform: translateY(-4px) scale(.99); } }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Only the visible lights, spray and vapour move on the Terra map.
+     The app omits these layers on constrained devices and hidden tabs. */
+  @keyframes terra-light {
+    0%, 100% { opacity: .12; transform: scale(.84); }
+    48% { opacity: .85; transform: scale(1.14); }
+    65% { opacity: .38; transform: scale(.98); }
+    72% { opacity: .52; transform: scale(1); }
+  }
+  @keyframes terra-water {
+    0% { opacity: 0; transform: translate(-10%, -22%) scaleX(.56); }
+    44% { opacity: .72; }
+    100% { opacity: 0; transform: translate(12%, 20%) scaleX(1.12); }
+  }
+  @keyframes terra-fall {
+    from { transform: translateY(-50%); }
+    to { transform: translateY(0); }
+  }
+  @keyframes terra-wake {
+    0% { opacity: 0; transform: translate(12%, -35%) scaleX(.52); }
+    40% { opacity: .85; }
+    100% { opacity: 0; transform: translate(-13%, 75%) scaleX(1.12); }
+  }
+  @keyframes terra-mist {
+    0% { opacity: 0; transform: translate(-16%, 21%) scale(.75); }
+    40% { opacity: .64; }
+    100% { opacity: 0; transform: translate(22%, -33%) scale(1.21); }
+  }
+  @keyframes terra-steam {
+    0% { opacity: 0; transform: translate(0, 0) scale(.32); }
+    12% { opacity: .82; transform: translate(0, -12%) scale(.61); }
+    37% { opacity: .66; transform: translate(-7%, -40%) scale(.98); }
+    65% { opacity: .39; transform: translate(4%, -74%) scale(1.32); }
+    100% { opacity: 0; transform: translate(-9%, -120%) scale(1.78); }
+  }
+  @keyframes terra-beacon {
+    0%, 100% { opacity: .09; transform: rotate(-9deg) scaleX(.74); }
+    46% { opacity: .59; transform: rotate(4deg) scaleX(1); }
+    62% { opacity: .29; transform: rotate(8deg) scaleX(.88); }
+  }
+  @keyframes terra-snow {
+    0% { opacity: 0; transform: translate(6%, -23%); }
+    34% { opacity: .9; transform: translate(-3%, -7%); }
+    65% { opacity: .78; transform: translate(-2%, 8%); }
+    100% { opacity: 0; transform: translate(-9%, 23%); }
+  }
+  @keyframes terra-fireworks {
+    0% { opacity: 0; transform: scale(.08); }
+    6% { opacity: .95; transform: scale(.5); }
+    16% { opacity: .82; transform: scale(.83); }
+    38%, 100% { opacity: 0; transform: translateY(14%) scale(1); }
+  }
+  [data-terra-effect="glow"] { animation: terra-light 4.9s ease-in-out var(--phase) infinite; }
+  [data-terra-effect="water"] { animation: terra-water 3.8s ease-in-out var(--phase) infinite; }
+  [data-cascade] [data-terra-effect="water"] { animation: terra-fall .93s linear var(--phase) infinite; }
+  [data-terra-effect="wake"] { animation: terra-wake 3.5s ease-out var(--phase) infinite; }
+  [data-terra-effect="mist"] { animation: terra-mist 5.6s ease-in-out var(--phase) infinite; }
+  [data-terra-effect="steam"] { animation: terra-steam 3.3s linear var(--phase) infinite; }
+  [data-terra-effect="beacon"] { animation: terra-beacon 7.2s ease-in-out var(--phase) infinite; }
+  [data-terra-effect="snow"] { animation: terra-snow 4.6s linear var(--phase) infinite; }
+  [data-terra-effect="fireworks"] { animation: terra-fireworks 5.7s ease-out var(--phase) infinite; }
+  /* Regional details reuse a projected accent. Keep every frame limited
+     to opacity and transforms, including the glint across a display. */
+  @keyframes terra-glint {
+    0%, 55%, 100% { opacity: 0; transform: scale(.5); }
+    68% { opacity: .84; transform: scale(1.12); }
+    79% { opacity: .28; transform: scale(.81); }
+  }
+  @keyframes terra-flicker {
+    0%, 100% { opacity: .58; transform: scale(.91, 1); }
+    23% { opacity: .76; transform: scale(1, 1.12); }
+    32% { opacity: .42; transform: skewX(-5deg) scale(.88, .76); }
+    44% { opacity: .63; transform: skewX(4deg) scale(.9, .96); }
+    69% { opacity: .87; transform: scale(1.05, 1.18); }
+    82% { opacity: .47; transform: scale(.86, .91); }
+  }
+  @keyframes terra-scan {
+    0%, 42% { opacity: 0; transform: translateX(-39%) skewX(-9deg); }
+    62% { opacity: .58; }
+    91%, 100% { opacity: 0; transform: translateX(39%) skewX(-9deg); }
+  }
+  @keyframes terra-dust {
+    0% { opacity: 0; transform: translate(-37%, 14%); }
+    37% { opacity: .57; transform: translate(-12%, -13%); }
+    69% { opacity: .36; transform: translate(10%, 4%); }
+    100% { opacity: 0; transform: translate(38%, -29%); }
+  }
+  @keyframes terra-signal {
+    0%, 100% { opacity: .18; }
+    30%, 53% { opacity: .82; }
+    81% { opacity: .18; }
+  }
+  [data-terra-cue="glint"] { animation: terra-glint 5.8s ease-in-out var(--phase) infinite; }
+  [data-terra-cue="flicker"] { animation: terra-flicker 2.7s ease-in-out var(--phase) infinite; }
+  [data-terra-cue="scan"] { animation: terra-scan 5.4s linear var(--phase) infinite; }
+  [data-terra-cue="dust"] { animation: terra-dust 6.9s linear var(--phase) infinite; }
+  [data-terra-cue="signal"] { animation: terra-signal 3.7s ease-in-out var(--phase) infinite; }
+  @keyframes terra-orbit { to { transform: rotate(-360deg); } }
+  @keyframes terra-cover { from { opacity: 0; translate: 0 12px; } }
+  @keyframes terra-trace {
+    0% { clip-path: circle(0 at 0 0) stroke-box; opacity: 0; }
+    15%, 70% { opacity: 1; }
+    85%, 100% { clip-path: circle(160% at 0 0) stroke-box; opacity: 0; }
+  }
+  [data-terra] [data-terrain] { transition: opacity 170ms ease-out; }
+  [data-terra] [data-orbit-bearing] { animation: terra-orbit 28s linear infinite; }
+  /* The miniature's actual construction frame is the only lift clock. */
+  [data-terra] [data-orbit-arc] {
+    transform: translateY(calc(var(--lift) * var(--orbit-height, 0))) scale(calc(1 - .32 * var(--orbit-height, 0)));
+  }
+  [data-terra] [data-orbit-spin] { transform: rotate(var(--orbit-angle, 0deg)); }
+  [data-terra] [data-node] { animation: terra-cover .3s .44s var(--ease) backwards; }
+  [data-terra] [data-node]:nth-of-type(1) { animation-delay: .19s; }
+  [data-terra] [data-node]:nth-of-type(2) { animation-delay: .24s; }
+  [data-terra] [data-node]:nth-of-type(3) { animation-delay: .29s; }
+  [data-terra] [data-node]:nth-of-type(4) { animation-delay: .34s; }
+  [data-terra] [data-node]:nth-of-type(5) { animation-delay: .39s; }
+  [data-terra-trace] { animation: terra-trace .68s .42s ease-in-out; }
+  @keyframes reveal-terra { from { opacity: 0; } to { opacity: 1; } }
+  [data-terra] :is([data-local-story], [data-local-from]) { animation: reveal-terra 150ms ease-out backwards; }
+  @keyframes terra-inspect { from { opacity: .7; } }
+  [data-terra-model] { animation: terra-inspect 180ms ease-out; }
+  /* An active route transition can finish even after its duration resets
+     to zero. Cancel it before showing the model and its click targets. */
+  [data-model-lens="true"] [data-terra-motion=""] { transition: none; }
+  [data-terra-fade] { animation: reveal-terra 200ms 160ms ease-out backwards; }
+  [data-terra-motion=""]:not([data-instant] *) { transition: transform 640ms cubic-bezier(.22,.7,.24,1), opacity 260ms ease; }
+  [data-terra-motion="atlas"]:not([data-instant] *) { transition: transform 420ms cubic-bezier(.3,.08,.22,1); }
+  [data-terra-relief] { transition: opacity 240ms ease; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-story-nav] [data-section]::after { transition: opacity 160ms ease-out; }
+  .story-list-cover img { transition: transform 240ms var(--ease); }
+  .story-list-card:focus-visible .story-list-cover img { transform: scale(1.045); }
+  @media (hover: hover) {
+    .story-list-card:hover .story-list-cover img { transform: scale(1.045); }
+  }
+}
+
+/* StoryReaderPicture renders the active line only. Its short, bounded cues
+   leave the dialogue and controls fixed, including on frame changes. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-story-turn] [data-performer] { transition: filter var(--dur-2) var(--ease); }
+  [data-story-turn] [data-story-focus] { transition: filter var(--focus-time) var(--ease); }
+  [data-story-opening] { animation: story-curtain var(--curtain-time) var(--ease); }
+  @keyframes story-curtain { from { transform: var(--edge-axis); } }
+  [data-story-turn] [data-story-ambient="snow"]::before { animation: story-drift 3.5s linear infinite; }
+  [data-story-turn] [data-story-ambient="rain"]::before { animation: story-drift 1s linear infinite; }
+  [data-story-turn] [data-story-ambient="dust"]::before { animation: story-drift 8s linear infinite; }
+  [data-story-turn] [data-story-ambient="embers"]::before { animation: story-drift 5s linear reverse infinite; }
+  [data-story-turn] [data-story-ambient="smoke"]::before { animation: story-smoke 6s ease-in-out alternate infinite; }
+  [data-story-turn] [data-story-ambient="signal"]::before { animation: story-signal .4s linear infinite; }
+  [data-story-turn] [data-story-ambient="speed"]::before { animation: story-speed 1.4s ease-out infinite; }
+  [data-story-turn] [data-story-ambient="water"]::before { animation: story-speed 4s ease-in-out alternate infinite; }
+  [data-story-passing] { animation: story-passing .98s var(--ease) var(--hit-delay); }
+  @keyframes story-speed { to { scale: 1.3; opacity: 0; } }
+  @keyframes story-passing { 38% { opacity: .8; } }
+  [data-story-impact] { animation: story-hit .52s var(--ease-land) var(--hit-delay); }
+  [data-story-stamp], [data-story-card] { animation: story-inscription .54s var(--ease); }
+  @keyframes story-inscription { from { opacity: .12; translate: 0 6px; } }
+  @keyframes story-drift { to { translate: 0 148px; } }
+  @keyframes story-smoke { from { translate: -8% 5%; } to { translate: 7% -5%; } }
+  @keyframes story-signal { to { translate: 0 8px; } }
+  @keyframes story-hit {
+    from { scale: .32; }
+    24% { opacity: .7; }
+    to { scale: 1.12; opacity: 0; }
+  }
+  [data-story-tableau] { animation: story-tableau var(--tableau-duration) ease-in-out var(--tableau-start); }
+  @keyframes story-tableau {
+    0%, 100% { opacity: 0; }
+    20%, 80% { opacity: 1; }
+  }
+  [data-story-arrival] { animation: story-arrive var(--dur-2) var(--ease) var(--arrival-delay) backwards; }
+  @keyframes story-arrive { from { opacity: 0; } }
+  [data-story-enter] { animation: story-enter var(--dur-2) var(--ease-land); }
+  [data-story-out] { animation: story-out .24s var(--ease); }
+  [data-story-out="leave"] { animation-name: story-leave; }
+  [data-story-pan] { animation: story-pan var(--pan-time) ease-out var(--pan-delay) backwards; }
+  [data-story-fade] { animation: story-wash var(--fade-time) ease-in-out; }
+  [data-story-filter] { animation: story-tone var(--tone-time) ease-out; }
+  [data-story-shake] { animation: story-shake var(--shake-time) ease-out var(--shake-delay) var(--shake-repeat); }
+  [data-story-actor] { animation: story-move var(--actor-time) var(--ease-land) var(--actor-delay) var(--actor-repeat) backwards; }
+  [data-story-actor="exit"] { animation-name: story-leave; }
+  [data-story-actor="jump"] { animation-name: story-jump; }
+  [data-story-actor="zoom"] { animation-name: story-zoom; }
+  [data-story-actor="shake"] {
+    --shake-x: var(--actor-power);
+    --shake-y: calc(.4 * var(--actor-power));
+    animation-name: story-shake;
+  }
+  @keyframes story-enter { from { opacity: 0; translate: 0 12px; } }
+  @keyframes story-out { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes story-leave { from { opacity: 1; } to { opacity: 0; translate: 0 10px; } }
+  @keyframes story-pan { from { transform: var(--pan-start); } to { transform: var(--pan-end); } }
+  @keyframes story-wash { 35% { opacity: var(--fade-peak); } }
+  @keyframes story-tone { from { filter: var(--tone-from); } }
+  @keyframes story-move { from { opacity: var(--actor-opacity); translate: var(--actor-x) var(--actor-y); } }
+  @keyframes story-jump { 38% { translate: 0 calc(-1.7 * var(--actor-power)); } }
+  @keyframes story-zoom { 44% { scale: 1.045; } }
+  @keyframes story-shake {
+    14% { translate: var(--shake-x) calc(-1 * var(--shake-y)); }
+    27% { translate: calc(-.9 * var(--shake-x)) var(--shake-y); }
+    42% { translate: calc(.7 * var(--shake-x)) calc(-.6 * var(--shake-y)); }
+    60% { translate: calc(-.5 * var(--shake-x)) calc(.4 * var(--shake-y)); }
+    80% { translate: calc(.26 * var(--shake-x)) calc(-.3 * var(--shake-y)); }
+  }
+}

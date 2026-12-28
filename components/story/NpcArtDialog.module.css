@@ -1,0 +1,81 @@
+dialog.overlay { padding: min(2dvh, 20px) min(2vw, 20px); }
+.overlay .box { max-width: 1180px; height: 100%; max-height: 100%; padding: 0; overflow: hidden; }
+.content {
+  display: grid;
+  height: 100%;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) clamp(265px, 26vw, 350px);
+}
+.top, .head, .tools, .variants, .zoom, .appearance, .message { display: flex; align-items: center; gap: 8px; }
+.top { grid-column: 1 / -1; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+.box .top h2 { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.top > button { flex: none; align-self: flex-start; }
+.top .toggle { display: none; }
+.viewer { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; background: var(--well); }
+.canvas {
+  position: relative;
+  min-height: 0;
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--text-dim) 17%, var(--well)), var(--well) 80%);
+}
+.viewport {
+  position: absolute;
+  /* Keep fit and pan bounds on the same inset rectangle, including sprites
+     that use every pixel of their original canvas. */
+  inset: clamp(8px, 2.8vmin, 24px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.viewport img { width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; flex: none; }
+.loading { position: absolute; font-size: 13px; color: var(--text-dim); }
+.canvas .message {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  transform: translateX(-50%);
+  padding: 8px 12px;
+  font-size: 13px;
+  background: var(--panel);
+}
+.tools { justify-content: center; gap: clamp(8px, 4vw, 38px); padding: 8px; }
+.variants, .zoom { gap: 5px; }
+.variants span, .zoom button:not(:first-child,:last-child) { font: 500 12px var(--font-mono); text-align: center; }
+.variants span { min-width: 46px; }
+.zoom button:nth-child(2) { min-width: 60px; padding-inline: 5px; }
+.credit { padding: 0 8px 10px; text-align: center; font-size: 11px; color: var(--text-dim); }
+.details { overflow: auto; overscroll-behavior: contain; padding: 16px; border-left: 1px solid var(--line); }
+.details > a:first-of-type:is(:global(.ghost)) { width: 100%; text-align: center; overflow-wrap: anywhere; }
+.head, .appearance { justify-content: space-between; }
+.head { margin: 20px 0 8px; }
+.head h3 { margin: 0; }
+.head > span, .appearance small { font-size: 12px; color: var(--text-dim); flex-shrink: 0; }
+.details .appearance { min-height: calc(var(--control-h) + 8px); padding-block: 8px; border-top: 1px solid var(--line); color: var(--text); font: 500 13px/1.4 var(--font-body); text-decoration: none; }
+.appearance span { overflow-wrap: anywhere; }
+.appearance small { display: block; }
+.appearance:is(:focus-visible, :hover), .bio summary:is(:focus-visible, :hover) { color: var(--teal); text-decoration: underline; }
+.bio { margin-bottom: 12px; }
+.bio summary { cursor: pointer; font-size: 15px; font-weight: 600; line-height: var(--control-h); }
+.bio > div { margin: 4px 0 8px; color: var(--text-dim); font-size: 13px; }
+.bio > p { white-space: pre-line; color: var(--text); overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  dialog.overlay { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  .overlay .box { border: 0; border-radius: 0; }
+  .content { grid-template-columns: minmax(0, 1fr); }
+  .details { border-left: 0; }
+  .top { padding: 6px 8px 6px 14px; }
+  .top .toggle { display: inline-flex; }
+  .content[data-details="false"] .details { display: none; }
+  .content[data-details="true"] { grid-template-rows: auto minmax(0, 1fr) fit-content(48%); }
+  .content[data-details="true"] .details { min-height: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 720px) and (max-height: 490px) {
+  .content[data-details="true"] .viewer { display: none; }
+}
+@media (max-width: 350px), (max-height: 490px) {
+  .tools { gap: 8px; padding: 4px; }
+  .variants, .zoom { gap: 3px; }
+  .credit { padding-bottom: 4px; }
+  .top { padding-block: 4px; }
+}

@@ -1,17 +1,42 @@
-/* Reading destinations are compact actions; the library remains the main content. */
-.story-link-grid { display: flex; flex-wrap: wrap; gap: 8px; }
-.story-view-toggle { display: inline-grid; }
-.story-view-toggle-label { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.story-view-toggle-label[aria-hidden="true"] { visibility: hidden; }
+/* The fixed site navigation already reserves its measured height in flow.
+   Immersive views reclaim the whole screen, including the top safe area. */
+.story-site-header + #page-content {
+  --site-bar: var(--nav-h, calc(var(--control-h) + 21px));
+  --story-height: calc(100dvh - var(--site-bar));
+  --story-safe-top: 0px;
+}
+@media (max-width: 900px) {
+  .story-site-header .mobile-nav-bar {
+    padding-top: env(safe-area-inset-top, 0px);
+    height: calc(52px + env(safe-area-inset-top, 0px));
+  }
+  .story-site-header + #page-content { --site-bar: var(--nav-h, calc(52px + env(safe-area-inset-top, 0px))); }
+}
+.story-site-header:has(+ #page-content :is([data-mode][data-focus], [data-fullscreen-mode], [data-clean], .story-map-frame.is-full, [data-terra-intro])) {
+  display: none;
+}
+.story-site-header + #page-content:has(:is([data-mode][data-focus], [data-fullscreen-mode], [data-clean], .story-map-frame.is-full, [data-terra-intro])) {
+  --site-bar: 0px;
+  --story-safe-top: env(safe-area-inset-top, 0px);
+}
 
+.story-access-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+main.story-archive { max-width: none; padding: 0; margin: 0; min-height: var(--story-height); }
+.story-archive[data-view="diagram"] { display: flex; height: var(--story-height); flex-direction: column; overflow: clip; }
+.story-archive:has(.story-map-frame.is-full) > [data-story-nav] { display: none; }
+.story-archive[data-view="diagram"] > div:last-child { flex: 1; min-height: 0; }
+.story-archive[data-view="diagram"] .story-map-frame { height: 100%; display: flex; flex-direction: column; background: var(--panel-dim); }
 /* The story map paints element geometry at the displayed size; SVG viewBoxes
    keep glyphs, frames and arrows in the source coordinate system. */
-.story-map-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 12px; }
-.story-map-zoom { display: flex; gap: 6px; }
-.story-map-zoom-button { min-width: 36px; }
-.story-map-viewport { position: relative; contain: size; width: 100%; min-height: 320px; max-height: min(78vh, 900px); overflow: auto; scrollbar-gutter: stable; border: 1px solid var(--line-soft); border-radius: var(--radius-frame); background: var(--panel-dim); cursor: grab; overscroll-behavior: contain; touch-action: pan-x pan-y; }
-.story-section-heading { display: flex; align-items: center; gap: 8px; margin-bottom: var(--heading-gap); }
-.story-section-heading > h2 { margin: 0; }
+/* The diagram's font and cover dimensions use the same coordinate system.
+   Keep mobile text autosizing from changing the scale below the controls. */
+.story-map-frame:has(.story-map-viewport) { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.story-map-toolbar { display: flex; align-items: center; gap: 12px; padding-inline: clamp(5px, 2vw, 26px); }
+.story-map-zoom { display: flex; gap: 4px; margin-inline: auto; }
+.story-map-toolbar button { color: var(--text-bright); min-width: var(--control-h); min-height: var(--control-h); font: 600 13px/1 var(--font-body); }
+.story-map-toolbar button:hover { color: var(--teal); }
+.story-map-toolbar button:disabled { opacity: .5; }
+.story-map-viewport { position: relative; contain: size; flex: 1; width: 100%; min-height: 0; overflow: auto; scrollbar-gutter: stable; cursor: grab; overscroll-behavior: contain; touch-action: pan-x pan-y; }
 .story-map-viewport.is-dragging { cursor: grabbing; user-select: none; }
 .story-map-sizer { position: relative; overflow: hidden; --story-unit: 0.15px; }
 @supports (width: 1cqw) {
@@ -31,117 +56,250 @@
 .story-map-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
 body[data-opening-view="story"] .story-map-picture img { display: none; }
 a.story-map-picture:hover, a.story-map-picture:focus-visible { outline: 12px solid var(--teal); outline-offset: 6px; }
-.story-list-sections { display: grid; gap: 24px; }
-.story-list-section h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line-soft); }
-.story-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
-/* Every card in a row as tall as the row's tallest, and the titles in the display voice, so a row
-   reads as one row however long its titles run. */
-.story-list > li { display: flex; }
-.story-list-card { flex: 1; min-width: 0; font-size: 13px; line-height: 1.35; display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border: 1px solid var(--card-border); border-radius: var(--radius-frame); background: var(--panel-grad); color: var(--text); text-decoration: none; }
-a.story-list-card:focus-visible { border-color: var(--teal); }
-.story-list-card img { width: 62px; height: 76px; object-fit: cover; flex: none; border-radius: var(--radius); background: var(--panel-dim); }
-/* A comic's cover is landscape (966x654). */
-.story-list-card.is-manga img { width: 80px; height: 54px; }
-.story-list-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--text-bright); font-family: var(--font-display); font-size: 15px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.25; }
-.story-list-note { margin: -4px 0 8px; }
-
 /* Full screen (StoryMapView toggleFull): the browser's own, or, where it grants none to an
    element (iOS Safari), the map filling the window over the page. The viewport takes the rest. */
-.story-map-full { margin-left: auto; }
+.story-map-toolbar :is(.story-full-map, .story-map-full) { display: inline-flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; }
+.story-map-toolbar .story-full-map { color: var(--teal); }
+.story-map-toolbar .story-full-map:hover { text-decoration: underline; text-underline-offset: 3px; }
+.story-map-toolbar button:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
 .story-map-frame.is-full { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 16px; background: var(--bg); }
 .story-map-frame.is-window { position: fixed; inset: 0; z-index: 1000; }
 .story-map-frame::backdrop { background: var(--bg); }
 .story-map-frame.is-full .story-map-toolbar { margin-bottom: 0; }
+@media (max-width: 480px) {
+  .story-map-frame.is-full { padding-inline: 5px; }
+  .story-map-toolbar { padding-inline: 5px; gap: 4px; }
+  .story-map-full span { display: none; }
+  .story-map-zoom { gap: 0; }
+}
 .story-map-frame.is-full .story-map-viewport { flex: 1; min-height: 0; max-height: none; }
 
-/* The Manga page (pages/manga.tsx): each comic's cover over what it is and where to read it. */
-.manga-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
-.manga-grid > .manga-card { display: grid; grid-template-rows: auto 1fr; gap: 14px; }
-.manga-cover { display: block; align-self: start; aspect-ratio: 966 / 654; overflow: hidden; border: 1px solid transparent; border-radius: var(--radius-control); background: var(--panel-dim); background-clip: padding-box; }
-.manga-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.manga-cover:hover, .manga-cover:focus-visible { border-color: var(--teal); }
-.manga-cover-missing { display: flex; align-items: center; justify-content: center; height: 100%; padding: 12px; color: var(--text); text-align: center; }
-.manga-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.manga-body h3 { margin: 0; }
-.manga-meta, .manga-place, .manga-description { margin: 0; }
-.manga-description { font-size: 13px; line-height: 1.5; }
-.manga-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line-soft); }
 /* A story with nowhere to go (the manga the reader does not carry) is not a link. */
 .story-list-card.is-plain, .story-map-picture.is-plain { cursor: default; }
 
-/* --- A chapter's sections (components/story/ChapterDialog.tsx) ----------------------------------
-   The chapter's cover and line on top, then a row per stage: its code, its name, and Before / After,
-   each in its own column so the buttons line up down the list (myrtle.moe's layout); a story of its
-   own has one Read across both. */
-.story-chapter-dialog { --dialog-w: 760px; }
-/* The cover whole, 180px tall at its own shape (ChapterDialog's ratio, which also holds its place
-   while it loads), centred above the chapter's line, or beside it from a 720px window. */
-.story-chapter-top { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 10px; }
-.story-chapter-art { flex: none; display: block; height: 180px; width: auto; max-width: 100%; object-fit: contain; border-radius: var(--radius); }
-.story-chapter-head { align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-/* Where there is width, the cover starts at the dialog's edge and the chapter's line takes the
-   rest, its facts over its buttons as one group in the middle. */
-@media (min-width: 720px) {
-  .story-chapter-top:has(.story-chapter-art) { display: grid; grid-template-columns: fit-content(50%) minmax(0, 1fr); align-items: center; gap: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
-  .story-chapter-art + .story-chapter-head { align-self: center; flex-direction: column; align-items: stretch; padding: 0; border: 0; }
-}
-/* Drawn out by the rows' own 6px, so a hovered row has room round its words and the words
-   keep the dialog's edge. One grid for every row (subgrid), so the code column is as wide as the chapter's longest code:
-   "DV-ST-1" on one line, and the names still line up. */
-.story-chapter-rows { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto; margin: 0 -6px; padding: 0; list-style: none; }
-.story-chapter-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; gap: 12px; padding: 10px 6px; border-bottom: 1px solid var(--line-soft); }
-@media (hover: hover) { .story-chapter-row:hover { background: var(--row-grad); } }
-.story-chapter-code { justify-self: start; padding: 2px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--well); color: var(--text); font-family: var(--font-mono); font-size: 12px; white-space: nowrap; }
-.story-chapter-code.is-empty { border: 0; background: transparent; }
-.story-chapter-name { min-width: 0; color: var(--text); font-weight: 600; }
-.story-chapter-buttons { display: grid; grid-template-columns: repeat(2, 114px); gap: 6px; }
-.story-chapter-before { grid-column: 1; }
-.story-chapter-after { grid-column: 2; }
-.story-chapter-read { grid-column: 1 / -1; }
-.story-chapter-part { display: flex; align-items: center; gap: 4px; }
-.story-chapter-part > a { flex: 1; min-width: 0; justify-content: center; text-align: center; }
-.story-read-check { display: grid; place-items: center; border: 0; background: transparent; color: var(--text-dim); }
-.story-read-check span { display: grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--text-dim); border-radius: var(--radius-frame); font-size: 15px; line-height: 1; color: transparent; }
-.story-read-check[aria-pressed="true"] span { border-color: var(--teal); color: var(--teal-ink); background: var(--teal); }
-.story-read-check:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; border-radius: var(--radius); }
-.story-chapter-row.is-read .story-chapter-name { color: var(--text-dim); }
-.story-chapter-actions { display: grid; justify-items: stretch; gap: 4px; }
-.story-chapter-actions button { color: var(--text-dim); }
-.story-chapter-bulk { display: flex; gap: 4px; }
-.story-chapter-bulk > button { flex: 1; }
 .story-map-picture.is-read img { filter: brightness(0.45); }
 .story-map-read-mark { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); transform-origin: 0 50%; color: var(--text-dim); pointer-events: none; }
 /* transform-origin: the box's left edge is the mark's centre once it is shifted back, so the
    `scale` its arrival plays (styles/core/motion.css, U7) grows it in place. */
-.story-list-card.is-read img { filter: brightness(0.45); }
-.story-list-card.is-read .story-list-title { color: var(--text-dim); }
-/* After the read state, so a story already read still answers the pointer. */
-a.story-list-card:focus-visible .story-list-title, button.story-list-card:focus-visible .story-list-title { color: var(--teal); }
-@media (hover: hover) {
-  a.story-list-card:hover { border-color: var(--teal); }
-  a.story-list-card:hover .story-list-title, button.story-list-card:hover .story-list-title { color: var(--teal); }
-}
-.story-list-read-mark { margin-left: auto; flex: none; color: var(--text-dim); font-size: 22px; }
-@media (max-width: 560px) {
-  .story-chapter-rows { grid-template-columns: max-content minmax(0, 1fr); }
-  .story-chapter-buttons { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* On a line of their own here, the actions are as wide as the Before and After columns. */
-  .story-chapter-actions { flex: 1 1 100%; }
-}
-.story-list-progress { margin-left: auto; flex-shrink: 0; color: var(--text-dim); font-size: 11px; font-variant-numeric: tabular-nums; }
-.story-library-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: var(--heading-gap); }
-.story-library-search { flex: 1; min-width: min(240px, 100%); }
-.story-library-count { color: var(--text-dim); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.story-library .story-list-card { text-align: left; }
-/* Reading state is data: colour only the status label, keeping the grid quiet. */
-.story-list-card[data-read-state="read"] .story-list-progress { color: var(--cat-green); }
-.story-list-card[data-read-state="unread"] .story-list-progress { color: var(--cat-red); }
-.story-list-card[data-read-state="partial"] .story-list-progress { color: var(--amber); }
-.story-library .story-list-card:hover, .story-library .story-list-card:focus-visible { border-color: var(--teal); }
-.story-library .story-list-title { overflow-wrap: anywhere; }
-.story-library .story-list-card { min-height: 66px; }
-.story-library .story-list-card img { object-fit: contain; background: none; }
-.story-library .story-list-card.has-portrait img { height: 62px; }
-
 .story-guide-dialog { --dialog-w: 760px; }
 .story-guide-videos { grid-template-columns: minmax(0, 1fr); }
+
+/* The archive uses each chapter's own artwork. The index option keeps the
+   same anchors and selection for readers who want more entries in view. */
+main.story-archive[data-view="list"] {
+  --paper: rgb(10 16 21);
+  --title: rgb(245 243 232);
+  --secondary: rgb(182 196 205);
+  --selected: var(--scrim-teal);
+  --done: rgb(109 206 225);
+  --gutter: clamp(12px, 2.6vw, 56px);
+  --head-size: 60px;
+  color: var(--title);
+  background: var(--paper);
+}
+[data-theme="light"] main.story-archive[data-view="list"] {
+  --paper: rgb(244 246 247);
+  --title: rgb(10 16 21);
+  --secondary: rgb(70 82 90);
+  --selected: var(--teal);
+  --done: rgb(0 103 124);
+}
+.story-archive[data-view="list"] [data-story-nav] { position: sticky; top: var(--site-bar); z-index: 6; }
+.story-archive[data-view="list"] > p[role="status"] { margin: 12px var(--gutter); }
+.story-library { padding: 0 var(--gutter) 32px; }
+.story-library-tools {
+  position: sticky; top: calc(var(--site-bar) + var(--head-size)); z-index: 4; display: flex; align-items: center;
+  padding-block: 12px; gap: 14px; background: var(--paper);
+}
+.story-library-tools .story-category-menu { width: min(36%, 250px); }
+.story-library .story-category-menu [role="combobox"], .story-library .story-library-search input {
+  background: transparent; border: 0; border-radius: 0; color: var(--title);
+  font: 500 15px/1.2 var(--font-body); box-shadow: inset 0 -1px var(--line-soft);
+}
+.story-library .story-category-menu [role="combobox"] { padding-left: 0; }
+.story-category-menu [role="combobox"]:hover, .story-library .story-library-search input:focus { box-shadow: inset 0 -2px var(--selected); }
+.story-library-search { flex: 1; max-width: 440px; min-width: 0; }
+.story-library-tools .story-library-count { margin-left: auto; color: var(--secondary); font-size: 13px; font-variant-numeric: tabular-nums; }
+.story-library .story-density { display: grid; place-items: center; width: var(--control-h); height: var(--control-h); color: var(--secondary); }
+.story-library .story-density:is(:hover,[aria-pressed="true"]) { color: var(--selected); }
+.story-list-sections { display: grid; gap: 24px; }
+.story-list-section h2 { display: flex; align-items: center; gap: 16px; margin: 8px 0 14px; }
+.story-list-section h2::after { content: ''; height: 1px; flex: 1; background: var(--line-soft); }
+.story-list-section h2 > span:first-child { display: block; font: 700 clamp(21px, 1.85vw, 30px)/1.15 var(--font-body); text-transform: none; letter-spacing: -.035em; color: var(--title); }
+/* Reserve space before lazy thumbnails arrive. The shelves mix square
+   chapters and portraits, tall printed covers and panoramic mode banners. */
+.story-list {
+  --cover-ratio: 1;
+  --tile-min: clamp(156px, 11vw, 210px);
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile-min)), 1fr));
+  gap: 22px 16px; margin: 0; padding: 0; list-style: none;
+}
+.story-list[data-category="side"] { --cover-ratio: 5 / 6; }
+.story-list[data-category="mini"] { --cover-ratio: 7 / 9; }
+.story-list[data-category="manga"] { --cover-ratio: 336 / 217; --tile-min: 220px; }
+.story-list[data-category="rogue"] { --cover-ratio: 156 / 50; --tile-min: 280px; }
+.story-list[data-category="sandbox"] { --cover-ratio: 2; --tile-min: 280px; }
+.story-list[data-category="extra"] { --cover-ratio: 3 / 2; --tile-min: 220px; }
+.story-list > li { display: flex; min-width: 0; }
+.story-library .story-list-card {
+  display: flex; flex-direction: column; flex: 1; min-width: 0; position: relative;
+  color: var(--title); text-decoration: none; gap: 9px; scroll-margin-block: calc(var(--site-bar) + 130px) 18px;
+}
+.story-library .story-list-card:focus-visible { outline: 2px solid var(--selected); outline-offset: 4px; }
+.story-list-cover { display: block; position: relative; aspect-ratio: var(--cover-ratio); width: 100%; background: color-mix(in srgb, var(--title) 6%, var(--paper)); }
+.story-list-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.story-list-caption { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.story-list-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 10px; }
+.story-list-title { display: flex; align-items: center; font: 600 15px/1.25 var(--font-body); letter-spacing: -.015em; overflow-wrap: anywhere; gap: 6px; }
+.story-list-card[data-read-state="partial"] .story-list-progress, .story-list-card:is(:hover,:focus-visible) .story-list-title { color: var(--selected); }
+.story-list-card[data-read-state="read"] .story-list-progress { color: var(--done); }
+.story-list-card.is-read img { opacity: .6; }
+.story-list-card.is-read .story-list-title { color: var(--secondary); }
+.story-list-progress, .story-chapter-prefix { font: 500 12px/1.2 var(--font-body); font-variant-numeric: tabular-nums; color: var(--secondary); }
+.story-chapter-prefix { color: var(--selected); }
+.story-library[data-dense="true"] .story-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 288px), 1fr)); gap: 6px 26px; }
+.story-library[data-dense="true"] .story-list-card { flex-direction: row; align-items: center; gap: 10px; }
+.story-library[data-dense="true"] .story-list-cover { flex: 0 0 56px; height: 56px; }
+.story-library[data-dense="true"] .story-list:is([data-category="rogue"], [data-category="sandbox"], [data-category="manga"], [data-category="extra"]) .story-list-cover { flex-basis: 88px; }
+@media (max-width: 839px) { main.story-archive[data-view="list"] { --head-size: 52px; } }
+@media (max-width: 580px) {
+  .story-list { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px 10px; }
+  .story-list:is([data-category="rogue"], [data-category="sandbox"]) { grid-template-columns: minmax(0, 1fr); }
+  .story-library .story-list-card { gap: 7px; }
+  .story-list-title { font-size: 14px; }
+  .story-library-tools { gap: 7px; padding-block: 6px; }
+  .story-library-tools .story-category-menu { width: 42%; }
+  .story-library .story-category-menu [role="combobox"], .story-library .story-library-search input { font-size: 13px; }
+  .story-library-tools .story-library-count { position: absolute; clip-path: inset(50%); }
+  .story-list-section h2 { margin: 6px 0 10px; }
+  .story-library .story-category-menu [role="combobox"] { padding-right: 2px; gap: 4px; }
+}
+@media (max-height: 460px) {
+  .story-archive[data-view="list"] [data-story-nav] { position: static; }
+  .story-library-tools { top: var(--site-bar); padding-block: 4px; }
+}
+
+/* Public hooks shared by the map and list. Keep these scoped to the active chapter. */
+.story-chapter-dialog .story-chapter-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 60%;
+  object-fit: cover;
+  opacity: .25;
+  mask-image: linear-gradient(black, transparent);
+  pointer-events: none;
+}
+.story-chapter-dialog .story-chapter-top {
+  display: flex;
+  gap: clamp(14px, 2vw, 28px);
+  align-items: center;
+  padding-block: clamp(10px, 2dvh, 22px);
+}
+.story-chapter-dialog .story-chapter-art { max-width: 30%; width: auto; height: clamp(70px, 13dvh, 150px); object-fit: contain; }
+.story-chapter-dialog .story-chapter-head { flex: 1; display: grid; gap: 12px; }
+.story-chapter-dialog :is(.story-episode-sub, .story-chapter-actions, .story-chapter-total, .story-episode-foot, .story-episode-cast) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 13px;
+}
+.story-chapter-dialog a { color: inherit; text-decoration: none; }
+.story-chapter-dialog .story-episode-external, .story-chapter-dialog .story-continue { display: inline-flex; align-items: center; gap: 10px; min-height: var(--control-h); }
+.story-chapter-dialog .story-continue { padding: 0 15px; background: var(--scrim-teal); color: rgb(10 16 21); font-weight: 700; }
+.story-chapter-dialog .story-continue:hover { background: color-mix(in srgb, var(--scrim-teal) 70%, white); }
+.story-chapter-dialog .story-episode-external:hover, .story-chapter-dialog .story-chapter-total button:hover { text-decoration: underline; }
+.story-chapter-dialog .story-chapter-total {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin-inline: calc(-1 * var(--pad));
+  background: var(--paper);
+  padding: 5px var(--pad);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.story-chapter-dialog .story-chapter-total h3 { margin: 0; }
+.story-chapter-dialog .story-chapter-total h3 span { color: var(--ink); text-transform: none; letter-spacing: -.015em; font: 700 18px/1.2 var(--font-body); }
+.story-chapter-dialog .story-chapter-total button { margin-left: auto; color: var(--accent); min-height: var(--control-h); font: inherit; }
+.story-chapter-dialog .story-chapter-rows {
+  --episode-height: clamp(118px, 17dvh, 180px);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 12px;
+  align-items: start;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.story-chapter-dialog .story-chapter-row { display: contents; }
+.story-chapter-dialog .story-chapter-part {
+  isolation: isolate;
+  position: relative;
+  min-width: 0;
+  scroll-margin-top: 60px;
+  background: color-mix(in srgb, var(--ink) 5%, var(--paper));
+}
+.story-chapter-dialog .story-chapter-rows[aria-busy="true"], .story-chapter-dialog .story-chapter-actions[inert] { opacity: .4; }
+.story-chapter-dialog .story-episode-art { position: absolute; width: 100%; height: var(--episode-height); object-fit: cover; z-index: -1; }
+.story-chapter-dialog [data-read="true"] .story-episode-art { opacity: .45; }
+.story-chapter-dialog .story-episode-content { display: grid; grid-template-columns: 1fr; }
+.story-chapter-dialog .story-episode-content::before { content: ''; grid-area: 1 / 1 / 3 / -1; z-index: -2; background: rgb(10 16 21); }
+.story-chapter-dialog .story-episode-content .story-episode-sub {
+  grid-area: 1 / 1;
+  padding: 10px 48px 10px 12px;
+  color: rgb(245 243 232);
+  font-size: 12px;
+  min-height: 44px;
+  background: linear-gradient(rgb(10 16 21 / 0.90), transparent);
+}
+.story-chapter-dialog .story-episode-sub strong { color: rgb(109 206 225); }
+.story-chapter-dialog .story-chapter-name {
+  grid-area: 2 / 1;
+  display: flex;
+  align-items: flex-end;
+  color: rgb(245 243 232);
+  min-height: calc(var(--episode-height) - 44px);
+  padding: 12px;
+  background: linear-gradient(transparent, rgb(10 16 21 / 0.86) 80%, rgb(10 16 21));
+  font: 700 clamp(17px, 1.35vw, 21px)/1.16 var(--font-body);
+  letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+}
+.story-chapter-dialog [data-next="true"] .story-chapter-name { box-shadow: inset 0 -2px var(--scrim-teal); }
+.story-chapter-dialog [data-read="true"] .story-chapter-name { color: rgb(182 196 205); }
+.story-chapter-dialog .story-chapter-name:is(:hover,:focus-visible) { color: var(--scrim-teal); }
+.story-chapter-dialog .story-read-check {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  inset: 4px 4px auto auto;
+  justify-content: center;
+  width: var(--control-h);
+  gap: 5px;
+  min-height: var(--control-h);
+  padding-inline: 8px;
+  font: 600 11px var(--font-body);
+  color: rgb(245 243 232);
+  background: rgb(10 16 21 / .55);
+}
+.story-chapter-dialog .story-read-check span { display: grid; }
+.story-chapter-dialog .story-read-check:is(:hover,[aria-pressed="true"]) { color: var(--scrim-teal); }
+.story-chapter-dialog .story-episode-foot { grid-area: 3 / 1 / 4 / -1; padding: 2px 9px; color: var(--muted); font-size: 12px; gap: 4px 9px; }
+.story-chapter-dialog .story-episode-cast { gap: 3px; }
+.story-chapter-dialog .story-episode-cast a { display: grid; align-items: center; min-height: var(--control-h); }
+.story-chapter-dialog .story-episode-cast img { width: 28px; height: 28px; object-fit: cover; border-radius: 50%; }
+.story-chapter-dialog .story-episode-cast a:hover img { outline: 1px solid var(--accent); }
+.story-chapter-dialog .story-episode-foot .story-episode-external { margin-left: auto; }
+@media (max-width: 719px) {
+  .story-chapter-dialog .story-chapter-top { gap: 10px; padding-block: 10px; }
+  .story-chapter-dialog .story-chapter-art { width: min(24%, 88px); height: clamp(65px, 10dvh, 88px); }
+  .story-chapter-dialog .story-chapter-head { gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+  .story-chapter-dialog .story-chapter-head :is(.story-chapter-actions, .story-episode-sub) { gap: 3px 9px; font-size: 12px; }
+  .story-chapter-dialog .story-continue { gap: 6px; padding-inline: 10px; }
+  .story-chapter-dialog .story-chapter-rows { --episode-height: clamp(100px, 13.5dvh, 136px); gap: 10px; }
+  .story-chapter-dialog .story-chapter-total { font-size: 12px; gap: 6px; }
+  .story-chapter-dialog .story-chapter-total h3 span { font-size: 15px; }
+}

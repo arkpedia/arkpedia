@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { contentUrl } from '../../lib/content/urls';
+import { ContentArtworkContext, useContentUrl } from '../../lib/content/context';
+import files from '../../lib/story/storyMediaFiles.json';
+import { storyArtwork, LOCAL_STORY, STORY_REVISION, STORY_ROOT, storyReaderUrl, storyReleaseUrl } from '../../lib/story/storyRelease';
+import { decodeTerraGeometry } from '../../lib/story/terraGeometry';
+
+test('Story package URLs survive shared page pinning and encode filenames once', () => {
+  const portrait = '/story-map/portraits/avg_npc_243.webp';
+  const sprite = storyReleaseUrl('story-map/sprites/avg_npc_2046_1$1.png');
+  assert.match(STORY_ROOT, /^https:\/\/assets\.arkpedia\.net\/arkpedia\/arkpedia-image-assets\/[0-9a-f]{40}\/$/);
+  assert.equal(sprite, STORY_ROOT + 'story-map/sprites/avg_npc_2046_1%241.png');
+  if (!LOCAL_STORY) assert.equal(storyArtwork(sprite), sprite);
+  if (!LOCAL_STORY) {
+    assert.equal(storyArtwork(portrait), STORY_ROOT + portrait.slice(1));
+    assert.equal(storyReaderUrl('manga/example/8'), STORY_ROOT + 'story-reader/manga/example/8.json');
+  }
+  assert.throws(() => storyReleaseUrl('story-reader/%2e%2e/wrong'));
+  assert.throws(() => storyReleaseUrl('story-reader/example%2Fwrong'));
+});
+
+test('only the exact reused Story covers and marks retain their prior storage revisions', () => {
+  const names = new Set<string>();
+  for (const [revision, folders] of Object.entries(files)) {
+    for (const [folder, rows] of Object.entries(folders)) {
+      assert.ok(folder === 'story-map' || folder === 'story-marks');
+      for (const name of rows) {
+        const path: string = folder + '/' + name;
+        names.add(path);
+        const url: string = STORY_ROOT.replace(STORY_REVISION, revision) + path;
+        assert.equal(storyReleaseUrl(path), url);
+        if (!LOCAL_STORY) {
+          assert.equal(storyArtwork('/' + path), url);
+          assert.equal(storyArtwork(url), url);
+        }
+      }
+    }
+  }
+  assert.equal(names.size, 248);
+  for (const path of ['story-map/terra.webp', 'story-map/terra-small.webp', 'story-map/terra-local.webp',
+    'story-map/episodes/other.webp', 'story-marks/new.webp']) {
+    assert.equal(storyReleaseUrl(path), STORY_ROOT + path);
+  }
+  if (!LOCAL_STORY) {
+    assert.notEqual(contentUrl('/story-map/other.webp'), STORY_ROOT + 'story-map/other.webp');
+    assert.notEqual(contentUrl('/faction-icons/Rhodes Island.webp'), STORY_ROOT + 'faction-icons/Rhodes%20Island.webp');
+  }
+});
+
+test('Story artwork resolution stays inside its page, including marks used in unrelated features', () => {
+  const src = '/story-marks/the-ark.webp';
+  const portrait = '/story-map/portraits/avg_npc_243.webp';
+  function ImageURL({ file }: { file: string }) { return useContentUrl()(file); }
+  for (const file of [src, portrait, '/faction-icons/Rhodes Island.webp']) {
+    const consumer = createElement(ImageURL, { file });
+    const scoped = createElement(ContentArtworkContext.Provider, { value: storyArtwork }, consumer);
+    assert.equal(renderToStaticMarkup(consumer), contentUrl(file));
+    assert.equal(renderToStaticMarkup(scoped), !LOCAL_STORY && file.startsWith('/story-')
+      ? storyReleaseUrl(file.slice(1)) : contentUrl(file));
+  }
+});
+
+const raw = Buffer.from('TMA1 test fixture');
+const wrapper = { encoding: 'gzip+base64', magic: 'TMA1', bytes: raw.byteLength,
+  sha256: createHash('sha256').update(raw).digest('hex'), data: gzipSync(raw).toString('base64') };
+
+test('geometry rejects invalid headers, lengths, checksums and aborted decodes', async () => {
+  const request = new AbortController();
+  const decode = (changes: Partial<typeof wrapper>) => decodeTerraGeometry('map-motion-v17', { ...wrapper, ...changes }, request.signal);
+  assert.deepEqual(Buffer.from(await decode({})), raw);
+  await assert.rejects(decode({ magic: 'TSM1' }));
+  await assert.rejects(decode({ encoding: 'base64' }));
+  await assert.rejects(decode({ bytes: 0 }));
+  await assert.rejects(decode({ bytes: raw.length + 1 }));
+  await assert.rejects(decode({ sha256: '0'.repeat(64) }));
+  await assert.rejects(decodeTerraGeometry('models3d-v16', { ...wrapper, magic: 'TSM1' }, request.signal));
+  request.abort();
+  await assert.rejects(decode({}), { name: 'AbortError' });
+});
+
+test('HTTP LAN readers and older browsers verify identical uncompressed bytes', async () => {
+  const keys = ['crypto', 'DecompressionStream'] as const;
+  const restore = keys.map(key => Object.getOwnPropertyDescriptor(globalThis, key)!);
+  try {
+    for (const name of keys) Object.defineProperty(globalThis, name, { configurable: true, value: undefined });
+    const signal = new AbortController().signal;
+    assert.deepEqual(Buffer.from(await decodeTerraGeometry('map-motion-v17', wrapper, signal)), raw);
+    await assert.rejects(decodeTerraGeometry('map-motion-v17', { ...wrapper, sha256: '0'.repeat(64) }, signal));
+  } finally {
+    keys.forEach((key, i) => Object.defineProperty(globalThis, key, restore[i]));
+  }
+});

@@ -1,15 +1,17 @@
+import { MapButton } from './StoryTools';
+import type { ShelfBook } from './useMangaIndex';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { ContentImg } from '@/components/content/ContentImage';
 import { lineDrawing, withManga, type StoryElement, type StoryMap, type StoryText } from '@/lib/story/storyMap';
 import dynamic from 'next/dynamic';
 import type { StoryLibraryEntry } from '@/lib/story/storyLibrary';
-import { useQueryState } from '@/lib/hooks/useQueryState';
-import { useHeightFloor } from '@/components/ui/useHeightFloor';
+import type { useQueryState } from '@/lib/hooks/useQueryState';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useOfficialStoryTitles } from '@/lib/story/useOfficialStoryTitles';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import type { ChapterStatus } from '@/lib/story/storyProgress';
+import type { ReaderBookmark } from '@/lib/story/readerBookmarks';
 import { STORY_TEXT } from './strings';
 import { useRecordEditorialText } from '@/lib/i18n/useRecordEditorialText';
 import { storyMapLabelId } from '@/lib/i18n/recordEditorialText';
@@ -124,8 +126,10 @@ export function Line({ element, scale = 1 }: { element: Extract<StoryElement, { 
 /** Opening a chapter's popup (pages/story.tsx), for a chapter Timo's sections are known for; any
  *  other story links straight into the reader, as before. */
 export interface ChapterOpener {
+  manga: ReadonlyMap<string, ShelfBook>;
   has: (story: string | undefined) => boolean;
   open: (story: string) => void;
+  bookmarks: ReadonlyMap<string, ReaderBookmark>;
   isRead?: (story: string | undefined) => boolean;
   /** A chapter the reader just marked read in its dialog, for its mark coming on (motion.css, U7). */
   justRead?: (story: string | undefined) => boolean;
@@ -134,7 +138,7 @@ export interface ChapterOpener {
 
 /** A story's link: its chapter popup at ?chapter=<group> (a plain click opens it in place, a new
  *  tab gets the page with it open), else the reader in a new tab. */
-function storyLinkProps(link: { url: string | null; story?: string }, chapters: ChapterOpener) {
+export function storyLinkProps(link: { url: string | null; story?: string }, chapters: ChapterOpener) {
   if (link.story && chapters.has(link.story)) {
     const story = link.story;
     return { href: `/story?chapter=${encodeURIComponent(story)}`, onClick: (event: React.MouseEvent) => {
@@ -150,31 +154,40 @@ function Picture({ element, chapters, scale }: { element: Extract<StoryElement, 
   const officialNames = useOfficialRecordNames();
   const t = useSiteText(STORY_TEXT);
   const officialStories = useOfficialStoryTitles();
+  const comic = chapters.manga.get(element.id);
   const storyTitle = element.link?.story ? officialStories.group(element.link.story) : undefined;
-  const title = storyTitle ?? (element.link?.title ? officialNames.eventName(element.link.title) : t('map.untitled'));
+  const title = comic?.title.text ?? storyTitle ?? (element.link?.title ? officialNames.eventName(element.link.title) : t('map.untitled'));
   const style = { ...boxAt(element, scale), outlineWidth: lengthAt(12, scale), outlineOffset: lengthAt(6, scale) };
   const art = element.image
     ? <ContentImg src={`/${element.image}`} alt="" draggable={false} />
     : <MapText element={{ x: 0, y: 0, width: element.width, height: element.height, text: title, size: 52, color: '#000000', align: 'center', bold: false, italic: false, underline: false, wrap: true }} scale={scale} centered />;
   if (!element.link?.url) return <span className="story-map-picture is-plain" style={style} title={title} role="img" aria-label={title}>{art}</span>;
   const inPopup = !!element.link.story && chapters.has(element.link.story);
-  const read = chapters.isRead?.(element.link.story);
-  return <a className={`story-map-picture${read ? ' is-read' : ''}`} style={style} data-just-read={(read && chapters.justRead?.(element.link.story)) || undefined} {...storyLinkProps(element.link, chapters)} title={title} aria-label={`${t(inPopup ? 'map.chapters' : 'map.newTab', { title })}${read ? t('map.read') : ''}`} draggable={false}>{art}{read && <svg className="story-map-read-mark" style={{ top: 16 * scale }} width={72 * scale} height={72 * scale} viewBox="0 0 72 72" fill="none" stroke="currentColor" strokeWidth="8" aria-hidden="true"><path d="M16 38 29 51 56 20" /></svg>}</a>;
+  const read = comic ? comic.status.kind === 'read' : chapters.isRead?.(element.link.story);
+  const props = comic ? { href: comic.url } : storyLinkProps(element.link, chapters);
+  const label = t(comic ? 'manga.cover' : inPopup ? 'map.chapters' : 'map.newTab', { title });
+  return <a className={`story-map-picture${read ? ' is-read' : ''}`} style={style} data-just-read={(read && chapters.justRead?.(element.link.story)) || undefined} {...props} title={title} aria-label={`${label}${read ? t('map.read') : ''}`} draggable={false}>{art}{read && <svg className="story-map-read-mark" style={{ top: 16 * scale }} width={72 * scale} height={72 * scale} viewBox="0 0 72 72" fill="none" stroke="currentColor" strokeWidth="8" aria-hidden="true"><path d="M16 38 29 51 56 20" /></svg>}</a>;
 }
 
-export default function StoryMapView({ map, chapters, library, view = 'map' }: { map: StoryMap; chapters: ChapterOpener; library: StoryLibraryEntry[]; view?: 'map' | 'list' }) {
-  // Read deep-link filters alongside the view. Waiting for the dynamic list to
-  // mount would briefly render and fetch thumbnails for the unfiltered list.
-  const query = useQueryState('q');
-  const category = useQueryState('category');
+export default function StoryMapView({ map, chapters, library, query, category, onMap, view = 'map' }: { onMap: () => void; query: ReturnType<typeof useQueryState>; category: ReturnType<typeof useQueryState>; map: StoryMap; chapters: ChapterOpener; library: StoryLibraryEntry[]; view?: 'map' | 'list' }) {
   const board = useMemo(() => withManga(map), [map]);
   const t = useSiteText(STORY_TEXT);
   const { bounds } = board;
-  const floor = useHeightFloor('story-view');
+  // Retain the authored coordinates. On a short display the complete board
+  // would reduce even the main episodes to sub-24px tap targets.
+  const openingStory = useMemo(() => {
+    const links = board.elements.filter((el): el is Extract<StoryElement, { type: 'picture' }> => el.type === 'picture' && !!el.link?.url);
+    const first = links.find(el => el.link?.story === 'main_0') ?? links[0];
+    const smallest = Math.min(...links.map(el => Math.min(el.width, el.height)).filter(size => size > 0));
+    return first ? { y: first.y - bounds.y, height: first.height,
+      legible: Math.min(MAX_SCALE, 24.5 / smallest) } : undefined;
+  }, [board, bounds.y]);
   const viewport = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(0);
+  const [opening, setOpening] = useState(0);
+  const [openingHeight, setOpeningHeight] = useState(0);
   const [scale, setScale] = useState<number | null>(null);
-  const shown = scale === null ? fit : Math.max(fit, Math.min(MAX_SCALE, scale));
+  const shown = scale === null ? opening : Math.max(fit, Math.min(MAX_SCALE, scale));
   const live = useRef({ fit, shown });
   live.current = { fit, shown };
   const isFull = useRef(false);
@@ -184,19 +197,32 @@ export default function StoryMapView({ map, chapters, library, view = 'map' }: {
   // position so integer scrollLeft/scrollTop rounding cannot accumulate drift.
   const wheelFocus = useRef<{ bx: number; by: number; vx: number; vy: number; left: number; top: number } | null>(null);
 
-  /* The whole board in the viewport, measured; the board starts there and never zooms out past
-     it. The viewport takes the board's proportions (within a floor and a ceiling), so at Fit the
-     board fills it, and its height never changes with the zoom. */
+  /* Fit keeps the complete board in frame. In portrait, open to the full
+     height of the viewport and pan laterally as in native fullscreen. */
   useLayoutEffect(() => {
     const element = viewport.current;
     if (!element) return;
     // Leave one CSS pixel clear so rounding cannot repeatedly add/remove a scrollbar.
-    const measure = () => setFit(Math.min(MAX_SCALE, (element.clientWidth - 1) / bounds.width, (element.clientHeight - 1) / bounds.height));
+    const measure = () => {
+      const byHeight = Math.min(MAX_SCALE, (element.clientHeight - 1) / bounds.height);
+      const fit = Math.min(byHeight, (element.clientWidth - 1) / bounds.width);
+      setFit(fit); setOpeningHeight(element.clientHeight);
+      const overview = element.clientHeight > element.clientWidth ? byHeight : fit;
+      setOpening(Math.max(overview, openingStory?.legible ?? 0));
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [bounds.width, bounds.height, view]);
+  }, [bounds.width, bounds.height, view, openingStory]);
+
+  useLayoutEffect(() => {
+    const el = viewport.current;
+    if (!el || !openingStory || scale !== null || !opening) return;
+    // A compact landscape phone would otherwise show only the legend.
+    const bottom = (openingStory.y + openingStory.height) * opening;
+    el.scrollTop = bottom + 14 > openingHeight ? Math.max(0, (openingStory.y + openingStory.height / 2) * opening - openingHeight / 2) : 0;
+  }, [openingStory, opening, openingHeight, scale, view]);
 
   const zoomTo = useCallback((next: number, at?: { vx: number; vy: number }) => {
     const element = viewport.current;
@@ -372,12 +398,11 @@ export default function StoryMapView({ map, chapters, library, view = 'map' }: {
      element (not iOS Safari, which grants it to <video> only) it is the real thing, and Esc or the
      browser's own control leaves it; elsewhere the map fills the window, over the page, until the
      button or Esc closes it. The state follows fullscreenchange, not the click, so leaving by Esc
-     puts the button back. Either way the map leaves the page's flow, so a box of its height holds
-     its place: the page never shortens under the reader (the Anti-Page Jump rule). */
+     puts the button back. The diagram now occupies a fixed viewport row.
+     It must not reserve extra document height on orientation changes. */
   const frame = useRef<HTMLDivElement>(null);
   const [full, setFull] = useState<'native' | 'window' | null>(null);
   isFull.current = full !== null;
-  const [held, setHeld] = useState<number | null>(null);
   useEffect(() => {
     const sync = () => setFull((state) => (document.fullscreenElement === frame.current ? 'native' : state === 'native' ? null : state));
     document.addEventListener('fullscreenchange', sync);
@@ -388,9 +413,14 @@ export default function StoryMapView({ map, chapters, library, view = 'map' }: {
     if (full === 'window') { setFull(null); return; }
     const element = frame.current;
     if (!element) return;
-    setHeld(element.getBoundingClientRect().height);
     if (document.fullscreenEnabled && element.requestFullscreen) void element.requestFullscreen().catch(() => setFull('window'));
     else setFull('window');
+  };
+  const backToTerra = async () => {
+    // Native fullscreen keeps focus in its element until it has exited.
+    // The window fallback restores the body on unmount.
+    if (document.fullscreenElement === frame.current) await document.exitFullscreen().catch(() => {});
+    onMap();
   };
   /* Entering or leaving shows the whole board again, except on a portrait screen in full screen:
      there the landscape board would be a strip across the middle, so it starts at the screen's
@@ -398,17 +428,12 @@ export default function StoryMapView({ map, chapters, library, view = 'map' }: {
   useLayoutEffect(() => {
     wheelFocus.current = null;
     setScale(null);
-    if (!full) setHeld(null);
-    const frameId = full ? requestAnimationFrame(() => {
-      const element = viewport.current;
-      if (element && element.clientHeight > element.clientWidth) setScale(Math.min(MAX_SCALE, element.clientHeight / bounds.height));
-    }) : 0;
-    if (full !== 'window') return () => cancelAnimationFrame(frameId);
+    if (full !== 'window') return;
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setFull(null); };
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     document.addEventListener('keydown', onKey);
-    return () => { cancelAnimationFrame(frameId); document.body.style.overflow = overflow; document.removeEventListener('keydown', onKey); };
+    return () => { document.body.style.overflow = overflow; document.removeEventListener('keydown', onKey); };
   }, [full, bounds.height]);
 
   const atFit = shown <= fit + 1e-6;
@@ -417,24 +442,25 @@ export default function StoryMapView({ map, chapters, library, view = 'map' }: {
     '--story-fit': `min(${MAX_SCALE}px, (100cqw - 1px) / ${bounds.width}, (100cqh - 1px) / ${bounds.height})`,
   } as CSSProperties;
   return (
-    <div ref={floor.ref} style={held ? { minHeight: held } : undefined}>
+    <div>
     <div ref={frame} className={`story-map-frame${full ? ' is-full' : ''}${full === 'window' ? ' is-window' : ''}`}>
       {view === 'map' && <div className="story-map-toolbar">
-        {view === 'map' && (
-          <div className="story-map-zoom" role="group" aria-label={t('map.zoom')}>
-            <button type="button" className="ghost btn-sm story-map-zoom-button" onClick={() => zoomTo(shown / STEP)} disabled={atFit} aria-label={t('map.zoomOut')}>−</button>
-            <button type="button" className="ghost btn-sm story-map-zoom-button" onClick={() => zoomTo(fit)} disabled={atFit}>{t('map.fit')}</button>
-            <button type="button" className="ghost btn-sm story-map-zoom-button" onClick={() => zoomTo(shown * STEP)} disabled={shown >= MAX_SCALE} aria-label={t('map.zoomIn')}>+</button>
-          </div>
-        )}
-        {view === 'map' && (
-          <button type="button" className="ghost btn-sm story-map-full" onClick={toggleFull} aria-pressed={!!full}>
-            {t(full ? 'map.exitFull' : 'map.full')}
-          </button>
-        )}
+        {full && <MapButton immersive onMap={backToTerra} />}
+        <div className="story-map-zoom" role="group" aria-label={t('map.zoom')}>
+          <button type="button" className="btn-bare story-map-zoom-button" onClick={() => zoomTo(shown / STEP)} disabled={atFit} aria-label={t('map.zoomOut')}>−</button>
+          <button type="button" className="btn-bare story-map-zoom-button" onClick={() => zoomTo(fit)} disabled={atFit}>{t('map.fit')}</button>
+          <button type="button" className="btn-bare story-map-zoom-button" onClick={() => zoomTo(shown * STEP)} disabled={shown >= MAX_SCALE} aria-label={t('map.zoomIn')}>+</button>
+        </div>
+        <button type="button" className="btn-bare story-map-full" onClick={toggleFull} aria-pressed={!!full}
+          aria-label={t(full ? 'map.exitFull' : 'map.full')} title={t(full ? 'map.exitFull' : 'map.full')}>
+          <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={full ? 'M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6' : 'M9 3H3v6m12-6h6v6M9 21H3v-6m12 6h6v-6'} />
+          </svg>
+          <span>{t(full ? 'map.exitFull' : 'map.full')}</span>
+        </button>
       </div>}
       {view === 'map' ? (
-        <div ref={viewport} className="story-map-viewport" style={full ? undefined : { aspectRatio: `${bounds.width} / ${bounds.height}` }} onPointerDown={onPointerDown} onPointerMove={onPointerMove}
+        <div ref={viewport} className="story-map-viewport" onPointerDown={onPointerDown} onPointerMove={onPointerMove}
           onPointerUp={endDrag} onPointerCancel={endDrag} onPointerLeave={endDrag}
           onClickCapture={(event) => { if (drag.current?.moved || (touchMoved.current && event.detail !== 0)) { event.preventDefault(); event.stopPropagation(); } }}>
           <div className="story-map-sizer" style={fitStyle}>
@@ -464,7 +490,6 @@ export default function StoryMapView({ map, chapters, library, view = 'map' }: {
         <StoryLibrary entries={library} map={map} chapters={chapters} query={query} category={category} />
       )}
     </div>
-    {floor.spacer}
     </div>
   );
 }

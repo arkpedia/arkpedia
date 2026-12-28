@@ -1,3 +1,4 @@
+import { SETTINGS_KEY, parseSettings } from '@/lib/settings/siteSettings';
 import { BACKUP_STORES } from '@/lib/account/backup';
 import { fingerprint, type CloudData } from './data';
 
@@ -5,6 +6,9 @@ export interface SyncMarker { userId: string; revision: number; fingerprint: str
 interface Snapshot { user: { id: string }; revision: number; data: CloudData; paused?: boolean }
 const stores = new Set(BACKUP_STORES.map(store => store.key));
 function hasSavedData(data: CloudData): boolean {
+  // An explicit reader audio choice is personal data too. Other default
+  // site preferences alone still allow a first restore without a prompt.
+  if (parseSettings(data[SETTINGS_KEY]).values.storyAudio) return true;
   return Object.entries(data).some(([key, value]) => stores.has(key) && value != null &&
     (Array.isArray(value) ? value.length > 0 : typeof value === 'object' ? Object.keys(value).length > 0 : !!value));
 }

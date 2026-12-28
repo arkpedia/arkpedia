@@ -4,10 +4,13 @@ import { saveToFile } from '@/lib/planner/fileTransfer';
 import { SaidError, saidOf } from '@/lib/i18n/said';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { STORY_TEXT } from './strings';
-import { formatStoryFile, MAX_STORY_BYTES, parseStoryFile, readStoryProgress, storyFilename, writeStoryProgress } from '@/lib/story/storyProgress';
+import styles from './StoryUtility.module.css';
+import { exportStoryFile, MAX_STORY_BYTES, storyFileStores, storyFilename } from '@/lib/story/storyProgress';
+import { applyBackup } from '@/lib/account/backup';
 
 export default function StoryDataDialog({ onClose }: { onClose: () => void }) {
   const input = useRef<HTMLInputElement>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState('');
   const [note, setNote] = useState('');
   const t = useSiteText(STORY_TEXT);
@@ -18,21 +21,34 @@ export default function StoryDataDialog({ onClose }: { onClose: () => void }) {
       : said.kind === 'saveFailed' || said.kind === 'fileFailed' ? t(`data.${said.kind}`) : t(`error.${said.kind}`);
   };
   function importText(value: string) {
-    try { writeStoryProgress(parseStoryFile(value)); setNote(t('data.imported')); }
+    try { applyBackup({ savedAt: null, stores: storyFileStores(value) }); setNote(t('data.imported')); }
     catch (error) { setNote(problem(error, 'saveFailed')); }
   }
   async function exportFile() {
     try {
-      const saved = await saveToFile(formatStoryFile(readStoryProgress(window.localStorage)), storyFilename());
+      const saved = await saveToFile(exportStoryFile(window.localStorage), storyFilename());
       setNote(saved ? t('data.saved', { name: saved.name }) : t('data.nothing'));
     } catch { setNote(t('data.exportFailed')); }
   }
-  return <ImportDialog title={t('data.title')} className="data-dialog" onClose={onClose}>
-    <div className="data-dialog-body">
-      <p className="hint">{t('data.note')}</p>
-      <div className="data-dialog-acts">
-        <button type="button" className="ghost btn-sm" onClick={() => input.current?.click()}>{t('data.importFile')}</button>
-        <button type="button" className="primary btn-sm" onClick={() => void exportFile()}>{t('data.export')}</button>
+  function getText() {
+    try {
+      setText(exportStoryFile(window.localStorage));
+      setNote('');
+      requestAnimationFrame(() => area.current?.select());
+    } catch { setNote(t('data.readFailed')); }
+  }
+  return <ImportDialog title={t('data.title')} className={styles.dialog} onClose={onClose}>
+    <div className={styles.transfer}>
+      <p className={styles.explanation}>{t('data.note')}</p>
+      <div className={styles.actions}>
+        <button type="button" className="btn-bare" onClick={() => input.current?.click()}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M3 16v5h18v-5M12 16V3m-6 6 6-6 6 6" /></svg>
+          {t('data.importFile')}
+        </button>
+        <button type="button" className={`btn-bare ${styles.primary}`} onClick={() => void exportFile()}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M3 16v5h18v-5M12 3v13M6 10l6 6 6-6" /></svg>
+          {t('data.export')}
+        </button>
       </div>
       <input ref={input} type="file" accept=".json,application/json" hidden onChange={async event => {
         const file = event.target.files?.[0];
@@ -43,14 +59,14 @@ export default function StoryDataDialog({ onClose }: { onClose: () => void }) {
         } catch (error) { setNote(problem(error, 'fileFailed')); }
         finally { if (input.current) input.current.value = ''; }
       }} />
-      <details className="data-dialog-paste"><summary>{t('data.paste')}</summary>
-        <textarea className="planner-depot-text" rows={4} aria-label={t('data.text')} value={text} onChange={event => setText(event.target.value)} />
-        <div className="data-dialog-acts">
-          <button type="button" className="ghost btn-sm" disabled={!text.trim()} onClick={() => importText(text)}>{t('data.importText')}</button>
-          <button type="button" className="ghost btn-sm" onClick={() => { try { setText(formatStoryFile(readStoryProgress(window.localStorage))); } catch { setNote(t('data.readFailed')); } }}>{t('data.getText')}</button>
+      <details className={styles.paste}><summary>{t('data.paste')}</summary>
+        <textarea ref={area} rows={4} aria-label={t('data.text')} value={text} onChange={event => { setText(event.target.value); setNote(''); }} />
+        <div className={styles.actions}>
+          <button type="button" className="btn-bare" disabled={!text.trim()} onClick={() => importText(text)}>{t('data.importText')}</button>
+          <button type="button" className="btn-bare" onClick={getText}>{t('data.getText')}</button>
         </div>
       </details>
-      <p className="hint data-dialog-note" role="status">{note}</p>
+      <p className={styles.note} role="status">{note}</p>
     </div>
   </ImportDialog>;
 }

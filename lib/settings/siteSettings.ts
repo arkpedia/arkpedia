@@ -1,3 +1,4 @@
+import { validStoryAudio, type StoryAudioPreferences } from '../story/storyAudioPreferences';
 import { LANGUAGE_CODE } from '@/lib/i18n/languages';
 
 /**
@@ -25,6 +26,8 @@ export interface SiteSettings {
   techniqueDetail: boolean;
   /** Original event entrance effects and lobby themes. */
   eventMusic: boolean;
+  /** Null until a reader chooses their own levels or playback switches. */
+  storyAudio: StoryAudioPreferences | null;
   musicVisualizer: 'spectrum' | 'waves';
   /** The language the site's own text is read in: `en`, or the code of a language the site
    *  offers (lib/i18n). One the site no longer offers reads as English. */
@@ -36,6 +39,7 @@ export type SettingKey = keyof SiteSettings;
 export const SETTINGS_DEFAULTS: Readonly<SiteSettings> = Object.freeze({
   techniqueDetail: false,
   eventMusic: false,
+  storyAudio: null,
   musicVisualizer: 'spectrum',
   language: 'en',
 });
@@ -43,6 +47,7 @@ export const SETTINGS_DEFAULTS: Readonly<SiteSettings> = Object.freeze({
 /** Checks each stored value is the right type before a page sees it. */
 const VALID: { [K in SettingKey]: (value: unknown) => value is SiteSettings[K] } = {
   techniqueDetail: (value): value is boolean => typeof value === 'boolean',
+  storyAudio: (value): value is StoryAudioPreferences | null => value === null || validStoryAudio(value),
   eventMusic: (value): value is boolean => typeof value === 'boolean',
   musicVisualizer: (value): value is SiteSettings['musicVisualizer'] => value === 'spectrum' || value === 'waves',
   language: (value): value is string => typeof value === 'string' && LANGUAGE_CODE.test(value),

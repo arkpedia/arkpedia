@@ -139,7 +139,8 @@ function SiteApp({ Component, pageProps }: AppProps) {
   const t = useSiteText(CHROME_TEXT);
   useEffect(() => watchBrowserDataReset(() => flushSync(() => setResetting(true))), []);
   // Dedicated compact tools declare their layout before the server's first paint.
-  const hideSiteChrome = (Component as typeof Component & { hideSiteChrome?: boolean }).hideSiteChrome === true;
+  const layout = Component as typeof Component & { hideSiteChrome?: boolean; siteHeaderOnly?: boolean };
+  const hideSiteChrome = layout.hideSiteChrome || layout.siteHeaderOnly;
   /* The logo is art like any other: pinned to the page's content release rather than
      left as /essential-icons/..., which 307s to the asset commit of the last deploy.
      App renders the content provider, so it resolves with the page's release directly.
@@ -243,6 +244,7 @@ function SiteApp({ Component, pageProps }: AppProps) {
           rendered output. It is part of the server render, so the bar is right on the
           first paint; a body class set from an effect would have flashed the wrong one.
           Pages that set nothing get undefined and the bar they always had. */}
+      {layout.siteHeaderOnly && <div className="story-site-header"><SiteNav /></div>}
       {!hideSiteChrome && (edition === 'endfield' ? <EndfieldNavigation profileMenu={<ProfileMenu />} accountSettings={<AccountSettingsItems />} /> : <SiteNav mobileNav={(Component as PageWithMobileNav).mobileNav} />)}
       {!hideSiteChrome && <ReplayDownloadBar />}
       <PageContent siteChrome={!hideSiteChrome}>

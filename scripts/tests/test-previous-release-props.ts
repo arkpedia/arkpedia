@@ -555,8 +555,18 @@ const REGENERATED: Record<string, (props: Record<string, unknown>, clock: { from
     assert.ok(linked.every((picture) => picture.link?.title), 'every linked picture titled, by its link');
     assert.ok(map.elements.some((element) => element.type === 'line') && map.elements.some((element) => element.type === 'text'), 'the lines and the labels');
   },
+  '/npcs': props => {
+    assert.deepEqual(Object.keys(props).filter(key => key !== '__contentTables'), [], 'the archive requests its own NPC index');
+  },
+  '/story/people': props => {
+    // The directory requests the speaker index only after hydration.
+    assert.deepEqual(Object.keys(props).filter(key => key !== '__contentTables'), [], 'the directory loads without bundled speaker data');
+  },
   '/story/read': props => {
     assert.ok(props.chapters && typeof props.chapters === 'object', 'the bundled native story catalogue');
+    const comics = Object.entries(props.comics as Record<string, string>);
+    assert.ok(comics.length > 10 && comics.every(([id, url]) =>
+      id.startsWith('manga-') && url.startsWith('https://www.arknights.global/comic?')), 'official manga fallbacks');
   },
   // The official comics compiled into the bundle, each with its link and the latest first.
   '/manga': (props) => {
