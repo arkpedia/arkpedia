@@ -284,7 +284,7 @@ export const CENSUS_STATES: CensusState[] = [
   // The Skin Planner (components/skins/SkinPlanner) with an outfit planned: its card lit and
   // the summary's shop deadline filled in.
   { id: 'skin planner with a plan', route: '/skin-planner', act: async (page) => { await page.locator('.skin-plan-card-foot').first().click(); await page.locator('.skin-plan-deadlines').waitFor(); } },
-  { id: 'roster owned', route: '/operators', act: async (page) => { await seedAccount(page); await openFilters(page); await page.getByRole('button', { name: /^All \d+\. Show Owned$/ }).click(); await page.getByRole('button', { name: /^Owned \d+\. Show Not owned$/ }).waitFor(); await closeFilters(page); } },
+  { id: 'roster owned', route: '/operators', act: async (page) => { await seedAccount(page); await waitForHydration(page, 15_000); await openFilters(page); await page.getByRole('button', { name: /^All \d+\. Show Owned$/ }).click(); await page.getByRole('button', { name: /^Owned \d+\. Show Not owned$/ }).waitFor(); await closeFilters(page); } },
   { id: 'skins not owned', route: '/skins', act: async (page) => { await seedAccount(page); await openFilters(page); await page.getByRole('group', { name: 'Outfits you own' }).getByRole('button', { name: /^Not owned\s*\d+$/ }).click(); await closeFilters(page); } },
   { id: 'planner goal dialog', route: "/operator-planner", act: async (page) => { await tabIn(page, '.page-header-actions', 'Experimental'); await page.getByRole('button', { name: /Add a goal/ }).first().click(); await page.locator('.wizard-head:visible').first().waitFor(); } },
   // The account page with an import (lib/account/accountStore): the profile and counts filled
