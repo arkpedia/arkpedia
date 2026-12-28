@@ -178,7 +178,8 @@ test('region labels stay separate and a branched storyline leaves its landmark c
   await expect(current).toBeInViewport({ ratio: .999 });
   // Follow the upper branch by dragging the map down one row. The
   // focused landmark and selected cover should stay clear throughout.
-  const frame = (await page.getByRole('region', { name: 'Story map' }).boundingBox())!;
+  const surface = page.getByRole('region', { name: 'Story map' });
+  const frame = (await surface.boundingBox())!;
   const distance = frame.y + 18 - (await chief.boundingBox())!.y;
   const x = frame.x + 28, y = frame.y + frame.height / 3;
   if (distance > 0) {
@@ -188,7 +189,10 @@ test('region labels stay separate and a branched storyline leaves its landmark c
       for (let i = 1; i <= 8; i++) {
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + distance * i / 8 }] });
       }
+      // Let the map consume the drag and release before detaching the touch source.
+      await expect(surface).toHaveAttribute('data-drag', '');
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await expect(surface).not.toHaveAttribute('data-drag', '');
       await cdp.detach();
     } else {
       await page.mouse.move(x, y);
@@ -201,8 +205,17 @@ test('region labels stay separate and a branched storyline leaves its landmark c
   await expect(site).toBeInViewport({ ratio: .999 });
   await expect(current).toHaveAttribute('data-story-id', 'act35side');
   await expect(current).toBeInViewport({ ratio: .999 });
-  if (isMobile) await chief.tap();
-  else await chief.click();
+  if (isMobile) {
+    // The card can be in the viewport before the panned layer has painted.
+    await expect.poll(() => chief.evaluate(async button => {
+      const before = button.getBoundingClientRect();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const { x, y, width, height } = button.getBoundingClientRect();
+      return x === before.x && y === before.y && button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    })).toBe(true);
+    await chief.tap();
+  } else await chief.click();
+  await expect(current).toHaveAttribute('data-story-id', 'act12d0');
   await expect(current).toHaveText(/The Great Chief Returns/);
   await expect(current).toBeInViewport({ ratio: .999 });
   await expect(page.locator('[data-site="temple"]')).toBeInViewport({ ratio: 0.999 });
