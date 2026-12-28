@@ -1,12 +1,21 @@
-import { expect, test } from '@playwright/test';
-import { closeFilters, openFilters, seedAccountRecord } from './census-routes';
+import { expect, test, type Page } from '@playwright/test';
+import { closeFilters, openFilters, seedAccountRecord, waitForHydration } from './census-routes';
 
 test.setTimeout(90_000);
+
+async function waitForRoster(page: Page) {
+  await waitForHydration(page, 15_000);
+  if (test.info().project.name === 'mobile') {
+    await expect(page.locator('.filter-bar-open')).toBeVisible();
+    await expect(page.locator('.filter-sheet-inline')).toHaveCount(0);
+  }
+}
 
 for (const theme of ['dark', 'light']) {
   test(`module filters combine types, intersect rarity and reset (${theme})`, async ({ page }, info) => {
     await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
     await page.goto('/operators', { waitUntil: 'domcontentloaded' });
+    await waitForRoster(page);
     const trigger = page.getByRole('button', { name: 'Filter by module', exact: true });
     const option = (name: string) => page.getByRole('checkbox', { name, exact: true });
     const selected = () => new URL(page.url()).searchParams.get('module');
@@ -38,6 +47,7 @@ for (const theme of ['dark', 'light']) {
     await expect(names.filter({ hasText: 'Stainless' })).toHaveCount(0);
 
     await page.reload({ waitUntil: 'domcontentloaded' });
+    await waitForRoster(page);
     await expect(names).toContainText(['Angelina', 'Eunectes']);
     if (info.project.name === 'mobile') {
       await page.getByRole('button', { name: 'Remove filter: IS module' }).click();
@@ -61,6 +71,7 @@ for (const theme of ['dark', 'light']) {
       version: 1, server: 'en', importedAt: '2026-10-01T12:00:00.000Z', doctor: null,
       operators: ['Ifrit', 'Ebenholz', 'Aak'], skins: [], cleared: [],
     });
+    await waitForRoster(page);
     const names = page.locator('.roster-card .op-name');
     await expect(names).toContainText(['Ebenholz', 'Ifrit']);
     await expect.poll(() => names.count()).toBeLessThan(48);
@@ -95,6 +106,7 @@ test('opening a card before the search debounce keeps the latest filter on Back'
   await page.clock.install();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/operators?module=ra', { waitUntil: 'domcontentloaded' });
+  await waitForRoster(page);
   const aak = page.locator('a.roster-card[href="/operators/Aak"]');
   await expect(page.locator('a.roster-card[href="/operators/Eunectes"]')).toBeVisible();
   await expect(aak).toHaveCount(0);
@@ -124,6 +136,7 @@ test('opening a search result immediately keeps search, ownership, modules and s
     version: 1, server: 'en', importedAt: '2026-10-01T12:00:00.000Z', doctor: null,
     operators: ['Logos', 'Ifrit'], skins: [], cleared: [],
   });
+  await waitForRoster(page);
   const names = page.locator('.roster-card .op-name');
   await expect(names).toHaveText(['Logos', 'Ifrit']);
   const search = page.getByRole('searchbox', { name: 'Search operators' });
