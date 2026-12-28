@@ -26,14 +26,14 @@
   flex-direction: column;
   gap: 6px;
   margin-top: -8px;
-  margin-bottom: 12px;
-  padding: 8px 0 10px;
+  margin-bottom: 14px;
+  padding: 8px 0;
   background: var(--bg);
   border-bottom: 1px solid var(--line-soft);
 }
-/* The section tabs are components/ui/Tabs (.tabs / .tab). On a phone they are one row
-   that scrolls sideways, with a fade at the end that has more (arkpedia-theme.css); they
-   wrapped to two rows before. While a search is typed each tab carries its hit count. */
+@media (max-height: 599px) {
+  .gm-lookup { position: static; }
+}
 
 /* --- the pickers ----------------------------------------------------------- */
 
@@ -161,14 +161,12 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-  /* Only the border and the opacity move on hover or dim, never a metric. */
-  transition: border-color 120ms ease, opacity 120ms ease;
+  transition: border-color 120ms ease;
   --gm-badge: 22px;
 }
 /* No outline:none here: the border tint alone is too quiet to be the only focus
    answer, so a keyboard focus keeps the global :focus-visible ring on top of it. */
 .gm-row:hover, .gm-row:focus-visible { border-color: var(--teal); }
-.gm-row.dim { opacity: 0.22; }
 .gm-rowname {
   flex: 1 1 auto;
   min-width: 0;
@@ -187,16 +185,6 @@
    sideways with the columns. Positioned siblings paint over unpositioned ones, which
    is why the rows themselves stay static. */
 .gm-list { position: relative; }
-/* The operators sheet is drawn by the section, since the grid clips it. */
-.terminal-panel.gm-anchor { position: relative; }
-/* Panels are separated by --section-gap, but the rule that does it is `.terminal-panel +
-   .terminal-panel`, so it only ever fires on a panel that FOLLOWS one. Operators is
-   the first panel in the scene now that the Filter panel it used to sit under is gone,
-   so it matched nothing and sat that much closer to the divider than every other section
-   does. It follows the search block instead, so that is what the gap hangs off.
-   Scoped to this page: .terminal-scene is shared, and no other page wants a gap above
-   its first panel. */
-.gm-mode > .gm-lookup + .terminal-panel { margin-top: var(--section-gap); }
 .gm-sheet {
   position: absolute;
   z-index: 6;
@@ -230,20 +218,6 @@
 /* The sheet's title names the operator, enemy or item: .entity-title .entity-title-xs
    (15px, shared.css), the size a sheet laid over a row has room for. */
 .gm-sheet h3 { margin: 1px 0 0; }
-/* The row it came from keeps its highlight, so it is clear what the sheet belongs to. */
-.gm-row.open { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 6%, transparent); }
-
-/* The label column of the boss sheet's HP table. */
-.gm-detaillabel {
-  flex: none;
-  width: 68px;
-  padding-top: 2px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--teal);
-}
 /* --- bosses --------------------------------------------------------------- */
 
 /* Who a tactical decision lands on. The mode draws this as a rook glyph -- one for you,
@@ -269,9 +243,6 @@
   color: var(--amber);
   font-variant-numeric: tabular-nums;
 }
-.gm-hptable { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 4px 10px; margin-bottom: 8px; }
-.gm-hprow { display: flex; align-items: baseline; gap: 8px; }
-.gm-hprow .gm-detaillabel { width: auto; }
 .gm-tag {
   flex: none;
   white-space: nowrap;
@@ -305,30 +276,25 @@
 .gm-mode .gm-opwho { --gm-badge: 52px; gap: 11px; }
 .gm-mode .gm-sheethead { --gm-badge: 60px; }
 .gm-mode .gm-opname b {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  font-size: 15px;
-  line-height: 1.25;
+  font: 700 18px/1.2 var(--font-display);
+  color: var(--text-bright);
   white-space: normal;
 }
-/* A 58px row holds two lines of name beside its portrait, so a long boss name wraps
-   instead of ending at "'Samivilinn,' the R...". Two at most: the row never grows. */
-.gm-mode .gm-rowname {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  font-size: 13px;
-  line-height: 1.3;
-  white-space: normal;
-}
+.gm-mode .gm-rowname { font-size: 13px; line-height: 1.3; white-space: normal; }
 .gm-mode .gm-optier { min-width: 28px; font-size: 12px; }
 .gm-mode .gm-feed { font-size: 11px; padding: 2px 7px; }
 .gm-mode .gm-tag { font-size: 11px; }
 .gm-mode .gm-effect { font-size: 12px; }
-.gm-mode .gm-opwhat .gm-effect { font-size: 12px; }
+.gm-mode .gm-opwhat .gm-effect { font-size: 13px; color: var(--text); }
+.gm-mode .gm-opwhat .gm-effect.promoted { color: var(--text-dim); }
+.gm-mode .gm-gainlabel { color: var(--heading); }
+.gm-mode .gm-oproles { color: var(--text-dim); line-height: 1.45; }
+.gm-mode .gm-oprow { padding: var(--card-inset); background: var(--panel); border-color: transparent; row-gap: 8px; scroll-margin-top: calc(var(--nav-h, 60px) + 196px); }
+.gm-mode .gm-oprow.lit { border-color: var(--teal); }
+.gm-mode .gm-opfeeds { gap: 4px; }
+.gm-mode .gm-feed { white-space: normal; }
+
+.gm-mode .gm-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 8px; }
 
 /* --- the filter bar -------------------------------------------------------------- */
 
@@ -349,7 +315,7 @@
 .gm-pickbox { flex: 1 1 0; min-width: 0; }
 /* Below this the five shares are too narrow to read a label in, so they stack full
    width instead -- one line of five unreadable boxes is not better than five rows. */
-@media (max-width: 700px) {
+@media (max-width: 720px) {
   .gm-filterbar { flex-wrap: wrap; }
   .gm-pickbox { flex: 1 1 100%; }
 }
@@ -384,7 +350,7 @@
   align-items: center;
   justify-content: center;
   width: 104px;
-  height: 104px;
+  aspect-ratio: 1;
   padding: 8px;
   border: 1px solid var(--line-soft);
   border-radius: 0;
@@ -410,13 +376,12 @@
 
 /* --- the Isomorph's pairings ------------------------------------------------------ */
 
-/* Narrower than an enemy record: fourteen rows of three icons, not a stat block. */
-.record-dialog.gm-isorecord { width: min(560px, calc(100vw - 32px)); }
+.record-dialog.gm-isorecord { width: min(688px, calc(100vw - 32px)); }
 /* Two columns where there is room, one where there is not. Each row is its own line
    of arithmetic, so they must not run together. */
 .gm-isogrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(232px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 294px), 1fr));
   gap: 6px;
   margin-top: 12px;
 }
@@ -439,8 +404,9 @@
   font-weight: 400;
   color: var(--text-faint);
 }
-/* The answer. Teal and last, so a row reads left to right and lands on it. */
-.gm-isorow .gm-badge:last-of-type { margin-left: auto; }
+/* Keep pairings readable on touchscreens without a hover tooltip. */
+.gm-pair { font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; color: var(--text-dim); }
+.gm-pair strong { display: block; color: var(--text); }
 
 /* The one item row that opens something. It has to look pressable without becoming a
    different shape from the fifty-eight rows it sits among. */
@@ -456,7 +422,7 @@
 .gm-isoopen:hover .gm-opname b, .gm-isoopen:focus-visible .gm-opname b { color: var(--teal); }
 
 @media (max-width: 700px) {
-  .gm-pool { width: 84px; height: 84px; }
+  .gm-pool { width: calc((100% - 24px) / 4); }
 }
 
 @media (max-width: 700px) {
@@ -486,181 +452,33 @@ a.terminal-row:is(:hover, :focus-visible) .gm-modemark { color: var(--teal); }
 .gm-nopage .gm-modemark { opacity: .55; }
 .gm-nopage .terminal-pill { color: var(--text-faint); }
 
-/* The way in, from the reference page to a run in progress. A band the width of the
-   page, under the title, rather than a box floated up beside it: at the size it needs to
-   hold a heading, a sentence and two buttons, a float pushed itself above the eyebrow it
-   was supposed to sit level with and squeezed the h1 into what was left. */
-/* The card. Both variants wear it: the two-button panel a desktop gets, and the plain
-   link to the companion page that is all a touch device is offered.
-
-   The link variant used to be a centred label over a centred 34ch paragraph in a
-   full-width box, which is worse than it sounds -- the paragraph is a narrow column
-   sitting at the LEFT of a wide box with its own text centred inside it, so four
-   ragged lines drifted out of line with the heading above them. .gm-co-launch had
-   already worked out both halves of that and written the answer twice in its own
-   comments: centred prose reads as a poster, and 34ch at 10px on 1.35 is too tight
-   to read at a glance. It fixed them for itself and left the variant that only a
-   phone ever sees with the shape it had just diagnosed. So the answer lives here
-   now, and .gm-co-launch below keeps only what is particular to holding two
-   buttons. */
+/* Companion launcher in the reference header. */
 .gm-toplanner {
-  display: block;
-  margin: 14px 0 0;
-  text-align: left;
-  padding: 13px 16px;
-  /* A teal frame: how this site marks a block that DOES something rather than reports
-     something. The pixels the old 3px side bar took go to the padding. */
-  border: 1px solid color-mix(in srgb, var(--teal) 55%, transparent);
-  background: linear-gradient(100deg, color-mix(in srgb, var(--teal) 6%, transparent), transparent 55%);
-  font-family: var(--font-mono);
-  font-size: 11px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
   color: var(--teal);
   text-decoration: none;
 }
-.gm-toplanner:hover {
-  border-color: var(--teal);
-  background: linear-gradient(100deg, color-mix(in srgb, var(--teal) 13%, transparent), transparent 55%);
-}
-/* The launcher is a panel holding two choices, not a button, so it does not light up
-   as one under the cursor. Its own buttons do. */
-.gm-co-launch {
-  /* The copy on one side and the two ways in on the other, rather than the buttons
-     stacked under a heading and stretched across the page. Wrap, so a narrow window
-     drops the buttons below the sentence instead of crushing both. */
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px 22px;
-  padding: 14px 18px 14px 20px;
-  /* The parent centres its one short label, which is right for a link and wrong here:
-     this variant is a heading over a sentence, and centred prose reads as a poster
-     rather than as something to read. */
-  text-align: left;
-  /* The teal frame it shares with .gm-toplanner marks a block that is doing something
-     rather than reporting something. It replaces the corner brackets, which were the
-     wrong amount of ceremony for a band between a title and a row of tabs. */
-  background: linear-gradient(100deg, color-mix(in srgb, var(--teal) 6%, transparent), transparent 55%);
-}
-/* A panel holding two choices, not a button, so it does not light up as one under the
-   cursor. Its own buttons do. */
-.gm-co-launch:hover { border-color: color-mix(in srgb, var(--teal) 55%, transparent); background: linear-gradient(100deg, color-mix(in srgb, var(--teal) 6%, transparent), transparent 55%); }
-.gm-co-launch.current { border-color: var(--teal); }
-/* Takes the width the buttons do not, so the sentence sets the band's height and the
-   buttons sit centred against it however long it runs. */
-.gm-co-launchsay { flex: 1 1 22em; min-width: 0; }
-/* BOTH classes: `.gm-toplanner b` is written further down this file at the same
-   specificity, so a single-class rule loses the tie on order and the heading stayed
-   display:block -- which cost the gap, since gap does nothing on a block. This is the
-   third rule in this block to be bitten by that pair; they are all qualified now. */
-.gm-toplanner.gm-co-launch b {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  font-family: var(--font-display);
-  font-size: 15px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--teal);
-}
-/* "TOOL". Faint and small: it classifies the thing rather than naming it, and it must
-   not compete with the name it sits in front of. */
-.gm-co-launchkind {
-  flex: 0 0 auto;
-  font-family: var(--font-mono);
-  font-weight: 400;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  color: var(--text-faint);
-}
-.gm-co-launchrow {
-  display: flex;
-  flex: 0 0 auto;
-  gap: 10px;
-  /* No margin-left: auto. An auto margin in a flex row absorbs the free space BEFORE
-     flex-grow is offered any, so .gm-co-launchsay never grew past its flex-basis and
-     the sentence wrapped to three narrow lines with 500px of nothing beside it. The
-     copy column growing is what pushes these to the right. */
-  margin: 0;
+a.gm-toplanner { min-height: var(--control-h); }
+a.gm-toplanner:hover { text-decoration: underline; }
+.gm-toplanner b { font: 700 15px/1.25 var(--font-display); text-transform: uppercase; letter-spacing: .04em; }
+.gm-co-launchsay { flex: 1 1 230px; }
+.gm-co-launchrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.gm-co-launchbtn { display: inline-flex; align-items: center; gap: 7px; }
+.gm-co-launchbtn.current { color: var(--teal); }
+.gm-toplanner em { display: block; font: 12px/1.45 var(--font-body); color: var(--text-dim); }
+.gm-co-launchkind { display: none; }
+@media (max-width: 900px) {
+  .gm-toplanner { width: 100%; }
+  .gm-toplanner em { display: none; }
+  .gm-co-launchsay { flex-basis: auto; }
 }
 
-/* Two ordinary site buttons. Only what is particular to this pair lives here: they
-   share the row equally, carry a glyph beside the label, and stay on one line.
-   The version before this cut a corner off each with clip-path and washed teal across
-   the face. Two things wrong with it. clip-path clips the BORDER too, so the diagonal
-   edges had no line on them and the outline read as a rectangle that had broken rather
-   than a shape that was intended. And the cut corner is not the site's shape: it appears
-   in exactly one other place, and spreading it was already the wrong call once, on the
-   schedule tabs, which went back to primary/ghost for this reason.
-   The open window is marked with class="primary" in the markup instead, which is how
-   every other toggle on the site says which one is on -- and the glyphs are drawn in
-   currentColor, so they follow the label onto the teal without being told. */
-.gm-co-launchbtn {
-  /* Each as wide as its own label. They shared the row equally while the row was the
-     full width of a card; against a column of copy that made two buttons far wider than
-     anything written on them. */
-  flex: 0 0 auto;
-  /* Declared here, not inherited. `gap` only does anything on a flex or grid box, and
-     the site's own button style is not reliably one -- so the 7px below was silently
-     doing nothing and each glyph sat hard against the first letter of its label. */
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  /* One line each. The two labels are read as a pair, and a wrapped one beside an
-     unwrapped one makes the buttons different heights, which reads as a mistake. */
-  white-space: nowrap;
+@media (1000px < width < 1260px) {
+  .page-header:has(> .sponsored-slot--header) .gm-toplanner em { display: none; }
 }
-/* The one to take. Two identical outlines asked the reader to pick between two things
-   they had just been told nothing about; this answers that, and the other stays an
-   outline so it still reads as the alternative rather than as a disabled twin. */
-.gm-co-launchbtn svg { flex: 0 0 auto; }
-/* The description is a sentence, not a caption. The link variant's 34ch at 10px on
-   1.35 packed it into a block too tight to read at a glance, and this is the copy that
-   has to explain what the companion IS before anyone presses either button.
-   Both classes: `.gm-toplanner em` is written further down this file at equal
-   specificity, so a single-class rule here loses the tie on order alone. */
-.gm-toplanner.gm-co-launch em {
-  max-width: 62ch;
-  margin-top: 7px;
-  font-size: 11px;
-  line-height: 1.65;
-}
-/* One glyph each, so the two are told apart at a glance rather than by reading: a
-   small pane over a larger one for the window that sits on top, two panes side by side
-   for the one that sits beside. */
-/* Two lines: what it is, then what it is for. The label alone named something
-   the reader had never met, which is a poor case for pressing it.
-   The name is set the way the panel variant sets it -- same face, same size, same
-   caps -- so the two are recognisably one component. .gm-toplanner.gm-co-launch b
-   further up still wins on two classes, and only has to add the row it needs for
-   the TOOL chip. */
-.gm-toplanner b {
-  display: block;
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--teal);
-}
-.gm-toplanner em {
-  display: block;
-  /* Wide enough to read as a sentence. It was 34ch at 10px on 1.35, a caption's
-     metrics on the copy that has to say what the companion IS. */
-  max-width: 62ch;
-  margin-top: 7px;
-  font-style: normal;
-  font-size: 11px;
-  line-height: 1.65;
-  color: var(--text-dim);
-  white-space: normal;
-  /* The button variant inherits the site's uppercase control styling, which is
-     right for a two-word label and wrong for a sentence -- it set the whole
-     description in caps on desktop while the link variant read normally. */
-  text-transform: none;
-  letter-spacing: 0;
-}
-
 .gm-co-away { margin: 0; font-size: 11px; }
 .gm-co-failed { color: var(--amber); }
 
@@ -675,7 +493,7 @@ a.terminal-row:is(:hover, :focus-visible) .gm-modemark { color: var(--teal); }
    full-width column left 112 rows of about 113px mostly empty on the right -- 12.7k of
    a 13.6k page (2026-09-25 review, GM-12). Only on the page (.gm-mode): the companion
    draws the same rows at 390px. */
-@media (min-width: 1100px) {
+@media (min-width: 980px) {
   .gm-mode .gm-oplist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; align-items: stretch; }
   /* The two cards of a pair share one height (stretch), and the taller one's extra
      space goes under the text rather than between the head and the text. */
@@ -799,8 +617,13 @@ button.gm-opwho-rec:focus-visible .gm-opname b { color: var(--teal); }
 /* stretch, not center: the input and the button have different padding and font
    sizes, so centring them lines up their middles and leaves both edges ragged.
    Stretched, they are the same height and all four edges agree. */
-.gm-searchrow { display: flex; align-items: stretch; gap: 8px; margin-bottom: 8px; }
-.gm-searchrow .gm-search { flex: 1 1 auto; min-width: 0; }
+.gm-searchrow { display: flex; align-items: stretch; gap: 8px; }
+.gm-searchrow .gm-search { flex: 1 1 0; min-width: 0; }
+@media (max-width: 720px) {
+  .gm-searchrow { flex-wrap: wrap; }
+  .gm-searchrow .gm-clear[hidden] { display: none; }
+  .gm-searchrow .gm-clear { padding-inline: 8px; }
+}
 
 /* Below the breakpoint the three columns cannot each hold their content, so the row
    becomes two lines: who it is, then cost and feeds together under it. */
@@ -865,7 +688,7 @@ body.gm-popout .terminal-panel { border: 0; padding: 10px; }
    runs the full height of the window, so a taller one shows more of the run rather
    than the same amount with a strip of background under it. */
 body.gm-popout .terminal-scene { min-height: 100dvh; display: flex; }
-body.gm-popout .terminal-panel { flex: 1 1 auto; display: flex; flex-direction: column; }
+body.gm-popout .terminal-panel { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; }
 body.gm-popout .gm-co-setup { flex: 1 1 auto; }
 
 /* And edge to edge, for the same reason the phone is: this is a surface you play
@@ -879,13 +702,12 @@ body.gm-popout .gm-co-setup { flex: 1 1 auto; }
    they sit where they always did and only the ground behind them reaches further. */
 body.gm-popout .terminal-scene {
   --scene-gutter: 0px;
+  padding-inline: 0;
   padding-top: 0;
 }
 body.gm-popout .gm-co-topbar {
-  margin-left: -10px;
-  margin-right: -10px;
-  padding-left: 10px;
-  padding-right: 10px;
+  margin-inline: calc(-10px / var(--gm-zoom, 1));
+  padding-inline: calc(10px / var(--gm-zoom, 1));
 }
 
 /* And the 540px cap was not the only one. `main` in shared.css caps EVERY page at

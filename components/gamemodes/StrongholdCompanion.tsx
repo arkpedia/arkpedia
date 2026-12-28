@@ -5,17 +5,21 @@ import { useReleaseTable } from '@/lib/content/context';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { formatMessage, SOURCE_LANGUAGE, type TextParams } from '@/lib/i18n/siteText';
 import { SiteTextContext, useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
+import { foldName } from '@/lib/gamemodes/strongholdPrice';
 import { flushSync } from 'react-dom';
 import type { CompanionOperator, StrongholdCompanionProps } from '@/lib/gamemodes/strongholdPage';
 import { poolNeed, poolTail } from '@/lib/gamemodes/plannerNeeds';
+import {
+  harmonyCores, REGULATION, strategyRestriction, rosterBorrows, rosterCopiers, rosterNudge, runKeys, sharedAddons, stackSuggestions,
+} from '@/lib/gamemodes/strongholdRoster';
 import { byTier, nudgeFor } from '@/lib/gamemodes/strongholdPlaybook';
 import { Badge } from '@/components/gamemodes/StrongholdIcons';
 import {
   COPIERS,
   FREE_CHOICE,
   ISOMORPH_CHOICE,
-  ISOMORPH_ITEM,
-  isomorphItem,
+  isomorphItems,
+  UNTAGGED_GUIDE_SEASON,
   NEW_PLAYER_EXTRA_ACCESS,
   SIX_STAR_OPERATORS,
   goodStackerMap,
@@ -26,6 +30,7 @@ import {
   type OpeningGuide,
 } from '@/lib/gamemodes/strongholdOpening';
 import PipWindow, { pipSupported, usePipWindow } from '@/components/ui/PipWindow';
+import SearchInput from '@/components/ui/SearchInput';
 import StyledSelect, { type SelectOption } from '@/components/ui/StyledSelect';
 /* The address the New tab button points at and the phone link navigates to. Its own
    module because _document needs it too, before the first paint; see the file. */
@@ -36,11 +41,6 @@ import { useWakeLock } from '@/lib/hooks/useWakeLock';
 import { useQueryState } from '@/lib/hooks/useQueryState';
 import styles from '@/styles/gamemodes/companion.module.css';
 
-/** No copier pairings: the season the companion's advice was written for is not the records'. */
-const NO_COPIERS: typeof COPIERS = [];
-
-/** The item an Isomorph pair is, by its name in the season's data (a record name, not text). */
-const ISOMORPH = 'Damazti Isomorph';
 const LANGUAGE_OPTIONS: readonly SelectOption[] = LANGUAGES.map((l) => ({ value: l.code, label: l.name }));
 
 /**
@@ -48,18 +48,17 @@ const LANGUAGE_OPTIONS: readonly SelectOption[] = LANGUAGES.map((l) => ({ value:
  *
  * The names are what let the browser animate a tap's reshuffle instead of cutting:
  * an element that keeps its name across a render slides to its new place, one that
- * appears fades in. Names must be CSS idents and unique per document, so operator
- * and alliance names are folded to ascii ("Ch'en" -> chen, "Młynar" -> m-ynar), which is
- * distinct enough for this roster, and each kind gets its own prefix.
+ * appears fades in. Names must be CSS idents and unique per document, so each kind gets its own prefix. Keep non-Latin names distinct.
  */
 function vt(prefix: string, name: string): React.CSSProperties {
-  const ident = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'x';
+  const ident = foldName(name).replace(/ /g, '-') || 'x';
   return { viewTransitionName: `${prefix}-${ident}` } as React.CSSProperties;
 }
 
 /** The parts of a running view transition withShift needs. TypeScript's DOM
  *  library does not describe startViewTransition, so the shape is named here. */
 interface ShiftHandle {
+  ready?: Promise<void>;
   finished: Promise<void>;
   skipTransition: () => void;
 }
@@ -80,7 +79,7 @@ interface Props extends StrongholdCompanionProps {
  * "the one from last week" is not a version. Bump it when the behaviour changes in a
  * way a tester would notice.
  */
-const COMPANION_VERSION = 'v1.0';
+const COMPANION_VERSION = 'v1.1';
 
 /**
  * Whether this document has already launched a companion.
@@ -92,7 +91,7 @@ const COMPANION_VERSION = 'v1.0';
  * the effect would read the ORIGINAL load's type and wipe a run mid-play for the
  * crime of tapping the back link. This remembers.
  */
-let launched = false;
+const launched = new Set<string>();
 
 /** How far the player can take the pop-out's size, and in what steps. Wide enough to
  *  cover a laptop corner and a monitor across the room. Not so wide that the six
@@ -109,7 +108,7 @@ const ZOOM_MAX = 2.0;
  * 44px portraits and 9px mono counts. So the PiP still opens at 100% and the page
  * starts here -- see `zoomHome`. A saved value beats both; this is only the start.
  */
-const ZOOM_DEFAULT = 1.5;
+const ZOOM_DEFAULT = 1.2;
 
 /** A boss's HP at a glance. 787500 is six digits nobody reads and 788K is a size. */
 const hpShort = (n: number | null | undefined) => (
@@ -276,6 +275,20 @@ const GUIDE: {
     { at: '10-15', steps: ['guide.round10'] },
   ],
 };
+
+/* Keep the lead sentence visible, including CJK sentence boundaries. */
+function RunTip({ text, danger = false }: { text: string; danger?: boolean }) {
+  const lead = text.length > 170 && text.match(/^.+?(?:[.!?](?=\s)|[。！？])/u)?.[0];
+  if (!lead || lead.length === text.length || danger) {
+    return <p className={danger ? 'gm-co-tip gm-co-tip-danger' : 'gm-co-tip'} role="status">{text}</p>;
+  }
+  return (
+    <details className="gm-co-tip">
+      <summary>{lead}</summary>
+      {text.slice(lead.length)}
+    </details>
+  );
+}
 
 /**
  * Named operators worth the Isomorph badge above their own portrait, keyed
@@ -517,13 +530,17 @@ function DrawnPool({ pool, needs, said, icon, still }: {
  * already said.
  */
 export default function StrongholdCompanion({ data, picker, standalone }: Props) {
-  const { bands: OPENING, advice = true } = useReleaseTable<OpeningGuide>('stronghold-opening');
-  /* The advice written into this file -- tips, copier pairings, strategy nudges, the New
-     Player starting points -- was written for the season the opening guide names. With
-     records of another season (seasonOpening sets advice: false) all of it stands down with
-     the guide, and the companion keeps only what it reads off the season's own records. */
-  const copiers = advice ? COPIERS : NO_COPIERS;
-  const nudge = useCallback((leader: string | null | undefined) => (advice ? nudgeFor(leader) : null), [advice]);
+  const { bands: OPENING, advice: reviewed = true } = useReleaseTable<OpeningGuide>('stronghold-opening');
+  // Compiled pairings and personal recommendations belong to Alliance only.
+  const season = data.season;
+  const regulation = season?.id === REGULATION;
+  const allianceSeason = !data.season || data.season.id === UNTAGGED_GUIDE_SEASON;
+  const advice = reviewed && allianceSeason;
+  const keys = useMemo(() => runKeys(data.season?.id), [data.season?.id]);
+  const copiers = useMemo(() => advice ? COPIERS : rosterCopiers(data.operators), [advice, data.operators]);
+  const nudge = useCallback((leader: string | null | undefined) => (
+    advice ? nudgeFor(leader) : rosterNudge(data, leader)
+  ), [advice, data]);
   const tr = useSiteText(STRONGHOLD_TEXT);
   const names = useStrongholdNames();
   const { lang: siteLang } = useContext(SiteTextContext);
@@ -560,9 +577,6 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    * wants the screen dressed forever.
    */
   const [newPlayerMode, setNewPlayerMode] = useState(false);
-  /* Its starting points are written for the guide's season; with another season's records
-     the button is gone, so the mode must not stay on with no way out of it. */
-  useEffect(() => { if (!advice) setNewPlayerMode(false); }, [advice]);
   const [newPlayerCores, setNewPlayerCores] = useState<string[]>([]);
   /**
    * Which of the three steps setup is on: the pools, the strategy, the bans.
@@ -571,6 +585,8 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    * phone-shaped 390px and all three at once is a column nobody reaches the foot of,
    * and a step you have to scroll past is a step you answer without reading.
    */
+  const [strategyQuery, setStrategyQuery] = useState('');
+  const [stacksOnly, setStacksOnly] = useState(false);
   const [step, setStep] = useState(0);
   /**
    * Setup has been left, by any door, worked through or skipped.
@@ -627,8 +643,13 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
   const stepped = useRef(false);
   useEffect(() => {
     if (!stepped.current) { stepped.current = true; return; }
-    headRef.current?.focus();
-  }, [step]);
+    const heading = headRef.current;
+    if (!heading) return;
+    heading.parentElement?.scrollTo({ top: 0, behavior: 'instant' });
+    heading.focus({ preventScroll: true });
+    const win = heading.ownerDocument.defaultView;
+    if (win && heading.getBoundingClientRect().top < 60) win.scrollTo({ top: 0, behavior: 'instant' });
+  }, [step, setupOpen]);
   /** Which alliance the strip is filtered to, or null for all of them. */
   const [filterAlliance, setFilterAlliance] = useState<string | null>(null);
   /**
@@ -645,10 +666,11 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
      refresh is worse than any staleness. Reset clears it. */
   useEffect(() => {
     try {
-      const saved = window.localStorage?.getItem('gm-co-got');
-      if (saved) setGot(JSON.parse(saved) as string[]);
+      const saved = window.localStorage?.getItem(keys.got);
+      const marks = saved && JSON.parse(saved);
+      if (Array.isArray(marks)) setGot(marks.filter(name => typeof name === 'string'));
     } catch { /* private mode, or something that is not JSON */ }
-  }, []);
+  }, [keys]);
   /**
    * What the last mark did, as a sentence for a screen reader.
    *
@@ -661,8 +683,12 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
 
   /** Leave setup and go to the run, from whichever button did it. */
   const leaveSetup = () => {
+    setStrategyQuery('');
     setSetupDone(true);
-    withShift(() => setSetupOpen(false));
+    withShift(() => {
+      rootRef.current?.ownerDocument.defaultView?.scrollTo({ top: 0, behavior: 'instant' });
+      setSetupOpen(false);
+    });
   };
 
   /** The screen's root, wherever it lives. The pop-out renders in the PiP
@@ -730,6 +756,8 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
        throws, and a rejection nobody handles is a console error on top of whatever
        actually went wrong. */
     const done = () => view.clearTimeout(bail);
+    // A resize between snapshots rejects ready even when the update succeeded.
+    shift.ready?.catch(() => {});
     shift.finished.then(done, done);
   };
 
@@ -748,7 +776,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
     withShift(() => {
       setGot((list) => {
         const next = list.includes(name) ? list.filter((n) => n !== name) : [...list, name];
-        try { window.localStorage?.setItem('gm-co-got', JSON.stringify(next)); } catch { /* ignore */ }
+        try { window.localStorage?.setItem(keys.got, JSON.stringify(next)); } catch { /* ignore */ }
         return next;
       });
       setMarkSaid(got.includes(name) ? tr('face.unmarked', { operator: names.operator(name) }) : tr('face.marked', { operator: names.operator(name) }));
@@ -769,41 +797,41 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    * no bans, every count intact and nothing to read them against. Launch is what
    * clears a run now, not a reload, so a reload has to bring the whole of it back.
    */
+  const [restoredRun, setRestoredRun] = useState<string | null>(null);
   useEffect(() => {
+    setRestoredRun(keys.run);
     try {
-      const saved = window.localStorage?.getItem('gm-co-run');
+      const saved = window.localStorage?.getItem(keys.run);
       if (!saved) return;
       const run = JSON.parse(saved) as {
-        pools?: string[]; strategy?: string | null; banned?: string[]; done?: boolean;
+        isomorphs?: Record<string, number>; pools?: string[]; strategy?: string | null; banned?: string[]; done?: boolean;
         tips?: string[]; boss?: string | null; coreTips?: string[]; isoTips?: string[];
       };
       if (Array.isArray(run.pools)) setPools(run.pools);
       if (Array.isArray(run.banned)) setBannedAlliances(run.banned);
       setStrategy(run.strategy ?? null);
       setBoss(run.boss ?? null);
+      if (run.isomorphs) setIsomorphCounts(Object.fromEntries(Object.entries(run.isomorphs)
+        .filter(([, n]) => Number.isInteger(n) && n >= 1 && n <= 3)));
       setSetupDone(run.done === true);
       if (Array.isArray(run.tips)) setDismissedTips(run.tips);
       if (Array.isArray(run.coreTips)) setDismissedCoreTips(run.coreTips);
       if (Array.isArray(run.isoTips)) setDismissedIsoTips(run.isoTips);
     } catch { /* private mode, or something that is not JSON */ }
-  }, []);
-  /* Written on change rather than at each place that alters one of the three, so a
-     fourth cannot forget to. The first pass is skipped: it fires with the empty state
-     of the first render, before the effect above has restored anything, and would
-     write that emptiness over the run it is on its way to read. */
-  const runSaved = useRef(false);
+  }, [keys]);
+  // Never write the empty first render over a run waiting to be restored.
   useEffect(() => {
-    if (!runSaved.current) { runSaved.current = true; return; }
+    if (restoredRun !== keys.run) return;
     try {
       window.localStorage?.setItem(
-        'gm-co-run',
+        keys.run,
         JSON.stringify({
           pools, strategy, banned: bannedAlliances, done: setupDone, tips: dismissedTips,
-          coreTips: dismissedCoreTips, isoTips: dismissedIsoTips, boss,
+          coreTips: dismissedCoreTips, isoTips: dismissedIsoTips, boss, isomorphs: isomorphCounts,
         }),
       );
     } catch { /* private mode */ }
-  }, [pools, strategy, bannedAlliances, setupDone, dismissedTips, dismissedCoreTips, dismissedIsoTips, boss]);
+  }, [pools, strategy, bannedAlliances, setupDone, dismissedTips, dismissedCoreTips, dismissedIsoTips, boss, isomorphCounts, keys, restoredRun]);
   /**
    * Reset is armed, waiting for its confirming second press.
    *
@@ -956,14 +984,20 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
     setSetupDone(false);
     setNewPlayerMode(false);
     setNewPlayerCores([]);
+    setIsomorphCounts({});
+    setStrategyQuery('');
+    setStacksOnly(false);
+    setOwnedOpen(false);
+    setOwnedSnapshot([]);
+    setTierPick(null);
     setDismissedTips([]);
     setDismissedCoreTips([]);
     setDismissedIsoTips([]);
     try {
-      window.localStorage?.removeItem('gm-co-got');
-      window.localStorage?.removeItem('gm-co-run');
+      window.localStorage?.removeItem(keys.got);
+      window.localStorage?.removeItem(keys.run);
     } catch { /* private mode */ }
-  }, [setBand]);
+  }, [setBand, keys]);
 
   /**
    * A launch starts a clean run. A reload does not.
@@ -989,11 +1023,11 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
     if (!standalone) return;
     let live = false;
     /* Private mode reads as a launch every time, which is the safe way round. */
-    try { live = window.sessionStorage?.getItem('gm-co-live') === '1'; } catch { /* ignore */ }
+    try { live = window.sessionStorage?.getItem(keys.live) === '1'; } catch { /* ignore */ }
     const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-    const resumed = launched || (live && (nav?.type === 'reload' || nav?.type === 'back_forward'));
-    launched = true;
-    try { window.sessionStorage?.setItem('gm-co-live', '1'); } catch { /* ignore */ }
+    const resumed = launched.has(keys.live) || (live && (nav?.type === 'reload' || nav?.type === 'back_forward'));
+    launched.add(keys.live);
+    try { window.sessionStorage?.setItem(keys.live, '1'); } catch { /* ignore */ }
     if (!resumed) { resetRun(); setStep(0); setSetupOpen(true); return; }
     /* A resume, so the run comes back untouched, and setup, which opened with the
        first frame, gets out of its way. Read from storage rather than from `pools`,
@@ -1001,7 +1035,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
        with fewer than two pools was never set up, and that one stays on the wizard. */
     let ready = false;
     try {
-      const saved = window.localStorage?.getItem('gm-co-run');
+      const saved = window.localStorage?.getItem(keys.run);
       const run = saved ? (JSON.parse(saved) as { pools?: string[]; done?: boolean }) : null;
       /* Skipped counts. A run someone chose not to set up is still a run they are in,
          and reopening the wizard over it on every reload would be the tab arguing
@@ -1009,7 +1043,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
       ready = run?.done === true || (Array.isArray(run?.pools) && run.pools.length >= 2);
     } catch { /* unreadable is not set up */ }
     if (ready) setSetupOpen(false);
-  }, [standalone, resetRun]);
+  }, [standalone, resetRun, keys]);
 
   /**
    * How big to draw the whole thing.
@@ -1254,11 +1288,10 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
     () => ownedSnapshot.map((n) => byName.get(n)).filter((o): o is CompanionOperator => !!o),
     [ownedSnapshot, byName],
   );
-  /** The shop's items by name, for the Isomorph tip's icons. */
-  const itemByName = useMemo(
-    () => new Map(data.items.map((i) => [i.name, i])),
-    [data.items],
-  );
+  const isomorph = useMemo(() => data.items.find(item => item.can_give_bond
+    || item.gameId === 'acarm073' || item.name === 'Damazti Isomorph'), [data.items]);
+  const pairItems = useCallback((alliance: string) => isomorph
+    ? isomorphItems(data.items, alliance, allianceSeason) : [], [data.items, allianceSeason, isomorph]);
 
   /**
    * The pools you drew, and what each one asks of a squad.
@@ -1298,17 +1331,20 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
   const banned = useMemo(() => [...bannedOps], [bannedOps]);
   const isBanned = useCallback((name: string) => bannedOps.has(name), [bannedOps]);
 
-  const toggleBanAlliance = (a: string) => withShift(() => setBannedAlliances((b) => {
-    if (b.includes(a)) return b.filter((x) => x !== a);
-    /* The cap is checked here as well as on the button. The button's `disabled` is
-       what a player meets. This is what holds if a ban ever arrives from anywhere
-       else, a restored run or a future keyboard path, and it is the only place that
-       sees the list it is about to grow. */
-    const kind = kindOf(a);
-    const cap = kind ? BAN_CAP[kind] : undefined;
-    if (cap != null && b.filter((x) => kindOf(x) === kind).length >= cap) return b;
-    return [...b, a];
-  }));
+  const toggleBanAlliance = (a: string) => withShift(() => {
+    setNewPlayerCores(cores => cores.filter(core => core !== a));
+    setBannedAlliances((b) => {
+      if (b.includes(a)) return b.filter((x) => x !== a);
+      /* The cap is checked here as well as on the button. The button's `disabled` is
+         what a player meets. This is what holds if a ban ever arrives from anywhere
+         else, a restored run or a future keyboard path, and it is the only place that
+         sees the list it is about to grow. */
+      const kind = kindOf(a);
+      const cap = allianceSeason && kind ? BAN_CAP[kind] : undefined;
+      if (cap != null && b.filter((x) => kindOf(x) === kind).length >= cap) return b;
+      return [...b, a];
+    });
+  });
 
   const kindOf = useCallback(
     (alliance: string) => picker.find((p) => p.alliance === alliance)?.alliance_type,
@@ -1337,9 +1373,11 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    *  makes a free agent count as a member, so the number shown for the
    *  alliance moves the same way a marked operator moves it, not as a
    *  separate fact sitting next to an unchanged count. */
+  const harmonyBonus = useMemo(() => harmonyCores(picker, counts, isomorphCounts, bannedAlliances),
+    [picker, counts, isomorphCounts, bannedAlliances]);
   const effectiveCount = useCallback(
-    (alliance: string) => (counts.get(alliance) ?? 0) + (isomorphCounts[alliance] ?? 0),
-    [counts, isomorphCounts],
+    (alliance: string) => (counts.get(alliance) ?? 0) + (isomorphCounts[alliance] ?? 0) + Number(harmonyBonus.has(alliance)),
+    [counts, isomorphCounts, harmonyBonus],
   );
 
   const needOf = useCallback(
@@ -1349,8 +1387,8 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
   /** Enough different operators marked to switch the alliance on. */
   const isActive = useCallback((alliance: string) => {
     const need = needOf(alliance);
-    return need != null && (counts.get(alliance) ?? 0) >= need;
-  }, [counts, needOf]);
+    return need != null && effectiveCount(alliance) >= need;
+  }, [effectiveCount, needOf]);
 
   /**
    * The two marks a face can wear in its top-left corner.
@@ -1365,11 +1403,13 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    * Global rather than per-alliance: the mark answers "is this operator special at
    * all", and the glyph column on the other corner already says for whom.
    */
+  const lockdowns = useMemo(() => advice ? lockdownMap(OPENING) : new Map<string, string[]>(), [advice, OPENING]);
   const commitUnits = useMemo(
-    () => new Set([...lockdownMap(OPENING).values()].flat()),
-    [OPENING],
+    () => new Set([...lockdowns.values()].flat()),
+    [lockdowns],
   );
   const praised = useMemo(() => {
+    if (!advice) return new Set<string>();
     const out = new Set<string>();
     for (const [, entries] of nudgeMap(OPENING)) {
       for (const e of entries) out.add(e.operator);
@@ -1382,11 +1422,8 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
     out.add('Yu');
     out.add('Muelsyse');
     return out;
-  }, [OPENING]);
+  }, [OPENING, advice]);
 
-  /** Who locks what down. Computed once, because it is a fact about the guide, not
- *  about the run. */
-  const lockdowns = useMemo(() => lockdownMap(OPENING), [OPENING]);
   const goodStackers = useMemo(() => goodStackerMap(OPENING), [OPENING]);
 
 
@@ -1420,7 +1457,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    *  Chiave grants a Siracusa operator every six refreshes whatever you buy, so a
    *  run under Chiave has its Core decided at round one, and the screen treats it as
    *  locked down from the start rather than waiting for a farmer to say so. */
-  const favoured = useMemo(() => nudge(strategy)?.favours ?? [], [strategy, nudge]);
+  const favoured = useMemo(() => (nudge(strategy)?.favours ?? []).filter(a => !bannedAlliances.includes(a)), [strategy, nudge, bannedAlliances]);
 
   /**
    * Locked down: one of the alliance's lock-down operators is in hand.
@@ -1473,6 +1510,8 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    * run. This is the moment the other Cores close: a lock-down alone still allows
    * switching, and three heads alone still wants its farmer.
    */
+  const stackers = useMemo(() => advice ? new Set<string>() : stackSuggestions(OPENING, bannedAlliances, building),
+    [advice, OPENING, bannedAlliances, building]);
   const settled = useMemo(
     () => building.filter((a) => kindOf(a) === 'Core' && isLockedIn(a) && isActive(a)),
     [building, kindOf, isLockedIn, isActive],
@@ -1707,7 +1746,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
     return out;
   }, [building, data.operators, copiers]);
   const isGreyedByCoreLock = useCallback((op: CompanionOperator) => {
-    if (neverGreyed.has(op.operator)) return false;
+    if (!advice || neverGreyed.has(op.operator)) return false;
     if (investorGreyed && op.alliances.includes('Investor')) return true;
     if (foresightGreyed && op.alliances.includes('Foresight')) return true;
     if (copierGreyed.has(op.operator)) return true;
@@ -1728,7 +1767,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
     }
     return false;
   }, [
-    neverGreyed, investorGreyed, foresightGreyed, copierGreyed,
+    advice, neverGreyed, investorGreyed, foresightGreyed, copierGreyed,
     settled, coreNames, lockdowns, isLockedIn, goodStackers,
   ]);
 
@@ -1868,8 +1907,9 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    */
   const isomorphBadge = (allianceName: string, showCounter = true) => {
     /* The season's own item for the pairing, found by its art: a rename keeps the badge. */
-    const pairedItem = isomorphItem(data.items, allianceName);
-    if (!ISOMORPH_ITEM[allianceName] || !pairedItem) return null;
+    const alternatives = pairItems(allianceName);
+    const [pairedItem] = alternatives;
+    if (!pairedItem || !isomorph) return null;
     const isoCount = isomorphCounts[allianceName] ?? 0;
     return (
       <span
@@ -1878,7 +1918,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
         tabIndex={0}
         title={isoCount > 0
           ? tr('isomorph.equipped', { count: isoCount })
-          : tr('isomorph.mark', { item: pairedItem?.name ?? '' })}
+          : tr('isomorph.mark', { item: alternatives.map(item => item.name).join(' / ') })}
         onClick={() => {
           setIsomorphCounts((c) => ({ ...c, [allianceName]: c[allianceName] ? 0 : 1 }));
           dismissLockedCoreTips();
@@ -1891,8 +1931,8 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
           }
         }}
       >
-        <span className="gm-co-isoitem" role="img" aria-label={ISOMORPH}>
-          <Badge name={ISOMORPH} icon={itemByName.get(ISOMORPH)?.icon ?? null} />
+        <span className="gm-co-isoitem" role="img" aria-label={isomorph.name}>
+          <Badge name={isomorph.name} icon={isomorph.icon ?? null} />
         </span>
         <b className="gm-co-plus" aria-hidden="true">+</b>
         <span className="gm-co-isoitem" role="img" aria-label={pairedItem?.name}>
@@ -1930,8 +1970,9 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
         aria-pressed={mine}
         aria-label={[
           tr('face.tier', { operator: names.operator(op.operator), tier: op.tier }),
-          allianceGlyphs(op, within).length ? andList(allianceGlyphs(op, within).map(names.alliance)) : tr('face.noAlliance'),
+          op.alliances.length ? andList(allianceGlyphs(op).map(names.alliance)) : tr('face.noAlliance'),
           commitUnits.has(op.operator) ? tr('face.commit') : praised.has(op.operator) ? tr('face.recommended') : null,
+          stackers.has(op.operator) ? trTip('button.stackers') : null,
           pairedWith ? tr('face.copiedBy', { operator: names.operator(pairedWith.op.operator) }) : null,
           coreLink ? tr('face.feeding', { core: names.alliance(coreLink) }) : null,
           mine ? tr('face.got') : null,
@@ -2010,6 +2051,9 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
      the Core row and the alliance strip, and a chip drawn at the wrong strength is
      exactly the kind of wrong answer nothing here would report. Making the compiler
      ask both is cheaper than finding it on screen. */
+  const pairings = useMemo(() => new Map(picker.filter(p => p.alliance_type === 'Core')
+    .map(({ alliance }) => [alliance, advice ? CORE_TIPS[alliance]?.pairings ?? [] : sharedAddons(data, alliance, bannedAlliances)])),
+  [picker, advice, data, bannedAlliances]);
   const allyChip = (p: Picked, quiet: boolean) => {
     const n = effectiveCount(p.alliance);
     const lit = isActive(p.alliance);
@@ -2037,7 +2081,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
     /* An add-on a locked Core actually names as a pairing -- worth a different
        colour than an ordinary add-on the run has simply reached, since one is
        advice and the other is just a fact about what has been marked. */
-    const advised = !isCoreType && lockedCoreNames.some((core) => (CORE_TIPS[core]?.pairings ?? []).includes(p.alliance));
+    const advised = !isCoreType && lockedCoreNames.some((core) => pairings.get(core)?.includes(p.alliance));
     const filled = p.operators_to_activate != null && n >= p.operators_to_activate;
     /* Yellow/green for an advised add-on (incomplete/filled), green for a
        filled Core, blue for a filled ordinary add-on, nothing for an
@@ -2054,9 +2098,10 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
       p.operators_to_activate != null
         ? tr('ally.countOf', { alliance: names.alliance(p.alliance), count: n, needed: p.operators_to_activate })
         : tr('ally.count', { alliance: names.alliance(p.alliance), count: n }),
+      harmonyBonus.has(p.alliance) ? trTip('ally.harmony') : null,
       lit ? tr('ally.active') : null,
       isLockedIn(p.alliance) ? tr('ally.committed') : null,
-      advised ? tr('ally.advised') : null,
+      advised && advice ? tr('ally.advised') : null,
       out ? tr('ally.banned') : null,
     ].filter(Boolean).join(tr('ally.join'));
     return (
@@ -2064,6 +2109,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
         key={p.alliance}
         type="button"
         className={`gm-co-ally${lit ? ' lit' : ''}${outCore ? ' out' : ''}${out && !outCore ? ' out-soft' : ''}${only ? ' only' : ''}${quiet ? ' quiet' : ''}${dimmed || greyed ? ' dimmed' : ''}${picked ? ' picked' : ''}${status ? ` ${status}` : ''}`}
+        disabled={newPlayerMode && out && !picked}
         aria-pressed={newPlayerMode ? picked : only}
         aria-label={[said, only ? tr('ally.onlyThis') : null, picked ? tr('ally.picked') : null].filter(Boolean).join(tr('ally.join'))}
         title={newPlayerMode
@@ -2079,7 +2125,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
             if (kindOf(p.alliance) !== 'Core') return;
             setNewPlayerCores((cur) => {
               if (cur.includes(p.alliance)) return cur.filter((a) => a !== p.alliance);
-              if (cur.length >= 3) return cur;
+              if (cur.length >= 3 || out) return cur;
               return [...cur, p.alliance];
             });
             return;
@@ -2154,17 +2200,17 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    * behind the run or that the guide does not name yet.
    */
   const shelf = useMemo(() => data.operators
-    .filter((op) => op.tier === shownTier && !isBanned(op.operator))
+    .filter((op) => op.tier === shownTier && !isBanned(op.operator) && (!stacksOnly || stackers.has(op.operator)))
     .sort((a, b) => (isGreyedByCoreLock(a) ? 1 : 0) - (isGreyedByCoreLock(b) ? 1 : 0)
       || markKey(a) - markKey(b) || byTier(a, b)),
-  [data.operators, shownTier, isBanned, markKey, isGreyedByCoreLock]);
+  [data.operators, shownTier, isBanned, markKey, isGreyedByCoreLock, stacksOnly, stackers]);
   /** Behind the run, or not yet advised. Greyed, never hidden. */
-  const unadvised = useCallback((op: CompanionOperator) => (
+  const unadvised = useCallback((op: CompanionOperator) => !advice ? !stackers.has(op.operator) : (
     !neverGreyed.has(op.operator) && !commitUnits.has(op.operator) && !praised.has(op.operator) && (
       view.greyWhole.includes(op.tier)
       || (view.greyUnadvised && !advised.has(op.operator))
     )
-  ), [view, advised, neverGreyed, commitUnits, praised]);
+  ), [advice, stackers, view, advised, neverGreyed, commitUnits, praised]);
 
   /** The first milestone past base activation -- 5 for Ægir, 6 for everyone
    *  else (Yan's own second milestone is also 6; its third, at 9, is a
@@ -2207,6 +2253,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    * list.
    */
   const belowRecommendFloor = useCallback((op: CompanionOperator) => {
+    if (!advice) return false;
     const at = data.tiers.indexOf(op.tier);
     if (band === 4) return at < data.tiers.indexOf('III');
     if (band === 5) {
@@ -2217,7 +2264,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
       return true;
     }
     return false;
-  }, [band, data.tiers, neverGreyed, settled]);
+  }, [advice, band, data.tiers, neverGreyed, settled]);
   /** Every tier at once, the guide's picks first within each, with anything
    *  greyed (behind the run, or stale from another Core's lock) or below the
    *  band's own floor dropped to Filler instead -- a fully committed run has
@@ -2230,9 +2277,9 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    *  explicitly excluded from Recommended -- always Filler instead, whatever
    *  her mark says. */
   const isRecommendable = useCallback(
-    (op: CompanionOperator) => op.operator !== 'Cuora'
+    (op: CompanionOperator) => !advice ? stackers.has(op.operator) : op.operator !== 'Cuora'
       && (neverGreyed.has(op.operator) || commitUnits.has(op.operator) || praised.has(op.operator)),
-    [neverGreyed, commitUnits, praised],
+    [advice, stackers, neverGreyed, commitUnits, praised],
   );
   /** Highest tier first (VI down to I) -- the reverse of byTier's own I-first
    *  order, used wherever "more advanced" should read as "closer to the
@@ -2273,6 +2320,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    * keeps only the part the faces could never carry, which item pairs with what.
    */
   const freeFaces = useMemo(() => {
+    if (!advice) return [];
     const seen = new Set<string>();
     return [...FREE_CHOICE, ...ISOMORPH_CHOICE]
       .map((n) => byName.get(n))
@@ -2282,7 +2330,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
       .filter(inReach)
       .filter((o) => (seen.has(o.operator) ? false : (seen.add(o.operator), true)))
       .sort(byTier);
-  }, [byName, isBanned, inReach]);
+  }, [advice, byName, isBanned, inReach]);
 
   /** How many more operators would fall if this alliance were banned too. The number
    *  is the honest answer to "what does this button do", and it is rarely large. */
@@ -2315,9 +2363,10 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    *  else; capped to the first 20 by that order, with the remainder kept
    *  in the list but marked stale rather than dropped, so the count itself
    *  ("this is a lot") is still visible instead of quietly vanishing. */
-  const NEW_PLAYER_CAP = 20;
+  const NEW_PLAYER_CAP = data.season?.borrowCount ?? 20;
   const newPlayerPool = useMemo(() => {
     if (!newPlayerCores.length) return [] as CompanionOperator[];
+    if (!advice) return rosterBorrows(data, newPlayerCores, bannedAlliances);
     const starNames = new Set<string>();
     const addonAlliances = new Set<string>();
     for (const core of newPlayerCores) {
@@ -2385,7 +2434,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
       .sort((a, b) => rank(a) - rank(b)
         || ((ADDON_THUMB_PRIORITY[a.operator] ?? 0) - (ADDON_THUMB_PRIORITY[b.operator] ?? 0))
         || byTier(a, b));
-  }, [newPlayerCores, lockdowns, goodStackers, commitUnits, praised, data.operators, isBanned, copiers]);
+  }, [advice, newPlayerCores, bannedAlliances, lockdowns, goodStackers, commitUnits, praised, data, isBanned, copiers]);
   const newPlayerOverflow = Math.max(0, newPlayerPool.length - NEW_PLAYER_CAP);
   /** Retires the strategy tip (and pairing rosters) for every Core that has
    *  locked in so far. Called alongside dismissCurrentTip from the same two
@@ -2406,7 +2455,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
        dismissed, whether the press that caused this was on the badge
        itself or on any other operator/alliance elsewhere on the screen. */
     const liveIso = coreAlliances
-      .filter((p) => ISOMORPH_ITEM[p.alliance] && effectiveCount(p.alliance) >= secondMilestone(p.alliance) - 1)
+      .filter((p) => pairItems(p.alliance).length > 0 && effectiveCount(p.alliance) >= secondMilestone(p.alliance) - 1)
       .map((p) => p.alliance);
     if (liveIso.length) {
       setDismissedIsoTips((d) => {
@@ -2414,7 +2463,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
         return add.length ? [...d, ...add] : d;
       });
     }
-  }, [coreAlliances, isLockedIn, effectiveCount, secondMilestone]);
+  }, [coreAlliances, isLockedIn, effectiveCount, secondMilestone, pairItems]);
   /**
    * The Core row: all eight, until one is fully settled. A locked Core stays
    * in the row rather than dropping out of it into the ordinary strip -- it
@@ -2430,6 +2479,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    * not gone from the header entirely.
    */
   const coreRowAlliances = useMemo(() => {
+    if (newPlayerMode) return coreAlliances.filter(p => !bannedAlliances.includes(p.alliance));
     if (settled.length > 0) {
       /* Just the settled Core itself, not the full eight -- the question the
          row used to answer (which Core to aim for) is gone once one has
@@ -2457,7 +2507,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
       const bOut = bannedAlliances.includes(b.alliance) ? 1 : 0;
       return aOut - bOut;
     });
-  }, [coreAlliances, isLockedIn, bannedAlliances, settled, favoured]);
+  }, [newPlayerMode, coreAlliances, isLockedIn, bannedAlliances, settled, favoured]);
 
   /**
    * The alliances on the board: ones the marks have actually reached, minus the
@@ -2485,16 +2535,16 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
     /* Dispatch I and II also carry the four openers at zero, as OPENERS says. After
        that the run has a direction and the strip goes back to reporting only what the
        marks have actually built. */
-    const opening = band <= 1;
+    const opening = advice && band <= 1;
     const here = picker.filter(
-      (p) => (counts.get(p.alliance) ?? 0) > 0
+      (p) => effectiveCount(p.alliance) > 0
         || favoured.includes(p.alliance)
         || (opening && OPENERS.includes(p.alliance)),
     );
     const committed = here.filter((p) => kindOf(p.alliance) === 'Core' && isLockedIn(p.alliance));
     if (!committed.length) return here;
     return here.filter((p) => kindOf(p.alliance) !== 'Core' || isLockedIn(p.alliance));
-  }, [picker, counts, kindOf, isLockedIn, favoured, band]);
+  }, [advice, picker, effectiveCount, kindOf, isLockedIn, favoured, band]);
 
   /**
    * The strip as it is DRAWN: every add-on the mode lets you build toward, plus the
@@ -2518,7 +2568,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
     const live = new Set(strip.map((p) => p.alliance));
     const lockedCoreNames = coreAlliances.filter((c) => isLockedIn(c.alliance)).map((c) => c.alliance);
     const isAdvised = (alliance: string) => lockedCoreNames.some(
-      (core) => (CORE_TIPS[core]?.pairings ?? []).includes(alliance),
+      (core) => pairings.get(core)?.includes(alliance),
     );
     return picker
       /* Cores never show here any more -- the Core row above already keeps a
@@ -2536,7 +2586,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
          wherever the run happened to reach them. */
       .sort((a, b) => (isAdvised(a.alliance) ? 0 : 1) - (isAdvised(b.alliance) ? 0 : 1))
       .map((p) => ({ p, quiet: !live.has(p.alliance) }));
-  }, [picker, strip, coreAlliances, isLockedIn]);
+  }, [picker, strip, coreAlliances, isLockedIn, pairings]);
 
   /**
    * Every alliance a bundle could be drawn for.
@@ -2649,6 +2699,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
   }, [stripAll, coreAlliances]);
 
   const shownBundles = useMemo(() => {
+    if (newPlayerMode) return [];
     const onCores = bundleList.filter((a) => kindOf(a) === 'Core' && (isActive(a) || isLockedIn(a)));
     /**
      * Once one Core has settled the run, it is the only Core drawn.
@@ -2674,7 +2725,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
        is a detail of it. */
     if (asked && kindOf(asked) === 'Core') return [asked];
     return asked && !cores.includes(asked) ? [asked, ...cores] : cores;
-  }, [bundleList, askable, kindOf, isActive, isLockedIn, filterAlliance, settled]);
+  }, [bundleList, askable, kindOf, isActive, isLockedIn, filterAlliance, settled, newPlayerMode]);
 
   /**
    * The marked operators no open bundle is already showing.
@@ -2701,6 +2752,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    * would be the screen talking past the player. Below that, one tip per tier.
    */
   const tipNow = useMemo(() => {
+    if (!advice) return { key: 'roster', text: trTip('tip.roster') };
     const stars = building.filter((a) => kindOf(a) === 'Core' && isLockedIn(a));
     const coreOnBoard = strip
       .map((p) => p.alliance)
@@ -2714,7 +2766,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
     const message = (id ? `tip.${id.replace('-', '')}` : `tip.tier.${OPENING[band].tier}`) as StrongholdMessage;
     if (!(message in STRONGHOLD_TEXT.messages)) return null;
     return { key, text: trTip(message) };
-  }, [building, kindOf, isLockedIn, settled, strip, counts, band, trTip, OPENING]);
+  }, [advice, building, kindOf, isLockedIn, settled, strip, counts, band, trTip, OPENING]);
   const tip = useMemo(
     () => (tipNow && !dismissedTips.includes(tipNow.key) ? tipNow : null),
     [tipNow, dismissedTips],
@@ -2737,6 +2789,53 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
    * rather than a disabled one, since a control that never does anything
    * from here is not worth the space.
    */
+
+  const query = foldName(strategyQuery);
+  const strategies = query ? data.strategies.filter(st =>
+    foldName([names.strategy(leaderName(st.leader)), st.effect, leaderName(st.leader), ...(nudge(st.leader)?.favours ?? [])].join(' ')).includes(query)
+  ) : data.strategies;
+  const selected = data.strategies.find(st => st.leader === strategy);
+  const unavailable = regulation ? strategyRestriction(selected?.inactive_modes) : null;
+  const seasonLabel = season && (
+    <span className={styles.season}>
+      {season.name.replace(/^Stronghold Protocol:\s*/, '')}
+      {season.provisional && <small>{season.client.toUpperCase()} · {tr('season.provisional')}</small>}
+    </span>
+  );
+  const allianceGuide = guideOpen && (
+    <>
+      <div className="gm-co-guidetabs">
+        {([false, true] as const).map((c) => (
+          <button
+            key={String(c)}
+            type="button"
+            className={`gm-co-guidetab${guideCoop === c ? ' current' : ''}`}
+            aria-pressed={guideCoop === c}
+            onClick={() => setGuideCoop(c)}
+          >
+            {c ? tr('guide.coop') : tr('guide.solo')}
+          </button>
+        ))}
+      </div>
+      {(guideCoop ? GUIDE.coop : GUIDE.solo).map((n) => (
+        <p key={n.text} className="gm-co-guidenote">
+          {n.head && <b>{tr(n.head)}</b>}
+          {tr(n.text)}
+        </p>
+      ))}
+      <span className="gm-co-label">{tr('guide.roundByRound')}</span>
+      <ul className="gm-co-guiderounds">
+        {GUIDE.rounds.map((r) => (
+          <li key={r.at}>
+            <span className="gm-co-guideat">{r.at}</span>
+            <span className="gm-co-guidesteps">
+              {r.steps.map((t) => <em key={t}>{tr(t)}</em>)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
 
   const screen = (
     /* --gm-zoom carries the same number to CSS, because one rule needs to divide by
@@ -2785,18 +2884,25 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
           A launch opens it, and the last step closes it. */}
       {!collapsed && setupOpen && (
         <div className="gm-co-setup" id="gm-co-setuppanel" style={vt('panel', 'setup')}>
-          <div className="gm-co-steptop">
-            <span className="gm-co-stepof">
-              {tr('setup.step', { step: step + 1 })}
-              {/* Quiet, and only here: setup is the one screen with room for it, and a
-                  version number is of no use during a run. */}
-              <b className="gm-co-version">{COMPANION_VERSION}</b>
-            </span>
-            {/* Inverse-zoomed for the same reason the run's dials are: a control that
-                sizes the screen must not move under the finger that is pressing it. */}
-            <span className="gm-co-stepsize" style={{ zoom: String(1 / zoom) }}>
-              {sizeDial}
-            </span>
+          <div className="gm-co-steptop" style={{ zoom: String(1 / zoom) }}>
+            {seasonLabel}
+            <span className="gm-co-version">{COMPANION_VERSION}</span>
+            <div className="gm-co-stepdots" role="group" aria-label={tr('setup.step', { step: step + 1 })}>
+              {(['setup.pools', 'setup.bans', 'setup.strategy'] as const).map((key, i) => (
+                <button
+                  type="button"
+                  className="btn-bare"
+                  key={key}
+                  aria-current={i === step ? 'step' : undefined}
+                  disabled={i > 0 && pools.length < 2}
+                  onClick={() => withShift(() => { setStrategyQuery(''); setStep(i); })}
+                >
+                  <b>{i + 1}</b>
+                  {tr(key)}
+                </button>
+              ))}
+            </div>
+            <span className="gm-co-stepsize">{sizeDial}</span>
             {/* Same language picker as the topbar's, reachable here too since setup
                 is often the very first screen a player sees -- no reason the
                 instructions below should stay English-only until they find the
@@ -2816,13 +2922,6 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                 className="gm-co-langselect"
                 renderValue={(opt) => <span className="gm-co-langcode">{opt.value.toUpperCase()}</span>}
               />
-            </span>
-            {/* One mark a step, filled as far as you have come. The count says it in
-                words for anything that reads them, and this says it at a glance. */}
-            <span className="gm-co-stepdots" aria-hidden="true">
-              {[0, 1, 2].map((i) => (
-                <i key={i} className={i === step ? 'current' : (i < step ? 'done' : '')} />
-              ))}
             </span>
           </div>
 
@@ -2845,7 +2944,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                     <button
                       key={g.group}
                       type="button"
-                      className={`gm-co-threat${on ? ' on' : ''}${!on && full ? ' spent' : ''}`}
+                      className={`btn-bare gm-co-threat${on ? ' on' : ''}${!on && full ? ' spent' : ''}`}
                       aria-pressed={on}
                       disabled={!on && full}
                       onClick={() => withShift(() => setPools((ps) => (ps.includes(g.group)
@@ -2865,21 +2964,13 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                 })}
               </div>
 
-              {/* The boss belongs with the enemies, because it is one, and it belongs in
-                  setup because it is known before the first round rather than found
-                  mid-run. Every openable boss sits at round 14, so a run meets exactly
-                  one and picking it here is recording a fact, not a plan. */}
+              {/* The legacy hp.standard field corresponds to mode_multi_normal (Perilous co-op). */}
               <h3 className="gm-co-substep">
-                {tr('setup.boss')}
+                {tr('setup.boss')} <small>{tr('setup.hpMode')}</small>
                 <em className={boss ? 'set' : undefined} lang={bossNow ? names.boss(bossNow).lang : undefined}>
                   {bossNow ? names.boss(bossNow).text : boss ?? tr('setup.none')}
                 </em>
               </h3>
-              {/* Faces only. Boss names run to "'Samivilinn,' the Resolution of the Very
-                  North", and in a window people keep deliberately narrow that wrapped
-                  down to one letter a line. The art is how the game shows them anyway.
-                  Name and HP ride the tooltip and the label, and the chosen one is
-                  written out in full beside the heading above. */}
               <div className="gm-co-bosses">
                 {bossChoices.map((b) => {
                   const on = boss === b.name;
@@ -2887,13 +2978,17 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                     <button
                       key={b.name}
                       type="button"
-                      className={`gm-co-boss${on ? ' on' : ''}`}
+                      className={`btn-bare gm-co-boss${on ? ' on' : ''}`}
                       aria-pressed={on}
-                      aria-label={tr('setup.bossLabel', { boss: names.boss(b).text, hp: hpShort(b.hp.standard) })}
-                      title={tr('setup.bossTitle', { boss: names.boss(b).text, hp: hpShort(b.hp.standard) })}
+                      aria-label={tr('setup.bossLabel', { boss: names.boss(b).text, hp: hpShort(b.hp.standard) }) + ' · ' + tr('setup.hpMode')}
+                      title={tr('setup.bossTitle', { boss: names.boss(b).text, hp: hpShort(b.hp.standard) }) + ' · ' + tr('setup.hpMode')}
                       onClick={() => withShift(() => setBoss(on ? null : b.name))}
                     >
-                      <Badge name={b.name} icon={b.icon} />
+                      {b.icon && <Badge name={b.name} icon={b.icon} />}
+                      <span className={styles.bossInfo}>
+                        <span lang={names.boss(b).lang}>{names.boss(b).text}</span>
+                        <b>{tr('setup.hpValue', { hp: hpShort(b.hp.standard) })}</b>
+                      </span>
                     </button>
                   );
                 })}
@@ -2918,9 +3013,9 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                 })()}
               </p>
               {(['Core', 'Add-on'] as const).map((kind) => {
-                const cap = BAN_CAP[kind];
+                const cap = allianceSeason ? BAN_CAP[kind] : null;
                 const used = bannedAlliances.filter((b) => kindOf(b) === kind).length;
-                const full = used >= cap;
+                const full = cap != null && used >= cap;
                 return (
                 <div key={kind} className="gm-pickrow">
                   {/* The count rides the row label, because the limit is a fact about
@@ -2929,7 +3024,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                       "no" without being told why. */}
                   <span className="gm-picklabel">
                     {kind === 'Core' ? tr('kind.core') : tr('kind.addOn')}
-                    <b className={full ? 'full' : undefined}>{used}/{cap}</b>
+                    <b className={full ? 'full' : undefined}>{used}{cap != null && `/${cap}`}</b>
                   </span>
                   <span className="gm-picks">
                     {picker.filter((a) => a.alliance_type === kind).map((a) => {
@@ -2973,13 +3068,18 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                   {strategy ? names.strategy(leaderName(strategy)) : tr('setup.none')}
                 </em>
               </h2>
-              <p className="gm-co-stepsay">{trTip('setup.strategySay')}</p>
+              <div className={styles.strategySearch}>
+                <SearchInput value={strategyQuery} onChange={setStrategyQuery}
+                  label={tr('setup.search')} placeholder={tr('setup.search')} />
+                <p className="gm-co-stepsay" role="status">
+                  {!strategies.length ? tr('setup.noMatch') : selected
+                    ? <>{unavailable && <strong>{tr(unavailable)} · </strong>}{selected.effect}</>
+                    : trTip('setup.strategySay')}
+                </p>
+              </div>
               <div className="gm-picks gm-co-strats">
-                {/* Data order, untouched: the file lists the 36 exactly as the game's own
-                    strategy screen draws them, Warfarin first and Touch last, seven
-                    full rows of five and one more, so this grid reads like the screen the
-                    player is looking at. */}
-                {data.strategies.map((st) => {
+                {strategies.map(st => {
+                  const restriction = regulation ? strategyRestriction(st.inactive_modes) : null;
                   /* A squad that points at an alliance you have just ruled out. Chiave
                      hands you a Siracusa operator every six refreshes. Ban Siracusa and
                      the whole reason to pick her is gone. Marked rather than removed,
@@ -2996,18 +3096,15 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                       className={`terminal-tab gm-pick${strategy === st.leader ? ' current' : ''}${dead.length ? ' banned' : ''}`}
                       aria-pressed={strategy === st.leader}
                       onClick={() => withShift(() => setStrategy(strategy === st.leader ? null : st.leader))}
-                      /* Faces only: the art is how the game teaches these, so the name
-                         rides on the label and tooltip instead of under the portrait.
-                         The restriction is said in WORDS as well as in red, because a
-                         colour alone is a message a colour-blind reader never gets. */
-                      aria-label={dead.length
+                      aria-label={[dead.length
                         ? tr('setup.deadLabel', { leader: names.strategy(leaderName(st.leader)), alliances: andList(dead.map(names.alliance)) })
-                        : names.strategy(leaderName(st.leader))}
-                      title={dead.length
+                        : names.strategy(leaderName(st.leader)), restriction && tr(restriction)].filter(Boolean).join(' · ')}
+                      title={[dead.length
                         ? tr('setup.deadTitle', { leader: names.strategy(leaderName(st.leader)), alliances: andList(dead.map(names.alliance)) })
-                        : `${names.strategy(leaderName(st.leader))} — ${st.effect.split('\n')[0]}`}
+                        : `${names.strategy(leaderName(st.leader))} — ${st.effect.split('\n')[0]}`, restriction && tr(restriction)].filter(Boolean).join(' · ')}
                     >
                       <Badge name={leaderName(st.leader)} icon={st.icon ?? null} />
+                      <span className={styles.leader}>{names.strategy(leaderName(st.leader))}</span>
                     </button>
                   );
                 })}
@@ -3018,12 +3115,12 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
           {/* Pinned to the foot, the same two buttons in the same place at every step:
               it is what makes three screens read as one thing being worked through
               rather than three panels that happened to follow each other. */}
-          <div className="gm-co-stepfoot">
+          <div className="gm-co-stepfoot" style={{ zoom: String(1 / zoom) }}>
             <button
               type="button"
-              className="ghost gm-co-stepback"
+              className="ghost btn-sm gm-co-stepback"
               disabled={step === 0}
-              onClick={() => withShift(() => setStep((n) => Math.max(0, n - 1)))}
+              onClick={() => withShift(() => { setStrategyQuery(''); setStep((n) => Math.max(0, n - 1)); })}
             >
               {tr('setup.back')}
             </button>
@@ -3042,7 +3139,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
             {step < 2 ? (
               <button
                 type="button"
-                className="primary gm-co-stepnext"
+                className="primary btn-sm gm-co-stepnext"
                 /* The pools are the only step that can be WRONG rather than merely
                    empty: a run drew two or three, every bundle below is built out of
                    them, and two is the smallest true answer. A strategy and a ban list
@@ -3058,7 +3155,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
             ) : (
               <button
                 type="button"
-                className="primary gm-co-stepnext"
+                className="primary btn-sm gm-co-stepnext"
                 onClick={leaveSetup}
               >
                 {/* A run with marks on it is one you are already in, and "Start run"
@@ -3080,7 +3177,8 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
             and a spam-click landed on the % readout, which resets to 100. Both rows
             share the one wrapper so both hold still together. */}
         <div className="gm-co-dialswrap" style={{ zoom: String(1 / zoom) }}>
-        <CompanionScrollRow className="gm-co-dials">
+        <div className="gm-co-dials">
+          {!season?.provisional && seasonLabel}
           {/* Size, first on the row, because it is the control you reach for once and
               then never again, and because everything to the right of it is what you
               were trying to read when you reached for it. */}
@@ -3129,21 +3227,22 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
               chosen Cores plus their advised add-ons -- a starting point for someone
               who does not want to shop tier by tier yet. A toggle, not a wizard step:
               pressed again, it hands the screen straight back to the ordinary tool. */}
-          {advice && <button
+          <button
             type="button"
             className={`gm-co-footbtn${newPlayerMode ? ' current' : ''}`}
             aria-pressed={newPlayerMode}
             onClick={() => withShift(() => {
+              setFilterAlliance(null);
               setNewPlayerMode((v) => !v);
               setSetupOpen(false);
               setGuideOpen(false);
             })}
             title={newPlayerMode
               ? tr('control.newPlayerOn')
-              : tr('control.newPlayerOff')}
+              : advice ? tr('control.newPlayerOff') : trTip('newPlayer.roster')}
           >
             {trTip('button.newPlayer')}
-          </button>}
+          </button>
           {/* Back on the right, under Collapse. It was exiled to the far left when a
               single misclick could throw the run away. Now a wipe takes an armed
               second press, so the position costs nothing and the row reads in the
@@ -3188,13 +3287,13 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
               </button>
             )}
           </span>
-        </CompanionScrollRow>
+        </div>
         {/* Second row: the tip controls and the overlay toggle, which used to float
             over the run at the bottom-right corner. Grouped here instead, since all
             three are the same kind of thing -- a standing preference about how the
             screen reads, not a control of the run itself the way row one's buttons
             are. */}
-        <CompanionScrollRow className="gm-co-dials gm-co-dials2">
+        <div className="gm-co-dials gm-co-dials2">
           {/* Brings the current tip back after a click has dismissed it -- the only
               way back to it short of a full Reset. Disabled rather than hidden when
               there is nothing to bring back, so the row does not reflow depending on
@@ -3291,14 +3390,14 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
               renderValue={(opt) => <span className="gm-co-langcode">{opt.value.toUpperCase()}</span>}
             />
           </span>
-        </CompanionScrollRow>
+        </div>
         </div>
         {/* Which tier the shop is on, in the sticky header with everything else you
             press. A band shows its own picks and every band below it. Dropped
             entirely in New Player mode -- there is no tier to browse once the
             board has narrowed to just two Cores' star operators. */}
         {!newPlayerMode && (
-        <CompanionScrollRow className="gm-co-bands">
+        <div className="gm-co-bands">
           {OPENING.map((b, i) => (
             <button
               key={b.tier}
@@ -3311,17 +3410,17 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                  stale beside whichever tier was actually selected. The word is the
                  cheaper answer. It labels the numeral in place, and stacking the two
                  halves gives it the width to sit in. */
-              aria-label={tr('band.label', { tier: b.tier, rounds: b.rounds })}
-              title={tr('band.title', { tier: b.tier, rounds: b.rounds })}
+              aria-label={b.rounds ? tr('band.label', { tier: b.tier, rounds: b.rounds }) : tr('band.level', { tier: b.tier })}
+              title={b.rounds ? tr('band.title', { tier: b.tier, rounds: b.rounds }) : tr('band.level', { tier: b.tier })}
               onClick={() => withShift(() => setBand(i))}
             >
               <b>{tr('band.level', { tier: b.tier })}</b>
               {/* Just the numbers. Six of these share the width four used to have, and
                   the word "rounds" was the part that did not fit. */}
-              <em>{b.rounds}</em>
+              {b.rounds && <em>{b.rounds}</em>}
             </button>
           ))}
-        </CompanionScrollRow>
+        </div>
         )}
         {/* Every Core that has not locked in, always -- unlike the strip below,
             this one does not wait for a mark. A player deciding which of the 8
@@ -3353,7 +3452,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                 of the row and are gone, with the measurement they needed -- a second
                 scroll listener and ResizeObserver on the same element ScrollRow was
                 already watching. */}
-            <CompanionScrollRow className="gm-co-corerow">
+            <CompanionScrollRow label={tr('kind.core')} className="gm-co-corerow">
               {coreRowAlliances.map((p) => allyChip(p, false))}
             </CompanionScrollRow>
           </div>
@@ -3367,7 +3466,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
         {!newPlayerMode && (stripAll.length > 0 || filterAlliance) && (
           <div className="gm-co-allys">
             <span className="gm-co-allylabel">{tr('kind.addOn')}</span>
-            <CompanionScrollRow className="gm-co-addonrow">
+            <CompanionScrollRow label={tr('kind.addOn')} className="gm-co-addonrow">
               {stripAll.map(({ p, quiet }) => allyChip(p, quiet))}
               {/* Rightmost, and only while something is actually open -- closing what
                   you are looking at is the one thing every other chip in this row
@@ -3402,39 +3501,28 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
       {guideOpen && (
         /* The id is what the Guide button's aria-controls names. */
         <div className="gm-co-guide" id="gm-co-guidepanel" style={vt('panel', 'guide')}>
-          <div className="gm-co-guidetabs">
-            {([false, true] as const).map((c) => (
-              <button
-                key={String(c)}
-                type="button"
-                className={`gm-co-guidetab${guideCoop === c ? ' current' : ''}`}
-                aria-pressed={guideCoop === c}
-                onClick={() => setGuideCoop(c)}
-              >
-                {c ? tr('guide.coop') : tr('guide.solo')}
-              </button>
-            ))}
-          </div>
-          {(guideCoop ? GUIDE.coop : GUIDE.solo).map((n) => (
-            <p key={n.text} className="gm-co-guidenote">
-              {n.head && <b>{tr(n.head)}</b>}
-              {tr(n.text)}
-            </p>
-          ))}
-          <span className="gm-co-label">{tr('guide.roundByRound')}</span>
-          <ul className="gm-co-guiderounds">
-            {GUIDE.rounds.map((r) => (
-              <li key={r.at}>
-                <span className="gm-co-guideat">{r.at}</span>
-                <span className="gm-co-guidesteps">
-                  {r.steps.map((t) => <em key={t}>{tr(t)}</em>)}
-                </span>
-              </li>
-            ))}
-          </ul>
+          {advice ? allianceGuide : (
+            <>
+              <p className="gm-co-guidenote">{trTip('guide.mark')}</p>
+              <p className="gm-co-guidenote">{trTip('guide.activate')}</p>
+              {regulation && <p className="gm-co-guidenote">{tr('roster.how')}</p>}
+              <details className={styles.archive}>
+                <summary>{trTip('guide.alliance')}</summary>
+                {allianceGuide}
+              </details>
+            </>
+          )}
         </div>
       )}
 
+      {(season?.provisional || selected) && <div className={styles.runSummary} style={{ zoom: String(1 / zoom) }}>
+        {season?.provisional && seasonLabel}
+        {selected && <span title={selected.effect}><Badge name={leaderName(selected.leader)} icon={selected.icon} />
+          {names.strategy(leaderName(selected.leader))}
+          {regulation && favoured.length > 0 && <> · {andList(favoured.map(names.alliance))}</>}
+        </span>}
+        {unavailable && <strong>{tr(unavailable)}</strong>}
+      </div>}
       {/* Only what you drew. The other five pools are not in your run and a tile for
           each of them is five sevenths of this row saying nothing. */}
       {threats.length > 0 && (
@@ -3446,14 +3534,15 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
               to beat. Only once it has been recorded, so a run that skipped setup is
               not told about a boss it never named. */}
           {bossNow && (
-            <div className="gm-co-threat on gm-co-bosstile" title={tr('boss.title', { boss: names.boss(bossNow).text, hp: hpShort(bossNow.hp.standard) })}>
+            <div className="gm-co-threat on gm-co-bosstile" title={tr('boss.title', { boss: names.boss(bossNow).text, hp: hpShort(bossNow.hp.standard) }) + ' · ' + tr('setup.hpMode')}>
               {/* The face alone. The pools beside it are turning a name over into a
                   need, and a fourth tile printing a number held still next to that was
                   the only thing in the row asking to be read rather than recognised.
                   Name and HP are on the tooltip, and said once for a screen reader. */}
-              <Badge name={bossNow.name} icon={bossNow.icon} />
+              {bossNow.icon ? <Badge name={bossNow.name} icon={bossNow.icon} />
+                : <span className={styles.bossFallback}>{names.boss(bossNow).text}</span>}
               <span className="visually-hidden">
-                {tr('boss.label', { boss: names.boss(bossNow).text, hp: hpShort(bossNow.hp.standard) })}
+                {tr('boss.label', { boss: names.boss(bossNow).text, hp: hpShort(bossNow.hp.standard) })} · {tr('setup.hpMode')}
               </span>
             </div>
           )}
@@ -3466,8 +3555,8 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
           appears and disappears as the board changes, and above the enemy row that
           pushed the whole board down and back up again. Below it, the only thing it
           moves is itself and what follows. */}
-      {!collapsed && !setupOpen && !newPlayerMode && tipsEnabled && advice && tip && (
-        <p className={`gm-co-tip${tip.key === 'star-2' ? ' gm-co-tip-danger' : ''}`} role="status">{tip.text}</p>
+      {!collapsed && !setupOpen && !newPlayerMode && tipsEnabled && tip && (
+        <RunTip key={tip.key} text={tip.text} danger={tip.key === 'star-2'} />
       )}
 
       {/* Whatever band is showing. A field that cannot hold what the marks have built
@@ -3514,13 +3603,13 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
           .filter((op) => op.alliances.includes(a) && !isBanned(op.operator))
           .sort(byTier);
         /* Another Core is locked AND manned, so this one is the one to liquidate. */
-        const sellOff = isCore && !done && settled.length > 0;
+        const sellOff = advice && isCore && !done && settled.length > 0;
         return (
           <div key={a} className={`gm-co-block gm-co-bundle${restricted ? ' restricted' : ''}`} style={vt('bundle', a)}>
             {tipsEnabled && advice && isCore && CORE_TIPS[a] && !dismissedCoreTips.includes(a) && (
-              <p className="gm-co-tip gm-co-coretip" role="note">{trTip(CORE_TIPS[a].tip)}</p>
+              <RunTip key={a} text={trTip(CORE_TIPS[a].tip)} />
             )}
-            {tipsEnabled && advice && isCore && ISOMORPH_ITEM[a] && !dismissedIsoTips.includes(a)
+            {tipsEnabled && isCore && pairItems(a).length > 0 && !dismissedIsoTips.includes(a)
               && n >= secondMilestone(a) - 1 && (
               <p className="gm-co-tip gm-co-isotip" role="note">
                 {trTip('isomorph.tip')}
@@ -3540,6 +3629,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                 </span>
               )}
               <b>{n}{need != null ? `/${need}` : ''}</b>
+              {harmonyBonus.has(a) && <em title={trTip('ally.harmony')}>+1 {names.alliance('Harmony')}</em>}
               {/* This alliance's Isomorph pairing, where it has one and the shop is
                   late enough to sell it. In the header because it is a fact ABOUT
                   the alliance, that these two items make a free agent a member of
@@ -3616,7 +3706,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                   <span key={op.operator} className="gm-co-facewrap">
                     {opFace(op, 'gm-co-member', badge, a,
                       cop && pair ? { op: cop, why: tr('copier.why', { copier: names.operator(pair.c.operator), why: tr(`copier.${pair.c.does}`) }) } : undefined,
-                      ISOMORPH_FACE_TARGETS[a]?.[op.operator])}
+                      advice ? ISOMORPH_FACE_TARGETS[a]?.[op.operator] : undefined)}
                     {cop && pair && (
                     <button
                       type="button"
@@ -3656,14 +3746,14 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                 bundle (see shownBundles), so there is room for them and nothing else
                 competing. Active shows the Core alone; asked shows the Core and what
                 pairs with it. */}
-            {isCore && filterAlliance === a && !!CORE_TIPS[a]?.pairings?.length && (
+            {isCore && filterAlliance === a && !!pairings.get(a)?.length && (
             <div className="gm-co-pairings">
-            {CORE_TIPS[a]?.pairings?.map((pairAlliance) => {
+            {pairings.get(a)?.map((pairAlliance) => {
               const pairMeta = picker.find((x) => x.alliance === pairAlliance);
               /* Investor pays off on being ACTIVATED rather than on any one member
                  being a stacker, which is still worth saying on the label even now
                  that every pairing shows its whole roster. */
-              const activationOnly = pairAlliance === 'Investor';
+              const activationOnly = advice && pairAlliance === 'Investor';
               /* THE WHOLE ALLIANCE, every tier, exactly like the block this sits in.
                  Two things were stripped out of this filter to get here. First the
                  guide's shortlist -- its star and thumb lists plus genuine bridges --
@@ -3686,6 +3776,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                   <span className="gm-co-label gm-co-pairinglabel">
                     {pairMeta && <Badge name={pairAlliance} icon={pairMeta.icon} />}
                     <span className="gm-co-labelname">{names.alliance(pairAlliance)}</span>
+                    {regulation && <em>{tr('roster.shared')}</em>}
                     {activationOnly && <em>{tr('block.activationEnough')}</em>}
                     {isomorphBadge(pairAlliance)}
                   </span>
@@ -3720,7 +3811,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
             {!isCore && filterAlliance === a
               && !coreAlliances.some((c) => isLockedIn(c.alliance) || favoured.includes(c.alliance)) && (() => {
               const pairingCores = coreAlliances.filter(
-                (c) => (CORE_TIPS[c.alliance]?.pairings ?? []).includes(a),
+                (c) => pairings.get(c.alliance)?.includes(a),
               );
               if (!pairingCores.length) return null;
               return (
@@ -3733,7 +3824,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                     return (
                       <div key={c.alliance} className="gm-co-pairing">
                         <span className="gm-co-label gm-co-pairinglabel">
-                          <em>{tr('block.goodWith')}</em>
+                          {advice && <em>{tr('block.goodWith')}</em>}
                           <Badge name={c.alliance} icon={c.icon} />
                           <span className="gm-co-labelname">{names.alliance(c.alliance)}</span>
                           {isomorphBadge(c.alliance)}
@@ -3814,7 +3905,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
         {newPlayerMode ? (
           <div className="gm-co-act" style={vt('act', 'the-shelf')}>
             <p className="gm-co-tip" role="status">
-              {newPlayerCores.length === 0
+              {!advice ? trTip('newPlayer.roster') : newPlayerCores.length === 0
                 ? tr('newPlayer.start')
                 : tr('newPlayer.borrow')}
             </p>
@@ -3845,7 +3936,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                 aria-pressed={!fillerView}
                 onClick={() => withShift(() => setFillerView(false))}
               >
-                {trTip('button.recommended')}
+                {trTip(advice ? 'button.recommended' : 'button.stackers')}
               </button>
               <button
                 type="button"
@@ -3853,7 +3944,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                 aria-pressed={fillerView}
                 onClick={() => withShift(() => setFillerView(true))}
               >
-                {trTip('button.filler')}
+                {trTip(advice ? 'button.filler' : 'button.other')}
               </button>
             </span>
             <span className="gm-co-actbody">
@@ -3891,8 +3982,13 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                 aria-label={ownedOpen ? tr('control.hideOwned') : tr('control.showOwned')}
                 onClick={() => withShift(toggleOwned)}
               >
-                {trTip('button.owned')}
+                {trTip('button.owned')} · {got.length}
               </button>
+              {regulation && <button type="button" className={`gm-co-tierbtn${stacksOnly && !ownedOpen ? ' current' : ''}`}
+                aria-pressed={stacksOnly && !ownedOpen}
+                onClick={() => withShift(() => { setOwnedOpen(false); setStacksOnly(ownedOpen || !stacksOnly); })}>
+                {tr('roster.source')}
+              </button>}
               <span className="gm-co-tierpick">
                 {view.tiers.map((t) => (
                   <button
@@ -3910,6 +4006,8 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
             </span>
             <span className="gm-co-actbody">
               <span className="gm-co-actfaces">
+                {ownedOpen && !ownedOps.length && <span className="hint">{tr('roster.ownedEmpty')}</span>}
+                {!ownedOpen && stacksOnly && !shelf.length && <span className="hint">{tr('roster.empty')}</span>}
                 {ownedOpen
                   ? ownedOps.map((op) => opFace(op))
                   : shelf.map((op) => opFace(
@@ -3980,7 +4078,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
       {mode === 'page' ? (
         <Link prefetch={false} href={COMPANION_PAGE} className="gm-toplanner">
           <b>{tr('launch.name')} ›</b>
-          <em>{tr('launch.about')}</em>
+          <em>{tr(advice ? 'launch.about' : regulation ? 'roster.about' : 'roster.noGuide')}</em>
         </Link>
       ) : (
         /* Two ways to open it, offered rather than chosen.
@@ -4004,7 +4102,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
           {/* "Open the companion" named a thing nobody had met. This says what it is
               FOR, and whose opinion it is. The picks are a playbook, not a solver, and
               a reader should know that before taking one. */}
-          <em>{tr('launch.about')}</em>
+          <em>{tr(advice ? 'launch.about' : regulation ? 'roster.about' : 'roster.noGuide')}</em>
           </span>
           <span className="gm-co-launchrow">
             {mode === 'pip' && (
@@ -4017,7 +4115,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                    solid teal block also read as already-on rather than as emphasis.
                    What says it is OPEN is `current` on the card and this button's own
                    label turning to Close, neither of which was ever the fill. */
-                className={`gm-co-launchbtn${pip.isOpen ? ' current' : ''}`}
+                className={`btn-sm gm-co-launchbtn${pip.isOpen ? ' current' : ''}`}
                 title={tr('launch.pipTitle')}
                 onClick={() => {
                   if (pip.isOpen) { pip.close(); return; }
@@ -4047,7 +4145,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
             )}
             <button
               type="button"
-              className="gm-co-launchbtn"
+              className="btn-sm gm-co-launchbtn"
               title={tr('launch.tabTitle')}
               onClick={openTab}
             >

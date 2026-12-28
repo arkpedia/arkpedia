@@ -75,7 +75,8 @@ export function foldName(text: string): string {
     .replace(/[łđƀøæœßðþ]/g, (c) => LETTERS[c] || c)
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
+    // Non-Latin operator names, such as Тоска and Ольга, must stay distinct.
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 }
 

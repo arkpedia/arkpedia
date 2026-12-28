@@ -1,5 +1,6 @@
 import type { StrongholdData } from './stronghold';
 import type { CompanionOperator, StrongholdCompanionProps } from './strongholdPage';
+import { REGULATION, stackBands } from './strongholdRoster';
 import { foldName } from './strongholdPrice';
 
 /**
@@ -329,11 +330,18 @@ export const ISOMORPH_ITEM: Record<string, string> = {
   Arcane: 'acarm048',
 };
 
-/** The season's item an alliance's Isomorph pairing names, or null. */
-export function isomorphItem<T extends { gameId?: string | null; icon?: string | null }>(items: T[], alliance: string): T | null {
+type PairingItem = { gameId?: string | null; icon?: string | null; alliance?: string };
+
+/** A season can have several matching items, e.g. all seven Victorian Hammers.
+ * Only Alliance's earlier records rely on the reviewed artwork aliases. */
+export function isomorphItems<T extends PairingItem>(items: T[], alliance: string, legacy: boolean): T[] {
+  if (!legacy || items.some(item => item.alliance)) return items.filter(item => item.alliance === alliance);
   const token = ISOMORPH_ITEM[alliance];
-  if (!token) return null;
-  return items.find((item) => item.gameId === token || item.icon === `/stronghold-items/${token}.webp`) ?? null;
+  return token ? items.filter(item => item.gameId === token || item.icon === `/stronghold-items/${token}.webp`) : [];
+}
+
+export function isomorphItem<T extends PairingItem>(items: T[], alliance: string): T | null {
+  return isomorphItems(items, alliance, true)[0] ?? null;
 }
 
 /** Every operator name the guide mentions, for the build-time check. */
@@ -399,8 +407,7 @@ export function assertOpening(data: StrongholdData, OPENING: OpeningBand[]): voi
 export interface OpeningGuide {
   season?: string;
   bands: OpeningBand[];
-  /** False when the records are of another season than the guide's: the companion's
-   *  compiled advice (tips, copiers, nudges, New Player) stands down with the guide. */
+  /** False for roster-derived suggestions without the reviewed Alliance advice. */
   advice?: boolean;
 }
 
@@ -418,21 +425,16 @@ export function guideFits(guide: { season?: string }, season: { id: string } | n
 }
 
 /**
- * The opening guide the companion gets.
- *
- * The reviewed one, checked against the roster, when it was written for this season. When
- * the records have moved to a season the guide was not written for -- Global opening the
- * season CN plays now, with 45 operators gone and Laterano with them -- it is one empty band
- * per tier instead: the companion keeps working, counts and plans as before, and gives no
- * advice written for another roster. Failing the build would hold every content release
- * until someone rewrote the guide; keeping it would send players after operators that are
- * not in the shop.
+ * Alliance keeps the reviewed guide. Regulation has a filter for operators
+ * with explicit stack targets, with no inferred ratings, tips or round order.
+ * Other mismatched seasons keep only their own tiers.
  */
 export function seasonOpening(data: StrongholdData, guide: OpeningGuide, season: { id: string } | null): OpeningGuide {
   if (guideFits(guide, season)) {
     assertOpening(data, guide.bands);
     return guide;
   }
+  if (season?.id === REGULATION) return { season: season.id, advice: false, bands: stackBands(data) };
   return { season: season!.id, advice: false, bands: data.tiers.map((tier) => ({ tier, rounds: '', picks: [], fallback: [], blocks: [] })) };
 }
 

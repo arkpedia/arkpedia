@@ -1,4 +1,6 @@
 import { withContentPage, withPageTransport } from '@/lib/content/server';
+import { ContentImg } from '@/components/content/ContentImage';
+import styles from '@/styles/gamemodes/companion.module.css';
 import PageMeta from '@/components/layout/PageMeta';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -95,12 +97,16 @@ export default function CompanionPage({ data, picker }: StrongholdCompanionProps
           as markup of its own rather than PageHeader because this page is full-bleed:
           the head widens with the tool (max-width: none, gamemodes.css) and stands down
           on a phone. The eyebrow's crumb is the way back to the reference page. */}
-      <header className="gm-co-head">
+      <header className={`gm-co-head ${styles.header}`}>
+        <div className={styles.banner} aria-hidden="true">
+          {picker.filter(a => a.alliance_type === 'Core' && a.icon).map(a =>
+            <ContentImg src={a.icon!} alt="" key={a.alliance} width={48} height={48} />)}
+          <ContentImg src="/mode-marks/stronghold-protocol.webp" alt="" width={80} height={80} />
+        </div>
         <div className="eyebrow">
-          <Link prefetch={false} href="/game-modes/stronghold-protocol">{text('page.mode')}</Link>{` ${text('page.crumb')}`}
+          <Link prefetch={false} href="/game-modes/stronghold-protocol">{text('page.mode')}</Link>
         </div>
         <h1>{text('page.title')}</h1>
-        <p className="sub">{text('page.sub')}</p>
       </header>
 
       <main className="terminal-scene gm-co-page">
@@ -153,7 +159,7 @@ CompanionPage.mobileNav = {
 CompanionPage.restorePageProps = restoreStrongholdPage;
 
 /** The opening guide as the companion gets it: checked against the season it was written
- *  for, or empty bands for another season (seasonOpening). */
+ *  for, with roster-derived filters for Regulation (seasonOpening). */
 async function openingTable() {
   const guide = (await import('@/data/stronghold-opening.json')).default as OpeningGuide;
   return seasonOpening(strongholdData(), guide, strongholdSeason());

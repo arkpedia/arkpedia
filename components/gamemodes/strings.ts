@@ -15,11 +15,25 @@ import { defineText } from '@/lib/i18n/siteText';
  * reads this catalogue in the site's language.
  */
 export const STRONGHOLD_TEXT = defineText('stronghold', 'Stronghold companion', {
+  'season.provisional': 'Provisional English',
   // The companion's own page.
   'page.metaTitle': 'Stronghold companion',
   'page.metaDescription': 'A one-screen companion for a Stronghold Protocol run: the enemies you drew, the plan for each alliance you are building, and what your board can already do.',
   'page.mode': 'Stronghold Protocol',
   'page.crumb': '// Run companion',
+  'setup.search': 'Find a leader or effect',
+  'setup.noMatch': 'No matching strategies',
+  'setup.hpValue': '{hp} HP',
+  'setup.hpMode': 'Perilous co-op HP',
+  'strategy.noExpress': 'Unavailable in Express Simulation',
+  'strategy.teamOnly': 'Co-op only',
+  'roster.about': 'Track operators, alliance counts and stack sources for your run.',
+  'roster.source': 'Stack sources',
+  'roster.how': 'Stack sources shows operators whose base attributes grant stacks to an active or strategy-linked alliance. Before you activate one, it shows all identified targets.',
+  'roster.empty': 'No matching stack sources in this tier.',
+  'roster.ownedEmpty': 'Mark an operator to add them here.',
+  'roster.shared': 'Shared add-on',
+  'roster.noGuide': 'Track operators and alliance counts for your run.',
   'page.title': 'Run Companion',
   'page.sub': 'One screen for a run in progress. On a phone this page IS the companion; on a desktop the Stronghold page opens it in a window or a tab of its own.',
   'page.ontop': 'A tab can’t sit above the game. On Chrome or Edge, the Stronghold page’s {button} button opens one that does — otherwise keep this on a second screen, or beside a windowed game.',
@@ -39,6 +53,8 @@ export const STRONGHOLD_TEXT = defineText('stronghold', 'Stronghold companion', 
   'launch.keepOpen': 'Leave this tab open — the companion is drawn by it.',
 
   // The button labels the companion's tip language also covers.
+  'button.stackers': 'Stack builders',
+  'button.other': 'Other operators',
   'button.setup': 'Setup',
   'button.newPlayer': 'New Player',
   'button.reset': 'Reset',
@@ -98,6 +114,7 @@ export const STRONGHOLD_TEXT = defineText('stronghold', 'Stronghold companion', 
   'term.funds': 'Funds',
 
   // Setup, in three steps.
+  'ally.harmony': 'Includes +1 from Harmony, assuming marked operators are on the field.',
   'setup.step': 'Step {step} of 3',
   'setup.pools': 'Enemy groups',
   'setup.selected': '{count} selected',
@@ -185,6 +202,11 @@ export const STRONGHOLD_TEXT = defineText('stronghold', 'Stronghold companion', 
   'copier.why': '{copier} {why}',
 
   // New Player mode.
+  'guide.mark': 'Match your Dispatch level, then select operator portraits to mark your roster. Select a marked portrait again to remove it.',
+  'guide.activate': 'Alliance counters compare distinct members with the activation requirement. Open an alliance to check its thresholds and effects. Stack gains depend on each operator’s conditions.',
+  'guide.alliance': 'Alliance guide · For reference from the previous season',
+  'tip.roster': 'Select an alliance to see its members and shared add-ons. Highlighted operators can add alliance stacks.',
+  'newPlayer.roster': 'Choose up to three core alliances to see 6★ operators in those cores and their shared add-ons. These matches are based on the roster.',
   'newPlayer.start': 'If you’re a new player, it would be ideal to pick core alliances to play and switch around when you’re done playing them. Try choosing up to three now. The tool will then advise who you should borrow.',
   'newPlayer.borrow': 'The first 20 highlighted are who you should borrow, the rest are not possible unless you have available slots.',
   'newPlayer.overflow': '+{count} more beyond the first {cap}, greyed out above.',

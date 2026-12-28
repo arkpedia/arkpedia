@@ -1,7 +1,11 @@
 import { withContentPage, withPageTransport } from '@/lib/content/server';
 import PageMeta from '@/components/layout/PageMeta';
 import Image from '@/components/content/ContentImage';
-import Link from 'next/link';
+import ModeMark from '@/components/stages/ModeMark';
+import FilterSheet, { type ActiveFilter } from '@/components/ui/FilterSheet';
+import { useQueryRecord } from '@/lib/hooks/useQueryState';
+import { STRONGHOLD_TEXT } from '@/components/gamemodes/strings';
+import styles from '@/styles/gamemodes/reference.module.css';
 import PageHeader from '@/components/ui/PageHeader';
 import StyledSelect, { type SelectOption } from '@/components/ui/StyledSelect';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
@@ -12,6 +16,7 @@ import { alliancesForPicker, strongholdData, strongholdSeason } from '@/lib/game
 import {
   packStrongholdGuide, restoreStrongholdGuide, type StrongholdGuideProps, type StrongholdSource,
 } from '@/lib/gamemodes/strongholdPage';
+import { strategyRestriction } from '@/lib/gamemodes/strongholdRoster';
 import { operatorFunds, tierFunds } from '@/lib/gamemodes/strongholdPrice';
 import { Badge, Funds } from '@/components/gamemodes/StrongholdIcons';
 import { buildableAlliances } from '@/lib/gamemodes/strongholdPlaybook';
@@ -23,42 +28,13 @@ import XButton from '@/components/ui/XButton';
 import { useOfficialEnemyStageNames, useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
 import { GAME_MODES_TEXT } from '@/components/game-modes/strings';
-import { slot, withSlots } from '@/components/pulls/withSlots';
 import { reducedMotion } from '@/lib/ui/reducedMotion';
 
-/**
- * Stronghold Protocol: the reference you read before a run.
- *
- * THE ROSTER IS FLAT AND OPEN. This page used to be a grid -- a column per alliance you
- * picked, a row per dispatch tier -- which meant it started empty and showed nothing at
- * all until you had chosen an alliance. Worse, the attribute was never on it: an
- * operator's row carried art, name and price, and the sentence describing the only
- * thing it does in this mode was one click further in. That is the wrong thing to hide.
- * An operator here IS its attribute; the tier and the price are just what it costs to
- * get one. So all 112 are listed on arrival, each with tier, cost, the alliances it
- * feeds and both attribute sentences in the row.
- *
- * WHICH REVERSES THE OLD FILTER RULE. The grid's filters dimmed non-matches instead of
- * removing them, because removing rows would have wrecked what the grid was for --
- * reading one tier across several alliance columns. A flat list has no such structure to
- * protect, so the facets genuinely filter: AND between facets, OR within one, and the
- * heading says how much of the roster survived. The search box reads the attribute text
- * as well as the name, because "who hits drones" is the actual question and no name
- * answers it.
- *
- * ONE SECTION AT A TIME. The page is a lookup tool: a sticky bar of seven tabs and
- * one search box over all of them, and only the open tab renders below it. While a
- * search is typed each tab carries its hit count, so "Drone" says where the answer
- * lives -- an enemy, a bounty, four operators -- before anything is opened. Within a
- * tab nothing is behind a click: strategies, items and both decision panels are laid
- * out in full, the same row shape as an operator's. The two that keep the
- * row-plus-dialog pattern are enemy pools and bosses -- a pool is thirty-five
- * portraits and a boss is an HP table, rosters rather than descriptions -- and the
- * dialog still opens OVER the page rather than expanding in place, because pushing
- * every row below it down the screen is the one thing this site's layout rule
- * forbids.
- */
-/** 937,500 in a row is noise; 938k is the number you compare against. */
+// The seven tab shells stay linked to their tabs. Only the active one mounts its
+// rows. Search and the facet choices live above them, shared across the whole guide.
+const ROSTER = { nation: '', trait: '', tier: '', role: '', inGame: '' };
+const LOOKUP = { ...ROSTER, itemTier: '', q: '', tab: 'operators' };
+
 /** The one item whose entry opens its pairings; a record name, so it stays English. */
 const ISOMORPH = 'Damazti Isomorph';
 
@@ -75,20 +51,18 @@ function hp(n: number | null, t: SiteText<typeof GAME_MODES_TEXT.messages>): str
  * nothing has art; `icon={null}` means the slot is there and draws a monogram, so a
  * panel where only some rows resolved still lines up.
  */
-function Row({ name, localizedName, icon, trail, dim, open, onOpen }: {
+function Row({ name, localizedName, icon, trail, onOpen }: {
   name: string;
   localizedName?: { text: string; lang: string } | null;
   icon?: string | null;
   trail?: ReactNode;
-  dim?: boolean;
-  open?: boolean;
   onOpen: (from: HTMLElement) => void;
 }) {
   return (
     <button
       type="button"
-      className={`btn-bare gm-row${dim ? ' dim' : ''}${open ? ' open' : ''}`}
-      aria-expanded={open ? true : undefined}
+      className="btn-bare gm-row"
+      aria-haspopup="dialog"
       onClick={(e) => onOpen(e.currentTarget)}
     >
       {icon !== undefined && <Badge name={name} icon={icon} />}
@@ -98,40 +72,26 @@ function Row({ name, localizedName, icon, trail, dim, open, onOpen }: {
   );
 }
 
-/** What the sheet is showing. A key rather than the record itself, so it cannot go
- *  stale against the props it was read from. */
-type Detail = { kind: 'enemies'; id: string };
-
-/**
- * Where the sheet lies: which list it belongs to, and the box it drops from, measured
- * against that list rather than the viewport so it scrolls with the page and, in the
- * operator grid, with the columns.
- */
+/** Store the pool key and its position relative to the grid. */
 interface Open {
-  detail: Detail;
-  /** The list that owns it -- enemies or bosses, and only one draws the sheet. */
-  owner: string;
+  group: string;
   top: number;
   left: number;
   width: number;
 }
 
-const SHEET_MIN = 300;
-/** A sheet holding a list of chips rather than a paragraph. An enemy pool is 35 of
- *  them, and squeezing that into a row's width makes a column two hundred rows long
- *  when the page beside it is empty. */
 const SHEET_WIDE = 760;
 
 /** The row's position inside its own list, plus a width worth reading, kept on the
  *  list so it cannot hang off the end of one. */
-function place(row: HTMLElement, min: number): { top: number; left: number; width: number } | null {
+function place(row: HTMLElement): { top: number; left: number; width: number } | null {
   const host = row.closest('.gm-anchor') as HTMLElement | null;
   if (!host) return null;
   const r = row.getBoundingClientRect();
   const h = host.getBoundingClientRect();
   // The host is the ceiling, with no floor allowed to beat it: on a phone the list is
-  // narrower than SHEET_MIN, and preferring the floor hung the sheet 3px off the panel.
-  const width = Math.min(Math.max(r.width, min), h.width);
+  // narrower than SHEET_WIDE, and preferring the floor hung the sheet 3px off the panel.
+  const width = Math.min(Math.max(r.width, SHEET_WIDE), h.width);
   const left = Math.max(0, Math.min(r.left - h.left, h.width - width));
   return { top: r.bottom - h.top, left, width };
 }
@@ -142,7 +102,7 @@ type TabId = typeof TABS[number];
 /* Where a change should leave the reader. 'keep' defends the exact position, for a
    change that swaps content of comparable size. 'top' goes no further down than the
    head of the scene, for one that narrows a list to a fraction of itself. */
-type Anchor = 'keep' | 'top';
+type Anchor = 'keep' | 'top' | 'section';
 
 /** One choice in a facet dropdown. */
 interface PickOption { id: string; name: string; n?: number | null; icon?: string | null; trail?: ReactNode }
@@ -205,6 +165,41 @@ function Pick({ label, value, options, onChange }: {
   );
 }
 
+type GuideData = StrongholdGuideProps['data'];
+
+function BossStats({ boss, modes }: { boss: GuideData['bosses'][number]; modes: GuideData['modes'] }) {
+  const t = useSiteText(GAME_MODES_TEXT);
+  const values = boss.hp_by_mode;
+  // The legacy column keys are offset from the difficulty labels used in game.
+  // Express and Standard never reach the hidden boss round.
+  const rows = values && modes && boss.round_by_mode
+    ? modes.flatMap(({ id, name, type }) => {
+        const round = boss.round_by_mode?.[id];
+        if (!round) return [];
+        return [{ id, name, value: values[id], round, type }];
+      }).sort((a, b) => a.type.localeCompare(b.type))
+    : [
+        ...(!boss.hidden ? [{ id: 'standard', name: t('bosses.standard'), value: boss.hp.training }] : []),
+        { id: 'perilous', name: t('bosses.perilous'), value: boss.hp.standard },
+        { id: 'dire', name: t('bosses.dire'), value: boss.hp.perilous },
+        { id: 'ultimate', name: t('bosses.ultimate'), value: boss.hp.ultimate },
+      ].map(row => ({ ...row, round: boss.round, type: '' }));
+  return <div className="gm-bosshp">
+    <p className="eyebrow gm-bosshp-kicker">
+      {t(boss.hidden ? 'bosses.hiddenRound' : 'bosses.round', { round: boss.round })}
+    </p>
+    <div className={styles.hp}>
+      {rows.map(row => <div key={row.id}>
+        <span>{row.name}{row.round !== boss.round && <> · {t('bosses.atRound', { round: row.round })}</>}</span>
+        <span className="gm-hp">{row.value == null ? '—' : t('hp.plain', { count: row.value.toLocaleString('en-US') })}</span>
+      </div>)}
+    </div>
+    {boss.weight != null && <p className="gm-flavour">
+      {t(boss.hidden ? 'bosses.hiddenWeight' : 'bosses.weight', { weight: boss.weight })}
+    </p>}
+  </div>;
+}
+
 export default function StrongholdProtocolPage({ data, picker }: StrongholdGuideProps) {
   /* One value each, not a list. The chips these replaced could stack, and in a year
      of the page nothing needed to: an operator has one tier and one in-game role, so
@@ -214,27 +209,24 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
      combined list of 23 made you find the divider yourself. */
   const officialNames = useOfficialRecordNames();
   const t = useSiteText(GAME_MODES_TEXT);
-  const [nation, setNation] = useState<string | null>(null);
-  const [trait, setTrait] = useState<string | null>(null);
-  const [tier, setTier] = useState<string | null>(null);
-  const [role, setRole] = useState<string | null>(null);
-  const [inGame, setInGame] = useState<string | null>(null);
-  /* The shop's own question, and only the one: when an item starts appearing. */
-  const [itemTier, setItemTier] = useState<string | null>(null);
-  /** One box over the whole page: an operator, an item, a decision and an enemy can
-   *  all be called "Drone", and which section the answer is in is the thing you do
-   *  not know yet. */
-  const [query, setQuery] = useState('');
-  /** Which section is on screen. One at a time: the page is a lookup tool, and seven
-   *  long sections stacked end to end answered "where is it" with "scroll". */
-  const [tab, setTab] = useState<TabId>('operators');
+  const tr = useSiteText(STRONGHOLD_TEXT);
+  const [lookup, update] = useQueryRecord(LOOKUP);
+  const { nation, trait, tier, role, inGame, itemTier, q: query } = lookup;
+  const tab = TABS.find(id => id === lookup.tab) ?? 'operators';
   const [open, setOpen] = useState<Open | null>(null);
-  /** The three hidden bosses are the mode's one real surprise, so they stay behind a
-   *  click. The count is not a spoiler; the names are. */
+  // Keep hidden names and search hits private until the reader asks for them.
   const [spoilers, setSpoilers] = useState(false);
+  const [isoOpen, setIsoOpen] = useState(false);
   /** Which creature's handbook record is over the page, if any. */
-  const [record, setRecord] = useState<{ slug: string; name: string; bossIndex?: number } | null>(null);
-  const enemyNames = useOfficialEnemyStageNames(tab === 'enemies' || record !== null);
+  const [record, setRecord] = useState<{ slug: string | null; name: string; bossIndex?: number } | null>(null);
+  const fromRecord = useRef<HTMLElement | null>(null);
+  const fromPool = useRef<HTMLElement | null>(null);
+  const dismissRecord = () => {
+    setRecord(null);
+    setIsoOpen(false);
+    fromRecord.current?.focus({ preventScroll: true });
+  };
+  const enemyNames = useOfficialEnemyStageNames(tab === 'enemies' || !!query || record !== null);
   const localizedEnemyName = (slug: string | null | undefined) => {
     const text = enemyNames.enemy(slug);
     return text ? { text, lang: enemyNames.lang } : null;
@@ -265,6 +257,7 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
   const lookupAnchorRef = useRef<HTMLSpanElement>(null);
   const navOffset = useNavOffset();
   const reserveRef = useRef(0);
+  const sectionOffset = useRef({ height: 0, scroll: 0 });
   const basePadRef = useRef(0);
   /** Where the reader was before something shortened the page under them. */
   const heldAt = useRef<{ scroll: number; anchor: Anchor } | null>(null);
@@ -277,13 +270,18 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
     setHoldTick((t) => t + 1);
   }, []);
   const close = useCallback(() => { hold(); setOpen(null); }, [hold]);
+  const dismissPool = useCallback(() => {
+    close();
+    fromPool.current?.focus({ preventScroll: true });
+  }, [close]);
   /* The sheet the reader just opened, which unfurls from its row (styles/core/motion.css,
-     U7). Off once that has played: the sheet's tab is hidden, not unmounted, when another
-     tab is picked from the keyboard, and coming back would unfurl it again. Set before
+     U7). Set before
      paint, so its first frame is already the start. */
-  const openKey = open ? `${open.owner}:${open.detail.id}` : null;
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const openKey = open?.group ?? null;
   const [unfurling, setUnfurling] = useState<string | null>(null);
   useLayoutEffect(() => {
+    if (openKey) sheetRef.current?.focus({ preventScroll: true });
     if (!openKey || reducedMotion()) return;
     setUnfurling(openKey);
     const timer = window.setTimeout(() => setUnfurling(null), 300);
@@ -317,9 +315,9 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
    * it (2026-09-25 review, UC-10). Read from a zero-height marker in the flow just
    * before the bar, because the bar's own box is wherever it is stuck.
    */
-  const narrow = <T,>(set: (v: T) => void) => (v: T) => {
+  const narrow = (key: keyof typeof ROSTER | 'itemTier') => (value: string | null) => {
     hold('top');
-    set(v);
+    update({ [key]: value ?? '' });
   };
 
   /**
@@ -372,6 +370,14 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
     const pinsAt = marker && lookupRef.current
       ? marker.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(lookupRef.current).top) || 0)
       : sceneTop;
+    // Switching sections retains the exact scroll position. Reserve space above
+    // the results so even the shortest section starts just below the pinned bar.
+    // A fresh search moves back to the natural pin point and needs no spacer.
+    if (marker && was.anchor !== 'keep') {
+      const height = was.anchor === 'section' ? Math.max(0, was.scroll - Math.round(pinsAt)) : 0;
+      sectionOffset.current = { height, scroll: was.scroll };
+      marker.style.height = height ? `${height}px` : '';
+    }
     const target = was.anchor === 'top' ? Math.min(was.scroll, Math.max(0, Math.round(pinsAt))) : was.scroll;
     /* What the page would measure with nothing reserved on it, and what a reader
        standing at the target needs it to reach. The gap between the two is the whole of
@@ -400,14 +406,22 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
     if (window.scrollY !== target) window.scrollTo(0, target);
   }, [holdTick]);
 
-  /* Changing tab shortens the page the same way closing a sheet does: Items is 59 rows
-     and Enemies is seven tiles, so pressing Enemies from the foot of Items leaves the
-     document unable to hold the scroll position. Same hold, same restore. */
-  const goTab = (id: TabId) => { hold(); setTab(id); };
+  // Keep the strip pinned when switching deep in the roster. A short section
+  // (like Enemies) would otherwise appear thousands of pixels above the reader.
+  const goTab = (id: TabId) => { hold('section'); setOpen(null); update({ tab: id }); };
 
   /* Handed back as the reader climbs off it. */
   useEffect(() => {
     const onScroll = () => {
+      // On the first scroll back towards the header, return the space above
+      // the results in one step, keeping the same content under the pointer.
+      const { height, scroll } = sectionOffset.current;
+      if (height && window.scrollY < scroll && lookupAnchorRef.current) {
+        const y = Math.max(0, window.scrollY - height);
+        sectionOffset.current = { height: 0, scroll: 0 };
+        lookupAnchorRef.current.style.height = '';
+        window.scrollTo({ top: y, behavior: 'instant' });
+      }
       if (!reserveRef.current || !sceneRef.current) return;
       /* The same subtraction the reserve was set by, so climbing back up hands the
          space back a bit at a time instead of holding all of it until one point where
@@ -424,34 +438,25 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  /** Clicking a row opens the sheet under it; clicking the same row again closes it. */
-  const opener = (owner: string, next: Detail) => (row: HTMLElement) => {
-    setOpen((was) => {
-      if (was && was.owner === owner && JSON.stringify(was.detail) === JSON.stringify(next)) {
-        /* Pressing the open row again is a close like any other, and it loses the
-           same height. Without this the one close a reader performs most often was
-           the one that still jumped. */
-        hold();
-        return null;
-      }
-      const at = place(row, owner === 'enemies' ? SHEET_WIDE : SHEET_MIN);
-      return at ? { detail: next, owner, ...at } : null;
-    });
+  const togglePool = (group: string, row: HTMLElement) => {
+    if (open?.group === group) return close();
+    fromPool.current = row;
+    const at = place(row);
+    setOpen(at ? { group, ...at } : null);
   };
-  const isOpen = (next: Detail) => !!open && JSON.stringify(open.detail) === JSON.stringify(next);
 
   useEffect(() => {
     if (!open) return undefined;
     /* The record is in front, so Escape is its to answer first -- shutting the pool
        sheet out from under it would leave the record standing over nothing. */
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !record) close(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !record) dismissPool(); };
     // Anything outside the sheet dismisses it, except the row that opened it -- that
     // one toggles, and closing here first would make the toggle open it straight back.
     const onDown = (e: PointerEvent) => {
       const el = e.target as HTMLElement | null;
       /* The record counts as inside: it is opened FROM the sheet and reading it must
          not dismiss the pool it was opened from. */
-      if (el?.closest('.gm-sheet') || el?.closest('.gm-row') || el?.closest('.record-dialog-wrap')) return;
+      if (el?.closest('.gm-sheet') || el?.closest('.gm-pool') || el?.closest('.record-dialog-wrap')) return;
       close();
     };
     // Measured on open, so a resize would leave it hanging off its row. The sideways
@@ -465,7 +470,7 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
       window.removeEventListener('pointerdown', onDown);
       window.removeEventListener('resize', close);
     };
-  }, [open, record, close]);
+  }, [open, record, close, dismissPool]);
 
   /** Every role in the roster. Computed over all 112 rather than over a selection:
    *  the facets are how you make a selection, so they cannot depend on having made
@@ -488,29 +493,22 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
     return { tiers: data.tiers.filter((t) => tiers.has(t)) };
   }, [data.items, data.tiers]);
 
-  /**
-   * What the Damazti Isomorph turns into, paired with each piece of equipment.
-   *
-   * The item's own text never names an alliance. It says it copies the equipment
-   * beside it, and the equipment says nothing about alliances either, so the pairing
-   * is knowable only from the Isomorph's talent and a reader looking at either half
-   * has no way to work out the other. Fourteen rows of three icons say the whole of
-   * it without a sentence.
-   */
-  const isomorphPairs = useMemo(() => Object.keys(ISOMORPH_ITEM)
-    /* The season's own item, found by its art: a rename keeps the row, and a pairing whose
-       alliance or item the season lacks is not shown. */
-    .flatMap((alliance) => {
-      const found = isomorphItem(data.items, alliance);
-      const allianceRow = picker.find((a) => a.alliance === alliance);
-      return found && allianceRow ? [{ alliance, allianceIcon: allianceRow.icon ?? null, item: found.name, itemIcon: found.icon ?? null }] : [];
-    })
-    .sort((a, b) => a.alliance.localeCompare(b.alliance)), [data.items, picker]);
-  const isomorph = useMemo(
-    () => data.items.find((i) => i.name === ISOMORPH) ?? null,
-    [data.items],
-  );
-  const [isoOpen, setIsoOpen] = useState(false);
+  // The versioned shop carries each pairing, including variants of the same
+  // equipment. Only the original shop needs the ID lookup from the opening guide.
+  const isomorph = data.items.find(item => item.can_give_bond)
+    ?? data.items.find(item => item.name === ISOMORPH);
+  const isomorphPairs = useMemo(() => {
+    const equipment = data.season?.version
+      ? data.items.flatMap(item => item.alliance ? [{ item, alliance: item.alliance }] : [])
+      : Object.keys(ISOMORPH_ITEM).flatMap(alliance => {
+          const item = isomorphItem(data.items, alliance);
+          return item ? [{ item, alliance }] : [];
+        });
+    return equipment.flatMap(({ item, alliance }) => {
+      const row = picker.find(a => a.alliance === alliance);
+      return row ? [{ alliance, allianceIcon: row.icon ?? null, item }] : [];
+    }).sort((a, b) => a.alliance.localeCompare(b.alliance));
+  }, [data.items, data.season?.version, picker]);
 
   const needle = query.trim().toLowerCase();
 
@@ -525,6 +523,8 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
     if (!needle) return true;
     return (
       op.operator.toLowerCase().includes(needle)
+      || officialNames.operatorName(op.operator).toLowerCase().includes(needle)
+      || op.alliances.some(a => officialNames.factionName(a).toLowerCase().includes(needle))
       || (op.base_attribute || '').toLowerCase().includes(needle)
       || (op.promoted_attribute || '').toLowerCase().includes(needle)
       || op.alliances.some((a) => a.toLowerCase().includes(needle))
@@ -560,7 +560,7 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
     // `hits` closes over `needle`, which is derived from query -- listed so the filter
     // re-runs on typing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data.operators, data.tiers, nation, trait, tier, inGame, role, needle]);
+  }, [data.operators, data.tiers, nation, trait, tier, inGame, role, needle, officialNames]);
 
   /** The alliance list answers the same box. `warning` is in the haystack because
    *  "does not stack" is a thing people search for by its own words. */
@@ -568,28 +568,21 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
     if (!needle) return true;
     return (
       a.alliance.toLowerCase().includes(needle)
+      || officialNames.factionName(a.alliance).toLowerCase().includes(needle)
       || (a.effect || '').toLowerCase().includes(needle)
       || (a.warning || '').toLowerCase().includes(needle)
       || a.alliance_type.toLowerCase().includes(needle)
     );
-  }), [picker, needle]);
+  }), [picker, needle, officialNames]);
 
-  /**
-   * The same box, over the other five.
-   *
-   * A term is chased across the whole mode rather than one list at a time: "Drone" is
-   * an enemy, a bounty decision and the thing four operators are good against, and
-   * which of those you meant is not knowable from the word. Each row is matched on its
-   * own words -- name, effect, warning, and whatever else it carries that someone would
-   * type -- and a section with no hits takes itself off the page.
-   */
+  // Search all sections even though only the active section mounts its rows.
   const has = (...parts: (string | null | undefined)[]) =>
     !needle || parts.some((t) => (t || '').toLowerCase().includes(needle));
 
   const shownStrategies = useMemo(
-    () => data.strategies.filter((x) => has(x.leader, x.initiator, x.effect, x.warning, x.how_to_unlock)),
+    () => data.strategies.filter((x) => has(x.leader, x.initiator, x.effect, x.warning, x.how_to_unlock, officialNames.operatorName(x.leader), x.initiator && officialNames.operatorName(x.initiator))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data.strategies, needle],
+    [data.strategies, needle, officialNames],
   );
   const shownItems = useMemo(
     () => data.items
@@ -601,11 +594,21 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
   /** A pool matches on its own name or on any creature in it, so "Sarkaz" finds the
    *  pool that fields them even though the pool is not called that. */
   const shownGroups = useMemo(
-    () => data.enemyGroups.filter((g) => has(g.group, g.description, ...g.enemies.flatMap((e) => [e.name, e.code]))),
+    () => data.enemyGroups.filter((g) => has(g.group, g.description, ...g.enemies.flatMap((e) => [e.name, e.code, enemyNames.enemy(e.slug)]))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data.enemyGroups, needle],
+    [data.enemyGroups, needle, enemyNames],
   );
 
+  const availableBosses = data.bosses.map((b, i) => ({ b, i })).filter(({ b }) => spoilers || !b.hidden);
+  const shownBosses = availableBosses.filter(({ b }) => has(b.name, b.code, enemyNames.enemy(b.slug)));
+  const active: ActiveFilter[] = [];
+  for (const key of Object.keys(ROSTER) as (keyof typeof ROSTER)[]) {
+    const value = lookup[key];
+    if (value) active.push({
+      key, label: key === 'tier' ? t('roster.tier', { tier: value }) : key === 'nation' || key === 'trait' ? officialNames.factionName(value) : value,
+      remove: () => narrow(key)(null),
+    });
+  }
   const filtersOn = !!(nation || trait || tier || role || inGame || itemTier || needle);
   /** Whether an alliance is one of the two currently picked, for the rows that light
    *  the alliance they were matched on. Two facets now, so it is no longer one list. */
@@ -613,99 +616,90 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
 
   /** How many rows each tab would show for the current search -- the badge that says
    *  where the answer lives before any tab is opened. Bosses ride the Enemies tab,
-   *  and the hidden three stay uncounted until spoilers are on, as everywhere. */
+   *  and hidden bosses stay uncounted until spoilers are on, as everywhere. */
   const tabHits: Record<TabId, number> = {
     operators: visible.length,
     alliances: shownAlliances.length,
     strategies: shownStrategies.length,
     items: shownItems.length,
-    enemies: shownGroups.length
-      + data.bosses.filter((b) => (spoilers || !b.hidden) && has(b.name, b.code)).length,
+    enemies: shownGroups.length + shownBosses.length,
     tactical: data.tacticalDecisions.filter((d) => has(d.name, d.effect, d.warning, d.enemy, d.affects)).length,
     bounty: data.bountyDecisions.filter((d) => has(d.name, d.effect, d.warning, d.enemy, d.affects)).length,
   };
   const clearAll = () => {
-    setNation(null); setTrait(null); setTier(null); setRole(null); setInGame(null);
-    setItemTier(null); setQuery('');
+    hold('top');
+    update({ ...LOOKUP, tab });
   };
+  // Use only art carried by this season. A tactical pledge names the operator
+  // whose portrait represents it. The enemy tab must never reveal a hidden boss.
+  const pledges = new Set(data.tacticalDecisions.map(d => d.name));
+  const core = picker.find(a => a.alliance_type === 'Core' && a.icon);
+  const member = data.operators.findLast(op => op.icon && core && op.alliances.includes(core.alliance));
+  const art: Record<TabId, string | null | undefined> = {
+    operators: data.operators.find(op => op.icon)?.icon,
+    alliances: member?.icon ?? core?.icon,
+    strategies: data.strategies.find(s => s.icon)?.icon,
+    items: data.items.find(item => item.icon)?.icon,
+    enemies: data.bosses.find(b => !b.hidden && b.icon)?.icon,
+    tactical: data.operators.find(op => op.icon && pledges.has(`${op.operator}'s Pledge`))?.icon,
+    bounty: data.bountyDecisions.find(d => d.icon)?.icon,
+  };
+  const selectedBoss = record?.bossIndex != null ? data.bosses[record.bossIndex] : null;
+  const intro = selectedBoss && <BossStats boss={selectedBoss} modes={data.modes} />;
 
-
-  /**
-   * The detail, as a sheet that drops from the row and LIES OVER the rows below --
-   * measured against its own list, so nothing reflows and nothing below moves. It is
-   * rendered by the list that owns it, which is why every list passes its own name.
-   */
-  const sheet = (owner: string) => {
-    if (!open || open.owner !== owner) return null;
-        const { detail } = open;
-    const shown = ((): {
-          eyebrow: string; title: string; icon?: string | null; trail?: ReactNode; body: ReactNode;
-        } | null => {
-          const g = data.enemyGroups.find((x) => x.group === detail.id);
-          if (!g) return null;
-          return {
-            eyebrow: t('enemies.poolEyebrow'),
-            title: g.group,
-            icon: g.icon ?? null,
-            trail: <span className="gm-tag">{g.enemies.length}</span>,
-            body: (
-              <>
-                {g.description && <p className="gm-effect">{g.description}</p>}
-                {/* Faces, not a table of names. Thirty-five rows of code-plus-name was
-                    a wall of text for a list whose whole job is "do I recognise this
-                    thing", and the picture answers that faster than the name does.
-                    Pressing one opens the handbook's record for it -- the stats, the
-                    immunities and the stages, which is what you wanted the name FOR. */}
-                <div className="enemy-faces">
-                  {g.enemies.map((e) => {
-                    const localized = localizedEnemyName(e.slug);
-                    const name = localized?.text ?? e.name;
-                    return (
-                      <button
-                        key={`${e.code}-${e.name}`}
-                        type="button"
-                        className="btn-bare enemy-face"
-                        title={`${e.code ? `${e.code} · ` : ''}${name}`}
-                        aria-label={`${name}${e.code ? `, ${e.code}` : ''}`}
-                        lang={localized?.lang}
-                        /* A creature with no handbook record cannot open a detail panel. */
-                        disabled={!e.slug}
-                        onClick={() => e.slug && setRecord({ slug: e.slug, name: e.name })}
-                      >
-                        {e.icon && <Image src={e.icon} alt="" width={72} height={72} unoptimized />}
-                        <b>{e.code}</b>
-                      </button>
-                    );
-                  })}
-                </div>
-              </>
-            ),
-          };
-        })();
-
-
-    if (!shown) return null;
+  const sheet = () => {
+    if (!open) return null;
+    const g = data.enemyGroups.find(group => group.group === open.group);
+    if (!g) return null;
     return (
       /* Keyed on the row, so opening another starts afresh from its line. */
       <div
         key={openKey ?? undefined}
+        ref={sheetRef} tabIndex={-1}
         data-gm-sheet={unfurling === openKey || undefined}
-        className={`gm-sheet${open.owner === 'enemies' ? ' wide' : ''}`}
+        className="gm-sheet wide"
         style={{ top: open.top, left: open.left, width: open.width }}
         role="dialog"
         aria-modal="false"
-        aria-label={shown.title}
+        aria-label={g.group}
       >
-        <XButton className="gm-sheetclose" onClick={close} label={t('sp.close')} />
+        <XButton className="gm-sheetclose" onClick={dismissPool} label={t('sp.close')} />
         <div className="gm-sheethead">
-          {shown.icon !== undefined && <Badge name={shown.title} icon={shown.icon} />}
+          <Badge name={g.group} icon={g.icon ?? null} />
           <div className="gm-modaltitle">
-            <div className="eyebrow">{shown.eyebrow}</div>
-            <h3 className="entity-title entity-title-xs">{shown.title}</h3>
+            <div className="eyebrow">{t('enemies.poolEyebrow')}</div>
+            <h3 className="entity-title entity-title-xs">{g.group}</h3>
           </div>
-          {shown.trail}
+          <span className="gm-tag">{g.enemies.length}</span>
         </div>
-        {shown.body}
+        {g.description && <p className="gm-effect">{g.description}</p>}
+        {/* Faces, not a table of names. Thirty-five rows of code-plus-name was
+            a wall of text for a list whose whole job is "do I recognise this
+            thing", and the picture answers that faster than the name does.
+            Pressing one opens the handbook's record for it -- the stats, the
+            immunities and the stages, which is what you wanted the name FOR. */}
+        <div className="enemy-faces">
+          {g.enemies.map((e, index) => {
+            const localized = localizedEnemyName(e.slug);
+            const name = localized?.text ?? e.name;
+            return (
+              <button
+                key={`${e.code}-${index}`}
+                type="button"
+                className="btn-bare enemy-face"
+                title={`${e.code ? `${e.code} · ` : ''}${name}`}
+                aria-label={`${name}${e.code ? `, ${e.code}` : ''}`}
+                lang={localized?.lang}
+                /* A creature with no handbook record cannot open a detail panel. */
+                disabled={!e.slug}
+                onClick={event => { fromRecord.current = event.currentTarget; if (e.slug) setRecord({ slug: e.slug, name: e.name }); }}
+              >
+                {e.icon && <Image src={e.icon} alt="" width={72} height={72} unoptimized />}
+                <b>{e.code}</b>
+              </button>
+            );
+          })}
+        </div>
       </div>
     );
   };
@@ -714,45 +708,43 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
     <>
       <PageMeta title={t('sp.title')} description={t('sp.description')} path="/gamemodes/stronghold-protocol" />
 
-      {/* The eyebrow's crumb is the way back to Game Modes: it was a separate
-          "< Game Modes" link above the eyebrow, saying the same thing twice.
-          No blurb. What the page holds is what the buttons below say it holds.
-          The companion banner is the header's action: the one way out to a run in
-          progress, as against this page, which is the reference you read beforehand.
-          A button rather than a link: the companion is a window THIS page owns, and
-          the click that asks for it has to be the click that opens it -- a hop to a
-          second page spent the gesture on navigating and then wanted another one. */}
-      <PageHeader
-        slim
-        eyebrow={withSlots(t('sp.eyebrow', { link: slot('link') }), { link: <Link prefetch={false} href="/game-modes">{t('sp.eyebrowLink')}</Link> })}
+      <PageHeader slim inlineTrail className={styles.header}
+        back={{ href: '/game-modes', label: t('sp.eyebrowLink') }}
+        eyebrow={<>
+          <ModeMark name="stronghold-protocol.webp" className="head-mark" />
+          {data.season ? <>{data.season.name.replace(/^Stronghold Protocol: /, '')} · {data.season.client === 'cn' ? 'CN' : t('sp.global')}
+            {data.season.provisional && <> · {tr('season.provisional')}</>}</> : t('sp.eyebrowLink')}
+        </>}
         title={t('sp.heading')}
         actions={<StrongholdCompanion data={data} picker={buildableAlliances(picker)} />}
       />
 
       {/* gm-mode scopes this page's larger icons. It must stay OFF the companion,
           which shares every gm- class with this page and is drawn at 390px. */}
-      <main className="terminal-scene gm-mode" ref={sceneRef}>
+      <main id="main" className="terminal-scene gm-mode" ref={sceneRef}>
 
-      {/* The whole page answers to this bar: one tab per section, shown one at a
-          time, and one search box over all seven. While a search is typed each tab
-          carries its hit count, so "Drone" says where the answer lives -- an enemy,
-          a bounty, four operators -- without opening anything. Sticky, because it IS
-          the tool and the sections under it are long. */}
       <span className="gm-lookup-anchor" ref={lookupAnchorRef} aria-hidden="true" />
       {/* Sticks under the site nav, measured (lib/hooks/useNavOffset): at `top: 0` it
           spent the page under the fixed nav, and not one of the seven tabs could be
           clicked once it pinned. */}
       <div className="gm-lookup" ref={lookupRef} style={navOffset == null ? undefined : { top: navOffset }}>
-        {/* The site's tabs: one section shows at a time, and the strip is a real
-            tablist over the seven panels below. It was a button of its own (28px, the
-            pre-token teal), then SegmentedControl chips; the first label now starts
-            on the page's left edge, under the h1. */}
         <Tabs
+          className={styles.sections}
           label={t('sp.sections')}
           id="gm-section"
           value={tab}
           onChange={goTab}
-          options={TABS.map((id) => ({ value: id, label: t(`tab.${id}`), count: needle ? tabHits[id] : undefined }))}
+          options={TABS.map(id => ({
+            value: id,
+            label: <span className={styles.slice}>
+              {art[id] && <Image src={art[id]} alt="" width={180} height={180} unoptimized
+                onError={event => { event.currentTarget.hidden = true; }} />}
+              {id === 'alliances' && member && core?.icon &&
+                <Image className={styles.emblem} src={core.icon} alt="" width={40} height={40} unoptimized />}
+              <span className={styles.caption}>{t(`tab.${id}`)}</span>
+              {needle && <span className={styles.count}>{tabHits[id]}</span>}
+            </span>,
+          }))}
         />
         <div className="gm-searchrow">
           {/* The site's one search field (components/ui/SearchInput), which also keeps
@@ -764,71 +756,68 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
             name="stronghold-search"
             label={t('sp.search')}
             value={query}
-            onChange={(v) => { hold('top'); setQuery(v); }}
+            onChange={q => { hold('top'); setOpen(null); update({ q }); }}
             placeholder={t('sp.searchPlaceholder')}
           />
+          {tab === 'operators' && <div className={styles.facets}>
+            <FilterSheet active={active} onReset={() => update(ROSTER)} hold={{ capture: () => hold() }}
+              controlsClassName="gm-filterbar" controls={<>
+                <Pick
+                  label={t('roster.nations')}
+                  value={nation}
+                  onChange={narrow('nation')}
+                  options={picker.filter((a) => a.alliance_type === 'Core')
+                    .map((a) => ({ id: a.alliance, name: officialNames.factionName(a.alliance), n: a.operators, icon: a.icon }))}
+                />
+                <Pick
+                  label={t('roster.traits')}
+                  value={trait}
+                  onChange={narrow('trait')}
+                  options={picker.filter((a) => a.alliance_type === 'Add-on')
+                    .map((a) => ({ id: a.alliance, name: officialNames.factionName(a.alliance), n: a.operators, icon: a.icon }))}
+                />
+                <Pick
+                  label={t('roster.tiers')}
+                  value={tier}
+                  onChange={narrow('tier')}
+                  /* The price rides along, because "what does tier V cost" is a question you
+                     ask before picking one -- it was on the chips for the same reason. */
+                  options={data.tiers.map((tier) => ({
+                    id: tier,
+                    name: t('roster.tier', { tier }),
+                    trail: <Funds n={tierFunds(data.tierCosts, tier)} title={t('roster.tierCost', { tier, funds: String(tierFunds(data.tierCosts, tier)) })} />,
+                  }))}
+                />
+                <Pick
+                  label={t('roster.inGameRoles')}
+                  value={inGame}
+                  onChange={narrow('inGame')}
+                  options={offered.inGame.map((r) => ({ id: r, name: r }))}
+                />
+                <Pick
+                  label={t('roster.roles')}
+                  value={role}
+                  onChange={narrow('role')}
+                  options={offered.role.map((r) => ({ id: r, name: r }))}
+                />
+            </>} />
+          </div>}
           <button type="button" className="ghost gm-clear" hidden={!filtersOn} onClick={clearAll}>
             {t('sp.clearAll')}
           </button>
         </div>
       </div>
 
-      {/* --- the filter bar ---------------------------------------------------- */}
-      {/* Facets are a roster idea -- tier, role, alliance -- so the panel only rides
-          the Operators tab. The search box lives in the bar above, over everything. */}
-
       {/* --- the roster ------------------------------------------------------- */}
-      <section className="panel terminal-panel wide gm-anchor" data-tab="Operators" hidden={tab !== 'operators'} {...tabPanelProps('gm-section', 'operators')}>
+      <section className={styles.section} data-tab="Operators" hidden={tab !== 'operators'} {...tabPanelProps('gm-section', 'operators')}>
+        {tab === 'operators' && <>
         <div className="stage-section-head op-section">
           <h2>{t('roster.heading')}</h2>
           {/* The count, as the Items panel says it. "tier - cost - what it does" was a
               key to the columns, which the columns say for themselves. */}
-          <span className="terminal-pill">
+          <span className={styles.results}>
             {filtersOn ? t('sp.of', { shown: visible.length, total: data.operators.length }) : data.operators.length}
           </span>
-        </div>
-        {/* One row of dropdowns instead of ninety-odd chips. Each says what it
-            filters until something is chosen, then says the choice -- so the bar reads
-            as the current question and its answer, and costs one line either way. */}
-        <div className="gm-filterbar">
-          <Pick
-            label={t('roster.nations')}
-            value={nation}
-            onChange={narrow(setNation)}
-            options={picker.filter((a) => a.alliance_type === 'Core')
-              .map((a) => ({ id: a.alliance, name: a.alliance, n: a.operators, icon: a.icon }))}
-          />
-          <Pick
-            label={t('roster.traits')}
-            value={trait}
-            onChange={narrow(setTrait)}
-            options={picker.filter((a) => a.alliance_type === 'Add-on')
-              .map((a) => ({ id: a.alliance, name: a.alliance, n: a.operators, icon: a.icon }))}
-          />
-          <Pick
-            label={t('roster.tiers')}
-            value={tier}
-            onChange={narrow(setTier)}
-            /* The price rides along, because "what does tier V cost" is a question you
-               ask before picking one -- it was on the chips for the same reason. */
-            options={data.tiers.map((tier) => ({
-              id: tier,
-              name: t('roster.tier', { tier }),
-              trail: <Funds n={tierFunds(data.tierCosts, tier)} title={t('roster.tierCost', { tier, funds: String(tierFunds(data.tierCosts, tier)) })} />,
-            }))}
-          />
-          <Pick
-            label={t('roster.inGameRoles')}
-            value={inGame}
-            onChange={narrow(setInGame)}
-            options={offered.inGame.map((r) => ({ id: r, name: r }))}
-          />
-          <Pick
-            label={t('roster.roles')}
-            value={role}
-            onChange={narrow(setRole)}
-            options={offered.role.map((r) => ({ id: r, name: r }))}
-          />
         </div>
         {visible.length === 0 ? (
           <p className="hint gm-empty">
@@ -900,13 +889,15 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
             })}
           </div>
         )}
+        </>}
       </section>
 
       {/* --- the alliances ---------------------------------------------------- */}
-      <section className="panel terminal-panel wide" data-tab="Alliances" hidden={tab !== 'alliances'} {...tabPanelProps('gm-section', 'alliances')}>
+      <section className={styles.section} data-tab="Alliances" hidden={tab !== 'alliances'} {...tabPanelProps('gm-section', 'alliances')}>
+        {tab === 'alliances' && <>
         <div className="stage-section-head op-section">
           <h2>{t('alliances.heading')}</h2>
-          <span className="terminal-pill">
+          <span className={styles.results}>
             {needle ? t('sp.of', { shown: shownAlliances.length, total: picker.length }) : picker.length}
           </span>
         </div>
@@ -948,13 +939,15 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
             ))}
           </div>
         )}
+        </>}
       </section>
 
       {/* --- the other five --------------------------------------------------- */}
-      <section className="panel terminal-panel wide" data-tab="Strategies" hidden={tab !== 'strategies'} {...tabPanelProps('gm-section', 'strategies')}>
+      <section className={styles.section} data-tab="Strategies" hidden={tab !== 'strategies'} {...tabPanelProps('gm-section', 'strategies')}>
+        {tab === 'strategies' && <>
         <div className="stage-section-head op-section">
           <h2>{t('strategies.heading')}</h2>
-          <span className="terminal-pill">
+          <span className={styles.results}>
             {needle ? t('sp.of', { shown: shownStrategies.length, total: data.strategies.length }) : data.strategies.length}
           </span>
         </div>
@@ -963,7 +956,9 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
             exercise -- and what a strategy IS is its effect text. */}
         {shownStrategies.length === 0 && <p className="hint gm-empty">{t('strategies.none')}</p>}
         <div className="gm-oplist">
-          {shownStrategies.map((s) => (
+          {shownStrategies.map((s) => {
+            const restriction = strategyRestriction(s.inactive_modes);
+            return (
             <article key={s.leader} className="gm-oprow">
               <span className="gm-opwho">
                 <Badge name={s.leader} icon={s.icon} />
@@ -984,18 +979,21 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
               <span className="gm-opfeeds" />
               <div className="gm-opwhat">
                 <p className="gm-effect">{s.effect}</p>
+                {restriction && <p className="gm-warn">{tr(restriction)}</p>}
                 {s.warning && <p className="gm-warn">{s.warning}</p>}
                 {s.how_to_unlock && <p className="gm-flavour">{s.how_to_unlock}</p>}
               </div>
             </article>
-          ))}
+          ); })}
         </div>
+        </>}
       </section>
 
-      <section className="panel terminal-panel wide" data-tab="Items" hidden={tab !== 'items'} {...tabPanelProps('gm-section', 'items')}>
+      <section className={styles.section} data-tab="Items" hidden={tab !== 'items'} {...tabPanelProps('gm-section', 'items')}>
+        {tab === 'items' && <>
         <div className="stage-section-head op-section">
           <h2>{t('items.heading')}</h2>
-          <span className="terminal-pill">
+          <span className={styles.results}>
             {needle ? t('sp.of', { shown: shownItems.length, total: data.items.length }) : data.items.length}
           </span>
         </div>
@@ -1005,7 +1003,7 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
           <Pick
             label={t('roster.tiers')}
             value={itemTier}
-            onChange={narrow(setItemTier)}
+            onChange={narrow('itemTier')}
             options={itemFacets.tiers.map((tier) => ({
               id: tier,
               name: t('roster.tier', { tier }),
@@ -1016,15 +1014,15 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
         {shownItems.length === 0 && <p className="hint gm-empty">{t('items.none')}</p>}
         <div className="gm-oplist">
           {shownItems.map((it) => (
-            <article key={it.name} className="gm-oprow">
+            <article key={it.gameId ?? it.name} className="gm-oprow">
               {/* The Isomorph is the one item whose entry cannot be read on its own:
                   what it becomes depends on the equipment beside it, and neither the
                   item nor the equipment says so. Its name opens the table instead. */}
-              {it.name === ISOMORPH ? (
+              {it === isomorph ? (
                 <button
                   type="button"
                   className="btn-bare gm-opwho gm-isoopen"
-                  onClick={() => setIsoOpen(true)}
+                  onClick={event => { fromRecord.current = event.currentTarget; setIsoOpen(true); }}
                   title={t('items.pairingsTitle')}
                 >
                   <Badge name={it.name} icon={it.icon} />
@@ -1059,12 +1057,14 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
             </article>
           ))}
         </div>
+        </>}
       </section>
 
-      <section className="panel terminal-panel wide" data-tab="Enemies" hidden={tab !== 'enemies'} {...tabPanelProps('gm-section', 'enemies')}>
+      <section className={styles.section} data-tab="Enemies" hidden={tab !== 'enemies'} {...tabPanelProps('gm-section', 'enemies')}>
+        {tab === 'enemies' && <>
         <div className="stage-section-head op-section">
           <h2>{t('enemies.heading')}</h2>
-          <span className="terminal-pill">
+          <span className={styles.results}>
             {needle ? t('sp.of', { shown: shownGroups.length, total: data.enemyGroups.length }) : data.enemyGroups.length}
           </span>
         </div>
@@ -1080,52 +1080,47 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
             <button
               key={g.group}
               type="button"
-              className={`gm-pool${isOpen({ kind: 'enemies', id: g.group }) ? ' open' : ''}`}
-              aria-expanded={isOpen({ kind: 'enemies', id: g.group })}
+              className={`gm-pool${open?.group === g.group ? ' open' : ''}`}
+              aria-expanded={open?.group === g.group}
               aria-label={t('enemies.pool', { name: g.group, count: g.enemies.length })}
               title={g.group}
-              onClick={(e) => opener('enemies', { kind: 'enemies', id: g.group })(e.currentTarget)}
+              onClick={(e) => togglePool(g.group, e.currentTarget)}
             >
               {g.icon && <Image src={g.icon} alt="" width={96} height={96} unoptimized />}
               <span className="gm-tag">{g.enemies.length}</span>
             </button>
           ))}
-          {sheet('enemies')}
+          {sheet()}
         </div>
+        </>}
       </section>
 
-      <section className="panel terminal-panel wide" data-tab="Bosses" hidden={tab !== 'enemies'}>
+      <section className={styles.section} data-tab="Bosses" hidden={tab !== 'enemies'}>
+        {tab === 'enemies' && <>
         <div className="stage-section-head op-section">
-          <h2>{t('bosses.heading')}</h2>
-          <span className="terminal-pill">
-            {data.bosses.filter((b) => spoilers || !b.hidden).length}
-          </span>
+          <h2>{t('bosses.title')}</h2>
+          <span className={styles.results}>{tr('setup.hpMode')}</span>
+          {needle && <span className={styles.results}>{t('sp.of', { shown: shownBosses.length, total: availableBosses.length })}</span>}
         </div>
         <div className="gm-list gm-anchor">
-          {data.bosses
-            .map((b, i) => ({ b, i }))
-            /* Spoilers first: a hidden boss stays hidden even when its name is typed,
-               or the search would be a way round the gate. */
-            .filter(({ b }) => spoilers || !b.hidden)
-            .filter(({ b }) => has(b.name, b.code))
+          {shownBosses
             .map(({ b, i }) => (
               <Row
                 key={`${b.name}-${i}`}
                 name={b.name}
                 localizedName={localizedEnemyName(b.slug)}
                 icon={b.icon}
-                /* Straight to the handbook record, in one press. It used to open a
-                   sheet holding the HP table and you pressed again to reach the
-                   record, which is two steps to the thing you wanted; the HP table
-                   rides along inside the record now, above the handbook's own panel.
-                   Dimmed rather than silently inert if the boss list and the handbook
-                   ever drift -- all ten resolve today. */
-                dim={!b.slug}
-                onOpen={() => b.slug && setRecord({ slug: b.slug, name: b.name, bossIndex: i })}
+                onOpen={from => {
+                  fromRecord.current = from;
+                  setRecord({ slug: b.slug ?? null, name: b.name, bossIndex: i });
+                }}
                 trail={(
                   <>
                     {b.hidden && <span className="gm-tag">{t('bosses.hidden')}</span>}
-                    <span className="gm-hp">{hp(b.hp.standard, t)}</span>
+                    <span className="gm-hp" title={tr('setup.hpMode')}>
+                      <span className="visually-hidden">{tr('setup.hpMode')} </span>
+                      {hp(b.hp.standard, t)}
+                    </span>
                   </>
                 )}
               />
@@ -1140,25 +1135,27 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
           onClick={() => { setSpoilers((v) => !v); close(); }}
         >
           {spoilers
-            ? t('bosses.hide')
+            ? t('bosses.hideAll')
             : t('bosses.show', { count: data.bosses.filter((b) => b.hidden).length })}
         </button>
+        </>}
       </section>
 
       {([
-        { title: 'Tactical', blurb: t('decisions.tactical'), rows: data.tacticalDecisions },
-        { title: 'Bounty', blurb: t('decisions.bounty'), rows: data.bountyDecisions },
+        { id: 'tactical', title: 'Tactical', blurb: t('decisions.tactical'), rows: data.tacticalDecisions },
+        { id: 'bounty', title: 'Bounty', blurb: t('decisions.bounty'), rows: data.bountyDecisions },
       ] as const).map((group) => (
         <section
           key={group.title}
-          className="panel terminal-panel wide"
+          className={styles.section}
           data-tab={group.title}
-          hidden={tab !== (group.title === 'Bounty' ? 'bounty' : 'tactical')}
-          {...tabPanelProps('gm-section', group.title === 'Bounty' ? 'bounty' : 'tactical')}
+          hidden={tab !== group.id}
+          {...tabPanelProps('gm-section', group.id)}
         >
+          {tab === group.id && <>
           <div className="stage-section-head op-section">
             <h2>{group.blurb}</h2>
-            <span className="terminal-pill">
+            <span className={styles.results}>
               {needle
                 ? t('sp.of', { shown: group.rows.filter((d) => has(d.name, d.effect, d.warning, d.enemy, d.affects)).length, total: group.rows.length })
                 : group.rows.length}
@@ -1183,7 +1180,7 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
                   {(() => {
                     const who = (
                       <>
-                        <Badge name={d.name} icon={d.icon} />
+                        {d.icon && <Badge name={d.name} icon={d.icon} />}
                         <span className="gm-opname">
                           <b>{d.name}</b>
                           {d.enemy && <span className="gm-oproles">{d.enemy}</span>}
@@ -1196,7 +1193,7 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
                         type="button"
                         className="btn-bare gm-opwho gm-opwho-rec"
                         title={t('decisions.record', { name: rec.name })}
-                        onClick={() => setRecord(rec)}
+                        onClick={event => { fromRecord.current = event.currentTarget; setRecord(rec); }}
                       >
                         {who}
                       </button>
@@ -1216,6 +1213,7 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
                 </article>
               ))}
           </div>
+          </>}
         </section>
       ))}
 
@@ -1225,29 +1223,27 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
           of any one section, and it must not be clipped by the sheet it was opened
           from. Keyed on the slug so a second creature gets a fresh panel instead of
           the last one's open tab and chosen level. */}
-      {/* Every pairing at once, as three icons and two operators. No prose, because
-          the sentence would be the same fourteen times over with two nouns swapped,
-          and the icons are what the shop screen actually shows you. */}
-      {isoOpen && (
-        <RecordDialog label={t('isomorph.label')} className="gm-isorecord" onClose={() => setIsoOpen(false)}>
+      {isoOpen && isomorph && (
+        <RecordDialog label={t('isomorph.label')} className="gm-isorecord" onClose={dismissRecord}>
             <div className="gm-sheethead">
-              <Badge name={ISOMORPH} icon={isomorph?.icon ?? null} />
+              <Badge name={isomorph.name} icon={isomorph.icon} />
               <div className="gm-modaltitle">
                 <div className="eyebrow">{t('isomorph.eyebrow')}</div>
-                <h3 className="entity-title entity-title-xs">{ISOMORPH}</h3>
+                <h3 className="entity-title entity-title-xs">{isomorph.name}</h3>
               </div>
             </div>
             <p className="gm-effect">{t('isomorph.note')}</p>
             <div className="gm-isogrid">
               {isomorphPairs.map((p) => (
-                <div key={p.alliance} className="gm-isorow" title={t('isomorph.pairTitle', { isomorph: ISOMORPH, item: p.item, alliance: p.alliance })}>
-                  <Badge name={ISOMORPH} icon={isomorph?.icon ?? null} />
+                <div key={p.item.gameId ?? p.item.name} className="gm-isorow" title={t('isomorph.pairTitle', { isomorph: isomorph.name, item: p.item.name, alliance: p.alliance })}>
+                  <Badge name={isomorph.name} icon={isomorph.icon} />
                   <b aria-hidden="true">+</b>
-                  <Badge name={p.item} icon={p.itemIcon} />
+                  <Badge name={p.item.name} icon={p.item.icon} />
                   <b aria-hidden="true">=</b>
                   <Badge name={p.alliance} icon={p.allianceIcon} />
+                  <span className="gm-pair" aria-hidden="true">{p.item.name}<strong>{p.alliance}</strong></span>
                   <span className="visually-hidden">
-                    {t('isomorph.pairSay', { isomorph: ISOMORPH, item: p.item, alliance: p.alliance })}
+                    {t('isomorph.pairSay', { isomorph: isomorph.name, item: p.item.name, alliance: p.alliance })}
                   </span>
                 </div>
               ))}
@@ -1255,46 +1251,16 @@ export default function StrongholdProtocolPage({ data, picker }: StrongholdGuide
         </RecordDialog>
       )}
 
-      {record && (
-        <EnemyRecord
-          key={record.slug}
-          slug={record.slug}
+      {record && (record.slug ? (
+        <EnemyRecord key={record.slug} slug={record.slug}
           name={localizedEnemyName(record.slug)?.text ?? record.name}
-          /* A boss brings the mode's own numbers with it. The handbook knows the
-             creature; only this season knows what it is given at each difficulty, and
-             that used to live in a sheet the reader had to open first. */
-          intro={(() => {
-            const b = record.bossIndex != null ? data.bosses[record.bossIndex] : null;
-            if (!b) return null;
-            return (
-              <div className="gm-bosshp">
-                <p className="eyebrow gm-bosshp-kicker">
-                  {t(b.hidden ? 'bosses.hiddenRound' : 'bosses.round', { round: b.round })}
-                </p>
-                <div className="gm-hptable">
-                  {([
-                    [t('bosses.standard'), b.hp.standard],
-                    [t('bosses.perilous'), b.hp.perilous],
-                    [t('bosses.ultimate'), b.hp.ultimate],
-                    [t('bosses.training'), b.hp.training],
-                  ] as const).map(([label, value]) => (
-                    <div key={label} className="gm-hprow">
-                      <span className="gm-detaillabel">{label}</span>
-                      <span className="gm-hp">{hp(value, t)}</span>
-                    </div>
-                  ))}
-                </div>
-                {b.weight != null && (
-                  <p className="gm-flavour">
-                    {t(b.hidden ? 'bosses.weightHidden' : 'bosses.weight', { weight: b.weight })}
-                  </p>
-                )}
-              </div>
-            );
-          })()}
-          onClose={() => setRecord(null)}
-        />
-      )}
+          intro={intro} onClose={dismissRecord} />
+      ) : (
+        <RecordDialog label={record.name} onClose={dismissRecord}>
+          <h2 className="entity-title">{record.name}</h2>
+          {intro}
+        </RecordDialog>
+      ))}
     </>
   );
 }
