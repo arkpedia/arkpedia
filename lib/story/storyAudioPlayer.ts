@@ -1,3 +1,4 @@
+import { fetchAsset, assetAudioUrl, retryAssetAudioOnNextPress } from '@/lib/assets/assetRetry';
 import type { AudioStep, AudioClip, AudioFrame, AudioLane } from './storyAudioState';
 
 import { audioSources } from './storyAudioSources';
@@ -301,7 +302,7 @@ export class StoryAudioPlayer {
     }
     if (this.buffers.size >= 4) this.buffers.delete(this.buffers.keys().next().value!);
     const warmed = lane === 'effects' ? this.effects.take(asset) : this.lookahead.take(asset);
-    const data = warmed || fetch(asset, { signal: this.request.signal, credentials:'omit', redirect:'error' }).then(r => {
+    const data = warmed || fetchAsset(asset, { signal: this.request.signal, credentials:'omit', redirect:'error' }).then(r => {
       if (!r.ok) throw Error('Unavailable audio');
       return r.arrayBuffer();
     }).then(b => ctx.decodeAudioData(b));
@@ -315,7 +316,9 @@ export class StoryAudioPlayer {
     const element = this.lookahead.takeStream(file) ?? musicStreams.pop() ?? new Audio();
     v.stream = element;
     element.crossOrigin = 'anonymous';
-    if (element.src !== file) element.src = file;
+    const url = assetAudioUrl(file);
+    element.onerror = () => { if (element.src) retryAssetAudioOnNextPress(file, url); };
+    if (element.src !== url) element.src = url;
     element.loop = !v.intro && v.clip.loop;
     const node = streamNodes.get(element) ?? ctx.createMediaElementSource(element);
     streamNodes.set(element, node);
@@ -332,6 +335,7 @@ export class StoryAudioPlayer {
     const el = v.stream;
     if (!el) return;
     el.onended = null;
+    el.onerror = null;
     streamNodes.get(el)?.disconnect();
     el.pause();
     el.removeAttribute('src');

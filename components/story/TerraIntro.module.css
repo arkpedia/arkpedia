@@ -4,7 +4,7 @@
   z-index: 10;
   overflow: hidden;
   color: var(--ink);
-  background: radial-gradient(ellipse, #0d383f, #041017);
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--scrim-teal) 18%, var(--scrim-ground)), var(--scrim-ground));
   touch-action: none;
 }
 .intro canvas {
@@ -31,7 +31,7 @@
   inset: 0;
   pointer-events: none;
   background: radial-gradient(ellipse, transparent 40%, rgb(1 11 20 / .42) 100%),
-    linear-gradient(0deg, #041017, transparent 17%);
+    linear-gradient(0deg, var(--scrim-ground), transparent 17%);
 }
 .intro button {
   position: absolute;

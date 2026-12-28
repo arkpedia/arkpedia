@@ -45,7 +45,7 @@
 .heading strong { font-size: 18px; margin-right: auto; }
 @media (max-width: 360px) {
   .heading { gap: 2px; padding-left: 6px; }
-  .heading strong { font-size: 16px; }
+  .heading strong { font-size: 15px; }
 }
 .panel button:where(:global(.btn-bare)) { text-align: left; color: inherit; font: inherit; padding: 0 8px; min-height: var(--control-h); }
 .panel :is(button, input):focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
@@ -80,7 +80,7 @@
 .body input::placeholder { color: var(--scrim-ink); }
 .lookup { position: relative; display: flex; align-items: center; margin-block: 3px 9px; }
 .lookup > svg { position: absolute; left: 8px; pointer-events: none; color: var(--scrim-ink); }
-.lookup input { margin: 0; padding-inline: 34px var(--control-h); font-size: 16px; }
+.lookup input { margin: 0; padding-inline: 34px var(--control-h); }
 .lookup input::-webkit-search-cancel-button { appearance: none; }
 .lookup button { position: absolute; right: 0; }
 .list > button { width: 100%; padding-block: 5px; }

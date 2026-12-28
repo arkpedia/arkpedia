@@ -22,9 +22,10 @@ export function terraYaw(x: number, y: number, inverse = false) {
   };
 }
 
+// Leave space for the 40px-tall country buttons at the 0.9 overview scale.
 const wideLabels = {
-  sami: { x: 335.36, y: 185.27 },
-  ursus: { x: 629.66, y: 188.82 },
+  sami: { x: 335.36, y: 168 },
+  ursus: { x: 629.66, y: 177 },
   chernobog: { x: 680, y: 232 },
   'ursus-yan-border': { x: 755, y: 220 },
   lungmen: { x: 828.79, y: 199.12 },
@@ -32,7 +33,7 @@ const wideLabels = {
   yan: { x: 939.11, y: 158.06 },
   higashi: { x: 1015, y: 118 },
   kazimierz: { x: 517.5, y: 215 },
-  kjerag: { x: 414, y: 345 },
+  kjerag: { x: 414, y: 339 },
   columbia: { x: 278.63, y: 366.46 },
   'rhine-lab': { x: 335.67, y: 218.09 },
   bolivar: { x: 170, y: 329 },

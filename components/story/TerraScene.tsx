@@ -1,4 +1,5 @@
 import dynamic from 'next/dynamic';
+import { useRouter } from 'next/router';
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import { getFactionIconPath } from '@/lib/operators/classBranchIcons';
@@ -10,7 +11,7 @@ import type { TerraBudget } from '@/lib/story/terraSettings';
 import { modelLens } from '@/lib/story/terraOrbit';
 import { previewCamera } from '@/lib/story/terraLocal';
 import { linkedStory } from '@/lib/story/terraNavigation';
-import { ROUTE_ARROW, connector, crosses, focusLandmark, storyline, type Point } from '@/lib/story/terraLayout';
+import { ROUTE_ARROW, connector, crosses, focusLandmark, storyDetailScale, storyline, type Point } from '@/lib/story/terraLayout';
 import type { buildTerraGraph, TerraArc, TerraNode } from '@/lib/story/terraGraph';
 import type { StoryLibraryEntry } from '@/lib/story/storyLibrary';
 import { TerraLayerBadge, TerraLayerPins } from './TerraLayerPins';
@@ -34,7 +35,7 @@ interface Props {
   selectExtra: (id: string) => void; extras: StoryLibraryEntry[];
   standalone: boolean;
   graph: ReturnType<typeof buildTerraGraph>; active: TerraNode; arc: TerraArc; focused: boolean;
-  title: (n: TerraNode) => string; location: (a: TerraArc) => string; choose: (node?: TerraNode) => void;
+  title: (n: TerraNode) => string; arcLabel: (a: TerraArc) => string; choose: (node?: TerraNode) => void;
   homeAction: React.RefObject<(() => void) | null>; preview?: string; chapters: ChapterOpener; enter: (owner: TerraArc, start: TerraNode) => void;
 }
 
@@ -49,7 +50,8 @@ const emblems: Record<string, string> = {
 const transform = (p: Point, scale: number) => `translate(${-p.x * scale}px, ${-p.y * scale}px) scale(${scale})`;
 const routeColor = (kind: string) => kind === 'optional' ? 'var(--context-ink)' : kind === 'bright' ? 'var(--signal)' : 'var(--scrim-ink-bright)';
 
-export function TerraScene({ recenter, marks, graph, selectExtra, extras, standalone, active, arc, focused, title, location, choose, chapters, enter, preview, homeAction, motion, budget, intro, replay, onIntroChange }: Props) {
+export function TerraScene({ recenter, marks, graph, selectExtra, extras, standalone, active, arc, focused, title, arcLabel, choose, chapters, enter, preview, homeAction, motion, budget, intro, replay, onIntroChange }: Props) {
+  const router = useRouter();
   const { t } = useStoryWords();
   const names = useOfficialRecordNames();
   const { arcs, nodes, edges } = graph;
@@ -85,7 +87,7 @@ export function TerraScene({ recenter, marks, graph, selectExtra, extras, standa
   // bottom controls. In short landscape keep Minos clear of the picker.
   const overview = useMemo(() => compact ? { x: Math.max(687, TERRA_ANCHORS.lungmen.x - (frame.width / 2 - 58) / 0.9), y: frame.height < 460 ? 364 : 426 }
     : { x: 598, y: frame.height < 460 ? 352 : 418 }, [compact, frame]);
-  const detailScale = compact ? Math.min(1, frame.width / 412) : Math.min(1, Math.max(0.78, (frame.height - 24) / 508));
+  const detailScale = storyDetailScale(frame);
   const scale = compact ? 0.9 : Math.max(0.9, Math.min(frame.width / 1060, (frame.height - 32) / 614));
   const panel = useMediaQuery('(min-width: 886px) and (min-height: 560px)');
   useClientLayoutEffect(() => { if (!inspecting && inspection) setInspection(''); }, [inspecting, inspection]);
@@ -178,7 +180,7 @@ export function TerraScene({ recenter, marks, graph, selectExtra, extras, standa
   });
   const openStory = (node: TerraNode) => {
     const comic = chapters.manga.get(node.id);
-    if (comic) window.location.assign(comic.url);
+    if (comic) void router.push(comic.url);
     else if (node.link?.story && chapters.has(node.link.story)) chapters.open(node.link.story);
     else if (node.link?.url) window.open(node.link.url, '_blank', 'noopener,noreferrer');
   };
@@ -253,7 +255,7 @@ export function TerraScene({ recenter, marks, graph, selectExtra, extras, standa
     const emblem = id === 'kazdel' ? '/nation-marks/kazdel.webp' : getFactionIconPath(emblems[id]);
     return <>
       {emblem && <ContentImg src={emblem} draggable={false} alt="" onError={event => { event.currentTarget.hidden = true; }} />}
-      <span>{name ? names.faction(name) ?? name : location(owner)}</span>
+      <span>{name ? names.faction(name) ?? name : arcLabel(owner)}</span>
     </>;
   };
   const selectBuilding = (event: React.MouseEvent<HTMLDivElement>) => {
@@ -415,7 +417,7 @@ export function TerraScene({ recenter, marks, graph, selectExtra, extras, standa
                   else choose(node);
                 }}>
                 {node.image && <ContentImg src={`/${node.image}`} alt="" draggable={false} onError={event => { event.currentTarget.hidden = true; }} />}
-                {exit && <small>{location(arcs.find(item => item.id === node.arcId)!)}</small>}
+                {exit && <small>{arcLabel(arcs.find(item => item.id === node.arcId)!)}</small>}
                 <span>{read && !mark?.progress && '✓ '}{title(node)}</span>
                 {description && <i hidden id={'layer-node-' + node.id}>{description}</i>}
                 <TerraLayerBadge mark={mark} />

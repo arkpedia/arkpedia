@@ -316,10 +316,10 @@ main.workspace[data-terra] {
   color: var(--signal); border-radius: var(--radius-control);
 }
 .inspect span {
-  pointer-events: auto; left: 89%; top: 11%; width: 30px; height: 30px;
+  pointer-events: auto; z-index: 1; left: 89%; top: 11%; width: 30px; height: 30px;
   transform: translate(-50%, -50%) scale(var(--caption-scale));
 }
-.site[data-small="true"] .inspect span { left: 82%; top: 18%; }
+.site[data-small="true"] .inspect:not([aria-pressed="true"]) span { left: 82%; top: 18%; }
 .inspect span::before { content: ''; position: absolute; inset: -5px; }
 .inspectFallback { width: 38px; height: 38px; right: var(--edge); top: 0; z-index: 3; cursor: zoom-in; }
 .scene > .inspectFallback + .region { right: calc(var(--edge) + 42px); left: auto; top: 0; }

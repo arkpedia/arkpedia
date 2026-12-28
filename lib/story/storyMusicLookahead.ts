@@ -1,3 +1,4 @@
+import { fetchAsset, assetAudioUrl, retryAssetMedia } from '@/lib/assets/assetRetry';
 import { audioLibrary } from './storyReviewAudio';
 import { AudioLookahead } from './storyAudioLookahead';
 import { canWarmAudio } from './storyEffectLookahead';
@@ -57,7 +58,7 @@ export function upcomingFiles(starts: readonly AudioClip[], line: number, at: nu
 }
 
 async function readScore(file: string, signal: AbortSignal) {
-  const response = await fetch(file, { signal, credentials:'omit', redirect:'error', priority:'low' });
+  const response = await fetchAsset(file, { signal, credentials:'omit', redirect:'error', priority:'low' });
   if (!response.ok || Number(response.headers.get('content-length')) > STREAM_THRESHOLD) throw Error('Unavailable music');
   return response.arrayBuffer();
 }
@@ -93,22 +94,26 @@ export class MusicLookahead extends AudioLookahead<string> {
 
   prepareStream(file?: string) {
     if (!canWarmAudio() || document.hidden) file = undefined;
-    if (file === this.stream?.src) return;
+    const url = file && assetAudioUrl(file);
+    if (url === this.stream?.src) return;
     if (this.stream) {
+      this.stream.onerror = null;
       this.stream.removeAttribute('src');
       this.stream.load();
       this.stream = undefined;
     }
-    if (!file || typeof Audio === 'undefined') return;
+    if (!url || typeof Audio === 'undefined') return;
     const element = new Audio();
     element.crossOrigin = 'anonymous';
     element.preload = 'metadata';
-    element.src = file;
+    element.onerror = () => { retryAssetMedia(element); };
+    element.src = url;
     this.stream = element;
   }
 
   takeStream(file: string) {
-    if (this.stream?.src !== file) return;
+    if (this.stream?.src !== assetAudioUrl(file)) return;
+    this.stream.onerror = null;
     const ready = this.stream;
     this.stream = undefined;
     return ready;

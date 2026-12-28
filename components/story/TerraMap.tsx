@@ -83,11 +83,11 @@ export default function TerraMap({ map, library, chapters, chapter, place, setPl
   const status = comic?.status ?? chapters.progress?.(link?.story);
   const started = status?.kind === 'unread' && chapters.bookmarks.has(link?.story ?? '');
   const title = useCallback((n: TerraNode) => chapters.manga.get(n.id)?.title.text || (n.link?.story && official.group(n.link.story)) || names.eventName(n.title), [chapters.manga, official, names]);
-  const location = (a: TerraArc) => names.faction(compactName(a)) ?? label(compactName(a));
+  const arcLabel = (a: TerraArc) => names.faction(compactName(a)) ?? label(compactName(a));
   const placeName = (n: TerraNode) => {
     const place = scenePlace(keyOf(n), n.arcId);
     const value = TERRA_LABELS[place];
-    return value ? names.faction(value) ?? value : location(arcs.find(a => a.id === n.arcId)!);
+    return value ? names.faction(value) ?? value : arcLabel(arcs.find(a => a.id === n.arcId)!);
   };
   const selectStory = (id: string) => {
     if (place) setPlace('');
@@ -114,7 +114,7 @@ export default function TerraMap({ map, library, chapters, chapter, place, setPl
     const terms = [n.title, id, TERRA_LABELS[TERRA_PLACES[id]], TERRA_STORY_SITES[id], ...(TERRA_SITE_NAMES[id] ?? [])];
     if (!('arcId' in n)) return terraSearchKey([...terms, extraPlace(n)].join(' ')).includes(needle);
     const a = arcs.find(item => item.id === n.arcId)!;
-    return terraSearchKey([...terms, title(n), a.name, location(a), placeName(n), chapters.manga.has(n.id) ? t('page.manga') : ''].join(' ')).includes(needle);
+    return terraSearchKey([...terms, title(n), a.name, arcLabel(a), placeName(n), chapters.manga.has(n.id) ? t('page.manga') : ''].join(' ')).includes(needle);
   }) : [];
   const currentId = extra?.id ?? (selected ? comic?.comic.id ?? keyOf(selected) : undefined);
   const currentSite = currentId ? TERRA_STORY_SITES[currentId] : TERRA_SITES.find(s => s.key === place || s.story === place)?.key;
@@ -155,7 +155,7 @@ export default function TerraMap({ map, library, chapters, chapter, place, setPl
         </InfoPopover>
         <StyledSelect className={styles.index} label={t('terra.storyline')} value={selected ? arc.id : ''} menuMinWidth={280}
           options={[{ value: '', label: t('terra.storylines') }, ...arcs.map(a => ({ value: a.id, label: label(a.name) }))]}
-          renderValue={option => option.value ? <span className={styles.arcName}><span>{t('terra.arc')} · </span>{location(arc)}</span> : option.label}
+          renderValue={option => option.value ? <span className={styles.arcName}><span>{t('terra.arc')} · </span>{arcLabel(arc)}</span> : option.label}
           onChange={id => {
             const selectedArc = arcs.find(a => a.id === id);
             if (selectedArc) enter(selectedArc, selectedArc.nodes[0]);
@@ -186,7 +186,7 @@ export default function TerraMap({ map, library, chapters, chapter, place, setPl
       </div>}
     </StoryNav>
     <TerraScene recenter={recenter} marks={layers.marks} motion={motion} intro={intro} replay={replay} onIntroChange={setIntro} budget={control.budget} homeAction={home} preview={selected || extra ? undefined : place} selectExtra={selectStory}
-      extras={extras} standalone={!!extra} enter={enter} graph={graph} active={active} arc={arc} focused={!!selected || !!extra} title={title} location={location} choose={choose} chapters={chapters} />
+      extras={extras} standalone={!!extra} enter={enter} graph={graph} active={active} arc={arc} focused={!!selected || !!extra} title={title} arcLabel={arcLabel} choose={choose} chapters={chapters} />
     {recentExtra && !extra && <button type="button" className={`btn-bare ${styles.extra}`} data-show-extra={recentExtra.id}
       onClick={() => selectStory(recentExtra.id)} title={recentExtra.title}>
       <Icon name="search" />{t('terra.showOnMap')}

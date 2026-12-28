@@ -4,6 +4,13 @@ export interface Point { x: number; y: number }
 export interface StoryPoint extends Point { node: TerraNode }
 export interface Frame { width: number; height: number }
 
+// A phone needs room for the previous branch and the selected model
+// after the site navigation and Story toolbar take their rows.
+export function storyDetailScale({ width, height }: Frame) {
+  return width < 560 ? Math.min(1, width / 412, Math.max(.9, height / 660))
+    : Math.min(1, Math.max(.78, (height - 24) / 508));
+}
+
 /** Use the original picture centres so parallel branches retain their own lanes.
  * On a phone the reading axis runs down the longer side of the display. */
 export function storyline(arc: TerraArc, active: TerraNode, compact: boolean, all: TerraNode[], edges: TerraEdge[], frame: Frame) {

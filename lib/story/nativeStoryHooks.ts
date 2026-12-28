@@ -1,3 +1,4 @@
+import { fetchAsset } from '@/lib/assets/assetRetry';
 import { useEffect, useState } from 'react';
 import { storyReaderUrl } from '@/lib/story/storyRelease';
 import type { StoryPeople, StoryStats } from './nativeStory';
@@ -11,7 +12,7 @@ export function useSnapshot<T>(file?: string, attempt = 0) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 12000);
     let current = true;
-    fetch(url, { signal: controller.signal, cache:attempt ? 'reload' : 'default' })
+    fetchAsset(url, { signal: controller.signal, cache:attempt ? 'reload' : 'default' })
       .then(response => response.ok ? response.json() : null)
       .then(value => { if (current) setRecord({ url, value }); })
       .catch(() => { if (current) setRecord({ url, value: null }); })

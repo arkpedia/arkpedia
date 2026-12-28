@@ -114,7 +114,7 @@ export function TerraIntro({ enabled, autoPlay, ready, replay, viewBox, onActive
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4">
         <path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5" />
       </svg>
-      <span>TERRA</span>
+      <span>{t('terra.overview').toUpperCase()}</span>
       <i />
     </div>
     <button ref={skip} className="ghost" type="button" onClick={stop}>

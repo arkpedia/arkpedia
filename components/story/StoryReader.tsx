@@ -1,3 +1,4 @@
+import { fetchAsset } from '@/lib/assets/assetRetry';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { useRouter } from 'next/router';
@@ -104,7 +105,7 @@ export default function StoryReader({ id, chapter, section, settings, origin }: 
     const controller = new AbortController();
     let active = true;
     const timeout = setTimeout(() => controller.abort(), 18000);
-    fetch(url, { signal:controller.signal,
+    fetchAsset(url, { signal:controller.signal,
       cache: process.env.NEXT_PUBLIC_LOCAL_TERRA_ART === '1' ? 'no-cache' : 'default' }).then(response => response.ok ? response.json() : null)
       .then(data => {
         if (!active) return;

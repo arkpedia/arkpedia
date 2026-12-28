@@ -48,15 +48,13 @@ test('People separates dialogue exchanges, chapter speakers, journeys and operat
   await expect(contacts.getByRole('link', { name: /Sarkaz Warrior/ })).toHaveCount(3);
   const operators = contacts.getByRole('button', { name: 'Operators & NPCs' });
   await operators.click();
-  // Two local roles have independently verified art. The third remains
+  // Two roles have independently verified art. The third remains
   // text-only, and neither of the shared sprites merges unrelated profiles.
   const pictured = contacts.getByRole('link', { name: /Sarkaz Warrior/ });
-  await expect(pictured).toHaveCount(localPortraits ? 2 : 0);
-  if (localPortraits) {
-    await expect(pictured.filter({ hasText: 'Twilight of Wolumonde' })).toHaveCount(1);
-    await expect(pictured.filter({ hasText: 'Mudrock [1]' })).toHaveCount(1);
-    await expect(pictured.locator('img[src$="/avg_npc_053.webp"]')).toHaveCount(2);
-  }
+  await expect(pictured).toHaveCount(2);
+  await expect(pictured.filter({ hasText: 'Twilight of Wolumonde' })).toHaveCount(1);
+  await expect(pictured.filter({ hasText: 'Mudrock [1]' })).toHaveCount(1);
+  await expect(pictured.locator('img[src$="/avg_npc_053.webp"]')).toHaveCount(2);
   await operators.click();
   const filter = contacts.getByRole('searchbox');
   await filter.fill('Sarkaz Warrior');
@@ -553,7 +551,7 @@ test('chapter 17 displays one Hellagur portrait while the Solemn Soldier dialogu
   });
   await page.goto('/story?view=list&chapter=main_17');
   const cast = page.locator('.story-episode-cast').first();
-  await expect(cast.getByRole('link')).toHaveCount(localPortraits ? 5 : 3);
+  await expect(cast.getByRole('link')).toHaveCount(5);
   await expect(cast.locator('a[title="Hellagur"]')).toHaveCount(1);
   await expect(cast.locator('a[title="Solemn Soldier"]')).toHaveCount(0);
   await expect(cast.locator('img[src*="Hellagur"]')).toHaveCount(1);

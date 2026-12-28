@@ -1,3 +1,4 @@
+import { loadAssetImage } from '@/lib/assets/assetRetry';
 import { memo, useRef, useState } from 'react';
 import { TERRA_LANDMARKS, tileTransform } from '@/lib/story/terraAtlas';
 import { requiresMapBacking, unpackMapMotion } from '@/lib/story/terraMotion';
@@ -120,9 +121,8 @@ export const TerraMotion = memo(function TerraMotion({ id, pixels, onRunning, at
       const crop = unpackMapMotion(await terraGeometry('map-motion-v17', id, abort.signal), size);
       if (abort.signal.aborted) return;
       if (crop.backing) {
-        const image = new Image();
-        image.src = backing = URL.createObjectURL(new Blob([crop.backing], { type: 'image/webp' }));
-        await image.decode();
+        backing = URL.createObjectURL(new Blob([crop.backing], { type: 'image/webp' }));
+        const image = await loadAssetImage(backing, { signal: abort.signal });
         if (abort.signal.aborted) return;
         if (image.naturalWidth !== 1152 || image.naturalHeight !== 1152) throw new Error('Invalid map backing');
         tile.style.backgroundImage = 'url("' + backing + '")';

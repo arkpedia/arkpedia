@@ -276,7 +276,8 @@ test('a building opens its own storyline and a temporary close-up restores the s
   const atlas = page.locator('[data-terra] picture img');
   await atlas.evaluate((image: HTMLImageElement) => image.decode());
   const bounds = (await atlas.boundingBox())!;
-  await page.mouse.click(bounds.x + bounds.width * 727.5 / 1200, bounds.y + bounds.height * 591 / 1600);
+  const { focus } = sites.find(site => site.key === 'chernobog')!;
+  await page.mouse.click(bounds.x + bounds.width * focus.x / 1200, bounds.y + bounds.height * (focus.y + 400) / 1600);
   const active = page.locator('[data-node][aria-current]');
   const inspect = page.getByRole('button', { name: 'Inspect landmark' });
   await expect(active).toHaveText('Evil Time Part 1');
@@ -397,11 +398,14 @@ test('world zoom sharpens neighboring sites before selection and keeps a decoded
   const tile = (id: string, level: string) => page.locator(`[data-detail="${id}"][data-level="${level}"]`);
   await expect(atlas).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
+  // Keep the focus between the two cities on the projected atlas.
+  const a = sites.find(site => site.key === 'chernobog')!.focus;
+  const b = sites.find(site => site.key === 'lungmen')!.focus;
   const wheel = async (factor: number) => {
     const bounds = (await atlas.boundingBox())!;
     // Chromium rounds WheelEvent.clientX/Y to CSS pixels.
-    const clientX = Math.round(bounds.x + bounds.width * 748 / 1200);
-    const clientY = Math.round(bounds.y + bounds.height * 635 / 1600);
+    const clientX = Math.round(bounds.x + bounds.width * (a.x + b.x) / 2 / 1200);
+    const clientY = Math.round(bounds.y + bounds.height * ((a.y + b.y) / 2 + 400) / 1600);
     const u = (clientX - bounds.x) / bounds.width, v = (clientY - bounds.y) / bounds.height;
     await atlas.dispatchEvent('wheel', { clientX, clientY, deltaY: -Math.log(factor) / .002 });
     await expect.poll(async () => (await atlas.boundingBox())!.width / bounds.width).toBeCloseTo(factor, 2);
@@ -537,6 +541,9 @@ test('story pins continue the authored reading line with sparse sections and sav
   await page.locator('[data-pin=chernobog]').click();
   await expect(current).toHaveAttribute('data-story-id', 'main_2');
   await page.goto('/story?place=who-is-real');
+  // Bring the Yan pin clear of both navigation bars on wider displays.
+  await expect(page.locator('[data-landmark=who-is-real]')).toBeInViewport();
+  await page.getByRole('region', { name: 'Story map' }).press('ArrowUp');
   await page.locator('[data-pin=sui]').click();
   await expect(current).toHaveAttribute('data-story-id', 'act15side');
   await page.evaluate(() => localStorage.setItem('arkpedia.story-reader-place.v1.main_1.0', '35'));
@@ -1053,7 +1060,12 @@ test('unselecting a story preserves the regional pan and hysteresis after naviga
   await page.mouse.up();
   await expect(coast).toBeInViewport();
   const before = (await atlas.boundingBox())!;
-  for (const close of ['terrain', 'escape', 'back']) {
+  // Open water south-east of Sal Viento. Home is an explicit reset.
+  const coastFocus = sites.find(s => s.key === 'under-tides')!.focus;
+  await page.mouse.click(before.x + (coastFocus.x + 26) * before.width / 1200,
+    before.y + (400 + coastFocus.y + 54) * before.height / 1600);
+  expect(await atlas.boundingBox()).toEqual(before);
+  for (const close of ['escape', 'back', 'terrain']) {
     await coast.click();
     const story = page.locator('[data-node][aria-current]');
     await expect(story).toHaveAttribute('data-story-id', 'act18d3');
@@ -1063,20 +1075,18 @@ test('unselecting a story preserves the regional pan and hysteresis after naviga
     await expect(page.locator('[data-inspecting=true]')).toBeVisible();
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    // Empty terrain keeps the displayed projection. Explicit returns
+    // restore the pre-selection regional camera instead.
+    const expected = close === 'terrain' ? await atlas.boundingBox() : before;
     if (close === 'terrain') await surface.dispatchEvent('click');
     else if (close === 'escape') await page.keyboard.press('Escape');
     else await page.getByRole('button', { name: 'Back to Terra' }).click();
     await expect(story).toHaveCount(0);
     await expect(coast).toBeInViewport();
-    await expect.poll(() => atlas.boundingBox()).toEqual(before);
+    await expect.poll(() => atlas.boundingBox()).toEqual(expected);
     await expect(page.locator('[data-regional=true]')).toBeVisible();
     await expect(page.locator('[data-read], [data-route]')).toHaveCount(0);
   }
-  // Open water south-east of Sal Viento. Home is an explicit reset.
-  const coastFocus = sites.find(s => s.key === 'under-tides')!.focus;
-  await page.mouse.click(before.x + (coastFocus.x + 26) * before.width / 1200,
-    before.y + (400 + coastFocus.y + 54) * before.height / 1600);
-  expect(await atlas.boundingBox()).toEqual(before);
   await surface.press('Home');
   await expect(page.locator('[data-regional=true]')).toHaveCount(0);
   await expect(coast).toHaveCount(0);

@@ -1,3 +1,4 @@
+import { fetchAsset } from '@/lib/assets/assetRetry';
 import { storySha256 } from './storyDigest';
 import { LOCAL_STORY, storyReleaseUrl } from './storyRelease';
 import { TERRA_INTRO_ROOT, TERRA_REVIEW_ROOT } from './terraReview';
@@ -55,7 +56,7 @@ export async function terraGeometry(kind: Geometry, id: string, signal: AbortSig
   const url = LOCAL_STORY
     ? (intro ? TERRA_INTRO_ROOT + '/' + kind : TERRA_REVIEW_ROOT + '/' + file) + '.bin'
     : storyReleaseUrl('story-map/' + file + '.json');
-  const response = await fetch(url, { signal, priority: kind === 'map-motion-v17' ? 'low' : 'auto' });
+  const response = await fetchAsset(url, { signal, priority: kind === 'map-motion-v17' ? 'low' : 'auto' });
   if (!response.ok) throw new Error('Missing Terra geometry');
   return LOCAL_STORY ? response.arrayBuffer() : decodeTerraGeometry(kind, await response.json(), signal);
 }

@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
-import { gzipSync } from 'node:zlib';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { contentUrl } from '../../lib/content/urls';
 import { ContentArtworkContext, useContentUrl } from '../../lib/content/context';
 import files from '../../lib/story/storyMediaFiles.json';
 import { storyArtwork, LOCAL_STORY, STORY_REVISION, STORY_ROOT, storyReaderUrl, storyReleaseUrl } from '../../lib/story/storyRelease';
+import { packagedStory, storyCatalogueMap } from '../../lib/story/storyCatalogue';
 import { decodeTerraGeometry } from '../../lib/story/terraGeometry';
 
 test('Story package URLs survive shared page pinning and encode filenames once', () => {
@@ -65,9 +65,17 @@ test('Story artwork resolution stays inside its page, including marks used in un
   }
 });
 
+test('the Story catalogue rejects an unpinned body before parsing it', { skip: !packagedStory }, async t => {
+  const request = t.mock.method(globalThis, 'fetch', async () => new Response('untrusted'));
+  await assert.rejects(storyCatalogueMap(), /Mismatched Story catalogue/);
+  assert.equal(request.mock.callCount(), 1);
+  assert.equal(request.mock.calls[0].arguments[0], storyReleaseUrl('story-catalogue/story-map.json'));
+});
+
+// Fixed gzip encoding of the tiny test payload, independent of production data.
 const raw = Buffer.from('TMA1 test fixture');
 const wrapper = { encoding: 'gzip+base64', magic: 'TMA1', bytes: raw.byteLength,
-  sha256: createHash('sha256').update(raw).digest('hex'), data: gzipSync(raw).toString('base64') };
+  sha256: createHash('sha256').update(raw).digest('hex'), data: 'H4sIAAAAAAAAEwvxdTRUKEktLlFIy6woKS1KBQCPAWL2EQAAAA==' };
 
 test('geometry rejects invalid headers, lengths, checksums and aborted decodes', async () => {
   const request = new AbortController();

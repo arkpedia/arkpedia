@@ -268,7 +268,7 @@ export function TerraModel({ id, diameter, beside, surface, lens, motion, onRead
       onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end}
       onLostPointerCapture={end} onClick={e => e.stopPropagation()} />
       {detailed && <div aria-hidden="true" ref={markers} className={styles.markers} hidden={!ready}>
-        {detailed.parts.map(part => <i key={part} data-model-anchor={part}
+        {detailed.parts.map(part => <i key={part} className={styles.dot} data-model-anchor={part}
           data-chosen={part === selected || undefined} data-emphasis={part === highlight || undefined} />)}
       </div>}</>, lens)}
     <TerraReferences siteId={id} details={detailed && { ...detailed, selected, choose, highlight: hint }} hot={highlight} />

@@ -8,7 +8,7 @@ const initial: TerraDevice = { compact: true, limited: true, reduced: true, save
 export function useTerraSettings() {
   const [device, setDevice] = useState(initial);
   const [visible, setVisible] = useState(false);
-  const [settings, setSettings] = useState<TerraSettings>({ quality: 'auto', animation: 'auto' });
+  const [settings, setSettings] = useState<TerraSettings>(() => readTerraSettings(null, null, false));
   const resume = useRef<TerraSettings['animation']>('auto');
   useClientLayoutEffect(() => {
     const hardware = navigator as Navigator & { deviceMemory?: number; connection?: EventTarget & { saveData?: boolean; effectiveType?: string } };

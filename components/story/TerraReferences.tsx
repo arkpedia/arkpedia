@@ -1,3 +1,4 @@
+import { fetchAsset } from '@/lib/assets/assetRetry';
 import { useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import ModalDialog from '@/components/ui/ModalDialog';
@@ -49,7 +50,7 @@ function useReferenceFile<T extends Scene | Contents>(file: string, initial?: T)
   useEffect(() => {
     if (initial) return;
     const request = new AbortController();
-    fetch(directory + file + '.json' + (LOCAL_STORY ? '?v=' + preview.revision : ''), { signal: request.signal, cache: LOCAL_STORY ? 'no-store' : 'default' })
+    fetchAsset(directory + file + '.json' + (LOCAL_STORY ? '?v=' + preview.revision : ''), { signal: request.signal, cache: LOCAL_STORY ? 'no-store' : 'default' })
       .then(async response => {
         if (!response.ok) throw new Error();
         const value: T = await response.json();

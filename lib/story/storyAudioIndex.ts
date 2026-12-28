@@ -1,3 +1,4 @@
+import { fetchAsset } from '@/lib/assets/assetRetry';
 import { storySha256 } from './storyDigest';
 import { storyReleaseUrl } from './storyRelease';
 
@@ -55,7 +56,7 @@ export const storyAudioIndex = () => catalogue;
 /** One shared request while playback is enabled. A failed load can be retried. */
 export function loadAudioIndex() {
   if (catalogue) return Promise.resolve();
-  return pending ??= fetch(storyReleaseUrl('story-audio/index.json'), {
+  return pending ??= fetchAsset(storyReleaseUrl('story-audio/index.json'), {
     credentials:'omit', redirect:'error',
   }).then(async response => {
     if (!response.ok) throw Error('Story audio index unavailable');

@@ -109,7 +109,7 @@
   justify-content: space-between;
   align-items: center;
   min-height: var(--control-h);
-  font: 600 14px/1.2 var(--font-body);
+  font: 600 13px/1.2 var(--font-body);
   color: var(--route-ink);
 }
 .settingName button {
@@ -141,7 +141,7 @@
   display: grid;
   place-items: center;
   min-height: calc(var(--control-h) - 4px);
-  font: 500 14px/1 var(--font-body);
+  font: 500 13px/1 var(--font-body);
   border-radius: var(--radius-control);
   color: var(--route-muted);
 }
@@ -168,7 +168,7 @@
   border-radius: var(--radius-control);
   color: var(--route-mark);
 }
-.ultra strong { white-space: nowrap; min-width: 3.9em; font: 700 16px/1 var(--font-body); }
+.ultra strong { white-space: nowrap; min-width: 3.9em; font: 700 15px/1 var(--font-body); }
 .ultra small { font: 400 12px/1.3 var(--font-body); color: var(--route-muted); }
 .mapSettings .ultra:hover, .mapSettings .ultra[aria-pressed="true"] {
   background: color-mix(in srgb, var(--route-mark) 15%, transparent);
@@ -184,7 +184,7 @@
   min-height: var(--control-h);
   flex: none;
   color: var(--route-mark);
-  font: 600 14px/1.25 var(--font-body);
+  font: 600 13px/1.25 var(--font-body);
   margin-inline: 6px 18px;
   white-space: nowrap;
 }

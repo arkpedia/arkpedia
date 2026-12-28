@@ -211,8 +211,9 @@ test('the scene stays above a free-scrolling transcript, with a direct jump back
   await expect(page.locator('#line-37')).toBeInViewport();
   for (const [width,height] of [[1440,950],[390,844],[568,320],[320,568]]) {
     await page.setViewportSize({ width,height });
-    const box = await scene.boundingBox();
-    const transcript = await text.boundingBox();
+    // Read both edges in the same frame while the responsive headers resize.
+    const [box, transcript] = await scene.or(text).evaluateAll(articles =>
+      articles.map(el => el.getBoundingClientRect().toJSON()));
     expect(box!.width).toBe(width);
     expect(box!.width).toBeGreaterThan(box!.height);
     expect(transcript!.y).toBeCloseTo(box!.height + box!.y, 0);

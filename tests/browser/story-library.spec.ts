@@ -3,7 +3,18 @@ import { expect, test } from '@playwright/test';
 import { rowCensus } from './row-census';
 import libraryData from '../../data/story-library.json';
 import mapData from '../../data/story-map.json';
-import { STORY_CATEGORIES } from '../../lib/story/storyLibrary';
+import { STORY_CATEGORIES, type StoryCategory } from '../../lib/story/storyLibrary';
+import { LOCAL_STORY, STORY_REVISION } from '../../lib/story/storyRelease';
+
+// Counted from the immutable story-catalogue/story-{library,map}.json files.
+// The browser game-data pin predates IS7. Only local art reviews use those tables.
+const catalogue = {
+  revision: 'cd758bf6e2f24b61805c019f63c70f64c2940dc2',
+  counts: { main: 18, side: 53, mini: 21, manga: 18, rogue: 48, sandbox: 3, extra: 10, record: 379, module: 489 } satisfies Record<StoryCategory, number>,
+};
+const categoryCount = (id: StoryCategory) => LOCAL_STORY
+  ? id === 'manga' ? mapData.manga.length : libraryData.entries.filter(entry => entry.category === id).length
+  : catalogue.counts[id];
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('arkpedia:privacy:v1', JSON.stringify({ version: 1, analytics: false, externalMedia: false, externalMediaChosen: true, savedAt: Date.now() })));
@@ -23,14 +34,15 @@ test('list content mounts in batches; full search, category counts and portraits
   await page.goto('/story?view=list');
   const cards = page.locator('.story-library .story-list-card');
   await expect(cards).toHaveCount(48);
-  const total = libraryData.entries.length + mapData.manga.length;
+  if (!LOCAL_STORY) expect(STORY_REVISION).toBe(catalogue.revision);
+  const total = LOCAL_STORY ? libraryData.entries.length + mapData.manga.length
+    : Object.values(catalogue.counts).reduce((sum, count) => sum + count, 0);
   await expect(page.locator('.story-library-count')).toHaveText(`${total} stories`);
   await page.evaluate(() => (window as unknown as { storyNextBatch: () => void }).storyNextBatch());
   await expect(cards).toHaveCount(96);
   await page.getByRole('combobox', { name: 'Story category' }).click();
   const options = page.getByRole('option');
-  await expect(options).toHaveText([`All categories (${total})`, ...STORY_CATEGORIES.map(([id, label]) => `${label} (${id === 'manga' ? mapData.manga.length : libraryData.entries.filter(entry => entry.category === id).length})`)]);
-  // The count is the data's, not a number written here: the next data pin moves it.
+  await expect(options).toHaveText([`All categories (${total})`, ...STORY_CATEGORIES.map(([id, label]) => `${label} (${categoryCount(id)})`)]);
   await page.getByRole('option', { name: /^Operator Records \(\d+\)$/ }).click();
   await expect(cards).toHaveCount(48);
   await page.getByRole('searchbox', { name: 'Search stories' }).fill('Ling');
@@ -79,7 +91,7 @@ test('approaching the end loads another batch without changing the full category
   const cards = page.locator('.story-library .story-list-card');
   await expect(cards.first()).toBeVisible();
   const before = await cards.count();
-  const records = libraryData.entries.filter(entry => entry.category === 'record').length;
+  const records = categoryCount('record');
   expect(before).toBeLessThan(records);
   await cards.last().focus();
   await cards.last().scrollIntoViewIfNeeded();

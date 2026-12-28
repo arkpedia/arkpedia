@@ -3,7 +3,7 @@
   inset: 3%;
   width: 94%;
   height: 94%;
-  border-radius: 50%;
+  clip-path: circle(50%);
   cursor: grab;
   touch-action: none;
   pointer-events: auto;
@@ -59,11 +59,11 @@
 .markers {
   position: absolute;
   inset: 3%;
-  border-radius: 50%;
+  clip-path: circle(50%);
   overflow: hidden;
   pointer-events: none;
 }
-.markers i {
+.markers .dot {
   position: absolute;
   transform: translate(-50%, -50%) scale(var(--caption-scale));
   border: 2px solid var(--ink);
@@ -73,11 +73,11 @@
   box-shadow: 0 0 0 2px var(--plate), inset 0 0 0 1px var(--plate);
   background: transparent;
 }
-.markers i[data-chosen], .markers i[data-emphasis] {
+.markers .dot[data-chosen], .markers .dot[data-emphasis] {
   width: 19px;
   height: 19px;
   border-color: var(--signal);
   outline: 1px solid var(--signal);
   outline-offset: 3px;
 }
-.markers i[data-emphasis] { outline-color: var(--ink); }
+.markers .dot[data-emphasis] { outline-color: var(--ink); }

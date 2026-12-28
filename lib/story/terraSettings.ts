@@ -12,11 +12,11 @@ export interface TerraDevice {
   slow: boolean;
 }
 
-export function readTerraSettings(quality: string | null, animation: string | null, paused: boolean): TerraSettings {
+export function readTerraSettings(quality: string | null, savedMotion: string | null, paused: boolean): TerraSettings {
+  const animation = animations.find(mode => mode === savedMotion) ?? (paused ? 'off' : 'auto');
   return {
     quality: quality === 'low' || quality === 'high' || quality === 'ultra' ? quality : 'auto',
-    animation: animation === 'ultra' || animation === 'high' || animation === 'low' || animation === 'off' || animation === 'auto'
-      ? animation : paused ? 'off' : 'auto',
+    animation,
   };
 }
 

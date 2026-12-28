@@ -17,6 +17,3 @@ button.trigger:is(.active, :hover, [aria-expanded="true"]) { color: var(--signal
 .toggle[aria-checked="true"] i { justify-content: flex-end; background: var(--teal); }
 .master { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
 .master strong { margin: 0; }
-@media (pointer: coarse) {
-  .panel button, .lane input { min-height: 40px; }
-}

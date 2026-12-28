@@ -1,3 +1,4 @@
+import { fetchAsset } from '@/lib/assets/assetRetry';
 import type { AudioFrame } from './storyAudioState';
 import { audioLibrary } from './storyReviewAudio';
 import { AudioLookahead } from './storyAudioLookahead';
@@ -35,7 +36,7 @@ export function upcomingEffects(frames: readonly AudioFrame[], line: number, at:
 export class EffectLookahead extends AudioLookahead<Asset> {
   constructor() {
     super(async (asset, signal) => {
-      const response = await fetch(asset, { signal, credentials:'omit', redirect:'error', priority:'low' });
+      const response = await fetchAsset(asset, { signal, credentials:'omit', redirect:'error', priority:'low' });
       if (!response.ok || Number(response.headers.get('content-length')) > MAX_BYTES) throw Error('Effect unavailable');
       return response.arrayBuffer();
     }, 3 * 1024 * 1024, canWarmAudio);

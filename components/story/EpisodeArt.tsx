@@ -1,3 +1,4 @@
+import { fetchAsset } from '@/lib/assets/assetRetry';
 import { useEffect, useState } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import { useListImage } from '@/components/content/ListThumbnail';
@@ -7,7 +8,7 @@ import { LOCAL_STORY, storyReleaseUrl } from '@/lib/story/storyRelease';
 let localArt: Promise<Set<string>> | undefined;
 const directory = LOCAL_STORY ? '/local-terra-v2/episodes/' : storyReleaseUrl('story-map/episodes') + '/';
 function thumbnails() {
-  return localArt ??= fetch(directory + 'index.json')
+  return localArt ??= fetchAsset(directory + 'index.json')
     .then(response => response.ok ? response.json() : [])
     .then(files => new Set<string>(files))
     .catch(() => new Set<string>());

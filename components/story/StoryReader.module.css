@@ -278,10 +278,12 @@ a.name:hover { text-decoration: underline; }
 .credit .sources { margin-left: auto; pointer-events: auto; }
 
 
-/* In Script the picture stays above a single reading pane. */
+/* In short landscape the site and playback controls can take two rows.
+   Shrink the scene first, keeping a few lines of transcript readable. */
 .reader[data-mode='script'] .stage {
   position: relative;
-  flex: none;
+  flex: 0 1 auto;
+  min-height: var(--control-h);
   height: min(calc(var(--story-height) * .48), calc(56.25vw + var(--control-h)));
   background: var(--black);
 }
@@ -297,7 +299,7 @@ a.name:hover { text-decoration: underline; }
   overscroll-behavior: contain;
   overflow-anchor: none;
   flex: 1;
-  min-height: 0;
+  min-height: min(100px, 40%);
   border-top: 1px solid var(--rule);
   padding-inline: max(var(--edge),var(--left)) max(var(--edge),var(--right));
 }
@@ -474,7 +476,7 @@ a.voice:hover { text-decoration: underline; }
 .replies { display: grid; gap: 9px; }
 .replies > button {
   width: 100%;
-  min-height: 48px;
+  min-height: max(48px, var(--control-h));
   display: grid;
   grid-template-columns: 1.7em minmax(0, 1fr) auto;
   align-items: center;
@@ -483,7 +485,6 @@ a.voice:hover { text-decoration: underline; }
   background: color-mix(in srgb, var(--surface) 93%, var(--signal));
   color: var(--ink);
   border: 1px solid color-mix(in srgb, var(--signal) 45%, var(--surface));
-  border-left: 3px solid var(--signal);
   font: 600 1em/1.42 var(--font-body);
   text-align: start;
   white-space: pre-line;
@@ -521,7 +522,7 @@ a.voice:hover { text-decoration: underline; }
   .storyText[data-choosing] .credit { display: none; }
   .storyText[data-choosing] .dialogue { max-height: calc(var(--story-height) - 134px); }
   .replies { gap: 5px; }
-  .replies > button { padding-block: 6px; min-height: 44px; }
+  .replies > button { padding-block: 6px; min-height: max(44px, var(--control-h)); }
 }
 
 @media (max-width: 355px) {

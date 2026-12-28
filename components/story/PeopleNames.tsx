@@ -31,10 +31,10 @@ export function PeopleNames({ person, entries, expanded, select }: Props) {
   const other = [...new Set([person.name, ...(person.aliases ?? [])])].filter(label => !names.some(row => row.name === label));
   return <section className={styles.names} aria-label={t('people.names')}>
     {other.length > 0 && <div>
-      <h2>{t('people.unspoken')}</h2>
+      <h2 className="entity-title entity-title-xs">{t('people.unspoken')}</h2>
       <p>{other.join(' · ')}</p>
     </div>}
-    <h2>{t('people.spoken')}</h2>
+    <h2 className="entity-title entity-title-xs">{t('people.spoken')}</h2>
     {names.map(({ name, uses }) => {
       const open = expanded === name;
       const count = uses.reduce((sum, use) => sum + use[1], 0);

@@ -27,9 +27,9 @@ float delay(vec2 p) {
 // barycentric coordinates so lines stay thin throughout the orbit.
 const landVertex = `#version 300 es
 ${camera}
-layout(location=0) in vec3 origin;
-layout(location=1) in vec3 color;
-layout(location=2) in vec2 mask;
+in vec3 origin;
+in vec3 color;
+in vec2 mask;
 out vec3 material;
 out vec3 distances;
 flat out vec3 info;
@@ -100,9 +100,9 @@ void main() {
 
 const cityVertex = `#version 300 es
 ${camera}
-layout(location=0) in vec3 origin;
-layout(location=1) in vec3 color;
-layout(location=2) in vec4 point;
+in vec3 origin;
+in vec3 color;
+in vec4 point;
 out vec3 material;
 out vec3 bary;
 out float level;
@@ -148,8 +148,8 @@ void main(){
 // particles and optical bloom are anchored to each city's ground level.
 const beamVertex = `#version 300 es
 ${camera}
-layout(location=0) in vec3 origin;
-layout(location=1) in float height;
+in vec3 origin;
+in float height;
 out vec2 uv;
 flat out float phase;
 flat out float seed;
@@ -189,7 +189,7 @@ void main(){
 }
 `;
 
-function program(gl: WebGL2RenderingContext, vert: string, frag: string) {
+function program(gl: WebGL2RenderingContext, vert: string, frag: string, attributes: string[]) {
   const p = gl.createProgram();
   if (!p) throw Error('No program');
   for (const [kind, source] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]] as const) {
@@ -200,6 +200,7 @@ function program(gl: WebGL2RenderingContext, vert: string, frag: string) {
     gl.attachShader(p, shader);
     gl.deleteShader(shader);
   }
+  attributes.forEach((name, index) => gl.bindAttribLocation(p, index, name));
   gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p) || 'Intro unavailable');
   return { p, lens: gl.getUniformLocation(p, 'lens'), scale: gl.getUniformLocation(p, 'scale'), t: gl.getUniformLocation(p, 't') };
@@ -262,7 +263,9 @@ export async function entrance(canvas: HTMLCanvasElement, signal: AbortSignal) {
   ]);
   signal.throwIfAborted();
   const batch = (data: Float32Array, instance: boolean) => {
-    const uniforms = instance ? program(gl, landVertex, landFragment) : program(gl, cityVertex, cityFragment);
+    const uniforms = instance
+      ? program(gl, landVertex, landFragment, ['origin', 'color', 'mask'])
+      : program(gl, cityVertex, cityFragment, ['origin', 'color', 'point']);
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
     const buffer = gl.createBuffer();
@@ -284,7 +287,7 @@ export async function entrance(canvas: HTMLCanvasElement, signal: AbortSignal) {
     while (i < cities.length && cities[i] === x && cities[i+1] === y) i += 10;
     blocks.push({ x, y, start: start/10, count: (i-start)/10 });
   }
-  const light = program(gl, beamVertex, beamFragment);
+  const light = program(gl, beamVertex, beamFragment, ['origin', 'height']);
   const beacons = new Float32Array(blocks.flatMap(({ x, y, start }) => [x, y, cities[start*10+2], cities[start*10+9]]));
   const lights = gl.createVertexArray();
   gl.bindVertexArray(lights);

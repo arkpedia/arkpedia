@@ -3,7 +3,7 @@ import test from 'node:test';
 import { bundledStoryLibrary, bundledStoryMap } from '../../lib/story/storyMapData';
 import { nearestLandmark, TERRA_LIBRARY_PLACES, TERRA_ANCHORS, TERRA_HEIGHT, TERRA_LABELS, TERRA_LANDMARKS, TERRA_PLACES, TERRA_STORY_SITES, TERRA_WIDTH } from '../../lib/story/terraAtlas';
 import { buildTerraGraph, standaloneStory } from '../../lib/story/terraGraph';
-import { ROUTE_ARROW, connector, focusLandmark, inspectLandmark, storyline, type Point } from '../../lib/story/terraLayout';
+import { ROUTE_ARROW, connector, focusLandmark, inspectLandmark, storyDetailScale, storyline, type Point } from '../../lib/story/terraLayout';
 
 const { arcs, nodes, edges } = buildTerraGraph(bundledStoryMap());
 
@@ -127,9 +127,9 @@ test('the long optional route from Operational Intelligence has both ends on scr
 test('story close-ups frame the model near the middle without covering cards or paths', () => {
   // Map surface sizes after subtracting the navigation and selected story.
   for (const [width, height] of [[390, 665], [390, 646], [375, 469], [360, 440], [393, 465], [320, 330], [667, 233], [844, 211],
-    [1024, 560], [1095, 566], [1095, 706], [1366, 618], [1440, 747]]) {
+    [390, 589], [1024, 560], [1095, 566], [1095, 706], [1366, 618], [1440, 747]]) {
     const compact = width < 560;
-    const scale = compact ? Math.min(1, width / 412) : Math.min(1, Math.max(0.78, (height - 24) / 508));
+    const scale = storyDetailScale({ width, height });
     const offsets: number[] = [];
     for (const arc of arcs) for (const active of arc.nodes) {
       const id = active.link?.story ?? '';

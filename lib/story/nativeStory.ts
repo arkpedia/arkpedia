@@ -182,7 +182,6 @@ export interface StoryPeople {
   redirects?: Record<string, string>;
   cast: StorySpeaker[]; pairs: StoryPair[]; chapters: Record<string, string[]>; journeys: Record<string, StoryJourney[]>;
 }
-export const nativePlaceKey = (id: string, index: number) => 'arkpedia.story-reader-place.v1.' + id + '.' + index;
 export function nativeReaderUrl(chapterId: string, index: number): string {
   return '/story/read?chapter=' + encodeURIComponent(chapterId) + '&part=' + index;
 }

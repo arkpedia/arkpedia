@@ -165,7 +165,7 @@ test('external refreshes and game table merges preserve native IS scripts and li
   write('data/story-library.json', { entries });
   write('data/story-chapters.json', { chapters });
   write('catalog.json', catalog);
-  execFileSync(process.execPath, [path.resolve('scripts/imports/import-story-chapters.mjs')], {
+  execFileSync(process.execPath, [path.resolve('scripts/imports/refresh-story-chapters.mjs')], {
     cwd:root, env:{ ...process.env, ARKPEDIA_STORY_CATALOG:path.join(root, 'catalog.json') },
   });
   const read = (name: string) => JSON.parse(fs.readFileSync(path.join(root, 'data', name), 'utf8'));

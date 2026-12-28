@@ -316,7 +316,7 @@ dialog.backdrop { padding: min(2dvh, 18px) min(2vw, 20px); }
   overflow-wrap: anywhere;
   text-wrap: balance;
   padding: 0 3px;
-  min-height: 39px;
+  min-height: var(--control-h);
   font: 600 13px/1.2 var(--font-body);
   color: var(--scrim-ink);
   border-bottom: 2px solid transparent;
@@ -353,7 +353,7 @@ dialog.backdrop { padding: min(2dvh, 18px) min(2vw, 20px); }
   align-items: center;
   background: var(--plate);
   color: var(--ink);
-  font: 550 11px/1.2 var(--font-body);
+  font: 500 11px/1.2 var(--font-body);
 }
 @media (min-width: 886px) and (min-height: 560px) {
   .description { min-height: 118px; }
@@ -361,9 +361,9 @@ dialog.backdrop { padding: min(2dvh, 18px) min(2vw, 20px); }
   .inspector .description { overflow: auto; }
   .inspector .selector button { font-size: clamp(11px, 1.14vw, 13px); }
 }
-.description strong { display: block; color: var(--ink); font: 650 20px/1.14 var(--font-body); }
+.description strong { display: block; color: var(--ink); font: 700 18px/1.14 var(--font-body); }
 .description > span { display: block; color: var(--signal); font: 600 12px/1.6 var(--font-body); }
-.description p { color: var(--scrim-ink-bright); margin: 5px 0 0; font: 400 14px/1.42 var(--font-body); text-wrap: pretty; }
+.description p { color: var(--scrim-ink-bright); margin: 5px 0 0; font: 400 13px/1.42 var(--font-body); text-wrap: pretty; }
 @media (max-width: 885px), (max-height: 559px) {
   .inspector {
     top: auto;
@@ -381,7 +381,7 @@ dialog.backdrop { padding: min(2dvh, 18px) min(2vw, 20px); }
   .detail { grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); grid-template-rows: minmax(0, 1fr); gap: 10px; }
   .inspector .illustration { height: 100%; aspect-ratio: auto; }
   .description { align-self: center; max-height: 100%; overflow: auto; }
-  .description strong { font-size: 16px; }
+  .description strong { font-size: 15px; }
   .description > span { font-size: 11px; }
   .description p { margin-top: 2px; font-size: 13px; line-height: 1.28; }
   :global([data-model-lens="true"]:has([data-horizontal="true"])) .inspector {
@@ -404,7 +404,7 @@ dialog.backdrop { padding: min(2dvh, 18px) min(2vw, 20px); }
   .inspector { padding: 0 5px 4px; }
   :global([data-model-lens="true"]:has([data-horizontal="true"])) .inspector { width: min(406px, 52vw); }
   .inspector .selector { margin-bottom: 4px; }
-  .inspector .selector button { min-height: 29px; }
+  .inspector .selector button { min-height: calc(var(--control-h) - 8px); }
   .inspector .description strong { font-size: 13px; }
   .inspector .description p { margin-top: 0; font-size: 11px; line-height: 1.15; }
   .inspector .description > span { font-size: 10px; line-height: 1.2; }
@@ -419,8 +419,8 @@ dialog.backdrop { padding: min(2dvh, 18px) min(2vw, 20px); }
     padding: 0 6px 5px;
   }
   .selector { margin-bottom: 4px; }
-  .selector button { min-height: 30px; }
-  .description strong { font-size: 14px; }
+  .selector button { min-height: calc(var(--control-h) - 8px); }
+  .description strong { font-size: 13px; }
   .description p { font-size: 12px; line-height: 1.22; }
   .description > span { line-height: 1.25; }
 }

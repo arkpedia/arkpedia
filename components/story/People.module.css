@@ -172,7 +172,7 @@ main.directory { max-width: none; width: 100%; padding: 0; flex: 1; min-height: 
 .detail { flex: 1; overflow: auto; min-height: 0; overscroll-behavior: contain; }
 .contacts .shared {
   display: flex; align-items: center; gap: 6px; width: 100%; min-height: var(--control-h);
-  color: var(--signal); font: 600 14px var(--font-body); text-align: left; border-bottom: 1px solid var(--line);
+  color: var(--signal); font: 600 13px var(--font-body); text-align: left; border-bottom: 1px solid var(--line);
 }
 .shared span { margin-left: auto; color: var(--muted); font-size: 12px; }
 .contacts { padding: 8px var(--pad) 18px; }
@@ -193,7 +193,7 @@ main.directory { max-width: none; width: 100%; padding: 0; flex: 1; min-height: 
 @media (max-width: 760px), (max-height: 490px) {
   .spread { flex-direction: column; }
   .panel { --strip: 86px; width: 100%; border: 0; }
-  .panel[data-open="true"] { height: min(65%, 100% - 164px); }
+  .panel[data-open="true"] { height: min(65%, 100% - var(--strip) - 2 * var(--control-h)); }
   .panel[data-open="false"] :is(.tabs, .detail) { display: none; }
   .panel .expand {
     position: absolute; display: flex; align-items: center; justify-content: flex-end;
@@ -248,13 +248,13 @@ main.directory { max-width: none; width: 100%; padding: 0; flex: 1; min-height: 
   .field[data-overview="true"] .node strong { max-width: 55px; }
 }
 .tabs button { min-width: 36px; }
-.tabs:has(:nth-child(4)) { justify-content: space-between; gap: 5px; }
+.tabs:has(:nth-child(4)) { gap: clamp(5px, 2vw, 12px); }
 .names { padding: 0 var(--pad) 12px; overflow-wrap: anywhere; }
-.names h2 { margin: 14px 0 3px; font: 600 12px/1.4 var(--font-body); color: var(--muted); }
-.names p { margin: 0; font-size: 14px; }
+.names h2 { margin: 14px 0 3px; }
+.names p { margin: 0; font-size: 13px; }
 .names .journey { margin: 0; border-bottom: 1px solid var(--line); }
 .names .journey > button {
-  display: flex; align-items: center; gap: 7px; min-height: 44px; width: 100%; padding-block: 6px;
+  display: flex; align-items: center; gap: 7px; min-height: max(44px, var(--control-h)); width: 100%; padding-block: 6px;
   text-align: left; font: 600 15px/1.3 var(--font-body); color: var(--ink);
 }
 .names .journey > button:is(:hover, [aria-expanded="true"]) { color: var(--signal); }

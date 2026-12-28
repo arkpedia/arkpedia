@@ -1,5 +1,5 @@
 .dialog { --dialog-w: 540px; overflow-wrap: anywhere; }
-.dialog p { margin: 0 0 12px; font: 500 14px/1.5 var(--font-body); }
+.dialog p { margin: 0 0 12px; font: 500 13px/1.5 var(--font-body); }
 .note { color: var(--text-dim); }
 .group + .group { margin-top: 20px; }
 .subject { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }

@@ -2,7 +2,6 @@ import dynamic from 'next/dynamic';
 import { memo, useCallback, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import { useContentUrl } from '@/lib/content/context';
-import { cssUrl } from '@/lib/content/urls';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { tileTransform, closeEffect, TERRA_LANDMARKS, TERRA_WIDTH } from '@/lib/story/terraAtlas';
 import preview from '@/lib/story/terraPreviews.json';
@@ -437,9 +436,14 @@ export const TerraAtlas = memo(function TerraAtlas({ moving: cameraMoving, panni
       const { tileSpan: size, columns, rows } = grid;
       return <span key={id} data-preview={automatic ? id : undefined} data-carry={carry} aria-hidden="true" style={{
         position: 'absolute', zIndex: id === subject ? 6 : 3, width: size, height: size, left: 0, top: 0, transform: tileTransform(model),
-        backgroundImage: cssUrl(source), backgroundSize: `${columns * size}px ${rows * size}px`,
-        backgroundPosition: `${-(index % columns) * size}px ${-Math.floor(index / columns) * size}px`,
-      }} />;
+        overflow: 'hidden',
+      }}>
+        {/* Reuse the anonymous image request that canvas samples. CSS backgrounds
+            issue a second, non-CORS request for the entire sheet. */}
+        <ContentImg crossOrigin="anonymous" src={source} alreadyPinned eager alt="" draggable={false}
+          style={{ position: 'absolute', maxWidth: 'none', width: columns * size, height: rows * size,
+            left: -(index % columns) * size, top: -Math.floor(index / columns) * size }} />
+      </span>;
     })}
     {stable && layers.filter(t => automatic || t.id === detail).map(renderTile)}
     {story.scans.map(scan => (!scan.waiting || !scan.opening) && <TerraStoryConstruction key={scan.id} scan={scan} finish={story.finish} />)}
