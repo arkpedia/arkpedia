@@ -1,10 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import MapIcon from './MapIcon';
+import { findMarker } from '@/lib/is-planner/visionGrid';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ImportDialog from '@/components/account/ImportDialog';
 import { floorData, type FieldGuide, type FloorMaps } from '@/lib/is-planner/guide';
 import type { FloorDraft } from '@/lib/is-planner/floorDraft';
 import { applyObservation, cameraReference, scanBoard, stableBoard } from '@/lib/is-planner/liveFloor';
-import { verifyRoads, type Road, type RoadEvidence } from '@/lib/is-planner/roadEvidence';
-import { readMapCollectibles, readMapEquipment, type InventoryHit } from '@/lib/is-planner/visionInventory';
+import { verifyRoads, settledRoads, type RoadEvidence } from '@/lib/is-planner/roadEvidence';
+import { heldParts, operatorCount, reconcileView, scanRoster, type RosterPage } from '@/lib/is-planner/ownedView';
+import { rewardCatalogue } from '@/lib/is-planner/advice';
+import { rewardSlots } from '@/lib/is-planner/visionTitle';
+import { offerKey, readLiveOffers, type LiveOffers } from '@/lib/is-planner/liveOffers';
+import { operatorDrawer, readOperators } from '@/lib/is-planner/visionSquad';
+import type { Inventory } from './FloorInventory';
+import { confirmedHits, syncInventory } from '@/lib/is-planner/inventory';
+import { ownedPanel, readDrawer, readMapCollectibles, readMapEquipment, type InventoryHit } from '@/lib/is-planner/visionInventory';
 import { gameWindow, drawFrame } from '@/lib/is-planner/liveWindow';
 import type { FloorObservation } from '@/lib/is-planner/mapCapture';
 import { ObservationSummary } from './FloorCapture';
@@ -14,16 +23,15 @@ import { FLOOR as F, coord, layoutText } from './floorStrings';
 
 const T = {
   open: 'Track window', confirm: 'Start tracking', pause: 'Pause', resume: 'Resume', stop: 'Stop',
-  setup: 'Start on the first tile. Already moving? Set your position below.',
+  setup: 'Zoom out to show the exits or boss. If several layouts fit, use Set position.',
   recovery: 'Showing the last confirmed map. Show your marker and a known tile, or set your position.',
-  following: 'The next floor opens automatically when its map is clear. Switching floors by hand pauses tracking.',
   detected: 'Floor', unclear: 'in view. Show your marker and the boss or exit, or select that floor by hand.',
   saved: 'already has a saved map. Select that floor to resume or start over.',
   finding: 'Hold your player marker still on this tile. Keep all four white corners visible.',
   align: 'Confirm position', automatic: 'Automatic',
   privacy: 'Only the selected window is read on this device. No audio, image uploads or recordings.',
-  check: 'Check the match. Tracking updates position, readable Energy and revealed tiles. Repeated clear views can correct connections for this run.',
-  local: 'Tracking window', waiting: 'Waiting for map', reading: 'Looking for the map…',
+  check: 'Check the match. Tracking updates position, readable Energy and revealed tiles. Confirmed connections stay saved for this map.',
+  held: 'Map hidden · last confirmed position', local: 'Tracking window', waiting: 'Checking marker', reading: 'Looking for the map…',
   energy: 'Energy unread · check manually', paused: 'Paused · window still shared',
   stopped: 'Window sharing ended.', failed: 'Choose a game window. Tabs and entire screens are excluded.',
   unavailable: 'Use a supported desktop browser on a secure page, or choose a screenshot with Read map.',
@@ -37,12 +45,16 @@ type Options = {
   guide: FieldGuide;
   floor: number;
   maps: FloorMaps;
-  owned?: string[];
+  run?: Inventory;
+  autoInventory?: boolean;
   enabled: boolean;
   change: (floor: number, draft: FloorDraft) => void;
 };
 
-export function useFloorTracking({ guide, floor, maps, owned, enabled, change }: Options) {
+export function useFloorTracking({ guide, floor, maps, run, autoInventory = false, enabled, change }: Options) {
+  const { owned, operators, recruited, materials, artifacts, parts } = run ?? {};
+  const offerItems = useMemo(() => rewardCatalogue(artifacts, guide.floor2?.artifacts, parts), [artifacts, guide, parts]);
+  const [auto, setAuto] = useState(autoInventory);
   const draft = maps[floor];
   const layouts = floorData(guide, floor)!.layouts;
   const [phase, setPhase] = useState<Phase>('off');
@@ -55,18 +67,21 @@ export function useFloorTracking({ guide, floor, maps, owned, enabled, change }:
   const shared = useRef<Sharing | undefined>(undefined);
   const evidence = useRef<RoadEvidence | undefined>(undefined);
   const [candidates, suggest] = useState<InventoryHit[]>([]);
+  const [offers, setOffers] = useState<LiveOffers>();
   const offered = useRef(new Set<string>());
-  const lastStrip = useRef<{ at: number; hits: InventoryHit[] } | undefined>(undefined);
-  const [roads, setRoads] = useState<Road[]>([]);
+  const [energyMissing, setEnergyMissing] = useState(false);
+  const lastStrip = useRef<{ at: number; hits: InventoryHit[]; page?: RosterPage } | undefined>(undefined);
+  const roads = settledRoads(draft);
   const manual = useRef(new Map<number, Set<number>>());
   const accepted = useRef(floor);
+  const atTrader = draft?.current != null && ['BATTLE_SHOP', 'SCRAP_SHOP'].includes(draft.nodes[draft.current]);
   const template = layouts.find(layout => layout.id === draft?.layout);
   const allowed = enabled && (!draft || !!template);
   const live = phase === 'live';
   const resetEvidence = useCallback(() => {
+    setOffers(undefined);
     evidence.current = undefined;
     lastStrip.current = undefined;
-    setRoads(current => current.length ? [] : current);
   }, []);
   const stop = useCallback((note = '') => {
     resetEvidence();
@@ -110,7 +125,7 @@ export function useFloorTracking({ guide, floor, maps, owned, enabled, change }:
     if (!draft) manual.current.delete(floor);
     if (accepted.current === floor) return;
     accepted.current = floor;
-    suggest([]);
+    suggest(items => items.filter(hit => hit.kind !== 'movement'));
     resetEvidence();
     anchor.current = undefined;
     // A manual floor selection is for review or correction. Let the user
@@ -119,8 +134,23 @@ export function useFloorTracking({ guide, floor, maps, owned, enabled, change }:
   }, [draft, floor, live, pause, resetEvidence]);
 
   useEffect(() => {
-    if (shared.current) owned?.forEach(id => offered.current.add(id));
-  }, [owned, live]);
+    if (shared.current) {
+      // Dropped items can be offered again after being reacquired.
+      offered.current.clear();
+    }
+  }, [owned, recruited, materials, live]);
+
+  // Use the latest draft after any map update from the same frame.
+  useEffect(() => {
+    if (!auto || !live || !allowed || !run || !draft || inventory !== undefined ||
+        !candidates.length || accepted.current !== floor || draft.floor !== floor) return;
+    const next = syncInventory(run, draft, floorData(guide, floor)!.artifacts, candidates);
+    if (next.owned !== run.owned) run.setOwned(next.owned);
+    if (next.recruited && next.recruited !== run.recruited) run.setRecruited?.(next.recruited);
+    if (next.materials && next.materials !== run.materials) run.setMaterials?.(next.materials);
+    if (next.draft !== draft) change(floor, next.draft);
+    if (next.review.length < candidates.length) suggest(next.review);
+  }, [auto, live, allowed, run, draft, inventory, candidates, floor, guide, change]);
 
   async function start() {
     if (!navigator.mediaDevices?.getDisplayMedia) return setMessage(T.unavailable);
@@ -147,42 +177,92 @@ export function useFloorTracking({ guide, floor, maps, owned, enabled, change }:
     const { video, track } = session;
     if (result || inventory !== undefined) return;
     const canvas = document.createElement('canvas');
+    const survey = live && template ? { settled: settledRoads(maps[floor]) } : false;
     let previous: ReturnType<typeof scanBoard> | undefined;
     let older: typeof previous;
     let misses = 0;
-    // Offer repeated HUD icons only while the map itself is recognized.
+    let priorOffers: string | undefined;
+    // Inventory and Operator drawers have separate cues and must agree across
+    // adjacent frames. The inventory pass never moves the player.
     // Explicitly dismissed or edited items stay quiet for this session.
-    function checkStrip(frame: ImageData) {
-      if (!owned) return;
+    function checkStrip(frame: ImageData, map: boolean) {
+      if (!owned || !map && rewardSlots(frame).length) return;
       const now = performance.now();
       const prior = lastStrip.current;
-      if (prior && now - prior.at < 2000) return;
-      const found = readMapCollectibles(frame);
-      const item = readMapEquipment(frame);
-      if (item) found.push(item);
-      lastStrip.current = { at: now, hits: found };
+      // The map can be visible for less than two seconds between nodes.
+      // Sample the footer on consecutive tracking frames for prompt additions.
+      const panel = map ? undefined : ownedPanel(frame);
+      const roster = !map && operatorDrawer(frame);
+      const found: InventoryHit[] = [];
+      let page: RosterPage | undefined;
+      if (map || roster || panel === 'movement') {
+        found.push(...reconcileView(frame, 'collectible', readMapCollectibles(frame, roster), owned));
+      }
+      if (panel) {
+        const rows = readDrawer(frame, artifacts);
+        if (panel === 'movement') found.push(...reconcileView(frame, panel, rows, maps[floor] ? heldParts(maps[floor], materials) : []));
+        else found.push(...rows.map(row => ({ ...row, ownedView: true })));
+      } else if (roster && operators?.length) {
+        // Terrain and cooldown timers can resemble faces in empty deployment slots.
+        const scan = scanRoster(operatorCount(frame), readOperators(frame, operators), recruited ?? [],
+          prior && now - prior.at < 4200 ? prior.page : undefined);
+        page = scan.page;
+        found.push(...scan.hits);
+      } else if (live && !map && operators?.length) {
+        // Combat can confirm additions, never the absence of an operator.
+        // Require a familiar face or two distinct matching deployment cards.
+        const cards = readOperators(frame, operators, false, true);
+        if (cards.length >= 2 || cards.some(card => recruited?.includes(card.id))) {
+          found.push(...cards.map(card => ({ ...card, ownedView: true, partial: true })));
+        }
+      }
+      const item = map ? readMapEquipment(frame) : undefined;
+      // The equipped icon represents only one card, even if a second
+      // copy of that item is present in the Receptacle.
+      if (item) found.push({ ...item, ownedView: item.charges !== undefined, partial: true });
+      lastStrip.current = { at: now, hits: found, page };
       if (!prior || now - prior.at > 4200) return;
-      const confirmedItem = item && prior.hits.some(p => p.id === item.id && p.charges === item.charges) ? item : undefined;
-      const review = found.filter(hit => {
-        if (!prior.hits.some(p => hit.id === p.id && hit.charges === p.charges)) return false;
+      const consistent = confirmedHits(found, prior.hits);
+      const confirmed = consistent.filter(hit => hit.kind === 'movement' && hit.charges !== undefined);
+      const review = consistent.filter(hit => {
+        if (hit.removed) {
+          const key = 'remove/' + floor + '/' + hit.id;
+          if (offered.current.has(key)) return false;
+          offered.current.add(key);
+          return true;
+        }
+        if (hit.material) {
+          const key = [hit.id, hit.copies].join('/');
+          if (!materials || (hit.partial && materials[hit.id] >= (hit.copies ?? 1)) || materials[hit.id] === hit.copies || offered.current.has(key)) return false;
+          offered.current.add(key);
+          return true;
+        }
         if (hit.kind === 'movement') {
           const key = [floor, hit.id, hit.charges ?? '?'].join('/');
-          if (offered.current.has(key)) return false;
+          if (offered.current.has(key) && !auto) return false;
           // An unreadable badge must not erase a clear pending suggestion.
           if (hit.charges !== undefined) offered.current.add([floor, hit.id, '?'].join('/'));
           offered.current.add(key);
+          if (auto && maps[floor]?.checkCharges && hit.ownedView && !hit.partial && hit.charges !== undefined) return true;
           const known = maps[floor]?.uses[hit.id];
           return hit.charges === undefined ? known === undefined && !maps[floor]?.unknownUses?.includes(hit.id)
-            : hit.charges !== known;
+            : hit.charges !== known && !(hit.partial && known !== undefined && known > hit.charges);
         }
-        if ((hit.variants ?? [hit.id]).some(id => offered.current.has(id) || owned.includes(id))) return false;
+        if ((hit.variants ?? [hit.id]).some(id => owned.includes(id) || recruited?.includes(id))) return false;
+        const key = hit.variants ? 'review/' + hit.id + '/' + (hit.suggested ?? '') : hit.ownedView ? 'owned/' + hit.id : hit.id;
+        if (offered.current.has(key)) return false;
         offered.current.add(hit.id);
+        offered.current.add(key);
         return true;
       });
-      if (review.length || confirmedItem?.charges !== undefined) suggest(items => {
-        const remaining = items.filter(hit => !confirmedItem || hit.id !== confirmedItem.id || hit.charges === confirmedItem.charges);
-        if (review.length) return [...remaining, ...review];
-        return remaining.length === items.length ? items : remaining;
+      if (review.length || confirmed.length) suggest(items => {
+        const keep = items.filter(hit => !review.some(row => row.id === hit.id || !row.variants && hit.variants?.includes(row.id)) &&
+          !confirmed.some(row => row.id === hit.id && hit.charges !== row.charges));
+        const merged = review.map(row => {
+          const prior = items.find(item => item.id === row.id);
+          return row.partial && prior && (prior.copies ?? 1) > (row.copies ?? 1) ? prior : row;
+        });
+        return review.length ? [...keep, ...merged] : keep.length === items.length ? items : keep;
       });
     }
     let timer = 0;
@@ -193,8 +273,11 @@ export function useFloorTracking({ guide, floor, maps, owned, enabled, change }:
       window.clearTimeout(stalled);
       if (live) stalled = window.setTimeout(() => {
         previous = older = undefined;
-        resetEvidence();
-        setMessage(T.waiting);
+        evidence.current = undefined;
+        lastStrip.current = undefined;
+        priorOffers = undefined;
+        setOffers(undefined);
+        setMessage(T.held);
       }, 3000);
     }
     function read() {
@@ -210,7 +293,9 @@ export function useFloorTracking({ guide, floor, maps, owned, enabled, change }:
       try {
         if (video.readyState >= 2 && !track.muted) {
           image = drawFrame(canvas, video, video.videoWidth, video.videoHeight);
-          current = scanBoard(image, guide, floor, position?.layout ?? template, position?.current ?? anchor.current);
+          // Never let a false footer match block the marker detector.
+          // A covered board must still pass the independent layout checks.
+          current = scanBoard(image, guide, floor, position?.layout ?? template, position?.current ?? anchor.current, phase === 'review' || !template, survey);
         }
       } catch {
         // Resizing a window or switching scenes can temporarily hide the map.
@@ -220,18 +305,35 @@ export function useFloorTracking({ guide, floor, maps, owned, enabled, change }:
       // Count each raw sample once. Requiring a confirmed layout keeps
       // provisional floor matches and re-anchoring out of the saved graph.
       const draft = maps[floor];
-      const checked = live && draft && template && (current?.found?.layout.floor ?? 2) === floor &&
+      const checked = live && draft && template && current?.found?.roads?.length && (current.found.layout.floor ?? 2) === floor &&
         current?.found?.layout.id === template.id
         ? verifyRoads(evidence.current, draft, current.found, performance.now()) : undefined;
       evidence.current = checked?.evidence;
-      if (live) {
-        const verified = checked?.roads ?? [];
-        setRoads(last => last.length === verified.length && last.every((road, i) =>
-          road.a === verified[i].a && road.b === verified[i].b && road.connected === verified[i].connected) ? last : verified);
-      }
       const stable = stableBoard(floor, live, current, previous, older);
-      if (live && stable && image && (stable.layout.floor ?? 2) === floor && stable.layout.id === template?.id) {
-        checkStrip(image);
+      let view: LiveOffers | undefined;
+      if (live && operators) {
+        // Reuse the same distinct samples as tracking, including before
+        // the first map. Never capture again on a separate timer.
+        view = image && !current?.found ? readLiveOffers(image, operators, offerItems, atTrader) : undefined;
+        const key = offerKey(view);
+        if (stable || key === priorOffers) setOffers(last => offerKey(last) === key ? last : view);
+        priorOffers = key;
+      }
+      // The collectibles drawer leaves the marker visible on some boards.
+      // Prefer the expanded card over a second icon-only HUD reading.
+      // A fresh share can begin in combat or mid-inventory. Keep
+      // proposals for review, without changing the run before confirmation.
+      if (view) {
+        // Never run deployment-card detection on a known offer screen.
+        lastStrip.current = undefined;
+      } else if (phase === 'review' && image && !current?.found) {
+        checkStrip(image, false);
+      } else if (live && image && ownedPanel(image)) {
+        checkStrip(image, false);
+      } else if (live && stable && image && (stable.layout.floor ?? 2) === floor && stable.layout.id === template?.id) {
+        checkStrip(image, true);
+      } else if (live && image && !current?.found) {
+        checkStrip(image, false);
       } else if (!current?.found || current.found.layout.id !== template?.id || (current.found.layout.floor ?? 2) !== floor) {
         lastStrip.current = undefined;
       }
@@ -250,16 +352,17 @@ export function useFloorTracking({ guide, floor, maps, owned, enabled, change }:
           return;
         }
         misses = 0;
+        setEnergyMissing(stable.energy === undefined);
         expectFrame();
         anchor.current = cameraReference(stable, anchor.current);
         accepted.current = number;
-        if (number !== floor) { resetEvidence(); suggest([]); }
+        if (number !== floor) { resetEvidence(); suggest(items => items.filter(hit => hit.kind !== 'movement')); }
         const next = applyObservation(stable, checked?.draft ?? saved, manual.current.get(number));
         if (next !== saved) change(number, next);
         setMessage(stable.energy === undefined ? T.energy : '');
       } else if (indicated && indicated !== floor) {
         setMessage([T.detected, indicated, maps[indicated] ? T.saved : T.unclear].join(' '));
-      } else if (live && ++misses >= 3) setMessage(T.waiting);
+      } else if (live && ++misses >= 2) setMessage(current?.hud && image && findMarker(image) ? T.waiting : T.held);
       timer = window.setTimeout(sample, 650);
     }
     function sample() {
@@ -274,7 +377,24 @@ export function useFloorTracking({ guide, floor, maps, owned, enabled, change }:
       if (nextFrame) video.cancelVideoFrameCallback(nextFrame);
       canvas.width = 0;
     };
-  }, [allowed, live, phase, position, result, floor, guide, maps, owned, template, change, resetEvidence, stop, inventory]);
+  }, [allowed, atTrader, live, phase, position, result, floor, guide, maps, owned, operators, recruited, materials, artifacts, offerItems, template, change, resetEvidence, stop, inventory, auto]);
+
+  // Advice is a separate, read-only path. An offer is never evidence of
+  // ownership, even if the same frame is read multiple times.
+  const readOffers = useCallback((recruit: boolean) => {
+    const session = shared.current;
+    if (!live || !session || inventory !== undefined) return [];
+    const { track, video } = session;
+    if (!track.enabled || track.muted || track.readyState !== 'live' ||
+        track.getSettings().displaySurface !== 'window' || video.readyState < 2) return [];
+    const canvas = document.createElement('canvas');
+    try {
+      const frame = drawFrame(canvas, video, video.videoWidth, video.videoHeight);
+      const view = readLiveOffers(frame, operators ?? [], offerItems, atTrader);
+      return view && (view.mode === 'Recruit') === recruit ? view.ids : [];
+    } catch { return []; }
+    finally { canvas.width = 0; }
+  }, [inventory, live, operators, offerItems, atTrader]);
 
   function openInventory() {
     resetEvidence();
@@ -282,8 +402,8 @@ export function useFloorTracking({ guide, floor, maps, owned, enabled, change }:
     if (session) session.track.enabled = false;
     setInventory(live && session ? session : null);
   }
-  function closeInventory() {
-    suggest([]);
+  function closeInventory(applied = false) {
+    if (applied) suggest([]);
     setInventory(undefined);
   }
   function locate(selection?: Position) {
@@ -305,6 +425,7 @@ export function useFloorTracking({ guide, floor, maps, owned, enabled, change }:
   function resume() {
     if (!shared.current) return;
     shared.current.track.enabled = true;
+    if (result) setEnergyMissing(result.energy === undefined);
     setMessage(result ? result.energy === undefined ? T.energy : '' : T.reading);
     setPhase('live');
   }
@@ -328,21 +449,32 @@ export function useFloorTracking({ guide, floor, maps, owned, enabled, change }:
     change(floor, next);
   }
 
-  const waiting = live && (message === T.waiting || message.startsWith(T.detected));
-  const note = live && <p role="status" className={css.status} data-lost={waiting || undefined}>
-    {message === T.waiting ? T.recovery : message || T.following}
+  const comparing = live && !!offers && inventory === undefined;
+  const hidden = live && (message === T.held || comparing);
+  const waiting = live && !comparing && (message === T.waiting || message.startsWith(T.detected));
+  const note = live && message && !hidden && <p role="status" className={css.status} data-lost={waiting || undefined}>
+    {message === T.waiting ? T.recovery : message}
   </p>;
+  const syncControl = run && <label className="check">
+    <input type="checkbox" checked={auto} onChange={event => setAuto(event.target.checked)} />
+    Auto-apply inventory
+  </label>;
   const controls = !allowed ? null : live || phase === 'paused' ? <div className={css.tracking}>
-    <strong>{waiting ? T.waiting : live ? T.local : T.paused}</strong>
+    <strong role="status" data-live={live && !waiting || undefined}>{comparing ? T.local : hidden ? draft ? T.held : 'Waiting for first map' : waiting ? T.waiting : live ? T.local : T.paused}</strong>
+    {syncControl}
     {live && <button type="button" className="btn btn-sm" aria-haspopup="dialog" onClick={() => locate()}>{F.setPosition}</button>}
     <button type="button" className="btn btn-sm" onClick={live ? pause : resume}>{live ? T.pause : T.resume}</button>
     <button type="button" className="btn btn-sm" onClick={() => stop()}>{T.stop}</button>
   </div> : <>
-    <button type="button" className="btn btn-sm" aria-haspopup="dialog" onClick={start}>{T.open}</button>
+    <button type="button" className="btn primary btn-sm" aria-haspopup="dialog" onClick={start}><MapIcon name="capture" size={16} />{T.open}</button>
     {phase === 'off' && message && <span role="status" className="hint">{message}</span>}
     {phase !== 'off' && <ImportDialog title={phase === 'align' ? F.setPosition : T.open} onClose={() => stop()}>
       <div className={css.capture}>
         <p>{T.privacy}</p>
+        {syncControl}
+        {auto && <p>Clear matches from owned screens sync after you start tracking. Review uncertain matches in Scan inventory.</p>}
+        {phase === 'review' && candidates.length > 0 &&
+          <p role="status">{candidates.length} inventory matches pending. {auto ? 'Clear matches will apply when tracking starts.' : 'Review after confirming the map.'}</p>}
         {result ? <>
           <strong>{F.floor} {result.layout.floor ?? 2} · {layoutText(result.layout)}</strong>
           <ObservationSummary result={result} />
@@ -355,9 +487,13 @@ export function useFloorTracking({ guide, floor, maps, owned, enabled, change }:
           <p>{F.marker} {template ? T.confirmLayout + ' ' + template.id : T.setup}</p>
         </>}
         <div className={css.controls}>
+          {phase === 'review' && !result && run && <button type="button" className="btn primary" onClick={resume}>
+            {draft ? 'Resume saved map' : 'Track from recruitment'}
+          </button>}
           {result && <button type="button" className="btn primary" onClick={() => {
             anchor.current = result;
             const number = result.layout.floor ?? 2;
+            if (number !== floor) suggest(items => items.filter(hit => !hit.removed && (hit.kind !== 'movement' || !draft)));
             accepted.current = number;
             change(number, applyObservation(result, maps[number], manual.current.get(number), !!position));
             setPosition(undefined);
@@ -372,5 +508,5 @@ export function useFloorTracking({ guide, floor, maps, owned, enabled, change }:
       </div>
     </ImportDialog>}
   </>;
-  return { controls, note, candidates, inventory, openInventory, closeInventory, roads, live, sharing: phase !== 'off', edit, stop, hint: T.move };
+  return { controls, offers: live && inventory === undefined ? offers : undefined, readOffers, note, hidden, waiting, auto, energyMissing: live && energyMissing, candidates, inventory, openInventory, closeInventory, roads, live, sharing: phase !== 'off', edit, stop, hint: T.move };
 }

@@ -60,15 +60,34 @@ export function readCorridor({ width, data }: Frame, a: Point, b: Point): boolea
   if (!ribbons && clear === 13 && variation >= 10) return false;
 }
 
+// A short survey per view. Stop even if glare or an overlay makes a
+// connection unreadable. Changing viewpoint can reveal new connections.
+export interface RoadSurvey {
+  settled: readonly Road[];
+  view?: { current: number; x: number; y: number; pitch: number; frames: number };
+}
+
+export function surveyView(survey: RoadSurvey, current: number, grid: { x: number; y: number; pitch: number }) {
+  const view = survey.view;
+  if (!view || view.current !== current || Math.abs(grid.pitch / view.pitch - 1) > .05 ||
+      Math.hypot(grid.x - view.x, grid.y - view.y) > view.pitch * .2) {
+    survey.view = { current, ...grid, frames: 1 };
+    return true;
+  }
+  if (view.frames >= 10) return false;
+  view.frames++;
+  return true;
+}
+
 // Never use the template's list of edges here. Only pairs of independently
 // seen tiles on the same row or column may contribute evidence.
-export function readRoads(frame: Frame, points: Map<number, Point>, columns: number): Road[] {
+export function readRoads(frame: Frame, points: Map<number, Point>, columns: number, settled?: readonly Road[]): Road[] {
   const roads: Road[] = [];
   for (const [a, start] of points) {
     for (const b of [a + 1, a + columns]) {
       if (b === a + 1 && b % columns === 0) continue;
       const end = points.get(b);
-      if (!end) continue;
+      if (!end || settled?.some(road => road.a === a && road.b === b)) continue;
       const connected = readCorridor(frame, start, end);
       if (connected !== undefined) roads.push({ a, b, connected });
     }

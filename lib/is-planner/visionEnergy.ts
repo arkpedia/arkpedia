@@ -15,7 +15,15 @@ const digits = [
   '..###.. .#...#. ##...## #....## #....## ##...## .##.### ..##.## .....## ....##. .####..',
 ].map(text => text.replaceAll(' ', ''));
 
-function digit(pixels: number[], stride: number, left: number, top: number, w: number, h: number) {
+// The PC HUD uses a flat top with a diagonal stroke on 3.
+const flatThree = '####### .....## ....##. ...##.. ..####. .....## ......# ......# #.....# ##...## .#####.'.replaceAll(' ', '');
+
+const curvedThree = '.#####. .#..##. ...##.. ..###.. ..####. .....## ......# #.....# #....## ##..##. .####..'.replaceAll(' ', '');
+
+// In the PC counter the upper stem of 5 is inset and the bowl slopes left.
+const pcFive = '..####. ..#.... ..#.... .####.. .##..## .....## ......# .....## .....#. #...##. .####..'.replaceAll(' ', '');
+
+export function digit(pixels: number[], stride: number, left: number, top: number, w: number, h: number) {
   const patch = new Uint16Array(77);
   for (const point of pixels) {
     const col = Math.floor(((point % stride) - left + .5) * 7 / w);
@@ -52,14 +60,23 @@ function digit(pixels: number[], stride: number, left: number, top: number, w: n
       if (n !== (centre < .39 ? 9 : centre > .57 ? 6 : 0)) continue;
     }
     if (!loops.length && (n === 8 || n === 0)) continue;
-    let overlap = 0, area = 0;
-    for (let i = 0; i < 77; i++) {
-      const on = patch[i] > .29 * w * h / 77;
-      const reference = digits[n][i] === '#';
-      if (on || reference) area++;
-      if (on && reference) overlap++;
+    let score = 0;
+    const templates = [digits[n]];
+    if (n === 3) templates.push(flatThree);
+    // 5 has a left stem between the top bar and bowl. A PC 3 has
+    // a diagonal on the right in that band, even at half resolution.
+    if (n === 3 && h >= 18 && patch[14] + patch[15] + patch[16] < 2) templates.push(curvedThree);
+    if (n === 5 && h >= 18) templates.push(pcFive);
+    for (const glyph of templates) {
+      let overlap = 0, area = 0;
+      for (let i = 0; i < 77; i++) {
+        const on = patch[i] > .29 * w * h / 77;
+        const reference = glyph[i] === '#';
+        if (on || reference) area++;
+        if (on && reference) overlap++;
+      }
+      score = Math.max(score, overlap / area);
     }
-    const score = overlap / area;
     if (score > best) { result = n; runnerUp = best; best = score; }
     else runnerUp = Math.max(runnerUp, score);
   }

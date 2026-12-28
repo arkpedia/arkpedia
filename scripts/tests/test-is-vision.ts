@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Floor2Layout } from '../../lib/is-planner/floorRoute';
 import { readFloorNumber, readFloorMap, readFloorObservation, type Frame } from '../../lib/is-planner/mapCapture';
+import { surveyView, type RoadSurvey } from '../../lib/is-planner/visionRoads';
 import { readEnergy } from '../../lib/is-planner/visionEnergy';
 import { readNode } from '../../lib/is-planner/visionNodes';
 import { signatures, bossSignatures } from '../../lib/is-planner/visionSignatures';
@@ -16,12 +17,25 @@ function rect(frame: Frame, x: number, y: number, w: number, h: number, rgb = 0x
   }
 }
 
-function paint(frame: Frame, source: string, x: number, y: number) {
+function paint(frame: Frame, source: string, x: number, y: number, block = 5) {
+  const edge = (n: number) => Math.ceil((n - 4.5) * block);
   for (let i = 0; i < 81; i++) {
     const rgb = parseInt(source.slice(3 * i, 3 * i + 3).replace(/./g, digit => digit + digit), 16);
-    rect(frame, x - 22 + i % 9 * 5, y - 22 + Math.floor(i / 9) * 5, 5, 5, rgb);
+    const col = i % 9, row = Math.floor(i / 9);
+    rect(frame, x + edge(col), y + edge(row), edge(col + 1) - edge(col), edge(row + 1) - edge(row), rgb);
   }
 }
+
+test('Floor 3 layout 7 D2 distinguishes a compact Obscure Trader from a portal at both PC zoom levels', () => {
+  for (const pitch of [75.5, 130]) {
+    for (const [kind, scale] of [['SCRAP_SHOP', .65], ['PORTAL', .90]] as const) {
+      const frame = blank();
+      paint(frame, signatures[kind], 480, 335, pitch * scale / 20);
+      assert.equal(readNode(frame, 480, 335, pitch), kind);
+      assert.equal(readNode(frame, 482, 333, pitch), kind);
+    }
+  }
+});
 
 test('visible icons match despite small alignment errors, hidden icons do not reveal nodes', () => {
   const frame = blank();
@@ -85,6 +99,27 @@ test('Energy counter reads zero, single and multiple digits, rejecting unrelated
     });
     assert.equal(readEnergy(frame), energy, String(energy));
   }
+  const pc = blank();
+  '####### .....#. ....##. ...#... ..####. .....## ......# ......# #.....# .#...#. ..###..'.split(' ').forEach((row, y) => {
+    row.split('').forEach((ink, x) => {
+      if (ink === '#') rect(pc, 860 + x * 2, 82 + y * 2, 2, 2);
+    });
+  });
+  assert.equal(readEnergy(pc), 3);
+  const curve = blank();
+  '.#####. .#..##. ...##.. ...##.. ..####. .....## ......# #.....# #.....# #...##. .####..'.split(' ').forEach((row, y) => {
+    row.split('').forEach((ink, x) => {
+      if (ink === '#') rect(curve, 861 + x * 2, 81 + y * 2, 2, 2);
+    });
+  });
+  assert.equal(readEnergy(curve), 3);
+  const five = blank();
+  '..####. ..#.... ..#.... ..###.. .#...## ......# ......# .....## .....#. #...#.. .###...'.split(' ').forEach((row, y) => {
+    row.split('').forEach((ink, x) => {
+      if (ink === '#') rect(five, 860 + x * 2, 82 + y * 2, 2, 2);
+    });
+  });
+  assert.equal(readEnergy(five), 5);
   const noise = blank();
   rect(noise, 940, 90, 16, 26);
   assert.equal(readEnergy(noise), undefined);
@@ -118,6 +153,36 @@ test('follow a previously identified tile through zoom and pan even as the exit 
     assert.equal(next?.nodes[5], 'EXPEDITION');
     last = next;
   }
+});
+
+test('a single PC zoom toggle can recenter the same marker by a full cell with distinct landmarks', () => {
+  const source = board(0, false);
+  paint(source, signatures.DUEL, 440, 300);
+  paint(source, signatures.INCIDENT, 440, 400);
+  const first = readFloorObservation(source, [layout], layout, 0)!;
+  const zoom = view(source, 1.72, 530, 285);
+  const next = readFloorObservation(zoom, [layout], layout, first);
+  assert.equal(next?.current, 0);
+  assert.equal(next?.roads, undefined);
+  assert.equal(readFloorObservation(source, [layout], layout, next)?.current, 0);
+  // Just one landmark is insufficient after the camera jumps.
+  const sparse = { ...first, nodes: { 5: 'EXPEDITION' } };
+  assert.equal(readFloorObservation(zoom, [layout], layout, sparse), undefined);
+});
+
+test('a completed encounter becomes a clearing without blocking the next move', () => {
+  const before = board(0);
+  paint(before, signatures.INCIDENT, 440, 400);
+  const start = readFloorObservation(before, [layout])!;
+  const onEvent = readFloorObservation(board(1), [layout], layout, start)!;
+  assert.equal(onEvent.current, 1);
+  const remembered = { ...onEvent, nodes: { ...start.nodes, ...onEvent.nodes } };
+  const after = board(0);
+  paint(after, signatures.EMPTY, 440, 400);
+  assert.equal(readFloorObservation(after, [layout], layout, remembered)?.current, 0);
+  // A different revealed event on an unvisited tile still contradicts this alignment.
+  paint(after, signatures.WISH, 340, 300);
+  assert.equal(readFloorObservation(after, [layout], layout, remembered), undefined);
 });
 
 test('a zoomed move needs a matching landmark, or a user-specified tile and visible marker', () => {
@@ -247,6 +312,24 @@ function roadBoard() {
   return frame;
 }
 
+test('live road scans skip saved pairs and finish without stopping position tracking', () => {
+  const frame = roadBoard();
+  const first = readFloorObservation(frame, [layout]);
+  assert.ok(first?.roads?.length && first.grid);
+  const survey: RoadSurvey = { settled: [first.roads[0]] };
+  const sample = () => readFloorObservation(frame, [layout], layout, first, false, survey);
+  assert.deepEqual(sample()?.roads, [{ a: 1, b: 6, connected: true }]);
+  for (let i = 1; i < 10; i++) sample();
+  const idle = sample();
+  assert.equal(idle?.roads, undefined);
+  assert.equal(idle?.current, first.current);
+  assert.deepEqual(idle?.nodes, first.nodes);
+  assert.equal(surveyView(survey, first.current, { ...first.grid, x: first.grid.x + .12 }), true);
+  assert.equal(surveyView(survey, first.current + 1, first.grid), true);
+  const saved = { settled: first.roads };
+  assert.deepEqual(readFloorObservation(frame, [layout], layout, first, false, saved)?.roads, []);
+});
+
 test('visible roads and gaps are independent of the template, including at the player', () => {
   const frame = roadBoard();
   const expected = [
@@ -293,4 +376,25 @@ test('pan, zoom and player movement suspend evidence until the next settled obse
   const moved = readFloorObservation(board(1), [layout], layout, initial);
   assert.equal(moved?.current, 1);
   assert.equal(moved?.roads, undefined);
+});
+
+test('Floor 4 can reacquire D5 after an off-route move from C1 and a large pan', () => {
+  const map = { ...layout, floor: 4, width: 8, height: 5, nodes: Array.from({ length: 40 }, (_, i) => i),
+    start: 1, exits: [32, 36, 13] };
+  const last = { layout: map, current: 2, grid: { x: .67, y: .74, pitch: .14 }, nodes: { 2: 'INCIDENT', 26: 'SCRAP_SHOP' } };
+  const frame = view(board(0, false), .75, 456, 162);
+  rect(frame, 437, 159, 6, 12);
+  rect(frame, 320, 50, 230, 84, 0);
+  paint(frame, signatures.SCRAP_SHOP, 381, 237, 2.44);
+  paint(frame, signatures.EMPTY, 381, 462, 3.75);
+  rect(frame, 224, 155, 13, 13, 0x80a030);
+  assert.equal(readFloorObservation(frame, [map], map, last), undefined);
+  rect(frame, 524, 155, 13, 13, 0x80a030);
+  rect(frame, 599, 380, 13, 13, 0x80a030);
+  assert.equal(readFloorObservation(frame, [map], map, last)?.current, 35);
+  assert.equal(readFloorObservation(frame, [map], map)?.current, 35);
+  numeral(frame, 'IV');
+  assert.equal(readFloorObservation(frame, [map]), undefined);
+  assert.equal(readFloorObservation(frame, [map], undefined, undefined, true)?.current, 35);
+  assert.equal(readFloorObservation(frame, [map, { ...map, id: 9 }], undefined, undefined, true), undefined);
 });

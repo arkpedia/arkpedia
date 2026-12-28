@@ -1,15 +1,18 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import BattleplanDialog from '@/components/ccb/BattleplanDialog';
 import { ContentImg } from '@/components/content/ContentImage';
 import NumberInput from '@/components/ui/NumberInput';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import { nodePriorities, type FieldGuide, type FloorMaps, type GuideSection, type RouteStatus } from '@/lib/is-planner/guide';
 import type { Stage } from '@/lib/is-planner/stageTypes';
-import { carryCharges, confirmCharges, setCharges, tradeoffText, type RouteMode, chooseLayout, defaultFloorDraft, moveFloor, planFloor, setNode, toggleEdge, toggleResolved, undoFloor,
+import { chargeLimit, carryCharges, confirmCharges, setCharges, tradeoffText, type RouteMode, chooseLayout, defaultFloorDraft, moveFloor, planFloor, setNode, toggleEdge, undoFloor,
   type FloorDraft, type FloorMove, type FloorPath, type FloorSnapshot, type FloorTwoData } from '@/lib/is-planner/floorRoute';
 import { Connections, coord, FloorBoard, Setup, tile } from './FloorBoard';
 import { FloorInventory, type Inventory } from './FloorInventory';
 import SegmentedControl from '@/components/ui/SegmentedControl';
+import MapIcon from './MapIcon';
+import { Companion } from './Companion';
+import { SquadGuide } from './SquadGuide';
 import { FloorRoads } from './FloorRoads';
 import { useFloorTracking } from './FloorTracking';
 import { FLOOR as F } from './floorStrings';
@@ -25,6 +28,7 @@ interface Props {
   setExample: (show: boolean) => void;
   route?: RouteStatus;
   inventory?: Inventory;
+  autoInventory?: boolean;
   active?: boolean;
   visit?: (section: GuideSection, id?: string) => void;
   stages: Stage[];
@@ -50,9 +54,12 @@ export default function FloorMap(props: Props) {
     const fresh = !Object.prototype.hasOwnProperty.call(maps, number);
     change(number, fresh ? carryCharges(maps[number - 1], next, data) : next);
   }, [change, data, maps]);
-  const tracking = useFloorTracking({ guide, floor, maps, owned: props.inventory?.owned, enabled: active && !example, change: saveMap });
+  const tracking = useFloorTracking({ guide, floor, maps, run: props.inventory, autoInventory: props.autoInventory,
+    enabled: active && !example, change: saveMap });
   const [confirm, setConfirm] = useState<number>();
   if (confirm !== undefined && confirm !== floor) setConfirm(undefined);
+  const [summary, setSummary] = useState('');
+  const companion = !!props.inventory?.operators?.length && !!props.inventory.advice && !example;
   const [version, restart] = useState(0);
   const reset = () => {
     if (example) setDemo(exampleMap(data));
@@ -64,13 +71,21 @@ export default function FloorMap(props: Props) {
     restart(value => value + 1);
     setConfirm(undefined);
   };
-  return <section className={css.map} aria-label={F.map}>
+  const workspace = <>
     {props.inventory?.toggleStep && props.route && !example &&
       <EndingChecklist route={props.route} inventory={props.inventory} />}
     {!draft ? <Setup key={floor} data={data} active={active && !tracking.sharing} tracking={<>{tracking.controls}{tracking.note}</>}
       guide={guide} maps={maps} save={saveMap} demo={floor === 2 ? () => setExample(true) : undefined} /> :
-      <Navigator {...props} key={floor + String(example) + version} draft={draft} save={example ? setDemo : tracking.edit} tracking={tracking}
+      <Navigator {...props} report={companion ? setSummary : undefined} key={floor + String(example) + version} draft={draft} save={example ? setDemo : tracking.edit} tracking={tracking}
         reset={() => example ? reset() : setConfirm(floor)} />}
+  </>;
+  return <section className={css.map} aria-label={F.map}>
+    {!!props.inventory?.operators?.length && !example && <SquadGuide inventory={props.inventory} guide={guide} draft={draft} floor={floor} route={props.route}
+      offers={tracking.offers} scan={tracking.live ? tracking.readOffers : undefined} />}
+    {companion && props.inventory ? <Companion inventory={props.inventory} guide={guide} draft={draft} floor={floor}
+      route={props.route} offers={tracking.offers} next={draft ? summary : ''} held={tracking.hidden || tracking.waiting}>
+      {workspace}
+    </Companion> : workspace}
     <details className={css.notes}>
       <summary>{F.source}</summary>
       <p>{(source ?? data.source).credit} <a href={(source ?? data.source).url} target="_blank" rel="noopener noreferrer">{F.credits} <ExternalLinkIcon /></a>
@@ -81,6 +96,40 @@ export default function FloorMap(props: Props) {
       <p>{F.replace}</p>
       <button className="btn danger" onClick={reset}>{F.restart}</button>
     </BattleplanDialog>}
+  </section>;
+}
+
+function AppliedInventory({ inventory, draft, data }: { inventory: Inventory; draft: FloorDraft; data: FloorTwoData }) {
+  const { owned, artifacts, parts = [], materials = {}, operators = [], recruited = [] } = inventory;
+  const rows = [
+    ...data.artifacts.filter(item => draft.uses[item.id] || draft.unknownUses?.includes(item.id))
+      .map(item => ({ ...item, note: (draft.uses[item.id] ?? '?') + (draft.uses[item.id] === 1 ? ' use' : ' uses') })),
+    ...parts.filter(item => materials[item.id]).map(item => ({ ...item, note: '×' + materials[item.id] })),
+  ];
+  const relics = artifacts.filter(item => owned.includes(item.id));
+  const squad = operators.filter(op => recruited.includes(op.id));
+  const [names, showNames] = useState(false);
+  if (!rows.length && !squad.length && !relics.length) return null;
+  return <section className={css.inventoryBar} aria-label="Applied inventory">
+    <div className={css.toolbar}>
+      <strong>Applied inventory · {owned.length} collectibles · {recruited.length} operators</strong>
+      {!!(squad.length || relics.length) && <button className="btn-bare" aria-pressed={names}
+        onClick={() => showNames(!names)}>{names ? 'Hide names' : 'Show names'}</button>}
+    </div>
+    {!!rows.length && <div className={css.row}>
+      {rows.map(item => <span key={item.id} className={css.item}>
+        {item.icon && <ContentImg src={item.icon} width={28} height={28} alt="" />}
+        {item.name} {item.note}
+      </span>)}
+    </div>}
+    <div className={css.belt} data-expanded={names || undefined}>
+      {[relics, squad].map((group, i) => !!group.length && <div key={i} role="list" aria-label={i ? 'Operators' : 'Collectibles'}>
+        {group.map(item => <span role="listitem" key={item.id} title={item.name}>
+          {item.icon && <ContentImg src={item.icon} width={36} height={36} alt={names ? '' : item.name} />}
+          {(names || !item.icon) && item.name}
+        </span>)}
+      </div>)}
+    </div>
   </section>;
 }
 
@@ -120,8 +169,8 @@ function distinct(paths: FloorPath[], selected?: FloorPath['goal']) {
   return [...unique.values()];
 }
 
-function Navigator({ data, guide, inventory, tracking, draft, route, example, setExample, save, reset, visit, stages, openStage }:
-  Props & { tracking: ReturnType<typeof useFloorTracking>; draft: FloorDraft; save: (value: FloorDraft) => void; reset: () => void }) {
+function Navigator({ report, data, guide, inventory, tracking, draft, route, example, setExample, save, reset, visit, stages, openStage }:
+  Props & { report?: (summary: string) => void; tracking: ReturnType<typeof useFloorTracking>; draft: FloorDraft; save: (value: FloorDraft) => void; reset: () => void }) {
   const [via, setVia] = useState<number | undefined>(example && !draft.resolved.includes(1) ? 1 : undefined);
   // A move may arrive through a confirmed click or a window observation.
   if (via === draft.current) setVia(undefined);
@@ -137,9 +186,13 @@ function Navigator({ data, guide, inventory, tracking, draft, route, example, se
   const paths = distinct(plan.paths, goal);
   const path = paths.find(p => p.goal === goal) ?? paths[0];
   const next = path?.steps[0];
-  const unresolved = plan.issue === 'unresolved';
   const here = draft.current;
-  const id = focus ?? (unresolved ? here : next?.to) ?? here ?? 0;
+  const summary = here === null ? '' : [coord(here, draft.width),
+    tracking.energyMissing ? 'Energy unknown' : draft.energy + ' Energy',
+    next ? '→ ' + coord(next.to, draft.width) + ' · ' + tile(draft, guide.nodes, next.to).label +
+      (next.artifact ? ' · ' + data.artifacts.find(a => a.id === next.artifact)?.name : ' · Walk') : ''].filter(Boolean).join(' ');
+  useEffect(() => { report?.(summary); }, [report, summary]);
+  const id = focus ?? next?.to ?? here ?? 0;
   const { node, label } = tile(draft, guide.nodes, id);
   const target = guide.nodes.find(n => n.id === plan.target);
   const linked = node && nodePriorities(guide, route?.ending.id).find(n => n.node.id === node.id)?.scene;
@@ -183,35 +236,37 @@ function Navigator({ data, guide, inventory, tracking, draft, route, example, se
     setFocus(undefined);
   };
   return <>
-    <div className={css.toolbar}>
+    <div className={css.toolbar} data-tracking={tracking.sharing || undefined}>
       <div className={css.row}>
-        <strong>{example ? F.preview : draft.layout ? F.layout + ' ' + draft.layout : F.custom}</strong>
         {tracking.controls}
         {draft.floor === 2 && <button className="btn ghost btn-sm" onClick={() => setExample(!example)}>{example ? F.mine : F.example}</button>}
         <button className="btn ghost btn-sm" onClick={reset}>{example ? F.reset : F.change}</button>
       </div>
       <div className={css.row}>
-        {inventory && !example && <button className="btn btn-sm" onClick={tracking.openInventory}>{F.scan}{tracking.candidates.length ? ' · ' + tracking.candidates.length + ' ' + F.found : ''}</button>}
+        {inventory && !example && <button className="btn btn-sm" onClick={tracking.openInventory}><MapIcon name="bag" size={16} />{F.scan}{tracking.candidates.length ? ' · ' + tracking.candidates.length + ' ' + F.found : ''}</button>}
         <button className="btn btn-sm" onClick={() => open('items')}>{F.parts}{count ? ' · ' + count : ''}</button>
-        <div className={css.counter}>
-          <strong>{F.energy}</strong>
-          <Counter label={F.energy} value={draft.energy} max={999} change={energy => save({ ...draft, energy })} />
-        </div>
       </div>
     </div>
-    {tracking.note}
-    {draft.checkCharges ? <p className={css.warning}>{F.check}</p> : draft.unknownUses?.length ? <p className="hint">{F.unknownItems}</p> :
-      draft.carriedFrom && count > 0 ? <p className="hint">{F.carried} {draft.carriedFrom}</p> : null}
     <div className={css.columns}>
-      <div className={css.stack}>
+      <div className={`${css.stack} ${css.mapPanel}`}>
+        <div className={css.mapHead} role="group" aria-label="Position and Energy">
+          <div>
+            <strong><MapIcon name="position" size={17} />{here === null ? F.currentTile : name(here)}</strong>
+            <span>{example ? F.preview : draft.layout ? F.layout + ' ' + draft.layout : F.custom}</span>
+          </div>
+          <div className={css.counter}>
+            <strong><MapIcon name="energy" size={17} />{F.energy}</strong>
+            <Counter label={F.energy} value={tracking.energyMissing ? '' : draft.energy} max={999} change={energy => save({ ...draft, energy })} />
+          </div>
+        </div>
         <FloorBoard draft={draft} checked={tracking.roads} nodes={guide.nodes} path={path?.cells ?? []} selected={id} select={cell => {
           setFocus(cell);
           if (!draft.nodes[cell] && !draft.exits.includes(cell) && cell !== here) open('edit');
         }} />
-        {!example && <FloorRoads draft={draft} live={tracking.live} checked={tracking.roads} save={save} />}
         <div className={css.row}>
-          <strong>{name(id)}</strong>
+          {id !== here && <strong>{name(id)}</strong>}
           <button className="btn btn-sm" onClick={() => open('edit')}>{F.edit}</button>
+          {!example && <FloorRoads draft={draft} live={tracking.live} save={save} />}
           {id !== here && <button className="btn ghost btn-sm" aria-pressed={via === id}
             onClick={() => waypoint(via === id ? undefined : id)}>{via === id ? F.skip : F.routeVia}</button>}
           {combat && openStage && operations.length ? <button className="btn btn-sm" onClick={() => open('stage')}>{F.stage}</button> :
@@ -221,15 +276,32 @@ function Navigator({ data, guide, inventory, tracking, draft, route, example, se
         </div>
         <p className="hint">{node?.tip ?? (label === F.unknown ? F.unknownHelp : F.editHint)}</p>
       </div>
-      <div className={css.stack}>
+      <div className={`${css.stack} ${css.routePanel}`}>
+        {!tracking.waiting && <div className={css.next} aria-live="polite">
+          {plan.issue ? <strong>{bossFloor && plan.issue === 'exit' ? F.missingBoss : boss && plan.issue === 'arrived' ? F.bossArrival : boss && plan.issue === 'unreachable' ? F.noBoss : F.issues[plan.issue]}</strong> :
+            next && <>
+              <strong>{F.next} · {name(next.to)}</strong>
+              <div className={css.row}>
+                <span>{cost(next)}</span>
+                {!tracking.live && <button className="btn primary" disabled={draft.energy < next.energy} onClick={() => move(next)}>{F.move}</button>}
+                {!tracking.live && plan.moves.length > 1 && <button className="btn ghost btn-sm" onClick={() => open('moves')}>{F.other}</button>}
+              </div>
+              {tracking.live && <p>{tracking.hidden ? 'Wait for the map to return before following this route.' : tracking.hint}</p>}
+              {!tracking.live && !draft.energy && next.energy > 0 && <p>{F.enter}</p>}
+            </>}
+        </div>}
+        {tracking.note}
+        {draft.checkCharges ? <p className={css.warning}>{F.check}</p> : draft.unknownUses?.length ? <p className="hint">{F.unknownItems}</p> :
+          draft.carriedFrom && count > 0 ? <p className="hint">{F.carried} {draft.carriedFrom}</p> : null}
         <div className={css.row}>
-          <h2 className="section-title">{F.compare}</h2>
+          <h2 className="section-title">{tracking.hidden || tracking.waiting ? 'Last confirmed route' : F.compare}</h2>
           <button className="btn ghost btn-sm" disabled={tracking.live || !draft.history.length} onClick={undo}>{F.undo}</button>
         </div>
+        {tracking.waiting && <p className="hint">Route paused · last seen at {here !== null ? coord(here, draft.width) : 'an unknown tile'}</p>}
         {count > 0 && !draft.checkCharges && <>
           <span className="hint">{F.strategy}</span>
           <SegmentedControl label={F.mode} value={mode} options={strategies} className={css.scanModes} onChange={changeMode} />
-          {path && <p className={css.explain}>{tradeoffText(path, plan.options.walk.find(p => p.goal === path.goal), data)}</p>}
+          {path && <p className={css.explain}>Planned use · {tradeoffText(path, plan.options.walk.find(p => p.goal === path.goal), data)}</p>}
         </>}
         {paths.length > 0 && <div className={css.paths}>
           {paths.map(p => {
@@ -239,8 +311,8 @@ function Navigator({ data, guide, inventory, tracking, draft, route, example, se
             return <button key={p.goal} className={`btn-bare ${css.choice}`} aria-pressed={path === p}
               onClick={() => { setGoal(p.goal); setFocus(undefined); }}>
               <strong>{title}</strong>
-              <span>{p.energy} {p.steps.some(step => step.gain) ? F.minimum : F.energy} · <b data-short={p.shortage || undefined}>
-                {p.shortage ? p.shortage + ' ' + F.short : left + ' ' + F.left}</b></span>
+              <span>{p.energy} {p.steps.some(step => step.gain) ? F.minimum : F.energy} · <b data-short={(!tracking.energyMissing && p.shortage) || undefined}>
+                {tracking.energyMissing ? 'Energy unconfirmed' : p.shortage ? p.shortage + ' ' + F.short : left + ' ' + F.left}</b></span>
               <span>{F.fights(p.combat)} · {p.unknown} {F.hidden}</span>
             </button>;
           })}
@@ -248,31 +320,23 @@ function Navigator({ data, guide, inventory, tracking, draft, route, example, se
         {via !== undefined && !paths.some(p => p.goal === 'via') && <div className={css.row}>
           {F.unreachable} <button className="btn btn-sm" onClick={() => waypoint(undefined)}>{F.skip}</button>
         </div>}
-        <div className={css.next} aria-live="polite">
-          {plan.issue ? plan.issue === 'unresolved' && here !== null ?
-            <><strong>{name(here)}</strong><p>{F.resolve}</p>
-              <button className="btn primary" onClick={() => { save(toggleResolved(draft, here)); setFocus(undefined); }}>{F.clear}</button></> :
-            plan.issue !== 'unresolved' && <strong>{bossFloor && plan.issue === 'exit' ? F.missingBoss : boss && plan.issue === 'arrived' ? F.bossArrival : boss && plan.issue === 'unreachable' ? F.noBoss : F.issues[plan.issue]}</strong> :
-            next && <>
-              <strong>{F.next} · {name(next.to)}</strong>
-              <div className={css.row}>
-                <span>{cost(next)}</span>
-                {!tracking.live && <button className="btn primary" disabled={draft.energy < next.energy} onClick={() => move(next)}>{F.move}</button>}
-                {!tracking.live && plan.moves.length > 1 && <button className="btn ghost btn-sm" onClick={() => open('moves')}>{F.other}</button>}
-              </div>
-              {tracking.live && <p>{tracking.hint}</p>}
-              {!draft.energy && next.energy > 0 && <p>{F.enter}</p>}
-            </>}
-        </div>
-        {path && draft.energy > 0 && path.shortage > 0 && <p className={css.warning}>{boss ? F.bossWarning : F.hunt}</p>}
+        {path && !tracking.energyMissing && draft.energy > 0 && path.shortage > 0 && <p className={css.warning}>{boss ? F.bossWarning : F.hunt}</p>}
         {boss && !(draft.energy && path?.shortage) && <p className="hint">{F.bossHelp}</p>}
         {target && !plan.paths.some(p => p.goal === 'ending') && <p>{target.name.en} · {F.noTarget}</p>}
         {path && <div className={css.line}>
           {path.cells.map((cell, i) => <span key={i}>{i ? ' → ' : ''}{coord(cell, draft.width)}</span>)}
         </div>}
-        <p className="hint">{example ? F.demo : F.run} {F.costs}</p>
+        <details className={css.notes}>
+          <summary>Route details</summary>
+          <p>{example ? F.demo : F.run} {F.costs}</p>
+          {count > 0 && <p>Save keeps reusable charges when possible. Spend lets the route use them to reach your goal.</p>}
+          {tracking.live && <p>Changing floors manually pauses tracking. Open Receptacle, Collectibles or Operator for a few seconds to sync.</p>}
+        </details>
       </div>
     </div>
+    {tracking.auto && tracking.live && tracking.candidates.length > 0 &&
+      <p className={css.warning}>Review uncertain matches in Scan inventory. Clear matches save automatically.</p>}
+    {inventory && !example && <AppliedInventory inventory={inventory} draft={draft} data={data} />}
     {dialog === 'edit' && <BattleplanDialog label={name(id)} onClose={close}>
       <div className={css.stack}>
         <div className={css.row}>
@@ -280,7 +344,6 @@ function Navigator({ data, guide, inventory, tracking, draft, route, example, se
           {bossFloor ? <button className="btn" onClick={() => set(node?.id === 'BATTLE_BOSS' ? 'unknown' : 'BATTLE_BOSS')}>
             {node?.id === 'BATTLE_BOSS' ? F.removeBoss : F.markBoss}
           </button> : <button className="btn" onClick={() => set('exit')}>{draft.exits.includes(id) ? F.removeExit : F.markExit}</button>}
-          <button className="btn" onClick={() => { save(toggleResolved(draft, id)); close(); }}>{draft.resolved.includes(id) ? F.unmark : F.clear}</button>
         </div>
         <Connections draft={draft} id={id} change={other => save(toggleEdge(draft, id, other))} />
         <p className="hint">{F.linkHelp}</p>
@@ -297,7 +360,7 @@ function Navigator({ data, guide, inventory, tracking, draft, route, example, se
         </div>
       </div>
     </BattleplanDialog>}
-    {inventory && tracking.inventory !== undefined && <FloorInventory session={tracking.inventory} candidates={tracking.candidates} inventory={inventory}
+    {inventory && tracking.inventory !== undefined && <FloorInventory auto={tracking.auto} session={tracking.inventory} candidates={tracking.candidates} inventory={inventory}
       route={route} draft={draft} data={data} close={tracking.closeInventory} save={save} stop={tracking.stop} />}
     {dialog === 'items' && <BattleplanDialog label={F.parts} onClose={close} headerAction={<button className="btn primary" onClick={() => {
       if (draft.checkCharges) save(confirmCharges(draft));
@@ -311,7 +374,7 @@ function Navigator({ data, guide, inventory, tracking, draft, route, example, se
           <div><strong>{item.name}</strong><p className="hint">{item.description}</p>
             {draft.unknownUses?.includes(item.id) && <button className="btn btn-sm" onClick={() => save(setCharges(draft, item.id, 0))}>{F.unknown} · {F.clearItem}</button>}
           </div>
-          <Counter label={item.name + ' · ' + F.itemCount} max={item.uses} value={draft.unknownUses?.includes(item.id) ? '' : draft.uses[item.id] ?? 0}
+          <Counter label={item.name + ' · ' + F.itemCount} max={chargeLimit(item)} value={draft.unknownUses?.includes(item.id) ? '' : draft.uses[item.id] ?? 0}
             change={n => save(setCharges(draft, item.id, n))} />
         </div>)}
       </div>

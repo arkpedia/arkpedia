@@ -44,9 +44,9 @@ export async function gameWindow(signal: AbortSignal, ended: () => void) {
   }
 }
 
-export function drawFrame(canvas: HTMLCanvasElement, source: CanvasImageSource, width: number, height: number) {
+export function drawFrame(canvas: HTMLCanvasElement, source: CanvasImageSource, width: number, height: number, targetHeight = 540) {
   if (!width || !height || width / height > 4) throw new Error();
-  canvas.height = 540;
+  canvas.height = targetHeight;
   canvas.width = Math.round(canvas.height * width / height);
   const context = canvas.getContext('2d', { willReadFrequently: true })!;
   context.drawImage(source, 0, 0, canvas.width, canvas.height);

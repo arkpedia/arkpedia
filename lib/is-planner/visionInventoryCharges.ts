@@ -71,6 +71,28 @@ export function readCharges({ data, width, height }: Frame, x: number, y: number
   return value;
 }
 
+// A Receptacle card uses a larger arc than the equipped icon. The
+// sale price on the right and the item description do not indicate uses.
+export function cardStars({ width, height, data }: Frame, x: number, y: number, maximum: number) {
+  if (maximum === 1) return 1;
+  let count = 0;
+  for (const [index, [dx, dy]] of [[22, -33.5], [29.5, -28], [35, -20]].slice(0, maximum).entries()) {
+    const cx = Math.round(x + dx), cy = Math.round(y + dy);
+    if (cx < 4 || cy < 4 || cx + 4 >= width || cy + 4 >= height) return;
+    let white = 0, red = 0, dark = 0;
+    for (let v = cy - 4; v <= cy + 4; v++) for (let u = cx - 4; u <= cx + 4; u++) {
+      const k = (v * width + u) * 4;
+      const r = data[k], g = data[k + 1], b = data[k + 2];
+      if (Math.min(r, g, b) > 170) white++;
+      if (r > g + 25 && r > b + 20) red++;
+      if (Math.max(r, g, b) < 65) dark++;
+    }
+    if (white >= 8 && white <= 42 && red >= 6 && count === index) count++;
+    else if (white > 2 || dark < 5 || dark > 55 || red < 4) return;
+  }
+  if (count) return count;
+}
+
 // Three-use equipment has three small stars in an arc. Count only visible
 // lit stars followed by clearly drawn dark stars. Missing art is unknown.
 export function readStars({ width, height, data }: Frame, x: number, y: number, scale: number) {

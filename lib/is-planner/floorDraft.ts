@@ -27,6 +27,10 @@ export interface MovementArtifact {
   expires: boolean;
 }
 
+// A pair of identical cards contributes both sets of remaining uses.
+export const chargeLimit = (item: MovementArtifact) => 2 * item.uses;
+const maxStoredUses = 2 * 3;
+
 export interface FloorTwoData {
   floor?: number;
   width: number;
@@ -54,7 +58,9 @@ export interface Road {
 }
 
 export interface FloorDraft extends FloorSnapshot {
-  // Only the resulting edits survive reload. Observations stay in memory.
+  // Save final decisions only. Raw observations stay in memory.
+  // Confirmed template matches, separate from editable corrections.
+  checkedRoads?: Road[];
   autoRoads?: Road[];
   manualRoads?: Road[];
   carriedFrom?: number;
@@ -127,7 +133,8 @@ function readRoadEdits(board: FloorDraft, input: Record<string, unknown>, edges:
   // Manual choices take precedence even if a malformed save claims both.
   const manualRoads = read(input.manualRoads);
   const autoRoads = read(input.autoRoads);
-  return { ...(manualRoads.length && { manualRoads }), ...(autoRoads.length && { autoRoads }) };
+  const checkedRoads = read(input.checkedRoads);
+  return { ...(checkedRoads.length && { checkedRoads }), ...(manualRoads.length && { manualRoads }), ...(autoRoads.length && { autoRoads }) };
 }
 
 export function floorSnapshot(draft: FloorDraft): FloorSnapshot {
@@ -139,7 +146,7 @@ const itemKey = (value: unknown): value is string =>
   typeof value === 'string' && /^rogue_6_scrap_M_(0[1-9]|1[0-2])$/.test(value);
 
 export function setCharges(draft: FloorDraft, id: string, count: number | undefined): FloorDraft {
-  if (!itemKey(id) || (count !== undefined && (!Number.isInteger(count) || count < 0 || count > 3))) return draft;
+  if (!itemKey(id) || (count !== undefined && (!Number.isInteger(count) || count < 0 || count > maxStoredUses))) return draft;
   const { unknownUses = [], ...rest } = draft;
   const unread = unknownUses.filter(key => key !== id);
   const uses = { ...draft.uses };
@@ -174,7 +181,7 @@ export function carryCharges(previous: FloorDraft | undefined, next: FloorDraft,
   for (const item of data.artifacts) {
     const count = previous.uses[item.id];
     if (!item.expires && !item.random && !previous.unknownUses?.includes(item.id) &&
-        Number.isInteger(count) && count > 0 && count <= item.uses) uses[item.id] = count;
+        Number.isInteger(count) && count > 0 && count <= chargeLimit(item)) uses[item.id] = count;
   }
   return Object.keys(uses).length ? { ...next, uses, carriedFrom: previous.floor } : next;
 }
@@ -184,7 +191,7 @@ function snapshot(board: FloorDraft, input: Record<string, unknown>): FloorSnaps
   if (record(input.uses)) {
     for (const [id, count] of Object.entries(input.uses).slice(0, 32)) {
       if (itemKey(id) &&
-          typeof count === 'number' && Number.isInteger(count) && count >= 0 && count <= 3) uses[id] = count;
+          typeof count === 'number' && Number.isInteger(count) && count >= 0 && count <= maxStoredUses) uses[id] = count;
     }
   }
   const unknownUses = Array.isArray(input.unknownUses) ? [...new Set(input.unknownUses.slice(0, 32).filter(itemKey))] : [];
@@ -272,19 +279,22 @@ export function chooseLayout(draft: FloorDraft, layout: Floor2Layout): FloorDraf
 
 /** An edge edit belongs to this run, independently of movement snapshots.
  * The original layout ID remains the camera anchor even after a manual edit. */
-export function changeRoad(draft: FloorDraft, road: Road, source: 'manual' | 'automatic' | 'restore'): FloorDraft {
+export function changeRoad(draft: FloorDraft, road: Road, source: 'manual' | 'automatic'): FloorDraft {
   if (!validRoad(draft, road)) return draft;
   const { a, b, connected } = road;
-  const { autoRoads = [], manualRoads = [], ...rest } = draft;
+  const { autoRoads = [], manualRoads = [], checkedRoads = [], ...rest } = draft;
   const same = (item: Road) => item.a === a && item.b === b;
-  if (connected === linked(draft.edges, a, b) || (source !== 'manual' && manualRoads.some(same))) return draft;
+  if (connected === linked(draft.edges, a, b)) return draft;
+  if (source === 'automatic' && (manualRoads.some(same) || autoRoads.some(same) || checkedRoads.some(same))) return draft;
+  const checked = checkedRoads.filter(item => !same(item));
   const manual = manualRoads.filter(item => !same(item));
   const automatic = autoRoads.filter(item => !same(item));
   if (source === 'manual') manual.push({ a, b, connected });
   if (source === 'automatic') automatic.push({ a, b, connected });
   const edges = draft.edges.filter(([x, y]) => !(x === a && y === b || x === b && y === a));
   if (connected) edges.push([a, b]);
-  return { ...rest, edges, ...(manual.length && { manualRoads: manual }), ...(automatic.length && { autoRoads: automatic }) };
+  return { ...rest, edges, ...(checked.length && { checkedRoads }),
+    ...(manual.length && { manualRoads: manual }), ...(automatic.length && { autoRoads: automatic }) };
 }
 
 export function toggleEdge(draft: FloorDraft, a: number, b: number): FloorDraft {
@@ -311,10 +321,6 @@ export function setNode(draft: FloorDraft, id: number, kind: string): FloorDraft
     return { ...draft, nodes, exits: toggle(draft.exits, id), layout: null, history: [] };
   }
   return { ...draft, nodes };
-}
-
-export function toggleResolved(draft: FloorDraft, id: number): FloorDraft {
-  return cell(draft, id) ? { ...draft, resolved: toggle(draft.resolved, id) } : draft;
 }
 
 export function undoFloor(draft: FloorDraft): FloorDraft {

@@ -93,7 +93,10 @@ function Bosses({ guide, route, run, book, openStage, visit }: Props) {
 const languages = [{ value: 'en', label: 'EN' }, { value: 'jp', label: 'JP' }, { value: 'kr', label: 'KR' }] as const;
 const langCode = { en: 'en', jp: 'ja', kr: 'ko' };
 
-function Encounters({ guide, route, run, openArtifact, owned, visit, encounter, selectEncounter, alignGuide }: Props) {
+export function Encounters({ guide, route, run, openArtifact, owned, visit, encounter, selectEncounter, alignGuide }: Pick<Props,
+  'guide' | 'route' | 'openArtifact' | 'owned' | 'visit' | 'encounter' | 'selectEncounter' | 'alignGuide'> & {
+    run: { endings: Pick<RunData['endings'][number], 'id' | 'name'>[]; artifacts: Pick<RunData['artifacts'][number], 'id' | 'name' | 'icon'>[] };
+  }) {
   const previous = useRef<number | undefined>(undefined);
   const gallery = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLButtonElement>(null);

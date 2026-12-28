@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
   carryCharges, chooseLayout, confirmCharges, defaultFloorDraft, flagObservedMove, floorSnapshot, moveFloor, planFloor,
-  readFloorDraft, setCharges, toggleEdge, toggleResolved, tradeoffText, undoFloor, type FloorDraft, type FloorTwoData,
+  readFloorDraft, setCharges, toggleEdge, tradeoffText, undoFloor, type FloorDraft, type FloorTwoData,
 } from '../../lib/is-planner/floorRoute';
 import { routeStatus, type FieldGuide } from '../../lib/is-planner/guide';
 import type { RunData } from '../../lib/is-planner/runTypes';
@@ -17,6 +17,17 @@ function board(uses: FloorDraft['uses'], edits?: Partial<FloorDraft>): FloorDraf
   return { ...defaultFloorDraft(), current: 0, resolved: [0], exits: [7], uses, energy: 8,
     nodes: { 10: 'BATTLE_NORMAL' }, edges: [[0, 5], [5, 10], [10, 11], [11, 12], [12, 7]], ...edits };
 }
+
+archive('two full Air Cushions survive reload and spend one use at a time', () => {
+  const key = id(5);
+  const draft = readFloorDraft(setCharges(board({}), key, 4));
+  assert.equal(draft.uses[key], 4);
+  const jump = planFloor(draft, data).moves.find(move => move.artifact === key);
+  assert.ok(jump);
+  const after = moveFloor(draft, data, jump);
+  assert.equal(after.uses[key], 3);
+  assert.equal(undoFloor(readFloorDraft(after)).uses[key], 4);
+});
 
 archive('compare the same goal, spend later only on explicit confirmation, and reconsider corrected roads', () => {
   const draft = board({ [id(1)]: 1 });
@@ -35,9 +46,8 @@ archive('compare the same goal, spend later only on explicit confirmation, and r
   assert.equal(moveFloor(draft, data, second), draft);
   const moved = moveFloor(draft, data, first);
   assert.equal(moved.uses[id(1)], 1);
-  assert.equal(moveFloor(moved, data, second), moved);
-  const resolved = toggleResolved(moved, 5);
-  const jumped = moveFloor(resolved, data, second);
+  const jumped = moveFloor(moved, data, second);
+  assert.ok(jumped.resolved.includes(5));
   assert.equal(jumped.uses[id(1)], 0);
   assert.equal(jumped.energy, 6);
   assert.deepEqual(undoFloor(undoFloor(readFloorDraft(jumped))), draft);
@@ -155,7 +165,6 @@ archive('all 44 equipped layouts keep exact walking routes and every strategy re
       for (const path of paths) {
         let board = equipped;
         for (const step of path.steps) {
-          if (!board.resolved.includes(step.from)) board = toggleResolved(board, step.from);
           board = moveFloor(board, data, step);
           assert.equal(board.current, step.to);
         }

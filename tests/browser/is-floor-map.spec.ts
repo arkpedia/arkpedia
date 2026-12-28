@@ -34,8 +34,8 @@ test('Floor 2 example compares a detour and a direct exit, and returns from guid
   await expect(button(page, /Direct exit/)).toHaveAttribute('aria-pressed', 'true');
   await button(page, 'Confirm move').click();
   await expect(energy(page)).toHaveValue('3');
-  await expect(button(page, 'Confirm move')).toHaveCount(0);
-  await button(page, 'Mark resolved').click();
+  await expect(button(page, 'Confirm move')).toBeEnabled();
+  await expect(button(page, /Mark (un)?resolved/)).toHaveCount(0);
   await button(page, 'Undo move').click();
   await expect(energy(page)).toHaveValue('4');
   await button(page, 'My map').click();

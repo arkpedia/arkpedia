@@ -50,7 +50,7 @@ test('live correction shortens the route without mutating the template, resource
   const c = camera(before);
   const original = structuredClone(layout);
   assert.equal(planFloor(before, data).paths[0].energy, 4);
-  assert.equal(c.repeat(2, add, add, agreement).draft, before);
+  assert.equal(c.repeat(4, add, add, agreement).draft, before);
   const checked = c.repeat(1, add, agreement);
   assert.deepEqual(checked.roads, [add, agreement]);
   assert.deepEqual(automaticRoads(checked.draft), [add]);
@@ -70,8 +70,8 @@ test('live correction shortens the route without mutating the template, resource
 test('removal needs five explicit negatives; silence, partial reads and missing pairs erase only the evidence', () => {
   const before = initial();
   const c = camera(before);
-  assert.equal(c.repeat(4, remove, agreement).confirmed, 1);
-  assert.equal(c.repeat(1, agreement).confirmed, 1);
+  assert.equal(c.repeat(4, remove).confirmed, 0);
+  assert.equal(c.repeat(1, agreement).confirmed, 0);
   assert.equal(c.repeat(4, remove).draft, before);
   assert.equal(c.read(undefined).evidence, undefined);
   assert.equal(c.repeat(4, remove).draft, before);
@@ -80,7 +80,7 @@ test('removal needs five explicit negatives; silence, partial reads and missing 
   const changed = c.repeat(1, remove).draft;
   assert.deepEqual(changed.autoRoads, [remove]);
   assert.equal(planFloor(changed, data).issue, 'unreachable');
-  assert.equal(c.repeat(20, agreement).draft, changed);
+  assert.equal(c.repeat(20, remove).draft, changed);
   assert.deepEqual(layout.edges[1], [5, 6]);
 });
 
@@ -99,12 +99,12 @@ test('a switch, shifted or slowly drifting marker, drop, pause, stale timestamp 
     { ...frame, roads: [{ ...add, connected: false }] },
   ]) {
     const c = camera(before);
-    c.repeat(2, add);
+    c.repeat(4, add);
     assert.equal(c.read(interrupted).draft, before);
     assert.equal(c.repeat(2, add).draft, before);
   }
   const c = camera(before);
-  c.repeat(2, add);
+  c.repeat(4, add);
   c.pause();
   assert.equal(c.repeat(2, add).draft, before);
   assert.equal(c.read(frame, 4000).draft, before);
@@ -113,19 +113,24 @@ test('a switch, shifted or slowly drifting marker, drop, pause, stale timestamp 
   assert.equal(c.read({ ...frame, grid: { ...grid, x: grid.x + .012 } }).draft, before);
 });
 
-test('reversing a prior automatic edit requires sustained evidence, including across reloads', () => {
-  for (const change of [add, remove]) {
-    const changed = camera().repeat(5, change).draft;
-    const loaded = readFloorDraft(changed);
-    const c = camera(loaded);
-    const reverse = { ...change, connected: !change.connected };
-    assert.equal(c.repeat(6, reverse).draft, loaded);
-    const restored = c.repeat(1, reverse).draft;
-    assert.deepEqual(automaticRoads(restored), []);
-    assert.equal(planFloor(restored, data).paths[0].energy, 4);
-    assert.equal(c.repeat(6, change).draft, restored);
-    assert.deepEqual(c.repeat(1, change).draft.autoRoads, [change]);
-  }
+test('confirmed links and gaps stay fixed across pauses and reloads until edited or reset', () => {
+  const saved = camera().repeat(5, add, remove, agreement).draft;
+  const loaded = readFloorDraft(JSON.parse(JSON.stringify(saved)));
+  assert.deepEqual(loaded.checkedRoads, [agreement]);
+  const c = camera(loaded);
+  c.pause();
+  const result = c.repeat(30, ...[add, remove, agreement].map(r => ({ ...r, connected: !r.connected })));
+  assert.equal(result.draft, loaded);
+  assert.equal(result.visible, 0);
+  assert.equal(result.evidence, undefined);
+  const edited = toggleEdge(loaded, agreement.a, agreement.b);
+  assert.equal(edited.checkedRoads, undefined);
+  assert.deepEqual(edited.manualRoads, [{ ...agreement, connected: false }]);
+  const reset = chooseLayout(edited, layout);
+  assert.equal(reset.manualRoads, undefined);
+  assert.equal(reset.autoRoads, undefined);
+  assert.equal(reset.checkedRoads, undefined);
+  assert.deepEqual(camera(reset).repeat(5, agreement).draft.checkedRoads, [agreement]);
 });
 
 test('individual undo and manual additions or removals are protected on every later read and reload', () => {
@@ -141,7 +146,7 @@ test('individual undo and manual additions or removals are protected on every la
   assert.deepEqual(loaded, edited);
   const result = camera(loaded).repeat(10, add, remove);
   assert.equal(result.draft, loaded);
-  assert.deepEqual(result.roads, [add, remove]);
+  assert.deepEqual(result.roads, []);
   for (const road of [add, remove]) {
     const before = initial();
     const manual = toggleEdge(before, road.b, road.a);
@@ -175,11 +180,13 @@ test('every Global layout accepts its own explicit road readings without editing
     const before = initial(map);
     const readings = map.edges.map(([a, b]) => ({ a: Math.min(a, b), b: Math.max(a, b), connected: true }));
     const c = camera(before, map);
-    const agreed = c.repeat(3, ...readings);
-    assert.equal(agreed.draft, before);
+    const agreed = c.repeat(5, ...readings);
+    assert.equal(agreed.draft.edges, before.edges);
+    assert.deepEqual(agreed.draft.checkedRoads, readings);
     assert.equal(agreed.confirmed, map.edges.length);
     const edit = { ...readings.at(-1)!, connected: false };
-    const updated = c.repeat(5, edit).draft;
+    assert.equal(c.repeat(10, edit).draft, agreed.draft);
+    const updated = camera(before, map).repeat(5, edit).draft;
     assert.equal(updated.edges.length + 1, map.edges.length);
     assert.deepEqual(readFloorDraft(updated, before.floor).autoRoads, [edit]);
     assert.deepEqual(undoRoad(updated, edit.a, edit.b).manualRoads, [readings.at(-1)!]);

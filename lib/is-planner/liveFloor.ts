@@ -1,22 +1,23 @@
 import { floorSnapshot, flagObservedMove, chooseLayout, defaultFloorDraft, setNode, type FloorDraft } from './floorDraft';
 import { floorData, type FieldGuide } from './guide';
+import type { RoadSurvey } from './visionRoads';
 import { readFloorNumber, readFloorObservation, type FloorObservation, type Frame } from './mapCapture';
 
 const level = (reading: FloorObservation) => reading.layout.floor ?? 2;
 
 export function scanBoard(frame: Frame, guide: FieldGuide, floor: number,
-  active?: FloorObservation['layout'], anchor?: FloorObservation | number) {
+  active?: FloorObservation['layout'], anchor?: FloorObservation | number, setup = false, survey?: RoadSurvey | false) {
   const hud = readFloorNumber(frame);
   const indicated = hud ?? floor;
   const local = floorData(guide, indicated);
   if (!local || (typeof anchor === 'number' && indicated !== floor)) return { hud };
-  const found = readFloorObservation(frame, local.layouts, indicated === floor ? active : undefined, anchor);
+  const found = readFloorObservation(frame, local.layouts, indicated === floor ? active : undefined, anchor, setup, survey);
   if (found || hud || typeof anchor === 'number') return { hud, found };
   // A cropped HUD alone is never evidence of progression. Only consider
   // globally unambiguous opening positions once the current map stops fitting.
   const all = [...local.layouts, ...[1, 2, 3, 4, 5, 6].filter(n => n !== floor)
     .flatMap(n => floorData(guide, n)?.layouts ?? [])];
-  return { hud, found: readFloorObservation(frame, all) };
+  return { hud, found: readFloorObservation(frame, all, undefined, undefined, false, false) };
 }
 
 type Sample = ReturnType<typeof scanBoard>;
@@ -44,7 +45,11 @@ export function stableObservation(previous?: FloorObservation, sample?: FloorObs
 // A user's manual changes are never used as evidence for a camera match.
 export function cameraReference(reading: FloorObservation, last?: FloorObservation): FloorObservation {
   if (!last || level(reading) !== level(last) || reading.layout.id !== last.layout.id) return reading;
-  return { ...reading, nodes: { ...last.nodes, ...reading.nodes } };
+  const nodes = { ...last.nodes, ...reading.nodes };
+  // The departure may take the old tile off screen. Do not preserve a
+  // spent event as a permanent landmark if it wasn't visible on departure.
+  if (last.current !== reading.current && !reading.nodes[last.current]) delete nodes[last.current];
+  return { ...reading, nodes };
 }
 
 // Camera readings are absolute values. Never call moveFloor here: the player

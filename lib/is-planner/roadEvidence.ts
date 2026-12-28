@@ -18,7 +18,7 @@ export interface RoadEvidence {
   current: number;
   grid: Grid;
   at: number;
-  streaks: Map<string, { connected: boolean; count: number; reversed: boolean }>;
+  streaks: Map<string, { connected: boolean; count: number }>;
 }
 
 interface RoadCheck {
@@ -27,6 +27,10 @@ interface RoadCheck {
   roads: Road[];
   visible: number;
   confirmed: number;
+}
+
+export function settledRoads(draft?: FloorDraft): Road[] {
+  return [...draft?.checkedRoads ?? [], ...draft?.autoRoads ?? [], ...draft?.manualRoads ?? []];
 }
 
 export function automaticRoads(draft: FloorDraft): Road[] {
@@ -64,11 +68,13 @@ export function verifyRoads(previous: RoadEvidence | undefined, draft: FloorDraf
 
   // One vote per frame, even if a detector reports a pair twice. Opposing
   // labels in the same frame are inconclusive and break that pair's streak.
+  const settled = new Set(settledRoads(draft).map(r => roadKey(r.a, r.b)));
   const readings = new Map<string, Road | null>();
   const nodes = new Set(layout.nodes);
   for (const road of sample.roads.slice(0, 2 * draft.width * draft.height)) {
     if (!validRoad(draft, road) || !nodes.has(road.a) || !nodes.has(road.b)) continue;
     const key = roadKey(road.a, road.b);
+    if (settled.has(key)) continue;
     const seen = readings.get(key);
     if (seen === undefined || seen?.connected !== road.connected) readings.set(key, seen === undefined ? road : null);
   }
@@ -77,25 +83,24 @@ export function verifyRoads(previous: RoadEvidence | undefined, draft: FloorDraf
   const streaks: RoadEvidence['streaks'] = new Map();
   const template = new Set(layout.edges.map(([a, b]) => roadKey(a, b)));
   const edges = new Set(draft.edges.map(([a, b]) => roadKey(a, b)));
-  const manual = new Set(draft.manualRoads?.map(r => roadKey(r.a, r.b)));
-  const auto = new Set(draft.autoRoads?.map(r => roadKey(r.a, r.b)));
+  const matches: Road[] = [];
   for (const [key, road] of readings) {
     if (!road) continue;
     const last = prior?.streaks.get(key);
-    const count = last?.connected === road.connected ? Math.min(7, last.count + 1) : 1;
-    const reverting = auto.has(key) && template.has(key) === road.connected;
-    // Give a reversal (and any subsequent flip in the same view) a higher
-    // threshold. A brief overlay must not undo a previously stable reading.
-    const threshold = reverting || last?.reversed ? 7 : road.connected ? 3 : 5;
-    const confirmed = count >= threshold;
-    streaks.set(key, { connected: road.connected, count, reversed: !!last?.reversed || (reverting && confirmed) });
-    if (!confirmed) continue;
+    const count = last?.connected === road.connected ? last.count + 1 : 1;
+    streaks.set(key, { connected: road.connected, count });
+    // A gap needs a nearby visible link in each of five frames. Finish
+    // both together before removing the link from the camera survey.
+    if (count < 5) continue;
+    if (edges.has(key) === road.connected) matches.push(road);
+    else {
+      // Preserve unexplained edits in legacy saves.
+      if (edges.has(key) !== template.has(key)) continue;
+      result.draft = changeRoad(result.draft, road, 'automatic');
+    }
     result.roads.push(road);
-    if (manual.has(key) || edges.has(key) === road.connected) continue;
-    // An unexplained difference in a legacy draft may be a reader edit.
-    if (!auto.has(key) && edges.has(key) !== template.has(key)) continue;
-    result.draft = changeRoad(result.draft, road, reverting ? 'restore' : 'automatic');
   }
+  if (matches.length) result.draft = { ...result.draft, checkedRoads: [...draft.checkedRoads ?? [], ...matches] };
   result.visible = streaks.size;
   result.confirmed = result.roads.length;
   if (streaks.size) {

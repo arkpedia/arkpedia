@@ -14,6 +14,7 @@ function normalize(values: Float32Array) {
 }
 
 const ordinary = Object.keys(signatures).length;
+const trader = Object.keys(signatures).indexOf('SCRAP_SHOP');
 const references = Object.entries({ ...signatures, ...bossSignatures }).map(([kind, hex]) => {
   const vector = Float32Array.from(hex.split('').map(n => parseInt(n, 16)));
   normalize(vector);
@@ -27,7 +28,12 @@ export function readNode({ data, width, height }: Frame, x: number, y: number, p
   const scores = new Float32Array(boss ? references.length : ordinary);
   // Allow sub-cell drift from the measured grid. Sample four points in each
   // block rather than scaling a bitmap or revisiting the entire frame.
-  for (const scale of boss ? [1, 1.75, 1.9, 2] : [.90, 1]) {
+  // The PC Obscure Trader spans about 65% of a cell. Sampling it only
+  // at full size can match the gold portal instead. Keep the smaller
+  // search exclusive to this icon and retain the usual runner-up check.
+  for (const scale of boss ? [1, 1.75, 1.9, 2] : [.65, .90, 1]) {
+    const first = scale === .65 ? trader : 0;
+    const end = scale === .65 ? trader + 1 : scores.length;
     const block = pitch * scale / 20;
     for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
       let index = 0;
@@ -41,7 +47,7 @@ export function readNode({ data, width, height }: Frame, x: number, y: number, p
         }
       }
       if (!normalize(patch)) continue;
-      for (let k = 0; k < scores.length; k++) {
+      for (let k = first; k < end; k++) {
         const { vector } = references[k];
         let score = 0;
         for (let i = 0; i < patch.length; i++) score += vector[i] * patch[i];

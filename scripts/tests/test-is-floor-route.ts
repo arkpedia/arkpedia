@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
   chooseLayout, defaultFloorDraft, matchingLayouts, moveFloor, planFloor, readFloorDraft,
-  setNode, toggleEdge, toggleResolved, undoFloor, type FloorDraft, type FloorTwoData,
+  setNode, toggleEdge, undoFloor, type FloorDraft, type FloorTwoData,
 } from '../../lib/is-planner/floorRoute';
 import { routeStatus } from '../../lib/is-planner/guide';
 import type { RunData } from '../../lib/is-planner/runTypes';
@@ -53,17 +53,17 @@ test('safer and reward routes respect the budget, never budgeting a refill at a 
   assert.equal(planFloor(sample(1), data).paths[0].shortage, 1);
 });
 
-test('only one affordable step advances, unresolved nodes stop movement and undo restores state', () => {
+test('only one affordable step advances, leaving marks a tile complete and undo restores state', () => {
   const start = sample(2);
   const [first, second] = planFloor(start, data).paths[0].steps;
   assert.equal(moveFloor(start, data, second), start);
   const arrived = moveFloor(start, data, { ...first, energy: 0, gain: 100 });
   assert.equal(arrived.current, 1);
   assert.equal(arrived.energy, 1);
-  assert.equal(planFloor(arrived, data).issue, 'unresolved');
-  assert.equal(moveFloor(arrived, data, second), arrived);
-  const resolved = toggleResolved(arrived, 1);
-  const done = moveFloor(resolved, data, second);
+  assert.equal(planFloor(arrived, data).issue, undefined);
+  assert.ok(planFloor(arrived, data).moves.some(move => move.to === second.to));
+  const done = moveFloor(arrived, data, second);
+  assert.ok(done.resolved.includes(1));
   assert.equal(done.energy, 0);
   assert.equal(planFloor(done, data).issue, 'arrived');
   assert.deepEqual(undoFloor(undoFloor(done)), start);
@@ -130,7 +130,7 @@ archive('Reconcile and Reshape target outstanding nodes only, including dead end
   for (const suffix of ['1', '2', '3']) {
     assert.equal(planFloor(map, guide, status(2, ['rogue_6_relic_final_' + suffix])).target, undefined);
   }
-  assert.equal(planFloor(toggleResolved(map, 10), guide, status(3, [])).paths.some(p => p.goal === 'ending'), false);
+  assert.equal(planFloor({ ...map, resolved: [...map.resolved, 10] }, guide, status(3, [])).paths.some(p => p.goal === 'ending'), false);
 });
 
 archive('movement items respect offsets, target restrictions, remaining uses, refunds and random exclusions', () => {

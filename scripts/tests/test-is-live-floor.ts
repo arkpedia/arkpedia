@@ -51,6 +51,8 @@ test('camera continuity carries confirmed visual landmarks and the latest grid, 
   const camera = cameraReference(stable, initial);
   assert.deepEqual(camera.grid, zoom.grid);
   assert.deepEqual(camera.nodes, { ...initial.nodes, 6: 'WISH' });
+  const departed = cameraReference({ ...zoom, current: 6, nodes: {} }, camera);
+  assert.deepEqual(departed.nodes, { 5: 'REST', 6: 'WISH' });
   assert.deepEqual(cameraReference(zoom, { ...initial, layout: { ...initial.layout, id: 8 } }), zoom);
   const draft = applyObservation(zoom);
   assert.deepEqual(draft.history, []);

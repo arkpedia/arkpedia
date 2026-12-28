@@ -1,5 +1,5 @@
 import type { RouteStatus } from './guide';
-import { floorSnapshot, type FloorDraft, type FloorTwoData } from './floorDraft';
+import { floorSnapshot, chargeLimit, type FloorDraft, type FloorTwoData } from './floorDraft';
 import { itemPaths, type RouteMode } from './floorItems';
 export { tradeoffText, type RouteMode } from './floorItems';
 export * from './floorDraft';
@@ -30,7 +30,7 @@ export interface FloorPlan {
   paths: FloorPath[];
   options: Record<RouteMode, FloorPath[]>;
   moves: FloorMove[];
-  issue?: 'position' | 'exit' | 'unreachable' | 'arrived' | 'unresolved';
+  issue?: 'position' | 'exit' | 'unreachable' | 'arrived';
   target?: string;
 }
 
@@ -62,7 +62,7 @@ function nextMoves(draft: FloorDraft, data: FloorTwoData, graph: number[][], fro
   const known = new Set([...draft.edges.flat(), ...draft.exits, ...draft.resolved, ...Object.keys(draft.nodes).map(Number)]);
   for (const item of data.artifacts) {
     const uses = draft.uses[item.id];
-    if (item.random || draft.unknownUses?.includes(item.id) || !Number.isInteger(uses) || uses < 1 || uses > item.uses) continue;
+    if (item.random || draft.unknownUses?.includes(item.id) || !Number.isInteger(uses) || uses < 1 || uses > chargeLimit(item)) continue;
     for (const to of known) {
       if (from === to) continue;
       const dx = to % draft.width - from % draft.width;
@@ -78,16 +78,17 @@ function nextMoves(draft: FloorDraft, data: FloorTwoData, graph: number[][], fro
 }
 
 // Confirm just one edge. A stale or hand-edited suggestion cannot teleport,
-// change the item's price, bypass an unresolved encounter or overspend.
+// change the item's price or overspend.
 export function moveFloor(draft: FloorDraft, data: FloorTwoData, move: FloorMove): FloorDraft {
   const { current, energy, uses, resolved } = draft;
-  if (current === null || !resolved.includes(current) || current !== move.from) return draft;
+  if (current === null || current !== move.from) return draft;
   const allowed = nextMoves(draft, data, walkingGraph(draft)).find(step =>
     step.to === move.to && step.artifact === move.artifact);
   if (!allowed || allowed.energy > energy) return draft;
   const id = allowed.artifact;
   return {
-    ...draft, current: allowed.to, energy: Math.min(999, energy - allowed.energy + (allowed.gain ?? 0)),
+    ...draft, resolved: resolved.includes(current) ? resolved : [...resolved, current],
+    current: allowed.to, energy: Math.min(999, energy - allowed.energy + (allowed.gain ?? 0)),
     uses: id ? { ...uses, [id]: uses[id] - 1 } : uses,
     history: [...draft.history.slice(-31), floorSnapshot(draft)],
   };
@@ -142,8 +143,7 @@ export function planFloor(draft: FloorDraft, data: FloorTwoData, status?: RouteS
   if (exits.includes(current)) return { ...plan, issue: 'arrived' };
   const graph = walkingGraph(draft);
   const moves = nextMoves(draft, data, graph);
-  if (!resolved.includes(current)) plan.issue = 'unresolved';
-  else plan.moves = moves;
+  plan.moves = moves;
   const escape = escapeRoutes(draft, graph);
   const start = current;
   const expiring = new Set(data.artifacts.filter(item => item.expires).map(item => item.id));

@@ -2,7 +2,7 @@ import { readFloorNumber } from './visionFloor';
 import { findMarker, litRoads } from './visionGrid';
 import { readEnergy } from './visionEnergy';
 import { readNode } from './visionNodes';
-import { clearTile, readCorridor, readRoads } from './visionRoads';
+import { clearTile, readCorridor, readRoads, surveyView, type RoadSurvey } from './visionRoads';
 import type { Road } from './floorDraft';
 import type { Floor2Layout } from './floorRoute';
 
@@ -24,11 +24,13 @@ export function readFloorMap(frame: Frame, layouts: Floor2Layout[]): Floor2Layou
   return readFloorObservation(frame, layouts)?.layout;
 }
 
-// Without a confirmed layout, only consider starting tiles. An explicit
+// An unconfirmed live floor must open on a start. During setup only, a
+// visible HUD and destination can also locate a mid-run marker. An explicit
 // current tile anchors a cropped view. Live reads instead pass the last
 // accepted observation and never infer a position from a missing marker.
 export function readFloorObservation(
-  frame: Frame, layouts: Floor2Layout[], active?: Floor2Layout, anchor?: FloorObservation | number,
+  frame: Frame, layouts: Floor2Layout[], active?: Floor2Layout, anchor?: FloorObservation | number, setup = false,
+  survey?: RoadSurvey | false,
 ): FloorObservation | undefined {
   const { data, width, height } = frame;
   if (width < height * 1.4 || width > height * 3 || height < 300 || data.length !== width * height * 4) return;
@@ -96,7 +98,8 @@ export function readFloorObservation(
       return node(id % columns - prior.current % columns,
         Math.floor(id / columns) - Math.floor(prior.current / columns), kind === 'BATTLE_BOSS') === kind;
     }).length;
-    for (const current of active ? layout.nodes : [layout.start]) {
+    for (const current of active || (setup && floor) ? layout.nodes : [layout.start]) {
+      const midRun = !active && current !== layout.start;
       if (manual !== undefined) {
         if (current === manual) candidates.push({ current, layout, score: 1 });
         continue;
@@ -109,24 +112,35 @@ export function readFloorObservation(
       const missX = Math.abs(x + ((columns - 1) / 2 - col) * pitch - width / 2) / pitch;
       const missY = Math.abs(y - expectedY) / pitch;
       const centred = missX <= .39 && missY <= .32;
-      if (!centred && !prior?.grid) continue;
+      // When the camera follows the player across several tiles, neither
+      // screen centre nor displacement locates the marker. Two independent
+      // exits can register a confirmed layout even after a long detour.
+      let exits = 0, cropped = false;
+      for (const cell of layout.exits) {
+        const dx = offsetX(cell), dy = offsetY(cell);
+        if (!visible(x + dx * pitch, y - dy * pitch, pitch * .16 + 1)) cropped = true;
+        if ([1, .97, 1.03].some(s => exit(x + dx * pitch * s, y - dy * pitch * s, pitch))) exits++;
+      }
+      const registered = (active || midRun) && exits >= 2;
+      if (!centred && !prior?.grid && !registered) continue;
       const roads = layout.edges.filter(edge => edge.includes(current)).map(([a, b]) => a + b - 2 * current);
       const extra = roads.length ? lit.filter(delta => !roads.includes(delta)) : [];
       const missing = !active && lit.length ? dark.filter(delta => roads.includes(delta)) : [];
       const mismatch = extra.length + missing.length;
       if (mismatch > 1) continue;
       // Only evaluate expensive boss references for plausible translations.
-      if (prior?.grid && !centred && Math.hypot((grid.x - prior.grid.x) / grid.pitch + offsetX(prior.current),
-        (grid.y - prior.grid.y) / grid.pitch - offsetY(prior.current)) >= .65) continue;
-      let visibleExit = layout.bosses?.some(id => node(offsetX(id), offsetY(id), true) === 'BATTLE_BOSS') ?? false;
-      let cropped = false;
-      for (const cell of layout.exits) {
-        const dx = offsetX(cell), dy = offsetY(cell);
-        if (!visible(x + dx * pitch, y - dy * pitch, pitch * .16 + 1)) cropped = true;
-        for (const scale of [1, .97, 1.03]) {
-          if (exit(x + dx * pitch * scale, y - dy * pitch * scale, pitch)) visibleExit = true;
-        }
-      }
+      // The PC zoom button jumps between the two scales and recentres the
+      // camera. Only reconsider the same tile, with corroborating landmarks.
+      const scale = prior?.grid ? grid.pitch / prior.grid.pitch : 1;
+      const toggle = current === prior?.current && Math.abs(Math.max(scale, 1 / scale) - 1.72) < .14;
+      const drifted = prior?.grid && !centred && !toggle && Math.hypot((grid.x - prior.grid.x) / grid.pitch + offsetX(prior.current),
+        (grid.y - prior.grid.y) / grid.pitch - offsetY(prior.current)) >= .65;
+      if (drifted && !registered && !layout.bosses?.length && !exits) continue;
+      const visibleExit = exits > 0 || layout.bosses?.some(id => node(offsetX(id), offsetY(id), true) === 'BATTLE_BOSS');
+      // A new run can be opened mid-floor only for review. Exclude
+      // layouts missing a visible exit or plausible neighbouring tiles.
+      if (midRun && (!visibleExit || (layout.exits.length > 1 && exits < 2) ||
+          (!registered && !layout.bosses?.length && lit.length < 1))) continue;
       // A single incorrect road should not veto an independently located
       // map. Preserve the pan guard when the disagreement is only a glint.
       if (mismatch) {
@@ -134,7 +148,7 @@ export function readFloorObservation(
         const dx = offsetX(other), dy = offsetY(other);
         const end = { x: x + dx * pitch, y: y - dy * pitch };
         const locked = prior?.current === current && still;
-        if (!(visibleExit && centred || locked) || !layout.nodes.includes(other) ||
+        if (!(registered || visibleExit && centred || locked) || !layout.nodes.includes(other) ||
             Math.abs(dx) + Math.abs(dy) !== 1 || !clearTile(frame, best, pitch) || !clearTile(frame, end, pitch) ||
             !node(dx, dy, false, true) || readCorridor(frame, best, end) !== !!extra.length) continue;
       }
@@ -148,7 +162,7 @@ export function readFloorObservation(
         const drift = Math.hypot(dx, dy);
         const rescaled = Math.abs(grid.pitch / old.pitch - 1);
         const zoom = current === prior.current && rescaled >= .075 && rescaled < .45 && drift < .65 && Math.abs(dy) < .35;
-        if (!centred && !zoom && drift >= .4) continue;
+        const displaced = !centred && !zoom && !toggle && drift >= .4;
         const continuous = drift < .23;
         const stationary = continuous && prior.current === current && rescaled < .07;
         let shared = 0, conflicts = 0;
@@ -157,6 +171,9 @@ export function readFloorObservation(
           const id = Number(key);
           if (id === current || !layout.nodes.includes(id)) continue;
           const found = node(offsetX(id), offsetY(id), kind === 'BATTLE_BOSS');
+          // A resolved event loses its icon when the player leaves. It
+          // supplies neither a positive landmark nor a contradiction.
+          if (id === prior.current && found === 'EMPTY' && kind !== 'EMPTY') continue;
           if (found === kind) {
             shared++;
             if (kind !== 'EMPTY' && Object.values(prior.nodes).filter(value => value === kind).length === 1) distinctive = true;
@@ -165,19 +182,26 @@ export function readFloorObservation(
         // A one-tile pan has the same marker displacement as a move. If
         // the surroundings still agree with the old position, do not move.
         if (current !== prior.current) {
-          if (unchanged && unchanged >= shared) continue;
+          if (unchanged && unchanged >= shared && !(registered && exits >= 3 && shared >= 1)) continue;
           // A lone clearing or repeated combat icon cannot locate a move.
           if (!visibleExit && shared < 2 && !distinctive) continue;
         }
         // An arbitrary pan can make a different floor look like a match.
         // Reject a large unexplained shift even when common icons repeat.
-        const aligned = (shared >= 1 && (continuous || centred)) || (shared >= 2 && (drift < .4 || zoom));
-        if (conflicts || !(stationary || aligned || (visibleExit && centred))) continue;
-        score = shared * 4 + Number(continuous) * 2 + Number(centred) + Number(visibleExit) * 3;
+        const aligned = (shared >= 1 && (continuous || centred)) ||
+          (shared >= 2 && (drift < .4 || zoom || (toggle && distinctive)));
+        // On a boss floor there may be only one anchor. Require multiple
+        // matching neighbours as well before accepting a camera jump.
+        const recovered = registered || (visibleExit && shared >= 2 && distinctive);
+        if (displaced && !recovered) continue;
+        if (conflicts || !(stationary || aligned || recovered || (visibleExit && centred))) continue;
+        score = shared * 4 + Number(continuous) * 2 + Number(centred) + (exits || Number(!!visibleExit)) * 3;
       } else if (visibleExit) {
         // Several starting layouts have the same exit offsets. The outer
         // row can be clamped near the edge when the map is enlarged.
-        score = 4 + Number(missX < .17 && missY < .17);
+        score = 4 + (registered ? exits : 0) + Number(missX < .17 && missY < .17);
+        if (midRun && !registered && !layout.bosses?.length &&
+            layout.nodes.filter(id => id !== current && !layout.exits.includes(id) && node(offsetX(id), offsetY(id))).length < 2) continue;
       } else if (cropped && pitch > .23 * height && missX <= .22 && missY <= .22) {
         // In a tightly framed opening, three revealed neighbours on known
         // roads can identify the junction even if the exit is above the HUD.
@@ -208,7 +232,8 @@ export function readFloorObservation(
   const observation: FloorObservation = { layout, current, grid, nodes, energy: readEnergy(frame) };
   // A moving camera or player may momentarily put the wrong road under
   // the projected lattice. Wait for a stationary observation.
-  if (prior?.grid && (prior.current !== current || !still)) return observation;
+  if (survey === false || (prior?.grid && (prior.current !== current || !still))) return observation;
+  if (survey && (layout !== active || !surveyView(survey, current, grid))) return observation;
   const points = new Map<number, { x: number; y: number }>();
   for (const cell of layout.nodes) {
     const dx = cell % columns - current % columns;
@@ -219,6 +244,6 @@ export function readFloorObservation(
       points.set(cell, point);
     }
   }
-  observation.roads = readRoads(frame, points, columns);
+  observation.roads = readRoads(frame, points, columns, survey?.settled);
   return observation;
 }

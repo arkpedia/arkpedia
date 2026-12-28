@@ -393,8 +393,9 @@ test('live connection checks adapt the route, preserve manual overrides and surv
   await button(page, 'Route via here').click();
   await expect(button(page, /Via Scout/)).toContainText('5 Energy');
   await body.evaluate(el => { el.dataset.roads = 'variant'; });
-  await expect(summary).toContainText(/Added B1–B2/);
+  await expect(summary).toContainText('2 updated');
   await summary.click();
+  await expect(button(page, 'Undo B1–B2')).toBeVisible();
   await expect(button(page, 'Undo A1–A2')).toBeVisible();
   await expect(page.getByText(/Matches the template · .*A1–B1/)).toBeVisible();
   await expect(button(page, /Via Scout/)).toContainText('7 Energy');
@@ -418,7 +419,7 @@ test('live connection checks adapt the route, preserve manual overrides and surv
   await button(page, 'Track window').click();
   await button(page, 'Start tracking').click();
   await body.evaluate(el => { el.dataset.roads = 'variant'; });
-  await expect(summary).toContainText('camera differs');
+  await expect(summary).not.toContainText('camera differs');
   await expect(button(page, 'Undo A1–A2')).toHaveCount(0);
   await button(page, /B1 · Combat/).click();
   await button(page, 'Edit tile').click();
@@ -431,7 +432,7 @@ test('live connection checks adapt the route, preserve manual overrides and surv
   await button(page, 'Done').click();
   await expect(body).toHaveAttribute('data-sharing', 'active');
   await expect(summary).toContainText('2 manual');
-  await expect(summary).toContainText('camera differs');
+  await expect(summary).not.toContainText('camera differs');
   await expect(button(page, 'Undo B1–B2')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   await button(page, 'Stop').click();

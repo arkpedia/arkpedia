@@ -5,6 +5,7 @@ import type { FieldGuide, FloorMaps } from '@/lib/is-planner/guide';
 import { FLOOR as F, cells, coord, startCell, targets } from './floorStrings';
 import css from './FloorMap.module.css';
 import { applyObservation } from '@/lib/is-planner/liveFloor';
+import MapIcon from './MapIcon';
 import FloorCapture from './FloorCapture';
 
 export { coord };
@@ -50,7 +51,9 @@ export function FloorBoard({ draft, nodes, path, selected, select, starts, check
         data-here={here || undefined} data-next={next || undefined} data-path={path.includes(id) || undefined}
         disabled={!!starts && !active} onClick={() => select(id)}>
         <span>{!starts && node?.icon ? <ContentImg src={node.icon} width={52} height={52} alt="" /> :
-          <b>{starts ? coord(id, width) : node?.id === 'BATTLE_BOSS' ? '◆' : here ? '▲' : resolved ? '✓' : active ? '?' : '+'}</b>}
+          starts ? <b>{coord(id, width)}</b> : node?.id === 'BATTLE_BOSS' ? <b>◆</b> :
+          here ? <MapIcon name="position" /> : resolved ? <MapIcon name="done" /> :
+          active ? <b>?</b> : <MapIcon name="add" size={15} />}
           {starts && draft.exits.includes(id) && <small>{node?.id === 'BATTLE_BOSS' ? F.boss : F.exit}</small>}
           {!starts && active && <small>{resolved && !here ? '✓ ' : ''}{text}</small>}
         </span>
@@ -78,6 +81,11 @@ export function Setup({ data, guide, maps, save, demo, tracking, active }: {
     <FloorBoard draft={preview} nodes={guide.nodes} select={setStart}
       starts={layouts.map(row => startCell(row, preview.width))} selected={start ?? undefined} path={[]} />
     <div className={css.stack}>
+      <div className={css.setupControls}>
+        {tracking}
+        {active && <FloorCapture floor={floor} guide={guide} maps={maps}
+          choose={(layout, reading) => reading ? save(layout.floor ?? 2, applyObservation(reading)) : choose(layout)} />}
+      </div>
       <h2 className="section-title">{F.setup}</h2>
       <p>{F.select}</p>
       {start !== null && <div className={css.stack}>
@@ -87,13 +95,10 @@ export function Setup({ data, guide, maps, save, demo, tracking, active }: {
         </button>)}
       </div>}
       <div className={css.row}>
-        {tracking}
-        {active && <FloorCapture floor={floor} guide={guide} maps={maps}
-          choose={(layout, reading) => reading ? save(layout.floor ?? 2, applyObservation(reading)) : choose(layout)} />}
         {demo && <button className="btn" onClick={demo}>{F.example}</button>}
         <button className="btn ghost" onClick={() => save(floor, { ...blank, start, current: start, resolved: start === null ? [] : [start] })}>{F.draw}</button>
       </div>
-      <p className="hint">{F.layoutHint} {F.setupHint}</p>
+      <details className={css.notes}><summary>About layouts</summary><p>{F.layoutHint} {F.setupHint}</p></details>
     </div>
   </div>;
 }

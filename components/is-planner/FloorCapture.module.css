@@ -2,8 +2,19 @@
 .capture p { margin: 0; }
 .capture canvas { width: 100%; max-height: 35dvh; object-fit: contain; background: var(--well); }
 .controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.tracking { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; }
-.tracking > strong { color: var(--teal); }
+.tracking { display: flex; flex-basis: 100%; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; }
+.tracking > strong { color: var(--text); width: 146px; line-height: 1.12; }
+.tracking > strong[data-live] { color: var(--teal); }
+.tracking > strong[data-live]::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: middle;
+}
 .status { margin: 0; color: var(--text-dim); font-size: 12px; }
 .status[data-lost] { color: var(--text-bright); }
 .coords { display: grid; gap: 3px; }
