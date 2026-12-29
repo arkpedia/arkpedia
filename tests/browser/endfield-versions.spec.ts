@@ -21,7 +21,7 @@ async function viewInPlace(page: Page, button: Locator) {
   expect(await page.evaluate(() => scrollY)).toBe(top);
 }
 
-test('art opens in place, while the version title and arrows open published updates', async ({ page }) => {
+test('home artwork opens its version guide and the guide artwork opens in place', async ({ page }) => {
   await page.route('**/api/home/broadcasts', route => route.fulfill({ status: 503 }));
   await page.goto('/endfield');
   const panel = page.locator('main .front-hero-row > section').first();
@@ -30,8 +30,11 @@ test('art opens in place, while the version title and arrows open published upda
     await expect(previous).toBeEnabled();
     await previous.click();
   }
-  await viewInPlace(page, panel.getByRole('button', { name: /View artwork for/ }));
-  await panel.locator('a[href="/endfield/versions/1-7"]').click();
+  const guide = panel.locator('a[href="/endfield/versions/1-7"]');
+  await expect(guide).toHaveAccessibleName(/Version 1\.7/);
+  await guide.locator('img').click();
+  await expect(page).toHaveURL(url => url.pathname === path('1.7'));
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(catalogue.patches.find(p => p.version === '1.7')!.title);
   await viewInPlace(page, page.getByRole('button', { name: 'View version artwork' }));
   const video = readRecord<{ videos?: VersionVideo[] }>('endfield-patches.json')?.videos?.find(item => item.version === '1.7');

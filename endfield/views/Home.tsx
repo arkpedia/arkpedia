@@ -117,17 +117,15 @@ function Versions({ patches }: { patches: ReturnType<typeof homeVersions> }) {
     </div>
     {patch.update ? <NewsCard post={patch.update} /> : !patch.published && patch.video ?
       <Preview key={patch.video.youtubeId} video={patch.video} image={patch.image} /> :
-      <>
-        {patch.image && <ArtworkButton item={{ id: patch.version, name: patch.title, image: patch.image }} className={styles.art}>
-          <span className={styles.posterFrame} ref={frame}>
-            <GameArt className={styles.poster} width={1200} height={675} src={patch.image} alt="" onLoad={arrived} onError={() => { pending.current = null; }} />
-          </span>
-        </ArtworkButton>}
-        <Link className={`front-panel-link ${styles.versionTitle}`} key={patch.version} data-ef-step={step ?? undefined}
-          aria-label={`${patch.title} · Version ${patch.version} at a glance`} prefetch={false} href={siteHref(versionPath(patch.version))}>
+      <Link className={styles.art} prefetch={false} href={siteHref(versionPath(patch.version))}
+        aria-label={`${patch.title} · Version ${patch.version} at a glance`}>
+        {patch.image && <span className={styles.posterFrame} ref={frame}>
+          <GameArt className={styles.poster} width={1200} height={675} src={patch.image} alt="" onLoad={arrived} onError={() => { pending.current = null; }} />
+        </span>}
+        <span className={`front-panel-link ${styles.versionTitle}`} key={patch.version} data-ef-step={step ?? undefined}>
           {patch.title}
-        </Link>
-      </>}
+        </span>
+      </Link>}
   </section>;
 }
 

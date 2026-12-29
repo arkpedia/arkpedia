@@ -45,4 +45,9 @@
 .dates { font-size: 13px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .dates b { color: var(--teal); }
 .art { width: 100%; display: block; }
+a.art { text-decoration: none; }
+a.art:focus-visible .versionTitle { color: var(--teal); text-decoration: underline; }
+@media (hover: hover) {
+  a.art:hover .versionTitle { color: var(--teal); text-decoration: underline; }
+}
 .archiveGrid a { white-space: normal; overflow-wrap: anywhere; }

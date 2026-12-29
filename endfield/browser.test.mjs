@@ -48,6 +48,28 @@ async function fits(page) {
 
 for (const width of [1440, 390]) {
   for (const theme of ['dark', 'light']) {
+    test(`Home art opens the selected version guide at ${width} in ${theme}`, async t => {
+      const phone = width === 390;
+      const page = await browser.newPage({ baseURL, viewport: { width, height: 844 }, hasTouch: phone, reducedMotion: 'reduce' });
+      t.after(() => page.close());
+      page.setDefaultTimeout(6000);
+      await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
+      const panel = page.locator('main .front-hero-row > section').first();
+      for (const [version, title] of [['2.0', "The Pallid's End"], ['1.7', 'Meeting You']]) {
+        await page.goto('/');
+        if (version === '1.7') await panel.getByRole('button', { name: 'Previous version' }).click();
+        const guide = panel.getByRole('link', { name: new RegExp(title) });
+        const destination = '/versions/' + version.replace('.', '-');
+        await expect(guide).toHaveAttribute('href', destination);
+        const art = guide.locator('img');
+        if (phone) await art.tap();
+        else await art.click();
+        await expect(page).toHaveURL(destination);
+        await expect(page.locator('h1')).toContainText(title);
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+      }
+    });
+
     test(`Skin offers and return to the version guide at ${width} in ${theme}`, async t => {
       const page = await browser.newPage({ baseURL, viewport: { width, height: 844 }, reducedMotion: 'reduce' });
       t.after(() => page.close());
