@@ -101,7 +101,7 @@ test('older planner exports mask only pending Global lineups, including Kernel C
   assert.equal(result.bannerOdds[pending.name], undefined);
   assert.equal(result.certPools[pending.name], undefined);
   assert.equal(stale.poolId, 'CLASSIC_ATTAIN_80_0_2');
-  assert(oldOdds[pending.name]);
+  assert(oldOdds[name]);
 });
 
 test('Deterministic Chaos features its debut operators independently of EN and JP Standard admission dates', () => {
