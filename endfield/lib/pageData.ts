@@ -1,6 +1,6 @@
 import { SKILL_KINDS } from '@/lib/tier-list/endfieldPreview';
 import type { BuildData, BuildSkill } from './build';
-import { previewSlide, versionGuide, versionPath, versionSlug, versionUpdate, videoThumbnail, type VersionVideo, type Highlight, type Patch, type Registration, type VersionReward, type AnnouncementKind } from './versions';
+import { rewardIcon, type RewardList, type CatalogueTile, oroberylIcon, previewSlide, previewTile, versionGuide, versionPath, versionSlug, versionUpdate, videoThumbnail, type VersionVideo, type Highlight, type Patch, type Registration, type VersionReward, type AnnouncementKind } from './versions';
 import { skinGallery, type Skin, type SkinRecord } from './skins';
 import { skportTools } from './skport';
 import type albums from '@/data/endfield-albums.json';
@@ -351,6 +351,7 @@ export interface VersionProps {
   hasArtwork: boolean;
   launchDate: string | null;
   registration: Registration | null;
+  oroberyl?: string;
   rewards: VersionReward[];
   trailer: VersionVideo | null;
   announced: Record<AnnouncementKind, Highlight[]>;
@@ -393,20 +394,66 @@ export const versionData: PageBuilder<VersionProps, string> = async (records, sl
   const slide = (image?: string) => previewSlide(patch.version, image) && hasArt(image) ? { image } : {};
   const deadline = (date?: string): date is string =>
     !!date && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/.test(date) && Number.isFinite(Date.parse(date));
+  const loot = ({ items, when, compactTitle }: RewardList) => ({
+    ...(when && { when }), ...(compactTitle && { compactTitle }),
+    ...(items?.length && { items: items.map(({ label, amount, icon }) => ({
+      label, amount, ...(rewardIcon(icon) && hasArt(icon) && { icon }),
+    })) }),
+  });
   const signup = changes?.registration;
   const registration = signup?.url.startsWith('https://endfield.gryphline.com/version_briefing/') &&
     signup.source.startsWith('https://endfield.gryphline.com/') && deadline(signup.endsAt) ? {
       url: signup.url, source: signup.source, endsAt: signup.endsAt, description: signup.description,
       ...(signup.summary && { summary: signup.summary }), ...(signup.amount && { amount: signup.amount }),
-      ...(signup.details && { details: signup.details }), ...slide(signup.image),
+      ...(signup.details && { details: signup.details }), ...slide(signup.image), ...loot(signup),
     } : null;
   const highlight = (item: Highlight) => guideHighlight(patch.version, item, hasArt, index === rows.length - 1);
-  const announced = (kind: AnnouncementKind) => (changes?.announced?.[kind] ?? []).map(highlight);
+  const announced = (kind: AnnouncementKind): Highlight[] => {
+    const entries = changes?.announced?.[kind] ?? [];
+    const catalogue: (CatalogueTile & { id: string })[] = kind === 'operators'
+      ? operators.map(({ id }) => ({ id, ...faces[id] }))
+      : kind === 'weapons' ? weapons.map(({ id, name, rarity, type, image }) =>
+        ({ id, name, rarity, type, image, href: `/weapons?item=${encodeURIComponent(id)}` })) : [];
+    // Only catalogue rows can supply a link. Never construct an address from
+    // an announcement. A shared pass slide can resolve one weapon at a time.
+    const claimed = new Set<string>();
+    const rows: Highlight[] = entries.map(item => {
+      const tile = previewTile(patch.version, item.image);
+      const links = (item.targets ?? [{ name: item.title }]).flatMap(target => {
+        const matches = catalogue.filter(row => row.name === target.name && (!target.id || target.id === row.id));
+        if (matches.length !== 1 || claimed.has(matches[0].id)) return [];
+        const { id, ...link } = matches[0];
+        claimed.add(id);
+        return [link];
+      });
+      return {
+        ...highlight(item),
+        ...(links.length && { catalogue: links }),
+        ...(tile && hasArt(tile) && { tile }),
+        ...(item.rarity && Number.isInteger(item.rarity) && item.rarity > 0 && item.rarity <= 6 && { rarity: item.rarity }),
+        ...(item.type && { type: item.type }),
+      };
+    });
+    if (kind === 'operators' || kind === 'weapons') {
+      // The released roster may include items without a preview slide.
+      if (changes?.announced) for (const id of changes[kind]) {
+        const match = catalogue.find(row => row.id === id);
+        if (!match || claimed.has(id)) continue;
+        const { id: matched, ...link } = match;
+        claimed.add(matched);
+        rows.push({ title: link.name, description: '', catalogue: [link] });
+      }
+    }
+    return rows;
+  };
   return {
     patch: { ...patch, image: !hasArtwork && video ? videoThumbnail(video, hasArt) : encodeAssetPath(patch.image) },
     video, hasArtwork, update: changes ? null : update, registration,
+    ...(registration && hasArt(oroberylIcon(patch.version)) && { oroberyl: oroberylIcon(patch.version) }),
     rewards: (changes?.rewards ?? []).map(item => ({
-      ...highlight(item),
+      ...highlight(item), ...loot(item),
+      ...(item.redeemSteps && { redeemSteps: item.redeemSteps }),
+      ...(item.selector && { selector: true }), ...(item.notesOnly && { notesOnly: true }),
       ...(deadline(item.endsAt) && { endsAt: item.endsAt }),
       ...(item.code && { code: item.code }),
     })),
@@ -430,7 +477,7 @@ export const versionData: PageBuilder<VersionProps, string> = async (records, sl
     stories: changes?.stories.map(item =>
       ({ ...highlight(item), art: item.imageId ? findArt(stories, item.imageId)[0] ?? null : null })) ??
       stories.map(x => ({ title: x.name, description: '', art: findArt(stories, x.id)[0] })),
-    highlights: changes?.highlights.map(highlight) ?? [],
+    highlights: changes?.highlights.map(item => ({ ...highlight(item), ...loot(item) })) ?? [],
     program: changes?.program?.map(highlight) ?? [],
   };
 };

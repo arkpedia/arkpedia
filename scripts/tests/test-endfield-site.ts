@@ -270,6 +270,12 @@ test('substantive version previews use slides and a date without inventing roste
   assert.deepEqual(page.operators, []);
   assert.deepEqual(page.weapons, []);
   assert.deepEqual(page.announced.operators, previews[0].announced?.operators);
+  const tile = `/endfield/patches/${version}/operator-tile.webp`;
+  const operator = { title, description: 'First look', source, image, rarity: 6 };
+  previews[0].announced!.operators = [operator];
+  const tiles = { ...records, art: async () => (path: string) => path === tile || path === image };
+  assert.deepEqual((await versionData(tiles, versionSlug(version)))?.announced.operators, [{ ...operator, tile }]);
+  assert.deepEqual((await read())?.announced.operators, [operator]);
   assert.equal(page.announced.weapons[0].image, undefined);
   assert.equal(page.announced.weapons[0].source, undefined);
   assert.equal(page.stories[0].image, undefined);
@@ -295,6 +301,53 @@ test('substantive version previews use slides and a date without inventing roste
   versions.push({ ...base, notice: 'https://endfield.gryphline.com/en-us/news/123' });
   assert.deepEqual((await read())?.announced.operators, []);
   assert.equal((await read())?.notice, versions[0].notice);
+});
+
+test('a partial release resolves only published profiles and keeps the announcement, pass and rewards', async t => {
+  if (!reference?.weapons.length) return t.skip('No weapon catalogue');
+  const { version } = data.patches.at(-1)!;
+  const operator = { ...data.operators.find(row => row.details)!, id: 'chr_0041_warfarin', name: 'Warfarin' };
+  const names = ['Sanguine Meridian', 'Candle Light', 'Radiant Light'];
+  const weapons = names.map((name, i) => ({ ...reference.weapons[0], id: 'wpn_test_' + i, name }));
+  const base = { version, notice: '', operators: [], weapons: [], areas: [], stories: [], highlights: [] };
+  const preview: Patch = {
+    ...base,
+    announced: {
+      operators: [{ title: operator.name, description: 'First look', targets: [{ id: operator.id, name: operator.name }] }],
+      weapons: [
+        { title: names[0], description: 'Signature weapon', targets: [{ id: weapons[0].id, name: names[0] }] },
+        { title: 'Protocol Pass', description: 'Choose one', targets: names.slice(1).map(name => ({ name })) },
+      ],
+    },
+    rewards: [{ title: 'Gifts', description: 'Claim by mail', items: [{ label: 'Bonus', amount: '1', icon: '/endfield/../../other.webp' }] }],
+  };
+  const published = [weapons[0], weapons[2]];
+  const releases: Patch[] = [];
+  const read = () => versionData({
+    art: async () => () => true,
+    read: async <T>(file: string) => (file === 'endfield-tier-list.json' ? { ...data, operators: [operator] }
+      : file === 'endfield-reference.json' ? { operators: {}, weapons: published }
+      : file === 'endfield-patches.json' ? { versions: releases, previews: [preview] }
+      : file === 'endfield-news.json' ? { posts: [] } : null) as T | null,
+  }, versionSlug(version));
+  const partial = await read();
+  assert.equal(partial?.announced.operators[0].catalogue?.[0].href, '/operators/warfarin');
+  assert.equal(partial?.announced.weapons[0].catalogue?.[0].href, '/weapons?item=wpn_test_0');
+  assert.deepEqual(partial?.announced.weapons[1].catalogue?.map(item => item.name), [names[2]]);
+  published.push(weapons[1]);
+  releases.push({ ...base, operators: [operator.id], weapons: published.map(row => row.id) });
+  const launched = await read();
+  assert.equal(launched?.announced.operators.length, 1);
+  assert.equal(launched?.announced.weapons.length, 2);
+  assert.equal(launched?.announced.operators[0].description, 'First look');
+  assert.deepEqual(launched?.announced.weapons[1].catalogue?.map(item => item.href), ['/weapons?item=wpn_test_1', '/weapons?item=wpn_test_2']);
+  assert.deepEqual(launched?.rewards[0].items, [{ label: 'Bonus', amount: '1' }]);
+  releases.pop();
+  published.push({ ...weapons[1], id: 'wpn_duplicate' });
+  preview.announced!.operators![0].targets![0].id = 'chr_other';
+  const ambiguous = await read();
+  assert.equal(ambiguous?.announced.operators[0].catalogue, undefined);
+  assert.deepEqual(ambiguous?.announced.weapons[1].catalogue?.map(item => item.name), [names[2]]);
 });
 
 test('a replaced briefing falls back to the recorded showcase while official bulletins stay linked', async () => {

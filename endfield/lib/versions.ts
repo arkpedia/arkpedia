@@ -37,9 +37,15 @@ export function versionUpdate(title: string, posts: NewsPost[]) {
 export const highlightGroups = ['headhunting', 'events', 'pass', 'equipment', 'gameplay', 'quality'] as const;
 export type HighlightGroup = typeof highlightGroups[number];
 interface PreviewCopy { summary?: string; amount?: string }
-export interface Highlight extends PreviewCopy {
+export interface CatalogueTile {
+  name: string; href: string; image: string; rarity: number;
+  type?: string; element?: string; profession?: string;
+}
+export interface Highlight extends PreviewCopy, RewardList {
+  targets?: { id?: string; name: string }[];
+  catalogue?: CatalogueTile[];
   title: string; description: string; image?: string; source?: string; showcase?: string; group?: HighlightGroup;
-  element?: string; profession?: string;
+  element?: string; profession?: string; rarity?: number; type?: string; tile?: string;
 }
 
 export function guideSections(highlights: Highlight[], program: Highlight[]) {
@@ -51,7 +57,17 @@ export function guideSections(highlights: Highlight[], program: Highlight[]) {
     { group: 'program' as const, items: program },
   ].filter(section => section.items.length);
 }
-export interface Registration extends PreviewCopy {
+export interface RewardItem {
+  label: string;
+  amount: string;
+  icon?: string;
+}
+export interface RewardList {
+  items?: RewardItem[];
+  compactTitle?: string;
+  when?: string;
+}
+export interface Registration extends PreviewCopy, RewardList {
   url: string;
   source: string;
   endsAt: string;
@@ -59,7 +75,9 @@ export interface Registration extends PreviewCopy {
   details?: string;
   image?: string;
 }
-export interface VersionReward extends Highlight { code?: string; endsAt?: string }
+export interface VersionReward extends Highlight {
+  code?: string; endsAt?: string; redeemSteps?: string; notesOnly?: boolean; selector?: boolean;
+}
 
 // The registration cutoff is unrelated to pre-maintenance codes. A date without a
 // time only tells us when launch day has passed in the publisher’s calendar.
@@ -74,6 +92,14 @@ export type AnnouncementKind = 'operators' | 'weapons' | 'areas' | 'bosses';
 /** Version preview slides belong to this guide only, never to the operator or weapon catalogue. */
 export const previewSlide = (version: string, image?: string): image is string =>
   !!image && image.startsWith(`/endfield/patches/${version}/`) && /^\/endfield\/patches\/\d+\.\d+\/[a-z0-9_-]+\.webp$/.test(image);
+
+export const rewardIcon = (image?: string): image is string =>
+  !!image && /^\/endfield\/(?:[a-zA-Z0-9_-]+(?:\.\d+)?\/)+[a-zA-Z0-9_-]+\.webp$/.test(image);
+
+/** Clean preview art is optional. The original slide stays available for zoom. */
+export const previewTile = (version: string, image?: string) =>
+  previewSlide(version, image) ? image.replace(/\.webp$/, '-tile.webp') : undefined;
+export const oroberylIcon = (version: string) => `/endfield/patches/${version}/oroberyl.webp`;
 
 /** Editorial additions only. A rerun or an earlier rate-up is not a new operator. */
 export interface Patch {
@@ -98,9 +124,19 @@ export interface Patch {
 /** An announcement with only artwork, a title or a stream keeps the homepage player. */
 export function versionGuide(guide: { versions: Patch[]; previews?: Patch[] } | null, version: string) {
   const full = guide?.versions.find(item => item.version === version);
-  if (full) return full;
-  return guide?.previews?.find(item => item.version === version && (item.stories.length || item.highlights.length || item.rewards?.length ||
+  const preview = guide?.previews?.find(item => item.version === version && (item.stories.length || item.highlights.length || item.rewards?.length ||
     Object.values(item.announced ?? {}).some(items => items.length)));
+  if (!preview || !full) return full ?? preview;
+  // A launch record can arrive before all the announced items do. Retain the
+  // guide, applying live dates, roster and any newer editorial descriptions.
+  const combine = <T extends Highlight>(older: T[], newer: T[]) =>
+    [...new Map([...older, ...newer].map(row => [row.title, row])).values()];
+  return {
+    ...preview, ...full,
+    announced: { ...preview.announced, ...full.announced },
+    stories: combine(preview.stories, full.stories),
+    highlights: combine(preview.highlights, full.highlights),
+  };
 }
 
 /** Upcoming activities first, followed by those ending soonest. History reads in launch order.

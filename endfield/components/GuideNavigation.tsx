@@ -8,15 +8,19 @@ const jump = 'Jump to section';
 type Link = { value: string; label: string };
 
 /** A selected anchor can share its row or the last scroll position with another section. */
-function currentSection(sections: HTMLElement[], preferred: string, bottom: number) {
+function currentSection(sections: HTMLElement[], preferred: string, reading: string, bottom: number) {
   const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
   let active = sections[0]?.id;
   let top = -Infinity;
+  let expanded: string | undefined;
   for (const section of sections) {
     const rect = section.getBoundingClientRect();
     const offset = Math.max(bottom, parseFloat(getComputedStyle(section).scrollMarginTop)) + 1;
     const visible = rect.bottom > bottom && rect.top < window.innerHeight;
     if (visible && section.id === preferred) return preferred;
+    if (rect.top <= offset && rect.bottom > offset && (section.id === reading || section.querySelector('[aria-expanded="true"]'))) {
+      if (!expanded || section.id === reading) expanded = section.id;
+    }
     if (atEnd && visible) {
       active = section.id;
     } else if (rect.top <= offset && rect.top > top + 1) {
@@ -24,13 +28,14 @@ function currentSection(sections: HTMLElement[], preferred: string, bottom: numb
       active = section.id;
     }
   }
-  return active;
+  return atEnd ? active : expanded || active;
 }
 
 export default function GuideNavigation({ links, opened, reveal }: {
   links: Link[]; opened: Record<string, boolean>; reveal: (id: string) => void;
 }) {
   const [active, setActive] = useState(links[0]?.value);
+  const [pickerActive, setPickerActive] = useState(false);
   const nav = useRef<HTMLElement>(null);
   const repeat = useRef<() => void>(undefined);
   const { asPath } = useRouter();
@@ -39,7 +44,11 @@ export default function GuideNavigation({ links, opened, reveal }: {
     const sections = ids.split(' ').map(id => document.getElementById(id)).filter((el): el is HTMLElement => !!el);
     const bar = nav.current?.parentElement;
     if (!bar || !sections.length) return;
+    // The opening roster has search fragments, but no jump links in the bar below it.
+    const targets = [...sections, ...['operators', 'weapons'].map(id => document.getElementById(id))
+      .filter((el): el is HTMLElement => !!el)];
     let preferred = '';
+    let reading = '';
     let selectedAt: number | undefined;
     let measure = 0;
     let align = 0;
@@ -47,31 +56,37 @@ export default function GuideNavigation({ links, opened, reveal }: {
       if (measure) return;
       measure = requestAnimationFrame(() => {
         measure = 0;
-        const bottom = Math.max(0, bar!.getBoundingClientRect().bottom);
+        const rect = bar!.getBoundingClientRect();
+        const bottom = rect.top <= parseFloat(getComputedStyle(bar!).top) + 1 ? rect.bottom : 0;
         // Several short sections share the last viewport. Keep a deliberate jump
         // there, but release it as soon as the reader scrolls away.
         if (selectedAt !== undefined && Math.abs(window.scrollY - selectedAt) > 2) {
           selectedAt = undefined;
           preferred = '';
         }
-        setActive(currentSection(sections, preferred, bottom));
+        const current = currentSection(sections, preferred, reading, bottom);
+        setActive(current);
+        setPickerActive(!bar!.querySelector<HTMLElement>(`a[href="#${current}"]`)?.offsetWidth);
       });
     }
     function followHash() {
       const target = document.getElementById(window.location.hash.slice(1));
-      const section = target && sections.find(el => el.contains(target));
+      const section = target && targets.find(el => el.contains(target));
       if (!target || !section) {
         preferred = '';
         sync();
         return;
       }
-      preferred = section.id;
+      reading = preferred = section.id;
       selectedAt = undefined;
       reveal(section.id);
       cancelAnimationFrame(align);
       align = requestAnimationFrame(() => {
-        target.scrollIntoView({ block: 'start', behavior: 'instant' });
-        target.focus({ preventScroll: true });
+        // A compact tile may have been replaced by its full profile.
+        const destination = document.getElementById(target.id) ?? section;
+        destination.scrollIntoView({ block: 'start', behavior: 'instant' });
+        const focus = destination === section ? section.querySelector('h2') : destination;
+        focus?.focus({ preventScroll: true });
         selectedAt = window.scrollY;
         sync();
       });
@@ -81,7 +96,7 @@ export default function GuideNavigation({ links, opened, reveal }: {
     function interact(event: Event) {
       const row = sections.find(el => event.target instanceof Node && el.contains(event.target));
       if (!row) return;
-      preferred = row.id;
+      reading = preferred = row.id;
       selectedAt = window.scrollY;
       sync();
     }
@@ -90,20 +105,23 @@ export default function GuideNavigation({ links, opened, reveal }: {
     function expand(event: Event) {
       const row = event.currentTarget as HTMLElement;
       const button = event.target instanceof Element && event.target.closest('button[aria-controls]');
-      if (!button || button.getAttribute('aria-controls') !== 'list-' + row.id) return;
+      if (!button) return;
+      const controls = button.getAttribute('aria-controls');
+      if (controls !== (row.id === 'gifts' ? 'reward-details' : 'list-' + row.id)) return;
       cancelAnimationFrame(align);
       align = requestAnimationFrame(() => {
-        if (button.getAttribute('aria-expanded') === 'true') {
+        if (!button.isConnected) row.querySelector<HTMLElement>('button[aria-controls="reward-details"]')?.focus({ preventScroll: true });
+        if (!button.isConnected || button.getAttribute('aria-expanded') === 'true') {
           row.scrollIntoView({ block: 'start', behavior: 'instant' });
         }
-        preferred = row.id;
+        reading = preferred = row.id;
         selectedAt = window.scrollY;
         sync();
       });
     }
     const observer = new ResizeObserver(sync);
     observer.observe(bar);
-    for (const section of sections) {
+    for (const section of targets) {
       observer.observe(section);
       section.addEventListener('focusin', interact);
       section.addEventListener('click', expand);
@@ -114,7 +132,7 @@ export default function GuideNavigation({ links, opened, reveal }: {
     followHash();
     return () => {
       observer.disconnect();
-      for (const section of sections) {
+      for (const section of targets) {
         section.removeEventListener('focusin', interact);
         section.removeEventListener('click', expand);
       }
@@ -133,14 +151,14 @@ export default function GuideNavigation({ links, opened, reveal }: {
   const current = links.find(link => link.value === active)?.label;
   return <StickyControls className={styles.guideNav}>
     <nav ref={nav} aria-label={jump}>
-      <div className={styles.picker}>
+      <div className={styles.picker} aria-current={pickerActive ? 'location' : undefined}>
         {/* A closed section is still current, but choosing it must be able to open it. */}
         <StyledSelect value={opened[active] ? active : ''} label={current ? `${jump}, current section ${current}` : jump}
           placeholder={current || jump} options={links} menuMinWidth={180} onChange={go}
           renderOption={option => option.value === active ? <strong aria-current="location">{option.label}</strong> : option.label} />
       </div>
       {links.map(({ value, label }) => <a key={value} href={`#${value}`} className="front-panel-link"
-        aria-current={value === active ? 'location' : undefined}
+        aria-current={!pickerActive && value === active ? 'location' : undefined}
         onClick={event => {
           if (event.ctrlKey || event.shiftKey || event.metaKey || event.altKey || event.button) return;
           event.preventDefault();

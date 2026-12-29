@@ -20,8 +20,8 @@ import { newsDate } from '../lib/news';
 import type { VersionProps } from '../lib/pageData';
 import { serverZone, type Server } from '../lib/server';
 import { siteHref } from '../lib/siteHref';
-import { skinOfferLabel } from '../lib/skins';
-import { activities, guideSections, previewCodeVisible, versionPath, type VersionVideo, type AnnouncementKind, type Highlight, type VersionReward } from '../lib/versions';
+import { skinOfferLabel, skinPrice } from '../lib/skins';
+import { activities, guideSections, previewCodeVisible, versionPath, type VersionVideo, type CatalogueTile, type AnnouncementKind, type Highlight, type VersionReward } from '../lib/versions';
 import styles from '../components/Version.module.css';
 
 const TEXT = {
@@ -45,7 +45,7 @@ const calendarLink = (version: string) => siteHref(`/calendar?version=${encodeUR
 
 function Heading({ title, icon, children }: { title: string; icon: string; children?: ReactNode }) {
   return <div className={styles.heading}>
-    <h2 className="section-title"><GameIcon kind="nav" value={icon} />{title}</h2>{children}
+    <h2 className="section-title" tabIndex={title === TEXT.rewards || title === TEXT.skins ? -1 : undefined}><GameIcon kind="nav" value={icon} />{title}</h2>{children}
   </div>;
 }
 
@@ -97,30 +97,32 @@ function Landscapes({ items, section }: { items: Artwork[]; section: 'maps' | 'b
 
 const icons = { operators: 'operators', weapons: 'weapons', areas: 'maps', bosses: 'archive' };
 
-function PreviewItem({ item, id, card = false, compact = false, detail = false, children }: {
-  item: Highlight & { art?: Artwork | null }; id: string; card?: boolean; compact?: boolean; detail?: boolean; children?: ReactNode;
+function PreviewItem({ item, id, card = false, detail = false, children }: {
+  item: Highlight & { art?: Artwork | null }; id: string; card?: boolean; detail?: boolean; children?: ReactNode;
 }) {
   const { title, description, image, source } = item;
   const lastWord = title.lastIndexOf(' ') + 1;
-  const art = item.art ?? (image && { id, name: title, image });
+  const art = item.art ?? (image ? { id, name: title, image } : undefined);
+  const direct = item.catalogue?.find(link => link.name === title);
   return <article id={id} tabIndex={detail ? -1 : undefined} className={card ? styles.announcement : styles.story}>
-    {art && <ArtworkButton item={art}>
+    {item.catalogue?.length ? <span className={styles.profile}>
+      {item.catalogue.map(link => <Link key={link.href} prefetch={false} href={siteHref(link.href)} aria-label={link.name}>
+        <GameArt width={150} height={150} src={link.image} alt="" />
+        {link.name !== title && <strong className="entity-title entity-title-xs">{link.name}</strong>}
+      </Link>)}
+    </span> : art && <ArtworkButton item={art}>
       <GameArt width={360} height={202} src={art.image} alt="" />
     </ArtworkButton>}
     <div>
       <h3 className="entity-title entity-title-sm entity-title-name">
-        {source && !detail ? <a href={source} target="_blank" rel="noopener noreferrer">
+        {direct ? <Link prefetch={false} href={siteHref(direct.href)}>{direct.name}</Link> : source && !detail ? <a href={source} target="_blank" rel="noopener noreferrer">
           {title.slice(0, lastWord)}<span className={styles.sourceWord}>{title.slice(lastWord)} <ExternalLinkIcon /></span>
         </a> : title}
       </h3>
-      {compact && item.element && item.profession
-        ? <span className={styles.meta}><span><GameIcon kind="element" value={item.element} />{item.element}</span>
-          <span><GameIcon kind="profession" value={item.profession} />{item.profession}</span></span> : null}
-      {compact && item.summary
-        ? <p>{item.summary}</p>
-        : description && <p>{description}</p>}
+      {item.group && item.items && <Drops items={item.items} />}
+      {description && <p>{description}</p>}
       {children}
-      {detail && !compact && <Sources item={item} />}
+      {detail && <Sources item={item} art={item.catalogue ? art : undefined} />}
     </div>
   </article>;
 }
@@ -131,9 +133,22 @@ function Deadline({ endsAt }: { endsAt: string }) {
   return <time dateTime={endsAt}>{newsDate(endsAt.slice(0, 10))} at {endsAt.slice(11, 16)}&nbsp;UTC{offset}</time>;
 }
 
+function Drops({ items }: Pick<VersionReward, 'items'>) {
+  if (!items?.length) return null;
+  return <span className={styles.drops}>
+    {items.map(({ label, amount, icon }) =>
+      <span key={label} title={label} className={styles.drop}>
+        {icon && <GameArt src={icon} width={36} height={36} alt="" />}
+        <span className={icon ? 'visually-hidden' : undefined}>{label} </span>
+        <b>{amount.length < 3 && '×'}{amount}</b>
+      </span>)}
+  </span>;
+}
+
 function RewardCode({ item }: { item: VersionReward }) {
   const [message, setMessage] = useState('');
-  const { code, endsAt } = item;
+  const [open, setOpen] = useState(false);
+  const { code, when, endsAt } = item;
   if (!code) return null;
   async function copy(value: string) {
     try {
@@ -141,18 +156,48 @@ function RewardCode({ item }: { item: VersionReward }) {
       setMessage(TEXT.copied);
     } catch { setMessage(TEXT.manual); }
   }
-  return <article className={styles.code}>
-    <code>{code}</code>
-    <button className="ghost btn-sm" type="button" onClick={() => copy(code)}>{TEXT.copy}</button>
-    <span role="status">{message}</span>
-    <span>{item.summary || item.description}</span>
-    {endsAt && <span className="hint">{TEXT.expires} <Deadline endsAt={endsAt} /></span>}
-  </article>;
+  return <div className={styles.code}>
+    <div className={styles.codeHeader}>
+      <code>{code}</code>
+      <button className="ghost btn-sm" type="button" onClick={() => copy(code)}>{TEXT.copy}</button>
+      <span role="status">{message}</span>
+      {endsAt ? <span className="hint">{TEXT.expires} <Deadline endsAt={endsAt} /></span> : <span className="hint">{when}</span>}
+    </div>
+    <button className={`btn-bare ${styles.rewardButton}`} type="button" aria-expanded={open} aria-controls={`redeem-${code}`}
+      onClick={() => setOpen(!open)}>
+      {item.items?.length ? <Drops items={item.items} /> : item.summary || item.description}
+      <span className="front-panel-link">Redeem in game <ChevronGlyph /></span>
+    </button>
+    <div id={`redeem-${code}`} className={styles.entries} hidden={!open}>
+      {item.redeemSteps && <p className={styles.steps}>{item.redeemSteps}</p>}
+      <PreviewItem id={`claim-${code}`} item={item} detail />
+    </div>
+  </div>;
 }
 
-function Sources({ item }: { item: Highlight }) {
+function RewardRow({ id, item, children, notes }: { id: string; item: VersionReward; children?: ReactNode; notes?: VersionReward[] }) {
+  const [open, setOpen] = useState(false);
+  return <div className={styles.rewardRow}>
+    <button type="button" className={`btn-bare ${styles.rewardButton}`} onClick={() => setOpen(!open)}
+      aria-expanded={open} aria-controls={`details-${id}`}>
+      <span>
+        <strong className="entity-title entity-title-sm entity-title-name">{item.compactTitle || item.title}</strong>
+        {item.when && <span className={styles.date}>{item.when}</span>}
+      </span>
+      <Drops items={item.items} />
+      <ChevronGlyph />
+    </button>
+    <div id={`details-${id}`} className={styles.entries} hidden={!open}>
+      <PreviewItem id={id} item={item} detail>{children}</PreviewItem>
+      {notes?.map((note, index) => <PreviewItem key={note.title} id={`${id}-note-${index}`} item={note} detail />)}
+    </div>
+  </div>;
+}
+
+function Sources({ item, art }: { item: Highlight; art?: Artwork }) {
   const links = [item.source, item.showcase].filter((url): url is string => !!url);
-  return links.length ? <div className={styles.sources}>
+  return links.length || art ? <div className={styles.sources}>
+    {art && <ArtworkButton className="front-panel-link" item={art}>Artwork</ArtworkButton>}
     {links.map(url => {
       const label = url.includes('youtube.com/') ? 'Watch replay' : url.includes('/news/') ? 'Official news' : 'Official guide';
       return <a key={url} className="front-panel-link" target="_blank" rel="noopener noreferrer"
@@ -162,50 +207,65 @@ function Sources({ item }: { item: Highlight }) {
 }
 
 type Disclosure = { open: boolean; toggle: () => void };
-function Rewards({ registration, rewards, now, launchDate, start, open, toggle, cover }: Pick<VersionProps, 'registration' | 'rewards' | 'launchDate' | 'start'> & Disclosure & { now: number; cover: ReactNode }) {
-  const [lead, ...items] = rewards.filter(item => !item.code);
+type Entry = Highlight & { art?: Artwork | null };
+
+function Amount({ value, icon }: { value: string; icon?: string }) {
+  return <strong className={`entity-title entity-title-sm entity-title-name ${styles.amount}`}>
+    {icon && <GameArt width={22} height={22} src={icon} alt="" />}{value}
+  </strong>;
+}
+
+function Registration({ registration, oroberyl, now }: Pick<VersionProps, 'registration' | 'oroberyl'> & { now: number }) {
+  if (!registration) return null;
+  const ended = now >= Date.parse(registration.endsAt);
+  return <div id="registration" className={styles.signup}>
+    {!ended && <>
+      <a className="primary btn-sm" href={registration.url} target="_blank" rel="noopener noreferrer">
+        {TEXT.register} <ExternalLinkIcon />
+      </a>
+      <Amount value={registration.amount || TEXT.guide} icon={oroberyl} />
+    </>}
+    <span className="hint">{ended ? TEXT.ended : TEXT.claim} <Deadline endsAt={registration.endsAt} /></span>
+  </div>;
+}
+
+function Rewards({ registration, rewards, now, launchDate, start, open, toggle, oroberyl }: Pick<VersionProps, 'registration' | 'rewards' | 'launchDate' | 'start' | 'oroberyl'> & Disclosure & { now: number }) {
+  const [lead, ...items] = rewards.filter(item => !item.code && !item.notesOnly);
+  const selectors = items.filter(item => item.selector);
   const ended = registration && now >= Date.parse(registration.endsAt);
   const codes = rewards.filter(item => item.code && previewCodeVisible(now, item.endsAt, start, launchDate));
-  const signup = registration && {
-    title: TEXT.guide, description: registration.description,
-    image: registration.image, source: registration.source,
-  };
-  return <section id="gifts" tabIndex={-1} className={styles.overview} aria-label={TEXT.rewards}>
-    {cover}
-    <div className={styles.claims}>
-      {registration && <article id="registration">
-        {!ended && <>
-          <h2 className="entity-title entity-title-name">{registration.amount || TEXT.guide}</h2>
-          <p>{registration.summary || registration.description}</p>
-        </>}
-        <div className={styles.signup}>
-          {!ended && <a className="primary btn-sm" href={registration.url} target="_blank" rel="noopener noreferrer">
-            {TEXT.register} <ExternalLinkIcon />
-          </a>}
-          <span className="hint">{ended ? TEXT.ended : TEXT.claim} <Deadline endsAt={registration.endsAt} /></span>
-        </div>
-      </article>}
-      {lead && <article id="rewards">
-        <h2 className="entity-title entity-title-name">{lead.amount || lead.title}</h2>
-        <p>{lead.summary || lead.description}</p>
-      </article>}
-      {codes.map(item => <RewardCode key={item.code} item={item} />)}
-      <button className={`btn-bare ${styles.rewardToggle}`} type="button" aria-expanded={open} aria-controls="reward-details"
-        onClick={toggle}>{open ? TEXT.hideRewards : TEXT.showRewards}<ChevronGlyph /></button>
-    </div>
-    <div id="reward-details" className={styles.rewardDetails} hidden={!open}>
-      {signup && <PreviewItem id="claim-details" item={ended ? { ...signup, description: TEXT.ended } : signup} detail>
-        {!ended && registration?.details && <p>{registration.details}</p>}
-      </PreviewItem>}
-      {lead && <PreviewItem id="anniversary" item={lead} detail />}
-      {codes.map(item => <PreviewItem key={item.code} id={`claim-${item.code}`} item={item} detail />)}
-      {items.map((item, index) => <PreviewItem key={item.title} id={`reward-${index}`} item={item} detail />)}
+  return <section id="gifts" aria-label={TEXT.rewards}>
+    <Heading title={TEXT.rewards} icon="archive">
+      <button className="btn-bare front-panel-link" type="button" aria-expanded={open} aria-controls="reward-details"
+        aria-label={open ? TEXT.hideRewards : TEXT.showRewards} onClick={toggle}>
+        {open ? 'Hide' : 'All rewards'} <ChevronGlyph />
+      </button>
+    </Heading>
+    {lead && <div id="rewards" className={styles.totals}>
+      <span>
+        <Amount value={lead.amount || lead.title} icon={oroberyl} />
+        <span className={styles.date}>Across anniversary events</span>
+      </span>
+      {!open && !!selectors.length && <button type="button" className={`btn-bare ${styles.selectors}`} aria-expanded={false} aria-controls="reward-details" onClick={toggle}>
+        <span>Free 6★ picks<span className={styles.date}>{selectors[0].when}</span></span>
+        <Drops items={selectors.flatMap(item => item.items || [])} />
+      </button>}
+    </div>}
+    {codes.map(item => <RewardCode key={item.code} item={item} />)}
+    <div id="reward-details" hidden={!open}>
+      {registration && <RewardRow id="claim-details" item={ended
+        ? { title: TEXT.guide, description: TEXT.ended, when: TEXT.ended, source: registration.source }
+        : { ...registration, title: TEXT.guide }}>
+        {!ended && registration.details && <p>{registration.details}</p>}
+      </RewardRow>}
+      {lead && <RewardRow id="anniversary" item={lead} notes={rewards.filter(item => item.notesOnly)} />}
+      {items.map((item, index) => <RewardRow key={item.title} id={`reward-${index}`} item={item} />)}
     </div>
   </section>;
 }
 
 const sectionInfo = {
-  headhunting: { label: 'Banners', title: 'Headhunting & weapon issues', icon: 'operators' },
+  headhunting: { label: 'Banners', title: 'Banners', icon: 'operators' },
   events: { label: 'Events', title: 'Events & activities', icon: 'versions' },
   pass: { label: 'Pass', title: 'Protocol Pass & supplies', icon: 'archive' },
   equipment: { label: 'Equipment', title: 'Equipment & accessories', icon: 'weapons' },
@@ -216,78 +276,123 @@ const sectionInfo = {
 };
 type GuideSections = ReturnType<typeof guideSections>;
 
+function RosterTile({ item, id, operator, profile }: { item: Highlight; id: string; operator: boolean; profile?: CatalogueTile }) {
+  const title = profile?.name ?? item.title;
+  const image = profile?.image || item.tile || item.image;
+  const level = profile?.rarity ?? item.rarity;
+  const rarity = level && <Rarity n={rarityLevel(level)} />;
+  const profession = profile?.profession ?? item.profession;
+  const element = profile?.element ?? item.element;
+  const className = operator ? styles.operator : styles.weapon;
+  const content = !image ? <strong>{title}</strong> : operator ? <>
+    <span className={profile || item.tile ? styles.portrait : styles.poster}><GameArt src={image} width={150} height={210} alt="" /></span>
+    <span className={styles.identity}>
+      <span className={styles.name}><strong className="entity-title entity-title-sm">{title}</strong>{rarity}</span>
+      <span className={styles.meta}>
+        {element && <span><GameIcon kind="element" value={element} />{element}</span>}
+        {profession && <span><GameIcon kind="profession" value={profession} />{profession}</span>}
+      </span>
+    </span>
+  </> : <>
+    <GameArt src={image} width={100} height={100} alt="" />
+    <strong className="entity-title entity-title-xs">{title}</strong>
+    <span className={styles.meta}>{rarity}{profile?.type || item.type || item.summary}</span>
+  </>;
+  return <div id={id}>
+    {profile ? <Link className={className} href={siteHref(profile.href)} prefetch={false}>{content}</Link>
+      : image ? <ArtworkButton item={{ id, name: item.title, image: item.image || image }} className={className}>
+        {content}
+      </ArtworkButton> : content}
+  </div>;
+}
+
+function Highlights({ id, items }: { id: string; items: Entry[] }) {
+  if (id === 'operators' || id === 'weapons') {
+    const operator = id === 'operators';
+    return <div className={operator ? styles.people : styles.weapons}>
+      {items.map((item, index) => item.catalogue?.map((profile, n) =>
+        <RosterTile key={profile.href} profile={profile} item={item} operator={operator}
+          id={index < 2 && !n ? `${id}-${index}` : `${id}-${index}-tile-${n}`} />)
+        ?? (index < 2 && <RosterTile key={item.title} item={item} operator={operator} id={`${id}-${index}`} />))}
+    </div>;
+  }
+  if (id === 'areas' || id === 'bosses') return <div className={`${styles.landscapes} ${styles.scenes}`}>
+    {items.map((item, index) => item.image && <ArtworkButton key={item.title}
+      item={{ id: `${id}-${index}`, name: item.title, image: item.image }}>
+      <GameArt src={item.image} width={560} height={315} alt="" />
+      <strong className="entity-title entity-title-sm">{item.title}</strong>
+    </ArtworkButton>)}
+  </div>;
+  if (id === 'events' || id === 'headhunting') return <>
+    {items.slice(0, id === 'events' ? 4 : 2).map((item, index) => <div key={item.title} className={styles.event}>
+      {item.image && <ArtworkButton className={styles.thumb} item={{ id: `${id}-${index}`, name: item.title, image: item.image }}>
+        <GameArt src={item.image} width={296} height={148} alt="" />
+      </ArtworkButton>}
+      <span>
+        <strong className="entity-title entity-title-xs">{item.title}</strong>
+        <span className={styles.date}>{item.summary}</span>
+      </span>
+    </div>)}
+  </>;
+  return <div className={styles.summary}>{id === 'pass' ? items[0].summary : items.slice(0, 2).map(item => item.title).join(' · ')}</div>;
+}
+
 function GuideFold({ id, title, icon, items, open, toggle }: Disclosure & {
-  id: string; title: string; icon: string; items: (Highlight & { art?: Artwork | null })[];
+  id: string; title: string; icon: string; items: Entry[];
 }) {
-  const images = items.flatMap(item => item.image || item.art?.image || []).slice(0, 3);
-  const captions = id === 'headhunting' || id === 'events'
-    ? items.slice(0, 2).map(item => item.summary || item.title)
-    : [id === 'pass' && items[0].summary || items.slice(0, 2).map(item => item.title).join(' · ')];
-  return <section id={id} tabIndex={-1} className={styles.fold}>
-    <h2>
+  if (!items.length) return null;
+  return <section id={id} className={styles.fold}>
+    <h2 className="section-title" tabIndex={-1}>
       <button type="button" className="btn-bare" aria-expanded={open} aria-controls={`list-${id}`} aria-label={title} onClick={toggle}>
-        <GameIcon kind="nav" value={icon} />
-        <span className={styles.foldText}>
-          <span className="entity-title entity-title-name">{title}</span>
-          {!open && captions.map(text => <span key={text} className="hint">{text}</span>)}
-        </span>
-        {!open && images.length > 0 && <span className={styles.strip}>
-          {images.map(src => <GameArt key={src} src={src} width={176} height={99} alt="" />)}
-        </span>}
-        <ChevronGlyph />
+        <GameIcon kind="nav" value={icon} />{title}
+        <span className="front-panel-link">{open ? 'Hide' : 'Details'} <ChevronGlyph /></span>
       </button>
     </h2>
-    <div id={`list-${id}`} hidden={!open} className={styles.entries}>
-      {items.map((item, index) => <PreviewItem key={item.title} id={`${id}-${index}`} item={item} detail />)}
+    {!open && <Highlights id={id} items={items} />}
+    <div id={`list-${id}`} className={styles.entries} hidden={!open}>
+      {items.map((item, index) => {
+        if (!open && (id === 'operators' || id === 'weapons') && index < 2) return null;
+        return <PreviewItem key={item.title} id={`${id}-${index}`} item={item} detail />;
+      })}
     </div>
   </section>;
 }
 
-function FeaturedOperators({ items, open, toggle }: Disclosure & { items: Highlight[] }) {
-  return <section id="operators" tabIndex={-1}>
-    <Heading title={TEXT.operators} icon="operators">
-      <button type="button" aria-expanded={open} aria-controls="operator-profiles" className={`btn-bare ${styles.expand}`} onClick={toggle}>
-        {open ? 'Hide skills' : 'Skills & sources'} <ChevronGlyph />
-      </button>
-    </Heading>
-    <div className={styles.people} id="operator-profiles">
-      {items.map((item, index) => <PreviewItem key={item.title} id={`operators-${index}`} item={item} card detail compact={!open} />)}
-    </div>
-  </section>;
-}
-
-function Guide({ cover, groups, announced, skins, stories, registration, rewards, now, launchDate, start }:
-  Pick<VersionProps, 'announced' | 'skins' | 'stories' | 'registration' | 'rewards' | 'launchDate' | 'start'> &
+function Guide({ cover, groups, announced, skins, stories, registration, rewards, now, launchDate, start, oroberyl }:
+  Pick<VersionProps, 'announced' | 'skins' | 'stories' | 'registration' | 'rewards' | 'launchDate' | 'start' | 'oroberyl'> &
   { groups: GuideSections; cover: ReactNode; now: number }) {
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   const reveal = useCallback((id: string) => setOpened(old => old[id] ? old : { ...old, [id]: true }), []);
   const controls = (id: string) => ({ open: !!opened[id], toggle: () => setOpened(old => ({ ...old, [id]: !old[id] })) });
   const panels = [
+    { id: 'operators', title: TEXT.operators, label: 'Operators', icon: icons.operators, items: announced.operators },
     { id: 'weapons', title: TEXT.weapons, label: 'Weapons', icon: icons.weapons, items: announced.weapons },
-    ...groups.filter(({ group }) => group === 'headhunting' || group === 'events')
-      .map(({ group, items }) => ({ id: group, ...sectionInfo[group], items })),
     { id: 'areas', title: TEXT.areas, label: 'Areas', icon: icons.areas, items: announced.areas },
     { id: 'bosses', title: TEXT.bosses, label: 'Bosses', icon: icons.bosses, items: announced.bosses },
     { id: 'story', title: TEXT.story, label: TEXT.story, icon: 'news', items: stories },
-    ...groups.filter(({ group }) => group !== 'headhunting' && group !== 'events')
-      .map(({ group, items }) => ({ id: group, ...sectionInfo[group], items })),
+    ...groups.map(({ group, items }) => ({ id: group, ...sectionInfo[group], items })),
   ].filter(panel => panel.items.length);
-  const links = [
-    { value: 'gifts', label: TEXT.rewards },
-    ...(announced.operators.length ? [{ value: 'operators', label: 'Operators' }] : []),
-    ...(skins.length ? [{ value: 'skins', label: 'Skins' }] : []),
-    ...panels.map(({ id, label }) => ({ value: id, label })),
+  const panel = (id: string) => {
+    const data = panels.find(item => item.id === id);
+    return data && <GuideFold key={id} {...data} {...controls(id)} />;
+  };
+  const sections = [
+    ...(skins.length ? [{ value: 'skins', label: 'Skins', view: <NewSkins key="skins" skins={skins} /> }] : []),
+    { value: 'gifts', label: TEXT.rewards, view: <Rewards key="gifts" registration={registration} rewards={rewards}
+      now={now} launchDate={launchDate} start={start} oroberyl={oroberyl} {...controls('gifts')} /> },
+    ...['areas', 'events', 'bosses', 'headhunting', 'story', 'pass', 'equipment', 'gameplay', 'quality', 'highlights', 'program']
+      .flatMap(value => {
+        const data = panels.find(item => item.id === value);
+        return data ? [{ value, label: data.label, view: panel(value) }] : [];
+      }),
   ];
   return <>
-    <GuideNavigation links={links} opened={opened} reveal={reveal} />
-    <Rewards cover={cover} registration={registration} rewards={rewards} now={now} launchDate={launchDate} start={start} {...controls('gifts')} />
-    <div className={styles.featured}>
-      {!!announced.operators.length && <FeaturedOperators items={announced.operators} {...controls('operators')} />}
-      {!!skins.length && <NewSkins skins={skins} />}
+    <div className={styles.spread}>
+      {cover}
+      <div className={styles.roster}>{panel('operators')}{panel('weapons')}</div>
     </div>
-    <div className={styles.folds}>
-      {panels.map(panel => <GuideFold key={panel.id} {...panel} {...controls(panel.id)} />)}
-    </div>
+    <GuideNavigation links={sections} opened={opened} reveal={reveal} />
+    <div className={`${styles.spread} ${styles.systems}`}>{sections.map(section => section.view)}</div>
   </>;
 }
 
@@ -303,7 +408,7 @@ function Announced({ kind, items }: { kind: AnnouncementKind; items: Highlight[]
 }
 
 function NewSkins({ skins }: Pick<VersionProps, 'skins'>) {
-  return <section id="skins" tabIndex={-1}>
+  return <section id="skins">
     <Heading title={TEXT.skins} icon="operators">
       <Link href={siteHref('/skins')} className="front-panel-link" prefetch={false}>{TEXT.gallery}</Link>
     </Heading>
@@ -316,6 +421,7 @@ function NewSkins({ skins }: Pick<VersionProps, 'skins'>) {
         {skin.offer && <span className={styles.skinPrice}>
           {skinOfferLabel(skin.offer)}
           {skin.offer.type === 'bundle' && <span className="hint"> · v{skin.version} bundle</span>}
+          {skin.offer.type === 'login' && <span className={styles.date}>Regular price · {skinPrice(skin.offer.regular)}</span>}
         </span>}
       </Link>)}
     </div>
@@ -355,7 +461,7 @@ function Events({ schedule, server, now, operators, weapons }: Pick<VersionProps
 const videoName = (video: VersionVideo) => TEXT.video(video.version, video.kind === 'trailer' ? TEXT.trailer : TEXT.program);
 const watchUrl = (video: VersionVideo) => `https://www.youtube.com/watch?v=${video.youtubeId}`;
 
-export default function Overview({ patch, video, trailer, update, hasArtwork, previous, next, areas, bosses, operators, weapons, stories, highlights, calendar, announced, skins, launchDate, registration, rewards, program, ...details }: VersionProps) {
+export default function Overview({ patch, video, trailer, update, hasArtwork, previous, next, areas, bosses, operators, weapons, stories, highlights, calendar, announced, skins, launchDate, registration, rewards, program, oroberyl, ...details }: VersionProps) {
   const server = useServer();
   const now = useReaderClock(0, { tickMs: 60_000, onFocus: true });
   const { value } = useLiveCalendar(calendar);
@@ -387,6 +493,7 @@ export default function Overview({ patch, video, trailer, update, hasArtwork, pr
       {video && <a className="front-panel-link" target="_blank" rel="noopener noreferrer" href={watchUrl(video)} aria-label={groups.length ? TEXT.video(video.version, 'Livestream replay') : videoName(video)}>
         {groups.length ? 'Livestream replay' : videoName(video)} <ExternalLinkIcon />
       </a>}
+      {guided && <Registration registration={registration} oroberyl={oroberyl} now={now} />}
       {start && <div className={styles.dates}>
         {state && <b>{state}</b>}
         <span>{dateLabel(Date.parse(start), server)}{end && ` – ${schedule?.endExpected ? TEXT.about : ''}${dateLabel(Date.parse(end), server)}`}</span>
@@ -409,7 +516,7 @@ export default function Overview({ patch, video, trailer, update, hasArtwork, pr
         {next && <Link className="ghost" prefetch={false} aria-label={`${TEXT.next} ${next}`} href={siteHref(versionPath(next))}>{next} ›</Link>}
       </nav>} />
     <main key={patch.version} id="main" className={styles.page}>
-      {guided ? <Guide cover={cover} groups={groups} announced={announced} skins={skins} stories={stories}
+      {guided ? <Guide cover={cover} oroberyl={oroberyl} groups={groups} announced={announced} skins={skins} stories={stories}
         registration={registration} rewards={rewards} now={now} launchDate={launchDate} start={start} /> : <>
       <div className={styles.spread} data-preview={!!skins.length && people || undefined}>
         {cover}

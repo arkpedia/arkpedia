@@ -40,6 +40,7 @@ function Offer({ skin: { offer, name, obtain, version } }: { skin: Skin }) {
       </InfoPopover>
     </div>
     {obtain && <div>{obtain}</div>}
+    {gift && <div className="hint">Regular price · {skinPrice(offer.regular)}. Sale timing hasn’t been announced.</div>}
     {!gift && <div className="hint">After v{version} · {skinPrice(offer.regular)} for a limited time.</div>}
   </div>;
 }
