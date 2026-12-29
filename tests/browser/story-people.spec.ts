@@ -740,8 +740,10 @@ test('NPC artwork opens inset, pans to every edge and restores the original fit'
   const dialog = page.getByRole('dialog');
   const view = dialog.locator('.image-viewport');
   const art = view.locator('img');
-  await expect(view).toHaveAttribute('aria-busy', 'false');
+  // The portrait can finish loading before the archive supplies the full artwork.
   await expect(art).toHaveAttribute('src', /avg_npc_1214_1%231%241\.png$/);
+  await expect(view).toHaveAttribute('aria-busy', 'false');
+  await expect(art).toBeVisible();
   await expect(art).toHaveCSS('object-fit', 'contain');
   const bounds = () => art.evaluate(el => {
     const port = el.parentElement!;
