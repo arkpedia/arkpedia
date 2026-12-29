@@ -83,12 +83,18 @@ test('Standard #99 drops the first 59 retirements and keeps all eight later tran
 });
 
 test('older planner exports mask only pending Global lineups, including Kernel Celebration', () => {
-  const pending = schedule.find(b => b.name === 'Celebration - Kernel #4')!;
   const confirmed = schedule.find(b => b.name === 'Celebration - Kernel #3')!;
+  const name = 'Test Kernel Celebration';
+  const raw = { ...byName(confirmed.name), name, aliases: [] };
+  const pending = { ...confirmed, name, aliases: [], globalLineupPending: true, poolId: null, image: null,
+    sixStars: [], alsoRatedUp: [], ruleType: null, freeDaily: 0, freeTicket: 0, freePulls: 0 };
   const stale = { ...pending, globalLineupPending: false, poolId: 'CLASSIC_ATTAIN_80_0_2', image: '/cn.webp',
     sixStars: ['Exusiai'], alsoRatedUp: ['SilverAsh'] };
-  const oldOdds = { [pending.name]: odds['Dithyramb Unending Rerun'] };
-  const result = plannerLineups(catalogue, [stale, confirmed], oldOdds, table);
+  const oldOdds = { [name]: odds['Dithyramb Unending Rerun'] };
+  const project = (banner: HeadhuntingBanner) => plannerLineups(
+    { ...catalogue, banners: [banner, byName(confirmed.name)] }, [stale, confirmed], oldOdds, table);
+  const result = project(globalBannerPreview({ ...raw, globalLineupPending: true }));
+  assert.deepEqual(project(raw).scheduledBanners, [stale, confirmed]);
   assert.deepEqual(result.scheduledBanners, [pending, confirmed]);
   assert(confirmed.poolId?.startsWith('CLASSIC_ATTAIN_'));
   assert.equal(result.bannerOdds[pending.name], undefined);
