@@ -70,6 +70,8 @@ test('a post-launch 2.0 roster opens published operators and weapons from both v
     read: file => file === 'endfield-patches.json' ? Promise.resolve(guide) : snapshotRecords.read(file),
   }, '2-0');
   await page.route('**/_next/data/**/versions/2-0.json*', async route => {
+    // The exported router also sends HEAD probes, which have no JSON body.
+    if (route.request().method() !== 'GET') return route.continue();
     const response = await route.fetch();
     const json = await response.json();
     json.pageProps.announced = pageData.announced;
