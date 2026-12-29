@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { useState } from 'react';
 import ImportDialog from '@/components/account/ImportDialog';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import type { Artwork, Section } from '../lib/archive';
@@ -7,10 +8,12 @@ import { siteHref } from '../lib/siteHref';
 import GameArt, { useGameArt } from './GameArt';
 import styles from './ArtworkDialog.module.css';
 
-export default function ArtworkDialog({ item, section, items = [item], show, close }: {
-  item: Artwork; section?: Section; items?: Artwork[]; show?: (id: string) => void; close: () => void;
+export default function ArtworkDialog({ item, section, items = [item], show, close, closeUp }: {
+  item: Artwork; closeUp?: string; section?: Section; items?: Artwork[]; show?: (id: string) => void; close: () => void;
 }) {
   const art = useGameArt();
+  const [detail, setDetail] = useState(false);
+  const image = detail && closeUp ? closeUp : item.image;
   const index = items.indexOf(item);
   const step = (by: number) => show?.(items[(index + by + items.length) % items.length].id);
   // A cached image can decode before passive effects run. Bind the displayed item at commit.
@@ -28,11 +31,14 @@ export default function ArtworkDialog({ item, section, items = [item], show, clo
 
   return <ImportDialog title={item.name} onClose={close}
     className={`account-dialog-fit ${section === 'bosses' ? styles.portrait : styles.viewer}`}>
-    <a className={styles.image} href={art(item.image)} target="_blank" rel="noopener noreferrer"
+    <a className={styles.image} href={art(image)} data-detail={detail && !!closeUp || undefined} target="_blank" rel="noopener noreferrer"
       aria-label={`Open full-size artwork for ${item.name} in a new tab`}>
-      <GameArt eager key={item.id} src={item.image} alt={item.name} />
+      <GameArt eager key={image} src={image} alt={item.name} />
     </a>
     <div className={styles.controls}>
+      {closeUp && <button className="ghost btn-sm" type="button" onClick={() => setDetail(!detail)}>
+        {detail ? 'Show reveal' : 'Show close-up'}
+      </button>}
       {item.inGameName && <span className="hint">In game · {item.inGameName}</span>}
       {show && items.length > 1 && <div className={styles.sequence}>
         <button className="ghost btn-icon" type="button" aria-label="Previous artwork" aria-keyshortcuts="ArrowLeft" onClick={() => step(-1)}>‹</button>

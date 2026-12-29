@@ -1,6 +1,17 @@
 .header > :global(.page-header-actions) { grid-area: 1 / 2; }
 .header > h1 { grid-column: 1 / -1; }
 .header > :global(.page-header-trail) { grid-column: 1; }
+.guideNav nav { display: flex; align-items: center; gap: 8px 20px; flex-wrap: wrap; }
+.guideNav a::after, .picker { display: none; }
+.guideNav a { margin: 0; }
+@media (max-width: 1160px) {
+  .guideNav nav { gap: 8px 14px; }
+  .guideNav a:not([href="#events"], [href="#headhunting"]) { display: none; }
+  .picker { display: block; min-width: 0; }
+}
+@media (max-width: 359px) {
+  .guideNav a[href="#headhunting"] { display: none; }
+}
 .page, .world, .roster { display: grid; gap: 26px; align-content: start; }
 .spread { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: 32px; }
 .spread + .spread:not(:empty) { border-top: 1px solid var(--line); padding-top: 22px; }
@@ -43,10 +54,21 @@
 .landscapes button { display: grid; gap: 6px; align-content: start; }
 .bosses a img { object-fit: contain; }
 .landscapes img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius); background: var(--panel); }
+.announcement, .outfit { display: grid; align-content: start; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.people > .story { grid-column: 1 / -1; }
+.sourceWord { display: inline-block; max-width: 100%; }
+.skinPrice { font-size: 14px; color: var(--teal); font-weight: 600; }
+.announcement img, .outfit img { display: block; width: 100%; height: auto; border-radius: var(--radius); }
+.announcement h3, .announcement p { margin: 0; }
+.announcement p { margin-top: 4px; font-size: 13px; color: var(--text-dim); }
+.announcement a, .story h3 a, .outfit { color: var(--text-bright); text-decoration: none; }
+.announcement a:is(:hover, :focus-visible), .story h3 a:is(:hover, :focus-visible) { color: var(--teal); }
+.story > button img { object-fit: contain; }
 .story, .event { display: flex; align-items: center; gap: 16px; }
 .story + .story, .event + .event { border-top: 1px solid var(--line-soft); margin-top: 12px; padding-top: 12px; }
 .story > button { flex: none; width: 32%; }
 .story h3, .story p { margin: 0; }
+.page > .features { border-top: 1px solid var(--line); padding-top: 20px; }
 .story p { margin-top: 4px; font-size: 14px; }
 .event { gap: 12px; }
 .thumb { display: grid; place-items: center; flex: none; width: min(32%, 148px); aspect-ratio: 2 / 1; background: var(--panel); border-radius: var(--radius); overflow: hidden; }
@@ -63,6 +85,13 @@
   .page button:hover > img, .page a:hover > img, .operator:hover .portrait { outline: 1px solid var(--teal); outline-offset: 2px; }
 }
 @media (min-width: 831px) {
+  .spread[data-preview] { row-gap: 18px; }
+  .spread[data-preview] > .roster { grid-area: 1 / 2 / span 2; }
+  .spread[data-guide] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .spread[data-guide] > .world { display: contents; }
+  .features { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+  .features .heading { grid-column: 1 / -1; }
+  .features .story:nth-child(3) { border-top: 0; margin-top: 0; padding-top: 0; }
   .weapons:has(> :nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .weapons:has(> :nth-child(5)) .weapon { grid-template-columns: 48px 1fr; grid-template-rows: auto auto; gap: 0 6px; align-content: center; }
   .weapons:has(> :nth-child(5)) img { grid-row: 1 / 3; height: 48px; }
@@ -84,9 +113,32 @@
 @media (max-width: 520px) {
   .story { flex-direction: column; }
   .story > button { width: 100%; }
+  .page > .features .story { flex-direction: row; gap: 10px; }
+  .page > .features .story > button { width: 30%; }
+  .page > .features .story p { font-size: 13px; }
+  .spread[data-guide] section:has(> .story) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; }
+  .spread[data-guide] section:has(> .story) .heading { grid-column: 1 / -1; margin-bottom: 0; }
+  .spread[data-guide] .story { gap: 6px; border-top: 0; margin-top: 0; padding-top: 0; }
+  .spread[data-guide] .story p { font-size: 13px; color: var(--text-dim); }
   .landscapes { grid-template-columns: 100%; }
   .meta { gap: 2px 6px; }
   .header > :global(.page-header-trail) { display: contents; }
   .header > :global(.page-header-trail) > :global(.eyebrow) { grid-area: 2 / 1 / auto / -1; margin-top: 8px; }
   .header > :global(.page-header-trail) > a { justify-self: start; }
+}
+.rewards, .rewardDetails:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 32px; }
+.rewards { padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.rewardDetails, .rewardDetails > p, .rewards > :only-child { grid-column: 1 / -1; }
+.rewardDetails > p { margin: 0; font-size: 14px; }
+.rewards .story { border: 0; padding: 0; margin: 0; align-items: start; flex-direction: row; }
+.rewards .story > button { width: 25%; }
+.rewards .story p { font-size: 13px; color: var(--text-dim); }
+.signup, .code { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.signup, .rewards .story > div > button { margin-top: 6px; }
+.code { grid-column: 1 / -1; font-size: 13px; }
+.code [role='status']:empty, .code a::after { display: none; }
+.code code { font-size: 16px; color: var(--teal); user-select: all; }
+@media (max-width: 930px) {
+  .rewards, .rewardDetails:not([hidden]) { grid-template-columns: 100%; }
+  .rewards .story > button { width: min(25%, 150px); }
 }

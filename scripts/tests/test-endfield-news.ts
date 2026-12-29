@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { categories, cleanNews, filterNews, newestFirst, newsDate, newsSource, type NewsPost } from '../../endfield/lib/news';
+import { artAt } from '../../endfield/lib/noticeArt';
 import { readRecord, snapshotRecords } from '../../endfield/lib/files';
 
 test('The home feed prefers newly dated bulletins and retains the order of same-day updates', () => {
@@ -38,10 +39,12 @@ test('news keeps the official article but never uses its original cover as a rea
     url: newsSource + '/1', cover: 'https://web-static.hg-cdn.com/image.jpg' };
   const path = '/content-art/endfield-' + 'a'.repeat(64) + '.webp';
   const pinned = 'https://assets.arkpedia.net/arkpedia/arkpedia-image-assets/' + 'b'.repeat(40) + path.replace('.webp', '-thumb.webp');
-  for (const coverPath of [path, pinned]) {
+  const thumbnail = artAt(path, 640);
+  assert.equal(artAt(thumbnail, 640), thumbnail);
+  for (const coverPath of [path, thumbnail, pinned]) {
     assert.equal(cleanNews([{ ...post, coverPath }])[0].cover, coverPath);
   }
-  for (const coverPath of [undefined, post.cover, pinned.replace('.net/', '.net.example.com/'), '/content-art/other.webp']) {
+  for (const coverPath of [undefined, post.cover, thumbnail.replace('.webp', '-thumb.webp'), pinned.replace('.net/', '.net.example.com/'), '/content-art/other.webp']) {
     assert.equal(cleanNews([{ ...post, coverPath }])[0].cover, '');
   }
 });

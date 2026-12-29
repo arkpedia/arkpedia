@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import source from '../../data/endfield-albums.json';
 import records from '../../data/endfield-tier-list.json';
 import { filterArt, interactiveMap, sectionKeys } from '../../endfield/lib/archive';
-import { archiveData, operatorData, searchIndex, type PageRecords } from '../../endfield/lib/pageData';
+import { archiveData, operatorData, searchIndex, skinsData, type PageRecords } from '../../endfield/lib/pageData';
+import { skinOfferLabel, skinPrice } from '../../endfield/lib/skins';
 import { snapshotRecords } from '../../endfield/lib/files';
 import { endfieldAlbums } from '../../endfield/lib/music';
 import { songsFromAlbums } from '../../lib/music/albumsData';
@@ -102,4 +103,70 @@ test('Music preserves the official video and playlist identifiers and album trac
   assert.equal(index.search('nightmare without veil')[0]?.videoId, 'xSECHMvp-ec');
   assert.ok(index.search('marti noguer').some(song => song.artist?.includes('MARTÍ NOGUER')));
   assert.equal(index.search('unmatched soundtrack title').length, 0);
+});
+
+test('Endfield skins join real operators, isolate outfit images and retain older releases', async () => {
+  const operatorId = 'chr_0004_pelica';
+  const skin = {
+    id: 'preview', name: 'Preview outfit', operatorId, image: '/endfield/skins/preview.webp', artwork: '/endfield/skins/preview-artwork.webp', version: '2.0',
+    portrait: 'Bonus portrait', weaponShell: 'Bonus shell', source: 'https://www.youtube.com/watch?v=test1234567&t=45s',
+  };
+  const video = { version: '2.0', youtubeId: 'test1234567', kind: 'livestream' };
+  const input = (skins?: unknown[], available = true): PageRecords => ({
+    art: async () => () => available,
+    read: async <T,>(file: string) => (file === 'endfield-patches.json'
+      ? { versions: [], videos: [video], skins } : await snapshotRecords.read(file)) as T | null,
+  });
+  const source = input([skin, { ...skin, id: 'unknown', operatorId: 'missing' }]);
+  const { skins } = (await skinsData(source, undefined))!;
+  assert.equal(skins.length, 1);
+  assert.equal(skins[0].operator, 'Perlica');
+  assert.equal(skins[0].icon, '/endfield/operators/Perlica.webp');
+  assert.equal(skins[0].image, skin.image);
+  assert.equal(skins[0].artwork, skin.artwork);
+  assert.equal(skins[0].portrait, skin.portrait);
+  assert.equal(skins[0].weaponShell, skin.weaponShell);
+  assert.equal(skins[0].source, skin.source);
+  assert.equal((await operatorData(source, 'perlica'))?.hasSkins, true);
+  assert.equal((await operatorData(source, 'ardelia'))?.hasSkins, false);
+  const links = async (records: PageRecords) => (await searchIndex(records)).filter(row => row.href.startsWith('/skins')).map(row => row.href);
+  assert.deepEqual(await links(source), ['/skins', '/skins?item=preview']);
+  assert.deepEqual(await links(input([skin], false)), ['/skins', '/skins?q=Perlica']);
+  const offer = { type: 'login', discount: { origeometry: 68, usd: 16.99 }, regular: { origeometry: 84, usd: 21.99 },
+    source: 'https://www.youtube.com/watch?v=test1234567&t=80s', priceSource: skin.source };
+  const offers = await skinsData(input([{ ...skin, offer }, { ...skin, id: 'bundle', offer: { ...offer, type: 'bundle' } }]), undefined);
+  assert.deepEqual(offers?.skins[0].offer, offer);
+  assert.equal(offers?.skins[1].offer?.type, 'bundle');
+  assert.equal(skinOfferLabel(offers!.skins[0].offer!), 'Free login gift');
+  assert.equal(skinOfferLabel(offers!.skins[1].offer!), '68 Origeometries or $16.99');
+  assert.equal(skinPrice(offer.discount), '68 Origeometries or $16.99');
+  const invalid = input([{ ...skin, offer: { ...offer, source: 'javascript:alert(1)' }, image: skins[0].icon, artwork: skin.image, source: 'javascript:alert(1)' }]);
+  const [unavailable] = (await skinsData(invalid, undefined))!.skins;
+  assert.equal(unavailable.image, '');
+  assert.equal(unavailable.artwork, undefined);
+  assert.equal(unavailable.source, null);
+  assert.equal(unavailable.offer, undefined);
+  assert.deepEqual(await links(input()), []);
+  assert.deepEqual(await skinsData(input(), undefined), { skins: [], reveal: video });
+});
+
+test('skin details and a separate accessory come only from the matching version', async () => {
+  const title = 'Separate accessory';
+  const skin = { id: 'preview', name: 'Preview outfit', operatorId: 'chr_0004_pelica', version: '2.0',
+    accessoryTitle: title, weaponShellGuideTitle: 'Weapon shells', weaponShell: 'Bonus', details: 'Applies to the selected weapon type.' };
+  const entry = { title, description: 'Sold separately.', image: '/endfield/patches/2.0/accessory.webp' };
+  const system = { title: 'Weapon shells', description: 'Works only on compatible weapons.' };
+  const preview = { version: '2.0', highlights: [entry, system], stories: [] };
+  const records = {
+    art: async () => (path: string) => path === entry.image,
+    read: async <T>(file: string) => (file === 'endfield-patches.json' ? { versions: [], previews: [preview], skins: [skin] }
+      : await snapshotRecords.read(file)) as T | null,
+  };
+  const get = async () => (await skinsData(records, undefined))?.skins[0];
+  assert.deepEqual((await get())?.accessory, entry);
+  assert.equal((await get())?.details, skin.details);
+  assert.deepEqual((await get())?.weaponShellGuide, system);
+  preview.version = '1.7';
+  assert.equal((await get())?.accessory, undefined);
+  assert.equal((await get())?.weaponShellGuide, undefined);
 });

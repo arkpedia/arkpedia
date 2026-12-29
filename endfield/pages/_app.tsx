@@ -34,7 +34,7 @@ interface Return { href: string; label: string }
 const operatorSources = {
   key: 'endfield:operator-return',
   enters: (path: string) => path.startsWith('/operators/'),
-  lists: new Map([['/', 'Home'], ['/operators', 'Operators'], ['/weapons/operators', 'Compatible operators'], ['/archive', 'Archive']]),
+  lists: new Map([['/', 'Home'], ['/operators', 'Operators'], ['/weapons/operators', 'Compatible operators'], ['/archive', 'Archive'], ['/skins', 'Skins']]),
 };
 const weaponSources = {
   key: 'endfield:weapon-return',

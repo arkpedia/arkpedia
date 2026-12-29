@@ -33,6 +33,7 @@ interface Item { href: string; label: string; icon?: string; sharedIcon?: string
 const groups: { label: string; items: Item[] }[] = [
   { label: 'Database', items: [
     { href: '/operators', label: 'Operators', icon: 'operators' },
+    ...(process.env.NEXT_PUBLIC_ENDFIELD_SKINS ? [{ href: '/skins', label: 'Skins', sharedIcon: 'skins' }] : []),
     ...(process.env.NEXT_PUBLIC_ENDFIELD_REFERENCE ? [{ href: '/weapons', label: 'Weapons', icon: 'weapons' }] : []),
     ...(SITE_EDITION !== 'endfield' || process.env.NEXT_PUBLIC_ENDFIELD_GEAR
       ? [{ href: '/gear', label: 'Gear', sharedIcon: 'planner' }] : []),

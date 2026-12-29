@@ -100,7 +100,10 @@ export default function Search({ control }: { control: SiteSearchControl }) {
     const rows = records.filter(record => record.href !== '/operator-build');
     if (buildListed) rows.push({ name: 'Operator build simulator', href: '/operator-build', type: 'Tool',
       owner: 'Gear, weapons and materials', image: records.find(record => record.type === 'Operator')?.image ?? '/essential-icons/Arkpedia.webp' });
-    return rows.filter(record => foldForSearch(record.type === 'Tool' ? record.name + ' ' + record.owner : record.name).includes(term))
+    return rows.filter(record => {
+      if (record.type === 'Skin') return foldForSearch([record.name, record.owner, 'skins outfits'].join(' ')).includes(term);
+      return foldForSearch(record.type === 'Tool' || record.href === '/skins' ? record.name + ' ' + record.owner : record.name).includes(term);
+    })
       .sort((a, b) => searchRelevance(a.name, query) - searchRelevance(b.name, query));
   }, [query, records, buildListed]);
 
