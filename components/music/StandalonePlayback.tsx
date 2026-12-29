@@ -7,6 +7,7 @@ import { OVERLAY_LAYOUTS, type OverlayLayout } from '@/lib/music/musicOverlay';
 import { createMsrAudioEngine } from '@/lib/music/playbackEngine';
 import { StandaloneError, loadStandalone, syncStandalone } from '@/lib/music/standalone';
 import { createStandalonePlayback } from '@/lib/music/standalonePlayback';
+import { createStandaloneVideo } from '@/lib/music/standaloneVideo';
 import { loadStreamSafeOverrides } from '@/lib/music/streamSafeOverrides';
 import NowPlayingOverlay from './NowPlayingOverlay';
 import { MUSIC_PLAYER_TEXT } from './playerStrings';
@@ -21,6 +22,7 @@ export default function StandalonePlayback({ source, layout }: { source: string;
   const url = contentUrl(MUSIC_CATALOGUE_PATH);
   const [frame, setFrame] = useState<Frame>(null);
   const player = useRef<ReturnType<typeof createStandalonePlayback> | null>(null);
+  const video = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let disposed = false;
@@ -64,7 +66,8 @@ export default function StandalonePlayback({ source, layout }: { source: string;
           connected = Date.now();
           audio = createMusicAudioElement('active');
           player.current = createStandalonePlayback(session.settings, session.state, catalogue,
-            overrides, events => createMsrAudioEngine(events, { element: audio }));
+            overrides, events => createMsrAudioEngine(events, { element: audio }),
+            events => createStandaloneVideo(video.current!, events));
         }
         const current = player.current;
         const { commands } = await syncStandalone(source, lease, current.snapshot(), ack);
@@ -94,12 +97,14 @@ export default function StandalonePlayback({ source, layout }: { source: string;
   }, [source, url]);
 
   // OBS Interact sends a trusted click to this target without showing controls on stream.
-  if (frame === 'blocked') return <button type="button" aria-label={text('overlay.enableAudio')}
-    style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', opacity: 0 }}
-    onClick={() => player.current?.command({ type: 'play' })} />;
-  if (!frame) return null;
   const [w, h] = OVERLAY_LAYOUTS[layout];
-  return <div style={{ width: `min(100vw, ${100 * w / h}vh)` }}>
-    <NowPlayingOverlay layout={layout} {...frame} />
-  </div>;
+  return <>
+    {frame === 'blocked' ? <button type="button" aria-label={text('overlay.enableAudio')}
+      style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', opacity: 0, zIndex: 1 }}
+      onClick={() => player.current?.command({ type: 'play' })} />
+      : frame && <div style={{ width: `min(100vw, ${100 * w / h}vh)` }}>
+        <NowPlayingOverlay layout={layout} {...frame} />
+      </div>}
+    <div ref={video} className="music-hidden-frame" aria-hidden="true" />
+  </>;
 }

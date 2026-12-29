@@ -43,6 +43,15 @@ export interface ChangelogEntry {
 // When adding a release, update only the affected editions in latest.ts.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-29T09:36:00Z',
+    added: [{
+      edition: 'both',
+      title: 'Endfield music in the OBS dock',
+      detail: 'Choose Endfield, Arknights or both in the standalone dock and keep your current overlay layout.',
+      href: '/music',
+    }],
+  },
+  {
     at: '2026-12-27T09:16:00Z',
     changed: [{
       title: 'Endfield Pull or Skip results',
