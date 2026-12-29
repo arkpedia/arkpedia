@@ -36,7 +36,11 @@ export function versionUpdate(title: string, posts: NewsPost[]) {
 
 export const highlightGroups = ['headhunting', 'events', 'pass', 'equipment', 'gameplay', 'quality'] as const;
 export type HighlightGroup = typeof highlightGroups[number];
-export interface Highlight { title: string; description: string; image?: string; source?: string; group?: HighlightGroup }
+interface PreviewCopy { summary?: string; amount?: string }
+export interface Highlight extends PreviewCopy {
+  title: string; description: string; image?: string; source?: string; showcase?: string; group?: HighlightGroup;
+  element?: string; profession?: string;
+}
 
 export function guideSections(highlights: Highlight[], program: Highlight[]) {
   const sections = highlightGroups.map(group => ({ group, items: highlights.filter(item => item.group === group) }));
@@ -47,7 +51,7 @@ export function guideSections(highlights: Highlight[], program: Highlight[]) {
     { group: 'program' as const, items: program },
   ].filter(section => section.items.length);
 }
-export interface Registration {
+export interface Registration extends PreviewCopy {
   url: string;
   source: string;
   endsAt: string;

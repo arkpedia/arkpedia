@@ -297,6 +297,33 @@ test('substantive version previews use slides and a date without inventing roste
   assert.equal((await read())?.notice, versions[0].notice);
 });
 
+test('a replaced briefing falls back to the recorded showcase while official bulletins stay linked', async () => {
+  const [older, newer] = data.patches.slice(-2);
+  const source = 'https://endfield.gryphline.com/version_briefing/latest?source_from=official';
+  const showcase = 'https://www.youtube.com/watch?v=test1234567&t=45s';
+  const reward = { title: 'Gift', description: 'Claim on sign-in.', amount: '2,000', summary: 'Log in.', source, showcase };
+  const news = { ...reward, source: 'https://endfield.gryphline.com/en-us/news/123' };
+  const panel = { version: older.version, stories: [], highlights: [], rewards: [
+    reward, news, { ...news, showcase: 'https://example.com/watch?v=test1234567' },
+  ] };
+  const previews = [panel];
+  const records = {
+    ...snapshotRecords,
+    read: async <T>(file: string) => (file === 'endfield-patches.json' ? { versions: [], previews }
+      : file === 'endfield-news.json' ? { posts: [] } : await snapshotRecords.read(file)) as T | null,
+  };
+  const read = () => versionData(records, versionSlug(older.version));
+  const latest = (await read())!.rewards;
+  assert.deepEqual(latest[0], reward);
+  assert.deepEqual(latest[1], news);
+  assert.equal(latest[2].showcase, undefined);
+  previews.push({ ...panel, version: newer.version });
+  const archived = (await read())!.rewards;
+  assert.equal(archived[0].source, showcase);
+  assert.equal(archived[0].showcase, undefined);
+  assert.deepEqual(archived[1], news);
+});
+
 test('a matching update links from an existing preview while preserving key art, guide content and registration', async () => {
   const patch = data.patches.at(-1)!;
   const source = 'https://endfield.gryphline.com/en-us/news/123';

@@ -135,11 +135,20 @@ async function operatorStories(records: PageRecords, catalogue: Catalogue, hasAr
   return narrativeArtwork(catalogue, guide.operatorStories, calendar, hasArt);
 }
 
-function guideHighlight(version: string, { title, description, image, source, group }: Highlight, hasArt: (path: string) => boolean): Highlight {
+const briefing = 'https://endfield.gryphline.com/version_briefing/latest';
+const videoSource = /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}(?:&t=\d+s)?$/;
+function guideHighlight(version: string, item: Highlight, hasArt: (path: string) => boolean, latest: boolean): Highlight {
+  const { title, description, image, group, summary, amount, profession, element } = item;
+  const showcase = item.showcase && videoSource.test(item.showcase) ? item.showcase : undefined;
+  // The official briefing points at the newest version. Keep older showcases stable.
+  const source = !latest && item.source?.startsWith(briefing) ? showcase : item.source;
   return {
     title, description, ...(group && { group }),
+    ...(summary && { summary }), ...(amount && { amount }),
+    ...(profession && { profession }), ...(element && { element }),
     ...(previewSlide(version, image) && hasArt(image) && { image }),
-    ...(source && /^https:\/\/(?:www\.youtube\.com\/watch\?v=[\w-]{11}(?:&t=\d+s)?$|endfield\.gryphline\.com\/)/.test(source) && { source }),
+    ...(source && (videoSource.test(source) || source.startsWith('https://endfield.gryphline.com/')) && { source }),
+    ...(showcase && showcase !== source && { showcase }),
   };
 }
 
@@ -147,11 +156,14 @@ export interface SkinsProps { skins: (Skin & { guidePath?: string })[]; reveal: 
 export const skinsData: PageBuilder<SkinsProps> = async records => {
   const [catalogue, guide, hasArt] = await Promise.all([catalogueOf(records), patchGuide(records), records.art()]);
   const rows = await versionRows(records, catalogue, undefined, guide);
-  const published = new Set(rows.filter(row => row.published).map(row => row.patch.version));
+  const published = rows.filter(row => row.published).map(row => row.patch.version);
   const skins = skinGallery(guide?.skins ?? [], operatorsOf(catalogue), hasArt, (version, title) => {
     const item = versionGuide(guide, version)?.highlights.find(highlight => highlight.title === title);
-    return item && guideHighlight(version, item, hasArt);
-  }).map(skin => published.has(skin.version) ? { ...skin, guidePath: versionPath(skin.version) } : skin);
+    return item && guideHighlight(version, item, hasArt, version === published.at(-1));
+  }).map(skin => {
+    if (skin.guide?.startsWith(briefing) && skin.version !== published.at(-1)) delete skin.guide;
+    return published.includes(skin.version) ? { ...skin, guidePath: versionPath(skin.version) } : skin;
+  });
   // Older releases may have the original announcement but no outfit records yet.
   const reveal = videoFor(guide, '2.0');
   return { skins, reveal: reveal?.kind === 'livestream' ? reveal : null };
@@ -385,9 +397,10 @@ export const versionData: PageBuilder<VersionProps, string> = async (records, sl
   const registration = signup?.url.startsWith('https://endfield.gryphline.com/version_briefing/') &&
     signup.source.startsWith('https://endfield.gryphline.com/') && deadline(signup.endsAt) ? {
       url: signup.url, source: signup.source, endsAt: signup.endsAt, description: signup.description,
+      ...(signup.summary && { summary: signup.summary }), ...(signup.amount && { amount: signup.amount }),
       ...(signup.details && { details: signup.details }), ...slide(signup.image),
     } : null;
-  const highlight = (item: Highlight) => guideHighlight(patch.version, item, hasArt);
+  const highlight = (item: Highlight) => guideHighlight(patch.version, item, hasArt, index === rows.length - 1);
   const announced = (kind: AnnouncementKind) => (changes?.announced?.[kind] ?? []).map(highlight);
   return {
     patch: { ...patch, image: !hasArtwork && video ? videoThumbnail(video, hasArt) : encodeAssetPath(patch.image) },

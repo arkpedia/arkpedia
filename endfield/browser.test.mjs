@@ -86,6 +86,7 @@ for (const width of [1440, 390]) {
       await expect(bundle).toContainText('98 Origeometries or $23.99');
       await expect(bundle).toContainText('Adornments Mall');
       await expect(bundle).toContainText('128 Origeometries or $29.99 for a limited time');
+      await expect(gift.getByRole('link', { name: /Official guide for/ })).toHaveAttribute('href', /gryphline\.com\/version_briefing\//);
       const guide = { name: 'Version 2.0 guide' };
       await expect(gift.getByRole('link', guide)).toHaveAttribute('href', '/versions/2-0');
       await fits(page);
@@ -98,6 +99,74 @@ for (const width of [1440, 390]) {
       await gift.getByRole('link', guide).press('Enter');
       await expect(page).toHaveURL('/versions/2-0');
       await expect(page.locator('#skins')).toContainText('Court of Shedding Plum');
+      await fits(page);
+    });
+
+    test(`Version overview, disclosures and scroll tracking at ${width} in ${theme}`, async t => {
+      const phone = width === 390;
+      const page = await browser.newPage({ baseURL, viewport: { width, height: phone ? 844 : 900 }, reducedMotion: 'reduce' });
+      t.after(() => page.close());
+      page.setDefaultTimeout(6000);
+      await page.clock.setFixedTime(new Date('2026-12-30T12:00:00Z'));
+      await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
+      const nav = page.getByRole('navigation', { name: 'Jump to section' });
+      const current = async (id, label) => {
+        await expect(nav.locator('[aria-current="location"]')).toHaveAttribute('href', '#' + id);
+        if (phone) {
+          const picker = nav.getByRole('combobox');
+          await expect(picker).toContainText(label);
+          await expect(picker).toHaveAccessibleName('Jump to section, current section ' + label);
+        }
+      };
+      await page.goto('/versions/2-0');
+      await page.evaluate(() => document.fonts.ready);
+      await current('gifts', 'Rewards');
+      await expect(page.locator('#registration')).toContainText('2,000 Oroberyl');
+      await expect(page.locator('#rewards')).toContainText('16,500+ Oroberyl');
+      await expect(page.locator('#gifts code')).toHaveText('ENDFIELDV2');
+      await expect(page.locator('#skins')).toContainText('$23.99');
+      await expect(page.locator('#reward-details')).toBeHidden();
+      await page.getByRole('button', { name: 'All rewards & claim details' }).click();
+      await expect(page.locator('#claim-details a')).toHaveAttribute('href', /gryphline\.com\/en-us\/news\/8984/);
+      await expect(page.locator('#anniversary a')).toHaveText(['Official guide', 'Watch replay']);
+      await page.getByRole('button', { name: 'Hide reward details' }).click();
+
+      const gameplay = page.locator('#gameplay h2 button');
+      await expect(gameplay).toHaveAttribute('aria-expanded', 'false');
+      await gameplay.click();
+      await expect(gameplay).toHaveAttribute('aria-expanded', 'true');
+      await expect(gameplay).toBeInViewport();
+      await current('gameplay', 'Gameplay');
+      // Gameplay and the last section may share a scroll position until the reader scrolls away.
+      await page.mouse.move(width / 2, 600);
+      const y = await page.evaluate(() => scrollY);
+      await page.mouse.wheel(0, -400);
+      await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(y);
+      await page.mouse.wheel(0, 5000);
+      await current('program', 'More news');
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await current('gifts', 'Rewards');
+
+      await nav.getByRole('link', { name: 'Events', exact: true }).click();
+      await expect(page.locator('#events')).toBeFocused();
+      await current('events', 'Events');
+      await page.keyboard.press('Tab');
+      await expect(page.locator('#events h2 button')).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#events-0')).toBeHidden();
+      if (phone) {
+        await current('events', 'Events');
+        await nav.getByRole('combobox').click();
+        const option = page.getByRole('option', { name: 'Events', exact: true });
+        await expect(option.locator('[aria-current="location"]')).toBeVisible();
+        await option.click();
+        await expect(page.locator('#events-0')).toBeVisible();
+      }
+      await page.goto('/versions/2-0#equipment-1');
+      await page.reload();
+      await expect(page.locator('#equipment-1')).toBeFocused();
+      await expect(page.locator('#equipment-1')).toBeInViewport();
+      await current('equipment', 'Equipment');
       await fits(page);
     });
 

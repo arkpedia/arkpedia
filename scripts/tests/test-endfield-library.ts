@@ -153,6 +153,7 @@ test('Endfield skins join real operators, isolate outfit images and retain older
 test('skin details and a separate accessory come only from the matching version', async () => {
   const title = 'Separate accessory';
   const skin = { id: 'preview', name: 'Preview outfit', operatorId: 'chr_0004_pelica', version: '2.0',
+    guide: 'https://endfield.gryphline.com/version_briefing/latest',
     accessoryTitle: title, weaponShellGuideTitle: 'Weapon shells', weaponShell: 'Bonus', details: 'Applies to the selected weapon type.' };
   const entry = { title, description: 'Sold separately.', image: '/endfield/patches/2.0/accessory.webp' };
   const system = { title: 'Weapon shells', description: 'Works only on compatible weapons.' };
@@ -166,11 +167,13 @@ test('skin details and a separate accessory come only from the matching version'
   };
   const get = async () => (await skinsData(source, undefined))?.skins[0];
   assert.equal((await get())?.guidePath, '/versions/2-0');
+  assert.equal((await get())?.guide, skin.guide);
   assert.deepEqual((await get())?.accessory, entry);
   assert.equal((await get())?.details, skin.details);
   assert.deepEqual((await get())?.weaponShellGuide, system);
   preview.version = '1.7';
   assert.equal((await get())?.guidePath, undefined);
+  assert.equal((await get())?.guide, undefined);
   assert.equal((await get())?.accessory, undefined);
   assert.equal((await get())?.weaponShellGuide, undefined);
 });

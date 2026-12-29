@@ -39,7 +39,7 @@
 .accessory button img { display: block; width: 100%; height: auto; border-radius: var(--radius); }
 .accessory button:is(:hover, :focus-visible) img { outline: 1px solid var(--teal); outline-offset: 2px; }
 .accessory h3 { margin: 0; }
-.accessory a::after { display: none; }
+.facts a[target]::after, .accessory a::after { display: none; }
 @media (max-width: 850px) {
   .gallery { grid-template-columns: minmax(0, 1fr); }
 }
