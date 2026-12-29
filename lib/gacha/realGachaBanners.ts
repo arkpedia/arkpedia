@@ -226,20 +226,23 @@ export function buildRealBannerConfig(
   const bannerDate = parseBannerDate(banner);
   const bannerEnd = parseBannerEndDate(banner);
 
-  // Kernel celebrations have no rate-ups. Derive every tier from the run
-  // before limiting the first 6★ to the reader's missing operators.
-  if (mechanicType === 'celebration' && banner.pull_type === 'kernel') {
+  // Celebration has no 5★ rate-ups. Use the Standard or Kernel pool
+  // during this run, so Limited-only operators cannot enter the draw.
+  // Standard celebrations supply their own 6★ roster, Kernel derives it.
+  if (mechanicType === 'celebration') {
+    const kernel = banner.pull_type === 'kernel';
     const run = { start: bannerDate, end: bannerEnd };
-    const eligible = (pool: GachaItem[]) => buildEligiblePool(pool, howToObtainLookup, releaseLookup, kernelLookup, run, true);
+    const eligible = (pool: GachaItem[]) => buildEligiblePool(pool, howToObtainLookup, releaseLookup, kernelLookup, run, kernel);
+    const sixStarFeatured = kernel ? eligible(pools.six) : banner.six_stars.map(name => findIcon(name, pools.six));
     return celebrationSelection({
       label: banner.name, description: '', type: mechanicType,
-      sixStarFeatured: eligible(pools.six), otherSixStarPool: [],
+      sixStarFeatured, otherSixStarPool: [],
       fiveStarFeatured: [], otherFiveStarPool: eligible(pools.five),
       fourStarPool: eligible(pools.four), threeStarPool: eligible(pools.three),
     }, name => !excludeSet.has(name));
   }
 
-  let featuredSixNames = mechanicType === 'celebration' ? banner.six_stars : banner.six_stars.filter(name => !excludeSet.has(name));
+  let featuredSixNames = banner.six_stars.filter(name => !excludeSet.has(name));
   let rateUpSixNames = (banner.rate_up_six_stars || []).filter((name) => !excludeSet.has(name));
 
   if (mechanicType === 'limited') {
@@ -294,8 +297,7 @@ export function buildRealBannerConfig(
   // Featured-type banners only draw from the "standard" series. Kernel
   // banners draw ONLY from the "kernel" series -- pure Kernel
   // Headhunting, no Limited/Standard operators allowed in either the
-  // featured roster OR the "other" pool. Celebration has no "other"
-  // pool at all (handled separately below).
+  // featured roster OR the "other" pool.
   // A currently Kernel-classified operator still counts as "standard"
   // for an OLDER banner, if that banner predates when they were
   // actually moved into Kernel-only status.
@@ -340,9 +342,6 @@ export function buildRealBannerConfig(
     if (mechanicType === 'kernel') {
       return pool.filter((item) => kernelEligible(item.name));
     }
-    if (mechanicType === 'celebration') {
-      return pool;
-    }
     return pool.filter((item) => historicallyStandard(item.name));
   }
   rawOtherSixStarPool = applySeriesFilter(rawOtherSixStarPool);
@@ -384,14 +383,6 @@ export function buildRealBannerConfig(
       // base config is just the pre-selection placeholder, empty until
       // the player actually picks.
       return { ...base, type: mechanicType, otherSixStarPool: [], otherFiveStarPool: [] };
-    case 'celebration':
-      // Every listed 6-star shares equally -- no six-star "others" pool
-      // at all, and no rate-up tier either (that's Limited-specific).
-      // Five-stars are different: there's no featured five-star
-      // category for Celebration at all, so the "others" pool being
-      // populated is the only way ANY five-star is obtainable -- they
-      // all share the chance equally amongst themselves.
-      return celebrationSelection({ ...base, type: mechanicType, otherSixStarPool: [], otherFiveStarPool }, name => !excludeSet.has(name));
     case 'limited':
       return { ...base, type: mechanicType, otherSixStarPool, otherFiveStarPool, rateUpSixStars, limitedExclusiveSixStar };
     case 'crossover':
@@ -425,7 +416,7 @@ export function simulatorBannerConfig(
   const base = buildRealBannerConfig(banner, pools, excludeSixStarNames, kernelLookup, releaseLookup, kernelExclusiveNames, howToObtainLookup, operatorSeriesMap);
   const mechanicType = base.type;
   const isKernelMechanic = banner.pull_type === 'kernel';
-  if (isKernelMechanic && mechanicType === 'celebration') return base; // Already built with buildEligiblePool for all four tiers.
+  if (mechanicType === 'celebration') return base; // Already derived the eligible pools for this run.
   const run = { start: parseBannerDate(banner), end: parseBannerEndDate(banner) };
   const featuredSixNames = new Set(base.sixStarFeatured.map((o) => o.name));
   const featuredFiveNames = new Set(base.fiveStarFeatured.map((o) => o.name));
@@ -438,7 +429,7 @@ export function simulatorBannerConfig(
 
   // Preserve the curated rosters for formats with exclusive 6★ pools.
   // The Front That Was still includes ordinary off-banner 5★ operators.
-  const fixedRoster = ['orienteering', 'joint', 'celebration'].includes(mechanicType);
+  const fixedRoster = ['orienteering', 'joint'].includes(mechanicType);
 
   // For Limited banners specifically, base.otherSixStarPool/otherFiveStarPool
   // (from buildRealBannerConfig's series-matching logic) and

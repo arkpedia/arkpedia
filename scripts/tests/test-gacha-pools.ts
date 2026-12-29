@@ -355,6 +355,25 @@ test('original crossover protection stops after the first copy and allows an off
   assert.deepEqual(items.flatMap((item, i) => item.rarity === 6 && item.isFeatured ? [i + 1] : []), [120]);
 });
 
+test('Celebration lists and draws only the 5★ Standard pool from its run', () => {
+  const built = simulated('Celebration & Hope');
+  const listed = names(built.otherFiveStarPool);
+  assert.deepEqual(built.fiveStarFeatured, []);
+  assert.ok(listed.has('Cantabile'));
+  assert.ok(listed.has('Kazemaru'), 'still in Standard before the October move');
+  assert.ok(!listed.has('Elysium'), 'already moved to Kernel');
+  for (const name of ['Blitz', 'Doc', 'Misumi Uika']) assert.ok(!listed.has(name), name);
+
+  const draws = fiveStarWeightedPool(built);
+  assert.deepEqual(draws.map(row => row.item), built.otherFiveStarPool);
+  near(draws.map(row => row.weight), draws.map(() => 1 / draws.length), built.label);
+
+  // Crossover exclusives remain featured on their own banner.
+  const persona = simulated(P3);
+  assert.deepEqual(persona.fiveStarFeatured.map(item => item.name), ['Aegis', 'Yukari Takeba']);
+  assert.ok(fiveStarWeightedPool(persona).some(row => row.item.name === 'Yukari Takeba'));
+});
+
 test('Kernel celebrations derive all rarities from their run and never invent a 5★ rate-up', () => {
   for (const n of [1, 2, 3]) {
     const source = banner(`Celebration - Kernel #${n}`);

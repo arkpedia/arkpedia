@@ -43,6 +43,14 @@ export interface ChangelogEntry {
 // When adding a release, update only the affected editions in latest.ts.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-29T19:14:00Z',
+    fixed: [{
+      title: 'Celebration banner pools',
+      detail: 'The Gacha Simulator no longer lists or draws crossover-exclusive 5★ operators on Celebration banners.',
+      href: '/gacha-simulator',
+    }],
+  },
+  {
     at: '2026-12-29T12:51:00Z',
     fixed: [{
       title: 'Module filters follow Show CN',
