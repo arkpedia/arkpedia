@@ -143,13 +143,15 @@ function guideHighlight(version: string, { title, description, image, source, gr
   };
 }
 
-export interface SkinsProps { skins: Skin[]; reveal: VersionVideo | null }
+export interface SkinsProps { skins: (Skin & { guidePath?: string })[]; reveal: VersionVideo | null }
 export const skinsData: PageBuilder<SkinsProps> = async records => {
   const [catalogue, guide, hasArt] = await Promise.all([catalogueOf(records), patchGuide(records), records.art()]);
+  const rows = await versionRows(records, catalogue, undefined, guide);
+  const published = new Set(rows.filter(row => row.published).map(row => row.patch.version));
   const skins = skinGallery(guide?.skins ?? [], operatorsOf(catalogue), hasArt, (version, title) => {
     const item = versionGuide(guide, version)?.highlights.find(highlight => highlight.title === title);
     return item && guideHighlight(version, item, hasArt);
-  });
+  }).map(skin => published.has(skin.version) ? { ...skin, guidePath: versionPath(skin.version) } : skin);
   // Older releases may have the original announcement but no outfit records yet.
   const reveal = videoFor(guide, '2.0');
   return { skins, reveal: reveal?.kind === 'livestream' ? reveal : null };

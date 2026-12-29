@@ -157,16 +157,20 @@ test('skin details and a separate accessory come only from the matching version'
   const entry = { title, description: 'Sold separately.', image: '/endfield/patches/2.0/accessory.webp' };
   const system = { title: 'Weapon shells', description: 'Works only on compatible weapons.' };
   const preview = { version: '2.0', highlights: [entry, system], stories: [] };
-  const records = {
+  const source = {
     art: async () => (path: string) => path === entry.image,
     read: async <T>(file: string) => (file === 'endfield-patches.json' ? { versions: [], previews: [preview], skins: [skin] }
+      : file === 'endfield-news.json' ? { posts: [] }
+      : file === 'endfield-tier-list.json' ? { ...records, patches: [{ version: '2.0', title: 'Preview' }] }
       : await snapshotRecords.read(file)) as T | null,
   };
-  const get = async () => (await skinsData(records, undefined))?.skins[0];
+  const get = async () => (await skinsData(source, undefined))?.skins[0];
+  assert.equal((await get())?.guidePath, '/versions/2-0');
   assert.deepEqual((await get())?.accessory, entry);
   assert.equal((await get())?.details, skin.details);
   assert.deepEqual((await get())?.weaponShellGuide, system);
   preview.version = '1.7';
+  assert.equal((await get())?.guidePath, undefined);
   assert.equal((await get())?.accessory, undefined);
   assert.equal((await get())?.weaponShellGuide, undefined);
 });
