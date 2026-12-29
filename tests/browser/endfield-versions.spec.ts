@@ -165,19 +165,15 @@ test('claim deadlines stay separate from the launch date and expire without a re
   const register = page.getByRole('link', { name: 'Pre-register', exact: true });
   await expect(register).toHaveAttribute('href', registration.url);
   if (registration.details) {
-    await page.getByRole('button', { name: 'All rewards & claim details' }).click();
-    await expect(page.locator('#reward-details')).toContainText(registration.details);
-    await page.getByRole('button', { name: 'Hide reward details' }).click();
-    await expect(page.locator('#reward-details')).toBeHidden();
+    await page.locator('#claim-details').click();
+    await expect(page.getByRole('dialog')).toContainText(registration.details);
   }
   await page.clock.fastForward(120_000);
   await expect(register).toHaveCount(0);
   await expect(page.locator('#registration')).toContainText('Pre-registration closed');
   await expect(page.locator('#registration')).not.toContainText(registration.description);
-  if (registration.details && (preview.rewards?.filter(item => !item.code).length ?? 0) > 1) {
-    await page.getByRole('button', { name: 'All rewards & claim details' }).click();
-    await expect(page.locator('#reward-details')).not.toContainText(registration.details);
-  }
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('#claim-details')).toHaveCount(0);
   if (!preview.start && preview.launchDate === registration.endsAt.slice(0, 10) && preview.rewards?.some(item => item.code && !item.endsAt)) {
     await expect(page.getByRole('button', { name: 'Copy code' }).first()).toBeVisible();
     await page.clock.fastForward(24 * 3600000);
@@ -187,23 +183,19 @@ test('claim deadlines stay separate from the launch date and expire without a re
   }
 });
 
-test('the guide jumps between grouped highlights and the separate program recap', async ({ page }) => {
+test('the guide keeps grouped highlights and program items visible and opens their sources in place', async ({ page }) => {
   const guide = readRecord<{ previews?: Patch[] }>('endfield-patches.json');
   const preview = guide?.previews?.find(row => row.program?.length && row.highlights.some(item => item.group === 'events'));
   test.skip(!preview, 'No grouped preview in this snapshot');
   if (!preview) return;
   await page.goto(path(preview.version));
-  const nav = page.getByRole('navigation', { name: 'Jump to section' });
-  await nav.getByRole('link', { name: 'Events', exact: true }).click();
-  await expect(page.locator('#events')).toBeInViewport();
-  if (await nav.getByRole('combobox').isVisible()) {
-    await nav.getByRole('combobox').click();
-    await page.getByRole('option', { name: 'More news' }).click();
-  } else {
-    await nav.getByRole('link', { name: 'More news' }).click();
-  }
-  await expect(page.locator('#program')).toBeInViewport();
-  await expect(page.locator('#program')).toContainText(preview.program![0].description);
+  await expect(page.locator('#events-0')).toBeVisible();
+  await expect(page.locator('#program-0')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.locator('#program-0').click();
+  await expect(page.getByRole('dialog')).toContainText(preview.program![0].description);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#program-0')).toBeFocused();
 });
 
 test('outfit bundle details distinguish a separate accessory from the included shell', async ({ page }) => {
