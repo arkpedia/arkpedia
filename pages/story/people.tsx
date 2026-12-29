@@ -5,6 +5,7 @@ import PageMeta from '@/components/layout/PageMeta';
 import StoryNav from '@/components/story/StoryNav';
 import SearchInput from '@/components/ui/SearchInput';
 import { withContentPage } from '@/lib/content/server';
+import { npcArtTable } from '@/lib/story/npcArtTable';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { useStoryPeople, type StoryPeople, type StorySpeaker } from '@/lib/story/nativeStory';
@@ -66,4 +67,6 @@ export default function PeoplePage() {
 
 PeoplePage.siteHeaderOnly = true;
 
-export const getStaticProps = withContentPage('/story/people', async () => ({ props: {} }), { bundledWhenUnpublished: true });
+export const getStaticProps = withContentPage('/story/people', async () => ({ props: {} }), {
+  bundledWhenUnpublished: true, tables: { 'story-npc-art': npcArtTable },
+});

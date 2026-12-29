@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import type { StoryLine, StoryPeople, StoryStats } from '../../lib/story/nativeStory';
-import { isNpcArchive, npcArtSource, npcArtUrl, npcById, npcBySpeaker, type NpcArchive } from '../../lib/story/npcArchive';
+import { isNpcArchive, npcArtSource, npcArtUrl, npcById, npcBySpeaker, withNpcIllustrations, type NpcArchive } from '../../lib/story/npcArchive';
+import { npcArtTable } from '../../lib/story/npcArtTable';
+import { contentUrl } from '../../lib/content/urls';
 import { measureEpisode } from '../../lib/story/nativeStoryStats';
 import { exchanges, isChapterSpeaker, matchesName, profileId } from '../../lib/story/storyConnections';
 import { mergeStorySpeakers } from '../build/build-story-people';
@@ -29,6 +31,32 @@ test('the NPC snapshot accepts only pinned game art and audited alternate source
   assert.equal(isNpcArchive({ ...archive, entries: [entry, entry] }), false);
   assert.equal(isNpcArchive({ ...archive, entries: [{ ...entry, icon: 'https://example.invalid/j.png' }] }), false);
   assert.equal(isNpcArchive({ ...archive, entries: [{ ...entry, journeys: [null] }] }), false);
+});
+
+test('release illustrations match their own NPC and only replace the pinned artwork', () => {
+  const root = '/content-art/story-npcs/';
+  const erikson = { ...entry, id: 'npc_E._E._Erikson', art: [root + 'npc_E._E._Erikson.webp'] };
+  const paganini = { ...entry, id: 'npc_Paganini', art: ['A', 'B'].map(v => root + 'npc_Paganini_' + v + '.webp') };
+  const source = { ...archive, entries: [entry, { ...erikson, art: [] }, { ...paganini, art: [] }] };
+  const updated = withNpcIllustrations(source, { [erikson.id]: erikson.art, [paganini.id]: paganini.art });
+  assert.ok(isNpcArchive(updated));
+  assert.deepEqual(updated, { ...archive, entries: [entry, erikson, paganini] });
+  assert.deepEqual(source.entries[1].art, []);
+  assert.deepEqual(withNpcIllustrations(source, {}), source);
+  assert.equal(npcArtSource(erikson), 'Arkpedia');
+  for (const npc of [erikson, paganini]) for (const [i, file] of npc.art.entries()) {
+    assert.equal(npcArtUrl(updated, npc, i), file);
+    const url = new URL(contentUrl(file));
+    assert.equal(url.origin, 'https://assets.arkpedia.net');
+    assert.match(url.pathname, /^\/arkpedia\/arkpedia-image-assets\/[a-f0-9]{40}\//);
+    assert.ok(url.pathname.endsWith(file));
+  }
+  for (const file of ['npc_Jun.webp', 'npc_Paganini_C.webp', 'npc_Paganini_A.png', 'npc_Paganini_A.webp?x',
+    '../npc_Paganini_A.webp', 'npc_Paganini%2FA.webp', 'npc_Paganini_A.webp#x']) {
+    const art = [root + file];
+    assert.equal(isNpcArchive({ ...archive, entries: [{ ...paganini, art }] }), false);
+    assert.deepEqual(withNpcIllustrations(source, { [paganini.id]: art }), source);
+  }
 });
 
 test('a scoped name with two actors links only the reviewed focused dialogue and leaves People alone', () => {
@@ -143,9 +171,14 @@ test('verified identities collapse both ends of pairs and keep the earliest real
 
 const read = (name: string) => JSON.parse(fs.readFileSync('public/story-reader/' + name + '.json', 'utf8'));
 test('compiled archive keeps icon-only records and separates namesakes, non-speakers and playable aliases',
-  { skip: !fs.existsSync('public/story-reader/npcs.json') }, () => {
+  { skip: !fs.existsSync('public/story-reader/npcs.json') }, async () => {
     const data: NpcArchive = read('npcs');
     assert.ok(isNpcArchive(data));
+    const illustrations = await npcArtTable();
+    assert.deepEqual(withNpcIllustrations(data, illustrations), data);
+    for (const npc of data.entries) {
+      assert.deepEqual(illustrations[npc.id], npc.art[0]?.startsWith('/') ? npc.art : undefined);
+    }
     const people: StoryPeople = read('people');
     const byId = new Map(people.cast.map(p => [p.id, p]));
     const get = (id: string) => npcById(data, 'npc_' + id)!;

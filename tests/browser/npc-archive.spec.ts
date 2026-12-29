@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const figure = { contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1800"><path d="M0 0h1600v1800H0z" fill="grey"/></svg>' };
-const fullArt = /\/assets\/dyn\/avg\/characters\/|\/avgs\/npcs\/|\/skin\/char_|arknights\.wiki\.gg\/images\//;
+const fullArt = /\/assets\/dyn\/avg\/characters\/|\/avgs\/npcs\/|\/skin\/char_|arknights\.wiki\.gg\/images\/|\/content-art\/story-npcs\//;
 const npc = (page: Page, name: string) => page.getByRole('button', { name: 'View ' + name + ' artwork', exact: true });
 const choose = async (page: Page, field: string, value: string) => {
   await page.getByRole('combobox', { name: field, exact: true }).click();

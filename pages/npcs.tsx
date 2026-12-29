@@ -4,6 +4,7 @@ import PageHeader from '@/components/ui/PageHeader';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import { withContentPage } from '@/lib/content/server';
+import { npcArtTable } from '@/lib/story/npcArtTable';
 import { useQueryRecord } from '@/lib/hooks/useQueryState';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { useNpcArchive, type NpcEntry } from '@/lib/story/npcArchive';
@@ -55,4 +56,6 @@ export default function NpcsPage() {
   </>;
 }
 
-export const getStaticProps = withContentPage('/npcs', async () => ({ props: {} }), { bundledWhenUnpublished: true });
+export const getStaticProps = withContentPage('/npcs', async () => ({ props: {} }), {
+  bundledWhenUnpublished: true, tables: { 'story-npc-art': npcArtTable },
+});

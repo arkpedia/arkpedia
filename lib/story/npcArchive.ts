@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useReleaseTable } from '../content/context';
 import { sceneImage, type StoryJourney } from './nativeStory';
 import { useSnapshot } from './nativeStoryHooks';
 
@@ -13,7 +14,7 @@ export interface NpcEntry {
   id: string;
   name: string;
   icon: string;
-  /** Pinned AVG-relative files or verified alternate renditions. Never use a face icon here. */
+  /** Pinned AVG files, Arkpedia illustrations or verified alternate renditions. Never use a face icon here. */
   art: string[];
   artSpoiler?: true;
   journeys: StoryJourney[];
@@ -38,15 +39,23 @@ const alternateSources = [
   [/^https:\/\/arknights\.wiki\.gg\/images\/[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*\.png\?[a-f0-9]{6}$/, 'arknights.wiki.gg'],
 ] as const;
 
+// ContentImg resolves these paths against the page's image revision and R2 media map.
+function isIllustration(id: string, file: string) {
+  if (typeof file !== 'string') return false;
+  const stem = /^\/content-art\/story-npcs\/(npc_\w+(?:\.\w+)*)\.webp$/.exec(file)?.[1];
+  return stem === id || (id === 'npc_Paganini' && (stem === id + '_A' || stem === id + '_B'));
+}
+
 export function npcArtSource(npc: NpcEntry, index = 0) {
   const file = npc.art[index];
+  if (isIllustration(npc.id, file)) return 'Arkpedia';
   return alternateSources.find(([pattern]) => pattern.test(file))?.[1] ?? 'ArknightsAssets/ArknightsAssets2';
 }
 
 export function npcArtUrl(archive: Snapshot, npc: NpcEntry, index = 0): string | undefined {
   const file = npc.art[index];
   if (!archive || !file || !Number.isInteger(index)) return;
-  if (alternateSources.some(([pattern]) => pattern.test(file))) return file;
+  if (isIllustration(npc.id, file) || alternateSources.some(([pattern]) => pattern.test(file))) return file;
   return sceneImage(archive.artRevision, file, true);
 }
 
@@ -83,8 +92,19 @@ export function isNpcArchive(value: unknown): value is NpcArchive {
   return true;
 }
 
+/** Keep the Story package's speaker links, spoilers and journeys even when the page has newer artwork. */
+export function withNpcIllustrations(archive: NpcArchive, illustrations: Record<string, string[]>): NpcArchive {
+  const entries = archive.entries.map(npc => {
+    const art = illustrations[npc.id];
+    return Array.isArray(art) && art.length && art.every(file => isIllustration(npc.id, file)) ? { ...npc, art } : npc;
+  });
+  return { ...archive, entries };
+}
+
 /** Fetch only on the archive or when a relevant profile is open. Older releases have no snapshot. */
 export function useNpcArchive(enabled = true, attempt = 0): Snapshot {
+  const illustrations = useReleaseTable<Record<string, string[]>>('story-npc-art');
   const value = useSnapshot<unknown>(enabled ? 'npcs' : undefined, attempt);
-  return useMemo(() => value === undefined ? undefined : isNpcArchive(value) ? value : null, [value]);
+  return useMemo(() => value === undefined ? undefined : isNpcArchive(value)
+    ? withNpcIllustrations(value, illustrations) : null, [value, illustrations]);
 }

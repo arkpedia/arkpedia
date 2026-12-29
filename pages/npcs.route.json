@@ -1,5 +1,8 @@
 {
   "release": true,
+  "tables": [
+    "story-npc-art"
+  ],
   "nav": [
     {
       "group": "database",
