@@ -8,7 +8,7 @@ import { defaults, matchedSkill, operatorPath, roster, stats, statNames, summary
 import { operatorPageRecord, voiceCatalogue, type OperatorRecord } from '../../endfield/lib/records';
 import { homeVersions } from '../../endfield/lib/preview';
 import type { OfficialBroadcast } from '../../lib/home/officialBroadcasts';
-import { versionPath, versionSlug, versionUpdate, type Patch, type VersionVideo } from '../../endfield/lib/versions';
+import { guideSections, previewCodeVisible, versionPath, versionSlug, versionUpdate, type Patch, type VersionVideo } from '../../endfield/lib/versions';
 import { homeData, operatorData, operatorSlugs, searchIndex, versionData, versionSlugs } from '../../endfield/lib/pageData';
 import type { NewsPost } from '../../endfield/lib/news';
 import type { Reference } from '../../endfield/lib/reference';
@@ -239,4 +239,113 @@ test('an archived broadcast poster does not unlock patch art or publish a versio
   assert.equal(row.image, image);
   assert.equal(row.published, false);
   assert.equal(await versionData(records, versionSlug(patch.version)), null);
+});
+
+test('substantive version previews use slides and a date without inventing roster IDs or a release time', async () => {
+  const patch = data.patches.at(-1)!;
+  const { version } = patch;
+  const image = `/endfield/patches/${version}/operator.webp`;
+  const source = 'https://www.youtube.com/watch?v=test1234567&t=45s';
+  const base = { version, notice: source, trailerId: 'test1234567', launchDate: '2030-01-02',
+    operators: [], weapons: [], areas: [], bosses: [], stories: [], highlights: [] };
+  const previews: Patch[] = [base];
+  const versions: Patch[] = [];
+  const records = {
+    art: async () => (path: string) => path === image || path === patch.image,
+    read: async <T>(file: string) => (file === 'endfield-patches.json' ? { versions, previews }
+      : file === 'endfield-news.json' ? { posts: [] } : await snapshotRecords.read(file)) as T | null,
+  };
+  const read = () => versionData(records, versionSlug(version));
+  assert.equal(await read(), null);
+  const title = 'Announced operator';
+  previews[0] = { ...base, announced: {
+    operators: [{ title, description: 'First look', source, image }],
+    weapons: [{ title: 'Announced weapon', description: '', source: 'javascript:alert(1)', image: '/endfield/operators/Perlica.webp' }],
+  }, stories: [{ title: 'Story', description: '', image: '/endfield/patches/98.2/other.webp' }] };
+  const page = await read();
+  assert.ok(page);
+  assert.equal(page.start, null);
+  assert.equal(page.launchDate, '2030-01-02');
+  assert.equal(page.trailer?.youtubeId, 'test1234567');
+  assert.deepEqual(page.operators, []);
+  assert.deepEqual(page.weapons, []);
+  assert.deepEqual(page.announced.operators, previews[0].announced?.operators);
+  assert.equal(page.announced.weapons[0].image, undefined);
+  assert.equal(page.announced.weapons[0].source, undefined);
+  assert.equal(page.stories[0].image, undefined);
+  assert.equal((await homeData(records, undefined))?.patches[0].published, true);
+  assert.equal((await searchIndex(records)).find(item => item.name === title)?.href, `${versionPath(version)}#operators-0`);
+  const registration = {
+    url: 'https://endfield.gryphline.com/version_briefing/latest?source_from=official',
+    source: 'https://endfield.gryphline.com/en-us/news/123', description: 'Claim on the guide page.',
+    endsAt: '2030-01-02T04:00:00+08:00', image,
+  };
+  const rewards = [{ title: 'Log in', description: 'Choose a reward.', source, image },
+    { title: 'Code', code: 'TEST', description: 'Use before maintenance.' }];
+  previews[0] = { ...base, registration, rewards, notice: registration.source };
+  const claims = await read();
+  assert.deepEqual(claims?.registration, registration);
+  assert.deepEqual(claims?.rewards, rewards);
+  assert.equal(claims?.notice, null);
+  assert.equal(claims?.start, null);
+  previews[0].registration = { ...registration, endsAt: registration.endsAt.slice(0, 19) };
+  assert.equal((await read())?.registration, null);
+  previews[0].registration = { ...registration, url: 'https://example.com/version_briefing/latest' };
+  assert.equal((await read())?.registration, null);
+  versions.push({ ...base, notice: 'https://endfield.gryphline.com/en-us/news/123' });
+  assert.deepEqual((await read())?.announced.operators, []);
+  assert.equal((await read())?.notice, versions[0].notice);
+});
+
+test('a matching update links from an existing preview while preserving key art, guide content and registration', async () => {
+  const patch = data.patches.at(-1)!;
+  const source = 'https://endfield.gryphline.com/en-us/news/123';
+  const registration = { source, url: 'https://endfield.gryphline.com/version_briefing/latest',
+    endsAt: '2030-01-02T04:00:00+08:00', description: 'Claim on the guide page.' };
+  const previews: Patch[] = [{ version: patch.version, notice: source, registration,
+    operators: [], weapons: [], areas: [], stories: [], highlights: [{ title: 'Preview event', description: 'Event details.' }] }];
+  const notes = { id: '456', category: 'notices', date: '2030-01-01', title: `[${patch.title}] Version Update Notes`,
+    url: 'https://endfield.gryphline.com/en-us/news/456' };
+  const versions: Patch[] = [];
+  const records = {
+    art: async () => (path: string) => path === patch.image,
+    read: async <T>(file: string) => (file === 'endfield-patches.json' ? { versions, previews }
+      : file === 'endfield-news.json' ? { posts: [notes] } : await snapshotRecords.read(file)) as T | null,
+  };
+  const read = () => versionData(records, versionSlug(patch.version));
+  const page = await read();
+  assert.equal(page?.notice, notes.url);
+  assert.equal(page?.update, null);
+  assert.equal(page?.hasArtwork, true);
+  assert.equal(page?.patch.image, patch.image);
+  assert.deepEqual(page?.registration, registration);
+  assert.deepEqual(page?.highlights, previews[0].highlights);
+  const pinned = 'https://endfield.gryphline.com/en-us/news/789';
+  versions.push({ ...previews[0], notice: pinned });
+  assert.equal((await read())?.notice, pinned);
+});
+
+test('pre-maintenance codes use their own cutoff, then the update time, then the end of launch day', () => {
+  const launch = '2027-01-07';
+  const afterRegistration = Date.parse('2027-01-07T04:01:00+08:00');
+  const maintenance = '2027-01-07T05:30:00+08:00';
+  const start = '2027-01-07T11:00:00+08:00';
+  assert.equal(previewCodeVisible(afterRegistration, undefined, null, launch), true);
+  assert.equal(previewCodeVisible(Date.parse(maintenance), maintenance, start, launch), false);
+  assert.equal(previewCodeVisible(Date.parse(maintenance), undefined, start, launch), true);
+  assert.equal(previewCodeVisible(Date.parse(start), undefined, start, launch), false);
+  assert.equal(previewCodeVisible(Date.parse('2027-01-07T23:59:59+08:00'), undefined, null, launch), true);
+  assert.equal(previewCodeVisible(Date.parse('2027-01-08T00:00:00+08:00'), undefined, null, launch), false);
+});
+
+test('the guide groups events, game systems and program extras without dropping old highlights', () => {
+  const old = { title: 'Untitled category', description: 'An earlier format.' };
+  const first = { title: 'Summer', description: 'First activity.', group: 'events' as const };
+  const second = { title: 'Winter', description: 'Second activity.', group: 'events' as const };
+  const feature = { title: 'Planning', description: 'New system.', group: 'gameplay' as const };
+  const news = { title: 'Broadcast news', description: 'Programs.' };
+  assert.deepEqual(guideSections([old, first, feature, second], [news]), [
+    { group: 'events', items: [first, second] }, { group: 'gameplay', items: [feature] },
+    { group: 'highlights', items: [old] }, { group: 'program', items: [news] },
+  ]);
 });
