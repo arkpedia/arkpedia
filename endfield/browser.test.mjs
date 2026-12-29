@@ -226,6 +226,9 @@ for (const width of [1440, 390]) {
       await expect(page.locator('#skins')).toContainText('$23.99');
       await expect(page.locator('#skins')).toContainText('Regular price · 84 Origeometries or $21.99');
       await expect(page.locator('#areas img:visible')).toHaveCount(4);
+      await expect(page.locator('#quality img')).toHaveCount(0);
+      await expect(page.locator('#pass-0 img')).toHaveAttribute('loading', 'lazy');
+      await expect(page.locator('#pass-0 img')).toHaveCSS('object-fit', 'scale-down');
       const redeem = page.getByRole('button', { name: /Redeem in game/ });
       await expect(redeem).toHaveAccessibleName(/T-Creds.*107,000.*sticker/);
       const dialog = page.getByRole('dialog');
@@ -238,6 +241,10 @@ for (const width of [1440, 390]) {
         else await trigger.press('Enter');
         await expect(dialog).toHaveCount(1);
         await expect(dialog).toContainText(description);
+        const slide = dialog.getByRole('link', { name: /Open full-size artwork/ }).locator('img');
+        await expect(slide).toBeVisible();
+        await slide.evaluate(img => img.decode());
+        assert.ok(await slide.evaluate(img => img.clientWidth <= img.naturalWidth && img.clientHeight <= img.naturalHeight));
         await expect.poll(() => dialog.evaluate(el => el.contains(document.activeElement) && document.body.style.overflow === 'hidden')).toBe(true);
         assert.deepEqual(await position(), before);
         if (close === 'backdrop') await page.mouse.click(4, 4);
@@ -260,6 +267,7 @@ for (const width of [1440, 390]) {
       await detail(page.locator('#events-0'), 'Shattered Protocol');
       await detail(page.locator('#gameplay-0'), 'Habsite');
       await detail(page.locator('#quality-1'), 'Team presets');
+      await detail(page.locator('#pass-0'), 'Originium Supply');
       const extras = page.locator('#pass-2');
       const background = () => extras.evaluate(el => getComputedStyle(el).backgroundColor);
       const neutral = await background();
