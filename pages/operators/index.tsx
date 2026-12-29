@@ -14,6 +14,7 @@ import { useSiteServer } from '@/lib/time/siteServer';
 import { TemporaryCards } from '@/components/operators/TemporaryOperators';
 import { searchTemporaryOperators, temporaryHref, temporaryRecruits, temporaryRosterRow, type TemporaryRosterRow } from '@/lib/operators/temporaryOperators';
 import { shippedOperatorDirectory } from '@/lib/operators/operatorDirectory';
+import { rosterMetadata } from '@/lib/operators/rosterMetadata';
 import { getAllOperators, getTemporaryOperators } from '@/lib/operators/operators';
 import { portraitStatus } from '@/lib/operators/operatorPortrait';
 import { useQueryRecord } from '@/lib/hooks/useQueryState';
@@ -50,7 +51,7 @@ import { useSiteLocale, useSiteText, type SiteText } from '@/lib/i18n/useSiteTex
 import { OPERATOR_TEXT } from '@/components/operators/strings';
 import { useLimitedNoteText } from '@/components/operators/useLimitedNoteText';
 import {
-  compareRosterValue, effectiveRosterStat, nextRosterBirthday, rosterBirthdayLabel, rosterCommunityValue, rosterMetadata,
+  compareRosterValue, effectiveRosterStat, nextRosterBirthday, rosterBirthdayLabel, rosterCommunityValue,
   rosterStatBonuses, rosterStatValue, ROSTER_COMMUNITY_SORTS, ROSTER_GENDERS, ROSTER_PROFILE_SORTS, ROSTER_SORT_OPTIONS, ROSTER_STAT_SORTS, type BirthdayWords, type RosterOperator, type RosterSort,
 } from '@/lib/operators/rosterSort';
 import type { CommunityRosterRankings } from '@/lib/community/rankings';
@@ -303,8 +304,10 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
     if (classValues.length) list = list.filter((op) => classValues.includes(op.class ?? ''));
     if (branchValues.length) list = list.filter((op) => branchValues.includes(op.branch ?? ''));
     if (factionValues.length) list = list.filter(op => factionValues.some(faction => operatorBelongsToFaction(op, faction)));
-    if (moduleValues.length) list = list.filter(op => moduleValues.some(value =>
-      value === 'any' ? op.hasUpgradeModule : op.moduleTypes?.includes(value)));
+    if (moduleValues.length) list = list.filter(op => {
+      const modules = showUnreleased ? op : op.globalModules;
+      return moduleValues.some(value => value === 'any' ? modules?.hasUpgradeModule : modules?.moduleTypes?.includes(value));
+    });
     if (genderFilter !== 'all') list = list.filter(op => (op.bio?.gender ?? 'Unknown') === genderFilter);
     if (obtainValues.length) list = list.filter(op => obtainValues.some(method => {
       const key = obtainFilter(method);
@@ -836,7 +839,7 @@ export const getStaticProps = withPageRows(withContentPage<Props>("/operators", 
   }
   // Workers ship the same public roster fields as a static asset so an older live
   // content release can use new filters and sorts before its next scheduled export.
-  if (props.operators.some(op => !op.bio || op.stats === undefined || op.combatBonuses === undefined || op.hasUpgradeModule === undefined || op.moduleTypes === undefined)) {
+  if (props.operators.some(op => !op.bio || op.stats === undefined || op.combatBonuses === undefined || op.hasUpgradeModule === undefined || op.moduleTypes === undefined || !op.globalModules)) {
     const { communityOperators } = await import('@/lib/community/catalogues');
     const catalogue = new Map((await communityOperators()).map(op => [op.name, op.roster]));
     props = { ...props, operators: props.operators.map(op => {

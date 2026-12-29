@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import accountMap from '../../data/game-account-map.json';
 import { closeFilters, openFilters, seedAccountRecord, waitForHydration } from './census-routes';
 
 test.setTimeout(90_000);
@@ -76,6 +77,25 @@ for (const theme of ['dark', 'light']) {
     await page.locator('main').getByRole('button', { name: 'Reset' }).click();
     await expect(page).toHaveURL(/\/operators$/);
     await expect(names.first()).toBeVisible();
+  });
+
+  test(`Show CN includes IS upgrades not yet on Global (${theme})`, async ({ page }) => {
+    await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
+    await page.goto('/operators?module=is', { waitUntil: 'domcontentloaded' });
+    await waitForRoster(page);
+    const names = page.locator('.roster-card .op-name');
+    const marks: Record<string, string> = accountMap.moduleTypes;
+    const global = Object.values(accountMap.chars)
+      .filter(op => Object.keys(op.modules).some(id => marks[id]?.startsWith('isw-')))
+      .map(op => op.name).sort();
+    await expect.poll(async () => (await names.allTextContents()).sort()).toEqual(global);
+    await openFilters(page);
+    const cn = page.getByRole('button', { name: 'Show CN', exact: true });
+    await cn.click();
+    await expect(names).toContainText(['Angelina', 'Fiammetta', 'Horn']);
+    await cn.click();
+    await closeFilters(page);
+    await expect.poll(async () => (await names.allTextContents()).sort()).toEqual(global);
   });
 
   test(`one ownership button cycles through the filtered counts (${theme})`, async ({ page }) => {
