@@ -146,6 +146,37 @@ test('Jun opens one image at a time and keeps the archive and People selection i
   await expect(page.getByRole('searchbox', { name: 'Search NPCs' })).toHaveValue('Jun');
 });
 
+test('Jun keeps an immediate zoom after image load and fits on a real resize or variant change', async ({ page }) => {
+  await page.goto('/npcs?q=Jun');
+  await npc(page, 'Jun').click();
+  const dialog = page.getByRole('dialog', { name: 'Jun artwork' });
+  const viewport = dialog.locator('[data-zoom]');
+  await expect(viewport).toHaveAttribute('aria-busy', 'false');
+  await viewport.focus();
+  // Press + as soon as the second image becomes ready, before the next layout notification.
+  await viewport.evaluate(element => {
+    const ready = new MutationObserver(() => {
+      if (element.getAttribute('aria-busy') !== 'false') return;
+      ready.disconnect();
+      element.dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true, cancelable: true }));
+    });
+    ready.observe(element, { attributes: true, attributeFilter: ['aria-busy'] });
+  });
+  await page.keyboard.press('ArrowRight');
+  await expect(dialog.getByRole('img', { name: 'Jun artwork 2' })).toBeVisible();
+  await expect(viewport).toHaveAttribute('aria-busy', 'false');
+  await viewport.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  expect(await viewport.getAttribute('data-zoom')).toBe('1.25');
+  const { width, height } = page.viewportSize()!;
+  await page.setViewportSize({ width, height: height - 90 });
+  await expect(viewport).toHaveAttribute('data-zoom', '1');
+  await viewport.press('+');
+  await expect(viewport).toHaveAttribute('data-zoom', '1.25');
+  await dialog.getByRole('button', { name: 'Previous artwork' }).click();
+  await expect(dialog.getByRole('img', { name: 'Jun artwork 1' })).toBeVisible();
+  await expect(viewport).toHaveAttribute('data-zoom', '1');
+});
+
 test('Paganini keeps keyboard navigation after pointer zoom, fit and variant switches', async ({ page }) => {
   await page.goto('/npcs?q=Paganini');
   await npc(page, 'Paganini').click();
