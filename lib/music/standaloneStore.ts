@@ -95,7 +95,8 @@ function needsReport(session: Session, state: StandaloneState, now: number) {
   return elapsed >= 6000 || Math.abs(expected - state.position) > 1.5 ||
     old.id !== state.id || old.index !== state.index || old.playing !== state.playing ||
     old.status !== state.status || old.duration !== state.duration || old.volume !== state.volume ||
-    old.repeat !== state.repeat || old.streamSafe !== state.streamSafe || old.shuffle !== state.shuffle;
+    old.repeat !== state.repeat || old.streamSafe !== state.streamSafe || old.shuffle !== state.shuffle ||
+    old.games !== state.games;
 }
 
 function apply(req: Exclude<StandaloneRequest, { action: 'start' | 'stop' }>, session: Session, row: Row, now: number): Result {

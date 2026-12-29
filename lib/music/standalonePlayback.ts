@@ -1,14 +1,23 @@
 import type { StreamSafeOverrides } from './claimRisk';
 import type { MusicCatalogueSong } from './musicCatalogue';
 import { PLAYER_STATE, type MsrAudioEngine, type MsrEngineEvents } from './playbackEngine';
-import { songAllowed } from './songFilter';
+import { songAllowed, type MusicGames } from './songFilter';
+import { isMsrTrackId, isStoredTrackId } from './trackId';
 import type { StandaloneAction, StandaloneSettings, StandaloneState } from './standaloneProtocol';
 
-/** The source has no YouTube embed. Apply the player's Stream-safe rules, including editor verdicts. */
-export function standalonePlayable(song: MusicCatalogueSong | undefined, streamSafe: boolean, overrides: StreamSafeOverrides):
-  song is MusicCatalogueSong & { cid: string } {
-  return !!song?.cid && /^\d{1,12}$/.test(song.cid)
-    && songAllowed({ games: 'all', excludeCopyrighted: streamSafe, streamSafe: overrides }, song);
+type Track = Pick<MusicCatalogueSong, 'id' | 'cid'> & { game?: string };
+
+/** Only the reviewed Endfield catalogue uses video. In particular, never turn
+ * an Arknights video-only recording into a new provider on an existing link. */
+export function standaloneSupported(song: Track | undefined): boolean {
+  if (!song || !isStoredTrackId(song.id)) return false;
+  return song.game === 'endfield' ? !isMsrTrackId(song.id) : !!song.cid && /^\d{1,12}$/.test(song.cid);
+}
+
+export function standalonePlayable(song: MusicCatalogueSong | undefined, games: MusicGames, streamSafe: boolean,
+  overrides: StreamSafeOverrides): song is MusicCatalogueSong {
+  return !!song && standaloneSupported(song)
+    && songAllowed({ games, excludeCopyrighted: streamSafe, streamSafe: overrides }, song);
 }
 
 type Audio = Pick<MsrAudioEngine, 'playVideo' | 'pauseVideo' | 'stop' | 'loadVideoById' |
@@ -17,17 +26,22 @@ type Audio = Pick<MsrAudioEngine, 'playVideo' | 'pauseVideo' | 'stop' | 'loadVid
 /** The dock always addresses original playlist indices, even when the source skips unavailable
  * songs or shuffles. Only the source owns the play order, audio clock and end-of-song transition. */
 export function createStandalonePlayback(settings: StandaloneSettings, previous: StandaloneState,
-  catalogue: MusicCatalogueSong[], overrides: StreamSafeOverrides, createAudio: (events: MsrEngineEvents) => Audio) {
+  catalogue: MusicCatalogueSong[], overrides: StreamSafeOverrides, createAudio: (events: MsrEngineEvents) => Audio,
+  createVideo: (events: MsrEngineEvents) => Audio & { destroy(): void }) {
   const byId = new Map(catalogue.map(song => [song.id, song]));
   const songs = settings.tracks.map(id => byId.get(id));
-  const state: StandaloneState = { ...previous, playing: false, status: 'ready' };
+  const state: StandaloneState & { games: MusicGames } = {
+    ...previous, games: previous.games ?? settings.games ?? 'arknights', playing: false, status: 'ready',
+  };
   let order: number[] = [];
   let loaded = false;
-  const audio = createAudio({
-    onAutoplayBlocked() { state.status = 'blocked'; },
-    onError() { state.status = 'error'; },
-    onStuck() { state.status = 'error'; },
+  let usingVideo = false;
+  const events = (fromVideo: boolean): MsrEngineEvents => ({
+    onAutoplayBlocked() { if (loaded && usingVideo === fromVideo) state.status = 'blocked'; },
+    onError() { if (loaded && usingVideo === fromVideo) state.status = 'error'; },
+    onStuck() { if (loaded && usingVideo === fromVideo) state.status = 'error'; },
     onState(value) {
+      if (!loaded || usingVideo !== fromVideo) return;
       if (value === PLAYER_STATE.PLAYING) state.status = 'playing';
       if (value === PLAYER_STATE.BUFFERING) state.status = 'loading';
       if (value === PLAYER_STATE.PAUSED && state.status !== 'error') state.status = 'paused';
@@ -40,26 +54,38 @@ export function createStandalonePlayback(settings: StandaloneSettings, previous:
     },
   });
 
+  const audio = createAudio(events(false));
+  // The video adapter waits for a permitted Endfield load before contacting YouTube.
+  const video = createVideo(events(true));
+  const engine = () => usingVideo ? video : audio;
+
+  function stop() {
+    loaded = false;
+    engine().stop();
+  }
+
   function select(index: number, play: boolean) {
     const song = songs[index];
-    if (!standalonePlayable(song, state.streamSafe, overrides)) return;
+    if (!standalonePlayable(song, state.games, state.streamSafe, overrides)) return;
     state.index = index;
     state.id = song.id;
-    loaded = play;
+    const endfield = song.game === 'endfield';
+    if (!play || endfield !== usingVideo) stop();
     if (play) {
+      usingVideo = endfield;
+      loaded = true;
+      engine().setVolume(state.volume);
       state.status = 'loading';
-      audio.loadVideoById({ videoId: song.id, cid: song.cid });
+      engine().loadVideoById({ videoId: song.id, cid: song.cid });
     } else {
-      audio.stop();
       state.status = 'ready';
     }
   }
 
   function rebuild(initial: boolean) {
-    order = songs.flatMap((song, i) => standalonePlayable(song, state.streamSafe, overrides) ? [i] : []);
+    order = songs.flatMap((song, i) => standalonePlayable(song, state.games, state.streamSafe, overrides) ? [i] : []);
     if (!order.length) {
-      audio.stop();
-      loaded = false;
+      stop();
       state.index = 0;
       state.id = null;
       state.status = 'empty';
@@ -87,7 +113,13 @@ export function createStandalonePlayback(settings: StandaloneSettings, previous:
     switch (action.type) {
       case 'volume':
         state.volume = action.value;
-        audio.setVolume(state.volume);
+        engine().setVolume(state.volume);
+        break;
+      case 'games':
+        if (state.games !== action.value) {
+          state.games = action.value;
+          rebuild(false);
+        }
         break;
       case 'shuffle':
       case 'streamSafe':
@@ -110,11 +142,11 @@ export function createStandalonePlayback(settings: StandaloneSettings, previous:
         break;
       }
       case 'seek':
-        if (loaded && audio.getDuration() > 0) audio.seekTo(Math.min(action.value, audio.getDuration()), true);
+        if (loaded && engine().getDuration() > 0) engine().seekTo(Math.min(action.value, engine().getDuration()), true);
         break;
       case 'pause':
         if (loaded) {
-          audio.pauseVideo();
+          engine().pauseVideo();
           state.status = 'paused';
         }
         break;
@@ -122,7 +154,7 @@ export function createStandalonePlayback(settings: StandaloneSettings, previous:
         if (!loaded || state.status === 'error') select(state.index, true);
         else if (state.status !== 'playing' && state.status !== 'loading') {
           state.status = 'loading';
-          audio.playVideo();
+          engine().playVideo();
         }
     }
   }
@@ -130,9 +162,12 @@ export function createStandalonePlayback(settings: StandaloneSettings, previous:
     command,
     snapshot(): StandaloneState {
       return { ...state, playing: state.status === 'playing',
-        position: loaded ? audio.getCurrentTime() : 0, duration: loaded ? audio.getDuration() : 0 };
+        position: loaded ? engine().getCurrentTime() : 0, duration: loaded ? engine().getDuration() : 0 };
     },
     track: () => songs[state.index],
-    stop: () => audio.stop(),
+    stop() {
+      stop();
+      video.destroy();
+    },
   };
 }

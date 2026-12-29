@@ -145,3 +145,20 @@ test('playlist replacement preserves both links, refreshes the source and invali
   await post(old, 409);
   assert.deepEqual(await post({ ...old, lease: current.lease, state: current.state, ack: current.ack }), { commands: [] });
 });
+
+test('existing links opt into a game and retain the selection after a source reload', async t => {
+  const { post, dock, source, load, read } = await session(t);
+  const { lease, state } = await load();
+  assert.equal(state.games, undefined);
+  const command = { action: 'command', version: 1, dock, command: { type: 'games', value: 'endfield' } };
+  await post({ ...command, command: { type: 'games', value: 'invalid' } }, 400);
+  await post({ action: 'start', settings: { ...settings, games: 'invalid' } }, 400);
+  await post(command);
+  const sync = { action: 'sync', lease, source, ack: 0, state };
+  assert.deepEqual(await post(sync), { commands: [{ seq: 1, action: command.command }] });
+  await post({ ...sync, ack: 1, state: { ...state, games: 'endfield', status: 'size' } }, 400);
+  await post({ ...sync, ack: 1, state: { ...state, games: 'endfield', status: 'hidden' } }, 400);
+  await post({ ...sync, ack: 1, state: { ...state, games: 'endfield', status: 'playing', playing: true } });
+  assert.equal((await read()).state.status, 'playing');
+  assert.equal((await load()).state.games, 'endfield');
+});

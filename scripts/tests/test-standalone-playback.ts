@@ -11,6 +11,9 @@ const catalogue: MusicCatalogueSong[] = [
   { id: 'msr:2', title: 'B', cid: '2', copyright: true },
   { id: 'msr:3', title: 'C', cid: '3' },
   { id: 'abcdefghijl', title: 'D', cid: '4' },
+  { id: 'endfield001', title: 'Valley', game: 'endfield' },
+  { id: 'endfield002', title: 'Harbor', game: 'endfield' },
+  { id: 'endfield003', title: 'Hill', game: 'endfield', copyright: true },
 ];
 
 function fixture(tracks = catalogue.map(song => song.id)) {
@@ -18,6 +21,7 @@ function fixture(tracks = catalogue.map(song => song.id)) {
   const state: StandaloneState = { ...settings, id: tracks[0], index: 0, length: tracks.length,
     playing: false, position: 0, duration: 0, status: 'ready' };
   let events!: MsrEngineEvents;
+  let videoEvents!: MsrEngineEvents;
   const loads: string[] = [];
   const sound = { volume: 0, position: 0 };
   const player = createStandalonePlayback({ ...settings, tracks }, state, catalogue,
@@ -37,9 +41,60 @@ function fixture(tracks = catalogue.map(song => song.id)) {
         getDuration: () => 120,
         stop: () => { sound.position = 0; },
       };
+    }, handlers => {
+      videoEvents = handlers;
+      return {
+        playVideo: () => handlers.onState(PLAYER_STATE.PLAYING),
+        pauseVideo: () => handlers.onState(PLAYER_STATE.PAUSED),
+        loadVideoById(arg) {
+          assert.ok(typeof arg === 'object' && !arg.cid);
+          loads.push(arg.videoId);
+          handlers.onState(PLAYER_STATE.PLAYING);
+        },
+        setVolume: v => { sound.volume = v; },
+        seekTo: t => { sound.position = t; },
+        getCurrentTime: () => sound.position,
+        getDuration: () => 180,
+        stop: () => { sound.position = 0; },
+        destroy() {},
+      };
     });
-  return { ...player, events, loads, sound };
+  return { ...player, events, loads, sound, videoEvents: () => videoEvents };
 }
+
+test('Endfield opt-in keeps queue slots, Stream-safe, shuffle, repeat and engine events scoped', () => {
+  const p = fixture(['msr:1', 'endfield001', 'endfield002', 'endfield003', 'abcdefghijk']);
+  p.command({ type: 'play' });
+  p.command({ type: 'track', value: 1 });
+  assert.deepEqual(p.loads, ['1']);
+  assert.equal(p.snapshot().games, 'arknights');
+  p.command({ type: 'streamSafe', value: true });
+  p.command({ type: 'games', value: 'endfield' });
+  p.command({ type: 'track', value: 3 });
+  p.command({ type: 'track', value: 0 });
+  p.events.onState(PLAYER_STATE.ENDED);
+  assert.deepEqual(p.loads, ['1', 'endfield001']);
+  p.command({ type: 'repeat', value: 'one' });
+  p.videoEvents().onState(PLAYER_STATE.ENDED);
+  p.command({ type: 'shuffle', value: true });
+  p.command({ type: 'next' });
+  assert.deepEqual(p.loads.slice(-2), ['endfield001', 'endfield002']);
+  p.videoEvents().onAutoplayBlocked();
+  assert.equal(p.snapshot().status, 'blocked');
+  p.command({ type: 'play' });
+  assert.equal(p.snapshot().playing, true);
+  p.command({ type: 'games', value: 'all' });
+  p.command({ type: 'shuffle', value: false });
+  p.command({ type: 'repeat', value: 'all' });
+  p.videoEvents().onState(PLAYER_STATE.ENDED);
+  p.videoEvents().onState(PLAYER_STATE.PAUSED);
+  assert.equal(p.snapshot().id, 'msr:1');
+  assert.equal(p.snapshot().playing, true);
+  p.command({ type: 'next' });
+  assert.equal(p.snapshot().id, 'endfield001');
+  p.command({ type: 'games', value: 'arknights' });
+  assert.equal(p.snapshot().id, 'msr:1');
+});
 
 test('startup is silent, dock addresses original slots and the source owns the live clock', () => {
   const p = fixture();

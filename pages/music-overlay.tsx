@@ -1,4 +1,5 @@
 import Head from 'next/head';
+import { useRouter } from 'next/router';
 import PageMeta from '@/components/layout/PageMeta';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
@@ -19,21 +20,32 @@ type Frame = { state: OverlayState; recorded: number; layout: OverlayLayout; tra
  * Never put an error message, setup prompt or private URL on the stream. */
 export default function MusicOverlay() {
   const text = useSiteText(MUSIC_PLAYER_TEXT);
+  const { isReady } = useRouter();
   const contentUrl = useContentUrl();
   const catalogueUrl = contentUrl(MUSIC_CATALOGUE_PATH);
   const [frame, setFrame] = useState<Frame | null>(null);
   const [standalone, setStandalone] = useState<{ source: string; layout: OverlayLayout } | null>(null);
   const [now, setNow] = useState(0);
   useEffect(() => {
-    const reader = window.location.hash.slice(1);
-    if (!isOverlayKey(reader)) return;
+    if (!isReady) return;
+    let reader = window.location.hash.slice(1);
     const params = new URLSearchParams(window.location.search);
     const chosen = params.get('layout');
     const layout: OverlayLayout = chosen === 'cover' || chosen === 'slim' ? chosen : 'banner';
     if (params.get('mode') === 'standalone') {
+      // The iframe API reads location.href. Keep the private fragment out of the
+      // page URL, including widget referrers. Only a reload of this tab may resume.
+      const key = 'arkpedia:obs-source:' + location.search;
+      if (!reader && (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type === 'reload') {
+        try { reader = sessionStorage.getItem(key) ?? ''; } catch { /* No tab storage. */ }
+      }
+      if (!isOverlayKey(reader)) return;
+      try { sessionStorage.setItem(key, reader); } catch { /* The original OBS URL still works. */ }
+      history.replaceState(null, '', location.pathname + location.search);
       setStandalone({ source: reader, layout });
       return;
     }
+    if (!isOverlayKey(reader)) return;
     let catalogue: MusicCatalogueSong[] | undefined;
     let disposed = false;
     let timer: number;
@@ -59,7 +71,7 @@ export default function MusicOverlay() {
     }
     void poll();
     return () => { disposed = true; clearTimeout(timer); };
-  }, [catalogueUrl]);
+  }, [catalogueUrl, isReady]);
 
   const active = !!frame;
   useEffect(() => {
@@ -73,7 +85,7 @@ export default function MusicOverlay() {
     <PageMeta title={text('overlay.title')} description={text('overlay.description')} noindex />
     <Head>
       <meta key="robots" name="robots" content="noindex,nofollow" />
-      <meta name="referrer" content="same-origin" />
+      <meta name="referrer" content={standalone ? 'strict-origin' : 'same-origin'} />
     </Head>
     <h1 className="visually-hidden">{text('overlay.title')}</h1>
     {standalone && <StandalonePlayback {...standalone} />}
