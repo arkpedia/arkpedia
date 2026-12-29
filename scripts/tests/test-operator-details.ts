@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { applyModuleStatBonuses, getBaseStats, getTrustBonus, clampInteger, parseModuleStatBonuses, STAT_KEYS, OperatorStats, StatPhase } from '../../lib/operators/operatorStats';
 import { Operator } from '../../lib/operators/operatorTypes';
+import { moduleFilterValues } from '../../lib/operators/rosterFilters';
 import { readCsv } from '../lib/operator-csv';
 import { getBaseSkillIconPath, getSkillIconPath, baseSkillDisplayName, talentDisplayName, getEssentialIconPath } from '../../lib/operators/operatorIconPaths';
 import { getOperatorIconPath, OPERATOR_PORTRAIT_PLACEHOLDER } from '../../lib/operators/operatorIcon';
@@ -55,6 +56,19 @@ test('roster stats use the final phase base values and keep missing stats last',
   assert.equal(rosterStatValue({ ...operator, stats: null }, 'hp'), undefined);
   assert.equal(compareRosterValue(undefined, 0, true), 1);
   assert.equal(compareRosterValue(undefined, 0, false), 1);
+});
+
+test('roster module filters use only upgrades and distinguish branch, mode and special badges', () => {
+  const roster = (name: string) => rosterMetadata(getAllOperators().find(op => op.name === name)!);
+  assert.deepEqual(roster('Angelina').moduleTypes.sort(), ['is', 'x', 'y']);
+  assert.ok(roster('Eunectes').moduleTypes.includes('ra'));
+  assert.ok(roster('Ebenholz').moduleTypes.includes('delta'));
+  assert.ok(!roster('Stainless').moduleTypes.includes('ra')); // CRA-X
+  assert.equal(roster('Raidian').hasUpgradeModule, true);
+  assert.deepEqual(roster('Raidian').moduleTypes, []); // SO-α and SO-β
+  assert.equal(roster('Adnachiel').hasUpgradeModule, false);
+  assert.deepEqual(moduleFilterValues(['any', 'x', 'y', 'unknown']), ['x', 'y']);
+  assert.deepEqual(moduleFilterValues(['ra', 'any']), ['any']);
 });
 
 test('roster block combines one self skill with one standard module and skips summon effects', () => {

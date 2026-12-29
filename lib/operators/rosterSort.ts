@@ -1,4 +1,5 @@
 import type { Operator, RosterOperator as OperatorSummary } from './operatorTypes';
+import { rosterModuleType, type RosterModuleType } from './rosterFilters';
 import type { RosterRanking } from '@/lib/community/rankings';
 import { parseBirthdayText, type Birthday } from '@/lib/schedule/scheduleDates';
 import { formatShortDate } from '@/lib/i18n/dateFormat';
@@ -57,6 +58,7 @@ export interface RosterMetadata {
   stats: (number | null)[] | null;
   combatBonuses: RosterCombatBonuses | null;
   hasUpgradeModule: boolean;
+  moduleTypes: RosterModuleType[];
   /** Show CN's sort key for an unreleased operator with no Global date on record: the calendar's
    *  forecast Global start (lib/operators/rosterReleaseForecast.ts). Never shown as a date. Kept
    *  here, not on operatorTypes' RosterOperator, which arkpedia-data's importer shares. */
@@ -67,11 +69,13 @@ export type RosterOperator = OperatorSummary & Partial<RosterMetadata>;
 
 export function rosterMetadata(operator: Pick<Operator, 'basicInfo' | 'stats' | 'modules' | 'internalName' | 'skills' | 'talents'>): RosterMetadata {
   const stats = rosterStats(operator.stats);
+  const upgrades = operator.modules?.filter(module => module.type === 'Upgrade') ?? [];
   return {
     bio: rosterBio(operator.basicInfo),
     stats,
     combatBonuses: rosterCombatBonuses(operator, stats?.[STAT_KEYS.indexOf('redeploy')] ?? undefined),
-    hasUpgradeModule: operator.modules?.some(module => module.type === 'Upgrade') ?? false,
+    hasUpgradeModule: upgrades.length > 0,
+    moduleTypes: upgrades.map(module => rosterModuleType(module.name ?? module.badgeText ?? '')).filter(type => type !== undefined),
   };
 }
 
