@@ -4,7 +4,7 @@ import { TERRA_LANDMARKS } from './terraAtlas';
  * separate observations. Do not infer one from the other. Keep partial
  * dates as recorded. Screen coordinates belong to the illustrated map. */
 interface EventRecord {
-  date: string; approx?: boolean; dating?: string;
+  date: string; approx?: boolean; sourceRef?: string; dating?: string;
   description: string; place: string; region: string;
   story: string; part: number; source: string;
   ship?: { place: string; region: string; source: string };
@@ -28,8 +28,10 @@ function coordinates(record: { region: string; place: string }) {
 }
 
 export function mapEvents(records: EventRecord[]) {
-  return records.map(({ ship, ...event }) => ({
+  return records.map(({ ship, dating, ...event }) => ({
     ...event, ...coordinates(event),
+    // Older pinned reader packages called the date citation "dating".
+    sourceRef: event.sourceRef ?? dating,
     ship: ship && coordinates(ship) ? { ...ship, ...coordinates(ship) } : undefined,
   }));
 }

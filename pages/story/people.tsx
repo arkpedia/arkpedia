@@ -1,4 +1,5 @@
 import { StoryArtwork } from '@/components/story/StoryArtwork';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import { useMemo, useState } from 'react';
 import PageMeta from '@/components/layout/PageMeta';
@@ -11,9 +12,23 @@ import { useSiteText } from '@/lib/i18n/useSiteText';
 import { useStoryPeople, type StoryPeople, type StorySpeaker } from '@/lib/story/nativeStory';
 import { cleanName, connections, isChapterSpeaker, matchesName, profileId } from '@/lib/story/storyConnections';
 import { STORY_TEXT } from '@/components/story/strings';
-import PeopleConnections from '@/components/story/PeopleConnections';
 import { personUrl, Portrait } from '@/components/story/PeopleProfile';
 import styles from '@/components/story/People.module.css';
+
+function DirectoryNotice({ unknown, retry }: { unknown?: boolean; retry?: () => void }) {
+  const t = useSiteText(STORY_TEXT);
+  return <section className={styles.notice}>
+    <h1><span>{t('terra.people')}</span></h1>
+    <p role="status">{t(unknown ? 'people.unknown' : retry ? 'people.error' : 'people.loading')}</p>
+    {retry && <button type="button" className="btn-bare" onClick={retry}>{t('people.retry')}</button>}
+  </section>;
+}
+
+// The graph only renders after the browser fetches the speaker index.
+const PeopleConnections = dynamic(() => import('@/components/story/PeopleConnections'), {
+  ssr: false,
+  loading: ({ error, retry }) => <DirectoryNotice retry={error ? retry : undefined} />,
+});
 
 function FindPerson({ people }: { people: StoryPeople }) {
   const router = useRouter();
@@ -51,11 +66,9 @@ function Directory({ retry }: { retry: () => void }) {
       description={t('people.description')} path="/story/people" noindex />
     <StoryNav active="people" wrapTools>{people && <FindPerson people={people} />}</StoryNav>
     <main className={styles.directory}>
-      {!people || !person ? <section className={styles.notice}>
-        <h1><span>{t('terra.people')}</span></h1>
-        <p role="status">{t(people === undefined ? 'people.loading' : people ? 'people.unknown' : 'people.error')}</p>
-        {people === null && <button type="button" className="btn-bare" onClick={retry}>{t('people.retry')}</button>}
-      </section> : <PeopleConnections person={person} people={people} links={links} speakers={speakers} compact={compact} />}
+      {people && person
+        ? <PeopleConnections person={person} people={people} links={links} speakers={speakers} compact={compact} />
+        : <DirectoryNotice unknown={!!people} retry={people === null ? retry : undefined} />}
     </main>
   </div>;
 }

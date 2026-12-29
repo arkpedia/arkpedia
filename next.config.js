@@ -100,6 +100,12 @@ const nextConfig = {
       resourceRegExp: /^\.\/(DataDialog|AvatarPicker)$/,
       contextRegExp: /components[\\/]account$/,
     }));
+    // Terra renders its map on the server. Only the browser loads WebGL,
+    // the animated landmarks and the interactive speaker graph.
+    if (isServer) config.plugins.push(new webpack.IgnorePlugin({
+      resourceRegExp: /^(?:\.\/(TerraEnvironment|TerraModel|TerraMotion|terraIntroRender)|@\/components\/story\/PeopleConnections)$/,
+      contextRegExp: /(?:components|pages)[\\/]story$/,
+    }));
     return config;
   },
   experimental: {
