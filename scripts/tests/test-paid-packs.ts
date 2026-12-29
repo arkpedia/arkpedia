@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { EventPack, TableRewardGroup } from '../../lib/events/tableRewards';
+import type { TableRewardGroup } from '../../lib/events/tableRewards';
 import { ALL_BANNERS } from '../../lib/pulls/sources';
 import { planBudgets, parsePullPlan } from '../../lib/pulls/plan';
 import { projectCertShops } from '../../lib/pulls/bannerCertificates';
 import { compilePaidPacks } from '../../lib/pulls/paidPacksServer';
-import { packIncome, packValue, planPacks, withPackTickets } from '../../lib/pulls/paidPacks';
+import { packIncome, packValue, planPacks, withPackTickets, type PackOffer } from '../../lib/pulls/paidPacks';
 import { emptyPullPlan } from '../../lib/polls/pull-poll-sync';
 
 const start = '2026-12-17T15:00:00Z', end = '2026-12-30T11:00:00Z';
@@ -15,7 +15,7 @@ const first = { ...ALL_BANNERS[0], category: 'standard', poolId: null, ruleType:
   freeTicketSchedule: [], freeTicket: 0, freeDaily: 0, freePulls: 0 };
 const second = { ...first, name: 'Other', end: '2027-01-02', endAt: '2027-01-02T11:00:00Z' };
 const banners = [first, second];
-const offer = (name: string, permit: string, count: number, priceUsdCents?: number): EventPack => ({
+const offer = (name: string, permit: string, count: number, priceUsdCents?: number): PackOffer => ({
   name, start, end, priceUsdCents, limit: 2, contents: [{ name: permit, count, kind: 'permit' }],
 });
 const group: TableRewardGroup = {
@@ -128,7 +128,8 @@ test('plan files store quantities and price edits only, and reject unsafe edits'
 
 test('active sale windows, explicit product IDs and purchase evidence are required', async () => {
   const { paidPackClaims, parsePackClaims } = await import('../../lib/account-import/paidPackClaims');
-  const [pack] = compile({ ...group, packs: [{ ...group.packs![0], goodId: 'GP_Once_461' }] });
+  const sale: PackOffer = { ...group.packs![0], goodId: 'GP_Once_461' };
+  const [pack] = compile({ ...group, packs: [sale] });
   assert.equal(pack.goodId, 'GP_Once_461');
   assert.equal(planPacks([pack], {}, pack.start - 1, undefined).length, 0);
   assert.equal(planPacks([pack], {}, pack.start, undefined).length, 1);
@@ -299,4 +300,15 @@ test('regular cards stack OP and coverage while active days remain ahead of exte
   const saved = { ...emptyPullPlan(), includeActiveCard: false };
   assert.equal(parsePullPlan(JSON.stringify(saved)).includeActiveCard, false);
   assert.throws(() => parsePullPlan(JSON.stringify({ ...saved, includeActiveCard: 'yes' })));
+});
+
+test('the Worker pack API leaves the schedule and art tables in static storage', async () => {
+  const { build } = await import('esbuild');
+  const result = await build({
+    entryPoints: ['pages/api/pull-packs.ts'], bundle: true, write: false, metafile: true,
+    platform: 'node', packages: 'external', define: { 'process.env.ARKPEDIA_WORKER': '"1"' },
+  });
+  const inputs = Object.keys(result.metafile.inputs);
+  assert.deepEqual(inputs.filter(path => path.startsWith('data/') || path === 'lib/pulls/schedule.ts'), []);
+  assert.match(result.outputFiles[0].text, /_tables\/pull-packs\.json/);
 });

@@ -2,17 +2,17 @@ import packArt from '@/data/event-pack-art.json';
 import { resolvePackArt } from '@/lib/events/packArt.mjs';
 import { publicFileExists, servedAssetExists } from '@/lib/assets/publicAssets';
 import { getMaterialIconPath } from '@/lib/operators/operatorIconPaths';
-import type { EventPack, EventRewardsFile, StorePack } from '@/lib/events/tableRewards';
+import type { EventRewardsFile } from '@/lib/events/tableRewards';
 import { parseInstant } from '@/lib/time/servers.mjs';
 import type { UpcomingBanner } from './pulls';
 import { planningWindowEnd } from './planningWindows';
-import { isPackGoodId, MAX_TOPUPS, validPackArt, validRegistration, MAX_PRICE_CENTS, type PaidPack } from './paidPacks';
+import { isPackGoodId, MAX_TOPUPS, validPackArt, validRegistration, MAX_PRICE_CENTS, type PaidPack, type PackOffer, type StorePack } from './paidPacks';
 
 /** Global sale windows and the curated standing catalogue. A named ticket needs an exact banner
  * match in this sale window. Selectors and Kernel permits never become cash. */
-export function compilePaidPacks(file: EventRewardsFile, banners: readonly UpcomingBanner[]): PaidPack[] {
+export function compilePaidPacks(file: EventRewardsFile & { storePacks?: StorePack[] }, banners: readonly UpcomingBanner[]): PaidPack[] {
   const offers = new Map<string, PaidPack>();
-  function add(pack: EventPack | StorePack, source = '') {
+  function add(pack: PackOffer | StorePack, source = '') {
     const shop = 'period' in pack ? pack : null;
     if (!validRegistration(shop?.registration)) return;
     if (/\(Free\)$/i.test(pack.name) || pack.priceUsdCents === 0) return;

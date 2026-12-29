@@ -11,18 +11,7 @@ import { wishingWallOrundum } from '../pulls/wishingWall';
  */
 export interface TableRewardItem { name: string; count: number; kind: string; id: string; iconName?: string }
 export interface PackContents { name: string; count: number; kind: string }
-export interface EventPack { art?: string; artKey?: string; goodId?: string; priceUsdCents?: number; region?: string; name: string; start?: string; end?: string | null; contents: PackContents[]; limit?: number; notes?: string[] }
-export interface StorePack extends EventPack {
-  period: 'once' | 'month' | 'week' | 'subscription' | 'topup';
-  firstBonus?: number;
-  repeatBonus?: number;
-  bonusResetAt?: string;
-  nextBonusResetAt?: string;
-  goodIds?: string[];
-  condition?: string;
-  cardDays?: number;
-  registration?: { start: string; end?: string; days: number };
-}
+export interface EventPack { region?: string; name: string; start?: string; end?: string | null; contents: PackContents[]; limit?: number; notes?: string[] }
 export interface FurniturePiece { name: string; id: string; obtain: string | null; comfort: number | null; iconPath?: string | null }
 export interface TableRewardGroup {
   kind: 'login' | 'banner-gift' | 'free-rolls' | 'missions' | 'milestones' | 'first-clear' | 'pray' | 'packs' | 'notice' | 'mail' | 'news' | 'board' | 'furniture-set';
@@ -75,7 +64,6 @@ export interface NewsArt { url: string; at: number }
 
 /** data/event-rewards.json, as /events/[slug] reads it. */
 export interface EventRewardsFile {
-  storePacks?: StorePack[];
   /** The store's Chinese item names in English, where the Global tables have them. */
   storeNames?: Record<string, string>;
   /** Furniture names a store sells, from the game's furniture data. */

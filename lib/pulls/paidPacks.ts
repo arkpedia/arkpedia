@@ -1,7 +1,26 @@
 import { DAY_MS, getNextWeeklyReset, parseInstant, serverInstant, toServerTime } from '@/lib/time/servers.mjs';
-import type { StorePack } from '@/lib/events/tableRewards';
+import type { EventPack } from '@/lib/events/tableRewards';
 import { planningWindowEnd } from './planningWindows';
 import { MONTHLY_CARD_DAILY_ORUNDUM, ORUNDUM_PER_ORIGINITE, ORUNDUM_PER_PULL, type Holdings, type UpcomingBanner } from './pulls';
+
+/** Global shop metadata on the otherwise shared event reward records. */
+export interface PackOffer extends EventPack {
+  art?: string;
+  artKey?: string;
+  goodId?: string;
+  priceUsdCents?: number;
+}
+export interface StorePack extends PackOffer {
+  period: 'once' | 'month' | 'week' | 'subscription' | 'topup';
+  firstBonus?: number;
+  repeatBonus?: number;
+  bonusResetAt?: string;
+  nextBonusResetAt?: string;
+  goodIds?: string[];
+  condition?: string;
+  cardDays?: number;
+  registration?: { start: string; end?: string; days: number };
+}
 
 export interface PaidPack extends Holdings {
   id: string;
