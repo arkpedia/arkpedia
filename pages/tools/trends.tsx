@@ -36,7 +36,7 @@ export default function TrendsPage({ operators, profiles, enemyContents, now, li
 async function bundledRoster(): Promise<TrendsOperator[]> {
   const { getAllOperators } = await import('@/lib/operators/operators');
   const { portraitStatus } = await import('@/lib/operators/operatorPortrait');
-  const { rosterMetadata } = await import('@/lib/operators/rosterSort');
+  const { rosterMetadata } = await import('@/lib/operators/rosterMetadata');
   const { obtainMethodsOf } = await import('@/lib/operators/obtainMethods');
   return getAllOperators().map(op => ({
     name: op.name, class: op.class, branch: op.branch, rarity: op.rarity, ...rosterMetadata(op), ...portraitStatus(op),
