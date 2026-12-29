@@ -1,0 +1,50 @@
+.search { width: min(100%, 360px); }
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--section-gap) 18px;
+}
+.art {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16/9;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--page-plate);
+  background-clip: padding-box;
+  cursor: zoom-in;
+}
+.art:is(:hover, :focus-visible) { border-color: var(--teal); }
+.art img { width: 100%; height: 100%; display: block; object-fit: contain; }
+.caption, .facts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.caption { justify-content: space-between; padding-top: var(--card-inset); }
+.caption h2 { margin: 0 0 4px; overflow-wrap: anywhere; }
+.facts img { object-fit: cover; object-position: top; background: var(--page-plate); border-radius: var(--radius); }
+.offer { margin-top: 6px; font-size: 14px; line-height: 1.45; }
+.price { display: flex; align-items: center; flex-wrap: wrap; }
+.price strong { color: var(--text-bright); font-size: 16px; }
+.price strong + span { margin-left: 8px; }
+.extras { display: grid; gap: 4px; margin: 10px 0 0; font-size: 13px; }
+.extras > div { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
+.extras dt { color: var(--text-dim); }
+.extras dd { display: flex; align-items: center; gap: 4px; margin: 0; }
+.details, .accessory p { margin: 6px 0 0; color: var(--text-dim); font-size: 13px; line-height: 1.45; }
+.accessory { display: flex; align-items: flex-start; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.accessory button { flex: 0 0 29%; }
+.accessory button img { display: block; width: 100%; height: auto; border-radius: var(--radius); }
+.accessory button:is(:hover, :focus-visible) img { outline: 1px solid var(--teal); outline-offset: 2px; }
+.accessory h3 { margin: 0; }
+.facts a[target]::after, .accessory a::after { display: none; }
+@media (max-width: 850px) {
+  .gallery { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .search { width: 100%; }
+  .facts { column-gap: 8px; }
+  .gallery { row-gap: 22px; }
+}

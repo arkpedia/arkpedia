@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
+import type { PaidPack } from '../../lib/pulls/paidPacks';
 import type { PullEventReward, UpcomingBanner } from '../../lib/pulls/pulls';
 import { fixturePageProps } from './census-routes';
 
@@ -138,3 +139,218 @@ for (const theme of ['dark', 'light']) {
     await expect(page.locator('#tab-income')).toBeFocused();
   });
 }
+
+test('paid packs persist with edited USD prices and keep restricted tickets out of ordinary savings', async ({ page }) => {
+  const now = Date.now();
+  await page.route('**/api/pull-packs', route => route.fulfill({ status: 503 }));
+  await fixturePageProps(page, '/pull-planner', (props: { paidPacks: PaidPack[]; scheduledBanners: UpcomingBanner[] }) => {
+    const offer = { start: now - 60_000, end: now + 86_400_000, limit: 2, orundum: 0, originitePrime: 0 };
+    const banner = props.scheduledBanners.find(row => row.endAt && Date.parse(row.endAt) > now + 86_400_000)!;
+    props.paidPacks = [
+      { ...offer, banner: banner.name, expires: Date.parse(banner.endAt!), id: 'named', name: 'Named bundle', permits: 10, tenRolls: 1, priceUsdCents: 899 },
+      { ...offer, limit: 1, expires: offer.end, id: 'general', name: 'General pack', permits: 2, tenRolls: 0 },
+    ];
+  });
+  await page.goto('/pull-planner');
+  const calculation = page.getByRole('region', { name: 'Pull calculation' });
+  const total = calculation.locator('dl dd').last().locator('[data-readout]');
+  await expect(page.locator('#pull-calculation-date')).toHaveValue(/^20/);
+  await expect(calculation).not.toContainText('Wallet damage');
+  await expect(calculation).not.toContainText('Without paid packs');
+  const initial = Number((await total.innerText()).replaceAll(',', ''));
+  await page.locator('#tab-income').click();
+  const dialog = page.getByRole('dialog', { name: 'Income' });
+  const summary = dialog.locator('summary').filter({ hasText: 'Paid packs' });
+  await summary.press('Enter');
+  for (const name of ['Named bundle', 'General pack']) {
+    await dialog.getByRole('group', { name: 'Quantity of ' + name }).getByRole('button', { name: '1' }).click();
+  }
+  for (const value of ['0', '1']) {
+    const buttons = dialog.getByRole('group', { name: /^Quantity of / }).getByRole('button', { name: value, exact: true });
+    const positions = await buttons.evaluateAll(items => items.map(button => button.getBoundingClientRect().left));
+    expect(positions).toHaveLength(2);
+    expect(positions[0]).toBe(positions[1]);
+  }
+  await expect(summary).toContainText('unpriced');
+  await expect(calculation).toContainText('Some prices missing');
+  await expect(calculation).toContainText('2 pulls included in Income');
+  await expect(calculation).toContainText('10 banner-only pulls');
+  const without = calculation.locator('p').filter({ hasText: 'Without paid packs' }).locator('[data-readout]');
+  await expect(without).toHaveText(String(initial));
+  const general = dialog.getByRole('listitem').filter({ hasText: 'General pack' });
+  await expect(general).toContainText('No price');
+  await dialog.getByLabel('USD per General pack').fill('0.01');
+  await expect(general).toContainText('$0.01');
+  await dialog.getByLabel('USD per General pack').fill('0.99');
+  await expect(general).toContainText('$0.50');
+  await expect(summary).toContainText('Wallet damage $9.98');
+  await expect(summary).toContainText('10 banner-only pulls');
+  await fits(dialog);
+  await page.keyboard.press('Escape');
+  await expect(total).toHaveText(String(initial + 2));
+  await page.reload();
+  await expect(calculation).toContainText('Wallet damage $9.98');
+  await expect(without).toHaveText(String(initial));
+  await expect(calculation).not.toContainText('Some prices missing');
+  await expect(total).toHaveText(String(initial + 2));
+});
+
+test('paid packs refresh on focus and while open, keeping choices and observing Global sale times', async ({ page }) => {
+  const now = Math.floor(Date.now() / 60_000) * 60_000;
+  await page.clock.install({ time: new Date(now) });
+  await page.addInitScript(() => {
+    localStorage.setItem('arkpediaAccount', JSON.stringify({
+      version: 1, server: 'en', doctor: 'Demo', operators: [], skins: [], cleared: [], importedAt: new Date().toISOString(),
+    }));
+  });
+  const pack = {
+    start: now - 60_000, end: now + 600_000, expires: now + 600_000, limit: 1,
+    id: 'current', goodId: 'GP_Once_411', name: 'Current pack', permits: 2, tenRolls: 0,
+    orundum: 0, originitePrime: 0, priceUsdCents: 99,
+  };
+  const future = { ...pack, id: 'next', goodId: 'GP_Once_412', name: 'Next pack', start: now + 60_000, end: now + 900_000, expires: now + 900_000 };
+  let packs = [pack, future];
+  await page.route('**/api/pull-packs', route => route.fulfill({ json: { packs } }));
+  await page.goto('/pull-planner');
+  await page.locator('#tab-income').click();
+  const summary = page.locator('summary').filter({ hasText: 'Paid packs' });
+  await summary.press('Enter');
+  const quantity = (name: string) => page.getByRole('group', { name: 'Quantity of ' + name });
+  await quantity(pack.name).getByRole('button', { name: '1' }).click();
+  await expect(page.getByText(/Reimport to check purchases/)).toBeVisible();
+  await expect(page.getByText(/Bought \d+\//)).toHaveCount(0);
+  await expect(quantity(future.name)).toHaveCount(0);
+  await page.getByLabel('USD per Current pack').fill('1.23');
+  await expect(summary).toContainText('Wallet damage $1.23');
+  packs = [{ ...pack, name: 'Updated pack', priceUsdCents: 299 }, future];
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(quantity('Updated pack')).toBeVisible();
+  await expect(summary).toContainText('Wallet damage $1.23');
+  await page.clock.fastForward(100_000);
+  await expect(quantity(future.name)).toBeVisible();
+  packs = [packs[0], { ...future, name: 'Refreshed pack' }];
+  await page.clock.fastForward(310_000);
+  await expect(quantity('Refreshed pack')).toBeVisible();
+  await expect(summary).toContainText('Wallet damage $1.23');
+  await page.clock.fastForward(210_000);
+  await expect(quantity('Updated pack')).toHaveCount(0);
+  await expect(summary).toContainText('Wallet damage $0.00');
+  await expect(quantity('Refreshed pack')).toBeVisible();
+  await page.clock.fastForward(300_000);
+  await expect(summary).toHaveCount(0);
+});
+
+for (const theme of ['dark', 'light']) {
+  test(`pull calculation keeps the paid pack summary separate from its equation in ${theme}`, async ({ page }, info) => {
+    await page.clock.install({ time: new Date('2026-12-29T08:15:00Z') });
+    const pack = { id: 'prime-demo', name: 'Shop bundle', start: Date.parse('2026-12-17T15:00:00Z'),
+      end: Date.parse('2026-12-30T11:00:00Z'), expires: Date.parse('2026-12-30T11:00:00Z'),
+      limit: 1, orundum: 0, originitePrime: 315, permits: 0, tenRolls: 0, priceUsdCents: 14195 };
+    await page.route('**/api/pull-packs', route => route.fulfill({ json: { packs: [pack] } }));
+    await page.addInitScript(({ plan, theme }) => {
+      localStorage.setItem('theme', theme);
+      localStorage.setItem('arkpedia.pull-plan.v1', JSON.stringify(plan));
+    }, { theme, plan: {
+      version: 1, orundum: '10000000', originite: '10000000', permits: '10000000', reservedOP: '10000000', until: '2027-03-01',
+      manualEventDate: '', bannerName: '', monthlyCard: false, includeBacklog: true, annihilationDone: false,
+      doneEvents: [], doneKeys: [], clearedReruns: [], future: {}, goals: [], paidPacks: { [pack.id]: { quantity: 1 } },
+    } });
+    await page.goto('/pull-planner');
+    const calculation = page.getByRole('region', { name: 'Pull calculation' });
+    const until = calculation.getByLabel('Until', { exact: true });
+    const follow = calculation.getByRole('checkbox', { name: 'Follow last banner' });
+    await expect(calculation).toContainText('94.5 pulls included in Income');
+    await expect(calculation).toContainText('Wallet damage $141.95');
+    expect(await calculation.locator('dl').ariaSnapshot()).toContain('Minus');
+    const widths = info.project.name === 'mobile' ? [320, 390, 430] : [761, 820, 1024, 1440];
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      await fits(calculation);
+      const positions = await calculation.locator('dl dd').evaluateAll(nodes => nodes.map(node => {
+        const value = node.querySelector('[data-readout]')!.getBoundingClientRect();
+        const sign = node.querySelector('[aria-hidden]')?.getBoundingClientRect();
+        return { bottom: value.bottom, center: value.top + value.height / 2, sign: sign && sign.top + sign.height / 2 };
+      }));
+      expect(positions).toHaveLength(5);
+      if (width > 760) {
+        const bottoms = positions.map(row => row.bottom);
+        expect(Math.max(...bottoms) - Math.min(...bottoms)).toBeLessThanOrEqual(3);
+        for (const row of positions.slice(1)) expect(Math.abs(row.sign! - row.center)).toBeLessThanOrEqual(1);
+      }
+    }
+    await until.fill('2026-12-10');
+    await expect(calculation).toContainText('94.5 planned pulls');
+    const without = calculation.locator('p').filter({ hasText: 'Without paid packs' }).locator('[data-readout]');
+    const before = calculation.locator('dl dd [data-readout]').last();
+    await expect(without).toHaveText(await before.innerText());
+    await expect(calculation).not.toContainText('included in Income');
+    await expect(calculation).toContainText('Wallet damage $141.95');
+    await follow.check();
+    await expect(calculation).toContainText('Next 30 days');
+    await expect(calculation).toContainText('94.5 pulls included in Income');
+    await until.fill('2027-01-03');
+    await expect(follow).not.toBeChecked();
+    await page.getByRole('checkbox', { name: 'Use OP for pulls', exact: true }).uncheck();
+    await expect(calculation).toContainText('315 OP excluded from pulls');
+    await expect(without).toHaveText(await before.innerText());
+    await expect(calculation).not.toContainText('94.5 pulls');
+    await expect(calculation).toContainText('Wallet damage $141.95');
+  });
+}
+
+test('paid pack comparison matches clearing cards, top-ups and restricted tickets before certificate projections', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-29T15:00:00Z') });
+  const startAt = '2026-12-17T15:00:00Z', endAt = '2026-12-31T11:00:00Z';
+  const banner = {
+    name: 'Comparison banner', startAt, endAt, start: startAt.slice(0, 10), end: endAt.slice(0, 10), category: 'standard',
+    days: 14, sixStars: [], alsoRatedUp: [], image: null, poolId: null, ruleType: null, freeDaily: 0, freeTicket: 0, freePulls: 0,
+  };
+  const offer = { start: Date.parse(startAt), end: Date.parse(endAt), expires: Date.parse(endAt),
+    orundum: 0, originitePrime: 0, permits: 0, tenRolls: 0, limit: 1, priceUsdCents: 499 };
+  const packs = [
+    { ...offer, name: 'Monthly Card', id: 'card', period: 'subscription', cardDays: 30, originitePrime: 6, limit: 3 },
+    { ...offer, name: 'Starter', id: 'starter', period: 'once', cardDays: 30, permits: 3 },
+    { ...offer, name: 'Ten-roll', id: 'tickets', banner: banner.name, permits: 20, tenRolls: 2 },
+    { ...offer, name: 'Prime', id: 'prime', period: 'topup', limit: 999, originitePrime: 130,
+      topup: { first: 130, repeat: 55, reset: Date.parse('2026-01-16T15:00:00Z') } },
+  ];
+  await page.route('**/api/pull-packs', route => route.fulfill({ json: { packs } }));
+  await fixturePageProps(page, '/pull-planner', (props: { scheduledEvents: unknown[]; scheduledBanners: unknown[]; loginOrundum: unknown[] }) => {
+    props.scheduledEvents = [];
+    props.scheduledBanners = [banner];
+    props.loginOrundum = [];
+  });
+  const base = {
+    version: 1, orundum: '', originite: '', permits: '', reservedOP: '', until: '2027-01-28', manualEventDate: '', bannerName: '',
+    monthlyCard: false, includeBacklog: false, annihilationDone: false, doneEvents: [], doneKeys: [], clearedReruns: [], future: {}, goals: [],
+    incomeSettings: { daily: false, weekly: false, annihilation: false, certificates: false },
+  };
+  await page.goto('/pull-planner');
+  const calculation = page.getByRole('region', { name: 'Pull calculation' });
+  const without = calculation.locator('p').filter({ hasText: 'Without paid packs' }).locator('[data-readout]');
+  const total = calculation.locator('dl dd [data-readout]').last();
+  const apply = async (plan: object) => {
+    await page.evaluate(value => {
+      localStorage.setItem('arkpedia.pull-plan.v1', JSON.stringify(value));
+      window.dispatchEvent(new StorageEvent('storage', { key: 'arkpedia.pull-plan.v1' }));
+    }, plan);
+  };
+  const all = { card: { quantity: 1 }, starter: { quantity: 1 }, tickets: { quantity: 1 }, prime: { quantity: 2 } };
+  const owned = { monthlyCardUntil: '2027-01-08T11:00:00Z', includeActiveCard: true };
+  for (const [plan, paidPacks, expected] of [
+    [base, { tickets: all.tickets }, '0'],
+    [{ ...base, ...owned, orundum: '420', reservedOP: '57' }, all, '4'],
+    [{ ...base, ...owned, includeActiveCard: false, incomeSettings: { ...base.incomeSettings, originite: false } }, all, '0'],
+    [{ ...base, yellowCerts: '225', greenCerts: '500', incomeSettings: { ...base.incomeSettings, certificates: true, greenCertificates: true },
+      goals: [{ banner: banner.name, spendOn: banner.end, pulls: 260, ticketUsed: false }] }, all, null],
+  ] as const) {
+    await apply({ ...plan, paidPacks });
+    await expect(without).toBeVisible();
+    if (expected !== null) await expect(without).toHaveText(expected);
+    if ('monthlyCardUntil' in plan) await expect(calculation).toContainText('20 card sign-ins');
+    const baseline = await without.innerText();
+    await apply({ ...plan, paidPacks: {} });
+    await expect(without).toHaveCount(0);
+    await expect(total).toHaveText(baseline);
+  }
+});

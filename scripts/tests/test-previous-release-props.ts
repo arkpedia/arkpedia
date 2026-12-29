@@ -241,7 +241,10 @@ function shapeOf(value: unknown, at = '', shape: Shape = new Map(), depth = 0): 
     const entries = Object.entries(value as Record<string, unknown>);
     // A record keyed by the data (names, ids, series) rather than a set of fields: its
     // keys come and go with the data, so only the shape of its values counts.
-    const record = NAME_KEYED.has(at) || entries.length > 20 || entries.some(([key]) => !FIELD.test(key));
+    // A roster row with release timing and Global modules can exceed 20 fields.
+    // Keep checking those fields individually, including the module backfill.
+    const rosterRow = at === '.operators[]' && Object.hasOwn(value, 'globalModules');
+    const record = NAME_KEYED.has(at) || (!rosterRow && entries.length > 20) || entries.some(([key]) => !FIELD.test(key));
     for (const [key, item] of entries) shapeOf(item, record ? `${at}.*` : `${at}.${key}`, shape, depth + 1);
   }
   return shape;
@@ -767,6 +770,16 @@ test('/base retains all fallback slots if even one upgrade lacks a slot or phase
       assert.ok(renderPage(page.default, wire).length > 1000);
     }, {}, { '/base': JSON.stringify({ props: { ...exported, operators } }) });
   }
+});
+
+test('/operators restores Global module availability for releases with only the combined module list', async () => {
+  const page = await pageModule('/operators');
+  const roster = await exportedProps(page);
+  const previous = JSON.stringify({ props: roster }, (key, value) => key === 'globalModules' ? undefined : value);
+  await withRelease([], async () => {
+    const { props } = await readerProps(page, {}, 'stale');
+    assert.deepEqual(props.operators, roster.operators);
+  }, { VERCEL: '1' }, { '/operators': previous });
 });
 
 test('/operators and /techniques serve the shipped directory before the first release with temporary pages', async () => {

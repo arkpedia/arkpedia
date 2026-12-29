@@ -24,7 +24,7 @@ import { portraitPath } from '../../lib/account/portraits';
 import type { GameAccountMap } from '../../lib/planner/gameAccount';
 import { buildOperatorNameAliases } from '../lib/operator-name-aliases';
 import { OPERATOR_NAME_ALIASES_VERSION } from '../../lib/operators/operatorSearch';
-import { rosterMetadata } from '../../lib/operators/rosterSort';
+import { rosterMetadata } from '../../lib/operators/rosterMetadata';
 import { publicFileExists, publicFiles } from '../../lib/assets/publicAssets';
 import { bundledStoryLibrary } from '../../lib/story/storyMapData';
 import { loadAllEventYears } from '../../lib/events/loadEventsData';

@@ -239,7 +239,7 @@ export const ACCOUNT_TEXT = joinText(ACCOUNT_SHARED_TEXT, defineText('account', 
   'dataDialog.signInStays': 'Your Yostar sign-in stays in this browser.',
   'dataDialog.aboutLabel': 'About game imports',
   'dataDialog.about1': 'Your browser signs in directly to Yostar over an encrypted connection. Arkpedia never receives your Yostar email, codes or tokens.',
-  'dataDialog.about2': 'Importing replaces your imported operators, inventory and profile. Your import stays in this browser unless you enable game-data saving in Account settings → Saving & sharing.',
+  'dataDialog.about2': 'Importing updates your operators, inventory, profile and purchase counts for Global store packs. To check Originite Prime bonuses, your browser may also read the current shop list. Your import stays in this browser unless you enable game-data saving in Account settings → Saving & sharing.',
   'dataDialog.signsOut': 'Importing updates your account data and signs you out of the game.',
   'dataDialog.server': 'Server',
   // What one import brought in. {counts} is the list below, joined as `summary.join` says.

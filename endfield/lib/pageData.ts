@@ -1,6 +1,7 @@
 import { SKILL_KINDS } from '@/lib/tier-list/endfieldPreview';
 import type { BuildData, BuildSkill } from './build';
-import { versionPath, versionSlug, versionUpdate, videoThumbnail, type VersionVideo, type Highlight, type Patch } from './versions';
+import { rewardIcon, type RewardList, type CatalogueTile, oroberylIcon, previewSlide, previewTile, versionGuide, versionPath, versionSlug, versionUpdate, videoThumbnail, type VersionVideo, type Highlight, type Patch, type Registration, type VersionReward, type AnnouncementKind } from './versions';
+import { skinGallery, type Skin, type SkinRecord } from './skins';
 import { skportTools } from './skport';
 import type albums from '@/data/endfield-albums.json';
 import { encodeAssetPath } from '@/lib/assets/assetUrl';
@@ -59,7 +60,13 @@ const featuredAlbums = (list: typeof albums) => list.map(({ albumId, albumName, 
   image: coverFilename ? encodeAssetPath(`/album-covers/${coverFilename}`) : coverUrl,
 })).reverse();
 
-const patchGuide = (records: PageRecords) => records.read<{ versions: Patch[]; videos?: VersionVideo[]; operatorStories?: StoryLink[] }>('endfield-patches.json');
+const patchGuide = (records: PageRecords) => records.read<{
+  versions: Patch[];
+  previews?: Patch[];
+  videos?: VersionVideo[];
+  operatorStories?: StoryLink[];
+  skins?: SkinRecord[];
+}>('endfield-patches.json');
 type Guide = Awaited<ReturnType<typeof patchGuide>>;
 const videoFor = (guide: Guide, version: string) =>
   guide?.videos?.find(video => video.version === version && /^[a-zA-Z0-9_-]{11}$/.test(video.youtubeId)) ?? null;
@@ -69,8 +76,9 @@ const videoFor = (guide: Guide, version: string) =>
 async function versionRows(records: PageRecords, catalogue: Catalogue, news?: NewsPost[], saved?: Guide) {
   const [guide, posts] = await Promise.all([saved === undefined ? patchGuide(records) : saved, news ?? newsOf(records)]);
   return catalogue.patches.map(patch => {
-    const changes = guide?.versions.find(x => x.version === patch.version);
-    const update = changes ? null : versionUpdate(patch.title, posts);
+    const changes = versionGuide(guide, patch.version);
+    // A preview can precede the official notes. Completed guides already pin their notice.
+    const update = changes && !guide?.previews?.includes(changes) ? null : versionUpdate(patch.title, posts);
     return { patch, changes, update, published: !!(changes || update), video: videoFor(guide, patch.version) };
   });
 }
@@ -126,6 +134,40 @@ async function operatorStories(records: PageRecords, catalogue: Catalogue, hasAr
   const calendar = await eventsOf(records);
   return narrativeArtwork(catalogue, guide.operatorStories, calendar, hasArt);
 }
+
+const briefing = 'https://endfield.gryphline.com/version_briefing/latest';
+const videoSource = /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}(?:&t=\d+s)?$/;
+function guideHighlight(version: string, item: Highlight, hasArt: (path: string) => boolean, latest: boolean): Highlight {
+  const { title, description, image, group, summary, amount, profession, element } = item;
+  const showcase = item.showcase && videoSource.test(item.showcase) ? item.showcase : undefined;
+  // The official briefing points at the newest version. Keep older showcases stable.
+  const source = !latest && item.source?.startsWith(briefing) ? showcase : item.source;
+  return {
+    title, description, ...(group && { group }),
+    ...(summary && { summary }), ...(amount && { amount }),
+    ...(profession && { profession }), ...(element && { element }),
+    ...(previewSlide(version, image) && hasArt(image) && { image }),
+    ...(source && (videoSource.test(source) || source.startsWith('https://endfield.gryphline.com/')) && { source }),
+    ...(showcase && showcase !== source && { showcase }),
+  };
+}
+
+export interface SkinsProps { skins: (Skin & { guidePath?: string })[]; reveal: VersionVideo | null }
+export const skinsData: PageBuilder<SkinsProps> = async records => {
+  const [catalogue, guide, hasArt] = await Promise.all([catalogueOf(records), patchGuide(records), records.art()]);
+  const rows = await versionRows(records, catalogue, undefined, guide);
+  const published = rows.filter(row => row.published).map(row => row.patch.version);
+  const skins = skinGallery(guide?.skins ?? [], operatorsOf(catalogue), hasArt, (version, title) => {
+    const item = versionGuide(guide, version)?.highlights.find(highlight => highlight.title === title);
+    return item && guideHighlight(version, item, hasArt, version === published.at(-1));
+  }).map(skin => {
+    if (skin.guide?.startsWith(briefing) && skin.version !== published.at(-1)) delete skin.guide;
+    return published.includes(skin.version) ? { ...skin, guidePath: versionPath(skin.version) } : skin;
+  });
+  // Older releases may have the original announcement but no outfit records yet.
+  const reveal = videoFor(guide, '2.0');
+  return { skins, reveal: reveal?.kind === 'livestream' ? reveal : null };
+};
 
 export interface ArchiveProps { sections: Record<Section, Artwork[]> }
 export const archiveData: PageBuilder<ArchiveProps> = async records => {
@@ -199,6 +241,7 @@ export interface OperatorProps {
   profile: OperatorProfile | null;
   record: OperatorRecord | null;
   story: Artwork | null;
+  hasSkins: boolean;
   directory: Pick<Operator, 'name' | 'image'>[];
   /** The skills whose game icon is there to show. */
   icons: string[];
@@ -209,11 +252,12 @@ export const operatorData: PageBuilder<OperatorProps, string> = async (records, 
   const operators = operatorsOf(catalogue);
   const operator = operators.find(op => operatorSlug(op.name) === slug);
   if (!operator) return null;
-  const [reference, record, has] = await Promise.all([referenceOf(records), archiveOf(records, operator.id), records.art()]);
-  const story = (await operatorStories(records, catalogue, has)).find(entry => entry.operatorId === operator.id);
+  const [reference, record, has, guide] = await Promise.all([referenceOf(records), archiveOf(records, operator.id), records.art(), patchGuide(records)]);
+  const story = (await operatorStories(records, catalogue, has, guide)).find(entry => entry.operatorId === operator.id);
   return {
     operator, profile: profileOf(reference, operator.id, has), record: record && operatorPageRecord(record),
     directory: operators.map(({ name, image }) => ({ name, image })),
+    hasSkins: !!guide?.skins?.some(skin => skin.operatorId === operator.id),
     story: story ? { id: story.id, name: story.name, image: story.image } : null,
     icons: operator.details.skills.map(({ id }) => id).filter(id => has(`/endfield/skill/${id}.webp`)),
   };
@@ -233,7 +277,8 @@ export interface Destination { href: string; image: string; name: string; type: 
 /** The header's search, requested only when its dialog opens. */
 export async function searchIndex(records: PageRecords): Promise<Destination[]> {
   const [catalogue, reference, list] = await Promise.all([catalogueOf(records), referenceOf(records), albumsOf(records)]);
-  const operators = operatorsOf(catalogue).flatMap(({ id, name, image, details }) => {
+  const roster = operatorsOf(catalogue);
+  const operators = roster.flatMap(({ id, name, image, details }) => {
     const href = operatorPath(name);
     const voices = Object.entries(reference?.operators[id]?.voices ?? {});
     return [
@@ -250,7 +295,8 @@ export async function searchIndex(records: PageRecords): Promise<Destination[]> 
   const hasArt = await records.art();
   const guide = await patchGuide(records);
   const stories = await operatorStories(records, catalogue, hasArt, guide);
-  const published = new Map((await versionRows(records, catalogue, undefined, guide)).filter(row => row.published).map(({ patch, update, video }) =>
+  const versions = (await versionRows(records, catalogue, undefined, guide)).filter(row => row.published);
+  const published = new Map(versions.map(({ patch, update, video }) =>
     [patch.id, hasArt(patch.image) ? encodeAssetPath(patch.image) : update?.cover || (video ? videoThumbnail(video, hasArt) : '/essential-icons/Arkpedia.webp')]));
   const archive = sectionKeys.flatMap<Destination>(section => section === 'characterStories'
     ? stories.map(({ id, name, operator, image }) => ({
@@ -260,12 +306,31 @@ export async function searchIndex(records: PageRecords): Promise<Destination[]> 
       href: section === 'patches' ? versionPath(id) : `/archive?section=${section}&item=${encodeURIComponent(id)}`, name,
       image: section === 'patches' ? published.get(id)! : encodeAssetPath(image), type: section === 'maps' ? 'Map art' : archiveSections[section],
     })));
+  for (const { patch, changes } of versions) {
+    for (const [kind, items] of Object.entries(changes?.announced ?? {})) {
+      for (const [index, item] of items.entries()) {
+        archive.push({
+          name: item.title, type: 'Preview', owner: patch.name,
+          href: `${versionPath(patch.version)}#${kind}-${index}`,
+          image: previewSlide(patch.version, item.image) && hasArt(item.image) ? item.image : published.get(patch.id)!,
+        });
+      }
+    }
+  }
   const map = {
     name: 'Interactive map', type: 'Maps', href: '/archive?section=maps', image: encodeAssetPath(catalogue.maps[0].image),
   };
   const tools: Destination[] = skportTools.map(({ title, href, detail }) => ({
     name: title, href, owner: detail, type: 'Tool', image: '/essential-icons/Arkpedia.webp',
   }));
+  const skins = skinGallery(guide?.skins ?? [], roster, hasArt);
+  if (skins.length) {
+    tools.push({ name: 'Skins', href: '/skins', type: 'Database', owner: 'Operator outfits', image: skins[0].icon });
+    for (const skin of skins) tools.push({
+      name: skin.name, owner: skin.operator, type: 'Skin', image: skin.icon,
+      href: skin.image ? `/skins?item=${skin.id}` : `/skins?q=${encodeURIComponent(skin.operator)}`,
+    });
+  }
   const build = await buildRecord(records);
   const gear = (build?.gear ?? []).map(({ id, name, image }) => ({
     name, href: `/gear?item=${encodeURIComponent(id)}`, type: 'Gear', image,
@@ -284,6 +349,13 @@ export interface VersionProps {
   video: VersionVideo | null;
   update: NewsPost | null;
   hasArtwork: boolean;
+  launchDate: string | null;
+  registration: Registration | null;
+  oroberyl?: string;
+  rewards: VersionReward[];
+  trailer: VersionVideo | null;
+  announced: Record<AnnouncementKind, Highlight[]>;
+  skins: Skin[];
   previous: string | null;
   next: string | null;
   calendar: Calendar | null;
@@ -296,32 +368,105 @@ export interface VersionProps {
   bosses: Artwork[];
   stories: (Highlight & { art: Artwork | null })[];
   highlights: Highlight[];
+  program: Highlight[];
 }
 
 export const versionData: PageBuilder<VersionProps, string> = async (records, slug) => {
   const catalogue = await catalogueOf(records);
-  const rows = (await versionRows(records, catalogue)).filter(row => row.published);
+  const guide = await patchGuide(records);
+  const rows = (await versionRows(records, catalogue, undefined, guide)).filter(row => row.published);
   const index = rows.findIndex(row => versionSlug(row.patch.version) === slug);
   if (index < 0) return null;
   const { patch, video, changes, update } = rows[index];
+  // Link the notes on a detailed preview without replacing the artwork with a news card.
+  const notice = changes && update ? update.url : changes?.notice;
   const [calendar, reference, hasArt] = await Promise.all([eventsOf(records), referenceOf(records), records.art()]);
   const schedule = calendar?.versions.find(x => x.version === patch.version);
   const hasArtwork = hasArt(patch.image);
-  const faces = facesOf(operatorsOf(catalogue));
+  const operators = operatorsOf(catalogue);
+  const faces = facesOf(operators);
   const weapons = weaponsOf(reference);
   const findArt = (art: Artwork[], id: string) => {
     const item = art.find(x => x.id === id);
     return item ? [{ ...item, image: encodeAssetPath(item.image) }] : [];
   };
   const stories = catalogue.stories.filter(x => x.version === patch.version);
+  const slide = (image?: string) => previewSlide(patch.version, image) && hasArt(image) ? { image } : {};
+  const deadline = (date?: string): date is string =>
+    !!date && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/.test(date) && Number.isFinite(Date.parse(date));
+  const loot = ({ items, when, compactTitle }: RewardList) => ({
+    ...(when && { when }), ...(compactTitle && { compactTitle }),
+    ...(items?.length && { items: items.map(({ label, amount, icon }) => ({
+      label, amount, ...(rewardIcon(icon) && hasArt(icon) && { icon }),
+    })) }),
+  });
+  const signup = changes?.registration;
+  const registration = signup?.url.startsWith('https://endfield.gryphline.com/version_briefing/') &&
+    signup.source.startsWith('https://endfield.gryphline.com/') && deadline(signup.endsAt) ? {
+      url: signup.url, source: signup.source, endsAt: signup.endsAt, description: signup.description,
+      ...(signup.summary && { summary: signup.summary }), ...(signup.amount && { amount: signup.amount }),
+      ...(signup.details && { details: signup.details }), ...slide(signup.image), ...loot(signup),
+    } : null;
+  const highlight = (item: Highlight) => guideHighlight(patch.version, item, hasArt, index === rows.length - 1);
+  const announced = (kind: AnnouncementKind): Highlight[] => {
+    const entries = changes?.announced?.[kind] ?? [];
+    const catalogue: (CatalogueTile & { id: string })[] = kind === 'operators'
+      ? operators.map(({ id }) => ({ id, ...faces[id] }))
+      : kind === 'weapons' ? weapons.map(({ id, name, rarity, type, image }) =>
+        ({ id, name, rarity, type, image, href: `/weapons?item=${encodeURIComponent(id)}` })) : [];
+    // Only catalogue rows can supply a link. Never construct an address from
+    // an announcement. A shared pass slide can resolve one weapon at a time.
+    const claimed = new Set<string>();
+    const rows: Highlight[] = entries.map(item => {
+      const tile = previewTile(patch.version, item.image);
+      const links = (item.targets ?? [{ name: item.title }]).flatMap(target => {
+        const matches = catalogue.filter(row => row.name === target.name && (!target.id || target.id === row.id));
+        if (matches.length !== 1 || claimed.has(matches[0].id)) return [];
+        const { id, ...link } = matches[0];
+        claimed.add(id);
+        return [link];
+      });
+      return {
+        ...highlight(item),
+        ...(links.length && { catalogue: links }),
+        ...(tile && hasArt(tile) && { tile }),
+        ...(item.rarity && Number.isInteger(item.rarity) && item.rarity > 0 && item.rarity <= 6 && { rarity: item.rarity }),
+        ...(item.type && { type: item.type }),
+      };
+    });
+    if (kind === 'operators' || kind === 'weapons') {
+      // The released roster may include items without a preview slide.
+      if (changes?.announced) for (const id of changes[kind]) {
+        const match = catalogue.find(row => row.id === id);
+        if (!match || claimed.has(id)) continue;
+        const { id: matched, ...link } = match;
+        claimed.add(matched);
+        rows.push({ title: link.name, description: '', catalogue: [link] });
+      }
+    }
+    return rows;
+  };
   return {
     patch: { ...patch, image: !hasArtwork && video ? videoThumbnail(video, hasArt) : encodeAssetPath(patch.image) },
-    video, hasArtwork, update,
+    video, hasArtwork, update: changes ? null : update, registration,
+    ...(registration && hasArt(oroberylIcon(patch.version)) && { oroberyl: oroberylIcon(patch.version) }),
+    rewards: (changes?.rewards ?? []).map(item => ({
+      ...highlight(item), ...loot(item),
+      ...(item.redeemSteps && { redeemSteps: item.redeemSteps }),
+      ...(item.selector && { selector: true }), ...(item.notesOnly && { notesOnly: true }),
+      ...(deadline(item.endsAt) && { endsAt: item.endsAt }),
+      ...(item.code && { code: item.code }),
+    })),
+    launchDate: changes?.launchDate && /^\d{4}-\d{2}-\d{2}$/.test(changes.launchDate) && Number.isFinite(Date.parse(changes.launchDate)) ? changes.launchDate : null,
+    trailer: changes?.trailerId && /^[\w-]{11}$/.test(changes.trailerId) && changes.trailerId !== video?.youtubeId
+      ? { kind: 'trailer', version: patch.version, youtubeId: changes.trailerId } : null,
+    announced: { operators: announced('operators'), weapons: announced('weapons'), areas: announced('areas'), bosses: announced('bosses') },
+    skins: skinGallery((guide?.skins ?? []).filter(skin => skin.version === patch.version), operators, hasArt),
     previous: rows[index - 1]?.patch.version ?? null,
     next: rows[index + 1]?.patch.version ?? null,
     calendar: schedule ? { versions: [schedule] } : null,
     start: changes?.start ?? null, end: changes?.end ?? null,
-    notice: changes?.notice?.startsWith('https://endfield.gryphline.com/') ? changes.notice : null,
+    notice: notice?.startsWith('https://endfield.gryphline.com/') && notice !== registration?.source ? notice : null,
     operators: (changes?.operators ?? []).flatMap(id => faces[id] ? [{ id, ...faces[id] }] : []),
     weapons: (changes?.weapons ?? []).flatMap(id => {
       const weapon = weapons.find(x => x.id === id);
@@ -329,9 +474,10 @@ export const versionData: PageBuilder<VersionProps, string> = async (records, sl
     }),
     areas: (changes?.areas ?? []).flatMap(id => findArt(catalogue.maps, id)),
     bosses: (changes?.bosses ?? []).flatMap(id => findArt(catalogue.bosses, id)),
-    stories: changes?.stories.map(({ title, description, imageId }) =>
-      ({ title, description, art: imageId ? findArt(stories, imageId)[0] ?? null : null })) ??
+    stories: changes?.stories.map(item =>
+      ({ ...highlight(item), art: item.imageId ? findArt(stories, item.imageId)[0] ?? null : null })) ??
       stories.map(x => ({ title: x.name, description: '', art: findArt(stories, x.id)[0] })),
-    highlights: changes?.highlights ?? [],
+    highlights: changes?.highlights.map(item => ({ ...highlight(item), ...loot(item) })) ?? [],
+    program: changes?.program?.map(highlight) ?? [],
   };
 };

@@ -28,6 +28,71 @@ same `totalAt` result used for its pull total. Stage-clear OP is explicit; disab
 reward summary uses those same resource totals, including selected unclaimed past
 rewards when enabled.
 
+**Income → Paid packs** lists Global store offers from the dated pack groups and
+standing catalogue in `event-rewards.json`. Choose Limited, Originite Prime, Recurring, One-time or
+Conditional. Each quantity starts at zero. The planner uses published limits where
+available and otherwise allows one purchase. Readers can edit each USD price.
+Wallet damage covers all selected packs, including those without standard pulls.
+Missing prices are flagged. The information button opens the pack art and details.
+
+When a pack is selected, **Without paid packs** shows the same whole-pull
+forecast with every planned purchase cleared. It keeps existing holdings and
+active card settings, removes planned card extensions and banner-only tickets,
+and recalculates projected certificate purchases. The upfront amount and
+additional card sign-ins are listed separately because reservations and
+rounding can change their combined effect.
+
+The six Originite Prime tiers have independent first-purchase bonuses. Each
+selected tier counts one eligible first purchase, then repeat amounts. The
+information button shows both amounts and the imported bonus status. An unknown
+tier defaults to the repeat amount. A reader can include its first bonus manually
+until an import confirms the status or the published bonus cycle changes.
+For example, two 130 OP packs with a fresh bonus give 260 + 185 = 445 OP.
+Turning off **Use OP for pulls** retains the planned cost and OP amount while
+excluding their conversion to pulls.
+
+Quantities and price edits are saved with the plan. The planner refreshes released
+offers on opening Income, returning to the tab and every five minutes while visible.
+The reader clock applies Global opening and closing times. Recurring purchases and
+quantities reset at 04:00 Global server time on the first of each month. The app
+uses imported registration dates where available. Check in-game availability for
+conditional offers, including returnee and furniture requirements.
+
+Global account imports mark purchases, disable sold-out rows and subtract newly
+bought copies from planned quantities once. Purchased packs add no extra cost or
+projected income. A purchase alone cannot tell how many permits remain unused.
+Reimport to check offers that opened after the last import. See
+[purchase evidence](development/reward-import-coverage.md#paid-pull-packs).
+
+General permits, Orundum and OP enter income when the sale opens. Named permits
+count only on the matching banner, separately from its free pulls. A selected permit
+stays available after its sale ends until the banner closes. Unused named permits
+never carry forward. Kernel, selector, special-pool tickets and conditional sign-in
+rewards are excluded from ordinary pulls.
+
+**Per pull** compares one copy when quantity is zero, otherwise the selected
+average. It uses the edited USD price, applies a first top-up bonus at most once
+and counts fractional pulls before rounding to cents. Each card contributes
+all 30 days of sign-ins regardless of forecast date. OP counts only with **Use
+OP for pulls** enabled. Named, Kernel and Special tickets count at their restricted
+value and timed sign-ins assume all rewards are claimed. Those comparisons
+leave the forecast rules above unchanged. Materials and selectors add no pulls.
+
+On Global, **Plan Monthly Card** and **Paid packs → Recurring → Monthly Card**
+use one saved quantity. Checking adds one card. Unchecking removes all planned
+regular cards and preserves the Starter Monthly Pack. Each regular card adds 6 OP
+immediately and extends coverage by 30 days. Sign-ins pay 200 Orundum once per
+reset throughout coverage. For example, two cards give 12 OP now and 60 days
+of 200 Orundum. The Income report assigns OP to paid packs and daily Orundum
+to the Monthly card row. The 30-day rate includes the planned purchase OP once.
+
+Imported coverage consumes space under the 90-day cap at no new cost.
+If fewer cards fit, the planner saves the reduced quantity. New space never
+adds purchases automatically. The
+Starter Monthly Pack can extend coverage beyond that cap. Unchecking **Include
+active days** excludes owned sign-ins while leaving the start of planned extensions
+and the cap unchanged. Active days alone never schedule purchases.
+
 A selected forecast banner uses the same exact closing deadline as its budget row;
 a manually entered date uses the complete server calendar day and says so. Completed
 event rewards count through the last playable instant, so an event's first-clear OP
@@ -76,7 +141,7 @@ Only Wishing Wall Orundum changes. Stage OP, permits, free pulls and reward timi
 - Banner dates are resolved from current headhunting data during page generation/ISR, so an older reward snapshot cannot restore a corrected banner date. The schedule's predicted-event status is retained in labels. Missing or rescheduled goals require review; expired goals are not deducted again from updated holdings.
 - Every number and date the planner renders goes through `lib/pulls/format.ts`: numbers in `en-US` and dates in `en-GB`, read in UTC, whatever the reader's locale and time zone. The page is prerendered and hydrated in the reader's browser, and the bare `toLocaleString()` it used printed "49.700" for a reader in de-DE (fr-FR, pt-BR, ru-RU) where the server printed "49,700", so React threw the server HTML away (errors 418/423/425); two of its dates (a goal's spending date, the Add banner list's) were also read in the reader's time zone.
 
-The existing monthly-card model assumes purchases covering the selected window, including their OP. Forecasts assume completion of the selected missions/content. Per-banner operator acquisition probabilities are calculated separately from the income forecast. Updating actual holdings after pulling remains the player's responsibility.
+The Global monthly-card model counts only the planned new cards and imported coverage. Forecasts assume completion of the selected missions/content. Per-banner operator acquisition probabilities are calculated separately from the income forecast. Updating actual holdings after pulling remains the player's responsibility.
 
 ## Checks
 
@@ -248,12 +313,12 @@ from continuing to show zero after the application fix is deployed.
 
 ## Inventory refresh and forecast accounting
 
-Monthly card sign-ins assume continuous subscription while enabled. Purchase OP is
-counted only at future 30-day renewals anchored to the imported card expiry; the
-active card's purchase OP is already in holdings. Plans retain this expiry across
-export/import. Without a known expiry, only daily Orundum is forecast, avoiding
-invented purchase bonuses. Re-importing inventory preserves the reader's monthly
-card checkbox instead of resetting that planning assumption from current ownership.
+Plans retain card expiry and the active sign-in preference across export and import.
+On Global, the old monthly-card toggle alone never creates purchases. An old
+plan with imported expiry keeps its sign-in choice. An import that confirms a
+new regular card retires the planned copy, its price and immediate OP. The
+remaining sign-ins then follow the updated expiry. Other servers retain the
+continuous subscription option and only project renewal OP with a known expiry.
 
 Event token shops retain their separate closing timestamp. Closing stages does not
 remove an open shop's permits, nor does retaining the shop resurrect expired stage

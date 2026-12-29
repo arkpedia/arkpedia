@@ -53,6 +53,7 @@ export function applyPendingWrites(query: Query, pending: Map<string, string>): 
   return out;
 }
 
+type QueryTiming = 'immediate' | 'debounced';
 type QueryKeys = string | Readonly<Record<string, string>>;
 type QueryRouter = Pick<NextRouter, 'asPath' | 'pathname' | 'query' | 'replace'>;
 
@@ -113,13 +114,15 @@ export function createQueryWriter() {
   }
 
   return {
-    schedule(write: () => void) {
+    schedule(write: () => void, timing: QueryTiming = 'debounced') {
       discard();
-      timer = setTimeout(() => {
+      const submit = () => {
         timer = undefined;
         if (destination === undefined) write();
         else due = write;
-      }, 250);
+      };
+      if (timing === 'immediate') submit();
+      else timer = setTimeout(submit, 250);
     },
     start(url: string) { destination = url; },
     complete(url: string, onCommit?: () => void) {
@@ -252,12 +255,14 @@ export function useQueryState(key: string, defaultValue = '', scopeOf = pathOf):
  * several filters at once. Separate useQueryState hooks each schedule their own write, and
  * each writes the query it read off the router when it fires, which the write before it
  * may not have reached yet, so a later write can put back what an earlier one removed.
- * One record and one debounced write of every key, so a reset reaches the address whole.
+ * One record and one write of every key, so a reset reaches the address whole.
+ * Use immediate writes for directories where readers can open a result before
+ * the usual typing delay expires and need Back to restore the full query.
  *
  * `defaults` names the keys and their defaults; keep it a module constant. A key at its
  * default (or empty) is left out of the address, as useQueryState does.
  */
-export function useQueryRecord<K extends string>(defaults: Readonly<Record<K, string>>): [Record<K, string>, (patch: Partial<Record<K, string>>) => void] {
+export function useQueryRecord<K extends string>(defaults: Readonly<Record<K, string>>, timing: QueryTiming = 'debounced'): [Record<K, string>, (patch: Partial<Record<K, string>>) => void] {
   const router = useRouter();
   const [value, setValue] = useState<Record<K, string>>(() => ({ ...defaults }));
   const valueRef = useRef(value);
@@ -314,8 +319,8 @@ export function useQueryRecord<K extends string>(defaults: Readonly<Record<K, st
         edits.set(key, v === defaults[key] ? '' : v);
       }
       writes.submit(r, edits);
-    });
-  }, [routerRef, writer, defaults]);
+    }, timing);
+  }, [routerRef, writer, defaults, timing]);
 
   return [value, set];
 }

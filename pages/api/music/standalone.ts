@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { musicSessionRequest } from '@/lib/music/musicSessionRequest';
 import { isOverlayKey } from '@/lib/music/overlayProtocol';
+import { parseMusicGames } from '@/lib/music/songFilter';
 import { STANDALONE_MAX_TRACKS } from '@/lib/music/standaloneProtocol';
 import { standaloneRequest } from '@/lib/music/standaloneStore';
 import { isStoredTrackId } from '@/lib/music/trackId';
@@ -23,19 +24,21 @@ function repeat(value: unknown) {
   return value === 'off' || value === 'one' || value === 'all';
 }
 
-function options(value: Record<string, unknown>) {
-  return number(value.volume, 100) && typeof value.streamSafe === 'boolean' &&
+function options(value: Record<string, unknown>, fields: number) {
+  if ('games' in value && !parseMusicGames(value.games)) return false;
+  return Object.keys(value).length === fields + ('games' in value ? 1 : 0) &&
+    number(value.volume, 100) && typeof value.streamSafe === 'boolean' &&
     typeof value.shuffle === 'boolean' && repeat(value.repeat);
 }
 
 function settings(value: unknown) {
-  return record(value) && Object.keys(value).length === 5 && options(value) &&
+  return record(value) && options(value, 5) &&
     Array.isArray(value.tracks) && value.tracks.length > 0 && value.tracks.length <= STANDALONE_MAX_TRACKS &&
     value.tracks.every(isStoredTrackId);
 }
 
 function state(value: unknown) {
-  return record(value) && Object.keys(value).length === 11 && options(value) &&
+  return record(value) && options(value, 11) &&
     (value.id === null || isStoredTrackId(value.id)) && typeof value.playing === 'boolean' &&
     index(value.length, STANDALONE_MAX_TRACKS) && index(value.index, value.length - 1) &&
     number(value.position, 86400) && number(value.duration, 86400) &&
@@ -52,6 +55,7 @@ function command(value: unknown) {
     case 'track': return count === 2 && index(value.value, STANDALONE_MAX_TRACKS - 1);
     case 'shuffle': case 'streamSafe': return count === 2 && typeof value.value === 'boolean';
     case 'repeat': return count === 2 && repeat(value.value);
+    case 'games': return count === 2 && !!parseMusicGames(value.value);
     default: return false;
   }
 }

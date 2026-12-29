@@ -8,10 +8,11 @@ import { formatSeconds } from '@/lib/ui/formatSeconds';
 import { MUSIC_CATALOGUE_PATH, loadMusicCatalogue, type MusicCatalogueSong } from '@/lib/music/musicCatalogue';
 import { loadStreamSafeOverrides } from '@/lib/music/streamSafeOverrides';
 import { createSongIndex } from '@/lib/music/songSearch';
+import { gameSearchNames, type MusicGames } from '@/lib/music/songFilter';
 import { isOverlayKey } from '@/lib/music/overlayProtocol';
-import { commandStandalone, readStandalone, StandaloneError } from '@/lib/music/standalone';
-import { standalonePlayable } from '@/lib/music/standalonePlayback';
-import type { StandaloneAction, StandaloneView } from '@/lib/music/standaloneProtocol';
+import { commandStandalone, readStandalone, replaceStandalone, StandaloneError } from '@/lib/music/standalone';
+import { standalonePlayable, standaloneSupported } from '@/lib/music/standalonePlayback';
+import { STANDALONE_MAX_TRACKS, type StandaloneAction, type StandaloneState, type StandaloneView } from '@/lib/music/standaloneProtocol';
 import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
 import AlbumCover from '@/components/music/AlbumCover';
 import TransportIcon from '@/components/music/TransportIcons';
@@ -26,6 +27,9 @@ type Pending = { version: number; action: StandaloneAction; at: number; seq?: nu
 function useDock() {
   const contentUrl = useContentUrl();
   const [queue, setQueue] = useState<Queue>([]);
+  const [library, setLibrary] = useState<string[]>([]);
+  const [legacyLibrary, setLegacyLibrary] = useState(false);
+  const [replacing, setReplacing] = useState<number>();
   const [overrides, setOverrides] = useState<Awaited<ReturnType<typeof loadStreamSafeOverrides>>>({});
   const [report, setReport] = useState<StandaloneView & { received: number }>();
   const [pending, setPending] = useState<Pending[]>([]);
@@ -52,9 +56,16 @@ function useDock() {
             ]);
             if (disposed) return;
             catalogue = new Map(songs.map(song => [song.id, song]));
+            setLibrary(songs.filter(standaloneSupported).map(song => song.id));
             setOverrides(rules);
           }
           const tracks = catalogue;
+          // Original links have no list type. Only upgrade the exact old full
+          // library automatically. For a partial list require a separate choice.
+          const direct = [...tracks.values()].filter(song => song.game !== 'endfield' && standaloneSupported(song));
+          const saved = view.settings.tracks;
+          setLegacyLibrary(!view.settings.games && saved.length === direct.length && direct.every((song, i) => saved[i] === song.id));
+          setReplacing(current => current === view.version ? current : undefined);
           setQueue(view.settings.tracks.flatMap((id, index) => {
             const track = tracks.get(id);
             return track ? [{ track, index }] : [];
@@ -101,7 +112,18 @@ function useDock() {
     });
   }
 
-  return { queue, report, pending, send, error, overrides };
+  function switchToLibrary({ streamSafe, shuffle, repeat, volume }: StandaloneState, games: MusicGames) {
+    if (!report || replacing !== undefined) return;
+    const dock = location.hash.slice(1);
+    setReplacing(report.version);
+    setError(undefined);
+    serial.current = serial.current.then(() =>
+      replaceStandalone(dock, { tracks: library, games, streamSafe, shuffle, repeat, volume })
+    ).catch(() => { setReplacing(undefined); setError('dockFailed'); });
+  }
+
+  return { queue, report, pending, send, error, overrides, legacyLibrary, switchToLibrary, replacing: replacing !== undefined,
+    canExpand: library.length > 0 && library.length <= STANDALONE_MAX_TRACKS && library.length > queue.length };
 }
 
 // Each range settles independently, so moving the volume cannot cancel a seek.
@@ -144,7 +166,7 @@ const STATUS = {
 
 export default function MusicDock() {
   const text = useSiteText(MUSIC_PLAYER_TEXT);
-  const { queue, report, pending, send, error, overrides } = useDock();
+  const { queue, report, pending, send, error, overrides, legacyLibrary, switchToLibrary, replacing, canExpand } = useDock();
   const [search, setSearch] = useState('');
   const [shown, setShown] = useState(30);
   const volume = useSlider('volume', send);
@@ -156,20 +178,25 @@ export default function MusicDock() {
         case 'seek': state.position = action.value; break;
         case 'volume': state.volume = action.value; break;
         case 'repeat': state.repeat = action.value; break;
+        case 'games': state.games = action.value; break;
         case 'streamSafe': case 'shuffle': state[action.type] = action.value; break;
       }
     }
   }
   const safe = !!state?.streamSafe;
-  const index = useMemo(() => createSongIndex(queue.filter(row => standalonePlayable(row.track, safe, overrides)), row => row.track),
-    [queue, safe, overrides]);
+  const games = state?.games ?? 'arknights';
+  const index = useMemo(() => createSongIndex(queue.filter(row => standalonePlayable(row.track, games, safe, overrides)),
+    row => ({ ...row.track, extra: gameSearchNames(row.track.game) })), [queue, games, safe, overrides]);
+  const missingGame = (games !== 'arknights' && !queue.some(row => row.track.game === 'endfield'))
+    || (games !== 'endfield' && !queue.some(row => row.track.game !== 'endfield'));
   const matches = useMemo(() => index.search(search), [index, search]);
   const track = queue.find(row => row.track.id === state?.id)?.track;
-  const disabled = !report?.online || error === 'retrying';
+  const disabled = !report?.online || error === 'retrying' || replacing;
   const playing = !!state?.playing || state?.status === 'loading';
   const level = volume.value ?? state?.volume ?? 0;
   const status = error ? text(`overlay.${error}`) : !report ? text('transport.loading')
-    : !report.online ? text('overlay.waiting') : pending.length ? text('overlay.pending') : text(STATUS[report.state.status]);
+    : !report.online ? text('overlay.waiting') : pending.length || replacing ? text('overlay.pending')
+    : missingGame && report.state.status === 'empty' ? text('overlay.noGame') : text(STATUS[report.state.status]);
 
   return <>
     <PageMeta title={text('overlay.dockTitle')} description={text('overlay.dockDescription')} noindex />
@@ -207,11 +234,25 @@ export default function MusicDock() {
             disabled={disabled} onChange={e => volume.adjust(e.target.valueAsNumber)} />
           <span>{text('volume.value', { volume: level })}</span>
         </div>
-        <StandaloneOptions settings={state} onChange={send} disabled={disabled} />
+        <StandaloneOptions settings={state} disabled={disabled} onChange={action => {
+          if (action.type === 'games') {
+            setShown(30);
+            if (legacyLibrary && canExpand && action.value !== 'arknights') {
+              switchToLibrary(state, action.value);
+              return;
+            }
+          }
+          send(action);
+        }} />
+        {report?.online && !state.games && <div>{text('overlay.refreshSource')}</div>}
         <SearchInput value={search} label={text('overlay.dockSearch')} placeholder={text('overlay.dockSearch')}
           onChange={value => { setSearch(value); setShown(30); }} />
         <div className={css.list} role="region" aria-label={text('nav.queue')}>
-          {!matches.length && <div>{text('overlay.nothing')}</div>}
+          {missingGame && canExpand && <div>
+            <div>{text('overlay.replace', { game: text(queue.some(row => row.track.game === 'endfield') ? 'games.endfield' : 'games.arknights') })}</div>
+            <button type="button" className="ghost" disabled={disabled} onClick={() => switchToLibrary(state, games)}>{text('overlay.expand')}</button>
+          </div>}
+          {!matches.length && !(missingGame && canExpand) && <div>{text('overlay.nothing')}</div>}
           {matches.slice(0, shown).map(row => <button type="button" key={row.index} disabled={disabled}
             className={`btn-bare ${css.song}`} aria-current={row.track.id === state.id || undefined}
             onClick={() => send({ type: 'track', value: row.index })}>

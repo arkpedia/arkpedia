@@ -22,6 +22,9 @@
 .op-carousel-main-btn {
   position: absolute;
   inset: 0;
+  /* Firefox can shrink-wrap this button to zero: its artwork is out of flow. */
+  width: 100%;
+  height: 100%;
   border: none;
   padding: 0;
   cursor: zoom-in;

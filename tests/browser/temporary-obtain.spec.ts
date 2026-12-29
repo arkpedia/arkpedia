@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { unpackPageProps, type PackedPage } from '../../lib/content/pageRows';
 import type { RosterOperator } from '../../lib/operators/rosterSort';
 import { temporarySearchEntry, type TemporaryIdentity, type TemporaryRosterRow } from '../../lib/operators/temporaryOperators';
-import { closeFilters, fixturePageProps, openFilters } from './census-routes';
+import { closeFilters, fixturePageProps, openFilters, waitForHydration } from './census-routes';
 import { censusWidth } from './layout-checks';
 import { setTheme } from './overlay-checks';
 
@@ -46,6 +46,7 @@ for (const theme of ['dark', 'light'] as const) {
   test(`Temporary is an Obtain method alongside Welfare (${theme})`, async ({ page }) => {
     await censusWidth(page);
     await page.goto('/operators', { waitUntil: 'domcontentloaded' });
+    await waitForHydration(page, 15_000);
     await setTheme(page, theme);
     const temporary = page.getByRole('region', { name: 'Temporary operators' });
     const obtain = page.getByRole('button', { name: 'Filter by how obtained' });
@@ -62,6 +63,7 @@ for (const theme of ['dark', 'light'] as const) {
     await expect(temporary.locator('a[href*="Mechanist"], a[href*="Raidian"]')).toHaveCount(0);
 
     await openFilters(page);
+    await expect(page.locator('.roster-count .filter-chip-count')).toHaveText(String(await temporary.locator('a.roster-card').count()));
     await obtain.click();
     await checkbox('Welfare').check();
     await expect(checkbox('Temporary')).toBeChecked();

@@ -13,7 +13,7 @@ const reference = existsSync(resolve(here, '../data/endfield-reference.json')) ?
 const output = resolve(here, 'public');
 const { captionLocales, captionsData, searchIndex } = await tsImport('./lib/pageData.ts', import.meta.url);
 const { snapshotRecords } = await tsImport('./lib/files.ts', import.meta.url);
-const { previewPath } = await tsImport('./lib/versions.ts', import.meta.url);
+const { oroberylIcon, previewPath, previewSlide, previewTile, rewardIcon } = await tsImport('./lib/versions.ts', import.meta.url);
 const { artAt, noticeArt } = await tsImport('./lib/noticeArt.ts', import.meta.url);
 const { officialArt, readCalendar } = await tsImport('./lib/calendar.ts', import.meta.url);
 const calendar = readCalendar(await snapshotRecords.read('endfield-events.json'));
@@ -41,6 +41,27 @@ for (const row of [...(news?.posts ?? []), ...(calendar?.versions ?? []).flatMap
 // Preview broadcasts can arrive before a version's key art. The homepage
 // already uses the broadcast thumbnail for these unreleased versions.
 const patches = await snapshotRecords.read('endfield-patches.json');
+for (const { id, image, artwork } of patches?.skins ?? []) {
+  if (!/^[a-z0-9_-]+$/.test(id)) continue;
+  if (image === `/endfield/skins/${id}.webp` && existsSync(resolve(source, image.slice(1)))) files.add(image);
+  if (artwork === `/endfield/skins/${id}-artwork.webp` && existsSync(resolve(source, artwork.slice(1)))) files.add(artwork);
+}
+for (const patch of [...(patches?.versions ?? []), ...(patches?.previews ?? [])]) {
+  const announced = Object.values(patch.announced ?? {}).flat();
+  const art = announced.map(item => previewTile(patch.version, item.image));
+  if (patch.registration) art.push(oroberylIcon(patch.version));
+  for (const tile of art) {
+    if (previewSlide(patch.version, tile) && existsSync(resolve(source, tile.slice(1)))) files.add(tile);
+  }
+  const rewards = patch.rewards ?? [];
+  const registration = patch.registration ? [patch.registration] : [];
+  for (const { icon } of [...patch.highlights, ...rewards, ...registration].flatMap(row => row.items ?? [])) {
+    if (rewardIcon(icon) && existsSync(resolve(source, icon.slice(1)))) files.add(icon);
+  }
+  for (const { image } of [...announced, ...patch.stories, ...patch.highlights, ...(patch.program ?? []), ...rewards, ...registration]) {
+    if (previewSlide(patch.version, image) && existsSync(resolve(source, image.slice(1)))) files.add(image);
+  }
+}
 for (const video of patches?.videos ?? []) {
   if (!/^[\w-]{11}$/.test(video.youtubeId) || !existsSync(resolve(source, previewPath(video).slice(1)))) continue;
   files.add(previewPath(video));

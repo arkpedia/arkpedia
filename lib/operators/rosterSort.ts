@@ -1,10 +1,11 @@
-import type { Operator, RosterOperator as OperatorSummary } from './operatorTypes';
+import type { RosterOperator as OperatorSummary } from './operatorTypes';
+import type { RosterModuleType } from './rosterFilters';
 import type { RosterRanking } from '@/lib/community/rankings';
 import { parseBirthdayText, type Birthday } from '@/lib/schedule/scheduleDates';
 import { formatShortDate } from '@/lib/i18n/dateFormat';
 import { DAY_MS } from '@/lib/time/servers.mjs';
 import { STAT_KEYS, getBaseStats, type OperatorStats, type StatKey } from './operatorStats';
-import { rosterCombatBonuses, type RosterCombatBonuses } from './rosterCombatStats';
+import type { RosterCombatBonuses } from './rosterCombatStats';
 
 export const ROSTER_PROFILE_SORTS = [
   { value: 'height', label: 'Height' },
@@ -46,7 +47,12 @@ export const ROSTER_SORT_OPTIONS = [
 
 export const ROSTER_GENDERS = ['Female', 'Male', 'Other', 'Unknown'] as const;
 
-export interface RosterMetadata {
+interface RosterModules {
+  hasUpgradeModule: boolean;
+  moduleTypes: RosterModuleType[];
+}
+
+export interface RosterMetadata extends RosterModules {
   bio: {
     gender: typeof ROSTER_GENDERS[number];
     birthday?: Birthday;
@@ -56,7 +62,7 @@ export interface RosterMetadata {
   /** Final-promotion base values in STAT_KEYS order, with null for missing values. */
   stats: (number | null)[] | null;
   combatBonuses: RosterCombatBonuses | null;
-  hasUpgradeModule: boolean;
+  globalModules: RosterModules;
   /** Show CN's sort key for an unreleased operator with no Global date on record: the calendar's
    *  forecast Global start (lib/operators/rosterReleaseForecast.ts). Never shown as a date. Kept
    *  here, not on operatorTypes' RosterOperator, which arkpedia-data's importer shares. */
@@ -64,16 +70,6 @@ export interface RosterMetadata {
 }
 
 export type RosterOperator = OperatorSummary & Partial<RosterMetadata>;
-
-export function rosterMetadata(operator: Pick<Operator, 'basicInfo' | 'stats' | 'modules' | 'internalName' | 'skills' | 'talents'>): RosterMetadata {
-  const stats = rosterStats(operator.stats);
-  return {
-    bio: rosterBio(operator.basicInfo),
-    stats,
-    combatBonuses: rosterCombatBonuses(operator, stats?.[STAT_KEYS.indexOf('redeploy')] ?? undefined),
-    hasUpgradeModule: operator.modules?.some(module => module.type === 'Upgrade') ?? false,
-  };
-}
 
 export function rosterStats(stats: OperatorStats | null | undefined): (number | null)[] | null {
   const phase = stats?.phases.at(-1);

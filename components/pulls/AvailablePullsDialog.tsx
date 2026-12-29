@@ -7,7 +7,8 @@ import { RewardAmount } from './RewardAmount';
 import PullResourceAmounts from './PullResourceAmounts';
 import { PULLS_TEXT } from './strings';
 
-export default function AvailablePullsDialog({ row, holdings, income, rewards, reserved, includePast, resources, reservedOP, useOP, stageClearOP, hasPastClears, onClose }: {
+export default function AvailablePullsDialog({ row, holdings, income, rewards, reserved, packGain, bought, includePast, resources, reservedOP, useOP, stageClearOP, hasPastClears, onClose }: {
+  packGain: number; bought: Holdings;
   row: BudgetRow; holdings: number; income: number; rewards: number; reserved: number;
   resources: { held: Holdings; income: Holdings; rewards: Holdings }; reservedOP: number; useOP: boolean; stageClearOP: number; hasPastClears: boolean;
   includePast: boolean; onClose: () => void;
@@ -18,11 +19,13 @@ export default function AvailablePullsDialog({ row, holdings, income, rewards, r
   const sources = [
     { id: 'held', name: text('available.held'), amounts: <PullResourceAmounts amounts={resources.held} useOP={useOP} />, detail: text('available.heldDetail'), value: holdings },
     { id: 'income', name: text('available.income'), amounts: <PullResourceAmounts amounts={resources.income} useOP={useOP} />, detail: text('available.incomeDetail'), value: income },
+    ...(bought.orundum || bought.originitePrime || bought.permits ? [{ id: 'packs', name: text('packs.title'), amounts: <PullResourceAmounts amounts={bought} useOP={useOP} />, detail: text('packs.available'), value: packGain }] : []),
     { id: 'rewards', name: includePast ? text('rewards.eventAndPast') : text('rewards.event'), amounts: <PullResourceAmounts amounts={resources.rewards} useOP={useOP} />,
       detail: text(includePast ? 'available.rewardsDetailPast' : 'available.rewardsDetail', { op: formatNumber(stageClearOP) }), value: rewards },
     { id: 'skins', name: text('available.skins'), amounts: <RewardAmount resource="op" amount={reservedOP} />, detail: useOP ? text('available.skinsDetail') : text('available.skinsDetailOff'), value: -reserved, deduction: true },
     { id: 'earlier', name: text('available.earlier'), amounts: <RewardAmount resource="pulls" amount={row.spentBefore} />, detail: text('available.earlierDetail'), value: -row.spentBefore, deduction: true },
     { id: 'free', name: text('available.free'), amounts: <RewardAmount resource="pulls" amount={row.free} />, detail: text('available.freeDetail'), value: row.free },
+    ...(row.packTickets ? [{ id: 'packTickets', name: text('packs.tickets'), amounts: <RewardAmount resource="pulls" amount={row.packTickets} />, detail: text('packs.ticketDetail', { banner: row.goal.banner }), value: row.packTickets }] : []),
   ];
   return <ImportDialog title={text('available.title')} className="pulls-available-dialog" onClose={onClose}>
     <div className="pulls-income-body">

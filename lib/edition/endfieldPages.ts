@@ -1,5 +1,5 @@
 import type { GetStaticProps } from 'next';
-import { ARCHIVES, operatorSlugs, versionSlugs, type PageBuilder, type PageRecords } from '@/endfield/lib/pageData';
+import { ARCHIVES, operatorSlugs, skinsData, versionSlugs, type PageBuilder, type PageRecords } from '@/endfield/lib/pageData';
 import { loadRelease } from '@/lib/content/release';
 import { withSiteTables } from '@/lib/content/server';
 import { versionPath } from '@/endfield/lib/versions';
@@ -31,6 +31,7 @@ export const releaseRecords: PageRecords = {
 
 /** Pages with slugs are built on demand and have no individual entry in the manifest. */
 export const endfieldDetailRoutes = async () => [
+  ...((await skinsData(releaseRecords, undefined))?.skins.length ? ['/endfield/skins'] : []),
   ...(await operatorSlugs(releaseRecords)).map(slug => `/endfield${operatorHref(slug, null)}`),
   ...(await versionSlugs(releaseRecords)).map(slug => `/endfield${versionPath(slug)}`),
 ];

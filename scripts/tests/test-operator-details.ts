@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { applyModuleStatBonuses, getBaseStats, getTrustBonus, clampInteger, parseModuleStatBonuses, STAT_KEYS, OperatorStats, StatPhase } from '../../lib/operators/operatorStats';
 import { Operator } from '../../lib/operators/operatorTypes';
+import { rosterMetadata } from '../../lib/operators/rosterMetadata';
+import { moduleFilterValues } from '../../lib/operators/rosterFilters';
 import { readCsv } from '../lib/operator-csv';
 import { getBaseSkillIconPath, getSkillIconPath, baseSkillDisplayName, talentDisplayName, getEssentialIconPath } from '../../lib/operators/operatorIconPaths';
 import { getOperatorIconPath, OPERATOR_PORTRAIT_PLACEHOLDER } from '../../lib/operators/operatorIcon';
@@ -19,7 +21,7 @@ import { getFactionIconPath } from '../../lib/operators/classBranchIcons';
 import { getAllOperators } from '../../lib/operators/operators';
 import { traitPhases } from '../../lib/operators/operatorTrait';
 import { buildGachaOperatorPreview, operatorPreviewSource } from '../../lib/gacha/operatorPreviewData';
-import { compareRosterValue, effectiveRosterStat, nextRosterBirthday, rosterBio, rosterBirthdayLabel, rosterMetadata, rosterStats, rosterStatValue } from '../../lib/operators/rosterSort';
+import { compareRosterValue, effectiveRosterStat, nextRosterBirthday, rosterBio, rosterBirthdayLabel, rosterStats, rosterStatValue } from '../../lib/operators/rosterSort';
 import { DAY_MS, serverCalendarTime } from '../../lib/time/servers.mjs';
 import { OPERATOR_TEXT } from '../../components/operators/strings';
 import { formatMessage } from '../../lib/i18n/siteText';
@@ -55,6 +57,35 @@ test('roster stats use the final phase base values and keep missing stats last',
   assert.equal(rosterStatValue({ ...operator, stats: null }, 'hp'), undefined);
   assert.equal(compareRosterValue(undefined, 0, true), 1);
   assert.equal(compareRosterValue(undefined, 0, false), 1);
+});
+
+test('roster module filters use only upgrades and distinguish branch, mode and special badges', () => {
+  const roster = (name: string) => rosterMetadata(getAllOperators().find(op => op.name === name)!);
+  assert.deepEqual(roster('Angelina').moduleTypes.sort(), ['is', 'x', 'y']);
+  assert.ok(roster('Eunectes').moduleTypes.includes('ra'));
+  assert.ok(roster('Ebenholz').moduleTypes.includes('delta'));
+  assert.ok(!roster('Stainless').moduleTypes.includes('ra')); // CRA-X
+  assert.equal(roster('Raidian').hasUpgradeModule, true);
+  assert.deepEqual(roster('Raidian').moduleTypes, []); // SO-α and SO-β
+  assert.equal(roster('Adnachiel').hasUpgradeModule, false);
+  assert.deepEqual(moduleFilterValues(['any', 'x', 'y', 'unknown']), ['x', 'y']);
+  assert.deepEqual(moduleFilterValues(['ra', 'any']), ['any']);
+});
+
+test('a Global operator may have a CN-only upgrade, including their first module', () => {
+  const angelina = getAllOperators().find(op => op.name === 'Angelina')!;
+  const upgrades = angelina.modules!.filter(module => module.type === 'Upgrade');
+  const is = upgrades.find(module => module.name?.startsWith('ISW-'))!;
+  // Keep the badge and translated text identical. Only the equipment ID is unreleased.
+  const upcoming = { ...is, moduleId: 'uniequip_upcoming' };
+  const mixed = rosterMetadata({ ...angelina, modules: upgrades.map(module => module === is ? upcoming : module) });
+  assert.deepEqual(mixed.moduleTypes.sort(), ['is', 'x', 'y']);
+  assert.deepEqual(mixed.globalModules.moduleTypes.sort(), ['x', 'y']);
+  assert.equal(mixed.globalModules.hasUpgradeModule, true);
+  const first = rosterMetadata({ ...angelina, modules: [upcoming] });
+  assert.equal(first.hasUpgradeModule, true);
+  assert.deepEqual(first.globalModules, { hasUpgradeModule: false, moduleTypes: [] });
+  assert.deepEqual(rosterMetadata(angelina).globalModules.moduleTypes.sort(), ['is', 'x', 'y']);
 });
 
 test('roster block combines one self skill with one standard module and skips summon effects', () => {

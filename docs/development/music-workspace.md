@@ -55,10 +55,15 @@ Keep the entire URL, including its private fragment, out of public scene exports
 
 1. Select **Standalone**, choose a layout and select the current queue, music
    library, Favourites or a saved playlist. Review the number of playable songs.
-   Only tracks with direct Monster Siren audio can play in OBS. Stream-safe
-   applies the same exclusions as the site, with the usual limits on claim prediction.
+   **Arknights** uses direct Monster Siren audio. **All** includes Endfield
+   recordings and **Endfield** plays only those recordings. Endfield tracks play
+   audio through a hidden 1 × 1 YouTube iframe (matching the site player) and
+   render the same selected overlay layout as Arknights. See
+   `docs/development/music-permissions-review.md` for the unresolved YouTube
+   hidden-player policy caveat.
+   Stream-safe applies the same exclusions as the site, with the usual limits on claim prediction.
 2. Choose **Create OBS links**. Use **Copy source URL** for a single Browser
-   Source. Set the dimensions above, turn on **Control audio via OBS**, and leave
+   Source at the layout size shown. Turn on **Control audio via OBS** and leave
    **Shutdown source when not visible** off. Use **Add Existing** for more scenes.
    Loading a second independent copy transfers playback control to the newer copy.
 3. Use **Copy dock URL** in OBS **Docks → Custom Browser Docks**. Close the
@@ -69,7 +74,13 @@ Keep the entire URL, including its private fragment, out of public scene exports
 4. **Change music** replaces the queue and settings, pauses playback and keeps
    both URLs. **Revoke links** deletes this session.
 
-Arkpedia stores up to 2,000 direct track IDs, playback settings and state, hashes
+Existing links keep their URLs and default to **Arknights**. Refresh the dock
+and Browser Source, then select **All** or **Endfield** in the dock. The first
+switch upgrades an old full library in place and pauses playback. If a custom
+list or older snapshot lacks the selected game, **Use music library** replaces
+that list only when you choose it. The game selection survives a reload.
+
+Arkpedia stores up to 2,000 track IDs, playback settings and state, hashes
 of the two keys and short-lived pending commands. Both URLs are private. The
 source can take over playback and the dock can control, replace or revoke the
 session. The browser keeps the keys outside backups and cloud saves. Links
@@ -117,8 +128,9 @@ sessions, network latency and interaction. Neither mode requires a new service.
 For local use, run `npm run dev -- --hostname 127.0.0.1 --port 3468` and open
 `http://127.0.0.1:3468/music?view=library`. The loopback development store is
 in memory, so restarting the server requires a new URL. Open the copied URL in
-a fresh browser profile to test without OBS. Run `tests/browser/music-overlay.spec.ts`
-and `tests/browser/music-standalone.spec.ts` for separate browser profile checks.
+a fresh browser profile to test without OBS. Run `tests/browser/music-overlay.spec.ts`,
+`tests/browser/music-standalone.spec.ts` and `tests/browser/music-standalone-endfield.spec.ts`
+for separate browser profile checks.
 Hosted builds require the existing account D1 and rate limiter bindings and
 both migrations `0050_music_overlay.sql` and `0051_music_standalone.sql` from
 `migrations/accounts/` on the target environment before use.

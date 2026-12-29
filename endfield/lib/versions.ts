@@ -1,6 +1,7 @@
 import type { NewsPost } from './news';
 import { endOf, startOf, statusOf, type Version } from './calendar';
-import type { Server } from './server';
+import { HOUR_MS } from '@/lib/time/servers.mjs';
+import { servers, type Server } from './server';
 
 // Dotted paths below /endfield/ are media URLs on the main site.
 export const versionSlug = (version: string) => version.replaceAll('.', '-');
@@ -33,12 +34,82 @@ export function versionUpdate(title: string, posts: NewsPost[]) {
   return null;
 }
 
-export interface Highlight { title: string; description: string }
+export const highlightGroups = ['headhunting', 'events', 'pass', 'equipment', 'gameplay', 'quality'] as const;
+export type HighlightGroup = typeof highlightGroups[number];
+interface PreviewCopy { summary?: string; amount?: string }
+export interface CatalogueTile {
+  name: string; href: string; image: string; rarity: number;
+  type?: string; element?: string; profession?: string;
+}
+export interface Highlight extends PreviewCopy, RewardList {
+  targets?: { id?: string; name: string }[];
+  catalogue?: CatalogueTile[];
+  title: string; description: string; image?: string; source?: string; showcase?: string; group?: HighlightGroup;
+  element?: string; profession?: string; rarity?: number; type?: string; tile?: string;
+}
+
+export function guideSections(highlights: Highlight[], program: Highlight[]) {
+  const sections = highlightGroups.map(group => ({ group, items: highlights.filter(item => item.group === group) }));
+  // Keep old highlights and new categories readable on releases without a matching group.
+  return [
+    ...sections,
+    { group: 'highlights' as const, items: highlights.filter(item => !item.group || !highlightGroups.includes(item.group)) },
+    { group: 'program' as const, items: program },
+  ].filter(section => section.items.length);
+}
+export interface RewardItem {
+  label: string;
+  amount: string;
+  icon?: string;
+}
+export interface RewardList {
+  items?: RewardItem[];
+  compactTitle?: string;
+  when?: string;
+}
+export interface Registration extends PreviewCopy, RewardList {
+  url: string;
+  source: string;
+  endsAt: string;
+  description: string;
+  details?: string;
+  image?: string;
+}
+export interface VersionReward extends Highlight {
+  code?: string; endsAt?: string; redeemSteps?: string; notesOnly?: boolean; selector?: boolean;
+}
+
+// The registration cutoff is unrelated to pre-maintenance codes. A date without a
+// time only tells us when launch day has passed in the publisher’s calendar.
+export function previewCodeVisible(now: number, endsAt: string | undefined, start: string | null, launchDate: string | null) {
+  if (endsAt) return now < Date.parse(endsAt);
+  if (start && start.includes('T') && Number.isFinite(Date.parse(start))) return now < Date.parse(start);
+  return !launchDate || new Date(now + servers.asia.offset * HOUR_MS).toISOString().slice(0, 10) <= launchDate;
+}
+
+export type AnnouncementKind = 'operators' | 'weapons' | 'areas' | 'bosses';
+
+/** Version preview slides belong to this guide only, never to the operator or weapon catalogue. */
+export const previewSlide = (version: string, image?: string): image is string =>
+  !!image && image.startsWith(`/endfield/patches/${version}/`) && /^\/endfield\/patches\/\d+\.\d+\/[a-z0-9_-]+\.webp$/.test(image);
+
+export const rewardIcon = (image?: string): image is string =>
+  !!image && /^\/endfield\/(?:[a-zA-Z0-9_-]+(?:\.\d+)?\/)+[a-zA-Z0-9_-]+\.webp$/.test(image);
+
+/** Clean preview art is optional. The original slide stays available for zoom. */
+export const previewTile = (version: string, image?: string) =>
+  previewSlide(version, image) ? image.replace(/\.webp$/, '-tile.webp') : undefined;
+export const oroberylIcon = (version: string) => `/endfield/patches/${version}/oroberyl.webp`;
 
 /** Editorial additions only. A rerun or an earlier rate-up is not a new operator. */
 export interface Patch {
   version: string;
   notice: string;
+  launchDate?: string;
+  trailerId?: string;
+  registration?: Registration;
+  rewards?: VersionReward[];
+  announced?: Partial<Record<AnnouncementKind, Highlight[]>>;
   start?: string;
   end?: string;
   operators: string[];
@@ -47,6 +118,25 @@ export interface Patch {
   bosses?: string[];
   stories: (Highlight & { imageId?: string })[];
   highlights: Highlight[];
+  program?: Highlight[];
+}
+
+/** An announcement with only artwork, a title or a stream keeps the homepage player. */
+export function versionGuide(guide: { versions: Patch[]; previews?: Patch[] } | null, version: string) {
+  const full = guide?.versions.find(item => item.version === version);
+  const preview = guide?.previews?.find(item => item.version === version && (item.stories.length || item.highlights.length || item.rewards?.length ||
+    Object.values(item.announced ?? {}).some(items => items.length)));
+  if (!preview || !full) return full ?? preview;
+  // A launch record can arrive before all the announced items do. Retain the
+  // guide, applying live dates, roster and any newer editorial descriptions.
+  const combine = <T extends Highlight>(older: T[], newer: T[]) =>
+    [...new Map([...older, ...newer].map(row => [row.title, row])).values()];
+  return {
+    ...preview, ...full,
+    announced: { ...preview.announced, ...full.announced },
+    stories: combine(preview.stories, full.stories),
+    highlights: combine(preview.highlights, full.highlights),
+  };
 }
 
 /** Upcoming activities first, followed by those ending soonest. History reads in launch order.

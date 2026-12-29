@@ -353,6 +353,26 @@ test('personal saves strip imported planner starting builds and reward provenanc
   assert.equal(fingerprint(result), fingerprint(validateCloudData(result, false)));
 });
 
+test('personal cloud saves retain planned purchases without any imported purchase counts', async () => {
+  const { emptyPullPlan } = await import('../../lib/polls/pull-poll-sync');
+  const { PULL_PLAN_KEY } = await import('../../lib/pulls/plan');
+  const paidPacks = { 'shop/demo': { quantity: 1, priceUsdCents: 99 } };
+  const full = validateCloudData({
+    arkpediaAccount: { ...account, paidPackPurchases: { GP_Once_461: 1, 'op-1@1768575600000': 1 }, unconfirmedBonusTiers: ['op-6@1768575600000'] },
+    [PULL_PLAN_KEY]: { ...emptyPullPlan(), paidPacks, walletFrom: '2026-12-29T15:00:00Z',
+      monthlyCardUntil: '2027-01-27T11:00:00Z', includeActiveCard: false },
+  }, true);
+  assert.match(JSON.stringify(full), /monthlyCardUntil/);
+  assert.match(JSON.stringify(full), /GP_Once_461/);
+  assert.match(JSON.stringify(full), /op-6@1768575600000/);
+  const personal = personalData(full);
+  assert.doesNotMatch(JSON.stringify(personal), /GP_Once_|paidPackPurchases|unconfirmedBonusTiers|op-\d+@/);
+  const plan = personal[PULL_PLAN_KEY] as Record<string, unknown>;
+  assert.equal(Object.hasOwn(plan, 'monthlyCardUntil'), false);
+  assert.equal(plan.includeActiveCard, false);
+  assert.deepEqual(plan.paidPacks, paidPacks);
+});
+
 test('withdrawing game-data permission keeps personal saves and removes game stores', () => {
   assert.deepEqual(personalData({ arkpediaAccount: account, musicFavorites: ['msr:1'], plannerRoster: {} }), { musicFavorites: ['msr:1'] });
 });

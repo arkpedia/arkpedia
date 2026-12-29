@@ -60,7 +60,7 @@ function Stats({ operator, profile }: Pick<OperatorProps, 'operator' | 'profile'
 type PageProps = OperatorProps & { operatorReturn?: { href: string; label: string } };
 const roster = { href: siteHref('/operators'), label: 'Operators' };
 
-function Workspace({ operator, story, profile, record, icons, operatorReturn = roster, directory }: PageProps) {
+function Workspace({ operator, story, hasSkins, profile, record, icons, operatorReturn = roster, directory }: PageProps) {
   const buildListed = usePageVisibility().includes('endfield-operator-build');
   const { id, name, rarity, image, details } = operator;
   const [expanded, setExpanded] = useState(false);
@@ -151,6 +151,7 @@ function Workspace({ operator, story, profile, record, icons, operatorReturn = r
                 {profile && <Link className="ghost btn-sm" prefetch={false} href={siteHref(`/weapons?type=${encodeURIComponent(profile.weaponType)}`)}>
                   <GameIcon kind="weapon" value={profile.weaponType} />{profile.weaponType}
                 </Link>}
+                {hasSkins && <Link className="ghost btn-sm" prefetch={false} href={siteHref(`/skins?q=${encodeURIComponent(name)}`)}>Skins</Link>}
                 {story && <ArtworkButton item={story} bare={false} label="Story art" className="ghost btn-sm">Story art</ArtworkButton>}
               </div>
               <OperatorCredits artwork={{ illustrator: null, originalDesigner: null }} variants={[]} voicePacks={voices.data.packs}

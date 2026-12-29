@@ -19,6 +19,8 @@
 .wallet input:not([type=checkbox]) { font: 600 22px var(--font-display); padding: 0 8px; height: var(--control-h); }
 .incomeRow { display: flex; align-items: center; gap: 24px; padding: 12px 20px; }
 .incomeRow :global(.pulls-recurring-grid) { flex: 1; }
+.cardSummary { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
+.cardSummary small { margin: 0; text-wrap: balance; }
 .rate { display: flex; align-items: baseline; gap: 8px; border-left: 1px solid var(--line); padding-left: 24px; white-space: nowrap; }
 .rate strong { font: 600 26px var(--font-display); color: var(--text-bright); font-variant-numeric: tabular-nums; }
 /* The display face has no tabular figures, so "32.1" and "30.3" differ in width, and the checkbox
@@ -43,17 +45,7 @@
 .detailPanel[hidden],.detailArea[hidden] { display: none; }
 .detailPanel>h2 { display: none; }
 .detailPanel :global(.pulls-target-row) { margin-top: 0; }
-.forecast { display: flex; align-items: center; gap: 28px; padding: 0 4px; }
-.forecastDate { display: flex; align-items: center; gap: 10px; white-space: nowrap; font-size: 13px; }
-.forecastDate input { background: var(--panel); border: 1px solid var(--control-border); color: var(--text); font: 13px var(--font-mono); padding: 0 9px; border-radius: var(--radius); width: 140px; min-height: var(--control-h); color-scheme: inherit; }
-.forecastDate input:hover, .forecastDate input:focus { border-color: var(--teal); }
-.forecast dl { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; }
-.forecast dl>span { color: var(--text-faint); }
-.forecast dl div { display: flex; flex-direction: column; gap: 2px; }
-.forecast dt { font-size: 11px; color: var(--text-dim); }
-.forecast dd { font: 600 22px var(--font-display); margin: 0; font-variant-numeric: tabular-nums; }
-.forecastTotal dd { color: var(--text-bright); }
-.forecast small { font: 12px var(--font-body); }
+
 .plan { border: 1px solid var(--line); border-radius: var(--radius-frame); overflow: visible; background: var(--panel); }
 .planHeading { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; }
 .planHeading h2 span { font: 500 13px var(--font-mono); margin-left: 6px; color: var(--text-dim); }
@@ -116,13 +108,11 @@
  .wallet { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px 14px; } .wallet input:not([type=checkbox]) { font-size: 22px; }
  .incomeRow { display: block; } .rate { justify-content: space-between; margin-top: 10px; padding: 8px 0 0; border-left: 0; border-top: 1px solid var(--line); } .rate strong { font-size: 22px; min-width: 0; text-align: left; }
  .utilities { grid-template-columns: 1fr; gap: 6px; }
- .forecast { display: block; padding-inline: 2px; } .forecastDate { justify-content: space-between; margin-bottom: 12px; } .forecast dl { gap: 6px; } .forecast dt { font-size: 11px; } .forecast dd { font-size: 22px; }
  .columns { display: none; } .planHeading { padding: 12px; } .add { min-width: 105px; }
  .bannerRow { grid-template-columns: repeat(4,minmax(0,1fr)) var(--control-h); gap: 12px 7px; padding: 14px 12px; } .bannerIdentity { grid-column: 1/5; grid-row: 1; } .bannerIdentity img { width: 84px; height: 56px; } .bannerIdentity strong { font-size: 18px; } .remove { grid-column: 5; grid-row: 1; }
  .date { grid-column: 1/-1; flex-direction: row; gap: 6px; justify-content: flex-start; } .date .mobileLabel { margin: 0; } .date b { font-size: 11px; } .date small { min-height: auto; } .budget { grid-column: 1; } .bannerRow>.figure:last-of-type { grid-column: 4/6; } .mobileLabel { display: block; color: var(--text-dim); font: 11px var(--font-body); margin-bottom: 4px; } .budget .mobileLabel { text-align: center; } .figure { align-self: stretch; justify-content: flex-start; gap: 2px; } .figure b { line-height: var(--control-h); font-size: 22px; } .figure small { line-height: 12px; }
  .goalEditor { padding: 12px; } .goalEditor :global(.pulls-goal-choices) { grid-template-columns: 1fr; } .planFooter { padding: 12px; align-items: flex-start; } .planFooter>span:last-child { display: grid; gap: 2px; text-align: right; font-size: 11px; } .detailPanel { padding: 12px; }
 }
-:global(html[data-theme='light']) .forecastDate input { color-scheme: light; }
 /* Past events is one frame, "PAST EVENTS  [ ] Include  +": the disclosure button spans
    the whole frame and paints it (the .utilities button rules above, so it rests, hovers,
    opens and takes focus exactly like Income & events and Skin wishlist), and the Include
@@ -148,21 +138,6 @@
 .page .goalEditor :global(.pulls-operator-option) { grid-template-columns:minmax(0,1fr) 82px; }
 .page .goalEditor :global(.pulls-operator-count) { flex-direction:row; align-items:center; gap:4px; padding:6px; min-width:0; }
 .page .goalEditor :global(.pulls-operator-count>span) { flex-shrink:0; }
-.page .forecast { display:block; padding:14px 20px; }
-.calculationHeading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; }
-.calculationHeading .forecastDate { margin:0; }
-/* Follow last banner sits with the Until field it governs (rule 22), not mid-row. */
-.calculationHeading > h2 { margin-right:auto; }
-.forecast dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) 1.2fr; gap:16px; }
-/* With the Skin wishlist's reservation as its own "− Skin planner" term (pages/pull-planner.tsx). A
-   phone's two columns already fit four terms. */
-@media(min-width:701px) { .forecast dl.fiveTerms { grid-template-columns:repeat(4,minmax(0,1fr)) 1.2fr; } }
-.forecast dl>div { min-width:0; }
-.forecast dd { display:flex; align-items:baseline; gap:8px; }
-/* The sign before a term (+, −, =), not its number, which is a Readout span beside it. */
-.forecast dd>span:not([data-readout]) { font:500 18px var(--font-body); color:var(--text-dim); }
-.forecast .forecastTotal { padding-left:16px; border-left:1px solid var(--line); }
-.forecastTotal dd { font-size:26px; }
 .chooser { display:grid; gap:12px; }
 /* The Add banner popup's cards (components/pulls/BannerPicker): the dialog's own body scrolls,
    so the list grows rather than scrolling in a box of its own. */
@@ -178,16 +153,6 @@
 .pickerCopy small { font-size:11px; color:var(--text-dim); }
 .pickerAdd { color:var(--text-dim); font-size:22px; flex-shrink:0; }
 @media(max-width:700px) {
- .page .forecast { padding:12px; }
- .forecastDate { gap:6px; font-size:11px; }
- .forecastDate input { width:126px; padding:6px; }
- .forecast dl { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 16px; }
- .forecast dl>div { flex-direction:row; justify-content:space-between; align-items:center; gap:6px; }
- .forecast dt { font-size:11px; max-width:70px; }
- .forecast dd { font-size:22px; gap:4px; }
- .forecast .forecastTotal { grid-column:1/-1; padding:10px 0 0; border-left:0; border-top:1px solid var(--line); }
- .forecastTotal dt { max-width:none; }
- .forecastTotal dd { font-size:26px; }
  .bannerChoices { grid-template-columns:1fr; }
  .chooser .bannerChoice { gap:8px; padding:10px; }
  .pickerCopy strong { font-size:18px; }
@@ -197,13 +162,12 @@
 @media(max-width:700px) { .pickerPortraits { max-width:none; } }
 /* Match Arkpedia's shared softened theme; geometry stays with this workspace. */
 .page .detailArea,.page .goalEditor,.page .planFooter { background:var(--panel-grad); }
-.page .wallet :global(.pulls-field-box),.page .budget input,.page .forecastDate input { background:var(--well); }
+.page .wallet :global(.pulls-field-box),.page .budget input { background:var(--well); }
 .page .wallet input:not([type=checkbox]),.page .budget input { color:var(--text-bright); }
 .page .goalEditor :global(.pulls-operator-option[data-selected=true]) { background:var(--teal-dim); }
-.page .forecast dd,.page .figure b,.page .rate strong,.page .planFooter strong { font-family:var(--font-display); }
+.page .figure b,.page .rate strong,.page .planFooter strong { font-family:var(--font-display); }
 .page .bannerIdentity { justify-content:flex-start; }
 
-@media(max-width:700px) { .forecast dl { grid-template-columns:1fr; } .forecast dt { max-width:none; } }
 
 .chooser .bannerChoice[aria-disabled=true] { border-color:var(--teal); background:var(--teal-dim); cursor:default; }
 .pickerAdd { display:inline-block; width:24px; text-align:center; }
@@ -225,6 +189,78 @@
   background: var(--panel-grad);
   /* r11 quiet polish: a boxed panel's soft depth (docs/development/ui-primitives.md rule 23). */
   box-shadow: var(--shadow-panel);
+}
+/* Keep the calculation date and follow control together at every width. */
+.page .forecast { display: block; padding: 14px 16px 12px; }
+.calculationHeading, .forecastControls, .forecastDate { display: flex; align-items: center; }
+.calculationHeading { justify-content: space-between; gap: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.calculationTitle { min-width: 0; }
+.calculationTitle h2 { margin: 0; }
+.calculationTitle p { margin: var(--heading-gap) 0 0; color: var(--text-dim); font-size: 13px; overflow-wrap: anywhere; }
+.forecastControls { flex: none; flex-wrap: wrap; gap: 4px 20px; }
+.forecastDate { gap: 8px; color: var(--text-dim); font-size: 13px; }
+.forecastDate input { min-width: 0; width: 144px; min-height: var(--control-h); padding: 0 9px; color-scheme: inherit; background: var(--panel-2); border: 1px solid var(--control-border); border-radius: var(--radius); color: var(--text); font: 13px var(--font-mono); }
+.forecastDate input:hover, .forecastDate input:focus { border-color: var(--teal); }
+:global(html[data-theme='light']) .forecastDate input { color-scheme: light; }
+
+/* The operators sit between terms. On a phone each amount carries its sign. */
+.equation, .forecastFooter { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.4fr); gap: 12px; }
+.equation { --operator-space: clamp(24px, 3.2vw, 48px); align-items: end; margin: 12px 0 0; }
+.forecastFooter { align-items: center; padding-top: 10px; border-top: 1px solid var(--line); }
+.forecastFooter > span { grid-row: 1; grid-column: 1 / 5; padding-right: 12px; }
+.comparison { grid-column: 5; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 6px; border-left: 1px solid var(--line); padding-left: 16px; margin: 0; color: var(--text-dim); font-size: 13px; }
+.comparison strong { color: var(--text-bright); font-size: 15px; white-space: nowrap; }
+.equation:has(+ *) { margin-bottom: 12px; }
+.equation > div { min-width: 0; }
+.equation > div:not(:first-child) { padding-left: var(--operator-space); }
+.equation dt { font-size: 13px; color: var(--text-dim); }
+.equation dd { position: relative; display: flex; align-items: baseline; gap: 6px; margin: 2px 0 0; color: var(--text-bright); font: 600 26px/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+.equation dd > [aria-hidden] { position: absolute; left: calc(-1 * var(--operator-space)); top: 50%; transform: translateY(-50%); color: var(--text-dim); font: 400 18px/1 var(--font-body); }
+.equation .forecastTotal { background: color-mix(in srgb, var(--teal-dim) 65%, transparent); padding-block: 10px; padding-right: 8px; border-radius: var(--radius); }
+.equation .forecastTotal dt { font-weight: 600; color: var(--text); }
+.equation .forecastTotal dd { font-size: 30px; color: var(--teal); }
+.equation .forecastTotal [aria-hidden] { left: calc(min(1vw, 16px) - var(--operator-space)); color: var(--teal); }
+.equation small { font: 500 13px var(--font-body); }
+@media (min-width: 761px) {
+  /* Align the numeric row even if a longer preceding label spans two lines. */
+  .equation > div:not(:last-child) { padding-bottom: 12px; }
+}
+@media (max-width: 1020px) {
+  .equation, .forecastFooter { gap: 8px; }
+  .equation dd { font-size: 22px; }
+  .equation .forecastTotal dd { font-size: 26px; }
+  .forecastControls { gap: 4px 12px; }
+}
+@media (max-width: 760px) {
+  .page .forecast { padding: 12px; }
+  .calculationHeading { flex-wrap: wrap; gap: 8px; padding-bottom: 8px; }
+  .calculationTitle p { font-size: 12px; }
+  .forecastControls { flex: 1 1 auto; justify-content: space-between; }
+  .forecastDate { gap: 6px; font-size: 12px; }
+  .forecastDate input { width: 130px; padding: 0 6px; }
+}
+@media (max-width: 400px) {
+  .forecastControls { gap: 4px 8px; }
+  .forecastControls :global(.check) { flex: 1 1 min-content; min-width: 74px; }
+}
+@media (max-width: 349px) {
+  .forecastControls :global(.check) { font-size: 12px; gap: 6px; }
+  .forecastDate input { width: 122px; font-size: 12px; }
+}
+@media (min-width: 761px) and (max-width: 1090px) {
+  .equation[data-wide] dd { font-size: 22px; gap: 4px; }
+  .equation[data-wide] .forecastTotal dd { font-size: 22px; }
+}
+@media (max-width: 760px) {
+  .forecastFooter { display: block; padding-top: 0; border-top: 0; }
+  .forecastFooter > span { padding: 10px 0 0; border-top: 1px solid var(--line); }
+  .comparison { padding: 0 10px 10px; border-left: 0; }
+  .equation { --operator-space: 0px; grid-template-columns: 1fr; gap: 5px; }
+  .equation > div { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+  .equation dd { margin: 0; font-size: 18px; }
+  .equation dd > [aria-hidden] { position: static; transform: none; font-size: 15px; }
+  .forecast .equation .forecastTotal { margin-top: 3px; padding: 8px 10px; }
+  .equation .forecastTotal dd { font-size: 26px; }
 }
 .page .resourceHeading { margin: 16px 16px 0; }
 /* The heading's --heading-gap is the wallet's top padding (the heading has no margin
@@ -255,7 +291,6 @@
 .utilities button { padding: 4px 12px; }
 .page .detailArea, .page .goalEditor, .page .planFooter { background: transparent; }
 .detailPanel { padding: 16px; }
-.page .forecast { padding: 14px 16px; }
 .planHeading { padding: 14px 16px; gap: 12px; }
 /* The first content sits --heading-gap under the heading row (the layout census, rule 15):
    the column labels' own 10px top padding plus 4px here. */
@@ -263,8 +298,7 @@
 .page .columns { background: transparent; border-top: 0; }
 .planFooter { padding: 14px 16px; }
 .empty { padding: 18px 16px; font-size: 13px; }
-.forecast dt { font-size: 12px; }
-.page .budget input, .page .forecastDate input { background: var(--panel-2); }
+.page .budget input { background: var(--panel-2); }
 @media (max-width: 700px) {
   .page .resourceHeading { margin: 12px 12px 0; }
   .wallet { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: var(--heading-gap) 12px 10px; gap: 10px; }
@@ -274,9 +308,7 @@
   .incomeRow :global(.pulls-recurring-grid) { gap: 2px 8px; }
   .rate { padding: 8px 0 0; margin-top: 4px; }
   .utilities { margin-inline: 12px; }
-  .calculationHeading { flex-wrap: wrap; gap: 10px; }
-  .calculationHeading .forecastDate { margin-left: auto; }
-  .page .forecast, .detailPanel { padding: 12px; }
+  .detailPanel { padding: 12px; }
   /* The empty plan's line starts where the heading above it does (it kept 16px). */
   .planHeading, .planFooter { padding: 12px; }
   .empty { padding-inline: 12px; }

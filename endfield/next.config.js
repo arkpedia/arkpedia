@@ -14,6 +14,7 @@ module.exports = {
     NEXT_PUBLIC_ENDFIELD_EDITION: '1',
     NEXT_PUBLIC_ENDFIELD_REFERENCE: existsSync(resolve(__dirname, '../data/endfield-reference.json')) ? '1' : '',
     NEXT_PUBLIC_ENDFIELD_GEAR: existsSync(resolve(__dirname, '../data/endfield-builds.json')) ? '1' : '',
+    NEXT_PUBLIC_ENDFIELD_SKINS: existsSync(resolve(__dirname, '../data/endfield-patches.json')) && require('../data/endfield-patches.json').skins?.length ? '1' : '',
     NEXT_PUBLIC_ENDFIELD_ICONS: stagedImages('icon'),
   },
   // Share the app's UI and its hydrated build inputs, without exporting its routes.

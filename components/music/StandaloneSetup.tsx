@@ -4,7 +4,8 @@ import { useSiteText } from '@/lib/i18n/useSiteText';
 import { useMusicPlayer, type QueueTrack } from '@/lib/music/musicPlayerContext';
 import { readPlaylists } from '@/lib/music/musicPlaylists';
 import { hasMusicClaimRisk } from '@/lib/music/claimRisk';
-import { gameAllowed } from '@/lib/music/songFilter';
+import { gameAllowed, type MusicGames } from '@/lib/music/songFilter';
+import { standaloneSupported } from '@/lib/music/standalonePlayback';
 import { loadStreamSafeOverrides } from '@/lib/music/streamSafeOverrides';
 import { isOverlayKey } from '@/lib/music/overlayProtocol';
 import type { OverlayLayout } from '@/lib/music/musicOverlay';
@@ -29,7 +30,9 @@ export default function StandaloneSetup({ layout, libraryTracks }: { layout: Ove
   const [overrides, setOverrides] = useState(streamSafe);
   const [playlists] = useState(() => { try { return readPlaylists(localStorage); } catch { return []; } });
   const [choice, setChoice] = useState(queue.length ? 'queue' : 'library');
-  const [options, setOptions] = useState({ streamSafe: true, shuffle, repeat: repeatMode });
+  const [options, setOptions] = useState({
+    games: (games === 'endfield' ? 'endfield' : 'arknights') as MusicGames, streamSafe: true, shuffle, repeat: repeatMode,
+  });
   const [keys, setKeys] = useState(savedLinks);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -39,7 +42,9 @@ export default function StandaloneSetup({ layout, libraryTracks }: { layout: Ove
   useEffect(() => {
     let disposed = false;
     if (!keys || editing) void loadStreamSafeOverrides().then(result => { if (!disposed) setOverrides(result); });
-    else void readStandalone(keys.dock, false).catch(error => {
+    else void readStandalone(keys.dock, false).then(({ state }) => {
+      if (!disposed) setOptions({ games: state.games ?? 'arknights', streamSafe: state.streamSafe, shuffle: state.shuffle, repeat: state.repeat });
+    }).catch(error => {
       if (!disposed && error instanceof StandaloneError && error.status === 404) {
         setKeys(null);
         setMessage('linkExpired');
@@ -53,12 +58,13 @@ export default function StandaloneSetup({ layout, libraryTracks }: { layout: Ove
   const queueIds = queue.length ? queue.map(track => track.id) : videoId ? [videoId] : [];
   const choices = [
     { value: 'queue', label: text('overlay.queue'), ids: queueIds },
-    { value: 'library', label: text('overlay.library'), ids: libraryTracks.filter(track => gameAllowed(games, track)).map(track => track.id) },
+    { value: 'library', label: text('overlay.library'), ids: libraryTracks.map(track => track.id) },
     ...playlists.map(list => ({ value: 'saved-' + list.id, label: list.name, ids: list.tracks })),
   ];
   const selected = [...new Set(choices.find(row => row.value === choice)!.ids)];
-  const direct = selected.filter(id => tracks.get(id)?.cid);
-  const playable = options.streamSafe ? direct.filter(id => !hasMusicClaimRisk(tracks.get(id)!, overrides)) : direct;
+  const supported = selected.filter(id => standaloneSupported(tracks.get(id)));
+  const matching = supported.filter(id => gameAllowed(options.games, tracks.get(id)!));
+  const playable = options.streamSafe ? matching.filter(id => !hasMusicClaimRisk(tracks.get(id)!, overrides)) : matching;
   const urls = {
     source: `${location.origin}/music-overlay?mode=standalone&layout=${layout}#${keys?.source}`,
     dock: `${location.origin}/music-dock#${keys?.dock}`,
@@ -76,7 +82,7 @@ export default function StandaloneSetup({ layout, libraryTracks }: { layout: Ove
     setMessage(null);
     try {
       if (keys && editing) {
-        await replaceStandalone(keys.dock, { ...options, tracks: direct, volume });
+        await replaceStandalone(keys.dock, { ...options, tracks: supported, volume });
         setEditing(false);
         setMessage('updated');
       } else if (keys) {
@@ -84,7 +90,7 @@ export default function StandaloneSetup({ layout, libraryTracks }: { layout: Ove
         setKeys(null);
         try { localStorage.removeItem(KEY); } catch { /* No persisted link. */ }
       } else {
-        const next = await startStandalone({ ...options, tracks: direct, volume });
+        const next = await startStandalone({ ...options, tracks: supported, volume });
         setKeys(next);
         try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* Keep this session in memory. */ }
       }
@@ -109,10 +115,10 @@ export default function StandaloneSetup({ layout, libraryTracks }: { layout: Ove
         options={choices.map(row => ({ ...row, disabled: !row.ids.length }))} onChange={setChoice} />
       <StandaloneOptions settings={options} disabled={busy}
         onChange={change => setOptions(current => ({ ...current, [change.type]: change.value }))} />
-      {libraryTracks.length > 0 && <div className={css.copy}>{direct.length > STANDALONE_MAX_TRACKS ? text('overlay.tooMany', { count: STANDALONE_MAX_TRACKS }) : !direct.length ? text('overlay.noDirect') : !playable.length ? text('overlay.noSafe')
+      {libraryTracks.length > 0 && <div className={css.copy}>{supported.length > STANDALONE_MAX_TRACKS ? text('overlay.tooMany', { count: STANDALONE_MAX_TRACKS }) : !supported.length ? text('overlay.noDirect') : !matching.length ? text('overlay.noGame') : !playable.length ? text('overlay.noSafe')
         : text('overlay.direct', { playable: playable.length, total: selected.length })}</div>}
       <div className={css.actions}>
-        <button type="button" className="primary" disabled={busy || !playable.length || direct.length > STANDALONE_MAX_TRACKS}
+        <button type="button" className="primary" disabled={busy || !playable.length || supported.length > STANDALONE_MAX_TRACKS}
           onClick={update}>{text(editing ? 'overlay.update' : 'overlay.create')}</button>
         {editing && <button type="button" className="ghost" disabled={busy} onClick={() => { setEditing(false); setMessage(null); }}>{text('overlay.cancel')}</button>}
       </div>

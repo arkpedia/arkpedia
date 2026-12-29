@@ -1,6 +1,7 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
 import catalogue from '../../data/endfield-tier-list.json';
-import { versionPath, versionUpdate, type Patch, type VersionVideo } from '../../endfield/lib/versions';
+import { versionGuide, versionPath, versionUpdate, type Patch, type VersionVideo } from '../../endfield/lib/versions';
+import type { SkinRecord } from '../../endfield/lib/skins';
 import { cleanNews } from '../../endfield/lib/news';
 import { readRecord } from '../../endfield/lib/files';
 
@@ -20,7 +21,7 @@ async function viewInPlace(page: Page, button: Locator) {
   expect(await page.evaluate(() => scrollY)).toBe(top);
 }
 
-test('art opens in place, while the version title and arrows open published updates', async ({ page }) => {
+test('home artwork opens its version guide and the guide artwork opens in place', async ({ page }) => {
   await page.route('**/api/home/broadcasts', route => route.fulfill({ status: 503 }));
   await page.goto('/endfield');
   const panel = page.locator('main .front-hero-row > section').first();
@@ -29,8 +30,11 @@ test('art opens in place, while the version title and arrows open published upda
     await expect(previous).toBeEnabled();
     await previous.click();
   }
-  await viewInPlace(page, panel.getByRole('button', { name: /View artwork for/ }));
-  await panel.locator('a[href="/endfield/versions/1-7"]').click();
+  const guide = panel.locator('a[href="/endfield/versions/1-7"]');
+  await expect(guide).toHaveAccessibleName(/Version 1\.7/);
+  await guide.locator('img').click();
+  await expect(page).toHaveURL(url => url.pathname === path('1.7'));
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(catalogue.patches.find(p => p.version === '1.7')!.title);
   await viewInPlace(page, page.getByRole('button', { name: 'View version artwork' }));
   const video = readRecord<{ videos?: VersionVideo[] }>('endfield-patches.json')?.videos?.find(item => item.version === '1.7');
@@ -65,8 +69,8 @@ test('a version links to that update’s calendar dialog and launch collections 
 });
 
 test('the preview counts down, keeps its player after the start, then yields to official notes', async ({ page }) => {
-  const guide = readRecord<{ versions: Patch[]; videos?: VersionVideo[] }>('endfield-patches.json');
-  const video = guide?.videos?.find(v => v.startsAt && !guide.versions.some(p => p.version === v.version));
+  const guide = readRecord<{ versions: Patch[]; previews?: Patch[]; videos?: VersionVideo[] }>('endfield-patches.json');
+  const video = guide?.videos?.find(v => v.startsAt && !versionGuide(guide, v.version));
   const patch = catalogue.patches.find(p => p.version === video?.version);
   test.skip(!video || !patch, 'No scheduled preview in this snapshot');
   if (!video || !patch) return;
@@ -127,4 +131,86 @@ test('the shared checker can announce and reschedule a later version before cata
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(panel.locator('time')).toHaveAttribute('datetime', startsAt);
   await expect(panel.locator('a[href^="/endfield/versions/"]')).toHaveCount(0);
+});
+
+test('announced version slides open in place and the skin gallery links to the matching operator', async ({ page }) => {
+  const guide = readRecord<{ versions: Patch[]; previews?: Patch[]; skins?: { version: string; name: string }[] }>('endfield-patches.json');
+  const preview = guide?.previews?.find(row => versionGuide(guide, row.version) === row && row.announced?.operators?.length);
+  test.skip(!preview, 'No detailed preview in this snapshot');
+  if (!preview) return;
+  await page.goto(path(preview.version));
+  const first = page.locator('#operators-0');
+  await expect(first).toContainText(preview.announced!.operators![0].title);
+  const button = first.getByRole('button');
+  if (await button.count()) await viewInPlace(page, button);
+  const skin = guide?.skins?.find(item => item.version === preview.version);
+  if (skin) {
+    await page.getByRole('link', { name: skin.name }).click();
+    await expect(page.locator('main article').first()).toContainText(skin.name);
+    await page.goBack();
+    await expect(first).toBeVisible();
+  }
+});
+
+test('claim deadlines stay separate from the launch date and expire without a reload', async ({ page }) => {
+  const guide = readRecord<{ versions: Patch[]; previews?: Patch[] }>('endfield-patches.json');
+  const preview = guide?.previews?.find(row => versionGuide(guide, row.version) === row && row.registration && row.launchDate);
+  test.skip(!preview, 'No detailed pre-registration announcement in this snapshot');
+  if (!preview?.registration) return;
+  const { registration } = preview;
+  await page.clock.install({ time: Date.parse(registration.endsAt) - 60_000 });
+  await page.goto(path(preview.version));
+  await expect(page.locator('.page-header time')).toHaveAttribute('datetime', preview.launchDate!);
+  await expect(page.locator('#registration time')).toHaveAttribute('datetime', registration.endsAt);
+  const register = page.getByRole('link', { name: 'Pre-register', exact: true });
+  await expect(register).toHaveAttribute('href', registration.url);
+  if (registration.details) {
+    await page.locator('#claim-details').click();
+    await expect(page.getByRole('dialog')).toContainText(registration.details);
+  }
+  await page.clock.fastForward(120_000);
+  await expect(register).toHaveCount(0);
+  await expect(page.locator('#registration')).toContainText('Pre-registration closed');
+  await expect(page.locator('#registration')).not.toContainText(registration.description);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('#claim-details')).toHaveCount(0);
+  if (!preview.start && preview.launchDate === registration.endsAt.slice(0, 10) && preview.rewards?.some(item => item.code && !item.endsAt)) {
+    await expect(page.getByRole('button', { name: 'Copy code' }).first()).toBeVisible();
+    await page.clock.fastForward(24 * 3600000);
+    for (const reward of preview.rewards.filter(item => item.code && !item.endsAt)) {
+      await expect(page.getByText(reward.code!, { exact: true })).toHaveCount(0);
+    }
+  }
+});
+
+test('the guide keeps grouped highlights and program items visible and opens their sources in place', async ({ page }) => {
+  const guide = readRecord<{ previews?: Patch[] }>('endfield-patches.json');
+  const preview = guide?.previews?.find(row => row.program?.length && row.highlights.some(item => item.group === 'events'));
+  test.skip(!preview, 'No grouped preview in this snapshot');
+  if (!preview) return;
+  await page.goto(path(preview.version));
+  await expect(page.locator('#events-0')).toBeVisible();
+  await expect(page.locator('#program-0')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.locator('#program-0').click();
+  await expect(page.getByRole('dialog')).toContainText(preview.program![0].description);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#program-0')).toBeFocused();
+});
+
+test('outfit bundle details distinguish a separate accessory from the included shell', async ({ page }) => {
+  const guide = readRecord<{ skins?: SkinRecord[] }>('endfield-patches.json');
+  const skin = guide?.skins?.find(item => item.weaponShellGuideTitle && item.accessoryTitle);
+  test.skip(!skin, 'No matching skin in this snapshot');
+  if (!skin?.accessoryTitle) return;
+  await page.goto('/endfield/skins');
+  const accessory = page.getByRole('region', { name: 'Separate accessory' }).filter({ hasText: skin.accessoryTitle });
+  await expect(accessory).toBeVisible();
+  const button = page.getByRole('button', { name: 'How weapon shells work' }).first();
+  await button.click();
+  const explanation = page.getByRole('region', { name: 'How weapon shells work' });
+  await expect(explanation).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(button).toBeFocused();
+  if (await accessory.getByRole('button').count()) await viewInPlace(page, accessory.getByRole('button'));
 });
