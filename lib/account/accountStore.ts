@@ -1,3 +1,4 @@
+import { parsePackClaims, type PackClaims } from '../account-import/paidPackClaims';
 import { parseEventPermitClaims } from '../account-import/eventShopClaims';
 import { rewardClaimsFromGame, parseRewardClaims, type RewardClaims } from './rewardClaims';
 import { permanentClaimsFromGame, parsePermanentClaims, type PermanentClaims } from './permanentClaims';
@@ -52,6 +53,10 @@ export const ACCOUNT_EVENT = 'arkpediaAccountChanged';
 export interface AccountRecord {
   /** Explicit event-shop permit purchases, keyed by activity/run ID. Missing means unknown. */
   eventPermits?: Record<string, number>;
+  /** Only matched Global gift pack and OP tier counts. */
+  paidPackPurchases?: PackClaims;
+  /** Last known zero counts for OP tiers when a lookup fails. Used only for purchase deltas. */
+  unconfirmedBonusTiers?: string[];
   version: 1;
   /** The server it was imported from (lib/account-import/records SERVERS). */
   server: ServerId;
@@ -212,11 +217,17 @@ export function parseAccount(raw: string | null): AccountRecord | null {
   if (!strings(value.operators, 5000) || !strings(value.skins, 20000) || !strings(value.cleared, 50000)) return null;
   const profile = value.profile && typeof value.profile === 'object' ? value.profile as Record<string, unknown> : null;
   const medalCollection = parseMedalCollection(profile?.medalCollection);
+  const purchases = value.server === 'en' ? parsePackClaims(value.paidPackPurchases) : undefined;
+  const pending = value.server === 'en' && Array.isArray(value.unconfirmedBonusTiers)
+    && value.unconfirmedBonusTiers.length <= 20 && value.unconfirmedBonusTiers.every(key =>
+      typeof key === 'string' && /^op-\d{1,4}@\d{13}$/.test(key)) ? value.unconfirmedBonusTiers : undefined;
   const base = parseBaseSnapshot(value.base);
   const operatorBuilds = value.operatorBuilds ? parseRosterExport(JSON.stringify(value.operatorBuilds)) : null;
   const text = (field: unknown) => (typeof field === 'string' && field.length <= 500 ? field : null);
   return {
     version: 1, server: value.server, importedAt: value.importedAt,
+    ...(purchases ? { paidPackPurchases: purchases } : {}),
+    ...(pending?.length ? { unconfirmedBonusTiers: pending } : {}),
     ...(parseEventPermitClaims(value.eventPermits) ? { eventPermits: parseEventPermitClaims(value.eventPermits) } : {}),
     doctor: typeof value.doctor === 'string' ? value.doctor : null,
     ...(base ? { base } : {}),

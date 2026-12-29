@@ -1,3 +1,5 @@
+import { compilePaidPacks } from './paidPacksServer';
+import type { UpcomingBanner } from './pulls';
 import launchGrants from '@/config/announced-orundum.json';
 import announcements from '@/data/event-announcements.json';
 import { readShippedTable } from '@/lib/content/shippedTable';
@@ -71,18 +73,18 @@ export function compileEventRewardNotices(events: readonly ScheduleEvent[], file
 }
 
 /** The nightly compiler imports these reviewed, dated records from the same source as event supplements. */
-export async function compileEventOrundum(events = getAllEvents()) {
+export async function compileEventOrundum(banners: readonly UpcomingBanner[], events = getAllEvents()) {
   const file = await readShippedTable<EventRewardsFile>('event-rewards.json');
   const grants = [...launchGrants as AnnouncedOrundum[], ...((announcements as { orundumGrants?: AnnouncedOrundum[] }).orundumGrants ?? [])].filter(validAnnouncedOrundum);
   const byId = new Map(grants.map(grant => [grant.id, grant]));
   const loginOrundum = compileLoginOrundum(events, file);
-  return { loginOrundum, announcedOrundum: [...byId.values()], eventRewardNotices: compileEventRewardNotices(events, file, loginOrundum) };
+  return { paidPacks: compilePaidPacks(file, banners), loginOrundum, announcedOrundum: [...byId.values()], eventRewardNotices: compileEventRewardNotices(events, file, loginOrundum) };
 }
 
 /** New deployments can render a previous content release while the next nightly export runs. */
-export async function compatibleEventOrundum() {
+export async function compatibleEventOrundum(banners: readonly UpcomingBanner[]) {
   const release = await loadRelease();
-  if (!release) return compileEventOrundum();
+  if (!release) return compileEventOrundum(banners);
   const schedule = await readPageProps(release, '/schedule');
-  return compileEventOrundum(Array.isArray(schedule?.events) ? schedule.events as ScheduleEvent[] : undefined);
+  return compileEventOrundum(banners, Array.isArray(schedule?.events) ? schedule.events as ScheduleEvent[] : undefined);
 }

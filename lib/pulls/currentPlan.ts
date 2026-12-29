@@ -5,8 +5,11 @@ import type { BannerOdds } from './probability';
 import type { PullEventReward, UpcomingBanner } from './pulls';
 import type { SkinCollection } from './skinCollections';
 
+import type { PaidPack } from './paidPacks';
+
 /** The /pulls props that change with the moment of reading. */
 export interface PullPlanWindows {
+  paidPacks?: PaidPack[];
   scheduledBanners: UpcomingBanner[];
   bannerOdds: Record<string, BannerOdds>;
   skinCollections: SkinCollection[];
@@ -45,6 +48,7 @@ export function currentPullPlan<P extends PullPlanWindows>(props: P, now: number
     || servers.some(server => openSkinCollections(regionalSkinCollections([collection], table?.servers[server], server), today, now).length > 0));
   return {
     ...props,
+    ...(props.paidPacks ? { paidPacks: props.paidPacks.filter(pack => pack.expires > now) } : {}),
     scheduledBanners,
     bannerOdds: Object.fromEntries(Object.entries(props.bannerOdds).filter(([name]) => names.has(name))),
     skinCollections,

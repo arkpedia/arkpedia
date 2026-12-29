@@ -1,3 +1,5 @@
+import type { PaidPack } from '@/lib/pulls/paidPacks';
+import { cashProgress, primePurchases } from './primePurchases';
 import { SERVERS, unixSeconds, type PullRow, type ServerId } from './records';
 import { eventShopId, eventShopPermitClaims, type EventShopRequest } from './eventShopClaims';
 import { mailboxIds, welcomeMailClaims } from './welcomeMail';
@@ -303,6 +305,8 @@ export interface AccountOptions {
   readWelcomeMail?: boolean;
   /** Public current-shop IDs; invoked only when syncData contains shop records. */
   eventShops?: () => Promise<readonly EventShopRequest[]>;
+  /** Global only. Current public OP tiers to compare with the game's shop. */
+  primeOffers?: () => Promise<readonly PaidPack[] | null>;
 }
 
 export interface ReplaySession { uid: string; readReplay: (stageId: string) => Promise<string> }
@@ -352,7 +356,7 @@ export function createReplaySession(transport: Transport, gs: string, uid: strin
 }
 
 /** Steps 3 to 5: the account's game data, as syncData sends it (its `user`). */
-export async function readAccount({ transport, direct, deviceId, network, onStep = () => {}, onReplaySession, readFriendSlots = false, readWelcomeMail = false, eventShops }: AccountOptions, account: YostarAccount): Promise<Record<string, any>> {
+export async function readAccount({ transport, direct, deviceId, network, onStep = () => {}, onReplaySession, readFriendSlots = false, readWelcomeMail = false, eventShops, primeOffers }: AccountOptions, account: YostarAccount): Promise<Record<string, any>> {
   onStep('game-token');
   const fields: Record<string, string | number> = {
     appId: '1', platform: 1, channelId: YOSTAR_CHANNEL, subChannel: YOSTAR_CHANNEL, worldId: YOSTAR_CHANNEL,
@@ -381,6 +385,8 @@ export async function readAccount({ transport, direct, deviceId, network, onStep
   if (login.result !== 0 || typeof login.secret !== 'string') throw importError('game-login', 'loginRefused', { result: String(login.result ?? 'none') });
 
   onStep('account');
+  // A read that straddles the reset cannot prove availability in the new cycle.
+  const syncStarted = Date.now();
   const data = await post(transport, 'account', `${network.gs}/account/syncData`, { ...CLIENT_HEADERS, secret: login.secret, seqnum: '2', uid: String(login.uid) }, { platform: 1 });
   if (data.result !== 0 || !data.user) throw importError('account', 'noUser', { result: String(data.result ?? 'none') });
   const user=object(data.user);
@@ -434,6 +440,24 @@ export async function readAccount({ transport, direct, deviceId, network, onStep
       }
     }
     if (Object.keys(claims).length) user.arkpediaEventPermits = claims;
+  }
+  const cash = primeOffers && cashProgress(user.shop?.CASH?.info);
+  if (primeOffers && cash && (!cash.size || (replayAvailable && socialAvailable))) {
+    const offers = await primeOffers().catch(() => null);
+    if (offers?.some(offer => offer.topup)) {
+      try {
+        // An explicitly empty history needs no product lookup. A non-empty
+        // history needs the current server's own IDs. Never initiate an order.
+        const shop = cash.size ? await post(transport, 'account', `${network.gs}/shop/getCashGoodList`,
+          { ...CLIENT_HEADERS, secret: login.secret, seqnum: String(++sequence), uid: String(login.uid) }, {}) : undefined;
+        const claims = primePurchases(cash, offers, syncStarted, shop);
+        if (claims) user.arkpediaPrimePurchases = claims;
+        else if (shop) replayAvailable = false;
+      } catch {
+        // No retry or replay handoff with an uncertain request sequence.
+        replayAvailable = false;
+      }
+    }
   }
   if (onReplaySession && replayAvailable && login.uid != null) onReplaySession(createReplaySession(transport, network.gs, String(login.uid), login.secret, sequence));
   return user;

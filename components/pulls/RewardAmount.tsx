@@ -12,10 +12,10 @@ const resources = {
   orundum: '/material-icons/Orundum.webp',
 };
 
-export function RewardAmount({ resource, amount, iconOnly = false }: { iconOnly?: boolean; resource: keyof typeof resources; amount: number }) {
+export function RewardAmount({ resource, amount, iconOnly = false, icon }: { icon?: string; iconOnly?: boolean; resource: keyof typeof resources; amount: number }) {
   const text = useSiteText(PULLS_TEXT);
   return <span className="pulls-reward-amount" title={text(`amount.${resource}.name`)}>
-    <Image src={resources[resource]} width={24} height={24} alt="" />
-    <span>{formatNumber(amount)} <small className={iconOnly ? 'visually-hidden' : undefined}>{text(`amount.${resource}.unit`)}</small></span>
+    <Image src={icon ?? resources[resource]} width={24} height={24} alt="" />
+    <span>{formatNumber(amount)} <small className={iconOnly ? 'visually-hidden' : undefined}>{resource === 'pulls' && amount === 1 ? text('amount.pulls.one') : text(`amount.${resource}.unit`)}</small></span>
   </span>;
 }
