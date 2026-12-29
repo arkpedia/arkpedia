@@ -48,6 +48,37 @@ async function fits(page) {
 
 for (const width of [1440, 390]) {
   for (const theme of ['dark', 'light']) {
+    test(`Skin offers and return to the version guide at ${width} in ${theme}`, async t => {
+      const page = await browser.newPage({ baseURL, viewport: { width, height: 844 }, reducedMotion: 'reduce' });
+      t.after(() => page.close());
+      await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
+      await page.goto('/');
+      await page.getByRole('button', { name: width < 900 ? 'Open menu' : 'Database' }).click();
+      await page.getByRole('link', { name: 'Skins', exact: true }).click();
+      await expect(page).toHaveURL('/skins');
+      const cards = page.locator('main article');
+      const gift = cards.filter({ hasText: "Sunshine's Regression" });
+      const bundle = cards.filter({ hasText: 'Court of Shedding Plum' });
+      await expect(gift).toContainText('Free login gift');
+      await expect(gift).toContainText('Log in after Version 2.0');
+      await expect(bundle).toContainText('98 Origeometries or $23.99');
+      await expect(bundle).toContainText('Adornments Mall');
+      await expect(bundle).toContainText('128 Origeometries or $29.99 for a limited time');
+      const guide = { name: 'Version 2.0 guide' };
+      await expect(gift.getByRole('link', guide)).toHaveAttribute('href', '/versions/2-0');
+      await fits(page);
+      await bundle.getByRole('link', guide).click();
+      await expect(page).toHaveURL('/versions/2-0');
+      await expect(page.locator('h1')).toContainText("The Pallid's End");
+      await page.locator('#skins').getByRole('link', { name: /Sunshine/ }).click();
+      await expect(page).toHaveURL('/skins?q=Perlica');
+      await expect(cards).toHaveCount(1);
+      await gift.getByRole('link', guide).press('Enter');
+      await expect(page).toHaveURL('/versions/2-0');
+      await expect(page.locator('#skins')).toContainText('Court of Shedding Plum');
+      await fits(page);
+    });
+
     test(`Endfield search, filtered return, skills and equipment at ${width} in ${theme}`, async t => {
       const page = await browser.newPage({ baseURL, viewport: { width, height: 844 }, reducedMotion: 'reduce' });
       t.after(() => page.close());

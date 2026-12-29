@@ -61,7 +61,7 @@ function Accessory({ skin: { accessory, id } }: { skin: Skin }) {
   </section>;
 }
 
-function SkinCard({ skin, q, open }: { skin: Skin; q: string; open: () => void }) {
+function SkinCard({ skin, q, open }: { skin: SkinsProps['skins'][number]; q: string; open: () => void }) {
   const [failed, setFailed] = useState(false);
   return <article>
     {skin.image && !failed && <Link className={styles.art} prefetch={false} shallow scroll={false}
@@ -76,7 +76,10 @@ function SkinCard({ skin, q, open }: { skin: Skin; q: string; open: () => void }
           <Link className="front-panel-link" prefetch={false} href={siteHref(operatorPath(skin.operator))}>
             <GameArt src={skin.icon} width={30} height={30} alt="" />{skin.operator}
           </Link>
-          <span className="hint"><span className="visually-hidden">Version </span><span aria-hidden="true">v</span>{skin.version}</span>
+          {skin.guidePath
+            ? <Link className="front-panel-link" prefetch={false} href={siteHref(skin.guidePath)}
+              aria-label={`Version ${skin.version} guide`}>v{skin.version}</Link>
+            : <span className="hint"><span className="visually-hidden">Version </span><span aria-hidden="true">v</span>{skin.version}</span>}
         </div>
       </div>
       {skin.source && <a className="ghost btn-sm" href={skin.source} target="_blank" rel="noopener noreferrer"
