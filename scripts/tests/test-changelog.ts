@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import React, { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { snapshotRecords } from '../../endfield/lib/files';
+import { versionSlugs } from '../../endfield/lib/pageData';
 import { LATEST_CHANGE } from '../../lib/changelog/latest';
 import { editionHref } from '../../lib/edition/routes';
 import { CHANGELOG, type ChangelogEntry } from '../../lib/changelog/entries';
@@ -13,9 +15,16 @@ import { textKey } from '../../lib/i18n/siteText';
 // tsx compiles the components' JSX to React.createElement (tsconfig keeps JSX for Next).
 (globalThis as { React?: typeof React }).React = React;
 
+async function changelogPageSource(pathname: string) {
+  const guide = pathname.match(/^\/endfield\/versions\/([^/]+)$/);
+  if (!guide) return pageSource(pathname);
+  // Only published guides have a page at the dynamic route.
+  return (await versionSlugs(snapshotRecords)).includes(guide[1]) ? pageSource('/endfield/versions/[slug]') : null;
+}
+
 /* The What's new page (lib/changelog/entries.ts): newest first, each entry at a real UTC
    instant, and every item saying something, with any link pointing at a page the site has. */
-test('the changelog is newest first, each entry at a real UTC instant, and every entry says something', () => {
+test('the changelog is newest first, each entry at a real UTC instant, and every entry says something', async () => {
   assert.ok(CHANGELOG.length > 0);
   for (const [index, entry] of CHANGELOG.entries()) {
     // One instant for every reader, in UTC: the page shows it in each reader's own zone.
@@ -35,7 +44,7 @@ test('the changelog is newest first, each entry at a real UTC instant, and every
       if (item.href) {
         const pathname = new URL(item.href, 'https://arkpedia.net').pathname;
         // An old address still counts: it redirects to the page that took its place.
-        assert.ok(pageSource(pathname), `${item.href}: a page the site has`);
+        assert.ok(await changelogPageSource(pathname), `${item.href}: a page the site has`);
       }
     }
   }
@@ -149,7 +158,7 @@ test('changelog copy is in the language catalogue and translates without changin
   assert.deepEqual(localizedChangelog('arknights', 'en', japanese), entries);
 });
 
-test('mixed releases split by item, with a valid destination for every Endfield link', () => {
+test('mixed releases split by item, with a valid destination for every Endfield link', async () => {
   const items = (edition: 'arknights' | 'endfield') =>
     editionChangelog(edition).flatMap(entry => CHANGELOG_KINDS.flatMap(kind => entry[kind] ?? []));
   const arknights = items('arknights');
@@ -158,7 +167,7 @@ test('mixed releases split by item, with a valid destination for every Endfield 
     if (!item.href) continue;
     const href = editionHref('endfield', item.href);
     assert.match(href, /^\/endfield(?:\/|$)/);
-    assert.ok(pageSource(href), href);
+    assert.ok(await changelogPageSource(href), href);
   }
   for (const item of CHANGELOG.flatMap(entry => CHANGELOG_KINDS.flatMap(kind => entry[kind] ?? []))) {
     assert.equal(arknights.includes(item), item.edition !== 'endfield');

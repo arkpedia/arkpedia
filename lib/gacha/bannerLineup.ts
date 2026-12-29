@@ -36,8 +36,8 @@ export function lineupPendingParts(banner: Pick<HeadhuntingBanner, 'announcedLin
  * meanwhile, lineupPendingNote). Pending ends with a wiki row for its window, or, for an
  * announced banner, once those records exist. Its lineup arrays are empty rather than known
  * to be empty, so it says so instead of listing no one. */
-export function isLineupPending(banner: Pick<HeadhuntingBanner, 'lineupSource'>): boolean {
-  return banner.lineupSource === 'pending';
+export function isLineupPending(banner: Pick<HeadhuntingBanner, 'lineupSource' | 'globalLineupPending'>): boolean {
+  return !!banner.globalLineupPending || banner.lineupSource === 'pending';
 }
 
 /** The longest lineup the home page draws as portrait tiles; past it (a Kernel Locating pool

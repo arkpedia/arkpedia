@@ -463,11 +463,7 @@ function OrienteeringPageSixSelection() {
   );
 }
 
-// Unlike six-stars, the 3 NOT chosen still stay pullable here -- just
-// at reduced weight -- so this animates two distinct reveal groups:
-// the 3 chosen (60% shared, "picked") and the 3 remaining (40% shared,
-// "included" -- a lighter highlight showing they're still live, just
-// not preferred).
+// The three unchosen candidates remain in the full Standard pool.
 function OrienteeringPageFiveSelection() {
   const step = useTutorialStep(8, 650); // Initial state, three chosen and three remaining reveals, then hold.
   const chosenRevealed = Math.min(step, 3);
@@ -487,7 +483,6 @@ function OrienteeringPageFiveSelection() {
             <Image src={fiveStarIconPath(name)} alt={name} width={36} height={36} className="gacha-tutorial-pick-icon" />
             <span className="gacha-tutorial-pick-label small">{name}</span>
             {showResult && chosenShown && <span className="gacha-tutorial-pick-pct">20%</span>}
-            {showResult && remainingShown && <span className="gacha-tutorial-pick-pct dim">13.3%</span>}
           </div>
         );
       })}
@@ -1193,10 +1188,10 @@ const BANNER_TUTORIAL_PAGES = {
   orienteering: ORIENTEERING_PAGES, celebration: CELEBRATION_PAGES, kernel: KERNEL_PAGES,
   standard: STANDARD_PAGES, limited: LIMITED_PAGES, kernelLocating: KERNEL_LOCATING_PAGES,
   joint: JOINT_PAGES, featured: FEATURED_PAGES, trio: TRIO_PAGES,
-} satisfies Record<Exclude<BannerType, 'crossover'>, TutorialPage[]>;
+} satisfies Record<Exclude<BannerType, 'crossover' | 'stronghold' | 'unsupported'>, TutorialPage[]>;
 
 export function bannerTutorialPages(banner: BannerConfig | null): TutorialPage[] | null {
-  if (!banner) return null;
+  if (!banner || banner.type === 'stronghold' || banner.type === 'unsupported') return null;
   if (banner.type === 'crossover') return crossoverGuide(banner);
   if (banner.type === 'celebration' && banner.label.startsWith('Celebration - Kernel')) return [
     { Visual: CelebrationPagePool, text: 'celebration.pool' },

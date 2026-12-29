@@ -1,25 +1,41 @@
 import { globalRecruitmentMembers } from '@/lib/gacha/recruitmentPool';
 import type { RecruitmentProps } from '@/lib/gacha/recruitmentPageData';
 import { smartRecruitPool } from './recruitmentCertificates';
-import { bundledSimulatorCatalogue } from '@/lib/gacha/catalogueServer';
+import { regionalBanners, type RegionalSchedules } from '@/lib/time/regional';
+import type { GameServer } from '@/lib/time/servers.mjs';
+import type { BannerOdds } from './probability';
+import { bundledSimulatorCatalogue, projectedObtainFlags } from '@/lib/gacha/catalogueServer';
 import { readPublishedContentPageProps } from '@/lib/content/release';
 import { simulatorBannerConfig, getMechanicType } from '@/lib/gacha/realGachaBanners';
 import { sixStarWeightedPool, fiveStarWeightedPool, BASE_RATES } from '@/lib/gacha/gachaEngine';
 import type { CertificatePool } from './rosterCertificates';
 import type { UpcomingBanner } from './pulls';
 
-/** Use the simulator's catalogue from the same content channel, including on
- * Workers serving releases exported before roster estimates existed. */
-export async function certificatePools(schedule: UpcomingBanner[]) {
-  const catalogue = await readPublishedContentPageProps<ReturnType<typeof bundledSimulatorCatalogue>>('/gacha') ?? bundledSimulatorCatalogue();
+type Catalogue = ReturnType<typeof bundledSimulatorCatalogue>;
+type PoolChanges = { certPools: Record<string, CertificatePool>; bannerOdds: Record<string, BannerOdds> };
+
+/** Use actual regional windows for certificates and returning Limited odds.
+ * Older content exports may carry an outdated Standard denominator. */
+export function plannerPools(catalogue: Catalogue, schedule: UpcomingBanner[], odds: Record<string, BannerOdds>,
+  server: GameServer = 'en', table?: RegionalSchedules): PoolChanges {
+  const local = regionalBanners(catalogue.banners, table?.servers[server], server);
+  const flags = projectedObtainFlags(catalogue.banners, catalogue.releaseLookup, catalogue.howToObtainLookup);
+  const bannerOdds: Record<string, BannerOdds> = {};
   const pools: Record<string, CertificatePool> = {};
   const kernelOnly = new Set(catalogue.kernelExclusiveNames);
   for (const planned of schedule) {
-    const raw = catalogue.banners.find(b => b.name === planned.name || b.aliases?.includes(planned.name));
+    const raw = local.find(b => b.name === planned.name || b.aliases?.includes(planned.name));
     if (!raw || planned.globalLineupPending || raw.globalLineupPending || raw.lineupSource === 'pending' || !raw.six_stars.length) continue;
     // Selectable lineups and first-unowned guarantees need the reader's actual choices.
-    if (['kernel', 'kernelLocating', 'orienteering', 'celebration'].includes(getMechanicType(raw))) continue;
-    const config = simulatorBannerConfig(raw, catalogue.pools, [], catalogue.kernelLookup, catalogue.releaseLookup, kernelOnly, catalogue.howToObtainLookup, catalogue.operatorSeriesMap);
+    if (['unsupported', 'kernel', 'kernelLocating', 'orienteering', 'celebration'].includes(getMechanicType(raw))) continue;
+    const config = simulatorBannerConfig(raw, catalogue.pools, [], catalogue.kernelLookup, catalogue.releaseLookup, kernelOnly, flags, catalogue.operatorSeriesMap);
+    const rules = odds[planned.name];
+    if (rules?.type === 'limited') {
+      const weights = new Map(sixStarWeightedPool(config).map(row => [row.item.name, row.weight]));
+      const ordinarySix = config.otherSixStarPool.filter(op => flags[op.name]?.Limited !== 'Yes').map(op => op.name);
+      const operators = rules.operators.map(op => op.kind === 'returning' ? { ...op, share: weights.get(op.name) ?? 0 } : op);
+      bannerOdds[planned.name] = { ...rules, ordinarySix, operators };
+    }
     const groups: CertificatePool = [];
     const group = (rarity: 3 | 4 | 5 | 6, probability: number, operators: { name: string }[]) => {
       if (operators.length && probability > 0) groups.push({ rarity, probability, names: operators.map(op => op.name) });
@@ -40,7 +56,25 @@ export async function certificatePools(schedule: UpcomingBanner[]) {
     }
     if (Math.abs(groups.reduce((sum, g) => sum + g.probability, 0) - 1) < .000001) pools[planned.name] = groups;
   }
-  return pools;
+  return { certPools: pools, bannerOdds };
+}
+
+/** Ship only the JP/KR differences. Most openings have identical pools. */
+export async function certificatePools(schedule: UpcomingBanner[], odds: Record<string, BannerOdds>, table?: RegionalSchedules) {
+  const catalogue = await readPublishedContentPageProps<Catalogue>('/gacha') ?? bundledSimulatorCatalogue();
+  const global = plannerPools(catalogue, schedule, odds);
+  const regionalPools: Partial<Record<GameServer, PoolChanges>> = {};
+  for (const server of ['jp', 'kr'] as const) {
+    if (!table?.servers[server]) continue;
+    const local = plannerPools(catalogue, schedule, odds, server, table);
+    for (const key of ['certPools', 'bannerOdds'] as const) {
+      for (const name of Object.keys(local[key])) {
+        if (JSON.stringify(local[key][name]) === JSON.stringify(global[key][name])) delete local[key][name];
+      }
+    }
+    if (Object.keys(local.certPools).length || Object.keys(local.bannerOdds).length) regionalPools[server] = local;
+  }
+  return { ...global, bannerOdds: { ...odds, ...global.bannerOdds }, regionalPools };
 }
 
 export async function recruitmentCertificatePool() {
