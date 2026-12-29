@@ -136,6 +136,10 @@ export function sixStarWeightedPool(banner: BannerConfig): WeightedSixStar[] {
     case 'standard':
     case 'kernel':
       return allocate([{ item: feat[0], share: 0.25 }, { item: feat[1], share: 0.25 }], others);
+    case 'unsupported':
+      return [];
+    case 'stronghold':
+      return evenly(feat);
     case 'joint':
       return evenly(feat.slice(0, 4));
     case 'orienteering':
@@ -200,6 +204,7 @@ export function fiveStarWeightedPool(banner: BannerConfig, crossoverObtainedName
     case 'featured':
     case 'limited':
     case 'celebration':
+    case 'stronghold':
     case 'standard':
     case 'kernel':
     case 'kernelLocating':
@@ -222,9 +227,7 @@ export function fiveStarWeightedPool(banner: BannerConfig, crossoverObtainedName
     case 'joint':
       return split(feat.slice(0, 6), 1, []);
     case 'orienteering':
-      // The 3 chosen share 60%; the 3 NOT chosen stay pullable too,
-      // sharing the remaining 40% -- unlike six-stars, five-stars here
-      // aren't all-or-nothing on the player's picks.
+      // The chosen three share 60%, the rest of the Standard pool shares 40%.
       return split(feat, 0.6, others);
     case 'trio':
       return split(feat.slice(0, 3), 0.6, others);

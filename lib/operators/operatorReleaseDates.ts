@@ -6,7 +6,7 @@ export function parseDate(s: string): Date | null {
   const strict = trimmed.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
   if (strict) {
     const [, y, m, d] = strict;
-    const date = new Date(Number(y), Number(m) - 1, Number(d));
+    const date = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d)));
     if (!isNaN(date.getTime())) return date;
   }
 
@@ -14,7 +14,7 @@ export function parseDate(s: string): Date | null {
   // "October 24, 2023") -- but only trust the result if it's actually
   // valid, rather than silently producing an Invalid Date that would
   // make every downstream comparison quietly return false.
-  const fallback = new Date(trimmed);
+  const fallback = new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed) ? trimmed : trimmed + ' UTC');
   if (!isNaN(fallback.getTime())) return fallback;
 
   return null;
@@ -23,7 +23,7 @@ export function parseDate(s: string): Date | null {
 function parseDateRangeStart(dateRange: string | null | undefined): Date | null {
   if (!dateRange) return null;
   const core = dateRange.split(';')[0].trim();
-  const start = core.split(/\s*[–-]\s*/)[0].trim();
+  const start = core.split(/–|—|\s+-\s+/)[0].trim();
   return parseDate(start);
 }
 
@@ -72,15 +72,4 @@ export function deriveReleaseDatesFromBanners(banners: { cn_date: string | null;
 export function getReleaseDate(name: string, lookup: ReleaseDateLookup): Date | null {
   const raw = lookup[name];
   return raw ? parseDate(raw) : null;
-}
-
-/** Whether this operator would have existed yet as of the given date.
- * If the release date is unknown, the operator is treated as NOT
- * available -- excluded from the pool rather than assumed to have
- * always existed, since we genuinely don't know when (or if) they
- * debuted. */
-export function wasReleasedBy(name: string, asOf: Date, lookup: ReleaseDateLookup): boolean {
-  const released = getReleaseDate(name, lookup);
-  if (!released) return false;
-  return released <= asOf;
 }

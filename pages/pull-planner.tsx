@@ -8,7 +8,7 @@ import { liveShopReview } from '@/lib/skin-shop-review/server';
 import { useRegionalTime } from '@/lib/time/useRegionalTime';
 import PageMeta from '@/components/layout/PageMeta';
 import { ICONS } from '@/components/layout/NavIcons';
-import { regionalPullBanners, regionalPullEvents, regionalSkinCollections, withAnnouncedSkinShops, withLightRegionalTable } from '@/lib/time/regional';
+import { type RegionalSchedules, regionalPullBanners, regionalPullEvents, regionalSkinCollections, withAnnouncedSkinShops, withLightRegionalTable } from '@/lib/time/regional';
 import { planningWindowEnd, planningDayEnd, planningDeadline } from '@/lib/pulls/planningWindows';
 import { useReaderValue } from '@/lib/time/readerClock';
 import { serverCalendarTime, serverOffsetLabel } from '@/lib/time/servers.mjs';
@@ -203,9 +203,9 @@ function IntelligenceCertificateIcon() {
   return <ContentImg src="/material-icons/Intelligence%20Certificate.webp" alt="" width={24} height={24} />;
 }
 
-type PullsProps = { paidPacks?: PaidPack[]; recruitPool?: CertificatePool; certPools?: Record<string, CertificatePool>; loginOrundum?: LoginOrundum[]; announcedOrundum?: AnnouncedOrundum[]; eventRewardNotices?: Record<string, EventRewardNotice>; cnShopReview?: ShopReviewCandidate | null; skinCollections: SkinCollection[]; /** Each outfit shop's event poster (lib/pulls/skinEventArt.ts). */ skinEventArt?: Record<string, string>; bannerOdds: Record<string, BannerOdds>; scheduledEvents: PullEventReward[]; scheduledBanners: UpcomingBanner[]; skinCatalogue: PlannedSkin[]; backlogSources: BacklogSources };
+type PullsProps = { regionalPools?: Awaited<ReturnType<typeof certificatePools>>['regionalPools']; paidPacks?: PaidPack[]; recruitPool?: CertificatePool; certPools?: Record<string, CertificatePool>; loginOrundum?: LoginOrundum[]; announcedOrundum?: AnnouncedOrundum[]; eventRewardNotices?: Record<string, EventRewardNotice>; cnShopReview?: ShopReviewCandidate | null; skinCollections: SkinCollection[]; /** Each outfit shop's event poster (lib/pulls/skinEventArt.ts). */ skinEventArt?: Record<string, string>; bannerOdds: Record<string, BannerOdds>; scheduledEvents: PullEventReward[]; scheduledBanners: UpcomingBanner[]; skinCatalogue: PlannedSkin[]; backlogSources: BacklogSources };
 
-export default function PullsPage({ paidPacks = [], scheduledEvents: globalEvents, scheduledBanners: globalBanners, skinCatalogue, skinCollections: globalCollections, skinEventArt, bannerOdds, certPools, recruitPool, backlogSources, loginOrundum = [], announcedOrundum = [], eventRewardNotices }: PullsProps) {
+export default function PullsPage({ paidPacks = [], scheduledEvents: globalEvents, scheduledBanners: globalBanners, skinCatalogue, skinCollections: globalCollections, skinEventArt, bannerOdds: globalOdds, certPools: globalPools, regionalPools, recruitPool, backlogSources, loginOrundum = [], announcedOrundum = [], eventRewardNotices }: PullsProps) {
   const text = useSiteText(PULLS_TEXT);
   const locale = useSiteLocale();
   const router = useRouter();
@@ -224,6 +224,9 @@ export default function PullsPage({ paidPacks = [], scheduledEvents: globalEvent
   const savedSkinKeys = useMemo(() => skinPlanKeys(skinCatalogue), [skinCatalogue]);
   const account = useAccount();
   const { server, schedule, globalSchedule } = useRegionalTime();
+  const overrides = regionalPools?.[server];
+  const certPools = useMemo(() => overrides ? { ...globalPools, ...overrides.certPools } : globalPools, [overrides, globalPools]);
+  const bannerOdds = useMemo(() => overrides ? { ...globalOdds, ...overrides.bannerOdds } : globalOdds, [overrides, globalOdds]);
   const regionalBanners = useMemo(() => regionalPullBanners(globalBanners, schedule, server), [globalBanners, schedule, server]);
   const scheduledEvents = useMemo(() => regionalPullEvents(globalEvents, schedule, server), [globalEvents, schedule, server]);
   const skinCollections = useMemo(() => {
@@ -1053,7 +1056,8 @@ export const getStaticProps = withPageTransport(withContentPage<PullsProps>('/pu
     ...props, scheduledBanners: fillCollabTicketsFromDeployment(props.scheduledBanners), scheduledEvents: fillRerunActivities(props.scheduledEvents),
   }, Date.now());
   const current = plannerSkinPageData(await withPullPlannerDynamicArt(plan));
-  const [certPools, recruitPool] = await Promise.all([certificatePools(current.scheduledBanners), recruitmentCertificatePool()]);
+  const table = (current as { __contentTables?: Record<string, RegionalSchedules> }).__contentTables?.['regional-schedules'];
+  const [pools, recruitPool] = await Promise.all([certificatePools(current.scheduledBanners, current.bannerOdds, table), recruitmentCertificatePool()]);
   // A release exported before backlogSources joined the props. The first content
   // run after this deploy re-exports /pulls (the generator commit changes the
   // release fingerprint), and scripts/content/validate-release.mjs refuses a
@@ -1061,5 +1065,5 @@ export const getStaticProps = withPageTransport(withContentPage<PullsProps>('/pu
   if (!current.backlogSources) console.warn('[pulls] Content release predates backlogSources; using the bundled back catalogue.');
   const bundled = await readBundledBacklogSources();
   const backlog = current.backlogSources ? fillFromDeployment(current.backlogSources, bundled) : bundled;
-  return { ...current, certPools, recruitPool, backlogSources: backlogWithStageCosts(backlog, current.scheduledEvents) };
+  return { ...current, ...pools, recruitPool, backlogSources: backlogWithStageCosts(backlog, current.scheduledEvents) };
 } }), props => packSkinPage(packBacklogPage(props), 'skinCatalogue', ['skinCatalogue']));

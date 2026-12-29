@@ -1,10 +1,7 @@
 /** Server-only catalogue. Exchange rosters are tied to pool IDs, never inferred from age. */
-import { getAllHeadhuntingBanners } from '@/lib/gacha/headhuntingBannerData';
-import { getGachaIconPools } from '@/lib/gacha/gachaIconPools';
+import { bundledSimulatorCatalogue, projectedObtainFlags } from '@/lib/gacha/catalogueServer';
 import { buildEligiblePool } from '@/lib/gacha/gachaOperatorEligibility';
-import { deriveReleaseDatesFromBanners } from '@/lib/operators/operatorReleaseDates';
 import { getAllOperators } from '@/lib/operators/operators';
-import type { HowToObtainInfo } from '@/lib/operators/operatorTypes';
 import type { UpcomingBanner } from './pulls';
 import type { BannerOdds, OddsOperator } from './probability';
 import { pullArtworkUrl } from './artwork';
@@ -60,35 +57,13 @@ export function resolveLimitedRules(verified: LimitedRules, nameOf: ReadonlyMap<
 const CROSSOVER_SOURCES = Object.fromEntries(Object.entries(ODDS_RULES.crossover).map(([id, pool]) => [id, pool.source]));
 const ORIENTEERING_SOURCES = Object.fromEntries(Object.entries(ODDS_RULES.orienteering).map(([id, pool]) => [id, pool.source]));
 export function getBannerOdds(schedule: UpcomingBanner[]): Record<string, BannerOdds> {
-  const banners = getAllHeadhuntingBanners();
-  const pools = getGachaIconPools();
-  const release = deriveReleaseDatesFromBanners(banners);
-  const kernel: Record<string, string> = {};
-  const obtain: Record<string, HowToObtainInfo> = {};
-  const nameOf = new Map<string, string>();
-  for (const op of getAllOperators()) {
-    if (op.internalName) nameOf.set(op.internalName, op.name);
-    release[op.name] = op.characterInfo?.['Release Date'] || release[op.name];
-    const date = op.characterInfo?.['Kernel Addition Date'];
-    if (date) kernel[op.name] = date;
-    if (op.howToObtain && typeof op.howToObtain === 'object') obtain[op.name] = op.howToObtain;
-  }
-  // Current schedule corrections take precedence over stale scraped debut dates.
-  const debut = new Map<string, string>();
-  for (const banner of schedule) {
-    if (banner.rerun) continue;
-    const raw = banners.find(b => b.name === banner.name);
-    if (!raw || !['featured', 'limited'].includes(raw.pull_type)) continue;
-    for (const name of [...raw.six_stars, ...raw.five_stars]) {
-      const historical = banners.some(b => b !== raw && [...b.six_stars, ...b.five_stars].includes(name) && b.cn_date && raw.cn_date && b.cn_date < raw.cn_date);
-      if (!historical) debut.set(name, banner.start);
-    }
-  }
-  for (const [name, date] of debut) release[name] = date;
+  const { banners, pools, kernelLookup: kernel, releaseLookup: release, howToObtainLookup } = bundledSimulatorCatalogue();
+  const obtain = projectedObtainFlags(banners, release, howToObtainLookup);
+  const nameOf = new Map(getAllOperators().filter(op => op.internalName).map(op => [op.internalName!, op.name]));
   const result: Record<string, BannerOdds> = {};
   for (const banner of schedule) {
     const raw = banners.find(b => b.name === banner.name);
-    if (!raw || !banner.poolId) continue;
+    if (!raw || !banner.poolId || raw.globalLineupPending || raw.lineupSource === 'pending') continue;
     const verified = LIMITED_RULES[banner.poolId] && resolveLimitedRules(LIMITED_RULES[banner.poolId], nameOf);
     if (verified && 'missing' in verified) {
       // Said in the build and content-export logs; the page just shows no odds for it.
@@ -98,9 +73,11 @@ export function getBannerOdds(schedule: UpcomingBanner[]): Record<string, Banner
     const crossover = CROSSOVER_SOURCES[banner.poolId];
     const type = limited ? 'limited' : crossover ? 'crossover' : raw.pull_type === 'featured' && banner.ruleType === 'SINGLE' ? 'single' : ORIENTEERING_SOURCES[banner.poolId] ? 'orienteering' : null;
     if (!type || !raw.six_stars.length || !raw.five_stars.length) continue; // unknown special rules need verification
-    // The schedule's Global days, at the server reset (04:00 UTC-7) that opens and closes them:
-    // the instants a Kernel Addition Date is read at (kernelMoveInstant).
-    const run = { start: new Date(`${banner.start}T11:00:00Z`), end: new Date(`${banner.end}T11:00:00Z`) };
+    const run = {
+      start: new Date(banner.startAt ?? banner.start + 'T11:00:00Z'),
+      end: new Date(banner.endAt ?? banner.end + 'T11:00:00Z'),
+      estimated: !!raw.global_date_estimated,
+    };
     const ordinarySix = buildEligiblePool(pools.six, obtain, release, kernel, run, false, new Set(raw.six_stars)).map(op => op.name);
     const operators: OddsOperator[] = [];
     const add = (name: string, rarity: 5 | 6, share: number, kind: OddsOperator['kind'], spark?: number) => {
