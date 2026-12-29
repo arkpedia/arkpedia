@@ -10,6 +10,8 @@ export type BannerType =
   | 'orienteering'
   | 'celebration'
   | 'crossover'
+  | 'stronghold'
+  | 'unsupported'
   | 'trio';
 
 export interface GachaItem {

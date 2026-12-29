@@ -120,6 +120,7 @@ const publicNameOf = new Map(Object.entries(m.files).map(([name, file]) => [file
 let scheduleEvents = null;
 const compiledEventPages = new Map();
 const endfieldPools = new Map();
+const operatorMethods = new Map();
 let endfieldPreviews;
 for (const file of [...Object.values(m.pages), ...Object.values(m.files)]) {
   check(safe(file.path) && hex.test(file.sha256) && file.bytes > 0 && file.bytes <= 25_000_000, `Invalid file metadata: ${file.path}`);
@@ -185,6 +186,9 @@ for (const file of walk(path.join(root, 'source')).sort()) {
   } else {
     const record = JSON.parse(bytes);
     if (/^data\/operators-\dstar\/[^/]+\.json$/.test(name)) checkOperator(name, record);
+    if (/^data\/operators-[3-6]star\/[^/]+\.json$/.test(name) && plain(record.howToObtain)) {
+      operatorMethods.set(record.name, record.howToObtain);
+    }
     if (name === 'data/endfield-tier-list.json') {
       for (const op of record.operators ?? []) if (op.details != null) endfieldRecords.set('ef:op:' + op.id, op.details);
     }
@@ -229,6 +233,12 @@ assertEventSkinReleaseInvariants({
 // every Global event until a redeploy, so they must be this release's own list.
 const playableIds = events => JSON.stringify(events.map(event => event.id).sort());
 const pullsProps = JSON.parse(fs.readFileSync(path.join(root, 'release', m.pages['/pulls'].path))).props;
+// Validate the real exported simulator and planner before data promotion.
+const { tsImport } = await import('tsx/esm/api');
+const { checkBannerLineups } = await tsImport('./check-banner-lineups.ts', import.meta.url);
+const bannerSource = JSON.parse(fs.readFileSync(path.join(root, 'source/data/headhunting_banners.json')));
+const simulatorProps = JSON.parse(fs.readFileSync(path.join(root, 'release', m.pages['/gacha'].path))).props;
+console.log('Verified banner lineups', checkBannerLineups(bannerSource, simulatorProps, pullsProps, operatorMethods));
 const pullSources = JSON.parse(fs.readFileSync(path.join(root, 'source/data/pull-sources.json')));
 check(Array.isArray(pullsProps.backlogSources?.playable) && pullsProps.backlogSources.playable.length > 0
   && playableIds(pullsProps.backlogSources.playable) === playableIds(pullSources.events.list.filter(event => event.playable)),

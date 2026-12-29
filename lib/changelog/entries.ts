@@ -43,11 +43,36 @@ export interface ChangelogEntry {
 // When adding a release, update only the affected editions in latest.ts.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-29T20:30:00Z',
+    fixed: [{
+      title: 'Banner lineups and regional dates',
+      detail: 'The Gacha Simulator uses corrected historical lineups and checks Standard availability when each banner opens on your server.',
+      href: '/gacha-simulator',
+    }, {
+      title: 'Orienteering and Stronghold pulls',
+      detail: 'Orienteering includes the rest of the Standard 5★ pool, and Stronghold draws 6★ operators only from its listed ten.',
+      href: '/gacha-simulator',
+    }, {
+      title: 'Pull Planner certificate estimates',
+      detail: 'Certificate estimates now use the same eligible operators as the simulator for your server.',
+      href: '/pull-planner',
+    }],
+  },
+  {
     at: '2026-12-29T19:14:00Z',
     fixed: [{
       title: 'Celebration banner pools',
       detail: 'The Gacha Simulator no longer lists or draws crossover-exclusive 5★ operators on Celebration banners.',
       href: '/gacha-simulator',
+    }],
+  },
+  {
+    at: '2026-12-29T18:41:51Z',
+    added: [{
+      edition: 'endfield',
+      title: 'Version 2.0 guide · The Pallid’s End',
+      detail: 'Meet the new operators, browse events and rewards, and copy the anniversary redemption code.',
+      href: '/endfield/versions/2-0',
     }],
   },
   {

@@ -2,7 +2,9 @@ import { getGachaIconPools } from './gachaIconPools';
 import { getBannersSortedByDate } from './headhuntingBannerData';
 import { resolveGachaSimulatorBanners } from './gachaBannerWindows';
 import { buildOperatorSeriesMap } from '@/lib/operators/operatorSeries';
-import type { HowToObtainLookup } from './realGachaBanners';
+import { poolDateFields } from './gachaOperatorEligibility';
+import type { HeadhuntingBanner } from './headhuntingBanners';
+import { parseBannerWindow, type HowToObtainLookup } from './realGachaBanners';
 import type { KernelAdditionLookup } from '@/lib/operators/kernelAdditionDates';
 import { deriveReleaseDatesFromBanners, type ReleaseDateLookup } from '@/lib/operators/operatorReleaseDates';
 import { getAllOperators } from '@/lib/operators/operators';
@@ -12,9 +14,31 @@ import { getAllOperators } from '@/lib/operators/operators';
  * recruitment and shop records that the acquisition guide displays. */
 export function simulatorObtainFlags(lookup: HowToObtainLookup): HowToObtainLookup {
   const methods = ['Standard Headhunting', 'Kernel Headhunting', 'Limited'];
+  const dates = [...poolDateFields.flatMap(field => [field, 'JP ' + field, 'KR ' + field]), 'Projected Standard Addition Date'];
   return Object.fromEntries(Object.entries(lookup).map(([name, info]) => [
-    name, Object.fromEntries(methods.filter(method => info[method] === 'Yes').map(method => [method, 'Yes'])),
+    name, Object.fromEntries([
+      ...methods.filter(method => info[method] === 'Yes').map(method => [method, 'Yes']),
+      ...dates.filter(key => typeof info[key] === 'string').map(key => [key, info[key]]),
+    ]),
   ]));
+}
+
+// CN forecasts can model later *estimated* Standard pools after the
+// operator's projected debut ends. Never turn that estimate into an EN fact.
+export function projectedObtainFlags(banners: HeadhuntingBanner[], releases: ReleaseDateLookup, lookup: HowToObtainLookup): HowToObtainLookup {
+  const result = { ...lookup };
+  for (const banner of banners) {
+    if (!banner.global_date_estimated || !banner.global_date || !['featured', 'limited'].includes(banner.pull_type)) continue;
+    const window = parseBannerWindow(banner);
+    if (!window) continue;
+    for (const name of [...banner.six_stars, ...banner.five_stars, ...(banner.four_stars ?? [])]) {
+      const flags = lookup[name];
+      if (flags?.['Standard Headhunting'] !== 'Yes' || flags['Standard Addition Date']) continue;
+      if (releases[name]?.replaceAll('/', '-') !== banner.global_date.slice(0, 10).replaceAll('/', '-')) continue;
+      result[name] = { ...flags, 'Projected Standard Addition Date': window.end.toISOString() };
+    }
+  }
+  return result;
 }
 
 export function bundledSimulatorCatalogue() {

@@ -3,7 +3,7 @@ import test from 'node:test';
 import fixture from './fixtures/gacha-release.json';
 import { simulatorObtainFlags } from '../../lib/gacha/catalogueServer';
 import { doPulls, fiveStarWeightedPool, simulatorPullable, sixStarWeightedPool } from '../../lib/gacha/gachaEngine';
-import { buildRealBannerConfig, getMechanicType, simulatorBannerConfig, visibleOtherSixStars } from '../../lib/gacha/realGachaBanners';
+import { buildRealBannerConfig, selectedBannerConfig, getMechanicType, simulatorBannerConfig, visibleOtherSixStars } from '../../lib/gacha/realGachaBanners';
 import { createInitialState, type BannerConfig, type GachaItem } from '../../lib/gacha/gachaTypes';
 import type { GachaIconPools } from '../../lib/gacha/gachaIconPools';
 import type { HeadhuntingBanner } from '../../lib/gacha/headhuntingBanners';
@@ -63,15 +63,12 @@ function reachable(source: HeadhuntingBanner): [string, BannerConfig][] {
   if (base.type === 'orienteering') {
     const six = base.sixStarFeatured.slice(0, 3);
     const five = base.fiveStarFeatured.slice(0, 3);
-    shapes.push([`${source.name} (chosen)`, { ...base, sixStarFeatured: six, fiveStarFeatured: five,
-      otherFiveStarPool: base.fiveStarFeatured.filter(item => !five.includes(item)) }]);
+    shapes.push([`${source.name} (chosen)`, selectedBannerConfig(base, six, five)]);
   }
   if (base.type === 'kernelLocating') {
     const six = base.sixStarFeatured.slice(0, 2);
     const five = base.fiveStarFeatured.slice(0, 3);
-    shapes.push([`${source.name} (chosen)`, { ...base, sixStarFeatured: six, fiveStarFeatured: five,
-      otherSixStarPool: base.sixStarFeatured.filter(item => !six.includes(item)),
-      otherFiveStarPool: base.fiveStarFeatured.filter(item => !five.includes(item)) }]);
+    shapes.push([`${source.name} (chosen)`, selectedBannerConfig(base, six, five)]);
   }
   if (base.type === 'celebration') {
     // The reader already owns all but one: only that one is featured.
@@ -158,8 +155,9 @@ test('a pending lineup, or a banner no 6★ can drop from, is not offered for pu
   const pending = banner('Standard Pool #176 (Global)');
   assert.equal(simulatorPullable(pending, config(pending)), false);
   const noSix = banner('[Limited-Time] Quicksand Vortex');
-  assert.equal(sixStarWeightedPool(config(noSix)).length, 0);
-  assert.equal(simulatorPullable(noSix, config(noSix)), false);
+  // Quicksand Vortex has no featured 6★ but a real historical Standard roster.
+  assert.ok(simulatorPullable(noSix, config(noSix)));
+  assert.equal(simulatorPullable(noSix, { ...config(noSix), otherSixStarPool: [] }), false);
   // A published lineup that simply names no 6★ rate-up is a real banner.
   const celebrationKernel = banner('Celebration - Kernel #3');
   assert.equal(simulatorPullable(celebrationKernel, config(celebrationKernel)), true);
@@ -190,7 +188,7 @@ test('an empty 6★ lineup pulls from the rest of the pool, and an empty pool do
   const offBanner = new Set(pending.otherSixStarPool.map(item => item.name));
   assert.ok(sixes.every(item => offBanner.has(item.name) && !item.isFeatured));
 
-  const empty = config(banner('[Limited-Time] Quicksand Vortex'));
+  const empty = { ...config(banner('[Limited-Time] Quicksand Vortex')), otherSixStarPool: [] };
   const pulled = seeded(11, () => doPulls(empty, createInitialState(), 120)).items.filter(item => item.rarity === 6);
   assert.ok(pulled.length > 0);
   assert.ok(pulled.every(item => item.name === 'Unknown Operator'));

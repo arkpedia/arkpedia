@@ -15,8 +15,8 @@ import { useContentUrl } from '@/lib/content/context';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { GachaIconPools } from '@/lib/gacha/gachaIconPools';
 import type { HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
-import { bundledSimulatorCatalogue, simulatorObtainFlags } from '@/lib/gacha/catalogueServer';
-import { celebrationSelection, getDisplayFeaturedSixStarsWithRerun, getMechanicType, HowToObtainLookup, parseBannerDate, simulatorBannerConfig, visibleOtherSixStars } from '@/lib/gacha/realGachaBanners';
+import { bundledSimulatorCatalogue, projectedObtainFlags, simulatorObtainFlags } from '@/lib/gacha/catalogueServer';
+import { celebrationSelection, getDisplayFeaturedSixStarsWithRerun, getMechanicType, HowToObtainLookup, parseBannerDate, selectedBannerConfig, simulatorBannerConfig, visibleOtherSixStars } from '@/lib/gacha/realGachaBanners';
 import { isBannerLive } from '@/lib/gacha/upcomingBanners';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { OperatorSeries } from '@/lib/operators/operatorSeries';
@@ -110,8 +110,8 @@ function getSparkCost(operatorName: string, bannerDate: Date | null, releaseLook
   if (!releaseDate) return 300;
   const threshold = new Date(releaseDate);
   const [years, months] = series === 'festival' ? [4, 10] : [3, 10];
-  threshold.setFullYear(threshold.getFullYear() + years);
-  threshold.setMonth(threshold.getMonth() + months);
+  threshold.setUTCFullYear(threshold.getUTCFullYear() + years);
+  threshold.setUTCMonth(threshold.getUTCMonth() + months);
   return bannerDate >= threshold ? 200 : 300;
 }
 
@@ -345,7 +345,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
   const [kernelLocatingFiveSelected, setKernelLocatingFiveSelected] = useState<GachaItem[]>([]);
   const [kernelLocatingConfirmed, setKernelLocatingConfirmed] = useState(false);
 
-  const isKernelLocating = selectedBanner ? getMechanicType(selectedBanner) === 'kernelLocating' : false;
+  const isKernelLocating = selectedBanner && !isLineupPending(selectedBanner) ? getMechanicType(selectedBanner) === 'kernelLocating' : false;
   const kernelLocatingSixCandidates: GachaItem[] = useMemo(() => {
     if (!isKernelLocating || !selectedBanner) return [];
     return selectedBanner.six_stars.map((name) => pools.six.find((i) => i.name === name) || { name, icon: null });
@@ -370,9 +370,9 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
     });
   }
 
-  const isCelebration = selectedBanner ? getMechanicType(selectedBanner) === 'celebration' : false;
+  const isCelebration = selectedBanner && !isLineupPending(selectedBanner) ? getMechanicType(selectedBanner) === 'celebration' : false;
 
-  const isOrienteering = selectedBanner ? getMechanicType(selectedBanner) === 'orienteering' : false;
+  const isOrienteering = selectedBanner && !isLineupPending(selectedBanner) ? getMechanicType(selectedBanner) === 'orienteering' : false;
   const orienteeringCandidates: GachaItem[] = useMemo(() => {
     if (!isOrienteering || !selectedBanner) return [];
     return selectedBanner.six_stars.map((name) => {
@@ -472,9 +472,9 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
 
   // Keep the roster stable while the reader chooses. Kernel celebrations
   // derive their candidates from the banner dates, not a list of rate-ups.
-  const withEligibility = useMemo(() => selectedBanner && category !== 'other'
+  const withEligibility = useMemo(() => selectedBanner && getMechanicType(selectedBanner) !== 'unsupported'
     ? simulatorBannerConfig(selectedBanner, pools, [], kernelLookup, releaseLookup, new Set(kernelExclusiveNames), howToObtainLookup, operatorSeriesMap)
-    : null, [selectedBanner, category, pools, kernelLookup, releaseLookup, kernelExclusiveNames, howToObtainLookup, operatorSeriesMap]);
+    : null, [selectedBanner, pools, kernelLookup, releaseLookup, kernelExclusiveNames, howToObtainLookup, operatorSeriesMap]);
   const hasObtainedAnyCelebrationSix = isCelebration && withEligibility?.sixStarFeatured.some(op => state.obtainedCounts[op.name]);
   const banner: BannerConfig | null = useMemo(() => {
     if (!withEligibility) return null;
@@ -482,31 +482,10 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
       return celebrationSelection(withEligibility, name => missingSixStars.has(name));
     }
     if (isOrienteering && orienteeringConfirmed && orienteeringSelected.length === 3 && orienteeringFiveSelected.length === 3) {
-      // Six-stars stay fully exclusive (only the chosen 3 are pullable
-      // at all), but five-stars aren't anymore -- the 3 NOT chosen
-      // remain pullable too, just at reduced weight, so they need to
-      // actually be in the off-banner pool rather than left empty.
-      const chosenFiveNames = new Set(orienteeringFiveSelected.map((o) => o.name));
-      const remainingFive = orienteeringFiveCandidates.filter((o) => !chosenFiveNames.has(o.name));
-      return {
-        ...withEligibility,
-        sixStarFeatured: orienteeringSelected,
-        fiveStarFeatured: orienteeringFiveSelected,
-        otherFiveStarPool: remainingFive,
-      };
+      return selectedBannerConfig(withEligibility, orienteeringSelected, orienteeringFiveSelected);
     }
     if (isKernelLocating && kernelLocatingConfirmed && kernelLocatingSixSelected.length === 2 && kernelLocatingFiveSelected.length === 3) {
-      const chosenSixNames = new Set(kernelLocatingSixSelected.map((o) => o.name));
-      const chosenFiveNames = new Set(kernelLocatingFiveSelected.map((o) => o.name));
-      const offBannerSix = kernelLocatingSixCandidates.filter((o) => !chosenSixNames.has(o.name));
-      const offBannerFive = kernelLocatingFiveCandidates.filter((o) => !chosenFiveNames.has(o.name));
-      return {
-        ...withEligibility,
-        sixStarFeatured: kernelLocatingSixSelected,
-        fiveStarFeatured: kernelLocatingFiveSelected,
-        otherSixStarPool: offBannerSix,
-        otherFiveStarPool: offBannerFive,
-      };
+      return selectedBannerConfig(withEligibility, kernelLocatingSixSelected, kernelLocatingFiveSelected);
     }
     return withEligibility;
   }, [
@@ -518,13 +497,10 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
     orienteeringConfirmed,
     orienteeringSelected,
     orienteeringFiveSelected,
-    orienteeringFiveCandidates,
     isKernelLocating,
     kernelLocatingConfirmed,
     kernelLocatingSixSelected,
     kernelLocatingFiveSelected,
-    kernelLocatingSixCandidates,
-    kernelLocatingFiveCandidates,
   ]);
 
   // A banner with its own tutorial asks whether the reader knows the basics first; one
@@ -654,7 +630,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
           </div>
 
           <div className="gacha-main-col">
-            {category === 'other' && selectedBanner ? (
+            {selectedBanner && getMechanicType(selectedBanner) === 'unsupported' ? (
               <section className="op-section">
                 <h2 lang={official.banner(selectedBanner.name)?.name ? official.lang : undefined}>{shownBannerName(selectedBanner.name)}</h2>
                 {bannerArtworkView}
@@ -1315,7 +1291,7 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/gacha",
 }, {
   finalize: async props => withLightRegionalTable({
     ...props,
-    howToObtainLookup: simulatorObtainFlags(props.howToObtainLookup),
+    howToObtainLookup: simulatorObtainFlags(projectedObtainFlags(props.banners, props.releaseLookup, props.howToObtainLookup)),
     // Releases exported before lineup artwork still carry the featured operators.
     fallbackArtwork: props.fallbackArtwork ?? buildBannerArtwork(props.banners, getAllOperators(), readBannerShopRows()),
   }),
