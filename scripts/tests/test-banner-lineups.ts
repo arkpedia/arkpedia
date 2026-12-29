@@ -4,15 +4,16 @@ import { checkBannerLineups } from '../content/check-banner-lineups';
 import { bundledSimulatorCatalogue, projectedObtainFlags, simulatorObtainFlags } from '../../lib/gacha/catalogueServer';
 import { globalBannerPreview } from '../../lib/gacha/bannerSchedule';
 import { buildEligiblePool, type BannerDates } from '../../lib/gacha/gachaOperatorEligibility';
-import { simulatorBannerConfig, selectedBannerConfig } from '../../lib/gacha/realGachaBanners';
+import { parseBannerWindow, simulatorBannerConfig, selectedBannerConfig } from '../../lib/gacha/realGachaBanners';
 import { fiveStarWeightedPool, sixStarWeightedPool, simulatorPullable } from '../../lib/gacha/gachaEngine';
 import type { HeadhuntingBanner } from '../../lib/gacha/headhuntingBanners';
 import { deriveReleaseDatesFromBanners } from '../../lib/operators/operatorReleaseDates';
 import { plannerLineups, plannerPools } from '../../lib/pulls/certificatePoolsServer';
 import { getBannerOdds } from '../../lib/pulls/bannerOdds';
+import { planningDeadline, planningWindowEnd } from '../../lib/pulls/planningWindows';
 import { getPullSchedule } from '../../lib/pulls/schedule';
 import type { GameServer } from '../../lib/time/servers.mjs';
-import type { RegionalSchedules } from '../../lib/time/regional';
+import { regionalBanners, regionalPullBanners, type RegionalSchedules } from '../../lib/time/regional';
 import schedules from '../../data/regional-schedules.json';
 import records from '../../data/headhunting_banners.json';
 
@@ -101,6 +102,40 @@ test('older planner exports mask only pending Global lineups, including Kernel C
   assert.equal(result.certPools[pending.name], undefined);
   assert.equal(stale.poolId, 'CLASSIC_ATTAIN_80_0_2');
   assert(oldOdds[pending.name]);
+});
+
+test('Deterministic Chaos features its debut operators independently of EN and JP Standard admission dates', () => {
+  const name = 'Deterministic Chaos';
+  // Official notices Global 5338 and JP 5335 end at 03:59 inclusive, separately from the event stages.
+  for (const [server, start, close, standard] of [
+    ['en', '2026-12-17T08:00:00-07:00', '2026-12-31T04:00:00-07:00', '2026-12-31T04:00:00-07:00'],
+    ['jp', '2026-12-17T16:00:00+09:00', '2026-12-31T04:00:00+09:00', '2026-12-24T04:00:00+09:00'],
+  ] as const) {
+    const [banner] = regionalBanners([byName(name)], table.servers[server], server);
+    const [planned] = regionalPullBanners([schedule.find(b => b.name === name)!], table.servers[server], server);
+    const window = parseBannerWindow(banner)!;
+    assert.equal(window.start.getTime(), Date.parse(start));
+    assert.equal(window.end.getTime(), Date.parse(close));
+    assert.equal(Date.parse(planned.startAt!), Date.parse(start));
+    assert.equal(planningWindowEnd(planned), Date.parse(close));
+    assert.equal(planningDeadline(planned, planned.end).getTime(), Date.parse(close) - 1);
+    const config = build(banner);
+    const { certPools } = plannerPools(catalogue, [planned], odds, server, table);
+    assert(simulatorPullable(banner, config));
+    for (const [operator, rarity, share] of [['Aphrissa', 6, .5], ['Pedro', 5, .25], ['Cairn', 5, .25]] as const) {
+      if (operator !== 'Cairn') {
+        const admission = flags[operator][server === 'jp' ? 'JP Standard Addition Date' : 'Standard Addition Date'];
+        assert.equal(Date.parse(String(admission)), Date.parse(standard));
+      }
+      const pool = rarity === 6 ? sixStarWeightedPool(config) : fiveStarWeightedPool(config);
+      const weight = pool.find(row => row.item.name === operator)?.weight ?? 0;
+      assert(Math.abs(weight - share) < 1e-8, server + ' ' + operator);
+      const rule = odds[name].operators.find(op => op.name === operator);
+      assert.equal(rule?.kind, 'featured');
+      assert.equal(rule?.share, share);
+      assert(certPools[name].some(group => group.rarity === rarity && group.probability > 0 && group.names.includes(operator)));
+    }
+  }
 });
 
 test('the planner and simulator respect separate EN and JP Standard openings and JP Kernel transfers', () => {
