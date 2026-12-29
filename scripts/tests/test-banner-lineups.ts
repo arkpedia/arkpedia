@@ -8,7 +8,7 @@ import { simulatorBannerConfig, selectedBannerConfig } from '../../lib/gacha/rea
 import { fiveStarWeightedPool, sixStarWeightedPool, simulatorPullable } from '../../lib/gacha/gachaEngine';
 import type { HeadhuntingBanner } from '../../lib/gacha/headhuntingBanners';
 import { deriveReleaseDatesFromBanners } from '../../lib/operators/operatorReleaseDates';
-import { plannerPools } from '../../lib/pulls/certificatePoolsServer';
+import { plannerLineups, plannerPools } from '../../lib/pulls/certificatePoolsServer';
 import { getBannerOdds } from '../../lib/pulls/bannerOdds';
 import { getPullSchedule } from '../../lib/pulls/schedule';
 import type { GameServer } from '../../lib/time/servers.mjs';
@@ -80,6 +80,21 @@ test('Standard #99 drops the first 59 retirements and keeps all eight later tran
     groups[Number(retained)]++;
   }
   assert.deepEqual(groups, [59, 8]);
+});
+
+test('older planner exports mask only pending Global lineups, including Kernel Celebration', () => {
+  const pending = schedule.find(b => b.name === 'Celebration - Kernel #4')!;
+  const confirmed = schedule.find(b => b.name === 'Celebration - Kernel #3')!;
+  const stale = { ...pending, globalLineupPending: false, poolId: 'CLASSIC_ATTAIN_80_0_2', image: '/cn.webp',
+    sixStars: ['Exusiai'], alsoRatedUp: ['SilverAsh'] };
+  const oldOdds = { [pending.name]: odds['Dithyramb Unending Rerun'] };
+  const result = plannerLineups(catalogue, [stale, confirmed], oldOdds, table);
+  assert.deepEqual(result.scheduledBanners, [pending, confirmed]);
+  assert(confirmed.poolId?.startsWith('CLASSIC_ATTAIN_'));
+  assert.equal(result.bannerOdds[pending.name], undefined);
+  assert.equal(result.certPools[pending.name], undefined);
+  assert.equal(stale.poolId, 'CLASSIC_ATTAIN_80_0_2');
+  assert(oldOdds[pending.name]);
 });
 
 test('the planner and simulator respect separate EN and JP Standard openings and JP Kernel transfers', () => {

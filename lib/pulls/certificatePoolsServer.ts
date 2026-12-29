@@ -59,14 +59,23 @@ export function plannerPools(catalogue: Catalogue, schedule: UpcomingBanner[], o
   return { certPools: pools, bannerOdds };
 }
 
-/** Ship only the JP/KR differences. Most openings have identical pools. */
-export async function certificatePools(schedule: UpcomingBanner[], odds: Record<string, BannerOdds>, table?: RegionalSchedules) {
-  const catalogue = await readPublishedContentPageProps<Catalogue>('/gacha') ?? bundledSimulatorCatalogue();
-  const global = plannerPools(catalogue, schedule, odds);
+/** Older planner exports only masked Joint Operation and Orienteering. Use the same
+ * release's simulator catalogue for every pending Global lineup, preserving its dates. */
+export function plannerLineups(catalogue: Catalogue, schedule: UpcomingBanner[], odds: Record<string, BannerOdds>, table?: RegionalSchedules) {
+  const pending = new Set(catalogue.banners.filter(b => b.globalLineupPending).flatMap(b => [b.name, ...(b.aliases ?? [])]));
+  const bannerOdds = { ...odds };
+  const scheduledBanners = schedule.map((banner): UpcomingBanner => {
+    if (!banner.globalLineupPending && !pending.has(banner.name)) return banner;
+    delete bannerOdds[banner.name];
+    return { ...banner, globalLineupPending: true, poolId: null, image: null, sixStars: [], alsoRatedUp: [],
+      ruleType: null, freeDaily: 0, freeTicket: 0, freePulls: 0 };
+  });
+  const global = plannerPools(catalogue, scheduledBanners, bannerOdds);
+  // Ship only the JP/KR differences. Most openings have identical pools.
   const regionalPools: Partial<Record<GameServer, PoolChanges>> = {};
   for (const server of ['jp', 'kr'] as const) {
     if (!table?.servers[server]) continue;
-    const local = plannerPools(catalogue, schedule, odds, server, table);
+    const local = plannerPools(catalogue, scheduledBanners, bannerOdds, server, table);
     for (const key of ['certPools', 'bannerOdds'] as const) {
       for (const name of Object.keys(local[key])) {
         if (JSON.stringify(local[key][name]) === JSON.stringify(global[key][name])) delete local[key][name];
@@ -74,7 +83,12 @@ export async function certificatePools(schedule: UpcomingBanner[], odds: Record<
     }
     if (Object.keys(local.certPools).length || Object.keys(local.bannerOdds).length) regionalPools[server] = local;
   }
-  return { ...global, bannerOdds: { ...odds, ...global.bannerOdds }, regionalPools };
+  return { ...global, scheduledBanners, bannerOdds: { ...bannerOdds, ...global.bannerOdds }, regionalPools };
+}
+
+export async function certificatePools(schedule: UpcomingBanner[], odds: Record<string, BannerOdds>, table?: RegionalSchedules) {
+  const catalogue = await readPublishedContentPageProps<Catalogue>('/gacha') ?? bundledSimulatorCatalogue();
+  return plannerLineups(catalogue, schedule, odds, table);
 }
 
 export async function recruitmentCertificatePool() {
