@@ -21,7 +21,7 @@ async function viewInPlace(page: Page, button: Locator) {
   expect(await page.evaluate(() => scrollY)).toBe(top);
 }
 
-test('art opens in place, while the version title and arrows open published updates', async ({ page }) => {
+test('home artwork opens its version guide and the guide artwork opens in place', async ({ page }) => {
   await page.route('**/api/home/broadcasts', route => route.fulfill({ status: 503 }));
   await page.goto('/endfield');
   const panel = page.locator('main .front-hero-row > section').first();
@@ -30,8 +30,11 @@ test('art opens in place, while the version title and arrows open published upda
     await expect(previous).toBeEnabled();
     await previous.click();
   }
-  await viewInPlace(page, panel.getByRole('button', { name: /View artwork for/ }));
-  await panel.locator('a[href="/endfield/versions/1-7"]').click();
+  const guide = panel.locator('a[href="/endfield/versions/1-7"]');
+  await expect(guide).toHaveAccessibleName(/Version 1\.7/);
+  await guide.locator('img').click();
+  await expect(page).toHaveURL(url => url.pathname === path('1.7'));
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(catalogue.patches.find(p => p.version === '1.7')!.title);
   await viewInPlace(page, page.getByRole('button', { name: 'View version artwork' }));
   const video = readRecord<{ videos?: VersionVideo[] }>('endfield-patches.json')?.videos?.find(item => item.version === '1.7');
@@ -162,19 +165,15 @@ test('claim deadlines stay separate from the launch date and expire without a re
   const register = page.getByRole('link', { name: 'Pre-register', exact: true });
   await expect(register).toHaveAttribute('href', registration.url);
   if (registration.details) {
-    await page.getByRole('button', { name: 'All rewards & claim details' }).click();
-    await expect(page.locator('#reward-details')).toContainText(registration.details);
-    await page.getByRole('button', { name: 'Hide reward details' }).click();
-    await expect(page.locator('#reward-details')).toBeHidden();
+    await page.locator('#claim-details').click();
+    await expect(page.getByRole('dialog')).toContainText(registration.details);
   }
   await page.clock.fastForward(120_000);
   await expect(register).toHaveCount(0);
   await expect(page.locator('#registration')).toContainText('Pre-registration closed');
   await expect(page.locator('#registration')).not.toContainText(registration.description);
-  if (registration.details && (preview.rewards?.filter(item => !item.code).length ?? 0) > 1) {
-    await page.getByRole('button', { name: 'All rewards & claim details' }).click();
-    await expect(page.locator('#reward-details')).not.toContainText(registration.details);
-  }
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('#claim-details')).toHaveCount(0);
   if (!preview.start && preview.launchDate === registration.endsAt.slice(0, 10) && preview.rewards?.some(item => item.code && !item.endsAt)) {
     await expect(page.getByRole('button', { name: 'Copy code' }).first()).toBeVisible();
     await page.clock.fastForward(24 * 3600000);
@@ -184,23 +183,19 @@ test('claim deadlines stay separate from the launch date and expire without a re
   }
 });
 
-test('the guide jumps between grouped highlights and the separate program recap', async ({ page }) => {
+test('the guide keeps grouped highlights and program items visible and opens their sources in place', async ({ page }) => {
   const guide = readRecord<{ previews?: Patch[] }>('endfield-patches.json');
   const preview = guide?.previews?.find(row => row.program?.length && row.highlights.some(item => item.group === 'events'));
   test.skip(!preview, 'No grouped preview in this snapshot');
   if (!preview) return;
   await page.goto(path(preview.version));
-  const nav = page.getByRole('navigation', { name: 'Jump to section' });
-  await nav.getByRole('link', { name: 'Events', exact: true }).click();
-  await expect(page.locator('#events')).toBeInViewport();
-  if (await nav.getByRole('combobox').isVisible()) {
-    await nav.getByRole('combobox').click();
-    await page.getByRole('option', { name: 'More news' }).click();
-  } else {
-    await nav.getByRole('link', { name: 'More news' }).click();
-  }
-  await expect(page.locator('#program')).toBeInViewport();
-  await expect(page.locator('#program')).toContainText(preview.program![0].description);
+  await expect(page.locator('#events-0')).toBeVisible();
+  await expect(page.locator('#program-0')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.locator('#program-0').click();
+  await expect(page.getByRole('dialog')).toContainText(preview.program![0].description);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#program-0')).toBeFocused();
 });
 
 test('outfit bundle details distinguish a separate accessory from the included shell', async ({ page }) => {

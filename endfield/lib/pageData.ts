@@ -1,6 +1,6 @@
 import { SKILL_KINDS } from '@/lib/tier-list/endfieldPreview';
 import type { BuildData, BuildSkill } from './build';
-import { previewSlide, versionGuide, versionPath, versionSlug, versionUpdate, videoThumbnail, type VersionVideo, type Highlight, type Patch, type Registration, type VersionReward, type AnnouncementKind } from './versions';
+import { rewardIcon, type RewardList, type CatalogueTile, oroberylIcon, previewSlide, previewTile, versionGuide, versionPath, versionSlug, versionUpdate, videoThumbnail, type VersionVideo, type Highlight, type Patch, type Registration, type VersionReward, type AnnouncementKind } from './versions';
 import { skinGallery, type Skin, type SkinRecord } from './skins';
 import { skportTools } from './skport';
 import type albums from '@/data/endfield-albums.json';
@@ -135,11 +135,20 @@ async function operatorStories(records: PageRecords, catalogue: Catalogue, hasAr
   return narrativeArtwork(catalogue, guide.operatorStories, calendar, hasArt);
 }
 
-function guideHighlight(version: string, { title, description, image, source, group }: Highlight, hasArt: (path: string) => boolean): Highlight {
+const briefing = 'https://endfield.gryphline.com/version_briefing/latest';
+const videoSource = /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}(?:&t=\d+s)?$/;
+function guideHighlight(version: string, item: Highlight, hasArt: (path: string) => boolean, latest: boolean): Highlight {
+  const { title, description, image, group, summary, amount, profession, element } = item;
+  const showcase = item.showcase && videoSource.test(item.showcase) ? item.showcase : undefined;
+  // The official briefing points at the newest version. Keep older showcases stable.
+  const source = !latest && item.source?.startsWith(briefing) ? showcase : item.source;
   return {
     title, description, ...(group && { group }),
+    ...(summary && { summary }), ...(amount && { amount }),
+    ...(profession && { profession }), ...(element && { element }),
     ...(previewSlide(version, image) && hasArt(image) && { image }),
-    ...(source && /^https:\/\/(?:www\.youtube\.com\/watch\?v=[\w-]{11}(?:&t=\d+s)?$|endfield\.gryphline\.com\/)/.test(source) && { source }),
+    ...(source && (videoSource.test(source) || source.startsWith('https://endfield.gryphline.com/')) && { source }),
+    ...(showcase && showcase !== source && { showcase }),
   };
 }
 
@@ -147,11 +156,14 @@ export interface SkinsProps { skins: (Skin & { guidePath?: string })[]; reveal: 
 export const skinsData: PageBuilder<SkinsProps> = async records => {
   const [catalogue, guide, hasArt] = await Promise.all([catalogueOf(records), patchGuide(records), records.art()]);
   const rows = await versionRows(records, catalogue, undefined, guide);
-  const published = new Set(rows.filter(row => row.published).map(row => row.patch.version));
+  const published = rows.filter(row => row.published).map(row => row.patch.version);
   const skins = skinGallery(guide?.skins ?? [], operatorsOf(catalogue), hasArt, (version, title) => {
     const item = versionGuide(guide, version)?.highlights.find(highlight => highlight.title === title);
-    return item && guideHighlight(version, item, hasArt);
-  }).map(skin => published.has(skin.version) ? { ...skin, guidePath: versionPath(skin.version) } : skin);
+    return item && guideHighlight(version, item, hasArt, version === published.at(-1));
+  }).map(skin => {
+    if (skin.guide?.startsWith(briefing) && skin.version !== published.at(-1)) delete skin.guide;
+    return published.includes(skin.version) ? { ...skin, guidePath: versionPath(skin.version) } : skin;
+  });
   // Older releases may have the original announcement but no outfit records yet.
   const reveal = videoFor(guide, '2.0');
   return { skins, reveal: reveal?.kind === 'livestream' ? reveal : null };
@@ -339,6 +351,7 @@ export interface VersionProps {
   hasArtwork: boolean;
   launchDate: string | null;
   registration: Registration | null;
+  oroberyl?: string;
   rewards: VersionReward[];
   trailer: VersionVideo | null;
   announced: Record<AnnouncementKind, Highlight[]>;
@@ -381,19 +394,66 @@ export const versionData: PageBuilder<VersionProps, string> = async (records, sl
   const slide = (image?: string) => previewSlide(patch.version, image) && hasArt(image) ? { image } : {};
   const deadline = (date?: string): date is string =>
     !!date && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/.test(date) && Number.isFinite(Date.parse(date));
+  const loot = ({ items, when, compactTitle }: RewardList) => ({
+    ...(when && { when }), ...(compactTitle && { compactTitle }),
+    ...(items?.length && { items: items.map(({ label, amount, icon }) => ({
+      label, amount, ...(rewardIcon(icon) && hasArt(icon) && { icon }),
+    })) }),
+  });
   const signup = changes?.registration;
   const registration = signup?.url.startsWith('https://endfield.gryphline.com/version_briefing/') &&
     signup.source.startsWith('https://endfield.gryphline.com/') && deadline(signup.endsAt) ? {
       url: signup.url, source: signup.source, endsAt: signup.endsAt, description: signup.description,
-      ...(signup.details && { details: signup.details }), ...slide(signup.image),
+      ...(signup.summary && { summary: signup.summary }), ...(signup.amount && { amount: signup.amount }),
+      ...(signup.details && { details: signup.details }), ...slide(signup.image), ...loot(signup),
     } : null;
-  const highlight = (item: Highlight) => guideHighlight(patch.version, item, hasArt);
-  const announced = (kind: AnnouncementKind) => (changes?.announced?.[kind] ?? []).map(highlight);
+  const highlight = (item: Highlight) => guideHighlight(patch.version, item, hasArt, index === rows.length - 1);
+  const announced = (kind: AnnouncementKind): Highlight[] => {
+    const entries = changes?.announced?.[kind] ?? [];
+    const catalogue: (CatalogueTile & { id: string })[] = kind === 'operators'
+      ? operators.map(({ id }) => ({ id, ...faces[id] }))
+      : kind === 'weapons' ? weapons.map(({ id, name, rarity, type, image }) =>
+        ({ id, name, rarity, type, image, href: `/weapons?item=${encodeURIComponent(id)}` })) : [];
+    // Only catalogue rows can supply a link. Never construct an address from
+    // an announcement. A shared pass slide can resolve one weapon at a time.
+    const claimed = new Set<string>();
+    const rows: Highlight[] = entries.map(item => {
+      const tile = previewTile(patch.version, item.image);
+      const links = (item.targets ?? [{ name: item.title }]).flatMap(target => {
+        const matches = catalogue.filter(row => row.name === target.name && (!target.id || target.id === row.id));
+        if (matches.length !== 1 || claimed.has(matches[0].id)) return [];
+        const { id, ...link } = matches[0];
+        claimed.add(id);
+        return [link];
+      });
+      return {
+        ...highlight(item),
+        ...(links.length && { catalogue: links }),
+        ...(tile && hasArt(tile) && { tile }),
+        ...(item.rarity && Number.isInteger(item.rarity) && item.rarity > 0 && item.rarity <= 6 && { rarity: item.rarity }),
+        ...(item.type && { type: item.type }),
+      };
+    });
+    if (kind === 'operators' || kind === 'weapons') {
+      // The released roster may include items without a preview slide.
+      if (changes?.announced) for (const id of changes[kind]) {
+        const match = catalogue.find(row => row.id === id);
+        if (!match || claimed.has(id)) continue;
+        const { id: matched, ...link } = match;
+        claimed.add(matched);
+        rows.push({ title: link.name, description: '', catalogue: [link] });
+      }
+    }
+    return rows;
+  };
   return {
     patch: { ...patch, image: !hasArtwork && video ? videoThumbnail(video, hasArt) : encodeAssetPath(patch.image) },
     video, hasArtwork, update: changes ? null : update, registration,
+    ...(registration && hasArt(oroberylIcon(patch.version)) && { oroberyl: oroberylIcon(patch.version) }),
     rewards: (changes?.rewards ?? []).map(item => ({
-      ...highlight(item),
+      ...highlight(item), ...loot(item),
+      ...(item.redeemSteps && { redeemSteps: item.redeemSteps }),
+      ...(item.selector && { selector: true }), ...(item.notesOnly && { notesOnly: true }),
       ...(deadline(item.endsAt) && { endsAt: item.endsAt }),
       ...(item.code && { code: item.code }),
     })),
@@ -417,7 +477,7 @@ export const versionData: PageBuilder<VersionProps, string> = async (records, sl
     stories: changes?.stories.map(item =>
       ({ ...highlight(item), art: item.imageId ? findArt(stories, item.imageId)[0] ?? null : null })) ??
       stories.map(x => ({ title: x.name, description: '', art: findArt(stories, x.id)[0] })),
-    highlights: changes?.highlights.map(highlight) ?? [],
+    highlights: changes?.highlights.map(item => ({ ...highlight(item), ...loot(item) })) ?? [],
     program: changes?.program?.map(highlight) ?? [],
   };
 };

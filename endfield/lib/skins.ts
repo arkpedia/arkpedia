@@ -24,6 +24,7 @@ export interface SkinRecord {
   details?: string;
   offer?: SkinOffer;
   source?: string;
+  guide?: string;
   portrait?: string;
   weaponShell?: string;
 }
@@ -41,6 +42,7 @@ export interface Skin extends Artwork {
   details?: string;
   offer?: SkinOffer;
   source: string | null;
+  guide?: string;
 }
 
 const officialSource = (url?: string) =>
@@ -53,7 +55,7 @@ export const skinOfferLabel = (offer: SkinOffer) => offer.type === 'login' ? 'Fr
 /** Never substitute an operator portrait, potential or story cover for outfit art. */
 export function skinGallery(records: SkinRecord[], operators: Operator[], hasArt: (path: string) => boolean,
   findHighlight?: (version: string, title: string) => Highlight | undefined): Skin[] {
-  return records.flatMap(({ id, operatorId, name, image, artwork, version, obtain, details, offer, source, portrait, weaponShell, accessoryTitle, weaponShellGuideTitle }) => {
+  return records.flatMap(({ id, operatorId, name, image, artwork, version, obtain, details, offer, source, guide, portrait, weaponShell, accessoryTitle, weaponShellGuideTitle }) => {
     const owner = operators.find(op => op.id === operatorId);
     if (!owner || !/^[a-z0-9_-]+$/.test(id)) return [];
     const accessory = accessoryTitle && findHighlight?.(version, accessoryTitle);
@@ -68,6 +70,7 @@ export function skinGallery(records: SkinRecord[], operators: Operator[], hasArt
       ...(offer && officialSource(offer.source) && {
         offer: { ...offer, priceSource: officialSource(offer.priceSource) ? offer.priceSource : offer.source },
       }),
+      ...(guide?.startsWith('https://endfield.gryphline.com/') && { guide }),
       source: source && officialSource(source) ? source : null,
     }];
   });

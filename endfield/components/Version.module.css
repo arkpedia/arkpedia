@@ -1,17 +1,8 @@
 .header > :global(.page-header-actions) { grid-area: 1 / 2; }
 .header > h1 { grid-column: 1 / -1; }
 .header > :global(.page-header-trail) { grid-column: 1; }
-.guideNav nav { display: flex; align-items: center; gap: 8px 20px; flex-wrap: wrap; }
-.guideNav a::after, .picker { display: none; }
-.guideNav a { margin: 0; }
-@media (max-width: 1160px) {
-  .guideNav nav { gap: 8px 14px; }
-  .guideNav a:not([href="#events"], [href="#headhunting"]) { display: none; }
-  .picker { display: block; min-width: 0; }
-}
-@media (max-width: 359px) {
-  .guideNav a[href="#headhunting"] { display: none; }
-}
+.rewardButton :global(.front-panel-link) { margin: 0; }
+.rewardButton :global(.front-panel-link)::after { display: none; }
 .page, .world, .roster { display: grid; gap: 26px; align-content: start; }
 .spread { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: 32px; }
 .spread + .spread:not(:empty) { border-top: 1px solid var(--line); padding-top: 22px; }
@@ -126,19 +117,94 @@
   .header > :global(.page-header-trail) > :global(.eyebrow) { grid-area: 2 / 1 / auto / -1; margin-top: 8px; }
   .header > :global(.page-header-trail) > a { justify-self: start; }
 }
-.rewards, .rewardDetails:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 32px; }
-.rewards { padding-bottom: 18px; border-bottom: 1px solid var(--line); }
-.rewardDetails, .rewardDetails > p, .rewards > :only-child { grid-column: 1 / -1; }
-.rewardDetails > p { margin: 0; font-size: 14px; }
-.rewards .story { border: 0; padding: 0; margin: 0; align-items: start; flex-direction: row; }
-.rewards .story > button { width: 25%; }
-.rewards .story p { font-size: 13px; color: var(--text-dim); }
-.signup, .code { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
-.signup, .rewards .story > div > button { margin-top: 6px; }
-.code { grid-column: 1 / -1; font-size: 13px; }
-.code [role='status']:empty, .code a::after { display: none; }
-.code code { font-size: 16px; color: var(--teal); user-select: all; }
-@media (max-width: 930px) {
-  .rewards, .rewardDetails:not([hidden]) { grid-template-columns: 100%; }
-  .rewards .story > button { width: min(25%, 150px); }
+.signup, .codeHeader, .sources, .amount, .totals, .selectors, .drops, .drop { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.signup { order: 2; }
+.amount { gap: 4px; }
+.totals, .code, .rewardButton { font-size: 14px; }
+.totals, .rewardButton { justify-content: space-between; }
+.totals .selectors { min-height: 44px; text-align: left; font-weight: 600; color: var(--text-bright); }
+.selectors button { min-width: 44px; }
+.selectors .date, .skinPrice .date { font-weight: 400; }
+.amount img, .drop img { object-fit: contain; }
+.drop { flex: none; white-space: nowrap; flex-wrap: nowrap; gap: 4px; color: var(--text-bright); font-variant-numeric: tabular-nums; }
+.drop img { width: 34px; height: 34px; }
+.drop b { font-weight: 600; }
+.code { margin-block: 14px; border-radius: var(--radius); padding: 10px 12px 4px; background: var(--panel); }
+.code [role='status']:empty, .sources a::after { display: none; }
+.codeHeader .hint { margin-left: auto; }
+.code code { font-size: 17px; color: var(--teal); user-select: all; }
+.rewardButton { display: flex; align-items: center; gap: 5px 8px; width: 100%; text-align: left; min-height: 44px; flex-wrap: wrap; }
+.rewardButton .drops { gap: 4px 8px; }
+.rewardRows .rewardButton { padding-block: 4px; border-bottom: 1px solid var(--line-soft); }
+.rewardRows .rewardButton > span:first-child { display: flex; gap: 2px 8px; align-items: baseline; flex-wrap: wrap; }
+.rewardRows .date { margin: 0; }
+.rewardRows .drops { margin-left: auto; }
+.rewardRows .drop img { width: 28px; height: 28px; }
+.rewardRows .drop { gap: 3px; }
+.sources { margin-top: 8px; gap: 6px 16px; }
+.sources a { min-height: 36px; }
+.guideSection :is(.weapon, .operator) { width: 100%; text-align: left; }
+.guideSection button .portrait img {
+  height: 174%;
+  transform: translateY(-13%);
+  mask-image: radial-gradient(ellipse 52% 72% at 50% 56%, #000 55%, transparent 98%);
+}
+.poster img { display: block; width: 100%; height: auto; }
+.scenes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.guideSection .event { width: 100%; text-align: left; }
+.guideSection .event + .event { margin-top: 8px; padding-top: 8px; }
+.guideSection .thumb { width: min(28%, 120px); aspect-ratio: 16 / 9; }
+.guideSection .thumb img { aspect-ratio: 16 / 9; object-fit: scale-down; }
+.guideSection .drops { margin-left: auto; }
+.improvements { margin: 0; list-style: square; padding-left: 18px; font-size: 14px; }
+.improvements li::marker { color: var(--teal); }
+.improvements button, .extraWeapon, .sourceButton { text-align: left; min-height: 32px; width: 100%; color: var(--text-dim); }
+.extraWeapon strong { color: var(--text-bright); }
+.extraWeapon, .sourceButton { font-size: 13px; }
+.extraWeapon { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding-block: 6px; margin-top: 6px; border-top: 1px solid var(--line-soft); }
+@media (min-width: 831px) {
+  .guideSection:has(.program) { grid-column: 1 / -1; }
+  .program { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
+  .program .event + .event:nth-child(2) { border-top: none; padding-top: 0; margin-top: 0; }
+}
+.totals button { min-height: 44px; text-align: left; }
+.page :is(.guideSection, .rewardRows, .signup, .totals, .code) button[aria-haspopup="dialog"]:focus-visible {
+  outline: 1px solid var(--teal);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .page :is(.guideSection, .rewardRows, .totals) button:hover strong,
+  .improvements button:hover, .sourceButton:hover, .drop:hover b {
+    color: var(--text-bright);
+    text-decoration: underline;
+    text-decoration-color: var(--text-dim);
+    text-underline-offset: 3px;
+  }
+  .profile a:hover { color: var(--teal); }
+}
+.systems { row-gap: 22px; }
+.guideDialog { --dialog-w: 720px; }
+.detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.detail .slide img { max-height: 48dvh; }
+.detail p { margin: 0; line-height: 1.5; font-size: 15px; }
+.detail * + p, .detail .drops { margin-top: 8px; }
+.slide { align-self: start; }
+.slide img { width: auto; max-width: 100%; height: auto; margin-inline: auto; object-fit: scale-down; display: block; border-radius: var(--radius); }
+.profile, .profile a { display: grid; gap: 6px; align-content: start; }
+.profile { grid-template-columns: repeat(auto-fit, minmax(min(88px, 44%), 1fr)); }
+.profile a { text-align: center; color: var(--text-bright); text-decoration: none; overflow-wrap: anywhere; }
+.profile img { width: 100%; height: 100px; background: var(--panel-2); object-fit: contain; }
+@media (max-width: 540px) {
+  .signup { gap: 6px 10px; }
+  .guideSection .event:has(.drops) { display: grid; grid-template-columns: 28% minmax(0, 1fr); gap: 4px 10px; }
+  .guideSection .event:has(.drops) .thumb { grid-row: 1 / span 2; width: 100%; }
+  .guideSection .event .drops { margin-left: 0; font-size: 14px; }
+  .guideSection .event .drop img { width: 26px; height: 26px; }
+  .detail .drops { font-size: 14px; gap: 6px; }
+  .detail .drop img { width: 28px; height: 28px; }
+  .detail { gap: 10px; }
+  .rewardRows .rewardButton { padding-block: 7px; }
+  .rewardRows .rewardButton > span:first-child { display: grid; }
+  .rewardRows .drop img { width: 26px; height: 26px; }
+  .rewardRows .rewardButton .drops { gap: 6px; }
 }

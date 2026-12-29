@@ -46,8 +46,105 @@ async function fits(page) {
   assert.deepEqual(problems, { overflow: false, clipped: [] });
 }
 
+test('a post-launch 2.0 roster opens published operators and weapons from both views', async t => {
+  // Use real, already published profiles in the next-data response. No fake
+  // profile routes or assumed URLs for the upcoming catalogue are necessary.
+  const { tsImport } = await import('tsx/esm/api');
+  const { snapshotRecords } = await tsImport('./lib/files.ts', import.meta.url);
+  const { versionData } = await tsImport('./lib/pageData.ts', import.meta.url);
+  const previous = await versionData(snapshotRecords, '1-7');
+  const [operator] = previous.operators;
+  const [weapon, firstPass, secondPass] = previous.weapons;
+  const page = await browser.newPage({ baseURL, reducedMotion: 'reduce' });
+  t.after(() => page.close());
+  const root = new URL(baseURL).pathname.replace(/\/$/, '');
+  const guide = await snapshotRecords.read('endfield-patches.json');
+  const preview = [...(guide.previews ?? []), ...guide.versions].find(row => row.version === '2.0' && row.announced);
+  const { operators, weapons } = preview.announced;
+  const target = ({ name, id }) => ({ name, id });
+  operators[0] = { ...operators[0], title: operator.name, targets: [target(operator)] };
+  weapons[0] = { ...weapons[0], title: weapon.name, targets: [target(weapon)] };
+  weapons[2] = { ...weapons[2], targets: [{ name: firstPass.name }, { name: secondPass.name }] };
+  const pageData = await versionData({
+    ...snapshotRecords,
+    read: file => file === 'endfield-patches.json' ? Promise.resolve(guide) : snapshotRecords.read(file),
+  }, '2-0');
+  await page.route('**/_next/data/**/versions/2-0.json*', async route => {
+    // The exported router also sends HEAD probes, which have no JSON body.
+    if (route.request().method() !== 'GET') return route.continue();
+    const response = await route.fetch();
+    const json = await response.json();
+    json.pageProps.announced = pageData.announced;
+    await route.fulfill({ response, json });
+  });
+  for (const inDialog of [false, true]) {
+    for (const row of [operator, weapon, firstPass, secondPass]) {
+      const kind = row === operator ? 'operators' : 'weapons';
+      const href = row === operator ? row.href : '/weapons?item=' + row.id;
+      await page.goto(root + '/versions/1-7');
+      await page.getByRole('link', { name: 'Next version 2.0' }).click();
+      const section = page.locator('#' + kind);
+      if (inDialog) await section.getByRole('button', { name: 'Announcement for ' + row.name, exact: true }).click();
+      const image = (inDialog ? page.getByRole('dialog') : section).locator(`a[href="${root}${href}"] img:visible`);
+      await expect(image).toHaveCount(1);
+      await image.click();
+      await expect(page).toHaveURL(root + href);
+      await expect(page.getByRole('link', { name: /Open full-size artwork/ })).toHaveCount(0);
+      if (row === operator) await expect(page.getByRole('heading', { name: row.name, exact: true })).toBeVisible();
+      else {
+        const dialog = page.getByRole('dialog');
+        await expect(dialog).toContainText(row.name);
+        await expect(dialog).toContainText('ATK · Lv 1');
+      }
+    }
+  }
+});
+
+test('all guide entries are accessible in place at intermediate desktop widths', async t => {
+  const page = await browser.newPage({ baseURL, viewport: { width: 1110, height: 800 }, reducedMotion: 'reduce' });
+  t.after(() => page.close());
+  await page.goto('/versions/2-0#gameplay');
+  await expect(page.locator('#gameplay')).toBeInViewport();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Jump to section' })).toHaveCount(0);
+  for (const [id, count] of [['events', 8], ['story', 5], ['headhunting', 6], ['gameplay', 5], ['equipment', 7],
+    ['quality', 7], ['program', 6], ['pass', 3]]) {
+    await expect(page.locator('#' + id + ' button[aria-haspopup="dialog"]:visible')).toHaveCount(count);
+  }
+  await expect(page.locator('#quality img')).toHaveCount(0);
+  await expect(page.locator('#quality')).toContainText('Save up to 15 team presets');
+  await expect(page.locator('#equipment-0')).toContainText('Shattered Protocol');
+  await expect(page.locator('#equipment-1')).toContainText('$3.99');
+  for (const width of [1110, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await fits(page);
+  }
+});
+
 for (const width of [1440, 390]) {
   for (const theme of ['dark', 'light']) {
+    test(`Home art opens the selected version guide at ${width} in ${theme}`, async t => {
+      const phone = width === 390;
+      const page = await browser.newPage({ baseURL, viewport: { width, height: 844 }, hasTouch: phone, reducedMotion: 'reduce' });
+      t.after(() => page.close());
+      page.setDefaultTimeout(6000);
+      await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
+      const panel = page.locator('main .front-hero-row > section').first();
+      for (const [version, title] of [['2.0', "The Pallid's End"], ['1.7', 'Meeting You']]) {
+        await page.goto('/');
+        if (version === '1.7') await panel.getByRole('button', { name: 'Previous version' }).click();
+        const guide = panel.getByRole('link', { name: new RegExp(title) });
+        const destination = '/versions/' + version.replace('.', '-');
+        await expect(guide).toHaveAttribute('href', destination);
+        const art = guide.locator('img');
+        if (phone) await art.tap();
+        else await art.click();
+        await expect(page).toHaveURL(destination);
+        await expect(page.locator('h1')).toContainText(title);
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+      }
+    });
+
     test(`Skin offers and return to the version guide at ${width} in ${theme}`, async t => {
       const page = await browser.newPage({ baseURL, viewport: { width, height: 844 }, reducedMotion: 'reduce' });
       t.after(() => page.close());
@@ -60,10 +157,12 @@ for (const width of [1440, 390]) {
       const gift = cards.filter({ hasText: "Sunshine's Regression" });
       const bundle = cards.filter({ hasText: 'Court of Shedding Plum' });
       await expect(gift).toContainText('Free login gift');
+      await expect(gift).toContainText('Regular price · 84 Origeometries or $21.99');
       await expect(gift).toContainText('Log in after Version 2.0');
       await expect(bundle).toContainText('98 Origeometries or $23.99');
       await expect(bundle).toContainText('Adornments Mall');
       await expect(bundle).toContainText('128 Origeometries or $29.99 for a limited time');
+      await expect(gift.getByRole('link', { name: /Official guide for/ })).toHaveAttribute('href', /gryphline\.com\/version_briefing\//);
       const guide = { name: 'Version 2.0 guide' };
       await expect(gift.getByRole('link', guide)).toHaveAttribute('href', '/versions/2-0');
       await fits(page);
@@ -76,6 +175,134 @@ for (const width of [1440, 390]) {
       await gift.getByRole('link', guide).press('Enter');
       await expect(page).toHaveURL('/versions/2-0');
       await expect(page.locator('#skins')).toContainText('Court of Shedding Plum');
+      await fits(page);
+    });
+
+    test(`2.0 uses the patch roster and preserves slides and off-screen sources at ${width} in ${theme}`, async t => {
+      const page = await browser.newPage({ baseURL, viewport: { width, height: 844 }, reducedMotion: 'reduce' });
+      t.after(() => page.close());
+      page.setDefaultTimeout(6000);
+      await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
+      await page.goto('/versions/2-0');
+      const cover = page.getByRole('button', { name: 'View version artwork' });
+      const portrait = page.locator('#operators-0');
+      const weapons = page.locator('#weapons');
+      const published = await portrait.getByRole('link').count() > 0;
+      if (!published) await expect(portrait.locator('img')).toHaveAttribute('src', /warfarin-tile\.webp$/);
+      await expect(weapons.locator('img:visible').nth(1)).toBeVisible();
+      await expect(weapons.locator('#weapons-0')).toContainText('Sword');
+      const hero = await cover.boundingBox();
+      const roster = await portrait.boundingBox();
+      if (width === 390) {
+        // A classic scrollbar narrows the available column without changing the viewport.
+        const column = await page.locator('#main > :first-child').boundingBox();
+        assert.equal(hero.x, column.x);
+        assert.equal(hero.width, column.width);
+        assert.ok(hero.y + hero.height <= roster.y);
+      } else {
+        assert.ok(hero.x + hero.width < roster.x);
+      }
+      if (published) {
+        await expect(portrait.getByRole('link')).toHaveAttribute('href', '/operators/warfarin');
+      } else {
+        await portrait.getByRole('button').click();
+        await expect(page.getByRole('dialog').locator('img').first()).toHaveAttribute('src', /warfarin\.webp$/);
+        await page.keyboard.press('Escape');
+      }
+      const dialog = page.getByRole('dialog');
+      await page.locator('#weapons-2 button, button#weapons-2').first().click();
+      await expect(dialog).toContainText('Candle Light and Radiant Light');
+      await page.keyboard.press('Escape');
+      await page.goto('/versions/2-0#operators-0');
+      await expect(dialog).toContainText('Pursuit of Passion');
+      await expect(dialog.locator('a[target="_blank"]').last()).toHaveText('Watch replay');
+      await page.keyboard.press('Escape');
+      await expect(portrait.getByRole('button')).toBeFocused();
+      await fits(page);
+    });
+
+    test(`Version overview, dialogs and scroll preservation at ${width} in ${theme}`, async t => {
+      const phone = width === 390;
+      const page = await browser.newPage({ baseURL, viewport: { width, height: phone ? 844 : 900 }, reducedMotion: 'reduce' });
+      t.after(() => page.close());
+      page.setDefaultTimeout(6000);
+      await page.clock.setFixedTime(new Date('2026-12-30T12:00:00Z'));
+      await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
+      await page.goto('/versions/2-0');
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page.locator('#claim-details')).toHaveAccessibleName(/2,000 Oroberyl.*10,000 T-Creds/);
+      await expect(page.locator('#rewards')).toContainText('16,500+ Oroberyl');
+      await expect(page.locator('#gifts code')).toHaveText('ENDFIELDV2');
+      await expect(page.locator('#skins')).toContainText('$23.99');
+      await expect(page.locator('#skins')).toContainText('Regular price · 84 Origeometries or $21.99');
+      await expect(page.locator('#areas img:visible')).toHaveCount(4);
+      await expect(page.locator('#quality img')).toHaveCount(0);
+      await expect(page.locator('#pass-0 img')).toHaveAttribute('loading', 'lazy');
+      await expect(page.locator('#pass-0 img')).toHaveCSS('object-fit', 'scale-down');
+      const redeem = page.getByRole('button', { name: /Redeem in game/ });
+      await expect(redeem).toHaveAccessibleName(/T-Creds.*107,000.*sticker/);
+      const dialog = page.getByRole('dialog');
+      const detail = async (trigger, description, close = 'Escape') => {
+        await trigger.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        const position = () => page.evaluate(() => [scrollY, document.documentElement.scrollHeight, location.hash]);
+        const before = await position();
+        const image = trigger.locator('img').first();
+        if (await image.count()) await image.click();
+        else await trigger.press('Enter');
+        await expect(dialog).toHaveCount(1);
+        await expect(dialog).toContainText(description);
+        const slide = dialog.getByRole('link', { name: /Open full-size artwork/ }).locator('img');
+        await expect(slide).toBeVisible();
+        await slide.evaluate(img => img.decode());
+        assert.ok(await slide.evaluate(img => img.clientWidth <= img.naturalWidth && img.clientHeight <= img.naturalHeight));
+        await expect.poll(() => dialog.evaluate(el => el.contains(document.activeElement) && document.body.style.overflow === 'hidden')).toBe(true);
+        assert.deepEqual(await position(), before);
+        if (close === 'backdrop') await page.mouse.click(4, 4);
+        else if (close === 'button') await dialog.locator('header button').click();
+        else await page.keyboard.press('Escape');
+        await expect(dialog).toHaveCount(0);
+        await expect(trigger).toBeFocused();
+        assert.deepEqual(await position(), before);
+      };
+      await detail(redeem, 'Platform & Account → Exchange Code');
+      await expect(page.locator('#rewards')).toContainText('From Jan 22');
+      await detail(page.getByRole('button', { name: /6★ weapon of choice/ }), '6★ weapon of choice', 'backdrop');
+      await detail(page.getByRole('button', { name: /6★ operator of choice/ }), '6★ operator of choice');
+      const signup = page.locator('#claim-details');
+      await expect(signup.locator('img')).toHaveCount(4);
+      await detail(signup, 'Claim Rewards', 'button');
+      await detail(page.locator('#anniversary'), 'Anniversary gifts');
+      await detail(page.locator('#rewards button').first(), 'Gifts Expo');
+      await detail(page.locator('#areas-2'), 'Sigairon');
+      await detail(page.locator('#events-0'), 'Shattered Protocol');
+      await detail(page.locator('#gameplay-0'), 'Habsite');
+      await detail(page.locator('#quality-1'), 'Team presets');
+      await detail(page.locator('#pass-0'), 'Originium Supply');
+      const extras = page.locator('#pass-2');
+      const background = () => extras.evaluate(el => getComputedStyle(el).backgroundColor);
+      const neutral = await background();
+      await extras.hover();
+      assert.equal(await background(), neutral);
+      await page.mouse.down();
+      assert.equal(await background(), neutral);
+      await page.mouse.up();
+      await expect(dialog).toContainText('Far Frontiers extras');
+      await page.keyboard.press('Escape');
+      await expect(extras).toBeFocused();
+      assert.equal(await background(), neutral);
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      await expect(extras).toBeFocused();
+      await expect(extras).toHaveCSS('outline-style', 'solid');
+      assert.equal(await background(), neutral);
+      await detail(page.locator('#program-5'), 'Future gameplay');
+      await detail(page.locator('#equipment-0'), 'OrbiPom-Pom');
+      await page.goto('/versions/2-0#equipment-1');
+      await page.reload();
+      await expect(dialog).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#equipment-1')).toBeFocused();
+      await expect(page.locator('#equipment-1')).toBeInViewport();
       await fits(page);
     });
 

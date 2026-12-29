@@ -13,7 +13,7 @@ const reference = existsSync(resolve(here, '../data/endfield-reference.json')) ?
 const output = resolve(here, 'public');
 const { captionLocales, captionsData, searchIndex } = await tsImport('./lib/pageData.ts', import.meta.url);
 const { snapshotRecords } = await tsImport('./lib/files.ts', import.meta.url);
-const { previewPath, previewSlide } = await tsImport('./lib/versions.ts', import.meta.url);
+const { oroberylIcon, previewPath, previewSlide, previewTile, rewardIcon } = await tsImport('./lib/versions.ts', import.meta.url);
 const { artAt, noticeArt } = await tsImport('./lib/noticeArt.ts', import.meta.url);
 const { officialArt, readCalendar } = await tsImport('./lib/calendar.ts', import.meta.url);
 const calendar = readCalendar(await snapshotRecords.read('endfield-events.json'));
@@ -48,8 +48,16 @@ for (const { id, image, artwork } of patches?.skins ?? []) {
 }
 for (const patch of [...(patches?.versions ?? []), ...(patches?.previews ?? [])]) {
   const announced = Object.values(patch.announced ?? {}).flat();
+  const art = announced.map(item => previewTile(patch.version, item.image));
+  if (patch.registration) art.push(oroberylIcon(patch.version));
+  for (const tile of art) {
+    if (previewSlide(patch.version, tile) && existsSync(resolve(source, tile.slice(1)))) files.add(tile);
+  }
   const rewards = patch.rewards ?? [];
   const registration = patch.registration ? [patch.registration] : [];
+  for (const { icon } of [...patch.highlights, ...rewards, ...registration].flatMap(row => row.items ?? [])) {
+    if (rewardIcon(icon) && existsSync(resolve(source, icon.slice(1)))) files.add(icon);
+  }
   for (const { image } of [...announced, ...patch.stories, ...patch.highlights, ...(patch.program ?? []), ...rewards, ...registration]) {
     if (previewSlide(patch.version, image) && existsSync(resolve(source, image.slice(1)))) files.add(image);
   }
