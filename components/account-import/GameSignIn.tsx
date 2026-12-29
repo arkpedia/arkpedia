@@ -1,3 +1,5 @@
+import { fetchPaidPacks } from '@/lib/pulls/livePacks';
+import type { PaidPack } from '@/lib/pulls/paidPacks';
 import InfoPopover from '@/components/ui/InfoPopover';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ImportError, readAccount, readNetwork, readPulls, sendCode, signIn, type ImportStep, type Network, type ServerId, type YostarAccount, type ReplaySession } from '@/lib/account-import/yostar';
@@ -54,7 +56,7 @@ export default function GameSignIn({ server, onAccount, idPrefix = 'import' }: {
   server: ServerId;
   /** The account, the pull history and their server, once read. A throw is shown as the last
    *  step's failure. */
-  onAccount: (user: Record<string, any>, pulls: PullRead, server: ServerId) => void;
+  onAccount: (user: Record<string, any>, pulls: PullRead, server: ServerId, packs: PaidPack[]) => void;
   /** Field ids, distinct per use on one page. */
   idPrefix?: string;
 }) {
@@ -201,12 +203,17 @@ export default function GameSignIn({ server, onAccount, idPrefix = 'import' }: {
       let replaySession: ReplaySession | undefined;
       // The report's beginner summary is this import's, never an earlier one's.
       connectionDiagnostics.setBeginner(null);
-      const user = await readAccount({ transport: relayTransport, direct: directTransport, deviceId: device, network: await connect(from), onStep: setStep, readFriendSlots: true, eventShops: async () => {
+      let catalogue: ReturnType<typeof fetchPaidPacks> | undefined;
+      const offers = () => catalogue ??= fetchPaidPacks();
+      const user = await readAccount({ primeOffers: from === 'en' ? offers : undefined, transport: relayTransport, direct: directTransport, deviceId: device, network: await connect(from), onStep: setStep, readFriendSlots: true, eventShops: async () => {
         const response = await fetch(`/api/account-import/event-shops?server=${from}`, { signal: AbortSignal.timeout(10000) });
         if (!response.ok) return [];
         const data = await response.json();
         return Array.isArray(data.shops) ? data.shops : [];
       }, readWelcomeMail: from === 'en', ...(process.env.ARKPEDIA_CLOUD_ACCOUNTS === '1' ? { onReplaySession: (session: ReplaySession) => { replaySession = session; } } : {}) }, yostar);
+      // Public IDs only. Match them locally to the existing syncData response.
+      if (from === 'en' && ((user.shop?.GP && typeof user.shop.GP === 'object')
+        || Number(user.status?.monthlySubscriptionEndTime) > Date.now() / 1000)) void offers();
       stageDiagnostics.capture(user, from);
       connectionDiagnostics.setBeginner(beginnerDiagnostics(user));
       setStep('pulls');
@@ -218,8 +225,9 @@ export default function GameSignIn({ server, onAccount, idPrefix = 'import' }: {
         pullsError = { error };
       }
       setPullsFailed(pullsError);
+      const packs = await catalogue;
       if (isResettingBrowserData()) return;
-      onAccount(user, pulls, from);
+      onAccount(user, pulls, from, packs ?? []);
       if (replaySession) downloads.install(createReplayImport(replaySession, stageMarkers(user), from));
       setDone(true);
       setStep(null);

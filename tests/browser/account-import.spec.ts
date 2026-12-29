@@ -1117,3 +1117,158 @@ test('the public probe releases controls on timeout and cancels on a server chan
   await expect(check).toBeEnabled();
   await expect(dialog.getByText(/Couldn’t read the game server settings/)).toHaveCount(0);
 });
+
+for (const theme of ['dark', 'light']) test(`paid pack purchases follow a mocked Global account import in ${theme}`, async ({ page }, info) => {
+  await stubServers(page, 120);
+  const now = Date.now();
+  const offer = { start: now - 60_000, end: now + 86_400_000, expires: now + 172_800_000, limit: 2, orundum: 0, originitePrime: 0, banner: 'Deterministic Chaos' };
+  const packs = [
+    { ...offer, id: 'singles', goodId: 'GP_Once_461', name: 'Deterministic Chaos Headhunting Pack', permits: 2, tenRolls: 0, priceUsdCents: 99 },
+    { ...offer, id: 'bundle', art: '/content-art/shop-packs/test.webp', goodId: 'GP_Once_462', name: 'Deterministic Chaos Headhunting Bundle', permits: 10, tenRolls: 1, priceUsdCents: 899 },
+    { ...offer, banner: undefined, id: 'monthly', period: 'month', limit: 3, goodIds: ['GP_gM_84_M_5'], name: 'Monthly test pack',
+      contents: [{ name: 'LMD', count: 1000 }], permits: 0, tenRolls: 0, priceUsdCents: 2599 },
+    { ...offer, banner: undefined, id: 'card', period: 'subscription', limit: 3, goodId: 'GP_mCard_1', name: 'Monthly Card',
+      cardDays: 30, originitePrime: 6, permits: 0, tenRolls: 0, priceUsdCents: 499 },
+    ...[1, 6, 20].map((base, index) => ({
+      ...offer, banner: undefined, id: 'op' + base, name: base + ' Originite Prime', period: 'topup',
+      topup: { first: index ? base : 2, repeat: [0, 1, 4][index], reset: Date.parse('2026-01-16T15:00:00Z') },
+      limit: 999, originitePrime: base, permits: 0, tenRolls: 0, priceUsdCents: [99, 499, 1499][index],
+    })),
+  ];
+  await page.route('**/content-art/shop-packs/test.webp', route => route.fulfill({
+    contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="90"><circle r="30"/></svg>',
+  }));
+  await page.route('**/api/pull-packs', route => route.fulfill({ json: { packs } }));
+  await page.addInitScript(theme => {
+    localStorage.setItem('theme', theme);
+    const original = window.__arkpediaImportTransport!;
+    // eslint-disable-next-line no-restricted-syntax -- Synthetic game shop response only.
+    window.__arkpediaImportTransport = async (url, request) => {
+      const response = await original(url, request);
+      if (url.endsWith('/shop/getCashGoodList')) return { status: 200, headers: [], json: { goodList: [
+        { goodId: 'live-tier-one', diamondNum: 1, plusNum: 0, doubleCount: 3 },
+        { goodId: 'live-tier-six', diamondNum: 6, plusNum: 1, doubleCount: 12 },
+      ] } };
+      if (url.endsWith('/account/syncData')) {
+        const { user } = response.json as { user: { shop: unknown } };
+        user.shop = { CASH: { info: [{ id: 'live-tier-one', count: 1 }] }, GP: { monthly: { curGroupId: 'gM_84', info: [{ id: 'GP_gM_84_M_5', count: 1 }] }, oneTime: { info: [{ id: 'GP_Once_461', count: 1 }, { id: 'GP_Once_462', count: 2 }, { id: 'GP_Once_200', count: 1 }] } } };
+      }
+      return response;
+    };
+  }, theme);
+  const dialog = await openImport(page);
+  await signIn(page);
+  await expect(dialog.locator('.import-note[role="status"]')).toContainText('Imported:');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('arkpediaAccount')!).paidPackPurchases)).toMatchObject({ GP_Once_461: 1, GP_Once_462: 2 });
+  expect(await page.evaluate(() => localStorage.getItem('arkpediaAccount'))).not.toContain('live-tier');
+  await page.goto('/pull-planner');
+  await page.locator('#tab-income').click();
+  const summary = page.locator('summary').filter({ hasText: 'Paid packs' });
+  await summary.press('Enter');
+  await expect(page.getByText('Bought 1/2 · 1 left', { exact: false })).toBeVisible();
+  await expect(page.getByText('Bought 2/2', { exact: true })).toBeVisible();
+  await expect(page.getByText('Sold out', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Sale ends /)).toHaveCount(1);
+  await expect(page.getByText(/^Banner only until /)).toHaveCount(1);
+  const quantities = (index: number) => page.getByRole('group', { name: 'Quantity of ' + packs[index].name });
+  const packRow = (index: number) => page.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Contents of ' + packs[index].name, exact: true }) });
+  await expect(packRow(0)).toContainText('$0.50');
+  await expect(packRow(1)).toContainText('$0.90');
+  await expect(quantities(1)).toHaveCount(0);
+  await expect(page.getByLabel('USD per ' + packs[1].name)).toHaveCount(0);
+  await expect(quantities(0).getByRole('button', { name: '2' })).toBeDisabled();
+  await expect(summary).toContainText('Wallet damage $0.00');
+  await quantities(0).getByRole('button', { name: '1' }).click();
+  await expect(summary).toContainText('Wallet damage $0.99');
+  await expect(summary).toContainText('2 banner-only pulls');
+  const price = page.getByLabel('USD per ' + packs[0].name);
+  await price.fill('9999.99');
+  await expect(summary).toContainText('Wallet damage $9,999.99');
+  await expect(packRow(0)).toContainText('$5,000.00');
+  expect(await price.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+  if (info.project.name === 'mobile') {
+    for (const width of [320, 360, 431, 471]) {
+      await page.setViewportSize({ width, height: 844 });
+      expect(await price.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+      const { gap, overflow } = await summary.evaluate(el => {
+        const heading = el.firstElementChild!.getBoundingClientRect();
+        const spend = el.querySelector('strong')!.getBoundingClientRect();
+        return { gap: spend.left - heading.right, overflow: el.scrollWidth - el.clientWidth };
+      });
+      expect(gap).toBeGreaterThan(0);
+      expect(overflow).toBeLessThanOrEqual(1);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
+  await price.fill('0.99');
+  await page.getByRole('button', { name: 'About paid packs' }).press('Enter');
+  await expect(page.getByRole('region', { name: 'About paid packs' })).toContainText('Imported purchases');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'About paid packs' })).toBeFocused();
+  const preview = (index: number) => page.getByRole('button', { name: 'Contents of ' + packs[index].name });
+  await preview(1).press('Enter');
+  const art = page.getByRole('img', { name: packs[1].name + ' pack artwork' });
+  await expect(art).toBeVisible();
+  expect(await art.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBe(100);
+  await page.keyboard.press('Escape');
+  await expect(preview(1)).toBeFocused();
+  const tabs = page.getByRole('tablist', { name: 'Pack category' });
+  await tabs.getByRole('tab', { name: 'Limited' }).press('ArrowRight');
+  const op = tabs.getByRole('tab', { name: /^(Originite Prime|OP)$/ });
+  await expect(op).toBeFocused();
+  await expect(page.getByText('First bonus used', { exact: true })).toBeVisible();
+  await expect(page.getByText('First bonus available', { exact: true })).toBeVisible();
+  await expect(page.getByText('Bonus unknown', { exact: true })).toBeVisible();
+  await expect(packRow(4)).toContainText('$3.30');
+  await expect(packRow(5)).toContainText('$1.39');
+  await expect(packRow(6)).toContainText('$2.08');
+  await preview(6).click();
+  const detail = page.getByRole('dialog', { name: packs[6].name });
+  await expect(detail).toContainText('Planned amount');
+  await expect(detail).toContainText('Bonus unknown');
+  await expect(detail).toContainText('Pack artwork unavailable');
+  await page.keyboard.press('Escape');
+  const quantity = quantities(5);
+  const add = page.getByRole('button', { name: 'Add one ' + packs[5].name });
+  await add.click();
+  await add.click();
+  await expect(summary).toContainText('Wallet damage $10.97');
+  await expect(packRow(5)).toContainText('$1.75');
+  await expect(summary).toContainText('5.7 general pulls');
+  await expect(page.getByText('12 first · 7 each after')).toBeVisible();
+  await quantity.locator('input').fill('0');
+  await op.press('ArrowRight');
+  await expect(tabs.getByRole('tab', { name: /^(Recurring|Monthly)$/ })).toBeFocused();
+  await expect(page.getByText('Bought 1/3 · 2 left', { exact: false })).toBeVisible();
+  await expect(quantities(2).getByRole('button', { name: '3' })).toBeDisabled();
+  await quantities(2).getByRole('button', { name: '2' }).click();
+  await expect(summary).toContainText('Wallet damage $52.97');
+  await expect(packRow(2)).toContainText('No pulls');
+  await expect(packRow(3)).toContainText('$0.42');
+  await expect(summary).not.toContainText('general pulls');
+  await quantities(3).getByRole('button', { name: '1' }).click();
+  await expect(summary).toContainText('Wallet damage $57.96');
+  await expect(summary).toContainText('1.8 general pulls');
+  const widths = info.project.name === 'mobile' ? [320, 375, 390] : [1366, 1440];
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: width < 600 ? 844 : 1000 });
+    const xs: number[][] = [];
+    for (const i of [2, 3]) {
+      const row = quantities(i);
+      const positions = await row.getByRole('button').evaluateAll(nodes => nodes.map(node => {
+        const { x, y } = node.getBoundingClientRect();
+        return { x, y };
+      }));
+      expect(positions).toHaveLength(4);
+      expect(new Set(positions.map(({ y }) => y)).size).toBe(1);
+      const input = page.getByLabel('USD per ' + packs[i].name);
+      expect(await input.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+      const price = await input.boundingBox();
+      expect(price!.x + price!.width).toBeLessThan(positions[0].x);
+      xs.push(positions.map(({ x }) => x));
+    }
+    expect(xs[0]).toEqual(xs[1]);
+  }
+  await summary.evaluate(el => el.scrollIntoView({ block: 'start' }));
+  await page.screenshot({ animations: 'disabled', path: info.outputPath(`paid-import-${info.project.name}-${theme}.png`), scale: 'css' });
+});

@@ -96,11 +96,15 @@ for (const theme of ['dark', 'light']) {
     await expect(cycle).toHaveAccessibleName(`All ${all.length}. Show Owned`);
     await cycle.scrollIntoViewIfNeeded();
     const before = await cycle.boundingBox();
+    const cn = (await page.getByRole('button', { name: 'Show CN', exact: true }).boundingBox())!;
     if (test.info().project.name === 'mobile') {
-      const cn = (await page.getByRole('button', { name: 'Show CN', exact: true }).boundingBox())!;
       expect(before).toMatchObject({ y: cn.y, width: cn.width });
-      expect(before!.x).toBeGreaterThan(cn.x + cn.width);
+    } else {
+      const rarity = (await page.locator('.roster-rarity-class-row > :first-child').boundingBox())!;
+      const classes = (await page.locator('.roster-class-toggles').boundingBox())!;
+      expect(classes.x - rarity.x - rarity.width).toBeCloseTo(20);
     }
+    expect(before!.x - cn.x - cn.width).toBeCloseTo(8);
     await cycle.click();
     await expect(cycle).toHaveAccessibleName('Owned 2. Show Not owned');
     await expect(names).toHaveText(['Ebenholz', 'Ifrit']);

@@ -1,6 +1,7 @@
 import { clearReplays } from '@/lib/replays/store';
 import { usePageEdition } from '@/lib/edition/pageEdition';
 import { useState } from 'react';
+import type { PaidPack } from '@/lib/pulls/paidPacks';
 import GameSignIn from '@/components/account-import/GameSignIn';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { SERVER_IDS, type ServerId } from '@/lib/account-import/records';
@@ -106,10 +107,10 @@ function TransferDialog({ onClose, initialView = 'game', game }: DialogProps & {
   // the remembered sign-in's server, else the site's (the nav's choice, else the account's).
   const [server, setServer] = useState<ServerId>(() => gameImport ? readSavedLogin()?.server ?? siteServerNow() : 'en');
 
-  function onAccount(user: Record<string, any>, pulls: PullRead, from: ServerId) {
+  function onAccount(user: Record<string, any>, pulls: PullRead, from: ServerId, paidPacks: PaidPack[]) {
     if (!game || isResettingBrowserData()) return;
     const { map, aliases, catalogue } = game;
-    setResult({ imported: importGameAccount(user, { map, aliases, depotNames: depotNames(catalogue) }, pulls, from), pulls });
+    setResult({ imported: importGameAccount(user, { map, aliases, paidPacks, depotNames: depotNames(catalogue) }, pulls, from), pulls });
   }
 
   async function forget() {

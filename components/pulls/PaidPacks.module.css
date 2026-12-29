@@ -1,0 +1,101 @@
+.packs { border-block: 1px solid var(--line); }
+.packs summary { display: flex; align-items: center; gap: 12px; cursor: pointer; min-height: var(--control-h); padding-block: 10px; list-style: none; }
+.packs summary::-webkit-details-marker { display: none; }
+.title { display: inline-flex; align-items: center; gap: 6px; flex: none; font-weight: 600; }
+.title svg { color: var(--teal); transform: rotate(-90deg); }
+.packs[open] .title svg { transform: none; }
+.damage, .gains, .spend { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; }
+.damage { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-dim); }
+.packs .damage { margin-left: auto; justify-content: flex-end; }
+.gains { color: var(--text); }
+.spend { gap: 6px; }
+.spend strong { color: var(--text-bright); font-size: 15px; }
+.packs .spend strong { color: var(--teal); font-size: 18px; }
+.toolbar, .help { display: flex; align-items: center; }
+.toolbar { border-bottom: 1px solid var(--line); }
+.toolbar [role="tablist"] { align-self: stretch; }
+.help { margin-left: auto; }
+.short { display: none; }
+.packs p { margin: 8px 0 0; }
+.packs small { font-size: 12px; color: var(--text-dim); font-weight: 400; }
+.packs ul { list-style: none; padding: 0; margin: 0; }
+.headings, .packs li { display: grid; grid-template-columns: minmax(0, 1fr) 154px 88px 96px 154px; align-items: center; gap: 6px 8px; padding: 7px 10px; }
+.headings { font: 600 12px var(--font-display); color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.09em; padding-block: 10px; }
+.deadline { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 14px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text-dim); padding: 7px 10px; background: var(--well); }
+.deadline strong { color: var(--heading); font-weight: 600; }
+.packs li { border-top: 1px solid var(--line-soft); }
+.chosen { background: color-mix(in srgb, var(--teal-dim) 50%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--teal) 35%, transparent); }
+.sold { color: var(--text-dim); }
+.identity { display: grid; gap: 2px; font-size: 13px; overflow-wrap: anywhere; }
+.identity > span, .contents, .item, .price { display: flex; align-items: center; }
+.identity strong { font-weight: 600; }
+.chosen strong { color: var(--text-bright); }
+.chosen .identity small { color: var(--teal); }
+.contents, .price, .item { gap: 6px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.comparison { display: contents; }
+.rate { display: inline-flex; gap: 6px; align-items: baseline; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rate > [aria-hidden] { display: none; }
+.rate strong { font-weight: 600; }
+.contents { flex-wrap: wrap; }
+.item { font-weight: 600; }
+.item img { flex: none; object-fit: contain; }
+.price input { width: min(80px, calc(100% - 16px)); min-width: 0; padding-inline: 5px; appearance: textfield; }
+.price input::-webkit-inner-spin-button { appearance: none; }
+.fixedPrice, .status { font-size: 13px; }
+.fixedPrice { font-family: var(--font-mono); }
+.status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.status::before { content: '✓' / ''; }
+.packs li > :last-child { justify-self: start; }
+@media (max-width: 760px) {
+  .packs summary { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; }
+  .packs .damage { display: contents; }
+  .packs .spend { grid-column: 2; grid-row: 1; justify-content: flex-end; gap: 2px 6px; }
+  .packs .gains { grid-column: 1 / -1; grid-row: 2; gap: 2px 10px; }
+  .packs .spend strong { font-size: 15px; }
+  .toolbar [role="tablist"] { column-gap: 12px; }
+  .help small, .headings { display: none; }
+  .packs li { grid-template-columns: minmax(0, 1fr) 154px; padding: 8px 6px; }
+  .identity, .comparison { grid-column: 1 / -1; }
+  .comparison { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .rate { margin-left: auto; }
+  .rate > [aria-hidden] { display: inline; }
+  .deadline { padding-inline: 6px; }
+  .packs p { margin-bottom: 8px; }
+}
+@media (max-width: 610px) {
+  .full { display: none; }
+  .short { display: inline; }
+  .toolbar [role="tablist"] { column-gap: 10px; }
+  .toolbar [role="tab"] { letter-spacing: 0.04em; font-size: 12px; }
+}
+@media (max-width: 350px) {
+  .packs li { grid-template-columns: minmax(0, 1fr) 146px; column-gap: 6px; padding-inline: 4px 0; }
+  .packs li > [role="group"] { column-gap: 4px; }
+  .price { gap: 3px; }
+  .price input { width: min(80px, calc(100% - 12px)); padding-inline: 3px; }
+  .toolbar [role="tablist"] { column-gap: 6px; }
+  .toolbar [role="tab"] { letter-spacing: 0; }
+  .packs .spend { font-size: 12px; }
+}
+.preview { --dialog-w: 650px; }
+.art { display: block; width: 100%; max-height: 53dvh; object-fit: contain; margin: 0 auto 12px; }
+.items { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(224px, 100%), 1fr)); gap: 6px 12px; list-style: none; padding: 0; margin: 0; }
+.items li { display: flex; align-items: center; gap: 6px; font-size: 13px; overflow-wrap: anywhere; }
+.items img { flex: none; }
+.bonuses { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; max-width: 380px; margin-inline: auto; font-size: 13px; }
+.stepper { display: flex; align-items: center; gap: 5px; }
+.stepper input { width: 52px; text-align: center; padding-inline: 3px; appearance: textfield; }
+.stepper input::-webkit-inner-spin-button { appearance: none; }
+.assume { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 6px; font-size: 12px; }
+
+/* Breakdown of planned packs below the calculation, separate from the sum. */
+.packSummary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.packSummary .gains { flex: 1; min-width: 180px; color: var(--text-dim); }
+.packSummary .spend { margin-left: auto; justify-content: flex-end; color: var(--text-dim); gap: 3px 8px; }
+.packSummary .spend strong { color: var(--amber); font-size: 15px; }
+.packSummary .spend small { font-size: 12px; }
+@media (max-width: 700px) {
+  .packSummary { gap: 3px 8px; }
+  .packSummary .gains { order: 1; flex-basis: 100%; gap: 2px 12px; }
+  .packSummary .spend { gap: 3px 6px; font-size: 12px; }
+}

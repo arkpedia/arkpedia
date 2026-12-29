@@ -460,3 +460,39 @@ test('unavailable shop read keeps the wallet, stops optional requests and withho
   assert.equal(continuation, false);
   assert.equal(calls.filter(call => call.url.includes('templateShop/')).length, 1);
 });
+
+test('Global cash progress reads current tier IDs only when needed and protects the replay sequence', async () => {
+  const cashList = 'https://gs.example:8443/shop/getCashGoodList';
+  const reset = Date.parse('2026-01-16T15:00:00Z');
+  const tier = { id: 'one', name: '1 Originite Prime', permits: 0, tenRolls: 0, orundum: 0, originitePrime: 1,
+    start: 1, end: 9e14, expires: 9e14, limit: 999, topup: { first: 2, repeat: 0, reset } };
+  const lookup = { goodList: [{ goodId: 'current-sale-1', diamondNum: 1, doubleCount: 3, plusNum: 0 }] };
+  for (const mode of ['unavailable', 'empty', 'malformed', 'disabled', 'success', 'lost', 'no-public-tier', 'invalid-list']) {
+    const info = mode === 'empty' ? [] : mode === 'unavailable' ? undefined : [{ id: 'current-sale-1', count: mode === 'malformed' ? '1' : 1 }];
+    const { calls, relay, direct } = server({ ...structuredClone(ANSWERS),
+      'https://gs.example:8443/account/syncData': { result: 0, user: { status: { nickName: 'Demo' }, shop: { CASH: { info } } } },
+      'https://gs.example:8443/quest/getBattleReplay': { result: 0, battleReplay: 'fixture' },
+      ...(mode === 'lost' ? {} : { [cashList]: mode === 'invalid-list' ? { goodList: null } : lookup }),
+    });
+    let continuation: ReplaySession | undefined;
+    const user = await readAccount({ transport: relay, direct, deviceId: 'd', network: await readNetwork(relay, 'en'),
+      primeOffers: mode === 'disabled' ? undefined : async () => mode === 'no-public-tier' ? null : [tier],
+      onReplaySession: session => { continuation = session; } }, { uid: '1', token: 't', authToken: 'a' });
+    assert.equal(user.status.nickName, 'Demo');
+    const read = calls.filter(call => call.url.includes('/shop/'));
+    assert.equal(read.length, ['success', 'lost', 'invalid-list'].includes(mode) ? 1 : 0);
+    if (read.length) {
+      assert.equal(read[0].url, cashList);
+      assert.equal(read[0].request.headers.seqnum, '3');
+      assert.deepEqual(JSON.parse(read[0].request.body!), {});
+    }
+    const key = 'op-1@' + reset;
+    assert.deepEqual(user.arkpediaPrimePurchases, mode === 'success' ? { [key]: 1 } : mode === 'empty' ? { [key]: 0 } : undefined);
+    if (mode === 'lost' || mode === 'invalid-list') assert.equal(continuation, undefined);
+    else {
+      assert(continuation);
+      await continuation.readReplay('main_00-01');
+      assert.equal(calls.at(-1)!.request.headers.seqnum, mode === 'success' ? '4' : '3');
+    }
+  }
+});

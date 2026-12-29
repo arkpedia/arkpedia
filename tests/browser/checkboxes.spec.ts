@@ -40,10 +40,15 @@ async function expectLabelToggles(page: Page, box: Locator) {
 }
 
 test('the pull planner settings are checkboxes', async ({ page }) => {
+  // The pinned browser catalogue predates the standing Global store.
+  await page.route('**/api/pull-packs', route => route.fulfill({ json: { packs: [{
+    id: 'card', name: 'Monthly Card', period: 'subscription', limit: 3, priceUsdCents: 499, cardDays: 30,
+    start: 1, end: 9e14, expires: 9e14, originitePrime: 6, orundum: 0, permits: 0, tenRolls: 0,
+  }] } }));
   await page.goto("/pull-planner");
   await expect(page.getByRole('heading', { name: 'Pull Planner' })).toBeVisible();
   const income = page.getByRole('group', { name: 'Recurring income' });
-  for (const name of ['Daily missions', 'Weekly missions', 'Annihilation', 'Cert shop', 'Monthly card']) {
+  for (const name of ['Daily missions', 'Weekly missions', 'Annihilation', 'Cert shop', 'Plan Monthly Card']) {
     await expectCheckPrimitive(income.getByRole('checkbox', { name, exact: true }));
   }
   await expect(income.getByRole('button')).toHaveCount(0);
@@ -56,7 +61,9 @@ test('the pull planner settings are checkboxes', async ({ page }) => {
   await expect(rate).not.toHaveText(on ?? '');
   await daily.check();
   await expect(rate).toHaveText(on ?? '');
-  await expectLabelToggles(page, income.getByRole('checkbox', { name: 'Monthly card' }));
+  const card = income.getByRole('checkbox', { name: 'Plan Monthly Card' });
+  await expect(card).toBeEnabled();
+  await expectLabelToggles(page, card);
 
   // In the Past events frame at every width (it was beside the trigger on a desktop only).
   await expectCheckPrimitive(page.getByRole('checkbox', { name: 'Include past rewards in forecast' }));

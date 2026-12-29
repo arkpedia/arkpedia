@@ -1,4 +1,5 @@
 import { DAY_MS, getNextDailyReset, parseInstant, type GameServer } from '@/lib/time/servers.mjs';
+import { parsePackChoices, paidBannerPulls, type PackChoices } from './paidPacks';
 import { planningWindowEnd, planningDeadline } from './planningWindows';
 import { type IncomeSettings } from './incomeSettings';
 import type { WishingWallMode } from './wishingWall';
@@ -32,9 +33,12 @@ export interface SavedPullPlan {
   orundum: string; originite: string; permits: string; reservedOP: string;
   until: string; manualEventDate: string; bannerName: string;
   monthlyCardUntil?: string;
+  /** Existing Global sign-ins only. Planned purchases live in paidPacks. */
+  includeActiveCard?: boolean;
   collectedEventPermits?: Record<string, number>;
   eventPermitOwner?: string;
   selectedOrundumExtras?: string[];
+  paidPacks?: PackChoices;
   monthlyCard: boolean; includeBacklog: boolean; annihilationDone: boolean;
   /** Whether the Skin wishlist's OP is held back from the pulls; absent (older plans) means yes. */
   includeSkins?: boolean;
@@ -185,7 +189,8 @@ export function parsePullPlan(raw: string): SavedPullPlan {
       certificateSpending[month] = Number(amount);
     }
   }
-  return { ...(data.followBanners === undefined ? {} : { followBanners: flag('followBanners') }), ...(data.selectedOrundumExtras === undefined ? {} : { selectedOrundumExtras: list('selectedOrundumExtras') }), ...(data.eventPermitOwner === undefined ? {} : { eventPermitOwner: text('eventPermitOwner', 200) }), ...(data.monthlyCardUntil === undefined ? {} : { monthlyCardUntil: data.monthlyCardUntil as string }), ...(collectedEventPermits ? { collectedEventPermits } : {}), ...(certificateSpending ? { certificateSpending } : {}), ...(incomeSettings ? { incomeSettings } : {}), ...(data.yellowCerts === undefined ? {} : { yellowCerts: amount('yellowCerts') }), ...(data.greenCerts === undefined ? {} : { greenCerts: amount('greenCerts') }), ...(data.walletFrom === undefined ? {} : { walletFrom: text('walletFrom', 40) }), ...(data.ticksFrom === undefined ? {} : { ticksFrom: text('ticksFrom', 40) }), version: 1, orundum: amount('orundum'), originite: amount('originite'), permits: amount('permits'), reservedOP: amount('reservedOP'), until: date('until'), manualEventDate: date('manualEventDate'), bannerName: text('bannerName'), monthlyCard: flag('monthlyCard'), includeBacklog: flag('includeBacklog'), annihilationDone: flag('annihilationDone'), doneEvents: list('doneEvents', MAX_PROGRESS_ITEMS), doneKeys: list('doneKeys', MAX_PROGRESS_ITEMS), clearedReruns: list('clearedReruns'), future, goals, ...(data.skinIds === undefined ? {} : { skinIds: list('skinIds') }), ...(data.wishingWallMode === undefined ? {} : { wishingWallMode: data.wishingWallMode as WishingWallMode }), ...(data.includeSkins === undefined ? {} : { includeSkins: flag('includeSkins') }) };
+  return { ...(data.includeActiveCard === undefined ? {} : { includeActiveCard: flag('includeActiveCard') }),
+    ...(data.paidPacks === undefined ? {} : { paidPacks: parsePackChoices(data.paidPacks) }), ...(data.followBanners === undefined ? {} : { followBanners: flag('followBanners') }), ...(data.selectedOrundumExtras === undefined ? {} : { selectedOrundumExtras: list('selectedOrundumExtras') }), ...(data.eventPermitOwner === undefined ? {} : { eventPermitOwner: text('eventPermitOwner', 200) }), ...(data.monthlyCardUntil === undefined ? {} : { monthlyCardUntil: data.monthlyCardUntil as string }), ...(collectedEventPermits ? { collectedEventPermits } : {}), ...(certificateSpending ? { certificateSpending } : {}), ...(incomeSettings ? { incomeSettings } : {}), ...(data.yellowCerts === undefined ? {} : { yellowCerts: amount('yellowCerts') }), ...(data.greenCerts === undefined ? {} : { greenCerts: amount('greenCerts') }), ...(data.walletFrom === undefined ? {} : { walletFrom: text('walletFrom', 40) }), ...(data.ticksFrom === undefined ? {} : { ticksFrom: text('ticksFrom', 40) }), version: 1, orundum: amount('orundum'), originite: amount('originite'), permits: amount('permits'), reservedOP: amount('reservedOP'), until: date('until'), manualEventDate: date('manualEventDate'), bannerName: text('bannerName'), monthlyCard: flag('monthlyCard'), includeBacklog: flag('includeBacklog'), annihilationDone: flag('annihilationDone'), doneEvents: list('doneEvents', MAX_PROGRESS_ITEMS), doneKeys: list('doneKeys', MAX_PROGRESS_ITEMS), clearedReruns: list('clearedReruns'), future, goals, ...(data.skinIds === undefined ? {} : { skinIds: list('skinIds') }), ...(data.wishingWallMode === undefined ? {} : { wishingWallMode: data.wishingWallMode as WishingWallMode }), ...(data.includeSkins === undefined ? {} : { includeSkins: flag('includeSkins') }) };
 }
 
 /** Past daily freebies cannot be saved. An unused banner ticket can be kept
@@ -212,6 +217,7 @@ export interface BudgetRow {
   expired: boolean;
   available: number;
   free: number;
+  packTickets: number;
   paid: number;
   shortfall: number;
   remaining: number;
@@ -232,12 +238,13 @@ export function planBudgets(goals: readonly BannerGoal[], banners: readonly Upco
     // Past goals are not deducted again from today's updated holdings. Unknown
     // or rescheduled future goals retain their budget, but gain no free pulls.
     const free = !issue && banner ? availableBannerFreePulls(banner, when, now, goal.ticketUsed) : 0;
-    const paid = expired ? 0 : Math.max(0, goal.pulls - free);
+    const packTickets = !issue && banner ? paidBannerPulls(banner, when) : 0;
+    const paid = expired ? 0 : Math.max(0, goal.pulls - free - packTickets);
     const spentBefore = spent;
     const wallet = expired ? 0 : walletAt(when);
-    const available = expired ? 0 : wallet - spentBefore + free;
+    const available = expired ? 0 : wallet - spentBefore + free + packTickets;
     spent += paid;
-    return { goal, banner, issue, expired, available, free, paid, shortfall: expired ? 0 : Math.max(0, goal.pulls - available), remaining: expired ? 0 : wallet - spent, spentBefore };
+    return { goal, banner, issue, expired, available, free, packTickets, paid, shortfall: expired ? 0 : Math.max(0, goal.pulls - available), remaining: expired ? 0 : wallet - spent, spentBefore };
   });
 }
 

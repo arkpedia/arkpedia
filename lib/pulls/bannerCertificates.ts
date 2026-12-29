@@ -44,7 +44,7 @@ export function projectCertificateIncome(goals: BannerGoal[], banners: UpcomingB
   const recruiting = recruitmentTimeline(now, recruitment, owned);
   const credits: CertificateCredit[] = [];
   const rows = planBudgets(goals, banners, now, () => 0, server);
-  for (const { goal, banner, issue, free, spentBefore } of rows) {
+  for (const { goal, banner, issue, free, packTickets, spentBefore } of rows) {
     if (!banner || issue || !goal.pulls || isKernelBanner(banner)) continue;
     const when = planningDeadline(banner, goal.spendOn);
     const ordinaryPulls = walletWithoutShop(when) - spentBefore;
@@ -56,7 +56,7 @@ export function projectCertificateIncome(goals: BannerGoal[], banners: UpcomingB
     // Each new purchase unlocks at least one of the month's five finite tiers.
     for (let tier = 0; tier <= 5; tier++) {
       const shop = certificateSpending(now, when, holdings, budgets, server, credits, recruiting.cumulative);
-      const funded = Math.min(goal.pulls, free + Math.max(0, ordinaryPulls + shop.pulls));
+      const funded = Math.min(goal.pulls, free + packTickets + Math.max(0, ordinaryPulls + shop.pulls));
       const estimate = owned && pool ? rosterBannerCerts(funded, pool, owned, potentials) : null;
       const amount = estimate?.amount ?? estimatedBannerCerts(funded, odds[banner.name]);
       if (estimate) after = estimate.next;
@@ -116,7 +116,7 @@ export function projectCertShops({
     recruiting = recruitmentTimeline(now, recruitment, owned);
     let changed = false;
     for (let i = 0; i < rows.length; i++) {
-      const { goal, banner, free, spentBefore, when, kernel } = rows[i];
+      const { goal, banner, free, packTickets, spentBefore, when, kernel } = rows[i];
       const yShop = yellow.enabled
         ? certificateSpending(now, when, yellow.holdings, yellow.budgets, server, yellowCredits, recruiting.cumulative, {
             mode: yellow.mode,
@@ -129,7 +129,7 @@ export function projectCertShops({
       const extraPermits = (yShop?.pulls ?? 0) + (gShop?.permits ?? 0);
       const extraOrundum = gShop?.orundum ?? 0;
       const ordinaryPulls = walletAtWithShop(when, extraPermits, extraOrundum) - spentBefore;
-      const funded = Math.min(goal.pulls, free + Math.max(0, ordinaryPulls));
+      const funded = Math.min(goal.pulls, free + packTickets + Math.max(0, ordinaryPulls));
 
       const potentials = recruiting.at(+when - +now).potentials;
       const pool = !kernel && !banner.globalLineupPending && pools[banner.name];

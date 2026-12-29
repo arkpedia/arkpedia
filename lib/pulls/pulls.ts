@@ -94,10 +94,15 @@ export interface MonthlyCard {
   originitePrime: number;
 }
 
-/** Daily sign-ins assume continued subscription. Purchase OP only belongs to
- * future renewals, anchored to the imported expiry, never to ceil(days / 30).
- * Without an expiry we cannot know which purchases are already in the wallet. */
-export function monthlyCardIncome(income: Income, window?: { from: Date; to: Date; expiresAt?: string | null }): MonthlyCard {
+/** Global supplies finite coverage, including zero. Other servers can model a
+ * continued subscription with renewals anchored to an imported expiry. */
+export function monthlyCardIncome(income: Income, window?: { from: Date; to: Date; expiresAt?: string | null; coveredDays?: number; skipDays?: number }): MonthlyCard {
+  // Purchase OP is already in packIncome. Skipping owned sign-ins never moves
+  // the planned extension forward or frees space under the purchase cap.
+  if (window?.coveredDays !== undefined) {
+    const days = Math.max(0, Math.min(income.days, window.coveredDays) - (window.skipDays ?? 0));
+    return { cards: 0, orundum: days * MONTHLY_CARD_DAILY_ORUNDUM, originitePrime: 0 };
+  }
   const expiry = parseInstant(window?.expiresAt)?.getTime();
   let cards = 0;
   if (window && expiry !== undefined && window.to > window.from) {
@@ -336,6 +341,7 @@ export { WISH_MIN_ORUNDUM } from './wishingWall';
 export const EVENT_SHOP_PERMITS = 3;
 
 export interface UpcomingBanner {
+  packTickets?: { start: number; pulls: number }[];
   server?: GameServer;
   name: string;
   aliases?: string[];

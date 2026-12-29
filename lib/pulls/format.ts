@@ -26,6 +26,8 @@ const NUMBER_LOCALE = 'en-US';
 
 // No options: the same output en-US toLocaleString() gives, fractions included.
 const numberFormat = new Intl.NumberFormat(NUMBER_LOCALE);
+const dollarFormat = new Intl.NumberFormat(NUMBER_LOCALE, { style: 'currency', currency: 'USD' });
+export const formatDollars = (cents: number) => dollarFormat.format(cents / 100);
 const oneDecimalFormat = new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: 1 });
 
 /** 49700 → "49,700". */
