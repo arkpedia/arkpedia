@@ -193,7 +193,15 @@ for (const width of [1440, 390]) {
       await expect(weapons.locator('#weapons-0')).toContainText('Sword');
       const hero = await cover.boundingBox();
       const roster = await portrait.boundingBox();
-      assert.ok(width === 390 ? hero.width >= 340 && hero.y < roster.y : hero.x + hero.width < roster.x);
+      if (width === 390) {
+        // A classic scrollbar narrows the available column without changing the viewport.
+        const column = await page.locator('#main > :first-child').boundingBox();
+        assert.equal(hero.x, column.x);
+        assert.equal(hero.width, column.width);
+        assert.ok(hero.y + hero.height <= roster.y);
+      } else {
+        assert.ok(hero.x + hero.width < roster.x);
+      }
       if (published) {
         await expect(portrait.getByRole('link')).toHaveAttribute('href', '/operators/warfarin');
       } else {
