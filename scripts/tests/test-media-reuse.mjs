@@ -31,12 +31,19 @@ test('build and mirror collect the same independently pinned event, poll and CCB
   const interfaceRevision = '1'.repeat(40);
   await writeFile(join(root, 'config/interface-art.json'), JSON.stringify({ repository: image, revision: interfaceRevision }));
   const itemRevision = 'e'.repeat(40), previewRevision = 'f'.repeat(40);
-  await writeFile(join(root, 'config/endfield-poll-items.json'), JSON.stringify({ currency: { repository: image, revision: itemRevision, path: 'item-icons/endfield/Oroberyl.png' } }));
+  await writeFile(join(root, 'config/endfield-poll-items.json'), JSON.stringify({ currency: { repository: image, revision: itemRevision, path: 'item-icons/endfield/Oroberyl.png' },
+    permit: { repository: image, revision: c, path: 'item-icons/endfield/permit.png' } }));
+  const medal = '2'.repeat(40);
+  const background = `https://raw.githubusercontent.com/arkpedia/${image}/${medal}/profile-medals/set.webp`;
+  await writeFile(join(root, 'data/medal-set-layouts.json'), JSON.stringify({ backgrounds: { set: background } }));
   const ccbRevision = 'd'.repeat(40);
   await writeFile(join(root, 'config/ccb-art.json'), JSON.stringify({ repository: image, revision: ccbRevision,
     fullStagePreviewRevision: previewRevision, fullStagePreviews: ['stages-images/test-full.webp'] }));
   const previewMap = { version: 1, baseRevision: b, overrides: { 'stages-images': previewRevision, 'unused-icons': a } };
-  const bannerMap = { version: 1, baseRevision: b, overrides: { 'headhunting-banner-images': c, 'unused-icons': a } };
+  const bannerMap = { version: 2, baseRevision: b, overrides: { 'headhunting-banner-images': c, 'unused-icons': a },
+    files: { [a]: { 'item-icons/endfield': ['permit.png'], 'unused-icons': ['other.webp'] } } };
+  const medalMap = { version: 2, baseRevision: b, overrides: { 'profile-medals': medal, 'unused-icons': c },
+    files: { [a]: { 'profile-medals': ['set.webp'], 'unused-icons': ['other.webp'] } } };
   await writeFile(join(root, 'config/event-entrances.json'), JSON.stringify({ baseUrl: `https://assets.arkpedia.net/arkpedia/${art}/${b}/` }));
   const mock = join(root, 'readiness.mjs');
   await writeFile(mock, `import { createHash } from 'node:crypto';
@@ -50,6 +57,7 @@ test('build and mirror collect the same independently pinned event, poll and CCB
     return new Response(JSON.stringify({version:1,repository,revision,files:1,bytes:1,shards:{['1'.repeat(64)]:'2'.repeat(64)},
       ...(repository===${JSON.stringify(art)} ? {native:{version:1,baseRevision:${JSON.stringify(a)},overrides:{'event-transitions/players/cn/new/pack':${JSON.stringify(b)}}}} : {}),
       ...(revision===${JSON.stringify(previewRevision)} ? {native:${JSON.stringify(previewMap)}} : {}),
+      ...(revision===${JSON.stringify(medal)} ? {native:${JSON.stringify(medalMap)}} : {}),
       ...(revision===${JSON.stringify(c)} ? {native:${JSON.stringify(bannerMap)}} : {}),
       ...(repository===${JSON.stringify(image)} && revision===${JSON.stringify(ccbRevision)}
         ? {native:{version:1,baseRevision:${JSON.stringify(a)},overrides:{'content-art/contingency-contract/runeicon':${JSON.stringify(c)}}}} : {})
@@ -63,7 +71,7 @@ test('build and mirror collect the same independently pinned event, poll and CCB
   const plan = JSON.parse(execFileSync(process.execPath, ['--import', pathToFileURL(mock).href, fileURLToPath(new URL('../content/asset-mirror-plan.mjs', import.meta.url))], {
     cwd: root, encoding: 'utf8',
   }));
-  const expected = [a, c, interfaceRevision, itemRevision, ccbRevision, previewRevision].map(revision => `${image}/${revision}`).concat(`${art}/${b}`);
+  const expected = [a, c, medal, interfaceRevision, itemRevision, ccbRevision, previewRevision].map(revision => `${image}/${revision}`).concat(`${art}/${b}`);
   assert.deepEqual(Object.keys(evidence).sort(), expected.sort());
   assert.deepEqual(plan.map(pin => `${pin.repository}/${pin.revision}`).sort(), [...expected, `arkpedia-data/${a}`].sort());
   assert.equal(evidence[`${image}/${a}`], 'materialized');
@@ -72,12 +80,23 @@ test('build and mirror collect the same independently pinned event, poll and CCB
     assert.equal(mediaRevision(maps, image, revision, path), revision);
     assert.equal(maps[image][revision].overrides['unused-icons'], undefined);
   }
+  assert.equal(mediaRevision(maps, image, c, 'item-icons/endfield/permit.png'), a);
+  assert.equal(evidence[`${image}/${medal}`], mediaEvidence(medalMap));
+  assert.equal(mediaRevision(maps, image, medal, 'profile-medals/set.webp'), a);
+  assert.equal(mediaRevision(maps, image, medal, 'profile-medals/other.webp'), medal);
+  assert.deepEqual(maps[image][medal].files, { [a]: { 'profile-medals': ['set.webp'] } });
+  assert.equal(maps[image][medal].overrides['unused-icons'], undefined);
   // A new use in a data catalogue takes precedence over the code-only projection.
+  await writeFile(join(root, 'data/medal-set-layouts.json'), JSON.stringify({ backgrounds: {
+    set: background, other: background.replace('profile-medals', 'unused-icons'),
+  } }));
   await writeFile(join(root, 'data/dynamic-art.json'), JSON.stringify({ url: `https://assets.arkpedia.net/arkpedia/${image}/${c}/unused-icons/new.webp` }));
   execFileSync(process.execPath, ['--import', pathToFileURL(mock).href, fileURLToPath(new URL('../build/load-media-delivery.mjs', import.meta.url))], {
     cwd: root, encoding: 'utf8', env: { ...process.env, ARKPEDIA_CONTENT_DISABLED: '0' },
   });
-  assert.deepEqual(JSON.parse(await readFile(join(root, '.cache/native-media-delivery.json'), 'utf8'))[image][c], bannerMap);
+  const broad = JSON.parse(await readFile(join(root, '.cache/native-media-delivery.json'), 'utf8'));
+  assert.deepEqual(broad[image][c], bannerMap);
+  assert.deepEqual(broad[image][medal], medalMap);
   assert.equal(evidence[`${image}/${ccbRevision}`], mediaEvidence(maps[image][ccbRevision]));
   assert.equal(mediaRevision(maps, art, b, 'event-transitions/players/en/old/pack/entrance.mp3'), a);
   assert.equal(mediaRevision(maps, art, b, 'event-transitions/players/cn/new/pack/scene.json'), b);

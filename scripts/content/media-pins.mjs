@@ -16,9 +16,21 @@ export async function collectMediaPins() {
   }
   const absolute = text => assetReferences(text).forEach(add);
   for (const [repository, revision] of Object.entries(await json('data/assets/revisions.json'))) add({ repository, revision });
-  for (const path of ['data/dynamic-art.json', 'data/chibi-art.json', 'data/medal-set-layouts.json']) {
+  for (const path of ['data/dynamic-art.json', 'data/chibi-art.json']) {
     absolute(await readFile(path, 'utf8'));
   }
+  // Only the medal background table is a list of standalone files. Leave
+  // unfamiliar URLs and other metadata in the broad scan, even on a shared pin.
+  const medals = await json('data/medal-set-layouts.json');
+  const backgrounds = [];
+  absolute(JSON.stringify(medals, function (key, value) {
+    if (this !== medals.backgrounds || typeof value !== 'string') return value;
+    const match = /^https:\/\/(?:raw\.githubusercontent\.com|assets\.arkpedia\.net)\/arkpedia\/(arkpedia-image-assets)\/([a-f0-9]{40})\/(profile-medals\/[a-zA-Z0-9_.-]+\.webp)$/.exec(value);
+    if (!match) return value;
+    const [, repository, revision, path] = match;
+    backgrounds.push({ repository, revision, path });
+    return null;
+  }));
   add(await json('config/interface-art.json'));
   const project = await json('config/community-project-art.json');
   add(project);
@@ -26,7 +38,9 @@ export async function collectMediaPins() {
   add(ccb);
   const banners = await json('config/pull-poll-art.json');
   absolute(JSON.stringify(banners));
-  for (const catalogue of [project, ccb, await json('config/endfield-poll-items.json')]) {
+  const items = await json('config/endfield-poll-items.json');
+  absolute(JSON.stringify(items));
+  for (const catalogue of [project, ccb]) {
     absolute(JSON.stringify(catalogue));
     for (const art of Object.values(catalogue)) {
       if (art?.repository !== undefined || art?.revision !== undefined) add(art);
@@ -41,8 +55,7 @@ export async function collectMediaPins() {
   for (const catalogue of [entrances, dormScenes]) if (catalogue) absolute(JSON.stringify({ ...catalogue, baseUrl: '' }));
   const fullReferences = new Set(unique.keys());
   for (const catalogue of [entrances, dormScenes]) if (catalogue) absolute(catalogue.baseUrl ?? '');
-  // Only these two consumers read from fixed image directories. A shared
-  // pin keeps every declared root, and any broad use wins over a projection.
+  // A shared pin keeps every declared root. Any broad use wins over a projection.
   const imageRoots = new Map();
   function fixedImages(pin, paths, root) {
     const key = readyIdentity(pin);
@@ -62,6 +75,10 @@ export async function collectMediaPins() {
   for (const art of Object.values(banners)) {
     if (typeof art !== 'string') fixedImages(art, [art.path], 'headhunting-banner-images');
   }
+  for (const art of Object.values(items)) {
+    if (art?.repository !== undefined || art?.revision !== undefined) fixedImages(art, [art.path], 'item-icons');
+  }
+  for (const art of backgrounds) fixedImages(art, [art.path], 'profile-medals');
   return { pins: [...unique.values()], entrances, dormScenes, fullReferences, imageRoots };
 }
 

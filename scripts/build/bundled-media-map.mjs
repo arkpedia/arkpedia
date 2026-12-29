@@ -29,11 +29,19 @@ export function bundledMediaMap(repository, revision, native, { entrances, dormS
   if (fullReferences.has(key)) return native;
   const roots = imageRoots?.get(key);
   if (roots?.size) {
-    // Keep the original base for all nested directories. If a future pin
-    // uses file-level overrides, retain the complete map as well.
-    if (native.version !== 1) return native;
-    return { ...native, overrides: Object.fromEntries(Object.entries(native.overrides)
-      .filter(([group]) => roots.has(group.split('/', 1)[0]))) };
+    // A v2 file can live at a third revision, independent of both its folder
+    // and the base. Keep both layers for every directory under a declared root.
+    const scoped = groups => Object.fromEntries(Object.entries(groups)
+      .filter(([group]) => roots.has(group.split('/', 1)[0])));
+    const result = { ...native, overrides: scoped(native.overrides) };
+    if (native.version === 2) {
+      result.files = {};
+      for (const [target, groups] of Object.entries(native.files)) {
+        const kept = scoped(groups);
+        if (Object.keys(kept).length) result.files[target] = kept;
+      }
+    }
+    return result;
   }
   const entranceBase = ASSET_BASE_RE.exec(entrances?.baseUrl ?? '');
   const scopedEntrances = Boolean(entranceBase && entranceBase[1] === repository && entranceBase[2] === revision

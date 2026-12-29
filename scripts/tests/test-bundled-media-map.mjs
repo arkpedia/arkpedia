@@ -10,7 +10,7 @@ const native={version:1,baseRevision:base,overrides:{
   'event-transitions/runtime':old,
   'models/unrelated/123456abcdef':old,
 }};
-test('shared preview and poll roots retain nested overrides, the original base and all v2 files', () => {
+test('shared preview and poll roots retain nested overrides, the original base and scoped v2 files', () => {
   const image = 'arkpedia-image-assets';
   const scope = { fullReferences: new Set(), imageRoots: new Map([[`${image}/${old}`, new Set(['stages-images', 'headhunting-banner-images'])]]) };
   const broad = { version: 1, baseRevision: base, overrides: {
@@ -23,10 +23,22 @@ test('shared preview and poll roots retain nested overrides, the original base a
     assert.equal(mediaRevision({ [image]: { [old]: result } }, image, old, path, true),
       mediaRevision({ [image]: { [old]: broad } }, image, old, path, true));
   }
-  const v2 = { ...broad, version: 2, files: { [physical]: { 'stages-images': ['map.webp'] } } };
-  assert.equal(bundledMediaMap(image, old, v2, scope), v2);
+  const v2 = { ...broad, version: 2, files: {
+    [physical]: { 'stages-images': ['map.webp'], 'stages-images-copy': ['ignored.webp'] },
+    [old]: { 'stages-images/ch1': ['1.webp'], 'headhunting-banner-images': ['A #1.webp'] },
+    [current]: { 'unrelated-icons': ['ignore.webp'] },
+  } };
+  const compact = bundledMediaMap(image, old, v2, scope);
+  assert.deepEqual(compact, { ...result, version: 2, files: {
+    [physical]: { 'stages-images': ['map.webp'] }, [old]: v2.files[old],
+  } });
+  for (const path of ['stages-images/map.webp', 'stages-images/ch1/1.webp', 'stages-images/ch1/2.webp', 'headhunting-banner-images/A%20%231.webp']) {
+    assert.equal(mediaRevision({ [image]: { [old]: compact } }, image, old, path),
+      mediaRevision({ [image]: { [old]: v2 } }, image, old, path));
+  }
   scope.fullReferences.add(`${image}/${old}`);
   assert.equal(bundledMediaMap(image, old, broad, scope), broad);
+  assert.equal(bundledMediaMap(image, old, v2, scope), v2);
 });
 test('entrance-only projection preserves all event paths, nested assets and shared runtime targets',()=>{
   const compact=bundledMediaMap(repo,old,native,{entrances,fullReferences:new Set()});
