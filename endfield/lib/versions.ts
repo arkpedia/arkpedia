@@ -44,6 +44,8 @@ export interface CatalogueTile {
 export interface Highlight extends PreviewCopy, RewardList {
   /** Sign-ins that finish when maintenance starts can close before launch. */
   preUpdate?: boolean;
+  /** Avoid adding rows to older readers that number every compactTitle in order. */
+  rewardTitle?: string;
   rewardId?: string;
   endsAt?: string;
   /** One source slide can cover activities with different dates and amounts. */

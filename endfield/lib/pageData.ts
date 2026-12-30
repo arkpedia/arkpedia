@@ -412,7 +412,7 @@ export const versionData: PageBuilder<VersionProps, string> = async (records, sl
     } : null;
   const highlight = (item: Highlight) => guideHighlight(patch.version, item, hasArt, index === rows.length - 1);
   const activity = (item: Highlight) => ({
-    ...highlight(item), ...loot(item),
+    ...highlight(item), ...loot({ ...item, compactTitle: item.rewardTitle ?? item.compactTitle }),
     ...(item.preUpdate && { preUpdate: true }),
     ...(item.rewardId && /^[a-z]+$/.test(item.rewardId) && { rewardId: item.rewardId }),
     ...(deadline(item.endsAt) && { endsAt: item.endsAt }),
