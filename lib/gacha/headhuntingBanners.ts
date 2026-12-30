@@ -27,6 +27,8 @@ export type BannerNameStatus = 'cn-official' | 'en-unofficial' | 'en-official';
 
 export interface HeadhuntingBanner {
   timingServer?: import('@/lib/time/servers.mjs').GameServer;
+  /** Estimated Global windows still use the selected server's transfer notices. */
+  poolServer?: import('@/lib/time/servers.mjs').GameServer;
   name: string;
   /** Names the record had before the catalogue renamed it, for matching old links. */
   aliases?: string[];

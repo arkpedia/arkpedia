@@ -8,7 +8,7 @@ import { getKernelAdditionDate, KernelAdditionLookup } from '@/lib/operators/ker
 
 import { HowToObtainInfo } from '@/lib/operators/operatorTypes';
 import { isLineupPending } from './bannerLineup';
-import { buildEligiblePool, isEligibleForKernelBanner, parseOperatorDate } from './gachaOperatorEligibility';
+import { buildEligiblePool, isEligibleForKernelBanner, parseOperatorDate, regionalKernelEligible, type BannerDates } from './gachaOperatorEligibility';
 
 export type HowToObtainLookup = Record<string, HowToObtainInfo>;
 
@@ -27,6 +27,25 @@ export function parseBannerWindow(banner: HeadhuntingBanner) {
   return parseGameWindow(global ? banner.global_date : banner.cn_date,
     global ? banner.global_window : banner.cn_window, global ? banner.timingServer ?? 'global' : 'cn',
     banner.pull_type === 'standard' || banner.pull_type === 'kernel');
+}
+
+export function bannerRun(banner: HeadhuntingBanner): BannerDates {
+  const window = parseBannerWindow(banner);
+  return {
+    start: window?.start ?? null, end: window?.end ?? null,
+    server: banner.poolServer ?? banner.timingServer ?? 'en', estimated: !!banner.global_date_estimated,
+  };
+}
+
+// An EN rate-up can arrive before JP or KR confirms that operator. Keep
+// the local rotation pending instead of redistributing the missing slot.
+export function simulatorLineup(banner: HeadhuntingBanner, lookup: HowToObtainLookup): HeadhuntingBanner {
+  if (banner.pull_type !== 'kernel' || isLineupPending(banner)) return banner;
+  const run = bannerRun(banner);
+  const names = [...banner.six_stars, ...banner.five_stars, ...(banner.four_stars ?? [])];
+  if (!names.some(name => regionalKernelEligible(lookup[name] ?? {}, run) === false)) return banner;
+  return { ...banner, lineupSource: 'pending', banner_image: null, announcedLineup: undefined,
+    six_stars: [], five_stars: [], four_stars: [], rate_up_six_stars: [] };
 }
 
 export function parseBannerDate(banner: HeadhuntingBanner): Date | null {
@@ -158,11 +177,7 @@ export function buildRealBannerConfig(
 ): BannerConfig {
   const type = getMechanicType(banner);
   const kernel = banner.pull_type === 'kernel';
-  const window = parseBannerWindow(banner);
-  const run = {
-    start: window?.start ?? null, end: window?.end ?? null,
-    server: banner.timingServer ?? ('en' as const), estimated: !!banner.global_date_estimated,
-  };
+  const run = bannerRun(banner);
   const eligible = (pool: GachaItem[], exclude: GachaItem[] = []) => buildEligiblePool(
     pool, howToObtainLookup, releaseLookup, kernelLookup, run, kernel, new Set(exclude.map(op => op.name)),
   );

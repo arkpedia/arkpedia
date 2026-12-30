@@ -16,7 +16,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { GachaIconPools } from '@/lib/gacha/gachaIconPools';
 import type { HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
 import { bundledSimulatorCatalogue, projectedObtainFlags, simulatorObtainFlags } from '@/lib/gacha/catalogueServer';
-import { celebrationSelection, getDisplayFeaturedSixStarsWithRerun, getMechanicType, HowToObtainLookup, parseBannerDate, selectedBannerConfig, simulatorBannerConfig, visibleOtherSixStars } from '@/lib/gacha/realGachaBanners';
+import { celebrationSelection, getDisplayFeaturedSixStarsWithRerun, getMechanicType, HowToObtainLookup, parseBannerDate, selectedBannerConfig, simulatorBannerConfig, simulatorLineup, visibleOtherSixStars } from '@/lib/gacha/realGachaBanners';
 import { isBannerLive } from '@/lib/gacha/upcomingBanners';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { OperatorSeries } from '@/lib/operators/operatorSeries';
@@ -275,7 +275,8 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
   // pool. The lineup pulled from, the keys and the links stay Global's.
   const official = useOfficialMaterial();
   const shownBannerName = (name: string) => official.banner(name)?.name ?? bannerDisplayName(name);
-  const banners = useMemo(() => regionalBanners(globalBanners, schedule, server), [globalBanners, schedule, server]);
+  const banners = useMemo(() => regionalBanners(globalBanners, schedule, server)
+    .map(banner => simulatorLineup(banner, howToObtainLookup)), [globalBanners, schedule, server, howToObtainLookup]);
   const router = useRouter();
   const contentUrl = useContentUrl();
   // What is live or upcoming is judged on the reader's clock, not the server's: the
@@ -296,7 +297,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
   const [guidePageIndex, setGuidePageIndex] = useState(0);
   const selectedBanner = categoryBanners.find((b) => b.name === selectedBannerName) || categoryBanners[0];
   const selectedArt = selectedBanner && (official.banner(selectedBanner.name)?.art ?? selectedBanner.banner_image);
-  const selectedFallback = selectedBanner && !selectedBanner.globalLineupPending && fallbackArtwork[selectedBanner.name];
+  const selectedFallback = selectedBanner && !isLineupPending(selectedBanner) && fallbackArtwork[selectedBanner.name];
   const bannerArtworkView = !selectedBanner ? null : selectedArt ? (
     <a className="gacha-banner-art-link lift" href={contentUrl(selectedArt)} target="_blank" rel="noreferrer"
       aria-label={say('banners.openArt', { banner: shownBannerName(selectedBanner.name) })}>
@@ -603,7 +604,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                 {visibleBanners.map((b) => {
                   const isCurrentlyActive = category === 'upcoming' && isBannerLive(b, clock);
                   const art = official.banner(b.name)?.art ?? b.banner_image;
-                  const fallback = !b.globalLineupPending && fallbackArtwork[b.name];
+                  const fallback = !isLineupPending(b) && fallbackArtwork[b.name];
                   return (
                     <button
                       key={b.name}

@@ -22,7 +22,7 @@ test("JP and KR use their own windows and one exclusive close, else Global's dat
     assert.equal(parseBannerWindow(selected)?.end.toISOString(), time.endAt);
     assert.equal(selected.timingServer, server);
     const [fallback] = regionalBanners([banner], undefined, server);
-    assert.deepEqual(fallback, { ...banner, global_date_estimated: true }, "Global's banner on Global's dates, marked estimated");
+    assert.deepEqual(fallback, { ...banner, poolServer: server, global_date_estimated: true }, "Global's estimated dates keep local pool membership");
     assert.equal(parseBannerWindow(fallback)?.end.toISOString(), banner.global_window!.endAt);
     assert.deepEqual(regionalEvents([event], undefined, server)[0].global, {
       dateRange: event.global.dateRange, note: `Estimated from Global's dates; ${server.toUpperCase()} schedule not announced`, releaseTiming: 'global-fallback',

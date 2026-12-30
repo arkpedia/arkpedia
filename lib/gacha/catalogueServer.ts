@@ -2,23 +2,22 @@ import { getGachaIconPools } from './gachaIconPools';
 import { getBannersSortedByDate } from './headhuntingBannerData';
 import { resolveGachaSimulatorBanners } from './gachaBannerWindows';
 import { buildOperatorSeriesMap } from '@/lib/operators/operatorSeries';
-import { poolDateFields } from './gachaOperatorEligibility';
+import { poolDateFields, regionalPoolMethods } from './gachaOperatorEligibility';
 import type { HeadhuntingBanner } from './headhuntingBanners';
 import { parseBannerWindow, type HowToObtainLookup } from './realGachaBanners';
 import type { KernelAdditionLookup } from '@/lib/operators/kernelAdditionDates';
 import { deriveReleaseDatesFromBanners, type ReleaseDateLookup } from '@/lib/operators/operatorReleaseDates';
 import { getAllOperators } from '@/lib/operators/operators';
 
-/** The simulator checks these three methods for an explicit Yes. Keep an
- * entry even for an ineligible operator, without the separate welfare,
- * recruitment and shop records that the acquisition guide displays. */
+/** Keep regional No values. Missing flags identify legacy records that
+ * still use EN's transfer day where no regional date is known. */
 export function simulatorObtainFlags(lookup: HowToObtainLookup): HowToObtainLookup {
   const methods = ['Standard Headhunting', 'Kernel Headhunting', 'Limited'];
-  const dates = [...poolDateFields.flatMap(field => [field, 'JP ' + field, 'KR ' + field]), 'Projected Standard Addition Date'];
+  const fields = [...regionalPoolMethods, ...poolDateFields.flatMap(field => [field, 'JP ' + field, 'KR ' + field]), 'Projected Standard Addition Date'];
   return Object.fromEntries(Object.entries(lookup).map(([name, info]) => [
     name, Object.fromEntries([
       ...methods.filter(method => info[method] === 'Yes').map(method => [method, 'Yes']),
-      ...dates.filter(key => typeof info[key] === 'string').map(key => [key, info[key]]),
+      ...fields.filter(key => typeof info[key] === 'string').map(key => [key, info[key]]),
     ]),
   ]));
 }

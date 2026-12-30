@@ -142,7 +142,7 @@ export function regionalBanners<T extends HeadhuntingBanner>(banners: readonly T
   if (server === 'en') return [...banners];
   return banners.map(banner => {
     const time = schedule?.banners?.[banner.name];
-    if (!time) return { ...banner, global_date_estimated: banner.global_date_estimated || !!banner.global_date };
+    if (!time) return { ...banner, poolServer: server, global_date_estimated: banner.global_date_estimated || !!banner.global_date };
     return { ...banner, banner_image: regionalArt(time, banner.banner_image ?? null, server), timingServer: server, global_date: regionalRange(time, server), global_window: time,
       global_date_estimated: false,
       globalScheduleStatus: time.status === 'announced' ? 'announced' as const : 'datamined' as const };
