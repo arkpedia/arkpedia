@@ -39,6 +39,7 @@ import { getBannerForEvent, isJointOperation, type HeadhuntingBanner } from '@/l
 import { linkedBannerEvent, TALULAH_EVENT } from '@/lib/gacha/banner-event-links.mjs';
 import { getAllHeadhuntingBanners } from '@/lib/gacha/headhuntingBannerData';
 import { isLineupPending, lineupPendingNote } from '@/lib/gacha/bannerLineup';
+import { regionalEventBannerRates } from '@/lib/gacha/regionalEventBannerRates';
 import { getFeaturedOperatorRates, splitEventBannerRates, FeaturedOperatorRate } from '@/lib/gacha/eventBannerRates';
 import { getAllSkins } from '@/lib/skins/skins';
 import { eventSkins, isNonShopReward } from '@/lib/events/eventSkins';
@@ -333,11 +334,7 @@ export default function EventDetailPage({
   const localBanner = bannerName && server !== 'en';
   const lineup = bannerWindow?.lineup;
   const notice = localBanner && bannerNotice(bannerWindow);
-  const featuredOperators = !localBanner ? globalFeatured : !lineup ? [] : getFeaturedOperatorRates({
-    name: bannerName, pull_type: bannerType ?? 'unknown', linked_event: name, category: '', year: 0,
-    global_date: null, cn_date: null, six_stars: lineup.six_stars, five_stars: lineup.five_stars,
-    four_stars: lineup.four_stars, rate_up_six_stars: lineup.rate_up_six_stars,
-  });
+  const featuredOperators = localBanner ? regionalEventBannerRates(bannerName, bannerWindow, bannerType) : globalFeatured;
   const ownBanner = bannerName ? serverBannerPresentation(bannerWindow, globalSchedule?.banners?.[bannerName], server, bannerName) : undefined;
   const localizedEvent = official.event(name);
   const localizedBanner = bannerName ? official.banner(bannerName) : null;

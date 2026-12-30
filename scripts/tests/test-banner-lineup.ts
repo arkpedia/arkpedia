@@ -3,6 +3,7 @@ import test from 'node:test';
 import banners from '../../data/headhunting_banners.json';
 import { getBannerLineup } from '../../lib/gacha/bannerLineup';
 import { getFeaturedOperatorRates, splitEventBannerRates } from '../../lib/gacha/eventBannerRates';
+import { regionalEventBannerRates } from '../../lib/gacha/regionalEventBannerRates';
 import type { HeadhuntingBanner } from '../../lib/gacha/headhuntingBanners';
 
 /* Shaped like [Celebration] Sealed With Time: two featured limited six-stars, one
@@ -60,4 +61,28 @@ test('ordinary banners keep their complete lineup and never gain a returning-lim
 test('duplicate scraped names do not duplicate or promote returning operators', () => {
   const groups = getBannerLineup({ ...limited, rate_up_six_stars: [...limited.rate_up_six_stars!, 'Featured Six A', returningNames[0]] });
   assert.deepEqual(groups.returning.map(op => op.name), returningNames);
+});
+
+test('legacy Duel Channel event props without bannerType retain the local Limited returners and percentages', () => {
+  const name = '[Celebration] Freedom of Preach';
+  const window = {
+    startAt: '2025-10-14T07:00:00.000Z', endAt: '2025-10-27T19:00:00.000Z', ruleType: 'LIMITED',
+    timingSource: 'https://www.arknights.jp/news/1688',
+    lineup: {
+      six_stars: ['Exusiai the New Covenant', 'Lemuen'], five_stars: ['Gracebearer'], four_stars: [],
+      rate_up_six_stars: ['Muelsyse', 'Virtuosa', "Wiš'adel"], lineupSource: 'announcement' as const,
+    },
+  };
+  const legacy = regionalEventBannerRates(name, window);
+  assert.deepEqual(legacy, regionalEventBannerRates(name, window, 'limited'));
+  const { featured, returning } = splitEventBannerRates(legacy);
+  assert.deepEqual(featured.map(op => op.percent), [35, 35, 50]);
+  assert.deepEqual(returning.map(op => op.name), window.lineup.rate_up_six_stars);
+  assert(returning.every(op => op.percent === null));
+  assert.deepEqual(regionalEventBannerRates(name, { ...window, lineup: null }), []);
+  for (const ruleType of ['SINGLE', 'NORMAL', 'LINKAGE']) {
+    const local = { ...window, ruleType, lineup: { ...window.lineup, six_stars: ['Lead'], five_stars: ['A', 'B'],
+      four_stars: ['Four'], rate_up_six_stars: [] } };
+    assert.deepEqual(regionalEventBannerRates('Test', local).map(op => op.percent), [50, 25, 25, 50]);
+  }
 });
