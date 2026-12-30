@@ -130,7 +130,12 @@ test('a shared reward image follows claim deadlines without resetting zoom on cl
       await expect(summary).toContainText(text);
     }
   };
-  if (initial.includes('Umbral Monument')) {
+  const concert = await page.locator('#paid').count();
+  if (concert) {
+    assert.ok(initial.includes('Pallid Anomaly') && initial.includes('Endministrator’s Token') && initial.includes('Invitation to Return'));
+    assert.ok(!initial.some(label => /Cosmic Echoes|Camille’s mask|Echoes of Protocol|Wandering Call/.test(label)));
+    await checkTotal(initial, '66+', '49 from 24,540+ Oroberyl + 5 Warfarin + 5 Namtch + 7 basic permits', '≈68 with Umbral Monument');
+  } else if (initial.includes('Umbral Monument')) {
     await checkTotal(initial, '63+', '48 from 24,040+ Oroberyl + 5 Warfarin + 5 Namtch + 5 basic permits', '≈65 with Umbral Monument');
   }
   await dialog.getByRole('button', { name: 'Zoom in' }).click();
@@ -141,7 +146,10 @@ test('a shared reward image follows claim deadlines without resetting zoom on cl
   await expect.poll(() => image.getAttribute('src')).not.toBe(original);
   const remaining = await labels();
   assert.ok(remaining.includes('ENDFIELDV2') && !remaining.includes('Pre-registration'));
-  if (initial.includes('Umbral Monument')) {
+  if (concert) {
+    assert.ok(remaining.includes('Pallid Anomaly'));
+    await checkTotal(remaining, '62+', '45 from 22,540+ Oroberyl + 5 Warfarin + 5 Namtch + 7 basic permits', '≈64 with Umbral Monument');
+  } else if (initial.includes('Umbral Monument')) {
     await checkTotal(remaining, '59+', '44 from 22,040+ Oroberyl + 5 Warfarin + 5 Namtch + 5 basic permits', '≈61 with Umbral Monument');
   }
   const afterClaim = await image.getAttribute('src');
@@ -149,6 +157,11 @@ test('a shared reward image follows claim deadlines without resetting zoom on cl
   await expect.poll(() => image.getAttribute('src')).not.toBe(afterClaim);
   const ended = await labels();
   assert.ok(ended.includes('Anniversary gifts') && !ended.includes('ENDFIELDV2'));
+  if (concert) {
+    assert.ok(!ended.includes('Pallid Anomaly'));
+    await expect(page.locator('#preupdate-0')).toHaveCount(0);
+    await checkTotal(ended, '59+', '44 from 22,040+ Oroberyl + 5 Warfarin + 5 Namtch + 5 basic permits', '≈61 with Umbral Monument');
+  }
   await page.keyboard.press('Escape');
   await expect(page).toHaveURL('/versions/2-0#gifts');
   const trigger = page.getByRole('button', { name: 'Share image' });
@@ -159,12 +172,14 @@ test('a shared reward image follows claim deadlines without resetting zoom on cl
 test('all guide entries are accessible in place at intermediate desktop widths', async t => {
   const page = await browser.newPage({ baseURL, viewport: { width: 1110, height: 800 }, reducedMotion: 'reduce' });
   t.after(() => page.close());
+  await page.clock.setFixedTime(new Date('2027-01-02T00:00:00Z'));
   await page.goto('/versions/2-0#gameplay');
   await expect(page.locator('#gameplay')).toBeInViewport();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('navigation', { name: 'Jump to section' })).toHaveCount(0);
-  for (const [id, count] of [['events', 8], ['story', 5], ['headhunting', 6], ['gameplay', 5], ['equipment', 7],
-    ['quality', 7], ['program', 6], ['pass', 3]]) {
+  const concert = await page.locator('#paid').count();
+  for (const [id, count] of [['events', concert ? 10 : 8], ['story', 5], ['headhunting', concert ? 7 : 6], ['gameplay', 5], ['equipment', 7],
+    ['quality', 7], ['program', concert ? 7 : 6], ['pass', 3], ['paid', concert ? 4 : 0]]) {
     await expect(page.locator('#' + id + ' button[aria-haspopup="dialog"]:visible')).toHaveCount(count);
   }
   await expect(page.locator('#quality img')).toHaveCount(0);
@@ -214,7 +229,7 @@ for (const width of [1440, 390]) {
       const bundle = cards.filter({ hasText: 'Court of Shedding Plum' });
       await expect(gift).toContainText('Free login gift');
       await expect(gift).toContainText('Regular price · 84 Origeometries or $21.99');
-      await expect(gift).toContainText('Log in after Version 2.0');
+      await expect(gift).toContainText(/Log in (after|at any time during) Version 2\.0/);
       await expect(bundle).toContainText('98 Origeometries or $23.99');
       await expect(bundle).toContainText('Adornments Mall');
       await expect(bundle).toContainText('128 Origeometries or $29.99 for a limited time');
@@ -329,7 +344,7 @@ for (const width of [1440, 390]) {
       for (const [id, title] of [['reward-3', '6★ operator of choice'], ['reward-4', '6★ weapon of choice']]) {
         const pick = listing.locator('#' + id);
         await expect(pick.locator('strong')).toHaveText(title);
-        await expect(pick).toContainText('From Jan 22');
+        await expect(pick).toContainText('Jan 22');
         await expect(pick.locator('b')).toHaveText('×1');
         await expect(pick.locator('img')).toHaveCount(1);
         await expect(page.getByRole('button', { name: new RegExp(title) })).toHaveCount(1);
@@ -341,6 +356,21 @@ for (const width of [1440, 390]) {
       const { snapshotRecords } = await (await import('tsx/esm/api')).tsImport('./lib/files.ts', import.meta.url);
       const guide = await snapshotRecords.read('endfield-patches.json');
       const preview = guide.previews.find(row => row.version === '2.0');
+      if (preview.paidOffers?.length) {
+        await expect(page.locator('#paid')).toContainText('18 Origeometry');
+        await expect(page.locator('#paid')).toContainText('24 Origeometry');
+        await expect(page.locator('#paid')).toContainText('1,500 Oroberyl');
+        await expect(listing).not.toContainText('Cosmic Echoes');
+        await expect(page.locator('#activity-8')).toContainText('Warfarin’s Workday');
+        await expect(page.locator('#activity-9')).toContainText('Pre-registration');
+        await detail(page.locator('#paid-0'), '24 Origeometry');
+        await detail(page.locator('#paid-1'), 'Metal Scar Disco');
+        await detail(page.locator('#paid-2'), 'Retro-Metal Stage');
+        await detail(page.locator('#paid-3'), 'The Wandering Earth');
+        await detail(page.locator('#preupdate-0'), 'Break the Siege');
+        await detail(page.locator('#invitation-0'), 'returning player');
+        await detail(page.locator('#potential-0'), 'maximum Potential', 'Escape', false);
+      }
       await detail(page.locator('#anniversary'), 'Anniversary gifts', 'Escape', !!preview.rewards[0].image);
       if (preview.highlights.some(row => row.rewardRows)) {
         const total = page.locator('#gifts > :last-child');

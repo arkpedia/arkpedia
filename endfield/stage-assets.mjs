@@ -55,12 +55,12 @@ for (const patch of [...(patches?.versions ?? []), ...(patches?.previews ?? [])]
   }
   const rewards = patch.rewards ?? [];
   const registration = patch.registration ? [patch.registration] : [];
-  const activities = [...patch.stories, ...patch.highlights, ...(patch.program ?? [])];
+  const activities = [...patch.stories, ...patch.highlights, ...(patch.program ?? []), ...(patch.paidOffers ?? [])];
   const rows = [...activities, ...activities.flatMap(item => item.rewardRows ?? []), ...rewards, ...registration];
   for (const { icon } of rows.flatMap(row => row.items ?? [])) {
     if (rewardIcon(icon) && existsSync(resolve(source, icon.slice(1)))) files.add(icon);
   }
-  for (const { image } of [...announced, ...patch.stories, ...patch.highlights, ...(patch.program ?? []), ...rewards, ...registration]) {
+  for (const { image } of [...announced, ...activities, ...rewards, ...registration]) {
     if (previewSlide(patch.version, image) && existsSync(resolve(source, image.slice(1)))) files.add(image);
   }
 }

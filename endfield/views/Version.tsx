@@ -37,6 +37,7 @@ const TEXT = {
   more: (title: string) => `More ${title.replace(/^New /, '').toLowerCase()}`,
   permanent: 'Permanent', skins: 'New skins', gallery: 'View skins', launch: 'Launch', preview: 'Events & highlights',
   rewards: 'Rewards', subtotal: 'Anniversary subtotal', guide: 'Version guide rewards', register: 'Pre-register',
+  paid: 'Paid offers', excluded: 'Excluded from pull totals',
   claim: 'Claim by', ended: 'Pre-registration closed', expires: 'Expires',
   copy: 'Copy code', copied: 'Copied', manual: 'Select the code to copy it manually.',
   program: 'Preview program', trailer: 'Trailer', video: (id: string, kind: string) => `Version ${id} ${kind}`,
@@ -145,7 +146,8 @@ function GuideDialog({ item, close }: { item: Entry; close: () => void }) {
           {item.url && <a className="primary btn-sm" href={item.url} target="_blank" rel="noopener noreferrer">{TEXT.register} <ExternalLinkIcon /></a>}
           {!!item.catalogue?.length && image && <a className="front-panel-link" href={art(image)} target="_blank" rel="noopener noreferrer">Artwork <ExternalLinkIcon /></a>}
           {sources.map(url => {
-            const label = url.includes('youtube.com/') ? 'Watch replay' : url.includes('/news/') ? 'Official news' : 'Official guide';
+            const label = url.includes('youtube.com/') ? 'Watch replay' : url.startsWith('https://x.com/') ? 'Official post'
+              : url.includes('/news/') ? 'Official news' : 'Official guide';
             return <a key={url} className="front-panel-link" target="_blank" rel="noopener noreferrer"
               href={url} aria-label={`${label} for ${item.title}`}>{label} <ExternalLinkIcon /></a>;
           })}
@@ -265,6 +267,26 @@ function Rewards({ patch, rewards, sources, open, oroberyl }: Pick<VersionProps,
   </section>;
 }
 
+function PaidOffers({ offers, open }: { offers: Highlight[]; open: OpenDetails }) {
+  return <section id="paid" className={styles.guideSection}>
+    <Heading title={TEXT.paid} icon="archive" focus><span className="hint">{TEXT.excluded}</span></Heading>
+    {offers.map((offer, index) => {
+      const icon = offer.items?.find(item => item.icon && item.amount === '1')?.icon;
+      return <button key={offer.title} id={`paid-${index}`} type="button" className={`btn-bare ${styles.offer}`}
+        aria-haspopup="dialog" onClick={() => open(offer)}>
+        {icon && <GameArt src={icon} width={44} height={44} alt="" />}
+        <span>
+          <strong>{offer.compactTitle || offer.title}</strong>
+          {offer.summary && <span className={styles.date}>{offer.summary}</span>}
+        </span>
+        <span className={styles.skinPrice}>{offer.amount}
+          {offer.when && <span className={styles.date}>{offer.when}</span>}
+        </span>
+      </button>;
+    })}
+  </section>;
+}
+
 const sectionInfo = {
   headhunting: { title: 'Banners', icon: 'operators' },
   events: { title: 'Events & activities', icon: 'versions' },
@@ -360,8 +382,8 @@ function Highlights({ id, items, open }: { id: string; items: Entry[]; open: Ope
   </div>;
 }
 
-function Guide({ patch, cover, groups, announced, skins, stories, rewards, registration, now, launchDate, start, oroberyl }:
-  Pick<VersionProps, 'patch' | 'announced' | 'skins' | 'stories' | 'rewards' | 'registration' | 'launchDate' | 'start' | 'oroberyl'> &
+function Guide({ patch, cover, groups, announced, skins, stories, rewards, paidOffers, registration, now, launchDate, start, oroberyl }:
+  Pick<VersionProps, 'patch' | 'announced' | 'skins' | 'stories' | 'rewards' | 'paidOffers' | 'registration' | 'launchDate' | 'start' | 'oroberyl'> &
   { groups: GuideSections; cover: ReactNode; now: number }) {
   const [selection, open] = useState<Entry | null>(null);
   const { asPath } = useRouter();
@@ -386,14 +408,16 @@ function Guide({ patch, cover, groups, announced, skins, stories, rewards, regis
     window.addEventListener('hashchange', followFragment);
     return () => window.removeEventListener('hashchange', followFragment);
   }, [asPath]);
-  const available = rewards.filter(item => !item.code || previewCodeVisible(now, item.endsAt, start, launchDate));
+  const active = (item: Entry) => (!item.code && !item.preUpdate) || previewCodeVisible(now, item.endsAt, start, launchDate);
+  const available = rewards.filter(active);
+  const visibleGroups = groups.map(group => ({ ...group, items: group.items.filter(active) }));
   const panels = [
     { id: 'operators', title: TEXT.operators, icon: icons.operators, items: announced.operators },
     { id: 'weapons', title: TEXT.weapons, icon: icons.weapons, items: announced.weapons },
     { id: 'areas', title: TEXT.areas, icon: icons.areas, items: announced.areas },
     { id: 'bosses', title: TEXT.bosses, icon: icons.bosses, items: announced.bosses },
     { id: 'story', title: TEXT.story, icon: 'news', items: stories },
-    ...groups.map(({ group, items }) => ({ id: group, ...sectionInfo[group], items })),
+    ...visibleGroups.map(({ group, items }) => ({ id: group, ...sectionInfo[group], items })),
   ].filter(panel => panel.items.length);
   const panel = (id: string) => {
     const data = panels.find(item => item.id === id);
@@ -403,8 +427,8 @@ function Guide({ patch, cover, groups, announced, skins, stories, rewards, regis
     </section>;
   };
   const signup = registration && now < Date.parse(registration.endsAt) ? { ...registration, title: TEXT.guide } : null;
-  const sources = [...stories, ...groups.flatMap(group => group.items), ...(signup ? [signup] : [])];
-  const dialog = (selection?.code && !available.includes(selection)) || (selection?.url && !signup) ? null : selection;
+  const sources = [...stories, ...visibleGroups.flatMap(group => group.items), ...(signup ? [signup] : [])];
+  const dialog = selection && active(selection) && (!selection.url || signup) ? selection : null;
   return <>
     <div className={styles.spread}>
       {cover}
@@ -413,6 +437,7 @@ function Guide({ patch, cover, groups, announced, skins, stories, rewards, regis
     <div className={`${styles.spread} ${styles.systems}`}>
       {!!skins.length && <NewSkins skins={skins} />}
       <Rewards patch={patch} rewards={available} sources={sources} oroberyl={oroberyl} open={open} />
+      {!!paidOffers.length && <PaidOffers offers={paidOffers} open={open} />}
       {['areas', 'events', 'bosses', 'headhunting', 'story', 'equipment', 'gameplay', 'pass', 'quality', 'highlights', 'program'].map(panel)}
     </div>
     {dialog && <GuideDialog item={dialog} close={() => open(null)} />}
@@ -484,7 +509,7 @@ function Events({ schedule, server, now, operators, weapons }: Pick<VersionProps
 const videoName = (video: VersionVideo) => TEXT.video(video.version, video.kind === 'trailer' ? TEXT.trailer : TEXT.program);
 const watchUrl = (video: VersionVideo) => `https://www.youtube.com/watch?v=${video.youtubeId}`;
 
-export default function Overview({ patch, video, trailer, update, hasArtwork, previous, next, areas, bosses, operators, weapons, stories, highlights, calendar, announced, skins, launchDate, registration, rewards, program, oroberyl, ...details }: VersionProps) {
+export default function Overview({ patch, video, trailer, update, hasArtwork, previous, next, areas, bosses, operators, weapons, stories, highlights, calendar, announced, skins, launchDate, registration, rewards, paidOffers = [], program, oroberyl, ...details }: VersionProps) {
   const server = useServer();
   const now = useReaderClock(0, { tickMs: 60_000, onFocus: true });
   const { value } = useLiveCalendar(calendar);
@@ -540,7 +565,7 @@ export default function Overview({ patch, video, trailer, update, hasArtwork, pr
       </nav>} />
     <main key={patch.version} id="main" className={styles.page}>
       {guided ? <Guide patch={patch} cover={cover} oroberyl={oroberyl} groups={groups} announced={announced} skins={skins} stories={stories}
-        rewards={rewards} registration={registration} now={now} launchDate={launchDate} start={start} /> : <>
+        rewards={rewards} paidOffers={paidOffers} registration={registration} now={now} launchDate={launchDate} start={start} /> : <>
       <div className={styles.spread} data-preview={!!skins.length && people || undefined}>
         {cover}
         {people && <div className={styles.roster}>
