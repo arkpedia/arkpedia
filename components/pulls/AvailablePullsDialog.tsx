@@ -1,3 +1,4 @@
+import { bannerDisplayName } from '@/lib/gacha/bannerDisplayName';
 import ImportDialog from '@/components/account/ImportDialog';
 import type { BudgetRow } from '@/lib/pulls/plan';
 import { formatDayMonthYear, formatNumber, pullTiming } from '@/lib/pulls/format';
@@ -25,11 +26,11 @@ export default function AvailablePullsDialog({ row, holdings, income, rewards, r
     { id: 'skins', name: text('available.skins'), amounts: <RewardAmount resource="op" amount={reservedOP} />, detail: useOP ? text('available.skinsDetail') : text('available.skinsDetailOff'), value: -reserved, deduction: true },
     { id: 'earlier', name: text('available.earlier'), amounts: <RewardAmount resource="pulls" amount={row.spentBefore} />, detail: text('available.earlierDetail'), value: -row.spentBefore, deduction: true },
     { id: 'free', name: text('available.free'), amounts: <RewardAmount resource="pulls" amount={row.free} />, detail: text('available.freeDetail'), value: row.free },
-    ...(row.packTickets ? [{ id: 'packTickets', name: text('packs.tickets'), amounts: <RewardAmount resource="pulls" amount={row.packTickets} />, detail: text('packs.ticketDetail', { banner: row.goal.banner }), value: row.packTickets }] : []),
+    ...(row.packTickets ? [{ id: 'packTickets', name: text('packs.tickets'), amounts: <RewardAmount resource="pulls" amount={row.packTickets} />, detail: text('packs.ticketDetail', { banner: bannerDisplayName(row.goal.banner) }), value: row.packTickets }] : []),
   ];
   return <ImportDialog title={text('available.title')} className="pulls-available-dialog" onClose={onClose}>
     <div className="pulls-income-body">
-      <p className="pulls-breakdown-context"><strong>{row.goal.banner}</strong><span>{[text('available.through', { date: formatDayMonthYear(row.goal.spendOn, locale) }), timing && text(`timing.${timing}`), text('available.atClose')].filter(Boolean).join(' · ')}</span></p>
+      <p className="pulls-breakdown-context"><strong>{bannerDisplayName(row.goal.banner)}</strong><span>{[text('available.through', { date: formatDayMonthYear(row.goal.spendOn, locale) }), timing && text(`timing.${timing}`), text('available.atClose')].filter(Boolean).join(' · ')}</span></p>
       {!useOP && <p className="hint">{text('available.opOff')}</p>}
       <table className="pulls-report pulls-available-report">
         <thead><tr><th scope="col">{text('report.source')}</th><th scope="col">{text('available.details')}</th><th scope="col">{text('report.pulls')}</th></tr></thead>

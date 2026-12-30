@@ -68,14 +68,12 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, port
   const clock = useReaderClock(now, { tickMs: 60_000, onFocus: true });
   const countdown = useShortCountdown();
   const t = useSiteText(HOME_TEXT);
-  // A banner's official name and art in the reader's language, for a banner that is the same on
-  // every server (lib/i18n/officialMaterial.ts): a Standard, Kernel or Joint Operation pool keeps
-  // Global's. The link and the key stay the English name.
+  // Keep the canonical link key. JP and KR use only their own pool artwork.
   const official = useOfficialMaterial();
   const names = useOfficialRecordNames();
   const hold = useSwitchHold('home-banners');
   const shownName = (banner: GachaBannerWithWindow) => official.banner(banner.name)?.name ?? bannerDisplayName(banner.name);
-  const shownArt = (banner: GachaBannerWithWindow) => official.banner(banner.name)?.art ?? banner.banner_image;
+  const shownArt = (banner: GachaBannerWithWindow) => banner.timingServer === 'jp' || banner.timingServer === 'kr' ? banner.banner_image : official.banner(banner.name)?.art ?? banner.banner_image;
   // The artwork reveal (styles/core/motion.css) answers the reader's own pick, never the load:
   // the first banner is a phone's LCP. The old picture stays up until the new one is in
   // (lib/ui/imageArrival.ts), so the mark goes on at the new picture's load, and comes off

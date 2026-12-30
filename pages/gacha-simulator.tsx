@@ -1,8 +1,8 @@
 import PageMeta from '@/components/layout/PageMeta';
 import { useRegionalTime } from '@/lib/time/useRegionalTime';
 import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
-import { regionalBanners, withLightRegionalTable } from '@/lib/time/regional';
-import { isLineupPending, lineupPendingParts } from '@/lib/gacha/bannerLineup';
+import { bannerNotice, regionalBanners, withLightRegionalTable } from '@/lib/time/regional';
+import { getBannerLineup, isLineupPending, lineupPendingParts } from '@/lib/gacha/bannerLineup';
 import { bannerDisplayName } from '@/lib/gacha/bannerDisplayName';
 import { withContentPage, withPageTransport } from '@/lib/content/server';
 import { packSimulatorPage, restoreSimulatorPage } from '@/lib/gacha/simulatorPageData';
@@ -16,7 +16,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { GachaIconPools } from '@/lib/gacha/gachaIconPools';
 import type { HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
 import { bundledSimulatorCatalogue, projectedObtainFlags, simulatorObtainFlags } from '@/lib/gacha/catalogueServer';
-import { celebrationSelection, getDisplayFeaturedSixStarsWithRerun, getMechanicType, HowToObtainLookup, parseBannerDate, selectedBannerConfig, simulatorBannerConfig, simulatorLineup, visibleOtherSixStars } from '@/lib/gacha/realGachaBanners';
+import { celebrationSelection, getDisplayFeaturedSixStarsWithRerun, getMechanicType, HowToObtainLookup, parseBannerDate, serverPoolInputs, selectedBannerConfig, simulatorBannerConfig, simulatorLineup, visibleOtherSixStars } from '@/lib/gacha/realGachaBanners';
 import { isBannerLive } from '@/lib/gacha/upcomingBanners';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { OperatorSeries } from '@/lib/operators/operatorSeries';
@@ -192,8 +192,9 @@ function FeaturedChip({ item, rarity, percent, tags, count, onSelect }: { item: 
   );
 }
 
-function BannerDetails({ banner, dateLabel, onClose, onSelect, previewOpen }: {
+function BannerDetails({ banner, regional, dateLabel, onClose, onSelect, previewOpen }: {
   banner: BannerConfig;
+  regional: boolean;
   dateLabel: string;
   onClose: () => void;
   onSelect: (item: PulledItem) => void;
@@ -231,13 +232,13 @@ function BannerDetails({ banner, dateLabel, onClose, onSelect, previewOpen }: {
       onClose={onClose}
     >
       <div className="gacha-details-header">
-        <div><span className="gacha-pull-preview-rarity">{dateLabel}</span><h2 id="gacha-details-title">{say('details.title')}</h2><p>{banner.label}</p></div>
+        <div><span className="gacha-pull-preview-rarity">{dateLabel}</span><h2 id="gacha-details-title">{say('details.title')}</h2><p>{regional ? bannerDisplayName(banner.label) : banner.label}</p></div>
         <XButton ref={closeButton} className="gacha-preview-close" onClick={onClose} label={say('details.close')} />
       </div>
       <div className="gacha-details-rates" aria-label={say('details.rates')}>
         {([[6, BASE_RATES.six], [5, BASE_RATES.five], [4, BASE_RATES.four], [3, BASE_RATES.three]] as const).map(([rarity, rate]) => <div key={rarity}><strong><Rarity n={rarity} /></strong><span>{(rate * 100).toFixed(0)}%</span></div>)}
       </div>
-      <p className="gacha-details-caption">{say('details.caption')}</p>
+      <p className="gacha-details-caption">{say('details.caption')} {regional && say('details.regional')}</p>
       {featuredGroups.filter((group) => group.items.length).map((group) => <section className="gacha-details-section" key={group.id}>
         <h3>{group.title}</h3>
         {group.note && <p className="gacha-details-caption">{group.note}</p>}
@@ -272,18 +273,27 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
   const say = useSiteText(GACHA_TEXT);
   // A banner's official name and key art in the reader's LANGUAGE, for a banner that is the same
   // on every server (lib/i18n/officialMaterial.ts): never a Standard, Kernel or Joint Operation
-  // pool. The lineup pulled from, the keys and the links stay Global's.
+  // pool. The keys and links stay canonical when the server changes.
   const official = useOfficialMaterial();
   const shownBannerName = (name: string) => official.banner(name)?.name ?? bannerDisplayName(name);
   const banners = useMemo(() => regionalBanners(globalBanners, schedule, server)
     .map(banner => simulatorLineup(banner, howToObtainLookup)), [globalBanners, schedule, server, howToObtainLookup]);
+  const inputs = useMemo(() => serverPoolInputs(banners, server, schedule, releaseLookup, howToObtainLookup, operatorSeriesMap),
+    [banners, server, schedule, releaseLookup, howToObtainLookup, operatorSeriesMap]);
   const router = useRouter();
   const contentUrl = useContentUrl();
   // What is live or upcoming is judged on the reader's clock, not the server's: the
   // first render uses the request's `now`, so it matches the markup, and the reader's
   // clock takes over after mount (a tab left open follows a banner's end, too).
   const clock = useReaderClock(now, { tickMs: 60_000, onFocus: true });
-  const bannersByCategory = useMemo(() => groupSimulatorBanners(banners, clock), [banners, clock]);
+  // A direct link can explain a missing local date. Ordinary lists contain
+  // only that server's documented history, ordered by its own opening times.
+  const linkedName = typeof router.query.banner === 'string' ? router.query.banner : undefined;
+  const listedBanners = useMemo(() => server === 'en' ? banners : banners
+    .filter(b => b.global_window || (linkedName && (b.name === linkedName || b.aliases?.includes(linkedName))))
+    .sort((a, b) => (parseBannerDate(b)?.getTime() ?? 0) - (parseBannerDate(a)?.getTime() ?? 0)),
+  [banners, server, linkedName]);
+  const bannersByCategory = useMemo(() => groupSimulatorBanners(listedBanners, clock), [listedBanners, clock]);
 
   const [category, setCategory] = useState<DisplayCategory>('upcoming');
   const categoryBanners = bannersByCategory[category];
@@ -296,8 +306,21 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
   const [guidePhase, setGuidePhase] = useState<'question' | 'basics' | 'banner'>('question');
   const [guidePageIndex, setGuidePageIndex] = useState(0);
   const selectedBanner = categoryBanners.find((b) => b.name === selectedBannerName) || categoryBanners[0];
-  const selectedArt = selectedBanner && (official.banner(selectedBanner.name)?.art ?? selectedBanner.banner_image);
-  const selectedFallback = selectedBanner && !isLineupPending(selectedBanner) && fallbackArtwork[selectedBanner.name];
+  const notice = selectedBanner && server !== 'en' ? bannerNotice(schedule?.banners?.[selectedBanner.name]) : undefined;
+  const selectedArt = selectedBanner && (server === 'en' ? official.banner(selectedBanner.name)?.art ?? selectedBanner.banner_image : selectedBanner.banner_image);
+  // Compose a preview from this client's operators. The exported EN artwork
+  // can include different operators, shop flags and elite levels.
+  function preview(b: HeadhuntingBanner): BannerArtworkOperator[] | undefined {
+    if (isLineupPending(b)) return;
+    if (server === 'en') return fallbackArtwork[b.name];
+    const { featured } = getBannerLineup(b);
+    if (!featured.length || b.six_stars.length > 4 || featured.length > 8) return;
+    return featured.map(({ name, rarity }) => {
+      const group = rarity === 6 ? pools.six : rarity === 5 ? pools.five : pools.four;
+      return { name, rarity, art: group.find(op => op.name === name)?.icon ?? null, elite: null, shop: false };
+    });
+  }
+  const selectedFallback = selectedBanner && !selectedArt && preview(selectedBanner);
   const bannerArtworkView = !selectedBanner ? null : selectedArt ? (
     <a className="gacha-banner-art-link lift" href={contentUrl(selectedArt)} target="_blank" rel="noreferrer"
       aria-label={say('banners.openArt', { banner: shownBannerName(selectedBanner.name) })}>
@@ -310,7 +333,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
   const visibleBanners = categoryBanners.slice(bannerWindow.firstIndex, bannerWindow.lastIndex);
   /* A banner's featured 6★ as the list names it, each marked when the banner is a rerun. */
   const featuredNames = (b: HeadhuntingBanner) => {
-    const { names, rerun } = getDisplayFeaturedSixStarsWithRerun(b, releaseLookup);
+    const { names, rerun } = getDisplayFeaturedSixStarsWithRerun(b, inputs.releaseLookup);
     return rerun ? names.map(operator => say('banners.rerun', { operator })) : names;
   };
 
@@ -422,6 +445,18 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
     setKernelLocatingConfirmed(false);
   }
 
+  // Choices, pulls and history belong to one client pool, even when two
+  // servers share its canonical URL.
+  const previousServer = useRef(server);
+  useEffect(() => {
+    if (server === previousServer.current) return;
+    previousServer.current = server;
+    changeBanner(selectedBanner?.name ?? '');
+    setShowHistory(false);
+    setShowSparkStore(false);
+    setPreviewedPull(null);
+  }, [server, selectedBanner?.name]);
+
   // Resolve old names and historical links into the banner's current navigation group.
   useEffect(() => {
     if (!router.isReady || typeof router.query.banner !== 'string') return;
@@ -474,8 +509,8 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
   // Keep the roster stable while the reader chooses. Kernel celebrations
   // derive their candidates from the banner dates, not a list of rate-ups.
   const withEligibility = useMemo(() => selectedBanner && getMechanicType(selectedBanner) !== 'unsupported'
-    ? simulatorBannerConfig(selectedBanner, pools, [], kernelLookup, releaseLookup, new Set(kernelExclusiveNames), howToObtainLookup, operatorSeriesMap)
-    : null, [selectedBanner, pools, kernelLookup, releaseLookup, kernelExclusiveNames, howToObtainLookup, operatorSeriesMap]);
+    ? simulatorBannerConfig(selectedBanner, pools, [], kernelLookup, inputs.releaseLookup, new Set(kernelExclusiveNames), inputs.howToObtainLookup, inputs.operatorSeriesMap)
+    : null, [selectedBanner, pools, kernelLookup, inputs, kernelExclusiveNames]);
   const hasObtainedAnyCelebrationSix = isCelebration && withEligibility?.sixStarFeatured.some(op => state.obtainedCounts[op.name]);
   const banner: BannerConfig | null = useMemo(() => {
     if (!withEligibility) return null;
@@ -603,8 +638,8 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                 <div className="gacha-banner-sidebar-spacer" style={{ height: bannerWindow.before }} aria-hidden="true" />
                 {visibleBanners.map((b) => {
                   const isCurrentlyActive = category === 'upcoming' && isBannerLive(b, clock);
-                  const art = official.banner(b.name)?.art ?? b.banner_image;
-                  const fallback = !isLineupPending(b) && fallbackArtwork[b.name];
+                  const art = server === 'en' ? official.banner(b.name)?.art ?? b.banner_image : b.banner_image;
+                  const fallback = !art && preview(b);
                   return (
                     <button
                       key={b.name}
@@ -659,23 +694,24 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                 {!((isOrienteering && !orienteeringConfirmed) || (isKernelLocating && !kernelLocatingConfirmed)) && (
                   <section className="op-section gacha-featured-section">
                     <h2>
-                      {(selectedBanner && official.banner(selectedBanner.name)?.name) ?? banner.label} <span className="gacha-banner-date">({bannerDateLabel(say, selectedBanner)})</span>
+                      {(selectedBanner && official.banner(selectedBanner.name)?.name) ?? (server === 'en' ? banner.label : bannerDisplayName(banner.label))} <span className="gacha-banner-date">({bannerDateLabel(say, selectedBanner)})</span>
                     </h2>
-                    {!selectedBanner?.global_date && <p className="hint">{say('banners.unannounced')}</p>}
+                    {server === 'en' && !selectedBanner?.global_date && <p className="hint">{say('banners.unannounced')}</p>}
                     {bannerArtworkView ?? (
                       <div className="gacha-banner-main-image gacha-banner-main-placeholder art-placeholder">{say('banners.noArt')}</div>
                     )}
                     <div className="gacha-banner-actions">
-                      <button type="button" className="ghost btn-sm gacha-banner-action" onClick={() => setShowDetails(true)}>{say('banners.details')}</button>
+                      {notice && <a className="ghost btn-sm gacha-banner-action" href={notice} target="_blank" rel="noreferrer">{say('banners.notice', { server: server.toUpperCase() })} ↗</a>}
+                      {!isLineupPending(selectedBanner) && <button type="button" className="ghost btn-sm gacha-banner-action" onClick={() => setShowDetails(true)}>{say('banners.details')}</button>}
                       <button type="button" className="ghost btn-sm gacha-banner-action" onClick={openGuide}>{say('banners.howItWorks')}</button>
-                      {banner.type === 'limited' && <button type="button" className="gacha-spark-store-btn" onClick={() => setShowSparkStore(true)}>{say('banners.sparkStore')}</button>}
+                      {banner.type === 'limited' && !isLineupPending(selectedBanner) && <button type="button" className="gacha-spark-store-btn" onClick={() => setShowSparkStore(true)}>{say('banners.sparkStore')}</button>}
                     </div>
                   </section>
                 )}
 
                 {isCelebration && !celebrationConfirmed && (
                   <section className="op-section">
-                    <h2>{say('choose.celebration', { banner: banner.label })}</h2>
+                    <h2>{say('choose.celebration', { banner: server === 'en' ? banner.label : bannerDisplayName(banner.label) })}</h2>
                     <p className="hint" style={{ marginBottom: 12 }}>
                       {say('choose.celebrationHint')}
                     </p>
@@ -725,7 +761,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                   isOrienteering ? (
                   <section className="op-section">
                     <div className="gacha-info-toggle-row">
-                      <h2 style={{ margin: 0 }}>{say('choose.orienteering', { banner: banner.label })}</h2>
+                      <h2 style={{ margin: 0 }}>{say('choose.orienteering', { banner: server === 'en' ? banner.label : bannerDisplayName(banner.label) })}</h2>
                       <button
                         type="button"
                         className="ghost gacha-other-toggle"
@@ -798,7 +834,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                 ) : isKernelLocating && !kernelLocatingConfirmed ? (
                   <section className="op-section">
                     <div className="gacha-info-toggle-row">
-                      <h2 style={{ margin: 0 }}>{say('choose.kernelLocating', { banner: banner.label })}</h2>
+                      <h2 style={{ margin: 0 }}>{say('choose.kernelLocating', { banner: server === 'en' ? banner.label : bannerDisplayName(banner.label) })}</h2>
                       <button
                         type="button"
                         className="ghost gacha-other-toggle"
@@ -1085,7 +1121,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
         </div>
       </main>
 
-      {showDetails && banner && <BannerDetails banner={banner} dateLabel={bannerDateLabel(say, selectedBanner)} onClose={() => setShowDetails(false)} onSelect={setPreviewedPull} previewOpen={!!previewedPull} />}
+      {showDetails && banner && <BannerDetails banner={banner} regional={server !== 'en'} dateLabel={bannerDateLabel(say, selectedBanner)} onClose={() => setShowDetails(false)} onSelect={setPreviewedPull} previewOpen={!!previewedPull} />}
       {previewedPull && <OperatorPreviewModal key={previewedPull.name} item={previewedPull} onClose={closePreview} />}
 
       {showSparkStore && banner && (
@@ -1105,8 +1141,8 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
             ]
               .slice()
               .sort((a, b) => {
-                const dateA = getReleaseDate(a.name, releaseLookup);
-                const dateB = getReleaseDate(b.name, releaseLookup);
+                const dateA = getReleaseDate(a.name, inputs.releaseLookup);
+                const dateB = getReleaseDate(b.name, inputs.releaseLookup);
                 if (!dateA && !dateB) return 0;
                 if (!dateA) return 1; // no known date -- sort to the end
                 if (!dateB) return -1;
@@ -1120,7 +1156,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                   <div className="gacha-pull-icon-placeholder">6★</div>
                 )}
                 <span>{item.name}</span>
-                <span className="gacha-spark-store-cost">{getSparkCost(item.name, parseBannerDate(selectedBanner), releaseLookup, operatorSeriesMap[item.name])}</span>
+                <span className="gacha-spark-store-cost">{getSparkCost(item.name, parseBannerDate(selectedBanner), inputs.releaseLookup, inputs.operatorSeriesMap[item.name])}</span>
               </div>
             ))}
             {banner.fiveStarFeatured.map((item) => (

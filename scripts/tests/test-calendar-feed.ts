@@ -33,6 +33,22 @@ test('confirmed instants stay in UTC; CN predictions are tentative all-day dates
   assert.match(result[1], /STATUS:TENTATIVE/);
 });
 
+test('JP and KR banner entries need their own dates even when predictions are enabled', () => {
+  const source = data();
+  const name = 'Standard Pool #1 (Global)';
+  source.eventRows = [{ ...source.eventRows[0], name, bannerName: name }];
+  source.__contentTables = { 'regional-schedules': { version: 1, servers: {
+    jp: { sources: {}, banners: { [name]: {
+      startAt: '2026-11-16T07:00:00Z', endAt: '2026-11-29T19:00:00Z', timingSource: 'jp notice', status: 'announced',
+    } } },
+  } } };
+  const [jp] = blocks(calendarFeed(source, { ...options, server: 'jp' }, updated, now));
+  assert.equal(property(jp, 'SUMMARY'), '[Confirmed] Standard Pool #1');
+  assert.equal(property(jp, 'DTSTART'), '20261116T070000Z');
+  assert.equal(property(jp, 'DTEND'), '20261129T190000Z');
+  assert.deepEqual(blocks(calendarFeed(source, { ...options, server: 'kr' }, updated, now)), []);
+});
+
 test('confirmation and corrected dates update the same UID with a newer revision', () => {
   const source = data();
   const before = blocks(calendarFeed(source, options, updated, now))[1];

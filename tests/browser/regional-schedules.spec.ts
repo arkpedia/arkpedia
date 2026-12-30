@@ -6,6 +6,7 @@ import { restoreSchedulePage } from '../../lib/schedule/schedulePageRows';
 import { restoreSimulatorPage } from '../../lib/gacha/simulatorPageData';
 import { test, expect } from '@playwright/test';
 import regional from '../../data/regional-schedules.json';
+import banners from '../../data/headhunting_banners.json';
 import type { UpcomingBanner } from '../../lib/pulls/pulls';
 const NAME = '[Celebration] Sealed With Time';
 const EVENT = '[Celebration] Critical Phase Transition';
@@ -54,6 +55,36 @@ test('regional banner closes before Global and same-page account changes update 
   await expect(sidebar.getByTitle(NAME,{exact:true})).toHaveCount(0);
 });
 
+test('Saileach uses the local rate-up list or stays pending on a dates-only release', async ({ page }) => {
+  const name = '[Limited-Time] Saileach on the Hill';
+  await page.goto('/gacha-simulator?banner=' + encodeURIComponent(name));
+  for (const server of ['jp', 'kr'] as const) {
+    await account(page, server);
+    await expect(page.locator('html')).toHaveAttribute('data-site-server', server);
+    await expect(page.locator('.gacha-featured-section h2')).toContainText(name);
+    const window = regional.servers[server].banners[name];
+    if ('lineup' in window && window.lineup) {
+      await expect(page.locator('.gacha-featured-name')).toHaveText(['Saileach', 'Mulberry', 'Liskarm']);
+      await expect(page.locator('.gacha-action-single')).toBeEnabled();
+    } else {
+      await expect(page.locator('.gacha-action-single')).toBeDisabled();
+      await expect(page.locator('.gacha-lineup-pending')).toBeVisible();
+    }
+  }
+});
+
+test('an undated regional Limited deep link exposes no off-rate pool or Global date', async ({ page }) => {
+  const server = 'kr';
+  const absent = banners.find(row => row.pull_type === 'limited' && !(row.name in regional.servers[server].banners)
+    && /^\[(?:Carnival|Celebration|Festival)\]/.test(row.name))?.name;
+  test.skip(!absent, 'All local Limited pools now have dates');
+  await page.goto('/gacha-simulator?banner=' + encodeURIComponent(absent!));
+  await account(page, server);
+  await expect(page.locator('.gacha-featured-section h2')).toContainText('date unknown');
+  await expect(page.locator('.gacha-featured-name')).toHaveCount(0);
+  await expect(page.locator('.gacha-action-single')).toBeDisabled();
+});
+
 /** A compact row links to the event across both columns. The Plan link must
  *  still own the space below the poster, even when the translated title wraps. */
 async function expectCompactPlan(page: import('@playwright/test').Page) {
@@ -79,16 +110,13 @@ async function expectCompactPlan(page: import('@playwright/test').Page) {
   expect(layout).toEqual({ titlesAligned: true, belowPoster: true, clearOfDetails: true, eventTappable: true, planTappable: true });
 }
 
-/* The owner's report (2026-10-21): in JP and KR mode the upcoming events, the CN predictions and
-   Global's banner order were gone. JP and KR list Global's items in Global's order, on their own
-   dates where they have them (lib/time/regional.ts). */
-test('JP and KR list the same events and banners as Global, in the same order', async ({ page, isMobile }) => {
+test('JP and KR retain event forecasts but show only locally timed banners', async ({ page, isMobile }) => {
   await page.clock.setFixedTime(new Date('2026-10-21T12:00:00Z'));
   const names = (selector: string, attribute?: string) => page.locator(selector).evaluateAll((nodes, attribute) => nodes.map(node => attribute ? node.getAttribute(attribute) : node.textContent?.trim()), attribute);
   await page.goto('/schedule');await account(page, 'en');
   await expect(page.locator('.events-row-name').first()).toBeVisible();
   // Event links retain the canonical key even when the visible title is regional.
-  const identities = () => page.locator('.events-row-main').evaluateAll(nodes =>
+  const identities = () => page.locator('a.events-row-main').evaluateAll(nodes =>
     nodes.map(node => node.getAttribute('href') ?? node.querySelector('.events-row-name')?.textContent?.trim()));
   const global = await identities();
   expect(global.length).toBeGreaterThan(5);
@@ -113,10 +141,15 @@ test('JP and KR list the same events and banners as Global, in the same order', 
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(null)))));
   const banners = await names(sidebar, 'title');
   expect(banners.length).toBeGreaterThan(3);
-  for (const server of ['jp', 'kr']) {
+  for (const server of ['jp', 'kr'] as const) {
     await account(page, server);
     await expect(page.locator('html')).toHaveAttribute('data-site-server', server);
-    await expect.poll(() => names(sidebar, 'title')).toEqual(banners);
+    const own = Object.values(regional.servers[server].banners).filter(window => Date.parse(window.endAt) > Date.parse('2026-10-21T12:00:00Z'));
+    await expect(page.locator(sidebar).first()).toBeVisible();
+    const visible = await names(sidebar, 'title');
+    expect(visible.length).toBeLessThanOrEqual(own.length);
+    await expect(page.locator('.gacha-banner-sidebar')).not.toContainText('Estimated Global');
+    await expect(page.getByTitle(NAME, { exact: true })).toBeVisible();
   }
 });
 

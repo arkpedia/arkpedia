@@ -44,12 +44,12 @@ export function regionalKernelEligible(obtain: HowToObtain, banner: BannerDates)
   return isYes(local.state) && !!local.date && admittedDuringRun(local.date, banner);
 }
 
-/** Prefer the selected region's notice. Where only EN is known, use the
- * same game day at that region's reset, never the reader's local midnight.
- * Keep EN's exact clock for EN (and explicit regional offsets unchanged). */
+/** Standard entry requires a local notice or the simulation's local model.
+ * Legacy transfers retain their reviewed game day at the selected reset. */
 function poolDate(obtain: HowToObtain, field: PoolDateField, server: GameServer = 'en') {
   const local = obtain[server.toUpperCase() + ' ' + field];
   if (typeof local === 'string') return kernelMoveInstant(local, server);
+  if (field === 'Standard Addition Date' && (server === 'jp' || server === 'kr')) return null;
   const value = obtain[field];
   if (typeof value !== 'string') return null;
   const exact = parseInstant(value);
@@ -117,6 +117,7 @@ export function isEligibleForNonKernelBanner(
   // retirements predated Kernel's launch, so these dates are independent.
   const projected = obtain['Projected Standard Addition Date'];
   const opens = poolDate(obtain, 'Standard Addition Date', banner.server);
+  if (!opens && (banner.server === 'jp' || banner.server === 'kr') && (obtain['Standard Addition Date'] || projected)) return false;
   if (!opens && typeof projected === 'string' && (!banner.estimated || !hasReleasedBy(parseInstant(projected), bannerDate))) return false;
   if (opens && bannerDate && bannerDate < opens) return false;
   const local = regionalTransfer(obtain, banner.server, 'Standard');

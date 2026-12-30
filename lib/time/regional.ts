@@ -19,6 +19,18 @@ export interface RegionalWindow extends GameWindowTimes {
    *  (scripts/sync/regional-board.mjs). JP and KR only. */
   art?: { url: string; sha1: string; path?: string };
 }
+/** Independent facts about one client pool. Older snapshots have dates only. */
+export interface RegionalBannerWindow extends RegionalWindow {
+  lineup?: {
+    six_stars: string[]; five_stars: string[]; four_stars: string[]; rate_up_six_stars: string[];
+    lineupSource: 'client' | 'announcement' | 'archive'; source?: string;
+  } | null;
+  approximate?: boolean;
+  ruleType?: string;
+  freeDaily?: number;
+  freeTicket?: number;
+  freeTicketSchedule?: UpcomingBanner['freeTicketSchedule'];
+}
 export interface RegionalSchedule {
   sources: Record<string, string>;
   farming?: import('@/lib/farming/eventFarming').EventFarmingDrop[];
@@ -27,7 +39,8 @@ export interface RegionalSchedule {
   events?: Record<string, RegionalWindow>;
   /** Event articles can also cover permanent modes without a timed window. */
   newsSource?: Record<string, string>;
-  banners?: Record<string, RegionalWindow>;
+  banners?: Record<string, RegionalBannerWindow>;
+  standardAdditions?: Record<string, string>;
   contents?: Record<string, number[]>;
   weekly?: Record<string, number[]>;
   forceOpen?: (RegionalWindow & { contentIds: string[] })[];
@@ -69,7 +82,7 @@ export function regionalScheduleSlice(table: RegionalSchedules, keep: RegionalSe
   }])) as RegionalSchedules['servers'] };
 }
 /** The table without the importer's source index and each window's `timingSource`: the provenance link to the game's own table,
- *  kept for the content run and the schedule's CN rows, which the browser never reads from this
+ *  kept for the content run and the schedule's CN rows. Official banner notice links stay in this
  *  table. On the home page it was 1,450 raw.githubusercontent.com links, 250 kB of the 720 kB
  *  table (2026-10-27). Clock-free, so it can run per request on a release's table. Every
  *  server's rows stay: JP and KR read their own windows from the same shape. */
@@ -81,7 +94,13 @@ export function stripRegionalTimingSources(table: RegionalSchedules): RegionalSc
     ...schedule,
     sources: {},
     ...(schedule.events ? { events: windows(schedule.events) } : {}),
-    ...(schedule.banners ? { banners: windows(schedule.banners) } : {}),
+    ...(schedule.banners ? { banners: Object.fromEntries(Object.entries(schedule.banners).map(([name, row]) => {
+      const { timingSource, lineup, ...rest } = row;
+      const notice = bannerNotice(row);
+      const { source: _source, ...operators } = lineup ?? {};
+      return [name, { ...rest, ...(!rest.status && sourcedTiming({ timingSource }) === 'datamined' && { status: 'datamined' }),
+        ...(notice && { timingSource: notice }), ...(lineup === undefined ? {} : { lineup: lineup ? operators : null }) }];
+    })) } : {}),
     ...(schedule.activities ? { activities: windows(schedule.activities) } : {}),
     ...(schedule.rewardWindows ? { rewardWindows: windows(schedule.rewardWindows) } : {}),
     ...(schedule.skinReleases ? { skinReleases: windows(schedule.skinReleases) } : {}),
@@ -109,21 +128,12 @@ export function regionalArt(window: RegionalWindow | undefined, global: string |
   return window?.art?.url ?? global;
 }
 
-/*
- * JP and KR show Global's lists one to one: the same items in the same order, only the dates
- * change. Every helper below maps and never drops: an item the server's schedule has a window
- * for takes that window; any other keeps Global's own date or prediction (CN-based ones
- * included), marked as an estimate the way Global marks one. They once dropped such items or
- * blanked their dates, so JP and KR lost every upcoming event, every CN-predicted banner and
- * Global's order (2026-10-21). Which items are over or live is then decided by the page's own
- * Global logic on these dates, so a known-ended JP/KR window ends an item as Global's would.
- * scripts/tests/test-regional-parity.ts holds every helper to it.
- */
+// Events retain marked forecasts. Banner dates and operators each require local evidence.
 const notAnnounced = (server: GameServer) => `Estimated from Global's dates; ${server.toUpperCase()} schedule not announced`;
 const isEstimateNote = (note: string | null | undefined) => /estimated|predicted|unannounced|withdrawn/i.test(note ?? '');
 
 export function regionalEvents<T extends ScheduleEvent>(events: readonly T[], schedule: RegionalSchedule | undefined, server: GameServer): T[] {
-  return events.map(event => {
+  return events.filter(event => !event.bannerName || server === 'en' || schedule?.banners?.[event.bannerName]).map(event => {
     const regional = event.bannerName ? schedule?.banners?.[event.bannerName] : schedule?.events?.[event.name];
     const timing = eventReleaseTiming(event.global, !!(event.cn.dateRange || event.cn.releaseDate));
     const time = regional && preferRegionalWindow(event.global, regional, server) ? regional : undefined;
@@ -134,31 +144,55 @@ export function regionalEvents<T extends ScheduleEvent>(events: readonly T[], sc
       note: server === 'en' && !isEstimateNote(event.global.note) ? event.global.note : null, releaseTiming: sourcedTiming(time) }
       : dated && !isReleaseEstimate(timing) && !isEstimateNote(event.global.note)
         ? { ...event.global, note: notAnnounced(server), releaseTiming: 'global-fallback' as const } : event.global;
-    const art = event.bannerName ? schedule?.banners?.[event.bannerName] : time;
-    return { ...event, global, poster: regionalArt(art, event.poster, server) };
+    const poster = event.bannerName && server !== 'en' ? bannerArt(time) : regionalArt(time, event.poster, server);
+    return { ...event, global, poster };
   });
 }
 
-/** The selected pool can differ from the server providing estimated dates. */
-export type RegionalBanner<T extends HeadhuntingBanner = HeadhuntingBanner> = T & { poolServer?: GameServer };
+/** Keep a direct official notice on reader pages, without sending the client
+ * table or archive URL for every historical pool. */
+export function bannerNotice(window?: RegionalBannerWindow) {
+  return [window?.timingSource, window?.lineup?.source].find(url => url &&
+    /^https:\/\/(?:www\.arknights\.jp\/news\/|cafe\.naver\.com\/(?:f-e\/cafes\/29703924\/articles|arknightskor)\/|ark-(?:jp-static-online|kr-static-online-1300509597)\.yo-star\.com\/announce\/)/.test(url));
+}
+export function bannerArt(window?: RegionalWindow): string | null {
+  return window?.art?.path ? `/${window.art.path}` : window?.art?.url ?? null;
+}
 
-export function regionalBanners<T extends HeadhuntingBanner>(banners: readonly T[], schedule: RegionalSchedule | undefined, server: GameServer): RegionalBanner<T>[] {
+/** Preserve canonical names for historical links and saved goals. A clock without
+ * operators stays dated and pending. A missing clock must never reach parseBannerWindow
+ * as a CN-only run, or it would reappear in Upcoming and the home carousel. */
+export function regionalBanners<T extends HeadhuntingBanner>(banners: readonly T[], schedule: RegionalSchedule | undefined, server: GameServer): T[] {
   if (server === 'en') return [...banners];
   return banners.map(banner => {
     const time = schedule?.banners?.[banner.name];
-    if (!time) return { ...banner, poolServer: server, global_date_estimated: banner.global_date_estimated || !!banner.global_date };
-    return { ...banner, banner_image: regionalArt(time, banner.banner_image ?? null, server), timingServer: server, global_date: regionalRange(time, server), global_window: time,
-      global_date_estimated: false,
-      globalScheduleStatus: time.status === 'announced' ? 'announced' as const : 'datamined' as const };
+    const lineup = time?.lineup;
+    return {
+      ...banner, timingServer: server, globalPoolId: time?.poolId,
+      global_date: time ? regionalRange(time, server) : null, global_window: time,
+      globalScheduleStatus: time ? time.status === 'announced' ? 'announced' : 'datamined' : undefined,
+      global_date_estimated: !!time?.approximate, globalForecastWithdrawn: false, globalLineupPending: false,
+      cn_date: null, cn_window: undefined, cnPoolId: undefined, announcedLineup: undefined,
+      lineupSource: lineup?.lineupSource === 'archive' ? 'wiki' : lineup?.lineupSource ?? 'pending', banner_image: bannerArt(time),
+      six_stars: lineup?.six_stars ?? [], five_stars: lineup?.five_stars ?? [],
+      four_stars: lineup?.four_stars ?? [], rate_up_six_stars: lineup?.rate_up_six_stars ?? [],
+    };
   });
 }
 export function regionalPullBanners(banners: readonly UpcomingBanner[], schedule: RegionalSchedule | undefined, server: GameServer): UpcomingBanner[] {
-  return banners.map(banner => {
+  return banners.flatMap((banner): UpcomingBanner[] => {
     const time = schedule?.banners?.[banner.name];
-    if (server === 'en') return time && !banner.releaseTiming && Date.parse(time.startAt) === Date.parse(banner.startAt ?? '')
-      ? { ...banner, releaseTiming: sourcedTiming(time) } : banner;
-    return time ? { ...banner, image: regionalArt(time, banner.image, server), startAt: time.startAt, endAt: time.endAt, server, start: regionalDate(time.startAt, server), end: regionalDate(time.endAt, server), datesEstimated: time.status !== 'announced', releaseTiming: sourcedTiming(time) }
-      : { ...banner, datesEstimated: true, releaseTiming: banner.releaseTiming && isReleaseEstimate(banner.releaseTiming) ? banner.releaseTiming : 'global-fallback' };
+    if (server === 'en') return [time && !banner.releaseTiming && Date.parse(time.startAt) === Date.parse(banner.startAt ?? '')
+      ? { ...banner, releaseTiming: sourcedTiming(time) } : banner];
+    if (!time) return [];
+    const start = regionalDate(time.startAt, server), end = regionalDate(time.endAt, server);
+    const freeDaily = time.freeDaily ?? 0, freeTicket = time.freeTicket ?? 0;
+    return [{ ...banner, image: bannerArt(time), startAt: time.startAt, endAt: time.endAt, server, start, end,
+      days: (Date.parse(end) - Date.parse(start)) / 86400000, datesEstimated: time.status !== 'announced', releaseTiming: sourcedTiming(time),
+      poolId: time.poolId ?? null, ruleType: time.ruleType ?? null, globalLineupPending: !time.lineup,
+      sixStars: time.lineup?.six_stars ?? [], alsoRatedUp: time.lineup?.rate_up_six_stars ?? [],
+      freeDaily, freeTicket, freePulls: freeDaily + freeTicket, freeTicketSchedule: time.freeTicketSchedule,
+    }];
   });
 }
 export function regionalPullEvents(events: readonly PullEventReward[], schedule: RegionalSchedule | undefined, server: GameServer): PullEventReward[] {

@@ -14,16 +14,18 @@ const time = { startAt: '2026-10-14T07:00:00.000Z', endAt: '2026-10-27T19:00:00.
 const banner: HeadhuntingBanner = { name: 'Limited', category: 'Limited', pull_type: 'limited', cn_date: null, global_date: '2026/10/14–2026/10/28', six_stars: ['A'], five_stars: [], year: 2026, linked_event: null,
   global_window: { ...time, startAt: '2026-10-14T15:00:00.000Z', endAt: '2026-10-28T11:00:00.000Z' } } satisfies HeadhuntingBanner;
 const event: ScheduleEvent = { name: 'Event', poster: null, year: 2026, cn: { dateRange: null, note: null }, global: { dateRange: '2026/10/14–2026/10/28', note: null }, tw: { dateRange: null, note: null } } satisfies ScheduleEvent;
-const schedule: RegionalSchedule = { sources: {}, banners: { Limited: time }, events: { Event: { ...time, shopEndAt: '2026-11-03T19:00:00.000Z' } }, weekly: { weekly_1: [1, 4, 5, 7], weekly_2: [1, 2, 5, 6], weekly_3: [3, 4, 6, 7], weekly_4: [2, 3, 6, 7] } };
+const schedule: RegionalSchedule = { sources: {}, banners: { Limited: { ...time, poolId: 'LIMITED_JP_42_0_1', ruleType: 'LIMITED', freeDaily: 14, freeTicket: 10 } }, events: { Event: { ...time, shopEndAt: '2026-11-03T19:00:00.000Z' } }, weekly: { weekly_1: [1, 4, 5, 7], weekly_2: [1, 2, 5, 6], weekly_3: [3, 4, 6, 7], weekly_4: [2, 3, 6, 7] } };
 
-test("JP and KR use their own windows and one exclusive close, else Global's dates marked estimated", () => {
+test("JP and KR use their own exclusive banner close and keep event forecasts separate", () => {
   for (const server of ['jp', 'kr'] as const) {
     const [selected] = regionalBanners([banner], schedule, server);
     assert.equal(parseBannerWindow(selected)?.end.toISOString(), time.endAt);
     assert.equal(selected.timingServer, server);
     const [fallback] = regionalBanners([banner], undefined, server);
-    assert.deepEqual(fallback, { ...banner, poolServer: server, global_date_estimated: true }, "Global's estimated dates keep local pool membership");
-    assert.equal(parseBannerWindow(fallback)?.end.toISOString(), banner.global_window!.endAt);
+    assert.equal(parseBannerWindow(fallback), null);
+    assert.deepEqual(fallback.six_stars, []);
+    assert.equal(fallback.lineupSource, 'pending');
+    assert.equal(selected.lineupSource, 'pending', 'a date alone cannot confirm operators');
     assert.deepEqual(regionalEvents([event], undefined, server)[0].global, {
       dateRange: event.global.dateRange, note: `Estimated from Global's dates; ${server.toUpperCase()} schedule not announced`, releaseTiming: 'global-fallback',
     });
@@ -59,7 +61,7 @@ test('daily rotations and force-open campaigns use the selected reset day, inclu
 test('regional free banner pulls reset on JP/KR 04:00 and retain manual budget inputs', () => {
   const reward = { name: 'Limited', poolId: 'LIMITED_73_0_1', event: null, start: '2026-10-14', end: '2026-10-28', freeDaily: 14, freeTicket: 10, aliases: [], sixStars: ['A'] } as unknown as UpcomingBanner;
   const [regional] = regionalPullBanners([reward], schedule, 'jp');
-  assert.equal(regional.poolId, reward.poolId, 'regional timing must not replace the verified mechanics pool identity');
+  assert.equal(regional.poolId, 'LIMITED_JP_42_0_1');
   assert.equal(bannerFreePulls(regional, new Date('2026-10-14T18:59:59Z')), 11);
   assert.equal(bannerFreePulls(regional, new Date('2026-10-14T19:00:00Z')), 12);
   assert.equal(availableBannerFreePulls(regional, new Date(time.endAt), new Date(time.endAt)), 0);

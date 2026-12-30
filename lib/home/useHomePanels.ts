@@ -31,6 +31,8 @@ export interface HomePageProps {
   ongoingEvents: SerializedGameEvent[];
   upcomingEvents: SerializedGameEvent[];
   ongoingBanners: SerializedGachaBanner[];
+  localBanners?: Record<string, string[]>;
+  regionalCandidates?: HeadhuntingBanner[];
   /** The featured operators' portraits by name, which finalizeHome adds for the banners shown. */
   portraits?: Record<string, FeaturedPortrait>;
   ongoingSkins: Skin[];
@@ -66,7 +68,7 @@ export function useHomePanels({
   ongoingEvents: globalOngoing,
   upcomingEvents: globalUpcoming,
   ongoingBanners: globalBanners,
-  portraits,
+  localBanners, regionalCandidates, portraits,
   ongoingSkins: globalSkins,
   skinSchedule,
   farmableMaterials: globalMaterials,
@@ -78,11 +80,6 @@ export function useHomePanels({
 }: HomePageProps) {
   const { server, schedule } = useRegionalTime();
   const now = useReaderClock(requestNow, { tickMs: 1000, onFocus: true });
-  /* JP and KR show Global's panels one to one, in Global's order, on the server's own dates
-     where it has them (lib/time/regional.ts). Only a server window that has already closed takes
-     an item off, as Global's own close would. This path once picked and sorted its own items
-     from the whole calendar: CN-predicted events and banners vanished, and the banners lost
-     the panel's category order. */
   const selected = useMemo(() => {
     const ongoingSkins = selectHomeCarouselSkins(globalSkins, skinSchedule, server, now);
     if (server === 'en')
@@ -98,14 +95,14 @@ export function useHomePanels({
     const upcomingEvents = regionalGameEvents(globalUpcoming, schedule, server).filter(
       (event) => now < Date.parse(event.shopEndAt ?? event.end),
     );
-    const ongoingBanners = regionalBanners(globalBanners, schedule, server)
-      .map((banner) => {
-        const window = parseBannerWindow(banner);
-        return window ? { ...banner, start: window.start.toISOString(), end: window.end.toISOString() } : banner;
-      })
-      .filter((banner) => now < Date.parse(banner.end));
+    const candidates = regionalCandidates ?? globalBanners;
+    const ordered = localBanners?.[server]?.flatMap(name => candidates.filter(b => b.name === name)) ?? candidates;
+    const ongoingBanners = regionalBanners(ordered, schedule, server).flatMap(banner => {
+      const window = parseBannerWindow(banner);
+      return window && now < +window.end ? [{ ...banner, start: window.start.toISOString(), end: window.end.toISOString() }] : [];
+    });
     return { ongoingEvents, upcomingEvents, ongoingBanners, ongoingSkins };
-  }, [server, schedule, now, globalOngoing, globalUpcoming, globalBanners, globalSkins, skinSchedule]);
+  }, [server, schedule, now, globalOngoing, globalUpcoming, globalBanners, globalSkins, skinSchedule, localBanners, regionalCandidates]);
   const { ongoingEvents, upcomingEvents, ongoingBanners, ongoingSkins } = selected;
   const farmableMaterials = useMemo(
     () => (server === 'en' ? globalMaterials : getEventFarmingMaterials(schedule?.farming ?? [])),

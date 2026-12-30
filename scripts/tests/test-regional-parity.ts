@@ -1,10 +1,5 @@
-/**
- * JP and KR list Global's items one to one, in Global's order: only the dates change
- * (lib/time/regional.ts). The regional helpers once dropped every item the server's schedule had
- * no window for, so JP and KR lost the upcoming events, the CN-predicted banners and Global's
- * order (2026-10-21). This holds every list helper to the rule, on the release's own data and on
- * the server's real schedule, and holds the pages' own regional projections to it too.
- */
+/** JP and KR keep canonical keys and order. Scheduled banner lists require
+ * a local pool. Event forecasts retain their separately labeled fallbacks. */
 import firstClears from '../../data/pull-first-clears.json';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -66,24 +61,29 @@ test('every list helper in lib/time/regional.ts is held to parity here', () => {
 });
 
 for (const [name, list] of Object.entries(LISTS)) {
-  test(`${name}: JP and KR list Global's items in Global's order`, () => {
+  test(`${name}: JP and KR preserve canonical order and require local banner dates`, () => {
     const global = list(table.servers.en, 'en').map(key);
     assert.ok(global.length > 0, `${name} has items to compare`);
     for (const server of SERVERS) {
-      assert.deepEqual(list(table.servers[server], server).map(key), global, `${server} with its own schedule`);
-      assert.deepEqual(list(undefined, server).map(key), global, `${server} with no schedule at all`);
-      assert.deepEqual(list({ sources: {} }, server).map(key), global, `${server} with an empty schedule`);
+      const expected = (schedule?: RegionalSchedule) => global.filter(item =>
+        name === 'regionalPullBanners' || (name === 'regionalEvents' && banners.some(b => b.name === item))
+          ? !!schedule?.banners?.[item] : true);
+      assert.deepEqual(list(table.servers[server], server).map(key), expected(table.servers[server]), `${server} with its own schedule`);
+      assert.deepEqual(list(undefined, server).map(key), expected(), `${server} with no schedule at all`);
+      assert.deepEqual(list({ sources: {} }, server).map(key), expected(), `${server} with an empty schedule`);
     }
   });
 }
 
-test('a JP/KR item takes its own window where it has one, else keeps Global’s date marked estimated', () => {
+test('missing JP/KR banner clocks stay pending while ordinary event forecasts remain intact', () => {
   const jp = table.servers.jp!;
   const named = banners.find(banner => jp.banners?.[banner.name] && banner.global_date)!;
   const unnamed = banners.find(banner => !jp.banners?.[banner.name] && !banner.global_date && banner.cn_date)!;
   const [own, cnPredicted] = regional.regionalBanners([named, unnamed], jp, 'jp');
   assert.equal(own.global_window?.endAt, jp.banners![named.name].endAt);
-  assert.equal(cnPredicted.cn_date, unnamed.cn_date, 'a CN-predicted banner keeps its CN-based date');
+  assert.equal(cnPredicted.cn_date, null);
+  assert.equal(cnPredicted.global_date, null);
+  assert.equal(cnPredicted.lineupSource, 'pending');
   const event = events.find(event => !jp.events?.[event.name] && /ESTIMATED/.test(event.global.note ?? ''));
   if (event) assert.deepEqual(regional.regionalEvents([event], jp, 'jp')[0].global, event.global, "Global's own estimate stands as it is");
 });

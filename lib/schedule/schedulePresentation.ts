@@ -25,7 +25,7 @@ export function schedulePresentation({ schedule, globalSchedule, server, officia
     const localized = banner ? official.banner(banner) : official.event(row.name);
     return {
       name: own.name ?? localized?.name,
-      art: own.art ?? (server === 'en' && visible && row.poster ? undefined : localized?.art),
+      art: banner && server !== 'en' ? own.art : own.art ?? (server === 'en' && visible && row.poster ? undefined : localized?.art),
       lang: own.name ? own.lang : official.lang,
     };
   };

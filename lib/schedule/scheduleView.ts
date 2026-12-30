@@ -17,8 +17,7 @@ interface ScheduleSource {
   now: number;
 }
 
-/** Withdraw passed Global forecasts before applying regional dates. Otherwise a JP/KR
- * fallback for a banner live on Global would look like an expired forecast. */
+/** Withdraw passed Global forecasts before applying regional dates. */
 function withdrawPassedForecast(event: ScheduleEvent, now: number): ScheduleEvent {
   if (!event.bannerName || !isReleaseEstimate(eventReleaseTiming(event.global, !!event.cn.dateRange))) return event;
   const range = parseGameWindow(event.global.dateRange, event.global);
@@ -70,7 +69,20 @@ function calendarDetails(events: readonly ScheduleEvent[], timelineRows: readonl
 export function scheduleViewAt({ globalEvents, calendarRows, externalEvents, schedule, server, now }: ScheduleSource) {
   const events = regionalEvents(globalEvents.map(event => withdrawPassedForecast(event, now)), schedule, server);
   const byName = new Map(events.map(event => [event.name, event]));
-  const regionalRows = calendarRows.map(row => regionalRow(row, byName.get(row.name), schedule));
+  const regionalRows = calendarRows.flatMap((source): CalendarRow[] => {
+    const row = regionalRow(source, byName.get(source.name), schedule);
+    if (server === 'en') return [row];
+    const name = source.bannerName ?? ('pullBanner' in source ? source.pullBanner?.name : source.pullBannerName);
+    const window = name ? schedule?.banners?.[name] : undefined;
+    if (source.bannerName && !window) return [];
+    const featuredOperators = [
+      ...(window?.lineup?.six_stars ?? []).map(name => ({ name, rarity: 6 as const })),
+      ...(window?.lineup?.five_stars ?? []).map(name => ({ name, rarity: 5 as const })),
+    ];
+    const pullBanner = name && window ? { name, end: Date.parse(window.endAt) } : null;
+    return ['start' in row ? { ...row, featuredOperators, pullBanner }
+      : { ...row, featuredOperators, pullBannerName: pullBanner && pullBanner.end > now ? pullBanner.name : null }];
+  });
   const upcoming = currentEventRows(regionalRows, now);
   const past = pastScheduleEvents(events, now);
   const currentNames = new Set(upcoming.map(row => row.name));

@@ -101,7 +101,7 @@ function encodeSimulator(props: SimulatorFields) {
       keys: Object.keys(props.howToObtainLookup).map(op), rows: Object.values(props.howToObtainLookup),
     }, ['rows']),
     ...(table?.servers && { __contentTables: { ...props.__contentTables,
-      'regional-schedules': packSimulatorWindows(table, new Map(props.banners.map((b, i) => [b.name, i]))),
+      'regional-schedules': packSimulatorWindows(table, new Map(props.banners.map((b, i) => [b.name, i])), op),
     } }),
   };
 }
@@ -138,7 +138,7 @@ export function restoreSimulatorPage(props: SimulatorFields | SimulatorWire): Si
     kernelLookup: dates(page.kernelLookup), releaseLookup: dates(page.releaseLookup),
     howToObtainLookup: Object.fromEntries(keys.map((key, i) => [op(key), rows[i]])),
     ...(table?.servers && { __contentTables: { ...page.__contentTables,
-      'regional-schedules': restoreSimulatorWindows(table, banners.map(row => row.name)),
+      'regional-schedules': restoreSimulatorWindows(table, banners.map(row => row.name), op),
     } }),
   };
 }

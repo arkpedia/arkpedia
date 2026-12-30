@@ -1,3 +1,4 @@
+import { bannerDisplayName } from '@/lib/gacha/bannerDisplayName';
 import StyledSelect from '@/components/ui/StyledSelect';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
 import { SectionHelp } from './SectionHelp';
@@ -63,8 +64,8 @@ export function OperatorGoals({ rules, goal, onChange, children, inactive = fals
       </div>}
     </div>;
   };
-  return <section className="pulls-operator-goals" aria-label={text('goals.for', { banner: goal.banner })}>
-    <div className="pulls-goals-heading"><h3>{text('goals.title')}</h3>    <SectionHelp title={text('goals.helpTitle', { banner: goal.banner.replace(/^\[[^\]]*\]\s*/, '') })} links={[{label: text('goals.linkBudget'), selector: `input[data-pull-budget=${JSON.stringify(goal.banner)}]`}]}>
+  return <section className="pulls-operator-goals" aria-label={text('goals.for', { banner: bannerDisplayName(goal.banner) })}>
+    <div className="pulls-goals-heading"><h3>{text('goals.title')}</h3>    <SectionHelp title={text('goals.helpTitle', { banner: bannerDisplayName(goal.banner).replace(/^\[[^\]]*\]\s*/, '') })} links={[{label: text('goals.linkBudget'), selector: `input[data-pull-budget=${JSON.stringify(goal.banner)}]`}]}>
       <ol><li>{rules.type === 'orienteering' ? text('goals.help.stepOrienteering') : text('goals.help.step')}</li><li>{text('goals.help.copies')}</li><li>{text('goals.help.budget')}</li></ol>
       <p>{text('goals.help.rows')}</p>
       {rules.type === 'limited' && <p>{text('goals.help.limitedSpark', { operator: rules.bonus ?? '' })}</p>}
@@ -77,7 +78,7 @@ export function OperatorGoals({ rules, goal, onChange, children, inactive = fals
       {rules.type === 'crossover' && <p className="hint">{text('goals.help.crossover')}</p>}
       {rules.type === 'orienteering' && <p className="hint">{text('goals.help.orienteering')}</p>}
       {rules.type === 'limited' && <><p className="hint">{text('goals.help.limited')}</p><p className="hint">{text('goals.help.limitedRoster')}</p><details><summary>{text('goals.help.ordinaryPool', { count: rules.ordinarySix?.length ?? '' })}</summary><p className="hint">{rules.ordinarySix?.join(' · ')}</p></details></>}
-      <p className="hint">{text('goals.help.cnRules')} {rules.sources.map((source, i) => <a key={source} href={source} target="_blank" rel="noreferrer">{i ? text('goals.help.officialRulesNumbered', { number: i + 1 }) : text('goals.help.officialRules')}</a>)}</p>
+      <p className="hint">{!/_JP_|_KR_/.test(rules.id) && text('goals.help.cnRules')} {rules.sources.map((source, i) => <a key={source} href={source} target="_blank" rel="noreferrer">{i ? text('goals.help.officialRulesNumbered', { number: i + 1 }) : text('goals.help.officialRules')}</a>)}</p>
       </details>
     </SectionHelp></div>
     <div className="pulls-goals-layout">

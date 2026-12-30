@@ -67,7 +67,7 @@ test('the local planner link expires before the event moves from Upcoming to Pas
   assert.equal(closed.eventByName.get(event.name)?.global.endAt, regional.endAt);
 });
 
-test('regional fallback for a live Global banner survives while a passed CN forecast loses its calendar bar', () => {
+test('neither a live Global banner nor a CN forecast creates a KR calendar bar', () => {
   const banner = { ...event, name: 'Banner', bannerName: 'Banner' };
   const forecast: ScheduleEvent = {
     ...event, name: 'Forecast', bannerName: 'Forecast', cn: event.global,
@@ -75,15 +75,12 @@ test('regional fallback for a live Global banner survives while a passed CN fore
   };
   const calendarRows = [banner, forecast].map(({ name, bannerName }) => ({ ...row, name, bannerName, isPredicted: name === forecast.name }));
   const at = (now: number) => scheduleViewAt({ globalEvents: [banner, forecast], calendarRows, externalEvents: [], schedule: undefined, server: 'kr', now });
-  assert.equal(scheduleBarSources([], at(start - 1).timelineRows, 'kr', start - 1).length, 2);
-  const opened = at(start);
-  assert.deepEqual(opened.upcoming.map(entry => entry.name), ['Banner', 'Forecast']);
-  assert.equal(opened.upcoming[0].releaseTiming, 'global-fallback');
-  assert.equal(opened.upcoming[0].isOngoing, true);
-  assert.equal(opened.upcoming[1].dateRange, 'Global date unannounced');
-  assert.equal(opened.upcoming[1].isOngoing, false);
-  assert.equal(opened.events[1].global.dateRange, null);
-  assert.deepEqual(scheduleBarSources([], opened.timelineRows, 'kr', start).map(bar => bar.key), ['Banner']);
+  for (const now of [start - 1, start]) {
+    const view = at(now);
+    assert.deepEqual(view.upcoming, []);
+    assert.deepEqual(view.events, []);
+    assert.deepEqual(scheduleBarSources([], view.timelineRows, 'kr', now), []);
+  }
   assert.equal(forecast.global.dateRange, row.dateRange, 'the original release remains intact');
 });
 

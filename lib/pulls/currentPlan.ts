@@ -42,7 +42,7 @@ export function currentPullPlan<P extends PullPlanWindows>(props: P, now: number
   const servers = table ? (Object.keys(table.servers) as GameServer[]) : [];
   const today = serverCalendarTime(new Date(now), 'en').toISOString().slice(0, 10);
   const scheduledBanners = props.scheduledBanners.filter(banner => planningWindowEnd(banner) > now
-    || servers.some(server => planningWindowEnd(regionalPullBanners([banner], table?.servers[server], server)[0]) > now));
+    || servers.some(server => regionalPullBanners([banner], table?.servers[server], server).some(local => planningWindowEnd(local) > now)));
   const names = new Set(scheduledBanners.map(banner => banner.name));
   const skinCollections = props.skinCollections.filter(collection => openSkinCollections([collection], today, now).length > 0
     || servers.some(server => openSkinCollections(regionalSkinCollections([collection], table?.servers[server], server), today, now).length > 0));

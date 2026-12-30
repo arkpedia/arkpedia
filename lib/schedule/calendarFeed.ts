@@ -1,3 +1,4 @@
+import { bannerDisplayName } from '@/lib/gacha/bannerDisplayName';
 import { EXTERNAL_GAME_COLLABS } from './externalGameCollabs';
 import { createHash } from 'node:crypto';
 import { parseGameRangeDays, parseGameWindow, type GameDay } from './gameWindow';
@@ -56,6 +57,7 @@ export function calendarFeed(data: CalendarData, options: CalendarOptions, updat
     const event = events.get(row.name);
     const regionalWindow = row.bannerName ? regional?.banners?.[row.bannerName] : regional?.events?.[row.name];
     const local = regionalWindow && preferRegionalWindow(event?.global ?? {}, regionalWindow, options.server) ? regionalWindow : undefined;
+    if (row.bannerName && options.server !== 'en' && !local) continue;
     const cnDate = !!(event?.cn.dateRange || event?.cn.releaseDate);
     const globalTiming = eventReleaseTiming({ ...event?.global, releaseTiming: event?.global.releaseTiming ?? row.releaseTiming }, cnDate, row.isPredicted);
     const timing = local ? sourcedTiming(local) : options.server === 'en' || isReleaseEstimate(globalTiming) ? globalTiming : 'global-fallback';
@@ -75,7 +77,8 @@ export function calendarFeed(data: CalendarData, options: CalendarOptions, updat
     const end = timed?.end ?? (days ? new Date(+dateOf(row.modeId ? days.start : days.end) + DAY) : start && row.modeId ? new Date(+start + DAY) : null);
     if (!start || !end || !Number.isFinite(+start) || !Number.isFinite(+end) || +start >= +end) continue;
     if (predicted && (+end <= now || row.bannerName && +start <= now)) continue;
-    const label = predicted ? `[Predicted] ${row.name} (${source})` : `[${timing === 'datamined' ? 'Datamined' : 'Confirmed'}] ${row.name}`;
+    const title = row.bannerName && options.server !== 'en' ? bannerDisplayName(row.name) : row.name;
+    const label = predicted ? `[Predicted] ${title} (${source})` : `[${timing === 'datamined' ? 'Datamined' : 'Confirmed'}] ${title}`;
     const url = row.bannerName
       ? `https://www.arkpedia.net/pull-planner?banner=${encodeURIComponent(row.bannerName)}`
       : `https://www.arkpedia.net/events/${encodeURIComponent(row.name)}`;

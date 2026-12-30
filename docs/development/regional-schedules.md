@@ -28,8 +28,8 @@ Server rendering does not know the selected account. Timed rewards remain in pag
 | Navigation/account income | Existing shared server policy: fixed wall clock, 04:00 daily reset, Monday weekly reset, 04:00 first-of-month shop rollover, selected account. |
 | Supplies and chip ticker | Client `weeklyAdditionInfo`, reset weekday, and region-specific force-open campaigns. Saturday Sniper/Caster availability follows the client. |
 | Home | Regional activity/banner windows, event stores, repeatable event-farming stages and verified outfit windows. |
-| Gacha | Regional pool opening/closing instants and provenance; dates retain the canonical banner identity for links. |
-| Schedule/list/event detail | Regional event and banner windows, marked Global fallbacks and separate CN source history. The list updates at closing and on focus. |
+| Gacha | Regional pool dates, lineups, art and notice links. Canonical names remain stable for saved links. |
+| Schedule/list/event detail | Regional banner windows and lineups, marked event fallbacks and separate CN event history. The list updates at closing and on focus. |
 | Farming guide | Regional event stages and distinct event-store closes. |
 | Stage Terminal/rail | Regional activity windows; account switching does not discard a manual stage selection. |
 | Regular Tasks | Client Annihilation rotations and SSS seasons, with exclusive closing instants. The ticker uses the actual selected-client SSS season; its older 28-day Global table is only compatibility data. |
@@ -38,6 +38,21 @@ Server rendering does not know the selected account. Timed rewards remain in pag
 | Reward Tracker | Timed client sign-in windows matched to stable claim IDs and matching item inventories. Unknown Global announcement gifts are not presented as regional claims. Permanent/manual progress remains intact. |
 
 Exact closes are exclusive. Client final seconds are normalized to the exclusive minute boundary; a notice's final printed minute includes that whole minute. Never reinterpret a calendar date as a host-local instant.
+
+## Banner evidence
+
+For JP and KR, the regional pool supplies its own time window, featured and
+returning operators, rule ID, free pulls, art and official links. A window
+without a lineup is dated but pending and cannot be simulated. A missing window
+is unscheduled, including in the calendar feed. Deep links remain addressable
+without inheriting a Global or CN date. A saved goal keeps its canonical key.
+
+Simulator and certificate estimates use the same local operator pools.
+An explicit regional Standard addition takes priority. For a tracked regular
+operator without a local admission date, the model uses the end of their local
+debut banner. This estimate stays out of operator records. Older unfeatured
+operators retain the historical availability model. Planner odds require a
+supported local rule. A Global guarantee or exchange never enables local odds.
 
 ## Event list and calendar
 
@@ -48,8 +63,8 @@ Past lists confirmed finished events, excluding forecasts, permanent launches
 and banner-only entries.
 
 In `lib/schedule/`, `scheduleViewAt` keeps Global row order and derives the list,
-calendar and drawer from the same regional windows. A confirmed Global date can
-appear as a labeled fallback on JP or KR. When an estimated banner start
+calendar and drawer from the same regional windows. A confirmed Global event date can
+appear as a labeled fallback on JP or KR. This applies only to events. When an estimated banner start
 passes without confirmation, its calendar bar disappears. `schedulePresentation` shares
 localized titles and art while links retain canonical event and banner names.
 

@@ -22,7 +22,7 @@ import { useTimingQualifier } from '@/components/ui/useTimingQualifier';
 import { archiveEventStartCard, type EventStartCard } from '@/lib/home/eventStartTimes';
 import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
 import { hasEventNews, serverBannerPresentation, serverEventArticle, serverEventPresentation } from '@/lib/events/serverPresentation';
-import { regionalSkinCollections, regionalRange, type RegionalSchedules } from '@/lib/time/regional';
+import { bannerArt, bannerNotice, regionalSkinCollections, regionalRange, type RegionalSchedules } from '@/lib/time/regional';
 import { readShippedTable } from '@/lib/content/shippedTable';
 import { withContentPage, withPageTransport } from '@/lib/content/server';
 import { packEventPage, restoreEventPage } from '@/lib/events/eventPageRows';
@@ -139,6 +139,7 @@ interface Props {
   releaseTiming?: ReleaseTiming;
   sourcedStartAt?: string;
   bannerName: string | null;
+  bannerType?: HeadhuntingBanner['pull_type'];
   bannerImage: string | null;
   /** The linked banner is out before its lineup is known (lineupSource 'pending'): what it says in
    *  the lineup's place. `true` from a release compiled before it carried the note's text. */
@@ -295,10 +296,10 @@ export default function EventDetailPage({
   isPredicted: globalPredicted,
   releaseTiming: globalTiming,
   sourcedStartAt,
-  bannerName,
+  bannerName, bannerType,
   bannerImage,
   lineupPending,
-  featuredOperators,
+  featuredOperators: globalFeatured,
   welfareOperators = [],
   rewardOperators = [],
   skins,
@@ -329,6 +330,14 @@ export default function EventDetailPage({
   const ownWindow = preferPublishedGlobal ? undefined : regionalWindow;
   const ownEvent = serverEventPresentation(ownWindow, server);
   const bannerWindow = bannerName ? schedule?.banners?.[bannerName] : undefined;
+  const localBanner = bannerName && server !== 'en';
+  const lineup = bannerWindow?.lineup;
+  const notice = localBanner && bannerNotice(bannerWindow);
+  const featuredOperators = !localBanner ? globalFeatured : !lineup ? [] : getFeaturedOperatorRates({
+    name: bannerName, pull_type: bannerType ?? 'unknown', linked_event: name, category: '', year: 0,
+    global_date: null, cn_date: null, six_stars: lineup.six_stars, five_stars: lineup.five_stars,
+    four_stars: lineup.four_stars, rate_up_six_stars: lineup.rate_up_six_stars,
+  });
   const ownBanner = bannerName ? serverBannerPresentation(bannerWindow, globalSchedule?.banners?.[bannerName], server, bannerName) : undefined;
   const localizedEvent = official.event(name);
   const localizedBanner = bannerName ? official.banner(bannerName) : null;
@@ -365,10 +374,10 @@ export default function EventDetailPage({
   const eventArt = ownEvent.art ?? (server === 'en' && modeImages.length ? undefined : localizedEvent?.art);
   const regionalImages = artAspect === POSTER_ASPECT && eventArt ? [eventArt] : modeImages;
   const shownImages = menuArt ? [menuArt, ...(artAspect === CG_ASPECT ? regionalImages : [])] : regionalImages;
-  const shownBannerImage = ownBanner?.art ?? (server === 'en' && bannerImage ? undefined : localizedBanner?.art) ?? bannerImage;
+  const shownBannerImage = localBanner ? bannerArt(bannerWindow) : ownBanner?.art ?? (server === 'en' && bannerImage ? undefined : localizedBanner?.art) ?? bannerImage;
   // The reward image is drawn on a canvas, which can only take pictures their host lets other
   // sites read. The official hosts do not, so the image keeps Global's art in every language.
-  const rewardImageArt = (menuArt ?? modeImages[0]) ?? poster ?? bannerImage;
+  const rewardImageArt = (menuArt ?? modeImages[0]) ?? poster ?? (localBanner ? null : bannerImage);
   const cosmeticPreview = extras.cosmeticPreview ?? standaloneBackgroundPreview(name);
   const hasPacks = extras.packs.length > 0 || !!cosmeticPreview;
   // A page compiled by a release from before the News tab has no `news` at all.
@@ -643,7 +652,7 @@ export default function EventDetailPage({
   }, [name, sections.length]);
 
   const rewardTotals = computeRewardTotals(rewardStores, materialOrder);
-  const pendingNote = typeof lineupPending === 'string' ? lineupPending : lineupPending ? lineupPendingNote({}) : null;
+  const pendingNote = localBanner ? lineup ? null : lineupPendingNote({}) : typeof lineupPending === 'string' ? lineupPending : lineupPending ? lineupPendingNote({}) : null;
   // Older prepared releases coupled the CN reward notice to date confirmation. The page header
   // owns date status; this note describes reward provenance.
   const noteKind = typeof rewardNote === 'string' ? legacyRewardNote(rewardNote) : rewardNote;
@@ -799,11 +808,12 @@ export default function EventDetailPage({
       ...welfareOperators.map((op) => op.name),
       ...rewardOperators.map((op) => op.name),
     ]);
+    if (localBanner) return ordered;
     for (const c of [...dormChibis, ...returningChibis]) {
       if (!ordered.some((existing) => existing.name === c.name)) ordered.push(c);
     }
     return ordered;
-  }, [chibisForNames, bannerRateGroups, welfareOperators, rewardOperators, dormChibis, returningChibis]);
+  }, [chibisForNames, bannerRateGroups, welfareOperators, rewardOperators, dormChibis, returningChibis, localBanner]);
 
   const renderLineupBody = (tiles: ReactNode, names: readonly string[]) => {
     const groupChibis = isSemiSquashed ? chibisForNames(names) : [];
@@ -981,7 +991,9 @@ export default function EventDetailPage({
                 {bannerName ? <>
                   <div className="event-section-head">
                     <h3 className="entity-title entity-title-name" lang={bannerTitleName ? ownBanner?.name ? ownBanner.lang : official.lang : undefined}>{bannerTitleName ?? bannerTitle.title}</h3>
+                    {localBanner && bannerWindow && <span className="hint">{regionalRange(bannerWindow, server)}</span>}
                     <div className="event-banner-actions">
+                      {notice && <a className="ghost btn-sm" href={notice} target="_blank" rel="noreferrer">{text('details.sourceLink')}</a>}
                       <a
                         className="ghost btn-sm"
                         href={`/gacha-simulator?banner=${encodeURIComponent(bannerName)}`}
@@ -1524,6 +1536,7 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/events/
       ...(event.releaseTiming ? { releaseTiming: event.releaseTiming } : {}),
       ...(event.startAt && event.timingSource ? { sourcedStartAt: event.startAt } : {}),
       bannerName: banner?.name || null,
+      ...(banner && { bannerType: banner.pull_type }),
       bannerImage: banner?.banner_image || null,
       lineupPending: banner && isLineupPending(banner) ? lineupPendingNote(banner) : null,
       featuredOperators,
@@ -1643,7 +1656,7 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/events/
       ]);
       const pool = pulls?.scheduledBanners?.find(row => linkedBannerEvent({ cnPoolId: row.poolId }) === props.name);
       const banner = gacha?.banners?.find(row => row.name === pool?.name);
-      if (banner) props = { ...props, bannerName: banner.name, bannerImage: banner.banner_image ?? null,
+      if (banner) props = { ...props, bannerName: banner.name, bannerType: banner.pull_type, bannerImage: banner.banner_image ?? null,
         featuredOperators: getFeaturedOperatorRates(banner), lineupPending: isLineupPending(banner) ? lineupPendingNote(banner) : null };
     }
     const ordered = await withMaterialOrder(props, (page) => page.rewardStores.flatMap((store) => store.items.map((item) => item.name)));
