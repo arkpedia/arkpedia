@@ -1,5 +1,5 @@
 import type { RegionalSchedule } from '@/lib/time/regional';
-import type { GameServer } from '@/lib/time/servers.mjs';
+import { serverDate, type GameServer } from '@/lib/time/servers.mjs';
 import { parseGameWindow } from '@/lib/schedule/gameWindow';
 import { BannerConfig, BannerType, GachaItem } from './gachaTypes';
 import { GachaIconPools } from './gachaIconPools';
@@ -50,7 +50,13 @@ export function serverPoolInputs(banners: HeadhuntingBanner[], server: GameServe
     if (typeof local === 'string') releases[name] = local;
     else if (tracked || info.Limited === 'Yes') delete releases[name];
     const known = parseOperatorDate(releases[name], server);
-    if (window?.startAt && (!known || Date.parse(window.startAt) < +known)) releases[name] = window.startAt;
+    if (!window?.startAt) continue;
+    // A date-only legacy release defaults to reset. When that same day has
+    // a local debut, the exact opening wins. A first rate-up days after
+    // launch must not move existing operators out of the launch pool.
+    const start = new Date(window.startAt);
+    const sameDayDebut = original && serverDate(start, server) === releases[name]?.replaceAll('/', '-');
+    if (!known || start < known || sameDayDebut) releases[name] = window.startAt;
   }
   return { releaseLookup: releases, howToObtainLookup: obtain, operatorSeriesMap: buildOperatorSeriesMap(banners, obtain) };
 }

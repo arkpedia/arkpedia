@@ -213,6 +213,46 @@ test('local rosters drive each weighted pool, notice, odds and pending state ind
   assert.equal(local.bannerOdds[name], undefined);
 });
 
+test('local afternoon debuts miss that morning’s Standard pool and enter the next rotation', () => {
+  for (const server of ['jp', 'kr'] as const) {
+    const local = structuredClone(table.servers[server]!);
+    const fixtures = [
+      ['[Celebration] Forget Me Not', 35, ['Mudrock', 'Whisperain', 'Jackie'], '2021-04-30'],
+      ['[Limited-Time] Flame of Immaculacy', 71, ['Fiammetta', 'Kazemaru'], '2022-09-16'],
+      ['[Limited-Time] Never Vowed', 85, ['Młynar', 'Proviso'], '2023-03-31'],
+      ['[Limited-Time] The Glory of Silverash', 1, ['SilverAsh', 'Cliffheart', 'Matterhorn'], '2020-01-22'],
+    ] as const;
+    // The older browser pin predates launch coverage and the corrected
+    // debut times. Supply fixtures only when that pin has no local lineup.
+    local.banners!['Standard Pool #01 (Global)'] ??= { timingSource: 'fixture',
+      startAt: '2020-01-16T03:00:00Z', endAt: '2020-01-23T19:00:00Z' };
+    for (const [name, , [six, five, four], day] of fixtures) {
+      const row = local.banners![name];
+      if (row.lineup) continue;
+      row.startAt = day + 'T07:00:00Z';
+      row.lineup = { lineupSource: 'announcement', six_stars: [six], five_stars: [five],
+        four_stars: four ? [four] : [], rate_up_six_stars: [] };
+    }
+    const banners = regionalBanners(catalogue.banners, local, server);
+    const inputs = serverPoolInputs(banners, server, local, catalogue.releaseLookup, flags, catalogue.operatorSeriesMap);
+    const pool = (number: number) => {
+      const banner = banners.find(row => row.name === 'Standard Pool #' + String(number).padStart(2, '0') + ' (Global)')!;
+      const config = simulatorBannerConfig({ ...banner, lineupSource: 'client' }, catalogue.pools, [], catalogue.kernelLookup,
+        inputs.releaseLookup, new Set(catalogue.kernelExclusiveNames), inputs.howToObtainLookup, inputs.operatorSeriesMap);
+      return new Set([...config.otherSixStarPool, ...config.otherFiveStarPool, ...config.fourStarPool].map(op => op.name));
+    };
+    for (const [name, number, operators] of fixtures) {
+      const before = pool(number), after = pool(number + 1);
+      for (const op of operators) {
+        assert.equal(before.has(op), number === 1, server + ' #' + number + ' ' + op);
+        if (number === 1) continue;
+        assert.equal(inputs.releaseLookup[op], local.banners![name].startAt);
+        assert(after.has(op), server + ' #' + (number + 1) + ' ' + op);
+      }
+    }
+  }
+});
+
 test('a modeled KR entry follows its own debut close to the instant, never a Global or projected day', () => {
   const name = 'Deterministic Chaos';
   const local = withLineups('kr', [name]).servers.kr!;
