@@ -1,12 +1,13 @@
 import { globalRecruitmentMembers } from '@/lib/gacha/recruitmentPool';
 import type { RecruitmentProps } from '@/lib/gacha/recruitmentPageData';
 import { smartRecruitPool } from './recruitmentCertificates';
-import { regionalBanners, type RegionalSchedules } from '@/lib/time/regional';
+import { pullArtworkUrl } from './artwork';
+import { bannerNotice, regionalBanners, type RegionalSchedules } from '@/lib/time/regional';
 import type { GameServer } from '@/lib/time/servers.mjs';
 import type { BannerOdds } from './probability';
 import { bundledSimulatorCatalogue, projectedObtainFlags } from '@/lib/gacha/catalogueServer';
 import { readPublishedContentPageProps } from '@/lib/content/release';
-import { simulatorBannerConfig, getMechanicType } from '@/lib/gacha/realGachaBanners';
+import { serverPoolInputs, simulatorBannerConfig, getMechanicType } from '@/lib/gacha/realGachaBanners';
 import { sixStarWeightedPool, fiveStarWeightedPool, BASE_RATES } from '@/lib/gacha/gachaEngine';
 import type { CertificatePool } from './rosterCertificates';
 import type { UpcomingBanner } from './pulls';
@@ -19,17 +20,37 @@ type PoolChanges = { certPools: Record<string, CertificatePool>; bannerOdds: Rec
 export function plannerPools(catalogue: Catalogue, schedule: UpcomingBanner[], odds: Record<string, BannerOdds>,
   server: GameServer = 'en', table?: RegionalSchedules): PoolChanges {
   const local = regionalBanners(catalogue.banners, table?.servers[server], server);
-  const flags = projectedObtainFlags(catalogue.banners, catalogue.releaseLookup, catalogue.howToObtainLookup);
+  const inputs = serverPoolInputs(local, server, table?.servers[server], catalogue.releaseLookup,
+    projectedObtainFlags(catalogue.banners, catalogue.releaseLookup, catalogue.howToObtainLookup), catalogue.operatorSeriesMap);
+  const flags = inputs.howToObtainLookup;
   const bannerOdds: Record<string, BannerOdds> = {};
   const pools: Record<string, CertificatePool> = {};
   const kernelOnly = new Set(catalogue.kernelExclusiveNames);
   for (const planned of schedule) {
     const raw = local.find(b => b.name === planned.name || b.aliases?.includes(planned.name));
-    if (!raw || planned.globalLineupPending || raw.globalLineupPending || raw.lineupSource === 'pending' || !raw.six_stars.length) continue;
+    if (!raw || (server === 'en' && planned.globalLineupPending) || raw.globalLineupPending || raw.lineupSource === 'pending' || !raw.six_stars.length) continue;
     // Selectable lineups and first-unowned guarantees need the reader's actual choices.
     if (['unsupported', 'kernel', 'kernelLocating', 'orienteering', 'celebration'].includes(getMechanicType(raw))) continue;
-    const config = simulatorBannerConfig(raw, catalogue.pools, [], catalogue.kernelLookup, catalogue.releaseLookup, kernelOnly, flags, catalogue.operatorSeriesMap);
-    const rules = odds[planned.name];
+    const config = simulatorBannerConfig(raw, catalogue.pools, [], catalogue.kernelLookup, inputs.releaseLookup, kernelOnly, flags, inputs.operatorSeriesMap);
+    // A verified EN/CN exchange, gift or collaboration guarantee does not
+    // verify the JP/KR one. SINGLE is identified by the local client itself.
+    const window = table?.servers[server]?.banners?.[raw.name];
+    if (server !== 'en' && window?.ruleType === 'SINGLE' && window.poolId && config.type === 'featured'
+      && config.sixStarFeatured.length === 1 && config.fiveStarFeatured.length) {
+      const notice = bannerNotice(window);
+      bannerOdds[planned.name] = {
+        type: 'single', id: window.poolId, sources: notice ? [notice] : [],
+        operators: ([6, 5] as const).flatMap(rarity => {
+          const featured = rarity === 6 ? config.sixStarFeatured : config.fiveStarFeatured;
+          const weighted = rarity === 6 ? sixStarWeightedPool(config) : fiveStarWeightedPool(config);
+          return featured.map(({ name, icon }) => ({
+            name, icon: pullArtworkUrl(icon), rarity, kind: 'featured' as const,
+            share: weighted.find(entry => entry.item.name === name)?.weight ?? 0,
+          }));
+        }),
+      };
+    }
+    const rules = server === 'en' ? odds[planned.name] : undefined;
     if (rules?.type === 'limited') {
       const weights = new Map(sixStarWeightedPool(config).map(row => [row.item.name, row.weight]));
       const ordinarySix = config.otherSixStarPool.filter(op => flags[op.name]?.Limited !== 'Yes').map(op => op.name);
@@ -71,20 +92,11 @@ export function plannerLineups(catalogue: Catalogue, schedule: UpcomingBanner[],
       ruleType: null, freeDaily: 0, freeTicket: 0, freePulls: 0 };
   });
   const global = plannerPools(catalogue, scheduledBanners, bannerOdds);
-  // Ship only the JP/KR differences. Most openings have identical pools.
+  // These are complete maps. An absent key means no local model, even
+  // when Global has an identically named banner with verified rules.
   const regionalPools: Partial<Record<GameServer, PoolChanges>> = {};
   for (const server of ['jp', 'kr'] as const) {
-    // A missing schedule means estimated windows. Transfer notices can
-    // still change the local Standard roster independently of EN.
-    if (!table?.servers[server] && !Object.values(catalogue.howToObtainLookup)
-      .some(info => info[server.toUpperCase() + ' Standard Headhunting'] !== undefined)) continue;
-    const local = plannerPools(catalogue, scheduledBanners, bannerOdds, server, table);
-    for (const key of ['certPools', 'bannerOdds'] as const) {
-      for (const name of Object.keys(local[key])) {
-        if (JSON.stringify(local[key][name]) === JSON.stringify(global[key][name])) delete local[key][name];
-      }
-    }
-    if (Object.keys(local.certPools).length || Object.keys(local.bannerOdds).length) regionalPools[server] = local;
+    if (table?.servers[server]) regionalPools[server] = plannerPools(catalogue, scheduledBanners, {}, server, table);
   }
   return { ...global, scheduledBanners, bannerOdds: { ...bannerOdds, ...global.bannerOdds }, regionalPools };
 }

@@ -1,3 +1,4 @@
+import { bannerDisplayName } from '@/lib/gacha/bannerDisplayName';
 import NumberInput from '@/components/ui/NumberInput';
 import { useEffect, useMemo, useState } from 'react';
 import type { BannerGoal, BudgetRow } from '@/lib/pulls/plan';
@@ -32,20 +33,21 @@ export default function PullBannerRow({row,index=0,rules,expanded,onExpand,onAva
   const result=response?.key===key?response.result:undefined;
   const error=response?.key===key?response.error:undefined;
   const names=row.goal.targets?.map(t=>t.name).join(' · ') || row.banner?.sixStars.join(' · ') || text('row.selectGoals');
+  const label=bannerDisplayName(row.goal.banner);
   const timing=pullTiming(row.banner);
   const date=formatDayMonth(row.goal.spendOn, locale);
   return <article className={styles.banner} data-expanded={expanded}>
     <div className={styles.bannerRow}>
-      <button className={styles.bannerIdentity} type="button" onClick={onExpand} aria-expanded={expanded} aria-label={text('row.edit',{banner:row.goal.banner})}>
+      <button className={styles.bannerIdentity} type="button" onClick={onExpand} aria-expanded={expanded} aria-label={text('row.edit',{banner:label})}>
         {row.banner?.image ? <ContentImg src={row.banner.image} alt="" width="96" height="60" /> : <span className={styles.bannerArtPending} aria-hidden="true" />}
-        <span><strong>{names}</strong><small>{row.goal.banner.replace(/^\[[^\]]*\]\s*/,'')}</small><em>{expanded?text('row.hideGoals'):text('row.editGoals')} <span aria-hidden="true">{expanded?'−':'+'}</span></em></span>
+        <span><strong>{names}</strong><small>{label.replace(/^\[[^\]]*\]\s*/,'')}</small><em>{expanded?text('row.hideGoals'):text('row.editGoals')} <span aria-hidden="true">{expanded?'−':'+'}</span></em></span>
       </button>
       <div className={styles.date}><span className={styles.mobileLabel}>{text('columns.until')}</span><b>{date}</b><small>{row.expired ? text('row.closed') : row.issue ? text('row.checkSchedule') : timing && text(`timing.${timing}`)}</small></div>
-      <label className={styles.budget}><span className={styles.mobileLabel}>{text('columns.pulls')}</span><NumberInput aria-label={text('row.budget',{banner:row.goal.banner})} data-pull-budget={row.goal.banner} min="0" max="100000" inputMode="numeric" value={row.goal.pulls} onFocus={e=>e.currentTarget.select()} onChange={e=>onChange({...row.goal,pulls:Math.max(0,Math.min(100000,Math.floor(Number(e.target.value)||0)))})} /></label>
-      <div className={styles.figure}><span className={styles.mobileLabel}>{text('columns.available')}</span><button type="button" className={`ghost ${styles.available}`} disabled={!!row.issue} aria-haspopup="dialog" aria-label={row.issue ? text('row.availableUnknown',{banner:row.goal.banner}) : text('row.availableCount',{count:row.available,banner:row.goal.banner})} onClick={onAvailable}><b><Readout value={row.issue?'—':row.available} index={index} /></b></button><small>{[row.free > 0 && text('row.bannerFree', { count: row.free }), row.packTickets > 0 && text('packs.row', { count: row.packTickets })].filter(Boolean).join(' · ')}</small></div>
+      <label className={styles.budget}><span className={styles.mobileLabel}>{text('columns.pulls')}</span><NumberInput aria-label={text('row.budget',{banner:label})} data-pull-budget={row.goal.banner} min="0" max="100000" inputMode="numeric" value={row.goal.pulls} onFocus={e=>e.currentTarget.select()} onChange={e=>onChange({...row.goal,pulls:Math.max(0,Math.min(100000,Math.floor(Number(e.target.value)||0)))})} /></label>
+      <div className={styles.figure}><span className={styles.mobileLabel}>{text('columns.available')}</span><button type="button" className={`ghost ${styles.available}`} disabled={!!row.issue} aria-haspopup="dialog" aria-label={row.issue ? text('row.availableUnknown',{banner:label}) : text('row.availableCount',{count:row.available,banner:label})} onClick={onAvailable}><b><Readout value={row.issue?'—':row.available} index={index} /></b></button><small>{[row.free > 0 && text('row.bannerFree', { count: row.free }), row.packTickets > 0 && text('packs.row', { count: row.packTickets })].filter(Boolean).join(' · ')}</small></div>
       <div className={`${styles.figure} ${styles.chance}`} title={error==='crashed'?text('row.unavailable'):error&&text(`odds.error.${error}`)}><span className={styles.mobileLabel}>{text('columns.allGoals')}</span><b><Readout value={result?formatChance(result.all):error?'—':request?'…':'—'} index={index} quiet={!result&&!error&&!!request} /></b><small>{error?text('row.unavailable'):request?text(result?.method==='simulation'?'row.estimated':'row.calculated'):''}</small></div>
       <div className={`${styles.figure} ${row.remaining<0?styles.negative:''}`}><span className={styles.mobileLabel}>{text('columns.left')}</span><b><Readout value={row.issue?'—':row.remaining} index={index} /></b><small>{row.shortfall?text('row.shortfall'):''}</small></div>
-      <XButton className={styles.remove} onClick={onRemove} label={text('row.remove',{banner:row.goal.banner})} />
+      <XButton className={styles.remove} onClick={onRemove} label={text('row.remove',{banner:label})} />
     </div>
     {expanded && <div className={`${styles.goalEditor} pulls-banner-editor`}>
       <OperatorGoals rules={rules} inactive={!!row.issue} goal={row.goal} onChange={onChange}><span /></OperatorGoals>

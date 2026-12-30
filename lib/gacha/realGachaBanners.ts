@@ -1,10 +1,11 @@
+import type { RegionalSchedule } from '@/lib/time/regional';
+import { serverDate, type GameServer } from '@/lib/time/servers.mjs';
 import { parseGameWindow } from '@/lib/schedule/gameWindow';
-import type { RegionalBanner } from '@/lib/time/regional';
 import { BannerConfig, BannerType, GachaItem } from './gachaTypes';
 import { GachaIconPools } from './gachaIconPools';
 import { HeadhuntingBanner } from './headhuntingBanners';
 import { getReleaseDate, ReleaseDateLookup } from '@/lib/operators/operatorReleaseDates';
-import { bannerSeriesFromName, OperatorSeries } from '@/lib/operators/operatorSeries';
+import { buildOperatorSeriesMap, bannerSeriesFromName, OperatorSeries } from '@/lib/operators/operatorSeries';
 import { getKernelAdditionDate, KernelAdditionLookup } from '@/lib/operators/kernelAdditionDates';
 
 import { HowToObtainInfo } from '@/lib/operators/operatorTypes';
@@ -12,6 +13,53 @@ import { isLineupPending } from './bannerLineup';
 import { buildEligiblePool, isEligibleForKernelBanner, parseOperatorDate, regionalKernelEligible, type BannerDates } from './gachaOperatorEligibility';
 
 export type HowToObtainLookup = Record<string, HowToObtainInfo>;
+
+// Local featured appearances bound releases. Standard admissions are separate:
+// an explicit local notice wins. With no notice we model the end of the local
+// debut, only for tracked regular additions. These dates stay inside the model.
+export function serverPoolInputs(banners: HeadhuntingBanner[], server: GameServer, schedule: RegionalSchedule | undefined,
+  releaseLookup: ReleaseDateLookup, howToObtainLookup: HowToObtainLookup, operatorSeriesMap: Record<string, OperatorSeries>) {
+  if (server === 'en') return { releaseLookup, howToObtainLookup, operatorSeriesMap };
+  const obtain = { ...howToObtainLookup };
+  const releases = { ...releaseLookup };
+  const field = server.toUpperCase() + ' Standard Addition Date';
+  for (const [name, at] of Object.entries(schedule?.standardAdditions ?? {})) {
+    if (obtain[name]) obtain[name] = { ...obtain[name], [field]: at };
+  }
+  const first = new Map<string, HeadhuntingBanner>();
+  for (const banner of banners) {
+    if (!banner.global_window?.startAt) continue;
+    for (const name of [...banner.six_stars, ...banner.five_stars, ...(banner.four_stars ?? []), ...(banner.rate_up_six_stars ?? [])]) {
+      const earlier = first.get(name)?.global_window;
+      if (!earlier?.startAt || Date.parse(banner.global_window.startAt) < Date.parse(earlier.startAt)) first.set(name, banner);
+    }
+  }
+  for (const [name, info] of Object.entries(obtain)) {
+    const debut = first.get(name);
+    const window = debut?.global_window;
+    const tracked = !!(info['Standard Addition Date'] || info['Projected Standard Addition Date']);
+    const regular = info['Standard Headhunting'] === 'Yes' && info.Limited !== 'Yes';
+    const original = debut && !/\brerun\b/i.test(debut.name) && (
+      debut.pull_type === 'featured' || (debut.pull_type === 'limited' && bannerSeriesFromName(debut.name) !== 'crossover'));
+    if (tracked && !info[field] && regular && original && window?.endAt) {
+      obtain[name] = { ...info, [field]: window.endAt };
+    }
+    // Preserve legacy eligibility for launch operators without a featured
+    // debut. Never borrow a later EN opening or CN projection for additions.
+    const local = obtain[name][field];
+    if (typeof local === 'string') releases[name] = local;
+    else if (tracked || info.Limited === 'Yes') delete releases[name];
+    const known = parseOperatorDate(releases[name], server);
+    if (!window?.startAt) continue;
+    // A date-only legacy release defaults to reset. When that same day has
+    // a local debut, the exact opening wins. A first rate-up days after
+    // launch must not move existing operators out of the launch pool.
+    const start = new Date(window.startAt);
+    const sameDayDebut = original && serverDate(start, server) === releases[name]?.replaceAll('/', '-');
+    if (!known || start < known || sameDayDebut) releases[name] = window.startAt;
+  }
+  return { releaseLookup: releases, howToObtainLookup: obtain, operatorSeriesMap: buildOperatorSeriesMap(banners, obtain) };
+}
 
 function findIcon(name: string, pool: GachaItem[]): GachaItem {
   const found = pool.find((item) => item.name === name);
@@ -30,16 +78,11 @@ export function parseBannerWindow(banner: HeadhuntingBanner) {
     banner.pull_type === 'standard' || banner.pull_type === 'kernel');
 }
 
-export function bannerRun(banner: RegionalBanner): BannerDates {
-  // With no regional window, estimate regular rotations on the same
-  // calendar days at local reset. EN closes 16 hours later, which would
-  // incorrectly let the next rotation's transfers into the previous one.
-  const estimate = banner.poolServer && (banner.pull_type === 'standard' || banner.pull_type === 'kernel')
-    ? parseGameWindow(banner.global_date, undefined, banner.poolServer, true) : null;
-  const window = estimate ?? parseBannerWindow(banner);
+export function bannerRun(banner: HeadhuntingBanner): BannerDates {
+  const window = parseBannerWindow(banner);
   return {
     start: window?.start ?? null, end: window?.end ?? null,
-    server: banner.poolServer ?? banner.timingServer ?? 'en', estimated: !!banner.global_date_estimated,
+    server: banner.timingServer ?? 'en', estimated: !!banner.global_date_estimated,
   };
 }
 
@@ -81,6 +124,7 @@ export const PULL_TYPE_TO_MECHANIC: Record<string, BannerType> = {
  * showing raw scraped order while the simulator uses the corrected one. */
 export function getDisplayFeaturedSixStars(banner: HeadhuntingBanner, releaseLookup: ReleaseDateLookup): string[] {
   if (getMechanicType(banner) === 'celebration') return [banner.name];
+  if (banner.timingServer === 'jp' || banner.timingServer === 'kr') return banner.six_stars;
   const isLimitedCrossover = banner.pull_type === 'limited' && bannerSeriesFromName(banner.name) === 'crossover';
   if (banner.pull_type !== 'limited' || isLimitedCrossover) {
     return banner.six_stars;
@@ -153,7 +197,7 @@ function sixStarGuarantee(banner: HeadhuntingBanner, mechanic: BannerType): Bann
   if (mechanic === 'crossover') {
     // The original Monster Hunter run and its rerun have different rules
     // (ak.hypergryph.com/news/2023033630 and /news/9699).
-    return (banner.cn_date ?? '').slice(0, 10) >= '2026/06/01' ? 'every120' : 'first120';
+    return (banner.cn_date ?? banner.global_date ?? '').slice(0, 10) >= '2026/06/01' ? 'every120' : 'first120';
   }
   const standard = banner.pull_type === 'standard';
   if (!standard && (mechanic !== 'kernel' || !/^Kernel #/.test(banner.name))) return undefined;
@@ -184,13 +228,17 @@ export function buildRealBannerConfig(
   const type = getMechanicType(banner);
   const kernel = banner.pull_type === 'kernel';
   const run = bannerRun(banner);
+  if (run.server !== 'en' && isLineupPending(banner)) {
+    return { label: banner.name, description: '', type, sixStarFeatured: [], fiveStarFeatured: [],
+      otherSixStarPool: [], otherFiveStarPool: [], fourStarPool: [], threeStarPool: [] };
+  }
   const eligible = (pool: GachaItem[], exclude: GachaItem[] = []) => buildEligiblePool(
     pool, howToObtainLookup, releaseLookup, kernelLookup, run, kernel, new Set(exclude.map(op => op.name)),
   );
   const excluded = new Set(excludeSixStarNames);
   if (type === 'celebration') {
     // A pending Kernel celebration must not derive a roster from CN dates.
-    const sixStarFeatured = isLineupPending(banner) ? [] : kernel ? eligible(pools.six)
+    const sixStarFeatured = isLineupPending(banner) ? [] : kernel && run.server === 'en' ? eligible(pools.six)
       : banner.six_stars.map(name => findIcon(name, pools.six));
     return celebrationSelection({
       label: banner.name, description: '', type,

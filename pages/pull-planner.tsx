@@ -1,3 +1,4 @@
+import { bannerDisplayName } from '@/lib/gacha/bannerDisplayName';
 import { useLivePacks } from '@/lib/pulls/livePacks';
 import { activeCardDays, packIncome, planPacks, plannedCardDays, withPackTickets, type PaidPack, type PackChoices } from '@/lib/pulls/paidPacks';
 import { eventOrundumExtras, loginOrundumByDate, selectEventRewardNotice, type EventRewardNotice, type LoginOrundum, type AnnouncedOrundum } from '@/lib/pulls/eventOrundum';
@@ -225,8 +226,8 @@ export default function PullsPage({ paidPacks = [], scheduledEvents: globalEvent
   const account = useAccount();
   const { server, schedule, globalSchedule } = useRegionalTime();
   const overrides = regionalPools?.[server];
-  const certPools = useMemo(() => overrides ? { ...globalPools, ...overrides.certPools } : globalPools, [overrides, globalPools]);
-  const bannerOdds = useMemo(() => overrides ? { ...globalOdds, ...overrides.bannerOdds } : globalOdds, [overrides, globalOdds]);
+  const certPools = server === 'en' ? globalPools : overrides?.certPools;
+  const bannerOdds = useMemo(() => server === 'en' ? globalOdds : overrides?.bannerOdds ?? {}, [server, globalOdds, overrides]);
   const regionalBanners = useMemo(() => regionalPullBanners(globalBanners, schedule, server), [globalBanners, schedule, server]);
   const scheduledEvents = useMemo(() => regionalPullEvents(globalEvents, schedule, server), [globalEvents, schedule, server]);
   const skinCollections = useMemo(() => {
@@ -868,8 +869,8 @@ export default function PullsPage({ paidPacks = [], scheduledEvents: globalEvent
             options={[{ value: '', label: text('income.chooseBanner') }, ...banners.map((b): DetailOption => {
               const rateUp = bannerOdds[b.name]?.operators.filter(operator => operator.kind === 'featured') ?? [];
               const dateLabel = (date: string, year: boolean) => (year ? formatDayMonthYear(date, locale) : formatDayMonth(date, locale));
-              return { value: b.name, label: (rateUp.length ? rateUp.map(operator => operator.name) : b.sixStars).join(' · ') || b.name,
-                detail: b.name.replace(/^\[[^\]]*\]\s*/, ''),
+              return { value: b.name, label: (rateUp.length ? rateUp.map(operator => operator.name) : b.sixStars).join(' · ') || bannerDisplayName(b.name),
+                detail: bannerDisplayName(b.name).replace(/^\[[^\]]*\]\s*/, ''),
                 meta: text('dates.range', { start: dateLabel(b.start, b.start.slice(0, 4) !== b.end.slice(0, 4)), end: dateLabel(b.end, true) }),
                 portraits: rateUp.filter(operator => operator.icon).map(operator => ({ name: operator.name, src: operator.icon! })) };
             })]} />
@@ -877,7 +878,7 @@ export default function PullsPage({ paidPacks = [], scheduledEvents: globalEvent
             <div className="pulls-day-options" role="group" aria-label={text('income.forecastDay')}>{(['start', 'end'] as const).map(day => <button type="button" key={day} className="filter-chip" disabled={!picked} aria-pressed={!!picked && until === picked[day]} onClick={() => { if (picked) { setFollowBanners(false); setUntil(picked[day]); } }}>{day === 'start' ? text('income.firstDay') : text('income.lastDay')}</button>)}</div>
           </div>
           {picked && <div className="pulls-target-preview">
-            {picked.image ? <ContentImg src={picked.image} alt="" /> : <span className="pulls-target-preview-art" aria-hidden="true" />}<span><b>{picked.sixStars.join(' · ') || picked.name}</b><small>{[text('dates.range', { start: picked.start, end: picked.end }), pickedTiming && text(`timing.${pickedTiming}`), until === picked.end && text('income.throughClose')].filter(Boolean).join(' · ')}</small></span></div>}
+            {picked.image ? <ContentImg src={picked.image} alt="" /> : <span className="pulls-target-preview-art" aria-hidden="true" />}<span><b>{picked.sixStars.join(' · ') || bannerDisplayName(picked.name)}</b><small>{[text('dates.range', { start: picked.start, end: picked.end }), pickedTiming && text(`timing.${pickedTiming}`), until === picked.end && text('income.throughClose')].filter(Boolean).join(' · ')}</small></span></div>}
           {packs.length > 0 && <PaidPacks packs={packs} total={packTotal} useOP={useOP}
             needsImport={account?.server === 'en' && packs.some(pack => pack.needsImport)}
             onChange={changePack} />}
@@ -1056,7 +1057,7 @@ export const getStaticProps = withPageTransport(withContentPage<PullsProps>('/pu
     ...props, scheduledBanners: fillCollabTicketsFromDeployment(props.scheduledBanners), scheduledEvents: fillRerunActivities(props.scheduledEvents),
   }, Date.now());
   const current = plannerSkinPageData(await withPullPlannerDynamicArt(plan));
-  const table = (current as { __contentTables?: Record<string, RegionalSchedules> }).__contentTables?.['regional-schedules'];
+  const table = (props as { __contentTables?: Record<string, RegionalSchedules> }).__contentTables?.['regional-schedules'];
   const [pools, recruitPool] = await Promise.all([certificatePools(current.scheduledBanners, current.bannerOdds, table), recruitmentCertificatePool()]);
   // A release exported before backlogSources joined the props. The first content
   // run after this deploy re-exports /pulls (the generator commit changes the

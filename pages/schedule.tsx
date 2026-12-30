@@ -137,7 +137,9 @@ export default function SchedulePage({ events: globalEvents, operators: exported
   /* Everything that depends on the moment comes from `now`, the request's clock, so
      the server render and hydration agree and a release never freezes it. */
   const operators = useMemo(() => timelineOperatorsAt(exportedOperators, now), [exportedOperators, now]);
-  const pullBannerLinks = useMemo(() => currentPullBannerLinks(pullBanners, legacyPullBannerLinks, now), [pullBanners, legacyPullBannerLinks, now]);
+  const pullBannerLinks = useMemo(() => server === 'en' ? currentPullBannerLinks(pullBanners, legacyPullBannerLinks, now)
+    : Object.fromEntries(Object.entries(schedule?.banners ?? {}).filter(([, window]) => Date.parse(window.endAt) > now)
+      .map(([name]) => [name.toLowerCase(), name])), [server, schedule, pullBanners, legacyPullBannerLinks, now]);
   /* The game's day, not the host's: the server's rollover (lib/time/servers.mjs), read
      with UTC getters so a reader in any timezone hydrates the same month and marker. */
   const today = useMemo(() => {
@@ -255,8 +257,8 @@ export default function SchedulePage({ events: globalEvents, operators: exported
   // Not a Joint Operation or an Orienteering Global does not have yet (waitsForGlobal), as on every
   // page: a release compiled before its table was filtered still carries them.
   const panelBanner = displayEvent?.bannerName
-    ? banners.map(globalBannerPreview).find(banner => banner.name === displayEvent.bannerName) ?? null
-    : displayEvent ? getBannerForEvent(displayEvent.name, confirmedGlobalRange(displayEvent.global), banners.filter((banner) => !waitsForGlobal(banner))) : null;
+    ? (server === 'en' ? banners.map(globalBannerPreview) : banners).find(banner => banner.name === displayEvent.bannerName) ?? null
+    : displayEvent ? getBannerForEvent(displayEvent.name, confirmedGlobalRange(displayEvent.global), banners.filter((banner) => server !== 'en' || !waitsForGlobal(banner))) : null;
   const panelFeatured = panelBanner && !isLineupPending(panelBanner) ? getBannerLineup(panelBanner).featured : [];
   const openerRef = useRef<HTMLElement | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);

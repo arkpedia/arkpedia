@@ -8,6 +8,8 @@ import { useClassWord } from '@/components/operators/classStrings';
 import { getClassIconPath } from '@/lib/operators/classBranchIcons';
 import { gridArrows } from '@/lib/ui/gridArrows';
 import { useMemo, useState } from 'react';
+import { useSiteServer } from '@/lib/time/siteServer';
+import { useReaderClock } from '@/lib/time/readerClock';
 import { getAllOperators } from '@/lib/operators/operators';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { operatorRelease } from '@/lib/operators/operatorAvailability';
@@ -16,6 +18,8 @@ import { LIMITED_SUBTYPES, WELFARE_SUBTYPES, obtainMethodsOf, welfareMatches, we
 import { getLimitedBannerInfoLookup, getCelebrationBannerDates, LimitedBannerType, LimitedOperatorInfo } from '@/lib/gacha/limitedBannerType';
 import { getAllHeadhuntingBanners } from '@/lib/gacha/headhuntingBannerData';
 import { portraitStatus } from '@/lib/operators/operatorPortrait';
+import { regionalLimitedNote, rosterForServer, type RegionalRosters } from '@/lib/operators/regionalRoster';
+import { buildRegionalRosters, withRegionalRosters } from '@/lib/operators/regionalRosterServer';
 import { limitedOperatorNote } from '@/lib/gacha/limitedRerunNotes';
 import PageHeader from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
@@ -28,6 +32,7 @@ import { useSiteText } from '@/lib/i18n/useSiteText';
 
 interface Props {
   operators: RosterOperator[];
+  regionalRosters?: RegionalRosters;
   limitedBannerInfo: Record<string, LimitedOperatorInfo>;
   celebrationBannerDates: string[];
   /** The request's clock (contentPageClock). Every day count renders from it, so the
@@ -106,9 +111,13 @@ function releaseDateValue(op: RosterOperator): number {
 }
 
 // Limited notes (days until an announced rerun, or an estimate of the next one) are
-// worked out by lib/gacha/limitedRerunNotes.ts from `now`, in the server's calendar.
+// worked out from the selected server's calendar. Only Global shows estimates.
 
-export default function ObtainMethodPage({ operators, limitedBannerInfo, celebrationBannerDates, now }: Props) {
+export default function ObtainMethodPage(props: Props) {
+  const { celebrationBannerDates } = props;
+  const now = useReaderClock(props.now, { tickMs: 60_000, onFocus: true });
+  const siteServer = useSiteServer();
+  const { operators, limitedBannerInfo } = useMemo(() => rosterForServer(props, siteServer), [props, siteServer]);
   const text = useSiteText(OPERATOR_TEXT);
   const limitedNoteText = useLimitedNoteText();
   const [activeSection, setActiveSection] = useState<MainSection>('limited');
@@ -126,7 +135,7 @@ export default function ObtainMethodPage({ operators, limitedBannerInfo, celebra
 
     for (const op of rarityFirst) {
       const methods = obtainMethodsOf(op.howToObtain);
-      if (methods.includes('limited')) limited.push(op);
+      if (methods.includes('limited') && (siteServer === 'en' || limitedBannerInfo[op.name])) limited.push(op);
       if (methods.includes('standard')) standard.push(op);
       if (methods.includes('kernel')) kernel.push(op);
       if (methods.includes('recruitment-only')) pureRecruitment.push(op);
@@ -147,7 +156,7 @@ export default function ObtainMethodPage({ operators, limitedBannerInfo, celebra
     kernel.sort(rarityThenDate);
 
     return { limited, standard, kernel, pureRecruitment, welfare };
-  }, [operators]);
+  }, [operators, siteServer, limitedBannerInfo]);
 
   const limitedList = useMemo(() => {
     if (limitedSubType === 'all') return byCategory.limited;
@@ -194,7 +203,9 @@ export default function ObtainMethodPage({ operators, limitedBannerInfo, celebra
               <OperatorGrid
                 operators={limitedList}
                 getNote={(op) => {
-                  const note = limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, now);
+                  const note = siteServer === 'en'
+                    ? limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, now)
+                    : regionalLimitedNote(limitedBannerInfo[op.name], now, siteServer);
                   return note && limitedNoteText(note);
                 }}
               />
@@ -247,5 +258,5 @@ export const getStaticProps = withPageRows(withContentPage<Props>("/obtain-metho
   const banners = getAllHeadhuntingBanners();
   const limitedBannerInfo = getLimitedBannerInfoLookup(banners);
   const celebrationBannerDates = getCelebrationBannerDates(banners);
-  return { props: { operators, limitedBannerInfo, celebrationBannerDates } };
-}), ['operators']);
+  return { props: { operators, limitedBannerInfo, celebrationBannerDates, regionalRosters: await buildRegionalRosters(banners) } };
+}, { finalize: withRegionalRosters }), ['operators']);

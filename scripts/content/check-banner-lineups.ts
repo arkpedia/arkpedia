@@ -6,7 +6,7 @@ import { fiveStarWeightedPool, simulatorPullable, sixStarWeightedPool } from '..
 import type { GachaItem } from '../../lib/gacha/gachaTypes';
 import { buildEligiblePool, parseOperatorDate, poolDateFields, regionalPoolMethods } from '../../lib/gacha/gachaOperatorEligibility';
 import type { HeadhuntingBanner } from '../../lib/gacha/headhuntingBanners';
-import { bannerRun, parseBannerWindow, selectedBannerConfig, simulatorBannerConfig, simulatorLineup } from '../../lib/gacha/realGachaBanners';
+import { bannerRun, parseBannerWindow, serverPoolInputs, selectedBannerConfig, simulatorBannerConfig, simulatorLineup } from '../../lib/gacha/realGachaBanners';
 import type { HowToObtainInfo } from '../../lib/operators/operatorTypes';
 import { plannerPools } from '../../lib/pulls/certificatePoolsServer';
 import type { UpcomingBanner } from '../../lib/pulls/pulls';
@@ -100,10 +100,11 @@ export function checkBannerLineups(source: HeadhuntingBanner[], page: Catalogue,
   let playable = 0;
   for (const server of ['en', 'jp', 'kr'] as const) {
     const local = regionalBanners(page.banners, regions?.servers[server], server).map(banner => simulatorLineup(banner, flags));
-    const { certPools } = plannerPools(page, plan.scheduledBanners, plan.bannerOdds, server, regions);
+    const inputs = serverPoolInputs(local, server, regions?.servers[server], releaseLookup, flags, operatorSeriesMap);
+    const { certPools, bannerOdds } = plannerPools(page, plan.scheduledBanners, plan.bannerOdds, server, regions);
     for (const banner of local) {
       const label = server + ' ' + banner.name;
-      const config = simulatorBannerConfig(banner, pools, [], kernelLookup, releaseLookup, kernelOnly, flags, operatorSeriesMap);
+      const config = simulatorBannerConfig(banner, pools, [], kernelLookup, inputs.releaseLookup, kernelOnly, inputs.howToObtainLookup, inputs.operatorSeriesMap);
       if (isLineupPending(banner)) {
         assert(!simulatorPullable(banner, config) && !certPools[banner.name], label + ' pending simulation');
         continue;
@@ -128,12 +129,17 @@ export function checkBannerLineups(source: HeadhuntingBanner[], page: Catalogue,
       checkWeights(label + ' 5★', five, [...built.fiveStarFeatured, ...built.otherFiveStarPool]);
       if (['stronghold', 'joint', 'trio', 'orienteering', 'celebration'].includes(type)) assert(!built.otherSixStarPool.length, label + ' exclusive 6★');
       const run = bannerRun(banner);
-      const eligible = (items: GachaItem[], exclude: GachaItem[] = []) => buildEligiblePool(items, flags, releaseLookup, kernelLookup, run, kernel, new Set(names(exclude)));
+      const eligible = (items: GachaItem[], exclude: GachaItem[] = []) => buildEligiblePool(items, inputs.howToObtainLookup, inputs.releaseLookup, kernelLookup, run, kernel, new Set(names(exclude)));
       if (type === 'orienteering') {
         assert(five.slice(0, 3).every(row => Math.abs(row.weight - .2) < 1e-8), label + ' selected 5★ share');
       }
       if (!['joint', 'kernelLocating'].includes(type)) {
-        assert.deepEqual(roster(built.otherFiveStarPool), roster(eligible(pools.five, built.fiveStarFeatured)), label + ' 5★ eligibility');
+        // Unchosen Orienteering candidates join the ordinary pool even
+        // when this client's Standard admission has no dated notice.
+        const ordinary = type === 'orienteering'
+          ? [...eligible(pools.five, config.fiveStarFeatured), ...config.fiveStarFeatured.slice(3)]
+          : eligible(pools.five, built.fiveStarFeatured);
+        assert.deepEqual(roster(built.otherFiveStarPool), roster(ordinary), label + ' 5★ eligibility');
       }
       if (!['joint', 'kernelLocating', 'stronghold', 'trio', 'orienteering', 'celebration'].includes(type)) {
         const ordinary = built.otherSixStarPool.filter(op => type !== 'limited' || flags[op.name]?.Limited !== 'Yes');
@@ -142,7 +148,7 @@ export function checkBannerLineups(source: HeadhuntingBanner[], page: Catalogue,
       assert(built.fourStarPool.length && built.threeStarPool.length, label + ' empty 3★ or 4★');
       assert.deepEqual(roster(built.fourStarPool), roster(eligible(pools.four, built.fourStarFeatured)), label + ' 4★ eligibility');
       assert.deepEqual(roster(built.threeStarPool), roster(eligible(pools.three)), label + ' 3★ eligibility');
-      for (const op of server === 'en' ? plan.bannerOdds[banner.name]?.operators ?? [] : []) {
+      for (const op of (server === 'en' ? plan.bannerOdds : bannerOdds)[banner.name]?.operators ?? []) {
         if (choosing) continue; // the planner applies the reader's choices on demand
         const share = (op.rarity === 6 ? six : five).find(row => row.item.name === op.name)?.weight;
         assert(share && Math.abs(share - op.share) < 1e-8, label + ' planner odds ' + op.name);

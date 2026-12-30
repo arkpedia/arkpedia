@@ -28,7 +28,7 @@ export default function BannerPicker({ banners, selected, odds, onAdd }: {
           <span className={styles.pickerPortraits}>{operators.filter(op => op.icon).slice(0, 2).map(op => (
             <ContentImg key={op.name} src={op.icon!} alt="" width="68" height="68" />
           ))}</span>
-          <span className={styles.pickerCopy}><strong>{names || bannerDisplayName(banner.name)}</strong><small>{banner.globalLineupPending ? text('picker.awaitingLineup') : bannerDisplayName(banner.name).replace(/^\[[^\]]*\]\s*/, '')}</small><small>{[text('dates.range', { start: formatDayMonth(banner.start, locale), end: formatDayMonth(banner.end, locale) }), timing && text(`timing.${timing}`)].filter(Boolean).join(' · ')}</small></span>
+          <span className={styles.pickerCopy}><strong>{names || bannerDisplayName(banner.name)}</strong><small>{banner.globalLineupPending ? text(banner.server && banner.server !== 'en' ? 'show.unknown' : 'picker.awaitingLineup') : bannerDisplayName(banner.name).replace(/^\[[^\]]*\]\s*/, '')}</small><small>{[text('dates.range', { start: formatDayMonth(banner.start, locale), end: formatDayMonth(banner.end, locale) }), timing && text(`timing.${timing}`)].filter(Boolean).join(' · ')}</small></span>
           <span className={styles.pickerAdd} aria-hidden="true">{added ? '✓' : '+'}</span>
         </button>;
       })}

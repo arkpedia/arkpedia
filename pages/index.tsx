@@ -1,7 +1,7 @@
 import { SITE_DESCRIPTION } from '@/lib/seo/site';
 import { websiteJsonLd } from '@/lib/seo/structuredData';
 import PageMeta from '@/components/layout/PageMeta';
-import { regionalGameEvents, regionalScheduleSlice, regionalSkinWindows, stripRegionalTimingSources } from '@/lib/time/regional';
+import { regionalBanners, regionalGameEvents, regionalScheduleSlice, regionalSkinWindows, stripRegionalTimingSources } from '@/lib/time/regional';
 import { getEventFarmingMaterials } from '@/lib/farming/eventFarming';
 import { withContentPage } from '@/lib/content/server';
 import { readShippedTable } from '@/lib/content/shippedTable';
@@ -120,6 +120,20 @@ async function finalizeHome(props: Props, context: GetStaticPropsContext): Promi
     cn: __calendar?.eventCnDates?.[event.name] ? { dateRange: __calendar.eventCnDates[event.name] } : undefined,
   }));
   const ongoingBanners = getHomeGachaBanners(now, __calendar?.banners, bannerCalendar).map(banner => ({ ...banner, start: banner.start.toISOString(), end: banner.end.toISOString() }));
+  // Pick each server's live and next pools before pruning the release. A banner
+  // can be running in Japan while absent or already closed on Global.
+  const localBanners = Object.fromEntries((['jp', 'kr'] as const).map(server => {
+    const banners = regionalBanners(__calendar?.banners ?? props.ongoingBanners, regional?.servers[server], server);
+    return [server, getHomeGachaBanners(now, banners, []).map(banner => banner.name)];
+  }));
+  const shown = new Set([...localBanners.jp, ...localBanners.kr]);
+  // Ship identities only. The reader fills dates, art and operators from
+  // the selected regional table, including on an older release.
+  const regionalCandidates = (__calendar?.banners ?? props.ongoingBanners).filter(b => shown.has(b.name))
+    .map(({ name, category, year, pull_type, linked_event }) => ({ name, category, year, pull_type, linked_event,
+      cn_date: null, global_date: null, six_stars: [], five_stars: [] }));
+  const portraits = await featuredPortraits([...ongoingBanners, ...(['jp', 'kr'] as const)
+    .flatMap(server => regionalBanners(regionalCandidates, regional?.servers[server], server))]);
   /* The regional table arrives with every server's every event and banner window ever run,
      720 kB in the HTML of every home visit (2026-10-27). The panels read only the windows of
      the rows they show, by name, on each server (regionalGameEvents, regionalBanners); the
@@ -127,7 +141,7 @@ async function finalizeHome(props: Props, context: GetStaticPropsContext): Promi
   const tables = (rest as Props & { __contentTables?: Record<string, unknown> }).__contentTables;
   const sliced = regional && stripRegionalTimingSources(regionalScheduleSlice(regional, {
     events: [...ongoingEvents, ...upcomingEvents].map(event => event.name),
-    banners: ongoingBanners.map(banner => banner.name),
+    banners: [...shown, ...ongoingBanners.map(banner => banner.name)],
   }));
   /* The farming rows the same way: the Events panel lists a stage only while its window runs
      (activeEventFarming), so a window that has closed is never shown. Those still to open
@@ -145,7 +159,7 @@ async function finalizeHome(props: Props, context: GetStaticPropsContext): Promi
     ? { ...rawSkinSchedule, extraSkins: await withSkinArtwork(rawSkinSchedule.extraSkins) }
     : undefined;
   return { ...rest, ...(lightTables ? { __contentTables: lightTables } : {}),
-    ongoingEvents, upcomingEvents, ongoingBanners, portraits: await featuredPortraits(ongoingBanners),
+    ongoingEvents, upcomingEvents, ongoingBanners, localBanners, regionalCandidates, portraits,
     farmableMaterials: rest.farmableMaterials.map(material => ({ ...material, stages: material.stages.filter(stage => !stage.endAt || Date.parse(stage.endAt) > props.now) })).filter(material => material.stages.length),
     // What is on sale now, as /skins' Available now tab has it. A release from before the
     // windows were stored falls back to the old match against running events.

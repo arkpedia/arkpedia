@@ -524,7 +524,7 @@ export const POLLS_TEXT = defineText('polls', 'Community polls', {
   'endfield.metaDescription': 'Vote on the nine operators in the official Endfield reveal.',
   'page.eyebrowEndfield': 'Endfield // Community Polls',
   'page.subEndfield': 'Which operators are you pulling for?',
-  'page.sub': 'Doctor, the next banners are lined up. Who gets your Orundum?',
+  'page.sub': 'Which upcoming Global banners will you spend your Orundum on?',
   'page.sections': 'Pull or Skip sections',
   'page.yourPicks': 'Your picks',
   'page.results': 'Results',

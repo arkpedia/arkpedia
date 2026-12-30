@@ -1,12 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /*
- * An event's and a banner's official name and key art follow the reader's LANGUAGE on the home
- * page (lib/i18n/officialMaterial.ts): Japanese reads JP's, Korean reads KR's, every other
- * language Global's. The site's server is a different setting and moves neither.
- *
- * A rotating pool (Standard, Kernel, Joint Operation) keeps Global's name and art in every
- * language: each server draws up its own, and what the table calls its name is a tagline.
+ * The language supplies localized event and banner titles. JP and KR use
+ * their own banner artwork and lineups even in English. A rotating pool
+ * keeps its number instead of replacing its title with a local tagline.
  *
  * The page is given its events, banners, regional table and request clock (in __NEXT_DATA__,
  * as home-banner-status.spec.ts gives its banners), and the official hosts' pictures come from
@@ -27,14 +24,15 @@ const JP_BANNER_ART = `${JP_HOST}/announce/images/20300101/banner.png`;
 const JP_POOL_ART = `${JP_HOST}/announce/images/20300101/pool.png`;
 const KR_BANNER_ART = `${KR_HOST}/announce/images/20300101/banner.jpg`;
 const window = (rest: object) => ({ startAt: iso(NOW - 2 * DAY), endAt: iso(NOW + 5 * DAY), status: 'announced', ...rest });
+const lineup = (lead: string) => ({ six_stars: [lead], five_stars: [], four_stars: [], rate_up_six_stars: [], lineupSource: 'announcement' });
 const REGIONAL = {
   en: { events: { [EVENT]: window({ activityId: 'act99sre' }) },
     banners: { [BANNER]: window({ poolId: 'LINKAGE_EN_99_0_1' }), [POOL]: window({ poolId: 'DOUBLE_EN_99_0_2' }) } },
   jp: { events: { [EVENT]: window({ activityId: 'act99sre', localName: '試しの炎・復刻', art: { url: JP_EVENT_ART, sha1: 'a' } }) },
-    banners: { [BANNER]: window({ poolId: 'LINKAGE_JP_99_0_1', localName: '試しのスカウト', art: { url: JP_BANNER_ART, sha1: 'b' } }),
-      [POOL]: window({ poolId: 'DOUBLE_JP_99_0_2', localName: 'スカウト最初の10回以内に★5以上確定！', art: { url: JP_POOL_ART, sha1: 'c' } }) } },
+    banners: { [BANNER]: window({ poolId: 'LINKAGE_JP_99_0_1', lineup: lineup('Saileach'), localName: '試しのスカウト', art: { url: JP_BANNER_ART, sha1: 'b' } }),
+      [POOL]: window({ poolId: 'DOUBLE_JP_99_0_2', lineup: null, localName: 'スカウト最初の10回以内に★5以上確定！', art: { url: JP_POOL_ART, sha1: 'c' } }) } },
   kr: { events: { [EVENT]: window({ activityId: 'act99sre', localName: '시험의 불꽃 (재개방)' }) },
-    banners: { [BANNER]: window({ poolId: 'LINKAGE_KR_99_0_1', localName: '시험의 헤드헌팅', art: { url: KR_BANNER_ART, sha1: 'd' } }) } },
+    banners: { [BANNER]: window({ poolId: 'LINKAGE_KR_99_0_1', lineup: lineup('Ines'), localName: '시험의 헤드헌팅', art: { url: KR_BANNER_ART, sha1: 'd' } }) } },
 };
 // A 1x1 PNG for every picture on the official hosts.
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
@@ -65,8 +63,15 @@ async function openHome(page: Page, { lang, server }: { lang?: string; server?: 
       props.upcomingEvents = [];
       props.ongoingBanners = [BANNER, POOL].map(name => ({
         name, category: name === POOL ? 'standard_pool' : 'limited', cn_date: null, global_date: `${day(from)}–${day(to)}`, global_window: { startAt: iso(from), endAt: iso(to) },
-        banner_image: seen.bannerArt, six_stars: [], five_stars: [], pull_type: 'standard', year: 2030, linked_event: null, start: iso(from), end: iso(to),
+        banner_image: seen.bannerArt, six_stars: ['SilverAsh'], five_stars: [], pull_type: name === POOL ? 'standard' : 'limited', year: 2030, linked_event: null, start: iso(from), end: iso(to),
       }));
+      // The server selects each client's live pools before dropping historical
+      // rows. Replace the matching identity and ordering indexes as well.
+      props.regionalCandidates = [BANNER, POOL].map(name => ({
+        name, category: name === POOL ? 'standard_pool' : 'limited', pull_type: name === POOL ? 'standard' : 'limited',
+        year: 2030, linked_event: null, cn_date: null, global_date: null, six_stars: [], five_stars: [],
+      }));
+      props.localBanners = { jp: [BANNER, POOL], kr: [BANNER] };
       props.now = NOW;
       const table = props.__contentTables['regional-schedules'];
       for (const [id, rows] of Object.entries(REGIONAL)) table.servers[id] = { ...table.servers[id], sources: table.servers[id]?.sources ?? {}, events: rows.events, banners: rows.banners };
@@ -88,17 +93,30 @@ const bannerName = (page: Page) => page.locator('.front-gacha-name');
 const bannerPoster = (page: Page) => page.locator('.front-gacha-poster-wrap');
 const thumbs = (page: Page) => page.locator('.front-gacha-tabs [role="tab"]');
 
-test('in English the home page prints Global\'s names and art, on any server', async ({ page }) => {
-  for (const server of [undefined, 'jp'] as const) {
+for (const server of [undefined, 'jp', 'kr'] as const) {
+  test(`English uses the ${server?.toUpperCase() ?? 'Global'} server's live banner art and lineup`, async ({ page }) => {
     const seen = await openHome(page, { server });
+    if (server) await expect(page.locator('html')).toHaveAttribute('data-site-server', server);
     await expect(eventName(page)).toHaveText(EVENT);
     await expect(eventName(page)).not.toHaveAttribute('lang', /./);
     await expect(bannerName(page)).toHaveText(BANNER);
+    const panel = page.locator('.front-gacha-panel');
+    await expect(panel.locator('.front-gacha-info .badge-live')).toBeVisible();
+    await expect(panel.locator('.front-featured-op')).toHaveCount(1);
+    await expect(panel.locator('.front-featured-op')).toContainText(server === 'jp' ? 'Saileach' : server === 'kr' ? 'Ines' : 'SilverAsh');
     if (seen.eventArt) await expect(eventLink(page).locator('img')).not.toHaveAttribute('src', /yo-star\.com/);
-    if (seen.bannerArt) await expect(bannerPoster(page).locator('img')).not.toHaveAttribute('src', /yo-star\.com/);
-    if (server) await expect(page.locator('html')).toHaveAttribute('data-site-server', server);
-  }
-});
+    if (server) await expect(bannerPoster(page).locator('img')).toHaveAttribute('src', server === 'jp' ? JP_BANNER_ART : KR_BANNER_ART);
+    else if (seen.bannerArt) await expect(bannerPoster(page).locator('img')).not.toHaveAttribute('src', /yo-star\.com/);
+    if (server === 'jp') {
+      await thumbs(page).nth(1).click();
+      await expect(bannerName(page)).toHaveText('Standard Pool #999');
+      await expect(bannerPoster(page).locator('img')).toHaveAttribute('src', JP_POOL_ART);
+      await expect(panel.locator('.front-gacha-info .badge-live')).toBeVisible();
+      await expect(panel.locator('.front-featured-note')).toHaveText('Lineup to be confirmed.');
+      await expect(panel.locator('.front-featured-op')).toHaveCount(0);
+    }
+  });
+}
 
 test('in Japanese an event and its banner read their official names and JP\'s art, on Global\'s server too', async ({ page }) => {
   await openHome(page, { lang: 'ja' });
@@ -152,7 +170,7 @@ async function countdown(page: Page): Promise<string[]> {
   return (await timer.textContent())!.match(/\d+/g)!;
 }
 
-test('a Japanese reader on the JP server and an English reader on it differ only in names and art', async ({ page }) => {
+test('Japanese and English readers on the JP server share the same event countdown', async ({ page }) => {
   await openHome(page, { lang: 'ja', server: 'jp' });
   await expect(page.locator('html')).toHaveAttribute('data-site-server', 'jp');
   await expect(eventName(page)).toHaveText('試しの炎・復刻');

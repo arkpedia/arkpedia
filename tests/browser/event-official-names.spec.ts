@@ -11,7 +11,7 @@ import { expect, test, type Page } from '@playwright/test';
  */
 const EVENT = '[Celebration] Critical Phase Transition';
 const BANNER = '[Celebration] Sealed With Time';
-interface Row { localName?: string; art?: { url: string; path?: string } }
+interface Row { timingSource?: string; lineup?: { source?: string } | null; localName?: string; art?: { url: string; path?: string } }
 const table = JSON.parse(readFileSync('data/regional-schedules.json', 'utf8')) as { servers: Record<string, { events: Record<string, Row>; banners: Record<string, Row> }> };
 const jp = { event: table.servers.jp.events[EVENT], banner: table.servers.jp.banners[BANNER] };
 /** The page's own words in Japanese, from the language's pack (lib/i18n/starter/ja.json). */
@@ -51,7 +51,13 @@ test('in Japanese an event page reads its official name, its banner\'s, and JP\'
   await expect(bannerArt(page)).toHaveAttribute('alt', jp.banner.localName!);
   await expect.poll(() => bannerArt(page).evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth)).toBeGreaterThan(0);
   // The name shown is not the record's key: the simulator link and the address keep the English name.
-  await expect(page.locator('.event-banner-actions a')).toHaveAttribute('href', `/gacha-simulator?banner=${encodeURIComponent(BANNER)}`);
+  const actions = page.locator('.event-banner-actions');
+  await expect(actions.locator('a[href^="/gacha-simulator?banner="]')).toHaveAttribute('href', `/gacha-simulator?banner=${encodeURIComponent(BANNER)}`);
+  const notice = [jp.banner.timingSource, jp.banner.lineup?.source].find(url => url &&
+    /^https:\/\/(?:www\.arknights\.jp\/news|ark-jp-static-online\.yo-star\.com\/announce)\//.test(url));
+  const sources = actions.locator('a[href^="https://"]');
+  if (notice) await expect(sources).toHaveAttribute('href', notice);
+  else await expect(sources).toHaveCount(0);
   expect(decodeURIComponent(new URL(page.url()).pathname)).toBe(`/events/${EVENT}`);
 });
 

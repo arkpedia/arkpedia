@@ -20,6 +20,7 @@ export type BannerTimingParts = { kind: 'withdrawn' } | {
 
 export function bannerTimingParts(banner: HeadhuntingBanner): BannerTimingParts {
   if (banner.globalForecastWithdrawn) return { kind: 'withdrawn' };
+  if (!banner.global_date && (banner.timingServer === 'jp' || banner.timingServer === 'kr')) return { kind: 'confirmed', date: null };
   const timing = bannerReleaseTiming(banner);
   const date = banner.global_date || banner.cn_date || null;
   if (timing === 'cn-estimate' || timing === 'estimated') return { kind: timing, date };

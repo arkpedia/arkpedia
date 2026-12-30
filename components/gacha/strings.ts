@@ -133,6 +133,8 @@ export const GACHA_TEXT = defineText('gacha', 'Gacha Simulator', {
   'details.title': 'Banner details',
   'details.close': 'Close banner details',
   'details.rates': 'Base rarity rates',
+  'banners.notice': '{server} notice',
+  'details.regional': 'Off-banner pools are estimates. When a Standard entry date is unknown, the model uses the end of the local debut banner for new regular operators.',
   'details.caption': 'Base chance per pull. The 6★ chance rises with pity; operator percentages below are within that rarity.',
   'details.availableSix': 'Available 6★',
   'details.rateUpSix': 'Rate-up 6★',
