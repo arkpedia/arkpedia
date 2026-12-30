@@ -18,7 +18,7 @@ import { LIMITED_SUBTYPES, WELFARE_SUBTYPES, obtainMethodsOf, welfareMatches, we
 import { getLimitedBannerInfoLookup, getCelebrationBannerDates, LimitedBannerType, LimitedOperatorInfo } from '@/lib/gacha/limitedBannerType';
 import { getAllHeadhuntingBanners } from '@/lib/gacha/headhuntingBannerData';
 import { portraitStatus } from '@/lib/operators/operatorPortrait';
-import { rosterForServer, type RegionalRosters } from '@/lib/operators/regionalRoster';
+import { regionalLimitedNote, rosterForServer, type RegionalRosters } from '@/lib/operators/regionalRoster';
 import { buildRegionalRosters, withRegionalRosters } from '@/lib/operators/regionalRosterServer';
 import { limitedOperatorNote } from '@/lib/gacha/limitedRerunNotes';
 import PageHeader from '@/components/ui/PageHeader';
@@ -111,7 +111,7 @@ function releaseDateValue(op: RosterOperator): number {
 }
 
 // Limited notes (days until an announced rerun, or an estimate of the next one) are
-// worked out by lib/gacha/limitedRerunNotes.ts from `now`, in the server's calendar.
+// worked out from the selected server's calendar. Only Global shows estimates.
 
 export default function ObtainMethodPage(props: Props) {
   const { celebrationBannerDates } = props;
@@ -203,7 +203,9 @@ export default function ObtainMethodPage(props: Props) {
               <OperatorGrid
                 operators={limitedList}
                 getNote={(op) => {
-                  const note = limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, now, siteServer);
+                  const note = siteServer === 'en'
+                    ? limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, now)
+                    : regionalLimitedNote(limitedBannerInfo[op.name], now, siteServer);
                   return note && limitedNoteText(note);
                 }}
               />

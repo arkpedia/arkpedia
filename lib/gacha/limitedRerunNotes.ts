@@ -1,11 +1,11 @@
 import { isOperatorReleased, type ReleaseOperator } from '@/lib/operators/operatorAvailability';
-import { toServerTime, type GameServer } from '@/lib/time/servers.mjs';
+import { toServerTime } from '@/lib/time/servers.mjs';
 import type { LimitedBannerType, LimitedOperatorInfo } from './limitedBannerType';
 
 /**
  * The Obtain Method page's Limited notes ("Festival — est. 42 days until next rerun").
  *
- * Every appearance uses its own calendar date, so the math is done on the game server's
+ * Every date here is a Global calendar date, so the math is done on the game server's
  * day in UTC terms, with `now` passed in. It used to call setHours/getFullYear on the
  * host's clock during render: the UTC server render and a browser anywhere else
  * disagreed, React threw the server HTML away (errors #425/#418/#423), and the last/
@@ -22,8 +22,8 @@ export function dateStringValue(s: string): number {
 }
 
 /** The server's current day as a UTC midnight. */
-function serverToday(now: number, server: GameServer = 'en'): number {
-  const day = toServerTime(new Date(now), server);
+function serverToday(now: number): number {
+  const day = toServerTime(new Date(now));
   return Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate());
 }
 
@@ -33,8 +33,8 @@ function format(value: number): string {
 }
 
 /** Whole days from the server's today until `dateStr` (YYYY/MM/DD), never negative. */
-export function daysUntil(dateStr: string, now: number, server: GameServer = 'en'): number {
-  return Math.max(0, Math.ceil((dateStringValue(dateStr) - serverToday(now, server)) / DAY));
+export function daysUntil(dateStr: string, now: number): number {
+  return Math.max(0, Math.ceil((dateStringValue(dateStr) - serverToday(now)) / DAY));
 }
 
 /** The next month/day strictly after the server's today, as YYYY/MM/DD. */
@@ -82,9 +82,9 @@ export function estimateCelebrationRerun(releaseDate: string | null, celebration
 /** An operator's most recent past Limited appearance and earliest announced future
  * one, split at the server's today (a banner starting today counts as past). A
  * release exported before `appearances` existed carries the split made at its export. */
-export function limitedBannerSplit(info: LimitedOperatorInfo, now: number, server: GameServer = 'en'): { type: LimitedBannerType; lastBannerDate: string | null; nextScheduledDate: string | null } {
+export function limitedBannerSplit(info: LimitedOperatorInfo, now: number): { type: LimitedBannerType; lastBannerDate: string | null; nextScheduledDate: string | null } {
   if (!('appearances' in info)) return info;
-  const today = serverToday(now, server);
+  const today = serverToday(now);
   let lastBannerDate: string | null = null, nextScheduledDate: string | null = null;
   for (const date of info.appearances) {
     if (dateStringValue(date) > today) { if (!nextScheduledDate || dateStringValue(date) < dateStringValue(nextScheduledDate)) nextScheduledDate = date; }
@@ -107,10 +107,9 @@ export function limitedOperatorNote(
   info: LimitedOperatorInfo | undefined,
   celebrationBannerDates: string[],
   now: number,
-  server: GameServer = 'en',
 ): LimitedNote | null {
   if (!info) return null;
-  const { type, lastBannerDate, nextScheduledDate } = limitedBannerSplit(info, now, server);
+  const { type, nextScheduledDate } = limitedBannerSplit(info, now);
 
   // An actually-announced future banner appearance always wins over an estimate,
   // regardless of type -- this is real data, not a guess. But it's only a RERUN if
@@ -118,12 +117,8 @@ export function limitedOperatorNote(
   // release date hasn't happened yet, this incoming banner is their debut, not a
   // return appearance, and labeling it "rerun" would be wrong.
   if (nextScheduledDate) {
-    const released = server === 'en' ? isOperatorReleased(op, now) : !!lastBannerDate;
-    return { type, until: { kind: released ? 'scheduledRerun' : 'release', days: daysUntil(nextScheduledDate, now, server) } };
+    return { type, until: { kind: isOperatorReleased(op, now) ? 'scheduledRerun' : 'release', days: daysUntil(nextScheduledDate, now) } };
   }
-
-  // The recurring estimates below are specific to Global.
-  if (server !== 'en') return { type };
 
   // Crossover reruns depend on external collab agreements, not a predictable
   // internal calendar -- there's no reasonable basis to estimate one the way there

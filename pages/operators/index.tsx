@@ -27,7 +27,7 @@ import {
 import { getLimitedBannerInfoLookup, getCelebrationBannerDates, type LimitedOperatorInfo } from '@/lib/gacha/limitedBannerType';
 import { getAllHeadhuntingBanners } from '@/lib/gacha/headhuntingBannerData';
 import { rosterReleaseForecasts } from '@/lib/operators/rosterReleaseForecast';
-import { rosterForServer, type RegionalRosters } from '@/lib/operators/regionalRoster';
+import { regionalLimitedNote, rosterForServer, type RegionalRosters } from '@/lib/operators/regionalRoster';
 import { buildRegionalRosters, withRegionalRosters } from '@/lib/operators/regionalRosterServer';
 import { limitedOperatorNote } from '@/lib/gacha/limitedRerunNotes';
 import { operatorSearchMatcher } from '@/lib/operators/operatorSearch';
@@ -717,7 +717,11 @@ export default function OperatorsIndex(props: Props) {
                     })() : null;
                                     // Under a Limited or Welfare pick, where the operator comes from and
                   // when a Limited one may return; no other method has a line.
-                  const limited = obtainValues.includes('limited') && op.obtain?.methods.includes('limited') ? limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, clock, siteServer) : null;
+                  const limited = obtainValues.includes('limited') && op.obtain?.methods.includes('limited')
+                    ? siteServer === 'en'
+                      ? limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, clock)
+                      : regionalLimitedNote(limitedBannerInfo[op.name], clock, siteServer)
+                    : null;
                   const obtainNote = limited ? limitedNoteText(limited)
                     : obtainValues.includes('welfare') ? op.obtain?.welfare?.note ?? null : null;
                     return <OperatorCard

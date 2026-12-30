@@ -1,6 +1,7 @@
 import type { ServerId } from '@/lib/account-import/records';
 import type { LimitedOperatorInfo } from '@/lib/gacha/limitedBannerType';
-import { DAY_MS } from '@/lib/time/servers.mjs';
+import { dateStringValue, type LimitedNote } from '@/lib/gacha/limitedRerunNotes';
+import { DAY_MS, serverDate } from '@/lib/time/servers.mjs';
 import { obtainMethodsOf } from './obtainMethods';
 import { operatorRelease } from './operatorAvailability';
 import type { RosterOperator } from './rosterSort';
@@ -40,4 +41,17 @@ export function rosterForServer(props: RosterProps, server: ServerId) {
     };
   });
   return { operators, limitedBannerInfo };
+}
+
+/** Only confirmed local appearances count. Dates are sorted by the export,
+ * and today's appearance counts as past from that server's 04:00 reset. */
+export function regionalLimitedNote(
+  info: LimitedOperatorInfo | undefined, now: number, server: 'jp' | 'kr',
+): LimitedNote | null {
+  if (!info || !('appearances' in info)) return null;
+  const today = dateStringValue(serverDate(new Date(now), server).replaceAll('-', '/'));
+  const next = info.appearances.findIndex(date => dateStringValue(date) > today);
+  if (next < 0) return { type: info.type };
+  const days = (dateStringValue(info.appearances[next]) - today) / DAY_MS;
+  return { type: info.type, until: { kind: next === 0 ? 'release' : 'scheduledRerun', days } };
 }

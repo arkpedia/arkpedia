@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { HeadhuntingBanner } from '../../lib/gacha/headhuntingBanners';
-import { limitedOperatorNote } from '../../lib/gacha/limitedRerunNotes';
-import { rosterForServer } from '../../lib/operators/regionalRoster';
+import { regionalLimitedNote, rosterForServer } from '../../lib/operators/regionalRoster';
 import { regionalRosters } from '../../lib/operators/regionalRosterServer';
 import { isDebutAvailable, operatorRelease } from '../../lib/operators/operatorAvailability';
 import type { RosterOperator } from '../../lib/operators/rosterSort';
@@ -56,8 +55,8 @@ test('missing, old, datamined and approximate regional rows never borrow a Globa
   const now = Date.parse('2026-07-12T19:00:00Z');
   for (const type of ['Festival', 'Carnival', 'Celebration'] as const) {
     const info = { type, appearances: ['2026/07/13'] };
-    assert.deepEqual(limitedOperatorNote(operators[0], info, ['2026/12/14'], now, 'jp'), { type });
-    assert.equal(limitedOperatorNote(operators[0], info, [], now - 1, 'jp')?.until?.days, 1);
-    assert.equal(limitedOperatorNote(operators[0], { type, appearances: ['2026/01/01', '2026/07/15'] }, [], now, 'kr')?.until?.kind, 'scheduledRerun');
+    assert.deepEqual(regionalLimitedNote(info, now, 'jp'), { type });
+    assert.deepEqual(regionalLimitedNote(info, now - 1, 'jp')?.until, { kind: 'release', days: 1 });
+    assert.equal(regionalLimitedNote({ type, appearances: ['2026/01/01', '2026/07/15'] }, now, 'kr')?.until?.kind, 'scheduledRerun');
   }
 });
