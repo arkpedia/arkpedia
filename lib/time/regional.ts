@@ -138,7 +138,11 @@ export function regionalEvents<T extends ScheduleEvent>(events: readonly T[], sc
     return { ...event, global, poster: regionalArt(art, event.poster, server) };
   });
 }
-export function regionalBanners<T extends HeadhuntingBanner>(banners: readonly T[], schedule: RegionalSchedule | undefined, server: GameServer): T[] {
+
+/** The selected pool can differ from the server providing estimated dates. */
+export type RegionalBanner<T extends HeadhuntingBanner = HeadhuntingBanner> = T & { poolServer?: GameServer };
+
+export function regionalBanners<T extends HeadhuntingBanner>(banners: readonly T[], schedule: RegionalSchedule | undefined, server: GameServer): RegionalBanner<T>[] {
   if (server === 'en') return [...banners];
   return banners.map(banner => {
     const time = schedule?.banners?.[banner.name];

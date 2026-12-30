@@ -1,4 +1,5 @@
 import { parseGameWindow } from '@/lib/schedule/gameWindow';
+import type { RegionalBanner } from '@/lib/time/regional';
 import { BannerConfig, BannerType, GachaItem } from './gachaTypes';
 import { GachaIconPools } from './gachaIconPools';
 import { HeadhuntingBanner } from './headhuntingBanners';
@@ -29,7 +30,7 @@ export function parseBannerWindow(banner: HeadhuntingBanner) {
     banner.pull_type === 'standard' || banner.pull_type === 'kernel');
 }
 
-export function bannerRun(banner: HeadhuntingBanner): BannerDates {
+export function bannerRun(banner: RegionalBanner): BannerDates {
   // With no regional window, estimate regular rotations on the same
   // calendar days at local reset. EN closes 16 hours later, which would
   // incorrectly let the next rotation's transfers into the previous one.
