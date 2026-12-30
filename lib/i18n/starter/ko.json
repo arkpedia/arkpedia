@@ -1519,6 +1519,7 @@
   "events:lineup.welfare": "{count, plural, other {배포 오퍼레이터}}",
   "events:lineup.free": "{count, plural, other {무료 오퍼레이터}}",
   "events:lineup.operators": "오퍼레이터",
+  "events:page.animations": "SD 캐릭터 및 가구 애니메이션",
   "events:lineup.tapChibis": "SD 캐릭터를 눌러 상호작용",
   "events:selector.title": "선택권",
   "events:selector.hint": "이 이벤트의 선택권으로 고를 수 있는 6★ 오퍼레이터를 확인하세요.",

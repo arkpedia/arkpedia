@@ -25,6 +25,8 @@ export interface SiteSettings {
   techniqueDetail: boolean;
   /** Original event entrance effects and lobby themes. */
   eventMusic: boolean;
+  /** Event banner chibis and interactive furniture previews. */
+  eventAnimations: boolean;
   musicVisualizer: 'spectrum' | 'waves';
   /** The language the site's own text is read in: `en`, or the code of a language the site
    *  offers (lib/i18n). One the site no longer offers reads as English. */
@@ -36,6 +38,7 @@ export type SettingKey = keyof SiteSettings;
 export const SETTINGS_DEFAULTS: Readonly<SiteSettings> = Object.freeze({
   techniqueDetail: false,
   eventMusic: false,
+  eventAnimations: true,
   musicVisualizer: 'spectrum',
   language: 'en',
 });
@@ -43,6 +46,7 @@ export const SETTINGS_DEFAULTS: Readonly<SiteSettings> = Object.freeze({
 /** Checks each stored value is the right type before a page sees it. */
 const VALID: { [K in SettingKey]: (value: unknown) => value is SiteSettings[K] } = {
   techniqueDetail: (value): value is boolean => typeof value === 'boolean',
+  eventAnimations: (value): value is boolean => typeof value === 'boolean',
   eventMusic: (value): value is boolean => typeof value === 'boolean',
   musicVisualizer: (value): value is SiteSettings['musicVisualizer'] => value === 'spectrum' || value === 'waves',
   language: (value): value is string => typeof value === 'string' && LANGUAGE_CODE.test(value),

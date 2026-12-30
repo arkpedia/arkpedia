@@ -1519,6 +1519,7 @@
   "events:lineup.welfare": "{count, plural, other {贈送幹員}}",
   "events:lineup.free": "{count, plural, other {免費幹員}}",
   "events:lineup.operators": "幹員",
+  "events:page.animations": "小人與家具動畫",
   "events:lineup.tapChibis": "點選小人進行互動",
   "events:selector.title": "自選憑證",
   "events:selector.hint": "檢視本活動自選憑證可選的 6★ 幹員。",

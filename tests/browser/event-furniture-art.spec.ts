@@ -81,3 +81,111 @@ test("Aphrissa's lab requests the full scene and keeps a room-sized still if una
   await expect(panel.locator('.event-dorm-hotspot')).toHaveCount(0);
   await expect(panel.locator('.event-furniture-piece-row')).toHaveCount(21);
 });
+
+test('one animation preference stops both event previews and skips their loads on later visits', async ({ page }) => {
+  const banner = page.locator('#event-section-panel-banner');
+  const furniture = page.locator('#event-section-panel-furniture');
+  const option = { name: 'Chibi & furniture animations' };
+  const top = banner.getByRole('checkbox', option);
+  const room = furniture.getByRole('checkbox', option);
+  const animatedAssets: string[] = [];
+  page.on('request', request => {
+    if (/\/dorm-scenes\/[^/]+\/scene\.json|\/models\/operator\//.test(request.url())) animatedAssets.push(request.url());
+  });
+  // Exercise the interactive flat fallback without depending on WebGL support.
+  await page.route('**/dorm-scenes/**/scene.json', route => route.fulfill({ status: 404 }));
+  await page.goto('/events/' + encodeURIComponent('[Story Collection] Bolívar Diagnosed'));
+  await expect(top).toBeChecked();
+  await expect(banner.locator('.event-banner-chibi-stage').first()).toBeVisible();
+  await page.locator('#event-section-tab-furniture').click();
+  await expect(furniture.locator('.event-dorm-toolbar button').first()).toBeVisible();
+  await expect.poll(() => animatedAssets.some(url => url.includes('/scene.json'))).toBe(true);
+  await room.focus();
+  await page.keyboard.press('Space');
+  await expect(room).toBeFocused();
+  await expect(top).not.toBeChecked();
+  await expect(banner.locator('.event-banner-chibi-stage')).toHaveCount(0);
+  await expect(furniture.locator('.event-dorm-toolbar, canvas')).toHaveCount(0);
+  await expect(furniture.locator('.event-dorm-backdrop')).toHaveAttribute('src', /preview\.webp/);
+  await furniture.locator('summary').first().click();
+  await expect(furniture.locator('.event-furniture-piece-row').first()).toBeVisible();
+
+  animatedAssets.length = 0;
+  await page.reload();
+  await expect(room).not.toBeChecked();
+  await furniture.scrollIntoViewIfNeeded();
+  await expect(furniture.locator('.event-dorm-backdrop')).toBeVisible();
+  await expect(furniture.locator('.event-dorm-toolbar, canvas')).toHaveCount(0);
+  await page.goto('/events/' + encodeURIComponent('[Rerun] Ato Rerun'));
+  await expect(top).not.toBeChecked();
+  await expect(banner.getByRole('button', { name: 'Matsukiri: operator preview' })).toBeVisible();
+  await expect(banner.locator('.event-reward-pair')).toHaveCount(0);
+  expect(animatedAssets).toEqual([]);
+
+  await top.check();
+  await expect(banner.locator('.event-reward-pair .event-banner-chibi-stage')).toBeVisible();
+  await banner.locator('.event-reward-pair').scrollIntoViewIfNeeded();
+  await expect.poll(() => animatedAssets.some(url => url.includes('/models/operator/'))).toBe(true);
+  await page.goto('/events/' + encodeURIComponent('[Story Collection] Bolívar Diagnosed') + '#furniture');
+  await expect(room).toBeChecked();
+  await expect(furniture.locator('.event-dorm-toolbar button').first()).toBeVisible();
+});
+
+test('enabling from a saved Off keeps the Furniture checkbox below the sticky bar as chibis load', async ({ page, isMobile }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('arkpedia:settings', JSON.stringify({ version: 3, values: { eventAnimations: false } }));
+  });
+  await page.goto('/events/' + encodeURIComponent('[Story Collection] Bolívar Diagnosed') + '#furniture');
+  const toggle = page.locator('#event-section-panel-furniture').getByRole('checkbox', { name: 'Chibi & furniture animations' });
+  await expect(toggle).not.toBeChecked();
+  const y = () => toggle.evaluate(el => el.getBoundingClientRect().top);
+  // This banner changes to the panoramic layout when its real image dimensions arrive.
+  // Measure only the movement caused by enabling the chibis, after that initial layout.
+  await expect(page.locator('.event-banner-body.is-panoramic')).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await expect.poll(() => page.evaluate(() => {
+    const section = document.querySelector('#event-section-panel-furniture')!;
+    const bar = document.querySelector('.event-detail-sticky-nav')!;
+    return Math.abs(section.getBoundingClientRect().top - bar.getBoundingClientRect().bottom - 12);
+  })).toBeLessThanOrEqual(1);
+  await toggle.evaluate(el => el.addEventListener('pointerdown', () => {
+    el.dataset.beforeTap = String(el.getBoundingClientRect().top);
+  }, { once: true }));
+  if (isMobile) await toggle.tap();
+  else await toggle.click();
+  await expect(page.locator('.event-banner-chibi-slot').first()).toBeVisible();
+  await expect(toggle).toBeChecked();
+  const before = Number(await toggle.getAttribute('data-before-tap'));
+  expect(Math.abs((await y()) - before)).toBeLessThanOrEqual(1);
+});
+
+test('banner and furniture pause independently behind sticky navigation and resume in place', async ({ page }) => {
+  // Exercise the animated fallback too, including browsers with no usable WebGL.
+  await page.route('**/dorm-scenes/**/scene.json', route => route.fulfill({ status: 404 }));
+  await page.route('**/*.skel', route => route.fulfill({ status: 404 }));
+  await page.goto('/events/' + encodeURIComponent('[Side Story] People, A People'));
+  const banner = page.locator('.event-banner-chibi-stage').first();
+  const room = page.locator('.event-dorm-stage').first();
+  const chibi = banner.locator('.event-dorm-chibi-fallback').first();
+  await banner.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(chibi).toHaveCSS('animation-play-state', 'running');
+  const original = await chibi.elementHandle();
+
+  await page.locator('#event-section-tab-furniture').click();
+  await expect(chibi).toHaveCSS('animation-play-state', 'paused');
+  await expect(room).not.toHaveAttribute('data-event-paused');
+  const show = page.locator('.event-dorm-toolbar button[aria-pressed]');
+  if (await show.getAttribute('aria-pressed') === 'false') await show.click();
+  const resident = room.locator('.event-dorm-chibi-fallback').first();
+  await expect(resident).toHaveCSS('animation-play-state', 'running');
+
+  await page.locator('#event-section-tab-rewards').click();
+  await expect(resident).toHaveCSS('animation-play-state', 'paused');
+  await expect(chibi).toHaveCSS('animation-play-state', 'paused');
+  await page.locator('#event-section-tab-furniture').click();
+  await expect(resident).toHaveCSS('animation-play-state', 'running');
+  await banner.evaluate(el => el.scrollIntoView({ block: 'end', behavior: 'instant' }));
+  await expect(chibi).toHaveCSS('animation-play-state', 'running');
+  await expect(resident).toHaveCSS('animation-play-state', 'paused');
+  expect(await chibi.evaluate((el, node) => el === node, original)).toBe(true);
+});

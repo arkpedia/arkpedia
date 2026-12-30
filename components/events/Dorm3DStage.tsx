@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { useEventMotion } from './useEventMotion';
 import { useContentUrl } from '@/lib/content/context';
 import { fetchAsset, loadAssetImage } from '@/lib/assets/assetRetry';
 import type { FurniturePiece } from '@/lib/events/tableRewards';
@@ -660,7 +661,7 @@ export default function Dorm3DStage({ baseUrl, pieces, scene, title, chibis, onU
   const text = useSiteText(EVENT_TEXT);
   const onUnavailableRef = useRef(onUnavailable);
   onUnavailableRef.current = onUnavailable;
-  const stageRef = useRef<HTMLDivElement>(null);
+  const { clock, observe, stageRef } = useEventMotion();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const chibiHostRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const reactionDomRefs = useRef<Record<string, HTMLSpanElement | null>>({});
@@ -702,15 +703,15 @@ export default function Dorm3DStage({ baseUrl, pieces, scene, title, chibis, onU
   const clearTimer = useCallback((name: string) => {
     const id = timersRef.current[name];
     if (id !== undefined) {
-      window.clearTimeout(id);
+      clock.clearTimeout(id);
       delete timersRef.current[name];
     }
-  }, []);
+  }, [clock]);
 
   useEffect(() => () => {
-    for (const id of Object.values(timersRef.current)) window.clearTimeout(id);
+    for (const id of Object.values(timersRef.current)) clock.clearTimeout(id);
     timersRef.current = {};
-  }, []);
+  }, [clock]);
 
   const registerAnimations = useCallback((name: string, values: string[], durations?: Record<string, number>) => {
     animationsRef.current[name] = values.map((animName) => ({
@@ -780,7 +781,7 @@ export default function Dorm3DStage({ baseUrl, pieces, scene, title, chibis, onU
   // Autonomous roaming & sitting loop on open walkable tiles.
   useEffect(() => {
     if (!showChibis || reducedMotion || visibleChibis.length === 0 || walkGrid.openCells.length === 0) return;
-    const interval = window.setInterval(() => {
+    return clock.repeat(() => {
       const current = actorsRef.current;
       const available = current.filter((a) => !a.moving && a.activity !== 'tap' && a.activity !== 'trust-tap');
       if (available.length === 0) return;
@@ -795,8 +796,7 @@ export default function Dorm3DStage({ baseUrl, pieces, scene, title, chibis, onU
         commandWalk(chosen.name, gx + 0.5, gz + 0.5);
       }
     }, 4800);
-    return () => window.clearInterval(interval);
-  }, [showChibis, reducedMotion, visibleChibis.length, walkGrid, spots, commandWalk]);
+  }, [clock, showChibis, reducedMotion, visibleChibis.length, walkGrid, spots, commandWalk]);
 
   const handleChibiTap = useCallback((name: string) => {
     clearTimer(name);
@@ -821,7 +821,7 @@ export default function Dorm3DStage({ baseUrl, pieces, scene, title, chibis, onU
         : a
     )));
     const holdMs = Math.max(1200, Math.min(3400, tap?.duration ?? 1500));
-    timersRef.current[name] = window.setTimeout(() => {
+    timersRef.current[name] = clock.setTimeout(() => {
       const idle = chibiIdleAnimation(animationsRef.current[name] ?? []) ?? 'Relax';
       setActors((prev) => prev.map((a) => (
         a.name === name
@@ -829,7 +829,7 @@ export default function Dorm3DStage({ baseUrl, pieces, scene, title, chibis, onU
           : a
       )));
     }, holdMs);
-  }, [clearTimer, text]);
+  }, [clock, clearTimer, text]);
 
   const hitTestChibi = useCallback((clientX: number, clientY: number): Chibi3DActor | null => {
     if (!showChibisRef.current) return null;
@@ -922,7 +922,7 @@ export default function Dorm3DStage({ baseUrl, pieces, scene, title, chibis, onU
     }
 
     let disposed = false;
-    let rafId = 0;
+    let unsubscribe: (() => void) | undefined;
     const abort = new AbortController();
     const buffers: WebGLBuffer[] = [];
     const textures = new Map<string, WebGLTexture>();
@@ -1333,7 +1333,7 @@ export default function Dorm3DStage({ baseUrl, pieces, scene, title, chibis, onU
               ? pickClip(anims, a.pendingAction)
               : { clip: chibiIdleAnimation(anims) ?? 'Relax', activity: 'idle' as ChibiActivity };
             if (a.pendingAction === 'inspect') {
-              timersRef.current[a.name] = window.setTimeout(() => {
+              timersRef.current[a.name] = clock.setTimeout(() => {
                 setActors((cur) => cur.map((x) => (x.name === a.name ? { ...x, reaction: null } : x)));
               }, 1600);
             }
@@ -1356,9 +1356,8 @@ export default function Dorm3DStage({ baseUrl, pieces, scene, title, chibis, onU
           }));
         }
 
-        rafId = requestAnimationFrame(render);
       };
-      rafId = requestAnimationFrame(render);
+      unsubscribe = clock.onFrame(render);
     })().catch(() => {
       if (!disposed) {
         setWebglError(true);
@@ -1369,21 +1368,21 @@ export default function Dorm3DStage({ baseUrl, pieces, scene, title, chibis, onU
     return () => {
       disposed = true;
       abort.abort();
-      cancelAnimationFrame(rafId);
+      unsubscribe?.();
       ro.disconnect();
       for (const b of buffers) gl.deleteBuffer(b);
       for (const t of textures.values()) gl.deleteTexture(t);
       for (const t of chibiTextures.values()) gl.deleteTexture(t);
       if (program) gl.deleteProgram(program);
     };
-  }, [baseUrl, scene, contentUrl]);
+  }, [baseUrl, scene, contentUrl, clock, stageRef]);
 
   const handleReset = useCallback(() => {
-    for (const id of Object.values(timersRef.current)) window.clearTimeout(id);
+    for (const id of Object.values(timersRef.current)) clock.clearTimeout(id);
     timersRef.current = {};
     setStatusNote(null);
     setActors(initial3DActors(visibleChibis, walkGrid));
-  }, [visibleChibis, walkGrid]);
+  }, [clock, visibleChibis, walkGrid]);
 
   const handleCanvasMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const chibi = hitTestChibi(e.clientX, e.clientY);
@@ -1447,7 +1446,7 @@ export default function Dorm3DStage({ baseUrl, pieces, scene, title, chibis, onU
       </div>
 
       <div
-        ref={stageRef}
+        ref={observe}
         className="event-dorm-stage event-dorm-stage-3d"
         role="region"
         aria-label={text('dorm.room3d', { title })}
@@ -1474,6 +1473,7 @@ export default function Dorm3DStage({ baseUrl, pieces, scene, title, chibis, onU
                   className="event-dorm-chibi-pool-item"
                 >
                   <ChibiCanvas
+                    onFrame={clock.onFrame}
                     model={op.model}
                     label={op.name}
                     animation={actor.clip}

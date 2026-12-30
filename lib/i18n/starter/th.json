@@ -1519,6 +1519,7 @@
   "events:lineup.welfare": "{count, plural, other {โอเปอเรเตอร์แจกฟรี}}",
   "events:lineup.free": "{count, plural, other {โอเปอเรเตอร์ฟรี}}",
   "events:lineup.operators": "โอเปอเรเตอร์",
+  "events:page.animations": "แอนิเมชันจิบิและเฟอร์นิเจอร์",
   "events:lineup.tapChibis": "แตะจิบิเพื่อโต้ตอบ",
   "events:selector.title": "ตั๋วเลือกตัว",
   "events:selector.hint": "ดูว่าตั๋วเลือกตัวของอีเวนต์นี้ใช้เลือกโอเปอเรเตอร์ 6★ คนไหนได้บ้าง",

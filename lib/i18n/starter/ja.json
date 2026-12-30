@@ -1519,6 +1519,7 @@
   "events:lineup.welfare": "{count, plural, other {配布オペレーター}}",
   "events:lineup.free": "{count, plural, other {無料オペレーター}}",
   "events:lineup.operators": "オペレーター",
+  "events:page.animations": "ミニキャラと家具のアニメーション",
   "events:lineup.tapChibis": "ミニキャラをタップして触れ合う",
   "events:selector.title": "選択チケット",
   "events:selector.hint": "このイベントの選択チケットで選べる6★オペレーターを確認できます。",

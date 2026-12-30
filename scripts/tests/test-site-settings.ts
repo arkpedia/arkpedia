@@ -96,3 +96,18 @@ test('retired browsing choices preserve the original event opt-in without overri
   assert.equal(restored.get().eventMusic, false);
   assert.equal('backgroundMusic' in restored.get(), false);
 });
+
+test('event animations default on and remember a valid choice independently of event music', () => {
+  const storage = memoryStorage();
+  const store = createSettingsStore(() => storage);
+  assert.equal(store.get().eventAnimations, true);
+  store.set('eventAnimations', false);
+  store.set('eventMusic', true);
+  const reopened = createSettingsStore(() => storage);
+  assert.equal(reopened.get().eventAnimations, false);
+  reopened.importAll({ values: { eventAnimations: 'yes' } });
+  assert.equal(reopened.get().eventAnimations, false);
+  reopened.set('eventAnimations', true);
+  assert.equal(store.get().eventAnimations, true);
+  assert.equal(store.get().eventMusic, true);
+});

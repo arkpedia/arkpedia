@@ -1519,6 +1519,7 @@
   "events:lineup.welfare": "{count, plural, other {Operator phúc lợi}}",
   "events:lineup.free": "{count, plural, other {Operator miễn phí}}",
   "events:lineup.operators": "Operator",
+  "events:page.animations": "Hoạt ảnh chibi và nội thất",
   "events:lineup.tapChibis": "Chạm vào chibi để tương tác",
   "events:selector.title": "Vé chọn Operator",
   "events:selector.hint": "Xem các Operator 6★ có thể nhận bằng vé chọn của sự kiện này.",

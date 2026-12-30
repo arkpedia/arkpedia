@@ -1519,6 +1519,7 @@
   "events:lineup.welfare": "{count, plural, other {Operator welfare}}",
   "events:lineup.free": "{count, plural, other {Operator gratis}}",
   "events:lineup.operators": "Operator",
+  "events:page.animations": "Animasi chibi dan furnitur",
   "events:lineup.tapChibis": "Ketuk chibi untuk berinteraksi",
   "events:selector.title": "Tiket Selektor",
   "events:selector.hint": "Periksa Operator 6★ yang bisa dipilih untuk tiket selektor event ini.",

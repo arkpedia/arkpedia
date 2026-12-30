@@ -42,6 +42,7 @@ export const EVENT_TEXT = joinText(ENTRANCE_TEXT, defineText('events', 'Events',
   'lineup.welfare': '{count, plural, one {Welfare operator} other {Welfare operators}}',
   'lineup.free': '{count, plural, one {Free operator} other {Free operators}}',
   'lineup.operators': 'Operators',
+  'page.animations': 'Chibi & furniture animations',
   'lineup.tapChibis': 'Tap chibis to interact',
 
   // Selector tickets.

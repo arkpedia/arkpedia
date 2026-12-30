@@ -1519,6 +1519,7 @@
   "events:lineup.welfare": "{count, plural, one {Бесплатный оператор события} other {Бесплатные операторы события}}",
   "events:lineup.free": "{count, plural, one {Бесплатный оператор} other {Бесплатные операторы}}",
   "events:lineup.operators": "Операторы",
+  "events:page.animations": "Анимации чиби и мебели",
   "events:lineup.tapChibis": "Нажмите на чиби, чтобы взаимодействовать",
   "events:selector.title": "Билеты выбора",
   "events:selector.hint": "Посмотрите, каких операторов 6★ можно получить по билетам выбора этого события.",

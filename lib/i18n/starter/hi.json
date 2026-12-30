@@ -1519,6 +1519,7 @@
   "events:lineup.welfare": "{count, plural, one {वेलफ़ेयर ऑपरेटर} other {वेलफ़ेयर ऑपरेटर्स}}",
   "events:lineup.free": "{count, plural, one {मुफ़्त ऑपरेटर} other {मुफ़्त ऑपरेटर्स}}",
   "events:lineup.operators": "ऑपरेटर्स",
+  "events:page.animations": "चिबी और फ़र्नीचर के एनिमेशन",
   "events:lineup.tapChibis": "इंटरैक्ट करने के लिए चिबी पर टैप करें",
   "events:selector.title": "सिलेक्टर टिकट",
   "events:selector.hint": "देखें कि इस इवेंट के सिलेक्टर टिकटों से आप कौन-कौन से 6★ ऑपरेटर चुन सकते हैं।",
