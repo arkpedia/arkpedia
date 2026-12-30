@@ -27,6 +27,8 @@ import {
 import { getLimitedBannerInfoLookup, getCelebrationBannerDates, type LimitedOperatorInfo } from '@/lib/gacha/limitedBannerType';
 import { getAllHeadhuntingBanners } from '@/lib/gacha/headhuntingBannerData';
 import { rosterReleaseForecasts } from '@/lib/operators/rosterReleaseForecast';
+import { rosterForServer, type RegionalRosters } from '@/lib/operators/regionalRoster';
+import { buildRegionalRosters, withRegionalRosters } from '@/lib/operators/regionalRosterServer';
 import { limitedOperatorNote } from '@/lib/gacha/limitedRerunNotes';
 import { operatorSearchMatcher } from '@/lib/operators/operatorSearch';
 import { useOperatorSearchCatalogue } from '@/lib/operators/useOperatorSearchCatalogue';
@@ -59,6 +61,7 @@ import { useClassWord } from '@/components/operators/classStrings';
 
 interface Props {
   operators: RosterOperator[];
+  regionalRosters?: RegionalRosters;
   temporaryOperators?: TemporaryRosterRow[];
   releaseScheduleResolved?: boolean;
   /** The Limited operators' banner appearances and the Celebration dates, for the Obtain
@@ -80,7 +83,6 @@ function defaultSortDirection(field: string): SortDir {
   return ['birthday', 'dp', 'redeploy', 'interval'].includes(field) ? 'asc' : 'desc';
 }
 
-const NO_LIMITED: Record<string, LimitedOperatorInfo> = {};
 const NO_DATES: string[] = [];
 const FILTER_DEFAULTS = {
   rarity: 'all', class: 'all', branch: 'all', faction: 'all', module: 'all', gender: 'all',
@@ -132,7 +134,10 @@ function rosterStatText(operator: RosterOperator, stat: typeof ROSTER_STAT_SORTS
   return `${label} ${STAT_FORMAT.format(base)}${unit}${bonuses.length ? ` (${bonuses.join(', ')})` : ''}`;
 }
 
-export default function OperatorsIndex({ operators, temporaryOperators = [], limitedBannerInfo = NO_LIMITED, celebrationBannerDates = NO_DATES, portraits, now }: Props) {
+export default function OperatorsIndex(props: Props) {
+  const { temporaryOperators = [], celebrationBannerDates = NO_DATES, portraits, now } = props;
+  const siteServer = useSiteServer();
+  const { operators, limitedBannerInfo } = useMemo(() => rosterForServer(props, siteServer), [props, siteServer]);
   /* A release exported before the Obtain filter carries no `obtain` on any operator: the filter
      is not drawn until one does (the nightly content run re-exports every page after a deploy). */
   const hasObtain = useMemo(() => operators.some((op) => op.obtain), [operators]);
@@ -216,7 +221,6 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
   // lib/time/readerClock.ts). Same pattern as the Terminal page's clock.
   // Rounded to the minute, so a re-read within it is a no-op for React.
   const clock = useReaderClock(now, { tickMs: 1000 });
-  const siteServer = useSiteServer();
   // The game's own names in the reader's language, printed on the cards only: search, sort,
   // filters and links keep the English name.
   const official = useOfficialRecordNames();
@@ -713,7 +717,7 @@ export default function OperatorsIndex({ operators, temporaryOperators = [], lim
                     })() : null;
                                     // Under a Limited or Welfare pick, where the operator comes from and
                   // when a Limited one may return; no other method has a line.
-                  const limited = obtainValues.includes('limited') && op.obtain?.methods.includes('limited') ? limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, clock) : null;
+                  const limited = obtainValues.includes('limited') && op.obtain?.methods.includes('limited') ? limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, clock, siteServer) : null;
                   const obtainNote = limited ? limitedNoteText(limited)
                     : obtainValues.includes('welfare') ? op.obtain?.welfare?.note ?? null : null;
                     return <OperatorCard
@@ -831,6 +835,7 @@ export const getStaticProps = withPageRows(withContentPage<Props>("/operators", 
     operators: operators.map(op => (forecasts[op.name] ? { ...op, releaseForecast: forecasts[op.name] } : op)),
     temporaryOperators: getTemporaryOperators().map(temporaryRosterRow),
     limitedBannerInfo, celebrationBannerDates, releaseScheduleResolved: true,
+    regionalRosters: await buildRegionalRosters(banners),
   } };
 }, { finalize: async props => {
   if (!props.temporaryOperators) {
@@ -848,7 +853,7 @@ export const getStaticProps = withPageRows(withContentPage<Props>("/operators", 
     }) };
   }
   const { rosterPortraits } = await import('@/lib/operators/rosterPortraits');
-  props = { ...props, portraits: await rosterPortraits() };
+  props = await withRegionalRosters({ ...props, portraits: await rosterPortraits() });
   // Older content releases lack the calendar provenance marker. Resolve those
   // records once on the server; newly compiled releases already carry it.
   if (props.releaseScheduleResolved) return props;
