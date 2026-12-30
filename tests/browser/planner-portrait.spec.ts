@@ -17,6 +17,8 @@ for (const theme of ['dark', 'light']) {
       const art = page.locator('.simple-portrait img');
       await expect(art).toBeVisible();
       await expect.poll(() => art.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+      // A fractional tab translation rounds the shared image and caption edge differently.
+      await expect(page.getByRole('tabpanel', { name, exact: true })).toHaveCSS('translate', 'none');
       for (const view of ['Total', 'Separate', 'Total']) {
         await page.getByRole('button', { name: view, exact: true }).click();
         const geometry = await art.evaluate(img => {

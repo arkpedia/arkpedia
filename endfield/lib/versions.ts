@@ -42,6 +42,12 @@ export interface CatalogueTile {
   type?: string; element?: string; profession?: string;
 }
 export interface Highlight extends PreviewCopy, RewardList {
+  /** Sign-ins that finish when maintenance starts can close before launch. */
+  preUpdate?: boolean;
+  /** Avoid adding rows to older readers that number every compactTitle in order. */
+  rewardTitle?: string;
+  rewardId?: string;
+  endsAt?: string;
   /** One source slide can cover activities with different dates and amounts. */
   rewardRows?: { title: string; when?: string; items: RewardItem[] }[];
   targets?: { id?: string; name: string }[];
@@ -78,7 +84,7 @@ export interface Registration extends PreviewCopy, RewardList {
   image?: string;
 }
 export interface VersionReward extends Highlight {
-  code?: string; endsAt?: string; redeemSteps?: string; notesOnly?: boolean; selector?: boolean;
+  code?: string; redeemSteps?: string; notesOnly?: boolean; selector?: boolean;
 }
 
 /** Keep published fragment IDs even when the free picks sit beside the login gift.
@@ -94,7 +100,17 @@ export function guideRewardRows(rewards: VersionReward[], activities: Highlight[
       : detail.compactTitle && detail.items?.length ? [{ title: detail.compactTitle, when: detail.when, items: detail.items }] : [];
     return rows.map(row => ({ ...row, detail }));
   });
-  return [...gifts, ...extra.map((row, i) => ({ ...row, id: `activity-${i}` }))];
+  // Keep the original numbered activity links when a sign-in expires or a
+  // new activity is inserted. New sources can provide their own stable key.
+  const counts = new Map<string, number>();
+  const activitiesWithIds = extra.map(row => {
+    const key = row.detail.rewardId ?? (row.detail.preUpdate ? 'preupdate' : 'activity');
+    const index = counts.get(key) ?? 0;
+    counts.set(key, index + 1);
+    return { ...row, id: `${key}-${index}` };
+  });
+  return [...activitiesWithIds.filter(row => row.detail.preUpdate), ...gifts,
+    ...activitiesWithIds.filter(row => !row.detail.preUpdate)];
 }
 
 // The registration cutoff is unrelated to pre-maintenance codes. A date without a
@@ -127,6 +143,7 @@ export interface Patch {
   trailerId?: string;
   registration?: Registration;
   rewards?: VersionReward[];
+  paidOffers?: Highlight[];
   announced?: Partial<Record<AnnouncementKind, Highlight[]>>;
   start?: string;
   end?: string;

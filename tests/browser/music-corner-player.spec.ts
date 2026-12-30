@@ -32,6 +32,8 @@ for (const theme of ['dark', 'light']) {
     await expect(minimize).toBeFocused();
     await waitForMusicOverlays(page);
     expect(await minimize.boundingBox()).toEqual(floatingPosition);
+    // The full player can replace the opener after its own entrance has settled.
+    await expect(player).toHaveCSS('translate', 'none');
     const box = (await player.boundingBox())!;
     const outside = await player.evaluate(bar => {
       const bounds = bar.getBoundingClientRect();

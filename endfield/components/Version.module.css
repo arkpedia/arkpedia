@@ -139,6 +139,10 @@
 .rewardRows .drops { margin-left: auto; }
 .rewardRows .drop img { width: 28px; height: 28px; }
 .rewardRows .drop { gap: 3px; }
+.offer { display: flex; align-items: center; gap: 10px; text-align: left; width: 100%; padding-block: 9px; font-size: 14px; border-bottom: 1px solid var(--line-soft); }
+.offer img { object-fit: contain; flex: none; }
+.offer .skinPrice { margin-left: auto; text-align: right; white-space: nowrap; }
+.offer .date { margin-top: 2px; white-space: normal; text-wrap: balance; }
 .pulls { display: grid; gap: 3px; padding: 8px 12px 12px; border-top: 2px solid var(--teal); background: var(--panel); font-size: 14px; text-wrap: balance; }
 .pulls > div { display: flex; align-items: center; gap: 8px; }
 .pulls strong { color: var(--text-bright); font-size: 17px; white-space: nowrap; }
@@ -167,6 +171,7 @@
 .extraWeapon { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding-block: 6px; margin-top: 6px; border-top: 1px solid var(--line-soft); }
 @media (min-width: 831px) {
   .systems > section:has(.rewardRows > :nth-child(12)) { grid-row: span 2; }
+  .systems:has(.offer) > section:has(.rewardRows > :nth-child(12)) { grid-row: span 3; }
   .guideSection:has(.program) { grid-column: 1 / -1; }
   .program { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
   .program .event + .event:nth-child(2) { border-top: none; padding-top: 0; margin-top: 0; }
@@ -207,6 +212,8 @@
   .detail .drops { font-size: 14px; gap: 6px; }
   .detail .drop img { width: 28px; height: 28px; }
   .detail { gap: 10px; }
+  .offer { gap: 6px; }
+  .offer img { width: 34px; height: 34px; }
   .rewardRows .rewardButton { padding-block: 7px; }
   .rewardRows .rewardButton > span:first-child { display: grid; }
   .rewardRows .drop img { width: 26px; height: 26px; }

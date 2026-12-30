@@ -147,7 +147,8 @@ function guideHighlight(version: string, item: Highlight, hasArt: (path: string)
     ...(summary && { summary }), ...(amount && { amount }),
     ...(profession && { profession }), ...(element && { element }),
     ...(previewSlide(version, image) && hasArt(image) && { image }),
-    ...(source && (videoSource.test(source) || source.startsWith('https://endfield.gryphline.com/')) && { source }),
+    ...(source && (videoSource.test(source) || source.startsWith('https://endfield.gryphline.com/') ||
+      /^https:\/\/x\.com\/AKEndfield\/status\/\d+$/.test(source)) && { source }),
     ...(showcase && showcase !== source && { showcase }),
   };
 }
@@ -353,6 +354,7 @@ export interface VersionProps {
   registration: Registration | null;
   oroberyl?: string;
   rewards: VersionReward[];
+  paidOffers: Highlight[];
   trailer: VersionVideo | null;
   announced: Record<AnnouncementKind, Highlight[]>;
   skins: Skin[];
@@ -410,7 +412,10 @@ export const versionData: PageBuilder<VersionProps, string> = async (records, sl
     } : null;
   const highlight = (item: Highlight) => guideHighlight(patch.version, item, hasArt, index === rows.length - 1);
   const activity = (item: Highlight) => ({
-    ...highlight(item), ...loot(item),
+    ...highlight(item), ...loot({ ...item, compactTitle: item.rewardTitle ?? item.compactTitle }),
+    ...(item.preUpdate && { preUpdate: true }),
+    ...(item.rewardId && /^[a-z]+$/.test(item.rewardId) && { rewardId: item.rewardId }),
+    ...(deadline(item.endsAt) && { endsAt: item.endsAt }),
     ...(item.rewardRows?.length && { rewardRows: item.rewardRows.map(({ title, when, items }) => ({
       title, ...(when && { when }), items: drops(items),
     })) }),
@@ -458,6 +463,7 @@ export const versionData: PageBuilder<VersionProps, string> = async (records, sl
     patch: { ...patch, image: !hasArtwork && video ? videoThumbnail(video, hasArt) : encodeAssetPath(patch.image) },
     video, hasArtwork, update: changes ? null : update, registration,
     ...(registration && hasArt(oroberylIcon(patch.version)) && { oroberyl: oroberylIcon(patch.version) }),
+    paidOffers: changes?.paidOffers?.map(activity) ?? [],
     rewards: (changes?.rewards ?? []).map(item => ({
       ...highlight(item), ...loot(item),
       ...(item.image && skins.some(skin => skin.image === item.image) && { image: item.image }),
