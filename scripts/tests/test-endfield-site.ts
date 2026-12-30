@@ -7,8 +7,9 @@ import { readRecord, snapshotRecords } from '../../endfield/lib/files';
 import { defaults, matchedSkill, operatorPath, roster, stats, statNames, summary } from '../../endfield/lib/operators';
 import { operatorPageRecord, voiceCatalogue, type OperatorRecord } from '../../endfield/lib/records';
 import { homeVersions } from '../../endfield/lib/preview';
+import { versionPulls } from '../../endfield/lib/versionPulls';
 import type { OfficialBroadcast } from '../../lib/home/officialBroadcasts';
-import { guideSections, previewCodeVisible, versionPath, versionSlug, versionUpdate, type Patch, type VersionVideo } from '../../endfield/lib/versions';
+import { guideRewardRows, guideSections, previewCodeVisible, versionPath, versionSlug, versionUpdate, type Patch, type VersionVideo } from '../../endfield/lib/versions';
 import { homeData, operatorData, operatorSlugs, searchIndex, versionData, versionSlugs } from '../../endfield/lib/pageData';
 import type { NewsPost } from '../../endfield/lib/news';
 import type { Reference } from '../../endfield/lib/reference';
@@ -348,6 +349,64 @@ test('a partial release resolves only published profiles and keeps the announcem
   const ambiguous = await read();
   assert.equal(ambiguous?.announced.operators[0].catalogue, undefined);
   assert.deepEqual(ambiguous?.announced.weapons[1].catalogue?.map(item => item.name), [names[2]]);
+});
+
+test('guide rewards keep claim IDs and list one row per activity while sharing the source dialog', async () => {
+  const { version } = data.patches.at(-1)!;
+  const items = [{ label: 'Currency', amount: '300', icon: '/endfield/../../other.webp' }];
+  const preview: Patch = {
+    version, notice: '', operators: [], weapons: [], areas: [],
+    rewards: [
+      { title: 'Login', description: '' }, { title: 'Code', code: 'EVENT', description: '' },
+      { title: 'Daily', description: '' }, { title: 'Pick', compactTitle: 'Short', selector: true, description: '' },
+      { title: 'Overview', notesOnly: true, description: '' },
+    ],
+    stories: [{ title: 'Mission', compactTitle: 'Story', items, description: '' }],
+    highlights: [
+      { title: 'Equipment', items, description: '' },
+      { title: 'Challenges', description: 'Shared details', rewardRows: [
+        { title: 'Stage', when: 'Permanent', items }, { title: 'Challenge', items },
+      ] },
+    ],
+    program: [{ title: 'Program', description: '', compactTitle: 'Web event', items }],
+  };
+  const page = await versionData({
+    ...snapshotRecords, art: async () => () => true,
+    read: async <T>(file: string) => file === 'endfield-patches.json'
+      ? { versions: [], previews: [preview] } as T : snapshotRecords.read<T>(file),
+  }, versionSlug(version));
+  assert.ok(page);
+  const rows = guideRewardRows(page.rewards, [...page.stories, ...page.highlights, ...page.program]);
+  assert.deepEqual(rows.map(row => row.title), ['Login', 'Pick', 'Daily', 'Story', 'Stage', 'Challenge', 'Web event']);
+  assert.deepEqual(rows.slice(0, 3).map(row => row.id), ['anniversary', 'reward-2', 'reward-1']);
+  assert.equal(rows[4].when, 'Permanent');
+  assert.equal(rows[4].detail, rows[5].detail);
+  for (const row of rows.slice(3)) assert.deepEqual(row.items, [{ label: 'Currency', amount: '300' }]);
+});
+
+test('pull totals pool listed Oroberyl before rounding and distinguish permits, estimates and unknowns', () => {
+  const currency = (amount: string) => ({ label: 'Oroberyl', amount });
+  const rows = [
+    { title: 'Gift', amount: '16,500+ Oroberyl', items: [currency('5,300+'),
+      { label: 'Basic Headhunting Permit', amount: '5' }, { label: 'Sanity Usage Permit', amount: '120' },
+      { label: 'Designation Selection Permit', amount: '1' }, { label: 'Vetted Weapon Supply', amount: '1' }] },
+    { title: 'Sign in', items: [{ label: 'Blood Unbound Headhunting Permit', amount: '5' },
+      { label: 'Sprout the Goldtassels Headhunting Permit', amount: '5' }] },
+    { title: 'Daily', items: [currency('Up to 120')] },
+    { title: 'Challenge', items: [currency('≈1,200')] },
+    { title: 'Story', items: [currency('Unknown')] },
+  ];
+  assert.equal(versionPulls([]), null);
+  assert.equal(versionPulls(rows)?.value, '25+');
+  assert.equal(versionPulls(rows)?.note, '≈28 with Challenge · Excludes Story');
+  const active = versionPulls([...rows, { title: 'Redeem', items: [currency('80')] }]);
+  assert.equal(active?.value, '26+');
+  assert.deepEqual(active?.breakdown, ['11 from 5,500+ Oroberyl', '+ 5 Warfarin', '+ 5 Namtch', '+ 5 basic permits']);
+  const partial = versionPulls([{ title: 'Sign in', items: [
+    { label: 'Sprout the Goldtassels Headhunting Permit', amount: '2' },
+    { label: 'Blood Unbound Headhunting Permit', amount: '3' },
+  ] }]);
+  assert.deepEqual(partial?.breakdown, ['2 Namtch', '+ 3 Warfarin']);
 });
 
 test('a replaced briefing falls back to the recorded showcase while official bulletins stay linked', async () => {

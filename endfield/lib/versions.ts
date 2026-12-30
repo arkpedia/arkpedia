@@ -42,6 +42,8 @@ export interface CatalogueTile {
   type?: string; element?: string; profession?: string;
 }
 export interface Highlight extends PreviewCopy, RewardList {
+  /** One source slide can cover activities with different dates and amounts. */
+  rewardRows?: { title: string; when?: string; items: RewardItem[] }[];
   targets?: { id?: string; name: string }[];
   catalogue?: CatalogueTile[];
   title: string; description: string; image?: string; source?: string; showcase?: string; group?: HighlightGroup;
@@ -77,6 +79,22 @@ export interface Registration extends PreviewCopy, RewardList {
 }
 export interface VersionReward extends Highlight {
   code?: string; endsAt?: string; redeemSteps?: string; notesOnly?: boolean; selector?: boolean;
+}
+
+/** Keep published fragment IDs even when the free picks sit beside the login gift.
+ * A compact title opts an activity into the listing. Other drops (e.g. equipment
+ * also awarded by an event) remain on their own detail page only. */
+export function guideRewardRows(rewards: VersionReward[], activities: Highlight[]) {
+  const [first, ...rest] = rewards.filter(item => !item.code && !item.notesOnly)
+    .map((item, index) => ({ id: index ? `reward-${index}` : 'anniversary', detail: item,
+      title: item.selector ? item.title : item.compactTitle || item.title, when: item.when, items: item.items }));
+  const gifts = first ? [first, ...rest.filter(row => row.detail.selector), ...rest.filter(row => !row.detail.selector)] : [];
+  const extra = activities.flatMap(detail => {
+    const rows = detail.rewardRows?.length ? detail.rewardRows
+      : detail.compactTitle && detail.items?.length ? [{ title: detail.compactTitle, when: detail.when, items: detail.items }] : [];
+    return rows.map(row => ({ ...row, detail }));
+  });
+  return [...gifts, ...extra.map((row, i) => ({ ...row, id: `activity-${i}` }))];
 }
 
 // The registration cutoff is unrelated to pre-maintenance codes. A date without a

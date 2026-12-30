@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import catalogue from '../../data/endfield-tier-list.json';
 import { versionGuide, versionPath, versionUpdate, type Patch, type VersionVideo } from '../../endfield/lib/versions';
 import type { SkinRecord } from '../../endfield/lib/skins';
@@ -181,6 +182,69 @@ test('claim deadlines stay separate from the launch date and expire without a re
       await expect(page.getByText(reward.code!, { exact: true })).toHaveCount(0);
     }
   }
+});
+
+test('the rewards popup retries and offers only copy and save for the full PNG', async ({ page }) => {
+  const preview = readRecord<{ previews?: Patch[] }>('endfield-patches.json')?.previews?.find(row => row.rewards?.length);
+  test.skip(!preview, 'No version rewards in this snapshot');
+  if (!preview) return;
+  const guide = path(preview.version);
+  await page.route(/\/arkpedia-image-assets\//, route => route.abort());
+  await page.addInitScript(() => {
+    // Keep clipboard operations local to this page and fail the first PNG encode.
+    const encode = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (callback, ...args) {
+      if (this.width < 1000 || sessionStorage.getItem('tried-png')) return encode.call(this, callback, ...args);
+      sessionStorage.setItem('tried-png', '1');
+      HTMLCanvasElement.prototype.toBlob = encode;
+      callback(null);
+    };
+    let blocked = true;
+    Object.defineProperty(navigator, 'canShare', { value: () => true });
+    Object.defineProperty(navigator, 'share', { value: async () => {} });
+    Object.defineProperty(navigator, 'clipboard', { value: {
+      write: async ([item]: ClipboardItem[]) => {
+        if (blocked) { blocked = false; throw new Error('Clipboard blocked'); }
+        const png = await item.getType('image/png');
+        document.body.dataset.pngSize = String(png.size);
+      },
+    } });
+  });
+  await page.goto(guide + '#gifts');
+  const trigger = page.getByRole('button', { name: 'Share image', exact: true });
+  await trigger.focus();
+  const top = await page.evaluate(() => scrollY);
+  await trigger.press('Enter');
+  const dialog = page.getByRole('dialog');
+  const action = (name: string) => dialog.getByRole('button', { name, exact: true });
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await expect(action('Save image')).toBeDisabled();
+  await action('Try again').click();
+  const image = dialog.locator('img');
+  await image.evaluate(img => (img as HTMLImageElement).decode());
+  await expect(image).toBeInViewport({ ratio: 1 });
+  await expect(image).toHaveCSS('object-fit', 'scale-down');
+  for (const name of ['Copy image', 'Save image']) await expect(action(name)).toBeInViewport({ ratio: 1 });
+  await expect(action('Copy link')).toHaveCount(0);
+  await expect(action('Share image')).toHaveCount(0);
+  await action('Copy image').click();
+  await expect(dialog).toContainText('Try Save image');
+  await action('Copy image').click();
+  await expect(dialog).toContainText('Image copied');
+  await expect(page).toHaveURL(guide + '#rewards/image');
+  const download = page.waitForEvent('download');
+  await action('Save image').click();
+  const png = await readFile(await (await download).path());
+  expect(png.subarray(1, 4).toString()).toBe('PNG');
+  expect(png.readUInt32BE(16)).toBeGreaterThan(1000);
+  await expect(page.locator('body')).toHaveAttribute('data-png-size', String(png.length));
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  expect(await page.evaluate(() => scrollY)).toBe(top);
+  await page.goto(guide + '#rewards/image');
+  await expect(dialog.locator('img')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(guide + '#gifts');
 });
 
 test('the guide keeps grouped highlights and program items visible and opens their sources in place', async ({ page }) => {
