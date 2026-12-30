@@ -44,6 +44,9 @@ export function useAnchoredPopover(width: number, align: 'start' | 'end' = 'star
   }, [router.events, close, closeOnRouteChange]);
   useClientLayoutEffect(() => {
     if (!open) return;
+    // A portal into a Document PiP window has its own viewport and input events.
+    const doc = buttonRef.current?.ownerDocument ?? document;
+    const viewport = doc.defaultView ?? window;
     const place = () => {
       const button = buttonRef.current;
       const menu = menuRef.current;
@@ -52,10 +55,10 @@ export function useAnchoredPopover(width: number, align: 'start' | 'end' = 'star
       const gap = 12;
       const bounds = button.closest('main')?.getBoundingClientRect();
       const minLeft = Math.max(gap, (bounds?.left ?? 0) + gap);
-      const maxRight = Math.min(window.innerWidth - gap, (bounds?.right ?? window.innerWidth) - gap);
+      const maxRight = Math.min(viewport.innerWidth - gap, (bounds?.right ?? viewport.innerWidth) - gap);
       const menuWidth = Math.min(width, maxRight - minLeft);
-      if (!r.width || !r.height || r.bottom < 0 || r.top > window.innerHeight) { close(); return; }
-      const below = window.innerHeight - r.bottom - gap - 6;
+      if (!r.width || !r.height || r.bottom < 0 || r.top > viewport.innerHeight) { close(); return; }
+      const below = viewport.innerHeight - r.bottom - gap - 6;
       const above = r.top - gap - 6;
       const desired = Math.min(menu.scrollHeight + menu.offsetHeight - menu.clientHeight, cap);
       const useBelow = below >= desired || below >= above;
@@ -86,16 +89,16 @@ export function useAnchoredPopover(width: number, align: 'start' | 'end' = 'star
       close();
       buttonRef.current?.focus({ preventScroll: true });
     };
-    document.addEventListener('pointerdown', outside);
-    document.addEventListener('keydown', escape);
-    window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, true);
+    doc.addEventListener('pointerdown', outside);
+    doc.addEventListener('keydown', escape);
+    viewport.addEventListener('resize', place);
+    viewport.addEventListener('scroll', place, true);
     return () => {
       observer.disconnect();
-      document.removeEventListener('pointerdown', outside);
-      document.removeEventListener('keydown', escape);
-      window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', place, true);
+      doc.removeEventListener('pointerdown', outside);
+      doc.removeEventListener('keydown', escape);
+      viewport.removeEventListener('resize', place);
+      viewport.removeEventListener('scroll', place, true);
     };
   }, [open, width, align, close, buttonRef, consumeEscape, cap]);
   return { open, setOpen, close, buttonRef, menuRef, menuStyle: position, below };

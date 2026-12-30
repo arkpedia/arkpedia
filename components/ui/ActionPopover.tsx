@@ -25,8 +25,9 @@ export default function ActionPopover({ label, trigger, children, className = ''
       event.preventDefault(); event.stopImmediatePropagation(); close();
       buttonRef.current?.focus({ preventScroll: true });
     };
-    document.addEventListener('keydown', escape, true);
-    return () => document.removeEventListener('keydown', escape, true);
+    const doc = buttonRef.current?.ownerDocument ?? document;
+    doc.addEventListener('keydown', escape, true);
+    return () => doc.removeEventListener('keydown', escape, true);
   }, [open, close, buttonRef]);
   return <>
     <button type="button" ref={buttonRef} className={`action-popover-trigger${textTrigger ? ' action-popover-text' : ''} ${className}`} aria-label={label} title={label}
@@ -39,18 +40,18 @@ export default function ActionPopover({ label, trigger, children, className = ''
         const visible = (element: HTMLElement) => element.getClientRects().length && getComputedStyle(element).visibility !== 'hidden' && !element.closest('[inert]');
         const controls = [...event.currentTarget.querySelectorAll<HTMLElement>(selector)].filter(visible);
         const boundary = event.shiftKey ? controls[0] : controls.at(-1);
-        if (document.activeElement !== boundary) return;
+        if (event.currentTarget.ownerDocument.activeElement !== boundary) return;
         // A portal sits at the end of its DOM root. Restore logical header order
         // instead of sending Tab into the footer or out of the browser document.
         event.preventDefault(); close();
         const trigger = buttonRef.current;
         if (!trigger) return;
         if (event.shiftKey) { trigger.focus(); return; }
-        const root = trigger.closest('dialog') ?? document.body;
+        const root = trigger.closest('dialog') ?? trigger.ownerDocument.body;
         const following = [...root.querySelectorAll<HTMLElement>(selector)].filter(element => visible(element) && !menuRef.current?.contains(element));
         (following[following.indexOf(trigger) + 1] ?? trigger).focus();
       }} onBlur={event => {
         if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node) && event.relatedTarget !== buttonRef.current) close();
-      }}>{children}</div>, buttonRef.current?.closest('dialog') ?? document.body)}
+      }}>{children}</div>, buttonRef.current?.closest('dialog') ?? buttonRef.current?.ownerDocument.body ?? document.body)}
   </>;
 }

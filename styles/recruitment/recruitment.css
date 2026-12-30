@@ -32,6 +32,9 @@
 .recruit-picker.op-section, .recruit-results.op-section, .recruit-cheatsheet.op-section { margin-bottom: 0; }
 .recruit-picker { padding: 20px; /* r11 quiet polish: rule 23 */ }
 .recruit-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: var(--heading-gap); }
+.recruit-guide { display: grid; gap: 6px; font-size: 13px; line-height: 1.45; }
+.recruit-guide p { margin: 0; }
+.recruit-help-heading { display: flex; align-items: center; }
 .recruit-section-heading h2 { margin: 0; }
 .recruit-selection-count { margin-left: 6px; font: 500 12px var(--font-mono); color: var(--text-dim); }
 /* An inline action inside a sentence (the pop-out notices): a text link. */
@@ -83,10 +86,12 @@
 .recruit-rarity-3 { --recruit-rarity: var(--rarity-3); }
 .recruit-rarity-2 { --recruit-rarity: var(--rarity-2); }
 .recruit-rarity-1 { --recruit-rarity: var(--rarity-1); }
-.recruit-combo-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.recruit-combo-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 10px; }
 .recruit-combo-tags { display: flex; flex-wrap: wrap; gap: 7px; font: 600 15px/1.25 var(--font-display); }
 .recruit-combo-plus { margin-right: 7px; color: var(--text-faint); }
-.recruit-combo-range { flex: none; font: 500 12px var(--font-mono); color: var(--text); }
+.recruit-time { display: inline-flex; gap: 4px; align-items: center; vertical-align: middle; color: var(--text-bright); font: 600 12px var(--font-mono); }
+.recruit-combo-range > span { white-space: nowrap; }
+.recruit-combo-range { display: flex; flex-wrap: wrap; gap: 6px 14px; font: 500 12px var(--font-mono); color: var(--text); }
 .recruit-combo-operators { display: flex; flex-wrap: wrap; gap: 6px; }
 .recruit-combo-op { display: inline-flex; align-items: center; gap: 5px; min-height: var(--control-h); padding: 2px 7px 2px 2px; border: 1px solid var(--control-border); border-radius: var(--radius); background: var(--panel-2); color: var(--text); font-size: 11px; text-decoration: none; transition: border-color 0.15s ease, color 0.15s ease; }
 .recruit-combo-op:hover { border-color: var(--teal); color: var(--teal); }

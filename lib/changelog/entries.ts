@@ -43,6 +43,14 @@ export interface ChangelogEntry {
 // When adding a release, update only the affected editions in latest.ts.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-30T15:30:02Z',
+    added: [{
+      title: 'Recruitment timers and tag drops',
+      detail: 'See the recommended time for each tag combination and learn why tags can drop.',
+      href: '/recruitment',
+    }],
+  },
+  {
     at: '2026-12-29T20:30:00Z',
     fixed: [{
       title: 'Banner lineups and regional dates',
