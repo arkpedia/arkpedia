@@ -4,7 +4,9 @@ import { checkBannerLineups } from '../content/check-banner-lineups';
 import { bundledSimulatorCatalogue, projectedObtainFlags, simulatorObtainFlags } from '../../lib/gacha/catalogueServer';
 import { globalBannerPreview } from '../../lib/gacha/bannerSchedule';
 import { buildEligiblePool, type BannerDates } from '../../lib/gacha/gachaOperatorEligibility';
-import { parseBannerWindow, simulatorBannerConfig, selectedBannerConfig } from '../../lib/gacha/realGachaBanners';
+import { bannerRun, parseBannerWindow, simulatorBannerConfig, selectedBannerConfig, simulatorLineup } from '../../lib/gacha/realGachaBanners';
+import { packSimulatorPage, restoreSimulatorPage } from '../../lib/gacha/simulatorPageData';
+import { unpackPageProps } from '../../lib/content/pageRows';
 import { fiveStarWeightedPool, sixStarWeightedPool, simulatorPullable } from '../../lib/gacha/gachaEngine';
 import type { HeadhuntingBanner } from '../../lib/gacha/headhuntingBanners';
 import { deriveReleaseDatesFromBanners } from '../../lib/operators/operatorReleaseDates';
@@ -152,6 +154,109 @@ test('the planner and simulator respect separate EN and JP Standard openings and
       global_window: jp ? table.servers.jp!.banners!['Kernel #63 (Global)'] : byName('Kernel #63 (Global)').global_window });
     assert.equal(kernel.otherSixStarPool.some(op => op.name === 'Goldenglow'), !jp);
   }
+});
+
+test('missing JP and KR rotation windows estimate local resets for Kernel closes and Standard openings', () => {
+  const kernel = byName('Kernel #63 (Global)'), standard = byName('Standard Pool #177 (Global)');
+  for (const server of ['jp', 'kr'] as const) {
+    const prefix = server.toUpperCase() + ' ';
+    const eligible = (banner: HeadhuntingBanner, offset: number) => {
+      const methods = { Test: {
+        [prefix + 'Kernel Headhunting']: 'Yes',
+        [prefix + 'Kernel Addition Date']: new Date(Date.parse('2026-10-20T04:00:00+09:00') - offset).toISOString(),
+        [prefix + 'Standard Headhunting']: 'No',
+        [prefix + 'Standard Removal Date']: new Date(Date.parse('2026-10-09T04:00:00+09:00') + offset).toISOString(),
+      } };
+      return buildEligiblePool([{ name: 'Test', icon: null }], methods,
+        { Test: '2021/01/01' }, {}, bannerRun(banner), banner.pull_type === 'kernel').length > 0;
+    };
+    for (const schedule of [undefined, table.servers[server]]) {
+      const [classic, regular] = regionalBanners([kernel, standard], schedule, server);
+      assert.equal(bannerRun(classic).end?.toISOString(), '2026-10-19T19:00:00.000Z');
+      assert.equal(bannerRun(regular).start?.toISOString(), '2026-10-08T19:00:00.000Z');
+      assert(!eligible(classic, 0));
+      assert(!eligible(regular, 0));
+      assert(eligible(classic, 1));
+      assert(eligible(regular, 1));
+    }
+  }
+});
+
+test('a JP or KR transfer can precede EN, including a gap between Standard removal and Kernel admission', () => {
+  const removed = '2027-01-15T04:00:00+09:00';
+  const added = '2027-01-26T04:00:00+09:00';
+  const name = 'Test';
+  for (const server of ['jp', 'kr'] as const) {
+    const prefix = server.toUpperCase() + ' ';
+    const obtain = simulatorObtainFlags({ [name]: {
+      'Standard Headhunting': 'Yes', 'Kernel Headhunting': 'No',
+      'JP Standard Headhunting': 'Yes', 'JP Kernel Headhunting': 'No',
+      'KR Standard Headhunting': 'Yes', 'KR Kernel Headhunting': 'No',
+      [prefix + 'Standard Headhunting']: 'No', [prefix + 'Standard Removal Date']: removed,
+    } });
+    const eligible = (region: GameServer, kernel: boolean, start: number, end: number) => buildEligiblePool(
+      [{ name, icon: null }], obtain, { [name]: '2025/01/01' }, {},
+      { start: new Date(start), end: new Date(end), server: region }, kernel).length > 0;
+    const d = Date.parse(removed), k = Date.parse(added);
+    assert(eligible(server, false, d - 1, k));
+    assert(!eligible(server, false, d, k));
+    assert(!eligible(server, true, k, k + 1));
+    obtain[name][prefix + 'Kernel Headhunting'] = 'Yes';
+    obtain[name][prefix + 'Kernel Addition Date'] = added;
+    assert(!eligible(server, true, d, k));
+    assert(eligible(server, true, d, k + 1));
+    for (const other of ['en', server === 'jp' ? 'kr' : 'jp'] as const) {
+      assert(eligible(other, false, k, k + 1));
+      assert(!eligible(other, true, k, k + 1));
+    }
+  }
+});
+
+test('pending KR notices survive simulator packing and keep Standard on estimated windows after EN and JP transfers', () => {
+  const names = ['Młynar', 'Cantabile', 'Windscoot'];
+  const info = { ...catalogue.howToObtainLookup };
+  for (const [i, name] of names.entries()) {
+    info[name] = {
+      'Kernel Headhunting': 'Yes', 'Kernel Addition Date': '2027-01-15T04:00:00-07:00',
+      'JP Kernel Headhunting': 'Yes', 'JP Kernel Addition Date': '2027-01-25T04:00:00+09:00',
+      'KR Kernel Headhunting': 'No', 'KR Standard Headhunting': 'Yes',
+      'Standard Headhunting': i === 2 ? 'Yes' : 'No', 'JP Standard Headhunting': i === 2 ? 'Yes' : 'No',
+      ...(i < 2 && { 'Standard Removal Date': '2027-01-12T04:00:00-07:00', 'JP Standard Removal Date': '2027-01-22T04:00:00+09:00' }),
+    };
+  }
+  const page = { ...catalogue, howToObtainLookup: info };
+  const wire = JSON.parse(JSON.stringify(packSimulatorPage({ ...page, howToObtainLookup: simulatorObtainFlags(info),
+    banners: catalogue.banners.map(b => ({ ...b, banner_image: b.banner_image ?? null,
+      four_stars: b.four_stars ?? [], rate_up_six_stars: b.rate_up_six_stars ?? [] })) })));
+  assert.equal(wire.__simulator, 1);
+  const compact = restoreSimulatorPage(unpackPageProps(wire)).howToObtainLookup;
+  assert.deepEqual(compact, simulatorObtainFlags(info));
+  const window = { startAt: '2027-01-22T04:00:00+09:00', endAt: '2027-02-05T04:00:00+09:00', timingSource: 'fixture' };
+  const future = (name: string) => ({ ...byName(name), global_window: window, global_date: '2027/01/22–2027/02/05' });
+  const standard = future('Standard Pool #177 (Global)'), kernel = future('Kernel #63 (Global)');
+  const regions: RegionalSchedules = { version: 1, servers: { jp: { sources: {}, banners: { [standard.name]: window, [kernel.name]: window } } } };
+  const planned = plannerLineups({ ...page, banners: [standard] }, [schedule.find(b => b.name === standard.name)!], {}, regions);
+  for (const server of ['en', 'jp', 'kr'] as const) {
+    const [regular, classic] = regionalBanners([standard, kernel], regions.servers[server], server);
+    const members = (b: HeadhuntingBanner) => {
+      const config = simulatorBannerConfig(b, page.pools, [], page.kernelLookup, page.releaseLookup,
+        new Set(names.slice(0, 2)), compact, page.operatorSeriesMap);
+      return names.map(name => [...config.otherSixStarPool, ...config.otherFiveStarPool, ...config.fourStarPool].some(op => op.name === name));
+    };
+    const expected = [server === 'kr', server === 'kr', true];
+    assert.deepEqual(members(regular), expected);
+    assert.deepEqual(members(classic), names.map(() => server !== 'kr'));
+    const groups = planned.regionalPools[server]?.certPools[regular.name] ?? planned.certPools[regular.name];
+    assert.deepEqual(names.map(name => groups.some(group => group.probability > 0 && group.names.includes(name))), expected);
+    const featured = simulatorLineup({ ...classic, six_stars: [names[0]] }, compact);
+    assert.deepEqual(featured.six_stars, server === 'kr' ? [] : [names[0]]);
+    assert.equal(featured.lineupSource === 'pending', server === 'kr');
+  }
+  const changed = new Map(Object.entries(info));
+  const missing = { ...compact };
+  missing[names[0]] = { ...compact[names[0]] };
+  delete missing[names[0]]['KR Kernel Headhunting'];
+  assert.throws(() => checkBannerLineups(source, { ...page, howToObtainLookup: missing }, plan, changed), /missing or altered KR Kernel/);
 });
 
 test('Orienteering choices share the rest of Standard and Stronghold limits 6★ to the ten listed', () => {

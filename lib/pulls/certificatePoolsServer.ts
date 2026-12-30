@@ -74,7 +74,10 @@ export function plannerLineups(catalogue: Catalogue, schedule: UpcomingBanner[],
   // Ship only the JP/KR differences. Most openings have identical pools.
   const regionalPools: Partial<Record<GameServer, PoolChanges>> = {};
   for (const server of ['jp', 'kr'] as const) {
-    if (!table?.servers[server]) continue;
+    // A missing schedule means estimated windows. Transfer notices can
+    // still change the local Standard roster independently of EN.
+    if (!table?.servers[server] && !Object.values(catalogue.howToObtainLookup)
+      .some(info => info[server.toUpperCase() + ' Standard Headhunting'] !== undefined)) continue;
     const local = plannerPools(catalogue, scheduledBanners, bannerOdds, server, table);
     for (const key of ['certPools', 'bannerOdds'] as const) {
       for (const name of Object.keys(local[key])) {

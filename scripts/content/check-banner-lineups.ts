@@ -4,9 +4,9 @@ import { globalBannerPreview, waitsForGlobal } from '../../lib/gacha/bannerSched
 import { isLineupPending } from '../../lib/gacha/bannerLineup';
 import { fiveStarWeightedPool, simulatorPullable, sixStarWeightedPool } from '../../lib/gacha/gachaEngine';
 import type { GachaItem } from '../../lib/gacha/gachaTypes';
-import { buildEligiblePool, parseOperatorDate, poolDateFields } from '../../lib/gacha/gachaOperatorEligibility';
+import { buildEligiblePool, parseOperatorDate, poolDateFields, regionalPoolMethods } from '../../lib/gacha/gachaOperatorEligibility';
 import type { HeadhuntingBanner } from '../../lib/gacha/headhuntingBanners';
-import { parseBannerWindow, selectedBannerConfig, simulatorBannerConfig } from '../../lib/gacha/realGachaBanners';
+import { bannerRun, parseBannerWindow, selectedBannerConfig, simulatorBannerConfig, simulatorLineup } from '../../lib/gacha/realGachaBanners';
 import type { HowToObtainInfo } from '../../lib/operators/operatorTypes';
 import { plannerPools } from '../../lib/pulls/certificatePoolsServer';
 import type { UpcomingBanner } from '../../lib/pulls/pulls';
@@ -41,6 +41,16 @@ export function checkBannerLineups(source: HeadhuntingBanner[], page: Catalogue,
   const kernelOnly = new Set(page.kernelExclusiveNames);
   const regions = page.__contentTables?.['regional-schedules'];
   for (const [name, sourceFlags] of methods) {
+    if (regionalPoolMethods.some(key => sourceFlags[key] !== undefined)) {
+      for (const key of regionalPoolMethods) {
+        const state = sourceFlags[key];
+        assert(state === 'Yes' || state === 'No', name + ' invalid ' + key);
+        assert.equal(flags[name]?.[key], state, name + ' missing or altered ' + key);
+        const kernel = key.includes('Kernel');
+        const date = key.slice(0, 3) + (kernel ? 'Kernel Addition Date' : 'Standard Removal Date');
+        assert.equal(sourceFlags[date] !== undefined, state === (kernel ? 'Yes' : 'No'), name + ' inconsistent ' + date);
+      }
+    }
     for (const [key, value] of Object.entries(sourceFlags)) {
       if (key.endsWith(' Date') || (value === 'Yes' && ['Standard Headhunting', 'Kernel Headhunting', 'Limited'].includes(key))) {
         assert.equal(flags[name]?.[key], value, name + ' missing or altered ' + key);
@@ -89,7 +99,7 @@ export function checkBannerLineups(source: HeadhuntingBanner[], page: Catalogue,
 
   let playable = 0;
   for (const server of ['en', 'jp', 'kr'] as const) {
-    const local = regionalBanners(page.banners, regions?.servers[server], server);
+    const local = regionalBanners(page.banners, regions?.servers[server], server).map(banner => simulatorLineup(banner, flags));
     const { certPools } = plannerPools(page, plan.scheduledBanners, plan.bannerOdds, server, regions);
     for (const banner of local) {
       const label = server + ' ' + banner.name;
@@ -117,7 +127,7 @@ export function checkBannerLineups(source: HeadhuntingBanner[], page: Catalogue,
       checkWeights(label + ' 6★', six, [...built.sixStarFeatured, ...(built.rateUpSixStars ?? []), ...built.otherSixStarPool]);
       checkWeights(label + ' 5★', five, [...built.fiveStarFeatured, ...built.otherFiveStarPool]);
       if (['stronghold', 'joint', 'trio', 'orienteering', 'celebration'].includes(type)) assert(!built.otherSixStarPool.length, label + ' exclusive 6★');
-      const run = { ...parseBannerWindow(banner)!, server: banner.timingServer, estimated: banner.global_date_estimated };
+      const run = bannerRun(banner);
       const eligible = (items: GachaItem[], exclude: GachaItem[] = []) => buildEligiblePool(items, flags, releaseLookup, kernelLookup, run, kernel, new Set(names(exclude)));
       if (type === 'orienteering') {
         assert(five.slice(0, 3).every(row => Math.abs(row.weight - .2) < 1e-8), label + ' selected 5★ share');
