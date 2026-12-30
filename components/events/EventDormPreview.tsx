@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { useEventMotion } from './useEventMotion';
 import Image from '@/components/content/ContentImage';
 import { useContentUrl } from '@/lib/content/context';
 import { fetchAsset } from '@/lib/assets/assetRetry';
@@ -181,9 +182,8 @@ export default function EventDormPreview({
   chibis: DormOperatorChibi[];
 }) {
   const text = useSiteText(EVENT_TEXT);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const { clock, started, observe } = useEventMotion();
   const contentUrl = useContentUrl();
-  const [inView, setInView] = useState(false);
   const [scene3d, setScene3d] = useState<DormSceneData | null>(null);
   // Once this browser could not draw the 3D room, keep the flat preview: loading the
   // scene again would swap the room in and out under the reader.
@@ -199,7 +199,7 @@ export default function EventDormPreview({
   // When a 3D dorm scene has been extracted for this themeId, load it from R2 once scrolled near.
   useEffect(() => {
     setScene3d(null);
-    if (!sceneBase || !inView || scene3dUnavailable) return;
+    if (!sceneBase || !started || scene3dUnavailable) return;
     const abort = new AbortController();
     const url = contentUrl(`${sceneBase}/scene.json`);
     fetchAsset(url, { signal: abort.signal })
@@ -211,7 +211,7 @@ export default function EventDormPreview({
       })
       .catch(() => { /* Fall back cleanly to shop-art preview when no 3D scene exists. */ });
     return () => abort.abort();
-  }, [sceneBase, themeId, inView, scene3dUnavailable, contentUrl]);
+  }, [sceneBase, themeId, started, scene3dUnavailable, contentUrl]);
 
   const visibleChibis = useMemo(() => chibis.slice(0, MAX_DORM_CHIBIS), [chibis]);
   const hotspots = useMemo(() => buildDormHotspots(pieces), [pieces]);
@@ -240,39 +240,18 @@ export default function EventDormPreview({
     return () => mq.removeEventListener?.('change', onChange);
   }, []);
 
-  // Lazy-mount WebGL chibis only when scrolled near the dorm section.
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el || inView) return;
-    if (typeof IntersectionObserver === 'undefined') {
-      setInView(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setInView(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '240px 0px' },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [inView]);
-
   const clearActorTimer = useCallback((name: string) => {
     const id = timersRef.current[name];
     if (id !== undefined) {
-      window.clearTimeout(id);
+      clock.clearTimeout(id);
       delete timersRef.current[name];
     }
-  }, []);
+  }, [clock]);
 
   useEffect(() => () => {
-    for (const id of Object.values(timersRef.current)) window.clearTimeout(id);
+    for (const id of Object.values(timersRef.current)) clock.clearTimeout(id);
     timersRef.current = {};
-  }, []);
+  }, [clock]);
 
   const walkActorTo = useCallback((name: string, targetX: number, targetY: number, hotspot?: DormHotspot) => {
     clearActorTimer(name);
@@ -282,7 +261,7 @@ export default function EventDormPreview({
       const durationMs = reducedMotion ? 0 : Math.max(450, Math.min(2600, Math.round(dist * 34)));
       const flipped = targetX < actor.x ? true : targetX > actor.x ? false : actor.flipped;
 
-      timersRef.current[name] = window.setTimeout(() => {
+      timersRef.current[name] = clock.setTimeout(() => {
         const anims = animationsRef.current[name] ?? [];
         setActors((current) => current.map((a) => {
           if (a.name !== name) return a;
@@ -310,7 +289,7 @@ export default function EventDormPreview({
           };
         }));
         if (hotspot?.action === 'inspect') {
-          timersRef.current[name] = window.setTimeout(() => {
+          timersRef.current[name] = clock.setTimeout(() => {
             setActors((current) => current.map((a) => (a.name === name ? { ...a, reaction: null } : a)));
           }, 1600);
         }
@@ -328,12 +307,12 @@ export default function EventDormPreview({
         hotspotId: hotspot?.id ?? null,
       };
     }));
-  }, [clearActorTimer, reducedMotion]);
+  }, [clock, clearActorTimer, reducedMotion]);
 
   // Autonomous roaming & furniture interaction loop.
   useEffect(() => {
-    if (!inView || !showChibis || reducedMotion || visibleChibis.length === 0) return;
-    const interval = window.setInterval(() => {
+    if (!started || !showChibis || reducedMotion || visibleChibis.length === 0) return;
+    return clock.repeat(() => {
       setActors((current) => {
         const available = current.filter((a) => !a.moving && a.activity !== 'tap' && a.activity !== 'trust-tap');
         if (available.length === 0) return current;
@@ -342,17 +321,16 @@ export default function EventDormPreview({
         const freeHotspots = hotspots.filter((h) => !occupiedHotspots.has(h.id));
         if (freeHotspots.length > 0 && Math.random() < 0.45) {
           const spot = freeHotspots[Math.floor(Math.random() * freeHotspots.length)];
-          window.setTimeout(() => walkActorTo(chosen.name, spot.x, spot.y, spot), 0);
+          clock.setTimeout(() => walkActorTo(chosen.name, spot.x, spot.y, spot), 0);
         } else {
           const nextX = 14 + Math.random() * 72;
           const nextY = 58 + Math.random() * 26;
-          window.setTimeout(() => walkActorTo(chosen.name, nextX, nextY), 0);
+          clock.setTimeout(() => walkActorTo(chosen.name, nextX, nextY), 0);
         }
         return current;
       });
     }, 4200);
-    return () => window.clearInterval(interval);
-  }, [inView, showChibis, reducedMotion, visibleChibis.length, hotspots, walkActorTo]);
+  }, [clock, started, showChibis, reducedMotion, visibleChibis.length, hotspots, walkActorTo]);
 
   const handleChibiTap = useCallback((name: string) => {
     clearActorTimer(name);
@@ -374,7 +352,7 @@ export default function EventDormPreview({
       };
     }));
     const holdMs = Math.max(1200, Math.min(3600, tap?.duration ?? 1500));
-    timersRef.current[name] = window.setTimeout(() => {
+    timersRef.current[name] = clock.setTimeout(() => {
       const idle = chibiIdleAnimation(animationsRef.current[name] ?? []) ?? 'Relax';
       setActors((prev) => prev.map((actor) => (
         actor.name === name
@@ -382,7 +360,7 @@ export default function EventDormPreview({
           : actor
       )));
     }, holdMs);
-  }, [clearActorTimer, text]);
+  }, [clock, clearActorTimer, text]);
 
   const handleHotspotClick = useCallback((spot: DormHotspot) => {
     if (!showChibis || actors.length === 0) return;
@@ -395,11 +373,11 @@ export default function EventDormPreview({
   }, [actors, showChibis, text, walkActorTo]);
 
   const handleReset = useCallback(() => {
-    for (const id of Object.values(timersRef.current)) window.clearTimeout(id);
+    for (const id of Object.values(timersRef.current)) clock.clearTimeout(id);
     timersRef.current = {};
     setActiveNote(null);
     setActors(initialActors(visibleChibis));
-  }, [visibleChibis]);
+  }, [clock, visibleChibis]);
 
   const registerAnimations = useCallback((name: string, values: string[], durations?: Record<string, number>) => {
     animationsRef.current[name] = values.map((animName) => ({
@@ -410,7 +388,7 @@ export default function EventDormPreview({
 
   if (scene3d && scene3d.themeId === themeId && sceneBase) {
     return (
-      <div ref={containerRef}>
+      <div>
         <Dorm3DStage baseUrl={sceneBase} pieces={pieces} scene={scene3d} title={title} chibis={visibleChibis} onUnavailable={handleSceneUnavailable} />
       </div>
     );
@@ -419,7 +397,7 @@ export default function EventDormPreview({
   if (!imagePath && !themeId && visibleChibis.length === 0) return null;
 
   return (
-    <div ref={containerRef} className="event-dorm-preview">
+    <div className="event-dorm-preview">
       <div className="event-dorm-toolbar">
         <span className="hint event-dorm-status" aria-live="polite">
           {showChibis && visibleChibis.length > 0
@@ -447,7 +425,7 @@ export default function EventDormPreview({
         )}
       </div>
 
-      <div className="event-dorm-stage" role="region" aria-label={text('dorm.room', { title })}>
+      <div ref={observe} className="event-dorm-stage" role="region" aria-label={text('dorm.room', { title })}>
         <DormBackdrop themeId={themeId} imagePath={imagePath} title={title} />
         {showChibis && <div className="event-dorm-floor-tint" aria-hidden="true" />}
 
@@ -469,7 +447,7 @@ export default function EventDormPreview({
           );
         })}
 
-        {inView && showChibis && visibleChibis.map((op) => {
+        {started && showChibis && visibleChibis.map((op) => {
           const actor = actors.find((a) => a.name === op.name);
           if (!actor) return null;
           const failed = !!failedChibis[op.name];
@@ -504,6 +482,7 @@ export default function EventDormPreview({
               ) : (
                 <div className="event-dorm-chibi-canvas">
                   <ChibiCanvas
+                    onFrame={clock.onFrame}
                     model={op.model}
                     label={op.name}
                     animation={actor.clip}

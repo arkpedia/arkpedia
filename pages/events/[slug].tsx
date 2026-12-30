@@ -28,6 +28,10 @@ import { withContentPage, withPageTransport } from '@/lib/content/server';
 import { packEventPage, restoreEventPage } from '@/lib/events/eventPageRows';
 import { readPublishedContentPageProps } from '@/lib/content/release';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useSiteSetting } from '@/lib/settings/useSiteSetting';
+import { setSetting } from '@/lib/settings/siteSettings';
+import { useHeldPlace } from '@/lib/ui/useHeldPlace';
+import { dormSceneBase } from '@/components/events/DormPreviewBox';
 import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { carouselKeys } from '@/lib/ui/carouselKeys';
 import type { GetStaticPaths } from 'next';
@@ -84,13 +88,8 @@ import { announcedEventRewards, resolveTicketAcquisitionFromProps } from '@/lib/
 import { RewardClick, RewardDetailsProvider, type ResolvedTicket } from '@/components/events/RewardDetails';
 import { ticketDisplayName } from '@/lib/selectors/ticketDisplayName';
 import { EventFurniture, EventLoginDays, EventNews, EventNotices, EventPacks, type LoginDetails } from '@/components/events/EventExtras';
-import dynamic from 'next/dynamic';
 import type { DormOperatorChibi } from '@/lib/events/dormTypes';
-
-const EventBannerChibiLounge = dynamic(
-  () => import('@/components/events/EventBannerChibiLounge'),
-  { ssr: false, loading: () => <div className="event-banner-chibi-stage" /> },
-);
+import type BannerLounge from '@/components/events/EventBannerChibiLounge';
 import type { ChibiFacings } from '@/lib/operators/chibi';
 import { readDataTable } from '@/lib/content/dataTable';
 import { RewardSummaryCard } from '@/components/events/RewardSummary';
@@ -528,10 +527,9 @@ export default function EventDetailPage({
     const onKeyDown = (event: KeyboardEvent) => {
       if (isScrollInterruptionKey(event.key)) clearJumpLock();
     };
-    // A link from Farming can arrive while the banner, localized operator
-    // names and furniture above Stages are still settling. Keep the heading
-    // clear of the sticky bar until first input or the short jump lock ends.
-    const settle = next === 'stages' && behavior === 'auto'
+    // The animation preference, banner and localized names can change the height above
+    // Furniture and Stages on first load. Keep the heading clear of the sticky bar.
+    const settle = (next === 'stages' || next === 'furniture') && behavior === 'auto'
       ? new ResizeObserver(() => window.scrollTo({ top: targetTop(), behavior: 'instant' }))
       : null;
     if (settle && contentRef.current) {
@@ -812,8 +810,41 @@ export default function EventDetailPage({
     return ordered;
   }, [chibisForNames, bannerRateGroups, welfareOperators, rewardOperators, dormChibis, returningChibis, localBanner]);
 
+  const animationsEnabled = useSiteSetting('eventAnimations');
+  const holdAnimationToggle = useHeldPlace();
+  const animationControl = useRef<HTMLInputElement | null>(null);
+  const animationToggle = (
+    <label className="check">
+      <input type="checkbox" checked={animationsEnabled} onChange={event => {
+        animationControl.current = event.currentTarget;
+        holdAnimationToggle(event.currentTarget);
+        setInlineChibiHint(null);
+        setSetting('eventAnimations', event.currentTarget.checked);
+      }} />
+      {text('page.animations')}
+    </label>
+  );
+  // The server only knows the default. Wait for the saved choice before mounting any WebGL.
+  const [Lounge, setLounge] = useState<typeof BannerLounge | null>(null);
+  const loadLounge = hydrated && animationsEnabled && availableSections.banner && allBannerChibis.length > 0;
+  useEffect(() => {
+    if (!loadLounge || Lounge) return;
+    let active = true;
+    void import('@/components/events/EventBannerChibiLounge').then(module => {
+      if (!active) return;
+      // The first enable can add several rows above Furniture after the chunk arrives.
+      holdAnimationToggle(animationControl.current);
+      setLounge(() => module.default);
+    }).catch(() => { /* Keep the operator tiles when the optional chunk is unavailable. */ });
+    return () => { active = false; };
+  }, [loadLounge, Lounge, holdAnimationToggle]);
+  const EventBannerChibiLounge = loadLounge ? Lounge : null;
+  const showLounge = EventBannerChibiLounge && !isSemiSquashed;
+  const hasDormAnimation = dormChibis.length > 0 || extras.furniture.some(set => dormSceneBase(set.themeId));
+
   const renderLineupBody = (tiles: ReactNode, names: readonly string[]) => {
-    const groupChibis = isSemiSquashed ? chibisForNames(names) : [];
+    if (!EventBannerChibiLounge || !isSemiSquashed) return tiles;
+    const groupChibis = chibisForNames(names);
     if (groupChibis.length === 0) return tiles;
     return (
       <div className="event-lineup-with-chibis">
@@ -823,7 +854,7 @@ export default function EventDetailPage({
     );
   };
 
-  const showSemiSquashedHint = isSemiSquashed && chibiByName.size > 0;
+  const showSemiSquashedHint = EventBannerChibiLounge && isSemiSquashed;
   const hasRateUpHeader = !pendingNote && bannerRateGroups.featured.length > 0;
   const semiSquashedHintEl = showSemiSquashedHint ? (
     <span className="event-banner-chibis-hint event-lineup-chibi-hint" aria-live="polite">
@@ -845,7 +876,7 @@ export default function EventDetailPage({
             </OperatorTile>
           );
           const chibi = pairRewardChibis && chibiByName.get(op.name.toLowerCase());
-          return chibi ? (
+          return chibi && EventBannerChibiLounge ? (
             <div key={op.name} className="event-reward-pair">
               {tile}
               <EventBannerChibiLounge chibis={[chibi]} layout="paired" />
@@ -990,6 +1021,7 @@ export default function EventDetailPage({
                     <h3 className="entity-title entity-title-name" lang={bannerTitleName ? ownBanner?.name ? ownBanner.lang : official.lang : undefined}>{bannerTitleName ?? bannerTitle.title}</h3>
                     {localBanner && bannerWindow && <span className="hint">{regionalRange(bannerWindow, server)}</span>}
                     <div className="event-banner-actions">
+                      {allBannerChibis.length > 0 && animationToggle}
                       {notice && <a className="ghost btn-sm" href={notice} target="_blank" rel="noreferrer">{text('details.sourceLink')}</a>}
                       <a
                         className="ghost btn-sm"
@@ -1050,23 +1082,24 @@ export default function EventDetailPage({
                           </div>
                         ))}
                       {welfareAndFreeLineups}
-                      {!isSemiSquashed && usePanoramicLayout && !bannerRateGroups.returning.length && allBannerChibis.length > 0 && (
+                      {showLounge && usePanoramicLayout && !bannerRateGroups.returning.length && (
                         <EventBannerChibiLounge chibis={allBannerChibis} />
                       )}
                     </div>
                   </div>
-                  {!isSemiSquashed && (!usePanoramicLayout || bannerRateGroups.returning.length > 0) && allBannerChibis.length > 0 && (
+                  {showLounge && (!usePanoramicLayout || bannerRateGroups.returning.length > 0) && (
                     <EventBannerChibiLounge chibis={allBannerChibis} className="event-banner-chibis-footer" />
                   )}
                 </> : (
                   <>
                     <div className="event-section-head">
                       <h3 className="entity-title entity-title-name">{text('lineup.operators')}</h3>
+                      {allBannerChibis.length > 0 && animationToggle}
                     </div>
                     <div className="event-banner-lineups">
                       {welfareAndFreeLineups}
                     </div>
-                    {!pairRewardChibis && !isSemiSquashed && allBannerChibis.length > 0 && (
+                    {showLounge && !pairRewardChibis && (
                       <EventBannerChibiLounge chibis={allBannerChibis} className="event-banner-chibis-footer" />
                     )}
                   </>
@@ -1079,8 +1112,11 @@ export default function EventDetailPage({
           {availableSections.furniture && (
             <section id="event-section-panel-furniture" data-event-section="furniture" className="op-section">
               <div className="panel event-section-card artwork-glass">
-                <div className="event-section-head"><h3 className="entity-title entity-title-name">{text('section.furniture')}</h3></div>
-                <EventFurniture sets={extras.furniture} chibis={dormChibis} />
+                <div className="event-section-head">
+                  <h3 className="entity-title entity-title-name">{text('section.furniture')}</h3>
+                  {hasDormAnimation && animationToggle}
+                </div>
+                <EventFurniture sets={extras.furniture} chibis={dormChibis} animationsEnabled={animationsEnabled} />
               </div>
             </section>
           )}

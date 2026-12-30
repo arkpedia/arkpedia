@@ -1519,6 +1519,7 @@
   "events:lineup.welfare": "{count, plural, other {赠送干员}}",
   "events:lineup.free": "{count, plural, other {免费干员}}",
   "events:lineup.operators": "干员",
+  "events:page.animations": "小人和家具动画",
   "events:lineup.tapChibis": "点击小人进行互动",
   "events:selector.title": "自选凭证",
   "events:selector.hint": "查看本活动自选凭证可选的 6★ 干员。",

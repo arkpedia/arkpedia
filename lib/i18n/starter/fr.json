@@ -1519,6 +1519,7 @@
   "events:lineup.welfare": "{count, plural, one {Opérateur offert} other {Opérateurs offerts}}",
   "events:lineup.free": "{count, plural, one {Opérateur gratuit} other {Opérateurs gratuits}}",
   "events:lineup.operators": "Opérateurs",
+  "events:page.animations": "Animations des chibis et des meubles",
   "events:lineup.tapChibis": "Touchez les chibis pour interagir",
   "events:selector.title": "Tickets de sélection",
   "events:selector.hint": "Consultez les opérateurs 6★ que les tickets de sélection de cet événement permettent de choisir.",

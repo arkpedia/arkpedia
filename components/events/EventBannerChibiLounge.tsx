@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { useEventMotion } from './useEventMotion';
 import Image from '@/components/content/ContentImage';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import type { DormOperatorChibi } from '@/lib/events/dormTypes';
@@ -129,8 +130,7 @@ export default function EventBannerChibiLounge({
 }) {
   const officialNames = useOfficialRecordNames();
   const text = useSiteText(EVENT_TEXT);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [inView, setInView] = useState(false);
+  const { clock, started, observe } = useEventMotion();
   const [reducedMotion, setReducedMotion] = useState(false);
   const [statusHint, setStatusHint] = useState<string | null>(null);
   const [failedChibis, setFailedChibis] = useState<Record<string, boolean>>({});
@@ -158,41 +158,21 @@ export default function EventBannerChibiLounge({
     return () => mq.removeEventListener?.('change', onChange);
   }, []);
 
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el || inView) return;
-    if (typeof IntersectionObserver === 'undefined') {
-      setInView(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setInView(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '200px 0px' },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [inView]);
-
   const clearRevertTimer = useCallback((name: string) => {
     const id = revertTimersRef.current[name];
     if (id !== undefined) {
-      window.clearTimeout(id);
+      clock.clearTimeout(id);
       delete revertTimersRef.current[name];
     }
-  }, []);
+  }, [clock]);
 
   useEffect(() => () => {
-    for (const id of Object.values(revertTimersRef.current)) window.clearTimeout(id);
-    for (const id of Object.values(cycleTimersRef.current)) window.clearTimeout(id);
+    for (const id of Object.values(revertTimersRef.current)) clock.clearTimeout(id);
+    for (const id of Object.values(cycleTimersRef.current)) clock.clearTimeout(id);
     revertTimersRef.current = {};
     cycleTimersRef.current = {};
-    if (hintTimerRef.current !== null) window.clearTimeout(hintTimerRef.current);
-  }, []);
+    if (hintTimerRef.current !== null) clock.clearTimeout(hintTimerRef.current);
+  }, [clock]);
 
   const markFailed = useCallback((name: string) => {
     setFailedChibis((prev) => (prev[name] ? prev : { ...prev, [name]: true }));
@@ -207,12 +187,12 @@ export default function EventBannerChibiLounge({
 
   // Staggered per-chibi random animation cycle (3.5-5.5s), paused under reduced motion.
   useEffect(() => {
-    if (!inView || reducedMotion || visibleChibis.length === 0) return;
+    if (!started || reducedMotion || visibleChibis.length === 0) return;
     let cancelled = false;
 
     const scheduleNext = (name: string, initialDelayMs?: number) => {
       const delay = initialDelayMs ?? (3500 + Math.random() * 2000);
-      cycleTimersRef.current[name] = window.setTimeout(() => {
+      cycleTimersRef.current[name] = clock.setTimeout(() => {
         if (cancelled) return;
         const current = actorsRef.current.find((a) => a.name === name);
         const anims = animationsRef.current[name] ?? [];
@@ -233,7 +213,7 @@ export default function EventBannerChibiLounge({
                 : a
             )));
             const holdMs = Math.max(1200, Math.min(3400, choice.durationMs || 1500));
-            revertTimersRef.current[name] = window.setTimeout(() => {
+            revertTimersRef.current[name] = clock.setTimeout(() => {
               const idle = chibiIdleAnimation(animationsRef.current[name] ?? []) ?? 'Relax';
               setActors((prev) => prev.map((a) => (
                 a.name === name
@@ -266,10 +246,10 @@ export default function EventBannerChibiLounge({
 
     return () => {
       cancelled = true;
-      for (const id of Object.values(cycleTimersRef.current)) window.clearTimeout(id);
+      for (const id of Object.values(cycleTimersRef.current)) clock.clearTimeout(id);
       cycleTimersRef.current = {};
     };
-  }, [inView, reducedMotion, visibleChibis, clearRevertTimer]);
+  }, [clock, started, reducedMotion, visibleChibis, clearRevertTimer]);
 
   const handleTap = useCallback((name: string) => {
     clearRevertTimer(name);
@@ -279,8 +259,8 @@ export default function EventBannerChibiLounge({
     const nextHint = text(isTrust ? 'dorm.trustTap' : 'dorm.tap', { operator: officialNames.operatorName(name) });
     setStatusHint(nextHint);
     onStatusChange?.(nextHint);
-    if (hintTimerRef.current !== null) window.clearTimeout(hintTimerRef.current);
-    hintTimerRef.current = window.setTimeout(() => {
+    if (hintTimerRef.current !== null) clock.clearTimeout(hintTimerRef.current);
+    hintTimerRef.current = clock.setTimeout(() => {
       setStatusHint(null);
       onStatusChange?.(null);
     }, 2400);
@@ -299,7 +279,7 @@ export default function EventBannerChibiLounge({
     )));
 
     const holdMs = Math.max(1200, Math.min(3400, tap?.duration ?? 1500));
-    revertTimersRef.current[name] = window.setTimeout(() => {
+    revertTimersRef.current[name] = clock.setTimeout(() => {
       const idle = chibiIdleAnimation(animationsRef.current[name] ?? []) ?? 'Relax';
       setActors((prev) => prev.map((a) => (
         a.name === name
@@ -307,12 +287,13 @@ export default function EventBannerChibiLounge({
           : a
       )));
     }, holdMs);
-  }, [clearRevertTimer, officialNames, onStatusChange, text]);
+  }, [clock, clearRevertTimer, officialNames, onStatusChange, text]);
 
   if (visibleChibis.length === 0) return null;
 
   const stage = (
     <div
+      ref={observe}
       className={`event-banner-chibi-stage${layout === 'lounge' ? '' : ' is-compact'}`}
       data-many={visibleChibis.length > 3 ? 'true' : undefined}
       role="region"
@@ -340,7 +321,7 @@ export default function EventBannerChibiLounge({
               )}
               {actor.activity === 'sit' && <ChairProp />}
               {actor.activity === 'sleep' && <BedProp />}
-              {inView && (failed ? (
+              {started && (failed ? (
                 <button
                   type="button"
                   className="btn-bare event-dorm-chibi-fallback"
@@ -352,6 +333,7 @@ export default function EventBannerChibiLounge({
               ) : (
                 <div className="event-banner-chibi-canvas">
                   <ChibiCanvas
+                    onFrame={clock.onFrame}
                     model={op.model}
                     label={officialNames.operatorName(op.name)}
                     animation={actor.clip}
@@ -382,14 +364,14 @@ export default function EventBannerChibiLounge({
 
   if (layout !== 'lounge') {
     return (
-      <div ref={containerRef} className={`event-banner-chibis-inline ${className}`.trim()}>
+      <div className={`event-banner-chibis-inline ${className}`.trim()}>
         {stage}
       </div>
     );
   }
 
   return (
-    <div ref={containerRef} className={`event-detail-lineup event-banner-chibis ${className}`.trim()}>
+    <div className={`event-detail-lineup event-banner-chibis ${className}`.trim()}>
       <h4>
         {text('chibis.title')}
         <span className="event-banner-chibis-hint" aria-live="polite">

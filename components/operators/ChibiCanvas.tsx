@@ -12,6 +12,8 @@ import { chibiAtlas } from '@/lib/operators/chibiAtlas';
 import { fetchAsset, loadAssetImage } from '@/lib/assets/assetRetry';
 import { useContentUrl } from '@/lib/content/context';
 interface ChibiCanvasProps {
+  /** An event stage can own playback for all its canvases, including its offscreen texture pool. */
+  onFrame?: (draw: FrameRequestCallback) => () => void;
   model: ChibiModel; label: string; animation: string; onAnimationChange: (value: string) => void;
   onAnimationsChange: (values: string[], durations?: Record<string, number>) => void; paused: boolean; moving: boolean; flipped: boolean;
   onPointerDown: PointerEventHandler<HTMLCanvasElement>; onTap?: () => void; roaming: boolean;
@@ -20,7 +22,7 @@ interface ChibiCanvasProps {
   onLoadError?: () => void;
   animationSequence?: number; once?: boolean; playWhilePaused?: boolean;
 }
-export default function ChibiCanvas({ model, label, animation, onAnimationChange, onAnimationsChange, paused, moving, flipped, onPointerDown, onTap, roaming, activity, animationSequence = 0, once = false, playWhilePaused = false, onAnimationComplete, onLoadError }: ChibiCanvasProps) {
+export default function ChibiCanvas({ onFrame, model, label, animation, onAnimationChange, onAnimationsChange, paused, moving, flipped, onPointerDown, onTap, roaming, activity, animationSequence = 0, once = false, playWhilePaused = false, onAnimationComplete, onLoadError }: ChibiCanvasProps) {
   const text = useSiteText(OPERATOR_TEXT);
   const gesture = useRef<{ x: number; y: number; pointer: number } | null>(null);
   const resolveUrl = useContentUrl();
@@ -35,6 +37,7 @@ export default function ChibiCanvas({ model, label, animation, onAnimationChange
   useEffect(() => {
     const canvas = canvasRef.current; if (!canvas) return;
     const abort = new AbortController(); let stopped = false, frame = 0;
+    let unsubscribe: (() => void) | undefined;
     let cleanup: (() => void) | undefined;
     setError(''); setLoading(true);
     (async () => {
@@ -168,12 +171,13 @@ export default function ChibiCanvas({ model, label, animation, onAnimationChange
           renderer.camera.viewportHeight = viewHeight; renderer.camera.viewportWidth = viewWidth; renderer.camera.update();
           renderer.begin(); renderer.drawSkeleton(skeleton, true); renderer.end();
         });
-        frame = requestAnimationFrame(render);
+        if (!onFrame) frame = requestAnimationFrame(render);
       };
-      frame = requestAnimationFrame(render);
+      if (onFrame) unsubscribe = onFrame(render);
+      else frame = requestAnimationFrame(render);
     })().catch(() => { cleanup?.(); cleanup = undefined; if (!stopped) { setError('load'); control.current.onLoadError?.(); } });
-    return () => { stopped = true; abort.abort(); cancelAnimationFrame(frame); cleanup?.(); };
-  }, [skeletonUrl, atlasUrl, textureUrls]);
+    return () => { stopped = true; abort.abort(); unsubscribe?.(); cancelAnimationFrame(frame); cleanup?.(); };
+  }, [skeletonUrl, atlasUrl, textureUrls, onFrame]);
   return <div className={`chibi-viewer${roaming ? ' is-roaming' : ''}`}>
     <canvas ref={canvasRef} aria-label={text('chibi.canvas', { label })} title={roaming || onTap ? text('chibi.tapHint') : text('chibi.dragHint')}
       role={onTap ? 'button' : undefined} tabIndex={onTap ? 0 : undefined}

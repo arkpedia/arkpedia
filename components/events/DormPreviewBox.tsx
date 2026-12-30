@@ -14,7 +14,8 @@ export function dormSceneBase(themeId?: string | null) {
 
 /** SSR, loading, and WebGL fallback share a full-room still when one is available.
  * The shop thumbnail alone should never be stretched to fill a whole room. */
-export function DormBackdrop({ themeId, imagePath, title }: {
+export function DormBackdrop({ themeId, imagePath, title, standalone = false }: {
+  standalone?: boolean;
   themeId?: string | null;
   imagePath?: string | null;
   title: string;
@@ -24,14 +25,22 @@ export function DormBackdrop({ themeId, imagePath, title }: {
   const base = dormSceneBase(themeId);
   const still = base && themeId && dormScenes.stillPreviews.includes(themeId) ? `${base}/preview.webp` : null;
   const src = still && !failed.includes(still) ? still : imagePath;
-  if (!src || failed.includes(src)) return <div className="event-dorm-backdrop-fallback" aria-hidden="true" />;
-  return (
+  if (!src || failed.includes(src)) return standalone ? null : <div className="event-dorm-backdrop-fallback" aria-hidden="true" />;
+  const alt = src === still ? title : text('dorm.shopArt', { title });
+  const onError = () => setFailed(prev => [...prev, src]);
+  if (standalone && src !== still) {
+    return <div className="event-furniture-overview">
+      <Image className="event-furniture-art" src={src} width={226} height={169} alt={alt} onError={onError} />
+    </div>;
+  }
+  const image = (
     <Image className="event-dorm-backdrop" src={src} fill sizes="(max-width: 1200px) 100vw, 1200px"
-      alt={src === still ? title : text('dorm.shopArt', { title })}
+      alt={alt}
       style={{ objectFit: src === still ? 'contain' : 'scale-down' }}
-      onError={() => setFailed(prev => [...prev, src])}
+      onError={onError}
     />
   );
+  return standalone ? <div className="event-dorm-preview"><div className="event-dorm-stage">{image}</div></div> : image;
 }
 
 /**
