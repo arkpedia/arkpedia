@@ -222,22 +222,48 @@ test('local afternoon debuts miss that morning’s Standard pool and enter the n
       ['[Limited-Time] Never Vowed', 85, ['Młynar', 'Proviso'], '2023-03-31'],
       ['[Limited-Time] The Glory of Silverash', 1, ['SilverAsh', 'Cliffheart', 'Matterhorn'], '2020-01-22'],
     ] as const;
-    // The older browser pin predates launch coverage and the corrected
-    // debut times. Supply fixtures only when that pin has no local lineup.
-    local.banners!['Standard Pool #01 (Global)'] ??= { timingSource: 'fixture',
-      startAt: '2020-01-16T03:00:00Z', endAt: '2020-01-23T19:00:00Z' };
-    for (const [name, , [six, five, four], day] of fixtures) {
-      const row = local.banners![name];
-      if (row.lineup) continue;
-      row.startAt = day + 'T07:00:00Z';
-      row.lineup = { lineupSource: 'announcement', six_stars: [six], five_stars: [five],
-        four_stars: four ? [four] : [], rate_up_six_stars: [] };
+    // The dates-only release misassigned #85 to Never Vowed's opening,
+    // moved Never Vowed to #86's slot and omitted #86. Supply complete
+    // windows for the old fixture. Exercise the new release unmodified.
+    const windows = local.banners!;
+    const datesOnly = !Object.values(windows).some(row => row.lineup);
+    const poolName = (n: number) => 'Standard Pool #' + String(n).padStart(2, '0') + ' (Global)';
+    const rotations = [
+      [1, '2020-01-16T03:00:00Z', '2020-01-23', ['Exusiai', 'Angelina']],
+      [2, '2020-01-23T19:00:00Z', '2020-02-06', ['Siege', 'Nightingale']],
+      [35, '2021-04-29T19:00:00Z', '2021-05-13', ['Thorns', 'Siege']],
+      [36, '2021-05-13T19:00:00Z', '2021-05-27', ['Angelina', 'Hellagur']],
+      [71, '2022-09-15T19:00:00Z', '2022-09-29', ['Bagpipe', "Ch'en"]],
+      [72, '2022-09-29T19:00:00Z', '2022-10-13', ['Suzuran', 'Eunectes']],
+      [85, '2023-03-30T19:00:00Z', '2023-04-13', ['Pallas', 'Shining']],
+      [86, '2023-04-13T19:00:00Z', '2023-04-27', ['Weedy', 'Ifrit']],
+    ] as const;
+    for (const [number, startAt, end, six] of rotations) {
+      if (!datesOnly) {
+        assert(windows[poolName(number)]?.lineup, server + ' #' + number + ' missing lineup');
+        continue;
+      }
+      windows[poolName(number)] = { timingSource: 'fixture', startAt, endAt: end + 'T19:00:00Z',
+        lineup: { lineupSource: 'client', six_stars: [...six], five_stars: [], four_stars: [], rate_up_six_stars: [] } };
+    }
+    for (const [name, number, [six, five, four], day] of fixtures) {
+      if (datesOnly) {
+        windows[name] = { timingSource: 'fixture', startAt: day + 'T07:00:00Z',
+          endAt: number === 1 ? '2020-02-04T19:00:00Z' : windows[poolName(number + 1)].startAt,
+          lineup: { lineupSource: 'announcement', six_stars: [six], five_stars: [five],
+            four_stars: four ? [four] : [], rate_up_six_stars: [] } };
+      }
+      assert(windows[name]?.lineup, server + ' ' + name + ' missing lineup');
+      if (number !== 1) {
+        assert.equal(Date.parse(windows[name].startAt) - Date.parse(windows[poolName(number)].startAt), 12 * 3_600_000);
+        assert.equal(Date.parse(windows[name].endAt), Date.parse(windows[poolName(number + 1)].startAt));
+      }
     }
     const banners = regionalBanners(catalogue.banners, local, server);
     const inputs = serverPoolInputs(banners, server, local, catalogue.releaseLookup, flags, catalogue.operatorSeriesMap);
     const pool = (number: number) => {
-      const banner = banners.find(row => row.name === 'Standard Pool #' + String(number).padStart(2, '0') + ' (Global)')!;
-      const config = simulatorBannerConfig({ ...banner, lineupSource: 'client' }, catalogue.pools, [], catalogue.kernelLookup,
+      const banner = banners.find(row => row.name === poolName(number))!;
+      const config = simulatorBannerConfig(banner, catalogue.pools, [], catalogue.kernelLookup,
         inputs.releaseLookup, new Set(catalogue.kernelExclusiveNames), inputs.howToObtainLookup, inputs.operatorSeriesMap);
       return new Set([...config.otherSixStarPool, ...config.otherFiveStarPool, ...config.fourStarPool].map(op => op.name));
     };
