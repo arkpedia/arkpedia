@@ -43,11 +43,19 @@ export interface ChangelogEntry {
 // When adding a release, update only the affected editions in latest.ts.
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    at: '2026-12-30T15:30:00Z',
+    at: '2026-12-30T16:10:00Z',
     changed: [{
       title: 'Chibi and furniture animations pause offscreen',
       detail: 'Turn animations off in Operators or Furniture and every event page will remember your choice.',
       href: '/schedule',
+    }],
+  },
+  {
+    at: '2026-12-30T15:30:02Z',
+    added: [{
+      title: 'Recruitment timers and tag drops',
+      detail: 'See the recommended time for each tag combination and learn why tags can drop.',
+      href: '/recruitment',
     }],
   },
   {

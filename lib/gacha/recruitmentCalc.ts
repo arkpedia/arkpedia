@@ -17,6 +17,26 @@ export interface TagCombo {
   operators: RecruitableOperator[];
 }
 
+/** Longest timer that keeps the target rarity eligible. Shorter timers
+ * can admit other rarities too, so these are targets, not exclusive pools. */
+export const RECRUITMENT_TIMES = { robot: '3:50', starter: '7:30', standard: '9:00' } as const;
+
+export function recruitmentTimers(operators: readonly Pick<RecruitableOperator, 'rarity'>[]) {
+  const rarities = new Set(operators.map(op => op.rarity));
+  const standard = [3, 4, 5, 6].filter(rarity => rarities.has(rarity));
+  const timers = [];
+  if (standard.length) {
+    const first = standard[0];
+    const last = standard[standard.length - 1];
+    const label = standard.length > 1 && last - first === standard.length - 1
+      ? `${first}–${last}★` : standard.map(rarity => `${rarity}★`).join(', ');
+    timers.push({ target: label, time: RECRUITMENT_TIMES.standard });
+  }
+  if (rarities.has(2)) timers.push({ target: '2★', time: RECRUITMENT_TIMES.starter });
+  if (rarities.has(1)) timers.push({ target: '1★', time: RECRUITMENT_TIMES.robot });
+  return timers;
+}
+
 /** Qualification tags are rarity-locked: Starter is 2-star only, Senior
  * Operator is 5-star only, Top Operator is 6-star only -- matches the
  * real recruitment mechanic (1-star operators get "Robot" instead, not
@@ -167,20 +187,8 @@ export function computeGuaranteedCombos(operators: RecruitableOperator[], minRar
     return withTagSets.filter(({ op, tagSet }) => subsetMatches(subset, tagSet, op.rarity)).map(({ op }) => op);
   }
 
-  // Confirmed by the user: a 3-star operator in the pool DOES disqualify
-  // a combo from the cheat sheet -- its recruitment time is long enough
-  // that you can't distinguish it from a 4-star+ by the timer alone, so
-  // there's genuine risk of completing the recruitment and landing on
-  // the undesirable 3-star. A 1-star or 2-star operator in the pool does
-  // NOT disqualify anything -- their recruitment time is short enough to
-  // recognize and cancel/retry before ever completing it, so they're not
-  // a real risk to the guarantee at all. Same convention already used by
-  // comboShouldBeHidden further down this file, for the Calculator
-  // section -- this just applies the identical rule to the cheat sheet's
-  // own rarity-floor math, which previously used a naive Math.min()
-  // across the WHOLE pool and let a stray 1/2-star silently drag a
-  // combo's computed floor down below 4, excluding it from the sheet
-  // even when it should have qualified.
+  // The cheat sheet assumes 9:00 and every selected tag retained. That
+  // timer excludes 1★ and 2★, but any matching 3★ still breaks a 4★+ floor.
   function hasThreeStarRisk(matches: RecruitableOperator[]): boolean {
     return matches.some((op) => op.rarity === 3);
   }

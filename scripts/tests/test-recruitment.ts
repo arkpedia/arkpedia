@@ -1,8 +1,20 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { computeTagCombos, getRecruitmentTagCategories } from '../../lib/gacha/recruitmentCalc';
+import { computeTagCombos, getRecruitmentTagCategories, recruitmentTimers } from '../../lib/gacha/recruitmentCalc';
 import { getRecruitmentPageProps } from '../../lib/gacha/recruitmentPageData';
 import { DEFAULT_RECRUITMENT_VIEW, readRecruitmentView, recruitmentViewHash } from '../../lib/gacha/recruitmentViewState';
+
+test('recruitment recommends the longest eligible timer per target and skips absent rarities', () => {
+  const timers = (...rarities: number[]) => recruitmentTimers(rarities.map(rarity => ({ rarity })));
+  assert.deepEqual(timers(1, 1), [{ target: '1★', time: '3:50' }]);
+  assert.deepEqual(timers(2), [{ target: '2★', time: '7:30' }]);
+  assert.deepEqual(timers(6), [{ target: '6★', time: '9:00' }]);
+  assert.deepEqual(timers(1, 5), [{ target: '5★', time: '9:00' }, { target: '1★', time: '3:50' }]);
+  assert.deepEqual(timers(3, 5), [{ target: '3★, 5★', time: '9:00' }]);
+  assert.deepEqual(timers(1, 2, 3, 4, 5, 5), [
+    { target: '3–5★', time: '9:00' }, { target: '2★', time: '7:30' }, { target: '1★', time: '3:50' },
+  ]);
+});
 
 test('a pop-out URL restores tags, filter, view and search', () => {
   const state = {

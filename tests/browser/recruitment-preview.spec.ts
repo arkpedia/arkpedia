@@ -12,6 +12,7 @@ for (const route of ['/recruitment', '/recruitment/popout']) {
     const statistics = page.getByRole('button', { name: 'No thanks', exact: true });
     if (await statistics.isVisible()) await statistics.click();
     await page.getByRole('button', { name: 'Robot', exact: true }).click();
+    await expect(page.locator('.recruit-time')).toHaveText('3:50');
     const opener = page.getByRole('button', { name: 'View Lancet-2 details', exact: true });
     await expect(opener).toBeVisible();
     expect(requests).toEqual([]);
@@ -57,6 +58,16 @@ test('the operator preview belongs to the recruitment always-on-top document', a
   await page.getByRole('button', { name: 'Pop-out', exact: true }).click();
   const popup = await popupPromise;
   await popup.getByRole('button', { name: 'Robot', exact: true }).click();
+  await expect(popup.locator('.recruit-time')).toHaveText('3:50');
+  const help = popup.getByRole('button', { name: 'How recruitment works' });
+  await help.click();
+  await expect(popup.getByRole('region', { name: 'How recruitment works' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'How recruitment works' })).toHaveCount(0);
+  await popup.keyboard.press('Escape');
+  await expect(help).toBeFocused();
+  await help.press('Enter');
+  await popup.keyboard.press('Tab');
+  await expect(popup.getByRole('button', { name: 'Clear tags' })).toBeFocused();
   const opener = popup.getByRole('button', { name: 'View Lancet-2 details', exact: true });
   await opener.click();
   const dialog = popup.getByRole('dialog', { name: 'Lancet-2', exact: true });
@@ -67,3 +78,42 @@ test('the operator preview belongs to the recruitment always-on-top document', a
   await expect(opener).toBeFocused();
   await popup.close();
 });
+
+for (const theme of ['dark', 'light']) {
+  test(`recruitment explains tag loss and shows the timer for each target in ${theme}`, async ({ page }) => {
+    await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
+    await page.goto('/recruitment');
+    const help = page.getByRole('button', { name: 'How recruitment works' });
+    await help.press('Enter');
+    const guide = page.getByRole('region', { name: 'How recruitment works' });
+    await expect(guide).toContainText('crossed-out');
+    await expect(guide).toContainText('at least one must drop');
+    await expect(guide).toContainText('PhonoR-0');
+    await page.keyboard.press('Escape');
+    await expect(guide).not.toBeVisible();
+    await expect(help).toBeFocused();
+    const tag = (name: string) => page.getByRole('button', { name, exact: true });
+    await tag('Elemental').click();
+    await expect(page.getByRole('button', { name: 'View PhonoR-0 details' })).toBeVisible();
+    await expect(page.locator('.recruit-time')).toHaveText('3:50');
+    await tag('Clear tags').click();
+    await tag('Ranged').click();
+    await page.getByRole('checkbox', { name: /Prioritize/ }).uncheck();
+    await expect(page.locator('.recruit-time')).toHaveText(['9:00', '7:30', '3:50']);
+    await expect(page.locator('.recruit-combo-range [title]')).toHaveText([/3–5★.*9:00/, /2★.*7:30/, /1★.*3:50/]);
+    await tag('Clear tags').click();
+    await tag('Starter').click();
+    await expect(page.locator('.recruit-time')).toHaveText('7:30');
+    await tag('Clear tags').click();
+    await tag('Top Operator').click();
+    await expect(page.locator('.recruit-time')).toHaveText('9:00');
+    await page.getByRole('tab', { name: 'Guarantee cheat sheet' }).click();
+    await expect(page.locator('.recruit-sheet-pairing').first()).toContainText('9:00');
+    await expect(page.locator('.recruit-sheet-pairing').filter({ hasNotText: '9:00' })).toHaveCount(0);
+    await help.click();
+    await expect(guide).toContainText('Top Operator');
+    await page.keyboard.press('Escape');
+    await expect(help).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}
