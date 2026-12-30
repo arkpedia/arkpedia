@@ -415,7 +415,7 @@ test('inferReviewPaths maps changed repo files to deduplicated reader-facing rou
       'pages/events/[slug].tsx',
       'pages/stages/[...slug].tsx',
     ]),
-    ['/pulls', '/game-modes/ccb', '/', '/operators', '/events', '/stages'],
+    ['/pull-planner', '/game-modes/ccb', '/', '/operators', '/events', '/stages'],
   );
 
   assert.deepEqual(
@@ -447,7 +447,7 @@ test('inferReviewPaths maps changed repo files to deduplicated reader-facing rou
       'components/music/Player.tsx',
       'lib/enemies/data.ts',
     ]),
-    ['/game-modes/ccb', '/dps-calculator', '/pulls', '/skins', '/events', '/base', '/music', '/stages'],
+    ['/dps-calculator', '/game-modes/ccb', '/gacha-simulator', '/skins', '/events', '/base', '/music', '/stages'],
   );
 
   assert.deepEqual(
@@ -458,7 +458,7 @@ test('inferReviewPaths maps changed repo files to deduplicated reader-facing rou
       'components/home/Hero.tsx',
       'pages/operators/index.tsx',
     ]),
-    ['/world', '/polls', '/', '/operators'],
+    ['/operators', '/world', '/polls', '/'],
   );
 
   assert.deepEqual(inferReviewPaths(['README.md', 'pages/api/health.ts', 'scripts/deploy/check.mjs']), ['/']);
@@ -467,6 +467,58 @@ test('inferReviewPaths maps changed repo files to deduplicated reader-facing rou
   const capped = inferReviewPaths(manyFiles);
   assert.equal(capped.length, 8);
   assert.deepEqual(capped, manyFiles.slice(0, 8).map((_, index) => `/route-${index}`));
+});
+
+test('review suggestions use the owning tool before the enclosing folder or the changelog', () => {
+  const calculator = ['/recruitment', '/recruitment/popout'];
+  for (const file of [
+    'components/recruitment/RecruitmentTool.tsx', 'styles/recruitment/recruitment.css',
+    'lib/gacha/recruitmentCalc.ts', 'lib/gacha/recruitmentPageData.ts',
+    'lib/gacha/recruitmentPool.ts', 'lib/gacha/recruitmentViewState.ts',
+  ]) assert.deepEqual(inferReviewPaths([file]), calculator, file);
+
+  assert.deepEqual(inferReviewPaths(['lib/changelog/latest.ts', 'lib/pulls/recruitmentCertificates.ts']), ['/pull-planner', '/whats-new']);
+  assert.deepEqual(inferReviewPaths(['lib/minigames/recruitmentLogic.ts', 'pages/games/recruitment-guesser.tsx']), ['/games/recruitment-guesser']);
+  assert.deepEqual(inferReviewPaths(['lib/gacha/gachaEngine.ts', 'pages/gacha.tsx', 'styles/gacha/gacha.css']), ['/gacha-simulator']);
+  assert.deepEqual(inferReviewPaths(['lib/gacha/bannerSchedule.ts', 'pages/pulls.tsx']), ['/schedule', '/pull-planner']);
+  assert.deepEqual(inferReviewPaths(['pages/recruitment/popout.tsx']), ['/recruitment/popout']);
+  assert.deepEqual(inferReviewPaths(['scripts/tests/test-recruitment.ts', 'tests/browser/recruitment-preview.spec.ts']), ['/']);
+
+  const crowded = inferReviewPaths([
+    'lib/changelog/entries.ts', 'pages/%61pi/private.tsx', 'components/ccb/Board.tsx',
+    'styles/skins/Card.module.css', 'components/music/Player.tsx', 'lib/enemies/data.ts',
+    'components/home/Hero.tsx', 'lib/dps/calc.ts', 'lib/base/optimizer.ts',
+    'lib\\gacha\\recruitmentCalc.ts', 'pages/recruitment.tsx',
+  ]);
+  assert.deepEqual(crowded, [...calculator, '/game-modes/ccb', '/skins', '/music', '/stages', '/', '/dps-calculator']);
+});
+
+test('staged recruitment changes suggest both calculator views and preserve edited review links', async () => {
+  const { db, close } = database();
+  try {
+    const { fetcher } = stagedReleaseProviders();
+    // PR #525 did not touch either page entry point. Shared UI, translations
+    // and test filenames should not select a feature of their own.
+    const files = [
+      'components/recruitment/RecruitmentTool.tsx', 'components/recruitment/strings.ts',
+      'components/ui/ActionPopover.tsx', 'components/ui/useAnchoredPopover.ts',
+      'lib/changelog/entries.ts', 'lib/changelog/latest.ts', 'lib/gacha/recruitmentCalc.ts',
+      'lib/i18n/starter/ja.json', 'scripts/tests/test-recruitment.ts',
+      'styles/recruitment/recruitment.css', 'tests/browser/recruitment-preview.spec.ts',
+    ];
+    const recruitment: typeof fetch = async (input, init) => {
+      if (new URL(String(input)).pathname.endsWith('/pulls/' + stagedPr + '/files')) {
+        return Response.json(files.map(filename => ({ filename })));
+      }
+      return fetcher(input, init);
+    };
+    const store = releaseStore(db);
+    const queue = releaseQueue(store, releaseGateway('fixture-github', recruitment, 'fixture-cloudflare'));
+    assert.deepEqual((await queue.snapshot()).suggested?.paths, ['/recruitment', '/recruitment/popout', '/whats-new']);
+    const edited = ['/recruitment#tag=Elemental'];
+    await queue.run({ action: 'queue', pullRequest: stagedPr, paths: edited }, actor);
+    assert.deepEqual((await store.read(stagedSource))?.paths, edited);
+  } finally { close(); }
 });
 
 test('staged snapshot suggests the unqueued merged PR and clears suggestion once queued', async () => {
