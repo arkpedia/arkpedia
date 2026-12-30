@@ -7,12 +7,13 @@ import dynamic from 'next/dynamic';
 import { memo, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import PipWindow, { isOperaBrowser, pipSupported, usePipWindow } from '@/components/ui/PipWindow';
 import ThemeToggle from '@/components/layout/ThemeToggle';
+import InfoPopover from '@/components/ui/InfoPopover';
 import PageHeader from '@/components/ui/PageHeader';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import SearchInput from '@/components/ui/SearchInput';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
-import { computeTagCombos, getRecruitmentTagCategories, type GuaranteedCombo, type RecruitableOperator, type TagCombo } from '@/lib/gacha/recruitmentCalc';
+import { computeTagCombos, getRecruitmentTagCategories, RECRUITMENT_TIMES, recruitmentTimers, type GuaranteedCombo, type RecruitableOperator, type TagCombo } from '@/lib/gacha/recruitmentCalc';
 import type { RecruitmentProps } from '@/lib/gacha/recruitmentPageData';
 import { DEFAULT_RECRUITMENT_VIEW, MAX_RECRUITMENT_TAGS, readRecruitmentView, recruitmentViewHash, type RecruitmentViewState } from '@/lib/gacha/recruitmentViewState';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
@@ -273,7 +274,7 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
             <div className="recruit-workspace" {...tabPanelProps('recruit-view', 'calculator')}>
               <section className="panel recruit-picker op-section" aria-labelledby="recruit-picker-title">
                 <div className="recruit-section-heading">
-                  <h2 id="recruit-picker-title">{t('picker.title')} {isCompact && <span className="recruit-selection-count">{selectedTags.length}/5</span>}</h2>
+                  <div className="recruit-help-heading"><h2 id="recruit-picker-title">{t('picker.title')} {isCompact && <span className="recruit-selection-count">{selectedTags.length}/5</span>}</h2><RecruitmentHelp /></div>
                   <button type="button" className="ghost btn-sm" disabled={!selectedTags.length} title={selectedTags.length ? undefined : t('picker.clearNothing')} onClick={() => updateView({ selectedTags: [] })}>{t('picker.clear')}</button>
                 </div>
                 <p className="recruit-help" id="recruit-selection-help">
@@ -328,7 +329,7 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
           ) : (
             <section className="panel recruit-cheatsheet op-section" {...tabPanelProps('recruit-view', 'cheatsheet')}>
               <div className="recruit-section-heading">
-                <h2 id="recruit-sheet-title">{t('sheet.title')}</h2>
+                <div className="recruit-help-heading"><h2 id="recruit-sheet-title">{t('sheet.title')}</h2><RecruitmentHelp /></div>
                 <span className="recruit-sheet-legend"><span className="recruit-rarity-5">5★</span><span className="recruit-rarity-4">4★+</span></span>
               </div>
               <p className="recruit-help">{t('sheet.help')}</p>
@@ -339,9 +340,9 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
                   <h3>{tagLabel(tag)}</h3>
                   <div className="recruit-sheet-pairings">
                     {entries.map((entry) => (
-                      <button key={entry.tags.join('|')} type="button" className={`btn-bare recruit-sheet-pairing ${entry.minRarity >= 5 ? 'recruit-rarity-5' : 'recruit-rarity-4'}`} aria-label={t(entry.minRarity >= 5 ? 'sheet.show5' : 'sheet.show4', { tags: entry.tags.join(' + ') })} onClick={() => updateView({ selectedTags: entry.tags, activeSection: 'calculator', showAllPossibilities: false })}>
+                      <button key={entry.tags.join('|')} type="button" className={`btn-bare recruit-sheet-pairing ${entry.minRarity >= 5 ? 'recruit-rarity-5' : 'recruit-rarity-4'}`} aria-label={t(entry.minRarity >= 5 ? 'sheet.show5' : 'sheet.show4', { tags: entry.tags.map(tagLabel).join(' + '), time: RECRUITMENT_TIMES.standard })} onClick={() => updateView({ selectedTags: entry.tags, activeSection: 'calculator', showAllPossibilities: false })}>
                         <span>{entry.tags.length === 1 ? t('sheet.alone') : t('sheet.with', { tags: entry.tags.slice(1).map(tagLabel).join(' + ') })}</span>
-                        <span>{entry.minRarity >= 5 ? '5★' : '4★+'}</span>
+                        <span>{entry.minRarity >= 5 ? '5★' : '4★+'} <RecruitmentTime time={RECRUITMENT_TIMES.standard} /></span>
                       </button>
                     ))}
                   </div>
@@ -373,6 +374,38 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
       {renderTool(compact)}
       {pip.isOpen && <PipWindow host={pip.host}>{renderTool(true, true)}</PipWindow>}
     </>
+  );
+}
+
+function RecruitmentHelp() {
+  const t = useSiteText(RECRUITMENT_TEXT);
+  return (
+    <InfoPopover label={t('help.title')}>
+      <div className="recruit-guide">
+        <strong>{t('help.title')}</strong>
+        <p>{t('help.tags')}</p>
+        <p>{t('help.drops')}</p>
+        <p>
+          <strong>{t('help.longest')}</strong><br />
+          {t('help.robot', { time: RECRUITMENT_TIMES.robot })}<br />
+          {t('help.starter', { time: RECRUITMENT_TIMES.starter })}<br />
+          {t('help.standard', { time: RECRUITMENT_TIMES.standard })}
+        </p>
+        <p>{t('help.time')}</p>
+        <p>{t('help.guarantee')}</p>
+      </div>
+    </InfoPopover>
+  );
+}
+
+function RecruitmentTime({ time }: { time: string }) {
+  return (
+    <span className="recruit-time">
+      <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+        <circle cx="8" cy="8" r="6.5" /><path d="M8 4v4l3 2" />
+      </svg>
+      {time}
+    </span>
   );
 }
 
@@ -434,16 +467,20 @@ function ComboRow({ combo, hideTwoStars, onPreview, tagLabel, arriving, order }:
   const t = useSiteText(RECRUITMENT_TEXT);
   const { colorClass } = getComboRarityInfo(combo.operators);
   const sorted = combo.operators.filter((operator) => !hideTwoStars || operator.rarity !== 2).sort((a, b) => (a.rarity || 0) - (b.rarity || 0));
-  const rarities = sorted.map((operator) => operator.rarity).filter((rarity): rarity is number => rarity != null);
-  const min = Math.min(...rarities);
-  const max = Math.max(...rarities);
   return (
     <div className={`recruit-combo-row ${colorClass}`} data-combo-in={arriving} style={arriving ? { '--combo-i': order } as CSSProperties : undefined}>
       <div className="recruit-combo-summary">
         <div className="recruit-combo-tags">
           {combo.tags.map((tag, index) => <span key={tag}>{index > 0 && <span className="recruit-combo-plus">+</span>}{tagLabel(tag)}</span>)}
         </div>
-        <span className="recruit-combo-range">{min === max ? `${min}★` : `${min}–${max}★`}</span>
+        <span className="recruit-combo-range">
+          {recruitmentTimers(sorted).map(({ target, time }) => (
+            <span key={time} title={t('results.timer', { target })}>
+              <span className="visually-hidden">{t('results.timer', { target })} </span>
+              <span aria-hidden="true">{target}</span> <RecruitmentTime time={time} />
+            </span>
+          ))}
+        </span>
       </div>
       <div className="recruit-combo-operators">
         {sorted.map((operator) => (
